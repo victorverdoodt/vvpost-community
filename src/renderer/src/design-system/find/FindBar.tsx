@@ -3,6 +3,7 @@ import { CaseSensitive, ChevronDown, ChevronUp, Search, X } from 'lucide-react'
 import { cx } from '../cx'
 import { matchesShortcut, Shortcut, type KeyLike } from '../navigation/shortcuts'
 import { IconButton, controlClass } from '../primitives/Button'
+import { t } from '../../i18n'
 
 /** O estado de uma busca: o texto, maiúsculas e o índice da ocorrência atual (dá a volta). */
 export interface FindState {
@@ -48,7 +49,7 @@ export function FindBar(props: {
       <input
         ref={props.inputRef}
         aria-label={props.label}
-        placeholder="Buscar"
+        placeholder={t('Buscar')}
         className={`${controlClass} h-6 flex-1`}
         value={state.query}
         autoFocus
@@ -62,22 +63,22 @@ export function FindBar(props: {
         }}
       />
       <span className="w-20 shrink-0 text-center font-mono text-muted" aria-live="polite">
-        {state.query ? (count ? `${current + 1} de ${count}` : 'Nenhum') : ''}
+        {state.query ? (count ? t('{x1} de {count}', { x1: current + 1, count }) : t('Nenhum')) : ''}
       </span>
-      <IconButton label="Ocorrência anterior (Shift+Enter)" disabled={!count} onClick={() => step(-1)}>
+      <IconButton label={t('Ocorrência anterior (Shift+Enter)')} disabled={!count} onClick={() => step(-1)}>
         <ChevronUp size={14} aria-hidden />
       </IconButton>
-      <IconButton label="Próxima ocorrência (Enter)" disabled={!count} onClick={() => step(1)}>
+      <IconButton label={t('Próxima ocorrência (Enter)')} disabled={!count} onClick={() => step(1)}>
         <ChevronDown size={14} aria-hidden />
       </IconButton>
       <IconButton
-        label="Diferenciar maiúsculas"
+        label={t('Diferenciar maiúsculas')}
         active={state.caseSensitive}
         onClick={() => onChange({ ...state, caseSensitive: !state.caseSensitive, index: 0 })}
       >
         <CaseSensitive size={14} aria-hidden />
       </IconButton>
-      <IconButton label="Fechar busca (Esc)" onClick={props.onClose}>
+      <IconButton label={t('Fechar busca (Esc)')} onClick={props.onClose}>
         <X size={14} aria-hidden />
       </IconButton>
     </div>

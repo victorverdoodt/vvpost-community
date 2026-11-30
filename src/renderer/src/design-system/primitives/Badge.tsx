@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cx } from '../cx'
+import { t } from '../../i18n'
 
 export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info' | 'cyan'
 
@@ -74,7 +75,7 @@ export type InheritanceKind = 'inherited' | 'overridden' | 'local' | 'missing'
 const inheritance: Record<InheritanceKind, { label: string; prep: string; tone: Tone; icon: string }> = {
   inherited: { label: 'herdado', prep: 'de', tone: 'neutral', icon: '↧' },
   overridden: { label: 'sobrescreve', prep: '', tone: 'warning', icon: '↻' },
-  local: { label: 'definido aqui', prep: '', tone: 'accent', icon: '•' },
+  local: { label: t('definido aqui'), prep: '', tone: 'accent', icon: '•' },
   missing: { label: 'ausente', prep: 'em', tone: 'danger', icon: '!' }
 }
 

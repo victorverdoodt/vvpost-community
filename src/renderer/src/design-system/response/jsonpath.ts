@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 // JSONPath do filtro da resposta (como o filtro do Postman): $, .chave, ['chave'], [n], [-n], [*],
 // .*, .., [a:b], [0,2], ['a','b'] e filtros [?(@.campo op valor)] com ==, !=, <, <=, >, >=, =~ e &&, ||.
 
@@ -98,7 +99,7 @@ function apply(sel: Selector, m: JsonPathMatch, root: unknown, out: JsonPathMatc
 }
 
 function parse(expr: string): Step[] {
-  if (!expr.startsWith('$')) throw new JsonPathError('O caminho começa com $')
+  if (!expr.startsWith('$')) throw new JsonPathError(t('O caminho começa com $'))
   const steps: Step[] = []
   let i = 1
   while (i < expr.length) {
@@ -107,7 +108,7 @@ function parse(expr: string): Step[] {
       const descendant = expr[i + 1] === '.'
       i += descendant ? 2 : 1
       if (expr[i] === '[') {
-        if (!descendant) throw new JsonPathError(`"[" inesperado na posição ${i + 1}`)
+        if (!descendant) throw new JsonPathError(t('"[" inesperado na posição {x1}', { x1: i + 1 }))
         const [sel, end] = bracket(expr, i)
         steps.push({ descendant, selector: sel })
         i = end
@@ -116,7 +117,7 @@ function parse(expr: string): Step[] {
         i++
       } else {
         const name = /^[^.[\]\s]+/.exec(expr.slice(i))?.[0]
-        if (!name) throw new JsonPathError(`Nome esperado na posição ${i + 1}`)
+        if (!name) throw new JsonPathError(t('Nome esperado na posição {x1}', { x1: i + 1 }))
         steps.push({ descendant, selector: { kind: 'name', names: [name] } })
         i += name.length
       }
@@ -127,7 +128,7 @@ function parse(expr: string): Step[] {
     } else if (/\s/.test(c)) {
       i++
     } else {
-      throw new JsonPathError(`"${c}" inesperado na posição ${i + 1}`)
+      throw new JsonPathError(t('"{c}" inesperado na posição {x2}', { c, x2: i + 1 }))
     }
   }
   return steps
@@ -150,7 +151,7 @@ function bracket(expr: string, start: number): [Selector, number] {
       break
     }
   }
-  if (end === -1) throw new JsonPathError('Falta fechar "]"')
+  if (end === -1) throw new JsonPathError(t('Falta fechar "]"'))
   const inner = expr.slice(start + 1, end).trim()
   return [selector(inner), end + 1]
 }
@@ -174,7 +175,7 @@ function selector(inner: string): Selector {
   const parts = splitTop(inner, ',').map((p) => p.trim())
   if (parts.every((p) => /^-?\d+$/.test(p))) return { kind: 'index', indexes: parts.map(Number) }
   if (parts.every((p) => /^(['"]).*\1$/s.test(p))) return { kind: 'name', names: parts.map(unquote) }
-  throw new JsonPathError(`Seletor inválido: [${inner}]`)
+  throw new JsonPathError(t('Seletor inválido: [{inner}]', { inner }))
 }
 
 function unquote(s: string): string {
@@ -233,7 +234,7 @@ function compileFilter(cond: string): (v: unknown, root: unknown) => boolean {
   const op = cmp[2]!
   if (op === '=~') {
     const m = /^\/(.*)\/([a-z]*)$/s.exec(cmp[3]!.trim())
-    if (!m) throw new JsonPathError('Use =~ /regex/')
+    if (!m) throw new JsonPathError(t('Use =~ /regex/'))
     const re = new RegExp(m[1]!, m[2])
     return (v, r) => {
       const x = left(v, r)
@@ -289,5 +290,5 @@ function compileOperand(src: string): (v: unknown, root: unknown) => unknown {
     const value = JSON.parse(s) as unknown
     return () => value
   }
-  throw new JsonPathError(`Operando inválido: ${s}`)
+  throw new JsonPathError(t('Operando inválido: {s}', { s }))
 }

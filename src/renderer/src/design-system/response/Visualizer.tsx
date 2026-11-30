@@ -5,6 +5,7 @@ import { CodeEditor } from '../editors/CodeEditor'
 import { EmptyState } from '../feedback/EmptyState'
 import { Button } from '../primitives/Button'
 import { EXAMPLE_TEMPLATE, renderTemplate } from './template'
+import { t } from '../../i18n'
 
 /**
  * Modo Visualize (o pm.visualizer do Postman): o template do usuário, em HTML com a sintaxe do
@@ -73,8 +74,8 @@ export function Visualizer(props: {
     return (
       <EmptyState
         icon={<ChartColumn size={20} aria-hidden />}
-        title="Visualize a resposta com um template"
-        description="Escreva HTML com {{campos}} da resposta, como no pm.visualizer do Postman. O template roda isolado, sem rede e sem acesso ao app."
+        title={t('Visualize a resposta com um template')}
+        description={t('Escreva HTML com {{campos}} da resposta, como no pm.visualizer do Postman. O template roda isolado, sem rede e sem acesso ao app.')}
       >
         <Button
           size="sm"
@@ -84,7 +85,7 @@ export function Visualizer(props: {
             setEditing(true)
           }}
         >
-          Criar template
+          {t('Criar template')}
         </Button>
       </EmptyState>
     )
@@ -93,15 +94,15 @@ export function Visualizer(props: {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-2 text-xs text-muted">
-        <span>Template (Handlebars) · roda isolado, sem rede</span>
+        <span>{t('Template (Handlebars) · roda isolado, sem rede')}</span>
         <span className="flex-1" />
         <Button size="sm" variant="ghost" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
-          {editing ? 'Esconder template' : 'Editar template'}
+          {editing ? t('Esconder template') : t('Editar template')}
         </Button>
       </div>
       {editing && (
         <CodeEditor
-          ariaLabel="Template do Visualize"
+          ariaLabel={t('Template do Visualize')}
           value={props.template}
           onChange={props.onTemplateChange}
           language="text"
@@ -110,13 +111,13 @@ export function Visualizer(props: {
       )}
       {'error' in output ? (
         <p role="alert" className="p-3 text-xs text-danger">
-          Erro no template: {output.error}
+          {t('Erro no template: {error}', { error: output.error })}
         </p>
       ) : (
         <iframe
           key={generation}
           ref={frame}
-          title="Visualização da resposta"
+          title={t('Visualização da resposta')}
           src="./visualizer.html"
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"

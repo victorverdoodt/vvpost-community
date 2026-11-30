@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Command as CommandIcon, FolderTree, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { PANEL_GROUPS, type PanelDefinition } from '../../panels/registry'
 import { cx } from '../../design-system'
+import { t } from '../../i18n'
 
 const STORAGE_KEY = 'vvpost.shell.sidebar'
 /** Configurações > Interface muda a sidebar sem passar pelo botão dela. */
@@ -63,7 +64,7 @@ export function Sidebar(props: {
 
   return (
     <nav
-      aria-label="Módulos"
+      aria-label={t('Módulos')}
       className={cx(
         'flex min-h-0 shrink-0 flex-col gap-0.5 border-r border-border bg-panel py-2',
         expanded ? 'w-52 px-2' : 'w-12 items-center'
@@ -72,14 +73,14 @@ export function Sidebar(props: {
       <button
         type="button"
         onClick={props.onToggleExplorer}
-        aria-label="Explorador"
+        aria-label={t('Explorador')}
         aria-pressed={props.explorerOpen}
         aria-keyshortcuts="Control+Shift+E"
-        title="Explorador: conectores, fluxos, ambientes e documentos do projeto (Ctrl+Shift+E)"
+        title={t('Explorador: conectores, fluxos, ambientes e documentos do projeto (Ctrl+Shift+E)')}
         className={cx(item, props.explorerOpen ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-border/50 hover:text-fg')}
       >
         <FolderTree size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
-        {expanded && <span className="min-w-0 flex-1 truncate text-left text-sm">Explorador</span>}
+        {expanded && <span className="min-w-0 flex-1 truncate text-left text-sm">{t('Explorador')}</span>}
       </button>
       <span aria-hidden className={cx('my-1 h-px bg-border', expanded ? 'mx-2.5' : 'w-6')} />
       {/* Os módulos rolam quando a janela é baixa (zoom 150%); paleta e recolher ficam sempre visíveis. */}
@@ -152,24 +153,24 @@ export function Sidebar(props: {
       <button
         type="button"
         onClick={props.onPalette}
-        aria-label="Paleta de comandos"
+        aria-label={t('Paleta de comandos')}
         aria-keyshortcuts="Control+K"
-        title="Paleta de comandos (Ctrl+K)"
+        title={t('Paleta de comandos (Ctrl+K)')}
         className={cx(item, 'text-muted hover:bg-border/50 hover:text-fg')}
       >
         <CommandIcon size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
-        {expanded && <span className="flex-1 text-left text-sm">Paleta de comandos</span>}
+        {expanded && <span className="flex-1 text-left text-sm">{t('Paleta de comandos')}</span>}
       </button>
       <button
         type="button"
         onClick={toggle}
-        aria-label={expanded ? 'Recolher a navegação' : 'Expandir a navegação'}
+        aria-label={expanded ? t('Recolher a navegação') : t('Expandir a navegação')}
         aria-expanded={expanded}
-        title={expanded ? 'Recolher a navegação' : 'Expandir a navegação com rótulos'}
+        title={expanded ? t('Recolher a navegação') : t('Expandir a navegação com rótulos')}
         className={cx(item, 'text-muted hover:bg-border/50 hover:text-fg')}
       >
         <ToggleIcon size={18} strokeWidth={1.75} aria-hidden className="shrink-0" />
-        {expanded && <span className="flex-1 text-left text-sm">Recolher</span>}
+        {expanded && <span className="flex-1 text-left text-sm">{t('Recolher')}</span>}
       </button>
     </nav>
   )

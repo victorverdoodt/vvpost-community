@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { cx } from '../cx'
+import { t } from '../../i18n'
 
 export type ResizeEdge = 'left' | 'right' | 'top' | 'bottom'
 
@@ -46,7 +47,7 @@ export function ResizeHandle(props: {
       aria-valuemax={max}
       aria-valuenow={Math.round(props.size)}
       tabIndex={0}
-      title={props.onReset ? `${props.label} (duplo clique volta ao padrão)` : props.label}
+      title={props.onReset ? t('{label} (duplo clique volta ao padrão)', { label: props.label }) : props.label}
       onPointerDown={(e) => {
         if (e.button !== 0) return
         e.preventDefault()

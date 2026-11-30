@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
 import { cx } from '../cx'
+import { t } from '../../i18n'
 
 export type ToastTone = 'success' | 'info' | 'warning' | 'danger'
 
@@ -56,7 +57,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
     <div className="pointer-events-auto flex items-start gap-2 rounded-[var(--radius-card)] bg-elevated p-3 text-xs text-fg shadow-[var(--shadow-overlay)]">
       <Icon size={16} className={cx('mt-px shrink-0', colors[item.tone])} aria-hidden />
       <p className="min-w-0 flex-1 break-words">{item.message}</p>
-      <button type="button" onClick={onDismiss} aria-label="Dispensar aviso" className="text-muted hover:text-fg">
+      <button type="button" onClick={onDismiss} aria-label={t('Dispensar aviso')} className="text-muted hover:text-fg">
         <X size={14} aria-hidden />
       </button>
     </div>

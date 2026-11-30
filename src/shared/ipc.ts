@@ -1,3 +1,4 @@
+import type { LocalePreference } from './locale'
 import type { Connector, Endpoint, Flow, FlowCase, FlowCondition, FlowEdge, FlowNode, FlowPlugin, FlowRequest, FlowWebhook, PluginField, ResponseExample, Scenario } from '@vvpost/schemas'
 import type {
   AssertionOperator,
@@ -124,6 +125,8 @@ export const IpcChannel = {
   BenchFirstPaint: 'bench:first-paint',
   UxStudyTrack: 'ux-study:track',
   UxStudyStatus: 'ux-study:status',
+  LocaleGet: 'locale:get',
+  LocaleSet: 'locale:set',
   HttpSend: 'http:send',
   HttpCancel: 'http:cancel',
   HttpScriptFlow: 'http:script-flow',
@@ -1243,6 +1246,12 @@ export type { Connector, Flow, FlowCase, FlowNode, FlowEdge, FlowRequest, FlowCo
 
 /** API exposta ao renderer via contextBridge, em `window.vvpost`. */
 export interface VvpostApi {
+  /** Idioma da interface desta janela (pt-BR ou en), resolvido pelo main antes de abrir. */
+  readonly locale: string
+  /** A escolha de idioma das Configurações: um idioma ou seguir o sistema. */
+  getLocalePreference(): Promise<LocalePreference>
+  /** Grava a escolha e recarrega a janela no idioma novo. */
+  setLocalePreference(pref: LocalePreference): Promise<void>
   getResourceUsage(): Promise<ResourceUsage>
   /** Sinaliza o primeiro paint ao benchmark. Não faz nada fora do modo bench. */
   reportFirstPaint(): void

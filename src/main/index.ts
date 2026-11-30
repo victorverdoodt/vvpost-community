@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { isLocalePreference, LOCALE_ARG } from '@shared/locale'
 import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
 import { benchEnabled, finishBench } from './bench'
 import { connectEnterpriseIdentity } from './enterprise/identity'
 import * as identity from './identity'
+import { currentLocale, readLocalePreference, writeLocalePreference } from './locale'
 import { getResourceUsage } from './memory'
 import { setBundledEnterpriseModule } from './secret-engine/backend'
 import { startUxStudy, trackFlow, trackRequest, trackScenarios, trackUx, uxStudyEnabled } from './ux-study'
@@ -50,7 +52,7 @@ if (printJob === null && !app.requestSingleInstanceLock()) {
 let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
-  mainWindow = new BrowserWindow({
+  const win = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 900,
@@ -73,12 +75,14 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
-      v8CacheOptions: 'bypassHeatCheck'
+      v8CacheOptions: 'bypassHeatCheck',
+      additionalArguments: [`${LOCALE_ARG}${currentLocale()}`]
     }
   })
 
-  mainWindow.once('ready-to-show', () => {
-    if (!benchEnabled) mainWindow?.show()
+  mainWindow = win
+  win.once('ready-to-show', () => {
+    if (!benchEnabled) win.show()
   })
 
   // Links externos abrem no navegador do sistema, nunca dentro do app.
@@ -88,8 +92,9 @@ function createWindow(): void {
   })
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
 
-  mainWindow.on('closed', () => {
-    mainWindow = null
+  win.on('closed', () => {
+    // Trocar o idioma abre a janela nova antes de fechar a velha.
+    if (mainWindow === win) mainWindow = null
   })
 
   const devServerUrl = process.env['ELECTRON_RENDERER_URL']
@@ -483,6 +488,19 @@ function registerIpc(): void {
   identity.onIdentityChange((state) => mainWindow?.webContents.send(IpcChannel.IdentityChanged, state))
   ipcMain.on(IpcChannel.UxStudyTrack, (_e, type: unknown, data: unknown) => trackUx(type, data))
   ipcMain.handle(IpcChannel.UxStudyStatus, () => uxStudyEnabled())
+  ipcMain.handle(IpcChannel.LocaleGet, () => readLocalePreference())
+  // O idioma vai no argumento do renderer: troca gravando a escolha e reabrindo a janela.
+  ipcMain.handle(IpcChannel.LocaleSet, async (_e, pref: unknown) => {
+    if (!isLocalePreference(pref)) throw new Error('idioma inválido')
+    await writeLocalePreference(pref)
+    const old = mainWindow
+    createWindow()
+    if (old) {
+      mainWindow?.setBounds(old.getBounds())
+      if (old.isMaximized()) mainWindow?.maximize()
+      old.destroy()
+    }
+  })
   ipcMain.on(IpcChannel.BenchFirstPaint, () => {
     if (benchEnabled && mainWindow) finishBench(getResourceUsage, mainWindow.webContents)
   })

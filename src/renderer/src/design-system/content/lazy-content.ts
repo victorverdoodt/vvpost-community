@@ -39,9 +39,11 @@ export function wrapTables(html: string): string {
   return html.replace(/<table\b[^>]*>|<\/table\s*>/gi, (tag) => {
     if (tag[1] === '/') {
       depth = Math.max(0, depth - 1)
+      // i18n-ignore-next-line: HTML/código gerado, não é texto de interface
       return depth === 0 ? `${tag}</div>` : tag
     }
     depth++
+    // i18n-ignore-next-line: HTML/código gerado, não é texto de interface
     return depth === 1 ? `<div class="md-table">${tag}` : tag
   })
 }

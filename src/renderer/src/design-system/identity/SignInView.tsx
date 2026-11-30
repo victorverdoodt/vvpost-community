@@ -4,6 +4,7 @@ import { Button } from '../primitives/Button'
 import { cx } from '../cx'
 import { AuthProviderSelector } from './AuthProviderSelector'
 import { PROVIDER_NAME, type AuthProvider, type OrganizationRef } from './types'
+import { t } from '../../i18n'
 
 /**
  * Login corporativo opcional. Abre o navegador do sistema (Authorization Code com PKCE); o app
@@ -21,12 +22,13 @@ export function SignInView(props: {
   const [provider, setProvider] = useState<AuthProvider>(props.providers[0] ?? 'azureAd')
   const busy = props.status === 'signingIn'
   return (
-    <section aria-label="Entrar com a conta corporativa" className={cx('flex flex-col gap-3 text-xs', props.className)}>
+    <section aria-label={t('Entrar com a conta corporativa')} className={cx('flex flex-col gap-3 text-xs', props.className)}>
       <div>
-        <h2 className="text-sm font-semibold text-fg">{props.status === 'expired' ? 'Sessão expirada' : 'Conta corporativa'}</h2>
+        <h2 className="text-sm font-semibold text-fg">{props.status === 'expired' ? t('Sessão expirada') : t('Conta corporativa')}</h2>
         <p className="mt-1 text-muted">
-          {props.organization ? `Entre na ${props.organization.name} para usar SSO, ` : 'Entre para usar SSO, '}
-          catálogo, broker de segredos e execução remota. O resto do VVPost funciona sem login.
+          {props.organization
+            ? t('Entre na {name} para usar SSO, catálogo, broker de segredos e execução remota. O resto do VVPost funciona sem login.', { name: props.organization.name })
+            : t('Entre para usar SSO, catálogo, broker de segredos e execução remota. O resto do VVPost funciona sem login.')}
         </p>
       </div>
       <AuthProviderSelector providers={props.providers} value={provider} onChange={setProvider} disabled={busy} />
@@ -37,11 +39,11 @@ export function SignInView(props: {
       )}
       <div className="flex items-center gap-2">
         <Button variant="primary" icon={<LogIn size={14} aria-hidden />} disabled={busy} onClick={() => props.onSignIn(provider)}>
-          {busy ? 'Esperando o navegador…' : `Entrar com ${PROVIDER_NAME[provider]}`}
+          {busy ? t('Esperando o navegador…') : t('Entrar com {x1}', { x1: PROVIDER_NAME[provider] })}
         </Button>
         {props.onCancel && (
           <Button variant="ghost" onClick={props.onCancel}>
-            Continuar sem conta
+            {t('Continuar sem conta')}
           </Button>
         )}
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { FlaskConical, Network, Workflow } from 'lucide-react'
 import { CommandPalette, MethodBadge, type Command } from '../design-system'
 import { navigate } from '../lib/navigate'
+import { t } from '../i18n'
 
 /**
  * Procurar no projeto (Ctrl+Shift+F): conectores, endpoints, cenários e fluxos do workspace,
@@ -66,8 +67,8 @@ export function ProjectSearch(props: { onClose: () => void }) {
     <CommandPalette
       commands={items ?? []}
       loading={items === null}
-      label="Procurar no projeto"
-      placeholder="Procurar conector, endpoint, cenário ou fluxo…"
+      label={t('Procurar no projeto')}
+      placeholder={t('Procurar conector, endpoint, cenário ou fluxo…')}
       onClose={props.onClose}
     />
   )

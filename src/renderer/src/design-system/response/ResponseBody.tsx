@@ -28,6 +28,7 @@ import { jsonCommandFor, jsonValueEntries, useJsonCommand, VariableDialog, type 
 import { ResponsePreview } from './ResponsePreview'
 import { containerKeys, highlight, jsonHighlight, pathKey, type Highlight, type Segment } from './segments'
 import { Visualizer } from './Visualizer'
+import { t } from '../../i18n'
 
 /** Acima disso o corpo é mostrado como veio, sem formatar, para não travar a interface. */
 const PRETTY_LIMIT = 2 * 1024 * 1024
@@ -41,12 +42,12 @@ const BASE64_LIMIT = 1536 * 1024
 export type BodyView = 'pretty' | 'raw' | 'hex' | 'base64' | 'preview' | 'visualize'
 
 const VIEWS: { value: BodyView; label: string; title: string }[] = [
-  { value: 'pretty', label: 'Pretty', title: 'Formatado e realçado pela linguagem' },
-  { value: 'raw', label: 'Raw', title: 'O corpo exatamente como veio' },
-  { value: 'preview', label: 'Preview', title: 'HTML, imagem, PDF, áudio e vídeo renderizados (isolado, sem scripts nem rede)' },
-  { value: 'visualize', label: 'Visualize', title: 'Template seu sobre a resposta (como o pm.visualizer)' },
-  { value: 'hex', label: 'Hex', title: 'Bytes em hexadecimal' },
-  { value: 'base64', label: 'Base64', title: 'Bytes em Base64' }
+  { value: 'pretty', label: t('Pretty'), title: t('Formatado e realçado pela linguagem') },
+  { value: 'raw', label: 'Raw', title: t('O corpo exatamente como veio') },
+  { value: 'preview', label: t('Preview'), title: t('HTML, imagem, PDF, áudio e vídeo renderizados (isolado, sem scripts nem rede)') },
+  { value: 'visualize', label: t('Visualize'), title: t('Template seu sobre a resposta (como o pm.visualizer)') },
+  { value: 'hex', label: 'Hex', title: t('Bytes em hexadecimal') },
+  { value: 'base64', label: 'Base64', title: t('Bytes em Base64') }
 ]
 
 interface Display extends Highlight {
@@ -124,20 +125,20 @@ export default function ResponseBody(props: {
     if (view === 'hex') {
       return plain(hexDump(bytes, HEX_LIMIT), {
         ...(bytes.length > HEX_LIMIT && {
-          notice: `Mostrando os primeiros ${formatBytes(HEX_LIMIT)} de ${formatBytes(bytes.length)}. Salve a resposta para ter todos os bytes.`
+          notice: t('Mostrando os primeiros {bytes} de {bytes2}. Salve a resposta para ter todos os bytes.', { bytes: formatBytes(HEX_LIMIT), bytes2: formatBytes(bytes.length) })
         })
       })
     }
     if (view === 'base64') {
       return plain(bytesToBase64(bytes.subarray(0, BASE64_LIMIT)), {
         ...(bytes.length > BASE64_LIMIT && {
-          notice: `Mostrando os primeiros ${formatBytes(BASE64_LIMIT)} de ${formatBytes(bytes.length)}.`
+          notice: t('Mostrando os primeiros {bytes} de {bytes2}.', { bytes: formatBytes(BASE64_LIMIT), bytes2: formatBytes(bytes.length) })
         })
       })
     }
     if (view !== 'pretty') return null
     if (response.body.length > PRETTY_LIMIT) {
-      return plain(response.body, { notice: `Corpo acima de ${formatBytes(PRETTY_LIMIT)}: mostrado sem formatar.` })
+      return plain(response.body, { notice: t('Corpo acima de {bytes}: mostrado sem formatar.', { bytes: formatBytes(PRETTY_LIMIT) }) })
     }
     if (language === 'json') {
       if (!parsedJson) return { ...highlightIfSmall(response.body, 'json'), filterable: null }
@@ -152,7 +153,7 @@ export default function ResponseBody(props: {
           return {
             ...(h.text.length > HIGHLIGHT_LIMIT ? { text: h.text, segments: [{ text: h.text }], paths: [] } : h),
             filterable: 'jsonpath',
-            ...(!matches.length && { filterError: 'Nenhum resultado para este caminho' })
+            ...(!matches.length && { filterError: t('Nenhum resultado para este caminho') })
           }
         } catch (err) {
           return { ...jsonPretty(parsedJson.value, collapsed), filterable: 'jsonpath', filterError: (err as Error).message }
@@ -167,7 +168,7 @@ export default function ResponseBody(props: {
         return {
           ...highlightIfSmall(out.text, language),
           filterable: 'xpath',
-          ...(!out.count && { filterError: 'Nenhum resultado para esta expressão' })
+          ...(!out.count && { filterError: t('Nenhum resultado para esta expressão') })
         }
       }
       return { ...highlightIfSmall(formatXml(response.body), language), filterable: 'xpath' }
@@ -212,8 +213,8 @@ export default function ResponseBody(props: {
         encoding: response.bodyBase64 !== undefined ? 'base64' : 'utf8'
       })
       .then((r) => {
-        if (r.ok) notify(`Resposta salva em ${r.path}`, 'success')
-        else if (r.reason === 'error') notify(`Não deu para salvar: ${r.message}`, 'danger')
+        if (r.ok) notify(t('Resposta salva em {path}', { path: r.path }), 'success')
+        else if (r.reason === 'error') notify(t('Não deu para salvar: {message}', { message: r.message }), 'danger')
       })
   }
 
@@ -293,7 +294,7 @@ export default function ResponseBody(props: {
     >
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-2 text-xs text-muted">
         <SegmentedControl
-          label="Modo de visualização do corpo"
+          label={t('Modo de visualização do corpo')}
           value={view}
           onChange={(v) => {
             setView(v)
@@ -304,7 +305,7 @@ export default function ResponseBody(props: {
         />
         {view === 'pretty' && (
           <select
-            aria-label="Linguagem do Pretty"
+            aria-label={t('Linguagem do Pretty')}
             className={`${controlClass} h-6`}
             value={chosenLanguage}
             onChange={(e) => {
@@ -312,7 +313,7 @@ export default function ResponseBody(props: {
               setFilter(null)
             }}
           >
-            <option value="auto">Auto ({LANGUAGE_LABELS[detected]})</option>
+            <option value="auto">{t('Auto ({language})', { language: LANGUAGE_LABELS[detected] })}</option>
             {(Object.keys(LANGUAGE_LABELS) as BodyLanguage[]).map((l) => (
               <option key={l} value={l}>
                 {LANGUAGE_LABELS[l]}
@@ -323,7 +324,7 @@ export default function ResponseBody(props: {
         <span className="flex-1" />
         {display?.filterable && (
           <IconButton
-            label={display.filterable === 'jsonpath' ? 'Filtrar com JSONPath' : 'Filtrar com XPath'}
+            label={display.filterable === 'jsonpath' ? t('Filtrar com JSONPath') : t('Filtrar com XPath')}
             active={filter !== null}
             onClick={() => setFilter((f) => (f === null ? '' : null))}
           >
@@ -332,18 +333,18 @@ export default function ResponseBody(props: {
         )}
         {textView && (
           <>
-            <IconButton label="Buscar (Ctrl+F)" active={!!search} onClick={() => (search ? setSearch(null) : openSearch())}>
+            <IconButton label={t('Buscar (Ctrl+F)')} active={!!search} onClick={() => (search ? setSearch(null) : openSearch())}>
               <Search size={14} aria-hidden />
             </IconButton>
-            <IconButton label={wrap ? 'Não quebrar linhas' : 'Quebrar linhas'} active={wrap} onClick={() => setWrap((w) => !w)}>
+            <IconButton label={wrap ? t('Não quebrar linhas') : t('Quebrar linhas')} active={wrap} onClick={() => setWrap((w) => !w)}>
               <WrapText size={14} aria-hidden />
             </IconButton>
           </>
         )}
-        <IconButton label={copied ? 'Copiado' : 'Copiar corpo'} onClick={copy}>
+        <IconButton label={copied ? t('Copiado') : t('Copiar corpo')} onClick={copy}>
           {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
         </IconButton>
-        <IconButton label="Salvar resposta em arquivo" onClick={save}>
+        <IconButton label={t('Salvar resposta em arquivo')} onClick={save}>
           <Download size={14} aria-hidden />
         </IconButton>
       </div>
@@ -352,7 +353,7 @@ export default function ResponseBody(props: {
         <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-2 text-xs">
           <Filter size={12} aria-hidden className={filter.trim() && !display.filterError ? 'text-success' : 'text-muted'} />
           <input
-            aria-label={display.filterable === 'jsonpath' ? 'Filtro JSONPath' : 'Filtro XPath'}
+            aria-label={display.filterable === 'jsonpath' ? t('Filtro JSONPath') : t('Filtro XPath')}
             aria-invalid={display.filterError ? true : undefined}
             placeholder={display.filterable === 'jsonpath' ? '$.data[*].id' : '//item/name'}
             className={`${controlClass} h-6 flex-1 font-mono ${display.filterError ? 'border-warning' : ''}`}
@@ -365,7 +366,7 @@ export default function ResponseBody(props: {
             }}
           />
           {display.filterError && filter.trim() && <span className="truncate text-warning">{display.filterError}</span>}
-          <IconButton label="Limpar filtro" onClick={() => setFilter(null)}>
+          <IconButton label={t('Limpar filtro')} onClick={() => setFilter(null)}>
             <X size={14} aria-hidden />
           </IconButton>
         </div>
@@ -373,7 +374,7 @@ export default function ResponseBody(props: {
 
       {search && textView && (
         <FindBar
-          label="Buscar na resposta"
+          label={t('Buscar na resposta')}
           state={search}
           onChange={setSearch}
           onClose={() => {
@@ -388,7 +389,7 @@ export default function ResponseBody(props: {
 
       {display && content ? (
         <CodeEditor
-          ariaLabel="Corpo da resposta"
+          ariaLabel={t('Corpo da resposta')}
           value={display.text}
           content={content}
           wrap={wrap}
@@ -400,7 +401,7 @@ export default function ResponseBody(props: {
             (response.truncated || display.notice) && (
               <p className="px-3 pt-2 font-sans text-xs text-warning">
                 {response.truncated
-                  ? `Mostrando só o começo do corpo (${formatBytes(response.sizeBytes)} no total).`
+                  ? t('Mostrando só o começo do corpo ({bytes} no total).', { bytes: formatBytes(response.sizeBytes) })
                   : display.notice}
               </p>
             )
@@ -441,7 +442,7 @@ function highlightIfSmall(text: string, language: BodyLanguage): Highlight {
 /** XPath sobre XML ou HTML (o filtro do Postman para esses tipos), com o DOMParser do renderer. */
 function evaluateXPath(text: string, expr: string, language: 'xml' | 'html'): { text: string; count: number } | { error: string } {
   const doc = new DOMParser().parseFromString(text, language === 'xml' ? 'application/xml' : 'text/html')
-  if (language === 'xml' && doc.querySelector('parsererror')) return { error: 'O corpo não é XML válido' }
+  if (language === 'xml' && doc.querySelector('parsererror')) return { error: t('O corpo não é XML válido') }
   let result: XPathResult
   try {
     result = doc.evaluate(expr, doc, doc.createNSResolver(doc.documentElement), XPathResult.ANY_TYPE, null)
@@ -508,7 +509,7 @@ function renderSegments(segments: Segment[], matches: [number, number][], curren
           key={key++}
           className={seg.pick !== undefined && seg.pick === selected ? `${seg.cls ?? ''} rounded-sm bg-accent/20 outline outline-1 outline-accent/50` : seg.cls}
           {...(seg.pick !== undefined && { 'data-pick': seg.pick })}
-          {...(seg.folded && { 'data-folded': '', title: 'Expandir' })}
+          {...(seg.folded && { 'data-folded': '', title: t('Expandir') })}
           {...(seg.pick !== undefined && seg.pick === selected && { 'data-selected': '' })}
         >
           {inner}

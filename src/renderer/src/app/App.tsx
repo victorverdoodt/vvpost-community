@@ -88,6 +88,7 @@ import { CLOSE_DOC, docKey, docTitle, OPEN_DOC, type DocRef } from './workspace/
 import { docIcon } from './workspace/icons'
 import { NewItem, showNewItem } from './workspace/NewItem'
 import { mergeOrder, neighborOf, parseSourceKey, sourceKey } from './workspace/order'
+import { t } from '../i18n'
 
 // A documentação rica (marked, Mermaid) é um chunk à parte, carregado no primeiro pedido.
 const DocsViewer = lazy(() => import('../modules/docs/DocsViewer'))
@@ -180,7 +181,7 @@ export function App() {
   const explorerHeightSize = usePanelSize('explorer.height', EXPLORER_HEIGHT)
   // Arrastar o explorador pelo grip, como uma view do VS Code: a área é a janela de trabalho.
   const workbench = useRef<HTMLDivElement>(null)
-  const explorerDock = useDock({ label: 'o explorador', area: () => workbench.current, sides: EXPLORER_SIDES, current: explorerSide, move: setExplorerSide })
+  const explorerDock = useDock({ label: t('o explorador'), area: () => workbench.current, sides: EXPLORER_SIDES, current: explorerSide, move: setExplorerSide })
   const shellMenu = useContextMenu()
   const [explorerShown, setExplorerShown] = useLayoutChoice('explorer.shown', rememberedExplorer() ? 'open' : 'closed', SHOWN)
   const explorer = explorerShown === 'open'
@@ -267,9 +268,9 @@ export function App() {
       }
       if (key.startsWith('doc:') && dirtyRef.current.has(key)) {
         const ok = await dialog.confirm({
-          title: 'Fechar sem salvar?',
-          message: 'As mudanças desta aba ainda não foram salvas e vão se perder.',
-          confirmLabel: 'Fechar sem salvar',
+          title: t('Fechar sem salvar?'),
+          message: t('As mudanças desta aba ainda não foram salvas e vão se perder.'),
+          confirmLabel: t('Fechar sem salvar'),
           danger: true
         })
         if (!ok) return
@@ -460,7 +461,7 @@ export function App() {
     () => [
       ...panels.map((p) => ({
         id: `open-${p.id}`,
-        title: `Abrir ${p.label}`,
+        title: t('Abrir {label}', { label: p.label }),
         group: 'Módulo',
         ...(p.key !== undefined && { hint: formatShortcut(`Mod+${p.key}`) }),
         icon: <p.icon size={16} aria-hidden />,
@@ -468,7 +469,7 @@ export function App() {
       })),
       {
         id: 'new-request',
-        title: 'Nova requisição',
+        title: t('Nova requisição'),
         group: 'Quick Request',
         hint: formatShortcut(Shortcut.newRequest),
         icon: <Zap size={16} aria-hidden />,
@@ -477,7 +478,7 @@ export function App() {
       },
       {
         id: 'new-item',
-        title: 'Novo…',
+        title: t('Novo…'),
         group: 'Workspace',
         hint: formatShortcut(Shortcut.newItem),
         icon: <Plus size={16} aria-hidden />,
@@ -486,7 +487,7 @@ export function App() {
       },
       {
         id: 'toggle-explorer',
-        title: explorer ? 'Ocultar o explorador' : 'Mostrar o explorador',
+        title: explorer ? t('Ocultar o explorador') : t('Mostrar o explorador'),
         group: 'Workspace',
         hint: formatShortcut(Shortcut.toggleExplorer),
         icon: <FolderTree size={16} aria-hidden />,
@@ -514,7 +515,7 @@ export function App() {
       })),
       ...(['top', 'left', 'right'] as const).map((side) => ({
         id: `quick-edit-dock-${side}`,
-        title: moveLabel('a edição da requisição', side),
+        title: moveLabel(t('a edição da requisição'), side),
         group: 'Layout',
         icon: <PanelsTopLeft size={16} aria-hidden />,
         keywords: ['layout', 'lado a lado', 'resposta', 'quick request', 'mover', 'dividir'],
@@ -534,7 +535,7 @@ export function App() {
       })),
       {
         id: 'inspector-join',
-        title: 'Juntar o inspector à lista lateral (como aba)',
+        title: t('Juntar o inspector à lista lateral (como aba)'),
         group: 'Layout',
         icon: <PanelsTopLeft size={16} aria-hidden />,
         keywords: ['layout', 'aba', 'abas', 'juntar', 'agrupar', 'inspector', 'lista'],
@@ -542,17 +543,17 @@ export function App() {
       },
       {
         id: 'layout-save',
-        title: 'Salvar o layout como…',
+        title: t('Salvar o layout como…'),
         group: 'Layout',
         icon: <Save size={16} aria-hidden />,
         keywords: ['layout', 'nome', 'perfil', 'guardar', 'painéis'],
         run: () =>
           void dialog
             .prompt({
-              title: 'Salvar o layout',
-              label: 'Nome do layout',
+              title: t('Salvar o layout'),
+              label: t('Nome do layout'),
               initial: '',
-              validate: (v) => (v.length > MAX_LAYOUT_NAME ? `Até ${MAX_LAYOUT_NAME} caracteres.` : undefined)
+              validate: (v) => (v.length > MAX_LAYOUT_NAME ? t('Até {MAX_LAYOUT_NAME} caracteres.', { MAX_LAYOUT_NAME }) : undefined)
             })
             .then((name) => {
               if (!name) return
@@ -563,7 +564,7 @@ export function App() {
       ...layouts.flatMap((name) => [
         {
           id: `layout-apply-${name}`,
-          title: `Usar o layout ${name}`,
+          title: t('Usar o layout {name}', { name }),
           group: 'Layout',
           icon: <LayoutTemplate size={16} aria-hidden />,
           keywords: ['layout', 'nome', 'perfil', 'aplicar', 'trocar'],
@@ -571,7 +572,7 @@ export function App() {
         },
         {
           id: `layout-delete-${name}`,
-          title: `Apagar o layout ${name}`,
+          title: t('Apagar o layout {name}', { name }),
           group: 'Layout',
           icon: <Trash2 size={16} aria-hidden />,
           keywords: ['layout', 'nome', 'perfil', 'remover'],
@@ -583,7 +584,7 @@ export function App() {
       ]),
       {
         id: 'layout-reset',
-        title: 'Restaurar o layout dos painéis',
+        title: t('Restaurar o layout dos painéis'),
         group: 'Layout',
         icon: <RotateCcw size={16} aria-hidden />,
         keywords: ['tamanho', 'largura', 'altura', 'painel', 'redimensionar', 'padrão'],
@@ -591,7 +592,7 @@ export function App() {
       },
       {
         id: 'focus-url',
-        title: 'Ir para a URL',
+        title: t('Ir para a URL'),
         group: 'Quick Request',
         hint: formatShortcut(Shortcut.focusUrl),
         icon: <TextCursorInput size={16} aria-hidden />,
@@ -599,7 +600,7 @@ export function App() {
       },
       {
         id: 'find',
-        title: 'Buscar na tela',
+        title: t('Buscar na tela'),
         group: 'Workspace',
         hint: formatShortcut(Shortcut.find),
         icon: <TextSearch size={16} aria-hidden />,
@@ -611,7 +612,7 @@ export function App() {
       },
       {
         id: 'search-project',
-        title: 'Procurar no projeto…',
+        title: t('Procurar no projeto…'),
         group: 'Workspace',
         hint: formatShortcut(Shortcut.searchProject),
         icon: <Search size={16} aria-hidden />,
@@ -620,7 +621,7 @@ export function App() {
       },
       {
         id: 'workspace-new',
-        title: 'Novo projeto a partir de um modelo…',
+        title: t('Novo projeto a partir de um modelo…'),
         group: 'Workspace',
         keywords: ['criar', 'template', 'começar', 'vazio'],
         icon: <FolderPlus size={16} aria-hidden />,
@@ -628,7 +629,7 @@ export function App() {
       },
       {
         id: 'workspace-open',
-        title: 'Trocar a pasta do workspace…',
+        title: t('Trocar a pasta do workspace…'),
         group: 'Workspace',
         icon: <FolderOpen size={16} aria-hidden />,
         run: switchWorkspace
@@ -637,7 +638,7 @@ export function App() {
         ? [
             {
               id: 'workspace-project-switch',
-              title: 'Trocar de projeto do workspace…',
+              title: t('Trocar de projeto do workspace…'),
               group: 'Workspace',
               keywords: ['projeto', 'compartilhado', 'subpasta'],
               icon: <Layers size={16} aria-hidden />,
@@ -647,7 +648,7 @@ export function App() {
         : []),
       {
         id: 'workspace-convert-flows',
-        title: 'Converter conectores para fluxos…',
+        title: t('Converter conectores para fluxos…'),
         group: 'Workspace',
         keywords: ['migrar', 'migrate', 'fluxo-base', 'formato'],
         icon: <Workflow size={16} aria-hidden />,
@@ -658,7 +659,7 @@ export function App() {
       },
       {
         id: 'workspace-project-new',
-        title: 'Novo projeto no workspace…',
+        title: t('Novo projeto no workspace…'),
         group: 'Workspace',
         keywords: ['projeto', 'subpasta', 'criar', 'compartilhado'],
         icon: <Layers size={16} aria-hidden />,
@@ -666,14 +667,14 @@ export function App() {
       },
       {
         id: 'docs-project',
-        title: 'Gerar documentação do projeto',
+        title: t('Gerar documentação do projeto'),
         group: 'Workspace',
         icon: <BookOpen size={16} aria-hidden />,
         run: () => openDocs({ kind: 'project' })
       },
       {
         id: 'onboarding-show',
-        title: 'Mostrar os primeiros passos',
+        title: t('Mostrar os primeiros passos'),
         group: 'Workspace',
         keywords: ['onboarding', 'começar', 'tutorial', 'ajuda'],
         icon: <ListChecks size={16} aria-hidden />,
@@ -683,15 +684,15 @@ export function App() {
         id: 'toggle-secrets',
         title:
           services.engine?.status === 'running'
-            ? 'Desligar o mock de Secret Managers'
-            : 'Ligar o mock de Secret Managers',
+            ? t('Desligar o mock de Secret Managers')
+            : t('Ligar o mock de Secret Managers'),
         group: 'Serviço',
         icon: <KeyRound size={16} aria-hidden />,
         run: services.toggleEngine
       },
       {
         id: 'toggle-mcp',
-        title: services.mcp?.status === 'running' ? 'Desligar o servidor MCP' : 'Ligar o servidor MCP',
+        title: services.mcp?.status === 'running' ? t('Desligar o servidor MCP') : t('Ligar o servidor MCP'),
         group: 'Serviço',
         icon: <Bot size={16} aria-hidden />,
         run: services.toggleMcp
@@ -700,8 +701,8 @@ export function App() {
         id: 'toggle-webhooks',
         title:
           services.webhooks?.status === 'running'
-            ? 'Desligar o servidor de webhooks'
-            : 'Ligar o servidor de webhooks',
+            ? t('Desligar o servidor de webhooks')
+            : t('Ligar o servidor de webhooks'),
         group: 'Serviço',
         icon: <Webhook size={16} aria-hidden />,
         run: services.toggleWebhooks
@@ -770,14 +771,14 @@ export function App() {
     return [
       ...own,
       ...(own.length ? [separator] : []),
-      ...(src ? [] : [{ id: 'ws-close', label: 'Fechar', icon: <X size={14} aria-hidden />, shortcut: Shortcut.closeTab, run: () => void closeTab(key) }]),
+      ...(src ? [] : [{ id: 'ws-close', label: t('Fechar'), icon: <X size={14} aria-hidden />, shortcut: Shortcut.closeTab, run: () => void closeTab(key) }]),
       {
         id: 'ws-close-files',
-        label: 'Fechar os outros arquivos e ferramentas',
+        label: t('Fechar os outros arquivos e ferramentas'),
         disabled: files.length === 0,
         run: () => files.forEach((k) => void closeTab(k))
       },
-      { id: 'ws-new', label: 'Novo…', icon: <Plus size={14} aria-hidden />, shortcut: Shortcut.newItem, run: showNewItem }
+      { id: 'ws-new', label: t('Novo…'), icon: <Plus size={14} aria-hidden />, shortcut: Shortcut.newItem, run: showNewItem }
     ]
   }
 
@@ -806,15 +807,15 @@ export function App() {
           activeDoc={activeDoc}
           activeFlowId={activeFlowId}
           onNewRequest={newRequest}
-          headerMenu={shellMenu.bind('Explorador', explorerMoves)}
+          headerMenu={shellMenu.bind(t('Explorador'), explorerMoves)}
           // Só o grip: o menu do cabeçalho e a paleta movem pelo teclado, e o título cabe em 180 px.
-          dock={<DockGrip label="o explorador" onPointerDown={explorerDock.onPointerDown} />}
+          dock={<DockGrip label={t('o explorador')} onPointerDown={explorerDock.onPointerDown} />}
         />
       </Suspense>
       {explorerBottom ? (
         <ResizeHandle
           edge="top"
-          label="Altura do explorador"
+          label={t('Altura do explorador')}
           size={explorerHeight}
           min={EXPLORER_HEIGHT.min}
           max={explorerMaxHeight}
@@ -825,7 +826,7 @@ export function App() {
       ) : (
         <ResizeHandle
           edge={explorerSide === 'left' ? 'right' : 'left'}
-          label="Largura do explorador"
+          label={t('Largura do explorador')}
           size={explorerWidth}
           min={EXPLORER_MIN}
           max={explorerMax}
@@ -867,7 +868,7 @@ export function App() {
               {explorer && explorerSide === 'left' && explorerPane}
               <div className="flex min-w-0 flex-1 flex-col">
                 <WorkspaceTabs
-                  label="Abas do workspace"
+                  label={t('Abas do workspace')}
                   idPrefix="ws"
                   tabs={tabs}
                   activeId={shownKey}

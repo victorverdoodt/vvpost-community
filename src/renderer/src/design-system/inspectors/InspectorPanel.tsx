@@ -9,6 +9,7 @@ import { ResizeHandle } from '../layout/ResizeHandle'
 import { DOCK_REQUEST, DockGrip, dockEntries, useDock, useDockHost, type DockSide } from '../layout/dock'
 import { separator } from '../navigation/menu-entries'
 import { useContextMenu } from '../navigation/ContextMenu'
+import { t } from '../../i18n'
 
 const MIN = 280
 const MAX = 720
@@ -190,7 +191,7 @@ export function InspectorPanel(props: {
           separator,
           {
             id: 'dock-join',
-            label: `Juntar o inspector a ${host.label}, como aba`,
+            label: t('Juntar o inspector a {label}, como aba', { label: host.label }),
             run: () => {
               setJoined('yes')
               host.show()
@@ -237,7 +238,7 @@ export function InspectorPanel(props: {
           (bottom ? (
             <ResizeHandle
               edge="top"
-              label="Altura do inspector"
+              label={t('Altura do inspector')}
               size={shownHeight}
               min={HEIGHT.min}
               max={maxHeight}
@@ -248,7 +249,7 @@ export function InspectorPanel(props: {
           ) : (
             <ResizeHandle
               edge={side === 'left' ? 'right' : 'left'}
-              label="Largura do inspector"
+              label={t('Largura do inspector')}
               size={shownWidth}
               min={Math.min(MIN, maxWidth)}
               max={maxWidth}
@@ -259,15 +260,15 @@ export function InspectorPanel(props: {
           ))}
         <div
           className={cx('flex h-9 shrink-0 items-center gap-1 px-1.5', (open || bottom) && 'border-b border-border', !open && !bottom && 'flex-col')}
-          {...ctx.bind('Inspector', moveEntries)}
+          {...ctx.bind(t('Inspector'), moveEntries)}
         >
           <IconButton
             label={
               mode === 'drawer'
-                ? 'Fechar inspector (Ctrl+B)'
+                ? t('Fechar inspector (Ctrl+B)')
                 : open
-                  ? 'Recolher inspector (Ctrl+B)'
-                  : 'Mostrar inspector (Ctrl+B)'
+                  ? t('Recolher inspector (Ctrl+B)')
+                  : t('Mostrar inspector (Ctrl+B)')
             }
             aria-expanded={open}
             onClick={toggle}
@@ -280,7 +281,7 @@ export function InspectorPanel(props: {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-xs font-semibold">{props.title}</div>
               </div>
-              <IconButton label="Mover o inspector…" onClick={(e) => ctx.open(e.currentTarget, 'Mover o inspector', moveEntries())}>
+              <IconButton label={t('Mover o inspector…')} onClick={(e) => ctx.open(e.currentTarget, 'Mover o inspector', moveEntries())}>
                 <Move size={14} aria-hidden />
               </IconButton>
             </>

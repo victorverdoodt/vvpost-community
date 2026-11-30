@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import { cx } from '../cx'
 import { Kbd } from '../primitives/Kbd'
 import { matchesQuery } from './command-search'
+import { t } from '../../i18n'
 
 export interface Command {
   id: string
@@ -72,7 +73,7 @@ export function CommandPalette(props: {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={props.label ?? 'Paleta de comandos'}
+        aria-label={props.label ?? t('Paleta de comandos')}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
         className="w-[min(36rem,90vw)] overflow-hidden rounded-[var(--radius-card)] bg-elevated shadow-[var(--shadow-overlay)]"
@@ -83,8 +84,8 @@ export function CommandPalette(props: {
             ref={input}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={props.placeholder ?? 'Buscar ou executar comando…'}
-            aria-label={props.placeholder ? 'Procurar no projeto' : 'Buscar comando'}
+            placeholder={props.placeholder ?? t('Buscar ou executar comando…')}
+            aria-label={props.placeholder ? t('Procurar no projeto') : t('Buscar comando')}
             role="combobox"
             aria-expanded="true"
             aria-controls="command-palette-list"
@@ -97,12 +98,12 @@ export function CommandPalette(props: {
           id="command-palette-list"
           ref={list}
           role="listbox"
-          aria-label="Comandos"
+          aria-label={t('Comandos')}
           className="max-h-80 overflow-auto p-1"
         >
           {results.length === 0 && (
             <li className="px-3 py-6 text-center text-xs text-muted">
-              {props.loading ? 'Carregando o projeto…' : props.placeholder ? 'Nada encontrado no projeto.' : 'Nenhum comando encontrado.'}
+              {props.loading ? t('Carregando o projeto…') : props.placeholder ? t('Nada encontrado no projeto.') : t('Nenhum comando encontrado.')}
             </li>
           )}
           {results.map((c, i) => (

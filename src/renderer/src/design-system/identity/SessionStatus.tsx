@@ -1,12 +1,13 @@
 import type { EnterpriseIdentity } from '@shared/ipc'
 import { Badge, type Tone } from '../primitives/Badge'
+import { t } from '../../i18n'
 
 const states: Record<EnterpriseIdentity['session']['status'] | 'local', { tone: Tone; label: string }> = {
-  local: { tone: 'neutral', label: 'Local' },
-  signedOut: { tone: 'neutral', label: 'Desconectado' },
-  signingIn: { tone: 'info', label: 'Conectando…' },
-  signedIn: { tone: 'success', label: 'Conectado' },
-  expired: { tone: 'warning', label: 'Sessão expirada' }
+  local: { tone: 'neutral', label: t('Local') },
+  signedOut: { tone: 'neutral', label: t('Desconectado') },
+  signingIn: { tone: 'info', label: t('Conectando…') },
+  signedIn: { tone: 'success', label: t('Conectado') },
+  expired: { tone: 'warning', label: t('Sessão expirada') }
 }
 
 /**

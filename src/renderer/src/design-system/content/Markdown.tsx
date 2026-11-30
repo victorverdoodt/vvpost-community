@@ -7,6 +7,7 @@ import { splitFlowchart } from '@vvpost/core/docs/mermaid-split'
 import { markdownWithLines } from './markdown-lines'
 import { DIAGRAM_CACHE_LIMIT, LruCache, wrapTables } from './lazy-content'
 import { keepHeight, watchDiagram } from './lazy-diagrams'
+import { t } from '../../i18n'
 
 type MermaidApi = (typeof import('mermaid'))['default']
 type IconPack = Parameters<MermaidApi['registerIconPacks']>[0][number] & {
@@ -184,7 +185,7 @@ export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init
     if (!('svg' in result)) {
       const figure = document.createElement('figure')
       figure.className = 'mermaid-diagram mermaid-error'
-      figure.textContent = `Diagrama Mermaid inválido: ${result.error}`
+      figure.textContent = t('Diagrama Mermaid inválido: {error}', { error: result.error })
       code.parentElement!.replaceWith(figure)
       continue
     }
@@ -194,7 +195,7 @@ export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init
     // Um por vez: o Mermaid desenha num nó temporário do documento.
     for (const p of parts ?? []) drawn.push(await draw(p.source))
     if (parts && drawn.every((d) => 'svg' in d)) {
-      const figures = drawn.map((d, i) => figureOf((d as { svg: string }).svg, `Etapa ${i + 1} de ${parts.length} · ${parts[i]!.title}`))
+      const figures = drawn.map((d, i) => figureOf((d as { svg: string }).svg, t('Etapa {x1} de {length} · {title}', { x1: i + 1, length: parts.length, title: parts[i]!.title })))
       code.parentElement!.replaceWith(...figures)
     } else code.parentElement!.replaceWith(figureOf(result.svg))
   }
@@ -242,7 +243,7 @@ export function Markdown({ source, className = '', lines = false }: { source: st
         button.type = 'button'
         button.className = 'mermaid-edit'
         button.textContent = 'Editar'
-        button.title = 'Abrir no editor de diagramas'
+        button.title = t('Abrir no editor de diagramas')
         button.setAttribute('aria-label', `Editar ${label.toLowerCase()}`)
         button.addEventListener('click', () => editRef.current?.(text, label))
         figure.append(button)
@@ -263,7 +264,7 @@ export function Markdown({ source, className = '', lines = false }: { source: st
                 body.innerHTML = result.svg
                 figure.classList.remove('mermaid-error')
               } else {
-                body.textContent = `Diagrama Mermaid inválido: ${result.error}`
+                body.textContent = t('Diagrama Mermaid inválido: {error}', { error: result.error })
                 figure.classList.add('mermaid-error')
               }
               figure.classList.remove('mermaid-pending')
@@ -345,7 +346,7 @@ function MermaidDiagramBody({
   label: string
   edit: ((code: string, label: string) => void) | null
 }) {
-  if (!result) return <div className="text-xs text-muted">Desenhando {label}…</div>
+  if (!result) return <div className="text-xs text-muted">{t('Desenhando {label}…', { label })}</div>
   if ('error' in result) {
     return (
       <pre className="overflow-auto rounded-md border border-danger/40 p-2 text-xs text-danger">
@@ -369,11 +370,11 @@ function MermaidDiagramBody({
       <button
         type="button"
         className="mermaid-edit"
-        title="Abrir no editor de diagramas"
-        aria-label={`Editar ${label}`}
+        title={t('Abrir no editor de diagramas')}
+        aria-label={t('Editar {label}', { label })}
         onClick={() => edit(source, label)}
       >
-        Editar
+        {t('Editar')}
       </button>
       {figure}
     </div>

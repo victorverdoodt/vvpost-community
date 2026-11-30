@@ -101,6 +101,26 @@ auth por API key, `{{VAR}}`, gravador, Secret Sanitizer e histórico) contra as 
 direto no main process; a meta vale para a diferença das medianas. Se o app sair sem reportar, a mensagem diz se foi o lock de
 instância única ou se ele fechou antes do primeiro paint.
 
+## Idioma da interface
+
+A interface fala português do Brasil e inglês. O texto em português do código é a chave:
+`t('Configurações')` de `src/renderer/src/i18n` devolve o próprio texto em português e procura no
+catálogo inglês (`src/renderer/src/i18n/en/<área>.ts`) no outro idioma. O catálogo inglês é um chunk à
+parte, carregado antes do primeiro render só quando o idioma é inglês.
+
+- Variáveis: `t('Abrir {name}', { name })`. Plural: `t('{n} arquivo', { n, plural: '{n} arquivos' })`,
+  com `{ one, other }` no catálogo. Mesmo português, inglês diferente: `t('Abrir', { ctx: 'arquivo' })`
+  procura `arquivo|Abrir`. Com elementos no meio: `tr('Liga com {flag}', { flag: <code>…</code> })`.
+- O `test/i18n.test.ts` falha quando um `t()` não tem inglês, quando o catálogo tem sobra, quando as
+  variáveis não batem e quando um arquivo já traduzido volta a ter texto de interface fora do `t()`
+  (`node scripts/i18n-scan.mjs --files` lista o que falta). Texto que não é para pessoas (HTML gerado,
+  código, unidade) leva `// i18n-ignore` na linha.
+- O main resolve o idioma: Configurações → Idioma, depois `VVPOST_LOCALE`, depois o idioma do sistema.
+  Ele chega ao renderer como argumento da janela; trocar reabre a janela. Até todos os módulos estarem
+  traduzidos, o idioma do sistema não muda para inglês sozinho.
+- O `npm run test:e2e` fixa `VVPOST_LOCALE=pt-BR`, porque os E2E procuram o texto em português; o
+  `scripts/e2e-locale.mjs` cobre o inglês e a troca de idioma.
+
 ## Metas de desempenho
 
 As metas ficam em `perf-budgets.json` e o CI roda o benchmark em Linux e

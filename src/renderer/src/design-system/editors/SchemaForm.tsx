@@ -20,6 +20,7 @@ import {
   type FormPath,
   type Schema
 } from './schema-form'
+import { t } from '../../i18n'
 
 const icon = { size: 13, 'aria-hidden': true } as const
 const inputClass = `${controlClass} w-full font-mono`
@@ -50,7 +51,7 @@ export function SchemaForm(props: { schema: Schema; value: unknown; onChange: (v
     set: (path, next) => props.onChange(setIn(props.value, path, next))
   }
   return (
-    <div role="group" aria-label={props.label ?? 'Formulário do corpo'} className="flex flex-col gap-2 text-xs">
+    <div role="group" aria-label={props.label ?? t('Formulário do corpo')} className="flex flex-col gap-2 text-xs">
       <Node ctx={ctx} raw={props.schema} path={[]} depth={0} required />
     </div>
   )
@@ -61,7 +62,7 @@ function Node(props: { ctx: Ctx; raw: unknown; path: FormPath; depth: number; re
   const { ctx, path, depth } = props
   const s = resolveSchema(ctx.root, props.raw)
   const value = getIn(ctx.value, path)
-  if (depth > MAX_FORM_DEPTH) return <p className="text-muted">Campo aninhado demais para o formulário: edite no JSON.</p>
+  if (depth > MAX_FORM_DEPTH) return <p className="text-muted">{t('Campo aninhado demais para o formulário: edite no JSON.')}</p>
 
   const rawVariants = Array.isArray(s['oneOf']) ? s['oneOf'] : Array.isArray(s['anyOf']) ? s['anyOf'] : undefined
   const variants = variantsOf(ctx.root, s)
@@ -77,14 +78,14 @@ function Node(props: { ctx: Ctx; raw: unknown; path: FormPath; depth: number; re
           description={s['description']}
         >
           <select
-            aria-label={`Variante de ${pathName(path)}`}
+            aria-label={t('Variante de {x1}', { x1: pathName(path) })}
             className={inputClass}
             value={value === undefined && !props.required ? '' : String(chosen)}
             onChange={(e) =>
               ctx.set(path, e.target.value === '' ? undefined : initialValue(ctx.root, variants[Number(e.target.value)]))
             }
           >
-            {!props.required && <option value="">(não enviar)</option>}
+            {!props.required && <option value="">{t('(não enviar)')}</option>}
             {variants.map((v, i) => (
               <option key={i} value={i}>
                 {variantLabel(rawVariants[i], v, i)}
@@ -138,10 +139,10 @@ function ObjectNode(props: {
       {Object.entries(properties).map(([name, child]) => (
         <Node key={name} ctx={ctx} raw={child} path={[...path, name]} depth={depth + 1} required={required.has(name)} name={name} />
       ))}
-      {Object.keys(properties).length === 0 && <p className="text-muted">Objeto sem propriedades no schema: edite no JSON.</p>}
+      {Object.keys(properties).length === 0 && <p className="text-muted">{t('Objeto sem propriedades no schema: edite no JSON.')}</p>}
       {extras.length > 0 && (
         <p className="text-muted">
-          Fora do schema (ficam no corpo, edite no JSON): <span className="font-mono">{extras.join(', ')}</span>
+          {t('Fora do schema (ficam no corpo, edite no JSON):')} <span className="font-mono">{extras.join(', ')}</span>
         </p>
       )}
     </>
@@ -151,11 +152,11 @@ function ObjectNode(props: {
   if (absent && !props.required)
     return (
       <AddButton
-        label={`Adicionar ${props.name}`}
+        label={t('Adicionar {name}', { name: props.name })}
         hint={typeof s['description'] === 'string' ? s['description'] : undefined}
         onClick={() => ctx.set(path, initialValue(ctx.root, s))}
       >
-        {props.name} <span className="text-muted">(objeto)</span>
+        {props.name} <span className="text-muted">{t('(objeto)')}</span>
       </AddButton>
     )
   return (
@@ -163,7 +164,7 @@ function ObjectNode(props: {
       <legend className="flex items-center gap-1 px-1">
         <FieldTitle name={props.name} required={props.required} type="object" />
         {!props.required && (
-          <IconButton label={`Tirar ${pathName(path)} do corpo`} onClick={() => ctx.set(path, undefined)}>
+          <IconButton label={t('Tirar {x1} do corpo', { x1: pathName(path) })} onClick={() => ctx.set(path, undefined)}>
             <Trash2 {...icon} />
           </IconButton>
         )}
@@ -193,7 +194,7 @@ function ArrayNode(props: {
       <legend className="flex items-center gap-1 px-1">
         <FieldTitle name={name} required={props.required} type={typeLabel(ctx.root, s)} />
         {props.value !== undefined && !props.required && (
-          <IconButton label={`Tirar ${pathName(path)} do corpo`} onClick={() => ctx.set(path, undefined)}>
+          <IconButton label={t('Tirar {x1} do corpo', { x1: pathName(path) })} onClick={() => ctx.set(path, undefined)}>
             <Trash2 {...icon} />
           </IconButton>
         )}
@@ -205,12 +206,12 @@ function ArrayNode(props: {
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <Node ctx={ctx} raw={itemSchema} path={[...path, i]} depth={depth + 1} required />
           </div>
-          <IconButton label={`Remover o item ${i} de ${name}`} onClick={() => ctx.set([...path, i], undefined)}>
+          <IconButton label={t('Remover o item {i} de {name}', { i, name })} onClick={() => ctx.set([...path, i], undefined)}>
             <Trash2 {...icon} />
           </IconButton>
         </div>
       ))}
-      <AddButton label={`Adicionar item em ${name}`} onClick={add}>
+      <AddButton label={t('Adicionar item em {name}', { name })} onClick={add}>
         item
       </AddButton>
     </fieldset>
@@ -238,8 +239,8 @@ function Scalar(props: { ctx: Ctx; schema: Schema; path: FormPath; value: unknow
         value={current}
         onChange={(e) => ctx.set(path, e.target.value === '' ? undefined : JSON.parse(e.target.value))}
       >
-        {(optional || value === undefined) && <option value="">{optional ? '(não enviar)' : '(escolha)'}</option>}
-        {!known && value !== undefined && <option value={current}>{String(typeof value === 'string' ? value : current)} (fora do schema)</option>}
+        {(optional || value === undefined) && <option value="">{optional ? t('(não enviar)') : t('(escolha)')}</option>}
+        {!known && value !== undefined && <option value={current}>{String(typeof value === 'string' ? value : current)} {t('(fora do schema)')}</option>}
         {options.map((v) => (
           <option key={enumKey(v)} value={enumKey(v)}>
             {typeof v === 'string' ? v : enumKey(v)}
@@ -276,7 +277,7 @@ function Scalar(props: { ctx: Ctx; schema: Schema; path: FormPath; value: unknow
       <input
         aria-label={label}
         className={inputClass}
-        placeholder="valor ou JSON"
+        placeholder={t('valor ou JSON')}
         value={text}
         onChange={(e) => {
           if (!e.target.value) return clear()
@@ -313,8 +314,8 @@ function Scalar(props: { ctx: Ctx; schema: Schema; path: FormPath; value: unknow
 }
 
 function placeholder(s: Schema): string | undefined {
-  if ('default' in s) return `padrão: ${JSON.stringify(s['default'])}`
-  if (Array.isArray(s['examples']) && s['examples'].length) return `ex.: ${typeof s['examples'][0] === 'string' ? s['examples'][0] : JSON.stringify(s['examples'][0])}`
+  if ('default' in s) return t('padrão: {x1}', { x1: JSON.stringify(s['default']) })
+  if (Array.isArray(s['examples']) && s['examples'].length) return t('ex.: {x1}', { x1: typeof s['examples'][0] === 'string' ? s['examples'][0] : JSON.stringify(s['examples'][0]) })
   if (typeof s['format'] === 'string')
     return { 'date-time': '2026-01-31T12:00:00Z', date: 'AAAA-MM-DD', uuid: '00000000-0000-0000-0000-000000000000', email: 'nome@exemplo.com', uri: 'https://' }[s['format']]
   if (typeof s['pattern'] === 'string') return s['pattern']
@@ -326,7 +327,7 @@ function FieldTitle(props: { name?: string; required: boolean; type: string }) {
     <span className="flex min-w-0 items-baseline gap-1.5">
       {props.name !== undefined && <span className="truncate font-mono text-fg">{props.name}</span>}
       {props.required && (
-        <span className="text-danger" title="Obrigatório" aria-label="obrigatório">
+        <span className="text-danger" title={t('Obrigatório')} aria-label={t('obrigatório')}>
           *
         </span>
       )}

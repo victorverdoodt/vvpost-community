@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { IconButton } from '../../design-system'
 import { callLine, subscribeAgentCalls, type AgentCall } from '../../lib/mcp-activity'
 import { navigate } from '../../lib/navigate'
+import { t } from '../../i18n'
 
 /** Quanto a caixa fica depois da última resposta, sem chamada em andamento. */
 const LINGER_MS = 10_000
@@ -15,7 +16,7 @@ export function AgentCallLines({ call }: { call: AgentCall }) {
     <li className="flex flex-col">
       <span className="break-all">→ {callLine(call)}</span>
       {!call.done ? (
-        <span className="pl-3 text-muted">… em andamento</span>
+        <span className="pl-3 text-muted">{t('… em andamento')}</span>
       ) : call.error ? (
         <span className="pl-3 break-all text-danger">✗ {call.result ?? call.error}</span>
       ) : (
@@ -56,21 +57,21 @@ export function AgentActivity() {
 
   if (!visible || !calls.length) return null
   const last = calls.slice(-SHOWN)
-  const surface = calls.at(-1)?.surface === 'app' ? 'servidor do app' : 'iniciado pelo cliente'
+  const surface = calls.at(-1)?.surface === 'app' ? t('servidor do app') : t('iniciado pelo cliente')
   return (
     <section
       role="status"
       aria-live="polite"
-      aria-label="Atividade do agente pelo MCP"
+      aria-label={t('Atividade do agente pelo MCP')}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       className="fixed right-5 bottom-9 z-50 flex w-[440px] max-w-[calc(100vw-2.5rem)] flex-col gap-1 rounded-lg border border-accent bg-elevated/95 px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-fg shadow-lg"
     >
       <header className="flex items-center gap-2">
-        <button type="button" className="min-w-0 flex-1 truncate text-left hover:underline" title="Abrir MCP & IA" onClick={() => navigate({ module: 'mcp' })}>
-          Agente · MCP do VVPost <span className="text-muted">({surface})</span>
+        <button type="button" className="min-w-0 flex-1 truncate text-left hover:underline" title={t('Abrir MCP & IA')} onClick={() => navigate({ module: 'mcp' })}>
+          {t('Agente · MCP do VVPost')} <span className="text-muted">({surface})</span>
         </button>
-        <IconButton label="Esconder até a próxima chamada" className="h-5 w-5" onClick={() => setVisible(false)}>
+        <IconButton label={t('Esconder até a próxima chamada')} className="h-5 w-5" onClick={() => setVisible(false)}>
           <X size={12} aria-hidden />
         </IconButton>
       </header>

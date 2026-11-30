@@ -104,6 +104,26 @@ directly in the main process; the budget applies to the difference between the m
 exits without reporting, the message says whether it was the single-instance lock or whether it
 closed before the first paint.
 
+## Interface language
+
+The interface speaks Brazilian Portuguese and English. The Portuguese text in the code is the key:
+`t('Configurações')` from `src/renderer/src/i18n` returns it as is in Portuguese and looks it up in
+the English catalog (`src/renderer/src/i18n/en/<area>.ts`) otherwise. The English catalog is a
+separate chunk, loaded before the first render only when the language is English.
+
+- Variables: `t('Abrir {name}', { name })`. Plural: `t('{n} arquivo', { n, plural: '{n} arquivos' })`,
+  with `{ one, other }` in the catalog. Same Portuguese, different English: `t('Abrir', { ctx: 'arquivo' })`
+  looks up `arquivo|Abrir`. With elements in the middle: `tr('Liga com {flag}', { flag: <code>…</code> })`.
+- `test/i18n.test.ts` fails when a `t()` has no English, when the catalog has leftovers, when the
+  variables differ, and when a translated file has interface text outside `t()` again
+  (`node scripts/i18n-scan.mjs --files` lists what is left). Text that isn't for people (generated HTML,
+  code, units) gets `// i18n-ignore` on the line.
+- The language is resolved by the main process: Settings → Language, then `VVPOST_LOCALE`, then the
+  system language. It reaches the renderer as a window argument; changing it reopens the window.
+  Until every module is translated, the system language doesn't switch to English on its own.
+- `npm run test:e2e` pins `VVPOST_LOCALE=pt-BR`, because the E2E tests look for the Portuguese text;
+  `scripts/e2e-locale.mjs` covers English and switching languages.
+
 ## Performance budgets
 
 The budgets live in `perf-budgets.json`, and CI runs the benchmark on Linux and Windows on every
