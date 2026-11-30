@@ -171,9 +171,14 @@ valor,status
 
 ## No app
 
-- **Rodar N cenários** executa os cenários escolhidos em todos os ambientes marcados, 4 requisições por vez,
+- **Rodar N cenários** executa os cenários marcados em todos os ambientes marcados, 4 requisições por vez,
   pelo mesmo dispatcher e pela mesma auth do Quick Request (o token em cache é dividido).
-  `Ctrl+Enter` roda e `Esc` cancela.
+  `Ctrl+Enter` roda e `Esc` cancela. Cada linha tem uma caixa para entrar ou sair do lote, cada
+  endpoint marca os dele e a do cabeçalho marca ou desmarca todos. **Rodar no runner** manda o
+  lote inteiro, então fica desligado com algum cenário desmarcado.
+- Clicar num cenário mostra no inspector o que ele manda e confere, mesmo antes de rodar: o
+  endpoint, os overrides, as asserções e o resultado em cada ambiente, que abre o detalhe da
+  célula. Dali dá para **Rodar este cenário**, **Editar cenário** e **Abrir endpoint**.
 - Cada célula abre o detalhe. A primeira asserção que falhou vem em destaque, com esperado e
   recebido lado a lado; as outras ficam em **Ver todas as N asserções**. O detalhe tem **Abrir
   endpoint** (no Catálogo), **Abrir no Quick Request**, **Inspecionar resposta** e **Editar
