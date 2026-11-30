@@ -1036,7 +1036,6 @@ export default function TestsModule() {
             onRun={() => void runFlows([focusedFlow])}
             onOpen={() => navigate({ module: 'flows', flowId: focusedFlow.flow.id })}
             onClose={() => setFlowFocused(null)}
-            endpointHints={(connectorId, endpointId) => workspace?.connectors.find((c) => c.id === connectorId)?.endpoints.find((e) => e.id === endpointId)?.hints}
           />
         )}
         {!focusedFlow && (

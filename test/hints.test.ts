@@ -69,7 +69,7 @@ describe('dicas vivas', () => {
     expect(matchHints([{ doc: 'docs/descontos.md#erros', row: 'ORCAMENTO_DUPLICADO' }], failure(409, {}), docs)[0]?.title).toContain('Gere outro código')
   })
 
-  it('sucesso HTTP com status interno no corpo: a coluna que nomeia o campo acha a linha', async () => {
+  it('sucesso HTTP com status interno no corpo: só a dica ligada ao campo (field) aparece', async () => {
     const doc = [
       '# Desconto V2',
       '',
@@ -88,20 +88,20 @@ describe('dicas vivas', () => {
       '| 2 | Qualquer coisa |'
     ].join('\n')
     const dir = workspace({ 'docs/v2.md': doc })
-    const hints: Hint[] = [{ doc: 'docs/v2.md#status' }, { doc: 'docs/v2.md#mensagens' }]
+    const hints: Hint[] = [{ doc: 'docs/v2.md#status', field: 'body.solicitacao.statusInterno' }, { doc: 'docs/v2.md#mensagens' }]
     const docs = await loadHintDocs(dir, hints)
-    // HTTP 200, mas o statusInterno do corpo é 8: a linha "8 - Sem saldo" casa pela coluna Status interno.
+    // HTTP 200, mas o statusInterno do corpo é 8: a linha "8 - Sem saldo" casa; a seção sem field não aparece no sucesso.
     expect(matchHints(hints, failure(200, { solicitacao: { id: 'abc', statusInterno: 8 } }), docs)).toEqual([
       {
-        title: '8 - Sem saldo · Campanha sem saldo',
+        title: 'statusInterno: 8 - Sem saldo · Campanha sem saldo',
         doc: 'docs/v2.md#status',
         row: '8 - Sem saldo · Campanha sem saldo',
         preview: '| Status interno | Significado | O que fazer |\n| --- | --- | --- |\n| 8 - Sem saldo | Campanha sem saldo |  |'
       }
     ])
-    // statusCode também casa com "Status interno"? Não: o nome não bate. Mas statusCode com a coluna "Status" casa.
+    // Sem field, um sucesso não mostra dica, mesmo com a coluna Status citando o valor.
     const byStatus = await loadHintDocs(workspace({ 'docs/s.md': '| Status | Significado |\n|---|---|\n| 1 | Em andamento |\n' }), [{ doc: 'docs/s.md' }])
-    expect(matchHints([{ doc: 'docs/s.md' }], failure(200, { statusCode: 1 }), byStatus)[0]?.title).toBe('1 · Em andamento')
+    expect(matchHints([{ doc: 'docs/s.md' }], failure(200, { statusCode: 1 }), byStatus)).toEqual([])
     // Num sucesso, um valor solto que só por acaso aparece numa célula não vira dica.
     expect(matchHints(hints, failure(200, { pagina: 2, total: 99 }), docs)).toEqual([])
   })

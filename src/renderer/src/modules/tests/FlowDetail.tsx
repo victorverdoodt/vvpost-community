@@ -3,8 +3,7 @@ import type { FlowCase, FlowRunReport } from '@shared/ipc'
 import { Badge, Button, ErrorNotice, Field, InspectorSection, OutcomeCell, cx, failureKind, FAILURE_SHORT, formatMs } from '../../design-system'
 import { describeAssertion } from './ScenarioDetail'
 import { failingNode, flowChecks, flowOutcome, rowName, type TestFlow } from './flows'
-import type { Hint } from '@vvpost/schemas'
-import { ConfiguredHints, HintList } from './Hints'
+import { HintList } from './Hints'
 
 /** Marca de fluxo na lista e na matriz, no lugar do método de um endpoint: vários nós, roda inteiro. */
 export function FlowBadge(props: { className?: string }) {
@@ -51,8 +50,8 @@ export function flowCellTitle(report: FlowRunReport): string {
   if (report.outcome === 'canceled') return 'Cancelado'
   const node = failingNode(report)
   if (!node && report.case?.failures.length) return `Caso ${report.case.name}: ${report.case.failures.join('; ')}`
-  const hint = report.results.flatMap((r) => r.hints ?? [])[0]
-  const tip = hint ? ` · dica: ${hint.title}` : ''
+  const hint = finalHint(report)?.hints[0]
+  const tip = hint ? ` · ${hint.title}` : ''
   if (!node) return `Passou: ${report.results.length} nós em ${formatMs(report.durationMs)}${tip}`
   return `${node.name}: ${node.error?.code ?? 'erro'}${node.error?.message ? `: ${node.error.message}` : ''}${tip}`
 }
@@ -71,11 +70,8 @@ export function FlowDetail(props: {
   onRun: () => void
   onOpen: () => void
   onClose: () => void
-  /** As dicas de um endpoint do catálogo, para mostrar as dos nós de requisição do fluxo. */
-  endpointHints?: (connectorId: string, endpointId: string) => readonly Hint[] | undefined
 }) {
   const { flow, file, case: flowCase } = props.flow
-  const configured = configuredFlowHints(flow, props.endpointHints)
   const picked = props.picked
   const pickedEnv = picked && props.environments.find((e) => e.id === picked.environmentId)
   return (
@@ -116,7 +112,6 @@ export function FlowDetail(props: {
           <FlowChecks flow={flow} {...(flowCase && { flowCase })} wide />
         </div>
       </InspectorSection>
-      <ConfiguredHints hints={configured} {...(picked && { matched: picked.report.results.flatMap((r) => r.hints ?? []) })} />
       <InspectorSection title="Resultados" count={props.environments.length}>
         {props.environments.length === 0 ? (
           <p className="text-xs text-muted">Marque um ambiente para rodar o fluxo.</p>
@@ -156,19 +151,13 @@ export function FlowDetail(props: {
   )
 }
 
-/** As dicas do fluxo e as dos endpoints que os nós de requisição chamam, sem repetir a mesma seção. */
-export function configuredFlowHints(
-  flow: TestFlow['flow'],
-  endpointHints?: (connectorId: string, endpointId: string) => readonly Hint[] | undefined
-): (Hint & { from?: string })[] {
-  const out: (Hint & { from?: string })[] = [...(flow.hints ?? []).map((h) => ({ ...h, from: 'fluxo' }))]
-  for (const n of flow.nodes) {
-    if (n.type !== 'request' || !n.request.connector || !n.request.endpoint) continue
-    for (const h of endpointHints?.(n.request.connector, n.request.endpoint) ?? []) {
-      if (!out.some((o) => o.doc === h.doc && o.title === h.title)) out.push({ ...h, from: `nó ${n.name}` })
-    }
-  }
-  return out
+/**
+ * A dica do resultado do fluxo: a do último nó que terminou com dica (o status final do polling,
+ * por exemplo). Uma só, para a doc falar do resultado e não de cada passo.
+ */
+export function finalHint(report: FlowRunReport): { node: string; hints: NonNullable<FlowRunReport['results'][number]['hints']> } | undefined {
+  const last = [...report.results].reverse().find((r) => r.hints?.length)
+  return last && { node: last.name, hints: last.hints! }
 }
 
 const STATUS: Record<string, { text: string; className: string }> = {
@@ -181,6 +170,7 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
   const { report } = props
   const outcome = flowOutcome(report)
   const node = failingNode(report)
+  const resultHint = finalHint(report)
   return (
     <InspectorSection title={`Execução em ${props.environment}`} count={report.results.length}>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
@@ -212,6 +202,12 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
           />
         )
       )}
+      {resultHint && (
+        <div className="mt-2" aria-label="Resultado na documentação">
+          <div className="mb-1 text-xs text-muted">Resultado de {resultHint.node} na doc</div>
+          <HintList hints={resultHint.hints} />
+        </div>
+      )}
       <ol className="mt-2 flex flex-col gap-1 text-xs" aria-label="Nós do fluxo">
         {report.results.map((r) => {
           const expected = r.status === 'error' && r.name === report.case?.expectedError
@@ -233,7 +229,6 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
                 </span>
               )}
               {r.reason && <span className="text-muted">{r.reason}</span>}
-              <HintList hints={r.hints} className="mt-1" />
             </li>
           )
         })}

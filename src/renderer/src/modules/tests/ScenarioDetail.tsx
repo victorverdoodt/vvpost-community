@@ -1,7 +1,6 @@
 import { Network, Pencil, Play } from 'lucide-react'
 import type { CatalogConnector, CatalogScenario, ScenarioResult } from '@shared/ipc'
 import { Button, Field, InspectorSection, MethodBadge, OutcomeCell } from '../../design-system'
-import { ConfiguredHints } from './Hints'
 
 type CatalogEndpoint = CatalogConnector['endpoints'][number]
 
@@ -71,7 +70,6 @@ export function ScenarioDetail(props: {
           </ul>
         )}
       </InspectorSection>
-      <ConfiguredHints hints={endpoint.hints ?? []} />
       <InspectorSection title="Resultados" count={props.environments.length}>
         {props.environments.length === 0 ? (
           <p className="text-xs text-muted">Marque um ambiente para rodar o cenário.</p>

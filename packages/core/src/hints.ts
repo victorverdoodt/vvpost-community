@@ -218,8 +218,8 @@ export function matchHints(hints: readonly Hint[] | undefined, subject: HintSubj
     if (h.field && field === undefined) continue
     const row = section ? pickRow(section, subject, h.row, field) : undefined
     if (field && !row && !conditional) continue
-    // Sem when: num erro, qualquer linha citada; num sucesso, só a citada por uma coluna com nome (status interno no corpo).
-    if (conditional ? !whenHolds(h, subject) : !(row && (row.keyed || isFailure(subject)))) continue
+    // Sem when: com field, a linha do valor do campo (sucesso ou erro); sem field, só num erro, a linha que o resultado cita.
+    if (conditional ? !whenHolds(h, subject) : !(row && (field || isFailure(subject)))) continue
     const label = field ? `${fieldLabel(h.field!)}: ` : ''
     const title = h.title ?? (row ? `${label}${row.cells.join(' · ')}` : section?.title || h.doc)
     const preview = row ? [...row.head, row.line].join('\n') : section ? cut(section.text) : undefined
