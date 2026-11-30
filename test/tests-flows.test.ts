@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Flow, FlowRunReport } from '@shared/ipc'
-import { flowChecks, flowOutcome, flowsForConnector } from '../src/renderer/src/modules/tests/flows'
+import { flowChecks, flowOutcome, flowRows, flowsForConnector, reportRowId, rowId, rowName } from '../src/renderer/src/modules/tests/flows'
 
 const flow = (id: string, nodes: Flow['nodes'], extra: Partial<Flow> = {}): Flow => ({ id, name: id, nodes, ...extra })
 const request = (id: string, connector?: string): Flow['nodes'][number] => ({
@@ -61,5 +61,31 @@ describe('resultado do fluxo na matriz', () => {
     expect(flowOutcome(report('failed', 'CONNECTION_REFUSED'))).toBe('error')
     expect(flowOutcome(report('failed', undefined, 'fluxo inválido'))).toBe('error')
     expect(flowOutcome(report('canceled'))).toBeUndefined()
+  })
+})
+
+describe('casos do fluxo na matriz', () => {
+  const cases: Flow['cases'] = [
+    { id: 'ok', name: 'Válido', vars: { cpf: '1' } },
+    { id: 'invalido', name: 'CPF inválido', expectError: { node: 'a', code: 'HTTP_STATUS' }, assertions: [{ target: '$nodes.a.status', operator: 'equals', expected: 400 }] }
+  ]
+  const withCases = { file: 'f.flow.vvpost.json', flow: flow('desconto', [request('a', 'v2')], { cases }) }
+  const plain = { file: 'g.flow.vvpost.json', flow: flow('simples', [request('b', 'v2')]) }
+
+  it('um fluxo com casos vira uma linha por caso, com id e nome do caso', () => {
+    const rows = flowRows([withCases, plain])
+    expect(rows.map(rowId)).toEqual(['desconto#ok', 'desconto#invalido', 'simples'])
+    expect(rows.map(rowName)).toEqual(['desconto · Válido', 'desconto · CPF inválido', 'simples'])
+    expect(flowChecks(rows[1]!.flow, rows[1]!.case).map((c) => c.kind)).toEqual(['expectError', 'case'])
+  })
+
+  it('o resultado de um caso: erro esperado passa, asserção do caso que não vale é falha', () => {
+    const base = { runId: 'r', flowId: 'desconto', startedAt: 0, durationMs: 5 }
+    const node = { nodeId: 'a', name: 'a', status: 'error' as const, durationMs: 1, error: { code: 'HTTP_STATUS' as const, message: 'HTTP 400' } }
+    const passed: FlowRunReport = { ...base, results: [node], outcome: 'success', case: { id: 'invalido', name: 'CPF inválido', failures: [], expectedError: 'a' } }
+    expect(flowOutcome(passed)).toBe('passed')
+    expect(reportRowId(passed)).toBe('desconto#invalido')
+    const failed: FlowRunReport = { ...passed, outcome: 'failed', case: { ...passed.case!, failures: ['$nodes.a.status: esperado 400, recebido 401'] } }
+    expect(flowOutcome(failed)).toBe('failed')
   })
 })

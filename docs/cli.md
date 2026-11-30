@@ -57,7 +57,7 @@ a folder inside a project means that project, and `--project` picks another one.
 | Option | Effect |
 | --- | --- |
 | `--workspace <folder>` | VVPost workspace (default: `$VVPOST_WORKSPACE` or the current folder). |
-| `--env <ids>` | Environments, comma-separated or by repeating the option; `all` uses every one. Scenarios form the scenario × environment matrix, as in the app; each flow runs once per environment. Without `--env`, it runs with no environment. |
+| `--env <ids>` | Environments, comma-separated or by repeating the option; `all` uses every one. Scenarios form the scenario × environment matrix, as in the app; each flow runs once per environment (and, with `cases`, once per case). Without `--env`, it runs with no environment. |
 | `--connector <id>` | Only this connector's scenarios (repeatable). |
 | `--scenario <filter>` | Only `<endpoint>` or `<endpoint>/<scenario>` (repeatable), in every chosen connector. |
 | `--flow <id or file>` | Only this flow (repeatable). With `--connector` and no `--flow`, no flow runs, and vice versa. |

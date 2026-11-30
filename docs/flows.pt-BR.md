@@ -269,6 +269,37 @@ nó:
 Um fluxo assim (requisição, polling e asserção) também roda na área de testes: ele aparece na lista
 do conector, marcado como fluxo, e roda na matriz por ambiente ([tests.md](tests.pt-BR.md#fluxos-na-matriz)).
 
+## Casos do fluxo
+
+Vários testes que seguem o mesmo caminho e só mudam as entradas e o que conferem (desconto
+aprovado, sem saldo, CPF inválido...) são um fluxo com `cases`, não um fluxo por teste. O fluxo
+roda inteiro uma vez por caso:
+
+```json
+"cases": [
+  { "id": "aprovado", "name": "Aprovado", "vars": { "cpf": "123", "valor": 10 },
+    "assertions": [{ "target": "$nodes.Solicitar.data.status", "operator": "equals", "expected": "APROVADO" }] },
+  { "id": "sem-saldo", "name": "Sem saldo", "vars": { "cpf": "000", "valor": 10 },
+    "expectError": { "node": "Solicitar", "code": "HTTP_STATUS" },
+    "assertions": [{ "target": "$nodes.Solicitar.status", "operator": "equals", "expected": 422 }] }
+]
+```
+
+- **`vars`:** `{{cpf}}` nos nós de requisição, condição e webhook vira o valor do caso. Um texto que é
+  só `{{valor}}` no corpo ou no `expected` recebe o valor com o tipo (o `10` vai como número); no
+  meio de um texto, ou na URL e nos headers, entra como texto. As variáveis do caso valem antes das
+  do ambiente e também chegam aos headers do conector. Segredo não vai em `vars`: use `{{VAR}}` do
+  ambiente.
+- **`assertions`:** conferidas no fim, sobre a saída de qualquer nó, com a sintaxe das condições.
+  Valem também sobre um nó que falhou com status HTTP de erro (a resposta fica na saída).
+- **`expectError`:** o caso espera que este nó falhe (com o `code`, se dado). O caso passa se ele
+  falhar; os nós depois dele ficam pulados. Sem `expectError`, qualquer nó com erro reprova o caso.
+
+O caso passa quando nenhum nó falha fora o esperado e as asserções dele valem. Na área de testes,
+cada caso é uma linha da matriz; o `vvpost run` roda cada caso em cada ambiente (no JUnit, a suíte
+`flow.<id>.<caso>`); pelo MCP, `execute_flow` roda todos ou o `caseId`, e o `edit_project` cria e
+apaga casos com `upsertFlowCase` e `deleteFlowCase`. Rodar o fluxo no Flow Studio roda sem caso.
+
 ## Nó de espera
 
 O nó `wait` só espera antes de seguir: `{ "type": "wait", "wait": { "ms": 5000 } }`. Serve para

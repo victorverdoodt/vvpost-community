@@ -1,4 +1,4 @@
-import type { FlowNodeResult, ScenarioResult } from '@shared/ipc'
+import type { FlowNodeResult, FlowRunReport, ScenarioResult } from '@shared/ipc'
 import type { CliRunResult, RunSummary } from './run'
 
 /** Versão do formato do relatório JSON (`--json`). Muda só com quebra de compatibilidade. */
@@ -64,11 +64,14 @@ function scenarioCase(connectorId: string, r: ScenarioResult): Case {
   return base
 }
 
-function nodeCase(flowId: string, environmentId: string, n: FlowNodeResult): Case {
-  const base: Case = { classname: `flow.${flowId}${envLabel(environmentId)}`, name: n.name, timeMs: n.durationMs }
+/** flow.<id>, ou flow.<id>.<caso> na execução de um caso do fluxo. */
+const flowLabel = (report: FlowRunReport) => `flow.${report.flowId}${report.case ? `.${report.case.id}` : ''}`
+
+function nodeCase(label: string, environmentId: string, n: FlowNodeResult, expectedError?: string): Case {
+  const base: Case = { classname: `${label}${envLabel(environmentId)}`, name: n.name, timeMs: n.durationMs }
   const output = n.logs || undefined
   if (n.status === 'skipped') return { ...base, skipped: n.reason ?? 'pulado' }
-  if (n.status === 'error') {
+  if (n.status === 'error' && n.name !== expectedError) {
     const message = n.error ? `${n.error.code}: ${n.error.message}` : 'erro'
     const request = n.request ? `${n.request.method} ${n.request.url}\n` : ''
     return { ...base, failure: { message, detail: `${request}${message}` }, ...(output && { output }) }
@@ -86,16 +89,21 @@ function suites(result: CliRunResult): Suite[] {
     out.push({ name: `scenarios.${report.connectorId}`, timeMs: report.durationMs, timestamp: report.startedAt, cases })
   }
   for (const { report, environmentId } of result.flows) {
-    const cases = report.results.map((n) => nodeCase(report.flowId, environmentId, n))
+    const label = flowLabel(report)
+    const cases = report.results.map((n) => nodeCase(label, environmentId, n, report.case?.expectedError))
+    if (report.case?.failures.length) {
+      const message = report.case.failures.join('\n')
+      cases.push({ classname: `${label}${envLabel(environmentId)}`, name: `caso ${report.case.name}`, timeMs: 0, failure: { message: report.case.failures[0]!, detail: message } })
+    }
     if (report.error !== undefined) {
       cases.push({
-        classname: `flow.${report.flowId}${envLabel(environmentId)}`,
+        classname: `${label}${envLabel(environmentId)}`,
         name: 'configuração',
         timeMs: 0,
         error: { message: report.error, detail: report.error }
       })
     }
-    out.push({ name: `flow.${report.flowId}${envLabel(environmentId)}`, timeMs: report.durationMs, timestamp: report.startedAt, cases })
+    out.push({ name: `${label}${envLabel(environmentId)}`, timeMs: report.durationMs, timestamp: report.startedAt, cases })
   }
   return out
 }
@@ -178,17 +186,21 @@ export function prettyReport(result: CliRunResult, summary: RunSummary, options:
   for (const { report, environmentId, file } of result.flows) {
     const mark = report.outcome === 'success' ? green('✓') : red('✗')
     const env = environmentId ? ` [${environmentId}]` : ''
-    out.push(`${bold(`Fluxo · ${report.flowId || file}${env}`)} ${mark}${dim(` (${report.results.length} nós, ${ms(report.durationMs)})`)}`)
+    const caseName = report.case ? ` · caso ${report.case.name}` : ''
+    out.push(`${bold(`Fluxo · ${report.flowId || file}${caseName}${env}`)} ${mark}${dim(` (${report.results.length} nós, ${ms(report.durationMs)})`)}`)
     if (report.error !== undefined) out.push(`  ${red(report.error)}`)
+    const expected = report.case?.expectedError
     for (const n of report.results) {
-      if (options.quiet && n.status !== 'error') continue
-      const nodeMark = n.status === 'success' ? green('✓') : n.status === 'skipped' ? dim('-') : red('✗')
-      const detail = n.status === 'skipped' ? ` · ${n.reason ?? 'pulado'}` : ` · ${ms(n.durationMs)}`
+      const unexpected = n.status === 'error' && n.name !== expected
+      if (options.quiet && !unexpected) continue
+      const nodeMark = n.status === 'success' ? green('✓') : n.status === 'skipped' ? dim('-') : unexpected ? red('✗') : dim('✓')
+      const detail = n.status === 'skipped' ? ` · ${n.reason ?? 'pulado'}` : ` · ${ms(n.durationMs)}${unexpected || n.status !== 'error' ? '' : ' · erro esperado'}`
       const python = n.python ? ` · Python ${n.python}` : ''
       out.push(`  ${nodeMark} ${n.name}${dim(detail + python)}`)
       if (n.status === 'error' && n.request) out.push(`      ${dim(`${n.request.method} ${n.request.url}`)}`)
-      if (n.error) out.push(`      ${red(`${n.error.code}: ${n.error.message}`)}`)
+      if (n.error) out.push(`      ${(unexpected ? red : dim)(`${n.error.code}: ${n.error.message}`)}`)
     }
+    for (const f of report.case?.failures ?? []) out.push(`  ${red('✗')} ${red(f)}`)
     out.push('')
   }
 

@@ -193,12 +193,16 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
   // Cada fluxo em cada ambiente é um trabalho; N rodam ao mesmo tempo e o relatório sai na ordem de
   // fluxo e ambiente. Fluxos com nó webhook rodam um de cada vez no fim: dois esperando ao mesmo
   // tempo pegariam o mesmo evento.
-  const jobs = flows.flatMap(({ file, flow }) => envIds.map((environmentId) => ({ file, flow, environmentId })))
+  // Um fluxo com casos (flow.cases) roda uma vez por caso, em cada ambiente.
+  const jobs = flows.flatMap(({ file, flow }) =>
+    (flow.cases?.length ? flow.cases.map((c) => c.id) : [undefined]).flatMap((caseId) => envIds.map((environmentId) => ({ file, flow, environmentId, caseId })))
+  )
   const reports: (FlowRun | undefined)[] = new Array(jobs.length)
   const runJob = async (i: number) => {
-    const { file, flow, environmentId } = jobs[i]!
+    const { file, flow, environmentId, caseId } = jobs[i]!
     if (signal?.aborted) return
-    const report = await core.runFlow({ runId: `cli:${flow.id}:${environmentId}`, flow, environmentId }, ws, { ...(signal && { signal }) })
+    const runId = `cli:${flow.id}${caseId ? `#${caseId}` : ''}:${environmentId}`
+    const report = await core.runFlow({ runId, flow, environmentId, ...(caseId !== undefined && { caseId }) }, ws, { ...(signal && { signal }) })
     reports[i] = { file, environmentId, report }
   }
   const hasWebhook = (flow: Flow) => flow.nodes.some((n) => n.type === 'webhook')

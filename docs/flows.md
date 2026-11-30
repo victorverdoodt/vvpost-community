@@ -275,6 +275,37 @@ A flow like this (request, polling and assertion) also runs in the test area: it
 connector's list, marked as a flow, and runs in the per-environment matrix
 ([tests.md](tests.md#flows-in-the-matrix)).
 
+## Flow cases
+
+Several tests that follow the same path and only change the inputs and what they check (discount
+approved, insufficient balance, invalid CPF...) are one flow with `cases`, not one flow per test. The flow
+runs in full once per case:
+
+```json
+"cases": [
+  { "id": "aprovado", "name": "Aprovado", "vars": { "cpf": "123", "valor": 10 },
+    "assertions": [{ "target": "$nodes.Solicitar.data.status", "operator": "equals", "expected": "APROVADO" }] },
+  { "id": "sem-saldo", "name": "Sem saldo", "vars": { "cpf": "000", "valor": 10 },
+    "expectError": { "node": "Solicitar", "code": "HTTP_STATUS" },
+    "assertions": [{ "target": "$nodes.Solicitar.status", "operator": "equals", "expected": 422 }] }
+]
+```
+
+- **`vars`:** `{{cpf}}` in request, condition and webhook nodes becomes the case's value. Text that is
+  only `{{valor}}` in the body or in `expected` receives the value with its type (the `10` goes as a number); in
+  the middle of a text, or in the URL and headers, it goes in as text. Case variables take precedence over the
+  environment's and also reach the connector's headers. Secrets don't go in `vars`: use an environment
+  `{{VAR}}`.
+- **`assertions`:** checked at the end, against the output of any node, with the same syntax as conditions.
+  They also apply to a node that failed with an HTTP error status (the response stays in the output).
+- **`expectError`:** the case expects this node to fail (with the `code`, if given). The case passes if it
+  fails; the nodes after it are skipped. Without `expectError`, any node with an error fails the case.
+
+A case passes when no node fails other than the expected one and its assertions hold. In the test area,
+each case is a row in the matrix; `vvpost run` runs each case in each environment (in JUnit, the suite
+`flow.<id>.<case>`); over MCP, `execute_flow` runs all of them or the `caseId`, and `edit_project` creates and
+deletes cases with `upsertFlowCase` and `deleteFlowCase`. Running the flow in Flow Studio runs it without a case.
+
 ## Wait node
 
 The `wait` node just waits before moving on: `{ "type": "wait", "wait": { "ms": 5000 } }`. It's

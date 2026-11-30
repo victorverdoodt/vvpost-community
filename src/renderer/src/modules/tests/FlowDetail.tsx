@@ -1,8 +1,8 @@
 import { Play, Workflow } from 'lucide-react'
-import type { FlowRunReport } from '@shared/ipc'
+import type { FlowCase, FlowRunReport } from '@shared/ipc'
 import { Badge, Button, ErrorNotice, Field, InspectorSection, OutcomeCell, cx, failureKind, FAILURE_SHORT, formatMs } from '../../design-system'
 import { describeAssertion } from './ScenarioDetail'
-import { failingNode, flowChecks, flowOutcome, type TestFlow } from './flows'
+import { failingNode, flowChecks, flowOutcome, rowName, type TestFlow } from './flows'
 
 /** Marca de fluxo na lista e na matriz, no lugar do método de um endpoint: vários nós, roda inteiro. */
 export function FlowBadge(props: { className?: string }) {
@@ -13,14 +13,18 @@ export function FlowBadge(props: { className?: string }) {
   )
 }
 
-/** O que o fluxo confere, uma linha por asserção ou polling. */
-export function FlowChecks({ flow, wide }: { flow: TestFlow['flow']; wide?: boolean }) {
-  const checks = flowChecks(flow)
+/** O que o fluxo (ou o caso) confere, uma linha por asserção, polling ou erro esperado. */
+export function FlowChecks({ flow, flowCase, wide }: { flow: TestFlow['flow']; flowCase?: FlowCase; wide?: boolean }) {
+  const checks = flowChecks(flow, flowCase)
   if (checks.length === 0) return <span>sem asserções: passa se todos os nós rodarem</span>
   return (
     <>
       {checks.map((c, i) => {
-        const text = `${c.kind === 'poll' ? `${c.node}: polling até ` : ''}${describeAssertion(c.condition)}`
+        const code = flowCase?.expectError?.code
+        const text =
+          c.kind === 'expectError'
+            ? `${c.node}: espera erro${code ? ` ${code}` : ''}`
+            : `${c.kind === 'poll' ? `${c.node}: polling até ` : c.kind === 'case' ? 'caso: ' : ''}${describeAssertion(c.condition)}`
         return (
           <div key={i} className={wide ? 'break-all' : 'max-w-56 truncate'} title={text}>
             {text}
@@ -36,7 +40,7 @@ export function flowCellText(report: FlowRunReport): string {
   const outcome = flowOutcome(report)
   if (outcome === 'passed') return formatMs(report.durationMs)
   const node = failingNode(report)
-  if (outcome === 'failed') return node?.name ?? 'falhou'
+  if (outcome === 'failed') return node?.name ?? (report.case?.failures.length ? 'asserção' : 'falhou')
   return FAILURE_SHORT[report.error ? 'config' : failureKind(node?.error?.code)]
 }
 
@@ -44,6 +48,7 @@ export function flowCellTitle(report: FlowRunReport): string {
   if (report.error) return `Fluxo não rodou: ${report.error}`
   if (report.outcome === 'canceled') return 'Cancelado'
   const node = failingNode(report)
+  if (!node && report.case?.failures.length) return `Caso ${report.case.name}: ${report.case.failures.join('; ')}`
   if (!node) return `Passou: ${report.results.length} nós em ${formatMs(report.durationMs)}`
   return `${node.name}: ${node.error?.code ?? 'erro'}${node.error?.message ? `: ${node.error.message}` : ''}`
 }
@@ -63,16 +68,17 @@ export function FlowDetail(props: {
   onOpen: () => void
   onClose: () => void
 }) {
-  const { flow, file } = props.flow
+  const { flow, file, case: flowCase } = props.flow
   const picked = props.picked
   const pickedEnv = picked && props.environments.find((e) => e.id === picked.environmentId)
   return (
     <section aria-label="Fluxo selecionado">
-      <InspectorSection title={flow.name}>
+      <InspectorSection title={rowName(props.flow)}>
         {flow.description && <p className="mb-2 text-xs text-muted">{flow.description}</p>}
+        {flowCase?.description && <p className="mb-2 text-xs text-muted">{flowCase.description}</p>}
         <div className="my-2 flex flex-wrap gap-1.5" aria-label="Ações do fluxo">
           <Button size="sm" variant="ghost" icon={<Play size={13} aria-hidden />} disabled={!props.canRun} onClick={props.onRun}>
-            Rodar este fluxo
+            {flowCase ? 'Rodar este caso' : 'Rodar este fluxo'}
           </Button>
           <Button size="sm" variant="ghost" icon={<Workflow size={13} aria-hidden />} onClick={props.onOpen}>
             Abrir no Flow Studio
@@ -87,9 +93,20 @@ export function FlowDetail(props: {
           <span>{flow.nodes.length}</span>
         </Field>
       </InspectorSection>
+      {flowCase && Object.keys(flowCase.vars ?? {}).length > 0 && (
+        <InspectorSection title="Variáveis do caso" count={Object.keys(flowCase.vars ?? {}).length}>
+          {Object.entries(flowCase.vars ?? {}).map(([k, v]) => (
+            <Field key={k} label={k}>
+              <span className="truncate font-mono" title={typeof v === 'string' ? v : JSON.stringify(v)}>
+                {typeof v === 'string' ? v : JSON.stringify(v)}
+              </span>
+            </Field>
+          ))}
+        </InspectorSection>
+      )}
       <InspectorSection title="Confere">
         <div className="font-mono text-xs text-fg">
-          <FlowChecks flow={flow} wide />
+          <FlowChecks flow={flow} {...(flowCase && { flowCase })} wide />
         </div>
       </InspectorSection>
       <InspectorSection title="Resultados" count={props.environments.length}>
@@ -105,7 +122,7 @@ export function FlowDetail(props: {
                   <OutcomeCell
                     outcome={outcome}
                     text={flowCellText(r)}
-                    label={`Detalhe de ${flow.name} em ${env.name}`}
+                    label={`Detalhe de ${rowName(props.flow)} em ${env.name}`}
                     active={picked?.environmentId === env.id}
                     onClick={() => props.onPickResult(env.id)}
                   />
@@ -151,6 +168,15 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
       </div>
       {report.error ? (
         <ErrorNotice compact title="O fluxo não rodou" code="CONFIG_ERROR" message={report.error} environmentId={props.environmentId} />
+      ) : !node && report.case?.failures.length ? (
+        <ErrorNotice
+          compact
+          title={`O caso ${report.case.name} não passou`}
+          code="ASSERTION_FAILED"
+          message={report.case.failures.join('\n')}
+          location={`caso ${report.case.name} · ${props.environment}`}
+          environmentId={props.environmentId}
+        />
       ) : (
         node?.error && (
           <ErrorNotice
@@ -165,7 +191,8 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
       )}
       <ol className="mt-2 flex flex-col gap-1 text-xs" aria-label="Nós do fluxo">
         {report.results.map((r) => {
-          const s = STATUS[r.status] ?? STATUS.skipped!
+          const expected = r.status === 'error' && r.name === report.case?.expectedError
+          const s = expected ? { text: 'esperado', className: 'text-success' } : (STATUS[r.status] ?? STATUS.skipped!)
           return (
             <li key={r.nodeId} className="flex min-w-0 flex-col gap-0.5 rounded border border-border-subtle px-2 py-1">
               <span className="flex items-center gap-2">

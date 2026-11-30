@@ -198,6 +198,10 @@ column:
   node runs alone at the end. **Cancelar** (Cancel) stops them all. The data file doesn't change flows, as in the CLI. **Rodar no
   runner** takes the scenarios and flows on screen (`--connector` and `--flow` on the runner), and
   the report fills in the cells for both.
+- A flow with cases ([flows.md](flows.md#flow-cases)) has one row per case (`Desconto ·
+  Sem saldo`), with the case's assertions and expected error in the assertions column; the inspector shows
+  the case's variables and, after a run, the node with the expected error as **esperado** (expected) and what the case
+  checked that didn't hold.
 - The cell says **passou** (passed, with the duration), **falhou** (failed: the node's name, an
   assertion, exhausted polling or an HTTP error status) or the error type (`rede`, network;
   `config`), with the same colors as scenarios.

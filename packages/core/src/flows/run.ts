@@ -27,6 +27,7 @@ import { headerRecord, runPluginNode } from './plugin-node'
 import { scriptEnvironment, scriptFlow, scriptResult, scriptSteps, REQUEST_NODE, type ScriptRequest } from './request-scripts'
 import { runPython, type PythonRunOptions } from './python'
 import { featureDenial } from '../policy/features'
+import { applyCase, caseVariables, evaluateCase } from './cases'
 import { pathMatches, resolveWebhookPath, WEBHOOK_TIMEOUT_MS, webhookOutput } from './webhook'
 
 /** Nós rodando ao mesmo tempo, no máximo. */
@@ -113,6 +114,17 @@ function buildGraph(flow: Flow): Graph {
  * pulado, e o salto se propaga. Um erro não para os ramos independentes.
  */
 export async function runFlow(input: FlowRunInput, ctx: FlowRunContext): Promise<FlowRunReport> {
+  if (input.caseId === undefined) return runPlain(input, ctx)
+  const c = input.flow?.cases?.find((x) => x.id === input.caseId)
+  if (!c) {
+    return { runId: input.runId, flowId: input.flow?.id ?? '', startedAt: Date.now(), durationMs: 0, results: [], outcome: 'failed', error: `o caso "${input.caseId}" não existe no fluxo` }
+  }
+  const { caseId: _, ...plain } = input
+  const report = await runPlain({ ...plain, flow: applyCase(input.flow, c) }, { ...ctx, variables: { ...caseVariables(c), ...ctx.variables } })
+  return evaluateCase(report, c)
+}
+
+async function runPlain(input: FlowRunInput, ctx: FlowRunContext): Promise<FlowRunReport> {
   const startedAt = Date.now()
   const start = performance.now()
   const results: FlowNodeResult[] = []

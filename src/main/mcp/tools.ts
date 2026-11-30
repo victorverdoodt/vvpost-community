@@ -863,7 +863,7 @@ const executeFlow: McpTool = {
   name: 'execute_flow',
   title: 'Executar um fluxo pelo motor do VVPost',
   description:
-    'Roda um fluxo do workspace pelo Context Engine (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída cortada, logs do Python). plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
+    'Roda um fluxo do workspace pelo Context Engine (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída cortada, logs do Python). Com cases, roda cada caso (ou caseId). plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['flowId'],
@@ -871,13 +871,15 @@ const executeFlow: McpTool = {
     properties: {
       flowId: { type: 'string', description: 'Id do fluxo (veja get_api_catalog ou get_source com kind flow).' },
       environmentId: { type: 'string', description: 'Ambiente que resolve os {{VAR}}. Ausente: sem ambiente.' },
-      plan: { type: 'boolean', description: 'true: só mostra os nós e as requisições, sem enviar.' }
+      plan: { type: 'boolean', description: 'true: só mostra os nós e as requisições, sem enviar.' },
+      caseId: { type: 'string' }
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   async call(args, ctx) {
     const ws = await load(ctx)
     const flowId = String(args['flowId'])
+    const caseArg = typeof args['caseId'] === 'string' ? args['caseId'] : undefined
     const { flows } = await loadFlows(ctx.workspaceDir)
     const found = flows.find((f) => f.flow.id === flowId)
     if (!found) throw new ToolError(`fluxo "${flowId}" não existe (${flows.map((f) => f.flow.id).join(', ') || 'nenhum fluxo no workspace'})`)
@@ -885,6 +887,11 @@ const executeFlow: McpTool = {
     const flow = inheritConnector(found.flow)
     const environmentId = typeof args['environmentId'] === 'string' ? args['environmentId'] : ''
     if (environmentId && !ws.environments.has(environmentId)) throw new ToolError(`ambiente "${environmentId}" não existe no workspace`)
+    const cases = flow.cases ?? []
+    if (caseArg !== undefined && !cases.some((c) => c.id === caseArg)) {
+      throw new ToolError(`o caso "${caseArg}" não existe no fluxo (${cases.map((c) => c.id).join(', ') || 'o fluxo não tem casos'})`)
+    }
+    const caseIds: (string | undefined)[] = caseArg !== undefined ? [caseArg] : cases.length ? cases.map((c) => c.id) : [undefined]
 
     const requests = flow.nodes.flatMap((n) => {
       if (n.type !== 'request') return []
@@ -930,7 +937,16 @@ const executeFlow: McpTool = {
           ...(n.type === 'condition' && n.failWhenFalse && { failWhenFalse: true })
         })),
         edges: flow.edges ?? [],
-        requests: requests.map(({ attempts: _, ...r }) => r)
+        requests: requests.map(({ attempts: _, ...r }) => r),
+        ...(cases.length && {
+          cases: cases.map((c) => ({
+            id: c.id,
+            name: c.name,
+            ...(c.vars && { vars: Object.keys(c.vars) }),
+            ...(c.expectError && { expectError: c.expectError }),
+            ...(c.assertions && { assertions: c.assertions })
+          }))
+        })
       }
     }
 
@@ -951,8 +967,9 @@ const executeFlow: McpTool = {
     // tentativas de verdade contam no orçamento durante a execução (withBudget), e a taxa por
     // minuto as espaça; passar do orçamento falha o nó com POLICY_DENIED.
     const budget = ctx.maxRequests ?? MCP_MAX_REQUESTS
-    if (requests.length > budget) {
-      throw new ToolError(`o fluxo tem ${requests.length} nós de requisição; o limite por chamada é ${budget} requisições (--max-requests no servidor MCP)`)
+    if (requests.length * caseIds.length > budget) {
+      const what = caseIds.length > 1 ? `${requests.length} nós de requisição × ${caseIds.length} casos` : `${requests.length} nós de requisição`
+      throw new ToolError(`o fluxo tem ${what}; o limite por chamada é ${budget} requisições (--max-requests no servidor MCP)${caseIds.length > 1 ? '; rode um caso por vez com caseId' : ''}`)
     }
     // Fluxos com código de antes da revisão (ou vindos do Git) também passam pela revisão do usuário.
     await markUnreviewedFlows(ctx.workspaceDir)
@@ -974,14 +991,16 @@ const executeFlow: McpTool = {
     }
 
     const webhooks = flow.nodes.some((n) => n.type === 'webhook') ? ctx.webhooks?.() : undefined
-    const report = await runFlow(
-      { runId: `mcp:${crypto.randomUUID()}`, flow, ...(environmentId && { environmentId }) },
+    // Um orçamento para a chamada inteira: os casos somam.
+    const guard = ctx.guard && withBudget(ctx.guard, budget)
+    const runOne = (caseId: string | undefined) => runFlow(
+      { runId: `mcp:${crypto.randomUUID()}`, flow, ...(environmentId && { environmentId }), ...(caseId !== undefined && { caseId }) },
       {
         workspace: ws,
         auth: ctx.auth,
         http: ctx.http,
         ...(ctx.signal && { signal: ctx.signal }),
-        ...(ctx.guard && { guard: withBudget(ctx.guard, budget) }),
+        ...(guard && { guard }),
         ...(webhooks
           ? {
               // A chamada da IA não fica presa a um nó que espera uma hora: no máximo MCP_WEBHOOK_WAIT_MS.
@@ -996,13 +1015,13 @@ const executeFlow: McpTool = {
     // Na ordem do fluxo, não na ordem em que os nós terminaram.
     const order = new Map(flow.nodes.map((n, i) => [n.id, i]))
     const v = shownValues(ws, environmentId)
-    return {
-      mode: 'flow',
-      flowId,
-      environmentId,
+    const shape = (report: Awaited<ReturnType<typeof runOne>>) => ({
       outcome: report.outcome,
       durationMs: report.durationMs,
       ...(report.error !== undefined && { error: ctx.pii.text(report.error) }),
+      ...(report.case && {
+        case: { id: report.case.id, name: report.case.name, ...(report.case.expectedError && { expectedError: report.case.expectedError }), failures: report.case.failures.map((f) => ctx.pii.text(f)) }
+      }),
       nodes: [...report.results]
         .sort((a, b) => (order.get(a.nodeId) ?? 0) - (order.get(b.nodeId) ?? 0))
         .map((r) => ({
@@ -1019,6 +1038,20 @@ const executeFlow: McpTool = {
           ...(r.output && { data: nodePreview(r.output.data, ctx) }),
           ...(r.logs && { logs: nodePreview(r.logs, ctx) })
         }))
+    })
+    const reports = []
+    for (const caseId of caseIds) {
+      if (ctx.signal?.aborted) break
+      reports.push(await runOne(caseId))
+    }
+    if (caseArg !== undefined || !cases.length) return { mode: 'flow', flowId, environmentId, ...shape(reports[0]!) }
+    return {
+      mode: 'flow',
+      flowId,
+      environmentId,
+      outcome: reports.every((r) => r.outcome === 'success') ? 'success' : 'failed',
+      totals: { passed: reports.filter((r) => r.outcome === 'success').length, failed: reports.filter((r) => r.outcome !== 'success').length },
+      cases: reports.map(shape)
     }
   }
 }

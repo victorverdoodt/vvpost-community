@@ -60,7 +60,7 @@ import { confirmProtected } from '../../lib/protected'
 import { accessCheckScenario, ACCESS_CHECK_ID } from '@vvpost/core/scenarios/access'
 import { describeAssertion, Overrides, ScenarioDetail } from './ScenarioDetail'
 import { FlowBadge, FlowChecks, FlowDetail, flowCellText, flowCellTitle } from './FlowDetail'
-import { flowCellKey, flowKey, flowOutcome, flowsForConnector, type TestFlow } from './flows'
+import { flowCellKey, flowKey, flowOutcome, flowRows, flowsForConnector, reportRowId, rowId, rowName, type TestFlow } from './flows'
 
 type CatalogEndpoint = CatalogConnector['endpoints'][number]
 
@@ -134,12 +134,14 @@ export default function TestsModule() {
     () => (connector ? flowsForConnector(allFlows, workspace?.flowFiles, connector.id) : []),
     [allFlows, workspace, connector]
   )
-  const shownFlows = flowPick ? flows.filter((f) => f.flow.id === flowPick) : endpointId ? [] : flows
-  const shownFlowKeys = shownFlows.map((f) => flowKey(f.flow.id))
-  const checkedFlows = shownFlows.filter((f) => !unchecked.has(flowKey(f.flow.id)))
+  // Linhas da matriz: um fluxo com casos vira uma linha por caso.
+  const allFlowRows = useMemo(() => flowRows(flows), [flows])
+  const shownFlows = flowRows(flowPick ? flows.filter((f) => f.flow.id === flowPick) : endpointId ? [] : flows)
+  const shownFlowKeys = shownFlows.map((f) => flowKey(rowId(f)))
+  const checkedFlows = shownFlows.filter((f) => !unchecked.has(flowKey(rowId(f))))
   const isFlowFailing = (f: TestFlow) =>
     columns.some((c) => {
-      const r = flowRuns.get(flowCellKey(f.flow.id, c.id))
+      const r = flowRuns.get(flowCellKey(rowId(f), c.id))
       const o = r && flowOutcome(r)
       return o && o !== 'passed'
     })
@@ -211,7 +213,7 @@ export default function TestsModule() {
     if (flowReports.length)
       setFlowRuns((prev) => {
         const next = new Map(prev)
-        for (const f of flowReports) next.set(flowCellKey(f.report.flowId, f.environmentId ?? ''), f.report)
+        for (const f of flowReports) next.set(flowCellKey(reportRowId(f.report), f.environmentId ?? ''), f.report)
         return next
       })
   })
@@ -219,7 +221,7 @@ export default function TestsModule() {
   const remoteScenarios = shown.length > 0
   const runRemote = async () => {
     if (!connector) return
-    const flowIds = shownFlows.map((f) => f.flow.id)
+    const flowIds = [...new Set(shownFlows.map((f) => f.flow.id))]
     const selection = {
       // Sem ambiente vira run sem --env; os ids de ambiente viram --env.
       environments: columns.map((c) => c.id).filter(Boolean),
@@ -234,7 +236,7 @@ export default function TestsModule() {
     const endpointName = connector.endpoints.find((e) => e.id === endpointId)?.name
     const scope = [
       remoteScenarios && (endpointName ? `cenários de ${endpointName}` : 'todos os cenários do conector'),
-      flowIds.length > 0 && (flowIds.length === 1 ? `o fluxo ${shownFlows[0]!.flow.name}` : `${flowIds.length} fluxos (${shownFlows.map((f) => f.flow.name).join(', ')})`)
+      flowIds.length > 0 && (flowIds.length === 1 ? `o fluxo ${shownFlows[0]!.flow.name}` : `${flowIds.length} fluxos (${[...new Set(shownFlows.map((f) => f.flow.name))].join(', ')})`)
     ]
       .filter(Boolean)
       .join(' e ')
@@ -291,7 +293,7 @@ export default function TestsModule() {
     if (running || flowRunning || envs.length === 0 || list.length === 0) return
     if (!confirmed && !(await confirmProtected(dialog.confirm, envs, 'Rodar os fluxos'))) return
     stopFlows.current = false
-    const jobs = list.flatMap((f) => envs.map((c) => ({ flow: f.flow, environmentId: c.id, key: flowCellKey(f.flow.id, c.id) })))
+    const jobs = list.flatMap((f) => envs.map((c) => ({ flow: f.flow, caseId: f.case?.id, environmentId: c.id, key: flowCellKey(rowId(f), c.id) })))
     const pending = new Set(jobs.map((j) => j.key))
     setFlowRunning({ keys: new Set(pending) })
     const runJob = async (job: (typeof jobs)[number]) => {
@@ -299,7 +301,7 @@ export default function TestsModule() {
       const runId = crypto.randomUUID()
       flowRunIds.current.add(runId)
       try {
-        const report = await timedRun('flows', () => window.vvpost.runFlow({ runId, flow: job.flow, environmentId: job.environmentId }))
+        const report = await timedRun('flows', () => window.vvpost.runFlow({ runId, flow: job.flow, environmentId: job.environmentId, ...(job.caseId !== undefined && { caseId: job.caseId }) }))
         setFlowRuns((prev) => new Map(prev).set(job.key, report))
       } finally {
         flowRunIds.current.delete(runId)
@@ -328,9 +330,9 @@ export default function TestsModule() {
 
   // O resumo conta a matriz que está na tela, não só o último disparo (que pode ter sido um cenário).
   const matrixTotals = { passed: 0, failed: 0, error: 0 }
-  for (const f of flows) {
+  for (const f of allFlowRows) {
     for (const c of columns) {
-      const r = flowRuns.get(flowCellKey(f.flow.id, c.id))
+      const r = flowRuns.get(flowCellKey(rowId(f), c.id))
       const o = r && flowOutcome(r)
       if (o) matrixTotals[o]++
     }
@@ -344,11 +346,11 @@ export default function TestsModule() {
     }
   }
 
-  const focusedFlow = flowFocused ? flows.find((f) => f.flow.id === flowFocused.flowId) : undefined
+  const focusedFlow = flowFocused ? allFlowRows.find((f) => rowId(f) === flowFocused.flowId) : undefined
   const pickedFlowRun = (() => {
     const envId = flowFocused?.environmentId
     if (!focusedFlow || envId === undefined) return undefined
-    const report = flowRuns.get(flowCellKey(focusedFlow.flow.id, envId))
+    const report = flowRuns.get(flowCellKey(rowId(focusedFlow), envId))
     return report && { environmentId: envId, report }
   })()
   const selectedIterations = selected ? iterations.get(selected) : undefined
@@ -928,13 +930,13 @@ export default function TestsModule() {
                           </td>
                         </tr>
                         {rows.map((f) => {
-                          const fKey = flowKey(f.flow.id)
+                          const fKey = flowKey(rowId(f))
                           const focusFlow = (environmentId?: string) => {
                             setSelected(null)
                             setFocused(null)
-                            setFlowFocused({ flowId: f.flow.id, ...(environmentId !== undefined && { environmentId }) })
+                            setFlowFocused({ flowId: rowId(f), ...(environmentId !== undefined && { environmentId }) })
                           }
-                          const isFocused = flowFocused?.flowId === f.flow.id
+                          const isFocused = flowFocused?.flowId === rowId(f)
                           return (
                             <tr
                               key={fKey}
@@ -947,22 +949,23 @@ export default function TestsModule() {
                               <td className="w-8 pt-2 pl-3 align-top">
                                 <input
                                   type="checkbox"
-                                  aria-label={`Selecionar ${f.flow.name}`}
+                                  aria-label={`Selecionar ${rowName(f)}`}
                                   checked={!unchecked.has(fKey)}
                                   onChange={(ev) => toggleScenarios([fKey], ev.target.checked)}
                                 />
                               </td>
-                              <td className={table.td} title={f.flow.description}>
+                              <td className={table.td} title={f.case?.description ?? f.flow.description}>
                                 <span className="inline-flex items-center gap-2">
                                   <FlowBadge />
                                   <button
                                     type="button"
                                     className="max-w-64 text-left text-fg hover:underline"
-                                    aria-label={`Ver o fluxo ${f.flow.name}`}
+                                    aria-label={`Ver o fluxo ${rowName(f)}`}
                                     aria-pressed={isFocused}
                                     onClick={() => focusFlow()}
                                   >
                                     {f.flow.name}
+                                    {f.case && <span className="text-muted"> · {f.case.name}</span>}
                                   </button>
                                 </span>
                                 <div className="max-w-64 truncate font-mono text-muted" title={f.file}>
@@ -970,10 +973,10 @@ export default function TestsModule() {
                                 </div>
                               </td>
                               <td className={`${table.td} font-mono text-muted`}>
-                                <FlowChecks flow={f.flow} />
+                                <FlowChecks flow={f.flow} {...(f.case && { flowCase: f.case })} />
                               </td>
                               {columns.map((c) => {
-                                const key = flowCellKey(f.flow.id, c.id)
+                                const key = flowCellKey(rowId(f), c.id)
                                 const r = flowRuns.get(key)
                                 const outcome = r && flowOutcome(r)
                                 return (
@@ -983,7 +986,7 @@ export default function TestsModule() {
                                       pending={!!flowRunning?.keys.has(key)}
                                       text={r && outcome ? flowCellText(r) : undefined}
                                       kind={r && outcome === 'error' ? failureKind(r.error ? 'CONFIG_ERROR' : r.results.find((n) => n.status === 'error')?.error?.code) : undefined}
-                                      label={`${f.flow.name} em ${c.name}`}
+                                      label={`${rowName(f)} em ${c.name}`}
                                       title={r && flowCellTitle(r)}
                                       active={isFocused && flowFocused?.environmentId === c.id}
                                       onClick={() => (isFocused && flowFocused?.environmentId === c.id ? setFlowFocused(null) : focusFlow(c.id))}
@@ -993,7 +996,7 @@ export default function TestsModule() {
                               })}
                               <td className="px-2 py-2 text-right whitespace-nowrap">
                                 <IconButton
-                                  label={`Abrir ${f.flow.name} no Flow Studio`}
+                                  label={`Abrir ${rowName(f)} no Flow Studio`}
                                   onClick={() => navigate({ module: 'flows', flowId: f.flow.id })}
                                 >
                                   <Workflow size={13} aria-hidden />
@@ -1025,9 +1028,9 @@ export default function TestsModule() {
           <FlowDetail
             flow={focusedFlow}
             environments={columns}
-            resultFor={(envId) => flowRuns.get(flowCellKey(focusedFlow.flow.id, envId))}
+            resultFor={(envId) => flowRuns.get(flowCellKey(rowId(focusedFlow), envId))}
             {...(pickedFlowRun && { picked: pickedFlowRun })}
-            onPickResult={(envId) => setFlowFocused({ flowId: focusedFlow.flow.id, environmentId: envId })}
+            onPickResult={(envId) => setFlowFocused({ flowId: rowId(focusedFlow), environmentId: envId })}
             canRun={canRun}
             onRun={() => void runFlows([focusedFlow])}
             onOpen={() => navigate({ module: 'flows', flowId: focusedFlow.flow.id })}

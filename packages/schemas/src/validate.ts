@@ -321,6 +321,20 @@ function flowRules(flow: Flow): ValidationIssue[] {
       headerNames.set(name.toLowerCase(), name)
     }
   }
+  const caseIds = new Map<string, number>()
+  flow.cases?.forEach((c, i) => {
+    const first = caseIds.get(c.id)
+    if (first !== undefined) issues.push({ path: `/cases/${i}/id`, message: `id de caso duplicado "${c.id}" (já usado em /cases/${first})` })
+    else caseIds.set(c.id, i)
+    // Num fluxo com extends, os nós da base também valem: o catálogo confere.
+    if (c.expectError && !flow.extends && !names.has(c.expectError.node)) {
+      issues.push({ path: `/cases/${i}/expectError/node`, message: `nó "${c.expectError.node}" não existe no fluxo` })
+    }
+    c.assertions?.forEach((a, j) => {
+      const node = /^\$nodes\.([A-Za-z_][A-Za-z0-9_]*)/.exec(a.target)?.[1]
+      if (node && !flow.extends && !names.has(node)) issues.push({ path: `/cases/${i}/assertions/${j}/target`, message: `nó "${node}" não existe no fluxo` })
+    })
+  })
   const scenarioIds = new Map<string, number>()
   flow.scenarios?.forEach((scenario, i) => {
     const first = scenarioIds.get(scenario.id)

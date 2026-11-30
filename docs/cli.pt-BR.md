@@ -57,7 +57,7 @@ uma pasta de dentro de um projeto vale o projeto, e `--project` escolhe outro.
 | Opção | Efeito |
 | --- | --- |
 | `--workspace <pasta>` | Workspace VVPost (padrão: `$VVPOST_WORKSPACE` ou a pasta atual). |
-| `--env <ids>` | Ambientes, separados por vírgula ou repetindo a opção; `all` usa todos. Os cenários formam a matriz cenário × ambiente, como no app; cada fluxo roda uma vez por ambiente. Sem `--env`, roda sem ambiente. |
+| `--env <ids>` | Ambientes, separados por vírgula ou repetindo a opção; `all` usa todos. Os cenários formam a matriz cenário × ambiente, como no app; cada fluxo roda uma vez por ambiente (e, com `cases`, uma vez por caso). Sem `--env`, roda sem ambiente. |
 | `--connector <id>` | Só os cenários deste conector (repetível). |
 | `--scenario <filtro>` | Só `<endpoint>` ou `<endpoint>/<cenário>` (repetível), em todo conector escolhido. |
 | `--flow <id ou arquivo>` | Só este fluxo (repetível). Com `--connector` e sem `--flow`, nenhum fluxo roda, e vice-versa. |
