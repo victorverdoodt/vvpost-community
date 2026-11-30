@@ -12,7 +12,8 @@
   <strong>A documentação do seu backend, ligada ao que executa.</strong><br />
   Pare de manter a documentação da API à mão: deixe ela executável, versionada e em sincronia com o código.<br />
   Endpoints, contratos, arquitetura, fluxos entre serviços e decisões ficam em arquivos do seu Git.
-  Pessoas, o CI e agentes de IA leem, conferem e atualizam a mesma fonte, e ela quebra o build
+  O VVPost gera a documentação a partir delas, sem IA, e as especificações vêm de você: escritas à
+  mão, importadas da OpenAPI ou do Postman, ou mantidas por qualquer IA compatível com MCP. Pessoas, o CI e agentes leem, conferem e atualizam a mesma fonte, e ela quebra o build
   quando deixa de dizer a verdade.
 </p>
 
@@ -26,6 +27,7 @@
 
 <p align="center">
   <a href="https://victorverdoodt.github.io/vvpost-community/pt-BR/">Site</a> ·
+  <a href="#você-escreve-as-especificações-o-vvpost-gera-o-resto">De onde vêm as especificações</a> ·
   <a href="#demonstração-em-5-minutos">Ver funcionando</a> ·
   <a href="#por-que-o-workspace-tem-tudo-isso">Por que tem tudo isso</a> ·
   <a href="#experimentar-sem-migrar">Experimentar nas suas APIs</a> ·
@@ -48,12 +50,31 @@ O VVPost trata essa documentação como código vivo. Conectores, endpoints, cen
 fluxos, diagramas e páginas em Markdown são arquivos do projeto, no seu Git, e se citam em vez de
 se copiar. O guia de integração mostra o endpoint como ele está agora; o exemplo do guia é um
 cenário que roda no CI; o fluxo entre serviços é o mesmo arquivo que executa e vira diagrama de
-sequência no PDF. Um agente ligado pelo servidor MCP atualiza tudo isso no mesmo passo em que muda
-o código, sem nunca ver uma credencial.
+sequência no PDF. Qualquer agente de IA ligado pelo servidor MCP atualiza tudo isso no mesmo passo em
+que muda o código, sem nunca ver uma credencial.
 
 [![O tour de 46 segundos, filmado do app: abrir o workspace, ler um endpoint documentado, testar, rodar cenários e fluxos, e um agente atualizar o guia pelo MCP](site/img/tour.webp)](https://victorverdoodt.github.io/vvpost-community/pt-BR/#tour)
 
 <p align="center"><sub><a href="https://victorverdoodt.github.io/vvpost-community/pt-BR/#tour">Veja o tour de 46 segundos</a>: abrir o workspace, ler um endpoint documentado, enviar, rodar cenários e fluxos, e um agente atualizar o guia pelo MCP. Filmado do app, no projeto de demonstração.</sub></p>
+
+## Você escreve as especificações, o VVPost gera o resto
+
+O VVPost é um gerador no sentido clássico, sem IA: das especificações do projeto (endpoints,
+schemas, conectores, fluxos e páginas) ele monta a referência, os diagramas, o contexto C4, a
+sequência de cada fluxo e o PDF, num padrão só para o backend inteiro, do contrato de cada endpoint
+à arquitetura de ponta a ponta. O que ele não faz é escrever essas especificações. Elas vêm de três
+lugares, misturados à vontade no mesmo projeto:
+
+- **À mão**, nos editores do app, com modelos C4, arc42, ADR e Diátaxis para todo serviço seguir o
+  mesmo padrão.
+- **Importado** do que você já tem: OpenAPI, Postman, Insomnia, Bruno, HAR e WSDL. Se a spec é
+  gerada pelo código, o [`vvpost sync`](docs/openapi-sync.pt-BR.md) a mantém como fonte do contrato.
+- **Pela IA que você já usa**: Claude Code, Cursor, Copilot, Codex ou qualquer cliente que fale
+  [MCP](docs/mcp.pt-BR.md). O modelo que escreve é o seu; o VVPost dá a ele a estrutura, as regras
+  e as conferências.
+
+Venham de onde vierem, as especificações são os mesmos arquivos no seu Git, geram a mesma
+documentação e são conferidas pelo mesmo `validate`, `lint` e cenários.
 
 ## O que faz uma documentação ser viva
 
@@ -64,9 +85,10 @@ o código, sem nunca ver uma credencial.
 2. **Ela roda.** O mesmo motor executa no app, no CLI, no CI e no agente. Cada endpoint documentado
    tem **Testar**, cada exemplo pode ser um cenário com asserções e cada fluxo descrito é um fluxo
    que executa. Documentação que não dá para executar não tem como provar que está certa.
-3. **Ela muda junto com o código.** Pelo MCP, o agente que altera o backend também atualiza o
-   catálogo, as páginas e os diagramas que citam o que mudou, confere que nenhuma menção ficou
-   para trás e gera o PDF de novo, com operações estruturadas e credenciais que ele não lê.
+3. **Ela muda junto com o código.** Pelo MCP, o agente de IA que altera o backend, seja qual for,
+   também atualiza o catálogo, as páginas e os diagramas que citam o que mudou, confere que nenhuma
+   menção ficou para trás e gera o PDF de novo, com operações estruturadas e credenciais que ele não
+   lê.
 
 ## Por que o workspace tem tudo isso
 

@@ -8,6 +8,10 @@ trechos do projeto (endpoints, conectores, mapa, fluxos, ambientes) e de outros 
 por diretivas, sempre atualizados. O documento sai no app (visualização e PDF), no CLI
 (`vvpost docs`) e no MCP (`generate_docs`).
 
+O documento é gerado, sem IA: o VVPost não escreve páginas nem inventa conteúdo. O texto é o que
+você, uma importação ou o seu agente de IA escreveu; o VVPost gera o resto a partir do projeto
+(referência, diagramas, mapa, fluxos), aplica o modelo e confere que toda referência ainda existe.
+
 ![Documento do projeto no modelo C4, aberto como .md na prévia, no texto puro e lado a lado](assets/gifs/previa-raw.gif)
 
 ## Arquivos

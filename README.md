@@ -12,7 +12,8 @@
   <strong>Your backend's documentation, wired to what actually runs.</strong><br />
   Stop maintaining API documentation by hand: keep it executable, versioned and in sync with your code.<br />
   Endpoints, contracts, architecture, service-to-service flows and decisions live as files in your Git.
-  People, CI and AI agents read, check and update the same source, and it breaks the build
+  VVPost generates the docs from them without AI, and the specs come from you: written by hand,
+  imported from OpenAPI or Postman, or kept up to date by any MCP-compatible AI. People, CI and agents read, check and update the same source, and it breaks the build
   the moment it stops telling the truth.
 </p>
 
@@ -26,6 +27,7 @@
 
 <p align="center">
   <a href="https://victorverdoodt.github.io/vvpost-community/">Website</a> ·
+  <a href="#you-write-the-specs-vvpost-generates-the-rest">Where the specs come from</a> ·
   <a href="#5-minute-demo">See it run</a> ·
   <a href="#why-the-workspace-has-all-of-this">Why it has all this</a> ·
   <a href="#try-it-without-migrating">Try it on your APIs</a> ·
@@ -48,8 +50,8 @@ VVPost treats that documentation as living code. Connectors, endpoints, test sce
 diagrams and Markdown pages are project files in your Git, and they reference each other instead of
 copying. The integration guide shows the endpoint as it is right now; the guide's example is a
 scenario that runs in CI; the service-to-service flow is the same file that executes and becomes a
-sequence diagram in the PDF. An agent connected through the MCP server updates all of it in the same
-step as the code, without ever seeing a credential.
+sequence diagram in the PDF. Any AI agent connected through the MCP server updates all of it in the
+same step as the code, without ever seeing a credential.
 
 [![The 46-second tour, filmed from the app: open the workspace, read a documented endpoint, try it, run the scenarios and flows, and an agent updates the guide over MCP](site/img/tour.webp)](https://victorverdoodt.github.io/vvpost-community/#tour)
 
@@ -57,6 +59,26 @@ step as the code, without ever seeing a credential.
 
 > The app's interface is currently in Portuguese. This documentation quotes UI labels exactly as
 > they appear on screen, with an English translation where it helps.
+
+## You write the specs, VVPost generates the rest
+
+VVPost is a generator in the classic sense, with no AI: from the specs in the project (endpoints,
+schemas, connectors, flows and pages) it builds the reference, the diagrams, the C4 context, each
+flow's sequence and the PDF, in one standard for the whole backend, from each endpoint's contract to
+the architecture end to end. What it doesn't do is write those specs. They come from three places,
+mixed freely in the same project:
+
+- **By hand**, in the app's editors, with C4, arc42, ADR and Diátaxis templates so every service
+  follows the same standard.
+- **Imported** from what you already have: OpenAPI, Postman, Insomnia, Bruno, HAR and WSDL. If the
+  spec is generated from code, [`vvpost sync`](docs/openapi-sync.md) keeps it as the source of the
+  contract.
+- **By the AI you already use**: Claude Code, Cursor, Copilot, Codex or any client that speaks
+  [MCP](docs/mcp.md). The model that writes is yours; VVPost gives it the structure, the rules and
+  the checks.
+
+Whatever the source, the specs are the same files in your Git, generate the same documentation and
+are checked by the same `validate`, `lint` and scenarios.
 
 ## What makes documentation living
 
@@ -68,9 +90,10 @@ step as the code, without ever seeing a credential.
    endpoint has **Testar** (Try it), every example can be a scenario with assertions, and every
    described flow is a flow that executes. Documentation you can't run has no way to prove it is
    right.
-3. **It changes with the code.** Through MCP, the agent that changes the backend also updates the
-   catalog, pages and diagrams that mention what changed, checks that no reference was left behind
-   and regenerates the PDF, using structured operations and credentials it never reads.
+3. **It changes with the code.** Through MCP, the AI agent that changes the backend, whichever one
+   you use, also updates the catalog, pages and diagrams that mention what changed, checks that no
+   reference was left behind and regenerates the PDF, using structured operations and credentials
+   it never reads.
 
 ## Why the workspace has all of this
 

@@ -8,6 +8,10 @@ The text is Markdown, and excerpts from the project (endpoints, connectors, map,
 environments) and from other Markdown files come in through directives, always up to date. The
 document comes out of the app (view and PDF), the CLI (`vvpost docs`) and MCP (`generate_docs`).
 
+The document is generated, without AI: VVPost doesn't write pages or invent content. The text is
+what you, an import or your AI agent wrote; VVPost generates the rest from the project (reference,
+diagrams, map, flows), applies the template and checks that every reference still exists.
+
 ![The C4 project document, opened as .md in preview, raw text and side by side](assets/gifs/previa-raw.gif)
 
 ## Files
