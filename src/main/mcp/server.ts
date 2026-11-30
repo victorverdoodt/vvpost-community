@@ -9,7 +9,7 @@ import type { AgentPolicyState } from '../enterprise/control-plane'
 import { EDIT_TOOLS } from './edit-tools'
 import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harness'
 import { resolveProject, type ProjectTarget } from '../workspace/references'
-import { TOOLS, ToolError, type McpTool, type McpWebhooks, type ToolContext } from './tools'
+import { load, TOOLS, ToolError, type McpTool, type McpWebhooks, type ToolContext } from './tools'
 import { WEBHOOK_TOOLS } from './webhook-tools'
 import { BRAND_TOOLS } from './brand-tools'
 import { LINT_TOOLS } from './lint-tools'
@@ -18,6 +18,8 @@ import { featureDenial } from '@vvpost/core/policy/features'
 import { fitPayload } from './budget'
 import { MCP_SEARCH_TERMS } from '@shared/mcp-tools'
 import { isModernVersion, LEGACY_VERSIONS, META, ProtocolError, requestedVersion, SUPPORTED_VERSIONS } from './protocol'
+import { summarizeArgs, summarizeResult } from './activity'
+import type { McpActivityEvent } from '@shared/ipc'
 import { createSkillCatalog, SKILLS_CAPABILITY, SKILLS_EXTENSION, type SkillCatalog } from './skills'
 
 /** Versões do protocolo MCP que o servidor fala, da mais nova para a mais antiga (modernas e com initialize). */
@@ -127,6 +129,8 @@ export interface McpServerOptions {
   log?: (line: string) => void
   /** Uma linha por chamada de ferramenta (--stats): para medir chamadas e o tamanho das respostas por tarefa. */
   stats?: (entry: McpCallStats) => void
+  /** O que o agente está fazendo, para o app mostrar ao vivo (activity.ts): início e fim de cada chamada. */
+  activity?: (event: McpActivityEvent) => void
   /**
    * Política do agente do Control Plane (módulo Enterprise): restringe as flags acima, recebe um
    * evento por chamada e aprova revisões pelo console. Ausente: só as flags locais valem.
@@ -288,6 +292,10 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   })
   /** Pedidos em andamento, para o notifications/cancelled do stdio parar o trabalho. */
   const inflight = new Map<string, AbortController>()
+  /** Numera as chamadas para a atividade ao vivo ligar o início ao fim. */
+  let callSeq = 0
+  /** Pastas cujos segredos o sanitizer já conhece, para o resumo da atividade (reportEnd). */
+  const primedDirs = new Map<string, Promise<void>>()
 
   async function callTool(params: Record<string, unknown>, signal?: AbortSignal) {
     const name = params['name']
@@ -295,6 +303,37 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     if (!tool) return null
     const args = (params['arguments'] ?? {}) as Record<string, unknown>
     const started = Date.now()
+    // Atividade ao vivo no app: o início leva só o nome da ferramenta. Os argumentos vão no fim, depois de a
+    // ferramenta ler o workspace e o Secret Sanitizer conhecer os segredos dele (o agente pode mandar um).
+    const call = `${started.toString(36)}-${(++callSeq).toString(36)}`
+    const surface = options.surface ?? 'stdio'
+    options.activity?.({ call, phase: 'start', at: new Date(started).toISOString(), tool: tool.name, surface })
+    let activityDir = options.workspaceDir
+    async function reportEnd(code: string | undefined, payload: unknown): Promise<void> {
+      // Ferramenta que não lê o workspace (ou recusada antes): os segredos dele entram uma vez por pasta.
+      let primed = primedDirs.get(activityDir)
+      if (!primed) {
+        primed = load({ workspaceDir: activityDir, sanitizer, pii } as ToolContext).then(
+          () => undefined,
+          () => undefined
+        )
+        primedDirs.set(activityDir, primed)
+      }
+      await primed
+      const shown = (text: string) => pii.text(sanitizer.text(text))
+      const summary = typeof args === 'object' && args !== null && !Array.isArray(args) ? summarizeArgs(args) : ''
+      options.activity?.({
+        call,
+        phase: 'end',
+        at: new Date().toISOString(),
+        tool: tool!.name,
+        ...(summary && { args: shown(summary) }),
+        result: shown(summarizeResult(payload, code)),
+        ...(code !== undefined && { error: code }),
+        ms: Date.now() - started,
+        surface
+      })
+    }
     const centralState = options.central?.state() ?? { status: 'none' as const }
     const policy = effectiveAgentPolicy(local, centralState)
     noteCentral(centralState)
@@ -319,6 +358,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         outChars: text.length,
         ...(code !== undefined && { error: code })
       })
+      if (options.activity) void reportEnd(code, payload)
       const safeArgs = typeof args === 'object' && args !== null && !Array.isArray(args) ? args : {}
       options.central?.record(toolCallEvent(tool.name, safeArgs, options.surface ?? 'stdio', { ms: Date.now() - started, ...(code !== undefined && { errorCode: code }) }))
       return {
@@ -347,6 +387,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     if (typeof project === 'string') {
       try {
         ;({ dir: workspaceDir, reference } = await resolveProject(options.workspaceDir, project))
+        activityDir = workspaceDir
       } catch (err) {
         return toolResult({ error: (err as Error).message, code: 'UNKNOWN_PROJECT', hint: 'list_projects mostra os ids dos projetos' }, true)
       }

@@ -335,7 +335,24 @@ No app, o módulo **MCP & IA** (grupo Integrações da sidebar, ou "MCP & IA" na
 está nesta página: liga e desliga o servidor, **Copiar URL**, a configuração de cada cliente
 (Claude Code, Cursor, GitHub Copilot) pronta para copiar, **Ligar um repositório de código** (o
 `vvpost connect` num clique: o servidor do app nos clientes marcados e a regra no repositório), a
-tabela das ferramentas do servidor e as edições feitas pela IA que esperam revisão.
+tabela das ferramentas do servidor, a **Atividade do agente** e as edições feitas pela IA que
+esperam revisão.
+
+### Atividade do agente ao vivo
+
+Enquanto um agente usa o MCP no workspace aberto, uma caixa **Agente · MCP do VVPost** aparece no
+canto da janela com cada ferramenta chamada e a resposta, como o agente as vê: `→ write_docs_page
+{ file: "docs/guia.md", edits }` e, quando responde, `✓ documentErrors: 0` ou `✗ BLOCKED: ...`. Ela
+some uns segundos depois da última chamada (passar o mouse segura) e o X esconde até a próxima. O
+módulo MCP & IA guarda a lista da sessão.
+
+Vale para os dois jeitos de ligar o agente: o servidor da barra de status e o `vvpost-mcp` que o
+cliente inicia por stdio. Os dois gravam o início e o fim de cada chamada num arquivo por workspace
+na pasta temporária do usuário (fora do projeto, nada vai para o Git), e o app acompanha esse
+arquivo. Só vai o resumo: nomes dos argumentos, valores curtos e alguns campos da resposta, depois do
+Secret Sanitizer e da máscara de dados pessoais. Por isso os argumentos aparecem quando a ferramenta
+responde: antes, a linha mostra só o nome dela. `VVPOST_MCP_ACTIVITY=0` no ambiente do `vvpost-mcp`
+desliga a gravação.
 
 ## Claude Code
 

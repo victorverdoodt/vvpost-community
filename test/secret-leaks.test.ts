@@ -672,10 +672,17 @@ describe('MCP: cada caminho de saída', () => {
       ['write_docs_page', { file: 'docs/outra.md', markdown: '# Outra\n' }]
     ]
     // Um servidor novo por chamada: o sanitizer não pode depender de outra ferramenta ter lido o workspace antes.
-    for (const [name, args] of calls) {
-      const server = createMcpServer({ workspaceDir: seed(), http: api, auth: createAuthEngine() })
+    // A atividade ao vivo (o arquivo que o app acompanha) também não leva o valor, nem quando o agente o manda.
+    const agentCalls: [string, Record<string, unknown>][] = [...calls, ['list_projects', { nota: PASTED }], ['get_brand', { project: PASTED }]]
+    for (const [name, args] of agentCalls) {
+      const activity: unknown[] = []
+      const server = createMcpServer({ workspaceDir: seed(), http: api, auth: createAuthEngine(), activity: (e) => activity.push(e) })
       const out = await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })
-      expectClean(JSON.stringify(out), `${name} ${JSON.stringify(args)}`, [PASTED])
+      for (let i = 0; i < 100 && activity.length < 2; i++) await new Promise((r) => setTimeout(r, 10))
+      expect(activity, `${name}: início e fim da atividade`).toHaveLength(2)
+      // A resposta ao próprio agente pode repetir o que ele mandou (projeto desconhecido); a atividade, não.
+      if (calls.some(([n, a]) => n === name && a === args)) expectClean(JSON.stringify(out), `${name} ${JSON.stringify(args)}`, [PASTED])
+      expectClean(JSON.stringify(activity), `atividade de ${name} ${JSON.stringify(args)}`, [PASTED])
     }
   })
 })

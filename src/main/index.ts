@@ -446,6 +446,9 @@ function registerIpc(): void {
   services.onWorkspaceFilesChanged((change) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.WorkspaceFilesChanged, change)
   })
+  services.onMcpActivity((events) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.McpActivity, events)
+  })
   services.onWebhookChange((change) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.WebhooksChanged, change)
   })
