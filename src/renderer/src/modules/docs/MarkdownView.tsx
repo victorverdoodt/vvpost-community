@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SegmentedControl } from '../../design-system'
+import { t } from '../../i18n'
 
 /** Como um documento .md aparece, como no VS Code: só a prévia, só o texto ou os dois lado a lado. */
 export type MarkdownView = 'preview' | 'raw' | 'split'
@@ -33,14 +34,14 @@ export function useMarkdownView(fallback: MarkdownView): [MarkdownView, (v: Mark
 export function MarkdownViewSwitch(props: { value: MarkdownView; onChange: (v: MarkdownView) => void; previewLabel?: string }) {
   return (
     <SegmentedControl
-      label="Visualização do documento"
+      label={t('Visualização do documento')}
       size="sm"
       value={props.value}
       onChange={props.onChange}
       options={[
-        { value: 'preview', label: props.previewLabel ?? 'Prévia', title: 'Só a prévia montada' },
-        { value: 'raw', label: 'Raw', title: 'Só o texto, com o autocomplete das diretivas' },
-        { value: 'split', label: 'Lado a lado', title: 'O texto e a prévia lado a lado' }
+        { value: 'preview', label: props.previewLabel ?? t('Prévia'), title: t('Só a prévia montada') },
+        { value: 'raw', label: 'Raw', title: t('Só o texto, com o autocomplete das diretivas') },
+        { value: 'split', label: t('Lado a lado'), title: t('O texto e a prévia lado a lado') }
       ]}
     />
   )

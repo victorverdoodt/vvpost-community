@@ -12,22 +12,23 @@ import type {
 import { Badge, Button, controlClass, IconButton, type Tone } from '../../design-system'
 import { renderMermaid } from '../../design-system/content/Markdown'
 import { DiffView } from '../git/DiffView'
+import { locale, t, tr } from '../../i18n'
 
 const ACTION: Record<PublishAction, { label: string; tone: Tone }> = {
-  create: { label: 'nova', tone: 'success' },
-  update: { label: 'muda', tone: 'accent' },
-  same: { label: 'igual', tone: 'neutral' },
-  conflict: { label: 'editada no destino', tone: 'warning' },
-  orphan: { label: 'saiu da estrutura', tone: 'danger' }
+  create: { label: t('nova'), tone: 'success' },
+  update: { label: t('muda'), tone: 'accent' },
+  same: { label: t('igual'), tone: 'neutral' },
+  conflict: { label: t('editada no destino'), tone: 'warning' },
+  orphan: { label: t('saiu da estrutura'), tone: 'danger' }
 }
 
 const OUTCOME: Record<PublishApplied['items'][number]['outcome'], { label: string; tone: Tone }> = {
-  created: { label: 'criada', tone: 'success' },
-  updated: { label: 'atualizada', tone: 'accent' },
-  unchanged: { label: 'igual', tone: 'neutral' },
-  skipped: { label: 'mantida', tone: 'neutral' },
-  archived: { label: 'arquivada', tone: 'warning' },
-  failed: { label: 'falhou', tone: 'danger' }
+  created: { label: t('criada'), tone: 'success' },
+  updated: { label: t('atualizada'), tone: 'accent' },
+  unchanged: { label: t('igual'), tone: 'neutral' },
+  skipped: { label: t('mantida'), tone: 'neutral' },
+  archived: { label: t('arquivada'), tone: 'warning' },
+  failed: { label: t('falhou'), tone: 'danger' }
 }
 
 type Step =
@@ -51,7 +52,7 @@ export default function PublishDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [approved, setApproved] = useState<ReadonlySet<string>>(new Set())
   const close = useRef<HTMLButtonElement>(null)
-  const target = state?.targets.find((t) => t.id === targetId)
+  const target = state?.targets.find((target) => target.id === targetId)
 
   const load = async () => {
     const r = await window.vvpost.publishTargets()
@@ -61,7 +62,7 @@ export default function PublishDialog({ onClose }: { onClose: () => void }) {
       return
     }
     setState(r.value)
-    setTargetId((id) => (r.value.targets.some((t) => t.id === id) ? id : (r.value.targets[0]?.id ?? '')))
+    setTargetId((id) => (r.value.targets.some((target) => target.id === id) ? id : (r.value.targets[0]?.id ?? '')))
     setStep({ kind: 'targets' })
   }
 
@@ -81,19 +82,19 @@ export default function PublishDialog({ onClose }: { onClose: () => void }) {
     return null
   }
 
-  const signIn = async (t: PublishTargetSummary, credential?: string) => {
-    if ((await run('Entrando…', () => window.vvpost.publishSignIn(t.id, credential))) !== null) await load()
+  const signIn = async (target: PublishTargetSummary, credential?: string) => {
+    if ((await run('Entrando…', () => window.vvpost.publishSignIn(target.id, credential))) !== null) await load()
   }
-  const signOut = async (t: PublishTargetSummary) => {
-    if ((await run('Saindo…', () => window.vvpost.publishSignOut(t.id))) !== null) await load()
+  const signOut = async (target: PublishTargetSummary) => {
+    if ((await run('Saindo…', () => window.vvpost.publishSignOut(target.id))) !== null) await load()
   }
 
-  const preparePlan = async (t: PublishTargetSummary) => {
-    const prepared = await run('Montando as páginas…', () => window.vvpost.publishPrepare(t.id))
+  const preparePlan = async (target: PublishTargetSummary) => {
+    const prepared = await run(t('Montando as páginas…'), () => window.vvpost.publishPrepare(target.id))
     if (!prepared) return
-    setStep({ kind: 'working', label: `Desenhando ${prepared.diagrams.length} diagrama(s)…` })
-    const images = t.diagrams === 'code' ? [] : await drawDiagrams(prepared.diagrams)
-    const plan = await run('Comparando com o destino…', () => window.vvpost.publishPlan(prepared.id, images))
+    setStep({ kind: 'working', label: t('Desenhando {length} diagrama(s)…', { length: prepared.diagrams.length }) })
+    const images = target.diagrams === 'code' ? [] : await drawDiagrams(prepared.diagrams)
+    const plan = await run(t('Comparando com o destino…'), () => window.vvpost.publishPlan(prepared.id, images))
     if (!plan) return
     // Mudança comum vem marcada; página editada no destino e arquivamento, a pessoa marca.
     setApproved(new Set(plan.items.filter((i) => i.action === 'update').map((i) => i.key)))
@@ -113,15 +114,15 @@ export default function PublishDialog({ onClose }: { onClose: () => void }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Enviar documentação"
+        aria-label={t('Enviar documentação')}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === 'Escape' && step.kind !== 'working' && onClose()}
         className="flex max-h-full w-[min(56rem,95vw)] flex-col overflow-hidden rounded-[var(--radius-card)] bg-panel shadow-[var(--shadow-overlay)]"
       >
         <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs">
-          <span className="font-semibold">Enviar a documentação para…</span>
+          <span className="font-semibold">{t('Enviar a documentação para…')}</span>
           <span className="flex-1" />
-          <IconButton ref={close} label="Fechar" onClick={onClose} disabled={step.kind === 'working'}>
+          <IconButton ref={close} label={t('Fechar')} onClick={onClose} disabled={step.kind === 'working'}>
             <X size={14} aria-hidden />
           </IconButton>
         </div>
@@ -131,7 +132,7 @@ export default function PublishDialog({ onClose }: { onClose: () => void }) {
               {error}
             </div>
           )}
-          {step.kind === 'loading' && <p className="text-muted">Lendo os destinos…</p>}
+          {step.kind === 'loading' && <p className="text-muted">{t('Lendo os destinos…')}</p>}
           {step.kind === 'working' && <p className="text-muted">{step.label}</p>}
           {step.kind === 'targets' && state && (
             <Targets
@@ -141,7 +142,7 @@ export default function PublishDialog({ onClose }: { onClose: () => void }) {
               onSignIn={signIn}
               onSignOut={signOut}
               onCreate={async (provider, destination) => {
-                if ((await run('Criando o vvpost.publish.json…', () => window.vvpost.publishInit(provider, destination))) !== null) await load()
+                if ((await run(t('Criando o vvpost.publish.json…'), () => window.vvpost.publishInit(provider, destination))) !== null) await load()
               }}
             />
           )}
@@ -169,16 +170,16 @@ export default function PublishDialog({ onClose }: { onClose: () => void }) {
               variant="primary"
               size="sm"
               disabled={!target.available || target.session?.status !== 'signedIn'}
-              title={target.session?.status !== 'signedIn' ? 'Entre com a sua conta primeiro' : undefined}
+              title={target.session?.status !== 'signedIn' ? t('Entre com a sua conta primeiro') : undefined}
               onClick={() => void preparePlan(target)}
             >
-              Ver o que vai mudar
+              {t('Ver o que vai mudar')}
             </Button>
           )}
           {step.kind === 'plan' && (
             <>
               <Button size="sm" onClick={() => setStep({ kind: 'targets' })}>
-                Voltar
+                {t('Voltar')}
               </Button>
               <Button
                 variant="primary"
@@ -191,23 +192,23 @@ export default function PublishDialog({ onClose }: { onClose: () => void }) {
                     : void publish(step.prepared, step.plan)
                 }
               >
-                {target?.local ? 'Exportar' : 'Publicar'}
+                {target?.local ? t('Exportar') : t('Publicar')}
               </Button>
             </>
           )}
           {step.kind === 'confirm' && (
             <>
               <Button size="sm" onClick={() => setStep({ kind: 'plan', prepared: step.prepared, plan: step.plan })}>
-                Revisar de novo
+                {t('Revisar de novo')}
               </Button>
               <Button variant="primary" size="sm" onClick={() => void publish(step.prepared, step.plan)}>
-                {target?.local ? 'Confirmar e exportar' : 'Confirmar e publicar'}
+                {target?.local ? t('Confirmar e exportar') : t('Confirmar e publicar')}
               </Button>
             </>
           )}
           {step.kind === 'done' && (
             <Button variant="primary" size="sm" onClick={onClose}>
-              Fechar
+              {t('Fechar')}
             </Button>
           )}
         </div>
@@ -231,8 +232,8 @@ function Targets(props: {
   state: PublishTargetsState
   target: PublishTargetSummary | undefined
   onSelect: (id: string) => void
-  onSignIn: (t: PublishTargetSummary, credential?: string) => void
-  onSignOut: (t: PublishTargetSummary) => void
+  onSignIn: (target: PublishTargetSummary, credential?: string) => void
+  onSignOut: (target: PublishTargetSummary) => void
   onCreate: (provider: string, destination: string) => void
 }) {
   const { state, target } = props
@@ -244,7 +245,7 @@ function Targets(props: {
   if (state.issues.length) {
     return (
       <div className="space-y-2">
-        <p>O vvpost.publish.json tem problemas; corrija e abra de novo:</p>
+        <p>{t('O vvpost.publish.json tem problemas; corrija e abra de novo:')}</p>
         <ul className="list-disc pl-5 font-mono text-xs text-danger">
           {state.issues.map((i) => (
             <li key={i.message}>{i.message}</li>
@@ -257,8 +258,7 @@ function Targets(props: {
     if (!state.providers.length) {
       return (
         <p className="text-muted">
-          Nenhum publicador instalado. O envio para o Confluence Cloud vem com o VVPost Enterprise; a estrutura das páginas fica no
-          vvpost.publish.json do repositório.
+          {t('Nenhum publicador instalado. O envio para o Confluence Cloud vem com o VVPost Enterprise; a estrutura das páginas fica no vvpost.publish.json do repositório.')}
         </p>
       )
     }
@@ -271,11 +271,10 @@ function Targets(props: {
         }}
       >
         <p>
-          Este projeto ainda não tem destinos. O VVPost cria o <code>vvpost.publish.json</code> com uma estrutura de partida (o documento do
-          projeto, os guias de docs/ e a referência de cada conector), que você ajusta e versiona com o resto.
+          {tr('Este projeto ainda não tem destinos. O VVPost cria o {code} com uma estrutura de partida (o documento do projeto, os guias de docs/ e a referência de cada conector), que você ajusta e versiona com o resto.', { code: <code>vvpost.publish.json</code> })}
         </p>
         <label className="flex flex-col gap-1 text-xs">
-          Publicador
+          {t('Publicador')}
           <select
             className={controlClass}
             value={provider}
@@ -293,37 +292,36 @@ function Targets(props: {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs">
-          {local ? 'Pasta de saída, relativa ao workspace (como dist/site)' : 'Destino (do catálogo da organização, como catalog:pagamentos)'}
+          {local ? t('Pasta de saída, relativa ao workspace (como dist/site)') : t('Destino (do catálogo da organização, como catalog:pagamentos)')}
           <input className={controlClass} value={destination} onChange={(e) => setDestination(e.target.value)} />
         </label>
         <Button type="submit" size="sm" variant="primary" disabled={!destination.trim()}>
-          Criar vvpost.publish.json
+          {t('Criar vvpost.publish.json')}
         </Button>
       </form>
     )
   }
-  if (!state.targets.length) return <p className="text-muted">O vvpost.publish.json não tem destinos.</p>
+  if (!state.targets.length) return <p className="text-muted">{t('O vvpost.publish.json não tem destinos.')}</p>
   return (
     <div className="space-y-3">
       <label className="flex flex-col gap-1 text-xs">
-        Destino
+        {t('Destino')}
         <select className={controlClass} value={target?.id ?? ''} onChange={(e) => props.onSelect(e.target.value)}>
-          {state.targets.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name} · {t.providerTitle ?? t.provider}
+          {state.targets.map((target) => (
+            <option key={target.id} value={target.id}>
+              {target.name} · {target.providerTitle ?? target.provider}
             </option>
           ))}
         </select>
       </label>
       {target && !target.available && (
         <p className="text-muted">
-          O publicador “{target.provider}” não está instalado: ele vem com o VVPost Enterprise ou com um plugin do Extensions Hub.
+          {t('O publicador “{provider}” não está instalado: ele vem com o VVPost Enterprise ou com um plugin do Extensions Hub.', { provider: target.provider })}
         </p>
       )}
       {target?.local && (
         <p className="rounded-md border border-border px-3 py-2 text-xs text-muted">
-          Exporta para a pasta <code>{target.destination}</code> do workspace. A próxima exportação compara com esta (o histórico de mudanças
-          fica no vvpost-site.json da pasta).
+          {tr('Exporta para a pasta {code} do workspace. A próxima exportação compara com esta (o histórico de mudanças fica no vvpost-site.json da pasta).', { code: <code>{target.destination}</code> })}
         </p>
       )}
       {target?.session && !target.local && (
@@ -331,22 +329,21 @@ function Targets(props: {
           {target.session.status === 'signedIn' ? (
             <>
               <span className="flex-1">
-                Conectado como <strong>{target.session.account ?? 'sua conta'}</strong>
-                {target.session.destination && <> · publica em {target.session.destination}</>}
+                {tr('Conectado como {strong}{x}', { strong: <strong>{target.session.account ?? t('sua conta')}</strong>, x: target.session.destination && <>{' '}{t('· publica em {destination}', { destination: target.session.destination })}</> })}
               </span>
               <Button size="sm" variant="ghost" icon={<LogOut size={14} aria-hidden />} onClick={() => props.onSignOut(target)}>
-                Sair
+                {t('Sair')}
               </Button>
             </>
           ) : (
             <>
               <span className="flex-1 text-muted">
-                {target.session.message ?? 'Entre com a sua conta da empresa; o envio usa as suas permissões.'}
+                {target.session.message ?? t('Entre com a sua conta da empresa; o envio usa as suas permissões.')}
                 {target.session.credential?.help && (
                   <>
                     {' '}
                     <a href={target.session.credential.help} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-                      Como gerar
+                      {t('Como gerar')}
                     </a>
                   </>
                 )}
@@ -375,7 +372,7 @@ function Targets(props: {
                     props.onSignIn(target, target.session?.credential ? value : undefined)
                   }}
                 >
-                  Entrar
+                  {t('Entrar')}
                 </Button>
               )}
             </>
@@ -402,12 +399,12 @@ function PlanView(props: {
     return (
       <div className="space-y-2">
         <p>
-          Estas páginas já existem em <strong>{plan.destination.label}</strong> e vão mudar. Confirma?
+          {tr('Estas páginas já existem em {strong} e vão mudar. Confirma?', { strong: <strong>{plan.destination.label}</strong> })}
         </p>
         <ul className="list-disc pl-5">
           {changed.map((i) => (
             <li key={i.key}>
-              {[...i.path, i.title].join(' / ')} <Badge tone={ACTION[i.action].tone}>{i.action === 'orphan' ? 'arquivar' : ACTION[i.action].label}</Badge>
+              {[...i.path, i.title].join(' / ')} <Badge tone={ACTION[i.action].tone}>{i.action === 'orphan' ? t('arquivar') : ACTION[i.action].label}</Badge>
             </li>
           ))}
         </ul>
@@ -417,15 +414,13 @@ function PlanView(props: {
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted">
-        {prepared.pages} item(ns) em{' '}
-        {plan.destination.url ? (
+        {tr('{pages} item(ns) em {x}: {x2} nova(s), {x3} com mudança, {x4} editada(s) no destino, {x5} igual(is).', { pages: prepared.pages, x: plan.destination.url ? (
           <a href={plan.destination.url} target="_blank" rel="noreferrer" className="text-accent hover:underline">
             {plan.destination.label}
           </a>
         ) : (
           plan.destination.label
-        )}
-        : {tally('create')} nova(s), {tally('update')} com mudança, {tally('conflict')} editada(s) no destino, {tally('same')} igual(is).
+        ), x2: tally('create'), x3: tally('update'), x4: tally('conflict'), x5: tally('same') })}
       </p>
       {[...plan.warnings, ...prepared.diagnostics.map((d) => `${d.file}: ${d.message}`)].map((w) => (
         <p key={w} className="rounded-md border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-warning">
@@ -457,7 +452,7 @@ function PlanRow(props: { item: PublishPlanItem; open: boolean; checked: boolean
     <li className="px-3 py-1.5">
       <div className="flex items-center gap-2">
         {diff ? (
-          <IconButton label={props.open ? 'Esconder diferenças' : 'Ver diferenças'} onClick={props.onOpen}>
+          <IconButton label={props.open ? t('Esconder diferenças') : t('Ver diferenças')} onClick={props.onOpen}>
             {props.open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
           </IconButton>
         ) : (
@@ -466,17 +461,18 @@ function PlanRow(props: { item: PublishPlanItem; open: boolean; checked: boolean
         <span className="min-w-0 flex-1 truncate">
           <span className="text-muted">{item.path.length ? `${item.path.join(' / ')} / ` : ''}</span>
           {item.title}
-          {item.kind === 'folder' && <span className="text-muted"> (pasta)</span>}
+          {item.kind === 'folder' && <span className="text-muted">{' '}{t('(pasta)')}</span>}
         </span>
         {item.action === 'conflict' && item.remote?.editedBy && (
           <span className="text-xs text-muted">
-            por {item.remote.editedBy}
-            {item.remote.editedAt && ` em ${new Date(item.remote.editedAt).toLocaleString('pt-BR')}`}
+            {item.remote.editedAt
+              ? t('por {name} em {when}', { name: item.remote.editedBy, when: new Date(item.remote.editedAt).toLocaleString(locale()) })
+              : t('por {name}', { name: item.remote.editedBy })}
           </span>
         )}
         <Badge tone={ACTION[item.action].tone}>{ACTION[item.action].label}</Badge>
         {item.remote?.url && (
-          <a href={item.remote.url} target="_blank" rel="noreferrer" title="Abrir no destino" className="text-muted hover:text-fg">
+          <a href={item.remote.url} target="_blank" rel="noreferrer" title={t('Abrir no destino')} className="text-muted hover:text-fg">
             <ExternalLink size={14} aria-hidden />
           </a>
         )}
@@ -489,7 +485,7 @@ function PlanRow(props: { item: PublishPlanItem; open: boolean; checked: boolean
       </div>
       {props.open && diff && (
         <div className="mt-2 flex max-h-80 flex-col overflow-hidden rounded border border-border">
-          <DiffView diff={{ path: item.title, before: item.before ?? null, after: item.after ?? null }} labels={['No destino', 'Vai ficar']} />
+          <DiffView diff={{ path: item.title, before: item.before ?? null, after: item.after ?? null }} labels={[t('No destino'), 'Vai ficar']} />
         </div>
       )}
     </li>
@@ -503,19 +499,19 @@ function Done({ result }: { result: PublishApplied }) {
         <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-1.5 text-xs text-warning">{result.warning}</p>
       )}
       {result.recorded && (
-        <p className="text-xs text-muted">Os ids das páginas foram gravados no vvpost.publish.json: faça o commit para a próxima publicação achar as mesmas páginas.</p>
+        <p className="text-xs text-muted">{t('Os ids das páginas foram gravados no vvpost.publish.json: faça o commit para a próxima publicação achar as mesmas páginas.')}</p>
       )}
       {result.destination.path && (
         <div className="flex items-center gap-2 text-xs text-muted">
           <span className="flex-1">
-            Exportado em <code>{result.destination.path}</code>.
+            {tr('Exportado em {code}.', { code: <code>{result.destination.path}</code> })}
           </span>
           <Button
             size="sm"
             icon={<FolderOpen size={14} aria-hidden />}
             onClick={() => void window.vvpost.revealInFolder({ workspacePath: result.destination.path! })}
           >
-            Abrir a pasta
+            {t('Abrir a pasta')}
           </Button>
         </div>
       )}
@@ -528,7 +524,7 @@ function Done({ result }: { result: PublishApplied }) {
             </span>
             <Badge tone={OUTCOME[i.outcome].tone}>{OUTCOME[i.outcome].label}</Badge>
             {i.url && (
-              <a href={i.url} target="_blank" rel="noreferrer" title="Abrir" className="text-muted hover:text-fg">
+              <a href={i.url} target="_blank" rel="noreferrer" title={t('Abrir')} className="text-muted hover:text-fg">
                 <ExternalLink size={14} aria-hidden />
               </a>
             )}

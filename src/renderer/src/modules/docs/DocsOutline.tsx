@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react'
 import { ArrowUpToLine } from 'lucide-react'
 import { cx, DockablePane, IconButton } from '../../design-system'
+import { t } from '../../i18n'
 
 interface Item {
   el: HTMLElement
@@ -120,17 +121,17 @@ export function DocsOutline({ scroller, content, source }: { scroller: RefObject
     <DockablePane
       as="nav"
       id="docs.toc"
-      title="Sumário"
-      dockLabel="o sumário"
-      label="Largura do sumário"
+      title={t('Sumário')}
+      dockLabel={t('o sumário')}
+      label={t('Largura do sumário')}
       defaultSize={256}
       min={180}
       max={560}
       className="overflow-auto border-r border-border-subtle p-2 text-xs"
-      aria-label="Sumário fixo do documento"
+      aria-label={t('Sumário fixo do documento')}
       actions={
         summary && (
-          <IconButton label="Ir para o sumário do texto" onClick={() => go(summary)}>
+          <IconButton label={t('Ir para o sumário do texto')} onClick={() => go(summary)}>
             <ArrowUpToLine size={14} aria-hidden />
           </IconButton>
         )

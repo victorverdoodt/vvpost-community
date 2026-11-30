@@ -1,4 +1,5 @@
 import { headingLine } from './markdown-format'
+import { t } from '../../i18n'
 
 // Puro (sem DOM nem IPC), para os testes de unidade: os tipos abaixo cabem no DocRef e no DirectiveContext.
 
@@ -71,21 +72,21 @@ export function directiveTarget(d: Pick<DirectiveSpan, 'kind' | 'arg'>, ctx: Tar
 }
 
 /** Como o destino aparece no "Ctrl+clique abre ...". */
-export function targetLabel(t: DocTarget, ctx: TargetContext): string {
+export function targetLabel(target: DocTarget, ctx: TargetContext): string {
   const connector = (id: string) => ctx.connectors.find((c) => c.id === id)
-  switch (t.kind) {
+  switch (target.kind) {
     case 'markdown':
-      return t.section ? `${t.file}, na seção ${t.section}` : t.file
+      return target.section ? t('{file}, na seção {section}', { file: target.file, section: target.section }) : target.file
     case 'connector':
-      return `o conector ${connector(t.connectorId)?.name ?? t.connectorId}`
+      return t('o conector {x1}', { x1: connector(target.connectorId)?.name ?? target.connectorId })
     case 'endpoint': {
-      const e = connector(t.connectorId)?.endpoints.find((x) => x.id === t.endpointId)
-      return `o endpoint ${e ? `${e.method} ${e.name}` : `${t.connectorId}/${t.endpointId}`}`
+      const e = connector(target.connectorId)?.endpoints.find((x) => x.id === target.endpointId)
+      return t('o endpoint {x1}', { x1: e ? `${e.method} ${e.name}` : `${target.connectorId}/${target.endpointId}` })
     }
     case 'scenario':
-      return `o cenário ${t.connectorId}/${t.endpointId}/${t.scenarioId}`
+      return t('o cenário {connectorId}/{endpointId}/{scenarioId}', { connectorId: target.connectorId, endpointId: target.endpointId, scenarioId: target.scenarioId })
     case 'diagram':
-      return t.file
+      return target.file
   }
 }
 

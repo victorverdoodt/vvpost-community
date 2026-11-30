@@ -5,6 +5,7 @@ import { formatMarkdown, type MarkdownAction } from './markdown-format'
 import { directiveAt, directiveTarget, targetLabel, type DirectiveSpan, type DocTarget } from './references'
 import { inlinePreviewZones } from './monaco-inline'
 import type { InlinePreview } from './source-sync'
+import { t } from '../../i18n'
 
 const contexts = new WeakMap<monaco.editor.ITextModel, () => DirectiveContext>()
 
@@ -42,7 +43,7 @@ monaco.languages.registerLinkProvider('markdown', {
       links.push({
         range: new monaco.Range(i + 1, span.startColumn, i + 1, span.endColumn),
         url: monaco.Uri.from({ scheme: SCHEME, path: '/ref', query: JSON.stringify(target) }),
-        tooltip: `Abrir ${targetLabel(target, ctx)} (Ctrl+clique)`
+        tooltip: t('Abrir {x1} (Ctrl+clique)', { x1: targetLabel(target, ctx) })
       })
     })
     return { links }
@@ -76,9 +77,9 @@ monaco.languages.registerHoverProvider('markdown', {
     if (!result) return null
     const target = targetOf(model, span)
     const ctx = contexts.get(model)?.() ?? { connectors: [] }
-    let body = result.markdown.trim() || '_A diretiva não monta nenhum texto._'
-    if (body.length > HOVER_CHARS) body = `${body.slice(0, body.lastIndexOf('\n', HOVER_CHARS))}\n\n_… o trecho continua._`
-    const head = `**Prévia de \`${span.text}\`**${target ? ` · Ctrl+clique abre ${targetLabel(target, ctx)}` : ''}`
+    let body = result.markdown.trim() || t('_A diretiva não monta nenhum texto._')
+    if (body.length > HOVER_CHARS) body = t('{x1}\n\n_… o trecho continua._', { x1: body.slice(0, body.lastIndexOf('\n', HOVER_CHARS)) })
+    const head = t('**Prévia de `{text}`**{x2}', { text: span.text, x2: target ? ` · Ctrl+clique abre ${targetLabel(target, ctx)}` : '' })
     return {
       range: new monaco.Range(position.lineNumber, span.startColumn, position.lineNumber, span.endColumn),
       contents: [
@@ -178,7 +179,7 @@ export const monacoDocs = {
       editContext: false,
       glyphMargin: false,
       renderLineHighlight: 'line',
-      ariaLabel: 'Documento-fonte em Markdown'
+      ariaLabel: t('Documento-fonte em Markdown')
     })
     if (options.references) {
       const refs = options.references
@@ -224,9 +225,9 @@ export const monacoDocs = {
       editor.executeEdits('docs-format', [{ range: new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column), text: e.insert, forceMoveMarkers: true }])
       editor.pushUndoStop()
       const s = model.getPositionAt(e.selection[0])
-      const t = model.getPositionAt(e.selection[1])
-      editor.setSelection(new monaco.Selection(s.lineNumber, s.column, t.lineNumber, t.column))
-      editor.revealPosition(t)
+      const pos = model.getPositionAt(e.selection[1])
+      editor.setSelection(new monaco.Selection(s.lineNumber, s.column, pos.lineNumber, pos.column))
+      editor.revealPosition(pos)
       editor.focus()
     }
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => format('bold'))

@@ -32,6 +32,7 @@ import type React from 'react'
 import { openFlow, runScenario, testEndpoint } from './test-actions'
 import { DocsOutline } from './DocsOutline'
 import { useDiskChange } from '../../lib/disk-changes'
+import { locale, t, tr } from '../../i18n'
 
 /** Origem dos headers do próprio endpoint no modelo (ENDPOINT_ORIGIN do core). */
 const ENDPOINT_ORIGIN = '(endpoint)'
@@ -74,14 +75,14 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
   const composed = result?.ok && variant === 'composed' ? result.value.composed : undefined
   const title = composed?.title ?? doc?.title
   const saved = (r: DocsSaveResult, what: string) => {
-    if (r.ok) notify(`${what} salva em ${r.path}`, 'success')
-    else if (r.reason === 'error') notify(`Não foi possível salvar: ${r.message}`, 'danger')
+    if (r.ok) notify(t('{what} salva em {path}', { what, path: r.path }), 'success')
+    else if (r.reason === 'error') notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
   }
   const saveMarkdown = () => {
     setBusy('md')
     void window.vvpost
       .saveDocsMarkdown(scope, variant === 'generated')
-      .then((r) => saved(r, 'Documentação em Markdown'))
+      .then((r) => saved(r, t('Documentação em Markdown')))
       .finally(() => setBusy(null))
   }
   const savePdf = () => {
@@ -89,22 +90,22 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
     setBusy('pdf')
     void markdownToPrintHtml(composed?.printMarkdown ?? result.value.markdown)
       .then((html) => window.vvpost.saveDocsPdf(composed?.title ?? result.value.document.title, html, !!composed))
-      .then((r) => saved(r, 'Documentação em PDF'))
-      .catch((err: Error) => notify(`Não foi possível gerar o PDF: ${err.message}`, 'danger'))
+      .then((r) => saved(r, t('Documentação em PDF')))
+      .catch((err: Error) => notify(t('Não foi possível gerar o PDF: {message}', { message: err.message }), 'danger'))
       .finally(() => setBusy(null))
   }
   const copy = () => {
     if (!result?.ok) return
     void navigator.clipboard.writeText(composed?.markdown ?? result.value.markdown).then(
-      () => notify('Markdown copiado', 'success'),
-      () => notify('Não foi possível copiar', 'danger')
+      () => notify(t('Markdown copiado'), 'success'),
+      () => notify(t('Não foi possível copiar'), 'danger')
     )
   }
 
   return (
     <section
       className="flex h-full flex-col bg-surface"
-      aria-label="Documentação gerada"
+      aria-label={t('Documentação gerada')}
       onKeyDown={(e) => {
         if (onClose && e.key === 'Escape' && !e.defaultPrevented) {
           e.preventDefault()
@@ -114,28 +115,28 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
     >
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border px-4 text-xs">
         <BookOpen size={15} className="shrink-0 text-accent" aria-hidden />
-        {doc && <Badge tone="accent">{composed ? 'Documento do projeto' : doc.scopeLabel}</Badge>}
+        {doc && <Badge tone="accent">{composed ? t('Documento do projeto') : doc.scopeLabel}</Badge>}
         <h2 className="min-w-0 truncate text-[13px] font-semibold" title={title}>
-          {title ?? 'Gerando documentação…'}
+          {title ?? t('Gerando documentação…')}
         </h2>
         <span className="flex-1" />
         {result?.ok && result.value.composed && (
           <SegmentedControl
-            label="Qual documentação"
+            label={t('Qual documentação')}
             size="xs"
             value={variant}
             onChange={setVariant}
             options={[
-              { value: 'composed', label: 'Documento do projeto' },
-              { value: 'generated', label: 'Referência gerada' }
+              { value: 'composed', label: t('Documento do projeto') },
+              { value: 'generated', label: t('Referência gerada') }
             ]}
           />
         )}
         <Button size="sm" icon={<Copy size={14} aria-hidden />} disabled={!doc} onClick={copy}>
-          Copiar Markdown
+          {t('Copiar Markdown')}
         </Button>
         <Button size="sm" icon={<FileDown size={14} aria-hidden />} disabled={!doc || !!busy} onClick={saveMarkdown}>
-          {busy === 'md' ? 'Salvando…' : 'Salvar .md'}
+          {busy === 'md' ? t('Salvando…') : t('Salvar .md')}
         </Button>
         <Button
           size="sm"
@@ -144,23 +145,23 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
           disabled={!doc || !!busy}
           onClick={savePdf}
         >
-          {busy === 'pdf' ? 'Gerando PDF…' : 'Salvar PDF'}
+          {busy === 'pdf' ? t('Gerando PDF…') : t('Salvar PDF')}
         </Button>
-        <IconButton label="Gerar de novo" onClick={load}>
+        <IconButton label={t('Gerar de novo')} onClick={load}>
           <RefreshCw size={14} aria-hidden />
         </IconButton>
         {onClose && (
-          <IconButton label="Fechar a documentação" onClick={onClose} autoFocus>
+          <IconButton label={t('Fechar a documentação')} onClick={onClose} autoFocus>
             <X size={14} aria-hidden />
           </IconButton>
         )}
       </header>
       {!result ? (
-        <EmptyState icon={<BookOpen size={20} aria-hidden />} title="Gerando documentação…" />
+        <EmptyState icon={<BookOpen size={20} aria-hidden />} title={t('Gerando documentação…')} />
       ) : !result.ok ? (
         <EmptyState
           icon={<TriangleAlert size={20} aria-hidden />}
-          title="Não foi possível gerar a documentação"
+          title={t('Não foi possível gerar a documentação')}
           description={result.message}
         />
       ) : (
@@ -182,8 +183,7 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
                 <>
                   {composed.diagnostics.some((d) => d.severity === 'error') && (
                     <p role="alert" className="text-xs text-warning">
-                      O documento do projeto tem {composed.diagnostics.filter((d) => d.severity === 'error').length} problema(s); veja o log na aba
-                      Editor do módulo Documentação.
+                      {t('O documento do projeto tem {length} problema(s); veja o log na aba Editor do módulo Documentação.', { length: composed.diagnostics.filter((d) => d.severity === 'error').length })}
                     </p>
                   )}
                   <ComposedDocument source={composed.printMarkdown} doc={result.value.document} />
@@ -217,7 +217,7 @@ function ComposedDocument({ source, doc }: { source: string; doc: ApiDocument })
       button.type = 'button'
       button.className = 'doc-test-button'
       button.textContent = 'Testar'
-      button.setAttribute('aria-label', `Testar ${hit.e.name} no Quick Request`)
+      button.setAttribute('aria-label', t('Testar {name} no Quick Request', { name: hit.e.name }))
       button.dataset['connector'] = hit.c.id
       button.dataset['endpoint'] = hit.e.id
       h.append(' ', button)
@@ -251,14 +251,14 @@ function accentStyle(template: DocsTemplate | undefined): React.CSSProperties | 
 function Masthead({ template, title }: { template: DocsTemplate | undefined; title: string }) {
   const c = template?.config
   if (!c || !(template.logo || c.subtitle || c.organization || c.version || c.title)) return null
-  const meta = [c.organization, c.version && `versão ${c.version}`].filter(Boolean).join(' · ')
+  const meta = [c.organization, c.version && t('versão {version}', { version: c.version })].filter(Boolean).join(' · ')
   return (
     <header
       className="flex items-center gap-4 border-l-4 pl-4"
       style={{ borderColor: 'var(--doc-accent, var(--color-accent))' }}
-      aria-label="Cabeçalho do modelo da documentação"
+      aria-label={t('Cabeçalho do modelo da documentação')}
     >
-      {template.logo && <img src={template.logo} alt="Logo" className="max-h-14 max-w-48 object-contain" />}
+      {template.logo && <img src={template.logo} alt={t('Logo')} className="max-h-14 max-w-48 object-contain" />}
       <div className="flex min-w-0 flex-col">
         <span className="text-base font-semibold">{title}</span>
         {c.subtitle && <span className="text-xs text-muted">{c.subtitle}</span>}
@@ -286,17 +286,17 @@ function Toc({ doc }: { doc: ApiDocument }) {
     <DockablePane
       as="nav"
       id="docs.toc"
-      title="Sumário"
-      dockLabel="o sumário"
-      label="Largura do sumário"
+      title={t('Sumário')}
+      dockLabel={t('o sumário')}
+      label={t('Largura do sumário')}
       defaultSize={256}
       min={180}
       max={560}
       className="overflow-auto border-r border-border-subtle p-2 text-xs"
-      aria-label="Sumário da documentação"
+      aria-label={t('Sumário da documentação')}
     >
       <ul className="flex flex-col gap-0.5">
-        {link('doc-project', <span className="truncate">Projeto {doc.project.name}</span>)}
+        {link('doc-project', <span className="truncate">{t('Projeto {name}', { name: doc.project.name })}</span>)}
         {doc.connectors.map((c, ci) => (
           <li key={c.id}>
             <ul className="flex flex-col gap-0.5">
@@ -316,7 +316,7 @@ function Toc({ doc }: { doc: ApiDocument }) {
             </ul>
           </li>
         ))}
-        {doc.issues.length > 0 && link('doc-issues', <span>Avisos ({doc.issues.length})</span>)}
+        {doc.issues.length > 0 && link('doc-issues', <span>{t('Avisos ({length})', { length: doc.issues.length })}</span>)}
       </ul>
     </DockablePane>
   )
@@ -331,21 +331,19 @@ function DocumentBody({ doc }: { doc: ApiDocument }) {
       <div className="flex flex-col gap-1">
         <h1 className="text-lg font-semibold">{doc.title}</h1>
         <p className="text-xs text-muted">
-          {doc.scope.kind === 'project' ? 'Projeto' : `${doc.scopeLabel} do projeto`} <span className="text-fg">{p.name}</span> · gerado em{' '}
-          {new Date(doc.generatedAt).toLocaleString('pt-BR')} por {doc.generator}. Variáveis secretas aparecem só pelo
-          nome: nenhum valor de segredo entra neste documento.
+          {tr('{x} {span} · gerado em {when} por {generator}. Variáveis secretas aparecem só pelo nome: nenhum valor de segredo entra neste documento.', { x: doc.scope.kind === 'project' ? t('Projeto') : t('{scopeLabel} do projeto', { scopeLabel: doc.scopeLabel }), span: <span className="text-fg">{p.name}</span>, when: new Date(doc.generatedAt).toLocaleString(locale()), generator: doc.generator })}
         </p>
       </div>
 
-      <Section id="doc-project" title="Projeto">
+      <Section id="doc-project" title={t('Projeto')}>
         <dl className="grid grid-cols-5 overflow-hidden rounded-[var(--radius-card)] border border-border text-xs">
           {(
             [
-              ['Conectores', p.connectors],
+              [t('Conectores'), p.connectors],
               ['Endpoints', p.endpoints],
               ['Requests', p.scenarios],
-              ['Fluxos', p.flows],
-              ['Ambientes', p.environments.length]
+              [t('Fluxos'), p.flows],
+              [t('Ambientes'), p.environments.length]
             ] as const
           ).map(([label, value], i) => (
             <div key={label} className={cx('flex flex-col gap-0.5 bg-panel px-3 py-2', i > 0 && 'border-l border-border')}>
@@ -355,19 +353,19 @@ function DocumentBody({ doc }: { doc: ApiDocument }) {
           ))}
         </dl>
         {p.map && (
-          <Sub title="Mapa do projeto">
-            <MermaidDiagram source={p.map} label={`Mapa do projeto ${p.name}`} />
+          <Sub title={t('Mapa do projeto')}>
+            <MermaidDiagram source={p.map} label={t('Mapa do projeto {name}', { name: p.name })} />
           </Sub>
         )}
         {p.environments.length > 0 && (
-          <Sub title="Ambientes">
-            <table className={table.root} aria-label="Ambientes">
+          <Sub title={t('Ambientes')}>
+            <table className={table.root} aria-label={t('Ambientes')}>
               <thead className={table.head}>
                 <tr>
-                  <th className={table.th}>Ambiente</th>
+                  <th className={table.th}>{t('Ambiente')}</th>
                   <th className={table.th}>Id</th>
-                  <th className={`${table.th} text-right`}>Variáveis</th>
-                  <th className={`${table.th} text-right`}>Segredos</th>
+                  <th className={`${table.th} text-right`}>{t('Variáveis')}</th>
+                  <th className={`${table.th} text-right`}>{t('Segredos')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -384,14 +382,14 @@ function DocumentBody({ doc }: { doc: ApiDocument }) {
           </Sub>
         )}
         {doc.variables.length > 0 && (
-          <Sub title="Variáveis usadas">
-            <table className={table.root} aria-label="Variáveis usadas">
+          <Sub title={t('Variáveis usadas')}>
+            <table className={table.root} aria-label={t('Variáveis usadas')}>
               <thead className={table.head}>
                 <tr>
-                  <th className={table.th}>Variável</th>
-                  <th className={table.th}>Tipo</th>
-                  <th className={table.th}>Valor por ambiente</th>
-                  <th className={table.th}>Ausente em</th>
+                  <th className={table.th}>{t('Variável')}</th>
+                  <th className={table.th}>{t('Tipo')}</th>
+                  <th className={table.th}>{t('Valor por ambiente')}</th>
+                  <th className={table.th}>{t('Ausente em')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -404,15 +402,15 @@ function DocumentBody({ doc }: { doc: ApiDocument }) {
                     <td className={table.td}>
                       {v.secret ? (
                         <Badge tone="warning">
-                          <Lock size={11} aria-hidden /> Segredo
+                          <Lock size={11} aria-hidden />{' '}{t('Segredo')}
                         </Badge>
                       ) : (
-                        <Badge>Valor</Badge>
+                        <Badge>{t('Valor')}</Badge>
                       )}
                     </td>
                     <td className={`${table.td} font-mono break-all`}>
                       {v.secret ? (
-                        <span className="font-sans text-muted">no vault, nunca exportado</span>
+                        <span className="font-sans text-muted">{t('no vault, nunca exportado')}</span>
                       ) : Object.keys(v.values).length ? (
                         Object.entries(v.values).map(([env, value]) => (
                           <div key={env}>
@@ -437,14 +435,14 @@ function DocumentBody({ doc }: { doc: ApiDocument }) {
           </Sub>
         )}
         {p.flowList.length > 0 && (
-          <Sub title="Fluxos">
-            <table className={table.root} aria-label="Fluxos">
+          <Sub title={t('Fluxos')}>
+            <table className={table.root} aria-label={t('Fluxos')}>
               <thead className={table.head}>
                 <tr>
-                  <th className={table.th}>Fluxo</th>
-                  <th className={table.th}>Arquivo</th>
-                  <th className={`${table.th} text-right`}>Nós</th>
-                  <th className={table.th}>Conectores</th>
+                  <th className={table.th}>{t('Fluxo')}</th>
+                  <th className={table.th}>{t('Arquivo')}</th>
+                  <th className={`${table.th} text-right`}>{t('Nós')}</th>
+                  <th className={table.th}>{t('Conectores')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -470,7 +468,7 @@ function DocumentBody({ doc }: { doc: ApiDocument }) {
       ))}
 
       {doc.issues.length > 0 && (
-        <Section id="doc-issues" title="Avisos">
+        <Section id="doc-issues" title={t('Avisos')}>
           <ul className="flex flex-col gap-1 text-xs">
             {doc.issues.map((i, n) => (
               <li key={n} className="text-warning">
@@ -494,10 +492,10 @@ function ConnectorDoc({ connector: c, index, name }: { connector: DocConnector; 
         <Meta term="Id" mono>
           {c.id}
         </Meta>
-        <Meta term="Arquivo" mono>
+        <Meta term={t('Arquivo')} mono>
           {c.file}
         </Meta>
-        <Meta term="Cadeia de herança">
+        <Meta term={t('Cadeia de herança')}>
           {c.chain.map((x, i) => (
             <span key={x.id}>
               {i > 0 && <span className="px-1 text-faint">→</span>}
@@ -506,48 +504,48 @@ function ConnectorDoc({ connector: c, index, name }: { connector: DocConnector; 
           ))}
         </Meta>
         {c.children.length > 0 && <Meta term="Filhos">{c.children.join(', ')}</Meta>}
-        {c.shared && <Meta term="Origem">Catálogo compartilhado {c.shared} (somente leitura)</Meta>}
+        {c.shared && <Meta term="Origem">{t('Catálogo compartilhado {shared} (somente leitura)', { shared: c.shared })}</Meta>}
         {c.docsFile && (
-          <Meta term="Documentação escrita" mono>
+          <Meta term={t('Documentação escrita')} mono>
             {c.docsFile}
           </Meta>
         )}
       </dl>
-      {c.error && <p className="text-xs text-danger">Herança quebrada: {c.error}</p>}
+      {c.error && <p className="text-xs text-danger">{t('Herança quebrada: {error}', { error: c.error })}</p>}
       {(c.description || c.overview) && (
-        <Sub title="Documentação escrita">
+        <Sub title={t('Documentação escrita')}>
           {c.description && <Markdown source={c.description} />}
           {c.overview && <Markdown source={c.overview} />}
         </Sub>
       )}
 
-      <Sub title="Hierarquia e herança">
-        <MermaidDiagram source={c.diagrams.hierarchy} label={`Hierarquia de ${c.name}`} />
+      <Sub title={t('Hierarquia e herança')}>
+        <MermaidDiagram source={c.diagrams.hierarchy} label={t('Hierarquia de {name}', { name: c.name })} />
         {r && (
-          <table className={table.root} aria-label={`Configuração efetiva de ${c.name}`}>
+          <table className={table.root} aria-label={t('Configuração efetiva de {name}', { name: c.name })}>
             <thead className={table.head}>
               <tr>
-                <th className={`${table.th} w-36`}>Campo</th>
-                <th className={table.th}>Valor efetivo</th>
-                <th className={`${table.th} w-72`}>Origem</th>
+                <th className={`${table.th} w-36`}>{t('Campo')}</th>
+                <th className={table.th}>{t('Valor efetivo')}</th>
+                <th className={`${table.th} w-72`}>{t('Origem')}</th>
               </tr>
             </thead>
             <tbody>
-              <Row label="URL base" value={r.baseUrl ? <code>{r.baseUrl.value}</code> : <Muted>nenhum conector define</Muted>}>
+              <Row label={t('URL base')} value={r.baseUrl ? <code>{r.baseUrl.value}</code> : <Muted>{t('nenhum conector define')}</Muted>}>
                 {r.baseUrl && origin(r.baseUrl.from)}
               </Row>
               <Row label="basePath" value={r.basePath ? <code>{r.basePath}</code> : <Muted>—</Muted>}>
-                <Muted>acumulado na cadeia</Muted>
+                <Muted>{t('acumulado na cadeia')}</Muted>
               </Row>
               {r.headers.map((h) => (
                 <Row key={h.name} label={`Header ${h.name}`} value={<code>{h.value}</code>}>
                   <HeaderOrigin header={h} self={c.id} name={name} />
                 </Row>
               ))}
-              <Row label="Auth" value={r.auth ? r.auth.summary : r.authDisabledBy ? 'Desligada' : <Muted>nenhuma</Muted>}>
+              <Row label="Auth" value={r.auth ? r.auth.summary : r.authDisabledBy ? t('Desligada') : <Muted>{t('nenhuma', { ctx: 'auth' })}</Muted>}>
                 {r.auth ? origin(r.auth.from) : r.authDisabledBy ? origin(r.authDisabledBy) : null}
               </Row>
-              <Row label="mTLS" value={r.tlsFrom ? 'Certificado de cliente' : <Muted>nenhum</Muted>}>
+              <Row label="mTLS" value={r.tlsFrom ? t('Certificado de cliente') : <Muted>{t('nenhum', { ctx: 'certificado' })}</Muted>}>
                 {r.tlsFrom && origin(r.tlsFrom)}
               </Row>
             </tbody>
@@ -556,9 +554,9 @@ function ConnectorDoc({ connector: c, index, name }: { connector: DocConnector; 
       </Sub>
 
       {r?.auth && (
-        <Sub title="Autenticação">
+        <Sub title={t('Autenticação')}>
           <p className="text-xs">
-            {r.auth.summary}, {r.auth.from === c.id ? 'definida neste conector' : `herdada de ${name(r.auth.from)}`}.
+            {r.auth.summary}, {r.auth.from === c.id ? t('definida neste conector') : t('herdada de {x1}', { x1: name(r.auth.from) })}.
           </p>
           {r.auth.details.length > 0 && (
             <dl className="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-1 text-xs">
@@ -569,13 +567,13 @@ function ConnectorDoc({ connector: c, index, name }: { connector: DocConnector; 
               ))}
             </dl>
           )}
-          {c.diagrams.auth && <MermaidDiagram source={c.diagrams.auth} label={`Fluxo de autenticação de ${c.name}`} />}
+          {c.diagrams.auth && <MermaidDiagram source={c.diagrams.auth} label={t('Fluxo de autenticação de {name}', { name: c.name })} />}
         </Sub>
       )}
 
       <Sub title="Endpoints">
         {c.endpoints.length === 0 ? (
-          <Muted>Este conector não declara endpoints.</Muted>
+          <Muted>{t('Este conector não declara endpoints.')}</Muted>
         ) : (
           <div className="flex flex-col gap-4">
             {c.endpoints.map((e, ei) => (
@@ -583,7 +581,7 @@ function ConnectorDoc({ connector: c, index, name }: { connector: DocConnector; 
             ))}
           </div>
         )}
-        {c.omittedEndpoints > 0 && <Muted>Mais {c.omittedEndpoints} endpoint(s) do conector fora deste documento.</Muted>}
+        {c.omittedEndpoints > 0 && <Muted>{t('Mais {omittedEndpoints} endpoint(s) do conector fora deste documento.', { omittedEndpoints: c.omittedEndpoints })}</Muted>}
       </Sub>
     </Section>
   )
@@ -607,28 +605,28 @@ function EndpointDocView(props: {
         <h3 className="font-mono text-[13px] font-semibold">{e.path}</h3>
         <span className="text-xs text-muted">{e.name}</span>
         <span className="ml-auto text-[11px] text-faint">
-          {e.scenarios.length} {e.scenarios.length === 1 ? 'request' : 'requests'}
+          {e.scenarios.length} {e.scenarios.length === 1 ? t('request') : t('requests')}
         </span>
         <Button
           size="sm"
           icon={<Play size={13} aria-hidden />}
-          title="Abrir no Quick Request, com a herança do conector"
-          aria-label={`Testar ${e.name} no Quick Request`}
+          title={t('Abrir no Quick Request, com a herança do conector')}
+          aria-label={t('Testar {name} no Quick Request', { name: e.name })}
           onClick={() => testEndpoint(c.id, e)}
         >
-          Testar
+          {t('Testar')}
         </Button>
       </div>
       {e.url && <code className="font-mono text-xs break-all text-cyan">{e.url}</code>}
       {e.description && <Markdown source={e.description} />}
       {e.docs && <Markdown source={e.docs} />}
 
-      <Sub title="Sequência" small>
-        <MermaidDiagram source={e.diagrams.sequence} label={`Sequência de ${e.name}`} />
+      <Sub title={t('Sequência')} small>
+        <MermaidDiagram source={e.diagrams.sequence} label={t('Sequência de {name}', { name: e.name })} />
       </Sub>
 
       {e.pathParams.length > 0 && (
-        <Sub title="Parâmetros de rota" small>
+        <Sub title={t('Parâmetros de rota')} small>
           <div className="flex flex-wrap gap-1">
             {e.pathParams.map((p) => (
               <Badge key={p} mono>{`{${p}}`}</Badge>
@@ -637,16 +635,16 @@ function EndpointDocView(props: {
         </Sub>
       )}
 
-      <Sub title="Headers efetivos" small>
+      <Sub title={t('Headers efetivos')} small>
         {e.headers.length === 0 ? (
-          <Muted>Nenhum header além dos da auth.</Muted>
+          <Muted>{t('Nenhum header além dos da auth.')}</Muted>
         ) : (
-          <table className={table.root} aria-label={`Headers efetivos de ${e.name}`}>
+          <table className={table.root} aria-label={t('Headers efetivos de {name}', { name: e.name })}>
             <thead className={table.head}>
               <tr>
                 <th className={table.th}>Header</th>
-                <th className={table.th}>Valor</th>
-                <th className={`${table.th} w-72`}>Origem</th>
+                <th className={table.th}>{t('Valor')}</th>
+                <th className={`${table.th} w-72`}>{t('Origem')}</th>
               </tr>
             </thead>
             <tbody>
@@ -662,7 +660,7 @@ function EndpointDocView(props: {
             </tbody>
           </table>
         )}
-        {c.effective?.auth && <Muted>A auth ({c.effective.auth.summary}) entra em cada chamada, depois dos headers.</Muted>}
+        {c.effective?.auth && <Muted>{t('A auth ({summary}) entra em cada chamada, depois dos headers.', { summary: c.effective.auth.summary })}</Muted>}
       </Sub>
 
       {e.query.length > 0 && (
@@ -678,21 +676,20 @@ function EndpointDocView(props: {
       )}
 
       {(e.fields.length > 0 || e.bodySchema || e.body !== undefined) && (
-        <Sub title="Corpo" small>
+        <Sub title={t('Corpo')} small>
           {e.sharedSchema && (
             <p className="text-xs text-muted">
-              Schema compartilhado <code className="font-mono text-fg">{e.sharedSchema.name}</code> ({e.sharedSchema.file}), o mesmo em todos os endpoints que o
-              citam.
+              {tr('Schema compartilhado {code} ({file}), o mesmo em todos os endpoints que o citam.', { code: <code className="font-mono text-fg">{e.sharedSchema.name}</code>, file: e.sharedSchema.file })}
             </p>
           )}
           {e.fields.length > 0 && (
-            <table className={table.root} aria-label={`Campos do corpo de ${e.name}`}>
+            <table className={table.root} aria-label={t('Campos do corpo de {name}', { name: e.name })}>
               <thead className={table.head}>
                 <tr>
-                  <th className={table.th}>Campo</th>
-                  <th className={table.th}>Tipo</th>
-                  <th className={table.th}>Obrigatório</th>
-                  <th className={table.th}>Descrição</th>
+                  <th className={table.th}>{t('Campo')}</th>
+                  <th className={table.th}>{t('Tipo')}</th>
+                  <th className={table.th}>{t('Obrigatório')}</th>
+                  <th className={table.th}>{t('Descrição')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -700,7 +697,7 @@ function EndpointDocView(props: {
                   <tr key={f.path} className={table.row}>
                     <td className={`${table.td} font-mono`}>{f.path}</td>
                     <td className={`${table.td} font-mono text-muted`}>{f.values ? f.values.join(' | ') : f.type}</td>
-                    <td className={table.td}>{f.required ? 'sim' : ''}</td>
+                    <td className={table.td}>{f.required ? t('sim') : ''}</td>
                     <td className={table.td}>{f.description}</td>
                   </tr>
                 ))}
@@ -709,26 +706,26 @@ function EndpointDocView(props: {
           )}
           {e.bodySchema && (
             <details className="text-xs">
-              <summary className="cursor-pointer text-muted hover:text-fg">JSON Schema do corpo</summary>
-              <CodeBlock label={`JSON Schema de ${e.name}`} value={e.bodySchema} />
+              <summary className="cursor-pointer text-muted hover:text-fg">{t('JSON Schema do corpo')}</summary>
+              <CodeBlock label={t('JSON Schema de {name}', { name: e.name })} value={e.bodySchema} />
             </details>
           )}
           {e.body !== undefined && (
             <>
-              <span className="text-[11px] text-muted">Exemplo (corpo padrão)</span>
-              <CodeBlock label={`Corpo padrão de ${e.name}`} value={e.body} />
+              <span className="text-[11px] text-muted">{t('Exemplo (corpo padrão)')}</span>
+              <CodeBlock label={t('Corpo padrão de {name}', { name: e.name })} value={e.body} />
             </>
           )}
         </Sub>
       )}
 
       {e.checks.length > 0 && (
-        <Sub title="Validação dos corpos com o schema" small>
+        <Sub title={t('Validação dos corpos com o schema')} small>
           <ul className="flex flex-col gap-1 text-xs">
             {e.checks.map((k) => (
               <li key={k.source}>
                 <span className={cx('inline-flex align-[-2px]', k.issues.length ? 'text-warning' : 'text-success')}>
-                  {k.issues.length ? <X size={12} aria-label="fora do schema" /> : <Check size={12} aria-label="de acordo" />}
+                  {k.issues.length ? <X size={12} aria-label={t('fora do schema')} /> : <Check size={12} aria-label={t('de acordo')} />}
                 </span>{' '}
                 {k.label}
                 {k.issues.length > 0 && (
@@ -747,7 +744,7 @@ function EndpointDocView(props: {
       )}
 
       {e.scenarios.length > 0 && (
-        <Sub title="Requests (cenários de teste)" small>
+        <Sub title={t('Requests (cenários de teste)')} small>
           <div className="flex flex-col gap-3">
             {e.scenarios.map((s) => (
               <ScenarioDoc key={s.id} scenario={s} onRun={() => runScenario(c.id, e.id, s.id)} />
@@ -757,25 +754,24 @@ function EndpointDocView(props: {
       )}
 
       {e.flows.length > 0 && (
-        <Sub title="Fluxos que usam este endpoint" small>
+        <Sub title={t('Fluxos que usam este endpoint')} small>
           {e.flows.map((f) => (
             <div key={f.id} className="flex flex-col gap-2">
               <p className="flex flex-wrap items-center gap-x-1 text-xs">
-                <span className="font-semibold">{f.name}</span> <span className="font-mono text-muted">{f.file}</span>, nós{' '}
-                <span className="font-mono">{f.nodes.join(', ')}</span>
+                {tr('{span} {span2}, nós {span3}', { span: <span className="font-semibold">{f.name}</span>, span2: <span className="font-mono text-muted">{f.file}</span>, span3: <span className="font-mono">{f.nodes.join(', ')}</span> })}
                 <Button
                   size="sm"
                   variant="ghost"
                   className="ml-auto"
                   icon={<Workflow size={13} aria-hidden />}
-                  aria-label={`Testar o fluxo ${f.name} no Flow Studio`}
+                  aria-label={t('Testar o fluxo {name} no Flow Studio', { name: f.name })}
                   onClick={() => openFlow(f.id)}
                 >
-                  Testar o fluxo
+                  {t('Testar o fluxo')}
                 </Button>
               </p>
               {f.description && <Muted>{f.description}</Muted>}
-              <MermaidDiagram source={f.diagram} label={`Fluxo ${f.name}`} />
+              <MermaidDiagram source={f.diagram} label={t('Fluxo {name}', { name: f.name })} />
             </div>
           ))}
         </Sub>
@@ -787,10 +783,10 @@ function EndpointDocView(props: {
 function ScenarioDoc({ scenario: s, onRun }: { scenario: DocScenario; onRun: () => void }) {
   const o = s.overrides
   const rows: [string, ReactNode][] = []
-  if (o.headers === null) rows.push(['Headers', <Muted key="h">todos os herdados removidos</Muted>])
-  for (const h of o.headers ?? []) rows.push([`Header ${h.name}`, h.value === null ? <Muted key={h.name}>removido</Muted> : h.value])
-  for (const q of o.query ?? []) rows.push([`Query ${q.name}`, q.value === null ? <Muted key={q.name}>removido</Muted> : q.value])
-  for (const p of o.pathParams ?? []) rows.push([`Rota {${p.name}}`, p.value])
+  if (o.headers === null) rows.push(['Headers', <Muted key="h">{t('todos os herdados removidos')}</Muted>])
+  for (const h of o.headers ?? []) rows.push([`Header ${h.name}`, h.value === null ? <Muted key={h.name}>{t('removido')}</Muted> : h.value])
+  for (const q of o.query ?? []) rows.push([`Query ${q.name}`, q.value === null ? <Muted key={q.name}>{t('removido')}</Muted> : q.value])
+  for (const p of o.pathParams ?? []) rows.push([t('Rota {param}', { param: `{${p.name}}` }), p.value])
   return (
     <div role="group" className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-border-subtle p-3" aria-label={`Request ${s.name}`}>
       <div className="flex flex-wrap items-center gap-2">
@@ -798,7 +794,7 @@ function ScenarioDoc({ scenario: s, onRun }: { scenario: DocScenario; onRun: () 
         <span className="font-mono text-[11px] text-faint">{s.id}</span>
         {s.expectedStatus !== undefined && (
           <Badge tone={statusTone(s.expectedStatus)} mono className="ml-auto">
-            espera {s.expectedStatus}
+            {t('espera {status}', { status: s.expectedStatus })}
           </Badge>
         )}
         <Button
@@ -806,10 +802,10 @@ function ScenarioDoc({ scenario: s, onRun }: { scenario: DocScenario; onRun: () 
           variant="ghost"
           className={s.expectedStatus === undefined ? 'ml-auto' : undefined}
           icon={<Play size={13} aria-hidden />}
-          aria-label={`Rodar a request ${s.name} nos Testes`}
+          aria-label={t('Rodar a request {name} nos Testes', { name: s.name })}
           onClick={onRun}
         >
-          Rodar
+          {t('Rodar')}
         </Button>
       </div>
       {s.description && <Markdown source={s.description} />}
@@ -822,18 +818,18 @@ function ScenarioDoc({ scenario: s, onRun }: { scenario: DocScenario; onRun: () 
           ))}
         </dl>
       )}
-      {o.body !== undefined && <CodeBlock label={`Corpo de ${s.name}`} value={o.body} />}
+      {o.body !== undefined && <CodeBlock label={t('Corpo de {name}', { name: s.name })} value={o.body} />}
       {s.check && s.check.issues.length > 0 && (
         <p className="text-xs text-warning">
-          Corpo fora do schema: {s.check.issues.map((i) => `${i.path || '/'} ${i.message}`).join('; ')}
+          {t('Corpo fora do schema: {join}', { join: s.check.issues.map((i) => `${i.path || '/'} ${i.message}`).join('; ') })}
         </p>
       )}
-      <table className={table.root} aria-label={`Asserções de ${s.name}`}>
+      <table className={table.root} aria-label={t('Asserções de {name}', { name: s.name })}>
         <thead className={table.head}>
           <tr>
-            <th className={table.th}>Asserção</th>
-            <th className={table.th}>Operador</th>
-            <th className={table.th}>Esperado</th>
+            <th className={table.th}>{t('Asserção')}</th>
+            <th className={table.th}>{t('Operador')}</th>
+            <th className={table.th}>{t('Esperado')}</th>
           </tr>
         </thead>
         <tbody>
@@ -867,7 +863,7 @@ function HeaderOrigin({ header: h, self, name }: { header: DocHeader; self: stri
           {h.overrides.length > 0 && <InheritanceBadge kind="overridden" from={h.overrides.map(label).join(', ')} />}
         </>
       )}
-      {h.from === ENDPOINT_ORIGIN && <Badge>endpoint</Badge>}
+      {h.from === ENDPOINT_ORIGIN && <Badge>{t('endpoint')}</Badge>}
     </span>
   )
 }

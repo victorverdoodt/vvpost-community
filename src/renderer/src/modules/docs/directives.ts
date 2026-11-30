@@ -1,5 +1,6 @@
 import type { CatalogConnector } from '@shared/ipc'
 import type { ContextMenuEntries } from '../../design-system'
+import { t } from '../../i18n'
 
 /** O que o autocomplete das diretivas {{> ...}} conhece do workspace. */
 export interface DirectiveContext {
@@ -63,7 +64,7 @@ export function directiveCompletions(before: string, ctx: DirectiveContext): { t
           items: (file?.sections ?? []).map((s) => ({ label: s.id, insert: `${s.id}${close}`, detail: `${'#'.repeat(s.level)} ${s.title}` }))
         }
       }
-      return { typed, items: ctx.markdownFiles.map((f) => ({ label: f.file, insert: f.file, detail: `${f.sections.length} seção(ões)` })) }
+      return { typed, items: ctx.markdownFiles.map((f) => ({ label: f.file, insert: f.file, detail: t('{n} seção', { n: f.sections.length, plural: '{n} seções' }) })) }
     }
   }
 }
@@ -77,12 +78,12 @@ export function directiveMenu(ctx: DirectiveContext, self: string, insert: (text
   return [
     {
       id: 'generated',
-      label: 'Seção gerada do projeto',
+      label: t('Seção gerada do projeto'),
       items: simple.map((d) => ({ id: d.kind, label: d.description, hint: d.kind, run: () => insert(`{{> ${d.kind}}}`) }))
     },
     {
       id: 'connector',
-      label: 'Conector',
+      label: t('Conector'),
       items: ctx.connectors.map((c) => ({ id: c.id, label: c.name, hint: c.id, run: () => insert(`{{> connector ${c.id}}}`) }))
     },
     {
@@ -96,7 +97,7 @@ export function directiveMenu(ctx: DirectiveContext, self: string, insert: (text
     },
     {
       id: 'request',
-      label: 'Request (cenário)',
+      label: t('Request (cenário)'),
       items: ctx.connectors.map((c) => ({
         id: c.id,
         label: c.name,
@@ -109,14 +110,14 @@ export function directiveMenu(ctx: DirectiveContext, self: string, insert: (text
     },
     {
       id: 'include',
-      label: 'Trecho de outra doc',
+      label: t('Trecho de outra doc'),
       items: ctx.markdownFiles
         .filter((f) => f.file !== self)
         .map((f) => ({
           id: f.file,
           label: f.file,
           items: [
-            { id: '*', label: 'Arquivo inteiro', run: () => insert(`{{> include ${f.file}}}`) },
+            { id: '*', label: t('Arquivo inteiro'), run: () => insert(`{{> include ${f.file}}}`) },
             ...f.sections.map((s) => ({
               id: s.id,
               label: `${'  '.repeat(Math.max(0, s.level - 1))}${s.title}`,

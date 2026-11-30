@@ -2,6 +2,7 @@ import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { monaco } from './monaco-core'
 import type { InlinePreview } from './source-sync'
+import { t } from '../../i18n'
 
 /** Altura do trecho recolhido: umas seis linhas de texto, para o documento não virar só prévia. */
 const COLLAPSED_PX = 132
@@ -19,23 +20,23 @@ interface Zone {
 }
 
 const KIND_LABEL: Record<string, string> = {
-  include: 'trecho de outra doc',
-  connector: 'conector',
-  endpoint: 'endpoint',
-  request: 'request',
-  diagram: 'diagrama',
-  codemap: 'mapa do código',
-  tokens: 'tokens da marca'
+  include: t('trecho de outra doc'),
+  connector: t('conector'),
+  endpoint: t('endpoint'),
+  request: t('request'),
+  diagram: t('diagrama'),
+  codemap: t('mapa do código'),
+  tokens: t('tokens da marca')
 }
 
 function previewHtml(markdown: string): string {
   const root = document.createElement('div')
-  root.innerHTML = DOMPurify.sanitize(marked.parse(markdown || '_A diretiva não monta nenhum texto._', { async: false, gfm: true }) as string)
+  root.innerHTML = DOMPurify.sanitize(marked.parse(markdown || t('_A diretiva não monta nenhum texto._'), { async: false, gfm: true }) as string)
   // O diagrama aparece desenhado na prévia; aqui, só o aviso de que ele está ali.
   for (const code of root.querySelectorAll('pre > code.language-mermaid')) {
     const note = document.createElement('p')
     note.className = 'doc-inline-note'
-    note.textContent = `Diagrama Mermaid (${(code.textContent ?? '').trim().split('\n').length} linhas): desenhado na prévia`
+    note.textContent = t('Diagrama Mermaid ({length} linhas): desenhado na prévia', { length: (code.textContent ?? '').trim().split('\n').length })
     code.parentElement!.replaceWith(note)
   }
   // Âncoras e links não navegam de dentro do editor.
@@ -134,7 +135,7 @@ export function inlinePreviewZones(
     head.className = 'doc-inline-head'
     const title = document.createElement('span')
     const lines = p.markdown ? p.markdown.split('\n').length : 0
-    title.textContent = `↳ ${KIND_LABEL[p.kind] ?? p.kind} · ${lines === 1 ? '1 linha' : `${lines} linhas`} na prévia`
+    title.textContent = t('↳ {x1} · {x2} na prévia', { x1: KIND_LABEL[p.kind] ?? p.kind, x2: lines === 1 ? '1 linha' : `${lines} linhas` })
     head.append(title)
     const body = document.createElement('div')
     body.className = 'doc-inline-body markdown'
@@ -159,7 +160,7 @@ export function inlinePreviewZones(
       head.append(b)
       return b
     }
-    const toggle = button('Mostrar tudo', 'Mostra o trecho inteiro aqui no texto', () => {
+    const toggle = button('Mostrar tudo', t('Mostra o trecho inteiro aqui no texto'), () => {
       z.expanded = !z.expanded
       z.card.dataset.collapsed = String(!z.expanded)
       toggle.textContent = z.expanded ? 'Recolher' : 'Mostrar tudo'
@@ -167,7 +168,7 @@ export function inlinePreviewZones(
     })
     const line = () => model.getDecorationRange(z.decoration)?.startLineNumber ?? z.zone.afterLineNumber
     const target = options.canOpen(z.zone.afterLineNumber)
-    if (target) button('Abrir', `Abrir ${target} (Ctrl+clique na diretiva)`, () => options.open(line()))
+    if (target) button(t('Abrir'), t('Abrir {target} (Ctrl+clique na diretiva)', { target }), () => options.open(line()))
   }
 
   const clear = () => {
