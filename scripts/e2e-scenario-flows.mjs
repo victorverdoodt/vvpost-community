@@ -155,7 +155,7 @@ try {
   await panel.getByText('3 passaram').waitFor()
   await panel.getByText('1 falharam').waitFor()
   assert.match(await cell('Job ponta a ponta', 'Desenvolvimento').textContent(), /ms|s$/)
-  assert.match(await cell('Job ponta a ponta', 'Desenvolvimento').getAttribute('title'), /^Passou: .* · dica: state: DONE · Relatório pronto para baixar$/)
+  assert.match(await cell('Job ponta a ponta', 'Desenvolvimento').getAttribute('title'), /^Passou: .* · state: DONE · Relatório pronto para baixar$/)
   assert.equal(await cell('Job ponta a ponta', 'Homologação').textContent(), 'Concluido')
   assert.match(await cell('Job ponta a ponta', 'Homologação').getAttribute('title'), /^Concluido: ASSERTION_FAILED/)
 
@@ -165,8 +165,6 @@ try {
   await detail.getByText('Falhou no nó Concluido').waitFor()
   await detail.getByRole('list', { name: 'Nós do fluxo' }).getByText(/3 tentativas/).waitFor()
   // A dica do nó Status: a linha da tabela da doc, com a prévia, e o botão que abre a doc na seção.
-  // As dicas configuradas ficam no inspetor antes e depois de rodar, com o link para a doc.
-  await panel.getByRole('list', { name: 'Dicas configuradas' }).getByText('aparece com nó Status, o valor de body.state na tabela').waitFor()
   const hints = detail.getByRole('list', { name: 'Dicas da documentação' })
   await hints.getByText('FAILED · Fila de relatórios parada · Reinicie o worker').waitFor()
   await hints.getByLabel('Prévia de docs/jobs.md#erros').getByRole('cell', { name: 'Reinicie o worker' }).waitFor()

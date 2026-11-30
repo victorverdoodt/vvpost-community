@@ -242,9 +242,8 @@ and over MCP, with a preview of the section and **Abrir na doc**, which opens th
   | 409 | ORCAMENTO_DUPLICADO | Orçamento já usado | Gere outro código |
   ```
 
-- **On a success** (HTTP 200), a row counts when its column names the body field or the status:
-  a `statusCode` or `Status` header for `body.statusCode`, `Status` for the HTTP status. A loose value
-  that only happens to appear in a cell doesn't become a hint.
+- **On a success** (HTTP 200), only a hint bound to a field with `field` shows up: the doc speaks about
+  the result you chose, not about every value the response carries.
 - `field` pins the body field whose value the table looks up (`body.statusCode`,
   `body.retorno.messageCode`), on success or error. One hint per field shows each with its own row, and
   the title starts with the field (`statusCode: 8 · Sem saldo`). This is the case of an API that returns
@@ -252,8 +251,9 @@ and over MCP, with a preview of the section and **Abrir na doc**, which opens th
 - `row` pins the row by the text of one cell, for when the error cites nothing in the table.
 - A cell cites the value when it equals it or starts with it and a separator (`8 - Sem saldo`,
   `422 Unprocessable`).
-- The flow and scenario inspectors list the configured hints, with **Abrir na doc**, before and after a
-  run; the one that matched in the picked run is marked. The cell's hover mentions the hint.
+- In a flow, the run detail shows a single hint, the result's: the one from the last node that finished
+  with a hint (the final polling status, for example), under **Resultado de <nó> na doc**. The cell's
+  hover mentions that same hint.
 - **With `when`**, it decides: `status` (one or a list), `code` (the error code, such as `TIMEOUT`
   or `HTTP_STATUS`) and `assertions` (the same as scenarios', over the response), all together. The
   preview is the matching table row or, without one, the section (cut).
