@@ -211,6 +211,12 @@ try {
   await cell('Erro - Valor Inválido', 'Sem token').click()
   await detail.getByLabel('Tipo de falha').getByText('Erro de configuração').waitFor()
   await detail.getByRole('alert').getByText('CONFIG_ERROR').waitFor()
+  // O erro do segredo sem valor leva ao cofre, já no ambiente e no segredo, e a volta mantém o detalhe.
+  await detail.getByRole('alert').getByRole('button', { name: 'Abrir no cofre' }).click()
+  await panel.getByRole('table', { name: 'Segredos de Sem token' }).waitFor()
+  await panel.getByRole('complementary', { name: 'Inspector' }).getByText('{{API_TOKEN}}').waitFor()
+  await win.getByRole('button', { name: 'Cenários de teste' }).click()
+  await detail.getByRole('alert').getByText('CONFIG_ERROR').waitFor()
   await cell('Erro - Valor Inválido', 'Fora do ar').click()
   await detail.getByLabel('Tipo de falha').getByText('Falha de transporte').waitFor()
   await detail.getByRole('alert').getByText('CONNECTION_REFUSED').waitFor()
