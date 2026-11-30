@@ -11,6 +11,7 @@ import {
 import { HTTP_METHODS, type FlowErrorCode, type FlowNodeResult, type FlowRunEvent, type FlowRunInput, type FlowRunReport, type HttpMethod, type HttpResult, type WebhookEvent, type WebhookSource } from '../types'
 import type { AuthEngine } from '../connectors/auth'
 import { ConfigError } from '../connectors/errors'
+import { WEBHOOK_URL_VARIABLE } from '../connectors/template'
 import { sendHeadless, testConnectorAuth } from '../connectors/headless'
 import { isBaseFlow } from './inherit'
 import { locateProperty } from './locate'
@@ -453,7 +454,8 @@ async function runRequest(
     method: final.method,
     url: connector?.baseUrl !== undefined && !/^[a-z][a-z0-9+.-]*:\/\//i.test(shown) ? withBase(shown, connector.baseUrl, connector.basePath) : shown
   }
-  const extra = { ...ctx.variables, ...scripted?.variables, ...subs.extra }
+  const webhookUrl = ctx.webhooks?.baseUrl?.()
+  const extra = { ...(webhookUrl && { [WEBHOOK_URL_VARIABLE]: webhookUrl }), ...ctx.variables, ...scripted?.variables, ...subs.extra }
   const send = async () => {
     const result = await sendHeadless(
       {

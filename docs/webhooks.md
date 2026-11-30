@@ -14,6 +14,10 @@ callback do pagamento.
 | Terminal | `vvpost webhooks` (até o `Ctrl+C`), ou `vvpost run`, que liga o servidor só se um fluxo do lote tem nó webhook. |
 | MCP | `node out/main/mcp.js --webhooks`: a IA lê os eventos e os fluxos com nó webhook esperam por eles. |
 
+Para receber de um serviço na internet, **Expor na internet** no painel (ou `vvpost webhooks
+--tunnel`) abre um Dev Tunnel da Microsoft para o servidor, sem mexer em `allowHosts`; nos fluxos,
+`{{$webhookUrl}}` vale a URL pública. Guia em [Dev Tunnels para webhooks](dev-tunnels.pt-BR.md).
+
 A porta vem de `port` em `.vvpost/webhooks.json`, de `VVPOST_WEBHOOK_PORT` ou de `--port` (CLI) e
 `--webhook-port` (MCP). Os eventos ficam só em memória (os últimos 200) e somem quando o servidor
 desliga.

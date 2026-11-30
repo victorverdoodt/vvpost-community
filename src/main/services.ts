@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, join, relative, resolve, sep } from 'node:path'
-import { app, clipboard, dialog, shell, type BrowserWindow, type OpenDialogOptions, type SaveDialogOptions } from 'electron'
+import { app, clipboard, dialog, net, shell, type BrowserWindow, type OpenDialogOptions, type SaveDialogOptions } from 'electron'
 import { featureDenial } from '@vvpost/core/policy/features'
 import { enterprisePolicy, refreshIdentity } from './identity'
 import {
@@ -84,6 +84,7 @@ import {
   type WebhookChangeEvent,
   type WebhookEventSummary,
   type WebhookServerState,
+  type WebhookTunnelState,
   type WorkspaceInfo,
   type WorkspaceResult,
   type WorkspaceFilesChange,
@@ -2658,6 +2659,8 @@ export function getWebhookServerState(): WebhookServerState {
 
 export async function setWebhookServer(enabled: boolean): Promise<WebhookServerState> {
   if (!enabled) {
+    // O túnel repassa para o servidor: sem ele, fecha junto.
+    await appTunnel?.close()
     const running = webhooks
     webhooks = null
     runningWebhooks = null
@@ -2702,6 +2705,58 @@ export async function setWebhookServer(enabled: boolean): Promise<WebhookServerS
     }
   }
   return getWebhookServerState()
+}
+
+// --- Dev Tunnel do servidor de webhooks (CLI devtunnel da Microsoft), carregado só quando pedido ---
+
+let appTunnel: import('./webhooks/app-tunnel').AppTunnel | null = null
+let appTunnelLoading: Promise<import('./webhooks/app-tunnel').AppTunnel> | null = null
+const tunnelListeners = new Set<(state: WebhookTunnelState) => void>()
+const TUNNEL_OFF: WebhookTunnelState = { status: 'off', url: null, inspectUrl: null, persistent: false, tunnelId: null, account: null, canInstall: false }
+
+export function onWebhookTunnelChange(listener: (state: WebhookTunnelState) => void): () => void {
+  tunnelListeners.add(listener)
+  return () => void tunnelListeners.delete(listener)
+}
+
+function loadAppTunnel() {
+  return (appTunnelLoading ??= import('./webhooks/app-tunnel').then((m) => {
+    appTunnel = m.createAppTunnel({
+      userDataDir: () => app.getPath('userData'),
+      workspaceDir: currentWorkspaceDir,
+      server: async () => {
+        const featureOff = featureDenial('webhooks')
+        if (featureOff) throw new Error(featureOff)
+        const state = await setWebhookServer(true)
+        if (!runningWebhooks) throw new Error(state.message ?? 'o servidor de webhooks não ligou')
+        return runningWebhooks.server
+      },
+      // net.fetch usa o proxy do sistema, como o navegador da máquina.
+      fetch: (input, init) => net.fetch(input as string, init),
+      onChange: (state) => {
+        for (const listener of tunnelListeners) listener(state)
+      }
+    })
+    return appTunnel
+  }))
+}
+
+export function getWebhookTunnelState(): WebhookTunnelState {
+  return appTunnel?.get() ?? { ...TUNNEL_OFF }
+}
+
+export async function setWebhookTunnel(input: unknown): Promise<WebhookTunnelState> {
+  const i = (input ?? {}) as { enabled?: unknown; persistent?: unknown }
+  const tunnel = await loadAppTunnel()
+  return tunnel.setEnabled({ enabled: i.enabled === true, ...(typeof i.persistent === 'boolean' && { persistent: i.persistent }) })
+}
+
+export async function loginWebhookTunnel(provider: unknown): Promise<WebhookTunnelState> {
+  return (await loadAppTunnel()).login(provider === 'github' ? 'github' : 'microsoft')
+}
+
+export async function installDevtunnel(): Promise<WebhookTunnelState> {
+  return (await loadAppTunnel()).install()
 }
 
 /** Liga o servidor se preciso (fluxo com nó webhook) e devolve a caixa de entrada. */
@@ -2824,6 +2879,8 @@ export async function shutdown(): Promise<void> {
     engine?.then((e) => e.close()),
     pluginManager?.then((p) => p.shutdown()),
     mcp?.then((m) => m.close()),
+    // O devtunnel é um processo filho: não pode sobreviver ao app.
+    appTunnel?.close(),
     webhooks?.then((w) => w.close()),
     mock?.then((m) => m.close())
   ])

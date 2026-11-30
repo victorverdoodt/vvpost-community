@@ -15,6 +15,8 @@ export interface WebhookServerDeps {
   workspace: () => Promise<LoadedWorkspace>
   /** Evento aceito de um hook com trigger: quem roda o fluxo ou os cenários. */
   onTrigger?: (event: WebhookEvent, hook: WebhookHook) => void
+  /** Hosts aceitos além de allowHosts, que mudam com o servidor ligado (o do túnel aberto). */
+  trustedHosts?: ReadonlySet<string>
 }
 
 export interface RunningWebhookServer {
@@ -25,6 +27,11 @@ export interface RunningWebhookServer {
   /** Ambiente das assinaturas e dos disparos (null: o workspace não tem ambientes). */
   environment: string | null
   inbox: WebhookInbox
+  /**
+   * Aceita o host de um túnel (Dev Tunnels) enquanto ele estiver aberto, sem mexer em allowHosts,
+   * e passa a URL pública à caixa de entrada ({{$webhookUrl}}). A função devolvida desfaz os dois.
+   */
+  exposeAt(publicUrl: string): () => void
   close(): Promise<void>
 }
 
@@ -49,15 +56,40 @@ export async function startWebhookServer(dir: string, options: StartWebhookOptio
   const config = options.environment !== undefined ? { ...loaded, environment: options.environment } : loaded
   const inbox = options.inbox ?? createWebhookInbox({ maxEvents: config.maxEvents })
   const environment = config.environment ?? firstEnvironment(await options.workspace().catch(() => null))
+  const trustedHosts = new Set<string>()
   const app = buildWebhookApp(config, {
     inbox,
     workspace: options.workspace,
+    trustedHosts,
     ...(options.onTrigger && { onTrigger: options.onTrigger })
   })
   await app.listen({ host: '127.0.0.1', port: options.port ?? config.port })
   const address = app.server.address()
   const port = typeof address === 'object' && address ? address.port : config.port
-  return { port, url: `http://127.0.0.1:${port}`, config, environment, inbox, close: () => app.close() }
+  const url = `http://127.0.0.1:${port}`
+  inbox.setUrls({ local: url })
+  const exposeAt = (publicUrl: string) => {
+    const host = new URL(publicUrl).hostname.toLowerCase()
+    const root = publicUrl.replace(/\/+$/, '')
+    trustedHosts.add(host)
+    inbox.setUrls({ public: root })
+    return () => {
+      trustedHosts.delete(host)
+      if (inbox.baseUrl() === root) inbox.setUrls({ public: null })
+    }
+  }
+  return {
+    port,
+    url,
+    config,
+    environment,
+    inbox,
+    exposeAt,
+    close: async () => {
+      inbox.setUrls({ local: null, public: null })
+      await app.close()
+    }
+  }
 }
 
 const firstEnvironment = (ws: LoadedWorkspace | null): string | null => (ws ? ([...ws.environments.keys()][0] ?? null) : null)
@@ -121,7 +153,7 @@ async function handle(
   // barra uma página web disparando fluxos, e o Host conferido barra DNS rebinding.
   if (req.headers.origin !== undefined) return refuse(403, 'requisição de navegador (header Origin)')
   const host = req.hostname.replace(/:\d+$/, '').toLowerCase()
-  if (!isLoopbackHost(host) && !hosts.some((h) => h(host))) {
+  if (!isLoopbackHost(host) && !deps.trustedHosts?.has(host) && !hosts.some((h) => h(host))) {
     return refuse(403, `host "${host}" fora de allowHosts em ${WEBHOOKS_FILE}`)
   }
   if (hook?.methods && !hook.methods.includes(req.method as (typeof METHODS)[number])) {

@@ -184,6 +184,9 @@ Opções de webhooks (.vvpost/webhooks.json define os hooks; sem ele, aceita tud
   --secrets, --var      Como no run: valores das chaves de assinatura e dos fluxos disparados
   --json -              Um evento por linha em JSON (NDJSON), sem headers nem corpo
                         Só aceita conexões locais; a saída passa pelo Secret Sanitizer
+  --tunnel              Expõe o servidor na internet por um Dev Tunnel (CLI devtunnel da Microsoft):
+                        URL pública https://<id>-<porta>.<região>.devtunnels.ms, temporária
+  --tunnel-id <id>      Túnel persistente (mesma URL sempre); "auto" usa o do workspace, o mesmo do app
 
 Opções de mock (o caminho é o basePath do conector + o path do endpoint):
   --port <n>            Porta (padrão: $VVPOST_MOCK_PORT ou 4490)
@@ -288,6 +291,8 @@ const OPTIONS = {
   'spec-wins': { type: 'boolean' },
   prune: { type: 'boolean' },
   port: { type: 'string' },
+  tunnel: { type: 'boolean' },
+  'tunnel-id': { type: 'string' },
   key: { type: 'string' },
   proxy: { type: 'string' },
   insecure: { type: 'boolean' },
@@ -505,10 +510,14 @@ export async function main(argv: string[], io: Io): Promise<number> {
       if (command === 'webhooks') {
         const env = splitList(values.env)
         if (env.length > 1) throw new UsageError('--env: o servidor de webhooks usa um ambiente só')
+        const tunnelId = values['tunnel-id']?.trim()
         return await serveWebhooks(core, sanitizer, io, {
           ...(port !== undefined && { port }),
           ...(env[0] !== undefined && { environment: env[0] }),
-          json: values.json === '-'
+          json: values.json === '-',
+          ...((values.tunnel || tunnelId) && {
+            tunnel: { ...(tunnelId && { tunnelId }), userDataDir: defaultUserDataDir(io.env) }
+          })
         })
       }
       return await run(core, sanitizer, io, values)
