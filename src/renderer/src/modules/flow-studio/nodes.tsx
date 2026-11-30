@@ -1,6 +1,7 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
 import type { FlowNode, FlowNodeStatus } from '@shared/ipc'
 import { NODE_LABELS } from './model'
+import { t } from '../../i18n'
 
 export interface CanvasNodeData extends Record<string, unknown> {
   node: FlowNode
@@ -17,10 +18,10 @@ export interface CanvasNodeData extends Record<string, unknown> {
 export type CanvasNode = Node<CanvasNodeData, FlowNode['type']>
 
 const STATUS: Record<FlowNodeStatus, { label: string; className: string }> = {
-  running: { label: 'rodando', className: 'border-accent text-accent' },
+  running: { label: t('rodando'), className: 'border-accent text-accent' },
   success: { label: 'ok', className: 'border-success text-success' },
-  error: { label: 'erro', className: 'border-danger text-danger' },
-  skipped: { label: 'pulado', className: 'border-border text-muted' }
+  error: { label: t('erro'), className: 'border-danger text-danger' },
+  skipped: { label: t('pulado'), className: 'border-border text-muted' }
 }
 
 function summary(node: FlowNode): string {
@@ -29,7 +30,7 @@ function summary(node: FlowNode): string {
       const r = node.request
       const poll = r.poll ? ' · polling' : ''
       if (r.endpoint) return `${r.method ?? ''} ${r.connector ?? ''} · ${r.endpoint}${poll}`.trim()
-      return `${r.method ?? 'GET'} ${r.url || '(sem URL)'}${poll}`
+      return `${r.method ?? 'GET'} ${r.url || t('(sem URL)')}${poll}`
     }
     case 'condition':
       return `${node.failWhenFalse ? 'exige ' : ''}${node.condition.target} ${node.condition.operator}`
@@ -37,7 +38,7 @@ function summary(node: FlowNode): string {
       return `${node.wait.ms} ms`
     case 'webhook': {
       const w = node.webhook
-      return [w.method, w.hook && `hook ${w.hook}`, w.path].filter(Boolean).join(' ') || 'qualquer evento'
+      return [w.method, w.hook && `hook ${w.hook}`, w.path].filter(Boolean).join(' ') || t('qualquer evento')
     }
     case 'python':
       return `${node.python.code.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length} linhas`
@@ -50,7 +51,7 @@ function summary(node: FlowNode): string {
 
 function FlowCanvasNode({ data, selected }: NodeProps<CanvasNode>) {
   const { node, status, durationMs, note, pluginTitle, endpointLabel } = data
-  const label = node.type === 'plugin' ? (pluginTitle ?? 'Plugin indisponível') : NODE_LABELS[node.type]
+  const label = node.type === 'plugin' ? (pluginTitle ?? t('Plugin indisponível')) : NODE_LABELS[node.type]
   const look = status ? STATUS[status] : null
   return (
     <div
@@ -67,15 +68,15 @@ function FlowCanvasNode({ data, selected }: NodeProps<CanvasNode>) {
           {label}
         </span>
         {look && (
-          <span aria-label={`Status de ${node.name}`} className={`rounded border px-1 text-[10px] ${look.className}`}>
+          <span aria-label={t('Status de {name}', { name: node.name })} className={`rounded border px-1 text-[10px] ${look.className}`}>
             {look.label}
-            {durationMs !== undefined && status !== 'skipped' ? ` · ${Math.round(durationMs)} ms` : ''}
+            {durationMs !== undefined && status !== 'skipped' ? t(' · {x1} ms', { x1: Math.round(durationMs) }) : ''}
           </span>
         )}
       </div>
       <div className="mt-1 truncate font-semibold text-fg">{node.name}</div>
       <div className="truncate font-mono text-[11px] text-muted" title={endpointLabel && summary(node)}>
-        {endpointLabel ? `${endpointLabel}${node.type === 'request' && node.request.poll ? ' · polling' : ''}` : summary(node)}
+        {endpointLabel ? `${endpointLabel}${node.type === 'request' && node.request.poll ? t(' · polling') : ''}` : summary(node)}
       </div>
       {note && <div className="mt-1 line-clamp-2 text-[11px] text-muted">{note}</div>}
       {node.type === 'condition' && node.failWhenFalse ? (
@@ -85,8 +86,8 @@ function FlowCanvasNode({ data, selected }: NodeProps<CanvasNode>) {
         <>
           <Handle type="source" id="true" position={Position.Right} style={{ top: '35%' }} />
           <Handle type="source" id="false" position={Position.Right} style={{ top: '75%' }} />
-          <span className="pointer-events-none absolute right-2 top-[28%] text-[9px] text-success">sim</span>
-          <span className="pointer-events-none absolute right-2 top-[68%] text-[9px] text-danger">não</span>
+          <span className="pointer-events-none absolute right-2 top-[28%] text-[9px] text-success">{t('sim')}</span>
+          <span className="pointer-events-none absolute right-2 top-[68%] text-[9px] text-danger">{t('não')}</span>
         </>
       ) : (
         <Handle type="source" position={Position.Right} />

@@ -18,8 +18,8 @@ const VISIBLE_ATTRS = new Set(['ariaLabel', 'title', 'aria-label', 'aria-descrip
 const MESSAGE_CALLS = /^(notify|toast|showToast|say|bind|set\w*(Error|Message|Notice|Status|Hint|Problem|Info|Warning|Feedback))$/
 const MESSAGE_ERRORS = /Error$/
 /** Chamadas cujo texto para pessoas não é o primeiro argumento: copy(valor, 'Id copiado'), useMenuCommands('Histórico', …). */
-const MESSAGE_ARG = { copy: 1, copyText: 1, useMenuCommands: 0 }
-const LABEL_PROPS = new Set(['category', 'label', 'title', 'description', 'placeholder', 'hint', 'empty', 'emptyText', 'confirmLabel', 'cancelLabel', 'tooltip', 'summary', 'action', 'group', 'newLabel'])
+const MESSAGE_ARG = { copy: 1, copyText: 1, useMenuCommands: 0, copyItem: 3, newItem: 1 }
+const LABEL_PROPS = new Set(['text', 'category', 'label', 'title', 'description', 'placeholder', 'hint', 'empty', 'emptyText', 'confirmLabel', 'cancelLabel', 'tooltip', 'summary', 'action', 'group', 'newLabel'])
 
 /** Texto que é o mesmo nos dois idiomas: nomes de produto, siglas, formatos. */
 export const NEUTRAL = new Set([
@@ -31,7 +31,8 @@ export const NEUTRAL = new Set([
   'Ctrl', 'Shift', 'Alt', 'Enter', 'Esc', 'Tab', 'Raw', 'Hex', 'Base64', 'cURL', 'curl', 'fetch', 'GET', 'POST', 'PUT',
   'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'Português (Brasil)', 'English', 'Cookies', 'Proxy', 'Commit', 'Push', 'Pull', 'Branch', 'Diff', 'Stash', 'Plugins',
   'Workspace', 'Layout', 'Endpoint', 'Endpoints', 'Status', 'Logs', 'Scripts', 'Token', 'Header', 'Overrides', 'Lint',
-  'Grant', 'Params', 'Digest', 'Id', 'Hash', 'Request', 'Response', 'Mock', 'Runner', 'Canvas', 'null', 'item', 'ok', 'docs', 'extends', 'true', 'false', 'Secrets'
+  'Grant', 'Params', 'Digest', 'Id', 'Hash', 'Request', 'Response', 'Mock', 'Runner', 'Canvas', 'null', 'item', 'ok', 'docs', 'extends', 'true', 'false', 'Secrets', 'info', 'form', 'JavaScript', 'Plugin', 'Webhook',
+  'OAuth2', 'HTTPie', 'Socket.IO', 'AWS SigV4', 'API key', 'Login', 'JavaScript (fetch)', 'Python (requests)', 'OAuth 1.0'
 ])
 
 /** Parece texto para pessoas: tem letra e não é um identificador, um caminho, um seletor ou um nome neutro. */
@@ -144,6 +145,20 @@ function ignoredByComment(sf, node) {
   return /i18n-ignore/.test(text[line] ?? '') || /i18n-ignore-next-line/.test(text[line - 1] ?? '')
 }
 
+/**
+ * Valor numa tabela de rótulos (const STATUS_LABEL = { ok: 'passou' }, const STATE = { off: { text: 'fechado' } }):
+ * uma palavra solta ali também é texto.
+ */
+const NOT_TEXT_PROPS = new Set(['tone', 'className', 'icon', 'kind', 'variant', 'id', 'value', 'key', 'type', 'color', 'dot'])
+
+function inLabelTable(n) {
+  for (let p = n.parent; p; p = p.parent) {
+    if (ts.isVariableDeclaration(p)) return ts.isIdentifier(p.name) && /(LABEL|TEXT|HINT|TITLE|STATUS|STATE)S?$/.test(p.name.text)
+    if (!ts.isObjectLiteralExpression(p) && !ts.isPropertyAssignment(p) && !ts.isAsExpression(p) && !ts.isSatisfiesExpression(p)) return false
+  }
+  return false
+}
+
 export function scan(dir = RENDERER) {
   const keys = []
   const loose = []
@@ -197,7 +212,9 @@ export function scan(dir = RENDERER) {
           else if (ts.isJsxExpression(init)) for (const leaf of textLeaves(init.expression)) flag(leaf, stringOf(leaf) ?? templateText(leaf) ?? '', true)
         }
       } else if (ts.isPropertyAssignment(n) && (ts.isIdentifier(n.name) || ts.isStringLiteral(n.name)) && LABEL_PROPS.has(n.name.text)) {
-        for (const leaf of textLeaves(n.initializer)) flag(leaf, stringOf(leaf) ?? templateText(leaf) ?? '', leaf !== n.initializer)
+        for (const leaf of textLeaves(n.initializer)) flag(leaf, stringOf(leaf) ?? templateText(leaf) ?? '', leaf !== n.initializer || inLabelTable(n))
+      } else if (ts.isPropertyAssignment(n) && inLabelTable(n) && !NOT_TEXT_PROPS.has(n.name.getText(sf))) {
+        for (const leaf of textLeaves(n.initializer)) flag(leaf, stringOf(leaf) ?? templateText(leaf) ?? '', true)
       } else if ((ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateExpression(n)) && insideJsxExpression(n)) {
         flag(n, stringOf(n) ?? templateText(n) ?? '', true)
       }

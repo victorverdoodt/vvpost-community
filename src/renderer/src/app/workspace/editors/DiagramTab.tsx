@@ -4,6 +4,7 @@ import { Button, EmptyState } from '../../../design-system'
 import DiagramStudio, { type DiagramTarget } from '../../../modules/docs/diagram/DiagramStudio'
 import { sameText, useDiskChange } from '../../../lib/disk-changes'
 import { filesChanged, type DocTab } from '../docs'
+import { t } from '../../../i18n'
 
 /** Aba de um diagrama .mmd: o editor Mermaid ao vivo. Sem arquivo, um diagrama novo (Salvar pede o nome). */
 export default function DiagramTab(props: { file: string | null; tab: DocTab }) {
@@ -41,19 +42,19 @@ export default function DiagramTab(props: { file: string | null; tab: DocTab }) 
     }
   )
 
-  if (error) return <EmptyState icon={<TriangleAlert size={20} aria-hidden />} title={`Não foi possível abrir ${props.file}`} description={error} />
-  if (target === undefined) return <EmptyState icon={<Shapes size={20} aria-hidden />} title={`Abrindo ${props.file}…`} />
+  if (error) return <EmptyState icon={<TriangleAlert size={20} aria-hidden />} title={t('Não foi possível abrir {file}', { file: props.file })} description={error} />
+  if (target === undefined) return <EmptyState icon={<Shapes size={20} aria-hidden />} title={t('Abrindo {file}…', { file: props.file })} />
   return (
     <div className="flex h-full min-h-0 flex-col">
       {outside && props.file && (
         <div role="alert" className="flex shrink-0 items-center gap-2 border-b border-border bg-warning/10 px-4 py-1.5 text-xs">
           <TriangleAlert size={14} className="shrink-0 text-warning" aria-hidden />
-          <span className="min-w-0 flex-1">{props.file} mudou fora do app (um agente pelo MCP ou outro editor) e o editor tem mudanças não salvas.</span>
-          <Button size="sm" onClick={() => void read(props.file!)} title="Descarta as mudanças do editor">
-            Recarregar do disco
+          <span className="min-w-0 flex-1">{t('{file} mudou fora do app (um agente pelo MCP ou outro editor) e o editor tem mudanças não salvas.', { file: props.file })}</span>
+          <Button size="sm" onClick={() => void read(props.file!)} title={t('Descarta as mudanças do editor')}>
+            {t('Recarregar do disco')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setOutside(false)}>
-            Fechar aviso
+            {t('Fechar aviso')}
           </Button>
         </div>
       )}

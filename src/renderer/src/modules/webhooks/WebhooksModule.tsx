@@ -34,21 +34,22 @@ import { copyText } from '../../lib/clipboard'
 import { navigate, useNavigation } from '../../lib/navigate'
 import { toCode } from '../../lib/request-code'
 import { TunnelButton, TunnelSection, useWebhookTunnel, type WebhookTunnel } from './TunnelControls'
+import { t, tr } from '../../i18n'
 
 const TRIGGER_LABEL: Record<NonNullable<WebhookEventSummary['trigger']>['status'], { text: string; tone: Tone }> = {
-  queued: { text: 'na fila', tone: 'neutral' },
-  running: { text: 'rodando', tone: 'info' },
-  passed: { text: 'passou', tone: 'success' },
-  failed: { text: 'falhou', tone: 'danger' },
-  error: { text: 'erro', tone: 'danger' },
-  skipped: { text: 'não rodou', tone: 'warning' }
+  queued: { text: t('na fila'), tone: 'neutral' },
+  running: { text: t('rodando'), tone: 'info' },
+  passed: { text: t('passou'), tone: 'success' },
+  failed: { text: t('falhou'), tone: 'danger' },
+  error: { text: t('erro'), tone: 'danger' },
+  skipped: { text: t('não rodou'), tone: 'warning' }
 }
 
 const SIGNATURE_LABEL: Record<NonNullable<WebhookEventSummary['signature']>, { text: string; tone: Tone }> = {
-  valid: { text: 'assinatura ok', tone: 'success' },
-  invalid: { text: 'assinatura inválida', tone: 'danger' },
-  missing: { text: 'sem assinatura', tone: 'danger' },
-  unconfigured: { text: 'chave sem valor', tone: 'warning' }
+  valid: { text: t('assinatura ok'), tone: 'success' },
+  invalid: { text: t('assinatura inválida'), tone: 'danger' },
+  missing: { text: t('sem assinatura'), tone: 'danger' },
+  unconfigured: { text: t('chave sem valor'), tone: 'warning' }
 }
 
 /** Corpo recebido no ResponseViewer: o status é o que o servidor respondeu ao remetente. */
@@ -57,7 +58,7 @@ function asResult(event: WebhookEvent): HttpResult {
     ok: true,
     response: {
       status: event.response.status,
-      statusText: event.rejected ? 'recusado' : 'respondido',
+      statusText: event.rejected ? t('recusado') : t('respondido'),
       headers: event.headers,
       body: event.body,
       ...(event.bodyBase64 !== undefined && { bodyBase64: event.bodyBase64 }),
@@ -110,7 +111,7 @@ export default function WebhooksModule() {
     })
   }, [reload, state?.url])
 
-  useNavigation('webhooks', (t) => t.eventId !== undefined && setSelectedId(t.eventId))
+  useNavigation('webhooks', (target) => target.eventId !== undefined && setSelectedId(target.eventId))
 
   const selected = events.find((e) => e.id === selectedId)
   useEffect(() => {
@@ -131,11 +132,11 @@ export default function WebhooksModule() {
   }, [events, hook, search])
 
   const copy = (text: string, what: string) =>
-    void copyText(text, what).then((m) => notify(m, 'success'), () => notify('Não deu para copiar.', 'danger'))
+    void copyText(text, what).then((m) => notify(m, 'success'), () => notify(t('Não deu para copiar.'), 'danger'))
   const replay = async (id: number) => {
     const r = await window.vvpost.replayWebhookEvent(id)
     if (!r.ok) return notify(r.message, 'warning')
-    notify(`Reenviado: o servidor respondeu ${r.value.status}`, r.value.status < 400 ? 'success' : 'warning')
+    notify(t('Reenviado: o servidor respondeu {status}', { status: r.value.status }), r.value.status < 400 ? 'success' : 'warning')
     if (r.value.id !== null) setSelectedId(r.value.id)
   }
   const clear = async () => {
@@ -146,28 +147,28 @@ export default function WebhooksModule() {
   const sample = `curl -X POST ${base}/teste -H 'Content-Type: application/json' -d '{"ok":true}'`
 
   const eventEntries = (e: WebhookEventSummary): ContextMenuEntries => [
-    { id: 'open', label: 'Ver o evento', run: () => setSelectedId(e.id) },
-    { id: 'replay', label: 'Reenviar ao servidor', icon: <RotateCcw size={14} aria-hidden />, shortcut: Shortcut.run, disabled: !running, run: () => void replay(e.id) },
+    { id: 'open', label: t('Ver o evento'), run: () => setSelectedId(e.id) },
+    { id: 'replay', label: t('Reenviar ao servidor'), icon: <RotateCcw size={14} aria-hidden />, shortcut: Shortcut.run, disabled: !running, run: () => void replay(e.id) },
     separator,
-    { id: 'copy-url', label: 'Copiar URL', icon: <Copy size={14} aria-hidden />, shortcut: Shortcut.copy, run: () => copy(new URL(e.url, base).toString(), 'URL copiada') },
+    { id: 'copy-url', label: t('Copiar URL'), icon: <Copy size={14} aria-hidden />, shortcut: Shortcut.copy, run: () => copy(new URL(e.url, base).toString(), t('URL copiada')) },
     {
       id: 'copy-curl',
-      label: 'Copiar como cURL',
+      label: t('Copiar como cURL'),
       icon: <Terminal size={14} aria-hidden />,
       shortcut: Shortcut.copyAsCurl,
-      run: () => void window.vvpost.getWebhookEvent(e.id).then((d) => d && copy(eventCurl(d, base), 'cURL copiado'))
+      run: () => void window.vvpost.getWebhookEvent(e.id).then((d) => d && copy(eventCurl(d, base), t('cURL copiado')))
     },
     separator,
     e.trigger?.historyRunId !== undefined && {
       id: 'history',
-      label: 'Abrir a execução no Histórico',
+      label: t('Abrir a execução no Histórico'),
       icon: <History size={14} aria-hidden />,
       run: () => navigate({ module: 'history', runId: e.trigger!.historyRunId! })
     },
-    e.trigger?.kind === 'flow' && { id: 'flow', label: 'Abrir o fluxo no Flow Studio', icon: <Workflow size={14} aria-hidden />, run: () => navigate({ module: 'flows', flowId: e.trigger!.target }) },
+    e.trigger?.kind === 'flow' && { id: 'flow', label: t('Abrir o fluxo no Flow Studio'), icon: <Workflow size={14} aria-hidden />, run: () => navigate({ module: 'flows', flowId: e.trigger!.target }) },
     e.trigger?.kind === 'scenarios' && {
       id: 'tests',
-      label: 'Abrir os cenários em Tests',
+      label: t('Abrir os cenários em Tests'),
       icon: <FlaskConical size={14} aria-hidden />,
       run: () => navigate({ module: 'scenarios', connectorId: e.trigger!.target })
     }
@@ -175,9 +176,9 @@ export default function WebhooksModule() {
   useMenuCommands(
     'Webhooks',
     [
-      { id: 'toggle', label: running ? 'Desligar o servidor de webhooks' : 'Ligar o servidor de webhooks', icon: <Power size={14} aria-hidden />, run: services.toggleWebhooks },
-      { id: 'copy-base', label: 'Copiar a URL do servidor', icon: <Copy size={14} aria-hidden />, disabled: !running, run: () => copy(base, 'URL copiada') },
-      { id: 'clear', label: 'Limpar os eventos', icon: <Trash2 size={14} aria-hidden />, disabled: !events.length, run: () => void clear() },
+      { id: 'toggle', label: running ? t('Desligar o servidor de webhooks') : t('Ligar o servidor de webhooks'), icon: <Power size={14} aria-hidden />, run: services.toggleWebhooks },
+      { id: 'copy-base', label: t('Copiar a URL do servidor'), icon: <Copy size={14} aria-hidden />, disabled: !running, run: () => copy(base, t('URL copiada')) },
+      { id: 'clear', label: t('Limpar os eventos'), icon: <Trash2 size={14} aria-hidden />, disabled: !events.length, run: () => void clear() },
       ...(selected ? eventEntries(selected).filter((e) => e && 'id' in e && e.id !== 'open') : [])
     ],
     { shortcuts: true }
@@ -194,14 +195,14 @@ export default function WebhooksModule() {
             disabled={services.busy !== null || state?.status === 'starting'}
             onClick={services.toggleWebhooks}
           >
-            {running ? 'Desligar' : state?.status === 'starting' ? 'Ligando…' : 'Ligar o servidor'}
+            {running ? t('Desligar') : state?.status === 'starting' ? t('Ligando…') : t('Ligar o servidor')}
           </Button>
           {running && (
             <button
               type="button"
               className="flex min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-xs text-muted hover:bg-border/60"
-              title="Copiar a URL do servidor"
-              onClick={() => copy(base, 'URL copiada')}
+              title={t('Copiar a URL do servidor')}
+              onClick={() => copy(base, t('URL copiada'))}
             >
               <span className="truncate">{base}</span>
               <Copy size={12} aria-hidden />
@@ -209,59 +210,58 @@ export default function WebhooksModule() {
           )}
           <TunnelButton tunnel={tunnel} onCopy={copy} />
           <span className="mx-1 h-4 w-px bg-border" />
-          <select aria-label="Hook" value={hook} onChange={(e) => setHook(e.target.value)} className={controlClass}>
-            <option value="">Todos os hooks</option>
+          <select aria-label={t('Hook')} value={hook} onChange={(e) => setHook(e.target.value)} className={controlClass}>
+            <option value="">{t('Todos os hooks')}</option>
             {state?.hooks.map((h) => (
               <option key={h.id} value={h.id}>
                 {h.id}
               </option>
             ))}
-            <option value="-">Sem hook</option>
+            <option value="-">{t('Sem hook')}</option>
           </select>
           <input
             type="search"
-            aria-label="Procurar nos eventos"
-            placeholder="Procurar por caminho ou método"
+            aria-label={t('Procurar nos eventos')}
+            placeholder={t('Procurar por caminho ou método')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className={cx(controlClass, 'w-56 font-mono')}
           />
           <span className="flex-1" />
-          <IconButton label="Recarregar" onClick={reload}>
+          <IconButton label={t('Recarregar')} onClick={reload}>
             <RefreshCw size={14} aria-hidden />
           </IconButton>
           <Button size="sm" variant="ghost" icon={<Trash2 size={14} aria-hidden />} disabled={!events.length} onClick={() => void clear()}>
-            Limpar
+            {t('Limpar')}
           </Button>
         </div>
 
         {!running && !events.length ? (
           <EmptyState
             icon={<Webhook size={20} aria-hidden />}
-            title={state?.status === 'error' ? 'O servidor de webhooks não ligou' : 'Servidor de webhooks desligado'}
+            title={state?.status === 'error' ? t('O servidor de webhooks não ligou') : t('Servidor de webhooks desligado')}
             description={
               state?.status === 'error'
                 ? state.message
-                : 'Ligue o servidor para receber eventos em http://127.0.0.1:4480 (callbacks, notificações, webhooks de provedores). Cada evento fica aqui, só em memória, e os hooks de .vvpost/webhooks.json respondem, conferem a assinatura e disparam fluxos e cenários.'
+                : t('Ligue o servidor para receber eventos em http://127.0.0.1:4480 (callbacks, notificações, webhooks de provedores). Cada evento fica aqui, só em memória, e os hooks de .vvpost/webhooks.json respondem, conferem a assinatura e disparam fluxos e cenários.')
             }
           >
             <Button size="sm" variant="primary" icon={<Power size={14} aria-hidden />} disabled={services.busy !== null} onClick={services.toggleWebhooks}>
-              Ligar o servidor
+              {t('Ligar o servidor')}
             </Button>
           </EmptyState>
         ) : !events.length ? (
           <EmptyState
             icon={<Webhook size={20} aria-hidden />}
-            title="Nenhum evento ainda"
+            title={t('Nenhum evento ainda')}
             description={
               <>
-                Mande qualquer requisição para <span className="font-mono">{tunnel.state?.url ?? base}</span>; ela aparece aqui na hora. Para receber de um serviço na
-                internet, use Expor na internet (Dev Tunnel da Microsoft, sem configurar nada) ou outro túnel com o host em allowHosts.
+                {tr('Mande qualquer requisição para {span}; ela aparece aqui na hora. Para receber de um serviço na internet, use Expor na internet (Dev Tunnel da Microsoft, sem configurar nada) ou outro túnel com o host em allowHosts.', { span: <span className="font-mono">{tunnel.state?.url ?? base}</span> })}
               </>
             }
           >
-            <Button size="sm" variant="secondary" icon={<Terminal size={14} aria-hidden />} onClick={() => copy(sample, 'cURL de exemplo copiado')}>
-              Copiar um cURL de exemplo
+            <Button size="sm" variant="secondary" icon={<Terminal size={14} aria-hidden />} onClick={() => copy(sample, t('cURL de exemplo copiado'))}>
+              {t('Copiar um cURL de exemplo')}
             </Button>
           </EmptyState>
         ) : (
@@ -270,25 +270,25 @@ export default function WebhooksModule() {
               id="webhooks.events"
               edge="bottom"
               unit="%"
-              label="Altura da lista de eventos"
+              label={t('Altura da lista de eventos')}
               defaultSize={40}
               min={12}
               max={85}
               className="overflow-auto border-b border-border"
             >
-              <EventsTable events={shown} selectedId={selectedId} onSelect={setSelectedId} menu={(e) => ctx.bind(`Evento ${e.method} ${e.path}`, () => eventEntries(e))} />
-              {!shown.length && <p className="p-3 text-xs text-muted">Nenhum evento corresponde aos filtros.</p>}
+              <EventsTable events={shown} selectedId={selectedId} onSelect={setSelectedId} menu={(e) => ctx.bind(t('Evento {method} {path}', { method: e.method, path: e.path }), () => eventEntries(e))} />
+              {!shown.length && <p className="p-3 text-xs text-muted">{t('Nenhum evento corresponde aos filtros.')}</p>}
             </ResizablePane>
             {detail ? (
               <EventView event={detail} />
             ) : (
-              <EmptyState title="Nenhum evento selecionado" description="Escolha uma linha para ver headers, query e corpo recebidos." />
+              <EmptyState title={t('Nenhum evento selecionado')} description={t('Escolha uma linha para ver headers, query e corpo recebidos.')} />
             )}
           </div>
         )}
       </div>
       {ctx.menu}
-      <InspectorPanel id="webhooks" title="Inspector">
+      <InspectorPanel id="webhooks" title={t('Inspector')}>
         {detail ? (
           <EventInspector event={detail} base={base} running={running} onReplay={() => void replay(detail.id)} onCopy={copy} />
         ) : (
@@ -308,15 +308,15 @@ function EventsTable(props: {
   menu: (e: WebhookEventSummary) => MenuBinding
 }) {
   return (
-    <table className={table.root} aria-label="Eventos recebidos">
+    <table className={table.root} aria-label={t('Eventos recebidos')}>
       <thead className={table.head}>
         <tr>
-          <th className={table.th}>Quando</th>
-          <th className={table.th}>Evento</th>
-          <th className={table.th}>Hook</th>
-          <th className={table.th}>Resposta</th>
-          <th className={table.th}>Disparo</th>
-          <th className={cx(table.th, 'text-right')}>Tamanho</th>
+          <th className={table.th}>{t('Quando')}</th>
+          <th className={table.th}>{t('Evento')}</th>
+          <th className={table.th}>{t('Hook')}</th>
+          <th className={table.th}>{t('Resposta')}</th>
+          <th className={table.th}>{t('Disparo')}</th>
+          <th className={cx(table.th, 'text-right')}>{t('Tamanho')}</th>
         </tr>
       </thead>
       <tbody>
@@ -349,13 +349,13 @@ function EventsTable(props: {
                     {e.response.status}
                   </Badge>
                   {e.signature && e.signature !== 'valid' && <Badge tone={SIGNATURE_LABEL[e.signature].tone}>{SIGNATURE_LABEL[e.signature].text}</Badge>}
-                  {e.signature === 'valid' && <Badge tone="success">assinado</Badge>}
+                  {e.signature === 'valid' && <Badge tone="success">{t('assinado')}</Badge>}
                 </span>
               </td>
               <td className={cx(table.td, 'whitespace-nowrap')}>
                 {trigger ? (
                   <Badge tone={trigger.tone} title={e.trigger!.message}>
-                    {e.trigger!.kind === 'flow' ? 'fluxo' : 'cenários'} {trigger.text}
+                    {e.trigger!.kind === 'flow' ? t('fluxo') : t('cenários')} {trigger.text}
                   </Badge>
                 ) : (
                   <span className="text-faint">—</span>
@@ -376,30 +376,30 @@ function EventView({ event }: { event: WebhookEvent }) {
   const [tab, setTab] = useState<DetailTab>('body')
   const query = Object.entries(event.query)
   const tabs: { id: DetailTab; label: string }[] = [
-    { id: 'body', label: 'Recebido' },
-    ...(query.length ? [{ id: 'query' as const, label: `Query (${query.length})` }] : [])
+    { id: 'body', label: t('Recebido') },
+    ...(query.length ? [{ id: 'query' as const, label: t('Query ({length})', { length: query.length }) }] : [])
   ]
-  const current = tabs.some((t) => t.id === tab) ? tab : 'body'
+  const current = tabs.some((item) => item.id === tab) ? tab : 'body'
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {event.rejected && (
         <div className="shrink-0 border-b border-border-subtle bg-danger/8 px-3 py-1.5 text-xs text-danger">
-          Recusado ({event.response.status}): {event.rejected}. Eventos recusados não disparam nada nem servem aos nós webhook.
+          {t('Recusado ({status}): {rejected}. Eventos recusados não disparam nada nem servem aos nós webhook.', { status: event.response.status, rejected: event.rejected })}
         </div>
       )}
-      <Tabs label="Detalhe do evento" value={current} onChange={setTab} tabs={tabs} />
+      <Tabs label={t('Detalhe do evento')} value={current} onChange={setTab} tabs={tabs} />
       {current === 'body' && (
         <ResponseViewer
           result={asResult(event)}
           pending={false}
           bodyLabel="Corpo"
-          meta={<span className="text-muted">resposta dada ao remetente</span>}
-          emptyHint="O evento chegou sem corpo."
+          meta={<span className="text-muted">{t('resposta dada ao remetente')}</span>}
+          emptyHint={t('O evento chegou sem corpo.')}
         />
       )}
       {current === 'query' && (
         <div className="min-h-0 flex-1 overflow-auto">
-          <table className={table.root} aria-label="Query do evento">
+          <table className={table.root} aria-label={t('Query do evento')}>
             <tbody>
               {query.flatMap(([k, v]) =>
                 (Array.isArray(v) ? v : [v]).map((value, i) => (
@@ -419,57 +419,57 @@ function EventView({ event }: { event: WebhookEvent }) {
 
 function EventInspector(props: { event: WebhookEvent; base: string; running: boolean; onReplay: () => void; onCopy: (text: string, what: string) => void }) {
   const { event: e } = props
-  const t = e.trigger
+  const trigger = e.trigger
   const replayOf = e.headers.find((h) => h.name.toLowerCase() === 'x-vvpost-replay-of')?.value
   return (
     <div className="flex flex-col">
-      <InspectorSection title={`Evento #${e.id}`}>
-        <Field label="Recebido">{formatDateTime(Date.parse(e.receivedAt))}</Field>
-        <Field label="Método">{e.method}</Field>
-        <Field label="Caminho">
+      <InspectorSection title={t('Evento #{id}', { id: e.id })}>
+        <Field label={t('Recebido')}>{formatDateTime(Date.parse(e.receivedAt))}</Field>
+        <Field label={t('Método')}>{e.method}</Field>
+        <Field label={t('Caminho')}>
           <span className="font-mono" title={e.url}>
             {e.url}
           </span>
         </Field>
-        <Field label="Hook">{e.hookId ?? 'nenhum (resposta padrão)'}</Field>
-        <Field label="Resposta">
-          {e.response.status} em {formatMs(e.response.durationMs)}
+        <Field label={t('Hook')}>{e.hookId ?? t('nenhum (resposta padrão)')}</Field>
+        <Field label={t('Resposta')}>
+          {t('{status} em {time}', { status: e.response.status, time: formatMs(e.response.durationMs) })}
         </Field>
-        <Field label="Tamanho">{formatBytes(e.sizeBytes)}</Field>
-        {e.remoteAddress && <Field label="Remetente">{e.remoteAddress}</Field>}
+        <Field label={t('Tamanho')}>{formatBytes(e.sizeBytes)}</Field>
+        {e.remoteAddress && <Field label={t('Remetente')}>{e.remoteAddress}</Field>}
         {e.signature && (
-          <Field label="Assinatura">
+          <Field label={t('Assinatura')}>
             <Badge tone={SIGNATURE_LABEL[e.signature].tone}>{SIGNATURE_LABEL[e.signature].text}</Badge>
           </Field>
         )}
-        {replayOf && <Field label="Reenvio de">#{replayOf}</Field>}
+        {replayOf && <Field label={t('Reenvio de')}>#{replayOf}</Field>}
         <div className="flex flex-wrap gap-2 px-3 pt-1 pb-3">
           <Button size="sm" variant="secondary" icon={<RotateCcw size={14} aria-hidden />} disabled={!props.running} onClick={props.onReplay}>
-            Reenviar
+            {t('Reenviar')}
           </Button>
-          <Button size="sm" variant="ghost" icon={<Terminal size={14} aria-hidden />} onClick={() => props.onCopy(eventCurl(e, props.base), 'cURL copiado')}>
-            Copiar cURL
+          <Button size="sm" variant="ghost" icon={<Terminal size={14} aria-hidden />} onClick={() => props.onCopy(eventCurl(e, props.base), t('cURL copiado'))}>
+            {t('Copiar cURL')}
           </Button>
         </div>
       </InspectorSection>
-      {t && (
-        <InspectorSection title="Disparo">
-          <Field label={t.kind === 'flow' ? 'Fluxo' : 'Cenários de'}>{t.target}</Field>
-          <Field label="Ambiente">{t.environmentId || 'sem ambiente'}</Field>
-          <Field label="Resultado">
-            <Badge tone={TRIGGER_LABEL[t.status].tone}>{TRIGGER_LABEL[t.status].text}</Badge>
+      {trigger && (
+        <InspectorSection title={t('Disparo')}>
+          <Field label={trigger.kind === 'flow' ? t('Fluxo') : t('Cenários de')}>{trigger.target}</Field>
+          <Field label={t('Ambiente')}>{trigger.environmentId || t('sem ambiente')}</Field>
+          <Field label={t('Resultado')}>
+            <Badge tone={TRIGGER_LABEL[trigger.status].tone}>{TRIGGER_LABEL[trigger.status].text}</Badge>
           </Field>
-          {t.durationMs !== undefined && <Field label="Duração">{formatMs(t.durationMs)}</Field>}
-          {t.message && <p className="px-3 pb-2 text-xs break-words text-muted">{t.message}</p>}
+          {trigger.durationMs !== undefined && <Field label={t('Duração')}>{formatMs(trigger.durationMs)}</Field>}
+          {trigger.message && <p className="px-3 pb-2 text-xs break-words text-muted">{trigger.message}</p>}
           <div className="flex flex-wrap gap-2 px-3 pb-3">
-            {t.historyRunId !== undefined && (
-              <Button size="sm" variant="ghost" icon={<History size={14} aria-hidden />} onClick={() => navigate({ module: 'history', runId: t.historyRunId! })}>
-                Ver no Histórico
+            {trigger.historyRunId !== undefined && (
+              <Button size="sm" variant="ghost" icon={<History size={14} aria-hidden />} onClick={() => navigate({ module: 'history', runId: trigger.historyRunId! })}>
+                {t('Ver no Histórico')}
               </Button>
             )}
-            {t.kind === 'flow' && (
-              <Button size="sm" variant="ghost" icon={<Workflow size={14} aria-hidden />} onClick={() => navigate({ module: 'flows', flowId: t.target })}>
-                Abrir o fluxo
+            {trigger.kind === 'flow' && (
+              <Button size="sm" variant="ghost" icon={<Workflow size={14} aria-hidden />} onClick={() => navigate({ module: 'flows', flowId: trigger.target })}>
+                {t('Abrir o fluxo')}
               </Button>
             )}
           </div>
@@ -483,7 +483,7 @@ function ServerInspector({ state, tunnel, onCopy }: { state: WebhookServerState 
   if (state?.status !== 'running') {
     return (
       <div className="flex flex-col">
-        <EmptyState title="Servidor desligado" description="Ligado, o inspector mostra a URL, o ambiente e os hooks de .vvpost/webhooks.json." />
+        <EmptyState title={t('Servidor desligado')} description={t('Ligado, o inspector mostra a URL, o ambiente e os hooks de .vvpost/webhooks.json.')} />
         <TunnelSection tunnel={tunnel} onCopy={onCopy} />
       </div>
     )
@@ -491,20 +491,20 @@ function ServerInspector({ state, tunnel, onCopy }: { state: WebhookServerState 
   return (
     <div className="flex flex-col">
       <TunnelSection tunnel={tunnel} onCopy={onCopy} />
-      <InspectorSection title="Servidor">
+      <InspectorSection title={t('Servidor')}>
         <Field label="URL">
           <span className="font-mono">{state.url}</span>
         </Field>
-        <Field label="Ambiente">{state.environment ?? 'nenhum'}</Field>
-        <Field label="Eventos">{state.events}</Field>
+        <Field label={t('Ambiente')}>{state.environment ?? t('nenhum')}</Field>
+        <Field label={t('Eventos')}>{state.events}</Field>
         {!state.configured && (
           <p className="px-3 pb-3 text-xs text-muted">
-            Sem .vvpost/webhooks.json: todo caminho responde 200. Crie o arquivo para respostas próprias, assinaturas e disparos (veja docs/webhooks.md).
+            {t('Sem .vvpost/webhooks.json: todo caminho responde 200. Crie o arquivo para respostas próprias, assinaturas e disparos (veja docs/webhooks.md).')}
           </p>
         )}
       </InspectorSection>
       {state.hooks.length > 0 && (
-        <InspectorSection title="Hooks" count={state.hooks.length}>
+        <InspectorSection title={t('Hooks')} count={state.hooks.length}>
           <ul className="flex flex-col gap-1 px-3 pb-3">
             {state.hooks.map((h) => (
               <HookRow key={h.id} hook={h} />
@@ -529,10 +529,10 @@ function HookRow({ hook: h }: { hook: WebhookHookInfo }) {
         <Badge mono tone={statusTone(h.status)}>
           {h.status}
         </Badge>
-        {h.signatureHeader && <Badge tone="info">assinatura em {h.signatureHeader}</Badge>}
+        {h.signatureHeader && <Badge tone="info">{t('assinatura em {signatureHeader}', { signatureHeader: h.signatureHeader })}</Badge>}
         {h.trigger && (
           <Badge tone="accent">
-            {h.trigger.kind === 'flow' ? 'fluxo' : 'cenários de'} {h.trigger.target}
+            {h.trigger.kind === 'flow' ? t('fluxo') : t('cenários de')} {h.trigger.target}
           </Badge>
         )}
       </div>

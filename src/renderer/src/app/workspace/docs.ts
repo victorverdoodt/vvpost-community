@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 /**
  * Documentos que abrem numa aba própria do workspace: o editor da aba muda pelo tipo do arquivo
  * (conector, endpoint, cenário, documento .md, diagrama .mmd, tokens da marca). Fluxos e requisições abrem nas abas
@@ -26,11 +27,11 @@ export function docKey(ref: DocRef): string {
     case 'connector':
       return `doc:connector:${ref.connectorId ?? `new-${++fresh}`}`
     case 'endpoint':
-      return `doc:endpoint:${ref.connectorId}/${ref.endpointId}`
+      return `doc:endpoint:${ref.connectorId}/${ref.endpointId}` // i18n-ignore
     case 'scenario':
       return ref.scenarioId
-        ? `doc:scenario:${ref.connectorId}/${ref.endpointId ?? ''}/${ref.scenarioId}`
-        : `doc:scenario:${ref.connectorId}/${ref.endpointId ?? ''}/new-${++fresh}`
+        ? `doc:scenario:${ref.connectorId}/${ref.endpointId ?? ''}/${ref.scenarioId}` // i18n-ignore
+        : `doc:scenario:${ref.connectorId}/${ref.endpointId ?? ''}/new-${++fresh}` // i18n-ignore
     case 'markdown':
       return `doc:markdown:${ref.file}`
     case 'diagram':
@@ -49,17 +50,17 @@ export function docTitle(
 ): string {
   switch (ref.kind) {
     case 'connector':
-      return ref.connectorId ? (names.connector(ref.connectorId) ?? ref.connectorId) : 'Novo conector'
+      return ref.connectorId ? (names.connector(ref.connectorId) ?? ref.connectorId) : t('Novo conector')
     case 'endpoint':
       return names.endpoint(ref.connectorId, ref.endpointId) ?? ref.endpointId
     case 'scenario':
       return ref.scenarioId && ref.endpointId
         ? (names.scenario(ref.connectorId, ref.endpointId, ref.scenarioId) ?? ref.scenarioId)
-        : 'Novo cenário'
+        : t('Novo cenário')
     case 'markdown':
       return base(ref.file)
     case 'diagram':
-      return ref.file ? base(ref.file) : 'Novo diagrama'
+      return ref.file ? base(ref.file) : t('Novo diagrama')
     case 'brand':
       return base(ref.file)
   }

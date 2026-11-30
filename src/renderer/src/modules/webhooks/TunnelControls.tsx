@@ -2,17 +2,18 @@ import { useCallback, useEffect, useState } from 'react'
 import { Copy, Download, ExternalLink, Globe, LogIn } from 'lucide-react'
 import type { WebhookTunnelState } from '@shared/ipc'
 import { Badge, Button, buttonClass, Field, InspectorSection, type Tone } from '../../design-system'
+import { t } from '../../i18n'
 
 const STATUS: Record<WebhookTunnelState['status'], { text: string; tone: Tone }> = {
-  off: { text: 'fechado', tone: 'neutral' },
-  checking: { text: 'conferindo o devtunnel', tone: 'info' },
-  missingCli: { text: 'sem o devtunnel', tone: 'warning' },
-  installing: { text: 'baixando o devtunnel', tone: 'info' },
-  needsLogin: { text: 'pede login', tone: 'warning' },
-  login: { text: 'entrando', tone: 'info' },
-  starting: { text: 'abrindo', tone: 'info' },
-  running: { text: 'aberto', tone: 'success' },
-  error: { text: 'erro', tone: 'danger' }
+  off: { text: t('fechado'), tone: 'neutral' },
+  checking: { text: t('conferindo o devtunnel'), tone: 'info' },
+  missingCli: { text: t('sem o devtunnel'), tone: 'warning' },
+  installing: { text: t('baixando o devtunnel'), tone: 'info' },
+  needsLogin: { text: t('pede login'), tone: 'warning' },
+  login: { text: t('entrando'), tone: 'info' },
+  starting: { text: t('abrindo'), tone: 'info' },
+  running: { text: t('aberto'), tone: 'success' },
+  error: { text: t('erro'), tone: 'danger' }
 }
 
 const BUSY = new Set<WebhookTunnelState['status']>(['checking', 'installing', 'starting'])
@@ -81,15 +82,15 @@ export function TunnelButton({ tunnel, onCopy }: { tunnel: WebhookTunnel; onCopy
         <button
           type="button"
           className="flex min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-xs text-success hover:bg-border/60"
-          title="Copiar a URL pública (Dev Tunnel)"
-          onClick={() => onCopy(s.url!, 'URL pública copiada')}
+          title={t('Copiar a URL pública (Dev Tunnel)')}
+          onClick={() => onCopy(s.url!, t('URL pública copiada'))}
         >
           <Globe size={12} aria-hidden />
           <span className="truncate">{s.url}</span>
           <Copy size={12} aria-hidden />
         </button>
         <Button size="sm" variant="ghost" onClick={tunnel.close}>
-          Fechar o túnel
+          {t('Fechar o túnel')}
         </Button>
       </>
     )
@@ -100,10 +101,10 @@ export function TunnelButton({ tunnel, onCopy }: { tunnel: WebhookTunnel; onCopy
       variant="secondary"
       icon={<Globe size={14} aria-hidden />}
       disabled={!!s && (BUSY.has(s.status) || s.status === 'login')}
-      title="Expõe o servidor de webhooks na internet por um Dev Tunnel da Microsoft"
+      title={t('Expõe o servidor de webhooks na internet por um Dev Tunnel da Microsoft')}
       onClick={() => tunnel.open()}
     >
-      {s && BUSY.has(s.status) ? 'Abrindo o túnel…' : 'Expor na internet'}
+      {s && BUSY.has(s.status) ? t('Abrindo o túnel…') : t('Expor na internet')}
     </Button>
   )
 }
@@ -114,19 +115,19 @@ export function TunnelSection({ tunnel, onCopy }: { tunnel: WebhookTunnel; onCop
   if (!s) return null
   const label = STATUS[s.status]
   return (
-    <InspectorSection title="Dev Tunnel">
-      <Field label="Estado">
+    <InspectorSection title={t('Dev Tunnel')}>
+      <Field label={t('Estado')}>
         <Badge tone={label.tone}>{label.text}</Badge>
       </Field>
       {s.url && (
-        <Field label="URL pública">
-          <button type="button" className="truncate font-mono text-left hover:underline" title="Copiar" onClick={() => onCopy(s.url!, 'URL pública copiada')}>
+        <Field label={t('URL pública')}>
+          <button type="button" className="truncate font-mono text-left hover:underline" title={t('Copiar')} onClick={() => onCopy(s.url!, t('URL pública copiada'))}>
             {s.url}
           </button>
         </Field>
       )}
-      {s.tunnelId && <Field label="Túnel">{s.tunnelId}</Field>}
-      {s.account && <Field label="Conta">{s.account}</Field>}
+      {s.tunnelId && <Field label={t('Túnel')}>{s.tunnelId}</Field>}
+      {s.account && <Field label={t('Conta')}>{s.account}</Field>}
       <div className="flex flex-col gap-2 px-3 pb-3 text-xs">
         <label className="flex items-center gap-2">
           <input
@@ -135,28 +136,27 @@ export function TunnelSection({ tunnel, onCopy }: { tunnel: WebhookTunnel; onCop
             disabled={BUSY.has(s.status) || s.status === 'login'}
             onChange={(e) => tunnel.setPersistent(e.target.checked)}
           />
-          URL fixa para este workspace (túnel persistente)
+          {t('URL fixa para este workspace (túnel persistente)')}
         </label>
         {s.message && <p className={s.status === 'error' ? 'text-danger' : 'text-muted'}>{s.message}</p>}
         {s.status === 'missingCli' && (
           <>
             <p className="text-muted">
-              O túnel usa o CLI devtunnel da Microsoft, o mesmo do Visual Studio.{' '}
-              {s.canInstall ? 'O VVPost baixa o executável oficial para a pasta dele, sem instalador nem PowerShell.' : 'Instale com winget install Microsoft.devtunnel.'}
+              {t('O túnel usa o CLI devtunnel da Microsoft, o mesmo do Visual Studio. {x}', { x: s.canInstall ? t('O VVPost baixa o executável oficial para a pasta dele, sem instalador nem PowerShell.') : t('Instale com winget install Microsoft.devtunnel.') })}
             </p>
             {s.canInstall && (
               <Button size="sm" variant="primary" icon={<Download size={14} aria-hidden />} onClick={tunnel.install}>
-                Baixar o devtunnel
+                {t('Baixar o devtunnel')}
               </Button>
             )}
           </>
         )}
         {(s.status === 'needsLogin' || (s.status === 'login' && !s.login)) && (
           <>
-            <p className="text-muted">Entre uma vez com a conta Microsoft ou GitHub; o devtunnel guarda o login no cofre do sistema.</p>
+            <p className="text-muted">{t('Entre uma vez com a conta Microsoft ou GitHub; o devtunnel guarda o login no cofre do sistema.')}</p>
             <div className="flex gap-2">
               <Button size="sm" variant="primary" icon={<LogIn size={14} aria-hidden />} disabled={s.status === 'login'} onClick={() => tunnel.login('microsoft')}>
-                Microsoft
+                {t('Microsoft')}
               </Button>
               <Button size="sm" variant="secondary" icon={<LogIn size={14} aria-hidden />} disabled={s.status === 'login'} onClick={() => tunnel.login('github')}>
                 GitHub
@@ -166,8 +166,8 @@ export function TunnelSection({ tunnel, onCopy }: { tunnel: WebhookTunnel; onCop
         )}
         {s.status === 'login' && s.login && (
           <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-surface p-2">
-            <p>Abra a página e digite o código:</p>
-            <button type="button" className="self-start font-mono text-base font-semibold tracking-widest hover:underline" title="Copiar o código" onClick={() => onCopy(s.login!.code, 'Código copiado')}>
+            <p>{t('Abra a página e digite o código:')}</p>
+            <button type="button" className="self-start font-mono text-base font-semibold tracking-widest hover:underline" title={t('Copiar o código')} onClick={() => onCopy(s.login!.code, t('Código copiado'))}>
               {s.login.code}
             </button>
             <a href={s.login.url} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>
@@ -177,11 +177,11 @@ export function TunnelSection({ tunnel, onCopy }: { tunnel: WebhookTunnel; onCop
         )}
         {s.inspectUrl && (
           <a href={s.inspectUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-            Ver o tráfego no Dev Tunnels
+            {t('Ver o tráfego no Dev Tunnels')}
           </a>
         )}
         <p className="text-muted">
-          Acesso anônimo: qualquer um com a URL chega ao servidor. Use assinatura nos hooks e feche o túnel quando terminar. Nos fluxos, {'{{$webhookUrl}}'} vale a URL pública.
+          {t('Acesso anônimo: qualquer um com a URL chega ao servidor. Use assinatura nos hooks e feche o túnel quando terminar. Nos fluxos, {text} vale a URL pública.', { text: '{{$webhookUrl}}' })}
         </p>
       </div>
     </InspectorSection>

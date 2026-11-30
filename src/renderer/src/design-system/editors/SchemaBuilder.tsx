@@ -14,9 +14,9 @@ const TYPE_LABEL: Record<BodyFieldType, string> = {
   string: t('texto'),
   integer: t('inteiro'),
   number: t('número'),
-  boolean: 'booleano',
-  object: 'objeto',
-  array: 'lista'
+  boolean: t('booleano'),
+  object: t('objeto'),
+  array: t('lista')
 }
 
 /** Tipo editável do campo, ou null quando o schema dele é avançado ($ref, oneOf, sem tipo...). */

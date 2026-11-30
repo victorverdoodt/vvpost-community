@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { applyChoices, hasConflictMarkers, parseConflicts, type ConflictChoice } from '@shared/conflicts'
 import type { ConflictFile, ConflictResolution, WorkspaceResult, WorkspaceState } from '@shared/ipc'
 import { buttonClass as buttonClassFor } from '../../design-system'
+import { t } from '../../i18n'
 
 const buttonClass = buttonClassFor('secondary', 'sm')
 const chosenClass = 'border-accent bg-accent/15 text-fg'
@@ -47,7 +48,7 @@ export function ConflictView(props: {
   if (!file) return null
 
   const resolveSide = (use: 'ours' | 'theirs') =>
-    void props.onResolve({ use }, `${props.path}: ficou a versão ${use === 'ours' ? 'local' : 'remota'}.`)
+    void props.onResolve({ use }, t('{path}: ficou a versão {x2}.', { path: props.path, x2: use === 'ours' ? 'local' : 'remota' }))
   const choose = (i: number, c: ConflictChoice) => {
     setManual(null)
     setChoices((prev) => {
@@ -60,10 +61,10 @@ export function ConflictView(props: {
   const sides = (
     <div className="flex flex-wrap items-center gap-1.5">
       <button type="button" className={buttonClass} disabled={props.busy} onClick={() => resolveSide('ours')}>
-        {file.ours === null ? 'Apagar (como na local)' : 'Usar a minha inteira'}
+        {file.ours === null ? t('Apagar (como na local)') : t('Usar a minha inteira')}
       </button>
       <button type="button" className={buttonClass} disabled={props.busy} onClick={() => resolveSide('theirs')}>
-        {file.theirs === null ? 'Apagar (como na remota)' : 'Usar a remota inteira'}
+        {file.theirs === null ? t('Apagar (como na remota)') : t('Usar a remota inteira')}
       </button>
     </div>
   )
@@ -71,14 +72,14 @@ export function ConflictView(props: {
   // Arquivo apagado de um lado, binário ou sem marcadores legíveis: só dá para escolher um lado.
   if (file.tooLarge || file.ours === null || file.theirs === null || blocks.length === 0) {
     const reason = file.tooLarge
-      ? 'Arquivo grande ou binário: escolha uma das versões inteiras.'
+      ? t('Arquivo grande ou binário: escolha uma das versões inteiras.')
       : file.ours === null
-        ? 'A sua branch apagou este arquivo e a remota o alterou.'
+        ? t('A sua branch apagou este arquivo e a remota o alterou.')
         : file.theirs === null
-          ? 'A remota apagou este arquivo e a sua branch o alterou.'
-          : 'O arquivo não tem blocos de conflito legíveis: escolha uma das versões inteiras.'
+          ? t('A remota apagou este arquivo e a sua branch o alterou.')
+          : t('O arquivo não tem blocos de conflito legíveis: escolha uma das versões inteiras.')
     return (
-      <div className="flex flex-col gap-3 p-4 text-sm" aria-label={`Conflito em ${props.path}`}>
+      <div className="flex flex-col gap-3 p-4 text-sm" aria-label={t('Conflito em {path}', { path: props.path })}>
         <p className="text-muted">{reason}</p>
         {sides}
       </div>
@@ -86,10 +87,10 @@ export function ConflictView(props: {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" aria-label={`Conflito em ${props.path}`}>
+    <div className="flex min-h-0 flex-1 flex-col" aria-label={t('Conflito em {path}', { path: props.path })}>
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-xs">
         <span className="text-muted">
-          {blocks.length} bloco(s) em conflito; {choices.filter(Boolean).length} escolhido(s).
+          {t('{length} bloco(s) em conflito; {length2} escolhido(s).', { length: blocks.length, length2: choices.filter(Boolean).length })}
         </span>
         <span className="ml-auto" />
         <button
@@ -97,29 +98,29 @@ export function ConflictView(props: {
           className={buttonClass}
           onClick={() => (setManual(null), setChoices(blocks.map(() => 'ours')))}
         >
-          Todos da minha
+          {t('Todos da minha')}
         </button>
         <button
           type="button"
           className={buttonClass}
           onClick={() => (setManual(null), setChoices(blocks.map(() => 'theirs')))}
         >
-          Todos da remota
+          {t('Todos da remota')}
         </button>
         {sides}
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3">
         <ol className="flex flex-col gap-3">
           {blocks.map((b, i) => (
-            <li key={i} className="rounded-md border border-border" aria-label={`Bloco ${i + 1}`}>
+            <li key={i} className="rounded-md border border-border" aria-label={t('Bloco {x1}', { x1: i + 1 })}>
               <div className="grid grid-cols-2 text-xs">
                 <Side
-                  title={`Minha (${b.oursLabel || 'HEAD'})`}
+                  title={t('Minha ({x1})', { x1: b.oursLabel || 'HEAD' })}
                   text={b.ours}
                   chosen={choices[i] === 'ours' || choices[i] === 'both'}
                 />
                 <Side
-                  title={`Remota (${b.theirsLabel || 'remoto'})`}
+                  title={t('Remota ({x1})', { x1: b.theirsLabel || 'remoto' })}
                   text={b.theirs}
                   chosen={choices[i] === 'theirs' || choices[i] === 'both'}
                   border
@@ -134,7 +135,7 @@ export function ConflictView(props: {
                     className={`${buttonClass} ${choices[i] === c ? chosenClass : ''}`}
                     onClick={() => choose(i, c)}
                   >
-                    {c === 'ours' ? 'Usar a minha' : c === 'theirs' ? 'Usar a remota' : 'Usar as duas'}
+                    {c === 'ours' ? t('Usar a minha') : c === 'theirs' ? t('Usar a remota') : t('Usar as duas')}
                   </button>
                 ))}
               </div>
@@ -145,7 +146,7 @@ export function ConflictView(props: {
           htmlFor="conflict-result"
           className="mt-4 mb-1 block text-xs font-semibold tracking-wide text-muted uppercase"
         >
-          Resultado
+          {t('Resultado')}
         </label>
         <textarea
           id="conflict-result"
@@ -157,11 +158,11 @@ export function ConflictView(props: {
       </div>
       <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-xs">
         {unresolved ? (
-          <span className="text-warning">Escolha um lado em cada bloco (ou edite o resultado).</span>
+          <span className="text-warning">{t('Escolha um lado em cada bloco (ou edite o resultado).')}</span>
         ) : invalidJson ? (
-          <span className="text-warning">O resultado não é um JSON válido: {invalidJson}</span>
+          <span className="text-warning">{t('O resultado não é um JSON válido: {invalidJson}', { invalidJson })}</span>
         ) : (
-          <span className="text-muted">Pronto para marcar como resolvido.</span>
+          <span className="text-muted">{t('Pronto para marcar como resolvido.')}</span>
         )}
         <button
           type="button"
@@ -169,7 +170,7 @@ export function ConflictView(props: {
           disabled={props.busy || unresolved}
           onClick={() => void props.onResolve({ content: result }, `${props.path} resolvido.`)}
         >
-          Marcar como resolvido
+          {t('Marcar como resolvido')}
         </button>
       </div>
     </div>
@@ -183,7 +184,7 @@ function Side(props: { title: string; text: string; chosen: boolean; border?: bo
       <pre
         className={`overflow-x-auto px-2 pb-2 font-mono break-all whitespace-pre-wrap ${props.chosen ? 'bg-success/10' : ''}`}
       >
-        {props.text || '(vazio)'}
+        {props.text || t('(vazio)')}
       </pre>
     </div>
   )

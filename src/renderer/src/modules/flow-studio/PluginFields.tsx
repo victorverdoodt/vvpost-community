@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { PluginField } from '@shared/ipc'
 import type { KnownOutputs } from './model'
 import { TemplateInput } from './TemplateInput'
+import { t } from '../../i18n'
 
 /**
  * Campo declarado por uma contribuição de plugin (manifesto, fields[]): o mesmo formulário no
@@ -76,7 +77,7 @@ export function PluginFieldInput({
         invalid = true
       }
       return (
-        <Field label={label} hint={invalid ? <span className="text-danger">JSON inválido</span> : hint}>
+        <Field label={label} hint={invalid ? <span className="text-danger">{t('JSON inválido')}</span> : hint}>
           <TemplateInput
             {...input}
             multiline

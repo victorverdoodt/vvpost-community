@@ -4,6 +4,7 @@ import type { BrandFileView, BrandItem, BrandTokenView } from '@shared/ipc'
 import { Badge, Button, CodeEditor, EmptyState, SegmentedControl, useToast } from '../../../design-system'
 import { sameText, useDiskChange } from '../../../lib/disk-changes'
 import { filesChanged, type DocTab } from '../docs'
+import { t } from '../../../i18n'
 
 const BASE = 'base'
 type View = 'tokens' | 'json'
@@ -63,8 +64,8 @@ export default function BrandTab(props: { file: string; tab: DocTab }) {
   const save = async () => {
     if (!brand || !dirty) return
     const r = await window.vvpost.saveBrandFile({ file: props.file, text, previous: brand.text })
-    if (!r.ok) return notify(`Não foi possível salvar: ${r.message}`, 'danger')
-    notify(`Salvo em ${r.value.file}`, 'success')
+    if (!r.ok) return notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
+    notify(t('Salvo em {file}', { file: r.value.file }), 'success')
     filesChanged()
     load()
   }
@@ -73,43 +74,43 @@ export default function BrandTab(props: { file: string; tab: DocTab }) {
     setScanning(true)
     const r = await window.vvpost.brandFindings()
     setScanning(false)
-    if (!r.ok) return notify(`Não foi possível conferir o código: ${r.message}`, 'danger')
+    if (!r.ok) return notify(t('Não foi possível conferir o código: {message}', { message: r.message }), 'danger')
     setFindings(r.value)
   }
 
-  if (error) return <EmptyState icon={<TriangleAlert size={20} aria-hidden />} title={`Não foi possível abrir ${props.file}`} description={error} />
-  if (!brand) return <EmptyState icon={<Palette size={20} aria-hidden />} title={`Abrindo ${props.file}…`} />
+  if (error) return <EmptyState icon={<TriangleAlert size={20} aria-hidden />} title={t('Não foi possível abrir {file}', { file: props.file })} description={error} />
+  if (!brand) return <EmptyState icon={<Palette size={20} aria-hidden />} title={t('Abrindo {file}…', { file: props.file })} />
 
   return (
-    <div className="flex h-full min-h-0 flex-col" aria-label={`Tokens da marca ${props.file}`}>
+    <div className="flex h-full min-h-0 flex-col" aria-label={t('Tokens da marca {file}', { file: props.file })}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-xs">
         <Palette size={14} className="text-accent" aria-hidden />
         <span className="font-medium">{brand.name}</span>
-        <span className="text-faint">{brand.tokens.length} tokens</span>
+        <span className="text-faint">{t('{n} token', { n: brand.tokens.length, plural: '{n} tokens' })}</span>
         <div className="flex-1" />
         {view === 'tokens' && brand.modes.length > 1 && (
-          <SegmentedControl label="Modo" size="xs" value={mode} onChange={setMode} options={brand.modes.map((m) => ({ value: m, label: m === BASE ? 'padrão' : m }))} />
+          <SegmentedControl label={t('Modo')} size="xs" value={mode} onChange={setMode} options={brand.modes.map((m) => ({ value: m, label: m === BASE ? t('padrão') : m }))} />
         )}
         <SegmentedControl<View>
-          label="Visão"
+          label={t('Visão')}
           size="xs"
           value={view}
           onChange={setView}
           options={[
-            { value: 'tokens', label: 'Tokens' },
+            { value: 'tokens', label: t('Tokens') },
             { value: 'json', label: 'JSON' }
           ]}
         />
         <Button size="sm" variant="primary" icon={<Save size={14} aria-hidden />} disabled={!dirty} onClick={() => void save()}>
-          Salvar
+          {t('Salvar')}
         </Button>
       </div>
       {outside && (
         <div role="alert" className="flex shrink-0 items-center gap-2 border-b border-border bg-warning/10 px-4 py-1.5 text-xs">
           <TriangleAlert size={14} className="shrink-0 text-warning" aria-hidden />
-          <span className="min-w-0 flex-1">{props.file} mudou fora do app e a aba tem mudanças não salvas.</span>
-          <Button size="sm" onClick={load} title="Descarta as mudanças da aba">
-            Recarregar do disco
+          <span className="min-w-0 flex-1">{t('{file} mudou fora do app e a aba tem mudanças não salvas.', { file: props.file })}</span>
+          <Button size="sm" onClick={load} title={t('Descarta as mudanças da aba')}>
+            {t('Recarregar do disco')}
           </Button>
         </div>
       )}
@@ -123,11 +124,11 @@ export default function BrandTab(props: { file: string; tab: DocTab }) {
             }
           }}
         >
-          <CodeEditor value={text} onChange={setText} language="json" ariaLabel={`JSON de ${props.file}`} validate className="h-full" />
+          <CodeEditor value={text} onChange={setText} language="json" ariaLabel={t('JSON de {file}', { file: props.file })} validate className="h-full" />
         </div>
       ) : (
         <div className="min-h-0 flex-1 space-y-5 overflow-auto p-4 text-xs">
-          {dirty && <p className="text-warning">A visão mostra o arquivo salvo; salve o JSON para ver as mudanças aqui.</p>}
+          {dirty && <p className="text-warning">{t('A visão mostra o arquivo salvo; salve o JSON para ver as mudanças aqui.')}</p>}
           <Problems items={brand.problems.filter((p) => p.code === 'tokens-invalid')} />
           <Tokens tokens={brand.tokens} mode={mode} />
           <Contrast brand={brand} mode={mode} />
@@ -141,12 +142,12 @@ export default function BrandTab(props: { file: string; tab: DocTab }) {
 function Problems({ items }: { items: BrandItem[] }) {
   if (!items.length) return null
   return (
-    <section aria-label="Problemas do arquivo" className="space-y-1">
-      <h3 className="font-medium text-danger">Problemas do arquivo ({items.length})</h3>
+    <section aria-label={t('Problemas do arquivo')} className="space-y-1">
+      <h3 className="font-medium text-danger">{t('Problemas do arquivo ({length})', { length: items.length })}</h3>
       <ul className="space-y-0.5">
         {items.map((p, i) => (
           <li key={i}>
-            {p.line ? <span className="mr-1 font-mono text-faint">linha {p.line}</span> : null}
+            {p.line ? <span className="mr-1 font-mono text-faint">{t('linha {line}', { line: p.line })}</span> : null}
             {p.message}
           </li>
         ))}
@@ -158,38 +159,38 @@ function Problems({ items }: { items: BrandItem[] }) {
 function Tokens({ tokens, mode }: { tokens: BrandTokenView[]; mode: string }) {
   const groups = useMemo(() => {
     const map = new Map<string, BrandTokenView[]>()
-    for (const t of tokens) {
-      const g = t.name.includes('.') ? t.name.slice(0, t.name.indexOf('.')) : '(sem grupo)'
-      map.set(g, [...(map.get(g) ?? []), t])
+    for (const token of tokens) {
+      const g = token.name.includes('.') ? token.name.slice(0, token.name.indexOf('.')) : t('(sem grupo)')
+      map.set(g, [...(map.get(g) ?? []), token])
     }
     return [...map]
   }, [tokens])
-  if (!tokens.length) return <p className="text-muted">O arquivo ainda não tem tokens. Use a visão JSON para criar (formato em docs/brand.md).</p>
+  if (!tokens.length) return <p className="text-muted">{t('O arquivo ainda não tem tokens. Use a visão JSON para criar (formato em docs/brand.md).')}</p>
   return (
     <>
       {groups.map(([group, list]) => (
-        <section key={group} aria-label={`Grupo ${group}`}>
+        <section key={group} aria-label={t('Grupo {group}', { group })}>
           <h3 className="mb-1 font-medium">{group}</h3>
           <table className="w-full border-collapse">
             <tbody>
-              {list.map((t) => {
-                const value = mode !== BASE && t.modes?.[mode] !== undefined ? t.modes[mode]! : t.value
-                const color = t.swatch?.[mode] ?? t.swatch?.[BASE]
+              {list.map((token) => {
+                const value = mode !== BASE && token.modes?.[mode] !== undefined ? token.modes[mode]! : token.value
+                const color = token.swatch?.[mode] ?? token.swatch?.[BASE]
                 return (
-                  <tr key={t.name} className="border-b border-border/60 align-top">
+                  <tr key={token.name} className="border-b border-border/60 align-top">
                     <td className="w-8 py-1">
                       {color && HEX.test(color) && <span aria-hidden className="block size-5 rounded border border-border" style={{ background: color }} />}
                     </td>
-                    <td className="py-1 pr-3 font-mono">{t.name}</td>
-                    <td className="py-1 pr-3 text-faint">{t.type}</td>
+                    <td className="py-1 pr-3 font-mono">{token.name}</td>
+                    <td className="py-1 pr-3 text-faint">{token.type}</td>
                     <td className="py-1 pr-3 font-mono">
-                      {value || <span className="text-danger">não resolve</span>}
-                      {t.alias && <span className="ml-2 text-faint">{t.alias}</span>}
-                      {mode !== BASE && t.modes?.[mode] !== undefined && <Badge className="ml-2">{mode}</Badge>}
+                      {value || <span className="text-danger">{t('não resolve')}</span>}
+                      {token.alias && <span className="ml-2 text-faint">{token.alias}</span>}
+                      {mode !== BASE && token.modes?.[mode] !== undefined && <Badge className="ml-2">{mode}</Badge>}
                     </td>
                     <td className="py-1 text-muted">
-                      {t.description}
-                      {t.code && <span className="ml-2 font-mono text-faint">{t.code.join(', ')}</span>}
+                      {token.description}
+                      {token.code && <span className="ml-2 font-mono text-faint">{token.code.join(', ')}</span>}
                     </td>
                   </tr>
                 )
@@ -206,9 +207,9 @@ function Contrast({ brand, mode }: { brand: BrandFileView; mode: string }) {
   const pairs = brand.contrast.filter((c) => c.mode === mode || (mode === BASE && !brand.contrast.some((x) => x.mode === BASE)))
   if (!brand.contrast.length) return null
   return (
-    <section aria-label="Contraste">
-      <h3 className="mb-1 font-medium">Contraste{mode === BASE ? '' : ` (${mode})`}</h3>
-      {!pairs.length && <p className="text-muted">Nenhum par conferido neste modo.</p>}
+    <section aria-label={t('Contraste')}>
+      <h3 className="mb-1 font-medium">{t('Contraste{x}', { x: mode === BASE ? '' : ` (${mode})` })}</h3>
+      {!pairs.length && <p className="text-muted">{t('Nenhum par conferido neste modo.')}</p>}
       <table className="w-full border-collapse">
         <tbody>
           {pairs.map((c) => (
@@ -216,7 +217,7 @@ function Contrast({ brand, mode }: { brand: BrandFileView; mode: string }) {
               <td className="w-12 py-1">
                 {c.fgValue && c.bgValue && HEX.test(c.fgValue) && HEX.test(c.bgValue) && (
                   <span aria-hidden className="inline-block rounded border border-border px-1.5 font-semibold" style={{ color: c.fgValue, background: c.bgValue }}>
-                    Aa
+                    {t('Aa')}
                   </span>
                 )}
               </td>
@@ -224,9 +225,9 @@ function Contrast({ brand, mode }: { brand: BrandFileView; mode: string }) {
                 {c.fg} / {c.bg}
               </td>
               <td className="py-1 pr-3 font-mono">{c.ratio === null ? '—' : `${c.ratio}:1`}</td>
-              <td className="py-1 pr-3 text-faint">mínimo {c.min}:1</td>
+              <td className="py-1 pr-3 text-faint">{t('mínimo {min}:1', { min: c.min })}</td>
               <td className="py-1">
-                <Badge tone={c.ok ? 'success' : 'danger'}>{c.ok ? 'passa' : 'não passa'}</Badge>
+                <Badge tone={c.ok ? 'success' : 'danger'}>{c.ok ? t('passa') : t('não passa')}</Badge>
               </td>
             </tr>
           ))}
@@ -239,20 +240,20 @@ function Contrast({ brand, mode }: { brand: BrandFileView; mode: string }) {
 function Code(props: { brand: BrandFileView; findings: { items: BrandItem[]; scanned: number } | null; scanning: boolean; onScan(): void }) {
   const { brand, findings } = props
   return (
-    <section aria-label="Código do frontend" className="space-y-2">
+    <section aria-label={t('Código do frontend')} className="space-y-2">
       <div className="flex items-center gap-2">
-        <h3 className="font-medium">Código do frontend</h3>
+        <h3 className="font-medium">{t('Código do frontend')}</h3>
         <Button size="sm" icon={<ScanSearch size={14} aria-hidden />} disabled={!brand.sources.length || props.scanning} onClick={props.onScan}>
-          {props.scanning ? 'Conferindo…' : 'Conferir o código'}
+          {props.scanning ? t('Conferindo…') : t('Conferir o código')}
         </Button>
       </div>
       {!brand.sources.length && (
-        <p className="text-muted">Diga em $extensions.vvpost.sources quais arquivos do frontend seguem esta marca (globs relativos ao projeto) para conferir cores, fontes e espaçamentos.</p>
+        <p className="text-muted">{t('Diga em $extensions.vvpost.sources quais arquivos do frontend seguem esta marca (globs relativos ao projeto) para conferir cores, fontes e espaçamentos.')}</p>
       )}
       {findings && (
         <>
           <p className="text-muted">
-            {findings.scanned} arquivo(s) lido(s), {findings.items.length} achado(s).
+            {t('{scanned} arquivo(s) lido(s), {length} achado(s).', { scanned: findings.scanned, length: findings.items.length })}
           </p>
           <ul className="space-y-1">
             {findings.items.map((f, i) => (

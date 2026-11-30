@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { FileDiff } from '@shared/ipc'
 import { jsonSideBySide, type DiffCell, type DiffRow } from '@shared/json-diff'
+import { t } from '../../i18n'
 
 const tone: Record<'removed' | 'added' | 'none', string> = {
   removed: 'bg-danger/15 text-danger',
@@ -13,13 +14,13 @@ export function DiffView({ diff, labels }: { diff: FileDiff; labels?: [string, s
   const rows = useMemo(() => (diff.tooLarge ? [] : jsonSideBySide(diff.before, diff.after)), [diff])
 
   if (diff.tooLarge) {
-    return <div className="p-4 text-sm text-muted">Arquivo grande ou binário: sem diff visual.</div>
+    return <div className="p-4 text-sm text-muted">{t('Arquivo grande ou binário: sem diff visual.')}</div>
   }
   return (
-    <div className="min-h-0 flex-1 overflow-auto font-mono text-xs" aria-label={`Diff de ${diff.path}`}>
+    <div className="min-h-0 flex-1 overflow-auto font-mono text-xs" aria-label={t('Diff de {path}', { path: diff.path })}>
       <div className="sticky top-0 grid grid-cols-2 border-b border-border bg-panel text-muted">
-        <div className="px-3 py-1.5">{labels?.[0] ?? (diff.before === null ? 'Arquivo novo' : 'HEAD')}</div>
-        <div className="border-l border-border px-3 py-1.5">{labels?.[1] ?? (diff.after === null ? 'Apagado' : 'Para o commit')}</div>
+        <div className="px-3 py-1.5">{labels?.[0] ?? (diff.before === null ? t('Arquivo novo') : 'HEAD')}</div>
+        <div className="border-l border-border px-3 py-1.5">{labels?.[1] ?? (diff.after === null ? t('Apagado') : t('Para o commit'))}</div>
       </div>
       <table className="w-full table-fixed border-collapse">
         <colgroup>
@@ -43,7 +44,7 @@ function Row({ row }: { row: DiffRow }) {
     return (
       <tr>
         <td colSpan={4} className="bg-border/30 px-3 py-0.5 text-center text-muted">
-          ⋯ {row.hidden} linha(s) iguais
+          {t('⋯ {hidden} linha(s) iguais', { hidden: row.hidden })}
         </td>
       </tr>
     )

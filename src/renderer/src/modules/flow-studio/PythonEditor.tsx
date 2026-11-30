@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import type { KnownOutputs } from './model'
 import { PickTargetContext, TemplateInput } from './TemplateInput'
 import type { MonacoPython, PythonEditorHandle } from './monaco-python'
+import { t } from '../../i18n'
 
 interface Props {
   value: string
@@ -39,7 +40,7 @@ export function PythonEditor({ value, onChange, ancestors, outputs }: Props) {
           context: () => latest.current,
           onChange: (code) => latest.current.onChange(code),
           onFocus: () =>
-            setTarget({ format: 'python', label: 'Script Python', insert: (text) => editor.current?.insert(text) })
+            setTarget({ format: 'python', label: t('Script Python'), insert: (text) => editor.current?.insert(text) })
         })
         setReady(true)
       })
@@ -63,14 +64,14 @@ export function PythonEditor({ value, onChange, ancestors, outputs }: Props) {
       <div
         ref={host}
         role="group"
-        aria-label="Editor do script Python"
+        aria-label={t('Editor do script Python')}
         data-editor={ready ? 'monaco' : 'loading'}
         className={ready ? 'h-60 overflow-hidden rounded border border-border' : 'hidden'}
       />
       {!ready && (
         <>
           <TemplateInput
-            label="Script Python"
+            label={t('Script Python')}
             format="python"
             multiline
             rows={10}
@@ -81,7 +82,7 @@ export function PythonEditor({ value, onChange, ancestors, outputs }: Props) {
           />
           {failed && (
             <p className="text-xs text-warning">
-              O editor completo não carregou; o campo de texto continua editando o script.
+              {t('O editor completo não carregou; o campo de texto continua editando o script.')}
             </p>
           )}
         </>

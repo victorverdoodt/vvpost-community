@@ -1,5 +1,6 @@
 import { createContext, useContext, useRef, useState, type KeyboardEvent } from 'react'
 import { completionsAt, type Completion, type KnownOutputs } from './model'
+import { t } from '../../i18n'
 
 /**
  * Como o Visual Data Picker escreve a referência no campo: {{ $nodes... }}, $nodes...,
@@ -142,7 +143,7 @@ export function TemplateInput({
       {menu && (
         <ul
           role="listbox"
-          aria-label="Sugestões de $nodes"
+          aria-label={t('Sugestões de $nodes')}
           className="absolute left-0 z-20 mt-1 max-h-56 min-w-56 overflow-auto rounded-md border border-border bg-panel py-1 text-xs shadow-lg"
         >
           {menu.items.map((item, i) => (

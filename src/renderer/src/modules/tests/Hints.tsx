@@ -3,6 +3,7 @@ import type { HintMatch } from '@shared/ipc'
 import { Button } from '../../design-system'
 import { Markdown } from '../../design-system/content/Markdown'
 import { openDoc } from '../../app/workspace/docs'
+import { t } from '../../i18n'
 
 /** A seção da dica no formato do openDoc: arquivo e, com #, a seção. */
 export function hintTarget(doc: string): { file: string; section?: string } {
@@ -17,7 +18,7 @@ export function hintTarget(doc: string): { file: string; section?: string } {
 export function HintList({ hints, className }: { hints?: readonly HintMatch[]; className?: string }) {
   if (!hints?.length) return null
   return (
-    <div role="list" aria-label="Dicas da documentação" className={`flex flex-col gap-1.5 ${className ?? ''}`}>
+    <div role="list" aria-label={t('Dicas da documentação')} className={`flex flex-col gap-1.5 ${className ?? ''}`}>
       {hints.map((h) => {
         const target = hintTarget(h.doc)
         return (
@@ -31,14 +32,14 @@ export function HintList({ hints, className }: { hints?: readonly HintMatch[]; c
                 size="sm"
                 variant="ghost"
                 icon={<BookOpen size={13} aria-hidden />}
-                title={`Abrir ${h.doc}`}
+                title={t('Abrir {doc}', { doc: h.doc })}
                 onClick={() => openDoc({ kind: 'markdown', file: target.file, ...(target.section && { section: target.section }) })}
               >
-                Abrir na doc
+                {t('Abrir na doc')}
               </Button>
             </div>
             {h.preview && (
-              <div aria-label={`Prévia de ${h.doc}`} className="mt-1 max-h-48 overflow-auto">
+              <div aria-label={t('Prévia de {doc}', { doc: h.doc })} className="mt-1 max-h-48 overflow-auto">
                 <Markdown source={h.preview} className="text-xs" />
               </div>
             )}

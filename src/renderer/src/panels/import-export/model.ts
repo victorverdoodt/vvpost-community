@@ -22,7 +22,7 @@ type SyncStatus = Exclude<ImportPlanEndpoint['status'], 'new' | 'existing'>
 
 export const SYNC_LABEL: Record<SyncStatus, string> = {
   updated: t('mudou na spec'),
-  conflict: 'conflito',
+  conflict: t('conflito'),
   removed: t('saiu da spec'),
   linked: t('vinculado à spec'),
   edited: t('editado no projeto')

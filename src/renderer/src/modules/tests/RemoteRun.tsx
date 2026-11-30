@@ -5,19 +5,20 @@ import type { RemoteRun, RemoteRunPoll, RemoteRunPreview, RemoteRunSelection, Re
 /** Os fluxos do relatório do runner: cada um com o ambiente e o relatório, como no vvpost run --json. */
 export type RemoteFlowRuns = NonNullable<NonNullable<RemoteRunPoll['report']>['flows']>
 import { Badge, Button, IconButton, useToast, type Tone } from '../../design-system'
+import { t } from '../../i18n'
 
 const POLL_MS = 1000
 const MAX_LINES = 500
 const FINAL: ReadonlySet<RemoteRunStatus> = new Set(['passed', 'failed', 'error', 'canceled', 'lost'])
 
 const STATUS: Record<RemoteRunStatus, { label: string; tone: Tone }> = {
-  queued: { label: 'na fila', tone: 'neutral' },
-  running: { label: 'rodando', tone: 'info' },
-  passed: { label: 'passou', tone: 'success' },
-  failed: { label: 'falhou', tone: 'danger' },
-  error: { label: 'erro', tone: 'danger' },
-  canceled: { label: 'cancelada', tone: 'warning' },
-  lost: { label: 'runner sumiu', tone: 'warning' }
+  queued: { label: t('na fila'), tone: 'neutral' },
+  running: { label: t('rodando'), tone: 'info' },
+  passed: { label: t('passou'), tone: 'success' },
+  failed: { label: t('falhou'), tone: 'danger' },
+  error: { label: t('erro'), tone: 'danger' },
+  canceled: { label: t('cancelada'), tone: 'warning' },
+  lost: { label: t('runner sumiu'), tone: 'warning' }
 }
 
 /** Projeto do Control Plane para execuções remotas; null sem VVPost Enterprise com Control Plane. */
@@ -112,15 +113,15 @@ const kb = (bytes: number) => (bytes < 1024 ? `${bytes} B` : `${Math.round(bytes
 export function describeRemoteRun(p: RemoteRunPreview, scope: string): string {
   const envs = p.environments.length
     ? p.environments
-        .map((e) => (e.secrets.length ? `${e.name} (segredos resolvidos no runner: ${e.secrets.join(', ')})` : `${e.name} (sem segredos)`))
+        .map((e) => (e.secrets.length ? t('{name} (segredos resolvidos no runner: {x2})', { name: e.name, x2: e.secrets.join(', ') }) : t('{name} (sem segredos)', { name: e.name })))
         .join('; ')
-    : 'nenhum (o runner roda sem --env)'
+    : t('nenhum (o runner roda sem --env)')
   return [
-    `Destino: Execution Runner de ${p.source}.`,
-    `Projeto: ${p.workspace}, ${p.files} ${p.files === 1 ? 'arquivo' : 'arquivos'} (${kb(p.bytes)})${p.compartilhado ? `, ${p.compartilhado} do Compartilhado` : ''}${p.otherProjects ? `, ${p.otherProjects} de outros projetos` : ''}${p.shared ? `, ${p.shared} do catálogo da organização` : ''}.`,
-    `Ambientes: ${envs}.`,
-    `Conectores: ${p.connectors.map((c) => c.name).join(', ') || 'nenhum'}. Escopo: ${scope}.`,
-    'Os valores dos segredos não saem desta máquina: no runner, eles vêm do broker de segredos ou do próprio runner.'
+    t('Destino: Execution Runner de {source}.', { source: p.source }),
+    t('Projeto: {workspace}, {n} arquivo ({size})', { workspace: p.workspace, n: p.files, size: kb(p.bytes), plural: 'Projeto: {workspace}, {n} arquivos ({size})' }) + `${p.compartilhado ? t(', {compartilhado} do Compartilhado', { compartilhado: p.compartilhado }) : ''}${p.otherProjects ? t(', {otherProjects} de outros projetos', { otherProjects: p.otherProjects }) : ''}${p.shared ? t(', {shared} do catálogo da organização', { shared: p.shared }) : ''}.`,
+    t('Ambientes: {environments}.', { environments: envs }),
+    t('Conectores: {connectors}. Escopo: {scope}.', { connectors: p.connectors.map((c) => c.name).join(', ') || t('nenhum'), scope }),
+    t('Os valores dos segredos não saem desta máquina: no runner, eles vêm do broker de segredos ou do próprio runner.')
   ].join('\n')
 }
 
@@ -134,11 +135,11 @@ export function RemoteRunButton(props: { target: RemoteRunTarget; disabled: bool
       onClick={props.onClick}
       title={
         target.signedIn
-          ? `Rodar no Execution Runner do projeto ${target.source}: o workspace vai sem segredos, e os valores vêm do runner ou do broker.`
-          : (target.hint ?? 'Entre no Control Plane para rodar nos runners.')
+          ? t('Rodar no Execution Runner do projeto {source}: o workspace vai sem segredos, e os valores vêm do runner ou do broker.', { source: target.source })
+          : (target.hint ?? t('Entre no Control Plane para rodar nos runners.'))
       }
     >
-      Rodar no runner
+      {t('Rodar no runner')}
     </Button>
   )
 }
@@ -160,27 +161,27 @@ export function RemoteRunStrip(props: {
   }, [props.lines.length, open])
   const status = STATUS[run.status]
   return (
-    <section aria-label="Execução remota" className="shrink-0 border-b border-border-subtle px-4 py-2 text-xs">
+    <section aria-label={t('Execução remota')} className="shrink-0 border-b border-border-subtle px-4 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <Server size={13} className="text-muted" aria-hidden />
         <span className="text-fg">Runner</span>
         <span className="font-mono text-muted">#{run.id}</span>
-        <Badge tone={status.tone}>{run.cancelRequested && props.active ? 'cancelando' : status.label}</Badge>
-        <span className="truncate text-muted" title={`Control Plane ${props.source}`}>
+        <Badge tone={status.tone}>{run.cancelRequested && props.active ? t('cancelando') : status.label}</Badge>
+        <span className="truncate text-muted" title={t('Control Plane {source}', { source: props.source })}>
           {props.source}
         </span>
-        {run.exitCode !== null && <span className="font-mono text-muted">código {run.exitCode}</span>}
+        {run.exitCode !== null && <span className="font-mono text-muted">{t('código {exitCode}', { exitCode: run.exitCode })}</span>}
         {run.error && <span className="truncate text-danger" title={run.error}>{run.error}</span>}
         <div className="ml-auto flex items-center gap-1">
           <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? 'Ocultar saída' : `Ver saída (${props.lines.length})`}
+            {open ? t('Ocultar saída') : t('Ver saída ({length})', { length: props.lines.length })}
           </Button>
           {props.active ? (
             <Button size="sm" variant="danger" disabled={run.cancelRequested} onClick={props.onCancel}>
-              Cancelar no runner
+              {t('Cancelar no runner')}
             </Button>
           ) : (
-            <IconButton label="Fechar execução remota" onClick={props.onDismiss}>
+            <IconButton label={t('Fechar execução remota')} onClick={props.onDismiss}>
               <X size={13} aria-hidden />
             </IconButton>
           )}
@@ -190,11 +191,11 @@ export function RemoteRunStrip(props: {
         <pre
           ref={log}
           role="log"
-          aria-label="Saída do CLI no runner"
+          aria-label={t('Saída do CLI no runner')}
           tabIndex={0}
           className="mt-2 max-h-40 overflow-auto rounded-[var(--radius-control)] border border-border-subtle bg-surface p-2 font-mono text-[11px] leading-4 text-muted"
         >
-          {props.lines.length ? props.lines.join('\n') : props.active ? 'Esperando o runner…' : '(sem saída)'}
+          {props.lines.length ? props.lines.join('\n') : props.active ? t('Esperando o runner…') : t('(sem saída)')}
         </pre>
       )}
     </section>

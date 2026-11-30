@@ -5,6 +5,7 @@ import { DockablePane, IconButton, MethodBadge } from '../../design-system'
 import { useLayoutChoice } from '../../lib/layout'
 import { readPref } from '../../lib/storage'
 import { ENDPOINT_DRAG_TYPE, type EndpointRef } from './model'
+import { t } from '../../i18n'
 
 const icon = { size: 14, 'aria-hidden': true } as const
 const SHOWN = ['open', 'closed'] as const
@@ -31,7 +32,7 @@ export function EndpointPalette(props: {
   if (!open)
     return (
       <div className={side === 'left' ? 'flex shrink-0 flex-col border-r border-border' : 'order-2 flex shrink-0 flex-col border-l border-border'}>
-        <IconButton label="Mostrar os endpoints do catálogo" onClick={toggle}>
+        <IconButton label={t('Mostrar os endpoints do catálogo')} onClick={toggle}>
           <Show {...icon} />
         </IconButton>
       </div>
@@ -53,37 +54,37 @@ export function EndpointPalette(props: {
       as="aside"
       id="flows.endpoints.width"
       title="Endpoints"
-      dockLabel="a lista de endpoints"
+      dockLabel={t('a lista de endpoints')}
       inspector="flows"
       actions={
-        <IconButton label="Esconder os endpoints do catálogo" onClick={toggle}>
+        <IconButton label={t('Esconder os endpoints do catálogo')} onClick={toggle}>
           <Hide {...icon} />
         </IconButton>
       }
-      label="Largura da lista de endpoints"
+      label={t('Largura da lista de endpoints')}
       defaultSize={240}
       min={180}
       max={520}
       onCollapse={toggle}
       className="flex flex-col border-r border-border text-xs"
-      aria-label="Endpoints do catálogo"
+      aria-label={t('Endpoints do catálogo')}
     >
       <div className="px-2 py-1.5">
         <input
-          aria-label="Buscar endpoint"
-          placeholder="Buscar endpoint"
+          aria-label={t('Buscar endpoint')}
+          placeholder={t('Buscar endpoint')}
           className="h-7 w-full min-w-0 border px-2 text-xs"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-      <p className="px-2 pb-1 text-[11px] text-muted">Arraste para o canvas. O nó leva a herança do conector.</p>
+      <p className="px-2 pb-1 text-[11px] text-muted">{t('Arraste para o canvas. O nó leva a herança do conector.')}</p>
       <div className="min-h-0 flex-1 overflow-auto pb-2">
         {groups.length === 0 && (
-          <p className="px-2 py-1 text-muted">{q ? 'Nenhum endpoint com esse texto.' : 'Nenhum endpoint no catálogo.'}</p>
+          <p className="px-2 py-1 text-muted">{q ? t('Nenhum endpoint com esse texto.') : t('Nenhum endpoint no catálogo.')}</p>
         )}
         {groups.map(({ connector, endpoints }) => (
-          <section key={connector.id} aria-label={`Endpoints de ${connector.name}`} className="mt-1">
+          <section key={connector.id} aria-label={t('Endpoints de {name}', { name: connector.name })} className="mt-1">
             <h3 className="truncate px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted" title={connector.chain.join(' → ')}>
               {connector.name}
             </h3>
@@ -97,7 +98,7 @@ export function EndpointPalette(props: {
                       tabIndex={props.disabled ? -1 : 0}
                       aria-disabled={props.disabled || undefined}
                       aria-label={`${e.name} (${e.method} ${e.path})`}
-                      title={`${e.method} ${connector.baseUrl ?? ''}${e.path}\nArraste para o canvas, ou Enter para adicionar.`}
+                      title={t('{method} {x2}{path}\nArraste para o canvas, ou Enter para adicionar.', { method: e.method, x2: connector.baseUrl ?? '', path: e.path })}
                       draggable={!props.disabled}
                       onDragStart={(ev) => {
                         ev.dataTransfer.setData(ENDPOINT_DRAG_TYPE, JSON.stringify(ref))

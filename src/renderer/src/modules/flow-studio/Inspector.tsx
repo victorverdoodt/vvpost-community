@@ -19,6 +19,7 @@ import { OAuth2Fields } from '../connectors/editor/OAuth2Fields'
 import { PythonEditor } from './PythonEditor'
 import { PluginFieldInput } from './PluginFields'
 import { TemplateInput } from './TemplateInput'
+import { t, tr } from '../../i18n'
 
 const controlClass = 'min-w-0 border px-2 py-1 text-xs disabled:opacity-50'
 const selectClass = `w-full ${controlClass}`
@@ -64,29 +65,29 @@ export function propertyLabel(path: string): string {
     case 'url':
       return 'URL'
     case 'connector':
-      return 'Conector'
+      return t('Conector')
     case 'endpoint':
       return 'Endpoint'
     case 'body':
-      return 'Corpo'
+      return t('Corpo')
     case 'headers':
       return name ? `header ${name}` : 'Headers'
     case 'query':
       return name ? `query ${name}` : 'Query'
     case 'pathParams':
-      return name ? `parâmetro {${name}}` : 'Parâmetros'
+      return name ? t('parâmetro {name}', { name: `{${name}}` }) : t('Parâmetros')
     case 'poll':
-      return 'Polling'
+      return t('Polling')
     case 'code':
-      return 'Script Python'
+      return t('Script Python')
     case 'version':
-      return 'Python mínimo'
+      return t('Python mínimo')
     case 'target':
-      return 'Valor testado'
+      return t('Valor testado')
     case 'expected':
-      return 'Esperado'
+      return t('Esperado')
     case 'config':
-      return name ? `campo ${name}` : 'Configuração'
+      return name ? t('campo {name}', { name }) : t('Configuração')
     default:
       return path
   }
@@ -111,7 +112,7 @@ function Prop({ path, children }: { path: string; children: ReactNode }) {
       {children}
       {hit && (
         <p className="mt-1 text-[11px] text-danger" role="note">
-          O erro da última execução vem de {propertyLabel(invalid!)}.
+          {t('O erro da última execução vem de {x}.', { x: propertyLabel(invalid!) })}
         </p>
       )}
     </div>
@@ -142,7 +143,7 @@ function HostListInput({
     <input
       aria-label={label}
       value={text}
-      placeholder="sem rede"
+      placeholder={t('sem rede')}
       disabled={disabled}
       spellCheck={false}
       onChange={(e) => setText(e.target.value)}
@@ -203,24 +204,23 @@ function Inherited({ connector, endpoint }: { connector: CatalogConnector; endpo
     (endpoint?.scripts?.pre?.trim() ? 1 : 0) +
     (endpoint?.scripts?.post?.trim() ? 1 : 0)
   return (
-    <div role="group" aria-label="Herdado pelo nó" className="flex flex-col gap-0.5 rounded border border-border-subtle px-2 py-1.5 text-[11px]">
+    <div role="group" aria-label={t('Herdado pelo nó')} className="flex flex-col gap-0.5 rounded border border-border-subtle px-2 py-1.5 text-[11px]">
       <span className="text-muted">
-        Herdado de {connector.chain.length > 1 ? connector.chain.join(' → ') : connector.name}
-        {endpoint && ` e do endpoint ${endpoint.name}`}
+        {t('Herdado de {x}{x2}', { x: connector.chain.length > 1 ? connector.chain.join(' → ') : connector.name, x2: endpoint && t(' e do endpoint {name}', { name: endpoint.name }) })}
       </span>
       {connector.baseUrl && (
         <span className="truncate font-mono" title={connector.baseUrl}>
-          Base: {connector.baseUrl}
+          {t('Base: {baseUrl}', { baseUrl: connector.baseUrl })}
         </span>
       )}
-      <span>Auth: {connector.auth ? `${connector.auth.summary} (de ${connector.auth.from})` : 'nenhuma'}</span>
+      <span>{t('Auth: {x}', { x: connector.auth ? t('{summary} (de {from})', { summary: connector.auth.summary, from: connector.auth.from }) : t('nenhuma') })}</span>
       {headers.length > 0 && (
         <span className="truncate font-mono" title={headers.map((h) => `${h.name}: ${h.value}`).join('\n')}>
-          Headers: {headers.map((h) => h.name).join(', ')}
+          {t('Headers: {join}', { join: headers.map((h) => h.name).join(', ') })}
         </span>
       )}
-      {connector.tlsFrom && <span>Certificado mTLS de {connector.tlsFrom}</span>}
-      {scripts > 0 && <span>{scripts === 1 ? '1 script' : `${scripts} scripts`} pre/post em volta do nó</span>}
+      {connector.tlsFrom && <span>{t('Certificado mTLS de {tlsFrom}', { tlsFrom: connector.tlsFrom })}</span>}
+      {scripts > 0 && <span>{t('{n} script pre/post em volta do nó', { n: scripts, plural: '{n} scripts pre/post em volta do nó' })}</span>}
     </div>
   )
 }
@@ -266,17 +266,17 @@ export function Inspector({
           <span className="flex gap-3">
             {onOpenInQuick && (
               <button type="button" onClick={onOpenInQuick} className="text-xs text-accent hover:underline">
-                Abrir no Quick Request
+                {t('Abrir no Quick Request')}
               </button>
             )}
             <button type="button" onClick={onRemove} className="text-xs text-danger hover:underline">
-              Excluir nó
+              {t('Excluir nó')}
             </button>
           </span>
         </div>
-        <Field label="Nome" hint={problem ?? <>Referenciado como $nodes.{node.name}</>}>
+        <Field label={t('Nome')} hint={problem ?? <>{t('Referenciado como $nodes.{name}', { name: node.name })}</>}>
           <input
-            aria-label="Nome do nó"
+            aria-label={t('Nome do nó')}
             value={name}
             spellCheck={false}
             onChange={(e) => setName(e.target.value)}
@@ -314,20 +314,20 @@ export function Inspector({
                   onChange(e.target.checked ? { ...rest, failWhenFalse: true } : rest)
                 }}
               />
-              Falhar o fluxo quando não valer (asserção)
+              {t('Falhar o fluxo quando não valer (asserção)')}
             </label>
             <p className="text-[11px] text-muted">
               {node.failWhenFalse
-                ? 'Quando não vale, o nó falha e o fluxo termina como falho, no app e no CLI; os nós seguintes só rodam quando vale.'
-                : 'A saída "sim" segue quando a condição vale; a "não", quando não vale.'}
+                ? t('Quando não vale, o nó falha e o fluxo termina como falho, no app e no CLI; os nós seguintes só rodam quando vale.')
+                : t('A saída "sim" segue quando a condição vale; a "não", quando não vale.')}
             </p>
           </>
         )}
 
         {node.type === 'wait' && (
-          <Field label="Esperar (ms)" hint="O fluxo segue depois desse tempo; cancelar a execução interrompe a espera.">
+          <Field label={t('Esperar (ms)')} hint={t('O fluxo segue depois desse tempo; cancelar a execução interrompe a espera.')}>
             <input
-              aria-label="Milissegundos de espera"
+              aria-label={t('Milissegundos de espera')}
               type="number"
               min={0}
               max={3600000}
@@ -352,8 +352,7 @@ export function Inspector({
         {node.type === 'oauth2' && (
           <>
             <p className="text-xs text-muted-foreground">
-              O token vai em Authorization nas requisições de quem herda desta base, renovado quando expira.
-              Segredos entram como {'{{VARIÁVEL}}'} de um ambiente.
+              {t('O token vai em Authorization nas requisições de quem herda desta base, renovado quando expira. Segredos entram como {x} de um ambiente.', { x: t('{{VARIÁVEL}}') })}
             </p>
             <OAuth2Fields narrow auth={node.oauth2} onChange={(oauth2) => onChange({ ...node, oauth2 })} />
           </>
@@ -362,11 +361,10 @@ export function Inspector({
         {node.type === 'python' && (
           <>
             <Field
-              label="Script Python"
+              label={t('Script Python')}
               hint={
                 <>
-                  <code>nodes</code> tem a saída dos nós anteriores; atribua o resultado a <code>output</code>. Roda num
-                  processo separado, com {Math.round((node.python.timeoutMs ?? 10000) / 1000)} s de limite.
+                  {tr('{code} tem a saída dos nós anteriores; atribua o resultado a {code2}. Roda num processo separado, com {round} s de limite.', { code: <code>nodes</code>, code2: <code>output</code>, round: Math.round((node.python.timeoutMs ?? 10000) / 1000) })}
                 </>
               }
             >
@@ -379,16 +377,15 @@ export function Inspector({
               </Prop>
             </Field>
             <Field
-              label="Rede"
+              label={t('Rede')}
               hint={
                 <>
-                  Hosts que o script acessa, separados por vírgula (ex.: <code>api.example.com, *.acme.com:443</code>;{' '}
-                  <code>*</code> libera tudo). Vazio: sem rede, sem subprocessos e sem ctypes.
+                  {tr('Hosts que o script acessa, separados por vírgula (ex.: {code}; {code2} libera tudo). Vazio: sem rede, sem subprocessos e sem ctypes.', { code: <code>{t('api.example.com, *.acme.com:443')}</code>, code2: <code>*</code> })}
                 </>
               }
             >
               <HostListInput
-                label="Rede do script Python"
+                label={t('Rede do script Python')}
                 value={node.python.network ?? []}
                 onChange={(hosts) => {
                   const { network: _, ...rest } = node.python
@@ -396,10 +393,10 @@ export function Inspector({
                 }}
               />
             </Field>
-            <Field label="Python mínimo" hint="Com um Python mais antigo que este, o nó falha sem rodar o script.">
+            <Field label={t('Python mínimo')} hint={t('Com um Python mais antigo que este, o nó falha sem rodar o script.')}>
               <Prop path="python.version">
                 <select
-                  aria-label="Versão mínima do Python"
+                  aria-label={t('Versão mínima do Python')}
                   className={selectClass}
                   value={node.python.version ?? ''}
                   onChange={(e) => {
@@ -407,7 +404,7 @@ export function Inspector({
                     onChange({ ...node, python: e.target.value ? { ...rest, version: e.target.value } : rest })
                   }}
                 >
-                  <option value="">3.8 (padrão)</option>
+                  <option value="">{t('3.8 (padrão)')}</option>
                   {PYTHON_VERSIONS.map((v) => (
                     <option key={v} value={v}>
                       {v}
@@ -488,8 +485,7 @@ function PluginEditor({
     return (
       <div className="flex flex-col gap-2 text-xs">
         <p className="text-warning">
-          {plugin.node ? `O tipo de nó ${name}` : `O adapter ${name}`} não vem de nenhum plugin ligado. Instale ou ligue
-          o plugin no Extensions Hub para editar e rodar este nó.
+          {t('{x} não vem de nenhum plugin ligado. Instale ou ligue o plugin no Extensions Hub para editar e rodar este nó.', { x: plugin.node ? t('O tipo de nó {name}', { name }) : t('O adapter {name}', { name }) })}
         </p>
         <pre className="overflow-auto rounded bg-surface p-2 font-mono text-[11px]">
           {JSON.stringify(plugin.config ?? {}, null, 2)}
@@ -506,10 +502,10 @@ function PluginEditor({
     <>
       {contribution.description && <p className="text-[11px] text-muted">{contribution.description}</p>}
       {contribution.kind === 'adapter' && (
-        <Field label="Conector" hint="A baseUrl, os headers e a auth do conector valem para as requisições do adapter.">
+        <Field label={t('Conector')} hint={t('A baseUrl, os headers e a auth do conector valem para as requisições do adapter.')}>
           <Prop path="plugin.connector">
             <select
-              aria-label="Conector do nó"
+              aria-label={t('Conector do nó')}
               className={selectClass}
               value={plugin.connector ?? ''}
               onChange={(e) => {
@@ -517,7 +513,7 @@ function PluginEditor({
                 onChange(e.target.value ? { ...rest, connector: e.target.value } : rest)
               }}
             >
-              <option value="">Sem conector</option>
+              <option value="">{t('Sem conector')}</option>
               <ConnectorOptions connectors={connectors} />
             </select>
           </Prop>
@@ -543,7 +539,7 @@ function PluginEditor({
               onChange(e.target.checked ? { ...rest, ignoreHttpErrors: true } : rest)
             }}
           />
-          Seguir com resposta 4xx/5xx (decidir numa condição)
+          {t('Seguir com resposta 4xx/5xx (decidir numa condição)')}
         </label>
       )}
     </>
@@ -563,15 +559,15 @@ function ExpectedField({
 }) {
   const [text, setText] = useState(() => (value === undefined ? '' : JSON.stringify(value)))
   return (
-    <Field label="Esperado" hint='JSON (200, true, "PIX") ou {{ $nodes... }} de outro nó'>
+    <Field label={t('Esperado')} hint={t('JSON (200, true, "PIX") ou {{ $nodes... }} de outro nó')}>
       <TemplateInput
-        label="Esperado"
+        label={t('Esperado')}
         value={text}
         ancestors={ancestors}
         outputs={outputs}
-        onChange={(t) => {
-          setText(t)
-          onChange(parseExpected(t))
+        onChange={(next) => {
+          setText(next)
+          onChange(parseExpected(next))
         }}
       />
     </Field>
@@ -584,7 +580,7 @@ function ConditionFields({
   ancestors,
   outputs,
   onChange,
-  targetHint = 'Caminho em $nodes de um nó anterior'
+  targetHint = t('Caminho em $nodes de um nó anterior')
 }: {
   condition: FlowCondition
   ancestors: readonly string[]
@@ -595,10 +591,10 @@ function ConditionFields({
   const input = { ancestors, outputs }
   return (
     <>
-      <Field label="Valor testado" hint={targetHint}>
+      <Field label={t('Valor testado')} hint={targetHint}>
         <Prop path="condition.target">
           <TemplateInput
-            label="Valor testado"
+            label={t('Valor testado')}
             format="path"
             value={condition.target}
             {...input}
@@ -606,9 +602,9 @@ function ConditionFields({
           />
         </Prop>
       </Field>
-      <Field label="Operador">
+      <Field label={t('Operador')}>
         <select
-          aria-label="Operador"
+          aria-label={t('Operador')}
           className={selectClass}
           value={condition.operator}
           onChange={(e) => onChange({ ...condition, operator: e.target.value as (typeof OPERATORS)[number] })}
@@ -656,14 +652,14 @@ function WebhookEditor({
   const base = server?.url ?? 'http://127.0.0.1:4480'
   return (
     <>
-      <Field label="Hook" hint="Só eventos que este hook de .vvpost/webhooks.json atendeu">
+      <Field label={t('Hook')} hint={t('Só eventos que este hook de .vvpost/webhooks.json atendeu')}>
         <select
-          aria-label="Hook do nó"
+          aria-label={t('Hook do nó')}
           className={selectClass}
           value={webhook.hook ?? ''}
           onChange={(e) => set({ hook: e.target.value || undefined })}
         >
-          <option value="">Qualquer hook</option>
+          <option value="">{t('Qualquer hook')}</option>
           {webhook.hook && !hooks.some((h) => h.id === webhook.hook) && (
             <option value={webhook.hook}>{webhook.hook}</option>
           )}
@@ -676,20 +672,20 @@ function WebhookEditor({
       </Field>
       <div className="flex gap-2">
         <select
-          aria-label="Método do evento"
+          aria-label={t('Método do evento')}
           className={`${controlClass} w-24 shrink-0`}
           value={webhook.method ?? ''}
           onChange={(e) => set({ method: (e.target.value || undefined) as FlowWebhook['method'] })}
         >
-          <option value="">Qualquer</option>
+          <option value="">{t('Qualquer')}</option>
           {HTTP_METHODS.map((m) => (
             <option key={m}>{m}</option>
           ))}
         </select>
         <div className="min-w-0 flex-1">
           <TemplateInput
-            label="Caminho do evento"
-            placeholder="/pagamentos (vazio: qualquer caminho)"
+            label={t('Caminho do evento')}
+            placeholder={t('/pagamentos (vazio: qualquer caminho)')}
             value={webhook.path ?? ''}
             {...{ ancestors, outputs }}
             onChange={(path) => set({ path: path ? (path.startsWith('/') ? path : `/${path}`) : undefined })}
@@ -710,7 +706,7 @@ function WebhookEditor({
             })
           }
         />
-        Só aceitar o evento quando uma condição valer
+        {t('Só aceitar o evento quando uma condição valer')}
       </label>
       {webhook.until && (
         <div className="flex flex-col gap-2 border-l border-border pl-2">
@@ -718,17 +714,17 @@ function WebhookEditor({
             condition={webhook.until}
             ancestors={[...ancestors, nodeName]}
             outputs={outputs}
-            targetHint={`O evento fica em $nodes.${nodeName}.data (method, path, query, headers, body)`}
+            targetHint={t('O evento fica em $nodes.{nodeName}.data (method, path, query, headers, body)', { nodeName })}
             onChange={(until) => set({ until })}
           />
         </div>
       )}
       <Field
-        label="Tempo limite (ms)"
-        hint="Sem evento até lá, o nó falha com WEBHOOK_TIMEOUT. O servidor liga sozinho ao rodar."
+        label={t('Tempo limite (ms)')}
+        hint={t('Sem evento até lá, o nó falha com WEBHOOK_TIMEOUT. O servidor liga sozinho ao rodar.')}
       >
         <input
-          aria-label="Tempo limite do webhook"
+          aria-label={t('Tempo limite do webhook')}
           type="number"
           min={100}
           max={3600000}
@@ -777,10 +773,10 @@ function RequestEditor({
   return (
     <>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-        <Field label="Conector">
+        <Field label={t('Conector')}>
           <Prop path="request.connector">
             <select
-              aria-label="Conector do nó"
+              aria-label={t('Conector do nó')}
               className={selectClass}
               value={request.connector ?? ''}
               onChange={(e) => {
@@ -798,7 +794,7 @@ function RequestEditor({
                 )
               }}
             >
-              <option value="">Sem conector</option>
+              <option value="">{t('Sem conector')}</option>
               <ConnectorOptions connectors={connectors} />
             </select>
           </Prop>
@@ -806,7 +802,7 @@ function RequestEditor({
         <Field label="Endpoint">
           <Prop path="request.endpoint">
             <select
-              aria-label="Endpoint do nó"
+              aria-label={t('Endpoint do nó')}
               className={selectClass}
               disabled={!connector}
               value={request.endpoint ?? ''}
@@ -819,7 +815,7 @@ function RequestEditor({
                 )
               }}
             >
-              <option value="">Caminho livre</option>
+              <option value="">{t('Caminho livre')}</option>
               {connector?.endpoints.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.method} {e.path} · {e.name}
@@ -833,7 +829,7 @@ function RequestEditor({
       {!endpoint && (
         <div className="flex gap-2">
           <select
-            aria-label="Método do nó"
+            aria-label={t('Método do nó')}
             className={`${controlClass} w-24 shrink-0`}
             value={request.method ?? 'GET'}
             onChange={(e) => set({ method: e.target.value as FlowRequest['method'] })}
@@ -845,8 +841,8 @@ function RequestEditor({
           <Prop path="request.url">
             <div className="min-w-0 flex-1">
               <TemplateInput
-                label="URL do nó"
-                placeholder={connector ? '/recurso (relativo à baseUrl do conector)' : '{{BASE_URL}}/recurso'}
+                label={t('URL do nó')}
+                placeholder={connector ? t('/recurso (relativo à baseUrl do conector)') : '{{BASE_URL}}/recurso'}
                 value={request.url ?? ''}
                 {...input}
                 onChange={(url) => set({ url })}
@@ -864,10 +860,10 @@ function RequestEditor({
       {connector && <Inherited connector={connector} endpoint={endpoint} />}
 
       {params.map((param) => (
-        <Field key={param} label={`Parâmetro {${param}}`}>
+        <Field key={param} label={t('Parâmetro {name}', { name: `{${param}}` })}>
           <Prop path={`request.pathParams.${param}`}>
             <TemplateInput
-              label={`Parâmetro ${param}`}
+              label={t('Parâmetro {param}', { param })}
               value={request.pathParams?.[param] ?? ''}
               {...input}
               onChange={(value) => set({ pathParams: { ...request.pathParams, [param]: value } })}
@@ -882,7 +878,7 @@ function RequestEditor({
           pairs={request.headers}
           {...input}
           onChange={(headers) => set({ headers })}
-          hint={connector ? 'Mesclados aos herdados do conector (auth, headers da base).' : undefined}
+          hint={connector ? t('Mesclados aos herdados do conector (auth, headers da base).') : undefined}
         />
       </Prop>
       <Prop path="request.query">
@@ -891,15 +887,15 @@ function RequestEditor({
 
       {bodySchema && (
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-muted">Corpo (substitui o do endpoint)</span>
+          <span className="text-muted">{t('Corpo (substitui o do endpoint)')}</span>
           <span className="flex-1" />
           <SegmentedControl<'form' | 'json'>
-            label="Edição do corpo do nó"
+            label={t('Edição do corpo do nó')}
             size="xs"
             value={bodyView}
             onChange={setBodyView}
             options={[
-              { value: 'form', label: 'Formulário' },
+              { value: 'form', label: t('Formulário') },
               { value: 'json', label: 'JSON' }
             ]}
           />
@@ -910,24 +906,24 @@ function RequestEditor({
           <SchemaForm
             schema={bodySchema!}
             value={formBody.value}
-            label="Formulário do corpo do nó"
+            label={t('Formulário do corpo do nó')}
             onChange={(body) => {
               setBodyText(toText(body))
               set({ body })
             }}
           />
           <p className="mt-1 text-[11px] text-muted">
-            Sem mudança, vai o corpo do endpoint. {'{{VAR}}'} e {'"{{ $nodes.X.data }}"'} valem em qualquer campo.
+            {t('Sem mudança, vai o corpo do endpoint. {text} e {x} valem em qualquer campo.', { text: '{{VAR}}', x: t('"{{ $nodes.X.data }}"') })}
           </p>
         </Prop>
       ) : (
       <Field
-        label={bodySchema ? 'Corpo em JSON' : endpoint ? 'Corpo (substitui o do endpoint)' : 'Corpo'}
-        hint={'JSON ou texto. Num JSON, "{{ $nodes.X.data }}" sozinho vira o valor (objeto, número).'}
+        label={bodySchema ? t('Corpo em JSON') : endpoint ? t('Corpo (substitui o do endpoint)') : t('Corpo')}
+        hint={t('JSON ou texto. Num JSON, "{{ $nodes.X.data }}" sozinho vira o valor (objeto, número).')}
       >
         <Prop path="request.body">
           <TemplateInput
-            label="Corpo do nó"
+            label={t('Corpo do nó')}
             multiline
             rows={6}
             placeholder={endpoint?.body ?? ''}
@@ -940,7 +936,7 @@ function RequestEditor({
           />
         </Prop>
         {formBody && !formBody.ok && (
-          <span className="text-[11px] text-warning">O corpo não é um objeto JSON: o formulário volta quando o JSON for válido.</span>
+          <span className="text-[11px] text-warning">{t('O corpo não é um objeto JSON: o formulário volta quando o JSON for válido.')}</span>
         )}
       </Field>
       )}
@@ -950,7 +946,7 @@ function RequestEditor({
           checked={request.ignoreHttpErrors ?? false}
           onChange={(e) => set({ ignoreHttpErrors: e.target.checked || undefined })}
         />
-        Seguir com resposta 4xx/5xx (decidir numa condição)
+        {t('Seguir com resposta 4xx/5xx (decidir numa condição)')}
       </label>
       <label className="flex items-center gap-2 text-xs text-muted">
         <input
@@ -964,7 +960,7 @@ function RequestEditor({
             })
           }
         />
-        Repetir até uma condição valer (polling)
+        {t('Repetir até uma condição valer (polling)')}
       </label>
       {request.poll && (
         <div className="flex flex-col gap-2 border-l border-border pl-2">
@@ -972,13 +968,13 @@ function RequestEditor({
             condition={request.poll.until}
             ancestors={[...ancestors, nodeName]}
             outputs={outputs}
-            targetHint={`A resposta de cada tentativa fica em $nodes.${nodeName}`}
+            targetHint={t('A resposta de cada tentativa fica em $nodes.{nodeName}', { nodeName })}
             onChange={(until) => set({ poll: { ...request.poll!, until } })}
           />
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-            <Field label="Intervalo (ms)">
+            <Field label={t('Intervalo (ms)')}>
               <input
-                aria-label="Intervalo do polling"
+                aria-label={t('Intervalo do polling')}
                 type="number"
                 min={100}
                 value={request.poll.intervalMs ?? 1000}
@@ -990,9 +986,9 @@ function RequestEditor({
                 className={selectClass}
               />
             </Field>
-            <Field label="Tempo limite (ms)">
+            <Field label={t('Tempo limite (ms)')}>
               <input
-                aria-label="Tempo limite do polling"
+                aria-label={t('Tempo limite do polling')}
                 type="number"
                 min={100}
                 value={request.poll.timeoutMs ?? 30000}
@@ -1021,25 +1017,25 @@ function RequestScriptsField(props: { scripts: FlowRequest['requestScripts']; on
   const [phase, setPhase] = useState<'pre' | 'post'>('pre')
   const scripts = props.scripts ?? {}
   return (
-    <Field label="Scripts do nó" hint="JavaScript com a API vv, como na aba Scripts do Quick Request. Rodam depois dos do conector e do endpoint.">
+    <Field label={t('Scripts do nó')} hint={t('JavaScript com a API vv, como na aba Scripts do Quick Request. Rodam depois dos do conector e do endpoint.')}>
       <SegmentedControl<'pre' | 'post'>
-        label="Momento do script do nó"
+        label={t('Momento do script do nó')}
         size="xs"
         value={phase}
         onChange={setPhase}
         options={[
-          { value: 'pre', label: `Antes do envio${scripts.pre?.trim() ? ' •' : ''}` },
-          { value: 'post', label: `Depois da resposta${scripts.post?.trim() ? ' •' : ''}` }
+          { value: 'pre', label: t('Antes do envio{x1}', { x1: scripts.pre?.trim() ? ' •' : '' }) },
+          { value: 'post', label: t('Depois da resposta{x1}', { x1: scripts.post?.trim() ? ' •' : '' }) }
         ]}
       />
       <div className="flex h-44 min-h-0 flex-col overflow-hidden rounded-[var(--radius-control)] border border-border">
         <CodeEditor
           key={phase}
-          ariaLabel={phase === 'pre' ? 'Script do nó antes do envio' : 'Script do nó depois da resposta'}
+          ariaLabel={phase === 'pre' ? t('Script do nó antes do envio') : t('Script do nó depois da resposta')}
           language="javascript"
           value={scripts[phase] ?? ''}
           onChange={(value) => props.onChange({ ...scripts, [phase]: value })}
-          placeholder={phase === 'pre' ? "// vv.request.headers['X-Assinatura'] = vv.variables.get('TENANT')" : "// vv.test('status 200', () => vv.expect(vv.response.status).to.equal(200))"}
+          placeholder={phase === 'pre' ? t('// vv.request.headers[\'X-Assinatura\'] = vv.variables.get(\'TENANT\')') : t('// vv.test(\'status 200\', () => vv.expect(vv.response.status).to.equal(200))')}
         />
       </div>
     </Field>
@@ -1073,13 +1069,13 @@ function PairsEditor({
           disabled={entries.some(([k]) => k === '')}
           onClick={() => commit([...entries, ['', '']])}
         >
-          + {title === 'Headers' ? 'header' : 'parâmetro'}
+          + {title === 'Headers' ? t('header') : t('parâmetro')}
         </button>
       </div>
       {entries.map(([key, value], i) => (
         <div key={i} className="flex gap-1">
           <input
-            aria-label={`Nome em ${title} ${i + 1}`}
+            aria-label={t('Nome em {title} {x2}', { title, x2: i + 1 })}
             value={key}
             spellCheck={false}
             onChange={(e) => commit(entries.map((entry, j) => (j === i ? [e.target.value, entry[1]] : entry)))}
@@ -1087,10 +1083,10 @@ function PairsEditor({
           />
           <div className="min-w-0 flex-1">
             {value === null ? (
-              <span className="block px-2 py-1 text-muted">removido da herança</span>
+              <span className="block px-2 py-1 text-muted">{t('removido da herança')}</span>
             ) : (
               <TemplateInput
-                label={`Valor de ${key || `${title} ${i + 1}`}`}
+                label={t('Valor de {x1}', { x1: key || `${title} ${i + 1}` })}
                 value={value}
                 ancestors={ancestors}
                 outputs={outputs}
@@ -1100,7 +1096,7 @@ function PairsEditor({
           </div>
           <button
             type="button"
-            aria-label={`Remover ${key || `linha ${i + 1}`}`}
+            aria-label={t('Remover {x1}', { x1: key || `linha ${i + 1}` })}
             onClick={() => commit(entries.filter((_, j) => j !== i))}
             className="px-1 text-muted hover:text-danger"
           >
@@ -1126,17 +1122,17 @@ const MAX_PREVIEW = 20_000
 function ResultView({ result }: { result: FlowNodeResult }) {
   const output = result.output && JSON.stringify(result.output, null, 2)
   return (
-    <section aria-label="Resultado do nó" className="flex min-w-0 flex-col gap-2 border-t border-border pt-3 text-xs">
+    <section aria-label={t('Resultado do nó')} className="flex min-w-0 flex-col gap-2 border-t border-border pt-3 text-xs">
       <div className="flex items-center gap-2">
         <span className="font-semibold">
-          {result.status === 'success' ? 'Rodou' : result.status === 'error' ? 'Falhou' : 'Pulado'}
+          {result.status === 'success' ? t('Rodou') : result.status === 'error' ? t('Falhou') : t('Pulado')}
         </span>
-        {result.status !== 'skipped' && <span className="text-muted">{Math.round(result.durationMs)} ms</span>}
+        {result.status !== 'skipped' && <span className="text-muted">{Math.round(result.durationMs)} ms</span> /* i18n-ignore */}
         {result.output?.status !== undefined && <span className="text-muted">HTTP {result.output.status}</span>}
         {result.python && <span className="text-muted">Python {result.python}</span>}
         {result.attempts !== undefined && (
           <span className="text-muted">
-            {result.attempts} tentativa{result.attempts > 1 ? 's' : ''}
+            {t('{n} tentativa', { n: result.attempts, plural: '{n} tentativas' })}
           </span>
         )}
       </div>
@@ -1145,14 +1141,14 @@ function ResultView({ result }: { result: FlowNodeResult }) {
       {result.error && (
         <ErrorNotice
           compact
-          title="O nó falhou"
+          title={t('O nó falhou')}
           code={result.error.code}
           message={result.error.message}
           {...(result.error.property && {
-            location: `propriedade ${propertyLabel(result.error.property)}`,
+            location: t('propriedade {name}', { name: propertyLabel(result.error.property) }),
             actions: (
               <Button size="sm" variant="ghost" onClick={() => focusProperty(result.error!.property!)}>
-                Ir para a propriedade
+                {t('Ir para a propriedade')}
               </Button>
             )
           })}
@@ -1165,7 +1161,7 @@ function ResultView({ result }: { result: FlowNodeResult }) {
       )}
       {result.auth && (
         <p className="text-[11px] text-muted">
-          auth {result.auth.type} de {result.auth.from} ({result.auth.source})
+          {t('auth {type} de {from} ({source})', { type: result.auth.type, from: result.auth.from, source: result.auth.source })}
         </p>
       )}
       {result.logs && (
@@ -1178,9 +1174,9 @@ function ResultView({ result }: { result: FlowNodeResult }) {
       )}
       {output && (
         <>
-          <span className="text-muted">Saída em $nodes.{result.name}</span>
+          <span className="text-muted">{t('Saída em $nodes.{name}', { name: result.name })}</span>
           <pre
-            aria-label="Saída do nó"
+            aria-label={t('Saída do nó')}
             className="max-h-72 overflow-auto whitespace-pre-wrap break-all rounded bg-surface p-2 font-mono text-[11px]"
           >
             {output.length > MAX_PREVIEW ? `${output.slice(0, MAX_PREVIEW)}…` : output}
@@ -1208,15 +1204,14 @@ export function BaseSettings({ flow, connectors, onChange }: { flow: Flow; conne
   }
   const bases = connectors.filter((c) => c.id !== flow.id)
   return (
-    <section aria-label="Base do fluxo" className="flex flex-col gap-3">
+    <section aria-label={t('Base do fluxo')} className="flex flex-col gap-3">
       <div>
-        <h3 className="text-xs font-semibold text-fg">Base</h3>
+        <h3 className="text-xs font-semibold text-fg">{t('Base')}</h3>
         <p className="mt-1 text-[11px] text-muted">
-          O que vale para as requisições deste fluxo e de quem herda dele. Um fluxo com estes campos e sem nós de passo é um
-          fluxo-base: aparece como conector no explorador.
+          {t('O que vale para as requisições deste fluxo e de quem herda dele. Um fluxo com estes campos e sem nós de passo é um fluxo-base: aparece como conector no explorador.')}
         </p>
       </div>
-      <Field label="Herda de (extends)" hint="Id de outra base; <projeto>:<id> para uma base de outro projeto.">
+      <Field label={t('Herda de (extends)')} hint={t('Id de outra base; <projeto>:<id> para uma base de outro projeto.')}>
         <input
           list="flow-base-options"
           value={flow.extends ?? ''}
@@ -1235,7 +1230,7 @@ export function BaseSettings({ flow, connectors, onChange }: { flow: Flow; conne
           ))}
         </datalist>
       </Field>
-      <Field label="URL base">
+      <Field label={t('URL base')}>
         <input
           value={defaults.baseUrl ?? ''}
           onChange={(e) => set({ baseUrl: e.target.value })}
@@ -1244,7 +1239,7 @@ export function BaseSettings({ flow, connectors, onChange }: { flow: Flow; conne
           className={`${selectClass} font-mono`}
         />
       </Field>
-      <Field label="basePath" hint="Somado ao basePath herdado; começa com /.">
+      <Field label="basePath" hint={t('Somado ao basePath herdado; começa com /.')}>
         <input
           value={defaults.basePath ?? ''}
           onChange={(e) => set({ basePath: e.target.value })}
@@ -1259,9 +1254,9 @@ export function BaseSettings({ flow, connectors, onChange }: { flow: Flow; conne
         ancestors={flow.nodes.map((n) => n.name)}
         outputs={new Map()}
         onChange={(headers) => set({ headers: headers as FlowDefaults['headers'] })}
-        hint="Valem em toda requisição de quem herda; use {{ $nodes.Login.data.token }} para o token do nó de login."
+        hint={t('Valem em toda requisição de quem herda; use {{ $nodes.Login.data.token }} para o token do nó de login.')}
       />
-      {defaults.auth && <p className="text-[11px] text-muted">Auth {defaults.auth.type} definida no arquivo do fluxo.</p>}
+      {defaults.auth && <p className="text-[11px] text-muted">{t('Auth {type} definida no arquivo do fluxo.', { type: defaults.auth.type })}</p>}
     </section>
   )
 }
