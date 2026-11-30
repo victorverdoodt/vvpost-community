@@ -134,7 +134,8 @@ Para documentar um conector só, use a skill documentar-conector.
 3. Erro com causa conhecida (saldo, cadastro, limite em outro sistema) vira dica viva: a causa e o que fazer numa
    seção da doc (uma tabela com o status ou o código na linha basta) e, no endpoint ou no fluxo,
    \`hints: [{ doc: "docs/<pagina>.md#<ancora>" }]\` (formato: \`get_schema { name: "connector", part: "hint" }\`).
-   Sem \`when\`, a linha da tabela que cita o erro é achada sozinha. A execução que casa mostra a dica.
+   Sem \`when\`, a linha da tabela que cita o erro é achada sozinha. Status interno no corpo de um 200
+   (statusCode, messageCode): uma dica por campo com \`field: "body.statusCode"\`. A execução que casa mostra a dica.
 4. Garanta que o documento do projeto (\`get_docs_project\`) traga o conector com \`{{> connector <id>}}\`; se não
    trouxer, acrescente com \`save_docs_project\`.
 5. Confira com \`generate_docs { connector: "<id>" }\` e com \`generate_docs\` sem argumentos.

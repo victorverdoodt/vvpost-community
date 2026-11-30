@@ -86,12 +86,16 @@ put('flows/job.ponta-a-ponta.flow.vvpost.json', {
     { from: 'st', to: 'fim' }
   ],
   // Dica viva: o estado final do job cai numa linha da tabela da doc.
-  hints: [{ doc: 'docs/jobs.md#erros', when: { node: 'Status', assertions: [{ target: 'body.state', operator: 'equals', expected: 'FAILED' }] } }]
+  hints: [
+    { doc: 'docs/jobs.md#erros', when: { node: 'Status', assertions: [{ target: 'body.state', operator: 'equals', expected: 'FAILED' }] } },
+    // O estado no corpo de um 200 também aponta para a doc: a linha do DONE aparece no sucesso.
+    { doc: 'docs/jobs.md#estados', field: 'body.state', when: { node: 'Status' } }
+  ]
 })
 mkdirSync(join(workspace, 'docs'), { recursive: true })
 writeFileSync(
   join(workspace, 'docs/jobs.md'),
-  '# Jobs\n\n## Erros do job {#erros}\n\n| Estado | Causa | O que fazer |\n| --- | --- | --- |\n| FAILED | Fila de relatórios parada | Reinicie o worker |\n| CANCELED | Cancelado por alguém | Crie outro job |\n'
+  '# Jobs\n\n## Erros do job {#erros}\n\n| Estado | Causa | O que fazer |\n| --- | --- | --- |\n| FAILED | Fila de relatórios parada | Reinicie o worker |\n| CANCELED | Cancelado por alguém | Crie outro job |\n\n## Estados {#estados}\n\n| Estado | Quer dizer |\n| --- | --- |\n| DONE | Relatório pronto para baixar |\n'
 )
 for (const [id, name, env] of [
   ['env.dev', 'Desenvolvimento', 'dev'],
@@ -151,6 +155,7 @@ try {
   await panel.getByText('3 passaram').waitFor()
   await panel.getByText('1 falharam').waitFor()
   assert.match(await cell('Job ponta a ponta', 'Desenvolvimento').textContent(), /ms|s$/)
+  assert.match(await cell('Job ponta a ponta', 'Desenvolvimento').getAttribute('title'), /^Passou: .* · dica: state: DONE · Relatório pronto para baixar$/)
   assert.equal(await cell('Job ponta a ponta', 'Homologação').textContent(), 'Concluido')
   assert.match(await cell('Job ponta a ponta', 'Homologação').getAttribute('title'), /^Concluido: ASSERTION_FAILED/)
 
@@ -160,13 +165,22 @@ try {
   await detail.getByText('Falhou no nó Concluido').waitFor()
   await detail.getByRole('list', { name: 'Nós do fluxo' }).getByText(/3 tentativas/).waitFor()
   // A dica do nó Status: a linha da tabela da doc, com a prévia, e o botão que abre a doc na seção.
+  // As dicas configuradas ficam no inspetor antes e depois de rodar, com o link para a doc.
+  await panel.getByRole('list', { name: 'Dicas configuradas' }).getByText('aparece com nó Status, o valor de body.state na tabela').waitFor()
   const hints = detail.getByRole('list', { name: 'Dicas da documentação' })
   await hints.getByText('FAILED · Fila de relatórios parada · Reinicie o worker').waitFor()
   await hints.getByLabel('Prévia de docs/jobs.md#erros').getByRole('cell', { name: 'Reinicie o worker' }).waitFor()
   assert.equal(await hints.getByText('Crie outro job').count(), 0)
   await hints.scrollIntoViewIfNeeded()
   if (process.env.E2E_SCREENSHOT) await win.screenshot({ path: process.env.E2E_SCREENSHOT })
-  await hints.getByRole('button', { name: 'Abrir na doc' }).click()
+  // No sucesso (dev), o estado do corpo aponta para a linha da doc.
+  await matrix.getByRole('button', { name: 'Job ponta a ponta em Desenvolvimento' }).click()
+  const okHints = panel.getByRole('region', { name: 'Detalhe do fluxo' }).getByRole('list', { name: 'Dicas da documentação' })
+  await okHints.getByText('state: DONE · Relatório pronto para baixar').waitFor()
+  await okHints.scrollIntoViewIfNeeded()
+  if (process.env.E2E_SCREENSHOT_OK) await win.screenshot({ path: process.env.E2E_SCREENSHOT_OK })
+  await matrix.getByRole('button', { name: 'Job ponta a ponta em Homologação' }).click()
+  await hints.getByRole('button', { name: 'Abrir na doc' }).first().click()
   await win.getByRole('heading', { name: 'Erros do job' }).first().waitFor()
   await win.getByRole('button', { name: 'Cenários de teste' }).click()
 
