@@ -10,10 +10,10 @@
 <p align="center">
   A living documentation workspace for backends, local-first and built for AI agents.<br />
   <strong>Your backend's documentation, wired to what actually runs.</strong><br />
-  VVPost doesn't write your documentation. It organizes and standardizes it, from each endpoint to the end-to-end architecture.<br />
+  Stop maintaining API documentation by hand: keep it executable, versioned and in sync with your code.<br />
   Endpoints, contracts, architecture, service-to-service flows and decisions live as files in your Git.
-  You write them by hand, import them from OpenAPI or Postman, or let any MCP-compatible AI keep them
-  up to date. People, CI and agents read, check and update the same source, and it breaks the build
+  VVPost doesn't write them, it organizes them: you write them by hand, import them from OpenAPI or
+  Postman, or let any MCP-compatible AI keep them up to date. People, CI and agents read, check and update the same source, and it breaks the build
   the moment it stops telling the truth.
 </p>
 
