@@ -1,26 +1,28 @@
-# Marca e produto: o contrato do frontend
+**English** · [Português](brand.pt-BR.md)
 
-O backoffice e o app são os consumidores das APIs que o VVPost documenta, e o mesmo agente que muda
-a rota muda a tela. Por isso o projeto pode guardar também o contrato visual: as cores, as fontes e
-os espaçamentos que a tela tem que seguir. Ele segue as mesmas três propriedades do resto da
-documentação:
+# Brand and product: the frontend contract
 
-- **Cita em vez de copiar.** Os tokens ficam num arquivo só, e as páginas mostram os valores com
-  `{{> tokens}}` e `{{> contrast}}`.
-- **Roda.** O `vvpost lint` confere os tokens (formato e contraste) e o código do frontend contra
-  eles: tema que divergiu, cor e fonte escritas à mão.
-- **Acompanha o código.** O agente lê a marca com `get_brand` antes de mexer na tela, e os achados
-  voltam no `lint` de cada escrita.
+The backoffice and the app are the consumers of the APIs VVPost documents, and the same agent that
+changes the route changes the screen. That's why the project can also hold the visual contract:
+the colors, fonts and spacing the screen has to follow. It shares the same three properties as the
+rest of the documentation:
 
-Fica de fora: catálogo de componentes com preview, editor visual de tokens e sincronização com o
-Figma. Regras de componentes e tom de voz vão como texto numa página (`docs/marca.md`).
+- **It references instead of copying.** The tokens live in a single file, and pages show the values
+  with `{{> tokens}}` and `{{> contrast}}`.
+- **It runs.** `vvpost lint` checks the tokens (format and contrast) and the frontend code against
+  them: a theme that drifted, hand-written colors and fonts.
+- **It follows the code.** The agent reads the brand with `get_brand` before touching the screen,
+  and the findings come back in the `lint` of every write.
 
-## O arquivo de tokens
+Out of scope: a component catalog with previews, a visual token editor and Figma sync. Component
+rules and tone of voice go as text in a page (`docs/marca.md`).
 
-`brand/<nome>.tokens.json` no projeto (ou na raiz do workspace, valendo para todos os projetos sem
-um próprio), no formato do [W3C Design Tokens Community Group](https://www.designtokens.org/tr/drafts/format/)
-(DTCG). É o formato que o Style Dictionary, o Tokens Studio e a exportação de variáveis do Figma já
-falam: o time pode gerar CSS ou temas a partir do mesmo arquivo com essas ferramentas.
+## The tokens file
+
+`brand/<name>.tokens.json` in the project (or at the workspace root, applying to every project
+without its own), in the [W3C Design Tokens Community Group](https://www.designtokens.org/tr/drafts/format/)
+(DTCG) format. It's the format Style Dictionary, Tokens Studio and Figma's variable export already
+speak: the team can generate CSS or themes from the same file with those tools.
 
 ```json
 {
@@ -44,49 +46,50 @@ falam: o time pode gerar CSS ou temas a partir do mesmo arquivo com essas ferram
 }
 ```
 
-O que o VVPost lê do DTCG:
+What VVPost reads from DTCG:
 
-- Grupos aninhados; o token é o objeto com `$value`. O `$type` vem do token ou do grupo mais
-  próximo; um alias sem tipo herda o do token para onde aponta.
-- Alias `{grupo.token}`, inclusive dentro de valores compostos. Alias quebrado e ciclo são erro.
-- Tipos conferidos: `color` (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()` ou o objeto
+- Nested groups; a token is the object with `$value`. `$type` comes from the token or the nearest
+  group; an untyped alias inherits the type of the token it points to.
+- `{group.token}` aliases, including inside composite values. A broken alias or a cycle is an error.
+- Checked types: `color` (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()` or the object
   `{ "colorSpace": "srgb", "components": [r, g, b], "alpha": 1 }`), `dimension` (`{ "value", "unit" }`
-  em `px`, `rem` ou `em`, ou o texto `8px`), `fontFamily`, `fontWeight`, `number` e `duration`. Os
-  outros tipos do DTCG (`shadow`, `typography`, `border`...) são aceitos e só têm os alias conferidos.
+  in `px`, `rem` or `em`, or the text `8px`), `fontFamily`, `fontWeight`, `number` and `duration`.
+  The other DTCG types (`shadow`, `typography`, `border`...) are accepted and only have their aliases
+  checked.
 
-O que o DTCG não cobre fica em `$extensions.vvpost`, que as outras ferramentas ignoram:
+What DTCG doesn't cover goes in `$extensions.vvpost`, which other tools ignore:
 
-| Chave | O que faz |
+| Key | What it does |
 | --- | --- |
-| `modes` | Valores por modo, pelo nome do token: `{ "light": { "color.bg": "#f6f7f9" } }`. O valor de `$value` é o modo padrão (`base`). |
-| `contrast` | Pares que precisam de contraste: `{ "fg", "bg", "min" }` (ou `[fg, bg, min]`), com `min` de 4,5 por padrão (WCAG AA para texto). Conferidos em cada modo. |
-| `code` | Onde cada token vive no código: `--nome` é uma variável CSS; o resto é um caminho no objeto do `createTheme` do MUI (`palette.primary.main`). |
-| `sources` | Os arquivos do frontend que o lint confere, em globs relativos ao projeto. Podem subir até a raiz do repositório Git (`../app/**`), nunca além. |
-| `ignore` | Globs que ficam de fora. `node_modules`, `dist`, `out`, `build`, `.next`, `gen`, `vendor`, `bin`, `obj`, pastas que começam com ponto e arquivos `.min.js`/`.min.css` já ficam. |
+| `modes` | Values per mode, by token name: `{ "light": { "color.bg": "#f6f7f9" } }`. The `$value` is the default mode (`base`). |
+| `contrast` | Pairs that need contrast: `{ "fg", "bg", "min" }` (or `[fg, bg, min]`), with `min` defaulting to 4.5 (WCAG AA for text). Checked in every mode. |
+| `code` | Where each token lives in the code: `--name` is a CSS variable; anything else is a path in MUI's `createTheme` object (`palette.primary.main`). |
+| `sources` | The frontend files lint checks, as globs relative to the project. They can go up to the Git repository root (`../app/**`), never beyond. |
+| `ignore` | Globs left out. `node_modules`, `dist`, `out`, `build`, `.next`, `gen`, `vendor`, `bin`, `obj`, folders starting with a dot and `.min.js`/`.min.css` files are already excluded. |
 
-## O que o lint confere
+## What lint checks
 
-As regras entram no `vvpost:recommended` ([lint](lint.md)), então aparecem no painel Lint do app, no
-`vvpost lint` e no `vvpost validate --lint` do CI e no `lint` de cada escrita do MCP. O ruleset do
-time pode desligar ou trocar a severidade de cada uma.
+The rules are part of `vvpost:recommended` ([lint](lint.md)), so they show up in the app's Lint
+panel, in `vvpost lint` and CI's `vvpost validate --lint`, and in the `lint` of every MCP write. The
+team's ruleset can turn each one off or change its severity.
 
-| Regra | Severidade | O que pega |
+| Rule | Severity | What it catches |
 | --- | --- | --- |
-| `tokens-invalid` | erro | O arquivo fora do formato, alias quebrado, ciclo, tipo ou valor inválido, `$extensions.vvpost` malformado. |
-| `tokens-contrast` | erro | Par de `contrast` abaixo do mínimo num modo. O `hint` diz como passar: o texto em preto ou branco, ou o fundo mais escuro ou mais claro. Se a cor é da marca do cliente, a escolha é dele. |
-| `brand-code-drift` | erro | Uma variável CSS ou chave do `createTheme` mapeada em `code` com valor diferente do token (em qualquer modo). |
-| `brand-hardcoded-color` | aviso | Cor escrita à mão que é o valor de um token: o `hint` diz o token e como usá-lo (`var(--accent)`, `theme.palette.primary.main`). |
-| `brand-unknown-color` | aviso | Cor escrita à mão que não é da marca: o `hint` diz o token mais próximo (e se é quase igual). Preto e branco translúcidos (sombras e véus) não contam. |
-| `brand-font` | aviso | `font-family` (CSS) ou `fontFamily` (JS) cuja primeira fonte não está nos tokens. Valores com `var(...)` não são conferidos. |
-| `brand-spacing` | aviso | `margin`, `padding` ou `gap` (CSS, ou `paddingTop: '13px'` no JS e no `sx`) com um valor em px ou rem que não está na escala: os tokens `dimension` de um grupo `space`, `spacing`, `spacer` ou `gap` (`space.2`, `size.spacing.md`), em qualquer modo, com 1rem = 16px. O `hint` diz o token mais perto e a escala. Só vale com dois tokens ou mais na escala; `0`, número sem unidade (o múltiplo do `theme.spacing` do MUI), `em`, `var(...)` e `calc(...)` não são conferidos. |
+| `tokens-invalid` | error | The file doesn't match the format, a broken alias, a cycle, an invalid type or value, a malformed `$extensions.vvpost`. |
+| `tokens-contrast` | error | A `contrast` pair below the minimum in some mode. The `hint` says how to pass: black or white text, or a darker or lighter background. If the color is the client's brand, the choice is theirs. |
+| `brand-code-drift` | error | A CSS variable or `createTheme` key mapped in `code` with a value different from the token (in any mode). |
+| `brand-hardcoded-color` | warning | A hand-written color that is a token's value: the `hint` names the token and how to use it (`var(--accent)`, `theme.palette.primary.main`). |
+| `brand-unknown-color` | warning | A hand-written color that isn't part of the brand: the `hint` names the closest token (and whether it's nearly identical). Translucent black and white (shadows and scrims) don't count. |
+| `brand-font` | warning | `font-family` (CSS) or `fontFamily` (JS) whose first font isn't in the tokens. Values with `var(...)` aren't checked. |
+| `brand-spacing` | warning | `margin`, `padding` or `gap` (CSS, or `paddingTop: '13px'` in JS and `sx`) with a px or rem value that isn't on the scale: the `dimension` tokens of a `space`, `spacing`, `spacer` or `gap` group (`space.2`, `size.spacing.md`), in any mode, with 1rem = 16px. The `hint` names the closest token and the scale. Only applies with two or more tokens on the scale; `0`, unitless numbers (MUI's `theme.spacing` multiple), `em`, `var(...)` and `calc(...)` aren't checked. |
 
-A leitura do código é de texto e de CSS, sem entender JSX nem Razor a fundo: o objetivo é pegar o
-literal solto e o tema que divergiu, não validar a tela. As definições de variáveis CSS e o objeto do
-`createTheme` não contam como cor solta (são a definição); comentários e âncoras de link
-(`href="#bad"`) também não. Até 3000 arquivos de até 512 KB por projeto.
+The code is read as text and CSS, without deeply understanding JSX or Razor: the goal is to catch
+the stray literal and the drifted theme, not to validate the screen. CSS variable definitions and
+the `createTheme` object don't count as stray colors (they're the definition); neither do comments
+and link anchors (`href="#bad"`). Up to 3000 files of up to 512 KB per project.
 
-Para regras próprias, o documento do lint tem `$.tokens[*]` (os tokens resolvidos) e `$.brand[*]`
-(os achados). Por exemplo, toda cor com a descrição de uso:
+For your own rules, the lint document has `$.tokens[*]` (the resolved tokens) and `$.brand[*]` (the
+findings). For example, every color with a usage description:
 
 ```yaml
 extends: [vvpost:recommended]
@@ -98,67 +101,72 @@ rules:
     then: { field: description, function: truthy }
 ```
 
-## No app
+## In the app
 
-Os arquivos de tokens aparecem no explorador, na seção **Marca**, e cada um abre numa aba própria:
+Token files appear in the explorer, under **Marca** (Brand), and each one opens in its own tab:
 
-- **Tokens**: um bloco por grupo, com a amostra da cor, o nome, o tipo, o valor resolvido (e o alias
-  de onde veio), a descrição e onde o token vive no código (`code`). Com modos, o seletor no topo
-  troca os valores e as amostras.
-- **Contraste**: os pares de `contrast` no modo escolhido, com uma amostra do texto sobre o fundo, a
-  razão WCAG, o mínimo e se passa.
-- **Código do frontend**: **Conferir o código** lê os arquivos de `sources` e lista os achados
-  `brand-*` com arquivo, linha e o `hint`. É sob pedido porque pode ler milhares de arquivos.
-- **JSON**: o arquivo cru, com a sintaxe conferida. **Salvar** (ou `Ctrl+S`) grava só JSON válido,
-  sem o valor de um segredo do workspace e sem sobrescrever o que mudou no disco desde a abertura
-  (um agente pelo MCP, outro editor); sem mudanças na aba, ela relê sozinha.
+- **Tokens**: one block per group, with the color swatch, name, type, resolved value (and the alias
+  it came from), description and where the token lives in the code (`code`). With modes, the picker
+  at the top switches values and swatches.
+- **Contraste** (Contrast): the `contrast` pairs in the chosen mode, with a sample of the text on the
+  background, the WCAG ratio, the minimum and whether it passes.
+- **Código do frontend** (Frontend code): **Conferir o código** (Check the code) reads the files in
+  `sources` and lists the `brand-*` findings with file, line and `hint`. It's on demand because it
+  can read thousands of files.
+- **JSON**: the raw file, with syntax checking. **Salvar** (Save, or `Ctrl+S`) only writes valid
+  JSON, without the value of a workspace secret and without overwriting what changed on disk since
+  it was opened (an agent over MCP, another editor); with no changes in the tab, it reloads on its
+  own.
 
-Problemas do formato (`tokens-invalid`) aparecem no topo, com a linha.
+Format problems (`tokens-invalid`) show up at the top, with the line.
 
-## Nas páginas
+## In pages
 
-| Diretiva | O que mostra |
+| Directive | What it shows |
 | --- | --- |
-| `{{> tokens}}` | Todos os tokens: nome, tipo, valor, valor em cada modo e descrição. |
-| `{{> tokens color}}` | Só os tokens de um grupo. |
-| `{{> contrast}}` | Os pares de contraste em cada modo, com a razão WCAG e se passam. |
+| `{{> tokens}}` | Every token: name, type, value, value in each mode and description. |
+| `{{> tokens color}}` | Only the tokens in one group. |
+| `{{> contrast}}` | The contrast pairs in each mode, with the WCAG ratio and whether they pass. |
 
-A página da marca (`docs/marca.md`) junta as tabelas com o que não é token: o uso de cada cor, o tom
-de voz, as regras de componentes.
+The brand page (`docs/marca.md`) puts the tables together with what isn't a token: what each color
+is for, tone of voice, component rules.
 
-## Na documentação e no PDF
+## In the documentation and the PDF
 
-A documentação do projeto pode seguir a mesma marca sem copiar as cores para o
-`vvpost.docs.json`: com `theme.tokens`, o PDF (cores dos títulos, do texto, das citações, da capa,
-dos diagramas e as fontes), a cor de destaque da visualização e a do site exportado vêm dos tokens.
+The project documentation can follow the same brand without copying the colors into
+`vvpost.docs.json`: with `theme.tokens`, the PDF (heading, text, quote, cover and diagram colors,
+and the fonts), the preview's accent color and the exported site's come from the tokens.
 
 ```json
 { "theme": { "tokens": {} } }
 ```
 
-Sem nomes, valem os de costume, nesta ordem:
+Without names, the usual ones apply, in this order:
 
-| Campo | Tokens procurados |
+| Field | Tokens looked up |
 | --- | --- |
-| `primary` (destaque) | `color.primary`, `color.accent`, `color.brand` |
+| `primary` (accent) | `color.primary`, `color.accent`, `color.brand` |
 | `text` | `color.text`, `color.fg`, `color.foreground` |
-| `heading` | `color.heading`, `color.title`; senão a do texto |
+| `heading` | `color.heading`, `color.title`; otherwise the text color |
 | `font` (`fontFamily`) | `font.body`, `font.text`, `font.ui`, `font.sans`, `font.base` |
-| `headingFont` (`fontFamily`) | `font.heading`, `font.display`, `font.title`; senão a do texto |
+| `headingFont` (`fontFamily`) | `font.heading`, `font.display`, `font.title`; otherwise the text font |
 
-Para outro nome, escreva o token: `{ "tokens": { "primary": "color.rose", "mode": "light" } }`. O
-`mode` escolhe um modo do arquivo; o papel do PDF é branco, então use o modo claro quando o padrão
-da marca for escuro. Uma cor com transparência vai por cima do branco. A fonte entra com as
-alternativas de sempre atrás, para a máquina que não a tem instalada. Um token que não existe ou não
-é do tipo certo aparece nos problemas do modelo (aba **Estilo**), e o resto continua valendo.
+For another name, write the token: `{ "tokens": { "primary": "color.rose", "mode": "light" } }`.
+`mode` picks a mode from the file; PDF paper is white, so use the light mode when the brand's
+default is dark. A color with transparency is laid over white. The font comes with the usual
+fallbacks behind it, for machines that don't have it installed. A token that doesn't exist or isn't
+the right type shows up in the template's problems (**Estilo**, Style, tab), and the rest still
+applies.
 
-Uma cor ou fonte escrita no próprio `theme` ganha do token: serve para o PDF que precisa de outra
-cor. Na aba **Estilo** do editor de documentação, **Cores e fontes dos tokens da marca** liga o
-`theme.tokens`, e os campos mostram o valor que vem dos tokens.
+A color or font written in `theme` itself wins over the token: useful when the PDF needs a different
+color. In the documentation editor's **Estilo** tab, **Cores e fontes dos tokens da marca** (Colors
+and fonts from the brand tokens) turns on `theme.tokens`, and the fields show the value coming from
+the tokens.
 
-## Para o agente
+## For the agent
 
-`get_brand` no [MCP](mcp.md) devolve os tokens resolvidos numa linha por token, com o uso no código:
+`get_brand` in [MCP](mcp.md) returns the resolved tokens one line per token, with their use in the
+code:
 
 ```text
 color.primary=#bd948a (theme.palette.primary.main | theme.palette.secondary.dark)
@@ -166,8 +174,8 @@ color.on-primary=#ffffff
 font.ui=Quicksand, sans-serif
 ```
 
-Os parâmetros são `mode` (um dos modos), `group` (só um grupo) e `withDescriptions` (a `$description`
-de cada token). A marca inteira da família VV (28 tokens) cabe em uns 150 tokens do modelo; ler o CSS
-de onde ela saiu custaria uns 4.500. O trecho que o VVPost instala no `AGENTS.md`/`CLAUDE.md` pede ao
-agente para chamar `get_brand` antes de mexer no frontend e corrigir os achados `brand-*` e
-`tokens-*` na mesma mudança.
+The parameters are `mode` (one of the modes), `group` (a single group) and `withDescriptions` (each
+token's `$description`). The whole VV family brand (28 tokens) fits in about 150 model tokens;
+reading the CSS it came from would cost about 4,500. The snippet VVPost installs in
+`AGENTS.md`/`CLAUDE.md` asks the agent to call `get_brand` before touching the frontend and to fix
+`brand-*` and `tokens-*` findings in the same change.

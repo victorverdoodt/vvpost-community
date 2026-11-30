@@ -1,38 +1,40 @@
-# Servidor local de webhooks
+**English** · [Português](webhooks.pt-BR.md)
 
-O VVPost tem um servidor HTTP local (Fastify, em `127.0.0.1:4480`) para depurar integrações
-assíncronas de ponta a ponta: um sistema externo manda o webhook, o VVPost mostra o evento como
-chegou, responde como você configurou e, se quiser, dispara um fluxo ou cenários de teste. Um nó
-**Webhook** no Flow Studio espera por esses eventos, então um fluxo pode criar um pedido e esperar o
-callback do pagamento.
+# Local webhook server
 
-## Ligar
+VVPost has a local HTTP server (Fastify, on `127.0.0.1:4480`) for debugging asynchronous
+integrations end to end: an external system sends the webhook, VVPost shows the event as it
+arrived, responds the way you configured and, if you want, triggers a flow or test scenarios. A
+**Webhook** node in Flow Studio waits for these events, so a flow can create an order and wait for
+the payment callback.
 
-| Onde | Como |
+## Turning it on
+
+| Where | How |
 | --- | --- |
-| App | **Webhooks** na barra de status, ou o painel **Webhooks** (`Ctrl+0`). Liga sozinho quando um fluxo com nó webhook roda. |
-| Terminal | `vvpost webhooks` (até o `Ctrl+C`), ou `vvpost run`, que liga o servidor só se um fluxo do lote tem nó webhook. |
-| MCP | `node out/main/mcp.js --webhooks`: a IA lê os eventos e os fluxos com nó webhook esperam por eles. |
+| App | **Webhooks** on the status bar, or the **Webhooks** panel (`Ctrl+0`). It starts on its own when a flow with a webhook node runs. |
+| Terminal | `vvpost webhooks` (until `Ctrl+C`), or `vvpost run`, which starts the server only if a flow in the batch has a webhook node. |
+| MCP | `node out/main/mcp.js --webhooks`: the AI reads the events, and flows with a webhook node wait for them. |
 
-Para receber de um serviço na internet, **Expor na internet** no painel (ou `vvpost webhooks
---tunnel`) abre um Dev Tunnel da Microsoft para o servidor, sem mexer em `allowHosts`; nos fluxos,
-`{{$webhookUrl}}` vale a URL pública. Guia em [Dev Tunnels para webhooks](dev-tunnels.pt-BR.md).
+To receive from a service on the internet, **Expor na internet** (Expose to the internet) in the panel (or `vvpost webhooks
+--tunnel`) opens a Microsoft Dev Tunnel to the server, without touching `allowHosts`; in flows,
+`{{$webhookUrl}}` holds the public URL. Guide in [Dev Tunnels for webhooks](dev-tunnels.md).
 
-A porta vem de `port` em `.vvpost/webhooks.json`, de `VVPOST_WEBHOOK_PORT` ou de `--port` (CLI) e
-`--webhook-port` (MCP). Os eventos ficam só em memória (os últimos 200) e somem quando o servidor
-desliga.
+The port comes from `port` in `.vvpost/webhooks.json`, from `VVPOST_WEBHOOK_PORT`, or from
+`--port` (CLI) and `--webhook-port` (MCP). Events are kept in memory only (the last 200) and are
+gone when the server stops.
 
-Sem configuração nenhuma, o servidor aceita qualquer método em qualquer caminho e responde
+With no configuration at all, the server accepts any method on any path and answers
 `200 {"received":true,"id":N}`:
 
 ```bash
 curl -X POST http://127.0.0.1:4480/pedidos/123 -H 'content-type: application/json' -d '{"status":"paid"}'
 ```
 
-## Configurar hooks
+## Configuring hooks
 
-`.vvpost/webhooks.json` (schema `https://vvpost.dev/schemas/v1/webhooks.json`) entra no Git como o
-resto do workspace. Nenhum valor de segredo vai nele.
+`.vvpost/webhooks.json` (schema `https://vvpost.dev/schemas/v1/webhooks.json`) goes into Git like
+the rest of the workspace. No secret value goes in it.
 
 ```json
 {
@@ -57,32 +59,32 @@ resto do workspace. Nenhum valor de segredo vai nele.
 }
 ```
 
-| Campo | O que faz |
+| Field | What it does |
 | --- | --- |
-| `path` | Caminho exato (a barra do fim não conta) ou terminado em `/*`. Com vários que casam, atende o mais específico. |
-| `methods` | Métodos aceitos; os outros recebem `405` com `Allow`. |
-| `response` | Status, headers, corpo (JSON ou texto) e `delayMs` (até 30 s) da resposta. |
-| `signature` | HMAC (`sha256`, `sha1` ou `sha512`, em `hex` ou `base64`, com `prefix` opcional) do corpo cru. `secret` é sempre uma referência `{{VAR}}` a uma variável do ambiente; o valor fica no vault. Assinatura inválida ou ausente: `401`; variável sem valor: `500`. |
-| `trigger` | `flow` roda um fluxo; `connector` roda os cenários do conector (ou só os de `scenarios`, por `"<endpoint>"` ou `"<endpoint>/<cenário>"`). `environment` escolhe o ambiente; num [ambiente protegido](security-model.md#ambientes-protegidos) o disparo não roda. |
-| `environment` (raiz) | Ambiente das assinaturas e dos disparos; sem ele, o primeiro do workspace. |
-| `allowHosts` | Hosts aceitos além de `localhost` e `127.0.0.1`, com `*` (para túneis como ngrok ou cloudflared). |
-| `maxEvents`, `maxBodyKB` | Eventos guardados (200) e tamanho máximo do corpo (1024 KB; acima disso, `413`). |
+| `path` | Exact path (a trailing slash doesn't matter) or ending in `/*`. When several match, the most specific one wins. |
+| `methods` | Accepted methods; others get `405` with `Allow`. |
+| `response` | Status, headers, body (JSON or text) and `delayMs` (up to 30 s) of the response. |
+| `signature` | HMAC (`sha256`, `sha1` or `sha512`, in `hex` or `base64`, with an optional `prefix`) of the raw body. `secret` is always a `{{VAR}}` reference to an environment variable; the value stays in the vault. Invalid or missing signature: `401`; variable with no value: `500`. |
+| `trigger` | `flow` runs a flow; `connector` runs the connector's scenarios (or only those in `scenarios`, by `"<endpoint>"` or `"<endpoint>/<scenario>"`). `environment` picks the environment; in a [protected environment](security-model.md#protected-environments) the trigger doesn't run. |
+| `environment` (root) | Environment for signatures and triggers; without it, the workspace's first one. |
+| `allowHosts` | Hosts accepted besides `localhost` and `127.0.0.1`, with `*` (for tunnels like ngrok or cloudflared). |
+| `maxEvents`, `maxBodyKB` | Events kept (200) and maximum body size (1024 KB; above that, `413`). |
 
-## Inspecionar
+## Inspecting
 
-O painel **Webhooks** lista os eventos ao vivo, com filtro por hook e busca. Cada evento mostra o
-corpo com os visualizadores do Response Viewer, os headers e a query como chegaram, a assinatura, a
-resposta dada e o disparo, com link para a execução no Histórico. Do menu de contexto ou do
-inspector dá para copiar a URL ou um cURL do evento e **Reenviar** o evento ao servidor (útil depois
-de corrigir o fluxo); o reenvio chega com o header `x-vvpost-replay-of`.
+The **Webhooks** panel lists events live, with a filter by hook and search. Each event shows the
+body with the Response Viewer's viewers, the headers and query as they arrived, the signature, the
+response given and the trigger, with a link to the run in History. From the context menu or the
+inspector you can copy the event's URL or a cURL and **Reenviar** (Replay) the event to the server
+(handy after fixing the flow); the replay arrives with the `x-vvpost-replay-of` header.
 
-No terminal, `vvpost webhooks` escreve uma linha por evento e por disparo; `--json -` escreve um
-objeto JSON por linha, sem headers nem corpo. Pelo MCP, `list_webhook_events` e `get_webhook_event`
-devolvem os mesmos dados, com credenciais mascaradas.
+In the terminal, `vvpost webhooks` prints one line per event and per trigger; `--json -` prints one
+JSON object per line, without headers or body. Over MCP, `list_webhook_events` and
+`get_webhook_event` return the same data, with credentials masked.
 
-## Nó webhook
+## Webhook node
 
-No Flow Studio, **Webhook** espera um evento antes de seguir:
+In Flow Studio, **Webhook** waits for an event before moving on:
 
 ```json
 {
@@ -98,22 +100,22 @@ No Flow Studio, **Webhook** espera um evento antes de seguir:
 }
 ```
 
-`hook`, `path`, `method` e `until` filtram o evento (todos opcionais); `timeoutMs` é o tempo de
-espera (60 s). O nó conta só eventos que chegam depois que o fluxo começou, menos num fluxo
-disparado por um hook, em que o evento que disparou já atende. A saída fica em
-`$nodes.<nome>.data`: `id`, `receivedAt`, `method`, `path`, `query`, `headers` (em minúsculas),
-`body` (JSON e formulário já lidos, binário em base64) e `hook`. Sem servidor, o nó falha com
-`WEBHOOK_UNAVAILABLE`; sem evento a tempo, com `WEBHOOK_TIMEOUT`.
+`hook`, `path`, `method` and `until` filter the event (all optional); `timeoutMs` is how long to
+wait (60 s). The node only counts events that arrive after the flow started, except in a flow
+triggered by a hook, where the triggering event already counts. The output is in
+`$nodes.<name>.data`: `id`, `receivedAt`, `method`, `path`, `query`, `headers` (lowercased), `body`
+(JSON and forms already parsed, binary as base64) and `hook`. With no server, the node fails with
+`WEBHOOK_UNAVAILABLE`; with no event in time, with `WEBHOOK_TIMEOUT`.
 
-## Segurança
+## Security
 
-- **Só local.** O servidor escuta em `127.0.0.1`. Pedido com header `Origin` (uma página aberta no
-  navegador) e `Host` fora de `localhost`, `127.0.0.1` e `allowHosts` (DNS rebinding) recebem `403`
-  e ficam no painel como recusados.
-- **Disparos com limite.** Um hook dispara sem um humano conferindo, então vale a política de
-  disparo sem humano (60 requisições por minuto, 4 simultâneas, timeout até 60 s), no máximo 2
-  disparos ao mesmo tempo e 20 na fila. Fluxo com código não revisado, ou conector com auth ou
-  destino alterados pela IA, não dispara até a revisão (como no MCP).
-- **Segredos.** A chave da assinatura é lida do vault só para conferir e nunca entra no evento,
-  nas respostas nem nas mensagens. O que sai para a IA e para o terminal passa pelo Secret
-  Sanitizer.
+- **Local only.** The server listens on `127.0.0.1`. Requests with an `Origin` header (a page open
+  in the browser) and a `Host` outside `localhost`, `127.0.0.1` and `allowHosts` (DNS rebinding)
+  get `403` and show up in the panel as rejected.
+- **Limited triggers.** A hook triggers without a human checking, so the unattended dispatch
+  policy applies (60 requests per minute, 4 concurrent, timeout up to 60 s), with at most 2
+  triggers at a time and 20 queued. A flow with unreviewed code, or a connector whose auth or
+  destination was changed by the AI, doesn't trigger until it's reviewed (as with MCP).
+- **Secrets.** The signing key is read from the vault only to verify and never goes into the event,
+  the responses or the messages. Whatever goes to the AI and to the terminal passes through the
+  Secret Sanitizer.

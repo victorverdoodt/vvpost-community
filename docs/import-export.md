@@ -1,207 +1,209 @@
-# Importar e exportar
+**English** · [Português](import-export.pt-BR.md)
 
-Pacote do VVPost, importadores do Postman, de OpenAPI, do Insomnia, do Bruno, de HAR e de WSDL, e
-exportação para o Postman e para OpenAPI.
+# Import and export
 
-O painel **Importar e exportar** tem duas abas. **Importar** recebe pacotes do VVPost, coleções e
-ambientes do Postman, specs OpenAPI 3.x e Swagger 2.0 (arquivo ou URL), exportações do Insomnia,
-coleções do Bruno, arquivos HAR e WSDL, todos pela mesma revisão e pela mesma camada de escrita;
-**Exportar** gera o pacote do VVPost do projeto aberto, uma coleção do Postman ou uma spec OpenAPI
-([Exportar para o Postman e OpenAPI](#exportar-para-o-postman-e-openapi)), ou leva o projeto ou o
-workspace inteiro num [.zip](#workspace-ou-projeto-em-zip-vvpostzip).
+The VVPost bundle, importers for Postman, OpenAPI, Insomnia, Bruno, HAR and WSDL, and
+export to Postman and OpenAPI.
 
-## Pacote do VVPost (`.vvpost.bundle.json`)
+The **Importar e exportar** (Import and export) panel has two tabs. **Importar** (Import) takes VVPost bundles, Postman collections and
+environments, OpenAPI 3.x and Swagger 2.0 specs (file or URL), Insomnia exports,
+Bruno collections, HAR files and WSDL, all through the same review and the same write layer;
+**Exportar** (Export) produces the VVPost bundle of the open project, a Postman collection or an OpenAPI spec
+([Exporting to Postman and OpenAPI](#exporting-to-postman-and-openapi)), or packs the project or the whole
+workspace into a [.zip](#workspace-or-project-as-zip-vvpostzip).
 
-É o formato próprio de importação e exportação: um único JSON, validado pelo schema versionado
-`bundle.json` (`https://vvpost.dev/schemas/v1/bundle.json`, em `@vvpost/schemas`), com os
-conectores (endpoints, cenários e herança), os ambientes, os fluxos e a documentação Markdown
-dos conectores. Serve para levar um projeto, ou parte dele, para outro repositório ou outra pessoa.
+## VVPost bundle (`.vvpost.bundle.json`)
 
-- **Exportar** leva o projeto inteiro ou uma seleção de conectores, endpoints, ambientes e
-  fluxos, com ou sem cenários e documentação. Os pais (`extends`) dos conectores e os conectores
-  usados pelos fluxos entram junto, com aviso.
-- **Nenhum valor de segredo sai.** Variáveis secretas vão como `__REQUIRED_SECRET__`, e uma
-  variável comum com nome ou formato de credencial (`db_password`, um JWT) também, com aviso. O
-  texto final ainda é conferido contra os valores do [cofre local](security-model.md#cofre-local) (em todas as
-  codificações) e contra credenciais literais nos conectores; se algo escapar, a exportação é
-  recusada dizendo onde, sem mostrar o valor.
-- **Importar** um pacote passa pela revisão descrita abaixo: hierarquia, mesclagem em cenários,
-  conectores, ambientes e fluxos de fora e o modo para ids que já existem. Fluxos que já existem
-  ficam como estão por padrão (**manter o do projeto**); com **importar como novo**, o fluxo
-  ganha outro id e os nós acompanham os conectores renomeados. Cada documento é validado pelo
-  próprio schema, e um valor real numa variável secreta vai para o vault, nunca para o arquivo.
+This is VVPost's own import and export format: a single JSON file, validated by the versioned
+`bundle.json` schema (`https://vvpost.dev/schemas/v1/bundle.json`, in `@vvpost/schemas`), holding the
+connectors (endpoints, scenarios and inheritance), environments, flows and the connectors' Markdown
+documentation. Use it to take a project, or part of one, to another repository or another person.
 
-Os conectores vão no pacote como conectores, também quando o projeto os guarda como
-[fluxos-base](flows.md#herança-entre-fluxos): o pacote leva os fluxos comuns, e quem importa
-grava no formato do workspace de destino ([Converter conectores em fluxos](flows.md#converter-conectores-em-fluxos)).
-O Postman e o OpenAPI exportados saem iguais nos dois formatos.
+- **Export** takes the whole project or a selection of connectors, endpoints, environments and
+  flows, with or without scenarios and documentation. The connectors' parents (`extends`) and the connectors
+  used by the flows come along, with a warning.
+- **No secret value leaves.** Secret variables go out as `__REQUIRED_SECRET__`, and so does a
+  regular variable with a credential-like name or format (`db_password`, a JWT), with a warning. The
+  final text is still checked against the values in the [local vault](security-model.md#local-vault) (in every
+  encoding) and against literal credentials in the connectors; if anything slips through, the export is
+  refused, saying where, without showing the value.
+- **Importing** a bundle goes through the review described below: hierarchy, merging into scenarios,
+  connectors, environments and flows from outside, and the mode for ids that already exist. Flows that already exist
+  stay as they are by default (**manter o do projeto**, keep the project's); with **importar como novo** (import as new), the flow
+  gets a different id and its nodes follow the renamed connectors. Each document is validated against its
+  own schema, and a real value in a secret variable goes to the vault, never to the file.
 
-O MCP (`export_project`, `import_bundle`) e o CLI (`vvpost export`, `vvpost import`) usam o
-mesmo código (`src/main/bundle/export.ts` e `src/main/importers/bundle.ts`).
+Connectors go into the bundle as connectors, even when the project stores them as
+[base flows](flows.md#flow-inheritance): the bundle carries the regular flows, and the importer
+writes them in the destination workspace's format ([Converting connectors into flows](flows.md#converting-connectors-into-flows)).
+The exported Postman and OpenAPI files come out the same in both formats.
 
-## Workspace ou projeto em .zip (`.vvpost.zip`)
+MCP (`export_project`, `import_bundle`) and the CLI (`vvpost export`, `vvpost import`) use the
+same code (`src/main/bundle/export.ts` and `src/main/importers/bundle.ts`).
 
-O pacote `.vvpost.bundle.json` leva conectores, ambientes, fluxos e a documentação dos conectores.
-O `.zip` leva a pasta como ela está: o workspace inteiro, com o Compartilhado da raiz e todos os
-[projetos](git-workspace.md#projetos), ou um projeto só. Vai junto o que o pacote não leva, como o
-documento do projeto (`docs/projeto.md` e o `vvpost.docs.json`), os diagramas, os schemas
-compartilhados, os dados de teste e a configuração de webhooks. Na raiz do zip fica o manifesto
-`vvpost.archive.json`, que diz se é um workspace ou um projeto.
+## Workspace or project as .zip (`.vvpost.zip`)
 
-**Exportar.** Na aba **Exportar**, escolha **.zip** no seletor de formato. Com um projeto aberto, o
-segundo seletor escolhe entre **Este projeto** e **Workspace inteiro**; no Compartilhado (raiz) ou num
-workspace sem projetos, o zip é o workspace. A prévia conta projetos, conectores, fluxos, ambientes,
-arquivos Markdown e segredos sem valor, e **Exportar .zip…** pergunta onde salvar.
+The `.vvpost.bundle.json` bundle carries connectors, environments, flows and the connectors' documentation.
+The `.zip` carries the folder as it is: the whole workspace, with the root's Shared area and every
+[project](git-workspace.md#projects), or a single project. It includes what the bundle doesn't, such as the
+project document (`docs/projeto.md` and `vvpost.docs.json`), diagrams, shared
+schemas, test data and webhook configuration. The root of the zip holds the manifest
+`vvpost.archive.json`, which says whether it's a workspace or a project.
 
-- Num repositório Git, entra o que o Git levaria: os arquivos versionados e os novos, sem o que o
-  `.gitignore` ignora. Fora do Git, a pasta toda. Em nenhum caso vão `.git`, `node_modules`, pastas
-  ocultas (menos a `.vvpost`), o arquivo antigo de segredos e os `*.local.json` da `.vvpost`.
-- **Nenhum valor de segredo sai.** O [cofre local](security-model.md#cofre-local) fica fora da pasta.
-  Nos ambientes, variáveis secretas vão como `__REQUIRED_SECRET__`, e uma variável comum com nome ou
-  formato de credencial também, com aviso. O zip inteiro passa pelo leak guard do commit, com os
-  valores dos cofres de todos os projetos; se algo escapar, a exportação é recusada dizendo o
-  arquivo, sem mostrar o valor.
-- O zip de um projeto avisa quando um conector herda de uma base do Compartilhado ou de outro
-  projeto, que não vai junto. Para levar tudo, exporte o workspace inteiro.
+**Exporting.** In the **Exportar** (Export) tab, pick **.zip** in the format picker. With a project open, the
+second picker chooses between **Este projeto** (This project) and **Workspace inteiro** (Whole workspace); in the Shared area (root) or in a
+workspace without projects, the zip is the workspace. The preview counts projects, connectors, flows, environments,
+Markdown files and secrets without values, and **Exportar .zip…** (Export .zip…) asks where to save.
 
-**Importar.** Na aba **Importar**, **Workspace ou projeto em .zip…** abre o zip e mostra o que tem
-nele. Dali:
+- In a Git repository, it includes what Git would: tracked files and new ones, minus whatever
+  `.gitignore` ignores. Outside Git, the whole folder. In no case does it include `.git`, `node_modules`, hidden
+  folders (except `.vvpost`), the old secrets file or the `*.local.json` files in `.vvpost`.
+- **No secret value leaves.** The [local vault](security-model.md#local-vault) lives outside the folder.
+  In environments, secret variables go out as `__REQUIRED_SECRET__`, and so does a regular variable with a
+  credential-like name or format, with a warning. The whole zip goes through the commit leak guard, with the
+  values from every project's vault; if anything slips through, the export is refused, naming the
+  file without showing the value.
+- A project zip warns when a connector inherits from a base in the Shared area or in another
+  project, which doesn't come along. To take everything, export the whole workspace.
 
-- **Abrir como workspace novo** pede uma pasta vazia, extrai o zip ali e abre o workspace, com os
-  mesmos projetos. O zip de um projeto vira um workspace de um projeto só.
-- **Acrescentar como projeto deste workspace** cria a subpasta do projeto no workspace aberto, com o
-  `vvpost.project.json`. O id (o nome da pasta) e o nome vêm do zip e podem ser trocados; um id que
-  já existe pede outro. Um zip de workspace sem projetos também entra como projeto. Um zip de
-  workspace com projetos só abre como workspace novo.
+**Importing.** In the **Importar** (Import) tab, **Workspace ou projeto em .zip…** (Workspace or project as .zip…) opens the zip and shows what's
+in it. From there:
 
-Nada que já existe é sobrescrito. Os segredos chegam sem valor: preencha no módulo **Secrets**. Um zip
-feito à mão (a pasta zipada, sem manifesto) também vale: com `vvpost.project.json` na raiz é um
-projeto, sem ele um workspace, e se tudo estiver numa pasta só ela é a raiz.
+- **Abrir como workspace novo** (Open as a new workspace) asks for an empty folder, extracts the zip there and opens the workspace, with the
+  same projects. A project zip becomes a single-project workspace.
+- **Acrescentar como projeto deste workspace** (Add as a project of this workspace) creates the project's subfolder in the open workspace, with
+  `vvpost.project.json`. The id (the folder name) and the name come from the zip and can be changed; an id that
+  already exists asks for another. A workspace zip without projects also comes in as a project. A
+  workspace zip with projects can only be opened as a new workspace.
 
-No CLI, `vvpost export --format zip` grava o zip do projeto (dentro dele ou com `--project`) ou do
-workspace inteiro (na raiz), e `vvpost import <arquivo.zip>` abre o zip como workspace numa pasta
-vazia ou o acrescenta como projeto, com `--as <id>` para outro id ([CLI](cli.md#zip-do-workspace-ou-do-projeto)).
+Nothing that already exists is overwritten. Secrets arrive without values: fill them in under the **Secrets** module. A zip
+made by hand (the folder zipped up, without a manifest) works too: with `vvpost.project.json` at the root it's a
+project, without it a workspace, and if everything is inside a single folder, that folder is the root.
 
-No MCP, `export_project` com `format: "zip"` grava o zip dentro do projeto (`out`, padrão
-`dist/<pasta>.vvpost.zip`; `scope: "workspace"` leva o workspace inteiro), e `import_bundle` com
-`archive` (o caminho de um `.vvpost.zip` dentro do projeto) mostra o projeto que ele vira e, com
-`apply: true`, o acrescenta ao workspace (`as` e `name` trocam o id e o nome). Pelo MCP o zip só
-entra como projeto novo, nunca como workspace. Como os arquivos entram como estão, os conectores
-do zip que levam credencial e os fluxos com nós de código ficam aguardando a revisão da pessoa no
-app, como uma alteração da IA: até lá, o agente só monta as requisições deles.
-O código fica em `src/main/bundle/archive.ts`.
+In the CLI, `vvpost export --format zip` writes the zip of the project (from inside it or with `--project`) or of the
+whole workspace (from the root), and `vvpost import <file.zip>` opens the zip as a workspace in an empty folder
+or adds it as a project, with `--as <id>` for a different id ([CLI](cli.md#workspace-or-project-zip)).
 
-## Exportar para o Postman e OpenAPI
+In MCP, `export_project` with `format: "zip"` writes the zip inside the project (`out`, default
+`dist/<folder>.vvpost.zip`; `scope: "workspace"` takes the whole workspace), and `import_bundle` with
+`archive` (the path of a `.vvpost.zip` inside the project) shows the project it would become and, with
+`apply: true`, adds it to the workspace (`as` and `name` change the id and the name). Over MCP a zip can only
+come in as a new project, never as a workspace. Because the files come in as they are, zip connectors
+that carry credentials and flows with code nodes wait for the person's review in the
+app, like an AI change: until then, the agent can only build their requests.
+The code lives in `src/main/bundle/archive.ts`.
 
-Na aba **Exportar**, o seletor ao lado do título troca o formato: **Pacote do VVPost**, **Postman**
-ou **OpenAPI**. A seleção de conectores, endpoints, ambientes e fluxos é a mesma (um fluxo leva os
-conectores que usa), e o arquivo parte do mesmo pacote: os pais (`extends`) entram pela herança
-(com a configuração deles, sem os endpoints que você não marcou) e a mesma recusa de segredo vale,
-conferida de novo no arquivo final. Cenários de teste e fluxos só existem no pacote do VVPost.
+## Exporting to Postman and OpenAPI
 
-![Exportar para o Postman](assets/screenshots/exportar-postman-openapi.png)
+In the **Exportar** (Export) tab, the picker next to the title switches the format: **Pacote do VVPost** (VVPost bundle), **Postman**
+or **OpenAPI**. The selection of connectors, endpoints, environments and flows is the same (a flow brings the
+connectors it uses), and the file starts from the same bundle: parents (`extends`) come in through inheritance
+(with their configuration, without the endpoints you didn't tick) and the same secret refusal applies,
+checked again on the final file. Test scenarios and flows only exist in the VVPost bundle.
 
-**Postman** grava a coleção v2.1 (`.postman_collection.json`) e, ao lado, um ambiente do Postman
-por ambiente escolhido (`<nome>.<ambiente>.postman_environment.json`):
+![Exporting to Postman](assets/screenshots/exportar-postman-openapi.png)
+
+**Postman** writes a v2.1 collection (`.postman_collection.json`) and, next to it, one Postman environment
+per chosen environment (`<name>.<environment>.postman_environment.json`):
 
 | VVPost | Postman |
 | --- | --- |
-| Conector | Pasta, na hierarquia do `extends` (com um conector raiz só, ele é a própria coleção). A descrição leva a documentação Markdown do conector. |
-| Auth do conector | Auth da pasta, com os valores como estão no projeto (`{{VAR}}`): bearer, API key, basic, Digest, NTLM, AWS SigV4, OAuth 1.0 e OAuth2 (client credentials, password e authorization code com ou sem PKCE). `{ "type": "none" }` vira "No Auth". O login próprio da API vira uma requisição **Login** no começo da pasta, que guarda o token em `{{<CONECTOR>_TOKEN}}`, e a pasta usa essa variável. |
-| Endpoint | Requisição com a URL base e o `basePath` herdados, `{id}` como `:id`, os headers do conector junto com os do endpoint, a query e o corpo (JSON, texto, form-data com arquivos, urlencoded e binário). |
-| `bodySchema` | Seção **Schema do corpo** na descrição da requisição (o Postman não tem campo para schema). |
-| Exemplos de resposta | Respostas salvas (exemplos) da requisição. |
-| Scripts pre e post | Eventos pre-request e test, com a API `vv` trocada pelo `pm` (`vv.test`, `vv.expect`, `vv.response.*`, `vv.request.*`, `vv.variables.*`); o que não tem equivalente fica como está, com aviso. |
-| Variáveis | `{{VAR}}` iguais; `{{$uuid}}` vira `{{$randomUUID}}`. Variáveis usadas sem ambiente no arquivo entram vazias nas variáveis da coleção. |
-| Ambiente | Ambiente do Postman; segredos vão vazios e com o tipo `secret`. |
+| Connector | Folder, following the `extends` hierarchy (with a single root connector, it's the collection itself). The description carries the connector's Markdown documentation. |
+| Connector auth | Folder auth, with the values as they are in the project (`{{VAR}}`): bearer, API key, basic, Digest, NTLM, AWS SigV4, OAuth 1.0 and OAuth2 (client credentials, password and authorization code with or without PKCE). `{ "type": "none" }` becomes "No Auth". The API's own login becomes a **Login** request at the start of the folder, which stores the token in `{{<CONNECTOR>_TOKEN}}`, and the folder uses that variable. |
+| Endpoint | Request with the inherited base URL and `basePath`, `{id}` as `:id`, the connector's headers together with the endpoint's, the query and the body (JSON, text, form-data with files, urlencoded and binary). |
+| `bodySchema` | A **Schema do corpo** (Body schema) section in the request description (Postman has no schema field). |
+| Response examples | The request's saved responses (examples). |
+| Pre and post scripts | Pre-request and test events, with the `vv` API swapped for `pm` (`vv.test`, `vv.expect`, `vv.response.*`, `vv.request.*`, `vv.variables.*`); anything without an equivalent stays as is, with a warning. |
+| Variables | `{{VAR}}` unchanged; `{{$uuid}}` becomes `{{$randomUUID}}`. Variables used without an environment in the file come in empty in the collection variables. |
+| Environment | Postman environment; secrets go out empty with the `secret` type. |
 
-**OpenAPI** grava uma spec 3.1 em JSON (`.openapi.json`) ou YAML, se o nome terminar em `.yaml` ou
+**OpenAPI** writes a 3.1 spec as JSON (`.openapi.json`) or YAML, if the name ends in `.yaml` or
 `.yml`:
 
 | VVPost | OpenAPI |
 | --- | --- |
-| Conector | Tag com o nome e a documentação dele. Com um conector raiz só, os endpoints dele ficam sem tag e cada filho é uma tag, como o importador faz o caminho de volta. |
-| URL base | `servers`: um por ambiente, com as variáveis que não são segredo trocadas pelo valor. Sem ambiente, `{{BASE_URL}}/v1` vira `{BASE_URL}/v1` com a variável do servidor. Operações de um conector com outra origem levam o servidor delas. |
-| Endpoint | Operação no caminho com o `basePath` herdado, com `summary`, `description` e `operationId` (o id da operação de origem ou o id do endpoint). Parâmetros de caminho, query e headers (os do conector também) com o valor do projeto como exemplo. |
-| `bodySchema` e corpo | `requestBody` com o schema (os `$defs` sobem para `components.schemas`) e o corpo padrão como exemplo; form-data e urlencoded viram schema de objeto, com os arquivos em `format: binary`. |
-| Exemplos de resposta | `responses` por status, com os exemplos nomeados e os headers. |
-| Auth | `securitySchemes` (um por conector que define auth) e `security` no topo ou por operação (`security: []` num endpoint com `requiresAuth: false`): bearer e basic como `http`, API key, OAuth2 com os fluxos e escopos, Digest, NTLM e OAuth 1.0 como `http`, AWS SigV4 com `x-amazon-apigateway-authtype`. Nenhum valor vai: a descrição diz quais variáveis o VVPost usa em cada campo. |
+| Connector | A tag with its name and documentation. With a single root connector, its endpoints have no tag and each child is a tag, matching what the importer does on the way back. |
+| Base URL | `servers`: one per environment, with non-secret variables replaced by their values. Without an environment, `{{BASE_URL}}/v1` becomes `{BASE_URL}/v1` with a server variable. Operations of a connector with a different origin carry their own server. |
+| Endpoint | An operation on the path with the inherited `basePath`, with `summary`, `description` and `operationId` (the source operation's id or the endpoint id). Path, query and header parameters (the connector's too) with the project's value as the example. |
+| `bodySchema` and body | `requestBody` with the schema (`$defs` move up to `components.schemas`) and the default body as the example; form-data and urlencoded become an object schema, with files as `format: binary`. |
+| Response examples | `responses` per status, with named examples and headers. |
+| Auth | `securitySchemes` (one per connector that defines auth) and `security` at the top level or per operation (`security: []` on an endpoint with `requiresAuth: false`): bearer and basic as `http`, API key, OAuth2 with flows and scopes, Digest, NTLM and OAuth 1.0 as `http`, AWS SigV4 with `x-amazon-apigateway-authtype`. No values go out: the description says which variables VVPost uses for each field. |
 
-Endpoints de plugin (gRPC, Kafka) não têm equivalente nos dois formatos e ficam de fora, com aviso.
-O CLI exporta com `vvpost export --format postman` ou `--format openapi` e o MCP com o `format` do
-`export_project`. Os dois arquivos voltam pelos importadores do VVPost.
+Plugin endpoints (gRPC, Kafka) have no equivalent in either format and are left out, with a warning.
+The CLI exports with `vvpost export --format postman` or `--format openapi`, and MCP with the `format` of
+`export_project`. Both files come back in through VVPost's importers.
 
-## Importar OpenAPI e Swagger
+## Importing OpenAPI and Swagger
 
-![Revisão do import de uma spec OpenAPI antes de gravar](assets/screenshots/importar.png)
+![Reviewing an OpenAPI spec import before writing](assets/screenshots/importar.png)
 
-A aba **Importar** também lê specs OpenAPI 3.0/3.1 e Swagger 2.0, em JSON ou YAML, escolhidas como
-arquivo ou baixadas pela URL (o campo ao lado de **Escolher arquivos…**). A spec passa pela mesma
-revisão do Postman e vira conectores do catálogo:
+The **Importar** (Import) tab also reads OpenAPI 3.0/3.1 and Swagger 2.0 specs, in JSON or YAML, picked as a
+file or downloaded from a URL (the field next to **Escolher arquivos…** (Choose files…)). The spec goes through the same
+review as Postman and becomes catalog connectors:
 
 | OpenAPI | VVPost |
 | --- | --- |
-| `info` | Conector raiz: `title` vira nome e id, `version` vira a versão (MAJOR.MINOR.PATCH), `description` vira a descrição. |
-| `servers[0]` (Swagger: `schemes`, `host`, `basePath`) | `config.baseUrl`, com as variáveis do servidor no valor padrão. Servidor relativo usa a URL da spec ou `{{BASE_URL}}`. Os outros servidores aparecem como aviso. |
-| `security` e `securitySchemes` | `config.auth` sem valor: bearer, basic, API key (header ou query) e OAuth2 client credentials ou password, com `{{<API>_TOKEN}}`, `{{<API>_CLIENT_SECRET}}` etc. para o ambiente preencher como segredo. Fluxos que pedem o navegador e OpenID Connect ficam como aviso. |
-| `security` da operação | `requiresAuth` do endpoint ([gate de acesso](tests.md#gate-de-acesso-requiresauth)): `true` com uma exigência (da operação ou a global), `false` com `security: []` ou, numa spec que declara segurança em algum lugar, sem `security` na operação nem global. Uma exigência vazia (`{}`, auth opcional) ou uma spec sem nenhuma exigência deixam o campo de fora. |
-| Tag | Conector filho com `extends` do raiz (a primeira tag da operação). Operação sem tag fica no raiz. |
-| Operação | Endpoint: `operationId` vira o id, `summary` o nome, `description` a descrição (com **Obsoleto.** quando `deprecated`). Parâmetros de query e header obrigatórios, ou com exemplo/padrão, entram com o valor de exemplo. |
-| `components.schemas` (Swagger: `definitions`) | Um [schema compartilhado](catalog.md#schemas-compartilhados) por componente usado, em `schemas/<Nome>.schema.json`, citado pelos endpoints como `{"$ref": "schema:<Nome>"}`. Renomear um campo do `Pedido` é uma edição só, e vale para todo endpoint que o usa. |
-| `requestBody` JSON (Swagger: parâmetro `in: body`) | `bodySchema` em JSON Schema 2020-12, citando os componentes (referências recursivas continuam), e `body` com o exemplo da spec ou um gerado do schema (sem os campos `readOnly`). Texto e XML entram como texto com o `Content-Type`. |
-| `requestBody` urlencoded ou multipart (Swagger: parâmetros `in: formData`) | `payload` com um campo de texto por propriedade, com o exemplo. Campos de arquivo ficam de fora, com aviso, para escolher o arquivo no Quick Request. |
+| `info` | Root connector: `title` becomes the name and id, `version` the version (MAJOR.MINOR.PATCH), `description` the description. |
+| `servers[0]` (Swagger: `schemes`, `host`, `basePath`) | `config.baseUrl`, with the server variables at their default values. A relative server uses the spec's URL or `{{BASE_URL}}`. Other servers show up as a warning. |
+| `security` and `securitySchemes` | `config.auth` without values: bearer, basic, API key (header or query) and OAuth2 client credentials or password, with `{{<API>_TOKEN}}`, `{{<API>_CLIENT_SECRET}}` and so on for the environment to fill in as secrets. Flows that need the browser and OpenID Connect show up as a warning. |
+| Operation `security` | The endpoint's `requiresAuth` ([access gate](tests.md#access-gate-requiresauth)): `true` with a requirement (on the operation or global), `false` with `security: []` or, in a spec that declares security somewhere, with no `security` on the operation and none global. An empty requirement (`{}`, optional auth) or a spec with no requirements at all leaves the field out. |
+| Tag | A child connector that `extends` the root (the operation's first tag). Untagged operations stay on the root. |
+| Operation | Endpoint: `operationId` becomes the id, `summary` the name, `description` the description (with **Obsoleto.** (Deprecated.) when `deprecated`). Required query and header parameters, or ones with an example/default, come in with the example value. |
+| `components.schemas` (Swagger: `definitions`) | One [shared schema](catalog.md#shared-schemas) per component used, in `schemas/<Name>.schema.json`, referenced by endpoints as `{"$ref": "schema:<Name>"}`. Renaming a field of `Pedido` is a single edit, and it applies to every endpoint that uses it. |
+| JSON `requestBody` (Swagger: `in: body` parameter) | `bodySchema` in JSON Schema 2020-12, referencing the components (recursive references still work), and `body` with the spec's example or one generated from the schema (without `readOnly` fields). Text and XML come in as text with their `Content-Type`. |
+| urlencoded or multipart `requestBody` (Swagger: `in: formData` parameters) | `payload` with one text field per property, with the example. File fields are left out, with a warning, so you can pick the file in Quick Request. |
 
-`nullable`, `exclusiveMinimum` booleano e as outras palavras só do OpenAPI são traduzidas para o
-JSON Schema que o validador dos cenários usa. Parâmetros em cookie, servidores por operação e
-referências a outros arquivos aparecem como aviso, com as operações. Um exemplo da spec num campo com nome de
-credencial (`api_key`, `password`, `client_secret`...) ou com formato de credencial (JWT, chave da
-AWS) não vai para o arquivo versionado: vira `{{<API>_<CAMPO>}}` para o ambiente preencher.
+`nullable`, boolean `exclusiveMinimum` and the other OpenAPI-only keywords are translated into the
+JSON Schema the scenario validator uses. Cookie parameters, per-operation servers and
+references to other files show up as warnings, with the operations. A spec example in a field with a
+credential name (`api_key`, `password`, `client_secret`...) or a credential format (JWT, AWS
+key) doesn't go into the versioned file: it becomes `{{<API>_<FIELD>}}` for the environment to fill in.
 
-O conector raiz guarda de onde a spec veio (`source.location`: a URL, ou o caminho relativo à
-pasta do projeto quando o arquivo está dentro dela) e cada endpoint guarda a operação e um hash
-do que veio da spec (`source.operation` e `source.hash`).
+The root connector remembers where the spec came from (`source.location`: the URL, or the path relative to the
+project folder when the file is inside it) and each endpoint stores the operation and a hash
+of what came from the spec (`source.operation` and `source.hash`).
 
-### Reimportar a spec
+### Reimporting the spec
 
-**Reimportar a spec**, no cabeçalho de um conector importado de OpenAPI no Catálogo (ou no menu
-de contexto dele), lê a spec de novo de `source.location` e abre a revisão. Importar a mesma spec
-(ou a mesma URL) pela aba **Importar** dá no mesmo, inclusive se o título mudou. Cada operação é
-achada pelo `operationId` e, depois, por método e caminho, em qualquer conector da família do
-raiz; o hash diz o que mudou de cada lado:
+**Reimportar a spec** (Reimport the spec), in the header of a connector imported from OpenAPI in the Catalog (or in its context
+menu), reads the spec again from `source.location` and opens the review. Importing the same spec
+(or the same URL) from the **Importar** (Import) tab does the same, even if the title changed. Each operation is
+matched by `operationId` and then by method and path, in any connector of the root's
+family; the hash says what changed on each side:
 
-| Situação | Na revisão | Padrão |
+| Situation | In the review | Default |
 | --- | --- | --- |
-| Operação nova | **novo** | Entra no conector da tag (que é criado se não existir). |
-| Mudou só na spec | **mudou na spec** | Aplica a spec: nome, descrição, método, caminho, headers, query, `bodySchema` e corpo (`body` ou `payload`). |
-| Mudou na spec e foi editada no projeto | **conflito** | Mantém a versão do projeto. |
-| Saiu da spec | **saiu da spec** | Mantém o endpoint. |
-| Endpoint feito no projeto com o método e o caminho de uma operação | **vinculado à spec** | Passa a seguir a operação, sem duplicar; se diferir, mantém a versão do projeto. |
+| New operation | **novo** (new) | Goes into the tag's connector (created if it doesn't exist). |
+| Changed only in the spec | **mudou na spec** (changed in the spec) | Applies the spec: name, description, method, path, headers, query, `bodySchema` and body (`body` or `payload`). |
+| Changed in the spec and edited in the project | **conflito** (conflict) | Keeps the project's version. |
+| Removed from the spec | **saiu da spec** (removed from the spec) | Keeps the endpoint. |
+| Endpoint made in the project with the method and path of an operation | **vinculado à spec** (linked to the spec) | Starts following the operation, without duplicating; if it differs, keeps the project's version. |
 
-Os schemas compartilhados seguem a mesma regra: cada arquivo guarda de que spec veio e o hash do
-que veio dela (`"x-vvpost": {"source", "hash"}`). Na reimportação, um schema que ninguém editou é
-atualizado com a spec, e um editado no projeto fica como está (a revisão avisa). Um nome que o
-projeto já usa para outro schema ganha sufixo (`Pedido_2`), e as citações do import acompanham.
+Shared schemas follow the same rule: each file records which spec it came from and the hash of
+what came from it (`"x-vvpost": {"source", "hash"}`). On reimport, a schema nobody edited is
+updated from the spec, and one edited in the project stays as it is (the review warns). A name the
+project already uses for another schema gets a suffix (`Pedido_2`), and the import's references follow it.
 
-Selecionar o endpoint mostra as diferenças campo a campo (projeto → spec) e deixa trocar a
-escolha (aplicar a spec, ou apagar o que saiu dela). Cenários, documentação e o resto do endpoint
-ficam sempre; o id também, para os fluxos e cenários que apontam para ele. Uma operação que só
-trocou de tag continua onde está.
+Selecting the endpoint shows the field-by-field differences (project → spec) and lets you change the
+choice (apply the spec, or delete what was removed from it). Scenarios, documentation and the rest of the endpoint
+always stay; so does the id, for the flows and scenarios that point to it. An operation that only
+changed tags stays where it is.
 
-Num time em que a spec é gerada pelo código, o `vvpost sync` faz a reimportação sem revisão, com a
-spec ganhando nos campos de contrato, e o `vvpost sync --check` barra no CI o projeto que ficou
-para trás ([A OpenAPI do código como fonte do contrato](openapi-sync.md)).
+On a team where the spec is generated from code, `vvpost sync` does the reimport without review, with the
+spec winning on contract fields, and `vvpost sync --check` blocks a project that fell
+behind in CI ([The code's OpenAPI as the source of the contract](openapi-sync.md)).
 
-O CLI faz o mesmo com `vvpost import <spec | URL>` ou `vvpost import --reimport <conector>`
-(`--spec-wins` resolve os conflitos com a spec e `--prune` apaga o que saiu dela), e o MCP com
-`import_openapi` (`syncDecisions` por `<conector>/<endpoint>`). O código fica em
-`src/main/importers/openapi.ts` (conversão) e em `syncSpecs` de `src/main/importers/plan.ts`.
+The CLI does the same with `vvpost import <spec | URL>` or `vvpost import --reimport <connector>`
+(`--spec-wins` resolves conflicts in favor of the spec and `--prune` deletes what was removed from it), and MCP with
+`import_openapi` (`syncDecisions` per `<connector>/<endpoint>`). The code lives in
+`src/main/importers/openapi.ts` (conversion) and in `syncSpecs` in `src/main/importers/plan.ts`.
 
-## Importar do Postman
+## Importing from Postman
 
-A aba **Importar** lê coleções v2.0/v2.1 e ambientes exportados do Postman (vários
-arquivos de uma vez) e importa direto no projeto aberto (ou numa pasta escolhida). Nada é gravado
-antes da revisão, que mostra a árvore resultante, os arquivos que serão criados ou alterados e
-deixa ajustar o import:
+The **Importar** (Import) tab reads v2.0/v2.1 collections and environments exported from Postman (several
+files at once) and imports them straight into the open project (or into a chosen folder). Nothing is written
+before the review, which shows the resulting tree and the files that will be created or changed, and
+lets you adjust the import:
 
 ```
 connectors/<id>.connector.vvpost.json    um conector por coleção, pasta e origem extra
@@ -210,97 +212,97 @@ environments/<nome>.env.json             um por ambiente do Postman e um com as 
 
 | Postman | VVPost |
 | --- | --- |
-| Coleção | Conector raiz. A origem mais usada vira `config.baseUrl`, a auth vira `config.headers`. |
-| Pasta | Conector filho com `extends` do pai: auth e headers continuam em cascata. |
-| Requisição | Endpoint: método, path (`:id` vira `{id}`), query, headers e corpo (JSON é parseado). |
-| Corpo form-data, x-www-form-urlencoded e binário | `payload` do endpoint (`multipart`, `urlencoded` ou `binary`), com os campos de arquivo. O caminho do arquivo é o da máquina de quem exportou e aparece como aviso para conferir. |
-| Requisição em outro host | Conector auxiliar `<pasta>.<host>` que herda da pasta e só troca a `baseUrl`. |
-| Auth bearer, basic, API key, OAuth2 (token) | Header `Authorization`/API key, ou query param. |
-| Scripts de pre-request e de teste | Scripts `pre` e `post` ([quick-request.md](quick-request.md#scripts-pre-e-post)): os da coleção e das pastas em `config.scripts` do conector, os da requisição em `scripts` do endpoint. O `pm.*` é traduzido para a API `vv` (tabela abaixo). |
-| Teste `pm.response.to.have.status(201)` | Além do script, um cenário com a asserção `status equals 201`, para o endpoint entrar na matriz de testes. |
-| Variáveis da coleção e ambientes | Arquivos de ambiente. Nomes inválidos (`base-url`) viram `base_url`, e as referências são reescritas. |
+| Collection | Root connector. The most-used origin becomes `config.baseUrl`, the auth becomes `config.headers`. |
+| Folder | Child connector that `extends` its parent: auth and headers keep cascading. |
+| Request | Endpoint: method, path (`:id` becomes `{id}`), query, headers and body (JSON is parsed). |
+| form-data, x-www-form-urlencoded and binary body | The endpoint's `payload` (`multipart`, `urlencoded` or `binary`), with the file fields. The file path is the one on the exporter's machine and shows up as a warning to check. |
+| Request to another host | A helper connector `<folder>.<host>` that inherits from the folder and only changes the `baseUrl`. |
+| Bearer, basic, API key, OAuth2 (token) auth | `Authorization`/API key header, or a query param. |
+| Pre-request and test scripts | `pre` and `post` scripts ([quick-request.md](quick-request.md#pre-and-post-scripts)): the collection's and folders' go into the connector's `config.scripts`, the request's into the endpoint's `scripts`. `pm.*` is translated to the `vv` API (table below). |
+| `pm.response.to.have.status(201)` test | Besides the script, a scenario with the assertion `status equals 201`, so the endpoint enters the test matrix. |
+| Collection variables and environments | Environment files. Invalid names (`base-url`) become `base_url`, and references are rewritten. |
 
-Nenhum segredo vai para arquivo versionado. São tratados como segredo: variáveis com nome de
-credencial (`token`, `password`, `client_secret`, `api_key`...), do tipo *secret* no Postman,
-usadas em autenticação ou com formato de credencial (JWT, chaves da AWS/GitHub/Stripe). Elas
-ficam com `__REQUIRED_SECRET__` e o valor real vai para o [cofre local](security-model.md#cofre-local). Um valor
-fixo numa auth, num header sensível ou num parâmetro com nome de segredo vira uma variável nova
-(`X_API_KEY`, `BASIC_CREDENTIALS`...) do mesmo jeito. Os valores nunca chegam ao renderer: a
-prévia mostra só os nomes.
+No secret goes into a versioned file. These are treated as secrets: variables with a
+credential name (`token`, `password`, `client_secret`, `api_key`...), Postman variables of type *secret*,
+variables used in authentication or with a credential format (JWT, AWS/GitHub/Stripe keys). They
+get `__REQUIRED_SECRET__` and the real value goes to the [local vault](security-model.md#local-vault). A fixed
+value in an auth, a sensitive header or a parameter with a secret-like name becomes a new variable
+(`X_API_KEY`, `BASIC_CREDENTIALS`...) the same way. The values never reach the renderer: the
+preview shows only the names.
 
-| Postman | API `vv` |
+| Postman | `vv` API |
 | --- | --- |
-| `pm.environment`, `pm.variables`, `pm.collectionVariables`, `pm.globals` (`get`, `set`, `unset`, `has`, `toObject`) | `vv.variables`, um escopo só: o ambiente mais o que os scripts definem. Nomes inválidos seguem a troca dos `{{x}}`. |
-| `pm.test`, `pm.expect` | `vv.test`, `vv.expect` (asserções no estilo chai). |
-| `pm.response.json()`, `.text()`, `.code`, `.responseTime`, `.headers.get(nome)` | `vv.response.json()`, `.text()`, `.code`, `.responseTime`, `.header(nome)`. |
-| `pm.response.to.have.status(n)`, `.to.be.ok`, `.to.have.header(nome)` | `vv.expect(vv.response).to.have.status(n)`, código entre 200 e 299, `vv.expect(vv.response.headers).to.have.property(nome)`. |
+| `pm.environment`, `pm.variables`, `pm.collectionVariables`, `pm.globals` (`get`, `set`, `unset`, `has`, `toObject`) | `vv.variables`, a single scope: the environment plus whatever scripts set. Invalid names follow the same renaming as the `{{x}}`s. |
+| `pm.test`, `pm.expect` | `vv.test`, `vv.expect` (chai-style assertions). |
+| `pm.response.json()`, `.text()`, `.code`, `.responseTime`, `.headers.get(name)` | `vv.response.json()`, `.text()`, `.code`, `.responseTime`, `.header(name)`. |
+| `pm.response.to.have.status(n)`, `.to.be.ok`, `.to.have.header(name)` | `vv.expect(vv.response).to.have.status(n)`, a code between 200 and 299, `vv.expect(vv.response.headers).to.have.property(name)`. |
 | `pm.request.headers.add/upsert/remove/get`, `pm.request.url`, `.method`, `.body.raw` | `vv.request.setHeader/removeHeader/header`, `vv.request.url`, `.method`, `.body`. |
 | `postman.setEnvironmentVariable`, `responseBody`, `responseCode.code`, `responseTime` | `vv.variables.set`, `vv.response.text()`, `vv.response.code`, `vv.response.responseTime`. |
 
-O que não tem tradução (`pm.sendRequest`, `pm.info`, `pm.cookies`, `tests[...]`, `require`) fica no
-script como estava, com um aviso na prévia que nomeia o que reescrever; até lá o script falha ao
-rodar com `SCRIPT_ERROR` (no pre) ou com o erro na aba Testes (no post). Um
-`pm.environment.set('nome', 'valor')` com um valor com cara de credencial sai do script e vira uma
-variável secreta do ambiente, e um segredo conhecido escrito no meio de um script vira `{{NOME}}`.
+Anything without a translation (`pm.sendRequest`, `pm.info`, `pm.cookies`, `tests[...]`, `require`) stays in the
+script as it was, with a warning in the preview naming what to rewrite; until then the script fails when it
+runs, with `SCRIPT_ERROR` (in pre) or with the error in the Tests tab (in post). A
+`pm.environment.set('name', 'value')` with a credential-looking value is taken out of the script and becomes a
+secret environment variable, and a known secret written in the middle of a script becomes `{{NAME}}`.
 
-Também aparecem como aviso na prévia auths sem equivalente, métodos fora do padrão e URLs que não
-são HTTP(S).
+Auths without an equivalent, non-standard methods and URLs that aren't
+HTTP(S) also show up as warnings in the preview.
 
-### Revisão antes de gravar
+### Review before writing
 
-- **Hierarquia:** renomear conectores e endpoints, trocar o pai de um conector (inclusive por um
-  conector que já está no projeto, para herdar a auth dele), desfazer uma pasta (endpoints e
-  filhos sobem para o pai), agrupar endpoints num conector filho novo, mover um endpoint para
-  outro conector do import ou do projeto e deixar conectores, endpoints ou ambientes de fora. Mover
-  para um conector com outra URL base gera um aviso.
-- **Requisições como cenários:** requisições que são variações de outro endpoint (mesmo método e
-  caminho, ou um caminho concreto como `/users/999` de `/users/{id}`) aparecem como sugestão, e
-  **Mesclar em cenários** transforma cada uma num cenário de teste do endpoint: corpo, headers e
-  query diferentes viram `overrides` (um header ou parâmetro que some vira `null`), o trecho
-  concreto do caminho vira `pathParams` e o teste de status do Postman vira a asserção (sem
-  teste, `status < 500`, com aviso). Também dá para escolher o endpoint de destino à mão,
-  inclusive um endpoint do projeto.
-- **Ids que já existem no projeto:** o padrão é **mesclar** (mantém o conector ou ambiente do
-  projeto e acrescenta só endpoints, cenários e variáveis novos, sem trocar valores nem
-  segredos já salvos); **importar como novo** usa outro id e **substituir** regrava. Reimportar
-  a mesma coleção sem mudanças não altera nenhum arquivo.
+- **Hierarchy:** rename connectors and endpoints, change a connector's parent (including to a
+  connector already in the project, to inherit its auth), dissolve a folder (endpoints and
+  children move up to the parent), group endpoints into a new child connector, move an endpoint to
+  another connector in the import or in the project, and leave connectors, endpoints or environments out. Moving
+  to a connector with a different base URL produces a warning.
+- **Requests as scenarios:** requests that are variations of another endpoint (same method and
+  path, or a concrete path like `/users/999` for `/users/{id}`) show up as suggestions, and
+  **Mesclar em cenários** (Merge into scenarios) turns each one into a test scenario for the endpoint: a different body, headers and
+  query become `overrides` (a header or parameter that disappears becomes `null`), the concrete part
+  of the path becomes `pathParams` and the Postman status test becomes the assertion (without a
+  test, `status < 500`, with a warning). You can also pick the target endpoint by hand,
+  including an endpoint in the project.
+- **Ids that already exist in the project:** the default is **mesclar** (merge: keeps the project's connector or
+  environment and adds only new endpoints, scenarios and variables, without changing values or
+  secrets already saved); **importar como novo** (import as new) uses a different id and **substituir** (replace) rewrites it. Reimporting
+  the same unchanged collection doesn't touch any file.
 
-Cada ajuste entra numa lista com desfazer, e a revisão é recalculada no main process a cada
-mudança. A gravação usa a mesma camada de escrita do projeto que o MCP (`src/main/project`), em
-lote: valida schemas, herança e credenciais literais de tudo e só então grava; com qualquer
-erro, nada muda e a prévia mostra o motivo. A conversão e os ajustes ficam em
-`src/main/importers/plan.ts` (`planImport`), que devolve a lista de operações da camada.
+Each adjustment goes into a list with undo, and the review is recomputed in the main process on every
+change. Writing uses the same project write layer as MCP (`src/main/project`), as a
+batch: it validates schemas, inheritance and literal credentials for everything and only then writes; on any
+error, nothing changes and the preview shows why. The conversion and adjustments live in
+`src/main/importers/plan.ts` (`planImport`), which returns the layer's list of operations.
 
-## Importar do Insomnia, do Bruno, de HAR e de WSDL
+## Importing from Insomnia, Bruno, HAR and WSDL
 
-![Revisão do import de uma pasta do Bruno](assets/screenshots/importar-bruno.png)
+![Reviewing the import of a Bruno folder](assets/screenshots/importar-bruno.png)
 
-**Escolher arquivos…** também aceita exportações do Insomnia, `.bru` soltos e a exportação JSON do
-Bruno, arquivos `.har` e `.wsdl` (vários de uma vez, misturados com os do Postman), e **Pasta do
-Bruno…** lê a pasta de uma coleção do Bruno. Cada formato é traduzido para uma coleção v2.1 do
-Postman em memória e passa pelo mesmo conversor e pela mesma revisão: a hierarquia vira conectores
-com `extends`, os valores de credencial vão para o vault, os scripts são traduzidos para a API `vv`
-e os ajustes, a mesclagem em cenários e os modos para ids que já existem funcionam igual.
+**Escolher arquivos…** (Choose files…) also accepts Insomnia exports, loose `.bru` files and Bruno's JSON
+export, `.har` and `.wsdl` files (several at once, mixed with Postman ones), and **Pasta do
+Bruno…** (Bruno folder…) reads a Bruno collection folder. Each format is translated into an in-memory Postman v2.1
+collection and goes through the same converter and the same review: the hierarchy becomes connectors
+with `extends`, credential values go to the vault, scripts are translated to the `vv` API,
+and adjustments, merging into scenarios and the modes for existing ids work the same way.
 
-| Formato | O que é lido |
+| Format | What's read |
 | --- | --- |
-| Insomnia | Exportação v4 (JSON, `__export_format: 4`) e v5 (YAML, `type: collection.insomnia.rest/5.0`). O workspace vira o conector raiz e cada pasta um filho; o ambiente base e cada subambiente (com o base por baixo) viram ambientes, e as variáveis das pastas entram nas da coleção. `{{ _.nome }}` vira `{{nome}}` (objetos aninhados viram `a_b`), `{% uuid %}` vira `{{$uuid}}` e `{% now %}` vira `{{$timestamp}}` ou `{{$isoTimestamp}}`; outras tags (`{% response %}`, `{% prompt %}`) ficam como estão, com aviso. Os scripts do Insomnia usam a API `insomnia.*`, que é a do Postman com outro nome. Num ambiente privado, o que ele define é segredo. Requisições gRPC e WebSocket, testes de unidade e documentos de design ficam de fora, com aviso. |
-| Bruno | A pasta da coleção (`bruno.json`, `collection.bru`, `folder.bru`, as requisições e `environments/*.bru`), `.bru` soltos (o lote vira uma coleção; um `.bru` só com `vars` vira ambiente) e a exportação JSON. `vars:secret` e o `.env` (de `{{process.env.X}}`, só as variáveis usadas) vão para o vault. Os headers da coleção e das pastas vão para cada requisição, e as variáveis de pasta para as da coleção. `bru.setEnvVar`/`getEnvVar`/`setVar`, `req.setHeader`/`getHeader`, `res.status`/`body`/`getHeader`, `test` e `expect` viram a API `vv`; o bloco `assert` (`eq`, `neq`, `gt`, `contains`, `isArray`, `matches`...) vira `vv.test` no script post, e `res.status: eq 200` também vira cenário. O que fica sem tradução (`bru.runRequest`, `bru.sendRequest`) aparece no aviso. |
-| HAR | O que o DevTools, o Charles, o Fiddler e o mitmproxy exportam. Cada origem vira um conector filho e cada método + caminho um endpoint, com a primeira chamada como modelo; as repetidas entram só como exemplos de resposta (um por status). Arquivos estáticos, preflights de CORS e os headers que o navegador põe sozinho (`user-agent`, `sec-*`, `referer`...) ficam de fora. Um `Authorization` igual em todas as chamadas de uma origem vira a auth do conector. As respostas viram `examples` (para a documentação e o [mock server](mock.md)) sem `Set-Cookie` e sem os campos com nome ou formato de credencial (`access_token`, JWT...), que ficam como `<removido no import>`. |
-| WSDL | WSDL 1.1 com SOAP 1.1 ou 1.2, estilos document/literal (inclusive wrapped) e rpc. Cada serviço vira um conector com a URL do `soap:address`, e cada operação um `POST` com o `SOAPAction` (no SOAP 1.2, o `action` do `Content-Type`) e um envelope de exemplo montado do XSD: o valor pelo tipo (`0`, `false`, datas, o primeiro valor de um `enumeration`, `?` para texto), atributos, extensões de tipo, e comentários de opcional e de repetição. Quando o serviço tem portas SOAP 1.1 e 1.2, ficam as 1.1. WSDL 2.0 e schemas de outros arquivos (`xsd:import` com `schemaLocation`) não são lidos; o exemplo avisa. Operações SOAP no mesmo caminho não são sugeridas como variações umas das outras. |
+| Insomnia | v4 export (JSON, `__export_format: 4`) and v5 (YAML, `type: collection.insomnia.rest/5.0`). The workspace becomes the root connector and each folder a child; the base environment and each sub-environment (with the base underneath) become environments, and folder variables go into the collection's. `{{ _.name }}` becomes `{{name}}` (nested objects become `a_b`), `{% uuid %}` becomes `{{$uuid}}` and `{% now %}` becomes `{{$timestamp}}` or `{{$isoTimestamp}}`; other tags (`{% response %}`, `{% prompt %}`) stay as they are, with a warning. Insomnia scripts use the `insomnia.*` API, which is Postman's under another name. In a private environment, whatever it defines is a secret. gRPC and WebSocket requests, unit tests and design documents are left out, with a warning. |
+| Bruno | The collection folder (`bruno.json`, `collection.bru`, `folder.bru`, the requests and `environments/*.bru`), loose `.bru` files (the batch becomes a collection; a `.bru` with only `vars` becomes an environment) and the JSON export. `vars:secret` and the `.env` file (from `{{process.env.X}}`, only the variables in use) go to the vault. Collection and folder headers go onto each request, and folder variables into the collection's. `bru.setEnvVar`/`getEnvVar`/`setVar`, `req.setHeader`/`getHeader`, `res.status`/`body`/`getHeader`, `test` and `expect` become the `vv` API; the `assert` block (`eq`, `neq`, `gt`, `contains`, `isArray`, `matches`...) becomes `vv.test` in the post script, and `res.status: eq 200` also becomes a scenario. Whatever has no translation (`bru.runRequest`, `bru.sendRequest`) shows up in the warning. |
+| HAR | What DevTools, Charles, Fiddler and mitmproxy export. Each origin becomes a child connector and each method + path an endpoint, with the first call as the template; repeated calls come in only as response examples (one per status). Static files, CORS preflights and the headers the browser adds on its own (`user-agent`, `sec-*`, `referer`...) are left out. An `Authorization` that's identical across every call to an origin becomes the connector's auth. Responses become `examples` (for the documentation and the [mock server](mock.md)) without `Set-Cookie` and without fields with a credential name or format (`access_token`, JWT...), which become `<removido no import>`. |
+| WSDL | WSDL 1.1 with SOAP 1.1 or 1.2, document/literal (including wrapped) and rpc styles. Each service becomes a connector with the `soap:address` URL, and each operation a `POST` with the `SOAPAction` (in SOAP 1.2, the `action` in the `Content-Type`) and a sample envelope built from the XSD: the value by type (`0`, `false`, dates, the first value of an `enumeration`, `?` for text), attributes, type extensions, and comments marking optional and repeated elements. When a service has both SOAP 1.1 and 1.2 ports, the 1.1 ones are kept. WSDL 2.0 and schemas from other files (`xsd:import` with `schemaLocation`) aren't read; the example warns. SOAP operations on the same path aren't suggested as variations of each other. |
 
-As auths que o VVPost executa no conector entram como `config.auth`, com os segredos em `{{VAR}}`:
-Digest, NTLM (`DOMINIO\usuário` do Insomnia vira `domain`), AWS Signature v4 (o IAM do Insomnia, o
-`awsv4` do Bruno e do Postman), OAuth 1.0 e OAuth2 client credentials e password (com o token
-endpoint); os outros fluxos do OAuth2 continuam como token fixo. Bearer, basic e API key continuam
-como headers. Como no VVPost a auth executada é do conector, uma requisição com auth própria dessas
-fica num conector filho com ela (`Pedidos (Upload)`), com aviso. Numa coleção do Postman, essas
-auths entram do mesmo jeito, e os exemplos salvos das requisições (`response`) viram `examples`.
+The auths VVPost runs on the connector come in as `config.auth`, with secrets in `{{VAR}}`:
+Digest, NTLM (Insomnia's `DOMAIN\user` becomes `domain`), AWS Signature v4 (Insomnia's IAM,
+Bruno's and Postman's `awsv4`), OAuth 1.0 and OAuth2 client credentials and password (with the token
+endpoint); the other OAuth2 flows remain a fixed token. Bearer, basic and API key remain
+headers. Since in VVPost the auth that runs belongs to the connector, a request with its own auth of one of these kinds
+goes into a child connector carrying it (`Pedidos (Upload)`), with a warning. In a Postman collection, these
+auths come in the same way, and the requests' saved examples (`response`) become `examples`.
 
-![Insomnia, HAR e WSDL no mesmo import](assets/screenshots/importar-insomnia-har-wsdl.png)
+![Insomnia, HAR and WSDL in the same import](assets/screenshots/importar-insomnia-har-wsdl.png)
 
-O CLI aceita os mesmos arquivos e a pasta do Bruno (`vvpost import ./colecao-bruno captura.har
-servico.wsdl`), e o MCP tem `import_collection` (arquivo ou pasta dentro do projeto, URL ou o
-conteúdo), pelo mesmo plano da revisão. O código fica em `src/main/importers/` (`insomnia.ts`,
-`bruno.ts`, `har.ts`, `wsdl.ts` e o leitor de XML `xml.ts`, que não expande entidades nem busca
-nada de fora).
+The CLI accepts the same files and the Bruno folder (`vvpost import ./colecao-bruno captura.har
+servico.wsdl`), and MCP has `import_collection` (a file or folder inside the project, a URL or the
+content), through the same plan as the review. The code lives in `src/main/importers/` (`insomnia.ts`,
+`bruno.ts`, `har.ts`, `wsdl.ts` and the XML reader `xml.ts`, which doesn't expand entities or fetch
+anything from outside).

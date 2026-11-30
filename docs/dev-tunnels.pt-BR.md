@@ -1,8 +1,8 @@
+[English](dev-tunnels.md) · **Português**
+
 # Dev Tunnels para webhooks
 
-*[Read in English](dev-tunnels.md)*
-
-O [servidor local de webhooks](webhooks.md) escuta em `127.0.0.1:4480`, que um provedor de
+O [servidor local de webhooks](webhooks.pt-BR.md) escuta em `127.0.0.1:4480`, que um provedor de
 pagamento, o GitHub ou o sandbox de um parceiro na internet não alcançam. O VVPost abre um **Dev
 Tunnel da Microsoft** para ele, a mesma URL pública que o Visual Studio usa para depurar webhooks,
 e assim um fluxo pode criar um pedido num sandbox de verdade, mandar a própria URL de callback e
@@ -112,12 +112,12 @@ webhooks liga o servidor).
 
 - **Acesso anônimo.** Quem manda webhook não faz login na Microsoft, então o túnel aceita conexões
   anônimas: qualquer um com a URL chega ao servidor de webhooks (e só a ele, na porta dele). Use
-  [assinatura](webhooks.md#configurar-hooks) nos hooks que disparam fluxos e feche o túnel quando
+  [assinatura](webhooks.pt-BR.md#configurar-hooks) nos hooks que disparam fluxos e feche o túnel quando
   terminar. Os limites de disparo do servidor continuam valendo.
 - **Hosts.** O servidor aceita o host do túnel só enquanto aquele túnel está aberto. Requisição com
   header `Origin` (uma página no navegador) continua recusada.
 - **Política.** O túnel faz parte do servidor de webhooks: com `webhooks` desligado pela organização
-  ([recursos desligados](security-model.md#recursos-desligados)), não há servidor nem túnel.
+  ([recursos desligados](security-model.pt-BR.md#recursos-desligados)), não há servidor nem túnel.
 - **Rede.** O CLI fala com `global.rel.tunnels.api.visualstudio.com`,
   `*.rel.tunnels.api.visualstudio.com`, `*.devtunnels.ms` e os hosts de login
   (`login.microsoftonline.com`, `github.com`). Um proxy corporativo é lido pelo CLI de

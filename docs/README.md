@@ -1,51 +1,57 @@
-# Documentação do VVPost
+**English** · [Português](README.pt-BR.md)
 
-O VVPost é um workspace de documentação viva para backend. Conectores, endpoints, cenários de
-teste, fluxos, diagramas e páginas em Markdown são arquivos do projeto que se citam em vez de se
-copiar, e o app, o CLI e o servidor MCP leem e gravam esses arquivos pelas mesmas regras. Por isso a
-documentação pode ser executada (cada endpoint tem **Testar**, cada exemplo pode ser um cenário),
-conferida no CI (`validate`, `lint`, `sync --check`) e mantida por um agente de IA sem que ele veja
-as credenciais. No app, o projeto abre como um workspace, com um explorador e abas cujo editor muda
-pelo tipo do arquivo. Comece pelo [Documento do projeto](documentation.md) e pela
-[Interface](interface.md).
+# VVPost documentation
 
-## Guias de uso
+VVPost is a living documentation workspace for backends. Connectors, endpoints, test scenarios,
+flows, diagrams and Markdown pages are project files that reference each other instead of copying,
+and the app, the CLI and the MCP server read and write those files under the same rules. That's
+why the documentation can be run (every endpoint has **Testar**, "Try it"; every example can be a
+scenario), checked in CI (`validate`, `lint`, `sync --check`) and maintained by an AI agent without
+it ever seeing the credentials. In the app, the project opens as a workspace, with an explorer and
+tabs whose editor changes with the file type. Start with the [Project document](documentation.md)
+and the [Interface](interface.md).
 
-| Guia | O que cobre |
+The app's interface is currently in Portuguese. These guides quote UI labels exactly as they appear
+on screen, usually with an English translation alongside. Every page has a Portuguese version,
+linked at the top.
+
+## User guides
+
+| Guide | What it covers |
 | --- | --- |
-| [Interface](interface.md) | Workspace de abas, explorador, botão Novo, módulos, atalhos, Command Palette, menus de contexto, primeiros passos e conta |
-| [Quick Request e auth headless](quick-request.md) | Disparo, Params, modos da resposta, histórico, conectores no Quick Request e os tipos de auth |
-| [Catálogo e documentação viva](catalog.md) | Árvore de herança, configuração efetiva, Markdown e Mermaid, validação de corpo, editor e documentação rica em `.md` e PDF |
-| [Documento do projeto](documentation.md) | Markdown com prévia em PDF: modelo com logo, capa, cabeçalho e rodapé, diretivas de trechos, modelos C4/arc42/Diátaxis/ADR, Testar, CLI e MCP |
-| [Enviar para…](publish.md) | Exportar a documentação como site HTML estático (portal de parceiros, Backstage, com a página Mudanças), em MkDocs ou no formato de um plugin, e publicar em outro lugar (Confluence Cloud no Enterprise): o `vvpost.publish.json`, o plano com confirmação, `vvpost docs export` e os pontos de extensão |
-| [Cenários de teste](tests.md) | Matriz cenário × ambiente, overrides, asserções, expectativa por ambiente e cenários encadeados |
-| [Importar e exportar](import-export.md) | Pacote do VVPost e importadores do Postman, OpenAPI, Insomnia, Bruno, HAR e WSDL, com revisão antes de gravar |
-| [Sincronizar com a OpenAPI do código](openapi-sync.md) | Para times code-first: a spec gerada pelo código como fonte do contrato, `vvpost sync`, relatório de drift e o `--check` no CI |
-| [Lint de regras](lint.md) | Estilo e erros comuns com regras por JSONPath no formato do Spectral: ruleset padrão, ruleset do time, OpenAPI, app, `vvpost lint` (SARIF e JUnit) e MCP |
-| [Marca e produto](brand.md) | O contrato do frontend: tokens no formato W3C DTCG em `brand/`, contraste por modo, o código conferido contra os tokens no lint, as diretivas `{{> tokens}}` e `{{> contrast}}` e o `get_brand` do MCP |
-| [Adotar no time](adocao.md) | Só com o CLI e o MCP, sem o app; workspace num repositório central ou no de cada serviço; política do agente obrigatória no Enterprise |
-| [Git Workspace](git-workspace.md) | Commit com redação de segredos, branches, pull e onboarding após clone |
-| [Flow Studio](flows.md) | Formato dos fluxos, Context Engine (`$nodes`), polling, espera, asserção e nó Python |
-| [CLI para CI/CD](cli.md) | `vvpost run`, `lint`, `export`, `import`, `sync` e `docs`, JUnit e JSON, códigos de saída e segredos do CI |
-| [Prontidão](readiness.md) | O que impede o workspace de rodar, por ambiente e de uma vez: `vvpost doctor` e `check_readiness` no MCP |
-| [Servidor MCP](mcp.md) | O contrato para agentes (versões, erros com `code`, escritas atômicas), código e documentação juntos, como conectar os clientes e o que o Secret Sanitizer mascara |
-| [Secret Engine](secret-engine.md) | Emulador de Azure Key Vault, AWS Secrets Manager e HashiCorp Vault, e os pontos de extensão |
-| [Exemplos de resposta e mock server](mock.md) | Respostas de exemplo nos endpoints e o mock server local (app e `vvpost mock`) |
-| [Servidor local de webhooks](webhooks.md) | Receber, inspecionar e reenviar eventos, hooks com assinatura, disparo de fluxos e cenários, nó webhook |
-| [Dev Tunnels para webhooks](dev-tunnels.pt-BR.md) | URL pública (Dev Tunnel da Microsoft) para o servidor de webhooks: CLI `devtunnel` sem PowerShell, login por código, túnel temporário ou fixo e `{{$webhookUrl}}` nos fluxos ([English](dev-tunnels.md)) |
-| [Plugin SDK e Extensions Hub](plugins.md) | Plugins em processos com sandbox, nós e adapters de protocolo, permissões e modelo de confiança |
+| [Interface](interface.md) | Tabbed workspace, explorer, the New button, modules, shortcuts, Command Palette, context menus, first steps and account |
+| [Quick Request and headless auth](quick-request.md) | Sending, Params, response modes, history, connectors in Quick Request and the auth types |
+| [Catalog and living documentation](catalog.md) | Inheritance tree, effective configuration, Markdown and Mermaid, body validation, editor and rich documentation in `.md` and PDF |
+| [Project document](documentation.md) | Markdown with a PDF preview: template with logo, cover, header and footer, excerpt directives, C4/arc42/Diátaxis/ADR templates, Try it, CLI and MCP |
+| [Send to…](publish.md) | Export the docs as a static HTML site (partner portal, Backstage, with a Changes page), as MkDocs or in a plugin's format, and publish elsewhere (Confluence Cloud in Enterprise): `vvpost.publish.json`, the plan with confirmation, `vvpost docs export` and the extension points |
+| [Test scenarios](tests.md) | Scenario × environment matrix, overrides, assertions, per-environment expectations and chained scenarios |
+| [Import and export](import-export.md) | The VVPost bundle and importers for Postman, OpenAPI, Insomnia, Bruno, HAR and WSDL, with a review before writing |
+| [Sync with the code's OpenAPI](openapi-sync.md) | For code-first teams: the code-generated spec as the source of the contract, `vvpost sync`, the drift report and `--check` in CI |
+| [Rule lint](lint.md) | Style and common mistakes with JSONPath rules in Spectral format: default ruleset, team ruleset, OpenAPI, app, `vvpost lint` (SARIF and JUnit) and MCP |
+| [Brand and product](brand.md) | The frontend contract: W3C DTCG tokens in `brand/`, contrast per mode, code checked against the tokens by lint, the `{{> tokens}}` and `{{> contrast}}` directives and the MCP's `get_brand` |
+| [Team adoption](adocao.md) | CLI and MCP only, no app; the workspace in a central repository or in each service's; mandatory agent policy in Enterprise |
+| [Git Workspace](git-workspace.md) | Commits with secret redaction, branches, pull and onboarding after a clone |
+| [Flow Studio](flows.md) | Flow format, Context Engine (`$nodes`), polling, wait, assertion and the Python node |
+| [CLI for CI/CD](cli.md) | `vvpost run`, `lint`, `export`, `import`, `sync` and `docs`, JUnit and JSON, exit codes and CI secrets |
+| [Readiness](readiness.md) | What keeps the workspace from running, per environment and all at once: `vvpost doctor` and `check_readiness` over MCP |
+| [MCP server](mcp.md) | The agent contract (versions, errors with `code`, atomic writes), code and docs together, how to connect clients and what the Secret Sanitizer masks |
+| [Secret Engine](secret-engine.md) | Azure Key Vault, AWS Secrets Manager and HashiCorp Vault emulator, and the extension points |
+| [Response examples and mock server](mock.md) | Example responses on endpoints and the local mock server (app and `vvpost mock`) |
+| [Local webhook server](webhooks.md) | Receive, inspect and replay events, signed hooks, triggering flows and scenarios, the webhook node |
+| [Dev Tunnels for webhooks](dev-tunnels.md) | A public URL (Microsoft Dev Tunnel) for the webhook server: the `devtunnel` CLI without PowerShell, device-code login, temporary or persistent tunnels and `{{$webhookUrl}}` in flows |
+| [Plugin SDK and Extensions Hub](plugins.md) | Plugins in sandboxed processes, nodes and protocol adapters, permissions and the trust model |
 
-## Referência para quem contribui
+## Contributor reference
 
-| Documento | O que cobre |
+| Document | What it covers |
 | --- | --- |
-| [Arquitetura e contratos](architecture.md) | Partes do app, pontos de extensão, contrato de autenticação, herança e versionamento dos schemas |
-| [Modelo de segurança](security-model.md) | Secret Sanitizer, ler e usar um segredo, limites de disparo e garantias contra vazamento de segredos |
-| [Benchmark de agentes](benchmark-agentes.md) | A mesma tarefa de manutenção com e sem o VVPost: metodologia, dados brutos e resultado |
-| [Desenvolvimento](development.md) | Stack, organização do código, comandos, testes e metas de desempenho |
-| [Empacotamento](packaging.md) | Instaladores, tamanho, assinatura e o pacote npm do CLI |
-| [Schemas JSON](../packages/schemas/README.md) | Conector, ambiente, secrets engine, fluxo, plugin e pacote |
+| [Architecture and contracts](architecture.md) | Parts of the app, extension points, the authentication contract, inheritance and schema versioning |
+| [Security model](security-model.md) | Secret Sanitizer, reading vs. using a secret, dispatch limits and secret leak guarantees |
+| [Agent benchmark](benchmark-agentes.md) | The same maintenance task with and without VVPost: methodology, raw data and results |
+| [Development](development.md) | Stack, code layout, commands, tests and performance budgets |
+| [Packaging](packaging.md) | Installers, size, signing and the CLI's npm package |
+| [JSON Schemas](../packages/schemas/README.md) | Connector, environment, secrets engine, flow, plugin and bundle |
 
-O VVPost Enterprise (módulo comercial) tem documentação própria, fora deste repositório. Aqui
-ficam só os [pontos de extensão](architecture.md#pontos-de-extensão-para-o-módulo-enterprise) que o
-core oferece a ele.
+VVPost Enterprise (the commercial module) has its own documentation, outside this repository. Only
+the [extension points](architecture.md#extension-points-for-the-enterprise-module) the core offers it
+are documented here.

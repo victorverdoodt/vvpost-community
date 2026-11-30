@@ -1,20 +1,22 @@
+**English** · [Português](README.pt-BR.md)
+
 # @vvpost/schemas
 
-JSON Schemas v1 dos arquivos do workspace VVPost, tipos TypeScript
-gerados a partir deles e validadores prontos para usar no main process.
+v1 JSON Schemas for VVPost workspace files, TypeScript types generated from them, and validators
+ready to use in the main process.
 
-| Schema | Arquivo do workspace | Tipo |
+| Schema | Workspace file | Type |
 | --- | --- | --- |
 | [`connector.json`](schemas/connector.json) | `*.connector.vvpost.json` | `Connector` |
 | [`environment.json`](schemas/environment.json) | `environments/*.env.json` | `Environment` |
 | [`secrets-engine.json`](schemas/secrets-engine.json) | `.vvpost/secrets-engine.json` | `SecretsEngineConfig` |
 | [`flow.json`](schemas/flow.json) | `*.flow.vvpost.json` | `Flow` |
-| [`plugin.json`](schemas/plugin.json) | `vvpost-plugin.json` (manifesto de plugin, [docs/plugins.md](../../docs/plugins.md)) | `PluginManifest` |
-| [`bundle.json`](schemas/bundle.json) | `*.vvpost.bundle.json` (pacote de importação e exportação, [docs/import-export.md](../../docs/import-export.md)) | `Bundle` |
-| [`project.json`](schemas/project.json) | `vvpost.project.json` (uma subpasta do workspace que é um projeto, [docs/git-workspace.md](../../docs/git-workspace.md#projetos)) | `Project` |
+| [`plugin.json`](schemas/plugin.json) | `vvpost-plugin.json` (plugin manifest, [docs/plugins.md](../../docs/plugins.md)) | `PluginManifest` |
+| [`bundle.json`](schemas/bundle.json) | `*.vvpost.bundle.json` (import and export bundle, [docs/import-export.md](../../docs/import-export.md)) | `Bundle` |
+| [`project.json`](schemas/project.json) | `vvpost.project.json` (a workspace subfolder that is a project, [docs/git-workspace.md](../../docs/git-workspace.md#projects)) | `Project` |
 
-Os schemas usam JSON Schema 2020-12 e o `$id` de cada um é a URL que os arquivos
-colocam em `"$schema"` (ex.: `https://vvpost.dev/schemas/v1/connector.json`).
+The schemas use JSON Schema 2020-12, and each one's `$id` is the URL that files put in
+`"$schema"` (e.g. `https://vvpost.dev/schemas/v1/connector.json`).
 
 ```ts
 import { validateConnector, type Connector } from '@vvpost/schemas'
@@ -23,93 +25,95 @@ const result = validateConnector(JSON.parse(text))
 if (!result.ok) console.error(result.issues) // [{ path: '/endpoints/0/method', message: '...' }]
 ```
 
-## Versões
+## Versions
 
-A versão major de cada schema está na URL (`/v1/`) e o arquivo declara a dele no `"$schema"`.
-Todo `validate*` confere a versão antes da forma (`checkSchemaVersion`): sem `"$schema"` vale a
-versão atual; uma versão mais nova que a do pacote é recusada com "atualize o app"; uma mais
-antiga passa pelas migrações de `MIGRATIONS` e o resultado já vem na versão atual; uma URL de
-outro tipo é recusada. Caminho local terminado em `/<tipo>.json` (cópia do schema para o editor)
-é aceito. Campo opcional novo não muda a versão; remover, renomear, mudar significado ou
-restringir uma regra cria a `v2`, com a migração da `v1`.
+Each schema's major version is in the URL (`/v1/`), and each file declares its own in `"$schema"`.
+Every `validate*` checks the version before the shape (`checkSchemaVersion`): with no `"$schema"`,
+the current version applies; a version newer than the package's is rejected with "update the app";
+an older one goes through the `MIGRATIONS` and comes out already at the current version; a URL for
+a different type is rejected. A local path ending in `/<type>.json` (a copy of the schema for the
+editor) is accepted. A new optional field doesn't change the version; removing, renaming, changing
+the meaning of, or tightening a rule creates `v2`, with a migration from `v1`.
 
 ```ts
 import { CURRENT_SCHEMA_VERSION, checkSchemaVersion, schemaUrl } from '@vvpost/schemas'
 
 schemaUrl('connector') // https://vvpost.dev/schemas/v1/connector.json
-checkSchemaVersion(doc, 'environment') // { ok, version, doc, migrated } ou { ok: false, issues }
+checkSchemaVersion(doc, 'environment') // { ok, version, doc, migrated } or { ok: false, issues }
 ```
 
-## Regras além da forma
+## Rules beyond shape
 
-- **Ambiente:** variável com `isSecret: true` só pode ter o valor `__REQUIRED_SECRET__`
-  (o valor real fica no cofre local cifrado, fora do projeto). Um segredo de verdade num arquivo
-  commitado reprova a validação, e o template numa variável não secreta também.
-  O `value` precisa bater com o `type` declarado.
-- **Conector:** ids de endpoint únicos no conector, ids de cenário únicos no endpoint,
-  nenhum header repetido com maiúsculas diferentes no mesmo objeto, e um conector não pode
-  herdar de si mesmo. Ciclos entre conectores diferentes e pai
-  ausente dependem do catálogo inteiro: o resolvedor de herança do app
-  (`packages/core/src/connectors/resolve.ts`) aponta o erro no conector e o Catálogo o mostra, junto
-  com os conflitos de herança ([precedência](../../docs/architecture.md#precedência-e-conflitos-na-herança)) (header da cadeia com o nome do header da auth,
-  mais de 16 níveis).
-  Asserções: `exists`/`notExists` não levam `expected`, comparações exigem número,
-  `matchesSchema` exige um schema, e `status`/`responseTimeMs` não aceitam operadores de texto.
-- **Auth do conector:** um tipo por `type`, e o erro aponta só para o tipo escolhido.
-  OAuth2 `password` exige `username` e `password`; o login aceita um corpo só (`json`, `form`
-  ou `body`); mTLS exige `cert` e `key` juntos, ou `pfx` sozinho.
-- **Secret engine:** o modo escolhido exige a seção correspondente, `storageFile` é
-  um `.json` relativo ao workspace (sem `..` nem caminho absoluto), a URL do cofre é
-  HTTPS e `enforceMemoryOnly` só aceita `true` (Zero-Disk Footprint).
-- **Manifesto de plugin:** `main` relativo e dentro da pasta do plugin (sem `..` nem caminho
-  absoluto), pelo menos uma contribuição, tipos de nó e protocolos únicos no plugin, chaves de
-  campo únicas, `select` com `options` e o `default` entre elas. Tipos de nó têm namespace
-  (`acme.greet`) e `http`/`https` não são protocolos de adapter.
-- **Fluxo com herança:** um fluxo não herda de si mesmo, os headers de `defaults` não se
-  repetem com maiúsculas diferentes, os ids de cenário são únicos e `"basePath": false` só vale
-  no nó de login (com `cache`). `defaults.auth`, `defaults.tls`, `scenarios` e `examples` usam as
-  mesmas definições do conector (o `$ref` aponta para o `$id` de `connector.json`). Se a base
-  existe e o login tem a forma esperada, só o workspace inteiro diz: `compileFlows`
-  (`packages/core/src/flows/inherit.ts`) aponta o problema no arquivo ([docs/flows.md](../../docs/flows.md#herança-entre-fluxos)).
-- **Nó de plugin no fluxo:** `plugin.node` ou `plugin.adapter`; `connector` e `ignoreHttpErrors`
-  só com `adapter`. Se a contribuição existe e a config bate com os campos dela, só o app sabe
-  (depende dos plugins instalados): o nó falha com `PLUGIN_UNAVAILABLE` ou `CONFIG_ERROR`.
+- **Environment:** a variable with `isSecret: true` may only hold the value `__REQUIRED_SECRET__`
+  (the real value lives in the encrypted local vault, outside the project). A real secret in a
+  committed file fails validation, and so does the placeholder in a non-secret variable. The
+  `value` must match the declared `type`.
+- **Connector:** endpoint ids unique within the connector, scenario ids unique within the
+  endpoint, no header repeated with different casing in the same object, and a connector can't
+  inherit from itself. Cycles between different connectors and a missing parent depend on the
+  whole catalog: the app's inheritance resolver (`packages/core/src/connectors/resolve.ts`) flags
+  the error on the connector and the Catalog shows it, along with the inheritance conflicts
+  ([precedence](../../docs/architecture.md#inheritance-precedence-and-conflicts)) (a chain header
+  with the same name as the auth header, more than 16 levels). Assertions: `exists`/`notExists`
+  take no `expected`, comparisons require a number, `matchesSchema` requires a schema, and
+  `status`/`responseTimeMs` don't accept text operators.
+- **Connector auth:** one type per `type`, and the error points only to the chosen type. OAuth2
+  `password` requires `username` and `password`; login accepts a single body (`json`, `form` or
+  `body`); mTLS requires `cert` and `key` together, or `pfx` on its own.
+- **Secret engine:** the chosen mode requires its matching section, `storageFile` is a `.json`
+  relative to the workspace (no `..` and no absolute path), the vault URL is HTTPS, and
+  `enforceMemoryOnly` only accepts `true` (Zero-Disk Footprint).
+- **Plugin manifest:** `main` is relative and inside the plugin folder (no `..` and no absolute
+  path), at least one contribution, node types and protocols unique within the plugin, unique field
+  keys, `select` with `options` and its `default` among them. Node types are namespaced
+  (`acme.greet`), and `http`/`https` aren't adapter protocols.
+- **Flow with inheritance:** a flow doesn't inherit from itself, `defaults` headers aren't repeated
+  with different casing, scenario ids are unique, and `"basePath": false` is only valid on the login
+  node (with `cache`). `defaults.auth`, `defaults.tls`, `scenarios` and `examples` use the same
+  definitions as the connector (the `$ref` points to the `$id` of `connector.json`). Whether the
+  base exists and the login has the expected shape only the whole workspace can tell: `compileFlows`
+  (`packages/core/src/flows/inherit.ts`) flags the problem in the file
+  ([docs/flows.md](../../docs/flows.md#flow-inheritance)).
+- **Plugin node in a flow:** `plugin.node` or `plugin.adapter`; `connector` and `ignoreHttpErrors`
+  only with `adapter`. Whether the contribution exists and the config matches its fields only the
+  app knows (it depends on the installed plugins): the node fails with `PLUGIN_UNAVAILABLE` or
+  `CONFIG_ERROR`.
 
-## Autenticação e mTLS
+## Authentication and mTLS
 
-`config.auth` e `config.tls` são herdados pela cadeia de `extends` inteiros: o filho que
-define `auth` substitui a do pai (`{ "type": "none" }` desliga), sem mesclar campo a campo.
-Todos os textos aceitam `{{VAR}}` do ambiente ativo, e segredos devem vir de variáveis com
-`isSecret: true`. O Quick Request executa a auth no main process.
+`config.auth` and `config.tls` are inherited whole along the `extends` chain: a child that defines
+`auth` replaces the parent's (`{ "type": "none" }` turns it off), with no field-by-field merging.
+Every string accepts `{{VAR}}` from the active environment, and secrets should come from variables
+with `isSecret: true`. Quick Request runs auth in the main process.
 
 ```jsonc
-"auth": { "type": "bearer", "token": "{{ACCESS_TOKEN}}" }              // header/prefix opcionais
+"auth": { "type": "bearer", "token": "{{ACCESS_TOKEN}}" }              // header/prefix optional
 "auth": { "type": "apiKey", "name": "X-Api-Key", "value": "{{API_KEY}}", "in": "header" }
 "auth": { "type": "basic", "username": "{{USER}}", "password": "{{PASSWORD}}" }
 "auth": {
   "type": "oauth2",
-  "grantType": "client_credentials",          // ou "password", com username/password
-  "tokenUrl": "/oauth/token",                 // absoluta ou relativa à baseUrl
+  "grantType": "client_credentials",          // or "password", with username/password
+  "tokenUrl": "/oauth/token",                 // absolute or relative to baseUrl
   "clientId": "{{CLIENT_ID}}",
   "clientSecret": "{{CLIENT_SECRET}}",
   "scope": "billing.read",
-  "clientAuthentication": "basic"             // ou "body"
+  "clientAuthentication": "basic"             // or "body"
 }
 "auth": {
   "type": "login",
   "request": { "url": "/auth/login", "json": { "user": "{{USER}}", "password": "{{PASSWORD}}", "otp": "{{$totp:MFA_SEED}}" } },
-  "token": "body.data.accessToken",           // ou headers.<nome>
-  "expiresIn": "body.data.expiresIn",         // ou ttlSeconds fixo
+  "token": "body.data.accessToken",           // or headers.<name>
+  "expiresIn": "body.data.expiresIn",         // or a fixed ttlSeconds
   "inject": { "in": "header", "name": "Authorization", "value": "Bearer {{$token}}" }
 }
 "auth": {
   "type": "oauth2",
-  "grantType": "authorization_code",          // login no navegador do sistema
-  "authUrl": "https://login.exemplo.com/authorize",
-  "tokenUrl": "https://login.exemplo.com/token",
+  "grantType": "authorization_code",          // login in the system browser
+  "authUrl": "https://login.example.com/authorize",
+  "tokenUrl": "https://login.example.com/token",
   "clientId": "{{CLIENT_ID}}",
-  "redirectUri": "http://127.0.0.1:8765/callback", // opcional; padrão: porta livre em /callback
-  "pkce": true                                // padrão
+  "redirectUri": "http://127.0.0.1:8765/callback", // optional; default: a free port on /callback
+  "pkce": true                                // default
 }
 "auth": { "type": "digest", "username": "{{USER}}", "password": "{{PASSWORD}}" }
 "auth": { "type": "ntlm", "username": "{{USER}}", "password": "{{PASSWORD}}", "domain": "CORP" }
@@ -117,7 +121,7 @@ Todos os textos aceitam `{{VAR}}` do ambiente ativo, e segredos devem vir de var
   "type": "awsSigV4",
   "accessKeyId": "{{AWS_ACCESS_KEY_ID}}",
   "secretAccessKey": "{{AWS_SECRET_ACCESS_KEY}}",
-  "sessionToken": "{{AWS_SESSION_TOKEN}}",    // opcional
+  "sessionToken": "{{AWS_SESSION_TOKEN}}",    // optional
   "region": "sa-east-1",
   "service": "execute-api"                    // s3, lambda...
 }
@@ -127,18 +131,19 @@ Todos os textos aceitam `{{VAR}}` do ambiente ativo, e segredos devem vir de var
   "consumerSecret": "{{CONSUMER_SECRET}}",
   "token": "{{TOKEN}}",
   "tokenSecret": "{{TOKEN_SECRET}}",
-  "signatureMethod": "HMAC-SHA1"              // ou HMAC-SHA256, PLAINTEXT
+  "signatureMethod": "HMAC-SHA1"              // or HMAC-SHA256, PLAINTEXT
 }
 "tls": { "cert": "certs/client.crt", "key": "{{CLIENT_KEY_PATH}}", "ca": "certs/ca.pem" }
 ```
 
-Caminhos de `tls` são relativos à pasta do workspace (ou absolutos). Chaves privadas não
-devem ser commitadas: aponte `key` para uma variável com o caminho local.
+`tls` paths are relative to the workspace folder (or absolute). Private keys shouldn't be
+committed: point `key` to a variable holding the local path.
 
-## Scripts pre e post
+## Pre and post scripts
 
-`config.scripts` (no conector, herdado pela cadeia) e `scripts` (no endpoint) têm `pre` e `post`,
-JavaScript com a API `vv` ([docs/quick-request.md](../../docs/quick-request.md#scripts-pre-e-post)):
+`config.scripts` (on the connector, inherited along the chain) and `scripts` (on the endpoint) have
+`pre` and `post`, JavaScript with the `vv` API
+([docs/quick-request.md](../../docs/quick-request.md#pre-and-post-scripts)):
 
 ```jsonc
 "scripts": {
@@ -147,23 +152,23 @@ JavaScript com a API `vv` ([docs/quick-request.md](../../docs/quick-request.md#s
 }
 ```
 
-No fluxo, o nó de requisição aceita `"scripts": false` (não roda os do conector e do endpoint) e
-`"fromScript": "<nó>"` (a requisição sai como um nó `javascript.request-script` a deixou), e
-`"requestScripts": { "pre", "post" }`, os scripts do próprio nó, que rodam depois dos do conector e do
-endpoint, como os de uma requisição do Quick Request salva como fluxo.
+In a flow, the request node accepts `"scripts": false` (skips the connector's and the endpoint's
+scripts), `"fromScript": "<node>"` (the request goes out as a `javascript.request-script` node left
+it), and `"requestScripts": { "pre", "post" }`, the node's own scripts, which run after the
+connector's and the endpoint's, like those of a Quick Request request saved as a flow.
 
-## Desenvolvimento
+## Development
 
-Requer Node 22.18+ (os testes rodam TypeScript direto, sem build).
+Requires Node 22.18+ (tests run TypeScript directly, with no build).
 
 ```bash
 npm install
-npm run generate   # regenera src/types/*.ts a partir de schemas/*.json
-npm run verify     # tipos gerados em dia + typecheck + testes
+npm run generate   # regenerates src/types/*.ts from schemas/*.json
+npm run verify     # generated types up to date + typecheck + tests
 ```
 
-Os arquivos em `src/types/` são gerados: altere o schema e rode `npm run generate`.
-`npm run verify` falha se alguém esquecer.
+The files in `src/types/` are generated: change the schema and run `npm run generate`.
+`npm run verify` fails if someone forgets.
 
-Os schemas são compilados sob demanda, na primeira validação de cada tipo, para
-não pesar no startup do app.
+Schemas are compiled on demand, on the first validation of each type, so they don't weigh on the
+app's startup.

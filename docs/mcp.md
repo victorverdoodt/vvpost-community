@@ -1,361 +1,363 @@
-# Servidor MCP do VVPost
+**English** · [Português](mcp.pt-BR.md)
 
-O VVPost expõe o workspace para agentes de IA (Claude Code, Cursor, GitHub Copilot) pelo
-[Model Context Protocol](https://modelcontextprotocol.io), sobre `stdio` ou HTTP (Streamable HTTP
-e o SSE antigo). A IA lê o catálogo de APIs, roda testes pelo motor do VVPost e edita o projeto
-(conectores, endpoints, cenários, ambientes, fluxos e documentação), mas nenhuma credencial real
-chega a ela pelo servidor nem é gravada por ela: tudo o que sai passa pelo **Secret Sanitizer**
-([modelo de segurança](security-model.md), que explica também a diferença entre ler e usar um segredo).
+# VVPost MCP server
 
-As ferramentas foram desenhadas para o agente, não adaptadas para ele: seguem um
-[contrato](#contrato-para-agentes) de versões, erros acionáveis e escritas atômicas, e levam a
-documentação junto quando o agente muda o código ([código e documentação juntos](#código-e-documentação-juntos)).
+VVPost exposes the workspace to AI agents (Claude Code, Cursor, GitHub Copilot) through the
+[Model Context Protocol](https://modelcontextprotocol.io), over `stdio` or HTTP (Streamable HTTP
+and the older SSE). The AI reads the API catalog, runs tests through VVPost's engine and edits the project
+(connectors, endpoints, scenarios, environments, flows and documentation), but no real credential
+ever reaches it through the server or gets written by it: everything that leaves goes through the **Secret Sanitizer**
+([security model](security-model.md), which also explains the difference between reading and using a secret).
 
-## Ferramentas
+The tools were designed for the agent, not retrofitted for it: they follow a
+[contract](#agent-contract) of versions, actionable errors and atomic writes, and they bring the
+documentation along when the agent changes the code ([code and documentation together](#code-and-documentation-together)).
 
-| Ferramenta | O que faz |
+## Tools
+
+| Tool | What it does |
 | --- | --- |
-| `list_projects` | Os [projetos do workspace](git-workspace.md#projetos) e em qual a chamada está. Toda ferramenta aceita `project: "<id>"` para ler, editar ou rodar naquele projeto. Sem `project`, vale a pasta em que o servidor abriu, ou o `--project` dele. Na raiz, a chamada está no Compartilhado. Um [projeto de referência](git-workspace.md#projeto-de-referência) lê o catálogo de outro repositório, só para leitura. |
-| `get_api_catalog` | Sem argumentos: os conectores (herança `extends` resolvida, com a cadeia em `chain`), a hierarquia em `tree` (cada conector sob o pai), endpoints, ambientes e fluxos. Com `connectorId`: o detalhe do conector, com headers efetivos e a origem de cada um, auth, `bodySchema` e campos de cada endpoint, corpo padrão, cenários com asserções e a documentação Markdown. |
-| `execute_dry_run` | Roda requisições pelo dispatcher, pela herança e pela auth headless do VVPost, sem gravar nada (nem histórico, nem arquivos). Sem `request`: os cenários declarados do conector (filtros `endpointId` e `scenarioIds`) em um ou mais `environmentIds`, com o mesmo resultado da matriz de cenários. Com `request`: um endpoint com `overrides` (`body`, `headers`, `query`, `pathParams`) e `assertions` opcionais; `select` (`"pedidos[].id"`, `"pedidos[].status"`) devolve só esses campos do corpo JSON, até 20 mil caracteres em vez do começo de 4 mil, e é o jeito de consultar um dado da API sem `curl` nem script. Um conector, endpoint ou ambiente que não existe volta com os ids certos no `hint`. `plan: true` só monta as requisições, sem enviar, e mostra para onde vai o pedido de token ou de login (`tokenUrl`/`loginUrl` resolvidos, com uma nota quando o caminho relativo junta com uma `baseUrl` que tem caminho), além de `dependsOn` e `capture` dos cenários. Um resultado que casa uma [dica viva](tests.md#dicas-vivas) traz `hints` (título, seção e linha da tabela); a prévia, sanitizada e cortada em 600 caracteres, vem só na primeira vez que a mesma dica aparece na chamada. |
-| `execute_flow` | Roda um fluxo do workspace pelo Context Engine (herança e auth dos conectores), sem gravar nada, e devolve cada nó: status, erro, requisição montada, status HTTP, saída (`$nodes.<nome>.data`, cortada em 4000 caracteres depois de sanitizada) e os logs dos nós Python. A URL da requisição vem inteira, com a baseUrl do conector e as variáveis comuns do ambiente (segredos como `[REDACTED_SECRET]`), e um nó com polling traz `attempts`. `plan: true` só lista os nós (com a espera e as asserções) e as requisições (com o polling). Antes de rodar, um nó com polling conta como uma requisição; durante a execução, cada tentativa gasta o orçamento da chamada (200 requisições, `--max-requests` muda). Um fluxo com casos (`cases`) roda uma vez por caso, ou só o `caseId`, e cada caso traz o que não valeu (`case.failures`). Um nó com erro que casa uma [dica viva](tests.md#dicas-vivas) traz `hints`. Nós de plugin não rodam pelo MCP. |
-| `validate_body` | Confere um corpo com o `bodySchema` do endpoint, sem enviar nada. |
-| `get_source` | Um documento como está no arquivo, sem a herança aplicada: `connector` (com endpoints e cenários), `environment`, `flow` ou `doc` (o `.connector.vvpost.md`, ou o `.flow.vvpost.md` de um fluxo-base). Sem id, `flow` lista os fluxos. Um conector guardado como [fluxo-base](flows.md#herança-entre-fluxos) vem com `flows` (o arquivo da base e o de cada endpoint) e `versions`, e um fluxo que é base ou endpoint vem com `is` (`{connector, endpoint?}`). Com `endpoint`, só esse endpoint vem inteiro (os outros em `otherEndpoints`). Um `doc` acima de 30 mil caracteres vem em trechos: `truncated.next.offset` diz de onde pedir o resto (`offset`). |
-| `get_schema` | O JSON Schema v1 de `connector`, `environment`, `flow`, `bundle` (o pacote de importação e exportação) ou `docs` (o modelo `vvpost.docs.json`), sem as descrições (cerca de metade do tamanho); `full: true` traz o schema inteiro. |
-| `edit_project` | Lote atômico de operações sobre o projeto (abaixo). `dryRun: true` só valida e lista os arquivos que mudariam. |
-| `import_postman` | Converte uma coleção do Postman (e ambientes) em operações de `edit_project`; com `apply: true` grava direto. |
-| `export_project` | Pacote do VVPost (`bundle.json`) do projeto inteiro ou de uma seleção (`connectors`, `endpoints` como `"conector/endpoint"`, `environments`, `flows`, `scenarios`, `docs`). Com `format: "postman"`, devolve a coleção v2.1 em `collection` e os ambientes do Postman em `environments`; com `format: "openapi"`, a spec 3.1 em `spec` ([formatos](import-export.md#exportar-para-o-postman-e-openapi)). Com `format: "zip"`, grava a pasta do projeto (ou, com `scope: "workspace"`, o workspace inteiro) num `.vvpost.zip` dentro do projeto (`out`, padrão `dist/<pasta>.vvpost.zip`) ([zip](import-export.md#workspace-ou-projeto-em-zip-vvpostzip)). Nenhum valor de segredo sai (a auth vai como variáveis `{{VAR}}`); a exportação é recusada se algum escaparia. |
-| `import_bundle` | Importa um pacote do VVPost pelo mesmo plano da revisão do app: `adjustments`, `conflicts`, `environmentConflicts` e `flowConflicts` (`merge`, `rename`, `replace`). Sem `apply`, mostra o plano, os arquivos que mudariam e as operações; com `apply: true`, grava. Com `archive` (um `.vvpost.zip` dentro do projeto), o zip entra como projeto novo (`as`, `name`), e os conectores com credencial e os fluxos com código dele ficam aguardando revisão. |
-| `import_openapi` | Importa ou reimporta uma spec OpenAPI 3.x/Swagger 2.0 de `location` (URL ou caminho dentro do projeto), ou a `spec` mandada pela IA, pelo mesmo plano da revisão do app. Na reimportação, cada conector traz `specSync` (atualizado, em conflito, fora da spec) e `syncDecisions` (`spec` ou `keep` por `<conector>/<endpoint>`) decide. Sem `apply`, mostra o plano; com `apply: true`, grava. |
-| `sync_openapi` | A [spec OpenAPI do código como fonte do contrato](openapi-sync.md): relê a spec de cada conector vinculado e devolve, por spec, o drift (endpoints `new`, `updated`, `conflict`, `edited`, `linked` e `removed`, com os campos que diferem e o que depende de um removido; schemas; `onlyInProject`) e as quebras (`breaks`: o que a validação acusaria depois do sync), mais `inSync`. A spec ganha nos campos de contrato; cenários, exemplos, docs, fluxos, ambientes e a config do conector ficam. Sem `apply`, só relata; com `apply: true`, grava. `link` com `connector` vincula um conector feito à mão; `prune` apaga o que saiu da spec; `keepEdits` mantém as edições do projeto. |
-| `import_collection` | Importa uma exportação do Insomnia, uma coleção do Bruno (pasta, `.bru` ou JSON), um HAR ou um WSDL de `location` (URL, ou arquivo ou pasta dentro do projeto) ou do `content` mandado pela IA (com `file` dizendo o nome), pelo mesmo plano da revisão do app; `adjustments`, `conflicts` e `environmentConflicts` como no `import_bundle`. Sem `apply`, mostra o plano; com `apply: true`, grava. Segredos ficam pendentes para o usuário. |
-| `lint_project` | O [lint](lint.md) do projeto: as regras do ruleset do time (`.vvpost/ruleset.yaml`, formato do Spectral) ou do `vvpost:recommended`, e as de OpenAPI quando o ruleset pede. Cada achado tem `code` (a regra), `severity`, `file`, `line`, `where` e `hint` de como corrigir. `severity` (o nível mínimo), `file` (arquivo ou pasta) e `code` filtram; `limit` vai até 200. |
-| `get_brand` | Os tokens da [marca](brand.md) de `brand/*.tokens.json`, já resolvidos, uma linha por token (`color.primary=#bd948a (theme.palette.primary.main)`), no modo pedido (`mode`), de um grupo (`group`) e com a descrição de uso (`withDescriptions`). Traz também os pares de contraste que não passam. É o que o agente lê antes de mexer em tela, CSS ou tema: a marca da VV inteira cabe em uns 150 tokens. |
-| `list_webhook_events` | Com o [servidor de webhooks](webhooks.md) ligado (no app ou com `--webhooks`): a URL, os hooks e os eventos recebidos, do mais novo ao mais antigo, com hook, status, assinatura e disparo. `hook` filtra, `afterId` traz só os novos e `limit` vai até 100. |
-| `get_webhook_event` | Um evento inteiro: query, headers e corpo (cortado em 4000 caracteres), sanitizados. |
-| `generate_docs` | Documentação rica em Markdown (a mesma do app e do `vvpost docs`): sem argumentos, o projeto; com `connector`, `endpoint` e `scenario`, o conector, o endpoint ou a request. Herança efetiva com origem, auth, schemas, exemplos, cenários, fluxos e diagramas Mermaid; segredos só pelo nome. Sem argumentos, havendo documento do projeto, devolve o documento montado (`generated: true` traz a referência gerada). |
-| `get_docs_project` | O [documento do projeto](documentation.md): o modelo `vvpost.docs.json`, o documento-fonte, as diretivas, os Markdown e seções que dá para incluir, as imagens, os modelos de documentação e os diagnósticos por linha. Um documento-fonte acima de 30 mil caracteres vem em trechos (`sourceTruncated.next.offset` e o argumento `offset`). |
-| `save_docs_project` | Grava o modelo e o documento-fonte; `template` começa de um modelo (ex.: `builtin:c4`), `dryRun: true` só monta e devolve os diagnósticos. |
-| `write_docs_page` | Escreve uma página em `docs/` (visão geral, arquitetura, guias) para incluir no documento com `{{> include}}`, ou um diagrama `docs/diagramas/*.mmd` para `{{> diagram}}`; `markdown: ""` apaga. |
-| `fix_diagrams` | Corrige os diagramas de arquitetura que divergem do catálogo ([C4 que não envelhece](documentation.md#correção-automática)): acrescenta o conector ou fluxo que falta e a relação de um fluxo, tira o elemento de algo removido e a relação que o fluxo não faz mais. Sem `apply`, devolve o plano; `codes` e `file` filtram. |
-| `save_docs_template` | Salva o modelo e o documento atuais (ou os mandados) como modelo do projeto em `docs/templates/`. Na raiz de um workspace com projetos, o modelo é do Compartilhado e aparece em todos os projetos com `origin: "shared"`. |
-| `export_docs` | Grava a documentação num arquivo dentro do projeto (padrão `docs/export/<projeto>.pdf`): `format: "pdf"` imprime como o "Exportar PDF" do app, com a capa, o logo, as cores, o cabeçalho e o rodapé do modelo e os diagramas desenhados; `format: "md"` grava o Markdown; `format: "site"` grava o site HTML estático do `vvpost docs export` numa pasta (padrão `dist/site`), com a página Mudanças (`label`, `target`, `force`; [Enviar para…](publish.md#pelo-agente-mcp)). Devolve só o caminho, o tamanho e as páginas. O PDF abre o executável do VVPost em modo de impressão (no código-fonte, o Electron do `node_modules` com o `out/` do build; `VVPOST_ELECTRON` troca o executável; sem o binário do Electron baixado, o `export_docs` falha na hora pedindo o `npx install-electron`, sem tentar baixar). |
-| `create_project` | Cria um [projeto no workspace](git-workspace.md#projetos), como o "Novo projeto…" do app. Repetir com o mesmo nome devolve `existed: true` sem mudar nada. |
-| `find_references` | Onde um ou mais termos aparecem no projeto: páginas e diagramas da documentação, documento do projeto, docs dos conectores e os campos (ids, nomes, descrições, URLs) de fluxos e conectores, com arquivo, linha ou caminho do campo e o trecho. Sem diferenciar maiúsculas nem acentos. Para usar antes de apagar ou renomear algo e para conferir, depois, que nada ficou para trás. |
-| `replace_references` | Troca um nome em todo o projeto num lote, tudo ou nada: as chaves e os textos dos fluxos e conectores (schemas, exemplos, `required`, descrições, URLs), os schemas compartilhados em `schemas/`, as páginas e os diagramas em `docs/` e os docs dos conectores. Troca a palavra inteira, com a mesma caixa (`cep` não pega `cepDestino` nem `CEP`), e devolve em `nearMisses` o que só parece o termo. `in` limita a conectores, schemas (`schema:<Nome>`) ou arquivos, e os schemas compartilhados que um conector do alcance cita entram junto; ids não mudam (para isso, `moveConnector` e `moveEndpoint`). Valida como o `edit_project` e aceita `dryRun`. Renomear um campo que aparece no corpo, nas respostas e nos exemplos de vários endpoints vira uma chamada. |
-| `check_readiness` | A [prontidão](readiness.md) do projeto: por ambiente e de uma vez, o que impede de rodar (segredo sem valor, variável que o ambiente não define, URL inválida, API que não abre conexão TCP) e o que limita só a IA (ambiente protegido, `--allow-env`, `--read-only`, revisão pendente), com `canExecute`, `agentCanExecute`, o hint de cada achado e `unverified`. `probe: false` não abre conexão. Nada é enviado para as APIs. |
-| `install_agent_rules` | Grava no `AGENTS.md` de um repositório de código (`repo`, caminho absoluto), com o `CLAUDE.md` importando-o (`@AGENTS.md`, criado ou acrescentado; `claudeImport` na resposta diz o que mudou), o trecho do `vvpost docs agents`, já com o workspace e o projeto: a documentação daquele código fica no VVPost e, ao mudar o código, o agente atualiza junto o catálogo, as páginas e o PDF. Num repositório que só tem `CLAUDE.md`, o trecho vai nele e o `hint` avisa que o Codex, que lê só o `AGENTS.md`, não vai ver a regra; `file` escolhe o arquivo. Idempotente; `dryRun` só diz o que faria. Quando o servidor sabe em que repositório o agente trabalha (`--repo`, ou a pasta em que o cliente iniciou o stdio) e ele ainda não tem o trecho, a segunda linha das instruções pede para oferecer a instalação e a primeira resposta de ferramenta traz `agentRules` com o caminho. |
+| `list_projects` | The [workspace's projects](git-workspace.md#projects) and which one the call is in. Every tool accepts `project: "<id>"` to read, edit or run in that project. Without `project`, it uses the folder the server opened in, or its `--project`. At the root, the call is in the Shared area. A [reference project](git-workspace.md#reference-project) reads another repository's catalog, read-only. |
+| `get_api_catalog` | Without arguments: the connectors (with `extends` inheritance resolved, and the chain in `chain`), the hierarchy in `tree` (each connector under its parent), endpoints, environments and flows. With `connectorId`: the connector's detail, with the effective headers and the source of each, auth, each endpoint's `bodySchema` and fields, the default body, scenarios with assertions and the Markdown documentation. |
+| `execute_dry_run` | Runs requests through VVPost's dispatcher, inheritance and headless auth, without writing anything (no history, no files). Without `request`: the connector's declared scenarios (filters `endpointId` and `scenarioIds`) in one or more `environmentIds`, with the same result as the scenario matrix. With `request`: one endpoint with optional `overrides` (`body`, `headers`, `query`, `pathParams`) and `assertions`; `select` (`"pedidos[].id"`, `"pedidos[].status"`) returns only those fields of the JSON body, up to 20,000 characters instead of the first 4,000, and it's the way to look up API data without `curl` or a script. A connector, endpoint or environment that doesn't exist comes back with the right ids in the `hint`. `plan: true` only builds the requests, without sending them, and shows where the token or login request goes (`tokenUrl`/`loginUrl` resolved, with a note when the relative path joins a `baseUrl` that has a path), plus the scenarios' `dependsOn` and `capture`. A result that matches a [live hint](tests.md#live-hints) carries `hints` (title, section and table row); the preview, sanitized and cut at 600 characters, only comes the first time the same hint shows up in the call. |
+| `execute_flow` | Runs a workspace flow through the Context Engine (connector inheritance and auth), without writing anything, and returns each node: status, error, the request built, the HTTP status, the output (`$nodes.<name>.data`, truncated to 4000 characters after sanitizing) and Python node logs. The request URL comes in full, with the connector's baseUrl and the environment's regular variables (secrets as `[REDACTED_SECRET]`), and a polling node includes `attempts`. `plan: true` only lists the nodes (with waits and assertions) and the requests (with polling). Before running, a polling node counts as one request; while running, each attempt spends the call's budget (200 requests, `--max-requests` changes it). A flow with cases (`cases`) runs once per case, or only the `caseId`, and each case reports what didn't hold (`case.failures`). A node whose error matches a [live hint](tests.md#live-hints) carries `hints`. Plugin nodes don't run over MCP. |
+| `validate_body` | Checks a body against the endpoint's `bodySchema`, without sending anything. |
+| `get_source` | A document as it is in the file, without inheritance applied: `connector` (with endpoints and scenarios), `environment`, `flow` or `doc` (the `.connector.vvpost.md`, or a base flow's `.flow.vvpost.md`). Without an id, `flow` lists the flows. A connector stored as a [base flow](flows.md#flow-inheritance) comes with `flows` (the base's file and each endpoint's) and `versions`, and a flow that is a base or an endpoint comes with `is` (`{connector, endpoint?}`). With `endpoint`, only that endpoint comes in full (the others in `otherEndpoints`). A `doc` over 30,000 characters comes in chunks: `truncated.next.offset` says where to ask for the rest (`offset`). |
+| `get_schema` | The v1 JSON Schema for `connector`, `environment`, `flow`, `bundle` (the import/export bundle) or `docs` (the `vvpost.docs.json` template), without descriptions (about half the size); `full: true` returns the whole schema. |
+| `edit_project` | An atomic batch of operations on the project (below). `dryRun: true` only validates and lists the files that would change. |
+| `import_postman` | Converts a Postman collection (and environments) into `edit_project` operations; with `apply: true` it writes them directly. |
+| `export_project` | The VVPost bundle (`bundle.json`) of the whole project or a selection (`connectors`, `endpoints` as `"connector/endpoint"`, `environments`, `flows`, `scenarios`, `docs`). With `format: "postman"`, it returns the v2.1 collection in `collection` and the Postman environments in `environments`; with `format: "openapi"`, the 3.1 spec in `spec` ([formats](import-export.md#exporting-to-postman-and-openapi)). With `format: "zip"`, it writes the project folder (or, with `scope: "workspace"`, the whole workspace) to a `.vvpost.zip` inside the project (`out`, default `dist/<folder>.vvpost.zip`) ([zip](import-export.md#workspace-or-project-as-zip-vvpostzip)). No secret value leaves (auth goes as `{{VAR}}` variables); the export is refused if one would slip out. |
+| `import_bundle` | Imports a VVPost bundle through the same plan as the app's review: `adjustments`, `conflicts`, `environmentConflicts` and `flowConflicts` (`merge`, `rename`, `replace`). Without `apply`, it shows the plan, the files that would change and the operations; with `apply: true`, it writes. With `archive` (a `.vvpost.zip` inside the project), the zip comes in as a new project (`as`, `name`), and its connectors with credentials and flows with code wait for review. |
+| `import_openapi` | Imports or reimports an OpenAPI 3.x/Swagger 2.0 spec from `location` (a URL or a path inside the project), or the `spec` sent by the AI, through the same plan as the app's review. On reimport, each connector carries `specSync` (updated, in conflict, out of the spec) and `syncDecisions` (`spec` or `keep` per `<connector>/<endpoint>`) decides. Without `apply`, it shows the plan; with `apply: true`, it writes. |
+| `sync_openapi` | [The code's OpenAPI spec as the source of the contract](openapi-sync.md): rereads each linked connector's spec and returns, per spec, the drift (endpoints `new`, `updated`, `conflict`, `edited`, `linked` and `removed`, with the fields that differ and what depends on a removed one; schemas; `onlyInProject`) and the breaks (`breaks`: what validation would flag after the sync), plus `inSync`. The spec wins on contract fields; scenarios, examples, docs, flows, environments and the connector's config stay. Without `apply`, it only reports; with `apply: true`, it writes. `link` with `connector` links a hand-made connector; `prune` deletes what was removed from the spec; `keepEdits` keeps the project's edits. |
+| `import_collection` | Imports an Insomnia export, a Bruno collection (folder, `.bru` or JSON), a HAR or a WSDL from `location` (a URL, or a file or folder inside the project) or from `content` sent by the AI (with `file` giving the name), through the same plan as the app's review; `adjustments`, `conflicts` and `environmentConflicts` as in `import_bundle`. Without `apply`, it shows the plan; with `apply: true`, it writes. Secrets are left pending for the user. |
+| `lint_project` | The project's [lint](lint.md): the rules from the team ruleset (`.vvpost/ruleset.yaml`, Spectral format) or from `vvpost:recommended`, plus OpenAPI rules when the ruleset asks. Each finding has `code` (the rule), `severity`, `file`, `line`, `where` and a `hint` on how to fix it. `severity` (the minimum level), `file` (a file or folder) and `code` filter; `limit` goes up to 200. |
+| `get_brand` | The [brand](brand.md) tokens from `brand/*.tokens.json`, already resolved, one line per token (`color.primary=#bd948a (theme.palette.primary.main)`), in the requested mode (`mode`), for a group (`group`) and with the usage description (`withDescriptions`). It also lists the contrast pairs that fail. It's what the agent reads before touching a screen, CSS or a theme: VV's whole brand fits in about 150 tokens. |
+| `list_webhook_events` | With the [webhook server](webhooks.md) running (in the app or with `--webhooks`): the URL, the hooks and the events received, newest first, with hook, status, signature and trigger. `hook` filters, `afterId` returns only new ones and `limit` goes up to 100. |
+| `get_webhook_event` | A whole event: query, headers and body (truncated to 4000 characters), sanitized. |
+| `generate_docs` | Rich Markdown documentation (the same as the app's and `vvpost docs`): without arguments, the project; with `connector`, `endpoint` and `scenario`, the connector, endpoint or request. Effective inheritance with its source, auth, schemas, examples, scenarios, flows and Mermaid diagrams; secrets by name only. Without arguments, when there's a project document, it returns the assembled document (`generated: true` returns the generated reference). |
+| `get_docs_project` | The [project document](documentation.md): the `vvpost.docs.json` template, the source document, the directives, the Markdown files and sections that can be included, the images, the documentation templates and per-line diagnostics. A source document over 30,000 characters comes in chunks (`sourceTruncated.next.offset` and the `offset` argument). |
+| `save_docs_project` | Saves the template and the source document; `template` starts from a template (e.g. `builtin:c4`), `dryRun: true` only assembles it and returns the diagnostics. |
+| `write_docs_page` | Writes a page in `docs/` (overview, architecture, guides) to include in the document with `{{> include}}`, or a diagram `docs/diagramas/*.mmd` for `{{> diagram}}`; `markdown: ""` deletes it. |
+| `fix_diagrams` | Fixes architecture diagrams that diverge from the catalog ([C4 that doesn't go stale](documentation.md#automatic-fixes)): adds the missing connector or flow and a flow's relationship, removes the element for something deleted and the relationship a flow no longer has. Without `apply`, it returns the plan; `codes` and `file` filter. |
+| `save_docs_template` | Saves the current template and document (or the ones sent) as a project template in `docs/templates/`. At the root of a workspace with projects, the template belongs to the Shared area and shows up in every project with `origin: "shared"`. |
+| `export_docs` | Writes the documentation to a file inside the project (default `docs/export/<project>.pdf`): `format: "pdf"` prints it like the app's "Exportar PDF" (Export PDF), with the template's cover, logo, colors, header and footer and the diagrams rendered; `format: "md"` writes the Markdown; `format: "site"` writes the static HTML site from `vvpost docs export` to a folder (default `dist/site`), with the Changes page (`label`, `target`, `force`; [Send to…](publish.md#from-the-agent-mcp)). It returns only the path, size and pages. The PDF launches the VVPost executable in print mode (from source, the Electron in `node_modules` with the build's `out/`; `VVPOST_ELECTRON` swaps the executable; if the Electron binary hasn't been downloaded, `export_docs` fails right away asking for `npx install-electron`, without trying to download it). |
+| `create_project` | Creates a [project in the workspace](git-workspace.md#projects), like the app's "Novo projeto…" (New project…). Repeating it with the same name returns `existed: true` without changing anything. |
+| `find_references` | Where one or more terms appear in the project: documentation pages and diagrams, the project document, connector docs and the fields (ids, names, descriptions, URLs) of flows and connectors, with the file, line or field path and the snippet. Case- and accent-insensitive. Use it before deleting or renaming something, and afterwards to check nothing was left behind. |
+| `replace_references` | Renames something across the whole project in one all-or-nothing batch: keys and text in flows and connectors (schemas, examples, `required`, descriptions, URLs), shared schemas in `schemas/`, pages and diagrams in `docs/` and connector docs. It replaces whole words, matching case (`cep` doesn't match `cepDestino` or `CEP`), and returns in `nearMisses` whatever only looks like the term. `in` limits it to connectors, schemas (`schema:<Name>`) or files, and the shared schemas that an in-scope connector references come along; ids don't change (for that, `moveConnector` and `moveEndpoint`). It validates like `edit_project` and accepts `dryRun`. Renaming a field that appears in the body, responses and examples of several endpoints becomes one call. |
+| `check_readiness` | The project's [readiness](readiness.md): per environment and all at once, what keeps it from running (a secret without a value, a variable the environment doesn't define, an invalid URL, an API that won't accept a TCP connection) and what limits only the AI (a protected environment, `--allow-env`, `--read-only`, a pending review), with `canExecute`, `agentCanExecute`, a hint for each finding and `unverified`. `probe: false` opens no connections. Nothing is sent to the APIs. |
+| `install_agent_rules` | Writes the `vvpost docs agents` snippet, already pointing at the workspace and project, into the `AGENTS.md` of a code repository (`repo`, an absolute path), with `CLAUDE.md` importing it (`@AGENTS.md`, created or appended; `claudeImport` in the response says what changed): that code's documentation lives in VVPost and, when the code changes, the agent updates the catalog, pages and PDF along with it. In a repository that only has `CLAUDE.md`, the snippet goes there and the `hint` warns that Codex, which only reads `AGENTS.md`, won't see the rule; `file` picks the file. Idempotent; `dryRun` only says what it would do. When the server knows which repository the agent is working in (`--repo`, or the folder where the client started stdio) and it doesn't have the snippet yet, the second line of the instructions asks the agent to offer the install, and the first tool response includes `agentRules` with the path. |
 
-### Código e documentação juntos
+### Code and documentation together
 
-O MCP não vê as edições que o agente faz no código; ele só oferece as ferramentas. O que liga as
-duas coisas é a regra do VVPost no arquivo de instruções do repositório (`CLAUDE.md` ou
-`AGENTS.md`), que o agente lê em toda sessão. Com ela, uma mudança pedida só no código também chega
-à documentação: o agente atualiza o catálogo e as páginas e os diagramas que citam o que mudou,
-confere com `find_references` que nenhuma menção ficou para trás e gera o PDF de novo com
-`export_docs`, no modelo de documentação que o projeto usa.
+MCP doesn't see the edits the agent makes to the code; it only offers the tools. What connects the
+two is the VVPost rule in the repository's instructions file (`CLAUDE.md` or
+`AGENTS.md`), which the agent reads every session. With it, a change asked for only in the code also reaches
+the documentation: the agent updates the catalog and the pages and diagrams that mention what changed,
+checks with `find_references` that no mention was left behind and regenerates the PDF with
+`export_docs`, in the documentation template the project uses.
 
-![Um agente pelo MCP procura onde o endpoint aparece, acrescenta a consulta ao guia de integração e exporta o PDF, e o guia aberto no app mostra a seção nova](assets/gifs/mcp-agente.gif)
+![An agent over MCP finds where the endpoint appears, adds the query to the integration guide and exports the PDF, and the guide open in the app shows the new section](assets/gifs/mcp-agente.gif)
 
-O jeito mais simples é ligar o repositório de uma vez: `vvpost connect <repositório>` (ou
-**Escolher repositório e ligar**, no módulo MCP & IA) registra o servidor nos clientes de IA e grava
-a regra no `CLAUDE.md` e/ou no `AGENTS.md` ([vvpost connect](cli.md#vvpost-connect)). Num
-repositório ainda sem a regra, o servidor iniciado nele avisa o agente, que oferece
-`install_agent_rules`; e `vvpost docs agents --out CLAUDE.md` grava só a regra. A regra fica no
-arquivo de instruções, e não numa skill, porque o arquivo de instruções entra em toda sessão,
-enquanto uma skill só é aberta quando o agente decide.
+The simplest way is to connect the repository in one go: `vvpost connect <repository>` (or
+**Escolher repositório e ligar** (Choose repository and connect), in the MCP & IA module) registers the server with the AI clients and writes
+the rule into `CLAUDE.md` and/or `AGENTS.md` ([vvpost connect](cli.md#vvpost-connect)). In a
+repository that doesn't have the rule yet, the server started there tells the agent, which offers
+`install_agent_rules`; and `vvpost docs agents --out CLAUDE.md` writes just the rule. The rule lives in the
+instructions file, not in a skill, because the instructions file is loaded every session,
+while a skill is only opened when the agent decides to.
 
-## Contrato para agentes
+## Agent contract
 
-As ferramentas seguem o mesmo contrato, pensado para um agente ler e agir sem adivinhar. O contrato
-torna o trabalho do agente previsível e conferível. Nas mesmas cinco tarefas e no mesmo repositório,
-com e sem o VVPost, a qualidade é a mesma e o custo empata. Com o VVPost, a chave da API não
-aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmark-agentes.md)).
+The tools follow the same contract, designed so an agent can read and act without guessing. The contract
+makes the agent's work predictable and checkable. On the same five tasks in the same repository,
+with and without VVPost, quality is the same and cost is a tie. With VVPost, the API key never
+shows up for the agent in any round ([benchmark with and without VVPost](benchmark-agentes.md)).
 
-- **Instruções que começam pelo essencial.** A primeira linha das instruções do servidor tem no máximo 250
-  caracteres e diz quando usar o VVPost e que uma API se chama por `execute_dry_run`, nunca por `curl`: o Codex
-  mostra do servidor só essa linha (cortada em 250 caracteres) até carregar uma ferramenta dele. Algumas ferramentas
-  terminam a descrição com `Terms:` em inglês, porque a busca de ferramentas do Codex é BM25 em inglês.
-- **Respostas com teto.** Uma resposta passa de 40 mil caracteres (cerca de 10 mil tokens, o teto do Codex para
-  saída de ferramenta) só cortada pelo servidor: o fim das listas e dos textos maiores sai por item inteiro, e
-  `truncated` diz o tamanho original, o que foi cortado e como pedir menos. Sem isso, o cliente cortaria no meio do
+- **Instructions that lead with the essentials.** The first line of the server instructions is at most 250
+  characters and says when to use VVPost and that an API is called through `execute_dry_run`, never through `curl`: Codex
+  shows only that line of the server (cut at 250 characters) until it loads one of its tools. Some tools
+  end their description with `Terms:` in English, because Codex's tool search is English BM25.
+- **Capped responses.** A response only goes past 40,000 characters (about 10,000 tokens, Codex's cap on
+  tool output) after the server truncates it: the end of lists and of the longer texts is dropped whole item by item, and
+  `truncated` gives the original size, what was cut and how to ask for less. Without this, the client would cut in the middle of the
   JSON.
-- **Respostas compactas.** O texto é JSON sem indentação. `generate_docs { outline: true }` devolve só
-  os títulos, quantos diagramas e o tamanho, para conferir o documento sem trazê-lo para o contexto;
-  `get_api_catalog { view: "summary" }` traz uma linha por conector (cerca de 8 vezes menor que o
-  catálogo inteiro) e `view: "issues"` só os avisos e as contagens; `export_docs` devolve o caminho,
-  não o conteúdo.
-- **Menos passos.** `get_source { ids: [...] }` lê vários conectores (ou fluxos, ambientes) numa
-  chamada. O `edit_project` sem `dryRun` valida e grava num passo só (o lote é atômico) e devolve
-  `catalog` com as contagens e os avisos do catálogo já conferidos; o `write_docs_page` devolve
-  `document` com o documento do projeto montado (tamanho, diagramas e diagnósticos). Assim o agente
-  não reconsulta o catálogo nem o documento depois de gravar. A escrita também devolve
-  `documentErrors` (diretivas do documento do projeto que a mudança quebrou, como um
-  `{{> endpoint ...}}` de um conector apagado) e `stalePdf` (PDFs em `docs/export` que ficaram para
-  trás), com `hint` para corrigir com `write_docs_page` e gerar de novo com `export_docs`. Um
-  endpoint que o lote criou ou mudou com o corpo padrão fora do `bodySchema`, ou com um exemplo de
-  resposta fora do `schema` dele, vem em `warnings` (também no `dryRun`): o `vvpost validate` do CI
-  reprovaria. E vem `lint`: a contagem do [lint](lint.md) e os achados de erro e aviso que a
-  escrita trouxe (`new`, até cinco, com `code` e `hint`; na primeira escrita da sessão, os primeiros
-  cinco em `findings`). O lint não bloqueia a escrita. O app avisa o mesmo depois de uma
-  gravação feita nele (conector, cenário, schema do corpo, fluxo ou uma ação do catálogo), só com
-  o que aquela gravação causou.
-- **Sem reenviar.** O `dryRun` do `edit_project` devolve `planId`: `edit_project { planId }` aplica o
-  mesmo lote sem mandar as operações de novo, e é recusado com `CONFLICT` se algum arquivo mudou desde
-  o dryRun. `write_docs_page { file, edits: [{ find, replace }] }` troca trechos da página em vez de
-  reenviar o texto inteiro (cada `find` precisa aparecer uma vez só).
-- **Erros acionáveis.** Todo erro traz `error` (a mensagem), `code` estável e, quando há uma próxima
-  chamada óbvia, `hint`: `INVALID_ARGS` (argumentos fora do `inputSchema`, com `issues`),
-  `NOT_FOUND`, `UNKNOWN_PROJECT`, `VALIDATION` (o lote ou a página não passou; nada foi gravado),
-  `CONFLICT` (abaixo), `BLOCKED` (servidor em `--read-only`/`--no-write` ou valor de segredo),
-  `PRINT_FAILED` e `INTERNAL`.
-- **Concorrência por versão.** Uma pessoa pode editar o projeto no app enquanto o agente edita pelo
-  MCP. As leituras (`get_source`, `get_docs_project`, que inclui a versão de cada página em `docs/`)
-  devolvem `version` ou `versions` de cada arquivo, e as escritas (`edit_project`, `save_docs_project`, `write_docs_page`) aceitam
-  `expect: { "<caminho>": "<versão>" }` (`null`: o arquivo não pode existir). Se algum arquivo mudou
-  desde a leitura, nada é gravado e o erro `CONFLICT` traz `conflicts` com a versão esperada e a
-  atual. Mesmo sem `expect`, o `edit_project` confere, logo antes de gravar, que cada arquivo ainda
-  é o que o lote leu e validou: a validação e a gravação operam sobre o mesmo estado. As escritas
-  devolvem as versões novas, para o próximo lote mandar em `expect` sem reler. No outro sentido, o
-  app também confere: o Flow Studio, o Quick Request (fluxo aberto como requisição), o editor de
-  conector e o editor de Markdown salvam com a versão de quando a aba abriu e recusam, sem
-  sobrescrever, se o agente gravou no meio ("mudou fora do app desde que foi aberto").
-- **O app acompanha o agente.** O app observa a pasta do workspace: o que o agente grava (pelo MCP
-  do app ou pelo `mcp.js`), o CLI, um editor ou o Git aparece sem a janela perder o foco. O
-  explorador e o catálogo releem; a aba de um `.md`, de um diagrama, de um conector ou de um fluxo
-  sem mudanças relê sozinha, e uma com mudanças não salvas avisa e deixa escolher entre
-  **Recarregar do disco** e **Manter o meu** (Salvar grava por cima). A documentação de um
-  endpoint e a prévia de um `.md` remontam a cada mudança. Pastas de build, dependências e o
-  `.git` ficam de fora.
-- **Lote e idempotência.** `edit_project` é um lote atômico; `write_docs_page { pages: [...] }`
-  grava várias páginas tudo ou nada. Repetir um lote que não muda nada devolve `unchanged: true` e
-  não regrava arquivo (o Git não suja), e `create_project` repetido devolve `existed: true`.
-- **Medir.** `--stats <arquivo>` acrescenta uma linha JSON por chamada (`tool`, `project`, `ms`,
-  `inChars`, `outChars`, `error`), para contar chamadas e estimar tokens por tarefa (≈ 4
-  caracteres por token).
-- **Servir só o que o passo usa.** A lista de ferramentas vai em todo turno do agente: inteira, são
-  cerca de 45 mil caracteres (≈ 11 mil tokens) nas CLIs que não adiam as ferramentas do MCP (o Claude
-  Code adia e busca pelo nome). `--tools leitura` anuncia 9 ferramentas (≈ 10 mil caracteres),
-  `contrato` as 18 de mudar e testar o contrato e `docs` as 15 da documentação; perfis e nomes se
-  somam (`--tools contrato,get_brand`). `--usage <arquivo do --stats>` (repetível, um arquivo por
-  sessão) mostra quantas vezes cada ferramenta foi chamada, as que ficaram sem uso e o menor perfil
-  que cobre o que foi usado. O teto da lista inteira e de cada perfil fica em `perf-budgets.json`
-  (`mcpToolsListChars`): uma ferramenta nova que o estoura reprova o teste.
-- **Anunciar curto e descrever quando for usar.** `--enxuto` anuncia cada ferramenta só com a primeira
-  frase e o tipo de cada argumento (cerca de 12,5 mil caracteres, um quarto da lista inteira) e acrescenta
-  `describe_tool`, que devolve a descrição e o `inputSchema` completos das ferramentas pedidas. A validação
-  dos argumentos continua com o schema inteiro, e o erro de argumento aponta o `describe_tool`. Soma com
+- **Compact responses.** The text is unindented JSON. `generate_docs { outline: true }` returns only
+  the headings, how many diagrams and the size, to check the document without pulling it into context;
+  `get_api_catalog { view: "summary" }` returns one line per connector (about 8 times smaller than the
+  full catalog) and `view: "issues"` only the warnings and counts; `export_docs` returns the path,
+  not the content.
+- **Fewer steps.** `get_source { ids: [...] }` reads several connectors (or flows, environments) in one
+  call. `edit_project` without `dryRun` validates and writes in a single step (the batch is atomic) and returns
+  `catalog` with the catalog's counts and warnings already checked; `write_docs_page` returns
+  `document` with the assembled project document (size, diagrams and diagnostics). That way the agent
+  doesn't re-query the catalog or the document after writing. A write also returns
+  `documentErrors` (project-document directives the change broke, such as a
+  `{{> endpoint ...}}` for a deleted connector) and `stalePdf` (PDFs in `docs/export` that fell
+  behind), with a `hint` to fix them with `write_docs_page` and regenerate with `export_docs`. An
+  endpoint the batch created or changed whose default body is outside its `bodySchema`, or whose response
+  example is outside its `schema`, comes back in `warnings` (also on `dryRun`): CI's `vvpost validate` would
+  fail it. And `lint` comes back too: the [lint](lint.md) count and the error and warning findings the
+  write introduced (`new`, up to five, with `code` and `hint`; on the session's first write, the first
+  five in `findings`). Lint doesn't block the write. The app shows the same warning after a
+  save made in it (a connector, scenario, body schema, flow or a catalog action), only with
+  what that save caused.
+- **No resending.** `edit_project`'s `dryRun` returns a `planId`: `edit_project { planId }` applies the
+  same batch without sending the operations again, and is refused with `CONFLICT` if any file changed since
+  the dryRun. `write_docs_page { file, edits: [{ find, replace }] }` replaces snippets of the page instead of
+  resending the whole text (each `find` must appear exactly once).
+- **Actionable errors.** Every error carries `error` (the message), a stable `code` and, when there's an obvious
+  next call, a `hint`: `INVALID_ARGS` (arguments outside the `inputSchema`, with `issues`),
+  `NOT_FOUND`, `UNKNOWN_PROJECT`, `VALIDATION` (the batch or page didn't pass; nothing was written),
+  `CONFLICT` (below), `BLOCKED` (server in `--read-only`/`--no-write`, or a secret value),
+  `PRINT_FAILED` and `INTERNAL`.
+- **Version-based concurrency.** A person can edit the project in the app while the agent edits over
+  MCP. Reads (`get_source`, `get_docs_project`, which includes the version of each page in `docs/`)
+  return each file's `version` or `versions`, and writes (`edit_project`, `save_docs_project`, `write_docs_page`) accept
+  `expect: { "<path>": "<version>" }` (`null`: the file must not exist). If any file changed
+  since it was read, nothing is written and the `CONFLICT` error carries `conflicts` with the expected and
+  current versions. Even without `expect`, `edit_project` checks, right before writing, that each file is still
+  what the batch read and validated: validation and writing operate on the same state. Writes
+  return the new versions, so the next batch can send them in `expect` without rereading. In the other direction, the
+  app checks too: Flow Studio, Quick Request (a flow opened as a request), the
+  connector editor and the Markdown editor save with the version from when the tab opened and refuse, without
+  overwriting, if the agent wrote in between ("mudou fora do app desde que foi aberto", changed outside the app since it was opened).
+- **The app keeps up with the agent.** The app watches the workspace folder: whatever the agent writes (through the app's
+  MCP or `mcp.js`), the CLI, an editor or Git shows up without the window losing focus. The
+  explorer and the catalog reload; a tab for a `.md`, a diagram, a connector or a flow
+  without changes reloads on its own, and one with unsaved changes warns and lets you choose between
+  **Recarregar do disco** (Reload from disk) and **Manter o meu** (Keep mine) (Save overwrites). An
+  endpoint's documentation and a `.md` preview re-render on every change. Build folders, dependencies and
+  `.git` are excluded.
+- **Batches and idempotency.** `edit_project` is an atomic batch; `write_docs_page { pages: [...] }`
+  writes several pages all or nothing. Repeating a batch that changes nothing returns `unchanged: true` and
+  doesn't rewrite any file (Git stays clean), and a repeated `create_project` returns `existed: true`.
+- **Measuring.** `--stats <file>` appends one JSON line per call (`tool`, `project`, `ms`,
+  `inChars`, `outChars`, `error`), to count calls and estimate tokens per task (≈ 4
+  characters per token).
+- **Serve only what the step uses.** The tool list goes out on every agent turn: in full, it's
+  about 45,000 characters (≈ 11,000 tokens) in CLIs that don't defer MCP tools (Claude
+  Code defers them and searches by name). `--tools leitura` advertises 9 tools (≈ 10,000 characters),
+  `contrato` the 18 for changing and testing the contract, and `docs` the 15 for documentation; profiles and names
+  add up (`--tools contrato,get_brand`). `--usage <--stats file>` (repeatable, one file per
+  session) shows how many times each tool was called, which went unused and the smallest profile
+  that covers what was used. The cap for the full list and for each profile lives in `perf-budgets.json`
+  (`mcpToolsListChars`): a new tool that exceeds it fails the test.
+- **Advertise briefly, describe on use.** `--enxuto` advertises each tool with only its first
+  sentence and each argument's type (about 12,500 characters, a quarter of the full list) and adds
+  `describe_tool`, which returns the full description and `inputSchema` of the requested tools. Argument
+  validation still uses the full schema, and an argument error points to `describe_tool`. It combines with
   `--tools` (`--tools contrato --enxuto`).
 
-"Dry run" quer dizer que o workspace não muda. A requisição **chega na API** (é o teste), a não
-ser com `plan: true` ou com o servidor em `--read-only`. Num [ambiente protegido](security-model.md#ambientes-protegidos)
-(produção: `prod`, `produção`, `live`... no id ou no nome, ou `"protected": true` no arquivo) a IA
-só aceita `plan: true`, mesmo com `--allow-env`. Para limitar também os outros, use
+"Dry run" means the workspace doesn't change. The request **does reach the API** (that's the test), unless
+`plan: true` is set or the server runs with `--read-only`. In a [protected environment](security-model.md#protected-environments)
+(production: `prod`, `produção`, `live`... in the id or name, or `"protected": true` in the file) the AI
+only gets `plan: true`, even with `--allow-env`. To limit the others too, use
 `--allow-env dev,hml`.
 
-Limites que valem sempre ([limites de disparo](security-model.md#limites-de-disparo)): no máximo 60 requisições por minuto (somadas entre as
-chamadas; `--rate` muda), 4 ao mesmo tempo, timeout de até 60 s e 200 requisições por chamada
-(`--max-requests` muda; num fluxo, as tentativas de polling contam uma a uma). Passar da taxa não
-falha: a requisição espera a janela abrir, como passar de 4 ao mesmo tempo espera a vez. Passar do
-orçamento da chamada devolve a execução com `POLICY_DENIED` e o motivo. Para deixar a IA só ler,
-use `--allow-methods GET,HEAD`: os outros métodos são recusados antes de enviar, e `plan: true`
-continua mostrando tudo.
+Limits that always apply ([dispatch limits](security-model.md#dispatch-limits)): at most 60 requests per minute (added up across
+calls; `--rate` changes it), 4 at a time, a timeout of up to 60 s and 200 requests per call
+(`--max-requests` changes it; in a flow, polling attempts count one by one). Going over the rate doesn't
+fail: the request waits for the window to open, just as going over 4 at a time waits its turn. Going over the
+call's budget returns the execution with `POLICY_DENIED` and the reason. To let the AI only read,
+use `--allow-methods GET,HEAD`: other methods are refused before sending, and `plan: true`
+still shows everything.
 
-## Documentação do projeto
+## Project documentation
 
-O servidor vem com instruções para a IA usar o VVPost como ferramenta de documentação, em vez de
-criar arquivos `.md` soltos pelo repositório:
+The server ships with instructions for the AI to use VVPost as its documentation tool, instead of
+creating loose `.md` files around the repository:
 
-- O `instructions` do `initialize` diz para documentar pelo documento do projeto, a partir de um
-  modelo, com páginas em `docs/` e as diretivas `{{> ...}}`.
-- Resources: `vvpost://docs/guia` (o guia completo, em Markdown) e `vvpost://docs/modelos` (os
-  modelos de documentação disponíveis, em JSON).
-- Prompts: `documentar_projeto` (argumentos opcionais `template` e `foco`), `documentar_conector`
-  (`connector`) e `aplicar_template` (`template`, padrão `builtin:c4`). No Claude Code eles aparecem
-  como `/mcp__vvpost__documentar_projeto` e assim por diante.
+- The `initialize` `instructions` say to document through the project document, starting from a
+  template, with pages in `docs/` and the `{{> ...}}` directives.
+- Resources: `vvpost://docs/guia` (the full guide, in Markdown) and `vvpost://docs/modelos` (the
+  available documentation templates, in JSON).
+- Prompts: `documentar_projeto` (optional `template` and `foco` arguments), `documentar_conector`
+  (`connector`) and `aplicar_template` (`template`, default `builtin:c4`). In Claude Code they show up
+  as `/mcp__vvpost__documentar_projeto` and so on.
 
-- Skills (abaixo): os mesmos passo a passos no formato Agent Skills, que o cliente carrega quando precisa.
+- Skills (below): the same step-by-step guides in the Agent Skills format, which the client loads when it needs them.
 
-Para o mesmo valer fora do MCP, `vvpost docs agents --out AGENTS.md` (ou `CLAUDE.md`) acrescenta ao
-arquivo de instruções do repositório um trecho curto que aponta para essas ferramentas. Veja
-[Documento do projeto](documentation.md).
+For the same to apply outside MCP, `vvpost docs agents --out AGENTS.md` (or `CLAUDE.md`) appends to the
+repository's instructions file a short snippet pointing to these tools. See
+[Project document](documentation.md).
 
 ### Skills over MCP
 
-O servidor publica skills junto com as ferramentas pela extensão
+The server publishes skills alongside the tools through the
 [`io.modelcontextprotocol/skills`](https://skills.extensions.modelcontextprotocol.io/specification/beta/skills)
-(SEP-2640). A skill vem e se atualiza com o servidor: não há nada para instalar à parte, e o cliente só lê o
-conteúdo quando o agente decide usá-la.
+extension (SEP-2640). The skill ships and updates with the server: there's nothing separate to install, and the client only reads the
+content when the agent decides to use it.
 
-| Skill | Para quê |
+| Skill | What for |
 | --- | --- |
-| `atualizar-docs-com-o-codigo` | Atualizar catálogo, páginas e PDF no mesmo trabalho em que uma API muda (`find_references`, `sync_openapi`, `edit_project`). |
-| `chamar-api` | Chamar uma API do catálogo por `execute_dry_run`, com a credencial do cofre, e não por `curl`. |
-| `documentar-projeto` | Escrever a documentação do projeto inteiro a partir de um modelo; traz o guia em `references/guia.md`. |
-| `documentar-conector` | Documentar um conector e os seus endpoints e ligá-lo ao documento do projeto. |
-| `aplicar-modelo-de-docs` | Reorganizar o documento num modelo de metodologia (C4, arc42, Diátaxis, ADR) sem perder conteúdo. |
+| `atualizar-docs-com-o-codigo` | Update the catalog, pages and PDF in the same piece of work where an API changes (`find_references`, `sync_openapi`, `edit_project`). |
+| `chamar-api` | Call a catalog API through `execute_dry_run`, with the credential from the vault, and not through `curl`. |
+| `documentar-projeto` | Write the whole project's documentation from a template; includes the guide in `references/guia.md`. |
+| `documentar-conector` | Document a connector and its endpoints and link it into the project document. |
+| `aplicar-modelo-de-docs` | Reorganize the document into a methodology template (C4, arc42, Diátaxis, ADR) without losing content. |
 
-Cada arquivo é um resource `skill://<skill>/<arquivo>`, lido por `resources/read`. `skills/list` e
-`skills/get` devolvem o manifesto (frontmatter, e o SHA-256 e o tamanho de cada arquivo), que o cliente confere
-antes de carregar, e `resources/directory/read` lista uma pasta da skill. As instruções do servidor citam as três
-primeiras pelas URIs.
+Each file is a `skill://<skill>/<file>` resource, read through `resources/read`. `skills/list` and
+`skills/get` return the manifest (frontmatter, plus each file's SHA-256 and size), which the client checks
+before loading, and `resources/directory/read` lists a skill folder. The server instructions mention the first three
+by their URIs.
 
-No Claude Code (v2.1.331 ou mais nova, beta público) as skills aparecem como `/vvpost:<skill>` e em `/skills`.
-Ele só lê skills de servidores que falam a revisão 2026-07-28 do MCP, que o VVPost fala desde esta versão (abaixo).
-As skills completam a regra no `CLAUDE.md`/`AGENTS.md`, não a substituem: a regra entra em toda sessão, e a
-skill só quando o agente a abre.
+In Claude Code (v2.1.331 or newer, public beta) the skills show up as `/vvpost:<skill>` and in `/skills`.
+It only reads skills from servers that speak the 2026-07-28 MCP revision, which VVPost speaks as of this version (below).
+The skills complement the rule in `CLAUDE.md`/`AGENTS.md`; they don't replace it: the rule is loaded every session, and the
+skill only when the agent opens it.
 
-## Versões do protocolo
+## Protocol versions
 
-O servidor é "dual-era": atende os clientes que abrem a sessão com `initialize` (2024-11-05 a 2025-11-25) e os da
-revisão 2026-07-28, sem sessão, em que cada pedido traz a versão e as capacidades em `params._meta`.
+The server is "dual-era": it serves clients that open the session with `initialize` (2024-11-05 through 2025-11-25) and those on the
+2026-07-28 revision, which is sessionless, where each request carries the version and capabilities in `params._meta`.
 
-- `server/discover` devolve as versões suportadas, as capacidades (com a extensão de skills) e as instruções.
-- Num pedido moderno, todo resultado leva `resultType` e o servidor em `_meta`, e as listas e leituras levam
-  `ttlMs` e `cacheScope`. Versão que o servidor não fala volta `-32022` com a lista `supported`.
-- No Streamable HTTP moderno, os headers `MCP-Protocol-Version`, `Mcp-Method` e `Mcp-Name` têm de bater com o
-  corpo (senão `400` com `-32020`); versão desconhecida volta `400` e método desconhecido `404`. Pedidos sem a
-  versão moderna seguem as regras da revisão do `initialize`.
-- No stdio, `notifications/cancelled` para a ferramenta em andamento.
+- `server/discover` returns the supported versions, the capabilities (with the skills extension) and the instructions.
+- On a modern request, every result carries `resultType` and the server in `_meta`, and lists and reads carry
+  `ttlMs` and `cacheScope`. A version the server doesn't speak returns `-32022` with the `supported` list.
+- Over modern Streamable HTTP, the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers must match the
+  body (otherwise `400` with `-32020`); an unknown version returns `400` and an unknown method `404`. Requests without the
+  modern version follow the rules of the `initialize` revision.
+- Over stdio, `notifications/cancelled` stops the running tool.
 
-## Como iniciar
+## Getting started
 
-### Pela barra de status do app
+### From the app's status bar
 
-Com o VVPost aberto, o botão **MCP** do rodapé liga o servidor HTTP para o workspace aberto em
-`http://127.0.0.1:4470` (Streamable HTTP em `/mcp`, SSE em `/sse`). Com o servidor ligado, **Copiar
-URL** copia o endereço do `/mcp` para colar na configuração do cliente. Trocar de workspace no
-painel Git reinicia o servidor na pasta nova. Ele tem dispatcher e cache de tokens próprios: um
-token que o Quick Request já obteve não é reaproveitado pela IA. A porta muda com
-`VVPOST_MCP_PORT` e o token com `VVPOST_MCP_TOKEN` (variáveis de ambiente do app). Para os modos
-`--read-only`, `--allow-env`, `--allow-methods` e `--rate`, use a linha de comando abaixo; os
-limites padrão valem também aqui.
+With VVPost open, the **MCP** button in the footer starts the HTTP server for the open workspace at
+`http://127.0.0.1:4470` (Streamable HTTP at `/mcp`, SSE at `/sse`). With the server running, **Copiar
+URL** (Copy URL) copies the `/mcp` address to paste into the client's configuration. Switching workspaces in the
+Git panel restarts the server on the new folder. It has its own dispatcher and token cache: a
+token Quick Request already obtained isn't reused by the AI. The port changes with
+`VVPOST_MCP_PORT` and the token with `VVPOST_MCP_TOKEN` (the app's environment variables). For the
+`--read-only`, `--allow-env`, `--allow-methods` and `--rate` modes, use the command line below; the
+default limits apply here too.
 
-### Pela linha de comando
+### From the command line
 
-Com o pacote npm do CLI (`npm install -g vvpost`, veja [cli.md](cli.md)), o servidor é o comando
-`vvpost-mcp`, com as mesmas opções: `vvpost-mcp --workspace /caminho/do/workspace`. No código-fonte,
-é o arquivo `out/main/mcp.js` do build (`npm run build`). Roda em Node 22 ou no próprio Electron do
-VVPost com `ELECTRON_RUN_AS_NODE=1`, sem abrir janela.
+With the CLI's npm package (`npm install -g vvpost`, see [cli.md](cli.md)), the server is the
+`vvpost-mcp` command, with the same options: `vvpost-mcp --workspace /path/to/workspace`. From source,
+it's the build's `out/main/mcp.js` file (`npm run build`). It runs on Node 22 or on VVPost's own Electron
+with `ELECTRON_RUN_AS_NODE=1`, without opening a window.
 
 ```sh
 node out/main/mcp.js --workspace /caminho/do/workspace                  # stdio
 node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http://127.0.0.1:4470
 ```
 
-| Opção | Efeito |
+| Option | Effect |
 | --- | --- |
-| `--workspace <pasta>` | Workspace VVPost. Padrão: `$VVPOST_WORKSPACE` ou a pasta atual. |
-| `--project <id>` | Projeto do workspace em que as ferramentas trabalham sem o argumento `project`. Padrão: `$VVPOST_PROJECT`, ou o projeto que contém a pasta; senão, o Compartilhado. |
-| `--repo <pasta>` | Repositório de código em que o agente trabalha. Padrão no stdio: o da pasta atual, quando ela fica fora do workspace. Sem a regra do VVPost no `CLAUDE.md` ou `AGENTS.md` dele, o servidor pede ao agente para oferecer `install_agent_rules`. |
-| `--transport stdio\|http` (ou `--sse`) | `http` serve Streamable HTTP em `/mcp` e HTTP+SSE em `/sse` (com `POST /messages`). |
-| `--port <n>` | Porta do `http`. Padrão `4470`. |
-| `--token <valor>` | Exige `Authorization: Bearer <valor>` no `http` (ou `$VVPOST_MCP_TOKEN`). |
-| `--read-only` | Nada é enviado para as APIs nem gravado no projeto: `execute_dry_run` vira `plan` e a edição é recusada. |
-| `--no-write` | A IA não edita o projeto (`edit_project`, `import_postman`, `import_bundle`, `import_openapi` e `import_collection` com `apply` recusam), mas ainda dispara. |
-| `--approve-review` | Comando do usuário: confirma as alterações de auth, destino e código que a IA fez e sai (veja abaixo). Com a [política central](#política-central-módulo-enterprise) mandando aprovar no console, recusa com `POLICY_DENIED` (código de saída 3). |
-| `--allow-env <ids>` | Ambientes em que a IA pode disparar, separados por vírgula. Os outros só aceitam `plan`. |
-| `--allow-methods <m>` | Métodos HTTP que a IA pode disparar, separados por vírgula (ex.: `GET,HEAD`). Padrão: todos. |
-| `--rate <n>` | Requisições por minuto que a IA pode disparar. Padrão `60`. Quem passa espera a janela abrir. |
-| `--max-requests <n>` | Requisições por chamada de `execute_dry_run` ou `execute_flow`, tentativas de polling incluídas. Padrão `200`. |
-| `--pii-detect` | Mascara também dados pessoais em campos sem `x-sensitive`, reconhecidos pelo formato (CPF, CNPJ, e-mail, telefone, cartão). Soma com o `.vvpost/privacy.json` ([dados pessoais](security-model.md#dados-pessoais-para-o-agente)). |
-| `--pii-types <tipos>` | O mesmo, só com estes tipos, separados por vírgula (ex.: `cpf,email`). |
-| `--webhooks` | Liga o servidor local de webhooks junto: a IA lê os eventos e `execute_flow` roda fluxos com nó webhook (cada espera vai até 120 s). Os hooks não disparam fluxos neste modo. |
-| `--webhook-port <n>` | Porta do servidor de webhooks (padrão: a de `.vvpost/webhooks.json` ou `4480`). |
-| `--catalog <arquivo>` | Conectores e fluxos compartilhados, somente leitura (repetível), como no [CLI](cli.md#catálogo-centralizado-no-ci): a resposta de `GET /api/v1/catalog` do Control Plane, uma lista de conectores ou um conector só. Os do workspace herdam deles com `extends`. Com o módulo Enterprise, o catálogo central da organização entra sozinho depois do login, sem esta opção. |
-| `--tools <lista>` | Anuncia e atende só estas ferramentas: perfis (`leitura`, `contrato`, `docs`, `tudo`) e nomes, separados por vírgula. Padrão: `tudo`. Sem `install_agent_rules` na lista, o servidor não pede para instalar a regra. |
-| `--enxuto` | O `tools/list` traz só a primeira frase e os tipos dos argumentos, e `describe_tool` devolve o resto. |
-| `--usage <arquivo>` | Lê arquivos do `--stats` (repetível), mostra o uso de cada ferramenta, as sem uso e um `--tools` sugerido, e sai (`--json` para JSON). |
+| `--workspace <folder>` | VVPost workspace. Default: `$VVPOST_WORKSPACE` or the current folder. |
+| `--project <id>` | The workspace project the tools work in when there's no `project` argument. Default: `$VVPOST_PROJECT`, or the project that contains the folder; otherwise, the Shared area. |
+| `--repo <folder>` | The code repository the agent is working in. Default over stdio: the current folder's, when it's outside the workspace. If its `CLAUDE.md` or `AGENTS.md` lacks the VVPost rule, the server asks the agent to offer `install_agent_rules`. |
+| `--transport stdio\|http` (or `--sse`) | `http` serves Streamable HTTP at `/mcp` and HTTP+SSE at `/sse` (with `POST /messages`). |
+| `--port <n>` | Port for `http`. Default `4470`. |
+| `--token <value>` | Requires `Authorization: Bearer <value>` over `http` (or `$VVPOST_MCP_TOKEN`). |
+| `--read-only` | Nothing is sent to the APIs or written to the project: `execute_dry_run` becomes `plan` and editing is refused. |
+| `--no-write` | The AI doesn't edit the project (`edit_project`, `import_postman`, `import_bundle`, `import_openapi` and `import_collection` with `apply` refuse), but can still fire requests. |
+| `--approve-review` | A user command: confirms the auth, destination and code changes the AI made, then exits (see below). When the [central policy](#central-policy-enterprise-module) requires approval in the console, it refuses with `POLICY_DENIED` (exit code 3). |
+| `--allow-env <ids>` | Environments where the AI can fire requests, comma-separated. The others only accept `plan`. |
+| `--allow-methods <m>` | HTTP methods the AI can fire, comma-separated (e.g. `GET,HEAD`). Default: all. |
+| `--rate <n>` | Requests per minute the AI can fire. Default `60`. Anything over it waits for the window to open. |
+| `--max-requests <n>` | Requests per `execute_dry_run` or `execute_flow` call, polling attempts included. Default `200`. |
+| `--pii-detect` | Also masks personal data in fields without `x-sensitive`, recognized by format (CPF, CNPJ, email, phone, card). Adds to `.vvpost/privacy.json` ([personal data](security-model.md#personal-data-and-the-agent)). |
+| `--pii-types <types>` | The same, with only these types, comma-separated (e.g. `cpf,email`). |
+| `--webhooks` | Also starts the local webhook server: the AI reads the events and `execute_flow` runs flows with a webhook node (each wait lasts up to 120 s). Hooks don't trigger flows in this mode. |
+| `--webhook-port <n>` | Port for the webhook server (default: the one in `.vvpost/webhooks.json` or `4480`). |
+| `--catalog <file>` | Shared connectors and flows, read-only (repeatable), as in the [CLI](cli.md#centralized-catalog-in-ci): the Control Plane's `GET /api/v1/catalog` response, a list of connectors or a single connector. The workspace's connectors inherit from them with `extends`. With the Enterprise module, the organization's central catalog comes in on its own after login, without this option. |
+| `--tools <list>` | Advertises and serves only these tools: profiles (`leitura`, `contrato`, `docs`, `tudo`) and names, comma-separated. Default: `tudo`. Without `install_agent_rules` in the list, the server doesn't ask to install the rule. |
+| `--enxuto` | `tools/list` carries only the first sentence and the argument types, and `describe_tool` returns the rest. |
+| `--usage <file>` | Reads `--stats` files (repeatable), shows each tool's usage, the unused ones and a suggested `--tools`, then exits (`--json` for JSON). |
 
-### Política central (módulo Enterprise)
+### Central policy (Enterprise module)
 
-Com o módulo Enterprise e uma organização que usa Control Plane, a política do agente da
-organização vale por cima das opções acima, no `mcp.js` e no servidor do app. A organização vem
-do workspace (`.vvpost/organization.json`, abaixo) ou do `vvpost login <url>` na máquina; o resto
-da configuração (o IdP, a política, os cofres, o catálogo central) vem do Control Plane depois do
-login. O core só define o
-ponto de extensão (`controlPlane.agent` em `src/main/enterprise/control-plane.ts`); a regra de cada
-campo e o console ficam no módulo.
+With the Enterprise module and an organization that uses a Control Plane, the organization's agent policy
+applies on top of the options above, in `mcp.js` and in the app's server. The organization comes
+from the workspace (`.vvpost/organization.json`, below) or from `vvpost login <url>` on the machine; the rest
+of the configuration (the IdP, the policy, the vaults, the central catalog) comes from the Control Plane after
+login. The core only defines the
+extension point (`controlPlane.agent` in `src/main/enterprise/control-plane.ts`); the rule for each
+field and the console live in the module.
 
-- **Só restringe.** Cada limite é o mais restrito entre a opção local e a política: os métodos e
-  os ambientes liberados são a interseção, `--read-only` e `--no-write` somam com os da política,
-  e a taxa e a concorrência ficam com o menor valor. A política pode proteger ambientes por id
-  (só `plan`, como os de produção), e o `"protected": false` do arquivo não libera esses. Também
-  pode ligar a detecção de dados pessoais pelo formato, como `--pii-detect`.
-- **Relida durante a sessão.** O módulo lê a política ao iniciar e de tempos em tempos; o servidor
-  aplica a de agora em cada chamada, sem reiniciar.
-- **Fail-closed.** Sem política válida (sem login, Control Plane fora, cache vencido), o servidor
-  fica no modo mais restrito: lê o catálogo, as fontes e a documentação, mas não envia nada para as
-  APIs nem grava no projeto, e mascara os dados pessoais. A recusa traz `policy` com o motivo.
-- **Login.** No stdio, o login corporativo abre no navegador ao iniciar (a URL vai para o log); até
-  ele terminar, vale o modo restrito. No app, vale a conta corporativa aberta no menu da conta.
-- **Revisão no console.** Com a política mandando aprovar no console, a revisão de auth, destino e
-  código não é mais local: o app e o `--approve-review` recusam, salvar no editor não conta como
-  revisão, e o VVPost abre sozinho um pedido de revisão com o hash de cada item (o documento do
-  conector, ou o código dos nós do fluxo). A aprovação só se aplica se o conteúdo ainda tem aquele
-  hash; se a IA mudar o item depois, um pedido novo é aberto.
-- **Trilha por chamada.** Cada chamada de ferramenta vira um evento `mcpToolCall` para a auditoria
-  da organização: ferramenta, projeto, conector, endpoint, fluxo, ambientes, resultado, código de
-  erro e duração. Nunca vão argumentos de corpo, headers, overrides, valores ou a resposta.
+- **It only restricts.** Each limit is the stricter of the local option and the policy: allowed methods and
+  environments are the intersection, `--read-only` and `--no-write` add to the policy's,
+  and rate and concurrency take the lower value. The policy can protect environments by id
+  (only `plan`, like production ones), and the file's `"protected": false` doesn't release those. It can also
+  turn on format-based personal data detection, like `--pii-detect`.
+- **Reread during the session.** The module reads the policy at startup and periodically; the server
+  applies the current one on each call, without restarting.
+- **Fail-closed.** Without a valid policy (not signed in, Control Plane unreachable, expired cache), the server
+  falls back to its most restrictive mode: it reads the catalog, the sources and the documentation, but sends nothing to the
+  APIs, writes nothing to the project, and masks personal data. The refusal carries `policy` with the reason.
+- **Login.** Over stdio, the corporate login opens in the browser at startup (the URL goes to the log); until
+  it finishes, restricted mode applies. In the app, the corporate account signed in from the account menu applies.
+- **Review in the console.** When the policy requires approval in the console, the review of auth, destination and
+  code is no longer local: the app and `--approve-review` refuse, saving in the editor doesn't count as a
+  review, and VVPost automatically opens a review request with the hash of each item (the connector's
+  document, or the code of the flow's nodes). The approval only applies if the content still has that
+  hash; if the AI changes the item afterwards, a new request is opened.
+- **Per-call audit trail.** Each tool call becomes an `mcpToolCall` event for the organization's
+  audit: tool, project, connector, endpoint, flow, environments, result, error
+  code and duration. Body arguments, headers, overrides, values and the response are never included.
 
-- **Recursos desligados.** A organização pode desligar o próprio MCP (toda ferramenta responde
-  `POLICY_DENIED`) e recursos que o agente usaria, como o nó Python, os scripts ou o
-  `--webhooks` ([modelo de segurança](security-model.md#recursos-desligados)).
-- **Catálogo central.** Depois do login, o módulo sincroniza o catálogo da organização e as bases
-  herdadas com `extends` resolvem no `mcp.js` como no app, num workspace que só tem o conector do
-  serviço. Sem rede, vale a última cópia em disco.
+- **Disabled features.** The organization can turn off MCP itself (every tool answers
+  `POLICY_DENIED`) and features the agent would use, such as the Python node, scripts or
+  `--webhooks` ([security model](security-model.md#disabled-features)).
+- **Central catalog.** After login, the module syncs the organization's catalog, and bases
+  inherited with `extends` resolve in `mcp.js` just as in the app, in a workspace that only has the
+  service's connector. Without network access, the last copy on disk is used.
 
-#### O workspace declara a organização
+#### The workspace declares the organization
 
 ```json
 { "controlPlane": "https://vvpost.contoso.com", "project": "payments" }
 ```
 
-Em `.vvpost/organization.json` (na raiz do workspace ou na pasta do projeto, que vence), versionado
-com o resto. `environment` escolhe o ambiente do broker. Com ele, o MCP desse workspace não roda
-sem a política: sem o módulo Enterprise (o build Community), com um módulo anterior a esta
-configuração ou com o Control Plane fora, fica no modo mais restrito e diz por quê.
+In `.vvpost/organization.json` (at the workspace root or in the project folder, which wins), versioned
+with everything else. `environment` picks the broker environment. With it, that workspace's MCP doesn't run
+without the policy: without the Enterprise module (the Community build), with a module older than this
+setting or with the Control Plane unreachable, it stays in the most restrictive mode and says why.
 
-Um repositório clonado pode apontar para qualquer host, inclusive um Control Plane falso que mostre
-um login falso. Por isso o `mcp.js` só abre o login sozinho para um host que a pessoa confirmou,
-com `vvpost login <url>` ou entrando pelo menu da conta do app (que mostra o host). Até lá, o modo
-restrito diz como confirmar.
+A cloned repository can point to any host, including a fake Control Plane showing
+a fake login. That's why `mcp.js` only opens the login on its own for a host the person has confirmed,
+with `vvpost login <url>` or by signing in from the app's account menu (which shows the host). Until then, restricted
+mode explains how to confirm it.
 
-Sem o módulo e sem organização declarada, nada disso existe e só as opções locais valem.
+Without the module and with no organization declared, none of this exists and only the local options apply.
 
-O transporte HTTP só escuta em `127.0.0.1` e recusa `Host` e `Origin` que não sejam locais
-(proteção contra DNS rebinding de páginas abertas no navegador). Mesmo assim, use `--token` se
-outras pessoas usam a máquina.
+The HTTP transport only listens on `127.0.0.1` and refuses a `Host` or `Origin` that isn't local
+(protection against DNS rebinding from pages open in the browser). Even so, use `--token` if
+other people use the machine.
 
-Nos exemplos abaixo, troque `/caminho/vvpost` pela pasta do VVPost e `/caminho/do/workspace`
-pela pasta do workspace (a que tem `connectors/` e `environments/`).
+In the examples below, replace `/caminho/vvpost` with the VVPost folder and `/caminho/do/workspace`
+with the workspace folder (the one with `connectors/` and `environments/`).
 
-## Módulo MCP & IA
+## The MCP & IA module
 
-![Módulo MCP & IA](assets/screenshots/mcp.png)
+![The MCP & IA module](assets/screenshots/mcp.png)
 
-No app, o módulo **MCP & IA** (grupo Integrações da sidebar, ou "MCP & IA" na paleta) junta o que
-está nesta página: liga e desliga o servidor, **Copiar URL**, a configuração de cada cliente
-(Claude Code, Cursor, GitHub Copilot) pronta para copiar, **Ligar um repositório de código** (o
-`vvpost connect` num clique: o servidor do app nos clientes marcados e a regra no repositório), a
-tabela das ferramentas do servidor, a **Atividade do agente** e as edições feitas pela IA que
-esperam revisão.
+In the app, the **MCP & IA** module (in the sidebar's Integrações (Integrations) group, or "MCP & IA" in the palette) brings together what's
+on this page: it starts and stops the server, has **Copiar URL** (Copy URL), each client's configuration
+(Claude Code, Cursor, GitHub Copilot) ready to copy, **Ligar um repositório de código** (Connect a code repository; the
+`vvpost connect` in one click: the app's server in the selected clients and the rule in the repository), the
+table of the server's tools, the **Atividade do agente** (Agent activity) and the AI edits that
+are waiting for review.
 
-### Atividade do agente ao vivo
+### Live agent activity
 
-Enquanto um agente usa o MCP no workspace aberto, uma caixa **Agente · MCP do VVPost** aparece no
-canto da janela com cada ferramenta chamada e a resposta, como o agente as vê: `→ write_docs_page
-{ file: "docs/guia.md", edits }` e, quando responde, `✓ documentErrors: 0` ou `✗ BLOCKED: ...`. Ela
-some uns segundos depois da última chamada (passar o mouse segura) e o X esconde até a próxima. O
-módulo MCP & IA guarda a lista da sessão.
+While an agent is using MCP on the open workspace, an **Agente · MCP do VVPost** (Agent · VVPost MCP) box shows up in the
+corner of the window with each tool called and its response, as the agent sees them: `→ write_docs_page
+{ file: "docs/guia.md", edits }` and, once it responds, `✓ documentErrors: 0` or `✗ BLOCKED: ...`. It
+disappears a few seconds after the last call (hovering keeps it open) and the X hides it until the next one. The
+MCP & IA module keeps the session's list.
 
-Vale para os dois jeitos de ligar o agente: o servidor da barra de status e o `vvpost-mcp` que o
-cliente inicia por stdio. Os dois gravam o início e o fim de cada chamada num arquivo por workspace
-na pasta temporária do usuário (fora do projeto, nada vai para o Git), e o app acompanha esse
-arquivo. Só vai o resumo: nomes dos argumentos, valores curtos e alguns campos da resposta, depois do
-Secret Sanitizer e da máscara de dados pessoais. Por isso os argumentos aparecem quando a ferramenta
-responde: antes, a linha mostra só o nome dela. `VVPOST_MCP_ACTIVITY=0` no ambiente do `vvpost-mcp`
-desliga a gravação.
+This works for both ways of connecting the agent: the status bar server and the `vvpost-mcp` the
+client starts over stdio. Both write the start and end of each call to a per-workspace file
+in the user's temp folder (outside the project, so nothing goes into Git), and the app watches that
+file. Only a summary goes there: argument names, short values and a few response fields, after the
+Secret Sanitizer and the personal data mask. That's why the arguments show up when the tool
+responds: before that, the line shows only its name. `VVPOST_MCP_ACTIVITY=0` in `vvpost-mcp`'s environment
+turns the recording off.
 
 ## Claude Code
 
@@ -363,7 +365,7 @@ desliga a gravação.
 claude mcp add vvpost -- node /caminho/vvpost/out/main/mcp.js --workspace /caminho/do/workspace
 ```
 
-Para o projeto inteiro, num `.mcp.json` na raiz do repositório do workspace:
+For the whole project, in a `.mcp.json` at the root of the workspace repository:
 
 ```json
 {
@@ -376,13 +378,13 @@ Para o projeto inteiro, num `.mcp.json` na raiz do repositório do workspace:
 }
 ```
 
-Com o servidor em HTTP: `claude mcp add --transport http vvpost http://127.0.0.1:4470/mcp`
-(com token: `--header "Authorization: Bearer <token>"`), ou `--transport sse` com
+With the server over HTTP: `claude mcp add --transport http vvpost http://127.0.0.1:4470/mcp`
+(with a token: `--header "Authorization: Bearer <token>"`), or `--transport sse` with
 `http://127.0.0.1:4470/sse`.
 
 ## Cursor
 
-Em `.cursor/mcp.json` no projeto (ou `~/.cursor/mcp.json` para todos):
+In `.cursor/mcp.json` in the project (or `~/.cursor/mcp.json` for all projects):
 
 ```json
 {
@@ -395,11 +397,11 @@ Em `.cursor/mcp.json` no projeto (ou `~/.cursor/mcp.json` para todos):
 }
 ```
 
-Em HTTP: `{ "mcpServers": { "vvpost": { "url": "http://127.0.0.1:4470/mcp", "headers": { "Authorization": "Bearer <token>" } } } }`.
+Over HTTP: `{ "mcpServers": { "vvpost": { "url": "http://127.0.0.1:4470/mcp", "headers": { "Authorization": "Bearer <token>" } } } }`.
 
 ## GitHub Copilot (VS Code)
 
-Em `.vscode/mcp.json` no workspace (o Copilot usa as ferramentas no modo Agent):
+In `.vscode/mcp.json` in the workspace (Copilot uses the tools in Agent mode):
 
 ```json
 {
@@ -413,177 +415,177 @@ Em `.vscode/mcp.json` no workspace (o Copilot usa as ferramentas no modo Agent):
 }
 ```
 
-Em HTTP: `{ "servers": { "vvpost": { "type": "http", "url": "http://127.0.0.1:4470/mcp", "headers": { "Authorization": "Bearer <token>" } } } }`.
+Over HTTP: `{ "servers": { "vvpost": { "type": "http", "url": "http://127.0.0.1:4470/mcp", "headers": { "Authorization": "Bearer <token>" } } } }`.
 
-Sem Node instalado, use o Electron do VVPost: `"command": "/caminho/do/electron"`, os mesmos
-`args` e `"env": { "ELECTRON_RUN_AS_NODE": "1" }`.
+Without Node installed, use VVPost's Electron: `"command": "/path/to/electron"`, the same
+`args` and `"env": { "ELECTRON_RUN_AS_NODE": "1" }`.
 
-## Editar o projeto
+## Editing the project
 
-A IA conhece o projeto por `get_api_catalog` (com o arquivo de cada conector e a lista de fluxos),
-`get_source` e `get_schema`, e o altera com `edit_project`. O lote é uma lista de operações
-aplicadas em ordem sobre uma cópia em memória, então uma operação vê o efeito das anteriores (criar
-o conector pai e depois os filhos, por exemplo). No fim tudo é validado com os JSON Schemas, a
-herança (pai inexistente, ciclos), as credenciais e o leak guard do commit, e só então os arquivos
-são gravados; com qualquer erro, nada muda e cada erro aponta a operação (`ops[3] (upsertEndpoint)`).
+The AI learns the project through `get_api_catalog` (with each connector's file and the list of flows),
+`get_source` and `get_schema`, and changes it with `edit_project`. The batch is a list of operations
+applied in order to an in-memory copy, so an operation sees the effect of the earlier ones (creating
+the parent connector and then its children, for example). At the end, everything is validated against the JSON Schemas,
+inheritance (missing parent, cycles), credentials and the commit leak guard, and only then are the files
+written; on any error, nothing changes and each error points to the operation (`ops[3] (upsertEndpoint)`).
 
-As operações de conector, endpoint e cenário valem do mesmo jeito num conector guardado como
-fluxo-base: a camada de escrita grava nos fluxos dele, só os arquivos que mudam (o endpoint novo
-ganha o arquivo dele ao lado da base). Renomear uma base ou mudar o arquivo dela é com `upsertFlow`.
-Uma credencial literal num fluxo (auth, nó OAuth2, mTLS ou header sensível) é recusada como num conector.
+Connector, endpoint and scenario operations work the same way on a connector stored as a
+base flow: the write layer writes to its flows, only the files that change (a new endpoint
+gets its own file next to the base). Renaming a base or changing its file is done with `upsertFlow`.
+A literal credential in a flow (auth, OAuth2 node, mTLS or a sensitive header) is refused just as it is in a connector.
 
-| Operação | O que faz |
+| Operation | What it does |
 | --- | --- |
-| `upsertConnector {connector, file?}` | Cria ou substitui o conector inteiro. Sem `file`, o conector novo nasce no formato do workspace, como no app e no import: num workspace sem arquivos `.connector.vvpost.json`, vira [fluxo-base](flows.md#herança-entre-fluxos) em `flows/<id>/` (o `edit_project` acrescenta o `migrateConnector` no fim do lote, e grava como `.connector.vvpost.json` se a conversão não passar nas regras da IA, como um `{{SEGREDO}}` num header do endpoint); senão, `connectors/<id>.connector.vvpost.json`. Um conector existente fica no arquivo atual. |
-| `patchConnector {id, set}` | Troca `name`, `description`, `version`, `extends` ou `config`; `null` remove. `config` mescla por chave (mudar a `baseUrl` não exige reenviar a `auth`), e `headers` mescla pelo nome, no formato `{"Nome": "valor"}` (`null` remove um header; a lista `[{name, value}]` é aceita e convertida). |
-| `moveConnector {id, newId?, extends?, file?}` | Renomeia (o `extends` dos filhos e os nós dos fluxos acompanham, e o arquivo e o `.md` também, se seguiam o nome padrão), troca o pai (`null`: vira raiz) ou muda de pasta. |
-| `deleteConnector {id}` | Apaga o conector e o `.md`; recusado se alguém herda dele. Avisa dos fluxos que o usam. |
-| `upsertEndpoint {connectorId, endpoint, keepScenarios?, index?}` | Cria ou substitui pelo id. Sem `endpoint.scenarios`, os cenários que já existiam ficam. |
-| `moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?}` | Muda de conector, de id ou de posição; os fluxos acompanham. |
-| `deleteEndpoint`, `upsertScenario`, `deleteScenario` | Endpoints e cenários de teste (`{id, name, overrides?, assertions}`). |
-| `setBodyField {connectorId, endpointId, path, field}` | Cria, troca ou remove (`field: null`) um campo do schema do corpo pelo caminho (`cliente.nome`, `itens[].sku`), sem escrever JSON Schema: `field` é `{type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?}`. É o que monta o formulário tipado do app. |
-| `upsertSchema {name, schema}`, `setSchemaField {name, path, field}`, `deleteSchema {name}` | [Schemas compartilhados](catalog.md#schemas-compartilhados) (`schemas/<name>.schema.json`), citados com `{"$ref": "schema:<name>"}`. Mudar um muda todos os endpoints que o citam; `setBodyField` num corpo que é `{"$ref": "schema:X"}` muda o `X`. Com `fillExamples: true`, o `setSchemaField` também põe o campo novo (com `field.example`, ou um valor vazio do tipo) nos exemplos de resposta que citam o schema, inclusive numa lista, e o tira deles com `field: null`. `deleteSchema` é recusado enquanto alguém cita. `get_source { kind: "schema" }` lista e lê os schemas, com os usos. |
-| `extractSchemas {minUses?}` | Migração: toda entrada de `$defs` igual em `minUses` (padrão 2) schemas ou mais vira schema compartilhado, citado no lugar das cópias. |
-| `setBodySchema {connectorId, endpointId, schema?, fromBody?}` | Troca o `bodySchema` inteiro (`null` remove) ou, com `fromBody: true`, gera do corpo padrão do endpoint. O schema atual e os campos já vêm em `get_api_catalog` com `connectorId`. |
-| `upsertEnvironment {environment, overwriteValues?}` | Cria o ambiente ou mescla variáveis; sem `overwriteValues`, o valor, o tipo e o `isSecret` das que já existem ficam. |
-| `setVariable {environmentId, name, value?, secret?, description?, placeholder?, overwrite?}`, `deleteVariable`, `deleteEnvironment` | Variáveis e ambientes. `secret: true` grava `__REQUIRED_SECRET__`. |
-| `upsertFlow {flow, file?}`, `deleteFlow {id}` | Fluxos inteiros (`flow.json`). |
-| `upsertFlowCase {flowId, case, index?}`, `deleteFlowCase {flowId, caseId}` | Um caso do fluxo ([casos do fluxo](flows.md#casos-do-fluxo)): `{id, name, vars?, assertions?, expectError?}`. Vários cenários do mesmo caminho viram um fluxo com um caso cada. |
-| `migrateConnector {id}` | Converte um conector `.connector.vvpost.json` em [fluxos](flows.md#converter-conectores-em-fluxos) (uma base e um fluxo por endpoint, em `flows/<id>/`), com a mesma herança resolvida; a doc vai junto. Um conector que não cabe no formato de fluxo é recusado com o motivo. |
-| `writeDoc {connectorId, markdown}` | O `.connector.vvpost.md` do conector (`""` apaga). |
-| `replaceReferences {from, to, in?}`, `writePage {file, edits \| markdown}` | A troca do `replace_references` e uma página de `docs/` (como no `write_docs_page`) no mesmo lote do catálogo, tudo ou nada. As trocas vêm antes das outras ops, e um `find` copiado da página de antes da troca ainda acha o trecho. Uma mudança de API inteira, como renomear um campo, acrescentar outro com `setSchemaField { fillExamples: true }` e contar no guia, cabe numa chamada. |
+| `upsertConnector {connector, file?}` | Creates or replaces the whole connector. Without `file`, a new connector is born in the workspace's format, as in the app and on import: in a workspace without `.connector.vvpost.json` files, it becomes a [base flow](flows.md#flow-inheritance) in `flows/<id>/` (`edit_project` appends `migrateConnector` at the end of the batch, and writes it as `.connector.vvpost.json` if the conversion doesn't pass the AI rules, such as a `{{SECRET}}` in an endpoint header); otherwise, `connectors/<id>.connector.vvpost.json`. An existing connector stays in its current file. |
+| `patchConnector {id, set}` | Changes `name`, `description`, `version`, `extends` or `config`; `null` removes. `config` merges by key (changing the `baseUrl` doesn't require resending the `auth`), and `headers` merges by name, in the `{"Name": "value"}` format (`null` removes a header; the `[{name, value}]` list is accepted and converted). |
+| `moveConnector {id, newId?, extends?, file?}` | Renames (the children's `extends` and the flows' nodes follow, and so do the file and the `.md`, if they followed the default name), changes the parent (`null`: it becomes a root) or moves it to another folder. |
+| `deleteConnector {id}` | Deletes the connector and its `.md`; refused if something inherits from it. Warns about the flows that use it. |
+| `upsertEndpoint {connectorId, endpoint, keepScenarios?, index?}` | Creates or replaces by id. Without `endpoint.scenarios`, existing scenarios stay. |
+| `moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?}` | Changes the connector, id or position; flows follow. |
+| `deleteEndpoint`, `upsertScenario`, `deleteScenario` | Endpoints and test scenarios (`{id, name, overrides?, assertions}`). |
+| `setBodyField {connectorId, endpointId, path, field}` | Creates, changes or removes (`field: null`) a field of the body schema by path (`cliente.nome`, `itens[].sku`), without writing JSON Schema: `field` is `{type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?}`. It's what builds the app's typed form. |
+| `upsertSchema {name, schema}`, `setSchemaField {name, path, field}`, `deleteSchema {name}` | [Shared schemas](catalog.md#shared-schemas) (`schemas/<name>.schema.json`), referenced with `{"$ref": "schema:<name>"}`. Changing one changes every endpoint that references it; `setBodyField` on a body that is `{"$ref": "schema:X"}` changes `X`. With `fillExamples: true`, `setSchemaField` also adds the new field (with `field.example`, or an empty value of the type) to the response examples that reference the schema, including inside a list, and removes it from them with `field: null`. `deleteSchema` is refused while something references it. `get_source { kind: "schema" }` lists and reads the schemas, with their usages. |
+| `extractSchemas {minUses?}` | Migration: every `$defs` entry that's identical across `minUses` (default 2) or more schemas becomes a shared schema, referenced in place of the copies. |
+| `setBodySchema {connectorId, endpointId, schema?, fromBody?}` | Replaces the whole `bodySchema` (`null` removes) or, with `fromBody: true`, generates it from the endpoint's default body. The current schema and fields already come in `get_api_catalog` with `connectorId`. |
+| `upsertEnvironment {environment, overwriteValues?}` | Creates the environment or merges variables; without `overwriteValues`, the value, type and `isSecret` of existing ones stay. |
+| `setVariable {environmentId, name, value?, secret?, description?, placeholder?, overwrite?}`, `deleteVariable`, `deleteEnvironment` | Variables and environments. `secret: true` writes `__REQUIRED_SECRET__`. |
+| `upsertFlow {flow, file?}`, `deleteFlow {id}` | Whole flows (`flow.json`). |
+| `upsertFlowCase {flowId, case, index?}`, `deleteFlowCase {flowId, caseId}` | A flow case ([flow cases](flows.md#flow-cases)): `{id, name, vars?, assertions?, expectError?}`. Several scenarios on the same path become one flow with one case each. |
+| `migrateConnector {id}` | Converts a `.connector.vvpost.json` connector into [flows](flows.md#converting-connectors-into-flows) (a base and one flow per endpoint, in `flows/<id>/`), with the same inheritance resolved; the docs come along. A connector that doesn't fit the flow format is refused with the reason. |
+| `writeDoc {connectorId, markdown}` | The connector's `.connector.vvpost.md` (`""` deletes it). |
+| `replaceReferences {from, to, in?}`, `writePage {file, edits \| markdown}` | `replace_references`'s rename and a `docs/` page (as in `write_docs_page`) in the same batch as the catalog, all or nothing. Renames run before the other ops, and a `find` copied from the page as it was before the rename still finds the snippet. A whole API change, such as renaming a field, adding another with `setSchemaField { fillExamples: true }` and describing it in the guide, fits in one call. |
 
-A mesma camada (`src/main/project`, `applyProjectOps`) grava o import do Postman no app, que
-também usa `storeSecret` para mandar os valores ao vault. A IA não tem essa operação.
+The same layer (`src/main/project`, `applyProjectOps`) writes the Postman import in the app, which
+also uses `storeSecret` to send values to the vault. The AI doesn't have that operation.
 
-### Migrar uma coleção do Postman pela IA
+### Migrating a Postman collection through the AI
 
-Quando o importador do app não resolve sozinho (coleção grande, hierarquia que precisa de ajuste,
-requests repetidas que deveriam virar cenários), passe o JSON para a IA e peça a migração:
+When the app's importer can't handle it on its own (a large collection, a hierarchy that needs adjusting,
+repeated requests that should become scenarios), hand the JSON to the AI and ask for the migration:
 
-1. `import_postman { collection, environments? }` converte e devolve as operações (`ops`), um resumo
-   e os avisos (scripts ignorados, auth não suportada). Nada é gravado.
-2. A IA ajusta as operações: renomeia ids, muda o `extends`, junta requests como cenários de um
-   endpoint, apaga duplicadas, escreve a documentação.
-3. `edit_project { ops, dryRun: true }` confere; sem `dryRun`, grava.
+1. `import_postman { collection, environments? }` converts it and returns the operations (`ops`), a summary
+   and the warnings (scripts ignored, unsupported auth). Nothing is written.
+2. The AI adjusts the operations: renames ids, changes `extends`, merges requests into scenarios of one
+   endpoint, deletes duplicates, writes the documentation.
+3. `edit_project { ops, dryRun: true }` checks it; without `dryRun`, it writes.
 
-`import_postman` com `apply: true` grava direto; `onConflict: "merge"` acrescenta endpoints e
-variáveis a conectores e ambientes que já existem, e `"replace"` substitui os documentos.
+`import_postman` with `apply: true` writes directly; `onConflict: "merge"` adds endpoints and
+variables to connectors and environments that already exist, and `"replace"` replaces the documents.
 
-### Levar um projeto para outro pela IA
+### Moving a project to another through the AI
 
-`export_project` devolve o pacote em `bundle` (com `summary` e `warnings`), e `import_bundle`
-recebe o objeto ou o texto do arquivo noutro projeto. Os ids que já existem seguem o modo de
-cada mapa de conflitos, pela chave que aparece no plano: `merge` (padrão) acrescenta só o que é
-novo e mantém o fluxo do projeto, `rename` importa ao lado com outro id (os nós dos fluxos
-acompanham) e `replace` regrava. Se o pacote trouxer um valor numa variável secreta, a IA não
-grava o valor: ele entra no sanitizer e a variável fica em `pendingSecrets` para o usuário.
+`export_project` returns the bundle in `bundle` (with `summary` and `warnings`), and `import_bundle`
+takes the object or the file's text in the other project. Ids that already exist follow the mode of
+each conflict map, by the key shown in the plan: `merge` (default) adds only what's
+new and keeps the project's flow, `rename` imports alongside with a different id (the flows' nodes
+follow) and `replace` rewrites. If the bundle carries a value in a secret variable, the AI doesn't
+write the value: it goes into the sanitizer and the variable is listed in `pendingSecrets` for the user.
 
-### Uma auth para várias APIs
+### One auth for several APIs
 
-Quando duas APIs usam a mesma auth, a IA monta uma base de auth só, sem `baseUrl`. Cada API vira
-uma base com `"extends"` para a auth e a própria `baseUrl` ([flows.md](flows.md#herança-entre-fluxos)).
-O `get_api_catalog` mostra a auth com as APIs como filhas em `tree`, e o login roda uma vez para
-as duas. Se a auth fica no Compartilhado de um workspace com projetos, ela vale para todos os
-projetos, e dentro deles aparece com `readOnly`.
+When two APIs share the same auth, the AI builds a single auth base, without a `baseUrl`. Each API becomes
+a base that `"extends"` the auth and has its own `baseUrl` ([flows.md](flows.md#flow-inheritance)).
+`get_api_catalog` shows the auth with the APIs as its children in `tree`, and the login runs once for
+both. If the auth lives in the Shared area of a workspace with projects, it applies to every
+project, and inside them it shows up as `readOnly`.
 
-O mesmo vale para a documentação de um workspace com projetos: o modelo salvo na raiz
-(`save_docs_template` sem `project`) aparece em todos os projetos como `shared:<arquivo>`, e um
-logo que não está no projeto (`"logo": "docs/assets/marca.svg"`) vem do Compartilhado. Assim os
-PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
+The same goes for the documentation of a workspace with projects: the template saved at the root
+(`save_docs_template` without `project`) shows up in every project as `shared:<file>`, and a
+logo that isn't in the project (`"logo": "docs/assets/marca.svg"`) comes from the Shared area. That way the
+PDFs of every project follow the same standard, with the brand in a single place.
 
-### Regras da escrita pela IA
+### Rules for AI writes
 
-- **Nenhum valor de segredo passa pela IA.** Variáveis secretas são criadas com
-  `__REQUIRED_SECRET__` e o usuário preenche os valores no app (Git › pendências) ou importando o
-  ambiente do Postman pelo app. Os valores secretos de uma coleção mandada a `import_postman` não
-  são gravados e entram no sanitizer, então não voltam nem em mensagens de erro. A IA também não
-  transforma um segredo em texto puro, nem cria variável de nome de credencial (`*_TOKEN`,
-  `*_PASSWORD`...) com valor.
-- **Nada de credencial nos arquivos.** O lote é recusado, sem ecoar o valor, se um arquivo ganhar
-  credencial literal (auth, passphrase, header sensível sem `{{VAR}}`), um valor do vault em
-  qualquer codificação, uma chave PEM ou uma credencial que o sanitizer conhece.
-- **`[REDACTED_SECRET]` é preservado.** O que a IA leu mascarado volta, ao gravar, ao valor que
-  estava no mesmo lugar do arquivo (casando endpoints, cenários e nós pelo id); sem valor anterior
-  ali, é erro.
-- **Código de fluxo escrito pela IA exige revisão.** Um fluxo com nós Python ou de plugin que a IA
-  criou ou mudou (só o código conta; renomear não) fica "aguardando revisão" no mesmo
-  `.vvpost/mcp-review.local.json`, com a chave `flow:<id>`. Até o usuário aprovar no painel de
-  revisão do Catálogo, salvar o fluxo no Flow Studio ou rodar `--approve-review`, `execute_flow` só aceita `plan: true` nele: sem isso, a IA
-  rodaria código arbitrário na máquina do usuário escrevendo um nó Python. O código aprovado fica
-  registrado por hash em `.vvpost/mcp-reviewed.local.json` (fora do Git), e um fluxo com código que
-  ninguém revisou nesta máquina (editado à mão ou vindo de um `git pull`, por exemplo) ganha a marca na próxima vez que o MCP ou o painel olham os fluxos.
-- **`{{SEGREDO}}` não entra em fluxos**: um nó pode mandar o valor para qualquer URL quando o
-  usuário rodar o fluxo. Nós com código (Python, plugin) escritos pela IA geram um aviso para o
-  usuário revisar. Num [fluxo-base](flows.md#herança-entre-fluxos), a exceção é a auth da base: os
-  `defaults` (auth, mTLS e headers) e os nós de login e OAuth2 podem citar segredos, como o
-  `config.auth` de um conector. Um endpoint (nó de requisição) não pode, nem num header: um
-  `Authorization: Bearer {{TOKEN}}` escrito no endpoint é recusado com
-  `num fluxo, a credencial vem da auth do conector do nó`. Ponha o header nos `defaults.headers` da
-  base ou use a auth dela. Por isso um conector `.connector.vvpost.json` com `{{SEGREDO}}` num header de
-  endpoint não é convertido pelo `upsertConnector` e continua como está. Essa regra vale só
-  para o que a IA escreve: pelo app, o usuário pode pôr o `{{SEGREDO}}` no header do endpoint.
-- **Mudanças de auth e destino exigem revisão.** Quando um lote muda, num conector com credencial,
-  a auth, o mTLS, os headers de credencial, as referências a segredos ou a origem da `baseUrl` ou
-  da URL de token/login (inclusive pela variável de ambiente que ela usa), o conector fica
-  "aguardando revisão" em `.vvpost/mcp-review.local.json` (fora do Git). Até o usuário revisar,
-  `execute_dry_run` só aceita `plan: true` nele e o catálogo do MCP marca `review`.
-- **Revisar no app.** O Catálogo mostra o painel "Alterações da IA para revisar", com o que se
-  confirma em cada item (a auth e o destino efetivos do conector, com a herança, ou os nós de código
-  do fluxo) e os botões **Aprovar** e **Aprovar todas**. Salvar o conector no editor também conta como
-  revisão, e `node out/main/mcp.js --workspace <pasta> --approve-review` aprova tudo pelo terminal (com a
-  [política central](#política-central-módulo-enterprise) mandando aprovar no console, só o console aprova). Sem isso, uma IA poderia
-  trocar a `baseUrl` para outro host e disparar com o token real. Renomear e reorganizar não pedem
-  revisão.
+- **No secret value goes through the AI.** Secret variables are created with
+  `__REQUIRED_SECRET__` and the user fills in the values in the app (Git › pending items) or by importing the
+  Postman environment through the app. Secret values from a collection sent to `import_postman` aren't
+  written and go into the sanitizer, so they don't come back even in error messages. The AI also can't
+  turn a secret into plain text, or create a credential-named variable (`*_TOKEN`,
+  `*_PASSWORD`...) with a value.
+- **No credentials in files.** The batch is refused, without echoing the value, if a file would gain a
+  literal credential (auth, passphrase, a sensitive header without `{{VAR}}`), a vault value in
+  any encoding, a PEM key or a credential the sanitizer knows.
+- **`[REDACTED_SECRET]` is preserved.** What the AI read masked goes back, on write, to the value that
+  was in the same place in the file (matching endpoints, scenarios and nodes by id); with no previous value
+  there, it's an error.
+- **Flow code written by the AI requires review.** A flow with Python or plugin nodes that the AI
+  created or changed (only the code counts; renaming doesn't) is "awaiting review" in the same
+  `.vvpost/mcp-review.local.json`, under the key `flow:<id>`. Until the user approves it in the Catalog's review
+  panel, saves the flow in Flow Studio or runs `--approve-review`, `execute_flow` only accepts `plan: true` on it: otherwise, the AI
+  could run arbitrary code on the user's machine by writing a Python node. Approved code is
+  recorded by hash in `.vvpost/mcp-reviewed.local.json` (out of Git), and a flow with code that
+  no one has reviewed on this machine (edited by hand or coming from a `git pull`, for example) gets the flag the next time MCP or the panel looks at the flows.
+- **`{{SECRET}}` doesn't go into flows**: a node could send the value to any URL when the
+  user runs the flow. Code nodes (Python, plugin) written by the AI produce a warning for the
+  user to review. In a [base flow](flows.md#flow-inheritance), the exception is the base's auth: the
+  `defaults` (auth, mTLS and headers) and the login and OAuth2 nodes can reference secrets, like a connector's
+  `config.auth`. An endpoint (a request node) can't, not even in a header: an
+  `Authorization: Bearer {{TOKEN}}` written on the endpoint is refused with
+  `num fluxo, a credencial vem da auth do conector do nó` (in a flow, the credential comes from the node connector's auth). Put the header in the base's
+  `defaults.headers` or use its auth. That's why a `.connector.vvpost.json` connector with a `{{SECRET}}` in an
+  endpoint header isn't converted by `upsertConnector` and stays as it is. This rule applies only
+  to what the AI writes: through the app, the user can put the `{{SECRET}}` in the endpoint's header.
+- **Auth and destination changes require review.** When a batch changes, on a connector with a credential,
+  the auth, mTLS, credential headers, secret references or the origin of the `baseUrl` or
+  of the token/login URL (including through the environment variable it uses), the connector is
+  "awaiting review" in `.vvpost/mcp-review.local.json` (out of Git). Until the user reviews it,
+  `execute_dry_run` only accepts `plan: true` on it and MCP's catalog marks it `review`.
+- **Reviewing in the app.** The Catalog shows the "Alterações da IA para revisar" (AI changes to review) panel, with what's being
+  confirmed for each item (the connector's effective auth and destination, with inheritance, or the flow's code
+  nodes) and the **Aprovar** (Approve) and **Aprovar todas** (Approve all) buttons. Saving the connector in the editor also counts as
+  a review, and `node out/main/mcp.js --workspace <folder> --approve-review` approves everything from the terminal (when the
+  [central policy](#central-policy-enterprise-module) requires approval in the console, only the console approves). Without this, an AI could
+  switch the `baseUrl` to another host and fire with the real token. Renaming and reorganizing don't require
+  review.
 
-O modelo de ameaça é o de um cliente que só fala com o VVPost pelo MCP. Os valores ficam no
-[cofre local](security-model.md#cofre-local), cifrado e fora da pasta do workspace: um agente com
-acesso só à pasta do projeto (o Claude Code nela, por exemplo) não acha nenhum valor ali, e o
-arquivo do cofre sozinho não abre sem a chave do cofre do sistema.
+The threat model is a client that talks to VVPost only over MCP. The values live in the
+[local vault](security-model.md#local-vault), encrypted and outside the workspace folder: an agent with
+access only to the project folder (Claude Code running in it, for example) finds no values there, and the
+vault file alone can't be opened without the key from the system keychain.
 
 ## Secret Sanitizer
 
-Toda saída das ferramentas, inclusive mensagens de erro, passa pelo sanitizer antes de ir para o
-cliente, e o texto final passa de novo como rede de segurança. Credencial real vira
-`[REDACTED_SECRET]`; uma referência `{{NOME}}` (sozinha ou depois do esquema, `Bearer {{NOME}}`)
-continua visível, porque é o nome da variável e não o valor. São três camadas:
+All tool output, error messages included, goes through the sanitizer before reaching the
+client, and the final text goes through it again as a safety net. A real credential becomes
+`[REDACTED_SECRET]`; a `{{NAME}}` reference (on its own or after the scheme, `Bearer {{NAME}}`)
+stays visible, because it's the variable's name and not its value. There are three layers:
 
-1. **Valores conhecidos.** Os valores do cofre local, as variáveis `isSecret` e as
-   de nome sensível (`*_PASSWORD`, `*_TOKEN`, `*_SECRET`, `*_KEY`...), literais escritos na auth
-   ou em headers sensíveis dos conectores, e tudo o que o dispatcher vê passar: headers e
-   parâmetros sensíveis das requisições (inclusive o header do `inject` de um login), tokens
-   devolvidos pelos fluxos OAuth2 e de login e cookies de `Set-Cookie`. Cada valor é procurado
-   também em URL-encode, form-encode, JSON-escape, base64 e hex. JSON com `\u` escapes é lido antes de
-   comparar.
-2. **Estrutura.** Valor de header, campo JSON, parâmetro de query ou form, ou par `chave=valor`
-   em texto cujo nome é de credencial (`Authorization`, `Cookie`, `password`, `client_secret`,
+1. **Known values.** The local vault's values, `isSecret` variables and
+   those with sensitive names (`*_PASSWORD`, `*_TOKEN`, `*_SECRET`, `*_KEY`...), literals written in the auth
+   or in the connectors' sensitive headers, and everything the dispatcher sees go by: sensitive
+   request headers and parameters (including a login's `inject` header), tokens
+   returned by OAuth2 and login flows, and cookies from `Set-Cookie`. Each value is also searched for
+   URL-encoded, form-encoded, JSON-escaped, base64 and hex. JSON with `\u` escapes is decoded before
+   comparing.
+2. **Structure.** The value of a header, JSON field, query or form parameter, or a `key=value` pair
+   in text whose name is a credential name (`Authorization`, `Cookie`, `password`, `client_secret`,
    `access_token`, `api_key`...).
-3. **Formato.** JWT, chave privada PEM, `Bearer`/`Basic`/`Token` seguido da credencial, usuário e
-   senha na URL e tokens de provedores (AWS, GitHub, GitLab, Slack, Stripe, OpenAI/Anthropic,
+3. **Format.** JWTs, PEM private keys, `Bearer`/`Basic`/`Token` followed by the credential, a username and
+   password in a URL, and provider tokens (AWS, GitHub, GitLab, Slack, Stripe, OpenAI/Anthropic,
    Google, npm).
 
-Além de mascarar, o servidor fecha os caminhos para a IA extrair um segredo de forma indireta:
+Besides masking, the server closes the paths the AI could use to extract a secret indirectly:
 
-- `overrides` e `assertions` enviados pela IA não podem referenciar variáveis secretas
-  (`{{CLIENT_SECRET}}`, `{{$totp:SEED}}`): segredos só entram pela auth do conector.
-- As asserções da IA rodam sobre a resposta já sanitizada. Um `matches: "^ab"` sobre um token
-  refletido pela API não revela nada pelo passou/falhou.
-- O corpo é sanitizado inteiro e só depois cortado (4000 caracteres): um segredo no limite do
-  corte não sai pela metade.
-- Com conector, a URL só aceita caminhos na origem da `baseUrl` (regra do Quick Request), então a
-  IA não manda a credencial herdada para outro host.
+- `overrides` and `assertions` sent by the AI can't reference secret variables
+  (`{{CLIENT_SECRET}}`, `{{$totp:SEED}}`): secrets only come in through the connector's auth.
+- The AI's assertions run against the already-sanitized response. A `matches: "^ab"` on a token
+  reflected by the API reveals nothing through pass/fail.
+- The body is sanitized in full and only then truncated (4000 characters): a secret straddling the
+  cut never leaks halfway.
+- With a connector, the URL only accepts paths on the `baseUrl` origin (the Quick Request rule), so the
+  AI can't send the inherited credential to another host.
 
-Dados pessoais são outra camada, antes do sanitizer: os campos marcados com `x-sensitive` nos
-schemas do projeto vêm como `[REDACTED_PII:<tipo>]` em todo dado de execução (respostas, `select`,
-asserções, `captures`, saída e logs dos nós, eventos de webhook), e a detecção por padrão é
-opcional. A IA não tira a marca pelo `edit_project`. Detalhes em
-[dados pessoais para o agente](security-model.md#dados-pessoais-para-o-agente).
+Personal data is another layer, before the sanitizer: fields marked with `x-sensitive` in the
+project's schemas come out as `[REDACTED_PII:<type>]` in all execution data (responses, `select`,
+assertions, `captures`, node output and logs, webhook events), and format-based detection is
+optional. The AI can't remove the mark through `edit_project`. Details in
+[personal data and the agent](security-model.md#personal-data-and-the-agent).
 
-Limites: um segredo com menos de 4 caracteres só é mascarado quando é o valor inteiro (senão
-toda ocorrência de "abc" sumiria das respostas), e uma API que devolve o segredo transformado
-(invertido, cifrado, com hash) não é reconhecida. A garantia vale para o que o VVPost entrega ao
-agente: um agente que também tem terminal ou leitura de arquivos alcança o que o usuário do sistema
-alcança, e o MCP não impede que ele *use* a auth de um conector dentro dos limites acima
-([ler e usar um segredo](security-model.md#ler-um-segredo-e-usar-um-segredo)). Os testes adversariais estão em
-`test/mcp.test.ts`, os da edição em `test/mcp-edit.test.ts` e `test/project-ops.test.ts`, e o teste
-ponta a ponta do binário em `scripts/e2e-mcp.mjs`.
+Limits: a secret shorter than 4 characters is masked only when it's the whole value (otherwise
+every occurrence of "abc" would vanish from responses), and an API that returns the secret transformed
+(reversed, encrypted, hashed) isn't recognized. The guarantee covers what VVPost hands to the
+agent: an agent that also has a terminal or file access reaches whatever the system user
+can reach, and MCP doesn't stop it from *using* a connector's auth within the limits above
+([reading a secret and using a secret](security-model.md#reading-a-secret-and-using-a-secret)). The adversarial tests are in
+`test/mcp.test.ts`, the editing ones in `test/mcp-edit.test.ts` and `test/project-ops.test.ts`, and the
+end-to-end test of the binary in `scripts/e2e-mcp.mjs`.

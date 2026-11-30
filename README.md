@@ -1,3 +1,5 @@
+<p align="right"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
+
 <br />
 <p align="center">
   <img src="resources/icon.svg" width="88" alt="VVPost" />
@@ -6,127 +8,130 @@
 <h1 align="center">VVPost</h1>
 
 <p align="center">
-  Workspace de documentação viva para backend, local-first e preparado para agentes de IA.<br />
-  <strong>A documentação do seu backend, ligada ao que executa.</strong><br />
-  Endpoints, contratos, arquitetura, fluxos entre serviços e decisões ficam em arquivos do seu Git.
-  Pessoas, o CI e agentes de IA leem, conferem e atualizam a mesma fonte, e ela quebra o build
-  quando deixa de dizer a verdade.
+  A living documentation workspace for backends, local-first and built for AI agents.<br />
+  <strong>Your backend's documentation, wired to what actually runs.</strong><br />
+  Endpoints, contracts, architecture, service-to-service flows and decisions live as files in your Git.
+  People, CI and AI agents read, check and update the same source, and it breaks the build
+  the moment it stops telling the truth.
 </p>
 
 <p align="center">
   <a href="https://github.com/victorverdoodt/vvpost-community/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/victorverdoodt/vvpost-community/actions/workflows/ci.yml/badge.svg" /></a>
-  <a href="LICENSE"><img alt="Licença Apache 2.0" src="https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-7565f0" /></a>
-  <img alt="Plataformas" src="https://img.shields.io/badge/plataformas-Windows%20%7C%20macOS%20%7C%20Linux-3c4257" />
+  <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache%202.0-7565f0" /></a>
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-3c4257" />
   <img alt="Node 22.19+" src="https://img.shields.io/badge/node-%E2%89%A522.19-3c4257" />
-  <a href="CONTRIBUTING.md"><img alt="PRs são bem-vindos" src="https://img.shields.io/badge/PRs-bem--vindos-2ea043" /></a>
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-2ea043" /></a>
 </p>
 
 <p align="center">
-  <a href="#demonstração-em-5-minutos">Ver funcionando</a> ·
-  <a href="#por-que-o-workspace-tem-tudo-isso">Por que tem tudo isso</a> ·
-  <a href="#experimentar-sem-migrar">Experimentar nas suas APIs</a> ·
+  <a href="#5-minute-demo">See it run</a> ·
+  <a href="#why-the-workspace-has-all-of-this">Why it has all this</a> ·
+  <a href="#try-it-without-migrating">Try it on your APIs</a> ·
   <a href="docs/mcp.md">MCP</a> ·
-  <a href="docs/README.md">Documentação</a>
+  <a href="docs/README.md">Documentation</a>
 </p>
 
 <br />
 
-A documentação de um backend não é só a lista de endpoints. É o contrato de cada API, a auth que
-elas exigem, os eventos que mandam por WebSocket ou webhook, o caminho que um pedido percorre entre
-serviços, o diagrama de contexto, as decisões de arquitetura e o guia de quem vai integrar. Hoje
-cada pedaço mora num lugar: a spec num arquivo, as requisições numa coleção, a arquitetura numa
-wiki, o diagrama numa imagem. Nenhum deles sabe dos outros, e todos envelhecem calados. Com boa
-parte do código escrita por agentes de IA, as mudanças chegam mais rápido do que alguém consegue
-revisar a documentação, e o próprio agente precisa de uma fonte confiável sobre o backend que
-está alterando.
+Backend documentation is more than a list of endpoints. It is the contract of each API, the auth
+they require, the events they send over WebSocket or webhooks, the path a request takes across
+services, the context diagram, the architecture decisions and the guide for whoever integrates
+next. Today each piece lives somewhere else: the spec in a file, the requests in a collection, the
+architecture in a wiki, the diagram in an image. None of them knows about the others, and all of
+them go stale quietly. With a growing share of code written by AI agents, changes land faster than
+anyone can review the docs, and the agent itself needs a trustworthy source about the backend it is
+changing.
 
-O VVPost trata essa documentação como código vivo. Conectores, endpoints, cenários de teste,
-fluxos, diagramas e páginas em Markdown são arquivos do projeto, no seu Git, e se citam em vez de
-se copiar. O guia de integração mostra o endpoint como ele está agora; o exemplo do guia é um
-cenário que roda no CI; o fluxo entre serviços é o mesmo arquivo que executa e vira diagrama de
-sequência no PDF. Um agente ligado pelo servidor MCP atualiza tudo isso no mesmo passo em que muda
-o código, sem nunca ver uma credencial.
+VVPost treats that documentation as living code. Connectors, endpoints, test scenarios, flows,
+diagrams and Markdown pages are project files in your Git, and they reference each other instead of
+copying. The integration guide shows the endpoint as it is right now; the guide's example is a
+scenario that runs in CI; the service-to-service flow is the same file that executes and becomes a
+sequence diagram in the PDF. An agent connected through the MCP server updates all of it in the same
+step as the code, without ever seeing a credential.
 
-![Workspace do VVPost: explorador, abas por tipo de arquivo e um .md com a prévia ao lado](docs/assets/screenshots/workspace.png)
+![VVPost workspace: explorer, tabs per file type and a .md with its preview alongside](docs/assets/screenshots/workspace.png)
 
-## O que faz uma documentação ser viva
+> The app's interface is currently in Portuguese. This documentation quotes UI labels exactly as
+> they appear on screen, with an English translation where it helps.
 
-1. **Ela cita o que existe, em vez de copiar.** Conectores, endpoints, cenários, fluxos, ambientes
-   e páginas são arquivos relacionados no seu Git. Uma página escreve
-   `{{> endpoint pagamentos/criar_cobranca}}` e mostra o endpoint como está agora; se alguém o
-   renomeia, a página aponta o arquivo e a linha, e `vvpost validate` barra o PR.
-2. **Ela roda.** O mesmo motor executa no app, no CLI, no CI e no agente. Cada endpoint documentado
-   tem **Testar**, cada exemplo pode ser um cenário com asserções e cada fluxo descrito é um fluxo
-   que executa. Documentação que não dá para executar não tem como provar que está certa.
-3. **Ela muda junto com o código.** Pelo MCP, o agente que altera o backend também atualiza o
-   catálogo, as páginas e os diagramas que citam o que mudou, confere que nenhuma menção ficou
-   para trás e gera o PDF de novo, com operações estruturadas e credenciais que ele não lê.
+## What makes documentation living
 
-## Por que o workspace tem tudo isso
+1. **It references what exists instead of copying it.** Connectors, endpoints, scenarios, flows,
+   environments and pages are related files in your Git. A page writes
+   `{{> endpoint pagamentos/criar_cobranca}}` and shows the endpoint as it is now; if someone
+   renames it, the page points to the file and line, and `vvpost validate` blocks the PR.
+2. **It runs.** The same engine executes in the app, the CLI, CI and the agent. Every documented
+   endpoint has **Testar** (Try it), every example can be a scenario with assertions, and every
+   described flow is a flow that executes. Documentation you can't run has no way to prove it is
+   right.
+3. **It changes with the code.** Through MCP, the agent that changes the backend also updates the
+   catalog, pages and diagrams that mention what changed, checks that no reference was left behind
+   and regenerates the PDF, using structured operations and credentials it never reads.
 
-Visto de fora, o VVPost tem recursos de um cliente de API, de um gerador de documentação, de um
-executor de testes e de um cofre de segredos. Cada um está lá porque, sem ele, uma parte do backend
-não poderia ser documentada, conferida ou entregue a um agente com segurança:
+## Why the workspace has all of this
 
-| Peça | O que ela faz pela documentação |
+From the outside, VVPost has features of an API client, a documentation generator, a test runner
+and a secrets vault. Each one is there because without it, some part of the backend could not be
+documented, verified or handed to an agent safely:
+
+| Piece | What it does for the documentation |
 | --- | --- |
-| **Catálogo com herança** | É a referência das APIs: cada endpoint com schema, exemplos e a auth e os headers que realmente valem, herdados da base corporativa e com a origem de cada valor. |
-| **Páginas `.md`, modelos e diagramas** | Documentam o que não é endpoint: contexto e containers (C4), arc42, decisões (ADR), guias (Diátaxis) e diagramas Mermaid, com a mesma cara em todos os serviços. Saem em PDF. |
-| **Cliente de requisições** | Não dá para documentar um protocolo que você não consegue chamar. REST, GraphQL com introspecção, WebSocket, SSE e Socket.IO, gRPC e Kafka por plugin, SOAP pelo WSDL importado. O **Testar** de cada endpoint confere a documentação contra a API real. |
-| **Cenários de teste** | São os exemplos que se provam: o caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, no app e no CI. |
-| **Fluxos** | Documentam o caminho entre chamadas e serviços (login, cliente, cobrança) como algo que executa, e saem no documento como diagrama de sequência em vez de um desenho que envelhece. |
-| **Mock server e webhooks locais** | A documentação responde antes de o backend existir: quem integra usa os exemplos documentados, e os eventos que a API manda de volta podem ser recebidos e conferidos. |
-| **Cofre, Secret Sanitizer e dados pessoais** | Uma documentação que executa precisa de credenciais. Sem o cofre, elas iriam para o Git, para o PDF e para o contexto do agente. Os valores ficam fora do projeto, e o que sai para a IA vem mascarado. |
-| **Ambientes protegidos e limites de disparo** | Deixam o agente testar o que documenta sem escrever em produção. |
-| **Import, `sync` e export** | Começam a documentação pelo que já existe (OpenAPI, Postman, Insomnia, Bruno, HAR, WSDL), deixam a spec gerada pelo código mandar no contrato e devolvem tudo em formato aberto se o time sair. |
-| **`validate`, `lint` e o CLI** | Fazem a documentação quebrar o build quando mente: referência quebrada, schema que não bate, cenário que falha, regra do time violada. |
-| **Servidor MCP** | Entrega a mesma documentação ao agente, para ele consultar o backend antes de mexer e atualizar a doc no mesmo PR do código. |
-| **Git, Enviar para… e plugins** | Guardam a documentação onde o código mora, publicam onde ela é lida (site HTML estático, MkDocs para o Backstage, Confluence Cloud no Enterprise) e acrescentam protocolos, passos e formatos que o core não cobre. |
+| **Catalog with inheritance** | The API reference: every endpoint with its schema, examples, and the auth and headers that actually apply, inherited from the corporate base, with the origin of each value. |
+| **`.md` pages, templates and diagrams** | Document what isn't an endpoint: context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service. Export to PDF. |
+| **Request client** | You can't document a protocol you can't call. REST, GraphQL with introspection, WebSocket, SSE and Socket.IO, gRPC and Kafka via plugin, SOAP from an imported WSDL. Each endpoint's **Testar** checks the docs against the real API. |
+| **Test scenarios** | Examples that prove themselves: the success and error cases the guide shows run as a matrix per environment, in the app and in CI. |
+| **Flows** | Document the path across calls and services (login, customer, charge) as something that runs, and appear in the document as a sequence diagram instead of a drawing that goes stale. |
+| **Mock server and local webhooks** | The docs answer before the backend exists: integrators use the documented examples, and the events the API sends back can be received and checked. |
+| **Vault, Secret Sanitizer and personal data** | Documentation that runs needs credentials. Without the vault they would end up in Git, in the PDF and in the agent's context. Values stay outside the project, and whatever goes to the AI is masked. |
+| **Protected environments and dispatch limits** | Let the agent test what it documents without writing to production. |
+| **Import, `sync` and export** | Start the docs from what you already have (OpenAPI, Postman, Insomnia, Bruno, HAR, WSDL), let the code-generated spec own the contract, and hand everything back in open formats if the team moves on. |
+| **`validate`, `lint` and the CLI** | Make the docs break the build when they lie: a broken reference, a schema that doesn't match, a failing scenario, a team rule violated. |
+| **MCP server** | Gives the same documentation to the agent, so it looks up the backend before touching it and updates the docs in the same PR as the code. |
+| **Git, Enviar para… and plugins** | Keep the docs where the code lives, publish them where they're read (static HTML site, MkDocs for Backstage, Confluence Cloud in Enterprise) and add protocols, steps and formats the core doesn't cover. |
 
-Se uma peça não ajuda a descrever o backend, a provar que a descrição está certa ou a mantê-la
-atualizada com segurança, ela não entra.
+If a piece doesn't help describe the backend, prove that the description is right or keep it safely
+up to date, it doesn't get in.
 
-## Por onde começar
+## Where to start
 
-| Você quer | Comece por |
+| You want to | Start with |
 | --- | --- |
-| Ver funcionando em poucos minutos | [Demonstração em 5 minutos](#demonstração-em-5-minutos), depois [Na prática](#na-prática) |
-| Documentar as suas APIs sem mudar o fluxo do time | [Experimentar sem migrar](#experimentar-sem-migrar) e [Agentes de IA mantêm a documentação](#agentes-de-ia-mantêm-a-documentação) |
-| Entender a arquitetura ou contribuir | [Para quem contribui](#para-quem-contribui) |
+| See it working in a few minutes | [5-minute demo](#5-minute-demo), then [In practice](#in-practice) |
+| Document your APIs without changing how the team works | [Try it without migrating](#try-it-without-migrating) and [AI agents keep the docs up to date](#ai-agents-keep-the-docs-up-to-date) |
+| Understand the architecture or contribute | [For contributors](#for-contributors) |
 
-Também neste README: [O que a documentação cobre](#o-que-a-documentação-cobre) ·
-[Como ela se prova](#como-ela-se-prova) · [O que fica protegido](#o-que-fica-protegido-e-até-onde) ·
-[Arquivos seus, no seu Git](#arquivos-seus-no-seu-git) · [CLI para CI/CD](#cli-para-cicd) ·
-[Community e Enterprise](#community-e-enterprise)
+Also in this README: [What the documentation covers](#what-the-documentation-covers) ·
+[How it proves itself](#how-it-proves-itself) · [What stays protected](#what-stays-protected-and-how-far) ·
+[Your files, in your Git](#your-files-in-your-git) · [CLI for CI/CD](#cli-for-cicd) ·
+[Community and Enterprise](#community-and-enterprise)
 
-## Demonstração em 5 minutos
+## 5-minute demo
 
-Requisitos: [Node.js](https://nodejs.org) 22.19 ou mais novo e [Git](https://git-scm.com). Os
-instaladores ainda não foram publicados, então o VVPost roda a partir do código-fonte
-([empacotamento](docs/packaging.md)).
+Requirements: [Node.js](https://nodejs.org) 22.19 or newer and [Git](https://git-scm.com). The
+installers haven't been published yet, so VVPost runs from source
+([packaging](docs/packaging.md)).
 
 ```bash
 git clone https://github.com/victorverdoodt/vvpost-community.git
 cd vvpost-community
 npm ci && npm run build
-node scripts/demo-server.mjs &      # a API de mentira do projeto de demonstração, na porta 4010
+node scripts/demo-server.mjs &      # the demo project's fake API, on port 4010
 
-# cenários e fluxos do projeto de demonstração, como no CI (um cenário falha de propósito)
+# the demo project's scenarios and flows, as in CI (one scenario fails on purpose)
 VVPOST_SECRET_CLIENT_SECRET=demo-secret node out/main/cli.js run --workspace examples/demo-workspace --env env.dev
 
-npm run dev                          # abre o app
+npm run dev                          # opens the app
 ```
 
-No app, abra uma cópia de `examples/demo-workspace` em **Abrir workspace** e siga o
-[início rápido](#início-rápido): abrir a documentação C4 do projeto, testar um endpoint a partir
-dela, rodar a matriz de cenários e o fluxo de checkout e ver o documento sair em PDF.
+In the app, open a copy of `examples/demo-workspace` with **Abrir workspace** (Open workspace) and
+follow the [quick start](#quick-start): open the project's C4 documentation, try an endpoint from
+it, run the scenario matrix and the checkout flow, and watch the document come out as a PDF.
 
-## Na prática
+## In practice
 
-O [projeto de demonstração](examples/demo-workspace) documenta o backend de pagamentos de uma
-empresa fictícia. Cada API é um fluxo-base com a URL, a auth e os headers, e cada endpoint é um
-fluxo de requisição que herda dele. A base de pagamentos herda da base corporativa, que tem o
-OAuth2:
+The [demo project](examples/demo-workspace) documents the payments backend of a fictional company.
+Each API is a base flow with the URL, auth and headers, and each endpoint is a request flow that
+inherits from it. The payments base inherits from the corporate base, which holds the OAuth2 setup:
 
 ```json
 {
@@ -138,7 +143,7 @@ OAuth2:
 }
 ```
 
-O endpoint de cobrança é um fluxo de um nó só, com o schema do corpo e os cenários de teste ao lado:
+The charge endpoint is a single-node flow, with the body schema and the test scenarios next to it:
 
 ```json
 {
@@ -161,7 +166,7 @@ O endpoint de cobrança é um fluxo de um nó só, com o schema do corpo e os ce
 }
 ```
 
-O guia de integração é um `.md` comum, que cita o endpoint em vez de copiá-lo:
+The integration guide is a plain `.md` that references the endpoint instead of copying it:
 
 ```markdown
 ## Criar uma cobrança
@@ -169,17 +174,17 @@ O guia de integração é um `.md` comum, que cita o endpoint em vez de copiá-l
 {{> endpoint connector.payments.v1/create_charge}}
 ```
 
-Na prévia (a imagem acima), a diretiva vira a referência do endpoint como ele está agora: método,
-URL, headers herdados, schema e o diagrama de sequência da auth. O documento do projeto, no modelo
-C4, junta essas páginas com o diagrama de contexto, o mapa dos conectores, os fluxos e os
-ambientes. Se alguém renomear o endpoint, o documento mostra o aviso com arquivo e linha em vez de
-continuar descrevendo uma API que não existe mais, e o `vvpost validate` falha no CI.
+In the preview (the image above), the directive renders the endpoint's reference as it is right now:
+method, URL, inherited headers, schema and the auth sequence diagram. The project document, using
+the C4 template, combines those pages with the context diagram, the connector map, the flows and the
+environments. If someone renames the endpoint, the document shows a warning with the file and line
+instead of describing an API that no longer exists, and `vvpost validate` fails in CI.
 
-No app, o endpoint abre como uma requisição comum, com a auth e os headers herdados já no envio, e
-a mesma aba mostra o grafo no Canvas. [Herança entre fluxos](docs/flows.md#herança-entre-fluxos)
+In the app, the endpoint opens as a regular request, with the inherited auth and headers already
+applied, and the same tab shows the graph on the Canvas. [Flow inheritance](docs/flows.md#flow-inheritance)
 
-No pipeline, os mesmos arquivos viram testes, e o exemplo documentado que deixou de valer aparece
-como falha:
+In the pipeline, the same files become tests, and a documented example that stopped being true shows
+up as a failure:
 
 ```text
 $ vvpost run --workspace ./acme-payments --env env.dev
@@ -192,329 +197,335 @@ Cenários · connector.payments.v1 (3, 62 ms)
 Fluxo · flow.checkout [env.dev] ✓ (5 nós, 17 ms)
 ```
 
-E um agente de IA ligado pelo servidor MCP lê esse catálogo, roda os cenários, grava a mudança num
-lote validado e atômico e atualiza o guia e o PDF que citam o endpoint.
+And an AI agent connected through the MCP server reads that catalog, runs the scenarios, writes the
+change in a validated, atomic batch and updates the guide and the PDF that reference the endpoint.
 
-O VVPost também lê conectores com todos os endpoints num arquivo só, e `vvpost migrate` converte
-um formato no outro com a mesma herança. [Converter conectores em fluxos](docs/flows.md#converter-conectores-em-fluxos)
+VVPost also reads connectors that keep every endpoint in a single file, and `vvpost migrate`
+converts one format to the other with the same inheritance.
+[Converting connectors into flows](docs/flows.md#converting-connectors-into-flows)
 
-## Experimentar sem migrar
+## Try it without migrating
 
-Não é preciso mudar o fluxo do time para ver se o VVPost serve. Comece documentando uma API, numa
-pasta nova, a partir do que você já tem:
+You don't have to change how the team works to find out whether VVPost fits. Start by documenting
+one API, in a new folder, from what you already have:
 
 ```bash
-# uma spec ou coleção que já existe vira um projeto do VVPost; o arquivo de origem não muda
+# an existing spec or collection becomes a VVPost project; the source file is left untouched
 mkdir apis && node out/main/cli.js import ./openapi.yaml --workspace ./apis
 
-node out/main/cli.js validate --workspace ./apis                   # schemas, herança e documentação
-node out/main/cli.js lint --workspace ./apis                       # estilo e erros comuns (regras no formato do Spectral)
-node out/main/cli.js docs --workspace ./apis --out referencia.md   # referência gerada, com diagramas
-node out/main/cli.js connect ./meu-servico --workspace ./apis      # liga o agente do repositório ao projeto
+node out/main/cli.js validate --workspace ./apis                   # schemas, inheritance and docs
+node out/main/cli.js lint --workspace ./apis                       # style and common mistakes (Spectral-format rules)
+node out/main/cli.js docs --workspace ./apis --out referencia.md   # generated reference, with diagrams
+node out/main/cli.js connect ./my-service --workspace ./apis       # connects the repository's agent to the project
 ```
 
-O import lê os formatos mais usados (coleção Postman v2.1, OpenAPI 3.x e Swagger 2.0, Insomnia,
-Bruno, HAR e WSDL) e, no app, mostra a hierarquia para revisar antes de gravar
-([Importar e exportar](docs/import-export.md)). A partir daí você já tem a referência gerada,
-chama os endpoints com a auth herdada, escreve as páginas de arquitetura e os cenários e deixa um
-agente trabalhar no projeto. Se não ficar, nada se perde: o projeto exporta de volta como coleção
-ou como OpenAPI 3.1 ([exportar](docs/import-export.md#exportar-para-o-postman-e-openapi)), e uma
-spec que continua mudando fora do VVPost pode ser
-[reimportada](docs/import-export.md#reimportar-a-spec), com a revisão do que mudou em cada
+The importer reads the most common formats (Postman v2.1 collections, OpenAPI 3.x and Swagger 2.0,
+Insomnia, Bruno, HAR and WSDL) and, in the app, shows the hierarchy for review before writing
+anything ([Import and export](docs/import-export.md)). From there you already have the generated
+reference, can call the endpoints with inherited auth, write architecture pages and scenarios, and
+let an agent work on the project. If it doesn't stick, nothing is lost: the project exports back as
+a collection or as OpenAPI 3.1 ([export](docs/import-export.md#exporting-to-postman-and-openapi)),
+and a spec that keeps changing outside VVPost can be
+[reimported](docs/import-export.md#reimporting-the-spec), with a review of what changed in each
 endpoint.
 
-### Time code-first: a spec do código manda
+### Code-first teams: the code's spec is the source of truth
 
-Se a sua OpenAPI é gerada pelo código, ela já é o contrato, e o VVPost não vira uma segunda fonte
-para manter. O projeto fica vinculado à spec, e o `vvpost sync` relê a spec e aplica o que mudou:
-endpoints novos, alterados e removidos seguem o código, enquanto o que a spec não diz (cenários,
-exemplos de resposta, fluxos, páginas, diagramas, ambientes e a auth) fica no VVPost. No CI,
-`vvpost sync --check` falha quando a documentação ficou para trás e mostra o que a mudança quebra
-(o cenário cujo corpo saiu do schema novo, o fluxo que chama um endpoint removido, a página que o
-cita). O agente faz o mesmo pela ferramenta MCP `sync_openapi`.
+If your OpenAPI is generated from code, it already is the contract, and VVPost doesn't become a
+second source to maintain. The project stays linked to the spec, and `vvpost sync` rereads the spec
+and applies what changed: new, modified and removed endpoints follow the code, while what the spec
+doesn't say (scenarios, response examples, flows, pages, diagrams, environments and auth) stays in
+VVPost. In CI, `vvpost sync --check` fails when the docs fall behind and shows what the change
+breaks (the scenario whose body no longer fits the new schema, the flow that calls a removed
+endpoint, the page that references it). The agent does the same through the `sync_openapi` MCP tool.
 
 ```bash
-node out/main/cli.js sync --link ./openapi.yaml --connector pagamentos --workspace ./apis  # projeto que já existe
-node out/main/cli.js sync --check --workspace ./apis                                         # no CI, depois de gerar a spec
+node out/main/cli.js sync --link ./openapi.yaml --connector pagamentos --workspace ./apis  # existing project
+node out/main/cli.js sync --check --workspace ./apis                                         # in CI, after generating the spec
 ```
 
-[Como adotar num time code-first](docs/openapi-sync.md)
+[Adopting it in a code-first team](docs/openapi-sync.md)
 
-Existe um custo de entrada: importar a spec ou a coleção, revisar a hierarquia de conectores e
-escrever as primeiras páginas e cenários. Ele é menor quando a spec já existe, e o benchmark ainda
-não o mede.
+There is an upfront cost: importing the spec or collection, reviewing the connector hierarchy and
+writing the first pages and scenarios. It's smaller when a spec already exists, and the benchmark
+doesn't measure it yet.
 
-### Adotar no time
+### Rolling it out to a team
 
-- **Sem o app.** O CLI e o MCP fazem quase tudo: importar ou sincronizar com a spec do código,
-  ligar o agente com `vvpost connect`, documentar e conferir no CI. Quem não quer o app continua
-  no cliente HTTP que já usa.
-- **Onde fica o workspace.** Num repositório central da organização, com um projeto por serviço e
-  a auth comum na raiz, ou numa pasta dentro do repositório de cada serviço, revisada no mesmo PR
-  do código.
-- **Segredos sem o app.** `vvpost secrets set <ambiente> <VAR>` grava no cofre local, com o valor
-  digitado sem eco ou vindo do stdin.
-- **Política obrigatória (Enterprise).** O workspace declara o Control Plane da organização e a
-  configuração vem dele depois do login, sem arquivo distribuído pela TI. Sem login ou sem o módulo
-  Enterprise, o MCP desse workspace fica só leitura; as credenciais só saem do broker para quem fez
-  login, e as bases corporativas herdadas resolvem no `vvpost-mcp` pelo catálogo central.
+- **Without the app.** The CLI and MCP do almost everything: import or sync with the code's spec,
+  connect the agent with `vvpost connect`, document and check in CI. Anyone who doesn't want the
+  app keeps using the HTTP client they already have.
+- **Where the workspace lives.** In a central repository for the organization, with one project per
+  service and shared auth at the root, or in a folder inside each service's repository, reviewed in
+  the same PR as the code.
+- **Secrets without the app.** `vvpost secrets set <environment> <VAR>` writes to the local vault,
+  with the value typed without echo or read from stdin.
+- **Mandatory policy (Enterprise).** The workspace declares the organization's Control Plane and
+  the configuration comes from it after login, with no file distributed by IT. Without login or
+  without the Enterprise module, that workspace's MCP is read-only; credentials only leave the
+  broker for signed-in users, and inherited corporate bases resolve in `vvpost-mcp` through the
+  central catalog.
 
-Detalhes em [Adotar no time](docs/adocao.md).
+Details in [Team adoption](docs/adocao.md).
 
-## O que a documentação cobre
+## What the documentation covers
 
-### O workspace
+### The workspace
 
-O **explorador** (`Ctrl+Shift+E`) mostra a documentação do backend inteira: conectores com os
-endpoints e cenários, fluxos, ambientes, páginas `.md` e diagramas `.mmd`. Cada item abre numa aba
-da mesma barra, com o editor do tipo dele:
+The **explorer** (`Ctrl+Shift+E`) shows the whole backend documentation: connectors with their
+endpoints and scenarios, flows, environments, `.md` pages and `.mmd` diagrams. Each item opens in a
+tab on the same bar, with the editor for its type:
 
-- um `.md` abre com a prévia montada a partir do projeto, o texto puro ou os dois lado a lado;
-- um endpoint abre na documentação dele, com **Testar**, **Schema do corpo** e **Rodar cenários**;
-- uma requisição abre no cliente, e um conector, um cenário, um fluxo ou um diagrama, no editor
-  próprio.
+- a `.md` opens with the preview built from the project, the raw text, or both side by side;
+- an endpoint opens on its documentation, with **Testar** (Try it), **Schema do corpo** (Body
+  schema) and **Rodar cenários** (Run scenarios);
+- a request opens in the client, and a connector, scenario, flow or diagram in its own editor.
 
-![Um .md na prévia, no texto puro e lado a lado, com a prévia acompanhando a digitação](docs/assets/gifs/previa-raw.gif)
+![A .md in preview, raw text and side by side, with the preview following the typing](docs/assets/gifs/previa-raw.gif)
 
-**Novo** (`Ctrl+Shift+N`) cria qualquer peça a partir de um só lugar: página, diagrama, conector,
-endpoint, cenário, fluxo, ambiente, requisição ou um projeto inteiro a partir de um modelo.
+**Novo** (New, `Ctrl+Shift+N`) creates any piece from one place: page, diagram, connector,
+endpoint, scenario, flow, environment, request, or a whole project from a template.
 [Interface](docs/interface.md)
 
-![Modal Novo para criar requisição, fluxo, conector, documento ou diagrama](docs/assets/screenshots/novo.png)
+![The New dialog to create a request, flow, connector, document or diagram](docs/assets/screenshots/novo.png)
 
-### O documento do projeto
+### The project document
 
-Em **Documentação → Editor**, o Markdown fica de um lado e o PDF do outro, remontado enquanto você
-digita. **Inserir** coloca diretivas de endpoint, conector, mapa do projeto, fluxos, ambientes e
-trechos de outros documentos; o botão **Estilo da documentação** abre a metodologia (C4, arc42,
-Diátaxis, ADR), logo, capa, sumário, cabeçalho, rodapé, cores e página. **Visualizar** mostra o
-documento montado com **Testar** em cada endpoint, que abre a requisição pronta. Sai em PDF e em
-`.md`, como site HTML estático (com busca e a página Mudanças, também no CI com `vvpost docs
-export`), e **Enviar para…** publica onde o time lê. [Guia](docs/documentation.md)
+In **Documentação → Editor**, the Markdown sits on one side and the PDF on the other, rebuilt as you
+type. **Inserir** (Insert) adds directives for endpoints, connectors, the project map, flows,
+environments and excerpts from other documents; the **Estilo da documentação** (Documentation
+style) button opens the methodology (C4, arc42, Diátaxis, ADR), logo, cover, table of contents,
+header, footer, colors and page setup. **Visualizar** (View) shows the assembled document with
+**Testar** on every endpoint, which opens the request ready to send. It exports to PDF and `.md`, as
+a static HTML site (with search and a Changes page, also from CI with `vvpost docs export`), and
+**Enviar para…** (Send to…) publishes it where the team reads. [Guide](docs/documentation.md)
 
-![Editor do documento do projeto: o texto digitado no Markdown aparece no PDF ao lado](docs/assets/gifs/documentacao-pdf.gif)
+![Project document editor: text typed in the Markdown shows up in the PDF alongside](docs/assets/gifs/documentacao-pdf.gif)
 
-### Arquitetura e decisões, não só endpoints
+### Architecture and decisions, not just endpoints
 
-Comece de um modelo pronto (guia de API, C4 com `C4Context` e `C4Container`, arc42, Diátaxis ou
-ADR) ou salve o do seu time como modelo do projeto, versionado em `docs/templates/`. Aplicar um
-modelo troca a estrutura e o formato e mantém título, organização, versão e logo, então a
-documentação de cada serviço sai com a mesma estrutura e a mesma cara.
-[Modelos](docs/documentation.md#modelos-de-documentação)
+Start from a ready-made template (API guide, C4 with `C4Context` and `C4Container`, arc42, Diátaxis
+or ADR) or save your team's own as a project template, versioned in `docs/templates/`. Applying a
+template swaps the structure and format and keeps the title, organization, version and logo, so
+every service's documentation comes out with the same structure and the same look.
+[Templates](docs/documentation.md#documentation-templates)
 
-![Documento C4 do projeto de demonstração com o diagrama de contexto](docs/assets/screenshots/documento-md.png)
+![The demo project's C4 document with the context diagram](docs/assets/screenshots/documento-md.png)
 
-### Diagramas Mermaid
+### Mermaid diagrams
 
-Cada diagrama abre num editor com o código, a prévia redesenhada a cada tecla e uma paleta de
-blocos (fluxograma, sequência, C4, arquitetura, classes, estados, ER) e de ícones. O diagrama volta
-para o bloco do Markdown ou para um `.mmd` próprio, e o editor recusa gravar por cima de um arquivo
-que mudou por fora. No PDF, os diagramas saem nas cores do modelo e cabem na página: um fluxograma
-alto escrito em etapas vira um diagrama por etapa, com pontas que ligam uma etapa à seguinte.
-[Diagramas](docs/documentation.md#diagramas)
+Each diagram opens in an editor with the code, a preview redrawn on every keystroke, and a palette
+of blocks (flowchart, sequence, C4, architecture, class, state, ER) and icons. The diagram goes back
+into the Markdown block or into its own `.mmd`, and the editor refuses to overwrite a file that
+changed on disk. In the PDF, diagrams use the template's colors and fit on the page: a tall
+flowchart written in stages becomes one diagram per stage, with connectors linking each stage to the
+next. [Diagrams](docs/documentation.md#diagrams)
 
-![Editor de diagramas Mermaid com paleta de blocos e prévia ao vivo](docs/assets/screenshots/diagrama.png)
+![Mermaid diagram editor with a block palette and live preview](docs/assets/screenshots/diagrama.png)
 
-### Catálogo com herança
+### Catalog with inheritance
 
-A árvore de conectores mostra a configuração efetiva e de onde vem cada valor, seja o conector um
-arquivo próprio ou um fluxo-base. Um workspace pode guardar vários projetos, com um Compartilhado de
-bases e ambientes de que todos herdam ([Projetos](docs/git-workspace.md#projetos)). Cada conector tem a
-documentação em Markdown ao lado, validação do corpo por JSON Schema e uma referência gerada com
-auth, schemas, exemplos, cenários e diagramas de sequência. Uma spec OpenAPI importada pode ser
-reimportada, e a revisão mostra o que mudou em cada endpoint antes de gravar.
-[Catálogo](docs/catalog.md)
+The connector tree shows the effective configuration and where each value comes from, whether the
+connector is a file of its own or a base flow. A workspace can hold several projects, with a Shared
+area of bases and environments that every project inherits from
+([Projects](docs/git-workspace.md#projects)). Each connector has Markdown documentation alongside,
+JSON Schema body validation and a generated reference with auth, schemas, examples, scenarios and
+sequence diagrams. An imported OpenAPI spec can be reimported, and the review shows what changed in
+each endpoint before anything is written. [Catalog](docs/catalog.md)
 
-![Catálogo com a herança efetiva de um conector](docs/assets/screenshots/catalogo.png)
+![Catalog with a connector's effective inheritance](docs/assets/screenshots/catalogo.png)
 
-### Os protocolos do backend
+### The backend's protocols
 
-Um backend fala mais do que REST, e documentar um protocolo exige poder chamá-lo para conferir o
-que se escreve sobre ele. O cliente do VVPost cobre REST com auth headless (bearer, API key,
-basic, OAuth2 com client credentials ou authorization code com PKCE, login com MFA, Digest, NTLM,
-AWS SigV4 e OAuth 1.0, com o token só em memória), GraphQL com introspecção, autocomplete e
-explorer de tipos, conexões WebSocket, SSE e Socket.IO com a tela de mensagens, SOAP a partir do
-WSDL importado e, por plugin, gRPC e Kafka. Todas herdam a URL, os headers e a auth do conector.
-[Guia](docs/quick-request.md) · [Plugins](docs/plugins.md)
+A backend speaks more than REST, and documenting a protocol means being able to call it to check
+what you write about it. The VVPost client covers REST with headless auth (bearer, API key, basic,
+OAuth2 with client credentials or authorization code with PKCE, login with MFA, Digest, NTLM, AWS
+SigV4 and OAuth 1.0, with the token kept only in memory), GraphQL with introspection, autocomplete
+and a type explorer, WebSocket, SSE and Socket.IO connections with a messages view, SOAP from an
+imported WSDL and, via plugin, gRPC and Kafka. All of them inherit the URL, headers and auth from the
+connector. [Guide](docs/quick-request.md) · [Plugins](docs/plugins.md)
 
-![Requisição com a auth herdada do conector e a resposta](docs/assets/screenshots/quick-request.png)
+![A request with auth inherited from the connector, and its response](docs/assets/screenshots/quick-request.png)
 
-## Como ela se prova
+## How it proves itself
 
-### Testar a partir da documentação
+### Trying it from the docs
 
-Cada endpoint documentado abre como requisição pronta, com a auth e os headers herdados. Uma
-requisição é um fluxo de um passo visto de forma simples: **Simples | Canvas** troca a visão do
-mesmo documento, `Ctrl+S` grava como fluxo, e os passos de antes (um login, a busca de um cliente)
-rodam em segundo plano antes de cada envio. O corpo pode ser JSON, um formulário gerado do schema,
-form-data ou binário, e a resposta tem visualizações, busca, filtro JSONPath/XPath e cookies.
-[Requisição e fluxo](docs/quick-request.md#requisição-e-fluxo-o-mesmo-documento)
+Every documented endpoint opens as a ready-to-send request, with inherited auth and headers. A
+request is a one-step flow shown in a simple view: **Simples | Canvas** switches the view of the
+same document, `Ctrl+S` saves it as a flow, and the preceding steps (a login, a customer lookup) run
+in the background before each send. The body can be JSON, a form generated from the schema,
+form-data or binary, and the response has viewers, search, JSONPath/XPath filtering and cookies.
+[Request and flow](docs/quick-request.md#request-and-flow-the-same-document)
 
-![A requisição enviada na visão Simples, com o passo anterior rodando antes, e o mesmo documento no Canvas](docs/assets/gifs/requisicao-canvas.gif)
+![The request sent in the Simple view, with the previous step running first, and the same document on the Canvas](docs/assets/gifs/requisicao-canvas.gif)
 
-### Cenários: os exemplos que rodam
+### Scenarios: examples that run
 
-Testes *table-driven* por endpoint: cada cenário sobrescreve corpo, headers ou query e declara
-asserções, e a matriz roda cenário × ambiente com esperado e recebido em cada célula. Os cenários
-entram na referência do endpoint e podem ser citados numa página com `{{> request …}}`, então o
-exemplo que o guia mostra é o mesmo que o CI roda. Cenários encadeados, expectativa por ambiente e
-iterações a partir de CSV ou JSON. [Guia](docs/tests.md)
+Table-driven tests per endpoint: each scenario overrides the body, headers or query and declares
+assertions, and the matrix runs scenario × environment with expected and actual values in each
+cell. Scenarios are part of the endpoint's reference and can be cited in a page with
+`{{> request …}}`, so the example the guide shows is the one CI runs. Chained scenarios,
+per-environment expectations and iterations from CSV or JSON. [Guide](docs/tests.md)
 
-![Matriz de cenários por ambiente](docs/assets/screenshots/cenarios.png)
+![Scenario matrix per environment](docs/assets/screenshots/cenarios.png)
 
-### Fluxos: o caminho entre serviços
+### Flows: the path across services
 
-Fluxos em grafo com execução topológica, em que a saída de cada nó fica em `$nodes` para os
-seguintes. Nós de requisição (com polling), condição, asserção, espera, webhook, Python e plugins,
-e os scripts pre e post de uma requisição rodam no mesmo motor. No documento, `{{> flows}}` mostra
-cada fluxo como diagrama, desenhado a partir do arquivo que executa. [Guia](docs/flows.md)
+Graph flows with topological execution, where each node's output is available in `$nodes` to the
+ones that follow. Request nodes (with polling), condition, assertion, wait, webhook, Python and
+plugin nodes, and a request's pre and post scripts run on the same engine. In the document,
+`{{> flows}}` renders each flow as a diagram, drawn from the file that executes.
+[Guide](docs/flows.md)
 
-![Flow Studio com um fluxo de checkout](docs/assets/screenshots/flow-studio.png)
+![Flow Studio with a checkout flow](docs/assets/screenshots/flow-studio.png)
 
-### E ainda
+### And also
 
-- **Mock server** com os exemplos de resposta de cada endpoint, para quem integra começar pela
-  documentação antes de o backend existir. [Guia](docs/mock.md)
-- **Webhooks locais** em `localhost:4480`, com assinatura HMAC conferida e disparo de fluxos e
-  cenários, para documentar e conferir o que a API manda de volta. [Guia](docs/webhooks.md)
-- **Histórico**: cada execução com a requisição montada e a enviada, resposta, tempos, auth e
-  asserções, para reabrir e reproduzir. [Guia](docs/quick-request.md#histórico)
-- **Emulador de Secret Managers** (Azure Key Vault, AWS Secrets Manager e HashiCorp Vault) em
-  `localhost:4460`, para o backend documentado rodar local com os SDKs oficiais.
-  [Guia](docs/secret-engine.md)
-- **Importar e exportar**: coleções e specs nos formatos mais usados, com revisão da hierarquia
-  antes de gravar; exporta como coleção, como OpenAPI 3.1 ou num pacote próprio sem segredos, e
-  leva o workspace inteiro ou um projeto num `.zip`. [Guia](docs/import-export.md)
-- **Git no app**: clone, commit, branches, pull com resolução de conflitos e diff de JSON.
-  [Guia](docs/git-workspace.md)
-- **Plugin SDK**: nós e protocolos em JavaScript, cada plugin num processo isolado, com plugins
-  oficiais de JavaScript, GraphQL, gRPC e Kafka. [Guia](docs/plugins.md)
-- **Teclado**: Command Palette (`Ctrl+K`), busca no projeto e menu de contexto em todo lugar.
+- **Mock server** serving each endpoint's response examples, so integrators can start from the docs
+  before the backend exists. [Guide](docs/mock.md)
+- **Local webhooks** on `localhost:4480`, with HMAC signature checks and triggering of flows and
+  scenarios, to document and verify what the API sends back. [Guide](docs/webhooks.md)
+- **History**: every run with the built and the sent request, response, timings, auth and
+  assertions, to reopen and reproduce. [Guide](docs/quick-request.md#history)
+- **Secret Manager emulator** (Azure Key Vault, AWS Secrets Manager and HashiCorp Vault) on
+  `localhost:4460`, so the documented backend runs locally with the official SDKs.
+  [Guide](docs/secret-engine.md)
+- **Import and export**: collections and specs in the most common formats, with a hierarchy review
+  before writing; exports as a collection, as OpenAPI 3.1 or as a secret-free native bundle, and
+  packs the whole workspace or a single project into a `.zip`. [Guide](docs/import-export.md)
+- **Git in the app**: clone, commit, branches, pull with conflict resolution and JSON diffs.
+  [Guide](docs/git-workspace.md)
+- **Plugin SDK**: nodes and protocols in JavaScript, each plugin in an isolated process, with
+  official JavaScript, GraphQL, gRPC and Kafka plugins. [Guide](docs/plugins.md)
+- **Keyboard**: Command Palette (`Ctrl+K`), project search and context menus everywhere.
 
-## Agentes de IA mantêm a documentação
+## AI agents keep the docs up to date
 
-O servidor MCP liga Claude Code, Cursor, Copilot e outros clientes MCP ao projeto aberto. O agente
-lê a documentação e os schemas antes de mexer no backend, roda cenários e fluxos pelo motor do
-VVPost e edita conectores, endpoints, cenários, ambientes, fluxos, páginas e diagramas, sem que
-nenhuma credencial chegue a ele pelo VVPost.
+The MCP server connects Claude Code, Cursor, Copilot and other MCP clients to the open project. The
+agent reads the docs and schemas before touching the backend, runs scenarios and flows on the VVPost
+engine, and edits connectors, endpoints, scenarios, environments, flows, pages and diagrams, without
+VVPost ever handing it a credential.
 
 ```bash
-claude mcp add vvpost -- node /caminho/vvpost/out/main/mcp.js --workspace /caminho/do/workspace
+claude mcp add vvpost -- node /path/to/vvpost/out/main/mcp.js --workspace /path/to/workspace
 ```
 
-![Um agente pelo MCP procura onde o endpoint aparece, acrescenta a consulta ao guia de integração e exporta o PDF, e o guia aberto no app mostra a seção nova](docs/assets/gifs/mcp-agente.gif)
+![An agent over MCP finds where the endpoint appears, adds the lookup to the integration guide and exports the PDF, and the guide open in the app shows the new section](docs/assets/gifs/mcp-agente.gif)
 
-### A documentação muda junto com o código
+### The docs change with the code
 
-A regra do VVPost no `CLAUDE.md` ou no `AGENTS.md` do repositório de código faz a documentação
-entrar em toda mudança feita pelo agente. Quando ele muda o código, também atualiza no VVPost o
-catálogo e as páginas e os diagramas que citam o que mudou, confere com `find_references` que
-nenhuma menção ficou para trás e gera o PDF de novo, no modelo de documentação que o projeto usa.
-`vvpost connect <repositório>` (ou **Escolher repositório e ligar**, no módulo MCP & IA) registra o
-servidor no Claude Code, Cursor, Copilot ou Codex e grava a regra num passo só; num repositório
-ainda sem ela, o servidor avisa o agente, que oferece `install_agent_rules`.
-[Código e documentação juntos](docs/mcp.md#código-e-documentação-juntos)
+The VVPost rule in the code repository's `CLAUDE.md` or `AGENTS.md` makes documentation part of
+every change the agent makes. When it changes the code, it also updates the catalog in VVPost and
+the pages and diagrams that mention what changed, uses `find_references` to check that no mention
+was left behind, and regenerates the PDF with the project's documentation template.
+`vvpost connect <repository>` (or **Escolher repositório e ligar**, "Choose repository and connect",
+in the MCP & IA module) registers the server in Claude Code, Cursor, Copilot or Codex and writes the
+rule in one step; in a repository that doesn't have it yet, the server tells the agent, which offers
+`install_agent_rules`. [Code and docs together](docs/mcp.md#code-and-documentation-together)
 
-Para documentar do zero, o servidor traz prompts prontos (`documentar_projeto`,
-`documentar_conector`, `aplicar_template`) e o guia em `vvpost://docs/guia`, e o agente escreve no
-documento do projeto, com as diretivas e o modelo do time, em vez de espalhar `.md` soltos.
+To document from scratch, the server ships ready-made prompts (`documentar_projeto`,
+`documentar_conector`, `aplicar_template`) and the guide at `vvpost://docs/guia`, and the agent writes
+into the project document, with the team's directives and template, instead of scattering loose
+`.md` files.
 
-### Um contrato pensado para o agente
+### A contract designed for agents
 
-Cada ferramenta segue o mesmo contrato, para que o agente leia e aja sem adivinhar:
+Every tool follows the same contract, so the agent can read and act without guessing:
 
-- **Versões e `CONFLICT`.** As leituras trazem a versão de cada arquivo e as escritas a conferem.
-  Se você salvou no app enquanto o agente trabalhava, nada é sobrescrito: ele recebe `CONFLICT`
-  com a versão esperada e a atual. O app faz o mesmo no outro sentido, e as abas abertas mostram o
-  que o agente gravou. [Concorrência](docs/mcp.md#contrato-para-agentes)
-- **Erros com `code` e `hint`.** Todo erro tem um código estável e, quando a próxima chamada é
-  óbvia, a dica de qual é. [Erros](docs/mcp.md#contrato-para-agentes)
-- **Validar e gravar num passo.** O lote de operações é atômico: valida schemas, herança e
-  credenciais e grava, tudo ou nada, devolvendo o catálogo conferido, as diretivas do documento
-  que a mudança quebrou e os PDFs que ficaram desatualizados.
-  [Editar o projeto](docs/mcp.md#editar-o-projeto)
-- **Leituras em lote e respostas compactas.** Vários conectores numa chamada, o catálogo em uma
-  linha por conector e o sumário do documento sem trazê-lo inteiro para o contexto.
-- **`find_references`.** Onde um nome aparece em páginas, diagramas, fluxos e conectores, para
-  apagar ou renomear sem deixar sobras. [Ferramentas](docs/mcp.md#ferramentas)
-- **`export_docs`.** O PDF sai pelo próprio agente, com a capa, o logo, as cores e os diagramas
-  do modelo. [Documento do projeto](docs/documentation.md#pela-ia-mcp)
+- **Versions and `CONFLICT`.** Reads return each file's version and writes check it. If you saved in
+  the app while the agent was working, nothing is overwritten: the agent gets `CONFLICT` with the
+  expected and the current version. The app does the same in the other direction, and open tabs
+  show what the agent wrote. [Concurrency](docs/mcp.md#agent-contract)
+- **Errors with `code` and `hint`.** Every error has a stable code and, when the next call is
+  obvious, a hint saying which one. [Errors](docs/mcp.md#agent-contract)
+- **Validate and write in one step.** The operation batch is atomic: it validates schemas,
+  inheritance and credentials and writes, all or nothing, returning the checked catalog, the
+  document directives the change broke and the PDFs that went stale.
+  [Editing the project](docs/mcp.md#editing-the-project)
+- **Batch reads and compact responses.** Several connectors in one call, the catalog as one line per
+  connector, and the document outline without pulling the whole thing into context.
+- **`find_references`.** Where a name appears in pages, diagrams, flows and connectors, so it can be
+  deleted or renamed without leftovers. [Tools](docs/mcp.md#tools)
+- **`export_docs`.** The agent produces the PDF itself, with the template's cover, logo, colors and
+  diagrams. [Project document](docs/documentation.md#from-ai-mcp)
 
-Num [benchmark público](docs/benchmark-agentes.md), o mesmo agente fez cinco tarefas de manutenção
-num projeto pequeno, com e sem o VVPost, seis rodadas de cada. A qualidade foi a mesma (30 de 30
-corretas nas duas variantes) e o custo empatou (US$ 0,17 contra US$ 0,18 por tarefa). Com o VVPost,
-o agente usou em média 19% menos passos, mas a variação entre rodadas ainda não permite afirmar
-ganho no conjunto. O resultado mais claro foi o das credenciais: na consulta autenticada, a chave
-apareceu na transcrição do agente em 6 de 6 rodadas sem o VVPost e em nenhuma com ele. É uma
-evidência inicial (um projeto, um agente, cinco tarefas), e o custo de montar o projeto no VVPost
-não entra na conta. [Limites](docs/benchmark-agentes.md#limites) ·
-[Contrato para agentes](docs/mcp.md#contrato-para-agentes)
+In a [public benchmark](docs/benchmark-agentes.md), the same agent did five maintenance tasks on a
+small project, with and without VVPost, six runs each. Quality was the same (30 out of 30 correct
+in both variants) and cost was a tie (US$ 0.17 vs. US$ 0.18 per task). With VVPost the agent took
+19% fewer steps on average, but the run-to-run variance doesn't yet support claiming an overall
+gain. The clearest result was about credentials: in the authenticated lookup, the key showed up in
+the agent's transcript in 6 of 6 runs without VVPost and in none with it. This is early evidence
+(one project, one agent, five tasks), and the cost of setting up the project in VVPost isn't
+counted. [Limitations](docs/benchmark-agentes.md#limitations) ·
+[Agent contract](docs/mcp.md#agent-contract)
 
-### O que fica protegido, e até onde
+### What stays protected, and how far
 
-Uma documentação que executa usa credenciais de verdade, e entregá-la a um agente levanta duas
-perguntas diferentes: se ele consegue **ler** um segredo e o que ele consegue **fazer** com a auth
-que o VVPost aplica por ele.
+Documentation that runs uses real credentials, and handing it to an agent raises two different
+questions: whether it can **read** a secret, and what it can **do** with the auth VVPost applies on
+its behalf.
 
-- **Ler: o valor não chega ao agente.** Os valores ficam num cofre local cifrado, fora da pasta do
-  projeto, com a chave no cofre do sistema, e tudo o que o MCP devolve (respostas, erros, catálogo,
-  eventos) passa pelo Secret Sanitizer, que troca credenciais por `[REDACTED_SECRET]`. O agente
-  também não escreve `{{SEGREDO}}` em requisições nem em asserções.
-  [Cofre local](docs/security-model.md#cofre-local) · [Secret Sanitizer](docs/mcp.md#secret-sanitizer)
-- **Usar: limitado, não proibido.** Sem ver o token, o agente pode disparar requisições
-  autenticadas nos endpoints dos conectores, e é isso que permite a ele conferir o que documenta.
-  O que limita esse uso: a credencial só vai para a origem da `baseUrl` do conector; ambientes de
-  produção ficam protegidos sem configurar nada (o agente só monta o plano); há teto de
-  requisições por minuto e por chamada; `--allow-env`, `--allow-methods` e `--read-only` restringem
-  o resto; e uma mudança de auth ou de destino feita pelo agente, ou um nó de código escrito por
-  ele, só roda depois da sua revisão. [Limites de disparo](docs/security-model.md#limites-de-disparo) ·
-  [Ambientes protegidos](docs/security-model.md#ambientes-protegidos)
-- **Dados pessoais: por campo.** Um campo marcado com `x-sensitive` no schema (`cpf`, `email`,
-  `phone`, `card`...) chega ao agente como `[REDACTED_PII:<tipo>]` em respostas, asserções, fluxos e
-  webhooks, e o app segue mostrando o valor. A detecção pelo formato, para campos sem marca, é
-  opcional (`.vvpost/privacy.json`, `--pii-detect` ou a política Enterprise).
-  [Dados pessoais para o agente](docs/security-model.md#dados-pessoais-para-o-agente)
-- **O que não é garantido.** Os dados de negócio que a API devolve chegam ao agente (as
-  credenciais são mascaradas sempre, os dados pessoais só quando marcados ou detectados); um
-  segredo que a API devolve transformado (com hash, cifrado, invertido) não é reconhecido; e um
-  ambiente que não é de produção, com métodos liberados, aceita escrita de verdade. Para um agente
-  que só deve ler, use `--allow-methods GET,HEAD` ou `--read-only`.
-  [O que não é garantido](docs/security-model.md#o-que-não-é-garantido)
+- **Reading: the value never reaches the agent.** Values live in an encrypted local vault, outside
+  the project folder, with the key in the operating system's keychain, and everything MCP returns
+  (responses, errors, catalog, events) goes through the Secret Sanitizer, which replaces credentials
+  with `[REDACTED_SECRET]`. The agent also can't write `{{SECRET}}` into requests or assertions.
+  [Local vault](docs/security-model.md#local-vault) · [Secret Sanitizer](docs/mcp.md#secret-sanitizer)
+- **Using: limited, not forbidden.** Without seeing the token, the agent can send authenticated
+  requests to connector endpoints, which is what lets it check what it documents. What limits that
+  use: the credential is only sent to the origin of the connector's `baseUrl`; production
+  environments are protected with no configuration (the agent only builds the plan); there are
+  per-minute and per-call request caps; `--allow-env`, `--allow-methods` and `--read-only` restrict
+  the rest; and an auth or destination change made by the agent, or a code node it wrote, only runs
+  after your review. [Dispatch limits](docs/security-model.md#dispatch-limits) ·
+  [Protected environments](docs/security-model.md#protected-environments)
+- **Personal data: per field.** A field marked `x-sensitive` in the schema (`cpf`, `email`,
+  `phone`, `card`...) reaches the agent as `[REDACTED_PII:<type>]` in responses, assertions, flows
+  and webhooks, while the app keeps showing the value. Format-based detection, for unmarked fields,
+  is opt-in (`.vvpost/privacy.json`, `--pii-detect` or the Enterprise policy).
+  [Personal data and the agent](docs/security-model.md#personal-data-and-the-agent)
+- **What isn't guaranteed.** Business data the API returns does reach the agent (credentials are
+  always masked, personal data only when marked or detected); a secret the API returns transformed
+  (hashed, encrypted, reversed) isn't recognized; and a non-production environment with methods
+  allowed accepts real writes. For an agent that should only read, use `--allow-methods GET,HEAD` or
+  `--read-only`. [What isn't guaranteed](docs/security-model.md#what-isnt-guaranteed)
 
-## Arquivos seus, no seu Git
+## Your files, in your Git
 
-O projeto é uma pasta de JSON e Markdown. A documentação entra no code review como qualquer outro
-código, e o histórico é o do Git. Segredos ficam num cofre local cifrado, fora da pasta do projeto,
-com a chave no cofre do sistema (Keychain, DPAPI do Windows ou libsecret), e o commit, pelo app ou
-pelo hook de pre-commit (`vvpost guard --install`), recusa o arquivo que levaria um
-([garantias contra vazamento](docs/security-model.md#garantias-contra-vazamento-de-segredos)). O
-app, o CLI e o servidor MCP usam o mesmo motor (`@vvpost/core`, Node puro), então o que passou na
-sua máquina passa no CI ([arquitetura](docs/architecture.md)). Não há conta, login nem serviço para
-assinar, e tudo isso está neste repositório, sob Apache 2.0.
+A project is a folder of JSON and Markdown. Documentation goes through code review like any other
+code, and its history is Git's. Secrets live in an encrypted local vault, outside the project
+folder, with the key in the OS keychain (Keychain, Windows DPAPI or libsecret), and committing,
+from the app or through the pre-commit hook (`vvpost guard --install`), refuses any file that would
+carry one ([leak guarantees](docs/security-model.md#secret-leak-guarantees)). The app, the CLI and
+the MCP server use the same engine (`@vvpost/core`, plain Node), so what passed on your machine
+passes in CI ([architecture](docs/architecture.md)). There's no account, login or service to
+subscribe to, and all of it is in this repository, under Apache 2.0.
 
-## Início rápido
+## Quick start
 
-Depois da [demonstração em 5 minutos](#demonstração-em-5-minutos), com `npm run dev` aberto:
+After the [5-minute demo](#5-minute-demo), with `npm run dev` open:
 
-1. Deixe a API de demonstração rodando: `node scripts/demo-server.mjs` (porta 4010).
-2. Copie `examples/demo-workspace` para fora do repositório e abra a cópia em
-   **Abrir workspace** na barra superior.
-3. No módulo **Secrets**, preencha `CLIENT_SECRET` de Development com `demo-secret`.
-4. No explorador, abra `docs/projeto.md`: a documentação do projeto, no modelo C4, monta os
-   conectores, o mapa, os fluxos e os ambientes a partir dos mesmos arquivos.
-5. Abra o endpoint *Criar cobrança* do conector *Payments Service v1*, use **Testar** e envie
-   com `Ctrl+Enter`. O token OAuth2 é obtido em segundo plano e a resposta aparece embaixo.
-6. Em **Cenários de teste**, rode os três cenários (um falha de propósito); no **Flow Studio**,
-   rode o fluxo *Checkout*. Em **Documentação → Editor**, o documento sai em PDF.
+1. Keep the demo API running: `node scripts/demo-server.mjs` (port 4010).
+2. Copy `examples/demo-workspace` somewhere outside the repository and open the copy with
+   **Abrir workspace** (Open workspace) on the top bar.
+3. In the **Secrets** module, fill in Development's `CLIENT_SECRET` with `demo-secret`.
+4. In the explorer, open `docs/projeto.md`: the project documentation, using the C4 template,
+   assembles the connectors, the map, the flows and the environments from the same files.
+5. Open the *Criar cobrança* (Create charge) endpoint of the *Payments Service v1* connector, use
+   **Testar** (Try it) and send with `Ctrl+Enter`. The OAuth2 token is fetched in the background and
+   the response shows up below.
+6. In **Cenários de teste** (Test scenarios), run the three scenarios (one fails on purpose); in
+   **Flow Studio**, run the *Checkout* flow. In **Documentação → Editor**, the document comes out as
+   a PDF.
 
-Já tem coleções ou specs? Veja [Experimentar sem migrar](#experimentar-sem-migrar). Para gerar o
-instalador do seu sistema em `dist/`: `npm run dist`.
+Already have collections or specs? See [Try it without migrating](#try-it-without-migrating). To
+build the installer for your OS into `dist/`: `npm run dist`.
 
-## CLI para CI/CD
+## CLI for CI/CD
 
-O `vvpost` confere a documentação sem abrir o app: valida as referências, aplica o lint, roda os
-cenários e os fluxos e gera o documento, com relatórios em texto, JUnit e JSON e códigos de saída
-para pipelines. Segredos do CI entram só em memória.
+`vvpost` checks the docs without opening the app: it validates references, applies lint, runs
+scenarios and flows and generates the document, with text, JUnit and JSON reports and exit codes for
+pipelines. CI secrets stay in memory only.
 
 ```bash
 npm run build
@@ -523,7 +534,7 @@ node out/main/cli.js run --workspace ./apis --env staging --junit reports/vvpost
 
 ```yaml
 # GitHub Actions
-- name: Documentação e testes de API
+- name: API docs and tests
   run: |
     node vvpost/out/main/cli.js validate --lint
     node vvpost/out/main/cli.js run --env staging --junit reports/vvpost.xml
@@ -531,53 +542,54 @@ node out/main/cli.js run --workspace ./apis --env staging --junit reports/vvpost
     VVPOST_SECRET_API_TOKEN: ${{ secrets.STAGING_API_TOKEN }}
 ```
 
-Comandos `run`, `list`, `validate`, `lint`, `export`, `import`, `sync` e `docs`. [Guia do CLI](docs/cli.md)
+Commands: `run`, `list`, `validate`, `lint`, `export`, `import`, `sync` and `docs`. [CLI guide](docs/cli.md)
 
-## Documentação
+## Documentation
 
 | | |
 | --- | --- |
-| [Índice da documentação](docs/README.md) | Todos os guias de uso e de referência |
-| [Documento do projeto](docs/documentation.md) | Editor, diretivas, modelos, diagramas, MCP e CLI |
-| [Enviar para…](docs/publish.md) | Exportar a documentação como site HTML estático ou MkDocs (Backstage) e publicar em outro lugar (Confluence Cloud no Enterprise), com a estrutura no repositório |
-| [Servidor MCP](docs/mcp.md) | O contrato para agentes, as ferramentas, a regra no repositório e o que fica protegido |
-| [Modelo de segurança](docs/security-model.md) | Cofre, Secret Sanitizer, dados pessoais, limites de disparo, garantias contra vazamento e o que não é garantido |
-| [CLI](docs/cli.md) | `run`, `validate`, `lint`, `import`, `docs`, `connect` e os segredos no CI |
-| [Lint de regras](docs/lint.md) | Estilo e erros comuns com regras por JSONPath no formato do Spectral, no app, no CI (SARIF e JUnit) e no MCP |
+| [Documentation index](docs/README.md) | Every usage and reference guide |
+| [Project document](docs/documentation.md) | Editor, directives, templates, diagrams, MCP and CLI |
+| [Send to…](docs/publish.md) | Export the docs as a static HTML site or MkDocs (Backstage) and publish elsewhere (Confluence Cloud in Enterprise), with the structure kept in the repository |
+| [MCP server](docs/mcp.md) | The agent contract, the tools, the repository rule and what stays protected |
+| [Security model](docs/security-model.md) | Vault, Secret Sanitizer, personal data, dispatch limits, leak guarantees and what isn't guaranteed |
+| [CLI](docs/cli.md) | `run`, `validate`, `lint`, `import`, `docs`, `connect` and secrets in CI |
+| [Rule lint](docs/lint.md) | Style and common mistakes with JSONPath rules in Spectral format, in the app, in CI (SARIF and JUnit) and over MCP |
 
-## Community e Enterprise
+## Community and Enterprise
 
-Este repositório é o **VVPost Community**: o app completo, sob Apache 2.0, sem recursos travados.
-O **VVPost Enterprise** é um módulo comercial separado para quando a documentação viva é de uma
-organização inteira: credenciais do cofre corporativo via SSO, governança de equipe (papéis,
-políticas para os agentes e auditoria central), catálogo compartilhado de bases e execução remota.
-Ele se conecta ao core só pelos
-[pontos de extensão](docs/architecture.md#pontos-de-extensão-para-o-módulo-enterprise) públicos, e o
-core não depende dele.
+This repository is **VVPost Community**: the complete app, under Apache 2.0, with nothing locked.
+**VVPost Enterprise** is a separate commercial module for when living documentation belongs to a
+whole organization: corporate vault credentials via SSO, team governance (roles, agent policies and
+central auditing), a shared catalog of bases and remote execution. It plugs into the core only
+through the public
+[extension points](docs/architecture.md#extension-points-for-the-enterprise-module), and the core
+doesn't depend on it.
 
-## Para quem contribui
+## For contributors
 
-O código está organizado em torno do motor compartilhado: `packages/core` (Node puro: herança,
-auth, dispatcher, cenários, fluxos, documentação e políticas), `src/main` (app, CLI e servidor MCP,
-que usam o mesmo motor) e `src/renderer` (a interface). Para começar:
+The code is organized around the shared engine: `packages/core` (plain Node: inheritance, auth,
+dispatcher, scenarios, flows, documentation and policies), `src/main` (app, CLI and MCP server, all
+on the same engine) and `src/renderer` (the interface). To get started:
 
-- [Arquitetura e contratos](docs/architecture.md): as partes do app, os pontos de extensão, o
-  contrato de autenticação, a herança e o versionamento dos schemas.
-- [Desenvolvimento](docs/development.md): stack, comandos, testes, benchmark e as metas de
-  desempenho que o CI confere.
-- [Modelo de segurança](docs/security-model.md): toda superfície nova de saída ganha caso em
+- [Architecture and contracts](docs/architecture.md): the parts of the app, the extension points,
+  the authentication contract, inheritance and schema versioning.
+- [Development](docs/development.md): stack, commands, tests, benchmark and the performance budgets
+  CI enforces.
+- [Security model](docs/security-model.md): every new output surface gets a case in
   `test/secret-leaks.test.ts`.
-- [Schemas JSON](packages/schemas/README.md) de conector, ambiente, fluxo, plugin e pacote.
+- [JSON Schemas](packages/schemas/README.md) for connectors, environments, flows, plugins and
+  bundles.
 
-Contribuições são bem-vindas: correções, documentação, plugins e recursos. Leia o
-[guia de contribuição](CONTRIBUTING.md) antes de abrir um PR e siga o
-[código de conduta](CODE_OF_CONDUCT.md). Bugs e ideias vão nas
+Contributions are welcome: fixes, docs, plugins and features. Read the
+[contributing guide](CONTRIBUTING.md) before opening a PR and follow the
+[code of conduct](CODE_OF_CONDUCT.md). Bugs and ideas go in the
 [issues](https://github.com/victorverdoodt/vvpost-community/issues).
 
-## Segurança
+## Security
 
-Achou uma vulnerabilidade? Não abra uma issue pública: siga a [política de segurança](SECURITY.md).
+Found a vulnerability? Don't open a public issue: follow the [security policy](SECURITY.md).
 
-## Licença
+## License
 
 [Apache 2.0](LICENSE).

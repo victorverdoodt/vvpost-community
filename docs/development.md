@@ -1,114 +1,118 @@
-# Desenvolvimento
+**English** · [Português](development.pt-BR.md)
 
-Como o código está organizado, como rodar, testar e medir. Para abrir um PR, veja também o
-[guia de contribuição](../CONTRIBUTING.md).
+# Development
+
+How the code is organized, and how to run, test and measure it. To open a PR, also see the
+[contributing guide](../CONTRIBUTING.md).
 
 ## Stack
 
-Electron 44, Vite 8 (via electron-vite), React 18, TypeScript 6 e Tailwind 4.
+Electron 44, Vite 8 (via electron-vite), React 18, TypeScript 6 and Tailwind 4.
 
 ```
 src/
-  main/         processo principal (janela, IPC, medição de memória, modo benchmark)
-    cli/          CLI `vvpost` para CI/CD (out/main/cli.js)
-    mcp/          servidor MCP (out/main/mcp.js) e o toggle dele no app
-    webhooks/     servidor local de webhooks (Fastify): caixa de entrada, hooks, assinatura e disparos
-    history/      histórico rico de execuções em SQLite (Kysely + node:sqlite, WAL)
-    importers/    importadores do Postman, do pacote do VVPost e de OpenAPI/Swagger, com a revisão (planImport)
-    bundle/       exportação do pacote do VVPost (.vvpost.bundle.json)
-    project/      camada de escrita em lote do projeto (MCP, importador, menus) e a revisão das mudanças da IA
-    docs/         PDF da documentação rica
-    workspace/    Git Workspace (git do sistema), vault local de segredos e leak guard
-    secret-engine/ mock de Secret Managers (porta 4460) e o contrato do módulo Enterprise
-    enterprise/   pontos de extensão do módulo Enterprise: Control Plane, execução remota e identidade
-    identity.ts   perfil local e registerIdentityProvider
-    ux-study.ts   instrumentação local do teste com usuários (--ux-study)
-  preload/      ponte contextBridge: a única API que o renderer enxerga (window.vvpost)
-  renderer/     interface React; cada painel é um chunk carregado sob demanda
-    app/          shell (barra superior, sidebar, status bar, Command Palette, busca no projeto)
-    design-system/ tokens e componentes compartilhados
-    modules/      um módulo por painel (quick-request, connectors, tests, flow-studio, history...)
-  shared/       contrato IPC tipado, usado pelos três lados
+  main/         main process (window, IPC, memory measurement, benchmark mode)
+    cli/          `vvpost` CLI for CI/CD (out/main/cli.js)
+    mcp/          MCP server (out/main/mcp.js) and its toggle in the app
+    webhooks/     local webhook server (Fastify): inbox, hooks, signatures and triggers
+    history/      rich run history in SQLite (Kysely + node:sqlite, WAL)
+    importers/    Postman, VVPost bundle and OpenAPI/Swagger importers, with the review (planImport)
+    bundle/       VVPost bundle export (.vvpost.bundle.json)
+    project/      batch write layer for the project (MCP, importer, menus) and the review of AI changes
+    docs/         rich documentation PDF
+    workspace/    Git Workspace (system git), local secrets vault and leak guard
+    secret-engine/ Secret Manager mock (port 4460) and the Enterprise module contract
+    enterprise/   Enterprise module extension points: Control Plane, remote execution and identity
+    identity.ts   local profile and registerIdentityProvider
+    ux-study.ts   local instrumentation for user testing (--ux-study)
+  preload/      contextBridge bridge: the only API the renderer sees (window.vvpost)
+  renderer/     React UI; each panel is a chunk loaded on demand
+    app/          shell (top bar, sidebar, status bar, Command Palette, project search)
+    design-system/ shared tokens and components
+    modules/      one module per panel (quick-request, connectors, tests, flow-studio, history...)
+  shared/       typed IPC contract, used by all three sides
 packages/
-  core/         motor em Node puro (@vvpost/core), usado pelo app, pelo CLI e pelo MCP:
-    connectors/   workspace, herança de conectores, variáveis {{VAR}} e auth headless
-    http/         dispatcher HTTP (undici, pool de sockets keep-alive)
-    scenarios/    matriz de cenários e motor de asserções
-    flows/        Context Engine do Flow Studio ($nodes, execução topológica), nó Python e nós de plugin
-    plugins/      Plugin SDK: gerenciador de plugins e um processo com sandbox por plugin
-    sandbox/      regras de rede de plugins e do nó Python, namespace de rede do Linux
-    policy/       limites de disparo para quem dispara sem humano (IA, plugins)
-    docs/         modelo e Markdown da documentação rica (app, `vvpost docs` e `generate_docs`)
-    recorder.ts   gravador das requisições para o histórico
-    session.ts    o motor fora do Electron (CLI e runners); sanitizer.ts, o Secret Sanitizer
-  schemas/      JSON Schemas v1 (conector, ambiente, secrets engine, fluxo, plugin, pacote), tipos gerados e validadores
-  plugin-sdk/   tipos da API de plugins (@vvpost/plugin-sdk)
-plugins/        plugins oficiais: vvpost-plugin-javascript, -graphql, -grpc e -kafka
+  core/         plain Node engine (@vvpost/core), used by the app, the CLI and MCP:
+    connectors/   workspace, connector inheritance, {{VAR}} variables and headless auth
+    http/         HTTP dispatcher (undici, keep-alive socket pool)
+    scenarios/    scenario matrix and assertion engine
+    flows/        Flow Studio Context Engine ($nodes, topological execution), Python node and plugin nodes
+    plugins/      Plugin SDK: plugin manager and one sandboxed process per plugin
+    sandbox/      network rules for plugins and the Python node, Linux network namespace
+    policy/       dispatch limits for anyone sending without a human (AI, plugins)
+    docs/         rich documentation model and Markdown (app, `vvpost docs` and `generate_docs`)
+    recorder.ts   request recorder for history
+    session.ts    the engine outside Electron (CLI and runners); sanitizer.ts, the Secret Sanitizer
+  schemas/      v1 JSON Schemas (connector, environment, secrets engine, flow, plugin, bundle), generated types and validators
+  plugin-sdk/   plugin API types (@vvpost/plugin-sdk)
+plugins/        official plugins: vvpost-plugin-javascript, -graphql, -grpc and -kafka
 examples/
-  demo-workspace/ projeto de demonstração (com scripts/demo-server.mjs)
+  demo-workspace/ demo project (with scripts/demo-server.mjs)
 bench/
-  agentes/      benchmark de agentes com e sem o VVPost (docs/benchmark-agentes.md), com os dados brutos
+  agentes/      agent benchmark with and without VVPost (docs/benchmark-agentes.md), with the raw data
 scripts/
-  bench-startup.mjs   mede cold start, RAM em repouso e overhead de disparo contra perf-budgets.json
-  bench-modules.mjs   abertura e volta de cada módulo e a primeira execução (roda no fim do bench-startup)
-  bench-memory-tour.mjs memória depois de passar por todos os módulos do projeto de demonstração
-  e2e-*.mjs           um E2E por área no app real (build de produção em out/): Quick Request, importador
-                      do Postman, import de OpenAPI, pacote, Git, auth headless, cenários, editores, Secret Engine, módulo
-                      Secrets, Catálogo, documentação rica, Flow Studio, MCP, plugins, CLI, execução
-                      remota, acessibilidade, identidade local e corporativa, teste com usuários,
-                      primeiros passos, modos da resposta, menus de contexto e webhooks
-  demo-server.mjs     API de mentira do projeto de demonstração (porta 4010)
-  docs-screenshots.mjs as capturas de docs/assets/screenshots, tiradas do projeto de demonstração
-  docs-gifs.mjs       os GIFs de docs/assets/gifs (agente pelo MCP, prévia, PDF e canvas), com ffmpeg
-  ux-audit.mjs        auditoria visual em 100%, 125% e 150%
-  ux-study-report.mjs resumo das sessões do teste com usuários (--ux-study)
-  make-icons.mjs      gera os ícones do app a partir de resources/icon.svg
-test/                 testes unitários (Vitest)
+  bench-startup.mjs   measures cold start, idle RAM and dispatch overhead against perf-budgets.json
+  bench-modules.mjs   opening and returning to each module, and the first run (runs at the end of bench-startup)
+  bench-memory-tour.mjs memory after going through every module of the demo project
+  e2e-*.mjs           one E2E per area on the real app (production build in out/): Quick Request, Postman
+                      importer, OpenAPI import, bundle, Git, headless auth, scenarios, editors, Secret Engine,
+                      Secrets module, Catalog, rich documentation, Flow Studio, MCP, plugins, CLI, remote
+                      execution, accessibility, local and corporate identity, user testing,
+                      first steps, response modes, context menus and webhooks
+  demo-server.mjs     the demo project's fake API (port 4010)
+  docs-screenshots.mjs the captures in docs/assets/screenshots, taken from the demo project
+  docs-gifs.mjs       the GIFs in docs/assets/gifs (agent over MCP, preview, PDF and canvas), with ffmpeg
+  ux-audit.mjs        visual audit at 100%, 125% and 150%
+  ux-study-report.mjs summary of the user-testing sessions (--ux-study)
+  make-icons.mjs      generates the app icons from resources/icon.svg
+test/                 unit tests (Vitest)
 ```
 
-O renderer roda com `sandbox`, `contextIsolation` e sem `nodeIntegration`. Todo canal
-IPC novo é declarado em `src/shared/ipc.ts` e exposto explicitamente no preload.
+The renderer runs with `sandbox`, `contextIsolation` and without `nodeIntegration`. Every new IPC
+channel is declared in `src/shared/ipc.ts` and explicitly exposed in the preload.
 
-## Comandos
+## Commands
 
 ```bash
 npm ci
-npm run dev         # app com hot reload
+npm run dev         # app with hot reload
 npm run typecheck
-npm test            # testes unitários (Vitest)
-npm run build       # gera out/
-npm run test:e2e    # todos os scripts/e2e-*.mjs em sequência (precisa do build e do git)
-node scripts/e2e-flows.mjs           # um E2E só
-npm run vvpost -- run --workspace <pasta>  # CLI (precisa do build)
-npm run mcp -- --workspace <pasta>   # servidor MCP por stdio (precisa do build)
-npm run bench       # roda o build 5 vezes e compara com as metas; depois mede os módulos
+npm test            # unit tests (Vitest)
+npm run build       # generates out/
+npm run test:e2e    # every scripts/e2e-*.mjs in sequence (needs the build and git)
+node scripts/e2e-flows.mjs           # a single E2E
+npm run vvpost -- run --workspace <folder>  # CLI (needs the build)
+npm run mcp -- --workspace <folder>   # MCP server over stdio (needs the build)
+npm run bench       # runs the build 5 times and compares against the budgets; then measures the modules
 ```
 
-No Linux sem display (CI, containers), rode o benchmark e o E2E com `xvfb-run -a`.
+On Linux without a display (CI, containers), run the benchmark and the E2E tests with
+`xvfb-run -a`.
 
-O benchmark usa uma pasta de dados temporária por execução (`--user-data-dir`), então roda com o
-VVPost aberto e sem o workspace do usuário. O overhead de disparo é medido depois da RAM: 200
-requisições a um servidor em loopback pelo caminho do botão Enviar (IPC, herança do conector,
-auth por API key, `{{VAR}}`, gravador, Secret Sanitizer e histórico) contra as mesmas pelo Undici
-direto no main process; a meta vale para a diferença das medianas. Se o app sair sem reportar, a mensagem diz se foi o lock de
-instância única ou se ele fechou antes do primeiro paint.
+The benchmark uses a temporary data folder per run (`--user-data-dir`), so it runs with VVPost open
+and without the user's workspace. Dispatch overhead is measured after RAM: 200 requests to a
+loopback server through the Send button's path (IPC, connector inheritance, API key auth,
+`{{VAR}}`, recorder, Secret Sanitizer and history) against the same requests sent with Undici
+directly in the main process; the budget applies to the difference between the medians. If the app
+exits without reporting, the message says whether it was the single-instance lock or whether it
+closed before the first paint.
 
-## Metas de desempenho
+## Performance budgets
 
-As metas ficam em `perf-budgets.json` e o CI roda o benchmark em Linux e
-Windows a cada push. Uma meta com `enforce: true` reprova o build quando é estourada.
+The budgets live in `perf-budgets.json`, and CI runs the benchmark on Linux and Windows on every
+push. A budget with `enforce: true` fails the build when it's exceeded.
 
-| Métrica | Meta | Medido (Linux, xvfb) | No CI |
+| Metric | Budget | Measured (Linux, xvfb) | In CI |
 | --- | --- | --- | --- |
-| Cold start (spawn até o primeiro paint) | < 800 ms | ~410 ms | reprova |
-| RAM em repouso (soma de todos os processos) | < 150 MB | ~202 MB (PSS) | só reporta |
-| Overhead de disparo (Quick Request além do Undici direto) | < 5 ms | ~2,4 ms | reprova |
+| Cold start (spawn to first paint) | < 800 ms | ~410 ms | fails |
+| Idle RAM (sum of all processes) | < 150 MB | ~202 MB (PSS) | reports only |
+| Dispatch overhead (Quick Request on top of direct Undici) | < 5 ms | ~2.4 ms | fails |
 
-A RAM é medida como PSS no Linux e private bytes no Windows (o mesmo número do
-Gerenciador de Tarefas), para não contar várias vezes as bibliotecas compartilhadas
-entre os processos do Chromium. O rodapé do app mostra o mesmo número.
+RAM is measured as PSS on Linux and private bytes on Windows (the same number as Task Manager), so
+libraries shared between Chromium processes aren't counted several times. The app's footer shows
+the same number.
 
-O app usa composição por software, com o processo de GPU dentro do main, o que tira
-~77 MB da RAM em repouso. Para usar a aceleração por hardware, abra o VVPost com
-`VVPOST_GPU=1`. Uma página vazia do Electron 44 com a mesma configuração já ocupa
-~178 MB (PSS, Linux), então a meta de 150 MB não é alcançável só com ajustes no app.
+The app uses software compositing, with the GPU process inside the main process, which takes
+~77 MB off idle RAM. To use hardware acceleration, start VVPost with `VVPOST_GPU=1`. An empty
+Electron 44 page with the same configuration already takes ~178 MB (PSS, Linux), so the 150 MB
+budget can't be reached through app tweaks alone.

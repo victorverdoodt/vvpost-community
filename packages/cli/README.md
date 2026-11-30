@@ -1,21 +1,23 @@
+**English** · [Português](https://github.com/victorverdoodt/vvpost-community/blob/main/packages/cli/README.pt-BR.md)
+
 # vvpost
 
-CLI do [VVPost](https://github.com/victorverdoodt/vvpost-community) para CI/CD. Roda os cenários
-de teste e os fluxos de um workspace VVPost sem abrir o app, com o mesmo motor do app: o que passa
-no app passa no pipeline.
+The [VVPost](https://github.com/victorverdoodt/vvpost-community) CLI for CI/CD. It runs a VVPost
+workspace's test scenarios and flows without opening the app, on the same engine the app uses: what
+passes in the app passes in the pipeline.
 
 ```sh
 npx vvpost run --workspace . --env staging --junit reports/junit.xml
 ```
 
-- `vvpost run`: cenários e fluxos, com filtros, matriz por ambiente, JUnit e JSON. Sai com 0
-  (passou), 1 (falhou), 2 (configuração) ou 130 (interrompido).
-- `vvpost list`, `vvpost validate`, `vvpost export`, `vvpost import` e `vvpost docs`.
-- Segredos do CI só em memória (`VVPOST_SECRET_<NOME>`, `--secrets`, `--var`) e o Secret
-  Sanitizer em toda saída.
-- `vvpost-mcp`: o servidor MCP do VVPost (stdio ou HTTP) para agentes de IA.
+- `vvpost run`: scenarios and flows, with filters, a per-environment matrix, JUnit and JSON. Exits
+  with 0 (passed), 1 (failed), 2 (configuration error) or 130 (interrupted).
+- `vvpost list`, `vvpost validate`, `vvpost export`, `vvpost import` and `vvpost docs`.
+- CI secrets stay in memory only (`VVPOST_SECRET_<NAME>`, `--secrets`, `--var`), and the Secret
+  Sanitizer runs on every output.
+- `vvpost-mcp`: the VVPost MCP server (stdio or HTTP) for AI agents.
 
-Requer Node.js 22.19 ou mais novo. Sem dependências em runtime; os plugins oficiais vêm no pacote.
+Requires Node.js 22.19 or newer. No runtime dependencies; the official plugins ship in the package.
 
-Guia completo: [docs/cli.md](https://github.com/victorverdoodt/vvpost-community/blob/main/docs/cli.md).
-Licença Apache 2.0.
+Full guide: [docs/cli.md](https://github.com/victorverdoodt/vvpost-community/blob/main/docs/cli.md).
+Apache 2.0 license.

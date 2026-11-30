@@ -1,75 +1,81 @@
-# Adotar no time
+**English** · [Português](adocao.pt-BR.md)
 
-Como entrar com o VVPost sem trocar o dia a dia de ninguém, onde guardar o workspace e, no
-Enterprise, como fazer a política do agente valer para todos.
+# Team adoption
 
-## Só com o CLI e o MCP
+How to bring in VVPost without changing anyone's day-to-day, where to keep the workspace and, in
+Enterprise, how to make the agent policy apply to everyone.
 
-O app é opcional. O CLI (`npx vvpost`) e o servidor MCP (`vvpost-mcp`) usam o mesmo motor
-(`@vvpost/core`), e quase tudo o que o app faz no projeto também roda sem ele:
+## CLI and MCP only
 
-| Etapa | Comando |
+The app is optional. The CLI (`npx vvpost`) and the MCP server (`vvpost-mcp`) use the same engine
+(`@vvpost/core`), and almost everything the app does to a project also runs without it:
+
+| Step | Command |
 | --- | --- |
-| Montar o projeto | `vvpost import` (OpenAPI, Postman, Insomnia, Bruno, HAR, WSDL) ou `vvpost sync`, com a spec gerada pelo código como fonte ([sync](openapi-sync.md)) |
-| Ligar o agente | `vvpost connect <repositório>` registra o MCP no Claude Code, Cursor, Copilot ou Codex e grava a regra no `CLAUDE.md`/`AGENTS.md` ([CLI](cli.md#vvpost-connect)) |
-| Documentar | `vvpost docs init --template c4` (ou `arc42`, `diataxis`, `adr`) e `vvpost docs` |
-| Conferir no CI | `vvpost sync --check`, `vvpost validate`, `vvpost lint` e `vvpost run` |
-| Proteger commits | `vvpost guard --install` |
-| Guardar os segredos | `vvpost secrets set <ambiente> <VAR>` grava no [cofre local](security-model.md#cofre-local), com o valor digitado sem eco ou vindo do stdin; `vvpost secrets list` mostra o que falta ([CLI](cli.md#vvpost-secrets)) |
+| Set up the project | `vvpost import` (OpenAPI, Postman, Insomnia, Bruno, HAR, WSDL) or `vvpost sync`, with the code-generated spec as the source ([sync](openapi-sync.md)) |
+| Connect the agent | `vvpost connect <repository>` registers MCP in Claude Code, Cursor, Copilot or Codex and writes the rule into `CLAUDE.md`/`AGENTS.md` ([CLI](cli.md#vvpost-connect)) |
+| Document | `vvpost docs init --template c4` (or `arc42`, `diataxis`, `adr`) and `vvpost docs` |
+| Check in CI | `vvpost sync --check`, `vvpost validate`, `vvpost lint` and `vvpost run` |
+| Protect commits | `vvpost guard --install` |
+| Store secrets | `vvpost secrets set <environment> <VAR>` writes to the [local vault](security-model.md#local-vault), with the value typed without echo or read from stdin; `vvpost secrets list` shows what's missing ([CLI](cli.md#vvpost-secrets)) |
 
-O agente edita conectores, cenários, fluxos e páginas pelo MCP. Quem não usa o app continua no
-cliente HTTP e no editor que já usa. No CI, os segredos chegam por `VVPOST_SECRET_<VAR>` ou
-`--secrets`. A IA nunca grava um segredo.
+The agent edits connectors, scenarios, flows and pages over MCP. People who don't use the app keep
+the HTTP client and editor they already have. In CI, secrets come in through `VVPOST_SECRET_<VAR>`
+or `--secrets`. The AI never writes a secret.
 
-## Onde fica o workspace
+## Where the workspace lives
 
-O workspace é uma pasta com JSON e Markdown. Dois modelos funcionam, e dá para misturar:
+The workspace is a folder of JSON and Markdown. Two models work, and you can mix them:
 
-- **Um repositório central da organização.** Um repositório com um [projeto](git-workspace.md#projetos)
-  por serviço e o que é comum (a auth corporativa, os ambientes) na raiz, compartilhado por todos.
-  Cada repositório de código aponta para ele com `vvpost connect ../repo-do-servico --project
-  <id>`. É o modelo em que as bases compartilhadas funcionam sem nada a mais.
-- **Dentro do repositório de cada serviço.** Uma pasta (por exemplo `api/`) no próprio repositório
-  do código, versionada e revisada no mesmo PR que a mudança. O `vvpost sync --check` roda no CI
-  daquele repositório. As bases compartilhadas entre serviços chegam de duas formas: copiadas para
-  a raiz do workspace (submódulo do Git, por exemplo) ou, no Enterprise, pelo
-  [catálogo centralizado](cli.md#catálogo-centralizado-no-ci) do Control Plane, que o app e o
-  `vvpost-mcp` sincronizam sozinhos depois do login e o CI recebe com `--catalog` (o `vvpost-mcp`
-  também aceita `--catalog`, para quem roda sem o módulo).
+- **A central repository for the organization.** One repository with a
+  [project](git-workspace.md#projects) per service and what's shared (corporate auth,
+  environments) at the root, used by everyone. Each code repository points to it with
+  `vvpost connect ../service-repo --project <id>`. This is the model where shared bases work with
+  nothing extra.
+- **Inside each service's repository.** A folder (for example `api/`) in the code repository itself,
+  versioned and reviewed in the same PR as the change. `vvpost sync --check` runs in that
+  repository's CI. Bases shared across services arrive in one of two ways: copied to the workspace
+  root (a Git submodule, for example) or, in Enterprise, through the Control Plane's
+  [centralized catalog](cli.md#centralized-catalog-in-ci), which the app and `vvpost-mcp` sync on
+  their own after login and CI receives with `--catalog` (`vvpost-mcp` also accepts `--catalog`,
+  for those running without the module).
 
-## Política do agente obrigatória (Enterprise)
+## Mandatory agent policy (Enterprise)
 
-A configuração da organização vem do Control Plane, não de um arquivo na máquina de cada pessoa.
-Antes do login só é preciso saber o endereço dele, e ele chega de dois jeitos:
+The organization's configuration comes from the Control Plane, not from a file on each person's
+machine. Before login, all that's needed is its address, which arrives in one of two ways:
 
-- **O workspace declara.** `.vvpost/organization.json`, versionado com o workspace, com
+- **The workspace declares it.** `.vvpost/organization.json`, versioned with the workspace, with
   `{ "controlPlane": "https://vvpost.contoso.com", "project": "payments" }`
-  ([detalhes](mcp.md#o-workspace-declara-a-organização)).
-- **A pessoa registra.** `vvpost login https://vvpost.contoso.com --project payments`, para quem
-  trabalha fora de um workspace da organização ([CLI](cli.md#vvpost-login)).
+  ([details](mcp.md#the-workspace-declares-the-organization)).
+- **The person registers it.** `vvpost login https://vvpost.contoso.com --project payments`, for
+  those working outside an organization workspace ([CLI](cli.md#vvpost-login)).
 
-Com o endereço, o módulo Enterprise busca no Control Plane o IdP e o cliente de login, abre o
-login e, com ele, aplica a [política central](mcp.md#política-central-módulo-enterprise) e o
-catálogo, relidos durante a sessão. A política só restringe as opções locais e falha fechado: sem
-login ou sem Control Plane, o MCP não envia nada às APIs nem grava no projeto.
+With the address, the Enterprise module fetches the IdP and the login client from the Control
+Plane, opens the login and, once signed in, applies the
+[central policy](mcp.md#central-policy-enterprise-module) and the catalog, reread during the session.
+The policy only restricts the local options and fails closed: without login or without a Control
+Plane, MCP sends nothing to the APIs and writes nothing to the project.
 
-**Quem não faz login ou usa o build Community.** Num workspace que declara a organização, o MCP
-fica no modo mais restrito também sem o módulo Enterprise: lê o catálogo e os documentos e não
-envia nem grava nada. Como o login automático só abre para um host confirmado (pelo `vvpost login`
-ou pelo botão Entrar do app), um repositório clonado não consegue levar ninguém a um login falso.
+**Anyone who doesn't sign in, or uses the Community build.** In a workspace that declares the
+organization, MCP stays in its most restricted mode even without the Enterprise module: it reads
+the catalog and the documents and neither sends nor writes anything. Because automatic login only
+opens for a confirmed host (through `vvpost login` or the app's sign-in button), a cloned repository
+can't lead anyone to a fake login.
 
-Nenhuma checagem do lado do cliente impede, sozinha, quem controla a máquina de apagar o arquivo
-ou rodar outro binário. O que garante a política nesse caso fica no servidor e na TI:
+No client-side check alone stops someone who controls the machine from deleting the file or running
+a different binary. What enforces the policy in that case lives on the server and with IT:
 
-- **As credenciais só pelo broker.** Com `secretsBroker` na política do projeto, os segredos das
-  APIs corporativas ficam no cofre da organização e só são entregues a quem fez login e tem papel
-  no projeto. Um MCP sem login não tem credencial para chamar essas APIs.
-- **Os servidores MCP permitidos, pela TI.** Os clientes de IA aceitam configuração gerenciada
-  (no Claude Code, as configurações gerenciadas distribuídas por MDM) que limita quais servidores
-  MCP o desenvolvedor pode usar. Libere só o `vvpost-mcp` com o módulo Enterprise.
-- **A trilha.** Cada chamada do agente sob a política vira um evento `mcpToolCall` na auditoria
-  da organização.
+- **Credentials only through the broker.** With `secretsBroker` in the project policy, the
+  secrets for corporate APIs stay in the organization's vault and are only handed to people who
+  signed in and have a role on the project. An MCP without login has no credential to call those
+  APIs.
+- **Allowed MCP servers, set by IT.** AI clients accept managed configuration (in Claude Code,
+  managed settings distributed via MDM) that limits which MCP servers a developer can use. Allow
+  only `vvpost-mcp` with the Enterprise module.
+- **The audit trail.** Every agent call under the policy becomes an `mcpToolCall` event in the
+  organization's audit log.
 
-O `~/.vvpost/enterprise.json` continua aceito para organizações sem Control Plane (só o Cloud
-Proxy de segredos com SSO) e vale só quando nem o workspace nem o `vvpost login` indicam um
-Control Plane.
+`~/.vvpost/enterprise.json` is still accepted for organizations without a Control Plane (only the
+secrets Cloud Proxy with SSO), and it applies only when neither the workspace nor `vvpost login`
+points to a Control Plane.

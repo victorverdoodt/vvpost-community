@@ -1,86 +1,91 @@
-# Contrato de Licença de Contribuidor (CLA) do VVPost Community
+**English** · [Português](CLA.pt-BR.md)
 
-> **Rascunho para revisão jurídica.** Este texto segue a estrutura do Individual Contributor
-> License Agreement da Apache Software Foundation (v2.2), adaptado ao VVPost. Enquanto o
-> mantenedor não confirmar o texto, o workflow de assinatura não bloqueia ninguém por ele: veja
-> [Como assinar](#como-assinar).
+# VVPost Community Contributor License Agreement (CLA)
 
-Versão 1.0 do texto. Uma nova versão do texto exige nova assinatura só para contribuições feitas
-depois dela.
+> **Draft pending legal review.** This text follows the structure of the Apache Software
+> Foundation's Individual Contributor License Agreement (v2.2), adapted to VVPost. Until the
+> maintainer confirms the text, the signing workflow doesn't block anyone over it: see
+> [How to sign](#how-to-sign).
+>
+> This English text is provided for convenience. The [Portuguese version](CLA.pt-BR.md) is the
+> reference text.
 
-Obrigado pelo interesse em contribuir com o VVPost Community ("o Projeto"), mantido por Victor
-Verdoodt ("o Mantenedor"). Este contrato deixa claro em que termos a sua contribuição entra no
-Projeto. Ele protege você e o Projeto, e não tira de você o direito de usar a sua própria
-contribuição como quiser.
+Version 1.0 of the text. A new version of the text requires a new signature only for contributions
+made after it.
 
-Ao assinar, você aceita os termos abaixo para as Contribuições que enviar ao Projeto, agora e no
-futuro. Fora o que está aqui, você mantém todos os direitos, títulos e interesses sobre as suas
-Contribuições.
+Thank you for your interest in contributing to VVPost Community ("the Project"), maintained by
+Victor Verdoodt ("the Maintainer"). This agreement makes clear the terms under which your
+contribution enters the Project. It protects both you and the Project, and it doesn't take away your
+right to use your own contribution however you like.
 
-## 1. Definições
+By signing, you accept the terms below for the Contributions you submit to the Project, now and in
+the future. Except as set out here, you keep all right, title and interest in your Contributions.
 
-- **"Você"**: a pessoa que assina este contrato, titular dos direitos autorais das Contribuições.
-- **"Contribuição"**: qualquer obra original de autoria, incluindo modificações ou adições a obras
-  existentes, que Você envie intencionalmente ao Mantenedor para inclusão no Projeto, por pull
-  request, issue, patch, e-mail ou qualquer outro meio de comunicação eletrônica, verbal ou
-  escrita. Não é Contribuição o que Você marcar por escrito, de forma visível, como "Não é uma
-  Contribuição".
+## 1. Definitions
 
-## 2. Licença de direitos autorais
+- **"You"**: the person signing this agreement, who holds the copyright in the Contributions.
+- **"Contribution"**: any original work of authorship, including modifications of or additions to
+  existing works, that You intentionally submit to the Maintainer for inclusion in the Project, by
+  pull request, issue, patch, email or any other form of electronic, verbal or written
+  communication. Anything You conspicuously mark in writing as "Not a Contribution" is not a
+  Contribution.
 
-Você concede ao Mantenedor, e a quem recebe software distribuído pelo Projeto, uma licença
-perpétua, mundial, não exclusiva, gratuita, livre de royalties e irrevogável para reproduzir,
-preparar obras derivadas, exibir publicamente, executar publicamente, sublicenciar e distribuir
-as suas Contribuições e essas obras derivadas, sob a licença Apache 2.0 ou sob qualquer outra
-licença, inclusive em produtos comerciais do Mantenedor (como o módulo VVPost Enterprise).
+## 2. Copyright license
 
-## 3. Licença de patentes
+You grant the Maintainer, and recipients of software distributed by the Project, a perpetual,
+worldwide, non-exclusive, no-charge, royalty-free, irrevocable license to reproduce, prepare
+derivative works of, publicly display, publicly perform, sublicense and distribute Your
+Contributions and such derivative works, under the Apache 2.0 license or under any other license,
+including in the Maintainer's commercial products (such as the VVPost Enterprise module).
 
-Você concede ao Mantenedor, e a quem recebe software distribuído pelo Projeto, uma licença de
-patente perpétua, mundial, não exclusiva, gratuita, livre de royalties e irrevogável (salvo o
-disposto nesta seção) para fazer, mandar fazer, usar, oferecer à venda, vender, importar e
-transferir de outra forma a obra, cobrindo apenas as reivindicações de patente que Você pode
-licenciar e que são necessariamente infringidas pela sua Contribuição, sozinha ou combinada com o
-Projeto ao qual foi enviada. Se alguém mover ação de patente alegando que a sua Contribuição, ou
-o Projeto com ela, infringe patente, as licenças de patente concedidas a essa pessoa por este
-contrato para aquela obra terminam na data em que a ação for proposta.
+## 3. Patent license
 
-## 4. Suas declarações
+You grant the Maintainer, and recipients of software distributed by the Project, a perpetual,
+worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated in this section)
+patent license to make, have made, use, offer to sell, sell, import and otherwise transfer the
+work, where such license applies only to those patent claims licensable by You that are
+necessarily infringed by Your Contribution alone or by its combination with the Project to which it
+was submitted. If anyone institutes patent litigation alleging that Your Contribution, or the
+Project with it, infringes a patent, any patent licenses granted to that party under this
+agreement for that work terminate as of the date the litigation is filed.
 
-Você declara que:
+## 4. Your representations
 
-1. tem o direito legal de conceder as licenças acima. Se o seu empregador tem direitos sobre o
-   que Você cria, Você obteve dele permissão para contribuir em nome dele, ou ele assinou um
-   contrato corporativo com o Mantenedor;
-2. cada Contribuição é criação original sua. Se uma parte não for, Você informa, junto da
-   Contribuição, a origem e a licença daquela parte e qualquer restrição que Você conheça;
-3. avisará o Mantenedor se souber de qualquer fato que torne estas declarações incorretas.
+You represent that:
 
-## 5. Sem garantias e sem obrigação de suporte
+1. You are legally entitled to grant the licenses above. If your employer has rights to what You
+   create, You have received permission from them to contribute on their behalf, or they have
+   signed a corporate agreement with the Maintainer;
+2. each Contribution is Your original creation. If any part isn't, You state, along with the
+   Contribution, the origin and license of that part and any restriction You know of;
+3. You will notify the Maintainer if You become aware of any fact that makes these representations
+   inaccurate.
 
-Você não tem obrigação de dar suporte às suas Contribuições, a não ser que queira. Salvo
-exigência legal ou acordo por escrito, Você oferece as Contribuições "no estado em que se
-encontram", sem garantias ou condições de qualquer tipo. O Mantenedor não é obrigado a aceitar
-nem a usar uma Contribuição.
+## 5. No warranties and no support obligation
 
-## 6. Lei aplicável
+You are not expected to provide support for Your Contributions, unless You choose to. Unless
+required by law or agreed in writing, You provide Your Contributions "as is", without warranties or
+conditions of any kind. The Maintainer is not obligated to accept or use any Contribution.
 
-Este contrato é regido pelas leis da República Federativa do Brasil.
+## 6. Governing law
 
-## Como assinar
+This agreement is governed by the laws of the Federative Republic of Brazil.
 
-1. Abra o pull request normalmente.
-2. Se for a sua primeira contribuição, o bot do CLA comenta no PR com o link deste texto.
-3. Responda no PR com o comentário exato:
+## How to sign
+
+1. Open the pull request as usual.
+2. If it's your first contribution, the CLA bot comments on the PR with a link to this text.
+3. Reply on the PR with this exact comment (in Portuguese: "I have read the CLA and agree to its
+   terms."):
 
    ```
    Li o CLA e concordo com os termos.
    ```
 
-4. A assinatura (seu usuário do GitHub, o id numérico, a data e o PR) fica registrada no arquivo
-   `signatures/cla.json` da branch `cla-signatures` deste repositório, e vale para os próximos
-   PRs. O status `CLA` do PR fica verde.
+4. The signature (your GitHub username, numeric id, date and PR) is recorded in
+   `signatures/cla.json` on this repository's `cla-signatures` branch, and it covers your future
+   PRs. The PR's `CLA` status turns green.
 
-Quem contribui em nome de uma empresa precisa também do contrato corporativo: escreva para
-victorverdoodt@gmail.com antes do primeiro PR. O mantenedor e os bots (Dependabot, por exemplo)
-não precisam assinar.
+If you contribute on behalf of a company, the corporate agreement is also required: write to
+victorverdoodt@gmail.com before your first PR. The maintainer and bots (Dependabot, for example)
+don't need to sign.

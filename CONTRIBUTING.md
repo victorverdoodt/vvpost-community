@@ -1,20 +1,24 @@
-# Contribuindo com o VVPost
+**English** · [Português](CONTRIBUTING.pt-BR.md)
 
-Obrigado pelo interesse! Este guia explica como propor mudanças no VVPost Community. Ao
-participar, você concorda em seguir o [código de conduta](CODE_OF_CONDUCT.md).
+# Contributing to VVPost
 
-## Antes de começar
+Thanks for your interest! This guide explains how to propose changes to VVPost Community. By
+taking part, you agree to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
-- **Bugs:** procure nas [issues](https://github.com/victorverdoodt/vvpost-community/issues) se já foi
-  relatado; se não, abra uma com o modelo de bug, passos para reproduzir e a versão.
-- **Recursos novos:** abra uma issue com o modelo de sugestão antes de escrever código grande.
-  Assim combinamos o desenho e evitamos trabalho perdido. A [arquitetura](docs/architecture.md) e o
-  [modelo de segurança](docs/security-model.md) explicam os contratos que o código segue.
-- **Vulnerabilidades:** nunca em issue pública. Veja [SECURITY.md](SECURITY.md).
+## Before you start
 
-## Ambiente de desenvolvimento
+- **Bugs:** search the [issues](https://github.com/victorverdoodt/vvpost-community/issues) to see
+  whether it's already been reported; if not, open one with the bug template, steps to reproduce
+  and the version.
+- **New features:** open an issue with the feature request template before writing a large change.
+  That way we agree on the design first and nobody's work goes to waste. The
+  [architecture](docs/architecture.md) and the [security model](docs/security-model.md) explain the
+  contracts the code follows.
+- **Vulnerabilities:** never in a public issue. See [SECURITY.md](SECURITY.md).
 
-Requisitos: Node.js 22.19+, Git e, para o nó Python, Python 3.
+## Development environment
+
+Requirements: Node.js 22.19+, Git and, for the Python node, Python 3.
 
 ```bash
 git clone https://github.com/victorverdoodt/vvpost-community.git
@@ -23,55 +27,58 @@ npm ci
 npm run dev
 ```
 
-A organização do código e todos os comandos estão em [docs/development.md](docs/development.md).
+How the code is organized and every command are in [docs/development.md](docs/development.md).
 
-## Antes de abrir o PR
+## Before opening the PR
 
-Rode o mesmo que o CI roda:
+Run what CI runs:
 
 ```bash
 npm run typecheck
 npm test
 npm run build
-npm run test:e2e   # no Linux sem display: xvfb-run -a npm run test:e2e
-npm run bench      # no Linux sem display: xvfb-run -a npm run bench
+npm run test:e2e   # on Linux without a display: xvfb-run -a npm run test:e2e
+npm run bench      # on Linux without a display: xvfb-run -a npm run bench
 ```
 
-Uma meta de `perf-budgets.json` com `enforce: true` reprova o build. Se a sua mudança mexe no
-cold start ou na RAM em repouso, diga no PR o antes e o depois do benchmark.
+A budget in `perf-budgets.json` with `enforce: true` fails the build. If your change affects cold
+start or idle RAM, include the before and after benchmark numbers in the PR.
 
-## Regras do projeto
+## Project rules
 
-Algumas regras sustentam as garantias do VVPost; o PR que as quebra não entra:
+Some rules hold up VVPost's guarantees; a PR that breaks them won't be merged:
 
-- **Segredos nunca saem em claro.** Quem cria um caminho de saída novo (arquivo, IPC, log, rede,
-  resposta para a IA) acrescenta o caso em `test/secret-leaks.test.ts`
-  ([garantias](docs/security-model.md#garantias-contra-vazamento-de-segredos)).
-- **O motor é Node puro.** `packages/core` não importa Electron nem o renderer, e
-  `test/core-boundary.test.ts` confere isso. O app, o CLI e o MCP chamam o mesmo motor.
-- **IPC explícito.** Todo canal novo é declarado em `src/shared/ipc.ts` e exposto no preload. O
-  renderer roda com `sandbox` e `contextIsolation`, sem `nodeIntegration`.
-- **Schemas versionados.** Mudança incompatível num schema exige versão nova e migração
-  ([versionamento](docs/architecture.md#versionamento-dos-esquemas)).
-- **Interface pelo design system.** Componentes e tokens de
-  `src/renderer/src/design-system` (`tokens/tokens.css` é a única fonte de cores, fontes e raios); nada
-  de cor ou botão feito à mão.
-- **Sem lógica proprietária.** O core só define pontos de extensão para o módulo Enterprise
-  ([pontos de extensão](docs/architecture.md#pontos-de-extensão-para-o-módulo-enterprise)); regra de negócio
-  comercial não entra neste repositório.
+- **Secrets never leave in plain text.** Anyone who adds a new output path (file, IPC, log,
+  network, response to the AI) adds a case to `test/secret-leaks.test.ts`
+  ([guarantees](docs/security-model.md#secret-leak-guarantees)).
+- **The engine is plain Node.** `packages/core` doesn't import Electron or the renderer, and
+  `test/core-boundary.test.ts` checks that. The app, the CLI and MCP all call the same engine.
+- **Explicit IPC.** Every new channel is declared in `src/shared/ipc.ts` and exposed in the
+  preload. The renderer runs with `sandbox` and `contextIsolation`, without `nodeIntegration`.
+- **Versioned schemas.** A breaking change to a schema requires a new version and a migration
+  ([versioning](docs/architecture.md#schema-versioning)).
+- **UI through the design system.** Use the components and tokens in
+  `src/renderer/src/design-system` (`tokens/tokens.css` is the only source of colors, fonts and
+  radii); no hand-rolled colors or buttons.
+- **No proprietary logic.** The core only defines extension points for the Enterprise module
+  ([extension points](docs/architecture.md#extension-points-for-the-enterprise-module)); commercial
+  business rules don't belong in this repository.
 
-## Commits e pull requests
+## Commits and pull requests
 
-- Um PR por assunto, pequeno o bastante para revisar. Mudanças de interface trazem um print.
-- Mensagens de commit e textos do projeto em português, descrevendo o que muda e por quê.
-- Atualize a documentação no mesmo PR: o guia em `docs/` que o recurso afeta.
-- Preencha o modelo de PR, inclusive o que foi verificado.
+- One PR per topic, small enough to review. UI changes include a screenshot.
+- Commit messages describe what changes and why. The project's history is written in Portuguese,
+  and either Portuguese or English is fine.
+- Update the docs in the same PR: the guide in `docs/` that the feature affects. Docs are
+  English-first (`name.md`) with a Portuguese version alongside (`name.pt-BR.md`); keep both in
+  sync, and each one links to the other at the top.
+- Fill in the PR template, including what you verified.
 
-## Licença das contribuições
+## Contribution license
 
-O VVPost Community é Apache 2.0. Ao contribuir, você licencia a sua contribuição nos mesmos
-termos. O
-projeto pede a assinatura de um CLA (Contributor License Agreement, no modelo do Apache ICLA)
-antes do primeiro merge de quem contribui de fora. O texto e o passo a passo estão em
-[docs/CLA.md](docs/CLA.md): no primeiro PR, um bot pede que você responda com
-`Li o CLA e concordo com os termos.`, e a assinatura vale para os próximos PRs.
+VVPost Community is Apache 2.0. By contributing, you license your contribution under the same
+terms. The project asks outside contributors to sign a CLA (Contributor License Agreement, modeled
+on the Apache ICLA) before their first merge. The text and the step-by-step are in
+[docs/CLA.md](docs/CLA.md): on your first PR, a bot asks you to reply with
+`Li o CLA e concordo com os termos.` ("I have read the CLA and agree to its terms."), and the
+signature covers your future PRs.
