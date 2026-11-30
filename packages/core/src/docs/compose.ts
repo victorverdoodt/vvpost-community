@@ -1,4 +1,5 @@
-import { mkdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { randomBytes } from 'node:crypto'
+import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { SchemaId, validateDocsConfig, type DocsConfig } from '@vvpost/schemas'
 import { findFiles, type LoadedWorkspace } from '../connectors/workspace'
@@ -92,6 +93,22 @@ export function parseDocsConfig(config: unknown): DocsConfig {
 }
 
 /**
+ * Grava num temporário ao lado e troca pelo nome final: quem lê no meio (o observador do workspace,
+ * o CLI, um editor, o E2E) vê o arquivo antigo ou o novo, nunca um vazio ou cortado. O `.tmp` fica
+ * fora do que o observador avisa.
+ */
+async function writeAtomic(path: string, text: string): Promise<void> {
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  await writeFile(tmp, text)
+  try {
+    await rename(tmp, path)
+  } catch (err) {
+    await rm(tmp, { force: true })
+    throw err
+  }
+}
+
+/**
  * Grava o modelo (vvpost.docs.json, com o $schema) e o documento-fonte, para o app, o CLI e o
  * MCP. Os dois vão para o Git: nada com valor de segredo do workspace é gravado, e nenhum
  * caminho sai do workspace.
@@ -107,8 +124,8 @@ export async function writeDocsProject(ws: LoadedWorkspace, draft: { config: unk
   if (sanitizer.leaks(draft.source) || sanitizer.leaks(json)) throw new DocsError('o documento tem o valor de um segredo do workspace; nada foi gravado')
   const sourceFile = normalizeRel(config.source ?? DEFAULT_DOCS_SOURCE)
   const [configPath, sourcePath] = await Promise.all([workspaceWritePath(ws.dir, DOCS_CONFIG_FILE), workspaceWritePath(ws.dir, sourceFile)])
-  await writeFile(configPath, json)
-  await writeFile(sourcePath, draft.source.endsWith('\n') ? draft.source : `${draft.source}\n`)
+  await writeAtomic(configPath, json)
+  await writeAtomic(sourcePath, draft.source.endsWith('\n') ? draft.source : `${draft.source}\n`)
   return { files: [DOCS_CONFIG_FILE, sourceFile], config }
 }
 
@@ -132,7 +149,7 @@ export async function writeDocsPage(ws: LoadedWorkspace, file: string, markdown:
     await rm(path, { force: true })
     return { file: rel, deleted: true }
   }
-  await writeFile(path, markdown.endsWith('\n') ? markdown : `${markdown}\n`)
+  await writeAtomic(path, markdown.endsWith('\n') ? markdown : `${markdown}\n`)
   return { file: rel, deleted: false }
 }
 

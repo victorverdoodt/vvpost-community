@@ -255,6 +255,18 @@ export default function Explorer(props: {
   const ready = !!ws.workspace
   useEffect(() => (ready ? onConvertRequest(() => void convertRef.current()) : undefined), [ready])
 
+  // O catálogo chega depois do primeiro paint (e demora segundos numa máquina lenta): até lá, carregando,
+  // e não "Nenhum workspace aberto" com o botão de abrir outro.
+  if (!ws.result) {
+    return (
+      <aside aria-label="Explorador do projeto" aria-busy="true" className="flex h-full w-full flex-col gap-3 bg-panel p-3 text-xs">
+        <p role="status" className="text-muted">
+          Carregando o workspace…
+        </p>
+      </aside>
+    )
+  }
+
   if (!ws.workspace) {
     return (
       <aside aria-label="Explorador do projeto" className="flex h-full w-full flex-col gap-3 bg-panel p-3 text-xs">

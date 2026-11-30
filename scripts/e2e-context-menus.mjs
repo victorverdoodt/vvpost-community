@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
+import { setExplorer } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -356,7 +357,7 @@ try {
 
   // --- Explorador: botão direito nas linhas (documento, conector, ambiente) --------------------
   const explorer = win.getByRole('tree', { name: 'Arquivos do projeto' })
-  if (!(await explorer.isVisible())) await win.keyboard.press('Control+Shift+E')
+  await setExplorer(win)
   const doc = explorer.getByRole('treeitem').filter({ hasText: 'guia.md' })
   await doc.waitFor()
   await doc.click({ button: 'right' })

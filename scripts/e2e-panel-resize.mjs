@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
+import { setExplorer } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -41,17 +42,6 @@ async function drag(win, handle, dx, dy = 0) {
   for (let i = 1; i <= 8; i++) await win.mouse.move(x + (dx * i) / 8, y + (dy * i) / 8)
   await win.mouse.up()
 }
-/**
- * Garante o explorador aberto. Ele abre sozinho em janela larga, num momento que depende da máquina:
- * o Ctrl+Shift+E alterna, então se ele abriu logo depois do atalho (e o atalho fechou), tenta de novo.
- */
-async function showExplorer(win, tree) {
-  for (let i = 0; i < 4; i++) {
-    if (await tree.waitFor({ timeout: 1500 }).then(() => true, () => false)) return
-    await win.keyboard.press('Control+Shift+E')
-  }
-  await tree.waitFor()
-}
 const widthOf = async (loc) => Math.round((await loc.boundingBox()).width)
 const heightOf = async (loc) => Math.round((await loc.boundingBox()).height)
 
@@ -68,10 +58,8 @@ try {
   }
 
   // Explorador: a borda direita ajusta a largura.
-  const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
   await win.getByRole('tablist', { name: 'Abas do workspace' }).waitFor()
-  // Sem escolha lembrada, o explorador abre sozinho em janela larga: espera ele decidir.
-  await showExplorer(win, tree)
+  await setExplorer(win)
   // O invólucro leva a largura (com a borda); o explorador fica dentro dele.
   const explorer = win.locator('[data-explorer-side]')
   const explorerHandle = win.getByRole('separator', { name: 'Largura do explorador' })
@@ -105,9 +93,7 @@ try {
   win.on('pageerror', (e) => errors.push(e.message))
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
   const explorer2 = win.locator('[data-explorer-side]')
-  // Como na primeira abertura: numa tela pequena (1024x768, a do runner Windows) o app abre estreito
-  // e o explorador não abre sozinho antes do setContentSize.
-  await showExplorer(win, win.getByRole('tree', { name: 'Arquivos do projeto' }))
+  await setExplorer(win)
   assert.equal(await widthOf(explorer2), wider, 'a largura do explorador ficou lembrada')
   const inspector2 = win.locator('main > div:not([hidden]) aside[data-inspector-mode="inline"]').first()
   assert.ok(Math.abs((await widthOf(inspector2)) - inspAfter) <= 1, 'a largura do inspector ficou lembrada')

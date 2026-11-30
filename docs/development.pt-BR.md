@@ -89,6 +89,11 @@ npm run bench       # roda o build 5 vezes e compara com as metas; depois mede o
 
 No Linux sem display (CI, containers), rode o benchmark e o E2E com `xvfb-run -a`.
 
+Um E2E espera o estado da tela, nunca um tempo fixo: no runner do Windows o workspace e o catálogo
+chegam segundos depois da janela. Para mostrar ou esconder o explorador, use `setExplorer(win, open)`
+de `scripts/e2e-helpers.mjs`, que lê o estado no botão da barra lateral. Olhar a árvore e apertar
+`Ctrl+Shift+E` fecha o explorador que estava aberto esperando o catálogo.
+
 O benchmark usa uma pasta de dados temporária por execução (`--user-data-dir`), então roda com o
 VVPost aberto e sem o workspace do usuário. O overhead de disparo é medido depois da RAM: 200
 requisições a um servidor em loopback pelo caminho do botão Enviar (IPC, herança do conector,
