@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, win32 } from 'node:path'
+import { nativeKeyring } from './native-keyring'
 
 /**
  * Onde fica a chave do cofre local (vault.ts): no cofre do sistema, para que o arquivo cifrado
@@ -10,14 +11,16 @@ import { join } from 'node:path'
  * nativo:
  *
  * - macOS: Keychain, pelo `security`;
- * - Windows: DPAPI do usuário (a proteção do Gerenciador de Credenciais), pelo PowerShell;
+ * - Windows: Gerenciador de Credenciais (protegido pelo DPAPI do usuário), por módulo nativo
+ *   (native-keyring.ts), sem abrir processo. Sem o módulo, o DPAPI pelo PowerShell, como era antes;
+ *   uma chave que já estava no DPAPI passa para o Gerenciador de Credenciais na primeira leitura;
  * - Linux: Secret Service (GNOME Keyring, KWallet), pelo `secret-tool` da libsecret.
  *
  * Sem cofre do sistema (Linux sem libsecret, contêiner), a chave fica num arquivo só do dono na
  * pasta do cofre, fora do projeto. `VVPOST_VAULT_KEY` (base64, 32 bytes) dá a chave direto, e
  * `VVPOST_VAULT_KEYSTORE=file` força o arquivo (testes, CI).
  */
-export type KeyStoreKind = 'env' | 'macos-keychain' | 'windows-dpapi' | 'libsecret' | 'file'
+export type KeyStoreKind = 'env' | 'macos-keychain' | 'windows-credential' | 'windows-dpapi' | 'libsecret' | 'file'
 
 export interface VaultKey {
   key: Buffer
@@ -43,12 +46,21 @@ interface Backend {
 
 function run(cmd: string, args: string[], input?: string): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = execFile(cmd, args, { encoding: 'utf8', timeout: TIMEOUT_MS, windowsHide: true }, (err, stdout, stderr) => {
-      const e = err as (NodeJS.ErrnoException & { code?: unknown }) | null
-      if (e && (e.code === 'ENOENT' || e.code === 'EACCES')) return reject(new Unavailable(`${cmd} não encontrado`))
-      if (e && typeof e.code !== 'number') return reject(new Unavailable(e.message))
-      resolve({ code: e ? (e.code as unknown as number) : 0, stdout, stderr })
-    })
+    let child: ReturnType<typeof execFile>
+    try {
+      child = execFile(cmd, args, { encoding: 'utf8', timeout: TIMEOUT_MS, windowsHide: true }, (err, stdout, stderr) => {
+        const e = err as (NodeJS.ErrnoException & { code?: unknown }) | null
+        if (e && (e.code === 'ENOENT' || e.code === 'EACCES')) return reject(new Unavailable(`${cmd} não encontrado`))
+        if (e && typeof e.code !== 'number') return reject(new Unavailable(e.message))
+        resolve({ code: e ? (e.code as unknown as number) : 0, stdout, stderr })
+      })
+    } catch (err) {
+      // O Node lança na hora, sem passar pelo callback, quando o sistema recusa criar o processo com um
+      // erro fora da lista conhecida: no Windows, "spawn UNKNOWN" (antivírus ou política que bloqueia o
+      // PowerShell, por exemplo). Sem processo, o cofre do sistema não está disponível: vale o arquivo.
+      return reject(new Unavailable(`${cmd} não abriu: ${(err as Error).message}`))
+    }
+    child.stdin?.on('error', () => undefined)
     child.stdin?.end(input ?? '')
   })
 }
@@ -89,10 +101,19 @@ const libsecret: Backend = {
   }
 }
 
-const powershell = (script: string, input: string) =>
-  run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Add-Type -AssemblyName System.Security; ${script}`], input)
+/**
+ * O PowerShell do Windows pelo caminho completo: não depende do PATH que o app herdou nem acha
+ * um `powershell.exe` de outra pasta antes do do sistema.
+ */
+const powershellExe = (env: NodeJS.ProcessEnv) => {
+  const root = env['SystemRoot'] ?? env['SYSTEMROOT'] ?? env['windir']
+  return root ? win32.join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') : 'powershell.exe'
+}
 
-function dpapi(dir: string): Backend {
+const powershell = (env: NodeJS.ProcessEnv, script: string, input: string) =>
+  run(powershellExe(env), ['-NoProfile', '-NonInteractive', '-Command', `Add-Type -AssemblyName System.Security; ${script}`], input)
+
+function dpapi(dir: string, env: NodeJS.ProcessEnv): Backend {
   const file = join(dir, 'vault.key.dpapi')
   return {
     kind: 'windows-dpapi',
@@ -100,6 +121,7 @@ function dpapi(dir: string): Backend {
       const blob = await readFile(file, 'utf8').catch(() => null)
       if (blob === null) return null
       const r = await powershell(
+        env,
         "$b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Unprotect($b,$null,'CurrentUser'))",
         blob
       )
@@ -108,11 +130,37 @@ function dpapi(dir: string): Backend {
     },
     async set(key) {
       const r = await powershell(
+        env,
         "$b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect($b,$null,'CurrentUser'))",
         key.toString('base64')
       )
       if (r.code !== 0) throw new Unavailable(r.stderr.trim())
       await writeAtomic(file, `${r.stdout.trim()}\n`)
+    }
+  }
+}
+
+/** Gerenciador de Credenciais do Windows pelo módulo nativo. */
+const windowsCredential: Backend = {
+  kind: 'windows-credential',
+  async get() {
+    const m = nativeKeyring()
+    if (!m) throw new Unavailable('o módulo do cofre do Windows não carregou')
+    let text: string | null
+    try {
+      text = new m.Entry(SERVICE, ACCOUNT).getPassword()
+    } catch (err) {
+      throw new Unavailable((err as Error).message)
+    }
+    return text ? decode(text) : null
+  },
+  async set(key) {
+    const m = nativeKeyring()
+    if (!m) throw new Unavailable('o módulo do cofre do Windows não carregou')
+    try {
+      new m.Entry(SERVICE, ACCOUNT).setPassword(key.toString('base64'))
+    } catch (err) {
+      throw new Unavailable((err as Error).message)
     }
   }
 }
@@ -147,28 +195,37 @@ async function writeAtomic(file: string, text: string): Promise<void> {
 
 export const keyId = (key: Buffer) => createHash('sha256').update('vvpost-vault').update(key).digest('hex').slice(0, 16)
 
-function backendFor(dir: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform): Backend {
-  const forced = env['VVPOST_VAULT_KEYSTORE']
-  if (forced === 'file') return keyFile(dir)
-  if (platform === 'darwin') return macos
-  if (platform === 'win32') return dpapi(dir)
-  return libsecret
+/** Os cofres do sistema desta plataforma, do preferido ao último antes do arquivo. */
+function backendsFor(dir: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform): Backend[] {
+  if (env['VVPOST_VAULT_KEYSTORE'] === 'file') return []
+  if (platform === 'darwin') return [macos]
+  if (platform === 'win32') return [windowsCredential, dpapi(dir, env)]
+  return [libsecret]
 }
 
 /**
  * A chave guardada, ou uma nova guardada agora. Duas criações ao mesmo tempo ficam com a que foi
- * gravada. Uma chave em arquivo de quando o cofre do sistema não estava disponível (uma sessão
- * SSH, antes de instalar a libsecret) passa para o cofre do sistema, em vez de nascer outra.
+ * gravada. Uma chave de outro lugar (`older`, na ordem) passa para este cofre em vez de nascer
+ * outra: a do DPAPI de antes do módulo nativo, ou a do arquivo de quando o cofre do sistema não
+ * estava disponível (uma sessão SSH, antes de instalar a libsecret). A cópia em arquivo some
+ * depois de adotada; a do DPAPI fica, para quem ainda lê por ele (um CLI sem o módulo nativo).
  */
-async function getOrCreate(backend: Backend, fromFile?: Backend): Promise<Buffer> {
+async function getOrCreate(backend: Backend, older: Backend[] = []): Promise<Buffer> {
   const found = await backend.get()
   if (found) return found
-  const adopted = fromFile ? await fromFile.get().catch(() => null) : null
+  let adopted: Buffer | null = null
+  let from: Backend | undefined
+  for (const b of older) {
+    adopted = await b.get().catch(() => null)
+    if (adopted) {
+      from = b
+      break
+    }
+  }
   await backend.set(adopted ?? randomBytes(32))
   const stored = await backend.get()
   if (!stored) throw new Unavailable('a chave gravada não voltou na leitura')
-  // Adotada pelo cofre do sistema, a cópia em arquivo não fica para trás.
-  if (adopted && stored.equals(adopted)) await fromFile?.remove?.()
+  if (adopted && stored.equals(adopted)) await from?.remove?.()
   return stored
 }
 
@@ -179,16 +236,18 @@ async function load(dir: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platfo
     if (!key) throw new Error('VVPOST_VAULT_KEY precisa ser 32 bytes em base64.')
     return { key, kind: 'env', id: keyId(key) }
   }
-  const backend = backendFor(dir, env, platform)
-  try {
-    const key = await getOrCreate(backend, backend.kind === 'file' ? undefined : keyFile(dir))
-    return { key, kind: backend.kind, id: keyId(key) }
-  } catch (err) {
-    if (!(err instanceof Unavailable) || backend.kind === 'file') throw err
-    const file = keyFile(dir)
-    const key = await getOrCreate(file)
-    return { key, kind: 'file', id: keyId(key) }
+  const file = keyFile(dir)
+  const backends = backendsFor(dir, env, platform)
+  for (const [i, backend] of backends.entries()) {
+    try {
+      const key = await getOrCreate(backend, [...backends.slice(i + 1), file])
+      return { key, kind: backend.kind, id: keyId(key) }
+    } catch (err) {
+      if (!(err instanceof Unavailable)) throw err
+    }
   }
+  const key = await getOrCreate(file)
+  return { key, kind: 'file', id: keyId(key) }
 }
 
 const cache = new Map<string, Promise<VaultKey>>()

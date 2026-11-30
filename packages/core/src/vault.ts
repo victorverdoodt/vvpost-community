@@ -38,6 +38,7 @@ interface VaultFile {
 const KEY_STORE_LABEL: Record<KeyStoreKind, string> = {
   env: 'VVPOST_VAULT_KEY',
   'macos-keychain': 'Keychain do macOS',
+  'windows-credential': 'Gerenciador de Credenciais do Windows',
   'windows-dpapi': 'DPAPI do Windows',
   libsecret: 'Secret Service (libsecret)',
   file: 'arquivo de chave da pasta do cofre'
