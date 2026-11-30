@@ -33,6 +33,11 @@
     "defaults": { "$ref": "#/$defs/defaults" },
     "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
     "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "cases": {
+      "type": "array",
+      "description": "Casos de teste do fluxo inteiro (table-driven): o fluxo roda uma vez por caso, com as variáveis do caso trocadas nos nós, e o caso passa quando nenhum nó falha (fora o erro esperado) e as asserções dele valem. É como os cenários de um endpoint, para um fluxo de vários nós (docs/flows.md, Casos do fluxo).",
+      "items": { "$ref": "#/$defs/case" }
+    },
     "requiresAuth": {
       "type": "boolean",
       "description": "Só num fluxo de requisição: o endpoint exige credencial (true) ou é público (false), como o requiresAuth de um endpoint."
@@ -466,6 +471,38 @@
         },
         { "if": { "not": { "required": ["node"] } }, "then": { "required": ["adapter"] } }
       ]
+    },
+    "case": {
+      "title": "FlowCase",
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "Identificador do caso, único no fluxo.", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$", "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "vars": {
+          "type": "object",
+          "description": "Valores do caso: {{nome}} nos nós de requisição, condição e webhook vira o valor. Um texto que é só {{nome}} recebe o valor com o tipo (número, objeto...); no meio de um texto entra como texto. Valem antes das variáveis do ambiente. Não ponha segredos aqui: use {{VAR}} do ambiente.",
+          "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+          "additionalProperties": { "tsType": "unknown" }
+        },
+        "assertions": {
+          "type": "array",
+          "description": "Conferidas depois de o fluxo rodar, sobre a saída de qualquer nó (também de um nó que falhou com status HTTP de erro).",
+          "items": { "$ref": "#/$defs/condition" }
+        },
+        "expectError": {
+          "type": "object",
+          "description": "O caso espera que este nó falhe (ex.: CPF inválido devolve 400). O caso passa se ele falhar, com o código pedido; os nós depois dele ficam pulados.",
+          "required": ["node"],
+          "additionalProperties": false,
+          "properties": {
+            "node": { "$ref": "#/$defs/nodeName" },
+            "code": { "type": "string", "description": "Código do erro esperado, ex.: HTTP_STATUS, ASSERTION_FAILED, POLL_TIMEOUT. Sem ele, qualquer erro serve." }
+          }
+        }
+      }
     },
     "edge": {
       "title": "FlowEdge",

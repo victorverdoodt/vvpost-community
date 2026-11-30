@@ -289,6 +289,29 @@ describe('vvpost run', () => {
     }
   })
 
+  it('fluxo com casos roda uma vez por caso, e o texto e o JUnit dizem o caso', async () => {
+    put('flows/casos.flow.vvpost.json', {
+      id: 'flow.casos',
+      name: 'Casos',
+      nodes: [{ id: 'charge', name: 'Charge', type: 'request', request: { connector: 'billing', endpoint: 'charge' } }],
+      edges: [],
+      cases: [
+        { id: 'pendente', name: 'Pendente', vars: { status: 'PENDING' }, assertions: [{ target: '$nodes.Charge.data.status', operator: 'equals', expected: '{{status}}' }] },
+        { id: 'pago', name: 'Pago', vars: { status: 'PAID' }, assertions: [{ target: '$nodes.Charge.data.status', operator: 'equals', expected: '{{status}}' }] }
+      ]
+    })
+    const r = await cli(['run', '--env', 'dev', '--flow', 'flow.casos', '--junit', 'out/casos.xml', '--json', 'out/casos.json'])
+    expect(r.code).toBe(1)
+    expect(r.stdout).toMatch(/Fluxo · flow\.casos · caso Pendente \[dev\] ✓/)
+    expect(r.stdout).toMatch(/Fluxo · flow\.casos · caso Pago \[dev\] ✗/)
+    expect(r.stdout).toContain('$nodes.Charge.data.status')
+    const report = JSON.parse(readFileSync(join(root, 'out/casos.json'), 'utf8'))
+    expect(report.flows.map((f: { report: { case: { id: string } } }) => f.report.case.id)).toEqual(['pendente', 'pago'])
+    const junit = readFileSync(join(root, 'out/casos.xml'), 'utf8')
+    expect(junit).toContain('name="flow.flow.casos.pago [dev]"')
+    expect(junit).toMatch(/name="caso Pago"[^>]*>\s*<failure/)
+  })
+
   it('erros de uso saem com 2 e dizem o que existe', async () => {
     const env = await cli(['run', '--env', 'prod'])
     expect(env.code).toBe(2)

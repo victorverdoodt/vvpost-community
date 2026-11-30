@@ -1,9 +1,22 @@
-import type { Flow, FlowNodeResult, FlowRunReport } from '@shared/ipc'
+import type { Flow, FlowCase, FlowNodeResult, FlowRunReport } from '@shared/ipc'
 
 /** Um fluxo do workspace como o listFlows devolve: o arquivo (relativo, com "/") e o fluxo. */
 export interface TestFlow {
   file: string
   flow: Flow
+  /** Numa linha da matriz: o caso do fluxo (flow.cases) que ela roda. */
+  case?: FlowCase
+}
+
+/** Id da linha: o do fluxo, ou fluxo#caso num fluxo com casos. */
+export const rowId = (f: TestFlow) => (f.case ? `${f.flow.id}#${f.case.id}` : f.flow.id)
+export const rowName = (f: TestFlow) => (f.case ? `${f.flow.name} · ${f.case.name}` : f.flow.name)
+/** A linha de um relatório (o fluxo e, num caso, o caso). */
+export const reportRowId = (r: FlowRunReport) => (r.case ? `${r.flowId}#${r.case.id}` : r.flowId)
+
+/** As linhas da matriz: um fluxo com casos vira uma linha por caso; sem casos, uma linha. */
+export function flowRows(flows: readonly TestFlow[]): TestFlow[] {
+  return flows.flatMap((f) => (f.flow.cases?.length ? f.flow.cases.map((c) => ({ ...f, case: c })) : [f]))
 }
 
 export type FlowOutcome = 'passed' | 'failed' | 'error'
@@ -26,18 +39,27 @@ export function flowsForConnector(flows: readonly TestFlow[], compiledFiles: rea
   )
 }
 
-/** O que o fluxo confere: as asserções (condição com failWhenFalse) e o polling, que falha com POLL_TIMEOUT. */
-export function flowChecks(flow: Flow): { kind: 'assertion' | 'poll'; node: string; condition: { target: string; operator: string; expected?: unknown } }[] {
+/**
+ * O que o fluxo confere: as asserções (condição com failWhenFalse) e o polling, que falha com
+ * POLL_TIMEOUT; num caso, também o erro esperado e as asserções do caso.
+ */
+export function flowChecks(
+  flow: Flow,
+  c?: FlowCase
+): { kind: 'assertion' | 'poll' | 'case' | 'expectError'; node: string; condition: { target: string; operator: string; expected?: unknown } }[] {
   const checks: ReturnType<typeof flowChecks> = []
+  if (c?.expectError) checks.push({ kind: 'expectError', node: c.expectError.node, condition: { target: `$nodes.${c.expectError.node}`, operator: 'exists' } })
   for (const n of flow.nodes) {
     if (n.type === 'condition' && n.failWhenFalse) checks.push({ kind: 'assertion', node: n.name, condition: n.condition })
     if (n.type === 'request' && n.request.poll) checks.push({ kind: 'poll', node: n.name, condition: n.request.poll.until })
   }
+  for (const a of c?.assertions ?? []) checks.push({ kind: 'case', node: '', condition: a })
   return checks
 }
 
-/** O primeiro nó com erro (na ordem em que terminaram). */
-export const failingNode = (report: FlowRunReport): FlowNodeResult | undefined => report.results.find((r) => r.status === 'error')
+/** O primeiro nó com erro (na ordem em que terminaram), fora o erro que o caso esperava. */
+export const failingNode = (report: FlowRunReport): FlowNodeResult | undefined =>
+  report.results.find((r) => r.status === 'error' && r.name !== report.case?.expectedError)
 
 /**
  * O resultado do fluxo na linguagem da matriz: passou, falhou (o que o fluxo confere não valeu:
@@ -48,6 +70,9 @@ export function flowOutcome(report: FlowRunReport): FlowOutcome | undefined {
   if (report.outcome === 'success') return 'passed'
   if (report.outcome === 'canceled') return undefined
   if (report.error) return 'error'
-  const code = failingNode(report)?.error?.code
+  const node = failingNode(report)
+  // Num caso, o que o caso confere e não valeu (asserção, erro esperado que não veio) é falha.
+  if (!node && report.case?.failures.length) return 'failed'
+  const code = node?.error?.code
   return !code || code === 'ASSERTION_FAILED' || code === 'POLL_TIMEOUT' || code === 'HTTP_STATUS' ? 'failed' : 'error'
 }

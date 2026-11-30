@@ -2237,7 +2237,7 @@ export async function runFlow(input: FlowRunInput, onEvent: (event: FlowRunEvent
     })
     const recorded = t.recorder.take(input.runId)
     if (ws instanceof Error) return report
-    const title = input.flow?.name ? `Fluxo ${input.flow.name}` : undefined
+    const title = input.flow?.name ? `Fluxo ${input.flow.name}${report.case ? ` · caso ${report.case.name}` : ''}` : undefined
     await saveRun((await getRecord()).flowRun(report, recorded, input.environmentId ?? '', title), t.sanitizer)
     recordActivity({ at: new Date().toISOString(), kind: 'flowRun', flowId: report.flowId, outcome: report.outcome, durationMs: report.durationMs })
     return report

@@ -22,6 +22,7 @@ const SCRIPTS = [
   'e2e-request-scripts.mjs',
   'e2e-scenarios.mjs',
   'e2e-scenario-flows.mjs',
+  'e2e-flow-cases.mjs',
   'e2e-pii-people.mjs',
   'e2e-editors.mjs',
   'e2e-secret-engine.mjs',

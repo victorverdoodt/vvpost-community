@@ -47,7 +47,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo; o validate reprova o exemplo fora dele)}} · deleteExample {connectorId, endpointId, exampleId}
 - upsertEnvironment {environment: {id, name, description?, variables?}, overwriteValues?} · deleteEnvironment {id}
 - setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name}
-- upsertFlow {flow, file?} · deleteFlow {id} · migrateConnector {id} (formato antigo para fluxos)
+- upsertFlow {flow, file?} · deleteFlow {id} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · migrateConnector {id} (formato antigo para fluxos)
 - writeDoc {connectorId, markdown} (seção de endpoint: título terminado em {#endpointId}; "" apaga)
 - replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops do lote, em qualquer posição; find_references.exact mostra onde troca) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
   Uma mudança de API numa chamada: replaceReferences para o nome que mudou, setSchemaField {fillExamples: true} para o campo novo e writePage para o texto do guia, tudo ou nada.

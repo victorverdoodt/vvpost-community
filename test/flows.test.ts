@@ -515,3 +515,53 @@ describe('arquivos de fluxo', () => {
     expect(catalog.issues).toEqual([{ file: 'flows/broken.flow.vvpost.json', message: '/nodes/0/type: valor desconhecido "nope"' }])
   })
 })
+
+describe('casos do fluxo', () => {
+  const flow = (): Flow => ({
+    id: 'flow.casos',
+    name: 'Casos',
+    nodes: [
+      request('eco', 'Eco', { method: 'POST', url: '{{BASE_URL}}/{{rota}}?cpf={{cpf}}', body: { cpf: '{{cpf}}', valor: '{{valor}}', texto: 'R$ {{valor}}' } }),
+      { id: 'ok', name: 'Ok', type: 'condition', failWhenFalse: true, condition: { target: '$nodes.Eco.status', operator: 'equals', expected: 200 } }
+    ],
+    edges: [{ from: 'eco', to: 'ok' }],
+    cases: [
+      { id: 'valido', name: 'CPF válido', vars: { rota: 'echo', cpf: '123', valor: 10.5 }, assertions: [{ target: '$nodes.Eco.data.query.cpf', operator: 'equals', expected: '{{cpf}}' }] },
+      { id: 'errado', name: 'Asserção não vale', vars: { rota: 'echo', cpf: '999', valor: 1 }, assertions: [{ target: '$nodes.Eco.data.query.cpf', operator: 'equals', expected: '123' }] },
+      { id: 'invalido', name: 'Sem auth dá 401', vars: { rota: 'nada', cpf: '0', valor: 0 }, expectError: { node: 'Eco', code: 'HTTP_STATUS' }, assertions: [{ target: '$nodes.Eco.status', operator: 'equals', expected: 401 }] },
+      { id: 'sem-erro', name: 'Esperava erro e passou', vars: { rota: 'echo', cpf: '1', valor: 1 }, expectError: { node: 'Eco' } }
+    ]
+  })
+  const runCase = async (caseId: string) =>
+    runFlow({ runId: `r-${caseId}`, flow: flow(), environmentId: 'env.dev', caseId }, { workspace: await workspace(), auth: engine, http })
+
+  it('troca as variáveis do caso nos nós, com tipo no corpo, e confere as asserções do caso', async () => {
+    const report = await runCase('valido')
+    expect(report).toMatchObject({ outcome: 'success', case: { id: 'valido', name: 'CPF válido', failures: [] } })
+    const sent = seen.find((s) => s.path.startsWith('/echo'))!
+    expect(sent.path).toBe('/echo?cpf=123')
+    expect(JSON.parse(sent.body)).toEqual({ cpf: '123', valor: 10.5, texto: 'R$ 10.5' })
+
+    const wrong = await runCase('errado')
+    expect(wrong.outcome).toBe('failed')
+    expect(wrong.case!.failures).toEqual([expect.stringContaining('$nodes.Eco.data.query.cpf')])
+  })
+
+  it('expectError: o nó falhar é o esperado, e não falhar reprova o caso', async () => {
+    const report = await runCase('invalido')
+    expect(report).toMatchObject({ outcome: 'success', case: { failures: [], expectedError: 'Eco' } })
+    expect(byName(report, 'Eco').error?.code).toBe('HTTP_STATUS')
+    expect(byName(report, 'Ok').status).toBe('skipped')
+
+    const passed = await runCase('sem-erro')
+    expect(passed.outcome).toBe('failed')
+    expect(passed.case!.failures).toEqual(['esperava erro no nó Eco, mas ele passou'])
+  })
+
+  it('caso que não existe não roda, e sem caseId o fluxo roda como antes', async () => {
+    expect(await runCase('nada')).toMatchObject({ outcome: 'failed', error: 'o caso "nada" não existe no fluxo', results: [] })
+    const { report } = await run({ ...flow(), nodes: [request('eco', 'Eco', { method: 'GET', url: '{{BASE_URL}}/echo' })], edges: [] })
+    expect(report.outcome).toBe('success')
+    expect(report.case).toBeUndefined()
+  })
+})

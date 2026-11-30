@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, request, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -821,6 +821,41 @@ describe('execute_flow', () => {
       })
     } finally {
       rmSync(join(dir, 'flows/espera.flow.vvpost.json'))
+    }
+  })
+
+  it('casos do fluxo: edit_project cria com upsertFlowCase e execute_flow roda todos ou um', async () => {
+    write('flows/casos.flow.vvpost.json', {
+      id: 'flow.casos',
+      name: 'Casos',
+      nodes: [{ id: 'a', name: 'Eco', type: 'request', request: { connector: 'billing', endpoint: 'echo', body: { cpf: '{{cpf}}' } } }],
+      edges: []
+    })
+    try {
+      const caso = (id: string, cpf: string, expected: string) => ({
+        op: 'upsertFlowCase',
+        flowId: 'flow.casos',
+        case: { id, name: `CPF ${cpf}`, vars: { cpf }, assertions: [{ target: '$nodes.Eco.data.body', operator: 'contains', expected }] }
+      })
+      const edit = await call('edit_project', { ops: [caso('um', '111', '111'), caso('dois', '222', '999')] })
+      expect(edit.data).toMatchObject({ ok: true })
+      const plan = await call('execute_flow', { flowId: 'flow.casos', environmentId: 'dev', plan: true })
+      expect(plan.data.cases.map((c: { id: string }) => c.id)).toEqual(['um', 'dois'])
+
+      const all = await call('execute_flow', { flowId: 'flow.casos', environmentId: 'dev' })
+      expect(all.data).toMatchObject({ outcome: 'failed', totals: { passed: 1, failed: 1 } })
+      expect(all.data.cases[0]).toMatchObject({ outcome: 'success', case: { id: 'um', failures: [] } })
+      expect(all.data.cases[1]).toMatchObject({ outcome: 'failed', case: { id: 'dois', failures: [expect.stringContaining('$nodes.Eco.data.body')] } })
+
+      const one = await call('execute_flow', { flowId: 'flow.casos', environmentId: 'dev', caseId: 'um' })
+      expect(one.data).toMatchObject({ outcome: 'success', case: { id: 'um' } })
+      expect((await call('execute_flow', { flowId: 'flow.casos', caseId: 'nada' })).data.error).toMatch(/caso "nada" não existe/)
+
+      const removed = await call('edit_project', { ops: [{ op: 'deleteFlowCase', flowId: 'flow.casos', caseId: 'dois' }] })
+      expect(removed.data).toMatchObject({ ok: true })
+      expect(JSON.parse(readFileSync(join(dir, 'flows/casos.flow.vvpost.json'), 'utf8')).cases.map((c: { id: string }) => c.id)).toEqual(['um'])
+    } finally {
+      rmSync(join(dir, 'flows/casos.flow.vvpost.json'))
     }
   })
 
