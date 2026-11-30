@@ -28,6 +28,7 @@ import {
   secretVaultDir,
   type SecretValue
 } from './vault'
+import { t } from '../i18n'
 
 export { GitError, repoNameFromUrl } from './git'
 
@@ -83,7 +84,7 @@ export async function readState(dir: string): Promise<WorkspaceState> {
 }
 
 export async function cloneInto(parent: string, url: string): Promise<string> {
-  if (!url.trim()) throw new gitOps.GitError('Informe a URL do repositório.', 'FAILED')
+  if (!url.trim()) throw new gitOps.GitError(t('Informe a URL do repositório.'), 'FAILED')
   const name = gitOps.repoNameFromUrl(url)
   await gitOps.clone(parent, url.trim(), name)
   return join(parent, name)
@@ -103,16 +104,16 @@ export async function initRepository(dir: string): Promise<WorkspaceState> {
  * privada (leak-guard.ts): o commit é recusado com SECRET_LEAK.
  */
 export async function commitPaths(dir: string, message: string, paths: string[]): Promise<GitCommitOutcome> {
-  if (!message.trim()) throw new gitOps.GitError('Escreva a mensagem do commit.', 'FAILED')
-  if (paths.length === 0) throw new gitOps.GitError('Escolha ao menos um arquivo para o commit.', 'FAILED')
+  if (!message.trim()) throw new gitOps.GitError(t('Escreva a mensagem do commit.'), 'FAILED')
+  if (paths.length === 0) throw new gitOps.GitError(t('Escolha ao menos um arquivo para o commit.'), 'FAILED')
   const { changes } = await gitOps.status(dir)
   const byPath = new Map(changes.map((c) => [c.path, c]))
   const selected = new Set<string>()
   for (const path of paths) {
     const c = byPath.get(path)
-    if (!c) throw new gitOps.GitError(`${path} não tem mudanças para commitar.`, 'FAILED')
+    if (!c) throw new gitOps.GitError(t('{path} não tem mudanças para commitar.', { path }), 'FAILED')
     if (path === SECRETS_FILE) {
-      throw new gitOps.GitError(`${SECRETS_FILE} guarda valores reais de segredo e não pode ser commitado.`, 'FAILED')
+      throw new gitOps.GitError(t('{SECRETS_FILE} guarda valores reais de segredo e não pode ser commitado.', { SECRETS_FILE }), 'FAILED')
     }
     selected.add(path)
     if (c.origPath) selected.add(c.origPath)
@@ -150,13 +151,13 @@ export async function commitPaths(dir: string, message: string, paths: string[])
  * a tela de conflitos ou aborte o merge).
  */
 export async function discardPaths(dir: string, paths: string[]): Promise<WorkspaceState> {
-  if (paths.length === 0) throw new gitOps.GitError('Escolha ao menos um arquivo.', 'FAILED')
+  if (paths.length === 0) throw new gitOps.GitError(t('Escolha ao menos um arquivo.'), 'FAILED')
   const { changes } = await gitOps.status(dir)
   const byPath = new Map(changes.map((c) => [c.path, c]))
   for (const path of paths) {
     const c = byPath.get(path)
-    if (!c || !isSafeRelative(path)) throw new gitOps.GitError(`${path} não tem mudanças.`, 'FAILED')
-    if (c.kind === 'conflicted') throw new gitOps.GitError(`${path} está em conflito: resolva ou aborte o merge.`, 'FAILED')
+    if (!c || !isSafeRelative(path)) throw new gitOps.GitError(t('{path} não tem mudanças.', { path }), 'FAILED')
+    if (c.kind === 'conflicted') throw new gitOps.GitError(t('{path} está em conflito: resolva ou aborte o merge.', { path }), 'FAILED')
   }
   for (const path of paths) {
     const c = byPath.get(path)!
@@ -179,8 +180,8 @@ export async function discardPaths(dir: string, paths: string[]): Promise<Worksp
 export async function diffFile(dir: string, path: string): Promise<FileDiff> {
   const { changes } = await gitOps.status(dir)
   const c = changes.find((ch) => ch.path === path)
-  if (!c) throw new gitOps.GitError(`${path} não tem mudanças.`, 'FAILED')
-  if (!isSafeRelative(path)) throw new gitOps.GitError('Caminho inválido.', 'FAILED')
+  if (!c) throw new gitOps.GitError(t('{path} não tem mudanças.', { path }), 'FAILED')
+  if (!isSafeRelative(path)) throw new gitOps.GitError(t('Caminho inválido.'), 'FAILED')
 
   const before = c.kind === 'added' || c.kind === 'untracked' ? null : await gitOps.fileAtHead(dir, c.origPath ?? path)
   let after: string | null = null
@@ -190,7 +191,7 @@ export async function diffFile(dir: string, path: string): Promise<FileDiff> {
     after = await readFile(target, 'utf8')
     if (isEnvironmentFile(path)) after = redactedText(after)
   }
-  if ((before?.length ?? 0) > MAX_DIFF_BYTES || [before, after].some((t) => t?.includes('\0'))) {
+  if ((before?.length ?? 0) > MAX_DIFF_BYTES || [before, after].some((tt) => tt?.includes('\0'))) {
     return { path, before: null, after: null, tooLarge: true }
   }
   return { path, before, after }
@@ -220,13 +221,13 @@ export async function saveSecrets(dir: string, values: SecretValue[], root = dir
  */
 export async function replaceSecret(dir: string, input: SecretValue, root = dir): Promise<WorkspaceState> {
   const value = String(input?.value ?? '')
-  if (!value) throw new Error('O novo valor está vazio.')
+  if (!value) throw new Error(t('O novo valor está vazio.'))
   const environmentId = String(input?.environmentId)
   const variable = String(input?.variable)
   const inventory = await secretInventory(dir)
   const declared = inventory.environments.find((e) => e.id === environmentId)
-  if (!declared) throw new Error(`O ambiente "${environmentId}" não existe no workspace.`)
-  if (!declared.variables.some((v) => v.name === variable && v.isSecret)) throw new Error(`${variable} não é um segredo de ${declared.name}.`)
+  if (!declared) throw new Error(t('O ambiente "{environmentId}" não existe no workspace.', { environmentId }))
+  if (!declared.variables.some((v) => v.name === variable && v.isSecret)) throw new Error(t('{variable} não é um segredo de {name}.', { variable, name: declared.name }))
   const target = (await secretVaultDir(dir, environmentId, variable)) ?? dir
   await mergeSecrets(target, [{ environmentId, variable, value }])
   return readState(root)
@@ -242,7 +243,7 @@ export async function setEnvironmentVariable(
   input: { environmentId: string; name: string; value: string | number | boolean }
 ): Promise<{ file: string; secret: boolean }> {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(input.name)) {
-    throw new Error('Nome de variável inválido: use letras, dígitos e _, sem começar por dígito.')
+    throw new Error(t('Nome de variável inválido: use letras, dígitos e _, sem começar por dígito.'))
   }
   let file: string | undefined
   for (const path of await listEnvironmentFiles(dir)) {
@@ -251,7 +252,7 @@ export async function setEnvironmentVariable(
       break
     }
   }
-  if (!file) throw new Error(`Ambiente "${input.environmentId}" não encontrado no workspace.`)
+  if (!file) throw new Error(t('Ambiente "{environmentId}" não encontrado no workspace.', { environmentId: input.environmentId }))
   const doc = JSON.parse(await readFile(join(dir, file), 'utf8')) as Environment
   const previous = doc.variables[input.name]
   const secret = previous?.isSecret === true || isSensitiveName(input.name)
@@ -277,7 +278,7 @@ export async function setEnvironmentVariable(
 
 export async function checkout(dir: string, name: string): Promise<WorkspaceState> {
   const branch = (await gitOps.branches(dir)).find((b) => b.name === name)
-  if (!branch) throw new gitOps.GitError(`Branch ${name} não encontrada.`, 'FAILED')
+  if (!branch) throw new gitOps.GitError(t('Branch {name} não encontrada.', { name }), 'FAILED')
   if (!branch.current) await gitOps.checkout(dir, branch)
   return readState(dir)
 }
@@ -291,15 +292,15 @@ export async function sync(dir: string, action: GitSyncAction): Promise<Workspac
   if (action === 'fetch') await gitOps.fetch(dir)
   else if (action === 'pull') await gitOps.pull(dir)
   else if (action === 'push') await gitOps.push(dir, (await gitOps.status(dir)).upstream)
-  else throw new gitOps.GitError(`Ação desconhecida: ${String(action)}`, 'FAILED')
+  else throw new gitOps.GitError(t('Ação desconhecida: {x1}', { x1: String(action) }), 'FAILED')
   return readState(dir)
 }
 
 async function conflicted(dir: string, path: string): Promise<void> {
-  if (!isSafeRelative(path)) throw new gitOps.GitError('Caminho inválido.', 'FAILED')
+  if (!isSafeRelative(path)) throw new gitOps.GitError(t('Caminho inválido.'), 'FAILED')
   const { changes } = await gitOps.status(dir)
   if (!changes.some((c) => c.path === path && c.kind === 'conflicted')) {
-    throw new gitOps.GitError(`${path} não está em conflito.`, 'FAILED')
+    throw new gitOps.GitError(t('{path} não está em conflito.', { path }), 'FAILED')
   }
 }
 
@@ -315,7 +316,7 @@ export async function readConflict(dir: string, path: string): Promise<ConflictF
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
   }
   const texts = [base, ours, theirs, working]
-  if (texts.some((t) => (t?.length ?? 0) > MAX_DIFF_BYTES || t?.includes('\0'))) {
+  if (texts.some((tt) => (tt?.length ?? 0) > MAX_DIFF_BYTES || tt?.includes('\0'))) {
     return { path, base: null, ours: null, theirs: null, working: null, tooLarge: true }
   }
   return { path, base: base ?? null, ours: ours ?? null, theirs: theirs ?? null, working }
@@ -335,10 +336,10 @@ export async function resolveConflict(dir: string, path: string, resolution: Con
   } else if (resolution && 'content' in resolution && typeof resolution.content === 'string') {
     content = resolution.content
     if (hasConflictMarkers(content)) {
-      throw new gitOps.GitError(`${path} ainda tem marcadores de conflito. Escolha um lado em cada bloco.`, 'FAILED')
+      throw new gitOps.GitError(t('{path} ainda tem marcadores de conflito. Escolha um lado em cada bloco.', { path }), 'FAILED')
     }
   } else {
-    throw new gitOps.GitError('Resolução inválida.', 'FAILED')
+    throw new gitOps.GitError(t('Resolução inválida.'), 'FAILED')
   }
   const target = join(dir, path)
   if (content !== null && !isEnvironmentFile(path)) {
@@ -359,16 +360,16 @@ export async function resolveConflict(dir: string, path: string, resolution: Con
 }
 
 export async function finishMerge(dir: string): Promise<{ state: WorkspaceState; commit: string }> {
-  if ((await gitOps.operation(dir)) !== 'merge') throw new gitOps.GitError('Não há merge em andamento.', 'FAILED')
+  if ((await gitOps.operation(dir)) !== 'merge') throw new gitOps.GitError(t('Não há merge em andamento.'), 'FAILED')
   const { changes } = await gitOps.status(dir)
   const left = changes.filter((c) => c.kind === 'conflicted').length
-  if (left) throw new gitOps.GitError(`Ainda há ${left} arquivo(s) em conflito.`, 'FAILED')
+  if (left) throw new gitOps.GitError(t('Ainda há {left} arquivo(s) em conflito.', { left }), 'FAILED')
   const commit = await gitOps.commitMerge(dir)
   return { state: await readState(dir), commit }
 }
 
 export async function abortMerge(dir: string): Promise<WorkspaceState> {
-  if ((await gitOps.operation(dir)) !== 'merge') throw new gitOps.GitError('Não há merge em andamento.', 'FAILED')
+  if ((await gitOps.operation(dir)) !== 'merge') throw new gitOps.GitError(t('Não há merge em andamento.'), 'FAILED')
   await gitOps.abortMerge(dir)
   return readState(dir)
 }

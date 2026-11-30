@@ -1,6 +1,7 @@
 import { baseName, type ForeignConversion } from './foreign'
 import type { ImportWarning } from './postman'
 import { child, children, escapeXml, parseXml, qname, type XmlElement } from './xml'
+import { t } from '../i18n'
 
 /**
  * Importador de WSDL 1.1 (SOAP 1.1 e 1.2). Cada serviço vira uma coleção, com a URL do
@@ -62,11 +63,11 @@ export function convertWsdl(file: string, text: string): ForeignConversion {
     return out
   }
   if (root.ns === NS.wsdl2) {
-    out.errors.push({ file, message: 'WSDL 2.0 não é suportado; exporte o serviço como WSDL 1.1' })
+    out.errors.push({ file, message: t('WSDL 2.0 não é suportado; exporte o serviço como WSDL 1.1') })
     return out
   }
   if (root.local !== 'definitions' || root.ns !== NS.wsdl) {
-    out.errors.push({ file, message: 'não parece um WSDL 1.1 (wsdl:definitions)' })
+    out.errors.push({ file, message: t('não parece um WSDL 1.1 (wsdl:definitions)') })
     return out
   }
   const target = root.attrs['targetNamespace'] ?? ''
@@ -93,7 +94,7 @@ export function convertWsdl(file: string, text: string): ForeignConversion {
     }
   }
   if (children(root, 'import', NS.wsdl).length || external) {
-    warnings.push({ source: docName, message: 'o WSDL importa schemas ou WSDLs de outros arquivos, que não são buscados: os elementos de lá ficam sem os campos no exemplo.' })
+    warnings.push({ source: docName, message: t('o WSDL importa schemas ou WSDLs de outros arquivos, que não são buscados: os elementos de lá ficam sem os campos no exemplo.') })
   }
 
   const messages = new Map<string, { name: string; element?: { ns: string; local: string }; type?: { ns: string; local: string } }[]>()
@@ -158,7 +159,7 @@ export function convertWsdl(file: string, text: string): ForeignConversion {
     const soap11 = ports.filter((p) => p.binding.version === '1.1')
     const chosen = soap11.length ? soap11 : ports
     if (soap11.length && soap11.length < ports.length) {
-      warnings.push({ source: serviceName, message: 'o serviço também tem portas SOAP 1.2; ficaram as SOAP 1.1, com as mesmas operações.' })
+      warnings.push({ source: serviceName, message: t('o serviço também tem portas SOAP 1.2; ficaram as SOAP 1.1, com as mesmas operações.') })
     }
     const multi = chosen.length > 1
     const folders = chosen.map((port) => ({
@@ -194,7 +195,7 @@ export function convertWsdl(file: string, text: string): ForeignConversion {
     })
   }
   if (!collections.length) {
-    out.errors.push({ file, message: 'o WSDL não tem serviço com binding SOAP e endereço (soap:address)' })
+    out.errors.push({ file, message: t('o WSDL não tem serviço com binding SOAP e endereço (soap:address)') })
     return out
   }
   out.name = collections.map((c) => c.name).join(', ')
@@ -281,7 +282,7 @@ class Sampler {
   private warnMissing(name: string) {
     if (this.missing.has(name)) return
     this.missing.add(name)
-    this.warnings.push({ source: this.source, message: `o tipo ou elemento "${name}" não está no WSDL; o exemplo ficou com "?".` })
+    this.warnings.push({ source: this.source, message: t('o tipo ou elemento "{name}" não está no WSDL; o exemplo ficou com "?".', { name }) })
   }
 
   private renderElement(el: XmlElement, schema: Schema, ns: Namespaces, topLevel: boolean, depth: number, seen: string[]): string[] {

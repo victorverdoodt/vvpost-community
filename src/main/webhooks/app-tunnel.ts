@@ -1,6 +1,7 @@
 import type { WebhookTunnelState } from '@shared/ipc'
 import type { RunningWebhookServer } from './server'
 import type { DevtunnelCommand, DevtunnelProvider, RunningTunnel } from './tunnel'
+import { t } from '../i18n'
 
 export interface AppTunnelDeps {
   userDataDir: () => string
@@ -41,15 +42,15 @@ export function createAppTunnel(deps: AppTunnelDeps) {
   const get = (): WebhookTunnelState => ({ ...state })
 
   const findCli = async (): Promise<DevtunnelCommand | null> => {
-    const t = await tunnelModule()
+    const tt = await tunnelModule()
     const cmd = deps.findCommand
       ? await deps.findCommand()
-      : await t.findDevtunnel({ env, userDataDir: deps.userDataDir(), ...(deps.platform && { platform: deps.platform }) })
+      : await tt.findDevtunnel({ env, userDataDir: deps.userDataDir(), ...(deps.platform && { platform: deps.platform }) })
     if (!cmd) {
       set({
         status: 'missingCli',
-        canInstall: t.devtunnelDownloadUrl(deps.platform, deps.arch) !== null,
-        message: 'O CLI devtunnel da Microsoft não está instalado.'
+        canInstall: tt.devtunnelDownloadUrl(deps.platform, deps.arch) !== null,
+        message: t('O CLI devtunnel da Microsoft não está instalado.')
       })
     }
     return cmd
@@ -58,16 +59,16 @@ export function createAppTunnel(deps: AppTunnelDeps) {
   const failed = (err: unknown) => set({ status: 'error', url: null, inspectUrl: null, message: (err as Error).message })
 
   async function start(cmd: DevtunnelCommand, persistent: boolean): Promise<void> {
-    const t = await tunnelModule()
+    const tt = await tunnelModule()
     const mine = ++generation
     set({ status: 'starting', persistent })
     try {
       const server = await deps.server()
       const dir = persistent ? await deps.workspaceDir() : null
-      if (persistent && !dir) throw new Error('Abra um workspace para usar o túnel persistente.')
-      const tunnelId = dir ? ((await t.workspaceTunnelId(deps.userDataDir(), dir)) ?? undefined) : undefined
-      if (tunnelId) await t.ensurePersistentTunnel(cmd, tunnelId, server.port, env)
-      const tunnel = await t.hostTunnel(cmd, { port: server.port, env, ...(tunnelId && { tunnelId }) })
+      if (persistent && !dir) throw new Error(t('Abra um workspace para usar o túnel persistente.'))
+      const tunnelId = dir ? ((await tt.workspaceTunnelId(deps.userDataDir(), dir)) ?? undefined) : undefined
+      if (tunnelId) await tt.ensurePersistentTunnel(cmd, tunnelId, server.port, env)
+      const tunnel = await tt.hostTunnel(cmd, { port: server.port, env, ...(tunnelId && { tunnelId }) })
       if (mine !== generation) return void (await tunnel.close())
       running = { tunnel, unexpose: server.exposeAt(tunnel.url) }
       wanted = null
@@ -76,7 +77,7 @@ export function createAppTunnel(deps: AppTunnelDeps) {
         if (running?.tunnel !== tunnel) return
         running.unexpose()
         running = null
-        set({ status: 'error', url: null, inspectUrl: null, message: `O túnel caiu (o devtunnel saiu com código ${code}). O servidor local continua ligado.` })
+        set({ status: 'error', url: null, inspectUrl: null, message: t('O túnel caiu (o devtunnel saiu com código {code}). O servidor local continua ligado.', { code }) })
       })
     } catch (err) {
       if (mine !== generation) return
@@ -94,8 +95,8 @@ export function createAppTunnel(deps: AppTunnelDeps) {
     try {
       const cmd = await findCli()
       if (!cmd) return
-      const t = await tunnelModule()
-      const account = await t.devtunnelAccount(cmd, env)
+      const tt = await tunnelModule()
+      const account = await tt.devtunnelAccount(cmd, env)
       if (!account.loggedIn) return set({ status: 'needsLogin', account: null })
       set({ account: account.account ?? null })
       await start(cmd, persistent)
@@ -136,9 +137,9 @@ export function createAppTunnel(deps: AppTunnelDeps) {
       try {
         const cmd = await findCli()
         if (!cmd) return get()
-        const t = await tunnelModule()
+        const tt = await tunnelModule()
         set({ status: 'login' })
-        const account = await t.devtunnelLogin(cmd, {
+        const account = await tt.devtunnelLogin(cmd, {
           provider,
           env,
           signal: abort.signal,
@@ -161,8 +162,8 @@ export function createAppTunnel(deps: AppTunnelDeps) {
     async install(): Promise<WebhookTunnelState> {
       set({ status: 'installing' })
       try {
-        const t = await tunnelModule()
-        await t.installDevtunnel(deps.userDataDir(), {
+        const tt = await tunnelModule()
+        await tt.installDevtunnel(deps.userDataDir(), {
           ...(deps.fetch && { fetch: deps.fetch }),
           ...(deps.platform && { platform: deps.platform }),
           ...(deps.arch && { arch: deps.arch })
@@ -170,7 +171,7 @@ export function createAppTunnel(deps: AppTunnelDeps) {
         if (wanted) await open(wanted.persistent)
         else set({ status: 'off', message: 'devtunnel instalado.' })
       } catch (err) {
-        set({ status: 'missingCli', message: `Não deu para baixar o devtunnel: ${(err as Error).message}` })
+        set({ status: 'missingCli', message: t('Não deu para baixar o devtunnel: {message}', { message: (err as Error).message }) })
       }
       return get()
     },

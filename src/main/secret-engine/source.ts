@@ -5,6 +5,7 @@ import { validateSecretsEngineConfig, type EnterpriseProxyConfig, type SecretsEn
 import { readVault, updateVault, vaultFile } from '@vvpost/core/vault'
 import { ENVIRONMENTS_DIR, ensureGitignored, listEnvironmentFiles, readEnvironment } from '../workspace/vault'
 import type { SecretBackend, SecretRecord } from './backend'
+import { t } from '../i18n'
 
 export type { SecretRecord } from './backend'
 
@@ -34,7 +35,7 @@ export async function resolveEngineConfig(dir: string, overrides: { mode?: Secre
     const check = validateSecretsEngineConfig(parsed)
     if (!check.ok) {
       const issue = check.issues[0]
-      throw new Error(`${ENGINE_CONFIG_FILE} inválido: ${issue ? `${issue.path || '/'} ${issue.message}` : ''}`)
+      throw new Error(t('{ENGINE_CONFIG_FILE} inválido: {x2}', { ENGINE_CONFIG_FILE, x2: issue ? `${issue.path || '/'} ${issue.message}` : '' }))
     }
     config = check.value
   } catch (err) {
@@ -44,7 +45,7 @@ export async function resolveEngineConfig(dir: string, overrides: { mode?: Secre
   const environment = config?.localMock?.activeEnvironment ?? (await defaultEnvironment(dir, storageFile))
   const mode = overrides.mode ?? config?.mode ?? 'localMock'
   if (mode === 'enterpriseProxy' && !config?.enterpriseProxy) {
-    throw new Error(`O Cloud Proxy precisa do bloco enterpriseProxy em ${ENGINE_CONFIG_FILE} (provedor e cofre da organização).`)
+    throw new Error(t('O Cloud Proxy precisa do bloco enterpriseProxy em {ENGINE_CONFIG_FILE} (provedor e cofre da organização).', { ENGINE_CONFIG_FILE }))
   }
   return {
     port: config?.port ?? DEFAULT_PORT,
@@ -128,7 +129,7 @@ export class SecretSource implements SecretBackend {
     const run = async () => {
       const env = this.config.environment
       if (!env) throw new NoEnvironmentError()
-      if (UNSAFE_KEYS.has(env)) throw new Error('Ambiente inválido.')
+      if (UNSAFE_KEYS.has(env)) throw new Error(t('Ambiente inválido.'))
       if (this.file === null) {
         await updateVault(this.dir, (store) => change((store[env] ??= {})))
         return
@@ -148,7 +149,7 @@ export class SecretSource implements SecretBackend {
 
 export class NoEnvironmentError extends Error {
   constructor() {
-    super(`Nenhum ambiente ativo: crie um em ${ENVIRONMENTS_DIR}/ ou defina localMock.activeEnvironment em ${ENGINE_CONFIG_FILE}.`)
+    super(t('Nenhum ambiente ativo: crie um em {ENVIRONMENTS_DIR}/ ou defina localMock.activeEnvironment em {ENGINE_CONFIG_FILE}.', { ENVIRONMENTS_DIR, ENGINE_CONFIG_FILE }))
   }
 }
 
@@ -167,7 +168,7 @@ async function readStore(file: string): Promise<Store> {
   }
   const parsed: unknown = JSON.parse(text)
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error('O arquivo de segredos não contém um objeto JSON.')
+    throw new Error(t('O arquivo de segredos não contém um objeto JSON.'))
   }
   return parsed as Store
 }

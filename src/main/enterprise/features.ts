@@ -1,6 +1,7 @@
 import { FEATURE_IDS, setFeaturePolicy, type FeaturePolicy } from '@vvpost/core/policy/features'
 import type { FeaturePolicySession, FeaturePolicyState } from './control-plane'
 import { EnterpriseModuleMissingError, loadEnterpriseModule, type EnterpriseSecretsModule, type OrganizationRef } from '../secret-engine/backend'
+import { t } from '../i18n'
 
 /**
  * Recursos desligados pela organização (docs/control-plane.md, "Recursos desligados"): a sessão
@@ -13,9 +14,9 @@ import { EnterpriseModuleMissingError, loadEnterpriseModule, type EnterpriseSecr
 /** O que o core aplica para um estado da sessão; null quando só a variável de ambiente vale. */
 export function featurePolicyOf(state: FeaturePolicyState): FeaturePolicy | null {
   if (state.status === 'none') return null
-  if (state.status === 'unavailable') return { disabled: FEATURE_IDS, source: `política da organização, indisponível (${state.reason})` }
-  const when = state.cached ? `, cópia de ${state.fetchedAt.slice(0, 16).replace('T', ' ')}` : ''
-  return { disabled: state.disabled, source: `política da organização (${state.source}${when})` }
+  if (state.status === 'unavailable') return { disabled: FEATURE_IDS, source: t('política da organização, indisponível ({reason})', { reason: state.reason }) }
+  const when = state.cached ? t(', cópia de {x1}', { x1: state.fetchedAt.slice(0, 16).replace('T', ' ') }) : ''
+  return { disabled: state.disabled, source: t('política da organização ({source}{when})', { source: state.source, when }) }
 }
 
 /** Liga (ou desliga, com null) a sessão ao core. */
@@ -37,22 +38,22 @@ export async function openFeaturePolicy(
   try {
     mod = await load()
   } catch (err) {
-    if (!(err instanceof EnterpriseModuleMissingError)) return unavailableFeatures(`módulo Enterprise: ${(err as Error).message}`)
-    return host ? unavailableFeatures(`o workspace exige a política da organização (${host}) e o módulo VVPost Enterprise não está instalado`) : null
+    if (!(err instanceof EnterpriseModuleMissingError)) return unavailableFeatures(t('módulo Enterprise: {message}', { message: (err as Error).message }))
+    return host ? unavailableFeatures(t('o workspace exige a política da organização ({host}) e o módulo VVPost Enterprise não está instalado', { host })) : null
   }
   if (declared) {
-    if (!mod.organization) return unavailableFeatures(`o workspace declara a organização (${host}), mas o módulo VVPost Enterprise instalado é anterior à configuração pelo Control Plane; atualize-o`)
+    if (!mod.organization) return unavailableFeatures(t('o workspace declara a organização ({host}), mas o módulo VVPost Enterprise instalado é anterior à configuração pelo Control Plane; atualize-o', { host }))
     mod.organization.use(declared)
   }
   const ext = mod.controlPlane?.features
   if (!ext) {
     // Módulo anterior aos recursos desligados: com a organização declarada, fica restrito, como o agente.
-    return host ? unavailableFeatures(`o módulo VVPost Enterprise instalado é anterior aos recursos desligados pela organização (${host}); atualize-o`) : null
+    return host ? unavailableFeatures(t('o módulo VVPost Enterprise instalado é anterior aos recursos desligados pela organização ({host}); atualize-o', { host })) : null
   }
   try {
-    return (await ext.open(context)) ?? (host ? unavailableFeatures(`o workspace exige a política da organização (${host}), que o módulo Enterprise não abriu`) : null)
+    return (await ext.open(context)) ?? (host ? unavailableFeatures(t('o workspace exige a política da organização ({host}), que o módulo Enterprise não abriu', { host })) : null)
   } catch (err) {
-    return unavailableFeatures(`módulo Enterprise: ${(err as Error).message}`)
+    return unavailableFeatures(t('módulo Enterprise: {message}', { message: (err as Error).message }))
   }
 }
 

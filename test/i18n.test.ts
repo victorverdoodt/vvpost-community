@@ -30,9 +30,21 @@ for (const f of readdirSync(AREAS).filter((f) => f.endsWith('.ts') && f !== 'ind
 }
 const en: Catalog = ((await import(join(AREAS, 'index.ts'))) as { default: Catalog }).default
 
+/**
+ * O processo main (diálogos, avisos e erros que chegam à interface) tem o catálogo dele, em
+ * src/main/i18n/en.ts. O MCP fica em português (decisão do plano) e o CLI entra na etapa 6.
+ */
+const MAIN = join(RENDERER, '../../main')
+const MAIN_SKIP = /^src\/main\/(mcp|cli)\//
+const MAIN_PENDING = new Set<string>([])
+const mainScan = scan(MAIN) as { keys: Key[]; loose: Loose[] }
+const mainKeys = mainScan.keys.filter((k) => !MAIN_SKIP.test(k.at))
+const mainLoose = mainScan.loose.filter((l) => !MAIN_SKIP.test(l.file))
+const mainEn: Catalog = ((await import(join(MAIN, 'i18n/en.ts'))) as { default: Catalog }).default
+
 const same = (a: string[], b: string[]) => [...new Set(a)].sort().join() === [...new Set(b)].sort().join()
 
-describe('catálogo inglês', () => {
+function catalogChecks(keys: Key[], en: Catalog, areas: Record<string, Catalog>) {
   it('toda chave é um literal', () => {
     expect(keys.filter((k) => k.dynamic).map((k) => k.at)).toEqual([])
   })
@@ -79,7 +91,10 @@ describe('catálogo inglês', () => {
     }
     expect(bad).toEqual([])
   })
-})
+}
+
+describe('catálogo inglês', () => catalogChecks(keys, en, areas))
+describe('catálogo inglês do main', () => catalogChecks(mainKeys, mainEn, { 'main/i18n/en.ts': mainEn }))
 
 describe('texto fora do t()', () => {
   it('os arquivos já traduzidos não têm texto de interface solto', () => {
@@ -90,6 +105,16 @@ describe('texto fora do t()', () => {
   it('a lista de pendentes só encolhe', () => {
     const withText = new Set(loose.map((l) => l.file.replace('src/renderer/src/', '')))
     expect([...PENDING].filter((f) => !withText.has(f))).toEqual([])
+  })
+
+  it('o main não tem texto de interface solto (fora o MCP e o CLI)', () => {
+    const rel = (f: string) => f.replace('src/main/', '')
+    expect(mainLoose.filter((l) => !MAIN_PENDING.has(rel(l.file))).map((l) => `${l.at}  ${l.text}`)).toEqual([])
+  })
+
+  it('a lista de pendentes do main só encolhe', () => {
+    const withText = new Set(mainLoose.map((l) => l.file.replace('src/main/', '')))
+    expect([...MAIN_PENDING].filter((f) => !withText.has(f))).toEqual([])
   })
 })
 
@@ -151,5 +176,25 @@ describe('idioma', () => {
     expect(resolveLocale('system', undefined, ['en-US'], false)).toBe('pt-BR')
     expect(resolveLocale('system', 'en', ['pt-BR'], false)).toBe('en')
     expect(resolveLocale('en', undefined, ['pt-BR'], false)).toBe('en')
+  })
+})
+
+describe('idioma no main', () => {
+  it('o main traduz pelo catálogo dele, e o MCP (withLocale) continua em português', async () => {
+    const { setMainLocale, withLocale, t: mainT } = await import('../src/main/i18n')
+    setMainLocale('en')
+    try {
+      expect(mainT('Caminho inválido.')).toBe('Invalid path.')
+      expect(withLocale('pt-BR', () => mainT('Caminho inválido.'))).toBe('Caminho inválido.')
+      // O contexto atravessa o await, como numa chamada de ferramenta do MCP.
+      const later = await withLocale('pt-BR', async () => {
+        await new Promise((r) => setTimeout(r, 1))
+        return mainT('Caminho inválido.')
+      })
+      expect(later).toBe('Caminho inválido.')
+      expect(mainT('Caminho inválido.')).toBe('Invalid path.')
+    } finally {
+      setMainLocale('pt-BR')
+    }
   })
 })

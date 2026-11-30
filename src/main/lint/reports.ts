@@ -2,6 +2,7 @@ import { join, relative, sep } from 'node:path'
 import { SEVERITIES, type LintFinding, type LintSeverity } from '@vvpost/core/lint'
 import { xml } from '../cli/reporters'
 import { summaryLine, type WorkspaceLintResult } from './index'
+import { t } from '../i18n'
 
 /**
  * Saídas do `vvpost lint`: texto para a pessoa no terminal, JSON, JUnit (o que os CIs mostram como
@@ -9,7 +10,7 @@ import { summaryLine, type WorkspaceLintResult } from './index'
  */
 
 const DOCS_URL = 'https://github.com/victorverdoodt/vvpost-community/blob/main/docs/lint.md'
-const LABEL: Record<LintSeverity, string> = { error: 'erro', warn: 'aviso', info: 'info', hint: 'dica' }
+const LABEL: Record<LintSeverity, () => string> = { error: () => t('erro'), warn: () => t('aviso'), info: () => 'info', hint: () => t('dica') }
 
 const atOrAbove = (f: LintFinding, failOn: LintSeverity) => SEVERITIES.indexOf(f.severity) <= SEVERITIES.indexOf(failOn)
 
@@ -24,7 +25,7 @@ export function textReport(result: WorkspaceLintResult, options: { quiet?: boole
       lines.push(file)
     }
     const where = f.line !== undefined ? String(f.line).padStart(5) : '     '
-    lines.push(`${where}  ${LABEL[f.severity].padEnd(5)}  ${f.code.padEnd(26)} ${f.label ? `${f.label}: ` : ''}${f.message}`)
+    lines.push(`${where}  ${LABEL[f.severity]().padEnd(5)}  ${f.code.padEnd(26)} ${f.label ? `${f.label}: ` : ''}${f.message}`)
   }
   if (lines.length) lines.push('')
   const total = result.findings.length

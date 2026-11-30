@@ -11,6 +11,7 @@ import { describeOp, forTarget, inWorkspaceFormat, loadProject, prepareSources, 
 import { isOpenApi } from './openapi'
 import { planImport, type ImportPlan, type ProjectSnapshot } from './plan'
 import { readSourceLocation, storedLocation } from './source'
+import { t } from '../i18n'
 
 /**
  * A spec do código como fonte do contrato (docs/openapi-sync.md): cada conector vinculado a uma
@@ -110,7 +111,7 @@ export async function syncSpecSources(dir: string, options: SpecSyncOptions = {}
   if (!roots.length) {
     report.errors.push({
       file: 'sync',
-      message: 'nenhum conector vinculado a uma spec OpenAPI: importe a spec (vvpost import) ou vincule um conector (vvpost sync --link <spec> --connector <id>)'
+      message: t('nenhum conector vinculado a uma spec OpenAPI: importe a spec (vvpost import) ou vincule um conector (vvpost sync --link <spec> --connector <id>)')
     })
     return report
   }
@@ -128,10 +129,10 @@ async function linkedRoots(dir: string, only?: readonly string[]): Promise<{ id:
   const roots = new Map<string, string>()
   if (only?.length) {
     for (const id of only) {
-      if (!ws.connectors.has(id)) throw new SpecSyncError(`conector "${id}" não existe no projeto`)
+      if (!ws.connectors.has(id)) throw new SpecSyncError(t('conector "{id}" não existe no projeto', { id }))
       const root = specRoot(ws.connectors, id)
-      if (!root) throw new SpecSyncError(`o conector "${id}" não está vinculado a uma spec OpenAPI (nem o raiz dele): use --link`)
-      if (ws.shared?.has(root.id)) throw new SpecSyncError(`"${root.id}" vem do Compartilhado ou do catálogo: sincronize onde ele é editado`)
+      if (!root) throw new SpecSyncError(t('o conector "{id}" não está vinculado a uma spec OpenAPI (nem o raiz dele): use --link', { id }))
+      if (ws.shared?.has(root.id)) throw new SpecSyncError(t('"{id}" vem do Compartilhado ou do catálogo: sincronize onde ele é editado', { id: root.id }))
       roots.set(root.id, root.source!.location)
     }
   } else {
@@ -144,12 +145,12 @@ async function linkedRoots(dir: string, only?: readonly string[]): Promise<{ id:
 async function linkSource(dir: string, connectorId: string, location: string): Promise<Connector['source']> {
   const ws = await loadWorkspace(dir)
   const connector = ws.connectors.get(connectorId)
-  if (!connector) throw new SpecSyncError(`conector "${connectorId}" não existe no projeto`)
-  if (ws.shared?.has(connectorId)) throw new SpecSyncError(`"${connectorId}" vem do Compartilhado ou do catálogo: vincule onde ele é editado`)
+  if (!connector) throw new SpecSyncError(t('conector "{connectorId}" não existe no projeto', { connectorId }))
+  if (ws.shared?.has(connectorId)) throw new SpecSyncError(t('"{connectorId}" vem do Compartilhado ou do catálogo: vincule onde ele é editado', { connectorId }))
   const stored = storedLocation(location, dir)
   const current = specRoot(ws.connectors, connectorId)
   if (current && current.source!.location !== stored) {
-    throw new SpecSyncError(`"${connectorId}" já segue a spec ${current.source!.location}${current.id === connectorId ? '' : ` (pelo conector ${current.id})`}`)
+    throw new SpecSyncError(t('"{connectorId}" já segue a spec {location}{x3}', { connectorId, location: current.source!.location, x3: current.id === connectorId ? '' : t(' (pelo conector {id})', { id: current.id }) }))
   }
   let data: unknown
   try {
@@ -157,7 +158,7 @@ async function linkSource(dir: string, connectorId: string, location: string): P
   } catch (err) {
     throw new SpecSyncError(`${location}: ${(err as Error).message}`)
   }
-  if (!isOpenApi(data)) throw new SpecSyncError(`${location}: não é uma spec OpenAPI 3.x nem Swagger 2.0`)
+  if (!isOpenApi(data)) throw new SpecSyncError(t('{location}: não é uma spec OpenAPI 3.x nem Swagger 2.0', { location }))
   const version = (data as { info?: { version?: unknown } }).info?.version
   return { type: 'openapi', location: stored, ...(typeof version === 'string' && { version }) }
 }
@@ -184,11 +185,11 @@ async function syncRoot(
   try {
     data = await readSourceLocation(root.location, dir)
   } catch (err) {
-    result.errors.push({ file: root.location, message: `não foi possível ler a spec: ${(err as Error).message}` })
+    result.errors.push({ file: root.location, message: t('não foi possível ler a spec: {message}', { message: (err as Error).message }) })
     return result
   }
   if (!isOpenApi(data)) {
-    result.errors.push({ file: root.location, message: 'não é uma spec OpenAPI 3.x nem Swagger 2.0' })
+    result.errors.push({ file: root.location, message: t('não é uma spec OpenAPI 3.x nem Swagger 2.0') })
     return result
   }
   const version = (data as { info?: { version?: unknown } }).info?.version
@@ -228,7 +229,7 @@ async function syncRoot(
     const dry = await applyProjectOps(dir, ops, { dryRun: true, actor: options.actor ?? 'app', ...(options.checkText && { checkText: options.checkText }) })
     if (!dry.ok) {
       for (const e of dry.errors) result.errors.push({ file: describeOp(ops[e.op]), message: e.message })
-      for (const c of dry.conflicts ?? []) result.errors.push({ file: c.path, message: 'o arquivo mudou durante o sync; rode de novo' })
+      for (const c of dry.conflicts ?? []) result.errors.push({ file: c.path, message: t('o arquivo mudou durante o sync; rode de novo') })
       return result
     }
     result.changes = dry.changes.map(({ path, action }) => ({ path, action }))
@@ -236,14 +237,14 @@ async function syncRoot(
       try {
         result.breaks = await breaksOf(dir, dry.changes)
       } catch (err) {
-        result.errors.push({ file: root.location, message: `não foi possível conferir o que o sync quebra: ${(err as Error).message}` })
+        result.errors.push({ file: root.location, message: t('não foi possível conferir o que o sync quebra: {message}', { message: (err as Error).message }) })
       }
     }
     if (options.apply && !result.errors.length) {
       const applied = await applyProjectOps(dir, ops, { actor: options.actor ?? 'app', ...(options.checkText && { checkText: options.checkText }) })
       if (!applied.ok) {
         for (const e of applied.errors) result.errors.push({ file: describeOp(ops[e.op]), message: e.message })
-        for (const c of applied.conflicts ?? []) result.errors.push({ file: c.path, message: 'o arquivo mudou durante o sync; rode de novo' })
+        for (const c of applied.conflicts ?? []) result.errors.push({ file: c.path, message: t('o arquivo mudou durante o sync; rode de novo') })
       }
     }
   }
@@ -259,7 +260,7 @@ function nowPrivate(plan: ImportPlan): WorkspaceProblem[] {
     for (const e of c.endpoints) {
       const change = e.sync?.changes.find((ch) => ch.field === 'requiresAuth')
       if (!change || e.sync!.decision !== 'spec' || change.before !== 'false' || change.after !== 'true') continue
-      out.push({ file: `${c.id}/${e.id}`, message: `${e.method} ${e.path} era público e passou a exigir autenticação: quem chama sem credencial passa a receber 401/403` })
+      out.push({ file: `${c.id}/${e.id}`, message: t('{method} {path} era público e passou a exigir autenticação: quem chama sem credencial passa a receber 401/403', { method: e.method, path: e.path }) })
     }
   }
   return out
@@ -311,7 +312,7 @@ function describeEndpoints(result: SpecSyncResult, plan: ImportPlan, project: Pr
 function dependentsOf(key: string, project: ProjectSnapshot, flows: Flow[]): string[] {
   const [connectorId, endpointId] = splitKey(key)
   const endpoint = project.connectors.get(connectorId)?.endpoints?.find((e) => e.id === endpointId)
-  const out = (endpoint?.scenarios ?? []).map((s) => `cenário ${s.id}`)
+  const out = (endpoint?.scenarios ?? []).map((s) => t('cenário {id}', { id: s.id }))
   for (const flow of flows) {
     for (const node of flow.nodes) {
       if (node.type !== 'request' || node.request.connector !== connectorId || node.request.endpoint !== endpointId) continue
@@ -381,7 +382,7 @@ async function copyWorkspace(from: string, to: string): Promise<void> {
       }
       if (!entry.isFile()) continue
       total += (await stat(join(from, path))).size
-      if (total > MAX_COPY_BYTES) throw new Error('a pasta do workspace passa de 200 MB')
+      if (total > MAX_COPY_BYTES) throw new Error(t('a pasta do workspace passa de 200 MB'))
       await mkdir(dirname(join(to, path)), { recursive: true })
       await cp(join(from, path), join(to, path))
     }

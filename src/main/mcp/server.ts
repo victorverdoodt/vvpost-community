@@ -21,6 +21,7 @@ import { isModernVersion, LEGACY_VERSIONS, META, ProtocolError, requestedVersion
 import { summarizeArgs, summarizeResult } from './activity'
 import type { McpActivityEvent } from '@shared/ipc'
 import { createSkillCatalog, SKILLS_CAPABILITY, SKILLS_EXTENSION, type SkillCatalog } from './skills'
+import { withLocale } from '../i18n'
 
 /** Versões do protocolo MCP que o servidor fala, da mais nova para a mais antiga (modernas e com initialize). */
 export const PROTOCOL_VERSIONS = SUPPORTED_VERSIONS
@@ -586,14 +587,15 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   return {
     sanitizer,
     pii,
-    async handle(message, signal) {
+    // O MCP responde em português, qualquer que seja o idioma da interface.
+    handle: (message, signal) => withLocale('pt-BR', async () => {
       if (Array.isArray(message)) {
         if (!message.length) return fail(null, RpcError.InvalidRequest, 'lote vazio')
         const out = (await Promise.all(message.map((m) => handleOne(m, signal)))).filter((r): r is JsonRpcResponse => r !== null)
         return out.length ? out : null
       }
       return handleOne(message, signal)
-    }
+    })
   }
 }
 

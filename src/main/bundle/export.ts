@@ -20,6 +20,7 @@ import { readSecretsStore, type SecretsStore } from '../workspace/vault'
 import { isSecretName, looksLikeSecretValue, slug } from '../importers/postman'
 import { bundleToOpenApi, OPENAPI_JSON_SUFFIX, OPENAPI_YAML_SUFFIX } from './openapi'
 import { bundleToPostman, COLLECTION_SUFFIX, ENVIRONMENT_SUFFIX } from './postman'
+import { t } from '../i18n'
 
 /** Nome padrão do arquivo de pacote. */
 export const BUNDLE_SUFFIX = '.vvpost.bundle.json'
@@ -59,7 +60,7 @@ export async function exportBundle(
 ): Promise<ExportResult> {
   const ws = await loadWorkspace(dir)
   const flowCatalog = await loadFlows(dir)
-  const warnings: string[] = [...ws.issues, ...flowCatalog.issues].map((i) => `${i.file}: ${i.message} (fora do pacote)`)
+  const warnings: string[] = [...ws.issues, ...flowCatalog.issues].map((i) => t('{file}: {message} (fora do pacote)', { file: i.file, message: i.message }))
   const partial =
     selection.connectors !== undefined ||
     selection.endpoints !== undefined ||
@@ -72,8 +73,8 @@ export async function exportBundle(
   const flowIds = partial ? (selection.flows ?? []) : own.map((f) => f.flow.id)
   for (const id of flowIds) {
     const found = own.find((f) => f.flow.id === id)
-    if (!found && ws.connectors.has(id)) throw new ExportError(`"${id}" é um fluxo-base: escolha-o entre os conectores`)
-    if (!found) throw new ExportError(`fluxo "${id}" não existe no projeto`)
+    if (!found && ws.connectors.has(id)) throw new ExportError(t('"{id}" é um fluxo-base: escolha-o entre os conectores', { id }))
+    if (!found) throw new ExportError(t('fluxo "{id}" não existe no projeto', { id }))
     flows.push(structuredClone(found.flow))
   }
 
@@ -84,8 +85,8 @@ export async function exportBundle(
     const connectorId = ref.slice(0, slash)
     const endpointId = ref.slice(slash + 1)
     const c = ws.connectors.get(connectorId)
-    if (slash <= 0 || !c) throw new ExportError(`endpoint "${ref}": use <conector>/<endpoint> de um conector do projeto`)
-    if (!(c.endpoints ?? []).some((e) => e.id === endpointId)) throw new ExportError(`endpoint "${endpointId}" não existe em ${connectorId}`)
+    if (slash <= 0 || !c) throw new ExportError(t('endpoint "{ref}": use <conector>/<endpoint> de um conector do projeto', { ref }))
+    if (!(c.endpoints ?? []).some((e) => e.id === endpointId)) throw new ExportError(t('endpoint "{endpointId}" não existe em {connectorId}', { endpointId, connectorId }))
     let set = onlyEndpoints.get(connectorId)
     if (!set) onlyEndpoints.set(connectorId, (set = new Set()))
     set.add(endpointId)
@@ -95,16 +96,16 @@ export async function exportBundle(
   const parentsOnly: string[] = []
   const asked = partial ? [...(selection.connectors ?? []), ...onlyEndpoints.keys()] : [...ws.connectors.keys()]
   for (const id of asked) {
-    if (!ws.connectors.has(id)) throw new ExportError(`conector "${id}" não existe no projeto`)
+    if (!ws.connectors.has(id)) throw new ExportError(t('conector "{id}" não existe no projeto', { id }))
     wanted.add(id)
   }
   for (const flow of flows) {
     for (const id of flowConnectors(flow)) {
       if (!ws.connectors.has(id)) {
-        warnings.push(`o fluxo ${flow.id} usa o conector "${id}", que não está no projeto`)
+        warnings.push(t('o fluxo {id} usa o conector "{id2}", que não está no projeto', { id: flow.id, id2: id }))
       } else if (!wanted.has(id)) {
         wanted.add(id)
-        warnings.push(`conector ${id} incluído porque o fluxo ${flow.id} usa`)
+        warnings.push(t('conector {id} incluído porque o fluxo {id2} usa', { id, id2: flow.id }))
       }
     }
   }
@@ -114,7 +115,7 @@ export async function exportBundle(
       if (!ws.connectors.has(parent)) break
       wanted.add(parent)
       parentsOnly.push(parent)
-      warnings.push(`conector ${parent} incluído porque ${id} herda dele`)
+      warnings.push(t('conector {parent} incluído porque {id} herda dele', { parent, id }))
     }
   }
 
@@ -131,7 +132,7 @@ export async function exportBundle(
   const environments: Environment[] = []
   for (const id of envIds) {
     const env = ws.environments.get(id)
-    if (!env) throw new ExportError(`ambiente "${id}" não existe no projeto`)
+    if (!env) throw new ExportError(t('ambiente "{id}" não existe no projeto', { id }))
     environments.push(exportEnvironment(env, warnings))
   }
 
@@ -235,8 +236,8 @@ export async function exportAs(
   )
   if (leaks.length) {
     throw new ExportError(
-      `exportação recusada: o arquivo teria segredo.\n${describeLeaks(leaks).split('\n').slice(1, -1).join('\n')}\n` +
-        'Troque o valor por uma variável {{NOME}} de um ambiente, marcada como segredo.'
+      t('exportação recusada: o arquivo teria segredo.\n{x1}\n', { x1: describeLeaks(leaks).split('\n').slice(1, -1).join('\n') }) +
+        t('Troque o valor por uma variável {{NOME}} de um ambiente, marcada como segredo.')
     )
   }
   return { format, files, warnings: [...result.warnings, ...warnings], summary: result.summary }
@@ -271,7 +272,7 @@ function exportEnvironment(env: Environment, warnings: string[]): Environment {
     const looksSecret = !v.isSecret && v.value !== '' && (isSecretName(name) || looksLikeSecretValue(v.value))
     if (v.isSecret || looksSecret) {
       variables[name] = { type: 'string', value: REQUIRED_SECRET, isSecret: true, ...(v.description && { description: v.description }) }
-      if (looksSecret) warnings.push(`${env.id}: ${name} parece credencial e foi exportada como segredo pendente`)
+      if (looksSecret) warnings.push(t('{id}: {name} parece credencial e foi exportada como segredo pendente', { id: env.id, name }))
     } else {
       variables[name] = structuredClone(v)
     }
@@ -293,8 +294,8 @@ async function assertNoSecrets(dir: string, bundle: Bundle, text: string, store:
   const leaks = await findSecretLeaks(dir, files, secrets)
   if (leaks.length) {
     throw new ExportError(
-      `exportação recusada: o pacote teria segredo.\n${describeLeaks(leaks).split('\n').slice(1, -1).join('\n')}\n` +
-        'Troque o valor por uma variável {{NOME}} de um ambiente, marcada como segredo.'
+      t('exportação recusada: o pacote teria segredo.\n{x1}\n', { x1: describeLeaks(leaks).split('\n').slice(1, -1).join('\n') }) +
+        t('Troque o valor por uma variável {{NOME}} de um ambiente, marcada como segredo.')
     )
   }
 }

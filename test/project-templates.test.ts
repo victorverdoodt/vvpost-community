@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { validateConnector, validateEnvironment, validateFlow } from '@vvpost/schemas'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { resolveConnector } from '@vvpost/core/connectors/resolve'
-import { createFromTemplate, isProjectTemplate, PROJECT_TEMPLATES } from '../src/main/workspace/templates'
+import { createFromTemplate, isProjectTemplate, projectTemplates } from '../src/main/workspace/templates'
 
 const dirs: string[] = []
 const temp = async () => {
@@ -19,7 +19,7 @@ afterEach(async () => {
 
 describe('modelos de projeto', () => {
   it('cada modelo grava só os arquivos que anuncia, dentro do schema e com o vault fora do Git', async () => {
-    for (const t of PROJECT_TEMPLATES) {
+    for (const t of projectTemplates()) {
       const dir = await temp()
       expect(await createFromTemplate(dir, t.id)).toEqual(t.files)
       expect((await readdir(dir, { recursive: true })).map((f) => f.replaceAll('\\', '/')).filter((f) => f.includes('.')).sort()).toEqual(

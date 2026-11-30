@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Leitor de XML mínimo para o importador de WSDL: elementos, atributos, texto e namespaces, sem
  * DTD nem entidades externas (que nunca são buscadas). Não valida; um documento malformado dá erro
@@ -34,7 +35,7 @@ export function parseXml(source: string): XmlElement {
   const n = source.length
   const line = () => source.slice(0, i).split('\n').length
   const fail = (msg: string): never => {
-    throw new Error(`XML inválido na linha ${line()}: ${msg}`)
+    throw new Error(t('XML inválido na linha {x1}: {msg}', { x1: line(), msg }))
   }
   const stack: XmlElement[] = []
   let root: XmlElement | undefined
@@ -42,7 +43,7 @@ export function parseXml(source: string): XmlElement {
   while (i < n) {
     const lt = source.indexOf('<', i)
     if (lt === -1) {
-      if (source.slice(i).trim() && !stack.length) fail('texto fora do elemento raiz')
+      if (source.slice(i).trim() && !stack.length) fail(t('texto fora do elemento raiz'))
       stack.at(-1) && (stack.at(-1)!.text += decodeEntities(source.slice(i)))
       break
     }
@@ -50,16 +51,16 @@ export function parseXml(source: string): XmlElement {
     i = lt
     if (source.startsWith('<!--', i)) {
       const end = source.indexOf('-->', i + 4)
-      if (end === -1) fail('comentário sem fim')
+      if (end === -1) fail(t('comentário sem fim'))
       i = end + 3
     } else if (source.startsWith('<![CDATA[', i)) {
       const end = source.indexOf(']]>', i + 9)
-      if (end === -1) fail('CDATA sem fim')
+      if (end === -1) fail(t('CDATA sem fim'))
       if (stack.length) stack.at(-1)!.text += source.slice(i + 9, end)
       i = end + 3
     } else if (source.startsWith('<?', i)) {
       const end = source.indexOf('?>', i + 2)
-      if (end === -1) fail('instrução sem fim')
+      if (end === -1) fail(t('instrução sem fim'))
       i = end + 2
     } else if (source.startsWith('<!', i)) {
       // DOCTYPE (com subconjunto interno entre colchetes): ignorado, entidades declaradas nunca são expandidas.
@@ -72,14 +73,14 @@ export function parseXml(source: string): XmlElement {
       i++
     } else if (source.startsWith('</', i)) {
       const end = source.indexOf('>', i)
-      if (end === -1) fail('tag de fechamento sem fim')
+      if (end === -1) fail(t('tag de fechamento sem fim'))
       const name = source.slice(i + 2, end).trim()
       const open = stack.pop()
       if (!open || open.name !== name) fail(`</${name}> não fecha <${open?.name ?? '?'}>`)
       i = end + 1
     } else {
       const m = /^<([A-Za-z_][\w.:-]*)/.exec(source.slice(i, i + 256))
-      if (!m) fail('nome de elemento inválido')
+      if (!m) fail(t('nome de elemento inválido'))
       const name = m![1]!
       i += m![0].length
       const attrs: Record<string, string> = {}
@@ -96,7 +97,7 @@ export function parseXml(source: string): XmlElement {
           break
         }
         const a = /^([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/.exec(source.slice(i, i + 65536))
-        if (!a) fail(`atributo inválido em <${name}>`)
+        if (!a) fail(t('atributo inválido em <{name}>', { name }))
         attrs[a![1]!] = decodeEntities(a![3] ?? a![4] ?? '')
         i += a![0].length
       }
@@ -110,7 +111,7 @@ export function parseXml(source: string): XmlElement {
       const prefix = colon === -1 ? '' : name.slice(0, colon)
       const el: XmlElement = { name, local: colon === -1 ? name : name.slice(colon + 1), ns: scope[prefix] ?? '', attrs, children: [], text: '', scope }
       if (parent) parent.children.push(el)
-      else if (root) fail('mais de um elemento raiz')
+      else if (root) fail(t('mais de um elemento raiz'))
       else root = el
       if (!selfClosing) stack.push(el)
     }

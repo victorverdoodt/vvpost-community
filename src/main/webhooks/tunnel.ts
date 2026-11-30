@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { constants } from 'node:fs'
 import { access, chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { delimiter, dirname, join } from 'node:path'
+import { t } from '../i18n'
 
 /**
  * Dev Tunnels (Microsoft) para o servidor de webhooks: a mesma URL pública que o Visual Studio
@@ -110,7 +111,7 @@ export function runDevtunnel(
 
 function spawnError(err: Error, cmd: DevtunnelCommand): Error {
   const code = (err as NodeJS.ErrnoException).code
-  return new Error(code === 'ENOENT' ? `devtunnel não encontrado em ${cmd.file}` : `devtunnel não abriu (${code ?? err.message})`)
+  return new Error(code === 'ENOENT' ? t('devtunnel não encontrado em {file}', { file: cmd.file }) : t('devtunnel não abriu ({x1})', { x1: code ?? err.message }))
 }
 
 function lineReader(onLine: (line: string) => void) {
@@ -185,14 +186,14 @@ export async function devtunnelLogin(
       }
     }
   })
-  if (options.signal?.aborted) throw new Error('login cancelado')
+  if (options.signal?.aborted) throw new Error(t('login cancelado'))
   if (result.code !== 0) throw new Error(`o login no devtunnel falhou: ${tail(result.output)}`)
   const account = parseUserShow(result)
   return account.loggedIn ? account : devtunnelAccount(cmd, options.env)
 }
 
 const tail = (output: string, lines = 4) =>
-  output.trim().split('\n').slice(-lines).join(' ').trim() || 'sem saída'
+  output.trim().split('\n').slice(-lines).join(' ').trim() || t('sem saída')
 
 /** Ids de túnel: minúsculas, dígitos e hífen (e o sufixo .<cluster> que o CLI mostra). */
 export const TUNNEL_ID = /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9](\.[a-z0-9]+)?$/
@@ -273,19 +274,19 @@ export class DevtunnelLoginRequired extends Error {
  * túnel e o porto que já existem ficam como estão.
  */
 export async function ensurePersistentTunnel(cmd: DevtunnelCommand, tunnelId: string, port: number, env?: NodeJS.ProcessEnv): Promise<void> {
-  if (!TUNNEL_ID.test(tunnelId)) throw new Error(`id de túnel inválido "${tunnelId}": use minúsculas, dígitos e hífen`)
+  if (!TUNNEL_ID.test(tunnelId)) throw new Error(t('id de túnel inválido "{tunnelId}": use minúsculas, dígitos e hífen', { tunnelId }))
   const opts = { timeoutMs: 60_000, ...(env && { env }) }
   let show = await runDevtunnel(cmd, ['show', tunnelId], opts)
   if (show.code !== 0) {
     if (LOGIN_NEEDED.test(show.output) && !/not found/i.test(show.output)) throw new DevtunnelLoginRequired(tail(show.output))
     const created = await runDevtunnel(cmd, ['create', tunnelId, '--allow-anonymous'], opts)
-    if (created.code !== 0) throw new Error(`não deu para criar o túnel ${tunnelId}: ${tail(created.output)}`)
+    if (created.code !== 0) throw new Error(t('não deu para criar o túnel {tunnelId}: {x2}', { tunnelId, x2: tail(created.output) }))
     show = { code: 0, output: '' }
   }
   if (new RegExp(`\\b${port}\\b`).test(show.output)) return
   const added = await runDevtunnel(cmd, ['port', 'create', tunnelId, '-p', String(port), '--protocol', 'http'], opts)
   if (added.code === 0 || /already exists|conflict/i.test(added.output)) return
-  throw new Error(`não deu para abrir a porta ${port} no túnel ${tunnelId}: ${tail(added.output)}`)
+  throw new Error(t('não deu para abrir a porta {port} no túnel {tunnelId}: {x3}', { port, tunnelId, x3: tail(added.output) }))
 }
 
 /**
@@ -353,7 +354,7 @@ export function hostTunnel(cmd: DevtunnelCommand, options: OpenTunnelOptions): P
 
   return new Promise<RunningTunnel>((resolve, reject) => {
     const timer = setTimeout(() => {
-      settle?.(new Error(`o devtunnel não mostrou a URL em ${Math.round((options.timeoutMs ?? 60_000) / 1000)} s: ${tail(recent.join('\n'))}`))
+      settle?.(new Error(t('o devtunnel não mostrou a URL em {x1} s: {x2}', { x1: Math.round((options.timeoutMs ?? 60_000) / 1000), x2: tail(recent.join('\n')) })))
       void close()
     }, options.timeoutMs ?? 60_000)
     settle = (outcome) => {
@@ -366,7 +367,7 @@ export function hostTunnel(cmd: DevtunnelCommand, options: OpenTunnelOptions): P
     void exited.then(({ code, output }) => {
       if (!settle) return
       const detail = tail(output)
-      settle(LOGIN_NEEDED.test(output) ? new DevtunnelLoginRequired(detail) : new Error(`o devtunnel saiu (código ${code}) antes de abrir o túnel: ${detail}`))
+      settle(LOGIN_NEEDED.test(output) ? new DevtunnelLoginRequired(detail) : new Error(t('o devtunnel saiu (código {code}) antes de abrir o túnel: {detail}', { code, detail })))
     })
   })
 }
@@ -401,12 +402,12 @@ export async function installDevtunnel(
 ): Promise<DevtunnelCommand> {
   const platform = options.platform ?? process.platform
   const url = devtunnelDownloadUrl(platform, options.arch ?? process.arch)
-  if (!url) throw new Error(`o devtunnel não tem download para ${platform}/${options.arch ?? process.arch}`)
+  if (!url) throw new Error(t('o devtunnel não tem download para {platform}/{x2}', { platform, x2: options.arch ?? process.arch }))
   const response = await (options.fetch ?? fetch)(url, { redirect: 'follow' })
-  if (!response.ok) throw new Error(`o download do devtunnel respondeu ${response.status}`)
-  if (response.url && !response.url.startsWith('https://')) throw new Error('o download do devtunnel saiu do HTTPS')
+  if (!response.ok) throw new Error(t('o download do devtunnel respondeu {status}', { status: response.status }))
+  if (response.url && !response.url.startsWith('https://')) throw new Error(t('o download do devtunnel saiu do HTTPS'))
   const bytes = new Uint8Array(await response.arrayBuffer())
-  if (bytes.length < 1024 * 1024 || !looksExecutable(bytes, platform)) throw new Error('o download do devtunnel não trouxe um executável')
+  if (bytes.length < 1024 * 1024 || !looksExecutable(bytes, platform)) throw new Error(t('o download do devtunnel não trouxe um executável'))
   const file = managedDevtunnelPath(userDataDir, platform)
   await mkdir(dirname(file), { recursive: true })
   const tmp = `${file}.download`

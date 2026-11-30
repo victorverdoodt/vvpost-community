@@ -1,6 +1,7 @@
 import type { LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { resolveConnector } from '@vvpost/core/connectors/resolve'
 import type { FlowCatalog } from '@vvpost/core/types'
+import { t } from '../i18n'
 
 export interface WorkspaceProblem {
   file: string
@@ -38,10 +39,10 @@ export async function workspaceProblems(
         if (!check.issues.length) continue
         const issue = {
           file: file(e.id),
-          message: `${e.id}: ${check.label.toLowerCase()} fora do bodySchema (${check.issues
+          message: t('{id}: {x2} fora do bodySchema ({x3})', { id: e.id, x2: check.label.toLowerCase(), x3: check.issues
             .slice(0, 3)
             .map((i) => `${i.path || '/'}: ${i.message}`)
-            .join('; ')})`
+            .join('; ') })
         }
         if (check.source === 'body' || strict) problems.push(issue)
         else warnings.push(issue)
@@ -62,7 +63,7 @@ export async function workspaceProblems(
         if (!stale.length) continue
         const issue = {
           file: ws.flowSources?.get(`${id}/${e.id}`) ?? ws.connectorFiles.get(id)!,
-          message: `${e.id}: o cenário ${sc.name} dá valor a ${stale.map((p) => `{${p}}`).join(', ')}, que o caminho ${e.path} não tem`
+          message: t('{id}: o cenário {name} dá valor a {x3}, que o caminho {path} não tem', { id: e.id, name: sc.name, x3: stale.map((p) => `{${p}}`).join(', '), path: e.path })
         }
         ;(strict ? problems : warnings).push(issue)
       }

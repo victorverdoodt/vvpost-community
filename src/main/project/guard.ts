@@ -7,6 +7,7 @@ import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
 import type { Draft, DraftSnapshot } from './apply'
 import { ProjectOpError, type ProjectApplyResult, type ProjectOp } from './ops'
 import { codeFingerprint, flowReviewKey } from './review'
+import { t } from '../i18n'
 
 /**
  * O que o usuário confirma em cada marca de revisão, para o app mostrar sem abrir o arquivo:
@@ -19,14 +20,14 @@ export function reviewReasons(draft: Draft, keys: readonly string[]): Record<str
     if (key.startsWith('flow:')) {
       const flow = draft.flows.get(key.slice('flow:'.length))?.doc
       const code = flow?.nodes.filter((n) => n.type === 'python' || n.type === 'plugin').map((n) => n.name) ?? []
-      if (code.length) reasons[key] = `nós de código: ${code.join(', ')}`
+      if (code.length) reasons[key] = t('nós de código: {x1}', { x1: code.join(', ') })
       continue
     }
     try {
       const c = resolveConnector(key, catalog)
       const parts = [`auth: ${c.auth ? `${describeAuth(c.auth.config)} (de ${c.auth.from})` : 'nenhuma'}`]
       if (c.baseUrl) parts.push(`destino: ${c.baseUrl}${c.basePath}`)
-      if (c.tls) parts.push(`mTLS de ${c.tls.from}`)
+      if (c.tls) parts.push(t('mTLS de {from}', { from: c.tls.from }))
       reasons[key] = parts.join(' · ')
     } catch {
       // Herança quebrada: a validação do lote já recusou.
@@ -53,21 +54,21 @@ export const aiGuard = {
     switch (op.op) {
       case 'storeSecret':
         throw new ProjectOpError(
-          'a IA não grava valores de segredo; crie a variável com secret: true e o usuário preenche o valor no app (Git › pendências)'
+          t('a IA não grava valores de segredo; crie a variável com secret: true e o usuário preenche o valor no app (Git › pendências)')
         )
       case 'setVariable': {
         const current = draft.environments.get(op.environmentId)?.doc.variables[op.name]
         const secret = op.secret ?? current?.isSecret ?? false
         if (current?.isSecret && op.secret === false) {
-          throw new ProjectOpError(`${op.name} é segredo em "${op.environmentId}"; a IA não transforma um segredo em texto puro`)
+          throw new ProjectOpError(t('{name} é segredo em "{environmentId}"; a IA não transforma um segredo em texto puro', { name: op.name, environmentId: op.environmentId }))
         }
         if (secret && op.value !== undefined) {
           throw new ProjectOpError(
-            `${op.name}: a IA não grava valores de segredo; omita value (fica ${REQUIRED_SECRET}) e o usuário preenche no app`
+            t('{name}: a IA não grava valores de segredo; omita value (fica {REQUIRED_SECRET}) e o usuário preenche no app', { name: op.name, REQUIRED_SECRET })
           )
         }
         if (!secret && op.value !== undefined && isCredentialValue(op.name, op.value)) {
-          throw new ProjectOpError(`${op.name} tem nome de credencial: crie com secret: true, sem value`)
+          throw new ProjectOpError(t('{name} tem nome de credencial: crie com secret: true, sem value', { name: op.name }))
         }
         return
       }
@@ -75,15 +76,15 @@ export const aiGuard = {
         const doc = draft.environments.get(op.environment?.id)?.doc
         // Renomear não tira a proteção de produção: quem libera é o usuário, com "protected": false no arquivo.
         if (doc && op.environment.name !== undefined && isProtectedEnvironment(doc) && !isProtectedEnvironment({ ...doc, name: op.environment.name })) {
-          throw new ProjectOpError(`"${doc.id}" é ambiente protegido (produção); a IA não muda o nome para tirar a proteção`)
+          throw new ProjectOpError(t('"{id}" é ambiente protegido (produção); a IA não muda o nome para tirar a proteção', { id: doc.id }))
         }
         const current = doc?.variables ?? {}
         for (const [name, v] of Object.entries(op.environment?.variables ?? {})) {
           if (current[name]?.isSecret && !v.isSecret && op.overwriteValues) {
-            throw new ProjectOpError(`${name} é segredo em "${op.environment.id}"; a IA não transforma um segredo em texto puro`)
+            throw new ProjectOpError(t('{name} é segredo em "{id}"; a IA não transforma um segredo em texto puro', { name, id: op.environment.id }))
           }
           if (!v.isSecret && isCredentialValue(name, v.value)) {
-            throw new ProjectOpError(`${name} tem nome de credencial: declare com isSecret: true e value ${REQUIRED_SECRET}`)
+            throw new ProjectOpError(t('{name} tem nome de credencial: declare com isSecret: true e value {REQUIRED_SECRET}', { name, REQUIRED_SECRET }))
           }
         }
         return
@@ -104,7 +105,7 @@ export const aiGuard = {
       const missing: string[] = []
       const out = restoreRedacted(doc, before, where, missing) as T
       for (const path of missing) {
-        result.errors.push({ op, message: `${path} é ${REDACTED}: não há valor anterior nesse lugar para manter; use uma variável {{NOME}}` })
+        result.errors.push({ op, message: t('{path} é {redacted}: não há valor anterior nesse lugar para manter; use uma variável {{NOME}}', { path, redacted: REDACTED }) })
       }
       return out
     }
@@ -115,7 +116,7 @@ export const aiGuard = {
     for (const [id, e] of draft.environments) if (e.dirty) e.doc = fix(e.doc, envs.get(id), id, e.op)
     for (const [id, e] of draft.flows) if (e.dirty) e.doc = fix(e.doc, original.flows.get(id), id, e.op)
     for (const [file, d] of draft.docs) {
-      if (d.text?.includes(REDACTED)) result.errors.push({ op: d.op, message: `${file}: o texto tem ${REDACTED}; escreva a documentação sem valores de credencial` })
+      if (d.text?.includes(REDACTED)) result.errors.push({ op: d.op, message: t('{file}: o texto tem {REDACTED}; escreva a documentação sem valores de credencial', { file, REDACTED }) })
     }
   },
 
@@ -124,17 +125,17 @@ export const aiGuard = {
     for (const [id, e] of draft.flows) {
       if (!e.dirty) continue
       const before = original.flows.get(id)
-      const had = before ? new Set(walkRefs(outsideAuth(before), secrets, `fluxo ${id}`)) : new Set<string>()
-      for (const ref of walkRefs(outsideAuth(e.doc), secrets, `fluxo ${id}`)) {
+      const had = before ? new Set(walkRefs(outsideAuth(before), secrets, t('fluxo {id}', { id }))) : new Set<string>()
+      for (const ref of walkRefs(outsideAuth(e.doc), secrets, t('fluxo {id}', { id }))) {
         if (!had.has(ref)) {
-          result.errors.push({ op: e.op, message: `${ref.replace('\n', ' referencia o segredo ')}; num fluxo, a credencial vem da auth do conector do nó` })
+          result.errors.push({ op: e.op, message: t('{x1}; num fluxo, a credencial vem da auth do conector do nó', { x1: ref.replace('\n', t(' referencia o segredo ')) }) })
         }
       }
       const code = e.doc.nodes.filter((n) => n.type === 'python' || n.type === 'plugin').map((n) => n.name)
       if (code.length) {
         result.warnings.push({
           op: e.op,
-          message: `o fluxo "${id}" tem nós com código (${code.join(', ')}): o usuário deve revisar antes de rodar no app`
+          message: t('o fluxo "{id}" tem nós com código ({x2}): o usuário deve revisar antes de rodar no app', { id, x2: code.join(', ') })
         })
       }
       // Código escrito ou mudado pela IA só roda pelo MCP depois que o usuário revisar (review.ts).

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { ConfigError } from '@vvpost/core/connectors/errors'
 import { projectDir, projectLayout } from '@vvpost/core/projects'
+import { t } from '../i18n'
 
 /**
  * Projetos de referência (docs/git-workspace.md, Projeto de referência): um vvpost.project.json com
@@ -42,7 +43,7 @@ export async function resolveProject(dir: string, id: string): Promise<ProjectTa
     return { dir: await fromSpec(resolve(folder, openapi)), reference: { project: id, source: 'openapi', location: openapi } }
   }
   const tried = [workspace && `workspace ${workspace}`, openapi && `openapi ${openapi}`].filter(Boolean).join(', ')
-  throw new ConfigError(`o projeto de referência "${id}" não achou nenhuma fonte (${tried}, relativas a ${project.folder}/)`)
+  throw new ConfigError(t('o projeto de referência "{id}" não achou nenhuma fonte ({tried}, relativas a {folder}/)', { id, tried, folder: project.folder }))
 }
 
 function isDir(path: string): boolean {
@@ -64,7 +65,7 @@ async function fromSpec(spec: string): Promise<string> {
     const { prepareImport, writeImport } = await import('../importers')
     const prepared = await prepareImport([spec])
     const errors = [...prepared.readErrors, ...prepared.result.errors, ...prepared.invalid]
-    if (errors.length) throw new ConfigError(`a spec ${spec} não deu um catálogo: ${errors[0]!.message}`)
+    if (errors.length) throw new ConfigError(t('a spec {spec} não deu um catálogo: {message}', { spec, message: errors[0]!.message }))
     // Grava ao lado e troca de uma vez: duas sessões ao mesmo tempo não leem uma pasta pela metade.
     const tmp = `${dir}.${randomUUID()}`
     await mkdir(tmp, { recursive: true })

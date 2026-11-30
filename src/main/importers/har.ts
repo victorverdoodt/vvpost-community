@@ -1,5 +1,6 @@
 import { asString, baseName, isObject, postmanAuth, postmanUrl, rawBody, type ForeignConversion, type KeyValue } from './foreign'
 import type { ImportWarning } from './postman'
+import { t } from '../i18n'
 
 /**
  * Importador de HAR (HTTP Archive 1.2, o que o DevTools do navegador, o Charles, o Fiddler e o
@@ -77,7 +78,7 @@ export function convertHar(file: string, data: unknown): ForeignConversion {
   const name = baseName(file)
   const out: ForeignConversion = { format: 'har', name, postman: [], warnings, errors: [] }
   if (!isHar(data)) {
-    out.errors.push({ file, message: 'não parece um arquivo HAR (log.entries)' })
+    out.errors.push({ file, message: t('não parece um arquivo HAR (log.entries)') })
     return out
   }
   const entries = ((data as Obj)['log'] as Obj)['entries'] as unknown[]
@@ -124,15 +125,15 @@ export function convertHar(file: string, data: unknown): ForeignConversion {
     }
   }
   if (!groups.size) {
-    out.errors.push({ file, message: 'o HAR não tem chamadas de API (só arquivos estáticos ou nada)' })
+    out.errors.push({ file, message: t('o HAR não tem chamadas de API (só arquivos estáticos ou nada)') })
     return out
   }
   const left: string[] = []
   if (skipped.static) left.push(`${skipped.static} arquivo(s) estático(s)`)
-  if (skipped.preflight) left.push(`${skipped.preflight} preflight(s) de CORS`)
-  if (skipped.other) left.push(`${skipped.other} chamada(s) sem URL HTTP(S) ou com método sem suporte`)
+  if (skipped.preflight) left.push(t('{preflight} preflight(s) de CORS', { preflight: skipped.preflight }))
+  if (skipped.other) left.push(t('{other} chamada(s) sem URL HTTP(S) ou com método sem suporte', { other: skipped.other }))
   if (left.length) warnings.push({ source: name, message: `ficaram de fora: ${left.join(', ')}.` })
-  if (repeated) warnings.push({ source: name, message: `${repeated} chamada(s) repetida(s) do mesmo método e caminho entraram só como exemplos de resposta da primeira.` })
+  if (repeated) warnings.push({ source: name, message: t('{repeated} chamada(s) repetida(s) do mesmo método e caminho entraram só como exemplos de resposta da primeira.', { repeated }) })
 
   const folders = [...groups.values()].map((g) => folder(g, name, warnings))
   const collection: Obj = {
@@ -158,7 +159,7 @@ function folder(group: Group, trail: string, warnings: ImportWarning[]): Obj {
   const shared = auths[0] && auths.every((a) => a === auths[0]) ? auths[0] : undefined
   const auth = shared ? authOf(shared) : undefined
   const host = group.origin.replace(/^https?:\/\//, '')
-  if (shared && !auth) warnings.push({ source: `${trail} › ${host}`, message: 'Authorization repetido em todas as chamadas ficou em cada requisição.' })
+  if (shared && !auth) warnings.push({ source: `${trail} › ${host}`, message: t('Authorization repetido em todas as chamadas ficou em cada requisição.') })
   return {
     name: host,
     item: items.map((i) => request(i.entry, i.name, auth ? 'authorization' : undefined, [...i.responses.values()])),

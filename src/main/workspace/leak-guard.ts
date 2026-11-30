@@ -2,6 +2,7 @@ import { validateConnector, validateFlow } from '@vvpost/schemas'
 import { literalSecrets } from '@vvpost/core/connectors/edit'
 import { literalFlowSecrets } from '@vvpost/core/flows/workspace'
 import { readSecretsStore, type SecretsStore } from './vault'
+import { t } from '../i18n'
 
 /**
  * Valores locais mais curtos que isto não são procurados nos arquivos: "1234" ou
@@ -61,7 +62,7 @@ export async function findSecretLeaks(
   for (const [envId, vars] of Object.entries(secrets)) {
     for (const [name, value] of Object.entries(vars ?? {})) {
       if (typeof value !== 'string' || value.length < MIN_KNOWN_SECRET_LENGTH) continue
-      known.push({ forms: encodedForms(value), label: `o valor do segredo ${name} do ambiente ${envId}` })
+      known.push({ forms: encodedForms(value), label: t('o valor do segredo {name} do ambiente {envId}', { name, envId }) })
     }
   }
 
@@ -71,7 +72,7 @@ export async function findSecretLeaks(
     for (const k of known) {
       if (k.forms.some((f) => content.includes(f))) leaks.push({ file: path, reason: k.label })
     }
-    if (PRIVATE_KEY.test(content)) leaks.push({ file: path, reason: 'uma chave privada PEM' })
+    if (PRIVATE_KEY.test(content)) leaks.push({ file: path, reason: t('uma chave privada PEM') })
     if (path.endsWith(CONNECTOR_SUFFIX) || path.endsWith(FLOW_SUFFIX)) {
       let doc: unknown
       try {
@@ -80,7 +81,7 @@ export async function findSecretLeaks(
         continue
       }
       const fields = path.endsWith(FLOW_SUFFIX) ? flowFields(doc) : connectorFields(doc)
-      for (const field of fields) leaks.push({ file: path, reason: `credencial literal em ${field}` })
+      for (const field of fields) leaks.push({ file: path, reason: t('credencial literal em {field}', { field }) })
     }
   }
   return leaks
@@ -91,7 +92,7 @@ export function describeLeaks(leaks: SecretLeak[]): string {
   const lines = leaks.slice(0, 5).map((l) => `${l.file}: ${l.reason}`)
   if (leaks.length > 5) lines.push(`e mais ${leaks.length - 5}`)
   return (
-    `Commit bloqueado: segredo em arquivo versionado.\n${lines.join('\n')}\n` +
-    'Troque o valor por uma variável {{NOME}} de um ambiente, marcada como segredo, ou tire o arquivo do commit.'
+    t('Commit bloqueado: segredo em arquivo versionado.\n{x1}\n', { x1: lines.join('\n') }) +
+    t('Troque o valor por uma variável {{NOME}} de um ambiente, marcada como segredo, ou tire o arquivo do commit.')
   )
 }

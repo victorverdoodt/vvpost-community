@@ -50,15 +50,15 @@ function stableJson(v: unknown): string {
  * do projeto) tem no mesmo caminho e `target` não tem. Muda e devolve `target`.
  */
 export function keepSensitiveMarks<T>(target: T, source: unknown): T {
-  const walk = (t: unknown, s: unknown, depth: number): void => {
+  const walk = (tt: unknown, s: unknown, depth: number): void => {
     if (depth > 64) return
-    if (Array.isArray(t) && Array.isArray(s)) {
-      t.forEach((item, i) => walk(item, s[i], depth + 1))
+    if (Array.isArray(tt) && Array.isArray(s)) {
+      tt.forEach((item, i) => walk(item, s[i], depth + 1))
       return
     }
-    if (!isObject(t) || !isObject(s)) return
-    if (s[SENSITIVE] !== undefined && t[SENSITIVE] === undefined) t[SENSITIVE] = structuredClone(s[SENSITIVE])
-    for (const [k, v] of Object.entries(t)) if (typeof v === 'object' && v !== null) walk(v, s[k], depth + 1)
+    if (!isObject(tt) || !isObject(s)) return
+    if (s[SENSITIVE] !== undefined && tt[SENSITIVE] === undefined) tt[SENSITIVE] = structuredClone(s[SENSITIVE])
+    for (const [k, v] of Object.entries(tt)) if (typeof v === 'object' && v !== null) walk(v, s[k], depth + 1)
   }
   walk(target, source, 0)
   return target

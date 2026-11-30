@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { GitBranch, GitChange, GitChangeKind, GitOperation } from '@shared/ipc'
+import { t } from '../i18n'
 
 /**
  * Git do workspace pelo executável `git` do sistema, como o VS Code faz: usa a
@@ -50,9 +51,9 @@ export async function git(
         if (!err) return resolve(stdout)
         const e = err as NodeJS.ErrnoException & { killed?: boolean; signal?: string }
         if (e.code === 'ENOENT') {
-          return reject(new GitError('Git não encontrado no PATH. Instale o Git e reabra o VVPost.', 'NOT_INSTALLED'))
+          return reject(new GitError(t('Git não encontrado no PATH. Instale o Git e reabra o VVPost.'), 'NOT_INSTALLED'))
         }
-        if (e.killed && e.signal) return reject(new GitError(`git ${args[0]} passou do tempo limite`, 'TIMEOUT'))
+        if (e.killed && e.signal) return reject(new GitError(t('git {x1} passou do tempo limite', { x1: args[0] }), 'TIMEOUT'))
         // Avisos (ex.: "LF will be replaced by CRLF" no Windows) não escondem o erro de verdade.
         // Sem erro no stderr, a explicação está no stdout (ex.: "nothing to commit").
         const split = (text: string) => text.trim().split(/\r?\n/).filter(Boolean)
@@ -88,7 +89,7 @@ export function catFiles(cwd: string, specs: readonly string[]): Promise<(string
       (err, stdout) => {
         if (err) {
           const e = err as NodeJS.ErrnoException
-          return reject(new GitError(e.code === 'ENOENT' ? 'Git não encontrado no PATH. Instale o Git e reabra o VVPost.' : e.message, e.code === 'ENOENT' ? 'NOT_INSTALLED' : 'FAILED'))
+          return reject(new GitError(e.code === 'ENOENT' ? t('Git não encontrado no PATH. Instale o Git e reabra o VVPost.') : e.message, e.code === 'ENOENT' ? 'NOT_INSTALLED' : 'FAILED'))
         }
         resolve(parseBatch(stdout as Buffer, specs.length))
       }
@@ -362,7 +363,7 @@ export async function push(dir: string, upstream: string | null): Promise<void> 
   if (upstream) return void (await git(dir, ['push'], { timeoutMs: NETWORK_TIMEOUT_MS }))
   const all = await remotes(dir)
   const remote = all.includes('origin') ? 'origin' : all[0]
-  if (!remote) throw new GitError('O repositório não tem remoto configurado para o push.', 'FAILED')
+  if (!remote) throw new GitError(t('O repositório não tem remoto configurado para o push.'), 'FAILED')
   await git(dir, ['push', '-u', remote, 'HEAD'], { timeoutMs: NETWORK_TIMEOUT_MS })
 }
 

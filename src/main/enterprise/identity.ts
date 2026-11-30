@@ -1,6 +1,7 @@
 import type { EnterpriseAgentPolicy, EnterpriseIdentity, EnterprisePolicy } from '@shared/ipc'
 import { registerIdentityProvider, type IdentityProvider } from '../identity'
 import { EnterpriseModuleMissingError, loadEnterpriseModule, type EnterpriseIdentityExtension, type EnterpriseSecretsModule } from '../secret-engine/backend'
+import { t } from '../i18n'
 
 const STATUSES = new Set(['signedOut', 'signingIn', 'signedIn', 'expired'])
 
@@ -93,11 +94,11 @@ export function safeOpen(openExternal: (url: string) => Promise<void>): (url: st
     try {
       u = new URL(url)
     } catch {
-      throw new Error('O módulo Enterprise pediu para abrir um endereço de login inválido.')
+      throw new Error(t('O módulo Enterprise pediu para abrir um endereço de login inválido.'))
     }
     const loopback = u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '[::1]'
     if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loopback)) {
-      throw new Error(`Login recusado: o endereço precisa ser https (veio ${u.protocol}).`)
+      throw new Error(t('Login recusado: o endereço precisa ser https (veio {protocol}).', { protocol: u.protocol }))
     }
     await openExternal(u.href)
   }

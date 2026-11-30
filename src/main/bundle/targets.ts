@@ -1,5 +1,6 @@
 import { REQUIRED_SECRET, type Bundle, type Connector, type ConnectorAuth, type Environment, type HttpHeaders } from '@vvpost/schemas'
 import { resolveConnector, type ResolvedConnector } from '@vvpost/core/connectors/resolve'
+import { t } from '../i18n'
 
 /**
  * O que os exportadores para formatos de fora (Postman e OpenAPI) leem do pacote do VVPost:
@@ -27,7 +28,7 @@ export function viewBundle(bundle: Bundle): BundleView {
     try {
       resolved.set(c.id, resolveConnector(c.id, byId))
     } catch (err) {
-      warnings.push(`${c.id}: ${(err as Error).message} (fora da exportação)`)
+      warnings.push(t('{id}: {message} (fora da exportação)', { id: c.id, message: (err as Error).message }))
     }
   }
   const children = new Map<string, Connector[]>()

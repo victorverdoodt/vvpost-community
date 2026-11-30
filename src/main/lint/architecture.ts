@@ -15,6 +15,7 @@ import {
 import type { LintWorkspaceDocument } from '@vvpost/core/lint'
 import { plainFlows } from '@vvpost/core/flows/workspace'
 import { catFiles, git } from '../workspace/git'
+import { t } from '../i18n'
 
 /**
  * A documentação de arquitetura além do que o core vê no texto (docs/documentation.md):
@@ -198,8 +199,13 @@ export async function historyDrift(dir: string, ws: LoadedWorkspace, flows: Flow
       marked.add(key)
       items.push({
         code: 'doc-stale-since-change',
-        message: `o ${kind === 'connector' ? 'conector' : 'fluxo'} ${id} mudou depois do último commit desta página (${commit.slice(0, 7)}, ${date}): ${changes.slice(0, 6).join(', ')}${changes.length > 6 ? `, e mais ${changes.length - 6}` : ''}`,
-        hint: 'Revise a página e os diagramas dela. Se ela já estiver em dia, registre a revisão (por exemplo <!-- vvpost:revisado AAAA-MM-DD -->) e faça o commit: o aviso some quando a página muda depois da mudança.',
+        message: (() => {
+          const vars = { id, commit: commit.slice(0, 7), date, changes: changes.slice(0, 6).join(', ') + (changes.length > 6 ? t(', e mais {n}', { n: changes.length - 6 }) : '') }
+          return kind === 'connector'
+            ? t('o conector {id} mudou depois do último commit desta página ({commit}, {date}): {changes}', vars)
+            : t('o fluxo {id} mudou depois do último commit desta página ({commit}, {date}): {changes}', vars)
+        })(),
+        hint: t('Revise a página e os diagramas dela. Se ela já estiver em dia, registre a revisão (por exemplo <!-- vvpost:revisado AAAA-MM-DD -->) e faça o commit: o aviso some quando a página muda depois da mudança.'),
         file,
         ...(line !== undefined && { line }),
         label: id,

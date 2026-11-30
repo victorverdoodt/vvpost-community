@@ -5,6 +5,7 @@ import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
 import type { FlowCatalog, FlowRunInput, FlowRunReport, ScenarioRunInput, ScenarioRunReport, WebhookEvent, WebhookTriggerResult } from '@vvpost/core/types'
 import { flowReviewKey, markUnreviewedFlows, readReviewMarks } from '../project/review'
 import type { WebhookInbox } from './inbox'
+import { t } from '../i18n'
 
 /** Disparos rodando ao mesmo tempo e esperando a vez, no máximo; além disso o evento é pulado. */
 export const TRIGGER_CONCURRENCY = 2
@@ -40,10 +41,10 @@ export function createTriggerQueue(options: {
   let running = 0
 
   const set = (job: TriggerJob, patch: Partial<WebhookTriggerResult>) => {
-    const t = job.hook.trigger!
+    const tt = job.hook.trigger!
     const base: WebhookTriggerResult = {
-      kind: t.flow !== undefined ? 'flow' : 'scenarios',
-      target: t.flow ?? t.connector ?? '',
+      kind: tt.flow !== undefined ? 'flow' : 'scenarios',
+      target: tt.flow ?? tt.connector ?? '',
       environmentId: job.environmentId,
       status: 'queued'
     }
@@ -74,7 +75,7 @@ export function createTriggerQueue(options: {
       const environmentId = hook.trigger.environment ?? options.environment ?? ''
       const job = { event, hook, environmentId }
       if (queue.length >= maxQueued) {
-        set(job, { status: 'skipped', message: `fila de disparos cheia (${maxQueued} esperando): evento não disparou` })
+        set(job, { status: 'skipped', message: t('fila de disparos cheia ({maxQueued} esperando): evento não disparou', { maxQueued }) })
         return
       }
       set(job, { status: 'queued' })
@@ -84,7 +85,7 @@ export function createTriggerQueue(options: {
     /** Cancela o que está rodando e descarta a fila (servidor desligado). */
     close() {
       controller.abort()
-      for (const job of queue.splice(0)) set(job, { status: 'skipped', message: 'servidor de webhooks desligado' })
+      for (const job of queue.splice(0)) set(job, { status: 'skipped', message: t('servidor de webhooks desligado') })
     }
   }
 }
@@ -107,30 +108,30 @@ export interface TriggerRun extends TriggerOutcome {
  * código não revisado, ou conector com auth ou destino alterados pela IA, não dispara.
  */
 export async function runTrigger(job: TriggerJob, rt: TriggerRuntime, signal: AbortSignal): Promise<TriggerRun> {
-  const t = job.hook.trigger!
+  const tt = job.hook.trigger!
   const ws = await rt.loadWorkspace()
   if (job.environmentId && !ws.environments.has(job.environmentId)) {
-    return { status: 'error', message: `ambiente "${job.environmentId}" não existe no workspace` }
+    return { status: 'error', message: t('ambiente "{environmentId}" não existe no workspace', { environmentId: job.environmentId }) }
   }
   // Disparo sem ninguém olhando não vai a um ambiente protegido: lá, cada disparo é confirmado no app.
   const env = job.environmentId ? ws.environments.get(job.environmentId) : undefined
   if (isProtectedEnvironment(env)) {
-    return { status: 'skipped', message: `"${env!.name}" é um ambiente protegido (produção): o disparo automático não roda lá. "protected": false no arquivo do ambiente libera` }
+    return { status: 'skipped', message: t('"{name}" é um ambiente protegido (produção): o disparo automático não roda lá. "protected": false no arquivo do ambiente libera', { name: env!.name }) }
   }
   await markUnreviewedFlows(rt.workspaceDir)
   const marks = await readReviewMarks(rt.workspaceDir)
   const pendingReview = (ids: Iterable<string>) => {
     const pending = [...new Set(ids)].filter((id) => marks[id])
     return pending.length
-      ? `${pending.map((id) => `"${id}"`).join(', ')} teve auth, destino ou credenciais alterados pela IA e espera a revisão no Catálogo`
+      ? t('{x1} teve auth, destino ou credenciais alterados pela IA e espera a revisão no Catálogo', { x1: pending.map((id) => `"${id}"`).join(', ') })
       : null
   }
 
-  if (t.flow !== undefined) {
-    const found = (await rt.loadFlows()).flows.find((f) => f.flow.id === t.flow)
-    if (!found) return { status: 'error', message: `fluxo "${t.flow}" não existe no workspace` }
+  if (tt.flow !== undefined) {
+    const found = (await rt.loadFlows()).flows.find((f) => f.flow.id === tt.flow)
+    if (!found) return { status: 'error', message: t('fluxo "{flow}" não existe no workspace', { flow: tt.flow }) }
     if (marks[flowReviewKey(found.flow.id)]) {
-      return { status: 'skipped', message: `"${found.flow.id}" tem nós de código escritos ou mudados pela IA e espera a revisão no Flow Studio` }
+      return { status: 'skipped', message: t('"{id}" tem nós de código escritos ou mudados pela IA e espera a revisão no Flow Studio', { id: found.flow.id }) }
     }
     const review = pendingReview(found.flow.nodes.flatMap((n) => (n.type === 'request' && n.request.connector ? [n.request.connector] : [])))
     if (review) return { status: 'skipped', message: review }
@@ -148,12 +149,12 @@ export async function runTrigger(job: TriggerJob, rt: TriggerRuntime, signal: Ab
     }
   }
 
-  const connectorId = t.connector!
-  if (!ws.connectors.has(connectorId)) return { status: 'error', message: `conector "${connectorId}" não existe no workspace` }
+  const connectorId = tt.connector!
+  if (!ws.connectors.has(connectorId)) return { status: 'error', message: t('conector "{connectorId}" não existe no workspace', { connectorId }) }
   const review = pendingReview([connectorId])
   if (review) return { status: 'skipped', message: review }
-  const scenarioKeys = t.scenarios ? expandScenarios(ws, connectorId, t.scenarios) : undefined
-  if (scenarioKeys && !scenarioKeys.length) return { status: 'error', message: `nenhum cenário de "${connectorId}" corresponde a ${t.scenarios!.join(', ')}` }
+  const scenarioKeys = tt.scenarios ? expandScenarios(ws, connectorId, tt.scenarios) : undefined
+  if (scenarioKeys && !scenarioKeys.length) return { status: 'error', message: t('nenhum cenário de "{connectorId}" corresponde a {x2}', { connectorId, x2: tt.scenarios!.join(', ') }) }
   const report = await rt.runScenarios(
     { runId: `webhook:${job.event.id}:${connectorId}`, connectorId, environmentIds: [job.environmentId], ...(scenarioKeys && { scenarioKeys }) },
     ws,
@@ -163,7 +164,7 @@ export async function runTrigger(job: TriggerJob, rt: TriggerRuntime, signal: Ab
   const { passed, failed, error } = report.totals
   return {
     status: report.error ? 'error' : report.canceled ? 'skipped' : failed || error ? 'failed' : 'passed',
-    message: report.error ?? `${passed} passaram, ${failed} falharam, ${error} com erro`,
+    message: report.error ?? t('{passed} passaram, {failed} falharam, {error} com erro', { passed, failed, error }),
     report: { kind: 'scenarios', report, name }
   }
 }

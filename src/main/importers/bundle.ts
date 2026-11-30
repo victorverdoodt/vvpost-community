@@ -11,6 +11,7 @@ import {
 import type { ForeignFormat } from './foreign'
 import type { ImportDocuments } from './plan'
 import type { ImportedSecret, ImportWarning } from './postman'
+import { t } from '../i18n'
 
 export interface ImportSourceResult extends ImportDocuments {
   sources: { file: string; kind: 'collection' | 'environment' | 'bundle' | 'openapi' | ForeignFormat; name: string }[]
@@ -70,7 +71,7 @@ export function convertBundle(file: string, data: unknown): ImportSourceResult {
     })
   }
   take<Connector>(bundle.connectors, 'connectors', validateConnector, (c) => {
-    if (out.connectors.some((x) => x.id === c.id)) out.errors.push({ file, message: `conector "${c.id}" repetido no pacote` })
+    if (out.connectors.some((x) => x.id === c.id)) out.errors.push({ file, message: t('conector "{id}" repetido no pacote', { id: c.id }) })
     else out.connectors.push(c)
   })
   // O valor real de uma variável isSecret sai do documento antes da validação (que só aceita
@@ -79,21 +80,21 @@ export function convertBundle(file: string, data: unknown): ImportSourceResult {
     redactEnvironment(e, out.secrets, (env, message) => out.warnings.push({ source: `${name} › ${env}`, message }))
   )
   take<Environment>(environments, 'environments', validateEnvironment, (e) => {
-    if (out.environments.some((x) => x.id === e.id)) out.errors.push({ file, message: `ambiente "${e.id}" repetido no pacote` })
+    if (out.environments.some((x) => x.id === e.id)) out.errors.push({ file, message: t('ambiente "{id}" repetido no pacote', { id: e.id }) })
     else out.environments.push(e)
   })
   take<Flow>(bundle.flows, 'flows', validateFlow, (f) => {
-    if (out.flows!.some((x) => x.id === f.id)) out.errors.push({ file, message: `fluxo "${f.id}" repetido no pacote` })
+    if (out.flows!.some((x) => x.id === f.id)) out.errors.push({ file, message: t('fluxo "{id}" repetido no pacote', { id: f.id }) })
     else out.flows!.push(f)
   })
   for (const [id, markdown] of Object.entries(bundle.docs ?? {})) {
     if (out.connectors.some((c) => c.id === id)) out.docs![id] = markdown
-    else out.warnings.push({ source: name, message: `documentação de "${id}" ignorada: o conector não está no pacote.` })
+    else out.warnings.push({ source: name, message: t('documentação de "{id}" ignorada: o conector não está no pacote.', { id }) })
   }
   // Pai que não veio no pacote precisa existir no projeto de destino; a camada de escrita confere.
   for (const c of out.connectors) {
     if (c.extends && !out.connectors.some((x) => x.id === c.extends)) {
-      out.warnings.push({ source: name, message: `${c.id} herda de "${c.extends}", que não está no pacote: precisa existir no projeto.` })
+      out.warnings.push({ source: name, message: t('{id} herda de "{extends}", que não está no pacote: precisa existir no projeto.', { id: c.id, extends: c.extends }) })
     }
   }
   return out
@@ -111,7 +112,7 @@ function redactEnvironment(
     if (isObject(v) && v['isSecret'] === true && typeof v['value'] === 'string' && v['value'] !== '' && v['value'] !== REQUIRED_SECRET) {
       secrets.push({ environmentId: envId, variable: name, value: v['value'] })
       variables[name] = { ...v, value: REQUIRED_SECRET }
-      warn(typeof doc['name'] === 'string' ? doc['name'] : envId, `${name} veio com valor no pacote: o valor foi para o arquivo local de segredos, fora do Git.`)
+      warn(typeof doc['name'] === 'string' ? doc['name'] : envId, t('{name} veio com valor no pacote: o valor foi para o arquivo local de segredos, fora do Git.', { name }))
     } else {
       variables[name] = v
     }

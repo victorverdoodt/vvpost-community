@@ -164,12 +164,14 @@ export function scan(dir = RENDERER) {
   const loose = []
   for (const file of files(dir)) {
     const src = readFileSync(file, 'utf8')
+    // Arquivo que não fala com pessoas (um emulador de API, um script injetado): `// i18n-ignore-file`.
+    const wholeFileIgnored = /^\/\/ i18n-ignore-file\b/m.test(src)
     const rel = relative(root, file).replaceAll('\\', '/')
     const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
     const at = (n) => `${rel}:${sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1}`
     const seen = new Set()
     const flag = (n, text, word = false) => {
-      if (seen.has(n.pos) || !isProse(text, word) || insideTranslate(n) || ignoredByComment(sf, n)) return
+      if (wholeFileIgnored || seen.has(n.pos) || !isProse(text, word) || insideTranslate(n) || ignoredByComment(sf, n)) return
       seen.add(n.pos)
       loose.push({ file: rel, at: at(n), text: text.replace(/\s+/g, ' ').trim() })
     }

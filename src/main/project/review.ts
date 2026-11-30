@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import type { Flow } from '@vvpost/schemas'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { ensureGitignored } from '../workspace/vault'
+import { t } from '../i18n'
 
 /**
  * Conectores que a IA alterou em auth, destino ou credenciais (guard.ts) e que o
@@ -85,7 +86,7 @@ export async function markUnreviewedFlows(dir: string, now = new Date()): Promis
     const key = flowReviewKey(flow.id)
     if (!fp || marks[key] || reviewed[flow.id] === hash(fp)) continue
     const code = flow.nodes.filter((n) => n.type === 'python' || n.type === 'plugin').map((n) => n.name)
-    marks[key] = { at: now.toISOString(), reason: `nós de código: ${code.join(', ')} (ainda não revisados nesta máquina)` }
+    marks[key] = { at: now.toISOString(), reason: t('nós de código: {x1} (ainda não revisados nesta máquina)', { x1: code.join(', ') }) }
     added.push(key)
   }
   if (added.length) await writeMarks(dir, marks)

@@ -10,6 +10,7 @@ import type {
 } from '@shared/ipc'
 import type { RecordedExchange } from '@vvpost/core/recorder'
 import type { NewHistoryExchange, NewHistoryRun } from './store'
+import { t } from '../i18n'
 
 /**
  * Do que o motor devolve (relatórios) e do que o dispatcher viu (RecordedExchange) para o
@@ -27,8 +28,8 @@ function fromRecorded(
   result: HttpResult | undefined
 ): NewHistoryExchange {
   const r = x?.result ?? result
-  const t = x?.trace
-  const template = t?.template ?? { ...input }
+  const tt = x?.trace
+  const template = tt?.template ?? { ...input }
   const noBody = template.method === 'GET' || template.method === 'HEAD'
   return {
     createdAt: x?.at ?? Date.now(),
@@ -45,10 +46,10 @@ function fromRecorded(
       headers: template.headers,
       body: noBody ? null : (template.body ?? null),
       ...(!noBody && template.payload && { payload: template.payload }),
-      ...(t?.inheritHeaders === false && { inheritHeaders: false }),
-      ...(t?.dropHeaders?.length && { dropHeaders: t.dropHeaders }),
-      ...(t?.anonymous && { anonymous: true }),
-      ...(t?.extra && { extra: t.extra }),
+      ...(tt?.inheritHeaders === false && { inheritHeaders: false }),
+      ...(tt?.dropHeaders?.length && { dropHeaders: tt.dropHeaders }),
+      ...(tt?.anonymous && { anonymous: true }),
+      ...(tt?.extra && { extra: tt.extra }),
       ...(template.prepareFlowId && { prepareFlowId: template.prepareFlowId }),
       ...(template.endpointId && { endpointId: template.endpointId }),
       ...((template.scripts?.pre?.trim() || template.scripts?.post?.trim()) && { scripts: template.scripts })
@@ -119,7 +120,7 @@ export function scenarioRun(report: ScenarioRunReport, recorded: RecordedExchang
   return {
     createdAt: report.startedAt,
     source: 'scenarios',
-    title: title ?? `Cenários de ${report.connectorId}`,
+    title: title ?? t('Cenários de {connectorId}', { connectorId: report.connectorId }),
     outcome,
     errorCode: report.error !== undefined ? 'CONFIG_ERROR' : null,
     durationMs: report.durationMs,
@@ -153,23 +154,23 @@ export function remoteRun(
   names: ReadonlyMap<string, string>
 ): NewHistoryRun {
   const totals = reports.reduce(
-    (t, r) => ({ passed: t.passed + r.totals.passed, failed: t.failed + r.totals.failed, error: t.error + r.totals.error }),
+    (tt, r) => ({ passed: tt.passed + r.totals.passed, failed: tt.failed + r.totals.failed, error: tt.error + r.totals.error }),
     { passed: 0, failed: 0, error: 0 }
   )
   const connectors = [...new Set(reports.map((r) => r.connectorId))]
   const envs = [...new Set(reports.flatMap((r) => r.results.map((x) => x.environmentId)).filter(Boolean))]
   const what =
     connectors.length === 1
-      ? `Cenários de ${names.get(connectors[0]!) ?? connectors[0]}`
+      ? t('Cenários de {x1}', { x1: names.get(connectors[0]!) ?? connectors[0] })
       : connectors.length
-        ? `Cenários de ${connectors.length} conectores`
-        : 'Execução remota'
+        ? t('Cenários de {length} conectores', { length: connectors.length })
+        : t('Execução remota')
   const started = reports.length ? Math.min(...reports.map((r) => r.startedAt)) : Date.parse(run.createdAt) || Date.now()
   const finished = run.finishedAt ? Date.parse(run.finishedAt) : NaN
   return {
     createdAt: started,
     source: 'scenarios',
-    title: `${what} no runner #${run.id}`,
+    title: t('{what} no runner #{id}', { what, id: run.id }),
     outcome: REMOTE_OUTCOME[run.status],
     errorCode: run.status === 'lost' ? 'RUNNER_LOST' : run.status === 'error' ? 'RUNNER_ERROR' : null,
     durationMs: Number.isFinite(finished) ? Math.max(0, finished - started) : reports.reduce((n, r) => n + r.durationMs, 0),
@@ -228,7 +229,7 @@ export function flowRun(report: FlowRunReport, recorded: RecordedExchange[], env
   return {
     createdAt: report.startedAt,
     source: 'flow',
-    title: title ?? `Fluxo ${report.flowId}`,
+    title: title ?? t('Fluxo {flowId}', { flowId: report.flowId }),
     outcome,
     errorCode: report.error !== undefined ? 'CONFIG_ERROR' : null,
     durationMs: report.durationMs,

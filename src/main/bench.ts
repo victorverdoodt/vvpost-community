@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app, type WebContents } from 'electron'
 import type { ResourceUsage } from '@shared/ipc'
+import { t } from './i18n'
 
 /**
  * Modo benchmark (VVPOST_BENCH=1): o app mede o próprio boot e encerra.
@@ -29,12 +30,12 @@ export function finishBench(sample: () => Promise<ResourceUsage>, renderer: WebC
   setTimeout(async () => {
     const idle = await sample()
     const secretEngine = await measureSecretEngine(idle, sample).catch((err) => {
-      process.stderr.write(`Falha ao medir o Secret Engine: ${(err as Error).stack}\n`)
+      process.stderr.write(t('Falha ao medir o Secret Engine: {stack}\n', { stack: (err as Error).stack }))
       return null
     })
     // Depois da RAM: o disparo carrega o undici, o histórico e o motor de conectores.
     const dispatch = await import('./bench-dispatch').then((m) => m.measureDispatchOverhead(renderer)).catch((err) => {
-      process.stderr.write(`Falha ao medir o overhead de disparo: ${(err as Error).stack}\n`)
+      process.stderr.write(t('Falha ao medir o overhead de disparo: {stack}\n', { stack: (err as Error).stack }))
       return null
     })
     const result = {

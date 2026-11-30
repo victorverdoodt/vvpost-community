@@ -1,3 +1,4 @@
+// i18n-ignore-file: emulador do AWS Secrets Manager, responde como a AWS (em inglês).
 import { createHash } from 'node:crypto'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { SecretBackend, SecretRecord } from './backend'

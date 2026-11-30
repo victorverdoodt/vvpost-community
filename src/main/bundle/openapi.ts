@@ -3,6 +3,7 @@ import { joinPath, type ResolvedConnector } from '@vvpost/core/connectors/resolv
 import { resolveUrl } from '@vvpost/core/connectors/auth'
 import { authHeaderName } from '@vvpost/core/connectors/auth-contract'
 import { authVariables, fillPublic, headerValue, mergeHeaders, publicValue, viewBundle, type BundleView } from './targets'
+import { t } from '../i18n'
 
 /**
  * Exporta o pacote do VVPost como spec OpenAPI 3.1: cada endpoint vira uma operação (o caminho
@@ -71,7 +72,7 @@ class OpenApiWriter {
     const bases = new Map<string, number>()
     for (const op of ops) if (op.resolved.baseUrl) bases.set(op.resolved.baseUrl, (bases.get(op.resolved.baseUrl) ?? 0) + 1)
     const mainBase = [...bases].sort((a, b) => b[1] - a[1])[0]?.[0]
-    if (!mainBase && ops.length) this.warnings.push('nenhum conector tem URL base: a spec saiu sem servers.')
+    if (!mainBase && ops.length) this.warnings.push(t('nenhum conector tem URL base: a spec saiu sem servers.'))
 
     const tags: Obj[] = []
     const tagged = new Set<string>()
@@ -94,7 +95,7 @@ class OpenApiWriter {
       const method = e.method.toLowerCase()
       const trail = `${connector.name} › ${e.name}`
       if (item[method]) {
-        this.warnings.push(`${trail}: ${e.method} ${path} já saiu por outro endpoint e ficou de fora (no OpenAPI cada método e caminho é uma operação).`)
+        this.warnings.push(t('{trail}: {method} {path} já saiu por outro endpoint e ficou de fora (no OpenAPI cada método e caminho é uma operação).', { trail, method: e.method, path }))
         continue
       }
       const operation = this.operation(op, path, tagOf(connector), trail)
@@ -156,7 +157,7 @@ class OpenApiWriter {
       const key = name.replace(/[{}]/g, '')
       variables[key] = {
         default: publicValue(this.env, name) ?? '',
-        description: `Variável {{${name}}} do ambiente no VVPost.`
+        description: t('Variável {variable} do ambiente no VVPost.', { variable: `{{${name}}}` })
       }
       return `{${key}}`
     })
@@ -216,7 +217,7 @@ class OpenApiWriter {
     return {
       name,
       in: into,
-      ...(vars && { description: `No VVPost: ${value}` }),
+      ...(vars && { description: t('No VVPost: {value}', { value }) }),
       schema: { type: 'string' },
       ...(value !== '' && { example: value })
     }
@@ -295,7 +296,7 @@ class OpenApiWriter {
       if (Object.keys(content).length) response['content'] = content
       out[String(status)] = response
     }
-    if (!Object.keys(out).length) out['default'] = { description: 'Resposta' }
+    if (!Object.keys(out).length) out['default'] = { description: t('Resposta') }
     return out
   }
 
@@ -347,7 +348,7 @@ class OpenApiWriter {
     for (let n = 2; this.securitySchemes[name] !== undefined; n++) name = `${name}_${n}`
     this.schemeOf.set(from, name)
     const vars = authVariables(config)
-    const note = vars.length ? `Variáveis no VVPost: ${vars.join(', ')}.` : undefined
+    const note = vars.length ? t('Variáveis no VVPost: {x1}.', { x1: vars.join(', ') }) : undefined
     const describe = (text?: string) => [text, note].filter(Boolean).join(' ') || undefined
     const base = this.view.resolved.get(from)?.baseUrl
     let scheme: Obj
@@ -386,7 +387,7 @@ class OpenApiWriter {
           name: 'Authorization',
           'x-amazon-apigateway-authtype': 'awsSigv4'
         }
-        scheme['description'] = describe(`AWS Signature Version 4 (região ${config.region}, serviço ${config.service}).`)
+        scheme['description'] = describe(t('AWS Signature Version 4 (região {region}, serviço {service}).', { region: config.region, service: config.service }))
         break
       case 'oauth2': {
         const scopes = Object.fromEntries(
@@ -420,7 +421,7 @@ class OpenApiWriter {
           into === 'header' && header.toLowerCase() === 'authorization' && (inject.value ?? 'Bearer {{$token}}') === 'Bearer {{$token}}'
             ? { type: 'http', scheme: 'bearer' }
             : { type: 'apiKey', in: into, name: header }
-        scheme['description'] = describe(`Token obtido por ${login}, em ${config.token}.`)
+        scheme['description'] = describe(t('Token obtido por {login}, em {token}.', { login, token: config.token }))
         break
       }
     }
@@ -455,11 +456,11 @@ class OpenApiWriter {
 
   private flushCounts(): void {
     const text: Record<string, string> = {
-      plugin: 'endpoints de plugin (gRPC, Kafka...) não são HTTP e ficaram fora da spec',
-      scripts: 'os scripts pre e post só vão no pacote do VVPost e no Postman',
-      scenarios: 'os cenários de teste só vão no pacote do VVPost',
-      ref: 'referências do bodySchema fora de $defs ficaram como estão',
-      authVars: 'URLs da auth com variável sem valor público no ambiente ficaram com {{VAR}}'
+      plugin: t('endpoints de plugin (gRPC, Kafka...) não são HTTP e ficaram fora da spec'),
+      scripts: t('os scripts pre e post só vão no pacote do VVPost e no Postman'),
+      scenarios: t('os cenários de teste só vão no pacote do VVPost'),
+      ref: t('referências do bodySchema fora de $defs ficaram como estão'),
+      authVars: t('URLs da auth com variável sem valor público no ambiente ficaram com {{VAR}}')
     }
     for (const [kind, set] of this.counted) {
       const list = [...set]

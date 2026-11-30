@@ -1,9 +1,11 @@
+// i18n-ignore-file: script injetado na janela para medir, não é texto para pessoas.
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { WebContents } from 'electron'
+import { t } from './i18n'
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b)
   const mid = Math.floor(sorted.length / 2)
@@ -71,7 +73,7 @@ export async function measureDispatchOverhead(renderer: WebContents): Promise<{ 
     for (let i = 0; i < WARMUP + SAMPLES; i++) {
       const start = performance.now()
       const r = await raw.send({ id: `raw-${i}`, method: 'POST', url: `${origin}/v1/orders`, headers: [{ name: 'content-type', value: 'application/json' }], body: '{"amount":1}' })
-      if (!r.ok) throw new Error(`requisição direta falhou: ${r.error.message}`)
+      if (!r.ok) throw new Error(t('requisição direta falhou: {message}', { message: r.error.message }))
       if (i >= WARMUP) rawTimes.push(performance.now() - start)
     }
     await raw.close()

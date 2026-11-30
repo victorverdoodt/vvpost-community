@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { validateWebhooksConfig, type WebhookHook } from '@vvpost/schemas'
 import type { WebhookHookInfo } from '@shared/ipc'
 import { DEFAULT_MAX_EVENTS } from './inbox'
+import { t } from '../i18n'
 
 export const WEBHOOKS_FILE = '.vvpost/webhooks.json'
 export const DEFAULT_WEBHOOK_PORT = 4480
@@ -33,11 +34,11 @@ export async function loadWebhooksConfig(dir: string): Promise<ResolvedWebhooksC
   try {
     parsed = JSON.parse(text)
   } catch (err) {
-    throw new Error(`${WEBHOOKS_FILE}: JSON inválido (${(err as Error).message})`)
+    throw new Error(t('{WEBHOOKS_FILE}: JSON inválido ({message})', { WEBHOOKS_FILE, message: (err as Error).message }))
   }
   const check = validateWebhooksConfig(parsed)
   if (!check.ok) {
-    throw new Error(`${WEBHOOKS_FILE} inválido: ${check.issues.slice(0, 3).map((i) => `${i.path || '/'} ${i.message}`).join('; ')}`)
+    throw new Error(t('{WEBHOOKS_FILE} inválido: {x2}', { WEBHOOKS_FILE, x2: check.issues.slice(0, 3).map((i) => `${i.path || '/'} ${i.message}`).join('; ') }))
   }
   const c = check.value
   return {
@@ -58,7 +59,7 @@ export function variableName(ref: string): string {
 
 /** O hook como a interface e o MCP mostram: a variável da chave da assinatura fica de fora. */
 export function hookInfo(hook: WebhookHook): WebhookHookInfo {
-  const t = hook.trigger
+  const tt = hook.trigger
   return {
     id: hook.id,
     ...(hook.name && { name: hook.name }),
@@ -66,11 +67,11 @@ export function hookInfo(hook: WebhookHook): WebhookHookInfo {
     ...(hook.methods && { methods: [...hook.methods] }),
     ...(hook.signature && { signatureHeader: hook.signature.header }),
     status: hook.response?.status ?? 200,
-    ...(t && {
+    ...(tt && {
       trigger: {
-        kind: t.flow !== undefined ? ('flow' as const) : ('scenarios' as const),
-        target: t.flow ?? t.connector ?? '',
-        ...(t.environment !== undefined && { environment: t.environment })
+        kind: tt.flow !== undefined ? ('flow' as const) : ('scenarios' as const),
+        target: tt.flow ?? tt.connector ?? '',
+        ...(tt.environment !== undefined && { environment: tt.environment })
       }
     })
   }

@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { DiagramJob, PrintJob } from './print-worker'
+import { t } from '../i18n'
 
 /** Uma impressão não passa disto (Mermaid de um documento grande leva segundos, não minutos). */
 const PRINT_TIMEOUT_MS = 180_000
@@ -76,7 +77,7 @@ async function runPrintProcess(job: PrintJob | DiagramJob): Promise<void> {
   try {
     await writeFile(jobFile, JSON.stringify(job))
     const cmd = printCommand(`--vvpost-print=${jobFile}`)
-    if (!cmd) throw new Error('não achei o executável do VVPost para imprimir o PDF (instale o app, defina VVPOST_ELECTRON ou, no código-fonte, baixe o Electron com npx install-electron)')
+    if (!cmd) throw new Error(t('não achei o executável do VVPost para imprimir o PDF (instale o app, defina VVPOST_ELECTRON ou, no código-fonte, baixe o Electron com npx install-electron)'))
     const env = { ...process.env }
     delete env['ELECTRON_RUN_AS_NODE']
     delete env['ELECTRON_RENDERER_URL']
@@ -97,7 +98,7 @@ async function runPrintProcess(job: PrintJob | DiagramJob): Promise<void> {
         clearTimeout(timer)
         if (code === 0) return resolve()
         const reason = /VVPOST_PRINT_ERROR: (.+)/.exec(stderr)?.[1]
-        reject(new Error(reason ?? `a impressão saiu com código ${code}`))
+        reject(new Error(reason ?? t('a impressão saiu com código {code}', { code })))
       })
     })
   } finally {

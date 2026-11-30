@@ -123,6 +123,7 @@ import type { WebhookEvent } from '@vvpost/core/types'
 import type { SecretsEngineMode } from '@vvpost/schemas'
 import type { ProjectOp } from './project/ops'
 import { watchWorkspace, type WorkspaceWatcher } from './workspace/watch'
+import { t } from './i18n'
 
 /** OAuth2 authorization_code: o login do provedor abre no navegador do sistema (o motor só aceita http e https). */
 const AUTH_HOOKS = { openBrowser: (url: string) => shell.openExternal(url) }
@@ -227,7 +228,7 @@ function invalidateCatalog(): void {
 
 async function loadCatalog({ fresh = false } = {}): Promise<LoadedWorkspace> {
   const dir = await currentWorkspaceDir()
-  if (!dir) throw new Error('Nenhum workspace aberto. Abra a pasta do workspace no Quick Request.')
+  if (!dir) throw new Error(t('Nenhum workspace aberto. Abra a pasta do workspace no Quick Request.'))
   if (!fresh && catalog?.dir === dir) return catalog
   const pending = catalogLoad
   if (
@@ -252,7 +253,7 @@ async function loadCatalog({ fresh = false } = {}): Promise<LoadedWorkspace> {
 function withProtection(loaded: LoadedWorkspace): LoadedWorkspace {
   // O sanitizer do histórico conhece os segredos de todo workspace que o app leu (se ainda não
   // existe, nasce com o catálogo atual: ler o workspace não carrega o undici).
-  if (traced) void Promise.all([traced, getProtect()]).then(([t, { protectWorkspace }]) => protectWorkspace(t.sanitizer, loaded))
+  if (traced) void Promise.all([traced, getProtect()]).then(([tt, { protectWorkspace }]) => protectWorkspace(tt.sanitizer, loaded))
   return loaded
 }
 
@@ -261,7 +262,7 @@ function withProtection(loaded: LoadedWorkspace): LoadedWorkspace {
  * mesmo dispatcher e cache de tokens, sem entrar no histórico como execução à parte (as
  * requisições dele saem do gravador aqui); a requisição lê a saída pelos $nodes.
  */
-async function prepare(input: HttpRequestInput, ws: LoadedWorkspace, t: Traced, engine: AuthEngine, signal: AbortSignal) {
+async function prepare(input: HttpRequestInput, ws: LoadedWorkspace, tt: Traced, engine: AuthEngine, signal: AbortSignal) {
   const [flows, core, { prepareRequest }] = await Promise.all([getFlows(), getCore(), import('@vvpost/core/flows/prepare')])
   const flow = input.prepareFlow ?? (await flows.loadFlows(ws.dir)).flows.find((f) => f.flow.id === input.prepareFlowId)?.flow
   const runId = `prepare:${input.id}`
@@ -269,13 +270,13 @@ async function prepare(input: HttpRequestInput, ws: LoadedWorkspace, t: Traced, 
     return await prepareRequest(input, flow, (f) =>
       core.runFlowWith({ runId, flow: f, ...(input.environmentId && { environmentId: input.environmentId }) }, ws, {
         auth: engine,
-        http: t.http,
+        http: tt.http,
         signal,
         plugins: async () => (await getPlugins()).runner()
       })
     )
   } finally {
-    t.recorder.take(runId)
+    tt.recorder.take(runId)
   }
 }
 
@@ -325,7 +326,7 @@ async function dispatch(
   input: HttpRequestInput,
   options: import('@vvpost/core/connectors/headless').HeadlessOptions = {}
 ): Promise<{ result: HttpResult; traced: Traced }> {
-  const t = await getTraced()
+  const tt = await getTraced()
   let result: HttpResult
   if (input.connectorId || input.environmentId || input.prepareFlowId || input.prepareFlow || input.scripts?.pre?.trim() || input.scripts?.post?.trim()) {
     const controller = new AbortController()
@@ -339,13 +340,13 @@ async function dispatch(
       const ctx = () => ({
         workspace: ws as LoadedWorkspace,
         auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)),
-        http: t.http,
+        http: tt.http,
         signal: controller.signal
       })
       if (ws instanceof Error) {
         result = { ok: false, error: { code: 'CONFIG_ERROR', message: ws.message }, timings: { totalMs: 0 } }
       } else if (input.prepareFlowId || input.prepareFlow) {
-        const prepared = await prepare(input, ws, t, ctx().auth, controller.signal)
+        const prepared = await prepare(input, ws, tt, ctx().auth, controller.signal)
         result = prepared.ok
           ? { ...(await send(prepared.input, ws, ctx(), { ...options, extra: { ...options.extra, ...prepared.extra } })), prepare: prepared.prepare }
           : prepared.result
@@ -356,7 +357,7 @@ async function dispatch(
       authPhase.delete(input.id)
     }
   } else {
-    result = await t.http.send(input)
+    result = await tt.http.send(input)
   }
   recordActivity({
     at: new Date().toISOString(),
@@ -369,7 +370,7 @@ async function dispatch(
     errorCode: result.ok ? null : result.error.code,
     durationMs: result.ok ? result.response.timings.totalMs : result.timings.totalMs
   })
-  return { result, traced: t }
+  return { result, traced: tt }
 }
 
 /** Endpoint público sem o pedido da auth: vai sem credencial (o histórico grava assim, e Reproduzir repete). */
@@ -389,19 +390,19 @@ function withPrepareTemplate(input: HttpRequestInput, recorded: RecordedExchange
 }
 
 export async function sendRequest(input: HttpRequestInput): Promise<HttpResult> {
-  const { result, traced: t } = await dispatch(input, (await publicEndpoint(input)) ? { anonymous: true } : {})
+  const { result, traced: tt } = await dispatch(input, (await publicEndpoint(input)) ? { anonymous: true } : {})
   // Com scripts, a requisição é o nó Requisicao do fluxo (<id>:request), e o histórico guarda a
   // requisição como digitada, com os scripts: reproduzir roda os scripts de novo.
-  const taken = t.recorder.take(input.id)
+  const taken = tt.recorder.take(input.id)
   const main = taken.find((x) => x.id === input.id || x.id === `${input.id}:request`)
   const [recorded] = withPrepareTemplate(input, main ? [result.scripts ? { ...main, trace: { template: input } } : main] : [])
   // É aguardado para que o renderer já encontre a entrada ao recarregar a lista.
-  await saveRun((await getRecord()).requestRun(input, result, recorded), t.sanitizer)
+  await saveRun((await getRecord()).requestRun(input, result, recorded), tt.sanitizer)
   // A requisição enviada, ao lado da resposta: o Quick Request distingue o
   // modelo editável do que foi para a rede. Mascarada como no histórico.
   if (!recorded) return result
   const { method, url, headers } = recorded.sent
-  return { ...result, sent: t.sanitizer.sanitize({ method, url, headers }) }
+  return { ...result, sent: tt.sanitizer.sanitize({ method, url, headers }) }
 }
 
 /**
@@ -413,7 +414,7 @@ export async function sendPluginRequest(input: PluginRequestInput): Promise<Http
   const controller = new AbortController()
   authPhase.set(input.id, controller)
   try {
-    const [t, mod, core, plugins, { runAdapterRequest }] = await Promise.all([
+    const [tt, mod, core, plugins, { runAdapterRequest }] = await Promise.all([
       getTraced(),
       getConnectors(),
       getCore(),
@@ -432,10 +433,10 @@ export async function sendPluginRequest(input: PluginRequestInput): Promise<Http
           ...(input.environmentId && { environmentId: input.environmentId }),
           ...(typeof input.timeoutMs === 'number' && { timeoutMs: input.timeoutMs })
         },
-        { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: t.http, plugins: await plugins.runner(), signal: controller.signal }
+        { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: await plugins.runner(), signal: controller.signal }
       )
     } finally {
-      t.recorder.take(input.id)
+      tt.recorder.take(input.id)
     }
   } finally {
     authPhase.delete(input.id)
@@ -483,10 +484,10 @@ export function openRealtime(input: RealtimeOpenInput): Promise<WorkspaceResult<
   return attempt(async () => {
     const id = String(input?.id ?? '')
     const { REALTIME_PROTOCOLS, openRealtime: open } = (await import('@vvpost/core/realtime')) as RealtimeModule
-    if (!id || realtime.has(id)) throw new Error('Id de conexão inválido ou já em uso.')
-    if (!(REALTIME_PROTOCOLS as readonly string[]).includes(input.protocol)) throw new Error(`Protocolo desconhecido: ${String(input.protocol)}`)
-    if (realtime.size >= MAX_REALTIME) throw new Error(`Já há ${MAX_REALTIME} conexões abertas; feche uma antes de abrir outra.`)
-    const [t, mod, core] = await Promise.all([getTraced(), getConnectors(), getCore()])
+    if (!id || realtime.has(id)) throw new Error(t('Id de conexão inválido ou já em uso.'))
+    if (!(REALTIME_PROTOCOLS as readonly string[]).includes(input.protocol)) throw new Error(t('Protocolo desconhecido: {x1}', { x1: String(input.protocol) }))
+    if (realtime.size >= MAX_REALTIME) throw new Error(t('Já há {MAX_REALTIME} conexões abertas; feche uma antes de abrir outra.', { MAX_REALTIME }))
+    const [tt, mod, core] = await Promise.all([getTraced(), getConnectors(), getCore()])
     const ws = (await currentWorkspaceDir()) ? await loadCatalog() : core.emptyWorkspace()
     const conn = open(
       {
@@ -500,7 +501,7 @@ export function openRealtime(input: RealtimeOpenInput): Promise<WorkspaceResult<
         ...(typeof input.body === 'string' && { body: input.body }),
         ...(Array.isArray(input.subprotocols) && { subprotocols: input.subprotocols.map(String).filter(Boolean) })
       },
-      { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: t.http, sanitizer: t.sanitizer },
+      { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, sanitizer: tt.sanitizer },
       emitRealtime
     )
     realtime.set(id, conn)
@@ -512,7 +513,7 @@ export function openRealtime(input: RealtimeOpenInput): Promise<WorkspaceResult<
 export function sendRealtime(id: unknown, message: unknown): Promise<WorkspaceResult<null>> {
   return attempt(async () => {
     const conn = realtime.get(String(id))
-    if (!conn) throw new Error('A conexão já foi fechada.')
+    if (!conn) throw new Error(t('A conexão já foi fechada.'))
     const m = (message && typeof message === 'object' ? message : {}) as { data?: unknown; event?: unknown }
     conn.send({ data: String(m.data ?? ''), ...(typeof m.event === 'string' && { event: m.event }) })
     return null
@@ -565,27 +566,27 @@ export async function getHistoryStats(): Promise<HistoryStats> {
 export async function replayHistory(exchangeId: number): Promise<HistoryReplayResult> {
   const store = await getHistory()
   const x = await store.getExchange(Number(exchangeId))
-  if (!x) return { ok: false, message: 'Esta entrada não está mais no histórico.' }
-  if (!x.replayable || !x.template) return { ok: false, message: `Não dá para reproduzir: ${x.replayBlocked ?? 'sem o modelo da requisição'}.` }
-  const t = x.template
+  if (!x) return { ok: false, message: t('Esta entrada não está mais no histórico.') }
+  if (!x.replayable || !x.template) return { ok: false, message: t('Não dá para reproduzir: {x1}.', { x1: x.replayBlocked ?? t('sem o modelo da requisição') }) }
+  const tt = x.template
   const input: HttpRequestInput = {
     id: `replay:${crypto.randomUUID()}`,
     method: x.method,
     url: x.url,
-    headers: t.headers ?? [],
-    ...(t.body && { body: t.body }),
-    ...(t.payload && { payload: t.payload }),
+    headers: tt.headers ?? [],
+    ...(tt.body && { body: tt.body }),
+    ...(tt.payload && { payload: tt.payload }),
     ...(x.connectorId && { connectorId: x.connectorId }),
     ...(x.environmentId && { environmentId: x.environmentId }),
-    ...(t.prepareFlowId && { prepareFlowId: t.prepareFlowId }),
-    ...(t.endpointId && { endpointId: t.endpointId }),
-    ...(t.scripts && { scripts: t.scripts })
+    ...(tt.prepareFlowId && { prepareFlowId: tt.prepareFlowId }),
+    ...(tt.endpointId && { endpointId: tt.endpointId }),
+    ...(tt.scripts && { scripts: tt.scripts })
   }
   const { result, traced: tr } = await dispatch(input, {
-    ...(t.inheritHeaders === false && { inheritHeaders: false }),
-    ...(t.dropHeaders && { dropHeaders: t.dropHeaders }),
-    ...(t.extra && { extra: t.extra }),
-    ...(t.anonymous && { anonymous: true })
+    ...(tt.inheritHeaders === false && { inheritHeaders: false }),
+    ...(tt.dropHeaders && { dropHeaders: tt.dropHeaders }),
+    ...(tt.extra && { extra: tt.extra }),
+    ...(tt.anonymous && { anonymous: true })
   })
   const [recorded] = withPrepareTemplate(input, tr.recorder.take(input.id))
   const runId = await saveRun((await getRecord()).requestRun(input, result, recorded, x.runId), tr.sanitizer)
@@ -607,7 +608,7 @@ const getImporters = () => import('./importers')
 
 function pendingFor(id: string) {
   if (pendingImport?.prepared.id !== id) {
-    throw new Error('Esta importação não está mais disponível. Escolha os arquivos de novo.')
+    throw new Error(t('Esta importação não está mais disponível. Escolha os arquivos de novo.'))
   }
   return pendingImport
 }
@@ -616,17 +617,17 @@ export async function previewPostmanImport(win: BrowserWindow | null, folder = f
   const picked = await showOpen(
     win,
     folder
-      ? { title: 'Importar a pasta de uma coleção do Bruno', buttonLabel: 'Importar', properties: ['openDirectory'] }
+      ? { title: t('Importar a pasta de uma coleção do Bruno'), buttonLabel: 'Importar', properties: ['openDirectory'] }
       : {
-          title: 'Importar no projeto',
+          title: t('Importar no projeto'),
           buttonLabel: 'Importar',
           properties: ['openFile', 'multiSelections'],
           filters: [
             {
-              name: 'Pacotes do VVPost, Postman, OpenAPI, Insomnia, Bruno, HAR e WSDL',
+              name: t('Pacotes do VVPost, Postman, OpenAPI, Insomnia, Bruno, HAR e WSDL'),
               extensions: ['json', 'yaml', 'yml', 'bru', 'har', 'wsdl', 'xml']
             },
-            { name: 'Todos os arquivos', extensions: ['*'] }
+            { name: t('Todos os arquivos'), extensions: ['*'] }
           ]
         }
   )
@@ -649,7 +650,7 @@ export async function previewUrlImport(url: string): Promise<PostmanImportPrevie
 /** Reimportação da spec de um conector do projeto aberto, pela mesma revisão do import. */
 export async function previewSpecReimport(connectorId: string): Promise<PostmanImportPreview> {
   const dir = await currentWorkspaceDir()
-  if (!dir) throw new Error('Abra o projeto para reimportar a spec.')
+  if (!dir) throw new Error(t('Abra o projeto para reimportar a spec.'))
   const importers = await getImporters()
   const prepared = await importers.prepareSpecReimport(dir, connectorId)
   pendingImport = { prepared, target: { dir, isWorkspace: true } }
@@ -668,7 +669,7 @@ export async function choosePostmanImportTarget(
 ): Promise<PostmanImportPreview | null> {
   const pending = pendingFor(id)
   const picked = await showOpen(win, {
-    title: 'Pasta do projeto VVPost',
+    title: t('Pasta do projeto VVPost'),
     buttonLabel: 'Importar aqui',
     properties: ['openDirectory', 'createDirectory']
   })
@@ -707,7 +708,7 @@ const getBundle = () => import('./bundle/export')
 
 async function exportDir(): Promise<string> {
   const dir = await currentWorkspaceDir()
-  if (!dir) throw new Error('Abra um projeto para exportar.')
+  if (!dir) throw new Error(t('Abra um projeto para exportar.'))
   return dir
 }
 
@@ -725,17 +726,17 @@ export async function previewExport(selection: ExportSelection): Promise<ExportP
   }
 }
 
-const SAVE_DIALOG: Record<ExportFormat, { title: string; filters: SaveDialogOptions['filters'] }> = {
-  vvpost: { title: 'Exportar pacote do VVPost', filters: [{ name: 'Pacote do VVPost', extensions: ['json'] }] },
-  postman: { title: 'Exportar coleção do Postman', filters: [{ name: 'Coleção do Postman v2.1', extensions: ['json'] }] },
+const saveDialog = (): Record<ExportFormat, { title: string; filters: SaveDialogOptions['filters'] }> => ({
+  vvpost: { title: t('Exportar pacote do VVPost'), filters: [{ name: t('Pacote do VVPost'), extensions: ['json'] }] },
+  postman: { title: t('Exportar coleção do Postman'), filters: [{ name: t('Coleção do Postman v2.1'), extensions: ['json'] }] },
   openapi: {
-    title: 'Exportar spec OpenAPI',
+    title: t('Exportar spec OpenAPI'),
     filters: [
-      { name: 'OpenAPI em JSON', extensions: ['json'] },
-      { name: 'OpenAPI em YAML', extensions: ['yaml', 'yml'] }
+      { name: t('OpenAPI em JSON'), extensions: ['json'] },
+      { name: t('OpenAPI em YAML'), extensions: ['yaml', 'yml'] }
     ]
   }
-}
+})
 
 export async function saveExport(
   win: BrowserWindow | null,
@@ -751,10 +752,10 @@ export async function saveExport(
     const probe = await bundle.exportAs(dir, selection, { ...meta, generator })
     const fileName = `${(meta.name || basename(dir)).replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'projeto'}${probe.files[0].suffix}`
     const options: SaveDialogOptions = {
-      title: SAVE_DIALOG[format].title,
+      title: saveDialog()[format].title,
       buttonLabel: 'Exportar',
       defaultPath: join(app.getPath('documents'), fileName),
-      filters: SAVE_DIALOG[format].filters
+      filters: saveDialog()[format].filters
     }
     const picked = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
     if (picked.canceled || !picked.filePath) return { ok: false, reason: 'canceled' }
@@ -798,10 +799,10 @@ export async function saveArchiveExport(win: BrowserWindow | null, scope: Archiv
     const result = await archive.exportArchive(await exportDir(), scope, { ...meta, generator: `VVPost ${app.getVersion()}` })
     const fileName = `${result.manifest.name.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'workspace'}${archive.ARCHIVE_SUFFIX}`
     const options: SaveDialogOptions = {
-      title: result.manifest.kind === 'project' ? 'Exportar o projeto em .zip' : 'Exportar o workspace em .zip',
+      title: result.manifest.kind === 'project' ? t('Exportar o projeto em .zip') : t('Exportar o workspace em .zip'),
       buttonLabel: 'Exportar',
       defaultPath: join(app.getPath('documents'), fileName),
-      filters: [{ name: 'Zip do VVPost', extensions: ['zip'] }]
+      filters: [{ name: t('Zip do VVPost'), extensions: ['zip'] }]
     }
     const picked = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
     if (picked.canceled || !picked.filePath) return { ok: false, reason: 'canceled' }
@@ -817,10 +818,10 @@ let pendingArchive: { id: string; file: string } | null = null
 
 export async function previewArchiveImport(win: BrowserWindow | null): Promise<ArchiveImportPreview | null> {
   const picked = await showOpen(win, {
-    title: 'Importar um .zip do VVPost',
+    title: t('Importar um .zip do VVPost'),
     buttonLabel: 'Abrir',
     properties: ['openFile'],
-    filters: [{ name: 'Zip do VVPost', extensions: ['zip'] }]
+    filters: [{ name: t('Zip do VVPost'), extensions: ['zip'] }]
   })
   const file = picked.filePaths[0]
   if (picked.canceled || !file) return null
@@ -829,7 +830,7 @@ export async function previewArchiveImport(win: BrowserWindow | null): Promise<A
   const dir = await currentWorkspaceDir()
   const target = dir
     ? archive.projectTarget(read, (await import('@vvpost/core/projects')).projectLayout(dir).root)
-    : { id: read.manifest.project?.id ?? '', name: read.manifest.name, blocked: 'abra um workspace para acrescentar o zip como projeto' }
+    : { id: read.manifest.project?.id ?? '', name: read.manifest.name, blocked: t('abra um workspace para acrescentar o zip como projeto') }
   pendingArchive = { id: crypto.randomUUID(), file }
   return {
     id: pendingArchive.id,
@@ -846,21 +847,21 @@ export async function previewArchiveImport(win: BrowserWindow | null): Promise<A
 
 export async function writeArchiveImport(win: BrowserWindow | null, id: string, choice: ArchiveImportChoice): Promise<ArchiveImportResult> {
   try {
-    if (!pendingArchive || pendingArchive.id !== id) throw new Error('A prévia expirou: escolha o zip de novo.')
+    if (!pendingArchive || pendingArchive.id !== id) throw new Error(t('A prévia expirou: escolha o zip de novo.'))
     const archive = await getArchive()
     const read = archive.readWorkspaceArchive(await readFile(pendingArchive.file), basename(pendingArchive.file))
     if (choice.mode === 'project') {
       const dir = await currentWorkspaceDir()
       const root = await currentRootDir()
-      if (!dir || !root) throw new Error('Abra um workspace para acrescentar o zip como projeto.')
+      if (!dir || !root) throw new Error(t('Abra um workspace para acrescentar o zip como projeto.'))
       const result = await archive.importArchiveAsProject(read, dir, { id: choice.id, name: choice.name })
       pendingArchive = null
       await setWorkspaceDir(root, result.dir)
       return { ok: true, mode: 'project', dir: result.dir, written: result.written.length, pendingSecrets: result.pendingSecrets, warnings: result.warnings }
     }
     const picked = await showOpen(win, {
-      title: `Pasta do workspace "${read.manifest.name}" (vazia)`,
-      buttonLabel: 'Abrir o zip aqui',
+      title: t('Pasta do workspace "{name}" (vazia)', { name: read.manifest.name }),
+      buttonLabel: t('Abrir o zip aqui'),
       properties: ['openDirectory', 'createDirectory']
     })
     if (picked.canceled || !picked.filePaths[0]) return { ok: false, reason: 'canceled' }
@@ -877,7 +878,7 @@ export async function writeArchiveImport(win: BrowserWindow | null, id: string, 
 /** Arquivo para o corpo (binário, campo do multipart) ou para uma CA extra; o caminho absoluto. */
 export async function pickFile(win: BrowserWindow | null, purpose: 'body' | 'ca'): Promise<string | null> {
   const options: OpenDialogOptions = {
-    title: purpose === 'ca' ? 'Escolher certificado da CA (PEM)' : 'Escolher arquivo do corpo',
+    title: purpose === 'ca' ? t('Escolher certificado da CA (PEM)') : t('Escolher arquivo do corpo'),
     properties: ['openFile'],
     ...(purpose === 'ca' && { filters: [{ name: 'Certificado PEM', extensions: ['pem', 'crt', 'cer'] }, { name: 'Todos', extensions: ['*'] }] })
   }
@@ -914,7 +915,7 @@ export async function saveResponse(win: BrowserWindow | null, input: ResponseSav
   try {
     const fileName = basename(input.fileName.replace(/\\/g, '/')).replace(/[<>:"|?*\x00-\x1f]+/g, '-').slice(0, 120) || 'resposta'
     const options: SaveDialogOptions = {
-      title: 'Salvar resposta',
+      title: t('Salvar resposta'),
       buttonLabel: 'Salvar',
       defaultPath: join(app.getPath('downloads'), fileName)
     }
@@ -1104,7 +1105,7 @@ async function attempt<T>(task: () => Promise<T>): Promise<WorkspaceResult<T>> {
 function inWorkspace<T>(task: (ws: typeof import('./workspace'), dir: string, content: string) => Promise<T>) {
   return attempt(async () => {
     const dir = await currentRootDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     // Segredos, branch ou pull mudam os arquivos que o Quick Request usa.
     invalidateCatalog()
     const ws = await getWorkspace()
@@ -1151,7 +1152,7 @@ async function foldersFor(picked: string): Promise<{ dir: string; content: strin
 export function switchProject(id: unknown): Promise<WorkspaceResult<WorkspaceInfo | null>> {
   return attempt(async () => {
     const dir = await currentRootDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const { projectDir, projectLayout } = await import('@vvpost/core/projects')
     const root = projectLayout(contentDir ?? dir).root
     await setWorkspaceDir(dir, id === null ? root : projectDir(root, String(id)))
@@ -1163,9 +1164,9 @@ export function switchProject(id: unknown): Promise<WorkspaceResult<WorkspaceInf
 export function createWorkspaceProject(input: unknown): Promise<WorkspaceResult<WorkspaceInfo | null>> {
   return attempt(async () => {
     const dir = await currentRootDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const { name, description } = (input ?? {}) as { name?: unknown; description?: unknown }
-    if (typeof name !== 'string' || !name.trim()) throw new Error('Dê um nome ao projeto.')
+    if (typeof name !== 'string' || !name.trim()) throw new Error(t('Dê um nome ao projeto.'))
     const { createProject } = await import('./workspace/projects')
     const { projectLayout } = await import('@vvpost/core/projects')
     const folder = await createProject(projectLayout(contentDir ?? dir).root, name.trim(), typeof description === 'string' ? description.trim() : undefined)
@@ -1215,7 +1216,7 @@ export function getWorkspaceState(): Promise<WorkspaceResult<WorkspaceState | nu
 export function openWorkspace(win: BrowserWindow | null): Promise<WorkspaceResult<WorkspaceState | null>> {
   return attempt(async () => {
     const picked = await showOpen(win, {
-      title: 'Abrir workspace',
+      title: t('Abrir workspace'),
       buttonLabel: 'Abrir',
       properties: ['openDirectory', 'createDirectory']
     })
@@ -1231,7 +1232,7 @@ export function cloneWorkspace(win: BrowserWindow | null, url: string): Promise<
   return attempt(async () => {
     const ws = await getWorkspace()
     const picked = await showOpen(win, {
-      title: `Clonar ${ws.repoNameFromUrl(url)} em…`,
+      title: t('Clonar {x1} em…', { x1: ws.repoNameFromUrl(url) }),
       buttonLabel: 'Clonar aqui',
       properties: ['openDirectory', 'createDirectory']
     })
@@ -1246,7 +1247,7 @@ export const initWorkspace = () => inWorkspace((ws, dir) => ws.initRepository(di
 
 const getTemplates = () => import('./workspace/templates')
 
-export const listProjectTemplates = async (): Promise<ProjectTemplate[]> => (await getTemplates()).PROJECT_TEMPLATES
+export const listProjectTemplates = async (): Promise<ProjectTemplate[]> => (await getTemplates()).projectTemplates()
 
 export function createProject(
   win: BrowserWindow | null,
@@ -1255,10 +1256,10 @@ export function createProject(
 ): Promise<WorkspaceResult<WorkspaceState | null>> {
   return attempt(async () => {
     const templates = await getTemplates()
-    if (!templates.isProjectTemplate(template)) throw new Error('Modelo de projeto desconhecido.')
+    if (!templates.isProjectTemplate(template)) throw new Error(t('Modelo de projeto desconhecido.'))
     const picked = await showOpen(win, {
-      title: 'Pasta do projeto novo (vazia)',
-      buttonLabel: 'Criar o projeto aqui',
+      title: t('Pasta do projeto novo (vazia)'),
+      buttonLabel: t('Criar o projeto aqui'),
       properties: ['openDirectory', 'createDirectory']
     })
     if (picked.canceled || !picked.filePaths[0]) return null
@@ -1415,9 +1416,9 @@ export function listAiReview(): Promise<WorkspaceResult<AiReviewItem[]>> {
 export function approveAiReview(keys?: string[]): Promise<WorkspaceResult<string[]>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     if (await centralReview(dir)) {
-      throw new Error('POLICY_DENIED: a política do agente da organização manda aprovar no console do Control Plane. O pedido de revisão foi aberto lá.')
+      throw new Error(t('POLICY_DENIED: a política do agente da organização manda aprovar no console do Control Plane. O pedido de revisão foi aberto lá.'))
     }
     return (await import('./project/review')).clearReviewMarks(dir, keys)
   })
@@ -1440,7 +1441,7 @@ function appAgentPolicy(): Promise<import('./mcp/central').CentralAgentPolicy | 
     }
     const session = await c
       .openAgentSession({ surface: 'app' }, undefined, declared)
-      .catch((err: Error) => c.unavailableSession(`módulo Enterprise: ${err.message}`))
+      .catch((err: Error) => c.unavailableSession(t('módulo Enterprise: {message}', { message: err.message })))
     return session ? c.centralAgentPolicy(session, log) : null
   })
   return appAgent
@@ -1580,7 +1581,7 @@ async function docsTemplate(dir: string, config?: DocsConfig) {
 
 async function generateDocsFor(scope: DocScope, generated = false, diagramOrigins = false): Promise<GeneratedDocs & { ws: LoadedWorkspace }> {
   const dir = await currentWorkspaceDir()
-  if (!dir) throw new Error('Nenhum workspace aberto.')
+  if (!dir) throw new Error(t('Nenhum workspace aberto.'))
   const [docs, flows] = await Promise.all([getDocs(), getFlows()])
   const ws = await loadCatalog({ fresh: true })
   const flowCatalog = await flows.loadFlows(dir)
@@ -1615,7 +1616,7 @@ const docsFileName = (title: string, ext: string) =>
 
 async function askDocsPath(win: BrowserWindow | null, title: string, ext: 'md' | 'pdf'): Promise<string | null> {
   const options: SaveDialogOptions = {
-    title: ext === 'md' ? 'Salvar documentação em Markdown' : 'Salvar documentação em PDF',
+    title: ext === 'md' ? t('Salvar documentação em Markdown') : t('Salvar documentação em PDF'),
     buttonLabel: 'Salvar',
     defaultPath: join(app.getPath('documents'), docsFileName(title, ext)),
     filters: [ext === 'md' ? { name: 'Markdown', extensions: ['md'] } : { name: 'PDF', extensions: ['pdf'] }]
@@ -1644,9 +1645,9 @@ export async function saveDocsMarkdown(win: BrowserWindow | null, scope: DocScop
  */
 async function printableDocs(title: string, html: string, cover: boolean, config?: DocsConfig) {
   const pdf = await import('./docs/pdf')
-  if (Buffer.byteLength(html) > pdf.MAX_PDF_HTML_BYTES) throw new Error('documento grande demais para o PDF')
+  if (Buffer.byteLength(html) > pdf.MAX_PDF_HTML_BYTES) throw new Error(t('documento grande demais para o PDF'))
   const dir = await currentWorkspaceDir()
-  if (!dir) throw new Error('Nenhum workspace aberto.')
+  if (!dir) throw new Error(t('Nenhum workspace aberto.'))
   const [{ createSecretSanitizer }, { printLayout }, ws, template] = await Promise.all([
     import('@vvpost/core/sanitizer'),
     import('@vvpost/core/docs/theme'),
@@ -1662,7 +1663,7 @@ async function printableDocs(title: string, html: string, cover: boolean, config
   )
   const page = pdf.printDocument(title, html, layout)
   if (sanitizer.leaks(page.replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+/g, '')) || sanitizer.leaks(title)) {
-    throw new Error('o documento teria o valor de uma credencial; nada foi gravado')
+    throw new Error(t('o documento teria o valor de uma credencial; nada foi gravado'))
   }
   return { page, layout, pdf }
 }
@@ -1687,8 +1688,8 @@ export async function saveDocsPdf(win: BrowserWindow | null, title: string, html
 /** Rascunho do editor vindo do renderer: o modelo validado pelo schema e o texto. */
 async function parseDocsDraft(draft: unknown): Promise<DocsDraft> {
   const d = draft as Partial<DocsDraft> | null
-  if (!d || typeof d !== 'object' || typeof d.source !== 'string') throw new Error('rascunho de documentação inválido')
-  if (Buffer.byteLength(d.source) > 1024 * 1024) throw new Error('o documento passa de 1 MB')
+  if (!d || typeof d !== 'object' || typeof d.source !== 'string') throw new Error(t('rascunho de documentação inválido'))
+  if (Buffer.byteLength(d.source) > 1024 * 1024) throw new Error(t('o documento passa de 1 MB'))
   return { config: (await getDocs()).parseDocsConfig(d.config), source: d.source }
 }
 
@@ -1696,7 +1697,7 @@ async function parseDocsDraft(draft: unknown): Promise<DocsDraft> {
 export function docsProject(): Promise<WorkspaceResult<DocsProjectState>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const docs = await getDocs()
     const [{ project, logo, issues, brand }, files, templates] = await Promise.all([
       docsTemplate(dir),
@@ -1728,7 +1729,7 @@ export function docsProject(): Promise<WorkspaceResult<DocsProjectState>> {
 export function saveDocsProject(draft: unknown): Promise<WorkspaceResult<{ files: string[] }>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const draftValue = await parseDocsDraft(draft)
     const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
     const { files } = await docs.writeDocsProject(ws, draftValue)
@@ -1739,23 +1740,23 @@ export function saveDocsProject(draft: unknown): Promise<WorkspaceResult<{ files
 /** Modelos de documentação do usuário: valem em todo projeto aberto neste computador. */
 const userDocTemplatesDir = () => join(app.getPath('userData'), 'doc-templates')
 
-const templateSummary = (t: { id: string; name: string; description: string; origin: DocTemplateSummary['origin']; file?: string }): DocTemplateSummary => ({
-  id: t.id,
-  name: t.name,
-  description: t.description,
-  origin: t.origin,
-  ...(t.file && { file: t.file })
+const templateSummary = (tt: { id: string; name: string; description: string; origin: DocTemplateSummary['origin']; file?: string }): DocTemplateSummary => ({
+  id: tt.id,
+  name: tt.name,
+  description: tt.description,
+  origin: tt.origin,
+  ...(tt.file && { file: tt.file })
 })
 
 /** Rascunho que um modelo dá ao projeto, mantendo o que identifica o projeto. */
 export function applyDocsTemplate(id: string, current: unknown): Promise<WorkspaceResult<DocsDraft>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const docs = await getDocs()
     const { templates } = await docs.listDocTemplates(dir, userDocTemplatesDir())
-    const template = templates.find((t) => t.id === id)
-    if (!template) throw new Error(`modelo "${id}" não existe`)
+    const template = templates.find((tt) => tt.id === id)
+    if (!template) throw new Error(t('modelo "{id}" não existe', { id }))
     return docs.applyDocTemplate(template, docs.parseDocsConfig(current))
   })
 }
@@ -1764,9 +1765,9 @@ export function applyDocsTemplate(id: string, current: unknown): Promise<Workspa
 export function saveDocsTemplate(input: unknown): Promise<WorkspaceResult<DocTemplateSummary>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const i = input as Partial<DocsTemplateInput> | null
-    if (!i || typeof i !== 'object' || (i.origin !== 'project' && i.origin !== 'user')) throw new Error('modelo inválido')
+    if (!i || typeof i !== 'object' || (i.origin !== 'project' && i.origin !== 'user')) throw new Error(t('modelo inválido'))
     const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
     const saved = await docs.saveDocTemplate(
       ws,
@@ -1795,7 +1796,7 @@ export function readDiagram(file: unknown): Promise<WorkspaceResult<string>> {
 export function saveDiagram(input: unknown): Promise<WorkspaceResult<{ file: string; line?: number }>> {
   return attempt(async () => {
     const i = input as Partial<DiagramSaveInput> | null
-    if (!i || typeof i !== 'object' || typeof i.file !== 'string' || typeof i.code !== 'string') throw new Error('diagrama inválido')
+    if (!i || typeof i !== 'object' || typeof i.file !== 'string' || typeof i.code !== 'string') throw new Error(t('diagrama inválido'))
     const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
     return docs.writeDiagram(ws, {
       file: i.file,
@@ -1811,7 +1812,7 @@ export function saveDiagram(input: unknown): Promise<WorkspaceResult<{ file: str
 export function docsFiles(): Promise<WorkspaceResult<DocsFileList>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const docs = await getDocs()
     const [files, project, brand] = await Promise.all([
       docs.listDocsFiles(dir),
@@ -1826,7 +1827,7 @@ export function docsFiles(): Promise<WorkspaceResult<DocsFileList>> {
 export function readBrandFile(file: unknown): Promise<WorkspaceResult<import('@vvpost/core/brand').BrandFileView>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     return (await import('@vvpost/core/brand')).readBrandFile(dir, String(file ?? ''))
   })
 }
@@ -1835,7 +1836,7 @@ export function readBrandFile(file: unknown): Promise<WorkspaceResult<import('@v
 export function brandFindings(): Promise<WorkspaceResult<{ items: import('@vvpost/core/brand').BrandItem[]; scanned: number }>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     return (await import('@vvpost/core/brand')).brandCodeFindings(dir)
   })
 }
@@ -1844,13 +1845,13 @@ export function brandFindings(): Promise<WorkspaceResult<{ items: import('@vvpos
 export function saveBrandFile(input: unknown): Promise<WorkspaceResult<{ file: string }>> {
   return attempt(async () => {
     const i = input as { file?: unknown; text?: unknown; previous?: unknown } | null
-    if (!i || typeof i.file !== 'string' || typeof i.text !== 'string') throw new Error('arquivo de tokens inválido')
+    if (!i || typeof i.file !== 'string' || typeof i.text !== 'string') throw new Error(t('arquivo de tokens inválido'))
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const [brand, { createSecretSanitizer }, ws] = await Promise.all([import('@vvpost/core/brand'), import('@vvpost/core/sanitizer'), loadCatalog({ fresh: true })])
     const sanitizer = createSecretSanitizer()
     sanitizer.addWorkspace(ws)
-    return brand.writeBrandFile(dir, { file: i.file, text: i.text, ...(typeof i.previous === 'string' && { previous: i.previous }) }, (t) => sanitizer.leaks(t))
+    return brand.writeBrandFile(dir, { file: i.file, text: i.text, ...(typeof i.previous === 'string' && { previous: i.previous }) }, (tt) => sanitizer.leaks(tt))
   })
 }
 
@@ -1922,7 +1923,7 @@ export function readMarkdownFile(file: unknown): Promise<WorkspaceResult<string>
 export function saveMarkdownFile(input: unknown): Promise<WorkspaceResult<{ file: string }>> {
   return attempt(async () => {
     const i = input as Partial<MarkdownSaveInput> | null
-    if (!i || typeof i !== 'object' || typeof i.file !== 'string' || typeof i.text !== 'string') throw new Error('documento inválido')
+    if (!i || typeof i !== 'object' || typeof i.file !== 'string' || typeof i.text !== 'string') throw new Error(t('documento inválido'))
     const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
     return docs.writeMarkdownFile(ws, {
       file: i.file,
@@ -1937,7 +1938,7 @@ export function saveMarkdownFile(input: unknown): Promise<WorkspaceResult<{ file
 export function renameDocsFile(input: unknown): Promise<WorkspaceResult<{ file: string }>> {
   return attempt(async () => {
     const i = input as { from?: unknown; to?: unknown } | null
-    if (!i || typeof i.from !== 'string' || typeof i.to !== 'string') throw new Error('arquivo inválido')
+    if (!i || typeof i.from !== 'string' || typeof i.to !== 'string') throw new Error(t('arquivo inválido'))
     const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
     return docs.renameDocsFile(ws, { from: i.from, to: i.to })
   })
@@ -1946,7 +1947,7 @@ export function renameDocsFile(input: unknown): Promise<WorkspaceResult<{ file: 
 /** Exclui um .md/.mmd pelo explorador. */
 export function deleteDocsFile(file: unknown): Promise<WorkspaceResult<{ file: string }>> {
   return attempt(async () => {
-    if (typeof file !== 'string') throw new Error('arquivo inválido')
+    if (typeof file !== 'string') throw new Error(t('arquivo inválido'))
     const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
     return docs.deleteDocsFile(ws, file)
   })
@@ -1956,7 +1957,7 @@ export function deleteDocsFile(file: unknown): Promise<WorkspaceResult<{ file: s
 export function compileDocs(draft: unknown): Promise<WorkspaceResult<DocsCompileResult>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const { config, source } = await parseDocsDraft(draft)
     const [docs, flows] = await Promise.all([getDocs(), getFlows()])
     const ws = await loadCatalog({ fresh: true })
@@ -1989,7 +1990,7 @@ export function previewDocsPdf(config: unknown, title: string, html: string): Pr
 export function readConnector(connectorId: string): Promise<WorkspaceResult<ConnectorSource>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const source = await (await getConnectors()).readConnectorSource(dir, connectorId)
     return { ...source, version: await connectorVersion(dir, connectorId) }
   })
@@ -2016,7 +2017,7 @@ async function connectorVersion(dir: string, connectorId: string): Promise<strin
 export function saveConnector(connector: Connector, file?: string, expected?: string | null): Promise<WorkspaceResult<{ file: string; version?: string | null }>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     // Pelo arquivo que o editor abriu: o id pode ter mudado na edição.
     const opened = file === undefined ? undefined : [...(await (await getConnectors()).loadWorkspace(dir)).connectorFiles].find(([, f]) => f === file)?.[0]
     if (expected !== undefined && opened !== undefined && (await connectorVersion(dir, opened)) !== expected) {
@@ -2039,10 +2040,10 @@ export function saveConnector(connector: Connector, file?: string, expected?: st
 export function readSharedSchema(name: string): Promise<WorkspaceResult<SharedSchemaSource>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const ws = await (await getConnectors()).loadWorkspace(dir)
     const s = ws.schemas?.get(name)
-    if (!s) throw new Error(`O schema compartilhado "${name}" não existe.`)
+    if (!s) throw new Error(t('O schema compartilhado "{name}" não existe.', { name }))
     const { versionOf } = await import('./workspace/file-version')
     return {
       name,
@@ -2059,8 +2060,8 @@ export function readSharedSchema(name: string): Promise<WorkspaceResult<SharedSc
 export function saveSharedSchema(name: string, schema: unknown, expected?: string | null): Promise<WorkspaceResult<{ file: string; version: string | null }>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
-    if (!schema || typeof schema !== 'object' || Array.isArray(schema)) throw new Error('O schema precisa ser um objeto JSON Schema.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    if (!schema || typeof schema !== 'object' || Array.isArray(schema)) throw new Error(t('O schema precisa ser um objeto JSON Schema.'))
     const file = `schemas/${name}.schema.json`
     const { applyProjectOps } = await import('./project/apply')
     const result = await reportNewProblems(dir, () =>
@@ -2070,7 +2071,7 @@ export function saveSharedSchema(name: string, schema: unknown, expected?: strin
       })
     )
     if (result.conflicts?.length) throw new Error((await import('./workspace/file-version')).changedOnDisk(`O schema "${name}"`))
-    if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n') || 'O schema não foi gravado.')
+    if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n') || t('O schema não foi gravado.'))
     invalidateCatalog()
     const { versionOf } = await import('./workspace/file-version')
     return { file, version: versionOf(await readFile(join(dir, file), 'utf8').catch(() => null)) }
@@ -2092,10 +2093,10 @@ export async function validateEndpointBody(
 /** Arquivo de dados dos cenários (CSV ou JSON): lido aqui, as linhas vão para o renderer mostrar e reenviar no lote. */
 export async function pickDataFile(win: BrowserWindow | null): Promise<WorkspaceResult<DataFile> | null> {
   const picked = await showOpen(win, {
-    title: 'Escolher arquivo de dados',
-    buttonLabel: 'Usar nas iterações',
+    title: t('Escolher arquivo de dados'),
+    buttonLabel: t('Usar nas iterações'),
     properties: ['openFile'],
-    filters: [{ name: 'CSV ou JSON', extensions: ['csv', 'tsv', 'txt', 'json'] }, { name: 'Todos', extensions: ['*'] }]
+    filters: [{ name: t('CSV ou JSON'), extensions: ['csv', 'tsv', 'txt', 'json'] }, { name: 'Todos', extensions: ['*'] }]
   })
   const path = picked.canceled ? undefined : picked.filePaths[0]
   if (!path) return null
@@ -2124,18 +2125,18 @@ export async function runScenarios(input: ScenarioRunInput): Promise<ScenarioRun
   const controller = new AbortController()
   scenarioRuns.set(input.runId, controller)
   try {
-    const [t, mod, core] = await Promise.all([getTraced(), getConnectors(), getCore()])
+    const [tt, mod, core] = await Promise.all([getTraced(), getConnectors(), getCore()])
     const ws = await loadCatalog({ fresh: true }).catch((err: Error) => err)
     const report = await core.runScenarioBatch(input, ws, {
       auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)),
-      http: t.http,
+      http: tt.http,
       signal: controller.signal,
       plugins: async () => (await getPlugins()).runner()
     })
-    const recorded = t.recorder.take(input.runId)
+    const recorded = tt.recorder.take(input.runId)
     if (ws instanceof Error) return report
     const name = ws.connectors.get(input.connectorId)?.name
-    await saveRun((await getRecord()).scenarioRun(report, recorded, name && `Cenários de ${name}`), t.sanitizer)
+    await saveRun((await getRecord()).scenarioRun(report, recorded, name && t('Cenários de {name}', { name })), tt.sanitizer)
     recordActivity({
       at: new Date().toISOString(),
       kind: 'scenarioRun',
@@ -2183,7 +2184,7 @@ export function listFlows(): Promise<WorkspaceResult<FlowCatalog | null>> {
 export function saveFlow(flow: Flow, file?: string, expected?: string | null): Promise<WorkspaceResult<{ file: string; version?: string | null }>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const fileVersion = await import('./workspace/file-version')
     if (expected !== undefined && file !== undefined && fileVersion.versionOf(await fileVersion.diskText(join(dir, file))) !== expected) {
       throw new Error(fileVersion.changedOnDisk(`O fluxo "${flow.name}" (${file})`))
@@ -2194,13 +2195,13 @@ export function saveFlow(flow: Flow, file?: string, expected?: string | null): P
     const target = file ?? `flows/${flow.id}.flow.vvpost.json`
     const leaks = [
       ...(await findSecretLeaks(dir, [{ path: target, content: JSON.stringify(flow) }])),
-      ...flows.literalFlowSecrets(flow).map((where) => ({ file: target, reason: `credencial literal no ${where}` }))
+      ...flows.literalFlowSecrets(flow).map((where) => ({ file: target, reason: t('credencial literal no {where}', { where }) }))
     ]
     if (leaks.length) {
       throw new Error(
         describeLeaks(leaks)
-          .replace(/^Commit bloqueado/, 'Gravação bloqueada')
-          .replace('ou tire o arquivo do commit.', 'ou use {{ $nodes... }} de um nó anterior.')
+          .replace(/^Commit bloqueado/, t('Gravação bloqueada'))
+          .replace(t('ou tire o arquivo do commit.'), t('ou use {{ $nodes... }} de um nó anterior.'))
       )
     }
     const saved = await reportNewProblems(dir, () => flows.saveFlow(dir, flow, file))
@@ -2223,24 +2224,24 @@ export async function runFlow(input: FlowRunInput, onEvent: (event: FlowRunEvent
   const controller = new AbortController()
   flowRuns.set(input.runId, controller)
   try {
-    const [t, mod, core] = await Promise.all([getTraced(), getConnectors(), getCore()])
+    const [tt, mod, core] = await Promise.all([getTraced(), getConnectors(), getCore()])
     // Sem workspace o fluxo ainda roda, só sem conectores e ambientes.
     const ws = (await currentWorkspaceDir()) ? await loadCatalog({ fresh: true }).catch((err: Error) => err) : core.emptyWorkspace()
     // Uma base de outro projeto escolhida no canvas e ainda não gravada entra agora.
     if (!(ws instanceof Error) && input.flow) await mod.addFlowProjectRefs(ws, input.flow)
     const report = await core.runFlowWith(input, ws, {
       auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)),
-      http: t.http,
+      http: tt.http,
       signal: controller.signal,
       onEvent,
       plugins: async () => (await getPlugins()).runner(),
       // O nó webhook liga o servidor sozinho: rodar o fluxo é a ação do usuário.
       webhooks: () => ensureWebhookServer()
     })
-    const recorded = t.recorder.take(input.runId)
+    const recorded = tt.recorder.take(input.runId)
     if (ws instanceof Error) return report
     const title = input.flow?.name ? `Fluxo ${input.flow.name}${report.case ? ` · caso ${report.case.name}` : ''}` : undefined
-    await saveRun((await getRecord()).flowRun(report, recorded, input.environmentId ?? '', title), t.sanitizer)
+    await saveRun((await getRecord()).flowRun(report, recorded, input.environmentId ?? '', title), tt.sanitizer)
     recordActivity({ at: new Date().toISOString(), kind: 'flowRun', flowId: report.flowId, outcome: report.outcome, durationMs: report.durationMs })
     return report
   } finally {
@@ -2274,7 +2275,7 @@ export const setPluginEnabled = (id: string, enabled: boolean): Promise<Workspac
 export function previewPluginInstall(win: BrowserWindow | null): Promise<WorkspaceResult<PluginInstallPreview | null>> {
   return attempt(async () => {
     const picked = await showOpen(win, {
-      title: 'Instalar plugin de uma pasta',
+      title: t('Instalar plugin de uma pasta'),
       buttonLabel: 'Ver plugin',
       properties: ['openDirectory']
     })
@@ -2286,10 +2287,10 @@ export function previewPluginInstall(win: BrowserWindow | null): Promise<Workspa
 export function previewPluginArchive(win: BrowserWindow | null): Promise<WorkspaceResult<PluginInstallPreview | null>> {
   return attempt(async () => {
     const picked = await showOpen(win, {
-      title: 'Instalar plugin de um arquivo',
+      title: t('Instalar plugin de um arquivo'),
       buttonLabel: 'Ver plugin',
       properties: ['openFile'],
-      filters: [{ name: 'Pacote de plugin', extensions: ['zip', 'tgz', 'gz', 'tar'] }]
+      filters: [{ name: t('Pacote de plugin'), extensions: ['zip', 'tgz', 'gz', 'tar'] }]
     })
     if (picked.canceled || !picked.filePaths[0]) return null
     return (await getPlugins()).previewArchive(picked.filePaths[0])
@@ -2336,7 +2337,7 @@ export async function getSecretEngineState(): Promise<SecretEngineState> {
 }
 
 export async function setSecretEngineMode(mode: unknown): Promise<SecretEngineState> {
-  if (mode !== 'localMock' && mode !== 'enterpriseProxy') throw new Error('Modo do Secret Engine inválido.')
+  if (mode !== 'localMock' && mode !== 'enterpriseProxy') throw new Error(t('Modo do Secret Engine inválido.'))
   const dir = await currentWorkspaceDir()
   if (!dir) return getSecretEngineState()
   engineModeChoice.set(dir, mode)
@@ -2366,7 +2367,7 @@ export async function setSecretEngine(enabled: boolean): Promise<SecretEngineSta
   }
   const dir = await currentWorkspaceDir()
   if (!dir) {
-    engineState = { status: 'error', port: null, environment: null, message: 'Abra um workspace no painel Git para ligar o mock.' }
+    engineState = { status: 'error', port: null, environment: null, message: t('Abra um workspace no painel Git para ligar o mock.') }
     return engineState
   }
   engineState = { status: 'starting', port: null, environment: null }
@@ -2383,7 +2384,7 @@ export async function setSecretEngine(enabled: boolean): Promise<SecretEngineSta
     if (engine === starting) {
       engine = null
       const e = err as NodeJS.ErrnoException & { port?: number }
-      const message = e.code === 'EADDRINUSE' ? `A porta ${e.port ?? 4460} já está em uso.` : e.message
+      const message = e.code === 'EADDRINUSE' ? t('A porta {x1} já está em uso.', { x1: e.port ?? 4460 }) : e.message
       engineState = { status: 'error', port: null, environment: null, message }
       recordActivity({ at: new Date().toISOString(), kind: 'secretEngine', action: 'startFailed', mode: null })
     }
@@ -2409,10 +2410,10 @@ const isIdList = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 
 async function remoteSelection(selection: unknown): Promise<{ dir: string; selection: RemoteRunSelection }> {
   const s = selection as Partial<RemoteRunSelection> | null
   if (!s || !isIdList(s.environments) || !isIdList(s.connectors) || !isIdList(s.scenarios) || !isIdList(s.flows)) {
-    throw new Error('Seleção inválida para a execução remota.')
+    throw new Error(t('Seleção inválida para a execução remota.'))
   }
   const dir = await currentWorkspaceDir()
-  if (!dir) throw new Error('Nenhum workspace aberto.')
+  if (!dir) throw new Error(t('Nenhum workspace aberto.'))
   return { dir, selection: { environments: s.environments, connectors: s.connectors, scenarios: s.scenarios, flows: s.flows } }
 }
 
@@ -2431,7 +2432,7 @@ export function startRemoteRun(selection: unknown): Promise<WorkspaceResult<Remo
 }
 
 const runId = (v: unknown): number => {
-  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v <= 0) throw new Error('Execução inválida.')
+  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v <= 0) throw new Error(t('Execução inválida.'))
   return v
 }
 
@@ -2453,7 +2454,7 @@ export function pollRemoteRun(id: unknown, after: unknown): Promise<WorkspaceRes
 /** O fim de uma execução remota vai para o Histórico, marcado como remoto. */
 async function recordRemoteRun(poll: RemoteRunPoll): Promise<void> {
   try {
-    const [t, target, ws] = await Promise.all([
+    const [tt, target, ws] = await Promise.all([
       getTraced(),
       getRemoteRunTarget(),
       loadCatalog().catch(() => null)
@@ -2461,7 +2462,7 @@ async function recordRemoteRun(poll: RemoteRunPoll): Promise<void> {
     const names = new Map([...(ws?.connectors.values() ?? [])].map((c) => [c.id, c.name]))
     const reports = (poll.report?.scenarios ?? []).filter((r) => r && Array.isArray(r.results))
     const run = (await getRecord()).remoteRun(poll.run, target?.source ?? poll.run.project, reports, names)
-    await saveRun(run, t.sanitizer)
+    await saveRun(run, tt.sanitizer)
   } catch (err) {
     console.error('Falha ao gravar a execução remota no histórico:', err)
   }
@@ -2516,7 +2517,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
   }
   const dir = await currentWorkspaceDir()
   if (!dir) {
-    mcpState = { status: 'error', url: null, workspace: null, token: false, message: 'Abra um workspace no painel Git para ligar o servidor MCP.' }
+    mcpState = { status: 'error', url: null, workspace: null, token: false, message: t('Abra um workspace no painel Git para ligar o servidor MCP.') }
     return mcpState
   }
   const off = featureDenial('mcp')
@@ -2546,7 +2547,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
     if (mcp === starting) {
       mcp = null
       const e = err as NodeJS.ErrnoException & { port?: number }
-      const message = e.code === 'EADDRINUSE' ? `A porta ${e.port ?? port ?? 4470} já está em uso.` : e.message
+      const message = e.code === 'EADDRINUSE' ? t('A porta {x1} já está em uso.', { x1: e.port ?? port ?? 4470 }) : e.message
       mcpState = { status: 'error', url: null, workspace: dir, token: !!token, message }
     }
   }
@@ -2559,7 +2560,7 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
  */
 export async function connectCodeRepo(win: BrowserWindow | null, clients: unknown): Promise<ConnectRepoResult | null> {
   const dir = await currentWorkspaceDir()
-  if (!dir) return { ok: false, message: 'Abra um workspace antes de ligar um repositório de código.' }
+  if (!dir) return { ok: false, message: t('Abra um workspace antes de ligar um repositório de código.') }
   const [{ AGENT_CLIENTS, connectRepo }, { codeRepoRoot }, { projectLayout }, { DEFAULT_MCP_PORT }] = await Promise.all([
     import('./mcp/connect'),
     import('@vvpost/core/docs'),
@@ -2567,14 +2568,14 @@ export async function connectCodeRepo(win: BrowserWindow | null, clients: unknow
     import('./mcp/transports')
   ])
   const wanted = (Array.isArray(clients) ? clients : []).filter((c): c is (typeof AGENT_CLIENTS)[number]['id'] => AGENT_CLIENTS.some((x) => x.id === c))
-  if (!wanted.length) return { ok: false, message: 'Escolha ao menos um cliente de IA.' }
-  const options: OpenDialogOptions = { title: 'Escolher o repositório de código', properties: ['openDirectory'] }
+  if (!wanted.length) return { ok: false, message: t('Escolha ao menos um cliente de IA.') }
+  const options: OpenDialogOptions = { title: t('Escolher o repositório de código'), properties: ['openDirectory'] }
   const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
   const folder = picked.canceled ? null : picked.filePaths[0]
   if (!folder) return null
   const repo = await codeRepoRoot(folder)
   const layout = projectLayout(dir)
-  if (repo === layout.root) return { ok: false, message: 'Essa pasta é o próprio workspace; escolha o repositório do código que ele documenta.' }
+  if (repo === layout.root) return { ok: false, message: t('Essa pasta é o próprio workspace; escolha o repositório do código que ele documenta.') }
   const envPort = Number(process.env['VVPOST_MCP_PORT'])
   const url = mcpState.url ?? `http://127.0.0.1:${Number.isInteger(envPort) && envPort > 0 ? envPort : DEFAULT_MCP_PORT}`
   try {
@@ -2634,7 +2635,7 @@ export async function setMockServer(enabled: boolean): Promise<MockServerState> 
     return getMockServerState()
   }
   if (!(await currentWorkspaceDir())) {
-    mockState = { ...mockState, status: 'error', message: 'Abra um workspace para ligar o mock server.' }
+    mockState = { ...mockState, status: 'error', message: t('Abra um workspace para ligar o mock server.') }
     return getMockServerState()
   }
   mockState = { ...mockState, status: 'starting', message: undefined }
@@ -2665,7 +2666,7 @@ export async function setMockServer(enabled: boolean): Promise<MockServerState> 
       endpoints: 0,
       withExamples: 0,
       hits: 0,
-      message: code === 'EADDRINUSE' ? 'A porta 4490 já está em uso (troque com VVPOST_MOCK_PORT).' : (err as Error).message
+      message: code === 'EADDRINUSE' ? t('A porta 4490 já está em uso (troque com VVPOST_MOCK_PORT).') : (err as Error).message
     }
   }
   return getMockServerState()
@@ -2693,7 +2694,7 @@ export async function setWebhookServer(enabled: boolean): Promise<WebhookServerS
   }
   const dir = await currentWorkspaceDir()
   if (!dir) {
-    webhookState = { ...webhookState, status: 'error', message: 'Abra um workspace no painel Git para ligar o servidor de webhooks.' }
+    webhookState = { ...webhookState, status: 'error', message: t('Abra um workspace no painel Git para ligar o servidor de webhooks.') }
     return getWebhookServerState()
   }
   webhookState = { ...webhookState, status: 'starting', message: undefined }
@@ -2718,7 +2719,7 @@ export async function setWebhookServer(enabled: boolean): Promise<WebhookServerS
     if (webhooks === starting) {
       webhooks = null
       const e = err as NodeJS.ErrnoException & { port?: number }
-      const message = e.code === 'EADDRINUSE' ? `A porta ${e.port ?? 4480} já está em uso.` : e.message
+      const message = e.code === 'EADDRINUSE' ? t('A porta {x1} já está em uso.', { x1: e.port ?? 4480 }) : e.message
       webhookState = { ...webhookState, status: 'error', url: null, message }
     }
   }
@@ -2746,7 +2747,7 @@ function loadAppTunnel() {
         const featureOff = featureDenial('webhooks')
         if (featureOff) throw new Error(featureOff)
         const state = await setWebhookServer(true)
-        if (!runningWebhooks) throw new Error(state.message ?? 'o servidor de webhooks não ligou')
+        if (!runningWebhooks) throw new Error(state.message ?? t('o servidor de webhooks não ligou'))
         return runningWebhooks.server
       },
       // net.fetch usa o proxy do sistema, como o navegador da máquina.
@@ -2780,7 +2781,7 @@ export async function installDevtunnel(): Promise<WebhookTunnelState> {
 /** Liga o servidor se preciso (fluxo com nó webhook) e devolve a caixa de entrada. */
 async function ensureWebhookServer() {
   const state = await setWebhookServer(true)
-  if (!runningWebhooks) throw new Error(state.message ?? 'o servidor de webhooks não ligou')
+  if (!runningWebhooks) throw new Error(state.message ?? t('o servidor de webhooks não ligou'))
   return runningWebhooks.server.inbox
 }
 
@@ -2798,7 +2799,7 @@ async function startAppWebhooks(dir: string, port?: number) {
     for (const listener of webhookListeners) listener(payload)
   })
   // Um guard para o servidor: o limite de taxa vale entre eventos, não por disparo.
-  const guard = policy.createRequestGuard({ actor: 'um webhook', ...policy.WEBHOOK_POLICY_DEFAULTS })
+  const guard = policy.createRequestGuard({ actor: t('um webhook'), ...policy.WEBHOOK_POLICY_DEFAULTS })
   let triggers: ReturnType<typeof createTriggerQueue> | null = null
   const server = await startWebhookServer(dir, {
     ...(port !== undefined && { port }),
@@ -2810,8 +2811,8 @@ async function startAppWebhooks(dir: string, port?: number) {
     inbox,
     environment: server.environment,
     run: async (job, signal) => {
-      const [t, mod, core, flows] = await Promise.all([getTraced(), getConnectors(), getCore(), getFlows()])
-      const ctx = { auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: t.http, guard }
+      const [tt, mod, core, flows] = await Promise.all([getTraced(), getConnectors(), getCore(), getFlows()])
+      const ctx = { auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, guard }
       const run = await runTrigger(
         job,
         {
@@ -2832,13 +2833,13 @@ async function startAppWebhooks(dir: string, port?: number) {
       )
       if (!run.report) return run
       const runId = run.report.report.runId
-      const recorded = t.recorder.take(runId)
+      const recorded = tt.recorder.take(runId)
       const record = await getRecord()
       const label = `(webhook #${job.event.id})`
       const historyRunId =
         run.report.kind === 'flow'
-          ? await saveRun(record.flowRun(run.report.report, recorded, job.environmentId, `Fluxo ${run.report.name} ${label}`), t.sanitizer)
-          : await saveRun(record.scenarioRun(run.report.report, recorded, `Cenários de ${run.report.name} ${label}`), t.sanitizer)
+          ? await saveRun(record.flowRun(run.report.report, recorded, job.environmentId, `Fluxo ${run.report.name} ${label}`), tt.sanitizer)
+          : await saveRun(record.scenarioRun(run.report.report, recorded, t('Cenários de {name} {label}', { name: run.report.name, label })), tt.sanitizer)
       if (run.report.kind === 'flow') {
         const r = run.report.report
         recordActivity({ at: new Date().toISOString(), kind: 'flowRun', flowId: r.flowId, outcome: r.outcome, durationMs: r.durationMs })
@@ -2875,9 +2876,9 @@ export function clearWebhookEvents(): void {
 export function replayWebhookEvent(id: unknown): Promise<WorkspaceResult<{ id: number | null; status: number }>> {
   return attempt(async () => {
     const running = runningWebhooks?.server
-    if (!running) throw new Error('O servidor de webhooks está desligado.')
+    if (!running) throw new Error(t('O servidor de webhooks está desligado.'))
     const event = typeof id === 'number' ? running.inbox.get(id) : undefined
-    if (!event) throw new Error('Este evento não está mais na memória do servidor.')
+    if (!event) throw new Error(t('Este evento não está mais na memória do servidor.'))
     return (await import('./webhooks/replay')).replayEvent(running.url, event)
   })
 }
@@ -2908,7 +2909,7 @@ export async function shutdown(): Promise<void> {
 export function migrateProject(dryRun: boolean): Promise<WorkspaceResult<ProjectMigration | null>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     const { migrateWorkspace } = await import('./project/migrate')
     const { plan, result } = await migrateWorkspace(dir, { dryRun, actor: 'app' })
     if (!dryRun && result?.ok) {
@@ -2932,18 +2933,18 @@ export function migrateProject(dryRun: boolean): Promise<WorkspaceResult<Project
 export function editProject(ops: unknown): Promise<WorkspaceResult<{ changed: string[] }>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
-    if (!Array.isArray(ops) || ops.length === 0) throw new Error('Nada para alterar.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    if (!Array.isArray(ops) || ops.length === 0) throw new Error(t('Nada para alterar.'))
     const allowed = new Set<string>(PROJECT_EDIT_OPS)
     for (const op of ops) {
       if (!op || typeof op !== 'object' || !allowed.has(String((op as { op?: unknown }).op))) {
-        throw new Error('Operação não permitida pela interface.')
+        throw new Error(t('Operação não permitida pela interface.'))
       }
     }
     // O index de ./project reexporta módulos que o Rolldown não divide bem num import dinâmico.
     const { applyProjectOps } = await import('./project/apply')
     const result = await reportNewProblems(dir, () => applyProjectOps(dir, ops as ProjectOp[], { actor: 'app' }))
-    if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n') || 'O projeto não foi alterado.')
+    if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n') || t('O projeto não foi alterado.'))
     invalidateCatalog()
     for (const op of ops as ProjectEdit[]) {
       if ('connectorId' in op) auth?.clear(op.connectorId)
@@ -2964,18 +2965,18 @@ function inside(root: string, rel: string): string | null {
 
 export function revealInFolder(target: unknown): Promise<WorkspaceResult<null>> {
   return attempt(async () => {
-    const t = (target && typeof target === 'object' ? target : {}) as Record<string, unknown>
+    const tt = (target && typeof target === 'object' ? target : {}) as Record<string, unknown>
     let path: string | null = null
-    if (typeof t['workspacePath'] === 'string' || typeof t['repoPath'] === 'string') {
+    if (typeof tt['workspacePath'] === 'string' || typeof tt['repoPath'] === 'string') {
       // Os caminhos do Git são da pasta do repositório; os outros, da pasta do conteúdo (o projeto).
-      const repo = typeof t['repoPath'] === 'string'
+      const repo = typeof tt['repoPath'] === 'string'
       const dir = repo ? await currentRootDir() : await currentWorkspaceDir()
-      if (!dir) throw new Error('Nenhum workspace aberto.')
-      path = inside(dir, String(repo ? t['repoPath'] : t['workspacePath']))
-    } else if (typeof t['pluginId'] === 'string') {
-      path = (await (await getPlugins()).catalog()).plugins.find((p) => p.id === t['pluginId'])?.dir ?? null
+      if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+      path = inside(dir, String(repo ? tt['repoPath'] : tt['workspacePath']))
+    } else if (typeof tt['pluginId'] === 'string') {
+      path = (await (await getPlugins()).catalog()).plugins.find((p) => p.id === tt['pluginId'])?.dir ?? null
     }
-    if (!path) throw new Error('Caminho fora do workspace.')
+    if (!path) throw new Error(t('Caminho fora do workspace.'))
     // Uma pasta abre o explorador nela; um arquivo abre a pasta com ele selecionado.
     if ((await stat(path)).isDirectory()) {
       const error = await shell.openPath(path)
@@ -2996,11 +2997,11 @@ let clipboardTimer: NodeJS.Timeout | null = null
 export function revealSecret(environmentId: unknown, variable: unknown, copy: boolean): Promise<WorkspaceResult<{ value?: string }>> {
   return attempt(async () => {
     const dir = await currentWorkspaceDir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     // Num projeto, o segredo herdado do Compartilhado tem o valor no cofre da raiz.
     const { readSecretValue } = await import('./workspace/vault')
     const value = await readSecretValue(dir, String(environmentId), String(variable))
-    if (value === undefined) throw new Error('Este segredo não tem valor no vault local.')
+    if (value === undefined) throw new Error(t('Este segredo não tem valor no vault local.'))
     if (!copy) return { value }
     await clipboard.writeText(value)
     if (clipboardTimer) clearTimeout(clipboardTimer)

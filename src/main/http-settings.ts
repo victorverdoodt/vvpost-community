@@ -4,6 +4,7 @@ import { app, safeStorage, session } from 'electron'
 import type { HttpSettings, HttpSettingsInput, CookieEntry, CookieInput } from '@shared/ipc'
 import type { HttpClientConfig } from '@vvpost/core/http/dispatcher'
 import { CookieJar, type StoredCookie } from '@vvpost/core/http/cookies'
+import { t } from './i18n'
 
 /**
  * Configurações do cliente HTTP do app (spec, fase 12): proxy, verificação TLS, CAs extras e o
@@ -92,7 +93,7 @@ export async function setHttpSettings(input: unknown): Promise<HttpSettings> {
   const current = await loadSettings()
   const next = normalize({ ...raw, proxy: { ...raw.proxy, password: current.proxy.password } as StoredSettings['proxy'] })
   if (next.proxy.mode === 'manual' && next.proxy.url && !/^(https?|socks5h?|socks4):\/\/[^\s/]+/i.test(next.proxy.url) && !/^[^\s:/]+:\d+$/.test(next.proxy.url)) {
-    throw new Error('Proxy: use http://host:porta, https://host:porta ou socks5://host:porta')
+    throw new Error(t('Proxy: use http://host:porta, https://host:porta ou socks5://host:porta'))
   }
   const password = raw.proxy?.password
   if (password === null || password === '') {
@@ -109,8 +110,8 @@ export async function setHttpSettings(input: unknown): Promise<HttpSettings> {
   }
   for (const file of next.caFiles) {
     const pem = await readFile(file, 'utf8').catch(() => null)
-    if (pem === null) throw new Error(`CA: não foi possível ler ${file}`)
-    if (!pem.includes('-----BEGIN CERTIFICATE-----')) throw new Error(`CA: ${file} não é um certificado PEM`)
+    if (pem === null) throw new Error(t('CA: não foi possível ler {file}', { file }))
+    if (!pem.includes('-----BEGIN CERTIFICATE-----')) throw new Error(t('CA: {file} não é um certificado PEM', { file }))
   }
   await writeAtomic(settingsFile(), next)
   settings = Promise.resolve(next)

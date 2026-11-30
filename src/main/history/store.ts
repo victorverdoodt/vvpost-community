@@ -25,6 +25,7 @@ import { SECRET_PLACEHOLDER, SENSITIVE_HEADERS, isSensitiveName } from '@vvpost/
 import { REDACTED, createSecretSanitizer, type SecretSanitizer } from '@vvpost/core/sanitizer'
 import type { PiiMasker } from '@vvpost/core/pii'
 import { peopleAssertions, peopleHeaders, peopleText } from '@vvpost/core/pii-people'
+import { t } from '../i18n'
 
 // O valor de cabeçalhos sensíveis, de parâmetros de query e de campos do corpo com
 // nome de credencial nunca vai para o disco: no modelo da requisição vira o mesmo
@@ -537,31 +538,31 @@ function shapeExchange(x: NewHistoryExchange, level: Exclude<HistoryLevel, 'off'
 
   let replayBlocked: string | undefined
   if (x.template) {
-    const t = x.template
+    const tt = x.template
     const template: NonNullable<HistoryExchange['template']> = {}
-    if (withHeaders) template.headers = t.headers.map((h) => ({ name: h.name, value: scrub(maskHeaderValue(h), s) }))
-    if (full && t.body !== undefined) template.body = t.body === null ? null : scrub(cut(maskBody(t.body), maxBody).text, s)
+    if (withHeaders) template.headers = tt.headers.map((h) => ({ name: h.name, value: scrub(maskHeaderValue(h), s) }))
+    if (full && tt.body !== undefined) template.body = tt.body === null ? null : scrub(cut(maskBody(tt.body), maxBody).text, s)
     // Do corpo estruturado ficam os campos (valores mascarados como o resto) e os caminhos dos arquivos.
-    if (full && t.payload) template.payload = s.sanitize(structuredClone(t.payload))
-    if (t.inheritHeaders === false) template.inheritHeaders = false
-    if (t.dropHeaders?.length) template.dropHeaders = t.dropHeaders
-    if (t.anonymous) template.anonymous = true
-    if (t.prepareFlowId) template.prepareFlowId = t.prepareFlowId
-    if (t.endpointId) template.endpointId = t.endpointId
+    if (full && tt.payload) template.payload = s.sanitize(structuredClone(tt.payload))
+    if (tt.inheritHeaders === false) template.inheritHeaders = false
+    if (tt.dropHeaders?.length) template.dropHeaders = tt.dropHeaders
+    if (tt.anonymous) template.anonymous = true
+    if (tt.prepareFlowId) template.prepareFlowId = tt.prepareFlowId
+    if (tt.endpointId) template.endpointId = tt.endpointId
     // Os scripts são código: ficam no nível completo, com os valores de segredo mascarados como o corpo.
-    if (full && t.scripts) template.scripts = { ...(t.scripts.pre && { pre: scrub(t.scripts.pre, s) }), ...(t.scripts.post && { post: scrub(t.scripts.post, s) }) }
-    if (full && t.extra && Object.keys(t.extra).length) template.extra = s.sanitize({ ...t.extra })
+    if (full && tt.scripts) template.scripts = { ...(tt.scripts.pre && { pre: scrub(tt.scripts.pre, s) }), ...(tt.scripts.post && { post: scrub(tt.scripts.post, s) }) }
+    if (full && tt.extra && Object.keys(tt.extra).length) template.extra = s.sanitize({ ...tt.extra })
     detail['template'] = template
 
-    const hasBody = (t.body !== undefined && t.body !== null && t.body !== '') || !!t.payload || !!t.scripts
-    const hasExtra = !!t.extra && Object.keys(t.extra).length > 0
-    if (!withHeaders) replayBlocked = 'o nível "metadados" não guarda headers e corpo'
-    else if ((hasBody || hasExtra) && !full) replayBlocked = 'o nível "headers" não guarda o corpo, os scripts nem os valores de $nodes'
-    else if (t.body && t.body.length > maxBody) replayBlocked = 'o corpo foi cortado ao gravar'
+    const hasBody = (tt.body !== undefined && tt.body !== null && tt.body !== '') || !!tt.payload || !!tt.scripts
+    const hasExtra = !!tt.extra && Object.keys(tt.extra).length > 0
+    if (!withHeaders) replayBlocked = t('o nível "metadados" não guarda headers e corpo')
+    else if ((hasBody || hasExtra) && !full) replayBlocked = t('o nível "headers" não guarda o corpo, os scripts nem os valores de $nodes')
+    else if (tt.body && tt.body.length > maxBody) replayBlocked = t('o corpo foi cortado ao gravar')
     else if (containsMask(JSON.stringify(template)) || containsMask(url)) {
-      replayBlocked = 'há valores mascarados (credencial digitada à mão); reabra no Quick Request e preencha'
+      replayBlocked = t('há valores mascarados (credencial digitada à mão); reabra no Quick Request e preencha')
     }
-  } else replayBlocked = 'sem o modelo da requisição'
+  } else replayBlocked = t('sem o modelo da requisição')
 
   if (withHeaders && x.sent) {
     detail['sent'] = s.sanitize({
