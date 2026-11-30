@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { BookOpen } from 'lucide-react'
 import type { DocScope } from '@shared/ipc'
 import type { ContextMenuItem } from '../../design-system'
+import { t } from '../../i18n'
 
 /** Evento que abre a documentação rica por cima do módulo ativo (o App escuta). */
 export const OPEN_DOCS = 'vvpost:open-docs'
@@ -11,19 +12,19 @@ export function openDocs(scope: DocScope): void {
 }
 
 const SCOPE_LABEL: Record<DocScope['kind'], string> = {
-  project: 'do projeto',
-  connector: 'do conector',
-  endpoint: 'do endpoint',
-  request: 'da request'
+  project: t('do projeto'),
+  connector: t('do conector'),
+  endpoint: t('do endpoint'),
+  request: t('da request')
 }
 
 /** Item "Gerar documentação" do menu de contexto, com o escopo do nível da hierarquia. */
 export function docsMenuItem(scope: DocScope): ContextMenuItem {
   return {
     id: `docs-${scope.kind}`,
-    label: `Gerar documentação ${SCOPE_LABEL[scope.kind]}`,
+    label: t('Gerar documentação {x1}', { x1: SCOPE_LABEL[scope.kind] }),
     icon: createElement(BookOpen, { size: 14, 'aria-hidden': true }),
-    hint: 'PDF · .md',
+    hint: t('PDF · .md'),
     run: () => openDocs(scope)
   }
 }

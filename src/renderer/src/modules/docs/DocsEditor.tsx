@@ -29,6 +29,7 @@ import type { DocReferences, DocsEditorHandle, MonacoDocs } from './monaco-docs'
 import { openDoc } from '../../app/workspace/docs'
 import { sameText, useDiskChange } from '../../lib/disk-changes'
 import { useInlinePreviews, usePreviewSync } from './usePreviewSync'
+import { t, tr } from '../../i18n'
 
 /** O modelo do documento, na raiz do projeto (DOCS_CONFIG_FILE do core). */
 const DOCS_CONFIG_FILE = 'vvpost.docs.json'
@@ -111,7 +112,7 @@ export default function DocsEditor(props: {
   const firstChange = useRef(props.externalChange)
   useEffect(() => {
     if (props.externalChange === firstChange.current) return
-    if (dirtyRef.current) notify('Um diagrama foi salvo nos arquivos do projeto; o texto aberto aqui tem mudanças e não foi relido', 'warning')
+    if (dirtyRef.current) notify(t('Um diagrama foi salvo nos arquivos do projeto; o texto aberto aqui tem mudanças e não foi relido'), 'warning')
     else load()
   }, [props.externalChange, load, notify])
 
@@ -137,7 +138,7 @@ export default function DocsEditor(props: {
         }
         // O rascunho de partida, ainda sem arquivo e sem mexer, não conta como mudança aqui.
         const untouched = before.source === '' && latest.current.source === projectRef.current?.starter
-        if (dirtyRef.current && !untouched) return notify('O documento mudou fora do app; o texto aberto aqui tem mudanças e não foi relido', 'warning')
+        if (dirtyRef.current && !untouched) return notify(t('O documento mudou fora do app; o texto aberto aqui tem mudanças e não foi relido'), 'warning')
         setProject(r.value)
         setConfig(r.value.config)
         setSource(onDisk.source)
@@ -201,8 +202,8 @@ export default function DocsEditor(props: {
       return
     }
     if (!auto) return
-    const t = setTimeout(compileNow, AUTO_COMPILE_MS)
-    return () => clearTimeout(t)
+    const timer = setTimeout(compileNow, AUTO_COMPILE_MS)
+    return () => clearTimeout(timer)
   }, [project, config, source, auto, compileNow])
 
   const save = useCallback(async (): Promise<boolean> => {
@@ -211,18 +212,18 @@ export default function DocsEditor(props: {
     const r = await window.vvpost.saveDocsProject({ config: c, source: s })
     setBusy(null)
     if (!r.ok) {
-      notify(`Não foi possível salvar: ${r.message}`, 'danger')
+      notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
       return false
     }
     setSaved({ config: JSON.stringify(c), source: s })
-    notify(`Salvo em ${r.value.files.join(' e ')}`, 'success')
+    notify(t('Salvo em {x1}', { x1: r.value.files.join(t(' e ')) }), 'success')
     onSaved.current?.()
     return true
   }, [notify])
 
   const done = (r: DocsSaveResult, what: string) => {
-    if (r.ok) notify(`${what} salva em ${r.path}`, 'success')
-    else if (r.reason === 'error') notify(`Não foi possível salvar: ${r.message}`, 'danger')
+    if (r.ok) notify(t('{what} salva em {path}', { what, path: r.path }), 'success')
+    else if (r.reason === 'error') notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
   }
   // Exportar grava antes: o PDF e o .md saem do que está no projeto, como no CLI e no MCP.
   const exportPdf = async () => {
@@ -232,9 +233,9 @@ export default function DocsEditor(props: {
       const r = await window.vvpost.compileDocs(latest.current)
       if (!r.ok) throw new Error(r.message)
       const html = await markdownToPrintHtml(r.value.printMarkdown)
-      done(await window.vvpost.saveDocsPdf(r.value.title, html, true), 'Documentação em PDF')
+      done(await window.vvpost.saveDocsPdf(r.value.title, html, true), t('Documentação em PDF'))
     } catch (err) {
-      notify(`Não foi possível gerar o PDF: ${(err as Error).message}`, 'danger')
+      notify(t('Não foi possível gerar o PDF: {message}', { message: (err as Error).message }), 'danger')
     } finally {
       setBusy(null)
     }
@@ -242,7 +243,7 @@ export default function DocsEditor(props: {
   const exportMarkdown = async () => {
     if (dirty && !(await save())) return
     setBusy('md')
-    done(await window.vvpost.saveDocsMarkdown({ kind: 'project' }), 'Documentação em Markdown')
+    done(await window.vvpost.saveDocsMarkdown({ kind: 'project' }), t('Documentação em Markdown'))
     setBusy(null)
   }
 
@@ -285,7 +286,7 @@ export default function DocsEditor(props: {
       if (!h) return
       const title = [...h.childNodes].filter((n) => !(n instanceof HTMLButtonElement)).map((n) => n.textContent).join('')
       line = headingLine(latest.current.source, title)
-      if (!line) return notify('Esse trecho é gerado pela montagem (sumário), não vem do texto', 'info')
+      if (!line) return notify(t('Esse trecho é gerado pela montagem (sumário), não vem do texto'), 'info')
     }
     setPane('source')
     if (view === 'preview') setView('split')
@@ -309,7 +310,7 @@ export default function DocsEditor(props: {
     if (block) {
       props.onOpenDiagram({
         code: block.code,
-        label: `Diagrama de ${sourceFile}`,
+        label: t('Diagrama de {sourceFile}', { sourceFile }),
         buffer: (code) => {
           // O bloco pode ter mudado de linha enquanto o diagrama estava aberto: acha de novo pelo código.
           const now = editor.current
@@ -323,65 +324,65 @@ export default function DocsEditor(props: {
       return
     }
     props.onOpenDiagram({
-      code: 'flowchart LR\n  inicio([Início]) --> passo[Processo]',
-      label: 'Diagrama novo no documento',
+      code: t('flowchart LR\n  inicio([Início]) --> passo[Processo]'),
+      label: t('Diagrama novo no documento'),
       buffer: (code) => editor.current?.insertBlock(`\`\`\`mermaid\n${code}\n\`\`\``)
     })
   }
   const insertEntries = (): ContextMenuEntries =>
     directiveMenu({ ...context, connectors: ws.workspace?.connectors ?? [] }, project?.sourceFile ?? '', insert)
 
-  const pickTemplate = async (t: DocsProjectState['templates'][number]) => {
+  const pickTemplate = async (tpl: DocsProjectState['templates'][number]) => {
     const ok = await dialog.confirm({
-      title: `Usar o modelo "${t.name}"?`,
-      message: `${t.description} O texto e o formato do documento são trocados pelos do modelo; título, organização, versão, logo e o arquivo da fonte ficam. Dá para desfazer com Ctrl+Z no editor até salvar.`,
-      confirmLabel: 'Usar o modelo'
+      title: t('Usar o modelo "{name}"?', { name: tpl.name }),
+      message: t('{description} O texto e o formato do documento são trocados pelos do modelo; título, organização, versão, logo e o arquivo da fonte ficam. Dá para desfazer com Ctrl+Z no editor até salvar.', { description: tpl.description }),
+      confirmLabel: t('Usar o modelo')
     })
     if (!ok) return
-    const r = await window.vvpost.applyDocsTemplate(t.id, latest.current.config)
+    const r = await window.vvpost.applyDocsTemplate(tpl.id, latest.current.config)
     if (!r.ok) {
-      notify(`Não foi possível usar o modelo: ${r.message}`, 'danger')
+      notify(t('Não foi possível usar o modelo: {message}', { message: r.message }), 'danger')
       return
     }
     setConfig(r.value.config)
     setSource(r.value.source)
     setPane('source')
-    notify(`Modelo "${t.name}" aplicado; salve para gravar no projeto`, 'success')
+    notify(t('Modelo "{name}" aplicado; salve para gravar no projeto', { name: tpl.name }), 'success')
   }
   const saveAsTemplate = async (origin: 'project' | 'user') => {
     const name = await dialog.prompt({
-      title: origin === 'project' ? 'Salvar como modelo do projeto' : 'Salvar como meu modelo',
+      title: origin === 'project' ? t('Salvar como modelo do projeto') : t('Salvar como meu modelo'),
       message:
         origin === 'project'
-          ? 'Vai para docs/templates/ e para o Git: o time inteiro passa a ver o modelo.'
-          : 'Fica neste computador e aparece em todos os seus projetos.',
-      label: 'Nome do modelo',
+          ? t('Vai para docs/templates/ e para o Git: o time inteiro passa a ver o modelo.')
+          : t('Fica neste computador e aparece em todos os seus projetos.'),
+      label: t('Nome do modelo'),
       initial: config.title ?? '',
-      validate: (v) => (v.trim() ? undefined : 'Dê um nome ao modelo')
+      validate: (v) => (v.trim() ? undefined : t('Dê um nome ao modelo'))
     })
     if (!name) return
     const { config: c, source: s } = latest.current
     const r = await window.vvpost.saveDocsTemplate({ name, origin, config: c, source: s })
     if (!r.ok) {
-      notify(`Não foi possível salvar o modelo: ${r.message}`, 'danger')
+      notify(t('Não foi possível salvar o modelo: {message}', { message: r.message }), 'danger')
       return
     }
-    notify(`Modelo "${r.value.name}" salvo${r.value.file ? ` em ${r.value.file}` : ''}`, 'success')
+    notify(r.value.file ? t('Modelo "{name}" salvo em {file}', { name: r.value.name, file: r.value.file }) : t('Modelo "{name}" salvo', { name: r.value.name }), 'success')
     void window.vvpost.docsProject().then((p) => p.ok && setProject(p.value))
   }
   const templateEntries = (): ContextMenuEntries => {
     const all = project?.templates ?? []
     const group = (origin: string, title: string): ContextMenuEntries => {
-      const list = all.filter((t) => t.origin === origin)
-      return list.length ? [menuHeader(title), ...list.map((t) => ({ id: t.id, label: t.name, run: () => void pickTemplate(t) }))] : []
+      const list = all.filter((tpl) => tpl.origin === origin)
+      return list.length ? [menuHeader(title), ...list.map((tpl) => ({ id: tpl.id, label: tpl.name, run: () => void pickTemplate(tpl) }))] : []
     }
     return [
       ...group('builtin', 'Metodologias'),
-      ...group('project', 'Do projeto'),
+      ...group('project', t('Do projeto')),
       ...group('user', 'Meus modelos'),
       separator,
-      { id: 'save-project', label: 'Salvar como modelo do projeto…', run: () => void saveAsTemplate('project') },
-      { id: 'save-user', label: 'Salvar como meu modelo…', run: () => void saveAsTemplate('user') }
+      { id: 'save-project', label: t('Salvar como modelo do projeto…'), run: () => void saveAsTemplate('project') },
+      { id: 'save-user', label: t('Salvar como meu modelo…'), run: () => void saveAsTemplate('user') }
     ]
   }
 
@@ -394,52 +395,52 @@ export default function DocsEditor(props: {
     editor.current?.setDiagnostics(diagnostics.filter((d) => d.file === sourceFile))
   }, [diagnostics, sourceFile])
 
-  if (loadError) return <EmptyState icon={<TriangleAlert size={20} aria-hidden />} title="Não foi possível abrir a documentação do projeto" description={loadError} />
-  if (!project) return <EmptyState icon={<BookOpen size={20} aria-hidden />} title="Abrindo a documentação do projeto…" />
+  if (loadError) return <EmptyState icon={<TriangleAlert size={20} aria-hidden />} title={t('Não foi possível abrir a documentação do projeto')} description={loadError} />
+  if (!project) return <EmptyState icon={<BookOpen size={20} aria-hidden />} title={t('Abrindo a documentação do projeto…')} />
 
   const errors = diagnostics.filter((d) => d.severity === 'error').length
   const warnings = diagnostics.length - errors
 
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-label="Editor da documentação do projeto" onKeyDown={onKeyDown}>
+    <section className="flex h-full min-h-0 flex-col" aria-label={t('Editor da documentação do projeto')} onKeyDown={onKeyDown}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-xs">
         <SegmentedControl
-          label="Painel do editor"
+          label={t('Painel do editor')}
           size="xs"
           value={pane}
           onChange={setPane}
           options={[
-            { value: 'source', label: 'Documento' },
-            { value: 'template', label: 'Estilo' }
+            { value: 'source', label: t('Documento') },
+            { value: 'template', label: t('Estilo') }
           ]}
         />
         <span className="min-w-0 truncate font-mono text-muted" title={sourceFile}>
           {sourceFile}
         </span>
-        {dirty && <Badge tone="warning">{saved?.source === '' ? 'novo, não salvo' : 'não salvo'}</Badge>}
+        {dirty && <Badge tone="warning">{saved?.source === '' ? t('novo, não salvo') : t('não salvo')}</Badge>}
         <Button
           size="sm"
           icon={<ListPlus size={14} aria-hidden />}
-          onClick={(e) => menu.open(e.currentTarget, 'Inserir na documentação', insertEntries())}
+          onClick={(e) => menu.open(e.currentTarget, t('Inserir na documentação'), insertEntries())}
         >
-          Inserir
+          {t('Inserir')}
         </Button>
         <Button
           size="sm"
           icon={<LayoutTemplate size={14} aria-hidden />}
-          onClick={(e) => menu.open(e.currentTarget, 'Modelos de documentação', templateEntries())}
+          onClick={(e) => menu.open(e.currentTarget, t('Modelos de documentação'), templateEntries())}
         >
-          Modelos
+          {t('Modelos')}
         </Button>
         {props.onOpenDiagram && (
           <Button
             size="sm"
             icon={<Shapes size={14} aria-hidden />}
-            title="Edita o diagrama Mermaid em que o cursor está, ou cria um novo no cursor"
+            title={t('Edita o diagrama Mermaid em que o cursor está, ou cria um novo no cursor')}
             disabled={pane !== 'source' || view === 'preview'}
             onClick={openDiagram}
           >
-            Diagrama
+            {t('Diagrama')}
           </Button>
         )}
         <span className="flex-1" />
@@ -447,19 +448,19 @@ export default function DocsEditor(props: {
         <span className="h-4 w-px bg-border" aria-hidden />
         <label className="flex items-center gap-1.5 text-muted">
           <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-          Compilar ao digitar
+          {t('Compilar ao digitar')}
         </label>
         <Button size="sm" icon={<Hammer size={14} aria-hidden />} onClick={compileNow} title="Ctrl+Enter">
-          {status.kind === 'compiling' ? 'Compilando…' : 'Compilar'}
+          {status.kind === 'compiling' ? t('Compilando…') : t('Compilar')}
         </Button>
         <Button size="sm" icon={<Save size={14} aria-hidden />} disabled={!!busy || !dirty} onClick={() => void save()} title="Ctrl+S">
-          {busy === 'save' ? 'Salvando…' : 'Salvar'}
+          {busy === 'save' ? t('Salvando…') : t('Salvar')}
         </Button>
         <Button size="sm" icon={<FileDown size={14} aria-hidden />} disabled={!!busy} onClick={() => void exportMarkdown()}>
-          {busy === 'md' ? 'Salvando…' : 'Exportar .md'}
+          {busy === 'md' ? t('Salvando…') : t('Exportar .md')}
         </Button>
         <Button size="sm" variant="primary" icon={<FileDown size={14} aria-hidden />} disabled={!!busy} onClick={() => void exportPdf()}>
-          {busy === 'pdf' ? 'Gerando PDF…' : 'Exportar PDF'}
+          {busy === 'pdf' ? t('Gerando PDF…') : t('Exportar PDF')}
         </Button>
       </div>
       {project.configIssues.length > 0 && (
@@ -472,7 +473,7 @@ export default function DocsEditor(props: {
           style={view === 'split' ? { flex: split.flex } : undefined}
           className={cx('relative flex min-w-0 flex-1 flex-col border-r border-border', view === 'preview' && 'hidden')}
         >
-          {view === 'split' && <SplitHandle split={split} row={row} label="Divisão entre o editor e a prévia" />}
+          {view === 'split' && <SplitHandle split={split} row={row} label={t('Divisão entre o editor e a prévia')} />}
           <div className={cx('flex min-h-0 flex-1 flex-col', pane !== 'source' && 'hidden')}>
             <MarkdownToolbar onFormat={(a) => editor.current?.format(a)} inline={{ on: inline, onChange: setInline }} />
             <SourceEditor
@@ -491,7 +492,7 @@ export default function DocsEditor(props: {
               config={config}
               onChange={setConfig}
               project={project}
-              onPickMethodology={(anchor) => menu.open(anchor, 'Modelos de documentação', templateEntries())}
+              onPickMethodology={(anchor) => menu.open(anchor, t('Modelos de documentação'), templateEntries())}
             />
           )}
           <DiagnosticsLog
@@ -510,23 +511,23 @@ export default function DocsEditor(props: {
         <div className={cx('flex min-w-0 flex-1 flex-col', view === 'raw' && 'hidden')}>
           <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle bg-panel px-3 py-1 text-xs">
             <SegmentedControl
-              label="Formato da prévia"
+              label={t('Formato da prévia')}
               size="xs"
               value={format}
               onChange={setFormat}
               options={[
-                { value: 'page', label: 'Página', title: 'O documento como na visualização: atualiza rápido enquanto você digita' },
-                { value: 'pdf', label: 'PDF', title: 'O PDF de verdade, com capa, cabeçalho, rodapé e quebras de página' }
+                { value: 'page', label: t('Página'), title: t('O documento como na visualização: atualiza rápido enquanto você digita') },
+                { value: 'pdf', label: 'PDF', title: t('O PDF de verdade, com capa, cabeçalho, rodapé e quebras de página') }
               ]}
             />
-            {format === 'page' && <span className="truncate text-faint">Clique num trecho mostra o texto dele; duplo clique põe o cursor lá</span>}
+            {format === 'page' && <span className="truncate text-faint">{t('Clique num trecho mostra o texto dele; duplo clique põe o cursor lá')}</span>}
           </div>
           {format === 'page' ? (
             <div
               ref={sync.previewRef}
               className="min-h-0 flex-1 overflow-auto bg-surface px-6 py-4"
               role="region"
-              aria-label="Prévia do documento"
+              aria-label={t('Prévia do documento')}
               onClick={view === 'split' ? sync.onPreviewClick : undefined}
               onDoubleClick={jumpToSource}
               style={accentStyle(config.theme?.primary ?? (config.theme?.tokens ? project?.brand?.primary : undefined))}
@@ -534,11 +535,11 @@ export default function DocsEditor(props: {
               {compiled ? (
                 <Markdown source={compiled.printMarkdown} lines className="doc-composed mx-auto max-w-[860px]" />
               ) : (
-                <p className="text-xs text-muted">{status.kind === 'error' ? `A compilação falhou: ${status.message}` : 'Montando a prévia…'}</p>
+                <p className="text-xs text-muted">{status.kind === 'error' ? t('A compilação falhou: {message}', { message: status.message }) : t('Montando a prévia…')}</p>
               )}
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col" aria-label="Prévia em PDF" role="region">
+            <div className="flex min-h-0 flex-1 flex-col" aria-label={t('Prévia em PDF')} role="region">
               {pdf ? (
                 <Suspense fallback={null}>
                   <PdfView bytes={pdf} keepPages />
@@ -546,7 +547,7 @@ export default function DocsEditor(props: {
               ) : (
                 <EmptyState
                   icon={<Hammer size={20} aria-hidden />}
-                  title={status.kind === 'error' ? 'A compilação falhou' : 'Compilando a prévia…'}
+                  title={status.kind === 'error' ? t('A compilação falhou') : t('Compilando a prévia…')}
                   {...(status.kind === 'error' && { description: status.message })}
                 />
               )}
@@ -610,7 +611,7 @@ function SourceEditor(props: {
     <div className="flex h-full min-h-0 flex-col">
       <div ref={host} data-editor={ready ? 'monaco' : 'loading'} className={ready ? 'min-h-0 flex-1' : 'hidden'} />
       {!ready && (
-        <CodeEditor value={props.value} onChange={props.onChange} language="text" ariaLabel="Documento-fonte em Markdown" />
+        <CodeEditor value={props.value} onChange={props.onChange} language="text" ariaLabel={t('Documento-fonte em Markdown')} />
       )}
     </div>
   )
@@ -626,14 +627,14 @@ function DiagnosticsLog(props: {
 }) {
   const { diagnostics, status } = props
   return (
-    <div className="max-h-44 shrink-0 overflow-auto border-t border-border text-xs" role="log" aria-label="Log da compilação">
+    <div className="max-h-44 shrink-0 overflow-auto border-t border-border text-xs" role="log" aria-label={t('Log da compilação')}>
       <div className="sticky top-0 flex items-center gap-2 border-b border-border-subtle bg-panel px-3 py-1 text-muted">
-        <span className="font-medium text-fg">Log</span>
-        {props.errors > 0 && <Badge tone="danger">{props.errors} erro(s)</Badge>}
-        {props.warnings > 0 && <Badge tone="warning">{props.warnings} aviso(s)</Badge>}
+        <span className="font-medium text-fg">{t('Log')}</span>
+        {props.errors > 0 && <Badge tone="danger">{t('{errors} erro(s)', { errors: props.errors })}</Badge>}
+        {props.warnings > 0 && <Badge tone="warning">{t('{warnings} aviso(s)', { warnings: props.warnings })}</Badge>}
         {status.kind === 'error' && <span className="text-danger">{status.message}</span>}
-        {status.kind === 'compiling' && <span>compilando…</span>}
-        {status.kind === 'idle' && !diagnostics.length && <span>sem problemas</span>}
+        {status.kind === 'compiling' && <span>{t('compilando…')}</span>}
+        {status.kind === 'idle' && !diagnostics.length && <span>{t('sem problemas')}</span>}
       </div>
       {diagnostics.length > 0 && (
         <ul className="flex flex-col py-1">
@@ -646,9 +647,9 @@ function DiagnosticsLog(props: {
                 onClick={() => props.onJump(d)}
               >
                 {d.severity === 'error' ? (
-                  <CircleAlert size={13} className="mt-0.5 shrink-0 text-danger" aria-label="Erro" />
+                  <CircleAlert size={13} className="mt-0.5 shrink-0 text-danger" aria-label={t('Erro')} />
                 ) : (
-                  <TriangleAlert size={13} className="mt-0.5 shrink-0 text-warning" aria-label="Aviso" />
+                  <TriangleAlert size={13} className="mt-0.5 shrink-0 text-warning" aria-label={t('Aviso')} />
                 )}
                 <span className="shrink-0 font-mono text-muted">
                   {d.file}:{d.line}
@@ -726,10 +727,10 @@ function TemplateForm({
       />
       {config.theme?.[field] ? (
         <button type="button" className="justify-self-start text-muted underline" onClick={() => nested('theme', field, undefined)}>
-          {brand?.[field] ? 'usar o dos tokens' : 'usar o padrão'}
+          {brand?.[field] ? t('usar o dos tokens') : t('usar o padrão')}
         </button>
       ) : (
-        <span className="text-faint">{brand?.[field] ? 'dos tokens' : 'padrão'}</span>
+        <span className="text-faint">{brand?.[field] ? t('dos tokens') : t('padrão')}</span>
       )}
     </label>
   )
@@ -754,80 +755,79 @@ function TemplateForm({
         {text('Esquerda', value.left, (v) => edit('left', v))}
         {text('Centro', value.center, (v) => edit('center', v))}
         {text('Direita', value.right, (v) => edit('right', v))}
-        {select('Logo', value.logo ?? 'none', [['none', 'sem logo'], ['left', 'à esquerda'], ['right', 'à direita']], (v) => edit('logo', v))}
+        {select('Logo', value.logo ?? 'none', [['none', t('sem logo')], ['left', 'à esquerda'], ['right', 'à direita']], (v) => edit('logo', v))}
       </Group>
     )
   }
 
   return (
-    <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4 text-xs" aria-label="Estilo da documentação" onSubmit={(e) => e.preventDefault()}>
+    <form className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4 text-xs" aria-label={t('Estilo da documentação')} onSubmit={(e) => e.preventDefault()}>
       <p className="text-muted">
-        O estilo fica em <code>vvpost.docs.json</code> e vale para a documentação do projeto e para o PDF de qualquer conector,
-        endpoint ou request. Nos textos do cabeçalho e do rodapé: <code>{PLACEHOLDERS}</code>.
+        {tr('O estilo fica em {code} e vale para a documentação do projeto e para o PDF de qualquer conector, endpoint ou request. Nos textos do cabeçalho e do rodapé: {code2}.', { code: <code>vvpost.docs.json</code>, code2: <code>{PLACEHOLDERS}</code> })}
       </p>
-      <Group title="Metodologia">
+      <Group title={t('Metodologia')}>
         <div className="grid grid-cols-[8rem_1fr_auto] items-center gap-2">
-          <span className="text-muted">Em uso</span>
-          <span className={config.methodology ? 'font-medium' : 'text-faint'}>{config.methodology ?? 'nenhuma escolhida (texto livre)'}</span>
+          <span className="text-muted">{t('Em uso')}</span>
+          <span className={config.methodology ? 'font-medium' : 'text-faint'}>{config.methodology ?? t('nenhuma escolhida (texto livre)')}</span>
           <Button size="sm" icon={<LayoutTemplate size={14} aria-hidden />} onClick={(e) => onPickMethodology(e.currentTarget)}>
-            {config.methodology ? 'Trocar…' : 'Escolher…'}
+            {config.methodology ? t('Trocar…') : t('Escolher…')}
           </Button>
         </div>
-        <p className="text-faint">C4, arc42, Diátaxis, ADR, o Guia da API ou um modelo do time: troca o texto e o formato do documento e mantém título, organização, versão e logo.</p>
+        <p className="text-faint">{t('C4, arc42, Diátaxis, ADR, o Guia da API ou um modelo do time: troca o texto e o formato do documento e mantém título, organização, versão e logo.')}</p>
       </Group>
-      <Group title="Documento">
-        {text('Título', config.title, (v) => set('title', v), 'Documentação de <projeto>')}
-        {text('Subtítulo', config.subtitle, (v) => set('subtitle', v))}
-        {text('Organização', config.organization, (v) => set('organization', v))}
-        {text('Versão', config.version, (v) => set('version', v))}
+      <Group title={t('Documento')}>
+        {text(t('Título'), config.title, (v) => set('title', v), t('Documentação de <projeto>'))}
+        {text(t('Subtítulo'), config.subtitle, (v) => set('subtitle', v))}
+        {text(t('Organização'), config.organization, (v) => set('organization', v))}
+        {text(t('Versão'), config.version, (v) => set('version', v))}
         {select(
           'Logo',
           config.logo ?? '',
-          [['', 'sem logo'], ...project.imageFiles.map((f): [string, string] => [f, f])],
+          [['', t('sem logo')], ...project.imageFiles.map((f): [string, string] => [f, f])],
           (v) => set('logo', v)
         )}
-        {project.imageFiles.length === 0 && <p className="text-faint">Ponha um PNG, JPEG, SVG ou WebP no projeto (ex.: docs/logo.svg) para usar como logo.</p>}
+        {project.imageFiles.length === 0 && <p className="text-faint">{t('Ponha um PNG, JPEG, SVG ou WebP no projeto (ex.: docs/logo.svg) para usar como logo.')}</p>}
         {text('Documento-fonte', config.source, (v) => set('source', v), project.sourceFile)}
         <div className="flex flex-wrap gap-4">
           {check('Capa', config.cover !== false, (v) => set('cover', v ? undefined : false))}
-          {check('Sumário', config.toc !== false, (v) => set('toc', v ? undefined : false))}
-          {check('Numerar as seções', config.numberHeadings === true, (v) => set('numberHeadings', v || undefined))}
+          {check(t('Sumário'), config.toc !== false, (v) => set('toc', v ? undefined : false))}
+          {check(t('Numerar as seções'), config.numberHeadings === true, (v) => set('numberHeadings', v || undefined))}
         </div>
       </Group>
-      <Group title="Estilo">
+      <Group title={t('Estilo')}>
         {(project.brand || config.theme?.tokens) && (
           <>
-            {check(`Cores e fontes dos tokens da marca${project.brand ? ` (${project.brand.file})` : ''}`, !!config.theme?.tokens, useTokens)}
-            {config.theme?.tokens && !project.brand && <p className="text-faint">O projeto não tem brand/*.tokens.json: valem as cores e fontes abaixo.</p>}
+            {check(t('Cores e fontes dos tokens da marca{x1}', { x1: project.brand ? ` (${project.brand.file})` : '' }), !!config.theme?.tokens, useTokens)}
+            {config.theme?.tokens && !project.brand && <p className="text-faint">{t('O projeto não tem brand/*.tokens.json: valem as cores e fontes abaixo.')}</p>}
           </>
         )}
-        {color('Cor de destaque', 'primary', '#8b7cff')}
-        {color('Cor dos títulos', 'heading', '#11141a')}
-        {color('Cor do texto', 'text', '#1d2230')}
+        {color(t('Cor de destaque'), 'primary', '#8b7cff')}
+        {color(t('Cor dos títulos'), 'heading', '#11141a')}
+        {color(t('Cor do texto'), 'text', '#1d2230')}
         {brand?.font
-          ? select('Fonte do texto', config.theme?.font ?? '', [['', 'a dos tokens'], ...FONT_OPTIONS], (v) => nested('theme', 'font', v))
-          : select('Fonte do texto', config.theme?.font ?? 'sans', FONT_OPTIONS, (v) => nested('theme', 'font', v === 'sans' ? undefined : v))}
-        {select('Fonte dos títulos', config.theme?.headingFont ?? '', [['', brand?.headingFont ? 'a dos tokens' : 'a do texto'], ...FONT_OPTIONS], (v) => nested('theme', 'headingFont', v))}
+          ? select(t('Fonte do texto'), config.theme?.font ?? '', [['', t('a dos tokens')], ...FONT_OPTIONS], (v) => nested('theme', 'font', v))
+          : select(t('Fonte do texto'), config.theme?.font ?? 'sans', FONT_OPTIONS, (v) => nested('theme', 'font', v === 'sans' ? undefined : v))}
+        {select(t('Fonte dos títulos'), config.theme?.headingFont ?? '', [['', brand?.headingFont ? t('a dos tokens') : t('a do texto')], ...FONT_OPTIONS], (v) => nested('theme', 'headingFont', v))}
       </Group>
-      <Group title="Página">
-        {select('Tamanho', config.page?.size ?? 'A4', [['A4', 'A4'], ['Letter', 'Carta'], ['Legal', 'Ofício']], (v) => nested('page', 'size', v === 'A4' ? undefined : v))}
-        {select('Orientação', config.page?.orientation ?? 'portrait', [['portrait', 'retrato'], ['landscape', 'paisagem']], (v) =>
+      <Group title={t('Página')}>
+        {select('Tamanho', config.page?.size ?? 'A4', [['A4', 'A4'], ['Letter', 'Carta'], ['Legal', t('Ofício')]], (v) => nested('page', 'size', v === 'A4' ? undefined : v))}
+        {select(t('Orientação'), config.page?.orientation ?? 'portrait', [['portrait', t('retrato')], ['landscape', t('paisagem')]], (v) =>
           nested('page', 'orientation', v === 'portrait' ? undefined : v)
         )}
         {select('Margens', config.page?.margins ?? 'normal', [['narrow', 'estreitas'], ['normal', 'normais'], ['wide', 'largas']], (v) =>
           nested('page', 'margins', v === 'normal' ? undefined : v)
         )}
       </Group>
-      {band('header', 'Cabeçalho')}
-      {band('footer', 'Rodapé', { left: '{{title}}', right: '{{page}} / {{pages}}' })}
+      {band('header', t('Cabeçalho'))}
+      {band('footer', t('Rodapé'), { left: '{{title}}', right: '{{page}} / {{pages}}' })}
     </form>
   )
 }
 
 const FONT_OPTIONS: [string, string][] = [
-  ['sans', 'sem serifa'],
-  ['serif', 'com serifa'],
-  ['mono', 'monoespaçada']
+  ['sans', t('sem serifa')],
+  ['serif', t('com serifa')],
+  ['mono', t('monoespaçada')]
 ]
 
 function cleanBand(band: DocsBand): DocsBand {

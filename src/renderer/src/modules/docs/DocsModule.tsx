@@ -7,6 +7,7 @@ import { useWorkspace } from '../../panels/useWorkspace'
 import { DiagramEditContext } from '../../design-system/content/Markdown'
 import { splitDiagramOrigin } from '@vvpost/core/docs/diagram-origin'
 import type { DiagramTarget } from './diagram/DiagramStudio'
+import { t } from '../../i18n'
 
 // O gerador (marked, Mermaid) é o mesmo chunk do "Gerar documentação" dos menus.
 const DocsViewer = lazy(() => import('./DocsViewer'))
@@ -70,11 +71,11 @@ export default function DocsModule() {
         origin
           ? {
               code,
-              label: origin.line ? `${label} de ${origin.file}` : origin.file,
+              label: origin.line ? t('{label} de {file}', { label, file: origin.file }) : origin.file,
               origin,
               previous: code
             }
-          : { code, label: `${label} (gerado do projeto)` },
+          : { code, label: t('{label} (gerado do projeto)', { label }) },
         'view'
       )
     },
@@ -83,9 +84,9 @@ export default function DocsModule() {
   const connectors = ws.workspace?.connectors ?? []
   const connector = connectors.find((c) => c.id === connectorId)
 
-  useNavigation('docs', (t) => {
-    setConnectorId(t.connectorId ?? '')
-    setEndpointId(t.endpointId ?? '')
+  useNavigation('docs', (target) => {
+    setConnectorId(target.connectorId ?? '')
+    setEndpointId(target.endpointId ?? '')
   })
 
   // O escopo só muda com a escolha: um objeto novo a cada render (o workspace relido quando a
@@ -113,11 +114,11 @@ export default function DocsModule() {
     return (
       <EmptyState
         icon={<BookOpen size={20} aria-hidden />}
-        title="Nenhum workspace aberto"
-        description="Abra o workspace para gerar a documentação dos conectores, endpoints e fluxos."
+        title={t('Nenhum workspace aberto')}
+        description={t('Abra o workspace para gerar a documentação dos conectores, endpoints e fluxos.')}
       >
         <Button size="sm" icon={<FolderOpen size={14} aria-hidden />} onClick={ws.open}>
-          Abrir workspace…
+          {t('Abrir workspace…')}
         </Button>
       </EmptyState>
     )
@@ -127,21 +128,21 @@ export default function DocsModule() {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-xs">
         <SegmentedControl
-          label="Modo da documentação"
+          label={t('Modo da documentação')}
           size="xs"
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'view', label: 'Visualizar' },
-            { value: 'edit', label: 'Editor' },
-            { value: 'diagram', label: 'Diagramas' }
+            { value: 'view', label: t('Visualizar') },
+            { value: 'edit', label: t('Editor') },
+            { value: 'diagram', label: t('Diagramas') }
           ]}
         />
         {mode === 'view' && (
           <>
-            <span className="text-muted">Escopo</span>
+            <span className="text-muted">{t('Escopo')}</span>
             <select
-              aria-label="Conector da documentação"
+              aria-label={t('Conector da documentação')}
               className={`max-w-64 ${controlClass}`}
               value={connector?.id ?? ''}
               onChange={(e) => {
@@ -149,7 +150,7 @@ export default function DocsModule() {
                 setEndpointId('')
               }}
             >
-              <option value="">Projeto inteiro</option>
+              <option value="">{t('Projeto inteiro')}</option>
               {connectors.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -158,12 +159,12 @@ export default function DocsModule() {
             </select>
             {connector && (
               <select
-                aria-label="Endpoint da documentação"
+                aria-label={t('Endpoint da documentação')}
                 className={`max-w-64 ${controlClass}`}
                 value={endpointId}
                 onChange={(e) => setEndpointId(e.target.value)}
               >
-                <option value="">Conector inteiro</option>
+                <option value="">{t('Conector inteiro')}</option>
                 {connector.endpoints.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.method} {e.name}
@@ -177,17 +178,17 @@ export default function DocsModule() {
         <Button
           size="sm"
           icon={<Palette size={14} aria-hidden />}
-          title="Metodologia (C4, arc42...), logo, cores, fontes, página, cabeçalho e rodapé"
+          title={t('Metodologia (C4, arc42...), logo, cores, fontes, página, cabeçalho e rodapé')}
           onClick={() => {
             setStyleRequest((n) => n + 1)
             setMode('edit')
           }}
         >
-          Estilo da documentação
+          {t('Estilo da documentação')}
         </Button>
         {canPublish && (
-          <Button size="sm" icon={<Send size={14} aria-hidden />} title="Exportar como site HTML ou publicar nos destinos do vvpost.publish.json" onClick={() => setPublishing(true)}>
-            Enviar para…
+          <Button size="sm" icon={<Send size={14} aria-hidden />} title={t('Exportar como site HTML ou publicar nos destinos do vvpost.publish.json')} onClick={() => setPublishing(true)}>
+            {t('Enviar para…')}
           </Button>
         )}
       </div>
@@ -203,7 +204,7 @@ export default function DocsModule() {
           {visited.has('edit') && (
             <div className={mode === 'edit' ? 'h-full' : 'hidden'}>
               <DocsEditor
-                onOpenDiagram={(t) => openDiagram(t, 'edit')}
+                onOpenDiagram={(target) => openDiagram(target, 'edit')}
                 onSaved={() => setViewVersion((v) => v + 1)}
                 externalChange={filesVersion}
                 showStyle={styleRequest}

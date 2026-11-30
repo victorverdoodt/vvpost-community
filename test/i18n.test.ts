@@ -17,24 +17,7 @@ import { locale, setLocale, t, tr, type Catalog, type Message } from '../src/ren
  * texto solto também falha, para a lista só encolher. Texto que não é para pessoas (HTML gerado,
  * código, unidade) leva `// i18n-ignore` na linha.
  */
-const PENDING = new Set([
-  'modules/docs/DocsEditor.tsx',
-  'modules/docs/DocsModule.tsx',
-  'modules/docs/DocsOutline.tsx',
-  'modules/docs/DocsViewer.tsx',
-  'modules/docs/MarkdownToolbar.tsx',
-  'modules/docs/MarkdownView.tsx',
-  'modules/docs/PublishDialog.tsx',
-  'modules/docs/diagram/DiagramStudio.tsx',
-  'modules/docs/diagram/blocks.ts',
-  'modules/docs/diagram/monaco-mermaid.ts',
-  'modules/docs/directives.ts',
-  'modules/docs/markdown-format.ts',
-  'modules/docs/monaco-docs.ts',
-  'modules/docs/monaco-inline.ts',
-  'modules/docs/open.ts',
-  'modules/docs/references.ts',
-])
+const PENDING = new Set<string>([])
 
 interface Key { at: string; key: string; ctx?: string; plural?: string; vars: string[]; dynamic?: boolean }
 interface Loose { file: string; at: string; text: string }

@@ -1,6 +1,7 @@
 // Monaco do editor de diagramas: o mesmo núcleo do editor do documento, com uma gramática curta
 // de Mermaid (palavras-chave, setas, comentários e textos).
 import { monaco } from '../monaco-core'
+import { t } from '../../../i18n'
 
 const LANGUAGE = 'vvpost-mermaid'
 if (!monaco.languages.getLanguages().some((l) => l.id === LANGUAGE)) {
@@ -102,7 +103,7 @@ export const monacoMermaid = {
       glyphMargin: false,
       renderLineHighlight: 'line',
       dragAndDrop: true,
-      ariaLabel: 'Código do diagrama Mermaid'
+      ariaLabel: t('Código do diagrama Mermaid')
     })
     let external = false
     model.onDidChangeContent(() => !external && options.onChange(model.getValue()))

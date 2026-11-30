@@ -17,6 +17,7 @@ import { cleanSvgBody, diagramIconPacks, reloadDiagramIcons, renderMermaid } fro
 import { BUILTIN_BLOCKS, categoryForKind, DIAGRAM_TEMPLATES, diagramKind } from './blocks'
 import type { MermaidEditorHandle } from './monaco-mermaid'
 import { VisualPane, visualKind } from './visual/VisualPane'
+import { t } from '../../../i18n'
 
 let loading: Promise<(typeof import('./monaco-mermaid'))['monacoMermaid']> | null = null
 const loadMonaco = () => (loading ??= import('./monaco-mermaid').then((m) => m.monacoMermaid))
@@ -76,7 +77,7 @@ export default function DiagramStudio(props: {
     () =>
       props.target ?? {
         code: DIAGRAM_TEMPLATES[0]!.code,
-        label: 'Diagrama novo'
+        label: t('Diagrama novo')
       }
   )
   const [code, setCode] = useState(target.code)
@@ -123,7 +124,7 @@ export default function DiagramStudio(props: {
     void window.vvpost.diagramCatalog().then((r) => {
       if (cancelled || !r.ok) return
       setPluginBlocks(r.value.blocks)
-      for (const issue of r.value.issues) notify(`Plugin ${issue.pluginId}: ${issue.message}`, 'warning')
+      for (const issue of r.value.issues) notify(t('Plugin {pluginId}: {message}', { pluginId: issue.pluginId, message: issue.message }), 'warning')
     })
     void diagramIconPacks().then(async (loaded) => {
       const titles = new Map<string, string>([['vv', 'VVPost']])
@@ -205,9 +206,9 @@ export default function DiagramStudio(props: {
   const replaceAll = async (next: string, title: string) => {
     if (latest.current.code.trim() && latest.current.code !== next) {
       const ok = await dialog.confirm({
-        title: `Trocar o diagrama por "${title}"?`,
-        message: 'O código atual sai do editor (Ctrl+Z desfaz até você salvar).',
-        confirmLabel: 'Trocar'
+        title: t('Trocar o diagrama por "{title}"?', { title }),
+        message: t('O código atual sai do editor (Ctrl+Z desfaz até você salvar).'),
+        confirmLabel: t('Trocar')
       })
       if (!ok) return
     }
@@ -218,16 +219,16 @@ export default function DiagramStudio(props: {
   const openFile = async (file: string) => {
     if (latest.current.code !== latest.current.saved) {
       const ok = await dialog.confirm({
-        title: 'Abrir outro diagrama?',
-        message: 'As mudanças deste diagrama ainda não foram salvas e vão se perder.',
-        confirmLabel: 'Abrir',
+        title: t('Abrir outro diagrama?'),
+        message: t('As mudanças deste diagrama ainda não foram salvas e vão se perder.'),
+        confirmLabel: t('Abrir'),
         danger: true
       })
       if (!ok) return
     }
     const r = await window.vvpost.readDiagram(file)
     if (!r.ok) {
-      notify(`Não foi possível abrir: ${r.message}`, 'danger')
+      notify(t('Não foi possível abrir: {message}', { message: r.message }), 'danger')
       return
     }
     const text = r.value.replace(/\s+$/, '')
@@ -238,41 +239,41 @@ export default function DiagramStudio(props: {
   }
 
   const save = useCallback(async () => {
-    const { code: current, target: t } = latest.current
-    if (t.buffer) {
-      t.buffer(current)
+    const { code: current, target: tpl } = latest.current
+    if (tpl.buffer) {
+      tpl.buffer(current)
       setSaved(current)
-      notify('Diagrama devolvido ao documento; salve o documento para gravar', 'success')
+      notify(t('Diagrama devolvido ao documento; salve o documento para gravar'), 'success')
       props.onBack()
       return
     }
-    if (!t.origin) return saveAs()
+    if (!tpl.origin) return saveAs()
     setBusy(true)
     const r = await window.vvpost.saveDiagram({
-      file: t.origin.file,
-      ...(t.origin.line && { line: t.origin.line }),
+      file: tpl.origin.file,
+      ...(tpl.origin.line && { line: tpl.origin.line }),
       code: current,
-      ...(t.previous !== undefined && { previous: t.previous })
+      ...(tpl.previous !== undefined && { previous: tpl.previous })
     })
     setBusy(false)
     if (!r.ok) {
-      notify(`Não foi possível salvar: ${r.message}`, 'danger')
+      notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
       return
     }
     setSaved(current)
     setTarget((x) => ({ ...x, previous: current }))
-    notify(`Diagrama salvo em ${r.value.file}${r.value.line ? `, linha ${r.value.line}` : ''}`, 'success')
+    notify(t('Diagrama salvo em {file}{x2}', { file: r.value.file, x2: r.value.line ? `, linha ${r.value.line}` : '' }), 'success')
     props.onSaved(r.value.file)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notify, props.onBack, props.onSaved])
 
   const saveAs = async () => {
     const name = await dialog.prompt({
-      title: 'Salvar como diagrama do projeto',
-      message: `Vai para ${DIAGRAMS_DIR}/ e para o Git. No documento, ele entra com {{> diagram ${DIAGRAMS_DIR}/<nome>.mmd}}.`,
-      label: 'Nome do diagrama',
+      title: t('Salvar como diagrama do projeto'),
+      message: t('Vai para {dir}/ e para o Git. No documento, ele entra com {directive}.', { dir: DIAGRAMS_DIR, directive: `{{> diagram ${DIAGRAMS_DIR}/<${t('nome')}>.mmd}}` }),
+      label: t('Nome do diagrama'),
       initial: latest.current.target.origin ? '' : latest.current.target.label,
-      validate: (v) => (diagramSlug(v) ? undefined : 'Dê um nome com letras ou números')
+      validate: (v) => (diagramSlug(v) ? undefined : t('Dê um nome com letras ou números'))
     })
     if (!name) return
     const file = `${DIAGRAMS_DIR}/${diagramSlug(name)}.mmd`
@@ -285,7 +286,7 @@ export default function DiagramStudio(props: {
     })
     setBusy(false)
     if (!r.ok) {
-      notify(`Não foi possível salvar: ${r.message}`, 'danger')
+      notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
       return
     }
     setTarget({
@@ -297,16 +298,16 @@ export default function DiagramStudio(props: {
     setSaved(current)
     const directive = `{{> diagram ${file}}}`
     await navigator.clipboard.writeText(directive).catch(() => undefined)
-    notify(`Salvo em ${file}. A diretiva ${directive} foi copiada: cole no documento.`, 'success')
+    notify(t('Salvo em {file}. A diretiva {directive} foi copiada: cole no documento.', { file, directive }), 'success')
     props.onSaved(file)
   }
 
   const back = async () => {
     if (latest.current.code !== latest.current.saved) {
       const ok = await dialog.confirm({
-        title: 'Sair sem salvar o diagrama?',
-        message: 'As mudanças deste diagrama vão se perder.',
-        confirmLabel: 'Sair sem salvar',
+        title: t('Sair sem salvar o diagrama?'),
+        message: t('As mudanças deste diagrama vão se perder.'),
+        confirmLabel: t('Sair sem salvar'),
         danger: true
       })
       if (!ok) return
@@ -318,7 +319,7 @@ export default function DiagramStudio(props: {
     const text = what === 'markdown' ? `\`\`\`mermaid\n${latest.current.code.replace(/\s+$/, '')}\n\`\`\`\n` : preview?.svg
     if (!text) return
     await navigator.clipboard.writeText(text)
-    notify(what === 'markdown' ? 'Bloco Markdown copiado' : 'SVG copiado', 'success')
+    notify(what === 'markdown' ? t('Bloco Markdown copiado') : t('SVG copiado'), 'success')
   }
 
   // Clique num nó da prévia: seleciona o id dele no código.
@@ -344,47 +345,47 @@ export default function DiagramStudio(props: {
   }
 
   const where = target.buffer
-    ? 'no documento em edição'
+    ? t('no documento em edição')
     : target.origin
       ? target.origin.line
         ? `${target.origin.file}, linha ${target.origin.line}`
         : target.origin.file
-      : 'novo (sem arquivo)'
+      : t('novo (sem arquivo)')
 
   return (
-    <div className="flex h-full min-h-0 flex-col" aria-label="Editor de diagramas">
+    <div className="flex h-full min-h-0 flex-col" aria-label={t('Editor de diagramas')}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-xs">
         <Button size="sm" variant="ghost" icon={<ArrowLeft size={14} aria-hidden />} onClick={() => void back()}>
-          Voltar
+          {t('Voltar')}
         </Button>
         <span className="font-medium">{target.label}</span>
         <span className="text-muted">{where}</span>
-        {dirty && <Badge tone="warning">não salvo</Badge>}
+        {dirty && <Badge tone="warning">{t('não salvo')}</Badge>}
         <span className="flex-1" />
         <select
-          aria-label="Começar de um modelo"
+          aria-label={t('Começar de um modelo')}
           className={`max-w-48 ${controlClass}`}
           value=""
           onChange={(e) => {
-            const t = DIAGRAM_TEMPLATES.find((x) => x.id === e.target.value)
-            if (t) void replaceAll(t.code, t.title)
+            const tpl = DIAGRAM_TEMPLATES.find((x) => x.id === e.target.value)
+            if (tpl) void replaceAll(tpl.code, tpl.title)
           }}
         >
-          <option value="">Modelo…</option>
-          {DIAGRAM_TEMPLATES.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.title}
+          <option value="">{t('Modelo…')}</option>
+          {DIAGRAM_TEMPLATES.map((tpl) => (
+            <option key={tpl.id} value={tpl.id}>
+              {tpl.title}
             </option>
           ))}
         </select>
         {props.diagramFiles.length > 0 && (
           <select
-            aria-label="Abrir diagrama do projeto"
+            aria-label={t('Abrir diagrama do projeto')}
             className={`max-w-56 ${controlClass}`}
             value=""
             onChange={(e) => e.target.value && void openFile(e.target.value)}
           >
-            <option value="">Abrir .mmd…</option>
+            <option value="">{t('Abrir .mmd…')}</option>
             {props.diagramFiles.map((f) => (
               <option key={f} value={f}>
                 {f}
@@ -393,40 +394,40 @@ export default function DiagramStudio(props: {
           </select>
         )}
         <Button size="sm" icon={<ClipboardCopy size={14} aria-hidden />} onClick={() => void copy('markdown')}>
-          Copiar Markdown
+          {t('Copiar Markdown')}
         </Button>
         <Button size="sm" icon={<ClipboardCopy size={14} aria-hidden />} disabled={!preview} onClick={() => void copy('svg')}>
-          Copiar SVG
+          {t('Copiar SVG')}
         </Button>
         <Button size="sm" icon={<FilePlus2 size={14} aria-hidden />} disabled={busy} onClick={() => void saveAs()}>
-          Salvar como .mmd…
+          {t('Salvar como .mmd…')}
         </Button>
         {(target.origin || target.buffer) && (
           <Button size="sm" variant="primary" icon={<Save size={14} aria-hidden />} disabled={busy || !dirty} onClick={() => void save()}>
-            {target.buffer ? 'Aplicar no documento' : 'Salvar'}
+            {target.buffer ? t('Aplicar no documento') : t('Salvar')}
           </Button>
         )}
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[14rem_minmax(0,1fr)_minmax(0,1.2fr)]">
-        <aside className="flex min-h-0 flex-col border-r border-border" aria-label="Paleta">
+        <aside className="flex min-h-0 flex-col border-r border-border" aria-label={t('Paleta')}>
           <div className="flex flex-col gap-2 border-b border-border p-2">
             <SegmentedControl
-              label="Paleta"
+              label={t('Paleta')}
               size="xs"
               value={tab}
               onChange={setTab}
               options={[
-                { value: 'blocks', label: 'Blocos' },
-                { value: 'icons', label: 'Ícones' }
+                { value: 'blocks', label: t('Blocos') },
+                { value: 'icons', label: t('Ícones') }
               ]}
             />
             <label className="relative">
               <Search size={12} aria-hidden className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted" />
               <input
-                aria-label="Buscar na paleta"
+                aria-label={t('Buscar na paleta')}
                 className={`w-full pl-6 ${controlClass}`}
                 value={query}
-                placeholder="Buscar"
+                placeholder={t('Buscar')}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
@@ -434,7 +435,7 @@ export default function DiagramStudio(props: {
           <div className="min-h-0 flex-1 overflow-auto p-2 text-xs">
             {tab === 'blocks' ? (
               blocks.map(([category, items]) => (
-                <section key={category} className="mb-3" aria-label={`Blocos: ${category}`}>
+                <section key={category} className="mb-3" aria-label={t('Blocos: {category}', { category })}>
                   <h3 className="mb-1 font-medium text-muted">{category}</h3>
                   <ul className="flex flex-col gap-0.5">
                     {items.map((b) => (
@@ -457,7 +458,7 @@ export default function DiagramStudio(props: {
               ))
             ) : icons.length ? (
               icons.map((p) => (
-                <section key={p.prefix} className="mb-3" aria-label={`Ícones: ${p.title}`}>
+                <section key={p.prefix} className="mb-3" aria-label={t('Ícones: {title}', { title: p.title })}>
                   <h3 className="mb-1 font-medium text-muted">
                     {p.title} <span className="font-mono">{p.prefix}:</span>
                   </h3>
@@ -470,7 +471,7 @@ export default function DiagramStudio(props: {
                           onDragStart={(e) => dragBlock(e, `${p.prefix}:${i.name}`)}
                           onClick={() => insert(iconUsage(kind, `${p.prefix}:${i.name}`))}
                           title={`${p.prefix}:${i.name}`}
-                          aria-label={`Ícone ${p.prefix}:${i.name}`}
+                          aria-label={t('Ícone {prefix}:{name}', { prefix: p.prefix, name: i.name })}
                           className="flex aspect-square w-full items-center justify-center rounded text-fg hover:bg-border/50"
                         >
                           <svg
@@ -487,7 +488,7 @@ export default function DiagramStudio(props: {
                 </section>
               ))
             ) : (
-              <p className="text-muted">Nenhum ícone encontrado.</p>
+              <p className="text-muted">{t('Nenhum ícone encontrado.')}</p>
             )}
           </div>
         </aside>
@@ -500,7 +501,7 @@ export default function DiagramStudio(props: {
         </div>
         <section
           className="flex min-h-0 flex-col"
-          aria-label="Prévia do diagrama"
+          aria-label={t('Prévia do diagrama')}
           onDragOver={(e) => e.dataTransfer.types.includes(BLOCK_MIME) && e.preventDefault()}
           onDrop={(e) => {
             const text = e.dataTransfer.getData(BLOCK_MIME)
@@ -511,30 +512,30 @@ export default function DiagramStudio(props: {
         >
           <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1 text-xs text-muted">
             <SegmentedControl
-              label="Vista do diagrama"
+              label={t('Vista do diagrama')}
               size="xs"
               value={view}
               onChange={chooseView}
               options={[
-                { value: 'preview', label: 'Prévia' },
-                { value: 'visual', label: 'Visual' }
+                { value: 'preview', label: t('Prévia') },
+                { value: 'visual', label: t('Visual') }
               ]}
             />
             <span className="flex-1 truncate">
               {view === 'visual'
                 ? visualKind(code)
-                  ? 'Arraste e solte · o código acompanha cada mudança'
-                  : 'Visual só para fluxogramas e sequência'
-                : 'Prévia ao vivo · clique num nó para achar no código'}
+                  ? t('Arraste e solte · o código acompanha cada mudança')
+                  : t('Visual só para fluxogramas e sequência')
+                : t('Prévia ao vivo · clique num nó para achar no código')}
             </span>
-            <IconButton label="Diminuir o zoom" disabled={view === 'visual'} onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))}>
+            <IconButton label={t('Diminuir o zoom')} disabled={view === 'visual'} onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))}>
               <Minus size={12} aria-hidden />
             </IconButton>
             <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-            <IconButton label="Aumentar o zoom" disabled={view === 'visual'} onClick={() => setZoom((z) => Math.min(4, z + 0.25))}>
+            <IconButton label={t('Aumentar o zoom')} disabled={view === 'visual'} onClick={() => setZoom((z) => Math.min(4, z + 0.25))}>
               <Plus size={12} aria-hidden />
             </IconButton>
-            <IconButton label="Zoom 100%" disabled={view === 'visual'} onClick={() => setZoom(1)}>
+            <IconButton label={t('Zoom 100%')} disabled={view === 'visual'} onClick={() => setZoom(1)}>
               <Scan size={12} aria-hidden />
             </IconButton>
           </div>
@@ -561,7 +562,7 @@ export default function DiagramStudio(props: {
                 dangerouslySetInnerHTML={{ __html: preview.svg }}
               />
             ) : (
-              <p className="text-xs text-muted">{error ? 'O diagrama ainda não desenha.' : 'Desenhando…'}</p>
+              <p className="text-xs text-muted">{error ? t('O diagrama ainda não desenha.') : t('Desenhando…')}</p>
             )}
           </div>
         </section>
@@ -570,7 +571,7 @@ export default function DiagramStudio(props: {
       {target.origin === undefined && !target.buffer && (
         <p className="shrink-0 border-t border-border px-3 py-1 text-xs text-muted">
           <FolderOpen size={12} aria-hidden className="mr-1 inline" />
-          Diagrama gerado do projeto ou novo: salve como .mmd para guardar no projeto e usar com {'{{> diagram ...}}'}.
+          {t('Diagrama gerado do projeto ou novo: salve como .mmd para guardar no projeto e usar com {x}.', { x: t('{{> diagram ...}}') })}
         </p>
       )}
     </div>
@@ -581,7 +582,7 @@ export default function DiagramStudio(props: {
 function iconUsage(kind: string, icon: string): string {
   const id = icon.split(':')[1]!.replace(/-/g, '_')
   if (kind === 'architecture') return `  service ${id}(${icon})[${id}]`
-  if (kind === 'flowchart') return `  ${id}@{ icon: "${icon}", form: "rounded", label: "${id}", pos: "b" }`
+  if (kind === 'flowchart') return `  ${id}@{ icon: "${icon}", form: "rounded", label: "${id}", pos: "b" }` // i18n-ignore
   return icon
 }
 
@@ -637,7 +638,7 @@ function MermaidSource(props: {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div ref={host} data-editor={ready ? 'monaco' : 'loading'} className={ready ? 'min-h-0 flex-1' : 'hidden'} />
-      {!ready && <CodeEditor value={props.value} onChange={props.onChange} language="text" ariaLabel="Código do diagrama Mermaid" />}
+      {!ready && <CodeEditor value={props.value} onChange={props.onChange} language="text" ariaLabel={t('Código do diagrama Mermaid')} />}
     </div>
   )
 }

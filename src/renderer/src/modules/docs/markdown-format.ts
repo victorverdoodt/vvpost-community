@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 // Formatação do editor de Markdown simplificado (a barra de negrito, títulos, listas...): texto
 // puro, sem Monaco nem DOM, para o mesmo comportamento no editor do projeto e na aba de um .md.
 
@@ -27,10 +28,10 @@ export interface MarkdownEdit {
 }
 
 const INLINE: Partial<Record<MarkdownAction, { mark: string; placeholder: string }>> = {
-  bold: { mark: '**', placeholder: 'negrito' },
-  italic: { mark: '_', placeholder: 'itálico' },
-  strike: { mark: '~~', placeholder: 'riscado' },
-  code: { mark: '`', placeholder: 'código' }
+  bold: { mark: '**', placeholder: t('negrito') },
+  italic: { mark: '_', placeholder: t('itálico') },
+  strike: { mark: '~~', placeholder: t('riscado') },
+  code: { mark: '`', placeholder: t('código') }
 }
 
 const HEADING = /^(#{1,6})\s+/
@@ -63,7 +64,7 @@ export function formatMarkdown(text: string, start: number, end: number, action:
     case 'quote':
       return lines(text, start, end, quote)
     case 'codeblock': {
-      const body = text.slice(start, end) || 'código'
+      const body = text.slice(start, end) || t('código')
       return block(text, start, end, `\`\`\`\n${body}\n\`\`\``, 4, 4 + body.length)
     }
     case 'table':
@@ -101,10 +102,11 @@ function link(text: string, start: number, end: number): MarkdownEdit {
   const selected = text.slice(start, end)
   if (/^https?:\/\/\S+$/.test(selected)) {
     // Selecionou a URL: ela vira o destino, e o texto do link fica selecionado.
-    const insert = `[texto](${selected})`
-    return { from: start, to: end, insert, selection: [start + 1, start + 6] }
+    const text = t('texto')
+    const insert = `[${text}](${selected})`
+    return { from: start, to: end, insert, selection: [start + 1, start + 1 + text.length] }
   }
-  const label = selected || 'texto'
+  const label = selected || t('texto')
   const insert = `[${label}](https://)`
   // Com texto selecionado, o que falta é a URL; sem, o texto do link.
   const at = selected ? start + label.length + 3 : start + 1
