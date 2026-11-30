@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, win32 } from 'node:path'
 
 /**
  * Onde fica a chave do cofre local (vault.ts): no cofre do sistema, para que o arquivo cifrado
@@ -43,12 +43,21 @@ interface Backend {
 
 function run(cmd: string, args: string[], input?: string): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = execFile(cmd, args, { encoding: 'utf8', timeout: TIMEOUT_MS, windowsHide: true }, (err, stdout, stderr) => {
-      const e = err as (NodeJS.ErrnoException & { code?: unknown }) | null
-      if (e && (e.code === 'ENOENT' || e.code === 'EACCES')) return reject(new Unavailable(`${cmd} não encontrado`))
-      if (e && typeof e.code !== 'number') return reject(new Unavailable(e.message))
-      resolve({ code: e ? (e.code as unknown as number) : 0, stdout, stderr })
-    })
+    let child: ReturnType<typeof execFile>
+    try {
+      child = execFile(cmd, args, { encoding: 'utf8', timeout: TIMEOUT_MS, windowsHide: true }, (err, stdout, stderr) => {
+        const e = err as (NodeJS.ErrnoException & { code?: unknown }) | null
+        if (e && (e.code === 'ENOENT' || e.code === 'EACCES')) return reject(new Unavailable(`${cmd} não encontrado`))
+        if (e && typeof e.code !== 'number') return reject(new Unavailable(e.message))
+        resolve({ code: e ? (e.code as unknown as number) : 0, stdout, stderr })
+      })
+    } catch (err) {
+      // O Node lança na hora, sem passar pelo callback, quando o sistema recusa criar o processo com um
+      // erro fora da lista conhecida: no Windows, "spawn UNKNOWN" (antivírus ou política que bloqueia o
+      // PowerShell, por exemplo). Sem processo, o cofre do sistema não está disponível: vale o arquivo.
+      return reject(new Unavailable(`${cmd} não abriu: ${(err as Error).message}`))
+    }
+    child.stdin?.on('error', () => undefined)
     child.stdin?.end(input ?? '')
   })
 }
@@ -89,10 +98,19 @@ const libsecret: Backend = {
   }
 }
 
-const powershell = (script: string, input: string) =>
-  run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Add-Type -AssemblyName System.Security; ${script}`], input)
+/**
+ * O PowerShell do Windows pelo caminho completo: não depende do PATH que o app herdou nem acha
+ * um `powershell.exe` de outra pasta antes do do sistema.
+ */
+const powershellExe = (env: NodeJS.ProcessEnv) => {
+  const root = env['SystemRoot'] ?? env['SYSTEMROOT'] ?? env['windir']
+  return root ? win32.join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') : 'powershell.exe'
+}
 
-function dpapi(dir: string): Backend {
+const powershell = (env: NodeJS.ProcessEnv, script: string, input: string) =>
+  run(powershellExe(env), ['-NoProfile', '-NonInteractive', '-Command', `Add-Type -AssemblyName System.Security; ${script}`], input)
+
+function dpapi(dir: string, env: NodeJS.ProcessEnv): Backend {
   const file = join(dir, 'vault.key.dpapi')
   return {
     kind: 'windows-dpapi',
@@ -100,6 +118,7 @@ function dpapi(dir: string): Backend {
       const blob = await readFile(file, 'utf8').catch(() => null)
       if (blob === null) return null
       const r = await powershell(
+        env,
         "$b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Unprotect($b,$null,'CurrentUser'))",
         blob
       )
@@ -108,6 +127,7 @@ function dpapi(dir: string): Backend {
     },
     async set(key) {
       const r = await powershell(
+        env,
         "$b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect($b,$null,'CurrentUser'))",
         key.toString('base64')
       )
@@ -151,7 +171,7 @@ function backendFor(dir: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platfo
   const forced = env['VVPOST_VAULT_KEYSTORE']
   if (forced === 'file') return keyFile(dir)
   if (platform === 'darwin') return macos
-  if (platform === 'win32') return dpapi(dir)
+  if (platform === 'win32') return dpapi(dir, env)
   return libsecret
 }
 
