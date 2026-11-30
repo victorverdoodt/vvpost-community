@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -41,5 +41,19 @@ describe('watcher do workspace', () => {
     await new Promise((r) => setTimeout(r, 200))
     writeFileSync(join(dir, 'flows/erp/erp.flow.vvpost.json'), '{}')
     await expect.poll(() => batches.flat(), { timeout: 2000 }).toContain('flows/erp/erp.flow.vvpost.json')
+  })
+
+  it('a gravação atômica do MCP (.tmp renomeado por cima) avisa o arquivo final, não o temporário', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'vvpost-watch-'))
+    mkdirSync(join(dir, 'docs'))
+    writeFileSync(join(dir, 'docs/guia.md'), '# Guia\n')
+    const batches: string[][] = []
+    watcher = watchWorkspace(dir, (files) => batches.push(files))
+    await new Promise((r) => setTimeout(r, 100))
+    const tmp = join(dir, 'docs/guia.md.123.abcd.tmp')
+    writeFileSync(tmp, '# Guia do agente\n')
+    renameSync(tmp, join(dir, 'docs/guia.md'))
+    await expect.poll(() => batches.flat(), { timeout: 2000 }).toContain('docs/guia.md')
+    expect(batches.flat().every((f) => f === 'docs/guia.md')).toBe(true)
   })
 })

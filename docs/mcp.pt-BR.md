@@ -127,8 +127,9 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   explorador e o catálogo releem; a aba de um `.md`, de um diagrama, de um conector ou de um fluxo
   sem mudanças relê sozinha, e uma com mudanças não salvas avisa e deixa escolher entre
   **Recarregar do disco** e **Manter o meu** (Salvar grava por cima). A documentação de um
-  endpoint e a prévia de um `.md` remontam a cada mudança. Pastas de build, dependências e o
-  `.git` ficam de fora.
+  endpoint, a prévia de um `.md` e o módulo Documentação (o Visualizar, no lugar, sem perder a
+  rolagem; o Editor, que relê o documento sem mudanças e avisa com elas) remontam a cada mudança.
+  Pastas de build, dependências e o `.git` ficam de fora.
 - **Lote e idempotência.** `edit_project` é um lote atômico; `write_docs_page { pages: [...] }`
   grava várias páginas tudo ou nada. Repetir um lote que não muda nada devolve `unchanged: true` e
   não regrava arquivo (o Git não suja), e `create_project` repetido devolve `existed: true`.
