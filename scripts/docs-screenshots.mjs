@@ -170,7 +170,8 @@ try {
     await panel.locator('select[aria-label="Conector"]').selectOption('connector.payments.v1')
     await panel.getByRole('button', { name: /^Rodar \d+ cenários/ }).click()
     await settle(1500)
-    await panel.getByText('Cartão recusado (falha de propósito)').first().click()
+    // A célula da falha: o inspector mostra o esperado, o recebido e o corpo da resposta.
+    await panel.getByRole('button', { name: 'Cartão recusado (falha de propósito) em Development' }).click()
   })
 
   await shot('flow-studio', async () => {

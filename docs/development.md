@@ -62,6 +62,7 @@ scripts/
   demo-server.mjs     the demo project's fake API (port 4010)
   docs-screenshots.mjs the captures in docs/assets/screenshots, taken from the demo project
   docs-gifs.mjs       the GIFs in docs/assets/gifs (agent over MCP, preview, PDF and canvas), with ffmpeg
+  site-video.mjs      the site's tour video in site/img (open, read, send, test, agent over MCP), with ffmpeg
   ux-audit.mjs        visual audit at 100%, 125% and 150%
   ux-study-report.mjs summary of the user-testing sessions (--ux-study)
   make-icons.mjs      generates the app icons from resources/icon.svg

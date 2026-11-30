@@ -24,17 +24,17 @@ linked at the top.
 | [Catalog and living documentation](catalog.md) | Inheritance tree, effective configuration, Markdown and Mermaid, body validation, editor and rich documentation in `.md` and PDF |
 | [Project document](documentation.md) | Markdown with a PDF preview: template with logo, cover, header and footer, excerpt directives, C4/arc42/Diátaxis/ADR templates, Try it, CLI and MCP |
 | [Send to…](publish.md) | Export the docs as a static HTML site (partner portal, Backstage, with a Changes page), as MkDocs or in a plugin's format, and publish elsewhere (Confluence Cloud in Enterprise): `vvpost.publish.json`, the plan with confirmation, `vvpost docs export` and the extension points |
-| [Test scenarios](tests.md) | Scenario × environment matrix, overrides, assertions, per-environment expectations and chained scenarios |
+| [Test scenarios](tests.md) | Scenario × environment matrix, overrides, assertions, per-environment expectations, chained scenarios, flows in the same matrix (run in parallel) and live hints that point to the doc section |
 | [Import and export](import-export.md) | The VVPost bundle and importers for Postman, OpenAPI, Insomnia, Bruno, HAR and WSDL, with a review before writing |
 | [Sync with the code's OpenAPI](openapi-sync.md) | For code-first teams: the code-generated spec as the source of the contract, `vvpost sync`, the drift report and `--check` in CI |
 | [Rule lint](lint.md) | Style and common mistakes with JSONPath rules in Spectral format: default ruleset, team ruleset, OpenAPI, app, `vvpost lint` (SARIF and JUnit) and MCP |
 | [Brand and product](brand.md) | The frontend contract: W3C DTCG tokens in `brand/`, contrast per mode, code checked against the tokens by lint, the `{{> tokens}}` and `{{> contrast}}` directives and the MCP's `get_brand` |
 | [Team adoption](adocao.md) | CLI and MCP only, no app; the workspace in a central repository or in each service's; mandatory agent policy in Enterprise |
 | [Git Workspace](git-workspace.md) | Commits with secret redaction, branches, pull and onboarding after a clone |
-| [Flow Studio](flows.md) | Flow format, Context Engine (`$nodes`), polling, wait, assertion and the Python node |
+| [Flow Studio](flows.md) | Flow format, Context Engine (`$nodes`), polling, wait, assertion, the Python node, parameterized cases (`cases`) and flow hints |
 | [CLI for CI/CD](cli.md) | `vvpost run`, `lint`, `export`, `import`, `sync` and `docs`, JUnit and JSON, exit codes and CI secrets |
 | [Readiness](readiness.md) | What keeps the workspace from running, per environment and all at once: `vvpost doctor` and `check_readiness` over MCP |
-| [MCP server](mcp.md) | The agent contract (versions, errors with `code`, atomic writes), code and docs together, how to connect clients and what the Secret Sanitizer masks |
+| [MCP server](mcp.md) | The agent contract (versions, errors with `code`, atomic writes), code and docs together, how to connect clients, the live agent activity in the app, the per-call budget and what the Secret Sanitizer masks |
 | [Secret Engine](secret-engine.md) | Azure Key Vault, AWS Secrets Manager and HashiCorp Vault emulator, and the extension points |
 | [Response examples and mock server](mock.md) | Example responses on endpoints and the local mock server (app and `vvpost mock`) |
 | [Local webhook server](webhooks.md) | Receive, inspect and replay events, signed hooks, triggering flows and scenarios, the webhook node |

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>VVPost: documentação viva para backend, local-first e pronta para agentes</title>
     <meta name="description" content="VVPost: workspace de documentação viva para backend. Endpoints, contratos, arquitetura, fluxos entre serviços e decisões em arquivos do seu Git, ligados ao que executa, conferidos no CI e mantidos por agentes de IA que não veem as credenciais. Local-first e open source (Apache 2.0)." />
     <link rel="canonical" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
@@ -39,16 +39,67 @@
       <div class="hero wrap">
         <span class="eyebrow">Workspace de documentação viva para backend, local-first e preparado para agentes de IA</span>
         <h1>A documentação do seu backend, <em>ligada ao que executa.</em></h1>
+        <p class="value">Pare de manter a documentação da API à mão. Deixe ela executável, versionada e em sincronia com o código.</p>
         <p class="lead">
           Endpoints, contratos, arquitetura, fluxos entre serviços e decisões ficam em arquivos do seu Git e se citam em vez de se copiar. Cada endpoint documentado tem Testar, cada exemplo pode ser um cenário que roda no CI, cada fluxo vira diagrama a partir do arquivo que executa, e um agente de IA atualiza tudo no mesmo PR do código, sem ver as credenciais. Local, versionado e open source.
         </p>
         <div class="cta">
           <a class="btn primary" href="#comecar">Começar em 5 minutos</a>
-          <a class="btn" href="#pecas">Por que tem tudo isso</a>
+          <a class="btn" href="#comparar">Mais que um cliente de API</a>
         </div>
         <p class="note">Windows, macOS e Linux · open source, Apache 2.0</p>
-        <img class="shot" src="../img/workspace.webp" srcset="../img/workspace.webp 1440w, ../img/workspace@2x.webp 2880w" sizes="(max-width: 1120px) 100vw, 1080px" width="1440" height="900" alt="Workspace do VVPost: explorador com conectores, fluxos, ambientes, documentos e diagramas, a barra de abas e um guia em Markdown aberto lado a lado, com o endpoint e o diagrama de sequência montados do projeto." />
+        <figure id="tour" class="tour">
+          <video controls autoplay muted loop playsinline preload="metadata" poster="../img/tour.webp" width="1280" height="800" aria-label="Tour de 46 segundos filmado do app VVPost no projeto de demonstração.">
+            <source src="../img/tour.webm" type="video/webm" />
+            <source src="../img/tour.mp4" type="video/mp4" />
+          </video>
+          <figcaption>
+            <ol class="steps">
+              <li><b>Abrir o workspace</b> conectores, fluxos, ambientes e páginas do seu Git</li>
+              <li><b>Ler um endpoint documentado</b> no documento do projeto, com Testar</li>
+              <li><b>Enviar</b> com a auth OAuth2 herdada do conector</li>
+              <li><b>Rodar cenários e fluxos</b> na matriz, com a falha explicada</li>
+              <li><b>Um agente atualiza o guia</b> pelo MCP, e você vê cada chamada</li>
+            </ol>
+            <span class="fine">Filmado do app no projeto de demonstração, 46 segundos, sem som.</span>
+          </figcaption>
+        </figure>
       </div>
+
+      <section id="comparar">
+        <div class="wrap">
+          <h2>Não é mais um cliente de API</h2>
+          <p class="sub">Você provavelmente já tem três destas ferramentas, e cada uma guarda a própria cópia da mesma API. Separadas, elas se afastam: a coleção chama um endpoint que a spec não tem mais, o guia mostra um exemplo que nenhum teste roda, o teste confere um campo que ninguém documentou.</p>
+          <div class="converge">
+            <article class="tool">
+              <span class="tag">Cliente de API</span>
+              <h3>Executa requisições</h3>
+              <p>Envia a chamada e mostra a resposta. Não sabe nada do contrato que ela deveria seguir.</p>
+            </article>
+            <article class="tool">
+              <span class="tag">Documentação de API</span>
+              <h3>Descreve contratos</h3>
+              <p>Explica endpoints, auth e erros. Nada confere se o que ela diz ainda é verdade.</p>
+            </article>
+            <article class="tool">
+              <span class="tag">Testes de API</span>
+              <h3>Valida comportamentos</h3>
+              <p>Confere as respostas. Os casos dele vivem longe dos exemplos que o guia mostra.</p>
+            </article>
+          </div>
+          <div class="joint" aria-hidden="true"></div>
+          <article class="hub">
+            <span class="tag">VVPost</span>
+            <h3>Liga as três, para pessoas e agentes manterem tudo em sincronia</h3>
+            <p>No VVPost elas são os mesmos arquivos. O endpoint documentado é a requisição que você envia, o exemplo do guia é o cenário que o CI roda, e uma falha aponta para a seção da doc que a explica. Pessoas trabalham no app, o CI roda o CLI e agentes usam o MCP, todos no mesmo motor e com as mesmas regras.</p>
+            <ul class="chips">
+              <li><b>Pessoas</b> o app</li>
+              <li><b>CI</b> <code>vvpost run</code>, <code>validate</code>, <code>sync --check</code></li>
+              <li><b>Agentes</b> o servidor MCP, sem credenciais</li>
+            </ul>
+          </article>
+        </div>
+      </section>
 
       <section id="recursos">
         <div class="wrap">
@@ -97,22 +148,22 @@
             <article class="card">
               <span class="tag">Cenários</span>
               <h3>Exemplos que se provam</h3>
-              <p>O caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, no app e no CI.</p>
+              <p>O caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, junto com os fluxos do conector, em paralelo, no app e no CI. Quando um falha, a seção da doc que explica aquele erro aparece junto.</p>
             </article>
             <article class="card">
               <span class="tag">Fluxos</span>
               <h3>O caminho entre serviços</h3>
-              <p>Login, cliente, cobrança: o fluxo é o arquivo que executa e sai no documento como diagrama, em vez de um desenho que envelhece.</p>
+              <p>Login, cliente, cobrança: o fluxo é o arquivo que executa e sai no documento como diagrama, em vez de um desenho que envelhece. Cada variação da jornada é um caso do mesmo fluxo, não uma cópia.</p>
             </article>
             <article class="card">
               <span class="tag">Mock e webhooks</span>
               <h3>A documentação responde</h3>
-              <p>Quem integra usa os exemplos documentados antes de o backend existir, e os eventos que a API manda de volta são recebidos e conferidos.</p>
+              <p>Quem integra usa os exemplos documentados antes de o backend existir, e os eventos que a API manda de volta são recebidos e conferidos, na máquina ou vindos da internet por um Dev Tunnel.</p>
             </article>
             <article class="card">
               <span class="tag">Cofre e sanitizer</span>
               <h3>Documentação que executa usa credenciais</h3>
-              <p>Sem o cofre, elas iriam para o Git, para o PDF e para o contexto do agente. Os valores ficam fora do projeto, e o que sai para a IA vem mascarado.</p>
+              <p>Sem o cofre, elas iriam para o Git, para o PDF e para o contexto do agente. Os valores ficam fora do projeto, um envio sem valor leva até ele, e o que sai para a IA vem mascarado.</p>
             </article>
             <article class="card">
               <span class="tag">validate, lint e sync</span>
@@ -167,8 +218,8 @@
               <figcaption><b>Catálogo com herança.</b> Cada campo mostra o valor efetivo e de onde veio: herdado, sobrescrito ou definido no conector.</figcaption>
             </figure>
             <figure class="frame">
-              <img src="../img/testes.webp" srcset="../img/testes.webp 1440w, ../img/testes@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Cenários de teste do VVPost: três cenários de POST /charges em Development, dois passando e um falhando." />
-              <figcaption><b>Cenários em matriz.</b> Os exemplos da documentação, com sucesso, validação e falha de propósito por ambiente, no app ou no CI com o CLI.</figcaption>
+              <img src="../img/testes.webp" srcset="../img/testes.webp 1440w, ../img/testes@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Tests do VVPost: três cenários de POST /charges e os fluxos Checkout e Cobrança PIX, com a marca FLUXO, em Development; a falha de propósito aberta no inspector com esperado 201 e recebido 402." />
+              <figcaption><b>Tests.</b> Os exemplos da documentação e os fluxos do conector numa matriz por ambiente, com os fluxos em paralelo. A falha mostra o esperado e o recebido e, quando a doc explica aquele erro, a dica com o link para a seção.</figcaption>
             </figure>
             <figure class="frame">
               <img src="../img/flow-studio.webp" srcset="../img/flow-studio.webp 1440w, ../img/flow-studio@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Flow Studio do VVPost: fluxo de checkout com os nós concluídos e o inspector do nó Charge." />
@@ -206,6 +257,11 @@
               <span class="tag">PDF</span>
               <h3>O PDF sai pelo agente</h3>
               <p><code>export_docs</code> imprime o documento com a capa, o logo, as cores e os diagramas do modelo, e cada escrita avisa quando um PDF exportado ficou desatualizado.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Visibilidade</span>
+              <h3>Você vê o que ele faz</h3>
+              <p>Uma caixa no app mostra cada chamada do agente e a resposta na hora, seja o cliente usando o servidor do app, seja o <code>vvpost-mcp</code> que ele iniciou por stdio, e a barra de status mostra <code>MCP: Ativo (CLI)</code> enquanto ele está ligado.</p>
             </article>
           </div>
           <p class="fine">O contrato torna o trabalho do agente previsível e conferível. Num benchmark público, ainda pequeno (cinco tarefas, um projeto, um agente), o custo e a qualidade empataram com e sem o VVPost, e com ele o agente nunca viu a chave da API. A metodologia, os dados brutos e os limites estão no repositório do core, em <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.pt-BR.md"><code>docs/benchmark-agentes.md</code></a>.</p>

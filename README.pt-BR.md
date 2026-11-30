@@ -10,6 +10,7 @@
 <p align="center">
   Workspace de documentação viva para backend, local-first e preparado para agentes de IA.<br />
   <strong>A documentação do seu backend, ligada ao que executa.</strong><br />
+  Pare de manter a documentação da API à mão: deixe ela executável, versionada e em sincronia com o código.<br />
   Endpoints, contratos, arquitetura, fluxos entre serviços e decisões ficam em arquivos do seu Git.
   Pessoas, o CI e agentes de IA leem, conferem e atualizam a mesma fonte, e ela quebra o build
   quando deixa de dizer a verdade.
@@ -50,7 +51,9 @@ cenário que roda no CI; o fluxo entre serviços é o mesmo arquivo que executa 
 sequência no PDF. Um agente ligado pelo servidor MCP atualiza tudo isso no mesmo passo em que muda
 o código, sem nunca ver uma credencial.
 
-![Workspace do VVPost: explorador, abas por tipo de arquivo e um .md com a prévia ao lado](docs/assets/screenshots/workspace.png)
+[![O tour de 46 segundos, filmado do app: abrir o workspace, ler um endpoint documentado, testar, rodar cenários e fluxos, e um agente atualizar o guia pelo MCP](site/img/tour.webp)](https://victorverdoodt.github.io/vvpost-community/pt-BR/#tour)
+
+<p align="center"><sub><a href="https://victorverdoodt.github.io/vvpost-community/pt-BR/#tour">Veja o tour de 46 segundos</a>: abrir o workspace, ler um endpoint documentado, enviar, rodar cenários e fluxos, e um agente atualizar o guia pelo MCP. Filmado do app, no projeto de demonstração.</sub></p>
 
 ## O que faz uma documentação ser viva
 
@@ -67,9 +70,14 @@ o código, sem nunca ver uma credencial.
 
 ## Por que o workspace tem tudo isso
 
-Visto de fora, o VVPost tem recursos de um cliente de API, de um gerador de documentação, de um
-executor de testes e de um cofre de segredos. Cada um está lá porque, sem ele, uma parte do backend
-não poderia ser documentada, conferida ou entregue a um agente com segurança:
+Visto de fora, o VVPost parece três ferramentas que você talvez já tenha. Um **cliente de API**
+executa requisições. A **documentação de API** descreve os contratos. Os **testes de API** conferem o
+comportamento. Separadas, cada uma se afasta das outras: a coleção chama um endpoint que a spec não
+tem mais, o guia mostra um exemplo que nenhum teste roda e o teste confere um campo que ninguém
+documentou. O VVPost não é mais uma das três; é o projeto em que elas são os mesmos arquivos, então o
+endpoint documentado é o que você envia, o exemplo do guia é o cenário que o CI roda, e pessoas e
+agentes mantêm tudo em sincronia pelas mesmas regras. Cada peça abaixo está lá porque, sem ela, uma
+parte do backend não poderia ser documentada, conferida ou entregue a um agente com segurança:
 
 | Peça | O que ela faz pela documentação |
 | --- | --- |
@@ -361,7 +369,16 @@ Testes *table-driven* por endpoint: cada cenário sobrescreve corpo, headers ou 
 asserções, e a matriz roda cenário × ambiente com esperado e recebido em cada célula. Os cenários
 entram na referência do endpoint e podem ser citados numa página com `{{> request …}}`, então o
 exemplo que o guia mostra é o mesmo que o CI roda. Cenários encadeados, expectativa por ambiente e
-iterações a partir de CSV ou JSON. [Guia](docs/tests.pt-BR.md)
+iterações a partir de CSV ou JSON. Os fluxos do conector ficam na mesma lista e na mesma matriz, com a
+marca **FLUXO**, e rodam em paralelo até o limite que você definir, no app e no `vvpost run`.
+[Guia](docs/tests.pt-BR.md) · [Fluxos na matriz](docs/tests.pt-BR.md#fluxos-na-matriz)
+
+Quando um resultado falha, a documentação explica. A seção que lista os erros conhecidos (uma
+linha `422 SALDO_INSUFICIENTE` numa tabela: campanha sem saldo, ponha saldo) é citada pelo endpoint ou
+pelo fluxo em `hints`, e a linha que casa aparece ao vivo no detalhe da célula, no nó do fluxo, no
+`vvpost run` e pelo MCP, com a prévia da seção e **Abrir na doc**, que abre a página na âncora. A dica
+também pode olhar um campo do corpo, e uma API que responde 200 com um status interno
+(`statusCode: 8 · Sem saldo`) ainda aponta para a seção certa. [Dicas vivas](docs/tests.pt-BR.md#dicas-vivas)
 
 ![Matriz de cenários por ambiente](docs/assets/screenshots/cenarios.png)
 
@@ -370,7 +387,10 @@ iterações a partir de CSV ou JSON. [Guia](docs/tests.pt-BR.md)
 Fluxos em grafo com execução topológica, em que a saída de cada nó fica em `$nodes` para os
 seguintes. Nós de requisição (com polling), condição, asserção, espera, webhook, Python e plugins,
 e os scripts pre e post de uma requisição rodam no mesmo motor. No documento, `{{> flows}}` mostra
-cada fluxo como diagrama, desenhado a partir do arquivo que executa. [Guia](docs/flows.pt-BR.md)
+cada fluxo como diagrama, desenhado a partir do arquivo que executa. As variações de uma jornada
+(aprovado, saldo insuficiente, CPF inválido) são casos do mesmo fluxo, cada um com as entradas e o
+que se espera, em vez de um fluxo copiado por teste. [Guia](docs/flows.pt-BR.md) ·
+[Casos do fluxo](docs/flows.pt-BR.md#casos-do-fluxo)
 
 ![Flow Studio com um fluxo de checkout](docs/assets/screenshots/flow-studio.png)
 
@@ -379,7 +399,10 @@ cada fluxo como diagrama, desenhado a partir do arquivo que executa. [Guia](docs
 - **Mock server** com os exemplos de resposta de cada endpoint, para quem integra começar pela
   documentação antes de o backend existir. [Guia](docs/mock.pt-BR.md)
 - **Webhooks locais** em `localhost:4480`, com assinatura HMAC conferida e disparo de fluxos e
-  cenários, para documentar e conferir o que a API manda de volta. [Guia](docs/webhooks.pt-BR.md)
+  cenários, para documentar e conferir o que a API manda de volta. Quando quem envia está na
+  internet, um Dev Tunnel da Microsoft dá ao servidor uma URL pública, pelo app ou com
+  `vvpost webhooks --tunnel`, e os fluxos leem essa URL em `{{$webhookUrl}}`.
+  [Guia](docs/webhooks.pt-BR.md) · [Dev Tunnels](docs/dev-tunnels.pt-BR.md)
 - **Histórico**: cada execução com a requisição montada e a enviada, resposta, tempos, auth e
   asserções, para reabrir e reproduzir. [Guia](docs/quick-request.pt-BR.md#histórico)
 - **Emulador de Secret Managers** (Azure Key Vault, AWS Secrets Manager e HashiCorp Vault) em
@@ -406,6 +429,11 @@ claude mcp add vvpost -- node /caminho/vvpost/out/main/mcp.js --workspace /camin
 ```
 
 ![Um agente pelo MCP procura onde o endpoint aparece, acrescenta a consulta ao guia de integração e exporta o PDF, e o guia aberto no app mostra a seção nova](docs/assets/gifs/mcp-agente.gif)
+
+Você vê o que o agente faz enquanto ele trabalha. A caixa **Agente · MCP do VVPost** no app mostra
+cada chamada e a resposta na hora, seja o cliente falando com o servidor do app, seja com o
+`vvpost-mcp` que ele mesmo iniciou por stdio, e a barra de status mostra **MCP: Ativo (CLI)** quando
+há um agente ligado assim. [Atividade do agente ao vivo](docs/mcp.pt-BR.md#atividade-do-agente-ao-vivo)
 
 ### A documentação muda junto com o código
 
@@ -488,7 +516,8 @@ que o VVPost aplica por ele.
 
 O projeto é uma pasta de JSON e Markdown. A documentação entra no code review como qualquer outro
 código, e o histórico é o do Git. Segredos ficam num cofre local cifrado, fora da pasta do projeto,
-com a chave no cofre do sistema (Keychain, DPAPI do Windows ou libsecret), e o commit, pelo app ou
+com a chave no cofre do sistema (Keychain, Gerenciador de Credenciais do Windows com DPAPI, sem
+passar pelo PowerShell, ou libsecret), e o commit, pelo app ou
 pelo hook de pre-commit (`vvpost guard --install`), recusa o arquivo que levaria um
 ([garantias contra vazamento](docs/security-model.pt-BR.md#garantias-contra-vazamento-de-segredos)). O
 app, o CLI e o servidor MCP usam o mesmo motor (`@vvpost/core`, Node puro), então o que passou na
@@ -506,9 +535,11 @@ Depois da [demonstração em 5 minutos](#demonstração-em-5-minutos), com `npm 
 4. No explorador, abra `docs/projeto.md`: a documentação do projeto, no modelo C4, monta os
    conectores, o mapa, os fluxos e os ambientes a partir dos mesmos arquivos.
 5. Abra o endpoint *Criar cobrança* do conector *Payments Service v1*, use **Testar** e envie
-   com `Ctrl+Enter`. O token OAuth2 é obtido em segundo plano e a resposta aparece embaixo.
-6. Em **Cenários de teste**, rode os três cenários (um falha de propósito); no **Flow Studio**,
-   rode o fluxo *Checkout*. Em **Documentação → Editor**, o documento sai em PDF.
+   com `Ctrl+Enter`. O token OAuth2 é obtido em segundo plano e a resposta aparece embaixo. Se
+   pulou o passo 3, o erro diz qual segredo falta e **Abrir no cofre** leva direto a ele.
+6. Em **Cenários de teste**, rode os três cenários e os dois fluxos (um cenário falha de
+   propósito; clique na célula dele para ver o esperado e o recebido); no **Flow Studio**, rode o
+   fluxo *Checkout*. Em **Documentação → Editor**, o documento sai em PDF.
 
 Já tem coleções ou specs? Veja [Experimentar sem migrar](#experimentar-sem-migrar). Para gerar o
 instalador do seu sistema em `dist/`: `npm run dist`.
