@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { appendFileSync, mkdirSync, readFileSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { enclosingProjectDir } from '@vvpost/core/projects'
@@ -33,6 +33,72 @@ export function activityFile(workspaceDir: string, base = tmpdir()): string {
   const user = typeof process.getuid === 'function' ? `-${process.getuid()}` : ''
   const id = createHash('sha256').update(workspaceRoot(workspaceDir)).digest('hex').slice(0, 16)
   return join(base, `vvpost-mcp${user}`, `${id}.jsonl`)
+}
+
+/**
+ * A pasta de presença do workspace: cada `vvpost-mcp` por stdio deixa ali um arquivo com o próprio
+ * pid enquanto roda. O app conta os vivos para mostrar o MCP ativo mesmo sem o servidor dele ligado.
+ */
+export function presenceDir(workspaceDir: string, base = tmpdir()): string {
+  return activityFile(workspaceDir, base).replace(/\.jsonl$/, '.clients')
+}
+
+/** Marca este processo como servidor ativo do workspace; o arquivo some quando ele termina. */
+export function registerPresence(workspaceDir: string, dir = presenceDir(workspaceDir)): () => void {
+  const file = join(dir, `${process.pid}.json`)
+  try {
+    mkdirSync(dir, { recursive: true, mode: 0o700 })
+    writeFileSync(file, `${JSON.stringify({ pid: process.pid, at: new Date().toISOString() })}\n`, { mode: 0o600 })
+  } catch {
+    // sem pasta temporária gravável: o app só não vê este servidor
+    return () => undefined
+  }
+  const remove = () => {
+    try {
+      rmSync(file, { force: true })
+    } catch {
+      // já saiu
+    }
+  }
+  process.once('exit', remove)
+  return () => {
+    process.off('exit', remove)
+    remove()
+  }
+}
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    // EPERM: o processo existe, só não é nosso.
+    return (err as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+/** Quantos `vvpost-mcp` por stdio estão rodando neste workspace (os arquivos de quem morreu saem). */
+export function countPresence(workspaceDir: string, dir = presenceDir(workspaceDir)): number {
+  let names: string[]
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return 0
+  }
+  let count = 0
+  for (const name of names) {
+    const pid = Number(/^(\d+)\.json$/.exec(name)?.[1])
+    if (!Number.isInteger(pid) || pid <= 0) continue
+    if (pid === process.pid || alive(pid)) count++
+    else {
+      try {
+        rmSync(join(dir, name), { force: true })
+      } catch {
+        // outro app limpou primeiro
+      }
+    }
+  }
+  return count
 }
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)

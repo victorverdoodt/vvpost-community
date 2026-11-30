@@ -23,7 +23,7 @@ import type { McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp, serveStdio } from './transports'
 import { MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection } from '@shared/mcp-tools'
 import { readStats, usageReport } from './usage'
-import { createActivityWriter } from './activity'
+import { createActivityWriter, registerPresence } from './activity'
 
 const HTTP_METHODS: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 
@@ -325,7 +325,13 @@ async function main(): Promise<void> {
 
   if (transport === 'stdio') {
     log(`workspace ${workspaceDir} (stdio${values['read-only'] ? ', somente leitura' : ''}${toolNames ? `, ${toolNames.size} ferramentas` : ''})`)
-    await serveStdio(server, process.stdin, process.stdout)
+    // O app aberto neste workspace mostra o MCP ativo enquanto este processo roda.
+    const leave = process.env['VVPOST_MCP_ACTIVITY'] !== '0' ? registerPresence(workspaceDir) : () => undefined
+    try {
+      await serveStdio(server, process.stdin, process.stdout)
+    } finally {
+      leave()
+    }
     await Promise.all([http.close(), closeWebhooks(), session?.close(), features?.close()])
     return
   }

@@ -50,9 +50,10 @@ export function flowCellTitle(report: FlowRunReport): string {
   if (report.outcome === 'canceled') return 'Cancelado'
   const node = failingNode(report)
   if (!node && report.case?.failures.length) return `Caso ${report.case.name}: ${report.case.failures.join('; ')}`
-  if (!node) return `Passou: ${report.results.length} nós em ${formatMs(report.durationMs)}`
-  const hint = report.results.flatMap((r) => r.hints ?? [])[0]
-  return `${node.name}: ${node.error?.code ?? 'erro'}${node.error?.message ? `: ${node.error.message}` : ''}${hint ? ` · dica: ${hint.title}` : ''}`
+  const hint = finalHint(report)?.hints[0]
+  const tip = hint ? ` · ${hint.title}` : ''
+  if (!node) return `Passou: ${report.results.length} nós em ${formatMs(report.durationMs)}${tip}`
+  return `${node.name}: ${node.error?.code ?? 'erro'}${node.error?.message ? `: ${node.error.message}` : ''}${tip}`
 }
 
 /**
@@ -150,6 +151,15 @@ export function FlowDetail(props: {
   )
 }
 
+/**
+ * A dica do resultado do fluxo: a do último nó que terminou com dica (o status final do polling,
+ * por exemplo). Uma só, para a doc falar do resultado e não de cada passo.
+ */
+export function finalHint(report: FlowRunReport): { node: string; hints: NonNullable<FlowRunReport['results'][number]['hints']> } | undefined {
+  const last = [...report.results].reverse().find((r) => r.hints?.length)
+  return last && { node: last.name, hints: last.hints! }
+}
+
 const STATUS: Record<string, { text: string; className: string }> = {
   success: { text: 'ok', className: 'text-success' },
   error: { text: 'erro', className: 'text-danger' },
@@ -160,6 +170,7 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
   const { report } = props
   const outcome = flowOutcome(report)
   const node = failingNode(report)
+  const resultHint = finalHint(report)
   return (
     <InspectorSection title={`Execução em ${props.environment}`} count={report.results.length}>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
@@ -191,6 +202,12 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
           />
         )
       )}
+      {resultHint && (
+        <div className="mt-2" aria-label="Resultado na documentação">
+          <div className="mb-1 text-xs text-muted">Resultado de {resultHint.node} na doc</div>
+          <HintList hints={resultHint.hints} />
+        </div>
+      )}
       <ol className="mt-2 flex flex-col gap-1 text-xs" aria-label="Nós do fluxo">
         {report.results.map((r) => {
           const expected = r.status === 'error' && r.name === report.case?.expectedError
@@ -212,7 +229,6 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
                 </span>
               )}
               {r.reason && <span className="text-muted">{r.reason}</span>}
-              <HintList hints={r.hints} className="mt-1" />
             </li>
           )
         })}

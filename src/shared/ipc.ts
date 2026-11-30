@@ -1728,6 +1728,11 @@ export interface McpServerState {
   /** O servidor exige Authorization: Bearer ($VVPOST_MCP_TOKEN). */
   token: boolean
   message?: string
+  /**
+   * vvpost-mcp que o cliente de IA iniciou por stdio (CLI) neste workspace, rodando agora: o MCP
+   * está ativo para o agente mesmo com o servidor do app desligado.
+   */
+  external?: number
 }
 
 /** Clientes de IA que o app configura (vvpost connect). */

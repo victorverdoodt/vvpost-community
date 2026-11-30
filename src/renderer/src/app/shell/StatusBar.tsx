@@ -92,6 +92,7 @@ export function StatusBar({ services, children }: { services: AppServices; child
           label={`MCP: ${mcpLabel(mcp)}`}
           title={mcpTitle(mcp)}
           status={mcp?.status}
+          active={!!mcp?.external}
           disabled={busy !== null || mcp?.status === 'starting'}
           onClick={toggleMcp}
         />
@@ -148,10 +149,13 @@ function Toggle(props: {
   label: string
   title: string
   status: 'off' | 'starting' | 'running' | 'error' | undefined
+  /** Ativo por fora do toggle (o MCP por stdio do cliente de IA): o ponto acende, o clique ainda liga o servidor do app. */
+  active?: boolean
   disabled: boolean
   onClick: () => void
 }) {
   const running = props.status === 'running'
+  const lit = running || (!!props.active && props.status !== 'starting')
   return (
     <button
       type="button"
@@ -160,10 +164,10 @@ function Toggle(props: {
       title={props.title}
       aria-pressed={running}
       className={`flex items-center gap-1.5 rounded px-2 py-0.5 hover:bg-border/60 disabled:opacity-60 ${
-        props.status === 'error' ? 'text-danger' : running ? 'text-fg' : ''
+        props.status === 'error' && !lit ? 'text-danger' : lit ? 'text-fg' : ''
       }`}
     >
-      <Dot tone={running ? 'ok' : props.status === 'error' ? 'error' : props.status === 'starting' ? 'warn' : 'idle'} />
+      <Dot tone={lit ? 'ok' : props.status === 'error' ? 'error' : props.status === 'starting' ? 'warn' : 'idle'} />
       {props.label}
     </button>
   )
@@ -196,26 +200,31 @@ function engineTitle(s: SecretEngineState | null): string {
 }
 
 function mcpLabel(s: McpServerState | null): string {
+  const cli = s?.external ? 'CLI' : ''
   switch (s?.status) {
     case 'running':
-      return `:${new URL(s.url ?? 'http://x').port}`
+      return `:${new URL(s.url ?? 'http://x').port}${cli && ` · ${cli}`}`
     case 'starting':
       return 'Iniciando…'
     case 'error':
-      return 'Erro'
+      return cli ? 'Ativo (CLI)' : 'Erro'
     default:
-      return 'Off'
+      return cli ? 'Ativo (CLI)' : 'Off'
   }
 }
 
 function mcpTitle(s: McpServerState | null): string {
+  const cli = s?.external
+    ? `${s.external === 1 ? 'Um vvpost-mcp iniciado' : `${s.external} vvpost-mcp iniciados`} pelo cliente de IA (stdio) neste workspace: o agente já usa o MCP. `
+    : ''
   if (s?.status === 'running') {
     return (
-      `Servidor MCP do workspace ${s.workspace ?? ''}: Streamable HTTP em ${s.url}/mcp e SSE em ${s.url}/sse` +
+      `${cli}Servidor MCP do workspace ${s.workspace ?? ''}: Streamable HTTP em ${s.url}/mcp e SSE em ${s.url}/sse` +
       `${s.token ? ', exigindo o token de VVPOST_MCP_TOKEN' : ''}. Credenciais passam pelo Secret Sanitizer. Clique para desligar.`
     )
   }
-  if (s?.status === 'error') return `${s.message ?? 'Falha ao ligar o servidor MCP.'} Clique para tentar de novo.`
+  if (s?.status === 'error') return `${cli}${s.message ?? 'Falha ao ligar o servidor MCP.'} Clique para tentar de novo.`
+  if (cli) return `${cli}Clique para ligar também o servidor HTTP do app (127.0.0.1:4470), para clientes configurados por URL.`
   return 'Ligar o servidor MCP (HTTP/SSE em 127.0.0.1:4470) para Claude Code, Cursor e Copilot usarem o workspace aberto.'
 }
 

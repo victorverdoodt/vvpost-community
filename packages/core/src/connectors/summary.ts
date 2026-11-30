@@ -48,7 +48,8 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
             ...(sc.overrides && { overrides: sc.overrides }),
             assertions: sc.assertions
           })),
-          ...(e.examples?.length && { examples: e.examples })
+          ...(e.examples?.length && { examples: e.examples }),
+          ...(e.hints?.length && { hints: e.hints })
         }))
       }
     } catch (err) {
