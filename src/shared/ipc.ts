@@ -1679,8 +1679,12 @@ export interface RemoteRunPreview {
 export interface RemoteRunPoll {
   run: RemoteRun
   events: RemoteRunEvent[]
-  /** Só no fim: o relatório JSON do CLI, com `scenarios` no formato do ScenarioRunReport. */
-  report?: { outcome?: string; scenarios?: ScenarioRunReport[] } & Record<string, unknown>
+  /** Só no fim: o relatório JSON do CLI, com `scenarios` no formato do ScenarioRunReport e `flows`, um por fluxo e ambiente. */
+  report?: {
+    outcome?: string
+    scenarios?: ScenarioRunReport[]
+    flows?: { file: string; environmentId: string; report: FlowRunReport }[]
+  } & Record<string, unknown>
 }
 
 /** Secret Manager Engine. */

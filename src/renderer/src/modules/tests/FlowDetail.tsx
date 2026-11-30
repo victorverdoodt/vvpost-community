@@ -1,0 +1,192 @@
+import { Play, Workflow } from 'lucide-react'
+import type { FlowRunReport } from '@shared/ipc'
+import { Badge, Button, ErrorNotice, Field, InspectorSection, OutcomeCell, cx, failureKind, FAILURE_SHORT, formatMs } from '../../design-system'
+import { describeAssertion } from './ScenarioDetail'
+import { failingNode, flowChecks, flowOutcome, type TestFlow } from './flows'
+
+/** Marca de fluxo na lista e na matriz, no lugar do método de um endpoint: vários nós, roda inteiro. */
+export function FlowBadge(props: { className?: string }) {
+  return (
+    <Badge tone="info" mono title="Fluxo: vários nós, roda inteiro e confere as asserções dele" className={cx('justify-center', props.className)}>
+      <Workflow size={11} aria-hidden /> FLUXO
+    </Badge>
+  )
+}
+
+/** O que o fluxo confere, uma linha por asserção ou polling. */
+export function FlowChecks({ flow, wide }: { flow: TestFlow['flow']; wide?: boolean }) {
+  const checks = flowChecks(flow)
+  if (checks.length === 0) return <span>sem asserções: passa se todos os nós rodarem</span>
+  return (
+    <>
+      {checks.map((c, i) => {
+        const text = `${c.kind === 'poll' ? `${c.node}: polling até ` : ''}${describeAssertion(c.condition)}`
+        return (
+          <div key={i} className={wide ? 'break-all' : 'max-w-56 truncate'} title={text}>
+            {text}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+/** Texto curto da célula: a duração quando passa, o nó que falhou ou o tipo do erro. */
+export function flowCellText(report: FlowRunReport): string {
+  const outcome = flowOutcome(report)
+  if (outcome === 'passed') return formatMs(report.durationMs)
+  const node = failingNode(report)
+  if (outcome === 'failed') return node?.name ?? 'falhou'
+  return FAILURE_SHORT[report.error ? 'config' : failureKind(node?.error?.code)]
+}
+
+export function flowCellTitle(report: FlowRunReport): string {
+  if (report.error) return `Fluxo não rodou: ${report.error}`
+  if (report.outcome === 'canceled') return 'Cancelado'
+  const node = failingNode(report)
+  if (!node) return `Passou: ${report.results.length} nós em ${formatMs(report.durationMs)}`
+  return `${node.name}: ${node.error?.code ?? 'erro'}${node.error?.message ? `: ${node.error.message}` : ''}`
+}
+
+/**
+ * O fluxo no inspector: o que ele confere, os nós e o resultado em cada ambiente da matriz; com
+ * um resultado escolhido, o nó que falhou em destaque e cada nó com status, requisição e tentativas.
+ */
+export function FlowDetail(props: {
+  flow: TestFlow
+  environments: { id: string; name: string }[]
+  resultFor: (environmentId: string) => FlowRunReport | undefined
+  picked?: { environmentId: string; report: FlowRunReport }
+  onPickResult: (environmentId: string) => void
+  canRun: boolean
+  onRun: () => void
+  onOpen: () => void
+  onClose: () => void
+}) {
+  const { flow, file } = props.flow
+  const picked = props.picked
+  const pickedEnv = picked && props.environments.find((e) => e.id === picked.environmentId)
+  return (
+    <section aria-label="Fluxo selecionado">
+      <InspectorSection title={flow.name}>
+        {flow.description && <p className="mb-2 text-xs text-muted">{flow.description}</p>}
+        <div className="my-2 flex flex-wrap gap-1.5" aria-label="Ações do fluxo">
+          <Button size="sm" variant="ghost" icon={<Play size={13} aria-hidden />} disabled={!props.canRun} onClick={props.onRun}>
+            Rodar este fluxo
+          </Button>
+          <Button size="sm" variant="ghost" icon={<Workflow size={13} aria-hidden />} onClick={props.onOpen}>
+            Abrir no Flow Studio
+          </Button>
+        </div>
+        <Field label="Arquivo">
+          <span className="truncate font-mono" title={file}>
+            {file}
+          </span>
+        </Field>
+        <Field label="Nós">
+          <span>{flow.nodes.length}</span>
+        </Field>
+      </InspectorSection>
+      <InspectorSection title="Confere">
+        <div className="font-mono text-xs text-fg">
+          <FlowChecks flow={flow} wide />
+        </div>
+      </InspectorSection>
+      <InspectorSection title="Resultados" count={props.environments.length}>
+        {props.environments.length === 0 ? (
+          <p className="text-xs text-muted">Marque um ambiente para rodar o fluxo.</p>
+        ) : (
+          props.environments.map((env) => {
+            const r = props.resultFor(env.id)
+            const outcome = r && flowOutcome(r)
+            return (
+              <Field key={env.id} label={env.name}>
+                {r && outcome ? (
+                  <OutcomeCell
+                    outcome={outcome}
+                    text={flowCellText(r)}
+                    label={`Detalhe de ${flow.name} em ${env.name}`}
+                    active={picked?.environmentId === env.id}
+                    onClick={() => props.onPickResult(env.id)}
+                  />
+                ) : (
+                  <span className="text-muted">{r?.outcome === 'canceled' ? 'cancelado' : 'ainda não rodou'}</span>
+                )}
+              </Field>
+            )
+          })
+        )}
+      </InspectorSection>
+      {picked && (
+        <section aria-label="Detalhe do fluxo">
+          <FlowRun report={picked.report} environment={pickedEnv?.name ?? ''} environmentId={picked.environmentId} />
+        </section>
+      )}
+      <div className="p-3">
+        <Button size="sm" variant="ghost" onClick={props.onClose}>
+          Fechar detalhe
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+const STATUS: Record<string, { text: string; className: string }> = {
+  success: { text: 'ok', className: 'text-success' },
+  error: { text: 'erro', className: 'text-danger' },
+  skipped: { text: 'pulado', className: 'text-muted' }
+}
+
+function FlowRun(props: { report: FlowRunReport; environment: string; environmentId: string }) {
+  const { report } = props
+  const outcome = flowOutcome(report)
+  const node = failingNode(report)
+  return (
+    <InspectorSection title={`Execução em ${props.environment}`} count={report.results.length}>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+        <Badge tone={outcome === 'passed' ? 'success' : outcome === 'failed' ? 'danger' : 'warning'}>
+          {outcome === 'passed' ? 'Passou' : outcome === 'failed' ? 'Falhou' : report.outcome === 'canceled' ? 'Cancelado' : 'Erro'}
+        </Badge>
+        <span className="text-muted">{formatMs(report.durationMs)}</span>
+      </div>
+      {report.error ? (
+        <ErrorNotice compact title="O fluxo não rodou" code="CONFIG_ERROR" message={report.error} environmentId={props.environmentId} />
+      ) : (
+        node?.error && (
+          <ErrorNotice
+            compact
+            title={`Falhou no nó ${node.name}`}
+            code={node.error.code}
+            message={node.error.message}
+            location={`nó ${node.name} · ${props.environment}`}
+            environmentId={props.environmentId}
+          />
+        )
+      )}
+      <ol className="mt-2 flex flex-col gap-1 text-xs" aria-label="Nós do fluxo">
+        {report.results.map((r) => {
+          const s = STATUS[r.status] ?? STATUS.skipped!
+          return (
+            <li key={r.nodeId} className="flex min-w-0 flex-col gap-0.5 rounded border border-border-subtle px-2 py-1">
+              <span className="flex items-center gap-2">
+                <span className={cx('w-12 font-mono', s.className)}>{s.text}</span>
+                <span className="min-w-0 truncate text-fg">{r.name}</span>
+              </span>
+              <span className="font-mono text-muted">
+                {r.output?.status !== undefined && `HTTP ${r.output.status} · `}
+                {r.attempts !== undefined && `${r.attempts} ${r.attempts === 1 ? 'tentativa' : 'tentativas'} · `}
+                {formatMs(r.durationMs)}
+              </span>
+              {r.request && (
+                <span className="truncate font-mono text-muted" title={r.request.url}>
+                  {r.request.method} {r.request.url}
+                </span>
+              )}
+              {r.reason && <span className="text-muted">{r.reason}</span>}
+            </li>
+          )
+        })}
+      </ol>
+    </InspectorSection>
+  )
+}

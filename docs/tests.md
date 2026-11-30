@@ -169,13 +169,37 @@ valor,status
   (`#2`), e o JSON traz `iteration` em cada resultado e `data` no lote
   ([cli.md](cli.md#opções-de-run)).
 
+## Fluxos na matriz
+
+Um fluxo de vários nós ([flows.md](flows.md)) também é um teste: ele roda inteiro, e o que confere
+são os nós `condition` com `failWhenFalse` (asserções) e o `poll` das requisições, que falha com
+`POLL_TIMEOUT` quando a condição não vale a tempo. Um fluxo como "solicitar o desconto e acompanhar o
+status até sair de Em andamento" é um fluxo, não um cenário.
+
+Na lista de endpoints do módulo, os fluxos comuns que usam o conector (um nó de requisição dele ou o
+`extends`) vêm junto, com a marca **FLUXO** no lugar do método. Um fluxo que usa três conectores
+aparece nos três; fluxos-base e fluxos de requisição não entram, porque já são o conector e os
+endpoints. Na matriz, os fluxos ficam no grupo **Fluxos**, uma linha por fluxo e uma coluna por
+ambiente, com o que cada um confere na coluna de asserções:
+
+- **Rodar** executa os cenários e os fluxos marcados (`Rodar 2 cenários e 2 fluxos`). Cada fluxo
+  roda uma vez por ambiente, em sequência, pelo mesmo motor do Flow Studio e do `vvpost run --flow`.
+  O arquivo de dados não muda os fluxos, como no CLI. **Rodar no runner** leva os cenários e os
+  fluxos da tela (`--connector` e `--flow` no runner), e o relatório preenche as células dos dois.
+- A célula diz **passou** (com a duração), **falhou** (o nome do nó: asserção, polling esgotado ou
+  status HTTP de erro) ou o tipo do erro (`rede`, `config`), com as mesmas cores dos cenários.
+- Clicar no fluxo ou numa célula mostra no inspector o arquivo, o que ele confere, o resultado em
+  cada ambiente e, na execução escolhida, o nó que falhou em destaque e cada nó com status,
+  requisição, status HTTP e as tentativas do polling. **Abrir no Flow Studio** abre o fluxo no canvas.
+- **Só falhas** mantém os fluxos que não passaram em algum ambiente.
+
 ## No app
 
 - **Rodar N cenários** executa os cenários marcados em todos os ambientes marcados, 4 requisições por vez,
   pelo mesmo dispatcher e pela mesma auth do Quick Request (o token em cache é dividido).
   `Ctrl+Enter` roda e `Esc` cancela. Cada linha tem uma caixa para entrar ou sair do lote, cada
   endpoint marca os dele e a do cabeçalho marca ou desmarca todos. **Rodar no runner** manda o
-  lote inteiro, então fica desligado com algum cenário desmarcado.
+  lote inteiro, então fica desligado com algum cenário ou fluxo desmarcado.
 - Clicar num cenário mostra no inspector o que ele manda e confere, mesmo antes de rodar: o
   endpoint, os overrides, as asserções e o resultado em cada ambiente, que abre o detalhe da
   célula. Dali dá para **Rodar este cenário**, **Editar cenário** e **Abrir endpoint**.
@@ -204,7 +228,8 @@ valor,status
 - Cada lote vai para o **Histórico** (`Ctrl+9`) com as requisições de cada cenário, no nível
   configurado ([quick-request.md](quick-request.md#histórico)).
 - Com o módulo Enterprise e um Control Plane configurado, **Rodar no runner** manda o workspace
-  sem segredos para um runner da organização, mostra a saída ao vivo e preenche a mesma matriz
+  sem segredos para um runner da organização, com os cenários e os fluxos que estão na tela,
+  mostra a saída ao vivo e preenche a mesma matriz
   ([cli.md](cli.md#execução-remota)). Antes de enviar, uma confirmação mostra o destino (o
   Control Plane e o projeto), a pasta com o número de arquivos e o tamanho, os ambientes com os
   nomes dos segredos que o runner vai resolver, os conectores e o escopo. Os valores do vault

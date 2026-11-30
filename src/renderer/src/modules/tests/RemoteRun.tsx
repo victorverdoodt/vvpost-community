@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Server, X } from 'lucide-react'
-import type { RemoteRun, RemoteRunPreview, RemoteRunSelection, RemoteRunStatus, RemoteRunTarget, ScenarioRunReport } from '@shared/ipc'
+import type { RemoteRun, RemoteRunPoll, RemoteRunPreview, RemoteRunSelection, RemoteRunStatus, RemoteRunTarget, ScenarioRunReport } from '@shared/ipc'
+
+/** Os fluxos do relatório do runner: cada um com o ambiente e o relatório, como no vvpost run --json. */
+export type RemoteFlowRuns = NonNullable<NonNullable<RemoteRunPoll['report']>['flows']>
 import { Badge, Button, IconButton, useToast, type Tone } from '../../design-system'
 
 const POLL_MS = 1000
@@ -37,9 +40,9 @@ export function useRemoteRunTarget(): RemoteRunTarget | null {
 /**
  * Execução remota num Execution Runner: envia o workspace aberto (sem segredos)
  * para a fila do Control Plane, acompanha a saída do CLI no runner e, no fim, entrega o
- * relatório dos cenários para a matriz, no mesmo formato de uma execução local.
+ * relatório dos cenários e dos fluxos para a matriz, no mesmo formato de uma execução local.
  */
-export function useRemoteRun(onReports: (reports: ScenarioRunReport[]) => void) {
+export function useRemoteRun(onReports: (reports: ScenarioRunReport[], flows: RemoteFlowRuns) => void) {
   const notify = useToast()
   const [run, setRun] = useState<RemoteRun | null>(null)
   const [lines, setLines] = useState<string[]>([])
@@ -78,7 +81,8 @@ export function useRemoteRun(onReports: (reports: ScenarioRunReport[]) => void) 
         const fresh = events.flatMap((e) => (e.kind === 'log' && Array.isArray(e.data['lines']) ? (e.data['lines'] as unknown[]).map(String) : []))
         if (fresh.length) setLines((prev) => [...prev, ...fresh].slice(-MAX_LINES))
       }
-      if (FINAL.has(res.value.run.status) && final?.scenarios) report.current(final.scenarios)
+      if (FINAL.has(res.value.run.status) && final && (final.scenarios || final.flows))
+        report.current(final.scenarios ?? [], Array.isArray(final.flows) ? final.flows : [])
       setRun(res.value.run)
     }
     const timer = setInterval(() => void tick(), POLL_MS)
