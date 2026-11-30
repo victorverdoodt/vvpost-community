@@ -200,26 +200,42 @@ export default function TestsModule() {
   }
 
   const remoteTarget = useRemoteRunTarget()
-  const remote = useRemoteRun((reports) => {
+  const remote = useRemoteRun((reports, flowReports) => {
     const mine = reports.filter((r) => r.connectorId === connector?.id)
     if (mine.length) applyReport(mine.length === 1 ? mine[0]! : mergeReports(mine))
+    if (flowReports.length)
+      setFlowRuns((prev) => {
+        const next = new Map(prev)
+        for (const f of flowReports) next.set(flowCellKey(f.report.flowId, f.environmentId ?? ''), f.report)
+        return next
+      })
   })
+  // O runner leva o que está na tela: os cenários (do conector ou do endpoint) e os fluxos.
+  const remoteScenarios = shown.length > 0
   const runRemote = async () => {
     if (!connector) return
+    const flowIds = shownFlows.map((f) => f.flow.id)
     const selection = {
       // Sem ambiente vira run sem --env; os ids de ambiente viram --env.
       environments: columns.map((c) => c.id).filter(Boolean),
-      connectors: [connector.id],
-      scenarios: endpointId ? [endpointId] : [],
-      flows: []
+      // No CLI, --flow sem --connector roda só os fluxos, e --connector sem --flow só os cenários.
+      connectors: remoteScenarios ? [connector.id] : [],
+      scenarios: remoteScenarios && endpointId ? [endpointId] : [],
+      flows: flowIds
     }
     // Antes de sair da máquina: destino, ambiente, projeto e segredos, para confirmar.
     const preview = await window.vvpost.previewRemoteRun(selection)
     if (!preview.ok) return toast(preview.message, 'danger')
     const endpointName = connector.endpoints.find((e) => e.id === endpointId)?.name
+    const scope = [
+      remoteScenarios && (endpointName ? `cenários de ${endpointName}` : 'todos os cenários do conector'),
+      flowIds.length > 0 && (flowIds.length === 1 ? `o fluxo ${shownFlows[0]!.flow.name}` : `${flowIds.length} fluxos (${shownFlows.map((f) => f.flow.name).join(', ')})`)
+    ]
+      .filter(Boolean)
+      .join(' e ')
     const ok = await dialog.confirm({
       title: `Enviar ao runner de ${preview.value.source}?`,
-      message: describeRemoteRun(preview.value, endpointName ? `cenários de ${endpointName}` : 'todos os cenários do conector'),
+      message: describeRemoteRun(preview.value, scope),
       confirmLabel: 'Enviar ao runner'
     })
     if (ok) void remote.start(selection)
@@ -554,7 +570,7 @@ export default function TestsModule() {
                 {remoteTarget && (
                   <RemoteRunButton
                     target={remoteTarget}
-                    disabled={!connector || total === 0 || !allChecked || columns.length === 0 || !!editing || remote.active || !!data}
+                    disabled={!connector || allKeys.length === 0 || allKeysChecked < allKeys.length || columns.length === 0 || !!editing || remote.active || !!data}
                     onClick={() => void runRemote()}
                   />
                 )}

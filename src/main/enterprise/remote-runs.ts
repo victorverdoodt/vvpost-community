@@ -54,7 +54,8 @@ export async function previewRemoteRun(dir: string, selection: RemoteRunSelectio
     workspace: basename(dir),
     // Sem ambiente o CLI roda sem --env: nenhum ambiente vai junto na conta.
     environments: environments.filter((e) => selection.environments.includes(e.id)),
-    connectors: selection.connectors.length ? connectors.filter((c) => selection.connectors.includes(c.id)) : connectors,
+    // Só fluxos (--flow sem --connector): nenhum cenário de conector vai rodar.
+    connectors: selection.connectors.length ? connectors.filter((c) => selection.connectors.includes(c.id)) : selection.flows.length ? [] : connectors,
     scenarios: selection.scenarios,
     files: docs.length,
     shared: docs.filter(([path]) => path.startsWith('shared/')).length,

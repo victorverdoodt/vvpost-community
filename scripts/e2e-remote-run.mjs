@@ -51,6 +51,16 @@ put('connectors/billing.connector.vvpost.json', {
     }
   ]
 })
+// Um fluxo que usa o conector: vai junto ao runner e volta para a matriz.
+put('flows/cobranca.flow.vvpost.json', {
+  id: 'cobranca',
+  name: 'Cobrança ponta a ponta',
+  nodes: [
+    { id: 'c', name: 'Cobrar', type: 'request', request: { connector: 'billing', endpoint: 'charge' } },
+    { id: 'ok', name: 'Pendente', type: 'condition', failWhenFalse: true, condition: { target: '$nodes.Cobrar.data.status', operator: 'equals', expected: 'PENDING' } }
+  ],
+  edges: [{ from: 'c', to: 'ok' }]
+})
 put('environments/dev.env.json', {
   id: 'env.dev',
   name: 'Desenvolvimento',
@@ -99,6 +109,7 @@ export default {
           for (const e of req.environments) args.push('--env', e)
           for (const c of req.connectors) args.push('--connector', c)
           for (const s of req.scenarios) args.push('--scenario', s)
+          for (const f of req.flows) args.push('--flow', f)
           const child = spawn(process.execPath, args, { env: { PATH: process.env.PATH, ELECTRON_RUN_AS_NODE: '1', NO_COLOR: '1', VVPOST_SECRET_API_TOKEN: ${JSON.stringify(API_TOKEN)} } })
           createInterface({ input: child.stdout }).on('line', (line) => push('log', { stream: 'stdout', lines: [line] }))
           createInterface({ input: child.stderr }).on('line', (line) => push('log', { stream: 'stderr', lines: [line] }))
@@ -137,6 +148,7 @@ try {
   const panel = win.locator('main > div:not([hidden])')
   await panel.locator('select[aria-label="Conector"]').selectOption('billing')
   await panel.getByText('Cobrança pendente').waitFor()
+  await panel.getByRole('button', { name: 'Ver o fluxo Cobrança ponta a ponta' }).waitFor()
   const envs = panel.getByRole('group', { name: 'Ambientes da matriz' })
   await envs.getByLabel('Sem ambiente').uncheck()
   await envs.getByLabel('Desenvolvimento').check()
@@ -146,9 +158,9 @@ try {
   await panel.getByRole('button', { name: 'Rodar no runner' }).click()
   const confirm = win.getByRole('dialog', { name: 'Enviar ao runner de cp.contoso.com/payments?' })
   await confirm.getByText('Destino: Execution Runner de cp.contoso.com/payments.').waitFor()
-  await confirm.getByText(/Projeto: vvpost-remote-ws-\w+, 2 arquivos \(\d+ (B|KB)\)\./).waitFor()
+  await confirm.getByText(/Projeto: vvpost-remote-ws-\w+, 3 arquivos \(\d+ (B|KB)\)\./).waitFor()
   await confirm.getByText('Ambientes: Desenvolvimento (segredos resolvidos no runner: API_TOKEN).').waitFor()
-  await confirm.getByText(/Conectores: Billing\. Escopo: todos os cenários do conector\./).waitFor()
+  await confirm.getByText(/Conectores: Billing\. Escopo: todos os cenários do conector e o fluxo Cobrança ponta a ponta\./).waitFor()
   assert.ok(!(await confirm.textContent()).includes(LOCAL_ONLY), 'o vault local apareceu na confirmação')
   await confirm.getByRole('button', { name: 'Cancelar' }).click()
   assert.ok(!existsSync(sentFile), 'cancelar a confirmação enviou o workspace')
@@ -165,12 +177,13 @@ try {
   const cell = (scenario) => panel.getByRole('button', { name: `${scenario} em Desenvolvimento` })
   assert.equal(await cell('Cobrança pendente').textContent(), '200')
   assert.equal(await cell('Falha de propósito').textContent(), '1/1')
-  await panel.getByText('1 passaram').waitFor()
+  assert.match(await panel.getByRole('button', { name: 'Cobrança ponta a ponta em Desenvolvimento' }).textContent(), /ms|s$/)
+  await panel.getByText('2 passaram').waitFor()
 
   // O que saiu da máquina: o workspace sem .vvpost/ e com o segredo como __REQUIRED_SECRET__.
   const sent = JSON.parse(readFileSync(sentFile, 'utf8'))
-  assert.deepEqual(Object.keys(sent.files).sort(), ['connectors/billing.connector.vvpost.json', 'environments/dev.env.json'])
-  assert.deepEqual({ environments: sent.environments, connectors: sent.connectors, scenarios: sent.scenarios, flows: sent.flows }, { environments: ['env.dev'], connectors: ['billing'], scenarios: [], flows: [] })
+  assert.deepEqual(Object.keys(sent.files).sort(), ['connectors/billing.connector.vvpost.json', 'environments/dev.env.json', 'flows/cobranca.flow.vvpost.json'])
+  assert.deepEqual({ environments: sent.environments, connectors: sent.connectors, scenarios: sent.scenarios, flows: sent.flows }, { environments: ['env.dev'], connectors: ['billing'], scenarios: [], flows: ['cobranca'] })
   assert.ok(!JSON.stringify(sent).includes(LOCAL_ONLY), 'o vault local saiu da máquina')
   assert.equal(sent.files['environments/dev.env.json'].variables.API_TOKEN.value, '__REQUIRED_SECRET__')
 
