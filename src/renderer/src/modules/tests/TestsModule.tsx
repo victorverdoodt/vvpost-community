@@ -19,6 +19,7 @@ import {
   failureKind,
   Button,
   CodeEditor,
+  controlClass,
   ContextSelector,
   cx,
   EmptyState,
@@ -105,8 +106,12 @@ export default function TestsModule() {
   /** Fluxo escolhido na lista (no lugar de um endpoint). */
   const [flowPick, setFlowPick] = useState('')
   const [flowRuns, setFlowRuns] = useState<ReadonlyMap<string, FlowRunReport>>(new Map())
-  const [flowRunning, setFlowRunning] = useState<{ runId: string; keys: ReadonlySet<string> } | null>(null)
+  const [flowRunning, setFlowRunning] = useState<{ keys: ReadonlySet<string> } | null>(null)
+  /** Execuções de fluxo em andamento, para cancelar todas de uma vez. */
+  const flowRunIds = useRef(new Set<string>())
   const stopFlows = useRef(false)
+  /** Quantos fluxos (cada um em cada ambiente) rodam ao mesmo tempo. */
+  const [flowConcurrency, setFlowConcurrency] = useFlowConcurrency()
   /** Fluxo em foco no inspector e, dentro dele, o ambiente cujo resultado está aberto. */
   const [flowFocused, setFlowFocused] = useState<{ flowId: string; environmentId?: string } | null>(null)
 
@@ -278,24 +283,39 @@ export default function TestsModule() {
     }
   }
 
-  /** Roda cada fluxo em cada ambiente, em sequência, pelo mesmo motor do Flow Studio e do vvpost run. */
+  /**
+   * Roda cada fluxo em cada ambiente pelo mesmo motor do Flow Studio e do vvpost run, até N ao mesmo
+   * tempo (o controle de paralelismo). Fluxo com nó webhook roda sozinho no fim: o receptor é um só.
+   */
   const runFlows = async (list: TestFlow[], envs = columns, confirmed = false) => {
     if (running || flowRunning || envs.length === 0 || list.length === 0) return
     if (!confirmed && !(await confirmProtected(dialog.confirm, envs, 'Rodar os fluxos'))) return
     stopFlows.current = false
-    const pending = new Set(list.flatMap((f) => envs.map((c) => flowCellKey(f.flow.id, c.id))))
-    try {
-      for (const f of list) {
-        for (const c of envs) {
-          if (stopFlows.current) return
-          const runId = crypto.randomUUID()
-          const key = flowCellKey(f.flow.id, c.id)
-          setFlowRunning({ runId, keys: new Set(pending) })
-          const report = await timedRun('flows', () => window.vvpost.runFlow({ runId, flow: f.flow, environmentId: c.id }))
-          pending.delete(key)
-          setFlowRuns((prev) => new Map(prev).set(key, report))
-        }
+    const jobs = list.flatMap((f) => envs.map((c) => ({ flow: f.flow, environmentId: c.id, key: flowCellKey(f.flow.id, c.id) })))
+    const pending = new Set(jobs.map((j) => j.key))
+    setFlowRunning({ keys: new Set(pending) })
+    const runJob = async (job: (typeof jobs)[number]) => {
+      if (stopFlows.current) return
+      const runId = crypto.randomUUID()
+      flowRunIds.current.add(runId)
+      try {
+        const report = await timedRun('flows', () => window.vvpost.runFlow({ runId, flow: job.flow, environmentId: job.environmentId }))
+        setFlowRuns((prev) => new Map(prev).set(job.key, report))
+      } finally {
+        flowRunIds.current.delete(runId)
+        pending.delete(job.key)
+        setFlowRunning({ keys: new Set(pending) })
       }
+    }
+    const hasWebhook = (j: (typeof jobs)[number]) => j.flow.nodes.some((n) => n.type === 'webhook')
+    const parallel = jobs.filter((j) => !hasWebhook(j))
+    let next = 0
+    const worker = async () => {
+      while (next < parallel.length) await runJob(parallel[next++]!)
+    }
+    try {
+      await Promise.all(Array.from({ length: Math.max(1, Math.min(flowConcurrency, parallel.length)) }, worker))
+      for (const j of jobs) if (hasWebhook(j)) await runJob(j)
     } finally {
       setFlowRunning(null)
     }
@@ -303,7 +323,7 @@ export default function TestsModule() {
   const cancelRun = () => {
     if (running) void window.vvpost.cancelScenarios(running.runId)
     stopFlows.current = true
-    if (flowRunning) void window.vvpost.cancelFlow(flowRunning.runId)
+    for (const id of flowRunIds.current) void window.vvpost.cancelFlow(id)
   }
 
   // O resumo conta a matriz que está na tela, não só o último disparo (que pode ter sido um cenário).
@@ -561,6 +581,7 @@ export default function TestsModule() {
                 </fieldset>
               </ContextSelector>
               <DataFileControl data={data} disabled={!!running} onPick={() => void pickData()} onClear={() => setData(null)} />
+              {flows.length > 0 && <FlowConcurrencyControl value={flowConcurrency} disabled={!!flowRunning} onChange={setFlowConcurrency} />}
               <div className="ml-auto flex items-center gap-2">
                 {connector && !editing && !connector.error && (
                   <Button icon={<Pencil size={14} aria-hidden />} onClick={() => setEditing({})}>
@@ -1074,6 +1095,49 @@ export default function TestsModule() {
 }
 
 /** Arquivo de dados das iterações: escolher, ver quantas linhas e colunas, tirar. */
+const CONCURRENCY_KEY = 'vvpost.tests.flowConcurrency'
+const FLOW_CONCURRENCY_MAX = 16
+
+/** Paralelismo dos fluxos, lembrado nesta máquina (padrão 4, como o vvpost run). */
+function useFlowConcurrency(): [number, (n: number) => void] {
+  const [value, setValue] = useState(() => {
+    try {
+      const n = Number(localStorage.getItem(CONCURRENCY_KEY))
+      return Number.isInteger(n) && n >= 1 && n <= FLOW_CONCURRENCY_MAX ? n : 4
+    } catch {
+      return 4
+    }
+  })
+  const set = (n: number) => {
+    const v = Math.min(FLOW_CONCURRENCY_MAX, Math.max(1, Math.round(n) || 1))
+    setValue(v)
+    try {
+      localStorage.setItem(CONCURRENCY_KEY, String(v))
+    } catch {
+      // Sem armazenamento, vale só nesta sessão.
+    }
+  }
+  return [value, set]
+}
+
+function FlowConcurrencyControl(props: { value: number; disabled: boolean; onChange: (n: number) => void }) {
+  return (
+    <label className="flex flex-col gap-1" title="Quantos fluxos (cada um em cada ambiente) rodam ao mesmo tempo. Fluxo com webhook roda sozinho.">
+      <span className="text-[10px] font-medium tracking-wider text-muted uppercase">Fluxos em paralelo</span>
+      <input
+        type="number"
+        min={1}
+        max={FLOW_CONCURRENCY_MAX}
+        value={props.value}
+        disabled={props.disabled}
+        onChange={(e) => props.onChange(Number(e.target.value))}
+        aria-label="Fluxos em paralelo"
+        className={cx(controlClass, 'h-8 w-16 font-mono')}
+      />
+    </label>
+  )
+}
+
 function DataFileControl(props: { data: DataFile | null; disabled: boolean; onPick: () => void; onClear: () => void }) {
   const { data } = props
   return (

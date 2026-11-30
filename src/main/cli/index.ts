@@ -108,6 +108,8 @@ Opções de run:
   --var <NOME=valor>    Troca o valor de uma variável em todo ambiente que a declara (repetível)
   --data <arquivo>      CSV com cabeçalho ou JSON (lista de objetos): os cenários rodam uma vez por linha,
                         com as colunas em {{coluna}} e {{$data.coluna}} e o número da linha em {{$iteration}}
+  --concurrency <n>     Fluxos (cada um em cada ambiente) rodando ao mesmo tempo (padrão: 4); fluxos com nó
+                        webhook rodam um de cada vez. Os cenários já rodam 4 requisições por vez
   --junit <arquivo>     Grava o relatório JUnit XML
   --json <arquivo>      Grava o relatório JSON ("-" escreve no stdout no lugar da saída de texto)
   --quiet               Mostra só falhas e o resumo
@@ -250,6 +252,7 @@ const OPTIONS = {
   catalog: { type: 'string', multiple: true },
   var: { type: 'string', multiple: true },
   data: { type: 'string' },
+  concurrency: { type: 'string' },
   junit: { type: 'string' },
   sarif: { type: 'string' },
   ruleset: { type: 'string' },
@@ -568,6 +571,10 @@ function parseVars(values: string[] | undefined): Record<string, string> {
 
 async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values: Values): Promise<number> {
   const data = values.data === undefined ? undefined : await readDataFile(resolve(io.cwd, values.data))
+  const concurrency = values.concurrency === undefined ? undefined : Number(values.concurrency)
+  if (concurrency !== undefined && (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 64)) {
+    throw new UsageError(`--concurrency ${values.concurrency}: use um inteiro de 1 a 64`)
+  }
   // Plugins fora do vvpost.plugins.json (ou que faltam) param antes de qualquer requisição, com o
   // motivo; numa execução filtrada, só os declarados contam.
   const filtered = splitList(values.connector).length > 0 || (values.flow ?? []).length > 0
@@ -592,7 +599,8 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
       flows: values.flow ?? [],
       scenarios: splitList(values.scenario),
       environments: splitList(values.env),
-      ...(data && { data })
+      ...(data && { data }),
+      ...(concurrency !== undefined && { concurrency })
     },
     io.signal
   )

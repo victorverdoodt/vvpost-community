@@ -278,6 +278,17 @@ describe('vvpost run', () => {
     expect(flows.flows[0].report.outcome).toBe('success')
   })
 
+  it('--concurrency roda fluxos em paralelo e mantém a ordem do relatório; valor fora de 1..64 é erro de uso', async () => {
+    const par = JSON.parse((await cli(['run', '--env', 'all', '--flow', 'flows/charge.flow.vvpost.json', '--concurrency', '2', '--json', '-'])).stdout)
+    expect(par.flows.map((f: { environmentId: string }) => f.environmentId)).toEqual(['dev', 'hml'])
+    expect(par.flows.every((f: { report: { outcome: string } }) => f.report.outcome === 'success')).toBe(true)
+    for (const bad of ['0', '65', 'x']) {
+      const r = await cli(['run', '--env', 'dev', '--concurrency', bad])
+      expect(r.code).toBe(2)
+      expect(r.stderr).toContain('--concurrency')
+    }
+  })
+
   it('erros de uso saem com 2 e dizem o que existe', async () => {
     const env = await cli(['run', '--env', 'prod'])
     expect(env.code).toBe(2)

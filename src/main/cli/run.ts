@@ -22,7 +22,12 @@ export interface RunSelection {
   environments: string[]
   /** Linhas do arquivo de `--data`: cada uma é uma iteração dos cenários. */
   data?: ScenarioRunInput['data']
+  /** Fluxos × ambientes rodando ao mesmo tempo (`--concurrency`); padrão FLOW_CONCURRENCY. */
+  concurrency?: number
 }
+
+/** Fluxos rodando ao mesmo tempo no `vvpost run` sem `--concurrency`, como os cenários (4 por vez). */
+export const FLOW_CONCURRENCY = 4
 
 export interface FlowRun {
   file: string
@@ -185,15 +190,27 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
     throw new UsageError(`nenhum cenário corresponde a --scenario ${filters.join(', ')}`)
   }
 
-  for (const { file, flow } of flows) {
-    for (const environmentId of envIds) {
-      if (signal?.aborted) break
-      const report = await core.runFlow({ runId: `cli:${flow.id}:${environmentId}`, flow, environmentId }, ws, {
-        ...(signal && { signal })
-      })
-      result.flows.push({ file, environmentId, report })
-    }
+  // Cada fluxo em cada ambiente é um trabalho; N rodam ao mesmo tempo e o relatório sai na ordem de
+  // fluxo e ambiente. Fluxos com nó webhook rodam um de cada vez no fim: dois esperando ao mesmo
+  // tempo pegariam o mesmo evento.
+  const jobs = flows.flatMap(({ file, flow }) => envIds.map((environmentId) => ({ file, flow, environmentId })))
+  const reports: (FlowRun | undefined)[] = new Array(jobs.length)
+  const runJob = async (i: number) => {
+    const { file, flow, environmentId } = jobs[i]!
+    if (signal?.aborted) return
+    const report = await core.runFlow({ runId: `cli:${flow.id}:${environmentId}`, flow, environmentId }, ws, { ...(signal && { signal }) })
+    reports[i] = { file, environmentId, report }
   }
+  const hasWebhook = (flow: Flow) => flow.nodes.some((n) => n.type === 'webhook')
+  const parallel = jobs.flatMap((j, i) => (hasWebhook(j.flow) ? [] : [i]))
+  let next = 0
+  const worker = async () => {
+    while (next < parallel.length) await runJob(parallel[next++]!)
+  }
+  const width = Math.max(1, Math.min(selection.concurrency ?? FLOW_CONCURRENCY, parallel.length))
+  await Promise.all(Array.from({ length: width }, worker))
+  for (const [i, j] of jobs.entries()) if (hasWebhook(j.flow)) await runJob(i)
+  for (const r of reports) if (r) result.flows.push(r)
 
   result.canceled = !!signal?.aborted
   result.durationMs = Math.round(performance.now() - start)
