@@ -1,4 +1,5 @@
 import { ConfigError } from '../connectors/errors'
+import { t } from '../i18n'
 
 /** Linhas de um arquivo de dados: cada uma é uma iteração do lote, com as colunas como variáveis. */
 export interface DataRows {
@@ -19,9 +20,9 @@ export const MAX_DATA_ROWS = 5000
 export function parseDataFile(text: string, format: 'csv' | 'json', name?: string): DataRows {
   const source = text.replace(/^﻿/, '')
   const parsed = format === 'json' ? fromJson(source) : fromCsv(source)
-  if (parsed.rows.length === 0) throw new ConfigError('o arquivo de dados não tem nenhuma linha')
+  if (parsed.rows.length === 0) throw new ConfigError(t('o arquivo de dados não tem nenhuma linha'))
   if (parsed.rows.length > MAX_DATA_ROWS) {
-    throw new ConfigError(`o arquivo de dados tem ${parsed.rows.length} linhas; o máximo por execução é ${MAX_DATA_ROWS}`)
+    throw new ConfigError(t('o arquivo de dados tem {length} linhas; o máximo por execução é {MAX_DATA_ROWS}', { length: parsed.rows.length, MAX_DATA_ROWS }))
   }
   return { ...(name && { name }), ...parsed }
 }
@@ -34,13 +35,13 @@ function fromJson(text: string): Omit<DataRows, 'name'> {
   try {
     value = JSON.parse(text)
   } catch (err) {
-    throw new ConfigError(`o arquivo de dados não é um JSON válido: ${(err as Error).message}`)
+    throw new ConfigError(t('o arquivo de dados não é um JSON válido: {message}', { message: (err as Error).message }))
   }
-  if (!Array.isArray(value)) throw new ConfigError('o arquivo de dados em JSON precisa ser uma lista de objetos')
+  if (!Array.isArray(value)) throw new ConfigError(t('o arquivo de dados em JSON precisa ser uma lista de objetos'))
   const columns: string[] = []
   const rows = value.map((item, i) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
-      throw new ConfigError(`a linha ${i + 1} do arquivo de dados não é um objeto`)
+      throw new ConfigError(t('a linha {x1} do arquivo de dados não é um objeto', { x1: i + 1 }))
     }
     const row: Record<string, string> = {}
     for (const [key, v] of Object.entries(item)) {
@@ -59,12 +60,12 @@ function fromCsv(text: string): Omit<DataRows, 'name'> {
   if (!header) return { columns: [], rows: [] }
   const columns = header.map((c) => c.trim())
   const empty = columns.findIndex((c) => !c)
-  if (empty >= 0) throw new ConfigError(`a coluna ${empty + 1} do cabeçalho do CSV está sem nome`)
+  if (empty >= 0) throw new ConfigError(t('a coluna {x1} do cabeçalho do CSV está sem nome', { x1: empty + 1 }))
   const repeated = columns.find((c, i) => columns.indexOf(c) !== i)
-  if (repeated) throw new ConfigError(`a coluna "${repeated}" aparece duas vezes no cabeçalho do CSV`)
+  if (repeated) throw new ConfigError(t('a coluna "{repeated}" aparece duas vezes no cabeçalho do CSV', { repeated }))
   const rows = records.map((record, i) => {
     if (record.length > columns.length) {
-      throw new ConfigError(`a linha ${i + 2} do CSV tem ${record.length} valores e o cabeçalho, ${columns.length} colunas`)
+      throw new ConfigError(t('a linha {x1} do CSV tem {length} valores e o cabeçalho, {length3} colunas', { x1: i + 2, length: record.length, length3: columns.length }))
     }
     return Object.fromEntries(columns.map((c, j) => [c, record[j] ?? '']))
   })
@@ -104,7 +105,7 @@ function splitCsv(text: string, delimiter: string): string[][] {
       cell = ''
     } else cell += ch
   }
-  if (quoted) throw new ConfigError('o CSV termina com aspas abertas')
+  if (quoted) throw new ConfigError(t('o CSV termina com aspas abertas'))
   if (cell !== '' || record.length) {
     record.push(cell)
     records.push(record)

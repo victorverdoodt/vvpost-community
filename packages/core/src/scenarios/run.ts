@@ -14,6 +14,7 @@ import { buildScenarioRequest } from './request'
 import { accessCheckScenario, ACCESS_CHECK_ID } from './access'
 import { sendWithScripts, stepsFor } from '../flows/scripted-send'
 import { loadHintDocs, matchHints, type HintDocs } from '../hints'
+import { t } from '../i18n'
 
 /** Requisições do lote em paralelo. Baixo de propósito: não é teste de carga, e a ordem fica legível nos logs da API. */
 export const SCENARIO_CONCURRENCY = 4
@@ -91,10 +92,10 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
   if (hinted.length) ctx = { ...ctx, hintDocs: await loadHintDocs(ctx.workspace.dir, hinted) }
   const environmentIds = input.environmentIds?.length ? input.environmentIds : ['']
   const missingEnv = environmentIds.find((id) => id && !ctx.workspace.environments.has(id))
-  if (missingEnv) return report([], { error: `ambiente "${missingEnv}" não existe no workspace` })
-  if (input.data && input.data.rows.length === 0) return report([], { error: 'o arquivo de dados não tem nenhuma linha' })
+  if (missingEnv) return report([], { error: t('ambiente "{missingEnv}" não existe no workspace', { missingEnv }) })
+  if (input.data && input.data.rows.length === 0) return report([], { error: t('o arquivo de dados não tem nenhuma linha') })
   if (input.data && input.data.rows.length > MAX_DATA_ROWS) {
-    return report([], { error: `o arquivo de dados tem ${input.data.rows.length} linhas; o máximo por execução é ${MAX_DATA_ROWS}` })
+    return report([], { error: t('o arquivo de dados tem {length} linhas; o máximo por execução é {MAX_DATA_ROWS}', { length: input.data.rows.length, MAX_DATA_ROWS }) })
   }
   const iterations = input.data ? input.data.rows.map((row, i) => ({ n: i + 1, values: iterationValues(row, i + 1) })) : [undefined]
 
@@ -117,9 +118,9 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
   const state = new Map<string, 'visiting' | 'done'>()
   const visit = (key: string, path: string[]): string | undefined => {
     if (state.get(key) === 'done') return
-    if (state.get(key) === 'visiting') return `dependsOn em ciclo: ${[...path, key].join(' → ')}`
+    if (state.get(key) === 'visiting') return t('dependsOn em ciclo: {x1}', { x1: [...path, key].join(' → ') })
     const entry = all.get(key)
-    if (!entry) return `${path.at(-1)} depende de ${key}, que não existe em "${input.connectorId}"`
+    if (!entry) return t('{x1} depende de {key}, que não existe em "{connectorId}"', { x1: path.at(-1), key, connectorId: input.connectorId })
     state.set(key, 'visiting')
     for (const dep of entry.scenario.dependsOn ?? []) {
       const problem = visit(dep, [...path, key])
@@ -212,7 +213,7 @@ function abortedResult(job: Job): ScenarioResult {
     outcome: 'error',
     request: { method: job.endpoint.method, url: job.endpoint.path },
     durationMs: 0,
-    error: { code: 'ABORTED', message: 'execução cancelada' },
+    error: { code: 'ABORTED', message: t('execução cancelada') },
     assertions: []
   }
 }
@@ -232,7 +233,7 @@ async function runAfterDeps(id: string, connectorId: string, job: Job, ctx: Scen
       durationMs: 0,
       error: {
         code: 'DEPENDENCY_FAILED',
-        message: `depende de ${keyOf(failed.endpointId, failed.scenarioId)}, que ${failed.outcome === 'failed' ? 'falhou' : 'deu erro'}; não foi enviado`
+        message: t('depende de {x1}, que {x2}; não foi enviado', { x1: keyOf(failed.endpointId, failed.scenarioId), x2: failed.outcome === 'failed' ? t('falhou') : t('deu erro') })
       },
       assertions: []
     }

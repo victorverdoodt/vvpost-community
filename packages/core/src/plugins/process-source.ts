@@ -23,6 +23,7 @@ import { matchesNetworkRule } from '../sandbox/network-rules'
  * - uma exceção solta vira `fatal` antes de o processo sair.
  * console.* dentro de uma chamada vai para os logs daquela chamada (AsyncLocalStorage).
  */
+// i18n-ignore-next-line: código do processo do plugin, não texto da interface.
 export const PROCESS_SOURCE = String.raw`
 'use strict'
 const { AsyncLocalStorage } = require('node:async_hooks')

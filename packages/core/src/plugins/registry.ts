@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { isIP } from 'node:net'
+import { t } from '../i18n'
 
 /**
  * Registro de plugins: um JSON estático (vvpost-registry.json) servido por HTTPS, com os
@@ -50,13 +51,13 @@ export function checkRegistryUrl(text: string): URL {
   try {
     url = new URL(text)
   } catch {
-    throw new RegistryError(`URL inválida: ${text}`)
+    throw new RegistryError(t('URL inválida: {text}', { text }))
   }
-  if (url.username || url.password) throw new RegistryError('a URL do registro não pode ter usuário e senha')
+  if (url.username || url.password) throw new RegistryError(t('a URL do registro não pode ter usuário e senha'))
   const host = url.hostname.replace(/^\[|\]$/g, '')
   const local = host === 'localhost' || (isIP(host) === 4 && host.startsWith('127.')) || host === '::1'
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) {
-    throw new RegistryError(`o registro precisa de https:// (http:// só em localhost): ${text}`)
+    throw new RegistryError(t('o registro precisa de https:// (http:// só em localhost): {text}', { text }))
   }
   return url
 }
@@ -105,33 +106,33 @@ export function parseRegistryIndex(text: string, indexUrl: string): RegistryInde
   try {
     data = JSON.parse(text) as Record<string, unknown>
   } catch {
-    throw new RegistryError('o índice do registro não é JSON')
+    throw new RegistryError(t('o índice do registro não é JSON'))
   }
-  if (!data || data['version'] !== 1 || !Array.isArray(data['plugins'])) throw new RegistryError('o índice do registro não está no formato 1 ({ "version": 1, "plugins": [...] })')
+  if (!data || data['version'] !== 1 || !Array.isArray(data['plugins'])) throw new RegistryError(t('o índice do registro não está no formato 1 ({ "version": 1, "plugins": [...] })'))
   const plugins: RegistryPlugin[] = []
   const ids = new Set<string>()
   for (const [i, raw] of (data['plugins'] as unknown[]).entries()) {
     const p = raw as Record<string, unknown>
     const where = `plugins[${i}]`
-    if (!p || !isText(p['id']) || !ID.test(p['id'])) throw new RegistryError(`${where}: id inválido`)
-    if (ids.has(p['id'])) throw new RegistryError(`${where}: id ${p['id']} repetido`)
+    if (!p || !isText(p['id']) || !ID.test(p['id'])) throw new RegistryError(t('{where}: id inválido', { where }))
+    if (ids.has(p['id'])) throw new RegistryError(t('{where}: id {x2} repetido', { where, x2: p['id'] }))
     ids.add(p['id'])
-    if (!isText(p['name']) || !optionalText(p['description']) || !optionalText(p['author']) || !optionalText(p['homepage'])) throw new RegistryError(`${where}: name, description, author e homepage são textos`)
-    if (!isKey(p['publicKey'])) throw new RegistryError(`${where}: publicKey precisa ser uma chave Ed25519 de 32 bytes em base64`)
-    if (!Array.isArray(p['versions']) || !p['versions'].length) throw new RegistryError(`${where}: versions vazio`)
+    if (!isText(p['name']) || !optionalText(p['description']) || !optionalText(p['author']) || !optionalText(p['homepage'])) throw new RegistryError(t('{where}: name, description, author e homepage são textos', { where }))
+    if (!isKey(p['publicKey'])) throw new RegistryError(t('{where}: publicKey precisa ser uma chave Ed25519 de 32 bytes em base64', { where }))
+    if (!Array.isArray(p['versions']) || !p['versions'].length) throw new RegistryError(t('{where}: versions vazio', { where }))
     const versions: RegistryVersion[] = []
     for (const [j, rawVersion] of (p['versions'] as unknown[]).entries()) {
       const v = rawVersion as Record<string, unknown>
       const at = `${where}.versions[${j}]`
-      if (!v || !isText(v['version']) || !SEMVER.test(v['version'])) throw new RegistryError(`${at}: version não é semver`)
-      if (!isText(v['url'])) throw new RegistryError(`${at}: url vazia`)
-      if (!isText(v['sha256']) || !SHA256.test(v['sha256'].toLowerCase())) throw new RegistryError(`${at}: sha256 precisa ter 64 hex`)
-      if (!isKey(v['publicKey'])) throw new RegistryError(`${at}: publicKey precisa ser uma chave Ed25519 de 32 bytes em base64`)
+      if (!v || !isText(v['version']) || !SEMVER.test(v['version'])) throw new RegistryError(t('{at}: version não é semver', { at }))
+      if (!isText(v['url'])) throw new RegistryError(t('{at}: url vazia', { at }))
+      if (!isText(v['sha256']) || !SHA256.test(v['sha256'].toLowerCase())) throw new RegistryError(t('{at}: sha256 precisa ter 64 hex', { at }))
+      if (!isKey(v['publicKey'])) throw new RegistryError(t('{at}: publicKey precisa ser uma chave Ed25519 de 32 bytes em base64', { at }))
       let url: string
       try {
         url = new URL(v['url'], indexUrl).toString()
       } catch {
-        throw new RegistryError(`${at}: url inválida`)
+        throw new RegistryError(t('{at}: url inválida', { at }))
       }
       checkRegistryUrl(url)
       const publicKey = (v['publicKey'] as string | undefined) ?? (p['publicKey'] as string | undefined)
@@ -157,12 +158,12 @@ export const defaultFetcher: Fetcher = async (url, { maxBytes, signal }) => {
   try {
     res = await fetch(url, { redirect: 'follow', ...(signal && { signal }), headers: { accept: 'application/json, application/octet-stream;q=0.9, */*;q=0.1' } })
   } catch (err) {
-    throw new RegistryError(`não foi possível baixar ${url}: ${(err as Error).message}`)
+    throw new RegistryError(t('não foi possível baixar {url}: {message}', { url, message: (err as Error).message }))
   }
   checkRegistryUrl(res.url || url)
-  if (!res.ok) throw new RegistryError(`${url} respondeu HTTP ${res.status}`)
+  if (!res.ok) throw new RegistryError(t('{url} respondeu HTTP {status}', { url, status: res.status }))
   const length = Number(res.headers.get('content-length') ?? 0)
-  if (length > maxBytes) throw new RegistryError(`${url} passa de ${Math.round(maxBytes / 1024 / 1024)} MB`)
+  if (length > maxBytes) throw new RegistryError(t('{url} passa de {x2} MB', { url, x2: Math.round(maxBytes / 1024 / 1024) }))
   const chunks: Buffer[] = []
   let total = 0
   const reader = res.body?.getReader()
@@ -173,7 +174,7 @@ export const defaultFetcher: Fetcher = async (url, { maxBytes, signal }) => {
     total += value.length
     if (total > maxBytes) {
       await reader.cancel()
-      throw new RegistryError(`${url} passa de ${Math.round(maxBytes / 1024 / 1024)} MB`)
+      throw new RegistryError(t('{url} passa de {x2} MB', { url, x2: Math.round(maxBytes / 1024 / 1024) }))
     }
     chunks.push(Buffer.from(value))
   }

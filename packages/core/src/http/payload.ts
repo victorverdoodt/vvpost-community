@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import { basename, extname, isAbsolute } from 'node:path'
 import type { RequestPayload } from '../types'
+import { t } from '../i18n'
 
 /** Arquivo maior que isso não vai no corpo: o dispatcher lê tudo em memória. */
 export const PAYLOAD_FILE_LIMIT = 100 * 1024 * 1024
@@ -37,10 +38,10 @@ export function mimeOf(path: string): string {
 }
 
 async function readPayloadFile(path: string): Promise<Buffer> {
-  if (!isAbsolute(path)) throw new PayloadError(`o arquivo do corpo precisa de um caminho absoluto: ${path}`)
+  if (!isAbsolute(path)) throw new PayloadError(t('o arquivo do corpo precisa de um caminho absoluto: {path}', { path }))
   const info = await stat(path).catch(() => null)
-  if (!info?.isFile()) throw new PayloadError(`arquivo do corpo não encontrado: ${path}`)
-  if (info.size > PAYLOAD_FILE_LIMIT) throw new PayloadError(`arquivo do corpo maior que ${PAYLOAD_FILE_LIMIT / 1024 / 1024} MB: ${path}`)
+  if (!info?.isFile()) throw new PayloadError(t('arquivo do corpo não encontrado: {path}', { path }))
+  if (info.size > PAYLOAD_FILE_LIMIT) throw new PayloadError(t('arquivo do corpo maior que {x1} MB: {path}', { x1: PAYLOAD_FILE_LIMIT / 1024 / 1024, path }))
   return readFile(path)
 }
 
@@ -90,7 +91,7 @@ export function describePayload(payload: RequestPayload): string {
     case 'urlencoded':
       return new URLSearchParams(payload.fields.filter((f) => f.name).map((f): [string, string] => [f.name, f.value ?? ''])).toString()
     case 'binary':
-      return `[arquivo ${payload.file}]`
+      return t('[arquivo {file}]', { file: payload.file })
     case 'multipart':
       return payload.fields
         .filter((f) => f.name)

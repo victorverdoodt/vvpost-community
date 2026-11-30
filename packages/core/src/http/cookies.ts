@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Cookie jar do cliente HTTP (RFC 6265, o subconjunto que um cliente de API precisa): guarda os
  * Set-Cookie recebidos por domínio e caminho e devolve o header Cookie de cada requisição. Fica
@@ -86,7 +87,7 @@ export class CookieJar {
   /** Cria ou troca um cookie pela tela (mesmo nome, domínio e caminho substitui). */
   set(cookie: Omit<StoredCookie, 'created'> & { created?: number }): void {
     const c: StoredCookie = { ...cookie, domain: cookie.domain.toLowerCase().replace(/^\./, ''), created: cookie.created ?? this.now() }
-    if (!isStoredCookie(c)) throw new Error('cookie inválido')
+    if (!isStoredCookie(c)) throw new Error(t('cookie inválido'))
     const i = this.cookies.findIndex((x) => x.name === c.name && x.domain === c.domain && x.path === c.path)
     if (i >= 0) this.cookies[i] = { ...c, created: this.cookies[i]!.created }
     else this.cookies.push(c)

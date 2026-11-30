@@ -4,6 +4,7 @@ import { SchemaId, validateConnector, type Connector } from '@vvpost/schemas'
 import type { ConnectorSource } from '../types'
 import { literalSecrets } from './literal-secrets'
 import { loadWorkspace } from './workspace'
+import { t } from '../i18n'
 
 export { literalSecrets }
 
@@ -14,14 +15,14 @@ const CONNECTORS_DIR = 'connectors'
 export async function readConnectorSource(dir: string, id: string): Promise<ConnectorSource> {
   const ws = await loadWorkspace(dir)
   const file = ws.connectorFiles.get(id)
-  if (!file) throw new Error(`conector "${id}" não encontrado no workspace`)
+  if (!file) throw new Error(t('conector "{id}" não encontrado no workspace', { id }))
   const shared = ws.shared?.get(id)
-  if (shared) throw new Error(`"${id}" é um conector compartilhado de ${shared} e não se edita aqui; crie outro com "extends": "${id}"`)
+  if (shared) throw new Error(t('"{id}" é um conector compartilhado de {shared} e não se edita aqui; crie outro com "extends": "{id3}"', { id, shared, id3: id }))
   // Um fluxo-base se edita como conector: o compilado, com os endpoints dos fluxos de requisição
   // e as citações de schemas compartilhados como estão nos arquivos.
   const doc = ws.flowSources?.has(id) ? (ws.unresolved?.get(id) ?? ws.connectors.get(id)) : JSON.parse(await readFile(join(dir, file), 'utf8'))
   const result = validateConnector(doc)
-  if (!result.ok) throw new Error(`${file} é inválido; corrija o arquivo antes de editar`)
+  if (!result.ok) throw new Error(t('{file} é inválido; corrija o arquivo antes de editar', { file }))
   return { file, connector: result.value }
 }
 
@@ -34,35 +35,35 @@ export async function readConnectorSource(dir: string, id: string): Promise<Conn
 export async function saveConnector(dir: string, connector: Connector, file?: string): Promise<{ file: string }> {
   const result = validateConnector(connector)
   if (!result.ok) {
-    throw new Error(`conector inválido: ${result.issues.slice(0, 5).map((i) => `${i.path || '/'}: ${i.message}`).join('; ')}`)
+    throw new Error(t('conector inválido: {x1}', { x1: result.issues.slice(0, 5).map((i) => `${i.path || '/'}: ${i.message}`).join('; ') }))
   }
   const literals = literalSecrets(result.value)
   if (literals.length) {
     throw new Error(
-      `credencial escrita direto no conector (${literals.join(', ')}). Use uma variável {{NOME}} de um ambiente, marcada como segredo.`
+      t('credencial escrita direto no conector ({list}). Use uma variável {{NOME}} de um ambiente, marcada como segredo.', { list: literals.join(', ') })
     )
   }
   const target = file ?? `${CONNECTORS_DIR}/${result.value.id}${CONNECTOR_SUFFIX}`
   const clean = normalize(target)
   if (isAbsolute(target) || clean.startsWith('..') || !clean.endsWith(CONNECTOR_SUFFIX)) {
-    throw new Error(`caminho de conector inválido: ${target}`)
+    throw new Error(t('caminho de conector inválido: {target}', { target }))
   }
   const rel = clean.split(sep).join('/')
   const ws = await loadWorkspace(dir)
   const owner = ws.connectorFiles.get(result.value.id)
   const shared = ws.shared?.get(result.value.id)
-  if (shared) throw new Error(`o id "${result.value.id}" é de um conector compartilhado de ${shared}; use outro id com "extends": "${result.value.id}"`)
-  if (owner && owner !== rel) throw new Error(`o id "${result.value.id}" já é do conector em ${owner}`)
+  if (shared) throw new Error(t('o id "{id}" é de um conector compartilhado de {shared}; use outro id com "extends": "{id3}"', { id: result.value.id, shared, id3: result.value.id }))
+  if (owner && owner !== rel) throw new Error(t('o id "{id}" já é do conector em {owner}', { id: result.value.id, owner }))
   // Trocar o id de um conector com filhos quebraria a herança deles.
   const previous = [...ws.connectorFiles].find(([, f]) => f === rel)?.[0]
   if (previous && previous !== result.value.id) {
     const children = [...ws.connectors.values()].filter((c) => c.extends === previous).map((c) => c.id)
     if (children.length) {
-      throw new Error(`não dá para trocar o id de "${previous}": ${children.join(', ')} herda(m) dele`)
+      throw new Error(t('não dá para trocar o id de "{previous}": {x2} herda(m) dele', { previous, x2: children.join(', ') }))
     }
   }
   const path = join(dir, clean)
-  if (!file && (await readFile(path).then(() => true, () => false))) throw new Error(`${rel} já existe`)
+  if (!file && (await readFile(path).then(() => true, () => false))) throw new Error(t('{rel} já existe', { rel }))
   // "$schema" primeiro, como nos outros arquivos do workspace (autocomplete nos editores).
   const { $schema: _, ...rest } = result.value
   await mkdir(dirname(path), { recursive: true })

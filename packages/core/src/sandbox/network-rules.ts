@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Regras de rede de um plugin (`permissions.network` no manifesto) e do nó Python
  * (`python.network` no fluxo). Uma regra é:
@@ -99,10 +100,10 @@ export function callNetworkRules(rules: readonly string[], config: Record<string
 /** As regras como o Extensions Hub e a prévia de instalação mostram. */
 export function describeNetworkRules(rules: readonly string[] | undefined, fieldLabel: (key: string) => string = (k) => k): string[] {
   if (!rules?.length) return []
-  if (rules.includes('*')) return ['qualquer host (rede sem restrição)']
+  if (rules.includes('*')) return [t('qualquer host (rede sem restrição)')]
   return rules.map((rule) => {
-    if (rule === 'connector') return 'o host do conector do nó'
-    if (rule.startsWith('config:')) return `os hosts do campo "${fieldLabel(rule.slice('config:'.length))}"`
+    if (rule === 'connector') return t('o host do conector do nó')
+    if (rule.startsWith('config:')) return t('os hosts do campo "{x1}"', { x1: fieldLabel(rule.slice('config:'.length)) })
     return rule
   })
 }

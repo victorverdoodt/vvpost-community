@@ -1,6 +1,7 @@
 import { LINT_FUNCTIONS } from './functions'
 import { JsonPathError, parseJsonPath } from './jsonpath'
 import { BUILTIN_RULESETS } from './builtin'
+import { t } from '../i18n'
 
 /**
  * Rulesets no formato do Spectral (`extends`, `rules`, `overrides`, `aliases`, `formats`), lidos de
@@ -108,16 +109,16 @@ export async function resolveRuleset(data: unknown, origin: string, loader?: Rul
 }
 
 async function build(data: unknown, origin: string, loader: RulesetLoader | undefined, visiting: Set<string>): Promise<Layer> {
-  if (!isObject(data)) throw new RulesetError(`${origin}: o ruleset precisa ser um objeto (extends, rules, overrides)`)
-  if (visiting.has(origin)) throw new RulesetError(`${origin}: extends em ciclo`)
+  if (!isObject(data)) throw new RulesetError(t('{origin}: o ruleset precisa ser um objeto (extends, rules, overrides)', { origin }))
+  if (visiting.has(origin)) throw new RulesetError(t('{origin}: extends em ciclo', { origin }))
   visiting = new Set([...visiting, origin])
   const layer = emptyLayer()
   if (!origin.includes(':')) layer.files.push(origin)
 
   for (const key of Object.keys(data)) {
     if (['extends', 'rules', 'overrides', 'aliases', 'formats', 'documentationUrl', 'description', 'parserOptions'].includes(key)) continue
-    if (key === 'functions' || key === 'functionsDir') layer.issues.push(`${origin}: ${key} (funções em JavaScript) não é suportado; use as funções nativas`)
-    else layer.issues.push(`${origin}: campo "${key}" desconhecido no ruleset; ignorado`)
+    if (key === 'functions' || key === 'functionsDir') layer.issues.push(t('{origin}: {key} (funções em JavaScript) não é suportado; use as funções nativas', { origin, key }))
+    else layer.issues.push(t('{origin}: campo "{key}" desconhecido no ruleset; ignorado', { origin, key }))
   }
 
   const formats = parseFormats(data['formats'], `${origin}: formats`, layer.issues)
@@ -130,7 +131,7 @@ async function build(data: unknown, origin: string, loader: RulesetLoader | unde
     for (const e of extendsList) {
       if (typeof e === 'string') entries.push([e, 'recommended'])
       else if (Array.isArray(e) && typeof e[0] === 'string' && (e[1] === undefined || ['recommended', 'all', 'off'].includes(e[1]))) entries.push([e[0], (e[1] ?? 'recommended') as ExtendsMode])
-      else throw new RulesetError(`${origin}: extends aceita "ruleset" ou [ruleset, recommended | all | off]`)
+      else throw new RulesetError(t('{origin}: extends aceita "ruleset" ou [ruleset, recommended | all | off]', { origin }))
     }
   }
 
@@ -140,13 +141,13 @@ async function build(data: unknown, origin: string, loader: RulesetLoader | unde
     const builtin = BUILTIN_RULESETS[ref]
     if (builtin) base = await build(builtin, ref, loader, visiting)
     else if (/^https?:\/\//.test(ref)) {
-      layer.issues.push(`${origin}: extends "${ref}" por URL não é suportado (o lint não acessa a rede); copie o ruleset para o workspace`)
+      layer.issues.push(t('{origin}: extends "{ref}" por URL não é suportado (o lint não acessa a rede); copie o ruleset para o workspace', { origin, ref }))
       continue
     } else if (ref.includes(':') && !/^[A-Za-z]:[\\/]/.test(ref)) {
-      layer.issues.push(`${origin}: ruleset embutido "${ref}" não existe (use ${Object.keys(BUILTIN_RULESETS).join(', ')})`)
+      layer.issues.push(t('{origin}: ruleset embutido "{ref}" não existe (use {x3})', { origin, ref, x3: Object.keys(BUILTIN_RULESETS).join(', ') }))
       continue
     } else {
-      if (!loader) throw new RulesetError(`${origin}: extends "${ref}" precisa ler um arquivo`)
+      if (!loader) throw new RulesetError(t('{origin}: extends "{ref}" precisa ler um arquivo', { origin, ref }))
       const loaded = await loader.load(ref, origin)
       base = await build(loaded.data, loaded.origin, loader, visiting)
     }
@@ -165,26 +166,26 @@ async function build(data: unknown, origin: string, loader: RulesetLoader | unde
   layer.formats = formats ?? inheritedFormats
 
   if (data['aliases'] !== undefined) {
-    if (!isObject(data['aliases'])) throw new RulesetError(`${origin}: aliases precisa ser um objeto`)
+    if (!isObject(data['aliases'])) throw new RulesetError(t('{origin}: aliases precisa ser um objeto', { origin }))
     for (const [name, value] of Object.entries(data['aliases'])) {
       const list = typeof value === 'string' ? [value] : Array.isArray(value) && value.every((v) => typeof v === 'string') ? (value as string[]) : null
-      if (!list) layer.issues.push(`${origin}: alias ${name}: use um JSONPath ou uma lista deles`)
+      if (!list) layer.issues.push(t('{origin}: alias {name}: use um JSONPath ou uma lista deles', { origin, name }))
       else layer.aliases.set(name, list)
     }
   }
 
   if (data['rules'] !== undefined) {
-    if (!isObject(data['rules'])) throw new RulesetError(`${origin}: rules precisa ser um objeto { nome: regra }`)
+    if (!isObject(data['rules'])) throw new RulesetError(`${origin}: ${t('rules precisa ser um objeto { nome: regra }')}`)
     applyRules(layer, data['rules'], origin, layer.severity)
   }
 
   if (data['overrides'] !== undefined) {
-    if (!Array.isArray(data['overrides'])) throw new RulesetError(`${origin}: overrides precisa ser uma lista`)
+    if (!Array.isArray(data['overrides'])) throw new RulesetError(t('{origin}: overrides precisa ser uma lista', { origin }))
     for (const [i, o] of data['overrides'].entries()) {
       if (!isObject(o) || !Array.isArray(o['files']) || !o['files'].every((f) => typeof f === 'string')) {
-        throw new RulesetError(`${origin}: overrides[${i}] precisa de files (lista de globs)`)
+        throw new RulesetError(t('{origin}: overrides[{i}] precisa de files (lista de globs)', { origin, i }))
       }
-      if (o['extends'] !== undefined) layer.issues.push(`${origin}: overrides[${i}].extends não é suportado; ignorado`)
+      if (o['extends'] !== undefined) layer.issues.push(t('{origin}: overrides[{i}].extends não é suportado; ignorado', { origin, i }))
       const severity = new Map<string, RuleSeverity>()
       if (isObject(o['rules'])) applyRules(layer, o['rules'], `${origin}: overrides[${i}]`, severity, true)
       const files = o['files'] as string[]
@@ -200,20 +201,20 @@ function applyRules(layer: Layer, rules: Record<string, unknown>, origin: string
     const existing = layer.rules.get(name)
     if (typeof def === 'string' || typeof def === 'number' || typeof def === 'boolean') {
       if (!existing) {
-        layer.issues.push(`${origin}: a regra "${name}" não existe nos rulesets estendidos`)
+        layer.issues.push(t('{origin}: a regra "{name}" não existe nos rulesets estendidos', { origin, name }))
         continue
       }
       const sev = def === true ? existing.severity : normalizeSeverity(def)
-      if (sev === undefined) layer.issues.push(`${origin}: ${name}: severidade "${String(def)}" inválida (use error, warn, info, hint ou off)`)
+      if (sev === undefined) layer.issues.push(t('{origin}: {name}: severidade "{x3}" inválida (use error, warn, info, hint ou off)', { origin, name, x3: String(def) }))
       else severity.set(name, sev)
       continue
     }
     if (!isObject(def)) {
-      layer.issues.push(`${origin}: ${name}: a regra precisa ser um objeto ou uma severidade`)
+      layer.issues.push(t('{origin}: {name}: a regra precisa ser um objeto ou uma severidade', { origin, name }))
       continue
     }
     if (!existing && (def['given'] === undefined || def['then'] === undefined)) {
-      layer.issues.push(`${origin}: ${name}: regra nova precisa de given e then`)
+      layer.issues.push(t('{origin}: {name}: regra nova precisa de given e then', { origin, name }))
       continue
     }
     const rule = normalizeRule(name, existing, def, origin, layer)
@@ -231,14 +232,14 @@ function applyRules(layer: Layer, rules: Record<string, unknown>, origin: string
 function normalizeRule(name: string, existing: LintRule | undefined, def: Record<string, unknown>, origin: string, layer: Layer): LintRule | string {
   const where = `${origin}: ${name}`
   const severity = normalizeSeverity(def['severity'], existing?.severity ?? 'warn')
-  if (severity === undefined) return `${where}: severidade "${String(def['severity'])}" inválida`
+  if (severity === undefined) return t('{where}: severidade "{x2}" inválida', { where, x2: String(def['severity']) })
   const givenRaw = def['given'] ?? existing?.given
   const givenList = typeof givenRaw === 'string' ? [givenRaw] : Array.isArray(givenRaw) && givenRaw.every((g) => typeof g === 'string') ? (givenRaw as string[]) : null
-  if (!givenList || !givenList.length) return `${where}: given precisa ser um JSONPath ou uma lista deles`
+  if (!givenList || !givenList.length) return t('{where}: given precisa ser um JSONPath ou uma lista deles', { where })
   const given: string[] = []
   for (const g of givenList) {
     const expanded = expandAlias(g, layer.aliases)
-    if (!expanded) return `${where}: alias "${g}" não existe`
+    if (!expanded) return t('{where}: alias "{g}" não existe', { where, g })
     for (const path of expanded) {
       try {
         parseJsonPath(path)
@@ -251,15 +252,15 @@ function normalizeRule(name: string, existing: LintRule | undefined, def: Record
   const thenRaw = def['then'] ?? existing?.then
   const thenList = Array.isArray(thenRaw) ? thenRaw : [thenRaw]
   const then: LintThen[] = []
-  for (const t of thenList) {
-    if (!isObject(t) || typeof t['function'] !== 'string') return `${where}: then precisa de function`
-    const fn = LINT_FUNCTIONS[t['function']]
-    if (!fn) return `${where}: a função "${t['function']}" não existe (use ${Object.keys(LINT_FUNCTIONS).join(', ')})`
-    if (t['field'] !== undefined && typeof t['field'] !== 'string') return `${where}: then.field precisa ser texto`
-    const options = t['functionOptions'] ?? {}
+  for (const tt of thenList) {
+    if (!isObject(tt) || typeof tt['function'] !== 'string') return t('{where}: then precisa de function', { where })
+    const fn = LINT_FUNCTIONS[tt['function']]
+    if (!fn) return t('{where}: a função "{x2}" não existe (use {x3})', { where, x2: tt['function'], x3: Object.keys(LINT_FUNCTIONS).join(', ') })
+    if (tt['field'] !== undefined && typeof tt['field'] !== 'string') return t('{where}: then.field precisa ser texto', { where })
+    const options = tt['functionOptions'] ?? {}
     const problem = fn.checkOptions?.(options)
     if (problem) return `${where}: ${problem}`
-    then.push({ function: t['function'], ...(t['field'] !== undefined && { field: t['field'] as string }), functionOptions: options as Record<string, unknown> })
+    then.push({ function: tt['function'], ...(tt['field'] !== undefined && { field: tt['field'] as string }), functionOptions: options as Record<string, unknown> })
   }
   const formats = def['formats'] !== undefined ? parseFormats(def['formats'], `${where}: formats`, layer.issues) : undefined
   const text = (key: string) => (typeof def[key] === 'string' ? (def[key] as string) : (existing?.[key as 'message'] ?? undefined))
@@ -295,14 +296,14 @@ function formatsOfGiven(given: string[]): LintFormat[] | undefined {
 function parseFormats(value: unknown, where: string, issues: string[]): LintFormat[] | undefined {
   if (value === undefined) return undefined
   if (!Array.isArray(value)) {
-    issues.push(`${where} precisa ser uma lista`)
+    issues.push(t('{where} precisa ser uma lista', { where }))
     return undefined
   }
   const out = new Set<LintFormat>()
   for (const f of value) {
     const format = typeof f === 'string' ? FORMAT_ALIASES[f] : undefined
     if (format) out.add(format)
-    else issues.push(`${where}: formato "${String(f)}" não suportado (use vvpost ou oas3)`)
+    else issues.push(t('{where}: formato "{x2}" não suportado (use vvpost ou oas3)', { where, x2: String(f) }))
   }
   return [...out]
 }

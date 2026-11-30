@@ -3,7 +3,8 @@
  * do catálogo em src/renderer/src/i18n/en. Ordem da escolha: a das Configurações, depois
  * VVPOST_LOCALE, depois o idioma do sistema. `pt*` vira pt-BR; qualquer outro idioma vira inglês.
  */
-export type Locale = 'pt-BR' | 'en'
+import type { Locale } from '@vvpost/core/i18n'
+export type { Locale }
 /** O que a pessoa escolheu nas Configurações: um idioma ou seguir o sistema. */
 export type LocalePreference = 'system' | Locale
 

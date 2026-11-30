@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Recursos que a organização pode desligar por inteiro (docs/control-plane.md, "Recursos
  * desligados"): cada um abre uma superfície própria (código de terceiros, um processo Python,
@@ -10,20 +11,23 @@
  * em qualquer build, a variável VVPOST_DISABLE_FEATURES. As duas só desligam: nada aqui liga
  * um recurso que a outra desligou.
  */
-export const FEATURES = {
-  secretEmulator: 'Emulador local de cofres (Secret Engine no modo mock)',
-  pythonNode: 'Nó Python do Flow Studio',
-  scripts: 'Scripts por requisição (pre e post)',
-  plugins: 'Plugins instalados pelo usuário',
-  protocols: 'Protocolos além do HTTP (WebSocket, SSE, Socket.IO, GraphQL, gRPC e Kafka)',
-  mockServer: 'Servidor mock',
-  webhooks: 'Servidor local de webhooks',
-  mcp: 'Servidor MCP para agentes de IA',
+const featureLabels = () => ({
+  secretEmulator: t('Emulador local de cofres (Secret Engine no modo mock)'),
+  pythonNode: t('Nó Python do Flow Studio'),
+  scripts: t('Scripts por requisição (pre e post)'),
+  plugins: t('Plugins instalados pelo usuário'),
+  protocols: t('Protocolos além do HTTP (WebSocket, SSE, Socket.IO, GraphQL, gRPC e Kafka)'),
+  mockServer: t('Servidor mock'),
+  webhooks: t('Servidor local de webhooks'),
+  mcp: t('Servidor MCP para agentes de IA'),
   /** Desligado: o app e o CLI mostram os dados pessoais mascarados, como o agente vê (pii-people.ts). */
-  piiVisible: 'Dados pessoais (campos x-sensitive) à vista no app e no CLI'
-} as const
+  piiVisible: t('Dados pessoais (campos x-sensitive) à vista no app e no CLI')
+})
 
-export type FeatureId = keyof typeof FEATURES
+/** Os recursos (os nomes no idioma em uso vêm de featureLabels, na hora de mostrar). */
+export const FEATURES = featureLabels() as Readonly<ReturnType<typeof featureLabels>>
+
+export type FeatureId = keyof ReturnType<typeof featureLabels>
 
 export const FEATURE_IDS = Object.keys(FEATURES) as FeatureId[]
 
@@ -64,13 +68,13 @@ export function disabledFeatures(): DisabledFeature[] {
   for (const id of fromEnv()) by.set(id, DISABLE_FEATURES_ENV)
   const policy = central?.()
   for (const id of policy?.disabled ?? []) by.set(id, policy!.source)
-  return FEATURE_IDS.filter((id) => by.has(id)).map((id) => ({ id, label: FEATURES[id], source: by.get(id)! }))
+  return FEATURE_IDS.filter((id) => by.has(id)).map((id) => ({ id, label: featureLabels()[id], source: by.get(id)! }))
 }
 
 /** Por que o recurso está desligado, ou null se pode ser usado. */
 export function featureDenial(id: FeatureId): string | null {
   const off = disabledFeatures().find((f) => f.id === id)
-  return off ? `${off.label}: desligado pela ${off.source === DISABLE_FEATURES_ENV ? `variável ${DISABLE_FEATURES_ENV}` : off.source}` : null
+  return off ? t('{feature}: desligado pela {source}', { feature: off.label, source: off.source === DISABLE_FEATURES_ENV ? t('variável {DISABLE_FEATURES_ENV}', { DISABLE_FEATURES_ENV }) : off.source }) : null
 }
 
 export class FeatureDisabledError extends Error {

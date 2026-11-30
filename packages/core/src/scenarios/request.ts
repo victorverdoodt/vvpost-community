@@ -4,6 +4,7 @@ import { ConfigError } from '../connectors/errors'
 import type { HeadlessOptions } from '../connectors/headless'
 import { isCredentialHeader } from '../secrets'
 import { ACCESS_CHECK_ID } from './access'
+import { t } from '../i18n'
 
 export interface ScenarioRequest {
   method: HttpMethod
@@ -38,7 +39,7 @@ export function buildScenarioRequest(endpoint: Endpoint, scenario: Pick<Scenario
   const raw = new Set(overrides.rawPathParams ?? [])
   const path = endpoint.path.replace(PATH_PARAM, (_, name: string) => {
     const value = params[name]
-    if (value === undefined) throw new ConfigError(`parâmetro de rota {${name}} sem valor em overrides.pathParams`)
+    if (value === undefined) throw new ConfigError(t('parâmetro de rota {param} sem valor em overrides.pathParams', { param: `{${name}}` }))
     return raw.has(name) ? value : encodeKeepingTemplates(value)
   })
 

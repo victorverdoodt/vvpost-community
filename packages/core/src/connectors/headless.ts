@@ -13,6 +13,7 @@ import { AuthError, ConfigError, PolicyError } from './errors'
 import { joinPath, resolveConnector, type ResolvedConnector } from './resolve'
 import { interpolate, type VariableScope } from './template'
 import { environmentValues, type LoadedWorkspace } from './workspace'
+import { t } from '../i18n'
 
 export { authHeaderName } from './auth-contract'
 
@@ -195,7 +196,7 @@ export async function sendHeadless(
               ? 'ABORTED'
               : null
     if (!code) throw err
-    const message = code === 'ABORTED' ? 'Requisição cancelada' : (err as Error).message
+    const message = code === 'ABORTED' ? t('Requisição cancelada') : (err as Error).message
     return { ok: false, error: { code, message }, timings: { totalMs: elapsed() }, ...(usage && { auth: usage }) }
   }
 }
@@ -224,7 +225,7 @@ function resolvePayload(payload: RequestPayload, v: (text: string) => string, di
     const full = isAbsolute(value) ? value : resolve(dir, value)
     const rel = relative(dir, full)
     if (confined && (rel.startsWith('..') || isAbsolute(rel))) {
-      throw new PolicyError(`o arquivo do corpo (${value}) fica fora do workspace`)
+      throw new PolicyError(t('o arquivo do corpo ({value}) fica fora do workspace', { value }))
     }
     return full
   }
@@ -256,12 +257,12 @@ function targetUrl(url: string, baseUrl: string | undefined, connector: Resolved
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) {
     if (baseUrl && originOf(url) !== originOf(baseUrl)) {
       throw new ConfigError(
-        `a URL ${originOf(url) ?? url} não é da origem do conector (${originOf(baseUrl) ?? baseUrl}); use um caminho relativo como /recurso`
+        t('a URL {x1} não é da origem do conector ({x2}); use um caminho relativo como /recurso', { x1: originOf(url) ?? url, x2: originOf(baseUrl) ?? baseUrl })
       )
     }
     return url
   }
-  if (!baseUrl) throw new ConfigError(`o conector "${connector.id}" não define baseUrl; use uma URL absoluta`)
+  if (!baseUrl) throw new ConfigError(t('o conector "{id}" não define baseUrl; use uma URL absoluta', { id: connector.id }))
   const [path = '', query] = splitQuery(url)
   const joined = joinPath(baseUrl, connector.basePath, path)
   return query === undefined ? joined : `${joined}?${query}`
@@ -306,7 +307,7 @@ async function loadTls(tls: ConnectorTls, dir: string, scope: VariableScope): Pr
       hash.update(field).update(data)
       return data
     } catch (err) {
-      throw new ConfigError(`mTLS: não foi possível ler ${field} (${path}): ${(err as NodeJS.ErrnoException).code ?? (err as Error).message}`)
+      throw new ConfigError(t('mTLS: não foi possível ler {field} ({path}): {x3}', { field, path, x3: (err as NodeJS.ErrnoException).code ?? (err as Error).message }))
     }
   }
   const connect: TlsConnectOptions = {}
@@ -374,7 +375,7 @@ export async function resolveConnection(connectorId: string, environmentId: stri
   const scope: VariableScope = { values, missingSecrets }
   const v = (text: string) => interpolate(text, scope)
   const connector = resolveConnector(connectorId, ctx.workspace.connectors)
-  if (connector.baseUrl === undefined) throw new ConfigError(`o conector "${connector.id}" não define baseUrl`)
+  if (connector.baseUrl === undefined) throw new ConfigError(t('o conector "{id}" não define baseUrl', { id: connector.id }))
   const baseUrl = v(connector.baseUrl)
   const url = joinPath(baseUrl, connector.basePath ?? '')
   const tls = connector.tls ? await loadTls(connector.tls.config, ctx.workspace.dir, scope) : undefined
@@ -451,7 +452,7 @@ export async function resolveHandshake(
   const baseUrl = connector?.baseUrl === undefined ? undefined : asHttp(v(connector.baseUrl))
   const typed = asHttp(v(input.url.trim()))
   const url = connector ? targetUrl(typed, baseUrl, connector) : typed
-  if (!/^https?:\/\//i.test(url)) throw new ConfigError(`URL inválida para a conexão: ${url || '(vazia)'}`)
+  if (!/^https?:\/\//i.test(url)) throw new ConfigError(t('URL inválida para a conexão: {x1}', { x1: url || t('(vazia)') }))
   const headers = mergeHeaders(
     Object.entries(connector?.headers ?? {}).map(([name, value]) => ({ name, value: v(value) })),
     input.headers.filter((h) => h.name.trim()).map((h) => ({ name: h.name, value: v(h.value) }))
@@ -472,7 +473,7 @@ export async function resolveHandshake(
         })
       : null
   if (applied?.challenge) {
-    throw new ConfigError(`a auth ${authConfig?.type} do conector responde a um desafio por requisição e não abre conexão persistente; mande o header de auth na aba`)
+    throw new ConfigError(t('a auth {type} do conector responde a um desafio por requisição e não abre conexão persistente; mande o header de auth na aba', { type: authConfig?.type }))
   }
   const finalUrl = withQuery(url, applied?.query ?? [])
   let finalHeaders = mergeHeaders(headers, applied?.headers ?? [])

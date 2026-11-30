@@ -32,7 +32,7 @@ const en: Catalog = ((await import(join(AREAS, 'index.ts'))) as { default: Catal
 
 /**
  * O processo main (diálogos, avisos e erros que chegam à interface) tem o catálogo dele, em
- * src/main/i18n/en.ts. O MCP fica em português (decisão do plano) e o CLI entra na etapa 6.
+ * src/main/i18n/en.ts. O MCP fica em português (decisão do plano).
  */
 const MAIN = join(RENDERER, '../../main')
 const MAIN_SKIP = /^src\/main\/mcp\//
@@ -93,8 +93,20 @@ function catalogChecks(keys: Key[], en: Catalog, areas: Record<string, Catalog>)
   })
 }
 
+/**
+ * O motor (@vvpost/core) tem o catálogo dele, em packages/core/src/i18n-en.ts: o main e o renderer
+ * carregam os dois. A geração de documentação (core/src/docs) segue o idioma do projeto e fica fora.
+ */
+const CORE = join(RENDERER, '../../../packages/core/src')
+const CORE_SKIP = /^packages\/core\/src\/docs\//
+const coreScan = scan(CORE) as { keys: Key[]; loose: Loose[] }
+const coreKeys = coreScan.keys.filter((k) => !CORE_SKIP.test(k.at))
+const coreLoose = coreScan.loose.filter((l) => !CORE_SKIP.test(l.file))
+const coreEn: Catalog = ((await import(join(CORE, 'i18n-en.ts'))) as { default: Catalog }).default
+
 describe('catálogo inglês', () => catalogChecks(keys, en, areas))
 describe('catálogo inglês do main', () => catalogChecks(mainKeys, mainEn, { 'main/i18n/en.ts': mainEn }))
+describe('catálogo inglês do motor', () => catalogChecks(coreKeys, coreEn, { 'core/src/i18n-en.ts': coreEn }))
 
 describe('texto fora do t()', () => {
   it('os arquivos já traduzidos não têm texto de interface solto', () => {
@@ -115,6 +127,10 @@ describe('texto fora do t()', () => {
   it('a lista de pendentes do main só encolhe', () => {
     const withText = new Set(mainLoose.map((l) => l.file.replace('src/main/', '')))
     expect([...MAIN_PENDING].filter((f) => !withText.has(f))).toEqual([])
+  })
+
+  it('o motor não tem texto de interface solto (fora a geração de documentação)', () => {
+    expect(coreLoose.map((l) => `${l.at}  ${l.text}`)).toEqual([])
   })
 })
 

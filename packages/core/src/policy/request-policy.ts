@@ -1,4 +1,5 @@
 import type { HttpMethod } from '../types'
+import { t } from '../i18n'
 
 /**
  * Permissões e limites de quem dispara requisições sem um humano olhando cada uma
@@ -87,23 +88,23 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
 
   function check(req: PolicyRequest): string | null {
     if (policy.allowMethods && !policy.allowMethods.has(req.method)) {
-      return `${policy.actor} não pode usar ${req.method} (permitidos: ${[...policy.allowMethods].join(', ') || 'nenhum'})`
+      return t('{actor} não pode usar {method} (permitidos: {x3})', { actor: policy.actor, method: req.method, x3: [...policy.allowMethods].join(', ') || t('nenhum') })
     }
     const env = req.environmentId ?? ''
     if (policy.allowEnvironments && !policy.allowEnvironments.has(env)) {
-      return `${policy.actor} não pode disparar no ambiente ${env ? `"${env}"` : '(sem ambiente)'}`
+      return t('{actor} não pode disparar no ambiente {env}', { actor: policy.actor, env: env ? `"${env}"` : t('(sem ambiente)') })
     }
     if (origins) {
       let url: URL
       try {
         url = new URL(req.url)
       } catch {
-        return `URL inválida: ${req.url}`
+        return t('URL inválida: {url}', { url: req.url })
       }
-      if (!origins.some((o) => o(url))) return `${policy.actor} não pode enviar para ${url.origin} (fora das origens permitidas)`
+      if (!origins.some((o) => o(url))) return t('{actor} não pode enviar para {origin} (fora das origens permitidas)', { actor: policy.actor, origin: url.origin })
     }
     if (policy.maxRequests !== undefined && count >= policy.maxRequests) {
-      return `${policy.actor} passou do limite de ${policy.maxRequests} requisições por execução`
+      return t('{actor} passou do limite de {maxRequests} requisições por execução', { actor: policy.actor, maxRequests: policy.maxRequests })
     }
     const wait = rateWaitMs()
     if (wait > 0 && !policy.throttle) return rateMessage(wait)
@@ -119,7 +120,7 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
   }
 
   const rateMessage = (waitMs: number) =>
-    `${policy.actor} passou do limite de ${policy.rate!.requests} requisições em ${policy.rate!.perMs / 1000} s; tente de novo em ${Math.ceil(waitMs / 1000)} s`
+    t('{actor} passou do limite de {requests} requisições em {x3} s; tente de novo em {x4} s', { actor: policy.actor, requests: policy.rate!.requests, x3: policy.rate!.perMs / 1000, x4: Math.ceil(waitMs / 1000) })
 
   /** Com throttle, espera a janela abrir (cancelável); devolve false se cancelada. */
   async function waitForRate(signal?: AbortSignal): Promise<boolean> {
@@ -177,14 +178,14 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
       // Conferido antes e depois da fila: um limite alcançado enquanto esperava também vale.
       const early = check(req)
       if (early) return { ok: false, message: early }
-      if (!(await acquire(signal))) return { ok: false, message: 'Requisição cancelada' }
+      if (!(await acquire(signal))) return { ok: false, message: t('Requisição cancelada') }
       // Com throttle, a vaga de concorrência espera a janela da taxa abrir.
       // Da última conferência até reservar a vaga na janela não há await: dois na fila não pegam a mesma vaga.
       if (policy.throttle) {
         do {
           if (!(await waitForRate(signal))) {
             releaseSlot()
-            return { ok: false, message: 'Requisição cancelada' }
+            return { ok: false, message: t('Requisição cancelada') }
           }
         } while (rateWaitMs() > 0)
       }
@@ -218,7 +219,7 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
  */
 export function parseOriginPattern(pattern: string): (url: URL) => boolean {
   const m = /^(https?):\/\/(\*\.)?([^/:*]+)(?::(\d+|\*))?\/?$/i.exec(pattern.trim())
-  if (!m) throw new Error(`origem inválida "${pattern}": use https://host, https://*.dominio ou http://host:porta`)
+  if (!m) throw new Error(t('origem inválida "{pattern}": use https://host, https://*.dominio ou http://host:porta', { pattern }))
   const [, scheme, wildcard, host, port] = m
   const defaultPort = scheme!.toLowerCase() === 'https' ? '443' : '80'
   const wantPort = port ?? defaultPort
@@ -251,7 +252,7 @@ export function withBudget(guard: RequestGuard, max: number): RequestGuard {
       return used
     },
     async admit(req, signal) {
-      if (used >= max) return { ok: false, message: `${guard.policy.actor} passou do limite de ${max} requisições por chamada` }
+      if (used >= max) return { ok: false, message: t('{actor} passou do limite de {max} requisições por chamada', { actor: guard.policy.actor, max }) }
       used++
       const decision = await guard.admit(req, signal)
       if (!decision.ok) used--

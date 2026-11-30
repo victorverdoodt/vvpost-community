@@ -14,6 +14,7 @@ import { loadHintDocs } from '../hints'
 import { formatTokenValue, type BrandItem } from '../brand/tokens'
 import type { LintDocument, LintLocation } from './engine'
 import type { JsonPathSegment } from './jsonpath'
+import { t } from '../i18n'
 
 /**
  * O documento que as regras do VVPost leem: os conectores do projeto como estão nos arquivos (sem
@@ -141,7 +142,7 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
         return {
           file: fromFlow ?? connectorFile(c.id)!,
           pointer: fromFlow ? requestFlowPointer(inner) : rest,
-          label: `${c.id}/${e.id}${scenario ? ` › cenário ${scenario.id}` : example ? ` › exemplo ${example.name} (${example.status})` : ''}`,
+          label: `${c.id}/${e.id}${scenario ? ` › ${t('cenário {id}', { id: scenario.id })}` : example ? ` › ${t('exemplo {name} ({status})', { name: example.name, status: example.status })}` : ''}`,
           target: scenario
             ? { kind: 'scenario', connectorId: c.id, endpointId: e.id, scenarioId: scenario.id }
             : { kind: 'endpoint', connectorId: c.id, endpointId: e.id }
@@ -157,14 +158,14 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
       return {
         file: ws.environmentFiles!.get(env.id)!,
         pointer: rest,
-        label: `ambiente ${env.id}${variable ? `, variável ${variable}` : ''}`,
+        label: variable ? t('ambiente {id}, variável {variable}', { id: env.id, variable }) : t('ambiente {id}', { id: env.id }),
         target: { kind: 'environment', environmentId: env.id, ...(variable && { variable }) }
       }
     }
     if (root === 'flows') {
       const entry = flowEntries[index]
       if (!entry) return null
-      return { file: entry.file, pointer: rest, label: `fluxo ${entry.flow.id}`, target: { kind: 'flow', flowId: entry.flow.id, file: entry.file } }
+      return { file: entry.file, pointer: rest, label: t('fluxo {id}', { id: entry.flow.id }), target: { kind: 'flow', flowId: entry.flow.id, file: entry.file } }
     }
     if (root === 'docs') {
       const page = docs[index]
@@ -345,8 +346,8 @@ async function hintDrift(
       .filter((h) => docs.get(h.doc) === null)
       .map((h) => ({
         code: 'hint-doc-missing' as const,
-        message: `A dica de ${o.label} aponta para ${h.doc}, que não existe`,
-        hint: h.doc.includes('#') ? 'Crie a seção com essa âncora ({#id} no título) ou corrija o doc da dica' : 'Crie a página ou corrija o doc da dica',
+        message: t('A dica de {label} aponta para {doc}, que não existe', { label: o.label, doc: h.doc }),
+        hint: h.doc.includes('#') ? t('Crie a seção com essa âncora ({#id} no título) ou corrija o doc da dica') : t('Crie a página ou corrija o doc da dica'),
         file: o.file,
         label: o.label,
         ...(o.connectorId && { connectorId: o.connectorId }),

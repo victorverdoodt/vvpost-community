@@ -10,6 +10,7 @@ import { featureDenial } from '../policy/features'
 import type { RequestGuard } from '../policy/request-policy'
 import { scriptEnvironment, scriptFlow, scriptRequest, scriptResult, scriptSteps, type ScriptStep } from './request-scripts'
 import { runFlow } from './run'
+import { t } from '../i18n'
 
 export interface ScriptedContext {
   workspace: LoadedWorkspace
@@ -52,7 +53,7 @@ export function requestScriptFlow(input: HttpRequestInput, ws: LoadedWorkspace, 
       steps
     },
     'flow.request-scripts',
-    `Scripts de ${input.method} ${input.url}`.slice(0, 120)
+    t('Scripts de {method} {url}', { method: input.method, url: input.url }).slice(0, 120)
   )
 }
 

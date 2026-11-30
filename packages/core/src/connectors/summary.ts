@@ -4,6 +4,7 @@ import { joinPath, resolveConnector } from './resolve'
 import { isProtectedEnvironment } from '../policy/protected'
 import { environmentValues, type LoadedWorkspace } from './workspace'
 import { namesInScripts, referencedVariables } from './references'
+import { t } from '../i18n'
 
 /** O que o renderer vê do workspace: modelos com {{VAR}}, nunca valores de segredo. */
 export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
@@ -88,24 +89,26 @@ function usedVariables(c: ReturnType<typeof resolveConnector>, names: ReadonlySe
 export function describeAuth(auth: Exclude<ConnectorAuth, { type: 'none' }>): string {
   switch (auth.type) {
     case 'bearer':
-      return `Token fixo em ${auth.header ?? 'Authorization'}`
+      return t('Token fixo em {x1}', { x1: auth.header ?? 'Authorization' })
     case 'apiKey':
-      return `API key em ${auth.in === 'query' ? 'query' : 'header'} ${auth.name}`
+      return t('API key em {x1} {name}', { x1: auth.in === 'query' ? 'query' : 'header', name: auth.name })
     case 'basic':
-      return 'Basic (usuário e senha)'
+      return t('Basic (usuário e senha)')
     case 'oauth2':
       return auth.grantType === 'authorization_code'
-        ? `OAuth2 authorization code${auth.pkce === false ? '' : ' com PKCE'} (login no navegador) em ${auth.authUrl ?? auth.tokenUrl}`
-        : `OAuth2 ${auth.grantType === 'password' ? 'password' : 'client credentials'} em ${auth.tokenUrl}`
+        ? auth.pkce === false
+          ? t('OAuth2 authorization code (login no navegador) em {url}', { url: auth.authUrl ?? auth.tokenUrl })
+          : t('OAuth2 authorization code com PKCE (login no navegador) em {url}', { url: auth.authUrl ?? auth.tokenUrl })
+        : t('OAuth2 {x1} em {tokenUrl}', { x1: auth.grantType === 'password' ? 'password' : 'client credentials', tokenUrl: auth.tokenUrl })
     case 'login':
-      return `Login em ${auth.request.method ?? 'POST'} ${auth.request.url}`
+      return t('Login em {x1} {url}', { x1: auth.request.method ?? 'POST', url: auth.request.url })
     case 'digest':
-      return 'Digest (usuário e senha, responde ao desafio do servidor)'
+      return t('Digest (usuário e senha, responde ao desafio do servidor)')
     case 'ntlm':
-      return `NTLM${auth.domain ? ` no domínio ${auth.domain}` : ''} (usuário e senha)`
+      return auth.domain ? t('NTLM no domínio {domain} (usuário e senha)', { domain: auth.domain }) : t('NTLM (usuário e senha)')
     case 'awsSigV4':
-      return `AWS SigV4 (${auth.service} em ${auth.region})`
+      return t('AWS SigV4 ({service} em {region})', { service: auth.service, region: auth.region })
     case 'oauth1':
-      return `OAuth 1.0 (${auth.signatureMethod ?? 'HMAC-SHA1'})`
+      return t('OAuth 1.0 ({x1})', { x1: auth.signatureMethod ?? 'HMAC-SHA1' })
   }
 }

@@ -12,6 +12,7 @@ import type {
   FlowRequestNode
 } from '@vvpost/schemas'
 import { joinPath } from '../connectors/resolve'
+import { t } from '../i18n'
 
 /**
  * Herança entre fluxos (modelo unificado, docs/flows.md "Herança entre fluxos").
@@ -86,18 +87,18 @@ export function compileFlows(flows: readonly FlowFile[], connectors: ReadonlyMap
     if (!isBase) continue
     rejected.add(flow.id)
     if (!CONNECTOR_ID.test(flow.id)) {
-      issue(file, `"${flow.id}" é um fluxo-base (outros herdam dele) e o id precisa seguir o formato de conector: minúsculas, números e . _ -`)
+      issue(file, t('"{id}" é um fluxo-base (outros herdam dele) e o id precisa seguir o formato de conector: minúsculas, números e . _ -', { id: flow.id }))
       continue
     }
     if (connectors.has(flow.id)) {
-      issue(file, `id "${flow.id}" já é de um conector; o fluxo-base foi ignorado`)
+      issue(file, t('id "{id}" já é de um conector; o fluxo-base foi ignorado', { id: flow.id }))
       continue
     }
     const other = flow.nodes.find((n) => !(n.type === 'request' && n.cache) && n.type !== 'oauth2')
     if (other) {
       issue(
         file,
-        `o fluxo-base "${flow.id}" tem o nó "${other.name}" sem cache: por enquanto uma base só tem o nó de auth (um nó de requisição com cache, ou um nó oauth2), e os outros nós ficam nos fluxos que herdam`
+        t('o fluxo-base "{id}" tem o nó "{name}" sem cache: por enquanto uma base só tem o nó de auth (um nó de requisição com cache, ou um nó oauth2), e os outros nós ficam nos fluxos que herdam', { id: flow.id, name: other.name })
       )
       continue
     }
@@ -139,12 +140,12 @@ export function compileFlows(flows: readonly FlowFile[], connectors: ReadonlyMap
   for (const { file, flow } of flows) {
     if (out.roles.has(flow.id) || baseIds.has(flow.id) || rejected.has(flow.id)) continue
     if (flow.nodes.some((n) => (n.type === 'request' && n.cache) || n.type === 'oauth2')) {
-      issue(file, `"${flow.id}" tem um nó de auth (com cache, ou oauth2), que só vale num fluxo-base (com defaults, ou de quem outros herdam)`)
+      issue(file, t('"{id}" tem um nó de auth (com cache, ou oauth2), que só vale num fluxo-base (com defaults, ou de quem outros herdam)', { id: flow.id }))
       continue
     }
     if (!flow.extends) {
       out.roles.set(flow.id, 'plain')
-      if (flow.scenarios?.length || flow.examples?.length) issue(file, 'cenários e exemplos só valem num fluxo de requisição que herda de uma base (extends)')
+      if (flow.scenarios?.length || flow.examples?.length) issue(file, t('cenários e exemplos só valem num fluxo de requisição que herda de uma base (extends)'))
       continue
     }
     if (!catalog.has(flow.extends)) {
@@ -152,15 +153,15 @@ export function compileFlows(flows: readonly FlowFile[], connectors: ReadonlyMap
       issue(
         file,
         parent
-          ? `"${flow.id}" herda de "${flow.extends}", que não é um fluxo-base válido (veja o aviso dele)`
-          : `"${flow.id}" herda de "${flow.extends}", que não existe no workspace`
+          ? t('"{id}" herda de "{extends}", que não é um fluxo-base válido (veja o aviso dele)', { id: flow.id, extends: flow.extends })
+          : t('"{id}" herda de "{extends}", que não existe no workspace', { id: flow.id, extends: flow.extends })
       )
       continue
     }
     const endpoint = requestFlowToEndpoint(flow)
     if (typeof endpoint === 'string') {
       if (flow.scenarios?.length || flow.examples?.length) {
-        issue(file, `cenários e exemplos só valem num fluxo de requisição: ${endpoint}`)
+        issue(file, t('cenários e exemplos só valem num fluxo de requisição: {endpoint}', { endpoint }))
         continue
       }
       out.roles.set(flow.id, 'inheriting')
@@ -168,7 +169,7 @@ export function compileFlows(flows: readonly FlowFile[], connectors: ReadonlyMap
     }
     const taken = endpointIds.get(flow.extends)!
     if (taken.has(endpoint.id)) {
-      issue(file, `"${flow.extends}" já tem o endpoint "${endpoint.id}"; o fluxo "${flow.id}" foi ignorado`)
+      issue(file, t('"{extends}" já tem o endpoint "{id}"; o fluxo "{id3}" foi ignorado', { extends: flow.extends, id: endpoint.id, id3: flow.id }))
       continue
     }
     taken.add(endpoint.id)
@@ -194,23 +195,23 @@ function baseToConnector(flow: Flow): { connector: Connector; login?: FlowReques
   }
   const login = flow.nodes.find((n): n is FlowRequestNode => n.type === 'request')
   const oauth2 = flow.nodes.find((n): n is FlowOAuth2Node => n.type === 'oauth2')
-  if (flow.nodes.length > 1) return `o fluxo-base "${flow.id}" tem mais de um nó: por enquanto uma base tem só o nó de auth`
-  if (d.auth?.type === 'login') return `o fluxo-base "${flow.id}" usa auth "login": o login é um nó de requisição com cache na própria base`
+  if (flow.nodes.length > 1) return t('o fluxo-base "{id}" tem mais de um nó: por enquanto uma base tem só o nó de auth', { id: flow.id })
+  if (d.auth?.type === 'login') return t('o fluxo-base "{id}" usa auth "login": o login é um nó de requisição com cache na própria base', { id: flow.id })
   if (oauth2) {
-    if (d.auth) return `o fluxo-base "${flow.id}" tem o nó OAuth2 "${oauth2.name}" e também defaults.auth; fique com um dos dois`
+    if (d.auth) return t('o fluxo-base "{id}" tem o nó OAuth2 "{name}" e também defaults.auth; fique com um dos dois', { id: flow.id, name: oauth2.name })
     const ref = Object.entries(config.headers ?? {}).find(([, v]) => typeof v === 'string' && [...v.matchAll(NODE_REF)].length)
-    if (ref) return `o header ${ref[0]} de "${flow.id}" lê $nodes: o token do nó OAuth2 já vai em Authorization sozinho`
+    if (ref) return t('o header {x1} de "{id}" lê $nodes: o token do nó OAuth2 já vai em Authorization sozinho', { x1: ref[0], id: flow.id })
     config.auth = structuredClone(oauth2.oauth2)
   } else if (login) {
-    if (d.auth) return `o fluxo-base "${flow.id}" tem o nó de login "${login.name}" e também defaults.auth; fique com um dos dois`
+    if (d.auth) return t('o fluxo-base "{id}" tem o nó de login "{name}" e também defaults.auth; fique com um dos dois', { id: flow.id, name: login.name })
     const auth = loginNodeToAuth(login, config.headers ?? {})
-    if (typeof auth === 'string') return `fluxo-base "${flow.id}": ${auth}`
+    if (typeof auth === 'string') return t('fluxo-base "{id}": {auth}', { id: flow.id, auth })
     delete config.headers![auth.header]
     if (!Object.keys(config.headers!).length) delete config.headers
     config.auth = auth.auth
   } else {
     const ref = Object.entries(config.headers ?? {}).find(([, v]) => typeof v === 'string' && [...v.matchAll(NODE_REF)].length)
-    if (ref) return `o header ${ref[0]} de "${flow.id}" lê $nodes, mas a base não tem o nó de login com cache`
+    if (ref) return t('o header {x1} de "{id}" lê $nodes, mas a base não tem o nó de login com cache', { x1: ref[0], id: flow.id })
   }
   const source = flow.source && 'type' in flow.source ? (flow.source as ConnectorSource) : undefined
   const connector: Connector = {
@@ -231,35 +232,35 @@ function loginNodeToAuth(node: FlowRequestNode, headers: Record<string, string>)
   const extra = (['connector', 'endpoint', 'query', 'pathParams', 'rawPathParams', 'timeoutMs', 'ignoreHttpErrors', 'followRedirects', 'fromScript', 'scripts', 'requestScripts', 'poll', 'bodySchema'] as const).filter(
     (k) => r[k] !== undefined
   )
-  if (extra.length) return `o nó de login "${node.name}" não aceita ${extra.join(', ')} por enquanto`
-  if (!r.method || !r.url) return `o nó de login "${node.name}" precisa de method e url`
-  if (!/^(https?:\/\/|\/|\{\{)/.test(r.url)) return `a url do nó de login "${node.name}" precisa ser absoluta, começar com / ou com {{VAR}}`
+  if (extra.length) return t('o nó de login "{name}" não aceita {x2} por enquanto', { name: node.name, x2: extra.join(', ') })
+  if (!r.method || !r.url) return t('o nó de login "{name}" precisa de method e url', { name: node.name })
+  if (!/^(https?:\/\/|\/|\{\{)/.test(r.url)) return t('a url do nó de login "{name}" precisa ser absoluta, começar com / ou com {{VAR}}', { name: node.name })
 
   const users = Object.entries(headers).filter(([, v]) => typeof v === 'string' && [...v.matchAll(NODE_REF)].some((m) => m[1] === node.name))
   if (users.length === 0) {
-    return `o nó "${node.name}" tem cache, mas nenhum header de defaults usa a saída dele (ex.: Authorization: Bearer {{ $nodes.${node.name}.data.token }})`
+    return t('o nó "{name}" tem cache, mas nenhum header de defaults usa a saída dele (ex.: Authorization: Bearer {example})', { name: node.name, example: `{{ $nodes.${node.name}.data.token }}` })
   }
-  if (users.length > 1) return `só um header de defaults pode ler o login por enquanto (${users.map(([n]) => n).join(', ')} leem "${node.name}")`
+  if (users.length > 1) return t('só um header de defaults pode ler o login por enquanto ({x1} leem "{name}")', { x1: users.map(([n]) => n).join(', '), name: node.name })
   const [header, value] = users[0]!
   const refs = [...value.matchAll(NODE_REF)]
-  if (refs.length !== 1) return `o header ${header} lê $nodes mais de uma vez; use uma referência só ao login`
+  if (refs.length !== 1) return t('o header {header} lê $nodes mais de uma vez; use uma referência só ao login', { header })
   const path = refs[0]![2]!
   const token = path.startsWith('.data.') || path.startsWith('.data[') ? `body${path.slice(5)}` : /^\.headers\.[^.[]+$/.test(path) ? `headers${path.slice(8)}` : undefined
-  if (!token) return `o header ${header} precisa ler $nodes.${node.name}.data.<campo> ou $nodes.${node.name}.headers.<nome>`
+  if (!token) return t('o header {header} precisa ler $nodes.{name}.data.<campo> ou $nodes.{name3}.headers.<nome>', { header, name: node.name, name3: node.name })
   for (const [name, v] of Object.entries(headers)) {
-    if (name !== header && typeof v === 'string' && [...v.matchAll(NODE_REF)].length) return `o header ${name} lê $nodes, mas só o header do login pode ler a saída de um nó da base`
+    if (name !== header && typeof v === 'string' && [...v.matchAll(NODE_REF)].length) return t('o header {name} lê $nodes, mas só o header do login pode ler a saída de um nó da base', { name })
   }
 
   const request: AuthLoginRequest = { method: r.method, url: r.url }
   if (r.headers) {
     const nulls = Object.entries(r.headers).filter(([, v]) => v === null)
-    if (nulls.length) return `o nó de login "${node.name}" não aceita header null`
+    if (nulls.length) return t('o nó de login "{name}" não aceita header null', { name: node.name })
     request.headers = r.headers as Record<string, string>
   }
   if (r.payload) {
-    if (r.body !== undefined) return `o nó de login "${node.name}" tem body e payload`
+    if (r.body !== undefined) return t('o nó de login "{name}" tem body e payload', { name: node.name })
     if (r.payload.mode !== 'urlencoded' || r.payload.fields.some((f) => f.value === undefined)) {
-      return `o nó de login "${node.name}" só aceita payload urlencoded com valores de texto`
+      return t('o nó de login "{name}" só aceita payload urlencoded com valores de texto', { name: node.name })
     }
     request.form = Object.fromEntries(r.payload.fields.map((f) => [f.name, f.value!]))
   } else if (typeof r.body === 'string') {
@@ -282,19 +283,19 @@ function loginNodeToAuth(node: FlowRequestNode, headers: Record<string, string>)
 
 /** Um fluxo que é só um nó de requisição vira endpoint. Texto é o motivo de não ser. */
 export function requestFlowToEndpoint(flow: Flow): Endpoint | string {
-  if (flow.nodes.length !== 1 || flow.edges?.length) return `"${flow.id}" tem mais de um nó`
+  if (flow.nodes.length !== 1 || flow.edges?.length) return t('"{id}" tem mais de um nó', { id: flow.id })
   const node = flow.nodes[0]!
-  if (node.type !== 'request') return `"${flow.id}" não termina num nó de requisição`
-  if (node.cache) return `o nó de "${flow.id}" tem cache, que só vale num fluxo-base`
+  if (node.type !== 'request') return t('"{id}" não termina num nó de requisição', { id: flow.id })
+  if (node.cache) return t('o nó de "{id}" tem cache, que só vale num fluxo-base', { id: flow.id })
   const r = node.request
   const extra = (['connector', 'endpoint', 'pathParams', 'rawPathParams', 'timeoutMs', 'followRedirects', 'fromScript', 'scripts', 'poll', 'basePath'] as const).filter(
     (k) => r[k] !== undefined
   )
-  if (extra.length) return `o nó de "${flow.id}" usa ${extra.join(', ')}`
-  if (!r.method || !r.url?.startsWith('/')) return `o nó de "${flow.id}" precisa de method e de uma url começando com /`
+  if (extra.length) return t('o nó de "{id}" usa {x2}', { id: flow.id, x2: extra.join(', ') })
+  if (!r.method || !r.url?.startsWith('/')) return t('o nó de "{id}" precisa de method e de uma url começando com /', { id: flow.id })
   const nullHeader = Object.entries(r.headers ?? {}).some(([, v]) => v === null)
   const nullQuery = Object.entries(r.query ?? {}).some(([, v]) => v === null)
-  if (nullHeader || nullQuery) return `o nó de "${flow.id}" tira um header ou parâmetro herdado (null)`
+  if (nullHeader || nullQuery) return t('o nó de "{id}" tira um header ou parâmetro herdado (null)', { id: flow.id })
   const source = flow.source && 'operation' in flow.source ? (flow.source as EndpointSource) : undefined
   // Numa base de outro projeto ("estoque:cnpj"), o prefixo do id é o da base sem o projeto.
   const parent = flow.extends?.slice(flow.extends.indexOf(':') + 1)
@@ -354,7 +355,7 @@ export function connectorToFlows(connector: Connector, basePath = ''): Connector
   const nodes: FlowNode[] = []
   let auth = c.auth
   if (auth?.type === 'login') {
-    if (auth.inject?.in === 'query') unsupported.push('auth login com o token na query')
+    if (auth.inject?.in === 'query') unsupported.push(t('auth login com o token na query'))
     const tokenPath = auth.token.startsWith('body') ? `data${auth.token.slice(4)}` : auth.token
     const name = auth.inject?.name ?? 'Authorization'
     const template = auth.inject?.value ?? 'Bearer {{$token}}'
@@ -411,7 +412,7 @@ export function connectorToFlows(connector: Connector, basePath = ''): Connector
   const requests: Flow[] = []
   for (const [i, e] of (connector.endpoints ?? []).entries()) {
     if (e.plugin) {
-      unsupported.push(`endpoint "${e.id}" com plugin (${e.plugin.adapter})`)
+      unsupported.push(t('endpoint "{id}" com plugin ({adapter})', { id: e.id, adapter: e.plugin.adapter }))
       continue
     }
     requests.push({

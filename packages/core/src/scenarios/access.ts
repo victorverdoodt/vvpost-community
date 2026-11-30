@@ -1,4 +1,5 @@
 import type { Endpoint, Scenario } from '@vvpost/schemas'
+import { t } from '../i18n'
 
 /**
  * O gate de acesso de um endpoint (`requiresAuth`): o cenário que o `vvpost run` acrescenta sozinho.
@@ -38,8 +39,8 @@ export function accessCheckScenario(endpoint: AccessEndpoint): Scenario | undefi
   return endpoint.requiresAuth
     ? {
         id: ACCESS_CHECK_ID,
-        name: 'Sem credencial: exige auth (401 ou 403)',
-        description: 'Acrescentado pelo VVPost porque o endpoint tem requiresAuth: true. Vai sem a auth do conector, sem os headers de credencial e sem corpo.',
+        name: t('Sem credencial: exige auth (401 ou 403)'),
+        description: t('Acrescentado pelo VVPost porque o endpoint tem requiresAuth: true. Vai sem a auth do conector, sem os headers de credencial e sem corpo.'),
         overrides,
         assertions: [
           { target: 'status', operator: 'greaterThanOrEqual', expected: 401 },
@@ -49,9 +50,9 @@ export function accessCheckScenario(endpoint: AccessEndpoint): Scenario | undefi
       }
     : {
         id: ACCESS_CHECK_ID,
-        name: 'Sem credencial: público',
+        name: t('Sem credencial: público'),
         description:
-          'Acrescentado pelo VVPost porque o endpoint tem requiresAuth: false e nenhum cenário. Vai sem a auth do conector e sem os headers de credencial. Se 401 é a resposta certa sem dados válidos (um login), escreva um cenário para o endpoint.',
+          t('Acrescentado pelo VVPost porque o endpoint tem requiresAuth: false e nenhum cenário. Vai sem a auth do conector e sem os headers de credencial. Se 401 é a resposta certa sem dados válidos (um login), escreva um cenário para o endpoint.'),
         ...(Object.keys(overrides).length && { overrides }),
         assertions: [
           { target: 'status', operator: 'notEquals', expected: 401 },

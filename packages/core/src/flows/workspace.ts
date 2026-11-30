@@ -6,6 +6,7 @@ import type { FlowCatalog } from '../types'
 import { findFiles } from '../connectors/workspace'
 import { isSensitiveName } from '../secrets'
 import { literalSecrets } from '../connectors/literal-secrets'
+import { t } from '../i18n'
 
 export const FLOW_SUFFIX = '.flow.vvpost.json'
 const FLOWS_DIR = 'flows'
@@ -23,7 +24,7 @@ export async function loadFlows(dir: string): Promise<FlowCatalog> {
       // mais que ler todos de uma vez. Mil arquivos pequenos são poucos ms de bloqueio.
       doc = JSON.parse(readFileSync(path, 'utf8'))
     } catch (err) {
-      catalog.issues.push({ file, message: err instanceof SyntaxError ? `JSON inválido (${err.message})` : (err as Error).message })
+      catalog.issues.push({ file, message: err instanceof SyntaxError ? t('JSON inválido ({message})', { message: err.message }) : (err as Error).message })
       continue
     }
     const result = validateFlow(doc)
@@ -33,7 +34,7 @@ export async function loadFlows(dir: string): Promise<FlowCatalog> {
     }
     const first = seen.get(result.value.id)
     if (first) {
-      catalog.issues.push({ file, message: `id "${result.value.id}" já usado em ${first}; ignorado` })
+      catalog.issues.push({ file, message: t('id "{id}" já usado em {first}; ignorado', { id: result.value.id, first }) })
       continue
     }
     seen.set(result.value.id, file)
@@ -50,20 +51,20 @@ export async function loadFlows(dir: string): Promise<FlowCatalog> {
 export async function saveFlow(dir: string, flow: Flow, file?: string): Promise<{ file: string }> {
   const result = validateFlow(flow)
   if (!result.ok) {
-    throw new Error(`fluxo inválido: ${result.issues.slice(0, 5).map((i) => `${i.path || '/'}: ${i.message}`).join('; ')}`)
+    throw new Error(t('fluxo inválido: {x1}', { x1: result.issues.slice(0, 5).map((i) => `${i.path || '/'}: ${i.message}`).join('; ') }))
   }
   const target = file ?? `${FLOWS_DIR}/${flow.id}${FLOW_SUFFIX}`
   const clean = normalize(target)
   if (isAbsolute(target) || clean.startsWith('..') || !clean.endsWith(FLOW_SUFFIX)) {
-    throw new Error(`caminho de fluxo inválido: ${target}`)
+    throw new Error(t('caminho de fluxo inválido: {target}', { target }))
   }
   const rel = clean.split(sep).join('/')
   const existing = (await loadFlows(dir)).flows.find((f) => f.flow.id === flow.id)
-  if (existing && existing.file !== rel) throw new Error(`o id "${flow.id}" já é do fluxo em ${existing.file}`)
+  if (existing && existing.file !== rel) throw new Error(t('o id "{id}" já é do fluxo em {file}', { id: flow.id, file: existing.file }))
   const path = join(dir, clean)
   if (!file) {
     const taken = await readFile(path).then(() => true, () => false)
-    if (taken) throw new Error(`${rel} já existe`)
+    if (taken) throw new Error(t('{rel} já existe', { rel }))
   }
   // "$schema" primeiro, como nos outros arquivos do workspace (autocomplete nos editores).
   const { $schema: _, ...rest } = result.value
@@ -85,15 +86,15 @@ export function literalFlowSecrets(flow: Flow): string[] {
     }
   }
   for (const node of flow.nodes) {
-    if (node.type === 'request') headers(`do nó ${node.name}`, node.request.headers)
+    if (node.type === 'request') headers(t('do nó {name}', { name: node.name }), node.request.headers)
   }
-  for (const s of flow.scenarios ?? []) headers(`do cenário ${s.name}`, s.overrides?.headers ?? undefined)
+  for (const s of flow.scenarios ?? []) headers(t('do cenário {name}', { name: s.name }), s.overrides?.headers ?? undefined)
   const oauth2 = flow.nodes.find((n) => n.type === 'oauth2')
   const d = flow.defaults
   if (d || oauth2) {
     const auth = d?.auth ?? (oauth2?.type === 'oauth2' ? oauth2.oauth2 : undefined)
     const base = { id: flow.id, name: flow.name, version: '0.0.0', config: { ...(auth && { auth }), ...(d?.tls && { tls: d.tls }), ...(d?.headers && { headers: d.headers }) } }
-    found.push(...literalSecrets(base as Connector).map((field) => `${field} da base`))
+    found.push(...literalSecrets(base as Connector).map((field) => t('{field} da base', { field })))
   }
   return found
 }

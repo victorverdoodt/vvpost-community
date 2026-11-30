@@ -17,6 +17,7 @@ import { rootSchemaName, schemaFile } from './shared-schemas'
 import { describeAuth } from './summary'
 import type { LoadedWorkspace } from './workspace'
 import { FLOW_SUFFIX } from '../flows/workspace'
+import { t } from '../i18n'
 
 const CONNECTOR_SUFFIX = '.connector.vvpost.json'
 const DOCS_SUFFIX = '.connector.vvpost.md'
@@ -59,7 +60,7 @@ export async function buildRegistry(ws: LoadedWorkspace): Promise<ConnectorRegis
       const docs = docsText === undefined ? undefined : splitDocs(docsText)
       for (const id of docs?.sections.keys() ?? []) {
         if (!endpoints.some((e) => e.id === id)) {
-          issues.push({ file: docsFile, message: `seção {#${id}} não corresponde a nenhum endpoint de "${raw.id}"` })
+          issues.push({ file: docsFile, message: t('seção {section} não corresponde a nenhum endpoint de "{connector}"', { section: `{#${id}}`, connector: raw.id }) })
         }
       }
 
@@ -120,13 +121,13 @@ export function validateEndpointBody(
   body: string
 ): BodyValidation {
   const endpoint = ws.connectors.get(connectorId)?.endpoints?.find((e) => e.id === endpointId)
-  if (!endpoint) return { ok: false, message: `endpoint "${endpointId}" não existe em "${connectorId}"` }
-  if (!endpoint.bodySchema) return { ok: false, message: 'o endpoint não tem bodySchema' }
+  if (!endpoint) return { ok: false, message: t('endpoint "{endpointId}" não existe em "{connectorId}"', { endpointId, connectorId }) }
+  if (!endpoint.bodySchema) return { ok: false, message: t('o endpoint não tem bodySchema') }
   let data: unknown
   try {
     data = JSON.parse(body)
   } catch (err) {
-    return { ok: false, message: `JSON inválido (${(err as Error).message})` }
+    return { ok: false, message: t('JSON inválido ({message})', { message: (err as Error).message }) }
   }
   const issues = checkBody(endpoint.bodySchema, data)
   return issues.length ? { ok: false, issues } : { ok: true }
@@ -145,7 +146,7 @@ async function readDocs(
     return undefined
   }
   if (text.length > MAX_DOCS_BYTES) {
-    issues.push({ file, message: `maior que ${MAX_DOCS_BYTES / 1024} KB; ignorado` })
+    issues.push({ file, message: t('maior que {x1} KB; ignorado', { x1: MAX_DOCS_BYTES / 1024 }) })
     return undefined
   }
   return text
@@ -191,7 +192,7 @@ export function splitDocs(markdown: string): { overview: string; sections: Map<s
 }
 
 function authSummary(auth: ConnectorAuth): string {
-  return auth.type === 'none' ? 'Sem auth (desliga a herdada)' : describeAuth(auth)
+  return auth.type === 'none' ? t('Sem auth (desliga a herdada)') : describeAuth(auth)
 }
 
 /** Config efetiva com a origem de cada valor, do pai para o filho. */
@@ -235,10 +236,10 @@ function describeEndpoint(
 ): RegistryEndpoint {
   const checks: BodyCheck[] = []
   if (e.bodySchema) {
-    if (e.body !== undefined) checks.push({ source: 'body', label: 'Corpo padrão', issues: checkBody(e.bodySchema, e.body) })
+    if (e.body !== undefined) checks.push({ source: 'body', label: t('Corpo padrão'), issues: checkBody(e.bodySchema, e.body) })
     for (const sc of e.scenarios ?? []) {
       if (sc.overrides?.body === undefined) continue
-      checks.push({ source: sc.id, label: `Cenário: ${sc.name}`, issues: checkBody(e.bodySchema, sc.overrides.body) })
+      checks.push({ source: sc.id, label: t('Cenário: {name}', { name: sc.name }), issues: checkBody(e.bodySchema, sc.overrides.body) })
     }
   }
   const exampleChecks = (e.examples ?? []).filter((x) => x.schema).map((x) => ({ id: x.id, name: x.name, status: x.status, issues: checkExample(x) }))
@@ -312,7 +313,7 @@ export function exampleProblem(check: ExampleCheck): string {
     .slice(0, 3)
     .map((i) => `${i.path || '/'}: ${i.message}`)
     .join('; ')
-  return `exemplo de resposta "${check.name}" (${check.status}) fora do schema dele (${issues})`
+  return t('exemplo de resposta "{name}" ({status}) fora do schema dele ({issues})', { name: check.name, status: check.status, issues })
 }
 
 function atPointer(data: unknown, pointer: string): unknown {
@@ -434,7 +435,7 @@ export function hierarchyDiagram(
   }
   for (const c of lineage) lines.push(`  ${node(c.id)}["${describe(c)}"]`)
   if (self.extends && !catalog.has(self.extends)) {
-    lines.push(`  missing["${label(self.extends)}<br/>não existe no workspace"]:::missing`)
+    lines.push(`  missing["${label(self.extends)}<br/>não existe no workspace"]:::missing`) // i18n-ignore
     lines.push(`  missing -.-> ${node(self.id)}`)
   }
   for (let i = 1; i < lineage.length; i++) lines.push(`  ${node(lineage[i - 1]!.id)} --> ${node(lineage[i]!.id)}`)
@@ -456,46 +457,47 @@ export function authDiagram(
   catalog: ReadonlyMap<string, Connector>
 ): string {
   const owner = catalog.get(from)?.name ?? from
+  // Os diagramas vão também para a documentação, que segue o idioma do projeto: o texto fica em português.
   // O cliente aparece genérico: a documentação é do sistema, não da ferramenta que a montou.
-  const lines = ['sequenceDiagram', '  participant V as HttpClient', '  participant API as API']
-  const note = `  Note over V: auth herdada de ${message(owner)}`
+  const lines = ['sequenceDiagram', '  participant V as HttpClient', '  participant API as API'] // i18n-ignore
+  const note = `  Note over V: auth herdada de ${message(owner)}` // i18n-ignore
   switch (auth.type) {
     case 'oauth2': {
-      lines.splice(2, 0, '  participant T as Token endpoint')
+      lines.splice(2, 0, '  participant T as Token endpoint') // i18n-ignore
       lines.push(note)
       if (auth.grantType === 'authorization_code') {
-        lines.splice(2, 0, '  participant N as Navegador')
-        lines.push(`  V->>N: abre ${message(auth.authUrl ?? 'authUrl')}${auth.pkce === false ? '' : ' com code_challenge (PKCE)'}`)
-        lines.push('  N-->>V: code no redirect de loopback')
+        lines.splice(2, 0, '  participant N as Navegador') // i18n-ignore
+        lines.push(`  V->>N: abre ${message(auth.authUrl ?? 'authUrl')}${auth.pkce === false ? '' : ' com code_challenge (PKCE)'}`) // i18n-ignore
+        lines.push('  N-->>V: code no redirect de loopback') // i18n-ignore
       }
       lines.push(`  V->>T: POST ${message(auth.tokenUrl)} (grant_type=${auth.grantType})`)
       lines.push('  T-->>V: access_token, expires_in')
-      lines.push('  Note over V: token em memória até expirar')
-      lines.push('  V->>API: requisição + Authorization com o access_token')
+      lines.push('  Note over V: token em memória até expirar') // i18n-ignore
+      lines.push('  V->>API: requisição + Authorization com o access_token') // i18n-ignore
       break
     }
     case 'login': {
-      lines.splice(2, 0, '  participant L as Login')
+      lines.splice(2, 0, '  participant L as Login') // i18n-ignore
       lines.push(note)
       lines.push(`  V->>L: ${auth.request.method ?? 'POST'} ${message(auth.request.url)}`)
-      lines.push(`  L-->>V: token em ${message(auth.token)}`)
+      lines.push(`  L-->>V: token em ${message(auth.token)}`) // i18n-ignore
       const inject = auth.inject ?? {}
       lines.push(
-        `  V->>API: requisição + ${inject.in === 'query' ? 'query' : 'header'} ${message(inject.name ?? 'Authorization')}`
+        `  V->>API: requisição + ${inject.in === 'query' ? 'query' : 'header'} ${message(inject.name ?? 'Authorization')}` // i18n-ignore
       )
       break
     }
     case 'digest':
     case 'ntlm': {
       lines.push(note)
-      lines.push(`  V->>API: requisição${auth.type === 'ntlm' ? ' + Authorization NTLM (negotiate)' : ''}`)
+      lines.push(`  V->>API: requisição${auth.type === 'ntlm' ? ' + Authorization NTLM (negotiate)' : ''}`) // i18n-ignore
       lines.push(`  API-->>V: 401 + WWW-Authenticate ${auth.type === 'ntlm' ? 'NTLM (challenge)' : 'Digest (nonce)'}`)
-      lines.push(`  V->>API: mesma requisição + Authorization ${auth.type === 'ntlm' ? 'NTLM (authenticate), na mesma conexão' : 'Digest'}`)
+      lines.push(`  V->>API: mesma requisição + Authorization ${auth.type === 'ntlm' ? 'NTLM (authenticate), na mesma conexão' : 'Digest'}`) // i18n-ignore
       break
     }
     default:
       lines.push(note)
-      lines.push(`  V->>API: requisição + ${message(describeAuth(auth))}`)
+      lines.push(`  V->>API: requisição + ${message(describeAuth(auth))}`) // i18n-ignore
   }
   lines.push('  API-->>V: resposta')
   return lines.join('\n')

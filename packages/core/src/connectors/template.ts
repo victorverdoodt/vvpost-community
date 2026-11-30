@@ -1,10 +1,11 @@
 import { createHmac, randomInt, randomUUID } from 'node:crypto'
 import { ConfigError } from './errors'
+import { t } from '../i18n'
 
 /** Uma referência {{NOME}} sem valor no ambiente ativo. */
 export class UnresolvedVariableError extends ConfigError {
   constructor(readonly variable: string, detail?: string) {
-    super(detail ?? `variável {{${variable}}} não definida no ambiente ativo`)
+    super(detail ?? t('variável {ref} não definida no ambiente ativo', { ref: `{{${variable}}}` }))
   }
 }
 
@@ -54,7 +55,7 @@ export function interpolateDeep(value: unknown, scope: VariableScope): unknown {
 
 function unresolved(name: string, scope: VariableScope): UnresolvedVariableError {
   return scope.missingSecrets?.has(name)
-    ? new UnresolvedVariableError(name, `segredo {{${name}}} sem valor no cofre local`)
+    ? new UnresolvedVariableError(name, t('segredo {ref} sem valor no cofre local', { ref: `{{${name}}}` }))
     : new UnresolvedVariableError(name)
 }
 
@@ -73,13 +74,13 @@ function dynamic(name: string, scope: VariableScope): string {
   if (name === WEBHOOK_URL_VARIABLE) {
     throw new UnresolvedVariableError(
       name,
-      `{{${name}}} só tem valor num fluxo com nó webhook, com o servidor de webhooks ligado (o fluxo liga o servidor sozinho)`
+      t('{ref} só tem valor num fluxo com nó webhook, com o servidor de webhooks ligado (o fluxo liga o servidor sozinho)', { ref: `{{${name}}}` })
     )
   }
   if (name.startsWith('$capture.')) {
     throw new UnresolvedVariableError(
       name,
-      `{{${name}}}: nenhum cenário de dependsOn capturou "${name.slice('$capture.'.length)}" (confira capture e dependsOn)`
+      t('{ref}: nenhum cenário de dependsOn capturou "{name}" (confira capture e dependsOn)', { ref: `{{${name}}}`, name: name.slice('$capture.'.length) })
     )
   }
   if (name.startsWith('$totp:')) {
@@ -88,7 +89,7 @@ function dynamic(name: string, scope: VariableScope): string {
     if (seed === undefined) throw unresolved(variable, scope)
     return totp(seed)
   }
-  throw new UnresolvedVariableError(name, `variável dinâmica desconhecida {{${name}}}`)
+  throw new UnresolvedVariableError(name, t('variável dinâmica desconhecida {ref}', { ref: `{{${name}}}` }))
 }
 
 /** TOTP (RFC 6238) com SHA-1, passo de 30 s e 6 dígitos: o padrão dos apps autenticadores. */
@@ -111,7 +112,7 @@ function decodeBase32(text: string): Buffer {
   let acc = 0
   for (const ch of clean) {
     const v = BASE32.indexOf(ch)
-    if (v < 0) throw new UnresolvedVariableError('$totp', 'semente TOTP inválida: use base32 (A-Z, 2-7)')
+    if (v < 0) throw new UnresolvedVariableError('$totp', t('semente TOTP inválida: use base32 (A-Z, 2-7)'))
     acc = (acc << 5) | v
     bits += 5
     if (bits >= 8) {

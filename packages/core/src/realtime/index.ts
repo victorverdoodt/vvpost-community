@@ -9,6 +9,7 @@ import { resolveHandshake, type HeadlessContext } from '../connectors/headless'
 import { createSseParser } from './sse'
 import { argsText, connectFrame, decodeFrame, eventArgs, eventFrame, socketIoTarget } from './socketio'
 import { assertFeature } from '../policy/features'
+import { t } from '../i18n'
 
 export { createSseParser, type SseEvent } from './sse'
 export { decodeFrame, eventArgs, socketIoTarget } from './socketio'
@@ -146,7 +147,7 @@ export function openRealtime(input: RealtimeOpenInput, ctx: RealtimeContext, onE
       ctx.sanitizer?.add(h.value)
       ctx.sanitizer?.add(h.value.replace(/^(Bearer|Basic)\s+/i, ''))
     }
-    if (abort.signal.aborted) return setStatus('closed', { detail: 'cancelada antes de abrir' })
+    if (abort.signal.aborted) return setStatus('closed', { detail: t('cancelada antes de abrir') })
     const opened = { url: clean(handshake.url), ...(handshake.auth && { auth: handshake.auth }) }
     const pool = await ctx.http.connectionPool(new URL(handshake.url), handshake.tls)
     if (input.protocol === 'sse') return sse(handshake.url, handshake.headers, pool, opened)
@@ -172,7 +173,7 @@ export function openRealtime(input: RealtimeOpenInput, ctx: RealtimeContext, onE
     ws.addEventListener('message', (e) => {
       const data = e.data as string | ArrayBuffer
       if (!io) return void message('in', typeof data === 'string' ? data : new Uint8Array(data))
-      if (typeof data !== 'string') return void message('info', 'frame binário do Socket.IO ignorado (anexos binários não são suportados)')
+      if (typeof data !== 'string') return void message('info', t('frame binário do Socket.IO ignorado (anexos binários não são suportados)'))
       const packet = decodeFrame(data)
       switch (packet.kind) {
         case 'open':
@@ -183,11 +184,11 @@ export function openRealtime(input: RealtimeOpenInput, ctx: RealtimeContext, onE
           if (packet.namespace === namespace) setStatus('open', { ...opened, detail: `namespace ${namespace}${packet.sid ? ` · sid ${packet.sid}` : ''}` })
           return
         case 'connect_error':
-          errorText = `o namespace ${packet.namespace} recusou a conexão: ${packet.message}`
+          errorText = t('o namespace {namespace} recusou a conexão: {message}', { namespace: packet.namespace, message: packet.message })
           return ws.close(1000)
         case 'disconnect':
           errorText = undefined
-          message('info', `o servidor desconectou o namespace ${packet.namespace}`)
+          message('info', t('o servidor desconectou o namespace {namespace}', { namespace: packet.namespace }))
           return ws.close(1000)
         case 'event':
           return void message('in', argsText(packet.args), packet.event)
@@ -196,18 +197,18 @@ export function openRealtime(input: RealtimeOpenInput, ctx: RealtimeContext, onE
         case 'close':
           return ws.close(1000)
         default:
-          return void message('info', `pacote não suportado: ${packet.raw.slice(0, 200)}`)
+          return void message('info', t('pacote não suportado: {x1}', { x1: packet.raw.slice(0, 200) }))
       }
     })
     ws.addEventListener('error', (e) => {
       const err = (e as unknown as { error?: Error; message?: string }).error
-      errorText = err?.message ?? (e as unknown as { message?: string }).message ?? 'erro na conexão'
+      errorText = err?.message ?? (e as unknown as { message?: string }).message ?? t('erro na conexão')
     })
     ws.addEventListener('close', (e) => {
       transport = null
-      if (status === 'connecting' || (errorText && e.code !== 1000)) return setStatus('error', { code: 'NETWORK_ERROR', detail: errorText ?? `fechada antes de abrir (código ${e.code})` })
+      if (status === 'connecting' || (errorText && e.code !== 1000)) return setStatus('error', { code: 'NETWORK_ERROR', detail: errorText ?? t('fechada antes de abrir (código {code})', { code: e.code }) })
       if (errorText) return setStatus('error', { code: 'NETWORK_ERROR', detail: errorText })
-      setStatus('closed', { detail: `código ${e.code}${e.reason ? ` · ${e.reason}` : ''}` })
+      setStatus('closed', { detail: t('código {code}{x2}', { code: e.code, x2: e.reason ? ` · ${e.reason}` : '' }) })
     })
   }
 
@@ -217,7 +218,7 @@ export function openRealtime(input: RealtimeOpenInput, ctx: RealtimeContext, onE
     for (const h of headers) out[h.name.toLowerCase()] = h.value
     const body = method === 'GET' || method === 'HEAD' || input.body === undefined ? undefined : interpolate(input.body)
     if (body !== undefined && !out['content-type']) out['content-type'] = /^\s*[[{]/.test(body) ? 'application/json' : 'text/plain; charset=utf-8'
-    transport = { send: () => { throw new ConfigError('SSE só recebe: o servidor manda os eventos') }, close: () => abort.abort() }
+    transport = { send: () => { throw new ConfigError(t('SSE só recebe: o servidor manda os eventos')) }, close: () => abort.abort() }
     try {
       const res = await request(url, { method, headers: out, ...(body !== undefined && { body }), dispatcher: pool, signal: abort.signal })
       const type = String(res.headers['content-type'] ?? '')
@@ -225,7 +226,7 @@ export function openRealtime(input: RealtimeOpenInput, ctx: RealtimeContext, onE
         const text = (await res.body.text()).slice(0, 2000)
         return setStatus('error', {
           code: res.statusCode >= 300 ? 'HTTP_STATUS' : 'NOT_EVENT_STREAM',
-          detail: res.statusCode >= 300 ? `HTTP ${res.statusCode}${text ? `: ${text}` : ''}` : `a resposta é ${type || 'sem Content-Type'}, não text/event-stream`
+          detail: res.statusCode >= 300 ? `HTTP ${res.statusCode}${text ? `: ${text}` : ''}` : t('a resposta é {type}, não text/event-stream', { type: type || t('sem Content-Type') })
         })
       }
       setStatus('open', { ...opened, detail: `HTTP ${res.statusCode}` })
@@ -235,9 +236,9 @@ export function openRealtime(input: RealtimeOpenInput, ctx: RealtimeContext, onE
       const decoder = new TextDecoder()
       for await (const chunk of res.body) parser.feed(decoder.decode(chunk as Buffer, { stream: true }))
       parser.end()
-      setStatus('closed', { detail: 'o servidor encerrou o stream' })
+      setStatus('closed', { detail: t('o servidor encerrou o stream') })
     } catch (err) {
-      if (abort.signal.aborted) return setStatus('closed', { detail: 'desconectada' })
+      if (abort.signal.aborted) return setStatus('closed', { detail: t('desconectada') })
       fail(err)
     } finally {
       transport = null
@@ -249,12 +250,12 @@ export function openRealtime(input: RealtimeOpenInput, ctx: RealtimeContext, onE
     protocol: input.protocol,
     status: () => status,
     send({ data, event }) {
-      if (status !== 'open' || !transport) throw new ConfigError('a conexão não está aberta')
-      if (input.protocol === 'sse') throw new ConfigError('SSE só recebe: o servidor manda os eventos')
+      if (status !== 'open' || !transport) throw new ConfigError(t('a conexão não está aberta'))
+      if (input.protocol === 'sse') throw new ConfigError(t('SSE só recebe: o servidor manda os eventos'))
       const text = interpolate(data)
       if (input.protocol === 'socketio') {
         const name = interpolate(event ?? '').trim()
-        if (!name) throw new ConfigError('o evento do Socket.IO precisa de um nome')
+        if (!name) throw new ConfigError(t('o evento do Socket.IO precisa de um nome'))
         transport.send(eventFrame(namespace, name, eventArgs(text)))
         return message('out', text, name)
       }
@@ -264,7 +265,7 @@ export function openRealtime(input: RealtimeOpenInput, ctx: RealtimeContext, onE
     close() {
       abort.abort()
       if (transport) transport.close()
-      else if (status === 'connecting') setStatus('closed', { detail: 'cancelada antes de abrir' })
+      else if (status === 'connecting') setStatus('closed', { detail: t('cancelada antes de abrir') })
     },
     done
   }

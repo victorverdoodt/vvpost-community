@@ -4,6 +4,7 @@ import { dirname } from 'node:path'
 import { netnsAvailable, withoutNetwork } from '../sandbox/os'
 import type { ContributionKind, HostToWorker, InvocationContext, PluginHttpRequest, PluginHttpResult, WorkerToHost } from './protocol'
 import { PROCESS_SOURCE } from './process-source'
+import { t } from '../i18n'
 
 /** Processo parado depois deste tempo sem chamadas: plugin sem uso não ocupa memória. */
 export const PLUGIN_IDLE_MS = 60_000
@@ -58,7 +59,7 @@ interface Ready {
   publishers: string[]
 }
 
-const WHAT: Record<ContributionKind, string> = { node: 'o nó', adapter: 'o adapter', exporter: 'o exportador', publisher: 'o publicador' }
+const what = (): Record<ContributionKind, string> => ({ node: t('o nó'), adapter: t('o adapter'), exporter: t('o exportador'), publisher: t('o publicador') })
 
 /** Mensagem do stderr que o V8 escreve quando o heap estoura. */
 const OUT_OF_MEMORY = /heap out of memory|Allocation failed/i
@@ -106,7 +107,7 @@ export class PluginWorker {
     const start = performance.now()
     const elapsed = () => Math.round((performance.now() - start) * 100) / 100
     const failure = (code: InvokeErrorCode, message: string, logs = ''): InvokeOutcome => ({ ok: false, code, message, logs, durationMs: elapsed() })
-    if (invocation.signal?.aborted) return failure('ABORTED', 'chamada cancelada')
+    if (invocation.signal?.aborted) return failure('ABORTED', t('chamada cancelada'))
     this.clearIdle()
 
     let ready: Ready
@@ -114,12 +115,12 @@ export class PluginWorker {
       ready = await (this.ready ??= this.start())
     } catch (err) {
       this.scheduleIdle()
-      return failure('PLUGIN_UNAVAILABLE', `o plugin ${this.pluginId} não carregou: ${(err as Error).message}`)
+      return failure('PLUGIN_UNAVAILABLE', t('o plugin {pluginId} não carregou: {message}', { pluginId: this.pluginId, message: (err as Error).message }))
     }
     const implemented = { node: ready.nodes, adapter: ready.adapters, exporter: ready.exporters, publisher: ready.publishers }[invocation.kind]
     if (!implemented.includes(invocation.name)) {
       this.scheduleIdle()
-      return failure('PLUGIN_ERROR', `o plugin ${this.pluginId} declara ${WHAT[invocation.kind]} ${invocation.name} no manifesto mas não o exporta`)
+      return failure('PLUGIN_ERROR', t('o plugin {pluginId} declara {x2} {name} no manifesto mas não o exporta', { pluginId: this.pluginId, x2: what()[invocation.kind], name: invocation.name }))
     }
     const child = this.child!
     const id = this.nextId++
@@ -145,12 +146,17 @@ export class PluginWorker {
           id,
           setTimeout(() => {
             if (this.zombies.has(id) && this.child === child) {
-              void this.terminate(`o processo de ${this.pluginId} foi encerrado: uma chamada não parou depois de ${code === 'TIMEOUT' ? 'estourar o tempo' : 'cancelada'}`, true)
+              void this.terminate(
+                code === 'TIMEOUT'
+                  ? t('o processo de {plugin} foi encerrado: uma chamada não parou depois de estourar o tempo', { plugin: this.pluginId })
+                  : t('o processo de {plugin} foi encerrado: uma chamada não parou depois de cancelada', { plugin: this.pluginId }),
+                true
+              )
             }
           }, this.options.graceMs ?? PLUGIN_GRACE_MS)
         )
       }
-      const onAbort = () => stop('ABORTED', 'chamada cancelada')
+      const onAbort = () => stop('ABORTED', t('chamada cancelada'))
       this.calls.set(id, {
         invocation,
         controller,
@@ -158,17 +164,17 @@ export class PluginWorker {
           // O erro que chega depois do tempo do nó é o tempo estourado: o timer do host só não rodou
           // antes (máquina lenta), e o plugin parou pelo próprio limite (o timeout do vm de um laço).
           const late = !outcome.ok && outcome.code === 'PLUGIN_ERROR' && elapsed() >= invocation.context.timeoutMs
-          finish(late ? failure('TIMEOUT', `o plugin não respondeu em ${invocation.context.timeoutMs} ms`, outcome.logs) : { ...outcome, durationMs: elapsed() })
+          finish(late ? failure('TIMEOUT', t('o plugin não respondeu em {timeoutMs} ms', { timeoutMs: invocation.context.timeoutMs }), outcome.logs) : { ...outcome, durationMs: elapsed() })
         }
       })
       invocation.signal?.addEventListener('abort', onAbort, { once: true })
-      timer = setTimeout(() => stop('TIMEOUT', `o plugin não respondeu em ${invocation.context.timeoutMs} ms`), invocation.context.timeoutMs)
+      timer = setTimeout(() => stop('TIMEOUT', t('o plugin não respondeu em {timeoutMs} ms', { timeoutMs: invocation.context.timeoutMs })), invocation.context.timeoutMs)
       this.post(child, { type: 'invoke', id, kind: invocation.kind, name: invocation.name, context: invocation.context })
     })
   }
 
   /** Encerra o processo; chamadas em andamento falham com `reason`. */
-  async terminate(reason = `o plugin ${this.pluginId} foi parado`, crashed = false): Promise<void> {
+  async terminate(reason = t('o plugin {pluginId} foi parado', { pluginId: this.pluginId }), crashed = false): Promise<void> {
     const child = this.child
     if (!child) return
     this.stopping = !crashed
@@ -231,11 +237,11 @@ export class PluginWorker {
       this.log(child, 'error', text.trimEnd())
     })
     child.on('message', (message: WorkerToHost) => this.onMessage(child, message))
-    child.on('error', (err) => this.onExit(child, `o processo de ${this.pluginId} não subiu: ${err.message}`, true))
+    child.on('error', (err) => this.onExit(child, t('o processo de {pluginId} não subiu: {message}', { pluginId: this.pluginId, message: err.message }), true))
     child.on('exit', (code, signal) => {
       const reason = OUT_OF_MEMORY.test(this.stderrTail)
-        ? `o plugin ${this.pluginId} passou do limite de memória do processo`
-        : `o processo de ${this.pluginId} saiu (${signal ? `sinal ${signal}` : `código ${code}`})`
+        ? t('o plugin {pluginId} passou do limite de memória do processo', { pluginId: this.pluginId })
+        : t('o processo de {plugin} saiu ({reason})', { plugin: this.pluginId, reason: signal ? t('sinal {signal}', { signal }) : t('código {code}', { code }) })
       this.onExit(child, reason, !this.stopping)
     })
     this.post(child, { type: 'init', entry, network: this.sandbox.network })
@@ -261,7 +267,7 @@ export class PluginWorker {
         return
       case 'fatal':
         // Exceção solta no plugin: o processo sai logo depois.
-        return this.onExit(child, `o processo de ${this.pluginId} caiu: ${message.message}`, true)
+        return this.onExit(child, t('o processo de {plugin} caiu: {message}', { plugin: this.pluginId, message: message.message }), true)
       case 'log':
         return this.log(child, message.level, message.text)
       case 'result': {
@@ -315,7 +321,7 @@ export class PluginWorker {
   private post(child: ChildProcess, message: HostToWorker): void {
     try {
       if (child.connected) child.send(message)
-      else if (message.type === 'invoke') this.calls.get(message.id)?.finish({ ok: false, code: 'PLUGIN_CRASHED', message: `o processo de ${this.pluginId} não está mais conectado`, logs: '', durationMs: 0 })
+      else if (message.type === 'invoke') this.calls.get(message.id)?.finish({ ok: false, code: 'PLUGIN_CRASHED', message: t('o processo de {pluginId} não está mais conectado', { pluginId: this.pluginId }), logs: '', durationMs: 0 })
     } catch (err) {
       // Valor que não vira JSON: falha só esta chamada.
       if (message.type === 'invoke') {
@@ -327,7 +333,7 @@ export class PluginWorker {
   private log(child: ChildProcess, level: string, text: string): void {
     if (!text) return
     if (this.options.onLog) return this.options.onLog(level, text)
-    const line = `[plugin ${this.pluginId}${child === this.child ? '' : ' (encerrado)'}] ${text}`
+    const line = `[plugin ${this.pluginId}${child === this.child ? '' : ` ${t('(encerrado)')}`}] ${text}`
     if (level === 'error' || level === 'warn') console.error(line)
     else console.log(line)
   }

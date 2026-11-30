@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { vaultKey, type KeyStoreKind } from './keychain'
 import { defaultUserDataDir } from './paths'
 import { SECRETS_FILE } from './secrets'
+import { t } from './i18n'
 
 /**
  * Cofre local de segredos: os valores reais das variáveis isSecret, um objeto
@@ -35,14 +36,14 @@ interface VaultFile {
   data: string
 }
 
-const KEY_STORE_LABEL: Record<KeyStoreKind, string> = {
+const keyStoreLabel = (): Record<KeyStoreKind, string> => ({
   env: 'VVPOST_VAULT_KEY',
-  'macos-keychain': 'Keychain do macOS',
-  'windows-credential': 'Gerenciador de Credenciais do Windows',
-  'windows-dpapi': 'DPAPI do Windows',
+  'macos-keychain': t('Keychain do macOS'),
+  'windows-credential': t('Gerenciador de Credenciais do Windows'),
+  'windows-dpapi': t('DPAPI do Windows'),
   libsecret: 'Secret Service (libsecret)',
-  file: 'arquivo de chave da pasta do cofre'
-}
+  file: t('arquivo de chave da pasta do cofre')
+})
 
 export class VaultError extends Error {}
 
@@ -91,14 +92,14 @@ async function readEncrypted(file: string, env: NodeJS.ProcessEnv): Promise<Secr
   try {
     doc = JSON.parse(await readFile(file, 'utf8')) as VaultFile
   } catch (err) {
-    throw new VaultError(`O ${VAULT_LABEL} (${file}) não é um JSON válido: ${(err as Error).message}`)
+    throw new VaultError(t('O cofre local ({file}) não é um JSON válido: {message}', { file, message: (err as Error).message }))
   }
-  if (doc?.vault !== 1) throw new VaultError(`O ${VAULT_LABEL} (${file}) está num formato desconhecido.`)
+  if (doc?.vault !== 1) throw new VaultError(t('O cofre local ({file}) está num formato desconhecido.', { file }))
   const key = await vaultKey(vaultDir(env), env)
   if (key.id !== doc.keyId) {
     throw new VaultError(
-      `O ${VAULT_LABEL} desta pasta foi cifrado com a chave do ${KEY_STORE_LABEL[doc.keyStore] ?? doc.keyStore}, que não está disponível ` +
-        `aqui (agora vale a do ${KEY_STORE_LABEL[key.kind]}). Rode no mesmo usuário e sessão em que o cofre foi criado.`
+      t('O cofre local desta pasta foi cifrado com a chave do {x2}, que não está disponível ', { x2: keyStoreLabel()[doc.keyStore] ?? doc.keyStore }) +
+        t('aqui (agora vale a do {x1}). Rode no mesmo usuário e sessão em que o cofre foi criado.', { x1: keyStoreLabel()[key.kind] })
     )
   }
   let store: SecretsStore
@@ -109,7 +110,7 @@ async function readEncrypted(file: string, env: NodeJS.ProcessEnv): Promise<Secr
     const plain = Buffer.concat([decipher.update(Buffer.from(doc.data, 'base64')), decipher.final()])
     store = clean(JSON.parse(plain.toString('utf8')))
   } catch {
-    throw new VaultError(`O ${VAULT_LABEL} (${file}) não abriu: o arquivo foi alterado ou está corrompido.`)
+    throw new VaultError(t('O cofre local ({file}) não abriu: o arquivo foi alterado ou está corrompido.', { file }))
   }
   decoded.set(file, { mtimeMs: info.mtimeMs, size: info.size, store })
   return structuredClone(store)
@@ -168,14 +169,14 @@ async function migrateLegacy(dir: string, file: string, env: NodeJS.ProcessEnv):
   try {
     parsed = JSON.parse(text)
   } catch (err) {
-    throw new VaultError(`${LEGACY_SECRETS_FILE} não é um JSON válido (${(err as Error).message}); corrija para ele migrar para o ${VAULT_LABEL}.`)
+    throw new VaultError(t('{LEGACY_SECRETS_FILE} não é um JSON válido ({message}); corrija para ele migrar para o cofre local.', { LEGACY_SECRETS_FILE, message: (err as Error).message }))
   }
-  if (!isObject(parsed)) throw new VaultError(`${LEGACY_SECRETS_FILE} deve ser um objeto { "<id do ambiente>": { "VAR": "valor" } }.`)
+  if (!isObject(parsed)) throw new VaultError(`${LEGACY_SECRETS_FILE} ${t('deve ser um objeto { "<id do ambiente>": { "VAR": "valor" } }.')}`)
   const store = await readEncrypted(file, env)
   for (const [envId, vars] of Object.entries(clean(parsed))) store[envId] = { ...store[envId], ...vars }
   await writeEncrypted(dir, file, store, env)
   const check = await readEncrypted(file, env)
-  if (JSON.stringify(check) !== JSON.stringify(store)) throw new VaultError(`O ${VAULT_LABEL} não confirmou a migração; ${LEGACY_SECRETS_FILE} foi mantido.`)
+  if (JSON.stringify(check) !== JSON.stringify(store)) throw new VaultError(t('O cofre local não confirmou a migração; {LEGACY_SECRETS_FILE} foi mantido.', { LEGACY_SECRETS_FILE }))
   await unlink(legacy)
 }
 
@@ -211,5 +212,5 @@ export async function updateVault(
 /** Onde está o cofre da pasta e onde fica a chave, para a interface (sem nenhum valor). */
 export async function vaultInfo(dir: string, env: NodeJS.ProcessEnv = process.env): Promise<{ file: string; keyStore: string }> {
   const key = await vaultKey(vaultDir(env), env)
-  return { file: await vaultFile(dir, env), keyStore: KEY_STORE_LABEL[key.kind] }
+  return { file: await vaultFile(dir, env), keyStore: keyStoreLabel()[key.kind] }
 }

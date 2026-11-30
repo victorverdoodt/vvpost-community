@@ -80,8 +80,7 @@ export async function serveWebhooks(
     import('@vvpost/core/policy/request-policy')
   ])
   const inbox = createWebhookInbox({ maxEvents: (await loadWebhooksConfig(core.workspaceDir)).maxEvents })
-  // i18n-ignore-next-line: o actor entra nas mensagens do core, que ainda não passam pelo t().
-  const guard = policy.createRequestGuard({ actor: 'um webhook', ...policy.WEBHOOK_POLICY_DEFAULTS })
+  const guard = policy.createRequestGuard({ actor: t('um webhook'), ...policy.WEBHOOK_POLICY_DEFAULTS })
   const out = (line: string) => io.stdout(`${sanitizer.text(line)}\n`)
   // Com a máscara para pessoas ligada, a URL e a query do evento saem sem os dados pessoais.
   const [ws, { peopleMasker }, { featureDenial }, view] = await Promise.all([

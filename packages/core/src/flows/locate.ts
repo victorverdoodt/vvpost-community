@@ -1,4 +1,5 @@
 import type { FlowNode } from '@vvpost/schemas'
+import { t } from '../i18n'
 
 /**
  * Erro ligado à propriedade do nó que o causou: a partir do código e da
@@ -8,7 +9,7 @@ import type { FlowNode } from '@vvpost/schemas'
  */
 export function locateProperty(node: FlowNode, code: string, message: string): string | undefined {
   if (code === 'PYTHON_ERROR' && node.type === 'python') return 'python.code'
-  if (code === 'PYTHON_NOT_FOUND' && node.type === 'python' && node.python.version && message.startsWith('O nó pede o Python')) return 'python.version'
+  if (code === 'PYTHON_NOT_FOUND' && node.type === 'python' && node.python.version && message.startsWith(t('O nó pede o Python'))) return 'python.version'
   if (node.type === 'request') {
     if (/não tem o endpoint/.test(message)) return 'request.endpoint'
     if (/conector "[^"]*" não existe|herda de|herança/.test(message)) return 'request.connector'

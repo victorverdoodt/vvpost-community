@@ -1,4 +1,5 @@
 import { BASE_MODE, colorDistance, formatTokenValue, parseColor, parseDimension, toHex, type BrandFile, type BrandItem, type BrandToken, type Rgba } from './tokens'
+import { t } from '../i18n'
 
 /**
  * O código do frontend contra os tokens (docs/brand.md). Leitura de texto e de CSS, sem entender
@@ -56,7 +57,7 @@ export function brandScanContext(files: BrandFile[]): BrandScanContext {
       const token = f.tokens.find((t) => t.name === name)
       if (!token || token.resolved === undefined) continue
       for (const target of targets) ctx.targets.set(target, { token, values: [token.resolved, ...Object.values(token.modes ?? {})], file: f })
-      ctx.usage.set(name, targets.map((t) => (t.startsWith('--') ? `var(${t})` : `theme.${t}`)).join(' ou '))
+      ctx.usage.set(name, targets.map((t) => (t.startsWith('--') ? `var(${t})` : `theme.${t}`)).join(t(' ou ')))
     }
   }
   return ctx
@@ -128,8 +129,8 @@ export function scanBrandSource(file: string, text: string, ctx: BrandScanContex
         const use = ctx.usage.get(exact.token.name)
         push({
           code: 'brand-hardcoded-color',
-          message: `cor escrita à mão que é o token ${exact.token.name}${exact.mode === BASE_MODE ? '' : ` (modo ${exact.mode})`}`,
-          hint: `Use ${use ?? `o token ${exact.token.name}`} em vez do literal: quando a marca mudar, esta tela muda junto.`,
+          message: t('cor escrita à mão que é o token {name}{x2}', { name: exact.token.name, x2: exact.mode === BASE_MODE ? '' : ` (modo ${exact.mode})` }),
+          hint: t('Use {x1} em vez do literal: quando a marca mudar, esta tela muda junto.', { x1: use ?? `o token ${exact.token.name}` }),
           file,
           line,
           label: m[0],
@@ -140,10 +141,10 @@ export function scanBrandSource(file: string, text: string, ctx: BrandScanContex
       const near = nearest(color, ctx)
       push({
         code: 'brand-unknown-color',
-        message: 'cor escrita à mão que não é da marca',
+        message: t('cor escrita à mão que não é da marca'),
         hint: near
-          ? `A cor da marca mais próxima é ${near.token.name} (${near.hex})${near.distance < NEAR ? ', quase igual' : ''}${ctx.usage.get(near.token.name) ? `: use ${ctx.usage.get(near.token.name)}` : ''}. Se a cor é nova de propósito, crie o token no brand/*.tokens.json.`
-          : 'Crie o token no brand/*.tokens.json ou use um que já existe.',
+          ? t('A cor da marca mais próxima é {name} ({hex}){x3}{x4}. Se a cor é nova de propósito, crie o token no brand/*.tokens.json.', { name: near.token.name, hex: near.hex, x3: near.distance < NEAR ? ', quase igual' : '', x4: ctx.usage.get(near.token.name) ? `: use ${ctx.usage.get(near.token.name)}` : '' })
+          : t('Crie o token no brand/*.tokens.json ou use um que já existe.'),
         file,
         line,
         label: m[0],
@@ -158,8 +159,8 @@ export function scanBrandSource(file: string, text: string, ctx: BrandScanContex
         if (!first || GENERIC_FONTS.has(first.toLowerCase()) || ctx.fonts.has(first.toLowerCase())) continue
         push({
           code: 'brand-font',
-          message: `a fonte "${first}" não está nos tokens da marca`,
-          hint: `As fontes da marca: ${[...ctx.fonts].slice(0, 6).join(', ')}. Use a do token (fontFamily) ou crie o token se a fonte é nova de propósito.`,
+          message: t('a fonte "{first}" não está nos tokens da marca', { first }),
+          hint: t('As fontes da marca: {x1}. Use a do token (fontFamily) ou crie o token se a fonte é nova de propósito.', { x1: [...ctx.fonts].slice(0, 6).join(', ') }),
           file,
           line,
           label: first
@@ -194,8 +195,8 @@ function offScale(raw: string, ctx: BrandScanContext): Omit<BrandItem, 'file'>[]
       const scale = [...new Set(ctx.spacing.map((x) => x.px))].sort((a, b) => a - b).map((x) => `${x}px`)
       out.push({
         code: 'brand-spacing',
-        message: `${m[1]} de ${d[0]} fora da escala de espaçamento`,
-        hint: `O mais perto na escala é ${near.token.name} (${near.label})${use ? `: use ${use}` : ''}. A escala: ${scale.slice(0, 12).join(', ')}. Se o valor é novo de propósito, crie o token no brand/*.tokens.json.`,
+        message: t('{x1} de {x2} fora da escala de espaçamento', { x1: m[1], x2: d[0] }),
+        hint: t('O mais perto na escala é {name} ({label}){x3}. A escala: {x4}. Se o valor é novo de propósito, crie o token no brand/*.tokens.json.', { name: near.token.name, label: near.label, x3: use ? `: use ${use}` : '', x4: scale.slice(0, 12).join(', ') }),
         label: d[0],
         token: near.token.name
       })
@@ -208,8 +209,8 @@ function drift(file: string, line: number, target: string, value: string, entry:
   const expected = [...new Set(entry.values.map(formatTokenValue))]
   return {
     code: 'brand-code-drift',
-    message: `vale ${value}, mas o token ${entry.token.name} é ${expected.join(' ou ')}`,
-    hint: `Troque por ${expected[0]} (o valor de ${entry.token.name} em ${entry.file.file}), ou mude o token se a marca mudou: o arquivo de tokens é a fonte.`,
+    message: t('vale {value}, mas o token {name} é {x3}', { value, name: entry.token.name, x3: expected.join(t(' ou ')) }),
+    hint: t('Troque por {x1} (o valor de {name} em {file}), ou mude o token se a marca mudou: o arquivo de tokens é a fonte.', { x1: expected[0], name: entry.token.name, file: entry.file.file }),
     file,
     line,
     label: target,

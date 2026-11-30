@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Os rulesets embutidos, no mesmo formato do arquivo do time. `vvpost:recommended` olha o workspace
  * (conectores, endpoints, cenários, ambientes, fluxos e páginas de docs/); `spectral:oas` é um
@@ -8,79 +9,80 @@
 const ENDPOINTS = '$.connectors[*].endpoints[*]'
 const NAMED = ['$.connectors[*]', ENDPOINTS, `${ENDPOINTS}.scenarios[*]`, '$.flows[*]', '$.environments[*]']
 
-const VVPOST_RULES = {
+// Funções, não constantes: as mensagens saem no idioma em uso quando o ruleset é lido.
+const vvpostRules = () => ({
   // --- Estilo e padronização ---
   'connector-description': {
-    description: 'Conector com descrição',
-    message: 'conector sem descrição',
-    hint: 'Escreva em "description" para que serve o conector: é o começo da documentação dele.',
+    description: t('Conector com descrição'),
+    message: t('conector sem descrição'),
+    hint: t('Escreva em "description" para que serve o conector: é o começo da documentação dele.'),
     severity: 'warn',
     given: '$.connectors[*]',
     then: { field: 'description', function: 'truthy' }
   },
   'endpoint-description': {
-    description: 'Endpoint com descrição',
-    message: 'endpoint sem descrição',
-    hint: 'Escreva em "description" o que o endpoint faz e quando usar; a documentação e o agente partem dela.',
+    description: t('Endpoint com descrição'),
+    message: t('endpoint sem descrição'),
+    hint: t('Escreva em "description" o que o endpoint faz e quando usar; a documentação e o agente partem dela.'),
     severity: 'warn',
     given: ENDPOINTS,
     then: { field: 'description', function: 'truthy' }
   },
   'path-kebab-case': {
-    description: 'Caminho em minúsculas, com hífen entre as palavras',
-    message: 'caminho {{value}} fora do kebab-case',
-    hint: 'Use minúsculas e hífen nos trechos fixos do caminho (/pedidos-pendentes); os parâmetros ficam em {nome}.',
+    description: t('Caminho em minúsculas, com hífen entre as palavras'),
+    message: t('caminho {{value}} fora do kebab-case'),
+    hint: t('Use minúsculas e hífen nos trechos fixos do caminho (/pedidos-pendentes); os parâmetros ficam em {nome}.', { nome: `{${t('nome')}}` }),
     severity: 'warn',
     given: `${ENDPOINTS}.path`,
     then: { function: 'pattern', functionOptions: { match: '^(\\/([a-z0-9][a-z0-9.~-]*|\\{[^{}/]+\\}|\\{\\{[^{}/]+\\}\\}|:[A-Za-z_]\\w*))*\\/?(\\?.*)?$' } }
   },
   'path-no-trailing-slash': {
-    description: 'Caminho sem barra no fim',
-    message: 'caminho {{value}} termina com /',
-    hint: 'Tire a barra do fim: /pedidos e /pedidos/ viram rotas diferentes em muitos servidores.',
+    description: t('Caminho sem barra no fim'),
+    message: t('caminho {{value}} termina com /'),
+    hint: t('Tire a barra do fim: /pedidos e /pedidos/ viram rotas diferentes em muitos servidores.'),
     severity: 'warn',
     given: `${ENDPOINTS}.path`,
     then: { function: 'pattern', functionOptions: { notMatch: '.+\\/$' } }
   },
   'path-no-query-string': {
-    description: 'Query fora do caminho',
-    message: 'caminho {{value}} com query string',
-    hint: 'Passe os parâmetros de query em "query" do endpoint, não no caminho.',
+    description: t('Query fora do caminho'),
+    message: t('caminho {{value}} com query string'),
+    hint: t('Passe os parâmetros de query em "query" do endpoint, não no caminho.'),
     severity: 'warn',
     given: `${ENDPOINTS}.path`,
     then: { function: 'pattern', functionOptions: { notMatch: '\\?' } }
   },
   'path-params-camel-case': {
-    description: 'Parâmetros do caminho em camelCase',
-    message: 'parâmetro do caminho {{value}} fora do camelCase',
-    hint: 'Escreva os parâmetros como {pedidoId}. Ligue a regra no ruleset do time se for a convenção.',
+    description: t('Parâmetros do caminho em camelCase'),
+    message: t('parâmetro do caminho {{value}} fora do camelCase'),
+    hint: t('Escreva os parâmetros como {pedidoId}. Ligue a regra no ruleset do time se for a convenção.', { pedidoId: `{${t('pedidoId')}}` }),
     severity: 'info',
     recommended: false,
     given: `${ENDPOINTS}.path`,
     then: { function: 'pattern', functionOptions: { notMatch: '(^|\\/)\\{(?![a-z][a-zA-Z0-9]*\\})(?!\\{)[^{}\\/]+\\}(?=\\/|$)' } }
   },
   'name-capitalized': {
-    description: 'Nome começando com maiúscula',
-    message: 'nome {{value}} começa com minúscula',
-    hint: 'Comece o nome com maiúscula: é o título na documentação e no catálogo.',
+    description: t('Nome começando com maiúscula'),
+    message: t('nome {{value}} começa com minúscula'),
+    hint: t('Comece o nome com maiúscula: é o título na documentação e no catálogo.'),
     severity: 'info',
     recommended: false,
     given: NAMED,
     then: { field: 'name', function: 'pattern', functionOptions: { match: '/^[\\p{Lu}\\p{N}{]/u' } }
   },
   'flow-description': {
-    description: 'Fluxo com descrição',
-    message: 'fluxo sem descrição',
-    hint: 'Diga em "description" o processo que o fluxo cobre; ele aparece no mapa da documentação.',
+    description: t('Fluxo com descrição'),
+    message: t('fluxo sem descrição'),
+    hint: t('Diga em "description" o processo que o fluxo cobre; ele aparece no mapa da documentação.'),
     severity: 'info',
     given: '$.flows[*]',
     then: { field: 'description', function: 'truthy' }
   },
   // --- Erros comuns ---
   'endpoint-example': {
-    description: 'Endpoint com resposta de exemplo',
-    message: 'endpoint sem resposta de exemplo',
-    hint: 'Salve uma resposta de exemplo (examples): a documentação mostra, o mock serve e o matchesExample confere.',
+    description: t('Endpoint com resposta de exemplo'),
+    message: t('endpoint sem resposta de exemplo'),
+    hint: t('Salve uma resposta de exemplo (examples): a documentação mostra, o mock serve e o matchesExample confere.'),
     severity: 'warn',
     given: `$.connectors[*].endpoints[?(!@.plugin)]`,
     then: [
@@ -89,17 +91,17 @@ const VVPOST_RULES = {
     ]
   },
   'endpoint-success-example': {
-    description: 'Exemplo de sucesso entre as respostas de exemplo',
-    message: 'nenhuma resposta de exemplo com status 2xx',
-    hint: 'Inclua o exemplo da resposta de sucesso: é o que o mock devolve por padrão.',
+    description: t('Exemplo de sucesso entre as respostas de exemplo'),
+    message: t('nenhuma resposta de exemplo com status 2xx'),
+    hint: t('Inclua o exemplo da resposta de sucesso: é o que o mock devolve por padrão.'),
     severity: 'info',
     given: `$.connectors[*].endpoints[?(!@.plugin)]`,
     then: { field: 'examples', function: 'schema', functionOptions: { schema: { type: 'array', contains: { type: 'object', properties: { status: { minimum: 200, maximum: 299 } } } } } }
   },
   'endpoint-scenario': {
-    description: 'Endpoint com cenário de teste',
-    message: 'endpoint sem cenário de teste',
-    hint: 'Crie ao menos um cenário com asserções: é o que o vvpost run roda no CI.',
+    description: t('Endpoint com cenário de teste'),
+    message: t('endpoint sem cenário de teste'),
+    hint: t('Crie ao menos um cenário com asserções: é o que o vvpost run roda no CI.'),
     severity: 'warn',
     given: ENDPOINTS,
     then: [
@@ -108,73 +110,73 @@ const VVPOST_RULES = {
     ]
   },
   'endpoint-requires-auth': {
-    description: 'Endpoint que diz se exige autenticação',
-    message: 'endpoint sem requiresAuth',
-    hint: 'Marque "requiresAuth": true se ele exige credencial, ou false se é público: o vvpost run confere que sem credencial ele dá 401/403, ou que funciona. A importação da OpenAPI preenche pelo security da operação.',
+    description: t('Endpoint que diz se exige autenticação'),
+    message: t('endpoint sem requiresAuth'),
+    hint: t('Marque "requiresAuth": true se ele exige credencial, ou false se é público: o vvpost run confere que sem credencial ele dá 401/403, ou que funciona. A importação da OpenAPI preenche pelo security da operação.'),
     severity: 'info',
     given: `$.connectors[*].endpoints[?(!@.plugin)]`,
     then: { field: 'requiresAuth', function: 'defined' }
   },
   'scenario-status-assertion': {
-    description: 'Cenário que confere o status',
-    message: 'cenário sem asserção de status',
-    hint: 'Acrescente uma asserção com target "status": sem ela, um 500 com corpo parecido passa.',
+    description: t('Cenário que confere o status'),
+    message: t('cenário sem asserção de status'),
+    hint: t('Acrescente uma asserção com target "status": sem ela, um 500 com corpo parecido passa.'),
     severity: 'info',
     given: `${ENDPOINTS}.scenarios[*]`,
     then: { field: 'assertions', function: 'schema', functionOptions: { schema: { type: 'array', contains: { type: 'object', properties: { target: { const: 'status' } }, required: ['target'] } } } }
   },
   'example-schema': {
-    description: 'Resposta de exemplo com schema',
-    message: 'resposta de exemplo sem schema',
-    hint: 'Defina o "schema" do exemplo: a documentação mostra os campos e o vvpost validate confere o exemplo com ele.',
+    description: t('Resposta de exemplo com schema'),
+    message: t('resposta de exemplo sem schema'),
+    hint: t('Defina o "schema" do exemplo: a documentação mostra os campos e o vvpost validate confere o exemplo com ele.'),
     severity: 'warn',
     given: `${ENDPOINTS}.examples[?(@.body !== undefined && @.body !== null && @.body !== '')]`,
     then: { field: 'schema', function: 'truthy' }
   },
   'secret-not-marked': {
-    description: 'Variável com nome de credencial marcada como segredo',
-    message: 'variável com nome de credencial sem isSecret',
-    hint: 'Marque "isSecret": true para o valor ir ao cofre e sair dos exports e do Git.',
+    description: t('Variável com nome de credencial marcada como segredo'),
+    message: t('variável com nome de credencial sem isSecret'),
+    hint: t('Marque "isSecret": true para o valor ir ao cofre e sair dos exports e do Git.'),
     severity: 'warn',
     given: '$.environments[*].variables[?(@property.match(/(secret|senha|password|passwd|token|api[-_]?key|private[-_]?key|credential)$/i))]',
     then: { field: 'isSecret', function: 'truthy' }
   },
   'connector-auth-consistent': {
-    description: 'Endpoints do conector usando a mesma auth',
+    description: t('Endpoints do conector usando a mesma auth'),
     message: '{{error}}',
     severity: 'warn',
     given: '$.auth[*]',
     then: { function: 'authConsistency' }
   },
   'doc-references-endpoint': {
-    description: 'Página de documentação ligada ao catálogo',
-    message: 'a página não cita nenhum endpoint',
-    hint: 'Ligue a página ao que ela explica: {{> endpoint <conector>/<endpoint>}}, {{> connector <id>}} ou o id <conector>/<endpoint> no texto.',
+    description: t('Página de documentação ligada ao catálogo'),
+    message: t('a página não cita nenhum endpoint'),
+    hint: t('Ligue a página ao que ela explica: {{> endpoint <conector>/<endpoint>}}, {{> connector <id>}} ou o id <conector>/<endpoint> no texto.'),
     severity: 'info',
     given: '$.docs[*]',
     then: { field: 'references.endpoints', function: 'length', functionOptions: { min: 1 } }
   },
   // --- Documentação de arquitetura que ficou velha ($.drift, docs/documentation.md) ---
-  ...drift('c4-binding-unknown', 'Anotação do C4 ligada a algo que existe', 'error'),
-  ...drift('c4-connector-missing', 'Conector do projeto num diagrama C4', 'warn'),
-  ...drift('c4-flow-missing', 'Fluxo no diagrama C4 que pede todos (cover flows)', 'warn'),
-  ...drift('c4-relation-missing', 'Relação no C4 entre o fluxo e os conectores que ele chama', 'warn'),
-  ...drift('c4-relation-stale', 'Relação no C4 que o fluxo não faz mais', 'info'),
-  ...drift('c4-relation-unknown-element', 'Relação do C4 entre elementos declarados', 'warn'),
-  ...drift('c4-element-ambiguous', 'Elemento do C4 com nome de um só item do catálogo', 'hint'),
-  ...drift('doc-unknown-reference', 'Citação no texto de conector, endpoint ou fluxo que existe', 'warn'),
-  ...drift('doc-code-map', 'Cópia do mapa do código (<!-- vvpost:codemap pasta -->) com as áreas e os arquivos que o código tem', 'warn'),
-  ...drift('hint-doc-missing', 'Dica (hints) que aponta para uma página e uma seção que existem em docs/', 'warn'),
-  ...drift('doc-stale-since-change', 'Página de arquitetura revisada depois da última mudança estrutural do que ela mostra', 'info'),
+  ...drift('c4-binding-unknown', t('Anotação do C4 ligada a algo que existe'), 'error'),
+  ...drift('c4-connector-missing', t('Conector do projeto num diagrama C4'), 'warn'),
+  ...drift('c4-flow-missing', t('Fluxo no diagrama C4 que pede todos (cover flows)'), 'warn'),
+  ...drift('c4-relation-missing', t('Relação no C4 entre o fluxo e os conectores que ele chama'), 'warn'),
+  ...drift('c4-relation-stale', t('Relação no C4 que o fluxo não faz mais'), 'info'),
+  ...drift('c4-relation-unknown-element', t('Relação do C4 entre elementos declarados'), 'warn'),
+  ...drift('c4-element-ambiguous', t('Elemento do C4 com nome de um só item do catálogo'), 'hint'),
+  ...drift('doc-unknown-reference', t('Citação no texto de conector, endpoint ou fluxo que existe'), 'warn'),
+  ...drift('doc-code-map', t('Cópia do mapa do código (<!-- vvpost:codemap pasta -->) com as áreas e os arquivos que o código tem'), 'warn'),
+  ...drift('hint-doc-missing', t('Dica (hints) que aponta para uma página e uma seção que existem em docs/'), 'warn'),
+  ...drift('doc-stale-since-change', t('Página de arquitetura revisada depois da última mudança estrutural do que ela mostra'), 'info'),
   // --- Marca e produto: tokens e o código do frontend ($.brand, docs/brand.md) ---
-  ...brand('tokens-invalid', 'Arquivo de tokens no formato DTCG, com alias que resolvem e tipos válidos', 'error'),
-  ...brand('tokens-contrast', 'Par de cores de $extensions.vvpost.contrast com o contraste mínimo em cada modo', 'error'),
-  ...brand('brand-code-drift', 'Tema no código (variável CSS ou createTheme) com o valor do token mapeado em $extensions.vvpost.code', 'error'),
-  ...brand('brand-hardcoded-color', 'Cor da marca usada pelo token, não escrita à mão', 'warn'),
-  ...brand('brand-unknown-color', 'Cor no código que é da marca', 'warn'),
-  ...brand('brand-font', 'Fonte no código que está nos tokens da marca', 'warn'),
-  ...brand('brand-spacing', 'Espaçamento (margin, padding, gap) na escala dos tokens da marca', 'warn')
-}
+  ...brand('tokens-invalid', t('Arquivo de tokens no formato DTCG, com alias que resolvem e tipos válidos'), 'error'),
+  ...brand('tokens-contrast', t('Par de cores de $extensions.vvpost.contrast com o contraste mínimo em cada modo'), 'error'),
+  ...brand('brand-code-drift', t('Tema no código (variável CSS ou createTheme) com o valor do token mapeado em $extensions.vvpost.code'), 'error'),
+  ...brand('brand-hardcoded-color', t('Cor da marca usada pelo token, não escrita à mão'), 'warn'),
+  ...brand('brand-unknown-color', t('Cor no código que é da marca'), 'warn'),
+  ...brand('brand-font', t('Fonte no código que está nos tokens da marca'), 'warn'),
+  ...brand('brand-spacing', t('Espaçamento (margin, padding, gap) na escala dos tokens da marca'), 'warn')
+})
 
 /** Regra que reporta um tipo de achado da marca; a mensagem e o hint vêm do item. */
 function brand(code: string, description: string, severity: string): Record<string, unknown> {
@@ -189,26 +191,26 @@ function drift(code: string, description: string, severity: string): Record<stri
 const OPERATIONS = '$.paths[*][get,put,post,delete,options,head,patch,trace]'
 
 /** Recorte das regras recomendadas do spectral:oas (mesmos nomes), para a spec exportada. */
-const OAS_RULES = {
+const oasRules = () => ({
   'info-contact': {
-    description: 'Info object must have "contact" object.',
-    message: 'a spec não tem info.contact',
+    description: 'Info object must have "contact" object.', // i18n-ignore: o texto do Spectral
+    message: t('a spec não tem info.contact'),
     severity: 'warn',
     given: '$.info',
     then: { field: 'contact', function: 'truthy' }
   },
   'info-description': {
-    description: 'Info "description" must be present and non-empty string.',
-    message: 'a spec não tem info.description',
-    hint: 'A descrição da spec sai da descrição do pacote ou do conector raiz.',
+    description: 'Info "description" must be present and non-empty string.', // i18n-ignore: o texto do Spectral
+    message: t('a spec não tem info.description'),
+    hint: t('A descrição da spec sai da descrição do pacote ou do conector raiz.'),
     severity: 'warn',
     given: '$.info',
     then: { field: 'description', function: 'truthy' }
   },
   'oas3-api-servers': {
-    description: 'OpenAPI "servers" must be present and non-empty array.',
-    message: 'a spec saiu sem servers',
-    hint: 'Defina a URL base (baseUrl) no conector raiz.',
+    description: t('OpenAPI "servers" must be present and non-empty array.'),
+    message: t('a spec saiu sem servers'),
+    hint: t('Defina a URL base (baseUrl) no conector raiz.'),
     severity: 'warn',
     given: '$',
     then: [
@@ -217,99 +219,103 @@ const OAS_RULES = {
     ]
   },
   'openapi-tags': {
-    description: 'OpenAPI object must have non-empty "tags" array.',
-    message: 'a spec não tem tags',
+    description: t('OpenAPI object must have non-empty "tags" array.'),
+    message: t('a spec não tem tags'),
     severity: 'warn',
     recommended: false,
     given: '$',
     then: [{ field: 'tags', function: 'truthy' }]
   },
   'tag-description': {
-    description: 'Tag object must have "description".',
-    message: 'tag sem descrição',
-    hint: 'A tag é o conector: escreva a descrição dele.',
+    description: 'Tag object must have "description".', // i18n-ignore: o texto do Spectral
+    message: t('tag sem descrição'),
+    hint: t('A tag é o conector: escreva a descrição dele.'),
     severity: 'warn',
     given: '$.tags[*]',
     then: { field: 'description', function: 'truthy' }
   },
   'operation-description': {
-    description: 'Operation "description" must be present and non-empty string.',
-    message: 'operação sem descrição',
+    description: 'Operation "description" must be present and non-empty string.', // i18n-ignore: o texto do Spectral
+    message: t('operação sem descrição'),
     severity: 'warn',
     given: OPERATIONS,
     then: { field: 'description', function: 'truthy' }
   },
   'operation-operationId': {
-    description: 'Operation must have "operationId".',
-    message: 'operação sem operationId',
+    description: 'Operation must have "operationId".', // i18n-ignore: o texto do Spectral
+    message: t('operação sem operationId'),
     severity: 'warn',
     given: OPERATIONS,
     then: { field: 'operationId', function: 'truthy' }
   },
   'operation-success-response': {
-    description: 'Operation must have at least one "2xx" or "3xx" response.',
-    message: 'operação sem resposta 2xx ou 3xx',
-    hint: 'As respostas da spec saem das respostas de exemplo do endpoint: salve a de sucesso.',
+    description: 'Operation must have at least one "2xx" or "3xx" response.', // i18n-ignore: o texto do Spectral
+    message: t('operação sem resposta 2xx ou 3xx'),
+    hint: t('As respostas da spec saem das respostas de exemplo do endpoint: salve a de sucesso.'),
     severity: 'warn',
     given: OPERATIONS,
     then: { field: 'responses', function: 'oasOpSuccessResponse' }
   },
   'operation-tags': {
-    description: 'Operation must have non-empty "tags" array.',
-    message: 'operação sem tag',
+    description: 'Operation must have non-empty "tags" array.', // i18n-ignore: o texto do Spectral
+    message: t('operação sem tag'),
     severity: 'warn',
     recommended: false,
     given: OPERATIONS,
     then: { field: 'tags', function: 'truthy' }
   },
   'path-params': {
-    description: 'Path parameters must be defined and valid.',
+    description: 'Path parameters must be defined and valid.', // i18n-ignore: o texto do Spectral
     message: '{{error}}',
-    hint: 'Os parâmetros de caminho saem das variáveis {nome} do path do endpoint; dois endpoints no mesmo caminho precisam usar o mesmo nome de variável.',
+    hint: t('Os parâmetros de caminho saem das variáveis {nome} do path do endpoint; dois endpoints no mesmo caminho precisam usar o mesmo nome de variável.', { nome: `{${t('nome')}}` }),
     severity: 'error',
     given: '$.paths',
     then: { function: 'oasPathParam' }
   },
   'operation-parameters': {
-    description: 'Operation parameters are unique and non-repeating.',
+    description: 'Operation parameters are unique and non-repeating.', // i18n-ignore: o texto do Spectral
     message: '{{error}}',
-    hint: 'Os parâmetros vêm da query e dos headers do endpoint e do conector: deixe cada nome uma vez só.',
+    hint: t('Os parâmetros vêm da query e dos headers do endpoint e do conector: deixe cada nome uma vez só.'),
     severity: 'warn',
     given: `${OPERATIONS}.parameters`,
     then: { function: 'oasOpParams' }
   },
   'path-keys-no-trailing-slash': {
-    description: 'Path must not end with slash.',
-    message: 'caminho {{property}} termina com /',
+    description: 'Path must not end with slash.', // i18n-ignore: o texto do Spectral
+    message: t('caminho {{property}} termina com /'),
     severity: 'warn',
     given: '$.paths',
     then: { field: '@key', function: 'pattern', functionOptions: { notMatch: '.+\\/$' } }
   },
   'no-script-tags-in-markdown': {
-    description: 'Markdown descriptions must not have "<script>" tags.',
-    message: 'descrição com <script>',
+    description: 'Markdown descriptions must not have "<script>" tags.', // i18n-ignore: o texto do Spectral
+    message: t('descrição com <script>'),
     severity: 'warn',
     given: '$..description',
     then: { function: 'pattern', functionOptions: { notMatch: '<script' } }
   },
   'no-eval-in-markdown': {
-    description: 'Markdown descriptions must not have "eval(".',
-    message: 'descrição com eval(',
+    description: 'Markdown descriptions must not have "eval(".', // i18n-ignore: o texto do Spectral
+    message: t('descrição com eval('),
     severity: 'warn',
     given: '$..description',
     then: { function: 'pattern', functionOptions: { notMatch: 'eval\\(' } }
   },
   'duplicated-entry-in-enum': {
-    description: 'Enum values must not have duplicate entry.',
-    message: 'enum com valor repetido',
+    description: 'Enum values must not have duplicate entry.', // i18n-ignore: o texto do Spectral
+    message: t('enum com valor repetido'),
     severity: 'warn',
     given: '$..enum',
     then: { function: 'uniqueItems' }
   }
-}
+})
 
 export const BUILTIN_RULESETS: Record<string, Record<string, unknown>> = {
-  'vvpost:recommended': { formats: ['vvpost'], rules: VVPOST_RULES },
+  get 'vvpost:recommended'() {
+    return { formats: ['vvpost'], rules: vvpostRules() }
+  },
   'vvpost:all': { extends: [['vvpost:recommended', 'all']] },
-  'spectral:oas': { formats: ['oas3'], rules: OAS_RULES }
+  get 'spectral:oas'() {
+    return { formats: ['oas3'], rules: oasRules() }
+  }
 }

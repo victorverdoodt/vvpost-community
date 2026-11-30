@@ -4,6 +4,7 @@ import { resolveConnector, type ResolvedConnector } from './connectors/resolve'
 import { environmentValues, type LoadedWorkspace } from './connectors/workspace'
 import { proxyFor, type ProxyConfig } from './http/proxy'
 import { referencedVariables } from './connectors/references'
+import { t } from './i18n'
 
 /**
  * Prontidão (docs/readiness.md): o que impede o workspace de rodar alguma coisa, de uma vez só.
@@ -111,16 +112,16 @@ function defaultConnect(host: string, port: number, timeoutMs: number): Promise<
       if (err) reject(err)
       else resolve()
     }
-    socket.setTimeout(timeoutMs, () => done(new Error(`sem resposta em ${timeoutMs} ms`)))
+    socket.setTimeout(timeoutMs, () => done(new Error(t('sem resposta em {timeoutMs} ms', { timeoutMs }))))
     socket.once('connect', () => done())
     socket.once('error', (err: NodeJS.ErrnoException) => done(new Error(err.code ?? err.message)))
   })
 }
 
 function describeConnectError(error: string): string {
-  if (error === 'ECONNREFUSED') return 'conexão recusada: nada escutando nessa porta (a API está rodando?)'
-  if (error === 'ENOTFOUND' || error === 'EAI_AGAIN') return 'o host não resolve no DNS'
-  if (error === 'EHOSTUNREACH' || error === 'ENETUNREACH') return 'rede sem rota para o host'
+  if (error === 'ECONNREFUSED') return t('conexão recusada: nada escutando nessa porta (a API está rodando?)')
+  if (error === 'ENOTFOUND' || error === 'EAI_AGAIN') return t('o host não resolve no DNS')
+  if (error === 'EHOSTUNREACH' || error === 'ENETUNREACH') return t('rede sem rota para o host')
   return error
 }
 
@@ -129,18 +130,18 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
     code: 'file-ignored',
     severity: 'warning' as const,
     message: `${i.file}: ${i.message}`,
-    hint: 'o arquivo ficou de fora do catálogo; vvpost validate mostra o problema'
+    hint: t('o arquivo ficou de fora do catálogo; vvpost validate mostra o problema')
   }))
   const resolved: ResolvedConnector[] = []
   for (const id of [...ws.connectors.keys()].sort()) {
     try {
       resolved.push(resolveConnector(id, ws.connectors))
     } catch (err) {
-      workspace.push({ code: 'connector-error', severity: 'blocker', connector: id, message: (err as Error).message, hint: 'corrija a herança (extends) do conector; nada dele roda até lá' })
+      workspace.push({ code: 'connector-error', severity: 'blocker', connector: id, message: (err as Error).message, hint: t('corrija a herança (extends) do conector; nada dele roda até lá') })
     }
   }
   if (!ws.connectors.size) {
-    workspace.push({ code: 'empty-catalog', severity: 'blocker', message: 'o projeto não tem conectores: não há o que rodar', hint: 'importe a spec (import_openapi) ou crie um conector' })
+    workspace.push({ code: 'empty-catalog', severity: 'blocker', message: t('o projeto não tem conectores: não há o que rodar'), hint: t('importe a spec (import_openapi) ou crie um conector') })
   }
 
   const envIds = options.environmentIds?.length ? [...options.environmentIds] : ws.environments.size ? [...ws.environments.keys()] : ['']
@@ -153,7 +154,7 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
     let pending = probeCache.get(origin)
     if (!pending) {
       pending = (async () => {
-        if (await proxyFor(url, options.proxy)) return { origin, ok: null, error: 'passa pelo proxy: a conexão direta não diz nada' }
+        if (await proxyFor(url, options.proxy)) return { origin, ok: null, error: t('passa pelo proxy: a conexão direta não diz nada') }
         const port = Number(url.port || (url.protocol === 'https:' ? 443 : 80))
         const started = Date.now()
         try {
@@ -175,7 +176,7 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
       environments.push({
         id: envId,
         canExecute: false,
-        findings: [{ code: 'unknown-environment', severity: 'blocker', message: `o ambiente "${envId}" não existe`, hint: `ambientes: ${[...ws.environments.keys()].join(', ') || '(nenhum)'}` }]
+        findings: [{ code: 'unknown-environment', severity: 'blocker', message: t('o ambiente "{envId}" não existe', { envId }), hint: t('ambientes: {list}', { list: [...ws.environments.keys()].join(', ') || t('(nenhum)') }) }]
       })
       continue
     }
@@ -198,8 +199,10 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
             code: 'missing-secret',
             severity: 'blocker',
             variable: name,
-            message: `o segredo {{${name}}} não tem valor${envId ? ` em "${envId}"` : ''}; usado por ${connector.id}`,
-            hint: `vvpost secrets set ${envId || '<ambiente>'} ${name}, ou VVPOST_SECRET_${name} no CI (o valor nunca passa pela IA)`
+            message: envId
+              ? t('o segredo {ref} não tem valor em "{env}"; usado por {connector}', { ref: `{{${name}}}`, env: envId, connector: connector.id })
+              : t('o segredo {ref} não tem valor; usado por {connector}', { ref: `{{${name}}}`, connector: connector.id }),
+            hint: t('vvpost secrets set {x1} {name}, ou VVPOST_SECRET_{name3} no CI (o valor nunca passa pela IA)', { x1: envId || t('<ambiente>'), name, name3: name })
           })
         } else {
           findings.push({
@@ -207,13 +210,15 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
             severity: 'blocker',
             connector: connector.id,
             variable: name,
-            message: envId ? `${connector.id} usa {{${name}}}, que "${envId}" não define` : `${connector.id} usa {{${name}}}, e o workspace não tem ambiente`,
-            hint: envId ? `acrescente ${name} ao ambiente (upsertEnvironment no edit_project)` : 'crie um ambiente com as variáveis do conector'
+            message: envId
+              ? t('{connector} usa {ref}, que "{env}" não define', { connector: connector.id, ref: `{{${name}}}`, env: envId })
+              : t('{connector} usa {ref}, e o workspace não tem ambiente', { connector: connector.id, ref: `{{${name}}}` }),
+            hint: envId ? t('acrescente {name} ao ambiente (upsertEnvironment no edit_project)', { name }) : t('crie um ambiente com as variáveis do conector')
           })
         }
       }
       if (connector.baseUrl === undefined && connector.endpoints.some((e) => !/^https?:\/\//i.test(e.path))) {
-        findings.push({ code: 'no-base-url', severity: 'blocker', connector: connector.id, message: `${connector.id} não tem baseUrl e os endpoints usam caminho relativo`, hint: 'defina config.baseUrl no conector (patchConnector)' })
+        findings.push({ code: 'no-base-url', severity: 'blocker', connector: connector.id, message: t('{id} não tem baseUrl e os endpoints usam caminho relativo', { id: connector.id }), hint: t('defina config.baseUrl no conector (patchConnector)') })
       }
       for (const o of origins(connector, values)) {
         if (o.error) {
@@ -225,7 +230,7 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
           url = new URL(o.url!)
           if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error(`protocolo ${url.protocol}`)
         } catch {
-          findings.push({ code: 'invalid-url', severity: 'blocker', connector: connector.id, message: `${connector.id}: ${o.field} "${o.url}" não é uma URL http(s)`, hint: 'confira a variável do ambiente que monta a URL' })
+          findings.push({ code: 'invalid-url', severity: 'blocker', connector: connector.id, message: t('{id}: {field} "{url}" não é uma URL http(s)', { id: connector.id, field: o.field, url: o.url }), hint: t('confira a variável do ambiente que monta a URL') })
           continue
         }
         const entry = urls.get(url.origin) ?? { url, connectors: [] }
@@ -239,8 +244,10 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
         code: 'missing-secret',
         severity: 'warning',
         variable: name,
-        message: `o segredo {{${name}}} não tem valor${envId ? ` em "${envId}"` : ''}; nenhum conector o usa na auth, nos headers ou na baseUrl, mas um cenário ou fluxo pode usar`,
-        hint: `vvpost secrets set ${envId || '<ambiente>'} ${name}`
+        message: envId
+          ? t('o segredo {ref} não tem valor em "{env}"; nenhum conector o usa na auth, nos headers ou na baseUrl, mas um cenário ou fluxo pode usar', { ref: `{{${name}}}`, env: envId })
+          : t('o segredo {ref} não tem valor; nenhum conector o usa na auth, nos headers ou na baseUrl, mas um cenário ou fluxo pode usar', { ref: `{{${name}}}` }),
+        hint: t('vvpost secrets set {x1} {name}', { x1: envId || t('<ambiente>'), name })
       })
     }
     let probes: ReadinessProbe[] | undefined
@@ -253,8 +260,8 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
           code: 'unreachable',
           severity: 'blocker',
           origin: p.origin,
-          message: `${p.origin} não responde: ${describeConnectError(p.error ?? '')} (usado por ${used})`,
-          hint: /localhost|127\.0\.0\.1|\[::1\]/.test(p.origin) ? 'suba a API local antes de rodar os cenários' : 'confira a URL no ambiente, a VPN e o firewall'
+          message: t('{origin} não responde: {x2} (usado por {used})', { origin: p.origin, x2: describeConnectError(p.error ?? ''), used }),
+          hint: /localhost|127\.0\.0\.1|\[::1\]/.test(p.origin) ? t('suba a API local antes de rodar os cenários') : t('confira a URL no ambiente, a VPN e o firewall')
         })
       }
     }
@@ -268,10 +275,10 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
   }
 
   const unverified = [
-    'a auth (credencial aceita, token emitido) só é conferida rodando um cenário',
-    ...(probe ? ['a sondagem só abre a conexão TCP: TLS, rota e status ficam para o cenário'] : ['a conexão com as APIs (probe: false)'])
+    t('a auth (credencial aceita, token emitido) só é conferida rodando um cenário'),
+    ...(probe ? [t('a sondagem só abre a conexão TCP: TLS, rota e status ficam para o cenário')] : [t('a conexão com as APIs (probe: false)')])
   ]
-  if (environments.some((e) => e.probes?.some((p) => p.ok === null))) unverified.push('as origens que passam pelo proxy')
+  if (environments.some((e) => e.probes?.some((p) => p.ok === null))) unverified.push(t('as origens que passam pelo proxy'))
   const ready = !workspace.some((f) => f.severity === 'blocker') && environments.every((e) => e.canExecute)
   return { ready, connectors: ws.connectors.size, environments, workspace, unverified }
 }

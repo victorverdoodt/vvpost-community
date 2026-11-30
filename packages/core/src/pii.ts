@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { validatePrivacyConfig } from '@vvpost/schemas'
 import type { LoadedWorkspace } from './connectors/workspace'
 import { normalizeName as normalize } from './secrets'
+import { t } from './i18n'
 
 /**
  * Tipos de dado pessoal de `x-sensitive`. `pii` é o genérico (`"x-sensitive": true`). Os cinco
@@ -276,10 +277,10 @@ export async function loadPrivacy(dirs: readonly string[]): Promise<PrivacySetti
     try {
       parsed = JSON.parse(raw)
     } catch (err) {
-      throw new Error(`${PRIVACY_FILE} não é JSON válido: ${(err as Error).message}`)
+      throw new Error(t('{PRIVACY_FILE} não é JSON válido: {message}', { PRIVACY_FILE, message: (err as Error).message }))
     }
     const valid = validatePrivacyConfig(parsed)
-    if (!valid.ok) throw new Error(`${PRIVACY_FILE} inválido: ${valid.issues.map((i) => `${i.path || '/'} ${i.message}`).join('; ')}`)
+    if (!valid.ok) throw new Error(t('{PRIVACY_FILE} inválido: {x2}', { PRIVACY_FILE, x2: valid.issues.map((i) => `${i.path || '/'} ${i.message}`).join('; ') }))
     add(agent, valid.value.agent?.detect)
     if (valid.value.people?.mask) {
       people.mask = true

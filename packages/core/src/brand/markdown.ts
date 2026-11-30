@@ -1,3 +1,4 @@
+// i18n-ignore-file: as tabelas da marca vão para a documentação, que segue o idioma do projeto.
 import { BASE_MODE, formatTokenValue, type BrandFile } from './tokens'
 
 /** As diretivas da marca nas páginas: {{> tokens [grupo]}} e {{> contrast}}. */
