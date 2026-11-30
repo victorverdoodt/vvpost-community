@@ -73,10 +73,12 @@ if (!monaco.languages.getLanguages().some((l) => l.id === LANGUAGE)) {
 export interface MermaidEditorHandle {
   value(): string
   setValue(value: string): void
+  /** Troca o texto por uma edição (o Ctrl+Z do código desfaz o que o editor visual fez). */
+  apply(value: string): void
   /** Insere o bloco numa linha própria, abaixo da linha do cursor (ou de onde caiu o arraste). */
   insertBlock(text: string, at?: { x: number; y: number }): void
   /** Seleciona a primeira ocorrência de um id do diagrama (clique num nó da prévia). */
-  selectId(id: string): boolean
+  selectId(id: string, options?: { focus?: boolean }): boolean
   focus(): void
   dispose(): void
 }
@@ -112,6 +114,12 @@ export const monacoMermaid = {
         model.setValue(value)
         external = false
       },
+      apply(value) {
+        if (value === model.getValue()) return
+        editor.pushUndoStop()
+        editor.executeEdits('diagram-visual', [{ range: model.getFullModelRange(), text: value }])
+        editor.pushUndoStop()
+      },
       insertBlock(text, at) {
         const target = at ? editor.getTargetAtClientPoint(at.x, at.y)?.position : editor.getPosition()
         const line = Math.min(target?.lineNumber ?? model.getLineCount(), model.getLineCount())
@@ -127,13 +135,13 @@ export const monacoMermaid = {
         editor.revealLineInCenterIfOutsideViewport(last)
         editor.focus()
       },
-      selectId(id) {
+      selectId(id, options) {
         const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
         const match = model.findNextMatch(`(?<![\\w-])${escaped}(?![\\w-])`, { lineNumber: 1, column: 1 }, true, true, null, false)
         if (!match) return false
         editor.setSelection(match.range)
         editor.revealRangeInCenterIfOutsideViewport(match.range)
-        editor.focus()
+        if (options?.focus !== false) editor.focus()
         return true
       },
       focus: () => editor.focus(),
