@@ -86,11 +86,11 @@ export function OutcomeTotals(props: {
     >
       <span className="flex items-center gap-1 text-success">
         <Check size={12} aria-hidden />
-        {props.passed} passaram
+        {t('{n} passaram', { n: props.passed })}
       </span>
       <span className={cx('flex items-center gap-1', props.failed ? 'text-danger' : 'text-muted')}>
         <X size={12} aria-hidden />
-        {props.failed} falharam
+        {t('{n} falharam', { n: props.failed })}
       </span>
       <span className={cx('flex items-center gap-1', props.error ? 'text-danger' : 'text-muted')}>
         <CircleAlert size={12} aria-hidden />
@@ -174,7 +174,7 @@ export function AssertionList({ rows }: { rows: AssertionRow[] }) {
         {rows.map((a, i) => (
           <tr key={i} className="border-b border-border-subtle align-top last:border-b-0">
             <td className={cx('w-5 py-1', a.passed ? 'text-success' : 'text-danger')}>
-              {a.passed ? <Check size={12} aria-label="passou" /> : <X size={12} aria-label="falhou" />}
+              {a.passed ? <Check size={12} aria-label={t('passou')} /> : <X size={12} aria-label={t('falhou')} />}
             </td>
             <td className="w-2/5 py-1 pr-3 text-muted">{a.label}</td>
             <td className={cx('py-1 break-all', !a.passed && 'text-danger')}>{a.message}</td>

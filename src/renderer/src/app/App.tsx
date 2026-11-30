@@ -462,7 +462,7 @@ export function App() {
       ...panels.map((p) => ({
         id: `open-${p.id}`,
         title: t('Abrir {label}', { label: p.label }),
-        group: 'Módulo',
+        group: t('Módulo'),
         ...(p.key !== undefined && { hint: formatShortcut(`Mod+${p.key}`) }),
         icon: <p.icon size={16} aria-hidden />,
         run: () => open(p.id)
@@ -686,14 +686,14 @@ export function App() {
           services.engine?.status === 'running'
             ? t('Desligar o mock de Secret Managers')
             : t('Ligar o mock de Secret Managers'),
-        group: 'Serviço',
+        group: t('Serviço'),
         icon: <KeyRound size={16} aria-hidden />,
         run: services.toggleEngine
       },
       {
         id: 'toggle-mcp',
         title: services.mcp?.status === 'running' ? t('Desligar o servidor MCP') : t('Ligar o servidor MCP'),
-        group: 'Serviço',
+        group: t('Serviço'),
         icon: <Bot size={16} aria-hidden />,
         run: services.toggleMcp
       },
@@ -703,7 +703,7 @@ export function App() {
           services.webhooks?.status === 'running'
             ? t('Desligar o servidor de webhooks')
             : t('Ligar o servidor de webhooks'),
-        group: 'Serviço',
+        group: t('Serviço'),
         icon: <Webhook size={16} aria-hidden />,
         run: services.toggleWebhooks
       }
@@ -875,7 +875,7 @@ export function App() {
                   onSelect={selectTab}
                   onClose={(key) => void closeTab(key)}
                   onNew={showNewItem}
-                  newLabel={`Novo… (${formatShortcut(Shortcut.newItem)})`}
+                  newLabel={t('Novo… ({shortcut})', { shortcut: formatShortcut(Shortcut.newItem) })}
                   contextMenu={(t) => tabMenu(t.id)}
                 />
                 <main ref={main} className="relative min-h-0 min-w-0 flex-1 bg-surface">

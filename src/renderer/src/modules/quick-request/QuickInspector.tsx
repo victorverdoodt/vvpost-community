@@ -16,6 +16,7 @@ import {
 } from '../../design-system'
 import { AUTH_LABEL } from './RequestEditor'
 import type { RequestDraft } from './draft'
+import { t } from '../../i18n'
 
 /**
  * Inspector do Quick Request: explica a requisição ativa (auth efetiva, herança, headers que vão
@@ -48,15 +49,15 @@ export function QuickInspector(props: {
   const inheritedNames = new Set(connector?.headers.map((h) => h.name.toLowerCase()))
 
   return (
-    <InspectorPanel id="quick-request" title="Inspector">
+    <InspectorPanel id="quick-request" title={t('Inspector')}>
       {connector && (
         <>
-          <InspectorSection title="Autenticação">
+          <InspectorSection title={t('Autenticação')}>
             {connector.auth ? (
               <>
-                <Field label="Tipo">{AUTH_LABEL[connector.auth.type]}</Field>
+                <Field label={t('Tipo')}>{AUTH_LABEL[connector.auth.type]}</Field>
                 <Field
-                  label="Origem"
+                  label={t('Origem')}
                   aside={<InheritanceBadge kind={connector.auth.from === connector.id ? 'local' : 'inherited'} />}
                 >
                   <span className="font-mono">{connector.auth.from}</span>
@@ -65,41 +66,41 @@ export function QuickInspector(props: {
                   <>
                     <p className="text-xs text-muted" role="note">
                       {anonymous
-                        ? 'Endpoint público (requiresAuth: false): vai sem a auth do conector e sem os headers de credencial, como no vvpost run.'
-                        : 'Endpoint público, mas esta aba manda a auth do conector.'}
+                        ? t('Endpoint público (requiresAuth: false): vai sem a auth do conector e sem os headers de credencial, como no vvpost run.')
+                        : t('Endpoint público, mas esta aba manda a auth do conector.')}
                     </p>
                     <label className="flex items-center gap-2 text-xs">
                       <input type="checkbox" checked={!!draft.withAuth} onChange={(e) => props.onWithAuth?.(e.target.checked)} />
-                      Enviar a auth mesmo assim
+                      {t('Enviar a auth mesmo assim')}
                     </label>
                   </>
                 )}
-                <Field label="Último envio">
-                  {anonymous && !lastAuth ? 'sem credencial' : lastAuth
+                <Field label={t('Último envio')}>
+                  {anonymous && !lastAuth ? t('sem credencial') : lastAuth
                     ? lastAuth.source === 'cache'
-                      ? 'token em cache'
+                      ? t('token em cache')
                       : lastAuth.source === 'static'
-                        ? 'credencial do ambiente'
-                        : `fluxo rodou em ${formatMs(lastAuth.ms)}`
-                    : 'ainda não enviada'}
+                        ? t('credencial do ambiente')
+                        : t('fluxo rodou em {ms}', { ms: formatMs(lastAuth.ms) })
+                    : t('ainda não enviada')}
                 </Field>
                 {lastAuth?.expiresAt && (
-                  <Field label="Expira">{formatTime(lastAuth.expiresAt)}</Field>
+                  <Field label={t('Expira')}>{formatTime(lastAuth.expiresAt)}</Field>
                 )}
               </>
             ) : (
-              <p className="text-xs text-muted">O conector não define auth.</p>
+              <p className="text-xs text-muted">{t('O conector não define auth.')}</p>
             )}
           </InspectorSection>
 
-          <InspectorSection title="Herança" count={connector.chain.length}>
+          <InspectorSection title={t('Herança')} count={connector.chain.length}>
             <div className="flex flex-col gap-1 text-xs">
               {connector.chain.map((id, i) => (
                 <div key={id} className="flex items-center gap-2" style={{ paddingLeft: i * 12 }}>
                   <span className="text-faint">{i === 0 ? '◆' : '└'}</span>
                   <span className="min-w-0 flex-1 truncate font-mono">{id}</span>
                   {i === connector.chain.length - 1 ? (
-                    <Badge tone="accent">atual</Badge>
+                    <Badge tone="accent">{t('atual')}</Badge>
                   ) : (
                     <Badge tone="success">extends</Badge>
                   )}
@@ -118,9 +119,9 @@ export function QuickInspector(props: {
         </>
       )}
 
-      <InspectorSection title="Headers no envio" count={local.length + (connector?.headers.length ?? 0)}>
+      <InspectorSection title={t('Headers no envio')} count={local.length + (connector?.headers.length ?? 0)}>
         {local.length + (connector?.headers.length ?? 0) === 0 ? (
-          <p className="text-xs text-muted">Nenhum header.</p>
+          <p className="text-xs text-muted">{t('Nenhum header.')}</p>
         ) : (
           <div className="font-mono">
             {connector?.headers.map((h) => (
@@ -144,32 +145,32 @@ export function QuickInspector(props: {
       </InspectorSection>
 
       {endpoint && (
-        <InspectorSection title="Endpoint">
-          <Field label="Nome">{endpoint.name}</Field>
-          <Field label="Método">
+        <InspectorSection title={t('Endpoint')}>
+          <Field label={t('Nome')}>{endpoint.name}</Field>
+          <Field label={t('Método')}>
             <MethodBadge method={endpoint.method} />
           </Field>
-          <Field label="Caminho">
+          <Field label={t('Caminho')}>
             <span className="font-mono">{endpoint.path}</span>
           </Field>
-          <Field label="Cenários">{endpoint.scenarios.length}</Field>
-          <Field label="Exemplos (mock)">{endpoint.examples?.length ?? 0}</Field>
+          <Field label={t('Cenários')}>{endpoint.scenarios.length}</Field>
+          <Field label={t('Exemplos (mock)')}>{endpoint.examples?.length ?? 0}</Field>
         </InspectorSection>
       )}
 
       <InspectorSection
-        title="Requisições recentes"
+        title={t('Requisições recentes')}
         count={props.history.length}
         actions={
           props.history.length > 0 && (
             <button type="button" onClick={props.onClearHistory} className="text-[11px] text-muted hover:text-fg">
-              Limpar
+              {t('Limpar')}
             </button>
           )
         }
       >
         {props.history.length === 0 ? (
-          <p className="text-xs text-muted">Nenhuma requisição ainda.</p>
+          <p className="text-xs text-muted">{t('Nenhuma requisição ainda.')}</p>
         ) : (
           <ul className="-mx-3">
             {props.history.map((e) => (
@@ -177,16 +178,16 @@ export function QuickInspector(props: {
                 <button
                   type="button"
                   onClick={() => props.onPickHistory(e)}
-                  {...ctx.bind(`Histórico ${e.method ?? ''} ${e.url ?? ''}`, () => [
-                    { id: 'open', label: 'Abrir em nova aba', icon: <SquarePlus {...icon} />, shortcut: Shortcut.openInNewTab, run: () => props.onOpenHistory(e) },
-                    { id: 'load', label: 'Carregar na aba atual', icon: <FileInput {...icon} />, run: () => props.onPickHistory(e) },
-                    { id: 'resend', label: 'Enviar de novo em nova aba', icon: <RotateCw {...icon} />, shortcut: Shortcut.run, run: () => props.onResendHistory(e) },
+                  {...ctx.bind(t('Histórico {method} {url}', { method: e.method ?? '', url: e.url ?? '' }), () => [
+                    { id: 'open', label: t('Abrir em nova aba'), icon: <SquarePlus {...icon} />, shortcut: Shortcut.openInNewTab, run: () => props.onOpenHistory(e) },
+                    { id: 'load', label: t('Carregar na aba atual'), icon: <FileInput {...icon} />, run: () => props.onPickHistory(e) },
+                    { id: 'resend', label: t('Enviar de novo em nova aba'), icon: <RotateCw {...icon} />, shortcut: Shortcut.run, run: () => props.onResendHistory(e) },
                     separator,
-                    { id: 'copy-url', label: 'Copiar URL', icon: <Copy {...icon} />, shortcut: Shortcut.copy, disabled: !e.url, run: () => props.onCopyHistory(e, 'url') },
-                    { id: 'copy-curl', label: 'Copiar como cURL', icon: <Terminal {...icon} />, shortcut: Shortcut.copyAsCurl, run: () => props.onCopyHistory(e, 'curl') },
+                    { id: 'copy-url', label: t('Copiar URL'), icon: <Copy {...icon} />, shortcut: Shortcut.copy, disabled: !e.url, run: () => props.onCopyHistory(e, 'url') },
+                    { id: 'copy-curl', label: t('Copiar como cURL'), icon: <Terminal {...icon} />, shortcut: Shortcut.copyAsCurl, run: () => props.onCopyHistory(e, 'curl') },
                     separator,
-                    { id: 'delete', label: 'Remover do histórico', icon: <Trash2 {...icon} />, shortcut: Shortcut.remove, danger: true, run: () => props.onDeleteHistory(e) },
-                    { id: 'clear', label: 'Limpar o histórico', danger: true, run: props.onClearHistory }
+                    { id: 'delete', label: t('Remover do histórico'), icon: <Trash2 {...icon} />, shortcut: Shortcut.remove, danger: true, run: () => props.onDeleteHistory(e) },
+                    { id: 'clear', label: t('Limpar o histórico'), danger: true, run: props.onClearHistory }
                   ])}
                   title={e.connectorId ? `${e.connectorId} ${e.url}` : (e.url ?? undefined)}
                   className="flex w-full items-center gap-2 px-3 py-1 text-left font-mono text-xs hover:bg-elevated"

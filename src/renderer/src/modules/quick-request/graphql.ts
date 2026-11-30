@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 /**
  * GraphQL no Quick Request: a consulta de introspecção, o schema lido da resposta e o
  * autocomplete pelo contexto do cursor. Sem a biblioteca graphql-js: o que o editor precisa
@@ -82,10 +83,10 @@ interface TypeRef {
   ofType?: TypeRef | null
 }
 
-const render = (t: TypeRef | null | undefined): string =>
-  !t ? '?' : t.kind === 'NON_NULL' ? `${render(t.ofType)}!` : t.kind === 'LIST' ? `[${render(t.ofType)}]` : (t.name ?? '?')
+const render = (type: TypeRef | null | undefined): string =>
+  !type ? '?' : type.kind === 'NON_NULL' ? `${render(type.ofType)}!` : type.kind === 'LIST' ? `[${render(type.ofType)}]` : (type.name ?? '?')
 
-const namedOf = (t: TypeRef | null | undefined): string => (!t ? '' : t.name ? t.name : namedOf(t.ofType))
+const namedOf = (type: TypeRef | null | undefined): string => (!type ? '' : type.name ? type.name : namedOf(type.ofType))
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
@@ -96,7 +97,7 @@ export function parseIntrospection(json: unknown): GqlSchema {
   if (!isObj(schema) || !Array.isArray(schema['types'])) {
     const errors = isObj(json) && Array.isArray(json['errors']) ? json['errors'] : []
     const message = errors.map((e) => (isObj(e) ? String(e['message'] ?? '') : '')).filter(Boolean).join('; ')
-    throw new Error(message ? `o servidor recusou a introspecção: ${message}` : 'a resposta não traz data.__schema (o servidor tem introspecção?)')
+    throw new Error(message ? t('o servidor recusou a introspecção: {message}', { message }) : t('a resposta não traz data.__schema (o servidor tem introspecção?)'))
   }
   const name = (v: unknown) => (isObj(v) && typeof v['name'] === 'string' ? v['name'] : undefined)
   const arg = (a: Record<string, unknown>): GqlArg => ({
@@ -134,7 +135,7 @@ export function parseIntrospection(json: unknown): GqlSchema {
 /** Tipos do usuário (sem os __ da introspecção e os escalares embutidos), em ordem alfabética. */
 export function userTypes(schema: GqlSchema): GqlType[] {
   const builtin = new Set(['String', 'Int', 'Float', 'Boolean', 'ID'])
-  return [...schema.types.values()].filter((t) => !t.name.startsWith('__') && !builtin.has(t.name)).sort((a, b) => a.name.localeCompare(b.name))
+  return [...schema.types.values()].filter((type) => !type.name.startsWith('__') && !builtin.has(type.name)).sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export interface GqlCompletion {
@@ -155,8 +156,8 @@ function blank(text: string): string {
 }
 
 const selectionOf = (schema: GqlSchema, typeName: string) => {
-  const t = schema.types.get(typeName)
-  return !!t && (t.kind === 'OBJECT' || t.kind === 'INTERFACE' || t.kind === 'UNION')
+  const type = schema.types.get(typeName)
+  return !!type && (type.kind === 'OBJECT' || type.kind === 'INTERFACE' || type.kind === 'UNION')
 }
 
 /**
@@ -174,8 +175,8 @@ export function graphqlCompletionsAt(before: string, schema: GqlSchema): { typed
     return {
       typed,
       items: userTypes(schema)
-        .filter((t) => t.kind === 'OBJECT' || t.kind === 'INTERFACE' || t.kind === 'UNION')
-        .map((t) => ({ label: t.name, kind: 'type' as const, ...(t.description && { documentation: t.description }) }))
+        .filter((type) => type.kind === 'OBJECT' || type.kind === 'INTERFACE' || type.kind === 'UNION')
+        .map((type) => ({ label: type.name, kind: 'type' as const, ...(type.description && { documentation: type.description }) }))
     }
   }
 

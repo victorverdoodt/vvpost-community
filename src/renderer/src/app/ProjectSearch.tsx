@@ -20,7 +20,7 @@ export function ProjectSearch(props: { onClose: () => void }) {
         out.push({
           id: `c:${c.id}`,
           title: c.name,
-          group: 'Conector',
+          group: t('Conector'),
           icon: <Network size={16} aria-hidden />,
           keywords: [c.id, c.file],
           run: () => navigate({ module: 'catalog', connectorId: c.id })
@@ -38,7 +38,7 @@ export function ProjectSearch(props: { onClose: () => void }) {
             out.push({
               id: `s:${c.id}/${e.id}/${s.id}`,
               title: `${s.name} · ${e.name}`,
-              group: 'Cenário',
+              group: t('Cenário'),
               icon: <FlaskConical size={16} aria-hidden />,
               keywords: [s.id, c.name],
               run: () => navigate({ module: 'scenarios', connectorId: c.id, endpointId: e.id, scenarioId: s.id, action: 'edit' })
@@ -50,7 +50,7 @@ export function ProjectSearch(props: { onClose: () => void }) {
         out.push({
           id: `f:${f.flow.id}`,
           title: f.flow.name ?? f.flow.id,
-          group: 'Fluxo',
+          group: t('Fluxo'),
           icon: <Workflow size={16} aria-hidden />,
           keywords: [f.flow.id, f.file],
           run: () => navigate({ module: 'flows', flowId: f.flow.id })

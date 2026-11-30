@@ -11,9 +11,9 @@ const icon = { size: 13, 'aria-hidden': true } as const
 const input = `${controlClass} min-w-0`
 const FORMATS = ['', 'date', 'date-time', 'email', 'uuid', 'uri', 'password'] as const
 const TYPE_LABEL: Record<BodyFieldType, string> = {
-  string: 'texto',
-  integer: 'inteiro',
-  number: 'número',
+  string: t('texto'),
+  integer: t('inteiro'),
+  number: t('número'),
   boolean: 'booleano',
   object: 'objeto',
   array: 'lista'
@@ -151,7 +151,7 @@ function Properties(props: { schema: Schema; onChange: (next: Schema) => void; d
         onClick={add}
         className="flex items-center gap-1 self-start rounded px-1 py-0.5 text-muted hover:bg-elevated hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
       >
-        <Plus {...icon} /> campo
+        <Plus {...icon} /> {t('campo')}
       </button>
     </div>
   )
@@ -231,9 +231,9 @@ function FieldRow(props: {
             onChange={(e) => set({ items: withType(items ?? {}, e.target.value as BodyFieldType) })}
           >
             {!itemType && <option value="">{t('avançado')}</option>}
-            {BODY_FIELD_TYPES.filter((t) => t !== 'array').map((t) => (
-              <option key={t} value={t}>
-                de {TYPE_LABEL[t]}
+            {BODY_FIELD_TYPES.filter((type) => type !== 'array').map((type) => (
+              <option key={type} value={type}>
+                {t('de {type}', { ctx: 'lista de', type: TYPE_LABEL[type] })}
               </option>
             ))}
           </select>
@@ -324,8 +324,8 @@ function MoreOptions(props: { path: string; schema: Schema; type: BodyFieldType;
       )}
       {numeric && (
         <>
-          {limit('minimum', 'mínimo')}
-          {limit('maximum', 'máximo')}
+          {limit('minimum', t('mínimo'))}
+          {limit('maximum', t('máximo'))}
         </>
       )}
       {type === 'string' && (

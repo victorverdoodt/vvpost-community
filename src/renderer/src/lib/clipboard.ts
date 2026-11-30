@@ -22,7 +22,7 @@ export function freeId(base: string, taken: Iterable<string>): string {
 /** Nome livre para uma cópia: "Cobrança (cópia)", "Cobrança (cópia 2)". */
 export function copyName(name: string, taken: Iterable<string>): string {
   const used = new Set(taken)
-  const first = `${name} (cópia)`
+  const first = t('{name} (cópia)', { name })
   if (!used.has(first)) return first
   for (let i = 2; ; i++) if (!used.has(`${name} (cópia ${i})`)) return t('{name} (cópia {i})', { name, i })
 }

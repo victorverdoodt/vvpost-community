@@ -2,6 +2,7 @@ import { FlaskConical, Folder, FolderInput } from 'lucide-react'
 import type { ImportPlanConnector, PostmanImportPreview } from '@shared/ipc'
 import { Badge, cx, MethodBadge } from '../../design-system'
 import { CONFLICT_LABEL, depths, SYNC_LABEL, SYNC_TONE, type Selection } from './model'
+import { t } from '../../i18n'
 
 /**
  * Árvore da revisão: conectores pela herança (`extends`), com os endpoints e os
@@ -15,7 +16,7 @@ export function ImportTree(props: {
 }) {
   const level = depths(props.preview.connectors)
   return (
-    <div role="tree" aria-label="Conectores do import" className="flex flex-col">
+    <div role="tree" aria-label={t('Conectores do import')} className="flex flex-col">
       {props.preview.connectors.map((c) => (
         <ConnectorNode
           key={`${c.origin}:${c.id}`}
@@ -61,14 +62,14 @@ function ConnectorNode(props: {
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {c.baseUrl && <span className="hidden max-w-56 truncate font-mono text-[11px] text-muted lg:inline">{c.baseUrl}</span>}
           {c.origin === 'existing' ? (
-            <Badge tone="info" title="Conector que já está no projeto">
-              {c.untouched ? 'no projeto' : 'no projeto · recebe itens'}
+            <Badge tone="info" title={t('Conector que já está no projeto')}>
+              {c.untouched ? t('no projeto') : t('no projeto · recebe itens')}
             </Badge>
           ) : (
-            <Badge tone="success">novo</Badge>
+            <Badge tone="success">{t('novo')}</Badge>
           )}
           {c.conflict && (
-            <Badge tone="warning" title="O projeto já tem este id">
+            <Badge tone="warning" title={t('O projeto já tem este id')}>
               {CONFLICT_LABEL[c.conflict]}
             </Badge>
           )}
@@ -112,20 +113,20 @@ function ConnectorNode(props: {
                     {e.scenarios.length > 0 && (
                       <Badge
                         tone={newScenarios ? 'accent' : 'neutral'}
-                        title={e.scenarios.map((s) => `${s.name}${s.isNew ? ' (novo)' : ''}`).join('\n')}
+                        title={e.scenarios.map((s) => `${s.name}${s.isNew ? t(' (novo)') : ''}`).join('\n')}
                       >
                         <FlaskConical size={11} aria-hidden />
-                        {e.scenarios.length} cenário(s){newScenarios && !isNew ? ` · +${newScenarios}` : ''}
+                        {t('{n} cenário', { n: e.scenarios.length, plural: '{n} cenários' }) + (newScenarios && !isNew ? ` · +${newScenarios}` : '')}
                       </Badge>
                     )}
-                    {c.origin === 'existing' && isNew && <Badge tone="success">novo</Badge>}
+                    {c.origin === 'existing' && isNew && <Badge tone="success">{t('novo')}</Badge>}
                     {sync && e.status !== 'new' && e.status !== 'existing' && (
                       <Badge
                         tone={SYNC_TONE[e.status]}
                         title={sync.changes.map((ch) => ch.field).join(', ')}
                       >
                         {SYNC_LABEL[e.status]}
-                        {sync.decision === 'spec' ? (e.status === 'removed' ? ' · apagar' : ' · aplicar') : ' · manter'}
+                        {sync.decision === 'spec' ? (e.status === 'removed' ? t(' · apagar') : t(' · aplicar')) : t(' · manter')}
                       </Badge>
                     )}
                   </span>

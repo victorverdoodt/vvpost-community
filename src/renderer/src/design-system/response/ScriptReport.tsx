@@ -6,7 +6,7 @@ import { t, tr } from '../../i18n'
 
 /** Rótulo da aba de testes: "Testes (2/3)" ou "Scripts" quando nenhum teste rodou. */
 export function scriptTabLabel(scripts: ScriptUsage): string {
-  const passed = scripts.tests.filter((t) => t.passed).length
+  const passed = scripts.tests.filter((test) => test.passed).length
   return scripts.tests.length ? t('Testes ({passed}/{length})', { passed, length: scripts.tests.length }) : t('Scripts')
 }
 
@@ -30,18 +30,18 @@ export function ScriptReport({ scripts }: { scripts: ScriptUsage }) {
       )}
       {scripts.tests.length > 0 && (
         <ul className="flex flex-col gap-1" aria-label={t('Testes')}>
-          {scripts.tests.map((t, i) => (
+          {scripts.tests.map((test, i) => (
             <li key={i} className="flex items-start gap-2">
-              {t.passed ? (
-                <Check size={14} aria-label="passou" className="mt-0.5 shrink-0 text-success" />
+              {test.passed ? (
+                <Check size={14} aria-label={t('passou')} className="mt-0.5 shrink-0 text-success" />
               ) : (
-                <X size={14} aria-label="falhou" className="mt-0.5 shrink-0 text-danger" />
+                <X size={14} aria-label={t('falhou')} className="mt-0.5 shrink-0 text-danger" />
               )}
               <span className="min-w-0 flex-1">
-                <span className="font-medium">{t.name}</span>
-                {!t.passed && t.message && <span className="block text-danger">{t.message}</span>}
+                <span className="font-medium">{test.name}</span>
+                {!test.passed && test.message && <span className="block text-danger">{test.message}</span>}
               </span>
-              <span className="shrink-0 text-faint">{origin(t.from)}</span>
+              <span className="shrink-0 text-faint">{origin(test.from)}</span>
             </li>
           ))}
         </ul>
@@ -57,7 +57,7 @@ export function ScriptReport({ scripts }: { scripts: ScriptUsage }) {
               </div>
             ))}
           </dl>
-          <p className="mt-1 text-faint">{tr('Valem como {name} nas próximas requisições deste ambiente, até fechar o app.', { name: '{{nome}}' })}</p>
+          <p className="mt-1 text-faint">{tr('Valem como {name} nas próximas requisições deste ambiente, até fechar o app.', { name: t('{{nome}}') })}</p>
         </section>
       )}
       {scripts.logs && (

@@ -27,7 +27,7 @@ const inputClass = `${controlClass} w-full font-mono`
 
 /** Nome do campo para leitores de tela e testes: pedido.itens[0].sku. */
 function pathName(path: FormPath): string {
-  return path.reduce<string>((out, k) => (typeof k === 'number' ? `${out}[${k}]` : out ? `${out}.${k}` : k), '') || 'corpo'
+  return path.reduce<string>((out, k) => (typeof k === 'number' ? `${out}[${k}]` : out ? `${out}.${k}` : k), '') || t('corpo')
 }
 
 interface Ctx {
@@ -346,7 +346,7 @@ function FieldShell(props: {
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <FieldTitle name={props.name ?? (props.path.length ? undefined : 'corpo')} required={props.required} type={props.type} />
+      <FieldTitle name={props.name ?? (props.path.length ? undefined : t('corpo'))} required={props.required} type={props.type} />
       {props.children}
       {typeof props.description === 'string' && <p className="text-[11px] text-muted">{props.description}</p>}
     </div>

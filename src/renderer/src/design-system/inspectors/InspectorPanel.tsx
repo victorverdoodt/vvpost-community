@@ -281,7 +281,7 @@ export function InspectorPanel(props: {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-xs font-semibold">{props.title}</div>
               </div>
-              <IconButton label={t('Mover o inspector…')} onClick={(e) => ctx.open(e.currentTarget, 'Mover o inspector', moveEntries())}>
+              <IconButton label={t('Mover o inspector…')} onClick={(e) => ctx.open(e.currentTarget, t('Mover o inspector'), moveEntries())}>
                 <Move size={14} aria-hidden />
               </IconButton>
             </>

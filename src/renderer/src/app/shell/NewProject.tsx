@@ -32,7 +32,7 @@ export function NewProject(props: { onCreated: (state: WorkspaceState) => void }
         setOpen(false)
         notify(
           state.missingSecrets.length
-            ? t('Projeto criado em {dir}. Configure {x2} em Secrets.', { dir: state.dir, x2: state.missingSecrets.length === 1 ? 'o segredo pendente' : `os ${state.missingSecrets.length} segredos pendentes` })
+            ? t('Projeto criado em {dir}. Configure o segredo pendente em Secrets.', { dir: state.dir, n: state.missingSecrets.length, plural: 'Projeto criado em {dir}. Configure os {n} segredos pendentes em Secrets.' })
             : t('Projeto criado em {dir}.', { dir: state.dir }),
           'success'
         )

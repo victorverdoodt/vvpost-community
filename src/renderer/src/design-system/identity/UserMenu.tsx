@@ -31,7 +31,7 @@ export function UserMenu(props: {
   const name = signedIn && session.user ? session.user.name : (props.identity?.profile.displayName ?? '')
   const avatar = signedIn && session.user ? initialsOf(session.user.name) : (props.identity?.profile.initials ?? '')
   const subtitle = signedIn
-    ? [enterprise?.organization?.name, 'Conta autenticada'].filter(Boolean).join(' · ')
+    ? [enterprise?.organization?.name, t('Conta autenticada')].filter(Boolean).join(' · ')
     : t('Usuário local · Sem sessão autenticada')
 
   const close = (focus = true) => {

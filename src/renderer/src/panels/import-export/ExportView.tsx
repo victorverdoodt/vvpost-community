@@ -5,6 +5,7 @@ import { Badge, Button, cx, EmptyState, MethodBadge, SegmentedControl, useToast 
 import { WORKSPACE_CHANGED } from '../useWorkspace'
 import { fieldClass } from './model'
 import { ArchiveExport } from './ArchiveViews'
+import { t, tr } from '../../i18n'
 
 /** Endpoints marcados por conector. Conector sem endpoints entra marcado com o conjunto vazio. */
 type Picked = Map<string, Set<string>>
@@ -18,34 +19,34 @@ type Format = ExportFormat | 'zip'
 const FORMATS: { value: Format; label: string; title: string; noun: string; done: string; hint: string }[] = [
   {
     value: 'vvpost',
-    label: 'Pacote do VVPost',
-    title: 'Tudo, para outro projeto do VVPost: conectores, cenários, ambientes, fluxos e documentação',
-    noun: 'pacote',
-    done: 'Pacote exportado',
-    hint: 'Segredos vão como __REQUIRED_SECRET__: quem importar preenche os valores na própria máquina.'
+    label: t('Pacote do VVPost'),
+    title: t('Tudo, para outro projeto do VVPost: conectores, cenários, ambientes, fluxos e documentação'),
+    noun: t('pacote'),
+    done: t('Pacote exportado'),
+    hint: t('Segredos vão como __REQUIRED_SECRET__: quem importar preenche os valores na própria máquina.')
   },
   {
     value: 'postman',
     label: 'Postman',
-    title: 'Coleção v2.1 (uma pasta por conector, com a auth) e um ambiente do Postman por ambiente',
-    noun: 'coleção do Postman',
-    done: 'Coleção do Postman exportada',
-    hint: 'A auth vai como variáveis {{VAR}} e os segredos vão vazios nos ambientes do Postman. Cenários e fluxos ficam só no pacote.'
+    title: t('Coleção v2.1 (uma pasta por conector, com a auth) e um ambiente do Postman por ambiente'),
+    noun: t('coleção do Postman'),
+    done: t('Coleção do Postman exportada'),
+    hint: t('A auth vai como variáveis {{VAR}} e os segredos vão vazios nos ambientes do Postman. Cenários e fluxos ficam só no pacote.')
   },
   {
     value: 'openapi',
     label: 'OpenAPI',
-    title: 'Spec OpenAPI 3.1 em JSON ou YAML: operações, bodySchema, exemplos, auth e servidores',
-    noun: 'spec OpenAPI',
-    done: 'Spec OpenAPI exportada',
-    hint: 'A auth vira securitySchemes, sem valores; os servidores usam só variáveis que não são segredo. Cenários e fluxos ficam só no pacote.'
+    title: t('Spec OpenAPI 3.1 em JSON ou YAML: operações, bodySchema, exemplos, auth e servidores'),
+    noun: t('spec OpenAPI'),
+    done: t('Spec OpenAPI exportada'),
+    hint: t('A auth vira securitySchemes, sem valores; os servidores usam só variáveis que não são segredo. Cenários e fluxos ficam só no pacote.')
   },
   {
     value: 'zip',
     label: '.zip',
-    title: 'A pasta do projeto ou do workspace inteiro, como está, num .vvpost.zip que o VVPost abre como workspace ou como projeto',
+    title: t('A pasta do projeto ou do workspace inteiro, como está, num .vvpost.zip que o VVPost abre como workspace ou como projeto'),
     noun: '.zip',
-    done: 'Zip exportado',
+    done: t('Zip exportado'),
     hint: ''
   }
 ]
@@ -125,8 +126,8 @@ export function ExportView() {
     return (
       <EmptyState
         icon={<FileUp size={20} aria-hidden />}
-        title="Exportar pacote do VVPost"
-        description="Abra um projeto para exportar conectores, endpoints, cenários, ambientes e fluxos num único arquivo .vvpost.bundle.json. Valores de segredo nunca vão no pacote."
+        title={t('Exportar pacote do VVPost')}
+        description={t('Abra um projeto para exportar conectores, endpoints, cenários, ambientes e fluxos num único arquivo .vvpost.bundle.json. Valores de segredo nunca vão no pacote.')}
       />
     )
   }
@@ -181,9 +182,9 @@ export function ExportView() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex h-11 shrink-0 items-center gap-3 border-b border-border px-4">
-        <h1 className="text-sm font-semibold">Exportar</h1>
+        <h1 className="text-sm font-semibold">{t('Exportar')}</h1>
         <SegmentedControl<Format>
-          label="Formato da exportação"
+          label={t('Formato da exportação')}
           value={format}
           onChange={(next) => {
             setFormat(next)
@@ -198,10 +199,10 @@ export function ExportView() {
         {format !== 'zip' && (
           <span className="ml-auto flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setEverything(true)}>
-              Marcar tudo
+              {t('Marcar tudo')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setEverything(false)}>
-              Limpar
+              {t('Limpar')}
             </Button>
           </span>
         )}
@@ -212,16 +213,16 @@ export function ExportView() {
       ) : (
         <>
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4">
-            <div className="flex flex-wrap gap-2 text-xs" aria-label="Resumo da exportação">
+            <div className="flex flex-wrap gap-2 text-xs" aria-label={t('Resumo da exportação')}>
               {preview?.ok &&
                 (
                   [
-                    ['connectors', 'conectores'],
+                    ['connectors', t('conectores')],
                     ['endpoints', 'endpoints'],
-                    ['scenarios', 'cenários'],
-                    ['environments', 'ambientes'],
-                    ['flows', 'fluxos'],
-                    ['docs', 'documentações']
+                    ['scenarios', t('cenários')],
+                    ['environments', t('ambientes')],
+                    ['flows', t('fluxos')],
+                    ['docs', t('documentações')]
                   ] as const
                 )
                   // Cenários e fluxos só vão no pacote do VVPost.
@@ -240,7 +241,7 @@ export function ExportView() {
             )}
             {preview?.ok && preview.warnings.length > 0 && (
               <details className="rounded-[var(--radius-card)] border border-warning/40 px-3 py-2 text-xs text-warning">
-                <summary className="cursor-pointer font-medium">Avisos ({preview.warnings.length})</summary>
+                <summary className="cursor-pointer font-medium">{t('Avisos ({length})', { length: preview.warnings.length })}</summary>
                 <div className="mt-2 flex flex-col gap-1 text-muted">
                   {preview.warnings.map((w, i) => (
                     <div key={i}>{w}</div>
@@ -249,7 +250,7 @@ export function ExportView() {
               </details>
             )}
 
-            <Group title="Conectores" count={options.connectors.length}>
+            <Group title={t('Conectores')} count={options.connectors.length}>
               {options.connectors.map((c) => (
                 <ConnectorRow
                   key={c.id}
@@ -261,65 +262,65 @@ export function ExportView() {
               ))}
             </Group>
 
-            <Group title="Ambientes" count={options.environments.length}>
+            <Group title={t('Ambientes')} count={options.environments.length}>
               {options.environments.map((e) => (
                 <Check key={e.id} label={e.name} checked={environments.has(e.id)} onChange={() => setEnvironments((s) => toggle(s, e.id))}>
                   <span className="font-mono text-faint">{e.id}</span>
-                  <span className="text-muted">{e.variables} variáveis</span>
+                  <span className="text-muted">{t('{variables} variáveis', { variables: e.variables })}</span>
                   {e.secrets > 0 && (
                     <Badge
                       tone="warning"
                       title={
                         format === 'postman'
-                          ? 'Vão vazios no ambiente do Postman: o valor fica só na sua máquina'
-                          : 'Vão como __REQUIRED_SECRET__: o valor fica só na sua máquina'
+                          ? t('Vão vazios no ambiente do Postman: o valor fica só na sua máquina')
+                          : t('Vão como __REQUIRED_SECRET__: o valor fica só na sua máquina')
                       }
                     >
-                      {e.secrets} segredo(s) sem valor
+                      {t('{n} segredo sem valor', { n: e.secrets, plural: '{n} segredos sem valor' })}
                     </Badge>
                   )}
                 </Check>
               ))}
             </Group>
 
-            <Group title={format === 'vvpost' ? 'Fluxos' : 'Fluxos (só os conectores que eles usam)'} count={options.flows.length}>
+            <Group title={format === 'vvpost' ? t('Fluxos') : t('Fluxos (só os conectores que eles usam)')} count={options.flows.length}>
               {options.flows.map((f) => (
                 <Check key={f.id} label={f.name} checked={flows.has(f.id)} onChange={() => setFlows((s) => toggle(s, f.id))}>
                   <Workflow size={13} aria-hidden className="text-muted" />
                   <span className="font-mono text-faint">{f.id}</span>
-                  <span className="text-muted">{f.nodes} nós</span>
+                  <span className="text-muted">{t('{n} nó', { n: f.nodes, plural: '{n} nós' })}</span>
                   {f.connectors.length > 0 && (
-                    <span className="truncate text-muted" title="Os conectores do fluxo entram junto no pacote">
-                      usa {f.connectors.join(', ')}
+                    <span className="truncate text-muted" title={t('Os conectores do fluxo entram junto no pacote')}>
+                      {t('usa {connectors}', { connectors: f.connectors.join(', ') })}
                     </span>
                   )}
                 </Check>
               ))}
             </Group>
 
-            <section className="flex flex-col gap-2 text-xs" aria-label="Opções do pacote">
-              <h2 className="text-[11px] font-semibold tracking-wider text-muted uppercase">{format === 'vvpost' ? 'Pacote' : 'Arquivo'}</h2>
+            <section className="flex flex-col gap-2 text-xs" aria-label={t('Opções do pacote')}>
+              <h2 className="text-[11px] font-semibold tracking-wider text-muted uppercase">{format === 'vvpost' ? t('Pacote') : t('Arquivo')}</h2>
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="flex flex-col gap-1">
                   <span className="text-[11px] font-medium text-muted">
-                    {format === 'vvpost' ? 'Nome do pacote' : format === 'postman' ? 'Nome da coleção' : 'Título da API'}
+                    {format === 'vvpost' ? t('Nome do pacote') : format === 'postman' ? t('Nome da coleção') : t('Título da API')}
                   </span>
                   <input className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-[11px] font-medium text-muted">Descrição</span>
+                  <span className="text-[11px] font-medium text-muted">{t('Descrição')}</span>
                   <input className={fieldClass} value={description} onChange={(e) => setDescription(e.target.value)} />
                 </label>
               </div>
               {format === 'vvpost' && (
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={scenarios} onChange={(e) => setScenarios(e.target.checked)} />
-                  Levar os cenários de teste dos endpoints
+                  {t('Levar os cenários de teste dos endpoints')}
                 </label>
               )}
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={docs} onChange={(e) => setDocs(e.target.checked)} />
-                {format === 'vvpost' ? 'Levar a documentação Markdown dos conectores' : 'Levar a documentação Markdown dos conectores nas descrições'}
+                {format === 'vvpost' ? t('Levar a documentação Markdown dos conectores') : t('Levar a documentação Markdown dos conectores nas descrições')}
               </label>
             </section>
           </div>
@@ -327,8 +328,8 @@ export function ExportView() {
           <footer className="flex shrink-0 flex-col gap-2 border-t border-border px-4 py-2.5">
             {outcome?.ok && (
               <div className="text-xs text-success" role="status">
-                {format === 'vvpost' ? 'Pacote salvo' : 'Salvo'} em <span className="font-mono">{outcome.path}</span>
-                {outcome.files.length > 0 && <> e {outcome.files.length} ambiente(s) do Postman ao lado</>}
+                {tr('{saved} em {path}', { saved: format === 'vvpost' ? t('Pacote salvo') : t('Salvo'), path: <span className="font-mono">{outcome.path}</span> })}
+                {outcome.files.length > 0 && <>{' '}{t('e {n} ambiente(s) do Postman ao lado', { n: outcome.files.length })}</>}
               </div>
             )}
             {outcome && !outcome.ok && outcome.reason === 'error' && (
@@ -339,7 +340,7 @@ export function ExportView() {
             <div className="flex items-center gap-3">
               <span className="text-xs text-muted">{kind.hint}</span>
               <Button variant="primary" className="ml-auto" disabled={busy || !preview?.ok || empty} onClick={() => void save()}>
-                Exportar {kind.noun}…
+                {t('Exportar {noun}…', { noun: kind.noun })}
               </Button>
             </div>
           </footer>
@@ -354,7 +355,7 @@ function Group(props: { title: string; count: number; children: ReactNode }) {
     <section className="flex flex-col gap-1.5" aria-label={props.title}>
       <h2 className="text-[11px] font-semibold tracking-wider text-muted uppercase">{props.title}</h2>
       <div className="overflow-hidden rounded-[var(--radius-card)] border border-border bg-panel py-1">
-        {props.count ? props.children : <p className="px-3 py-1.5 text-xs text-muted">Nenhum no projeto.</p>}
+        {props.count ? props.children : <p className="px-3 py-1.5 text-xs text-muted">{t('Nenhum no projeto.')}</p>}
       </div>
     </section>
   )
@@ -387,7 +388,7 @@ function ConnectorRow(props: {
       <div className="flex items-center">
         <button
           type="button"
-          aria-label={open ? `Esconder endpoints de ${c.name}` : `Mostrar endpoints de ${c.name}`}
+          aria-label={open ? t('Esconder endpoints de {name}', { name: c.name }) : t('Mostrar endpoints de {name}', { name: c.name })}
           aria-expanded={open}
           disabled={!c.endpoints.length}
           onClick={() => setOpen(!open)}
@@ -398,9 +399,9 @@ function ConnectorRow(props: {
         <div className="min-w-0 flex-1 [&>label]:pl-1">
           <Check label={c.name} checked={!!props.picked} onChange={props.onToggle}>
             <span className="truncate font-mono text-faint">{c.id}</span>
-            {c.extends && <span className="text-muted">herda de {c.extends}</span>}
+            {c.extends && <span className="text-muted">{t('herda de {extends}', { extends: c.extends })}</span>}
             <span className="text-muted">
-              {partial ? `${props.picked!.size} de ${c.endpoints.length}` : c.endpoints.length} endpoint(s)
+              {partial ? t('{picked} de {n} endpoint', { picked: props.picked!.size, n: c.endpoints.length, plural: '{picked} de {n} endpoints' }) : t('{n} endpoint', { n: c.endpoints.length, plural: '{n} endpoints' })}
             </span>
             {c.hasDocs && <Badge>docs</Badge>}
           </Check>
@@ -417,7 +418,7 @@ function ConnectorRow(props: {
           >
             <MethodBadge method={e.method} className="w-14" />
             <span className="truncate font-mono">{e.path}</span>
-            {e.scenarios > 0 && <span className="text-muted">{e.scenarios} cenário(s)</span>}
+            {e.scenarios > 0 && <span className="text-muted">{t('{n} cenário', { n: e.scenarios, plural: '{n} cenários' })}</span>}
           </Check>
         ))}
     </div>

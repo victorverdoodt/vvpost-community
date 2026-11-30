@@ -27,7 +27,7 @@ const toInput = (s: HttpSettings): HttpSettingsInput => ({
   cookies: s.cookies
 })
 
-const expiry = (c: CookieEntry) => (c.expires === undefined ? 'sessão' : new Date(c.expires).toLocaleString())
+const expiry = (c: CookieEntry) => (c.expires === undefined ? t('sessão') : new Date(c.expires).toLocaleString())
 
 /**
  * Rede e cookies (spec, fase 12): proxy, verificação TLS e CAs extras, que valem para o Quick
@@ -265,8 +265,8 @@ export function NetworkSettings() {
           }}
         >
           <input aria-label={t('Domínio do novo cookie')} className={`w-40 font-mono ${controlClass}`} placeholder="api.exemplo.com" value={draft.domain} onChange={(e) => setDraft({ ...draft, domain: e.target.value })} />
-          <input aria-label={t('Nome do novo cookie')} className={`w-28 font-mono ${controlClass}`} placeholder="nome" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-          <input aria-label={t('Valor do novo cookie')} className={`w-40 font-mono ${controlClass}`} placeholder="valor" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} />
+          <input aria-label={t('Nome do novo cookie')} className={`w-28 font-mono ${controlClass}`} placeholder={t('nome')} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          <input aria-label={t('Valor do novo cookie')} className={`w-40 font-mono ${controlClass}`} placeholder={t('valor')} value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} />
           <input aria-label={t('Caminho do novo cookie')} className={`w-20 font-mono ${controlClass}`} value={draft.path} onChange={(e) => setDraft({ ...draft, path: e.target.value })} />
           <Button size="sm" type="submit" disabled={!draft.name.trim() || !draft.domain.trim()}>
             {t('Adicionar cookie')}

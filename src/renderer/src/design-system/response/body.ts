@@ -15,7 +15,7 @@ export const LANGUAGE_LABELS: Record<BodyLanguage, string> = {
   javascript: 'JavaScript',
   yaml: 'YAML',
   markdown: 'Markdown',
-  text: 'Texto'
+  text: t('Texto')
 }
 
 export function header(headers: HttpHeader[], name: string): string | undefined {

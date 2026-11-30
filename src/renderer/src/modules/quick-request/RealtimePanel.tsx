@@ -3,21 +3,22 @@ import { ArrowDownLeft, ArrowUpRight, Copy, Info, Send, Trash2 } from 'lucide-re
 import type { RealtimeMessage, RealtimeProtocol } from '@shared/ipc'
 import { Badge, Button, CodeEditor, cx, EmptyState, ErrorNotice, formatBytes, formatJson, IconButton, SegmentedControl, type Tone } from '../../design-system'
 import type { LiveState } from './draft'
+import { locale, t } from '../../i18n'
 
 type Direction = 'all' | 'in' | 'out'
 const icon = { size: 13, 'aria-hidden': true } as const
 
 const STATUS: Record<LiveState['status'], { label: string; tone: Tone }> = {
-  idle: { label: 'Desconectado', tone: 'neutral' },
-  connecting: { label: 'Conectando…', tone: 'info' },
-  open: { label: 'Conectado', tone: 'success' },
-  closed: { label: 'Fechado', tone: 'neutral' },
-  error: { label: 'Erro', tone: 'danger' }
+  idle: { label: t('Desconectado'), tone: 'neutral' },
+  connecting: { label: t('Conectando…'), tone: 'info' },
+  open: { label: t('Conectado'), tone: 'success' },
+  closed: { label: t('Fechado'), tone: 'neutral' },
+  error: { label: t('Erro'), tone: 'danger' }
 }
 
 const time = (at: string) => {
   const d = new Date(at)
-  return `${d.toLocaleTimeString('pt-BR')}.${String(d.getMilliseconds()).padStart(3, '0')}`
+  return `${d.toLocaleTimeString(locale())}.${String(d.getMilliseconds()).padStart(3, '0')}`
 }
 
 /**
@@ -65,64 +66,64 @@ export default function RealtimePanel(props: {
     })
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col" role="region" aria-label="Mensagens da conexão">
+    <div className="flex min-h-0 flex-1 flex-col" role="region" aria-label={t('Mensagens da conexão')}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-1.5 text-xs">
         <Badge tone={status.tone}>{status.label}</Badge>
         {live.url && live.status !== 'idle' && <span className="max-w-[40%] truncate font-mono text-muted" title={live.url}>{live.url}</span>}
         {live.detail && live.status !== 'error' && <span className="truncate text-muted">{live.detail}</span>}
-        <span className="text-muted" aria-label="Contagem de mensagens">
-          {received} recebidas{protocol !== 'sse' && ` · ${sent} enviadas`}
+        <span className="text-muted" aria-label={t('Contagem de mensagens')}>
+          {t('{received} recebidas', { received })}{protocol !== 'sse' && t(' · {sent} enviadas', { sent })}
         </span>
         <span className="flex-1" />
         <SegmentedControl<Direction>
-          label="Direção das mensagens"
+          label={t('Direção das mensagens')}
           size="xs"
           value={direction}
           onChange={setDirection}
           options={[
-            { value: 'all', label: 'Todas' },
-            { value: 'in', label: 'Recebidas' },
-            ...(protocol !== 'sse' ? [{ value: 'out' as const, label: 'Enviadas' }] : [])
+            { value: 'all', label: t('Todas') },
+            { value: 'in', label: t('Recebidas') },
+            ...(protocol !== 'sse' ? [{ value: 'out' as const, label: t('Enviadas') }] : [])
           ]}
         />
         <input
-          aria-label="Filtrar mensagens"
-          placeholder="Filtrar"
+          aria-label={t('Filtrar mensagens')}
+          placeholder={t('Filtrar')}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           className="h-6 w-36 border px-2 text-xs"
         />
-        <IconButton label="Limpar as mensagens" disabled={!live.messages.length} onClick={props.onClear}>
+        <IconButton label={t('Limpar as mensagens')} disabled={!live.messages.length} onClick={props.onClear}>
           <Trash2 {...icon} />
         </IconButton>
       </div>
       {live.status === 'error' && (
         <div className="shrink-0 px-3 pt-2">
-          <ErrorNotice compact title="A conexão falhou" code={live.code ?? 'NETWORK_ERROR'} message={live.detail ?? 'erro na conexão'} hint="Confira a URL, o protocolo, os headers e a auth do conector." />
+          <ErrorNotice compact title={t('A conexão falhou')} code={live.code ?? 'NETWORK_ERROR'} message={live.detail ?? t('erro na conexão')} hint={t('Confira a URL, o protocolo, os headers e a auth do conector.')} />
         </div>
       )}
       {live.messages.length === 0 && live.status !== 'error' ? (
         <EmptyState
-          title={live.status === 'open' ? 'Conectado, sem mensagens ainda' : 'Nenhuma mensagem'}
+          title={live.status === 'open' ? t('Conectado, sem mensagens ainda') : t('Nenhuma mensagem')}
           description={
             live.status === 'idle' || live.status === 'closed'
-              ? 'Conecte com o botão ou Ctrl+Enter. As mensagens recebidas e enviadas aparecem aqui.'
+              ? t('Conecte com o botão ou Ctrl+Enter. As mensagens recebidas e enviadas aparecem aqui.')
               : protocol === 'sse'
-                ? 'Os eventos do servidor aparecem aqui conforme chegam.'
-                : 'Escreva uma mensagem embaixo e envie com Ctrl+Enter.'
+                ? t('Os eventos do servidor aparecem aqui conforme chegam.')
+                : t('Escreva uma mensagem embaixo e envie com Ctrl+Enter.')
           }
         />
       ) : (
         <ol
           ref={list}
-          aria-label="Mensagens"
+          aria-label={t('Mensagens')}
           className="min-h-0 flex-1 overflow-auto py-1 font-mono text-xs"
           onScroll={(e) => {
             const el = e.currentTarget
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
           }}
         >
-          {live.dropped > 0 && <li className="px-3 py-1 text-faint">{live.dropped} mensagens mais antigas saíram da lista</li>}
+          {live.dropped > 0 && <li className="px-3 py-1 text-faint">{t('{dropped} mensagens mais antigas saíram da lista', { dropped: live.dropped })}</li>}
           {shown.map((m) => (
             <MessageRow key={m.seq} message={m} open={open.has(m.seq)} onToggle={() => toggle(m.seq)} />
           ))}
@@ -141,10 +142,10 @@ export default function RealtimePanel(props: {
           >
             {protocol === 'socketio' && (
               <label className="flex w-40 shrink-0 flex-col gap-1 border-r border-border-subtle p-2 text-xs text-muted">
-                Evento
+                {t('Evento')}
                 <input
-                  aria-label="Nome do evento"
-                  placeholder="mensagem"
+                  aria-label={t('Nome do evento')}
+                  placeholder={t('mensagem')}
                   value={props.compose.event}
                   onChange={(e) => props.onCompose({ ...props.compose, event: e.target.value })}
                   className="h-7 border px-2 font-mono text-xs text-fg"
@@ -153,16 +154,16 @@ export default function RealtimePanel(props: {
             )}
             <div className="flex min-w-0 flex-1 flex-col">
               <CodeEditor
-                ariaLabel="Mensagem a enviar"
+                ariaLabel={t('Mensagem a enviar')}
                 language="json"
                 value={props.compose.data}
                 onChange={(data) => props.onCompose({ ...props.compose, data })}
-                placeholder={protocol === 'socketio' ? '{ "texto": "oi" }  (o argumento do evento; {{VAR}} vale)' : 'Texto ou JSON; {{VAR}} vale'}
+                placeholder={protocol === 'socketio' ? t('{ "texto": "oi" }  (o argumento do evento; {{VAR}} vale)') : t('Texto ou JSON; {{VAR}} vale')}
               />
             </div>
             <div className="flex shrink-0 flex-col justify-end gap-1 p-2">
-              <Button size="sm" variant="primary" icon={<Send {...icon} />} disabled={!canSend} onClick={props.onSend} title="Enviar (Ctrl+Enter)">
-                Enviar mensagem
+              <Button size="sm" variant="primary" icon={<Send {...icon} />} disabled={!canSend} onClick={props.onSend} title={t('Enviar (Ctrl+Enter)')}>
+                {t('Enviar mensagem')}
               </Button>
             </div>
           </div>
@@ -177,12 +178,12 @@ function MessageRow(props: { message: RealtimeMessage; open: boolean; onToggle: 
   const pretty = useMemo(() => (props.open && !m.binary ? formatJson(m.data) : m.data), [props.open, m.data, m.binary])
   const Arrow = m.direction === 'in' ? ArrowDownLeft : m.direction === 'out' ? ArrowUpRight : Info
   return (
-    <li className={cx('group border-b border-border-subtle/60 px-3 py-1', m.direction === 'info' && 'text-muted')} aria-label={`Mensagem ${m.seq}`}>
+    <li className={cx('group border-b border-border-subtle/60 px-3 py-1', m.direction === 'info' && 'text-muted')} aria-label={t('Mensagem {seq}', { seq: m.seq })}>
       <div className="flex items-baseline gap-2">
         <Arrow
           {...icon}
           className={cx('shrink-0 self-center', m.direction === 'in' ? 'text-success' : m.direction === 'out' ? 'text-accent' : 'text-faint')}
-          aria-label={m.direction === 'in' ? 'recebida' : m.direction === 'out' ? 'enviada' : 'do protocolo'}
+          aria-label={m.direction === 'in' ? t('recebida') : m.direction === 'out' ? t('enviada') : t('do protocolo')}
         />
         <span className="shrink-0 text-faint">{time(m.at)}</span>
         {m.event && <Badge tone="cyan" mono>{m.event}</Badge>}
@@ -190,14 +191,14 @@ function MessageRow(props: { message: RealtimeMessage; open: boolean; onToggle: 
           type="button"
           className={cx('min-w-0 flex-1 text-left text-fg', !props.open && 'truncate')}
           aria-expanded={props.open}
-          title={props.open ? 'Recolher' : 'Abrir a mensagem inteira'}
+          title={props.open ? t('Recolher') : t('Abrir a mensagem inteira')}
           onClick={props.onToggle}
         >
-          {m.binary ? `[binário, ${formatBytes(m.bytes)}] ${props.open ? '' : m.data.slice(0, 120)}` : props.open ? '' : m.data || '(vazia)'}
+          {m.binary ? t('[binário, {bytes}] {preview}', { bytes: formatBytes(m.bytes), preview: props.open ? '' : m.data.slice(0, 120) }) : props.open ? '' : m.data || t('(vazia)')}
         </button>
         <span className="shrink-0 text-faint">{formatBytes(m.bytes)}</span>
         <span className="invisible group-hover:visible">
-          <IconButton label="Copiar a mensagem" onClick={() => void navigator.clipboard.writeText(m.data)}>
+          <IconButton label={t('Copiar a mensagem')} onClick={() => void navigator.clipboard.writeText(m.data)}>
             <Copy {...icon} />
           </IconButton>
         </span>
@@ -205,7 +206,7 @@ function MessageRow(props: { message: RealtimeMessage; open: boolean; onToggle: 
       {props.open && (
         <pre className="mt-1 max-h-80 overflow-auto rounded bg-elevated p-2 whitespace-pre-wrap break-all">
           {pretty}
-          {m.truncated && <span className="block text-warning">(cortada na tela; a mensagem tinha {formatBytes(m.bytes)})</span>}
+          {m.truncated && <span className="block text-warning">{t('(cortada na tela; a mensagem tinha {size})', { size: formatBytes(m.bytes) })}</span>}
         </pre>
       )}
     </li>

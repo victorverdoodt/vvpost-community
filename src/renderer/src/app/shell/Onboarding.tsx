@@ -126,7 +126,7 @@ export function Onboarding(props: {
     props.onOpen(id)
   }
   const ws = props.workspace
-  const pendingText = progress?.pending.map((p) => `${p.count} em ${p.environment}`).join(', ')
+  const pendingText = progress?.pending.map((p) => t('{count} em {environment}', { count: p.count, environment: p.environment })).join(', ')
   const steps: Step[] = [
     {
       id: 'project',
@@ -229,7 +229,7 @@ export function Onboarding(props: {
           <div className="flex items-center gap-2 border-b border-border-subtle px-3 py-2">
             <span className="text-sm font-semibold">{t('Primeiros passos')}</span>
             <span className="text-muted">
-              {done} de {steps.length}
+              {t('{done} de {total}', { done, total: steps.length })}
             </span>
             <span className="flex-1" />
             <button

@@ -61,7 +61,7 @@ export const panels: PanelDefinition[] = [
   {
     id: 'catalog',
     label: t('Catálogo'),
-    short: 'Conectores',
+    short: t('Conectores'),
     description: t('Conectores com herança e documentação viva'),
     icon: Network,
     group: 'work',
@@ -94,7 +94,7 @@ export const panels: PanelDefinition[] = [
   {
     id: 'history',
     label: t('Histórico'),
-    short: 'Histórico',
+    short: t('Histórico'),
     description: t('Requisições e execuções gravadas, para reabrir e reproduzir'),
     icon: History,
     group: 'work',

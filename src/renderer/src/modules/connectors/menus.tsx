@@ -23,6 +23,7 @@ import { navigate } from '../../lib/navigate'
 import { openInQuickRequest } from '../../lib/open-request'
 import { toCode } from '../../lib/request-code'
 import { docsMenuItems } from '../docs/open'
+import { t } from '../../i18n'
 
 const icon = { size: 14, 'aria-hidden': true } as const
 const CONNECTOR_ID = /^[a-z0-9]+([._-][a-z0-9]+)*$/
@@ -60,7 +61,7 @@ export function useCatalogMenus(props: {
     return true
   }
   const copy = (text: string, what: string) =>
-    void navigator.clipboard.writeText(text).then(() => toast(`${what} na área de transferência.`, 'success'))
+    void navigator.clipboard.writeText(text).then(() => toast(t('{what} na área de transferência.', { what }), 'success'))
   const reveal = (path: string) =>
     void window.vvpost.revealInFolder({ workspacePath: path }).then((r) => !r.ok && toast(r.message, 'danger'))
 
@@ -86,20 +87,20 @@ export function useCatalogMenus(props: {
     })
 
   const projectEntries = (dir: string): ContextMenuEntries => [
-    { id: 'new-connector', label: 'Novo conector', icon: <Plus {...icon} />, run: props.onCreate },
-    { id: 'reload', label: 'Recarregar', icon: <RefreshCw {...icon} />, run: props.reload },
-    { id: 'reveal', label: 'Revelar a pasta', icon: <FolderOpen {...icon} />, shortcut: Shortcut.reveal, run: () => reveal('') },
-    { id: 'export', label: 'Exportar o projeto…', icon: <Download {...icon} />, run: () => navigate({ module: 'import-export' }) },
-    { id: 'copy-dir', label: 'Copiar o caminho da pasta', icon: <Copy {...icon} />, run: () => copy(dir, 'Caminho copiado') },
+    { id: 'new-connector', label: t('Novo conector'), icon: <Plus {...icon} />, run: props.onCreate },
+    { id: 'reload', label: t('Recarregar'), icon: <RefreshCw {...icon} />, run: props.reload },
+    { id: 'reveal', label: t('Revelar a pasta'), icon: <FolderOpen {...icon} />, shortcut: Shortcut.reveal, run: () => reveal('') },
+    { id: 'export', label: t('Exportar o projeto…'), icon: <Download {...icon} />, run: () => navigate({ module: 'import-export' }) },
+    { id: 'copy-dir', label: t('Copiar o caminho da pasta'), icon: <Copy {...icon} />, run: () => copy(dir, t('Caminho copiado')) },
     separator,
     ...docsMenuItems({ kind: 'project' })
   ]
 
   const connectorEntries = (c: RegistryConnector): ContextMenuEntries => [
-    { id: 'edit', label: 'Editar', icon: <Pencil {...icon} />, run: () => props.onEdit(c.id) },
+    { id: 'edit', label: t('Editar'), icon: <Pencil {...icon} />, run: () => props.onEdit(c.id) },
     {
       id: 'quick',
-      label: 'Abrir no Quick Request',
+      label: t('Abrir no Quick Request'),
       icon: <Zap {...icon} />,
       shortcut: Shortcut.openInNewTab,
       disabled: !!c.error,
@@ -108,7 +109,7 @@ export function useCatalogMenus(props: {
     },
     {
       id: 'tests',
-      label: 'Abrir os cenários em Tests',
+      label: t('Abrir os cenários em Tests'),
       icon: <FlaskConical {...icon} />,
       run: () => navigate({ module: 'scenarios', connectorId: c.id })
     },
@@ -116,7 +117,7 @@ export function useCatalogMenus(props: {
       ? [
           {
             id: 'reimport-spec',
-            label: 'Reimportar a spec OpenAPI',
+            label: t('Reimportar a spec OpenAPI'),
             icon: <RefreshCw {...icon} />,
             keywords: ['openapi', 'swagger', 'sincronizar', 'atualizar'],
             run: () => navigate({ module: 'import-export', reimportConnectorId: c.id })
@@ -126,15 +127,15 @@ export function useCatalogMenus(props: {
     separator,
     {
       id: 'new-child',
-      label: 'Novo conector filho',
+      label: t('Novo conector filho'),
       icon: <GitBranchPlus {...icon} />,
       run: async () => {
         const id = await dialog.prompt({
-          title: `Novo conector que herda de ${c.name}`,
-          label: 'Id do conector',
+          title: t('Novo conector que herda de {name}', { name: c.name }),
+          label: t('Id do conector'),
           initial: copyConnectorId(c.id, ids).replace(/-copia(-\d+)?$/, '.filho'),
-          confirmLabel: 'Criar',
-          validate: (v) => (!CONNECTOR_ID.test(v) ? 'Use minúsculas, números, ponto, - e _.' : ids.has(v) ? 'Já existe um conector com esse id.' : undefined)
+          confirmLabel: t('Criar'),
+          validate: (v) => (!CONNECTOR_ID.test(v) ? t('Use minúsculas, números, ponto, - e _.') : ids.has(v) ? t('Já existe um conector com esse id.') : undefined)
         })
         if (!id) return
         const connector: Connector = { id, name: `${c.name} (filho)`, version: '1.0.0', extends: c.id, endpoints: [] }
@@ -143,7 +144,7 @@ export function useCatalogMenus(props: {
     },
     {
       id: 'duplicate',
-      label: 'Duplicar',
+      label: t('Duplicar'),
       icon: <CopyPlus {...icon} />,
       shortcut: Shortcut.duplicate,
       run: async () => {
@@ -156,65 +157,65 @@ export function useCatalogMenus(props: {
     },
     {
       id: 'rename',
-      label: 'Renomear…',
+      label: t('Renomear…'),
       icon: <Pencil {...icon} />,
       shortcut: Shortcut.rename,
       run: async () => {
-        const name = await dialog.prompt({ title: `Renomear ${c.name}`, label: 'Nome', initial: c.name })
+        const name = await dialog.prompt({ title: t('Renomear {name}', { name: c.name }), label: t('Nome'), initial: c.name })
         if (!name || name === c.name) return
         const src = await source(c.id)
         if (!src) return
         const r = await window.vvpost.saveConnector({ ...src.connector, name }, src.file, src.version)
         if (!r.ok) return toast(r.message, 'danger')
         props.reload()
-        toast(`Conector renomeado para ${name}.`, 'success')
+        toast(t('Conector renomeado para {name}.', { name }), 'success')
       }
     },
     {
       id: 'move-id',
-      label: 'Trocar o id…',
+      label: t('Trocar o id…'),
       icon: <Pencil {...icon} />,
       run: async () => {
         const newId = await dialog.prompt({
-          title: `Trocar o id de ${c.name}`,
-          message: 'Os filhos (extends) e os nós dos fluxos que usam o conector são atualizados juntos.',
-          label: 'Id',
+          title: t('Trocar o id de {name}', { name: c.name }),
+          message: t('Os filhos (extends) e os nós dos fluxos que usam o conector são atualizados juntos.'),
+          label: t('Id'),
           initial: c.id,
           validate: (v) =>
-            !CONNECTOR_ID.test(v) ? 'Use minúsculas, números, ponto, - e _.' : v !== c.id && ids.has(v) ? 'Já existe um conector com esse id.' : undefined
+            !CONNECTOR_ID.test(v) ? t('Use minúsculas, números, ponto, - e _.') : v !== c.id && ids.has(v) ? t('Já existe um conector com esse id.') : undefined
         })
         if (!newId || newId === c.id) return
-        if (await apply([{ op: 'moveConnector', id: c.id, newId }], `Id trocado para ${newId}.`)) props.onSelect(newId)
+        if (await apply([{ op: 'moveConnector', id: c.id, newId }], t('Id trocado para {newId}.', { newId }))) props.onSelect(newId)
       }
     },
     {
       id: 'clear-token',
-      label: 'Limpar o token em cache',
+      label: t('Limpar o token em cache'),
       icon: <KeyRound {...icon} />,
       disabled: !c.resolved?.auth,
-      run: () => void window.vvpost.clearAuthCache(c.id).then(() => toast(`Token de ${c.name} descartado; o próximo envio faz login de novo.`, 'success'))
+      run: () => void window.vvpost.clearAuthCache(c.id).then(() => toast(t('Token de {name} descartado; o próximo envio faz login de novo.', { name: c.name }), 'success'))
     },
     separator,
-    { id: 'copy-id', label: 'Copiar o id', icon: <Copy {...icon} />, shortcut: Shortcut.copy, run: () => copy(c.id, 'Id copiado') },
-    { id: 'reveal', label: 'Revelar o arquivo', icon: <FolderOpen {...icon} />, shortcut: Shortcut.reveal, run: () => reveal(c.file) },
+    { id: 'copy-id', label: t('Copiar o id'), icon: <Copy {...icon} />, shortcut: Shortcut.copy, run: () => copy(c.id, t('Id copiado')) },
+    { id: 'reveal', label: t('Revelar o arquivo'), icon: <FolderOpen {...icon} />, shortcut: Shortcut.reveal, run: () => reveal(c.file) },
     separator,
     {
       id: 'delete',
-      label: 'Excluir…',
+      label: t('Excluir…'),
       icon: <Trash2 {...icon} />,
       shortcut: Shortcut.remove,
       danger: true,
       run: async () => {
         if (c.children.length) {
-          return toast(`${c.name} tem filhos (${c.children.join(', ')}): exclua ou mova os filhos antes.`, 'warning')
+          return toast(t('{name} tem filhos ({children}): exclua ou mova os filhos antes.', { name: c.name, children: c.children.join(', ') }), 'warning')
         }
         const ok = await dialog.confirm({
-          title: `Excluir o conector ${c.name}?`,
-          message: `O arquivo ${c.file} (e a documentação .md ao lado) é apagado do workspace. Dá para recuperar pelo Git.`,
-          confirmLabel: 'Excluir',
+          title: t('Excluir o conector {name}?', { name: c.name }),
+          message: t('O arquivo {file} (e a documentação .md ao lado) é apagado do workspace. Dá para recuperar pelo Git.', { file: c.file }),
+          confirmLabel: t('Excluir'),
           danger: true
         })
-        if (ok) await apply([{ op: 'deleteConnector', id: c.id }], `Conector ${c.name} excluído.`)
+        if (ok) await apply([{ op: 'deleteConnector', id: c.id }], t('Conector {name} excluído.', { name: c.name }))
       }
     },
     separator,
@@ -222,24 +223,24 @@ export function useCatalogMenus(props: {
   ]
 
   const endpointEntries = (c: RegistryConnector, e: RegistryEndpoint): ContextMenuEntries => [
-    { id: 'quick', label: 'Abrir no Quick Request', icon: <SquarePlus {...icon} />, shortcut: Shortcut.openInNewTab, run: () => openEndpoint(c, e) },
+    { id: 'quick', label: t('Abrir no Quick Request'), icon: <SquarePlus {...icon} />, shortcut: Shortcut.openInNewTab, run: () => openEndpoint(c, e) },
     {
       id: 'run',
-      label: 'Executar os cenários',
+      label: t('Executar os cenários'),
       icon: <Play {...icon} />,
       disabled: !e.scenarios.length,
       run: () => navigate({ module: 'scenarios', connectorId: c.id, endpointId: e.id, action: 'run' })
     },
     {
       id: 'new-scenario',
-      label: 'Novo cenário',
+      label: t('Novo cenário'),
       icon: <FlaskConical {...icon} />,
       run: () => navigate({ module: 'scenarios', connectorId: c.id, endpointId: e.id, action: 'new' })
     },
     separator,
     {
       id: 'duplicate',
-      label: 'Duplicar',
+      label: t('Duplicar'),
       icon: <CopyPlus {...icon} />,
       shortcut: Shortcut.duplicate,
       run: async () => {
@@ -254,38 +255,38 @@ export function useCatalogMenus(props: {
     },
     {
       id: 'rename',
-      label: 'Renomear…',
+      label: t('Renomear…'),
       icon: <Pencil {...icon} />,
       shortcut: Shortcut.rename,
       run: async () => {
-        const name = await dialog.prompt({ title: `Renomear ${e.name}`, label: 'Nome', initial: e.name })
+        const name = await dialog.prompt({ title: t('Renomear {name}', { name: e.name }), label: t('Nome'), initial: e.name })
         if (!name || name === e.name) return
         const src = await source(c.id)
         const original = src?.connector.endpoints?.find((x) => x.id === e.id)
         if (!original) return
         const { scenarios: _keep, ...rest } = original
-        await apply([{ op: 'upsertEndpoint', connectorId: c.id, endpoint: { ...rest, name } }], `Endpoint renomeado para ${name}.`)
+        await apply([{ op: 'upsertEndpoint', connectorId: c.id, endpoint: { ...rest, name } }], t('Endpoint renomeado para {name}.', { name }))
       }
     },
     separator,
-    { id: 'copy-curl', label: 'Copiar como cURL', icon: <Terminal {...icon} />, shortcut: Shortcut.copyAsCurl, run: () => copy(endpointCurl(e), 'cURL copiado (sem a auth do conector)') },
-    { id: 'copy-path', label: 'Copiar o caminho', icon: <Copy {...icon} />, shortcut: Shortcut.copy, run: () => copy(e.path, 'Caminho copiado') },
-    { id: 'copy-id', label: 'Copiar o id', run: () => copy(e.id, 'Id copiado') },
+    { id: 'copy-curl', label: t('Copiar como cURL'), icon: <Terminal {...icon} />, shortcut: Shortcut.copyAsCurl, run: () => copy(endpointCurl(e), t('cURL copiado (sem a auth do conector)')) },
+    { id: 'copy-path', label: t('Copiar o caminho'), icon: <Copy {...icon} />, shortcut: Shortcut.copy, run: () => copy(e.path, t('Caminho copiado')) },
+    { id: 'copy-id', label: t('Copiar o id'), run: () => copy(e.id, t('Id copiado')) },
     separator,
     {
       id: 'delete',
-      label: 'Excluir…',
+      label: t('Excluir…'),
       icon: <Trash2 {...icon} />,
       shortcut: Shortcut.remove,
       danger: true,
       run: async () => {
         const ok = await dialog.confirm({
-          title: `Excluir o endpoint ${e.name}?`,
-          message: e.scenarios.length ? `Os ${e.scenarios.length} cenários dele vão junto.` : undefined,
-          confirmLabel: 'Excluir',
+          title: t('Excluir o endpoint {name}?', { name: e.name }),
+          message: e.scenarios.length ? t('Os {length} cenários dele vão junto.', { length: e.scenarios.length }) : undefined,
+          confirmLabel: t('Excluir'),
           danger: true
         })
-        if (ok) await apply([{ op: 'deleteEndpoint', connectorId: c.id, endpointId: e.id }], `Endpoint ${e.name} excluído.`)
+        if (ok) await apply([{ op: 'deleteEndpoint', connectorId: c.id, endpointId: e.id }], t('Endpoint {name} excluído.', { name: e.name }))
       }
     },
     separator,
@@ -300,7 +301,7 @@ export function useCatalogMenus(props: {
       apply,
       dialog,
       openInQuick: () => openEndpoint(c, e),
-      copyCurl: () => copy(endpointCurl(e), 'cURL do endpoint copiado'),
+      copyCurl: () => copy(endpointCurl(e), t('cURL do endpoint copiado')),
       onEdit: () => navigate({ module: 'scenarios', connectorId: c.id, endpointId: e.id, scenarioId: s.id, action: 'edit' }),
       onRun: () => navigate({ module: 'scenarios', connectorId: c.id, endpointId: e.id, scenarioId: s.id, action: 'run' })
     })
@@ -327,14 +328,14 @@ export function scenarioMenu(p: {
     return endpoint ? { endpoint, scenario: endpoint.scenarios?.find((x) => x.id === s.id) } : null
   }
   return [
-    { id: 'run', label: 'Executar', icon: <Play {...icon} />, hint: formatShortcut(Shortcut.run), keywords: ['testar', 'cenario', 'rodar'], run: p.onRun },
-    { id: 'edit', label: 'Editar', icon: <Pencil {...icon} />, run: p.onEdit },
-    { id: 'quick', label: 'Abrir o endpoint no Quick Request', icon: <SquarePlus {...icon} />, shortcut: Shortcut.openInNewTab, run: p.openInQuick },
-    { id: 'copy-curl', label: 'Copiar como cURL', icon: <Terminal {...icon} />, shortcut: Shortcut.copyAsCurl, run: p.copyCurl },
+    { id: 'run', label: t('Executar'), icon: <Play {...icon} />, hint: formatShortcut(Shortcut.run), keywords: ['testar', 'cenario', 'rodar'], run: p.onRun },
+    { id: 'edit', label: t('Editar'), icon: <Pencil {...icon} />, run: p.onEdit },
+    { id: 'quick', label: t('Abrir o endpoint no Quick Request'), icon: <SquarePlus {...icon} />, shortcut: Shortcut.openInNewTab, run: p.openInQuick },
+    { id: 'copy-curl', label: t('Copiar como cURL'), icon: <Terminal {...icon} />, shortcut: Shortcut.copyAsCurl, run: p.copyCurl },
     separator,
     {
       id: 'duplicate',
-      label: 'Duplicar',
+      label: t('Duplicar'),
       icon: <CopyPlus {...icon} />,
       shortcut: Shortcut.duplicate,
       run: async () => {
@@ -342,31 +343,31 @@ export function scenarioMenu(p: {
         if (!found?.scenario) return
         const all = found.endpoint.scenarios ?? []
         const scenario = { ...structuredClone(found.scenario), id: freeId(`${s.id}-copia`, all.map((x) => x.id)), name: copyName(s.name, all.map((x) => x.name)) }
-        await p.apply([{ op: 'upsertScenario', connectorId, endpointId, scenario }], `Cenário duplicado como ${scenario.id}.`)
+        await p.apply([{ op: 'upsertScenario', connectorId, endpointId, scenario }], t('Cenário duplicado como {id}.', { id: scenario.id }))
       }
     },
     {
       id: 'rename',
-      label: 'Renomear…',
+      label: t('Renomear…'),
       icon: <Pencil {...icon} />,
       shortcut: Shortcut.rename,
       run: async () => {
-        const name = await p.dialog.prompt({ title: `Renomear ${s.name}`, label: 'Nome', initial: s.name })
+        const name = await p.dialog.prompt({ title: t('Renomear {name}', { name: s.name }), label: t('Nome'), initial: s.name })
         if (!name || name === s.name) return
         const found = await original()
         if (!found?.scenario) return
-        await p.apply([{ op: 'upsertScenario', connectorId, endpointId, scenario: { ...found.scenario, name } }], `Cenário renomeado para ${name}.`)
+        await p.apply([{ op: 'upsertScenario', connectorId, endpointId, scenario: { ...found.scenario, name } }], t('Cenário renomeado para {name}.', { name }))
       }
     },
     {
       id: 'delete',
-      label: 'Excluir…',
+      label: t('Excluir…'),
       icon: <Trash2 {...icon} />,
       shortcut: Shortcut.remove,
       danger: true,
       run: async () => {
-        const ok = await p.dialog.confirm({ title: `Excluir o cenário ${s.name}?`, confirmLabel: 'Excluir', danger: true })
-        if (ok) await p.apply([{ op: 'deleteScenario', connectorId, endpointId, scenarioId: s.id }], `Cenário ${s.name} excluído.`)
+        const ok = await p.dialog.confirm({ title: t('Excluir o cenário {name}?', { name: s.name }), confirmLabel: t('Excluir'), danger: true })
+        if (ok) await p.apply([{ op: 'deleteScenario', connectorId, endpointId, scenarioId: s.id }], t('Cenário {name} excluído.', { name: s.name }))
       }
     },
     separator,

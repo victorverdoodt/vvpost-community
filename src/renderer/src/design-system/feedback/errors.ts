@@ -157,7 +157,7 @@ export const FAILURE_LABEL: Record<FailureKind, string> = {
   transport: t('Falha de transporte'),
   config: t('Erro de configuração'),
   policy: t('Bloqueio de política'),
-  canceled: 'Cancelado'
+  canceled: t('Cancelado')
 }
 
 /** Texto curto da célula da matriz para quem não chegou a ter resposta. */

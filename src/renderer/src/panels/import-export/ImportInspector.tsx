@@ -25,6 +25,7 @@ import {
   SYNC_TONE,
   type Selection
 } from './model'
+import { t } from '../../i18n'
 
 interface Props {
   preview: PostmanImportPreview
@@ -58,7 +59,7 @@ export function ImportInspector(props: Props) {
   const errors = new Map(preview.adjustmentErrors.map((e) => [e.adjustment, e.message]))
 
   return (
-    <InspectorPanel id="import-review" title="Revisão">
+    <InspectorPanel id="import-review" title={t('Revisão')}>
       {connector && <ConnectorActions {...props} connector={connector} />}
       {endpointOwner && endpoint && (
         <EndpointActions {...props} owner={endpointOwner} endpointId={endpoint.id} key={`${endpointOwner.key}/${endpoint.id}`} />
@@ -68,23 +69,22 @@ export function ImportInspector(props: Props) {
       {synced && <SyncActions {...props} endpoint={synced} />}
       {!connector && !endpoint && !environment && !flow && !synced && (
         <p className="px-3 py-3 text-xs text-muted">
-          Selecione um conector, endpoint, ambiente ou fluxo para renomear, mudar de pai, agrupar, mover, mesclar
-          como cenário ou deixar de fora.
+          {t('Selecione um conector, endpoint, ambiente ou fluxo para renomear, mudar de pai, agrupar, mover, mesclar como cenário ou deixar de fora.')}
         </p>
       )}
       <InspectorSection
-        title="Ajustes"
+        title={t('Ajustes')}
         count={props.adjustments.length}
         actions={
           props.adjustments.length > 0 && (
             <Button size="sm" variant="ghost" icon={<Undo2 size={13} aria-hidden />} disabled={props.busy} onClick={props.onUndo}>
-              Desfazer
+              {t('Desfazer')}
             </Button>
           )
         }
       >
         {props.adjustments.length === 0 ? (
-          <p className="text-xs text-muted">Nenhum ajuste: o import segue a estrutura dos arquivos.</p>
+          <p className="text-xs text-muted">{t('Nenhum ajuste: o import segue a estrutura dos arquivos.')}</p>
         ) : (
           <div className="flex flex-col gap-1">
             {props.adjustments.map((a, i) => (
@@ -92,12 +92,12 @@ export function ImportInspector(props: Props) {
                 <span className="w-4 shrink-0 text-right text-faint">{i + 1}.</span>
                 <span className="min-w-0 flex-1">
                   {describeAdjustment(a, preview)}
-                  {errors.has(i) && <span className="block text-danger">não aplicado: {errors.get(i)}</span>}
+                  {errors.has(i) && <span className="block text-danger">{t('não aplicado: {get}', { get: errors.get(i) })}</span>}
                 </span>
               </div>
             ))}
             <Button size="sm" variant="ghost" className="mt-1 self-start" disabled={props.busy} onClick={props.onReset}>
-              Desfazer todos
+              {t('Desfazer todos')}
             </Button>
           </div>
         )}
@@ -125,14 +125,14 @@ function ConnectorActions(props: Props & { connector: ImportPlanConnector }) {
 
   return (
     <>
-      <InspectorSection title="Conector">
+      <InspectorSection title={t('Conector')}>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="font-mono text-muted">{c.id}</span>
-            {c.conflict && <Badge tone="warning">id já existe no projeto</Badge>}
+            {c.conflict && <Badge tone="warning">{t('id já existe no projeto')}</Badge>}
           </div>
           {c.conflict && (
-            <Labeled label="Quando o id já existe">
+            <Labeled label={t('Quando o id já existe')}>
               {(id) => (
                 <select
                   id={id}
@@ -154,12 +154,12 @@ function ConnectorActions(props: Props & { connector: ImportPlanConnector }) {
           {!merged && (
             <>
               <CommitField
-                label="Nome"
+                label={t('Nome')}
                 value={c.name}
                 disabled={props.busy}
                 onCommit={(name) => props.onAdjust({ op: 'renameConnector', id: c.key, name })}
               />
-              <Labeled label="Herda de">
+              <Labeled label={t('Herda de')}>
                 {(id) => (
                   <select
                     id={id}
@@ -170,8 +170,8 @@ function ConnectorActions(props: Props & { connector: ImportPlanConnector }) {
                       props.onAdjust({ op: 'setParent', id: c.key, parent: e.target.value ? parseRef(e.target.value) : null })
                     }
                   >
-                    <option value="">(nenhum: conector raiz)</option>
-                    <optgroup label="Deste import">
+                    <option value="">{t('(nenhum: conector raiz)')}</option>
+                    <optgroup label={t('Deste import')}>
                       {parentOptions.map((p) => (
                         <option key={p.key} value={refValue({ id: p.key })}>
                           {p.name} ({p.id})
@@ -179,7 +179,7 @@ function ConnectorActions(props: Props & { connector: ImportPlanConnector }) {
                       ))}
                     </optgroup>
                     {props.preview.projectConnectors.length > 0 && (
-                      <optgroup label="Do projeto">
+                      <optgroup label={t('Do projeto')}>
                         {props.preview.projectConnectors.map((p) => (
                           <option key={p.id} value={refValue({ id: p.id, existing: true })}>
                             {p.name} ({p.id})
@@ -197,22 +197,22 @@ function ConnectorActions(props: Props & { connector: ImportPlanConnector }) {
               <Button
                 size="sm"
                 disabled={props.busy}
-                title="Os endpoints e os filhos sobem para o conector pai"
+                title={t('Os endpoints e os filhos sobem para o conector pai')}
                 onClick={() => props.onAdjust({ op: 'dissolveConnector', id: c.key })}
               >
-                Desfazer pasta
+                {t('Desfazer pasta')}
               </Button>
             )}
             <Button size="sm" variant="danger" disabled={props.busy} onClick={() => props.onAdjust({ op: 'excludeConnector', id: c.key })}>
-              Não importar
+              {t('Não importar')}
             </Button>
           </div>
         </div>
       </InspectorSection>
       {!merged && c.endpoints.length > 1 && (
-        <InspectorSection title="Agrupar endpoints" defaultOpen={false}>
+        <InspectorSection title={t('Agrupar endpoints')} defaultOpen={false}>
           <div className="flex flex-col gap-2">
-            <p className="text-xs text-muted">Cria um conector filho com os endpoints marcados.</p>
+            <p className="text-xs text-muted">{t('Cria um conector filho com os endpoints marcados.')}</p>
             <div className="flex max-h-48 flex-col gap-1 overflow-auto">
               {c.endpoints.map((e) => (
                 <label key={e.id} className="flex items-center gap-2 text-xs">
@@ -228,7 +228,7 @@ function ConnectorActions(props: Props & { connector: ImportPlanConnector }) {
                 </label>
               ))}
             </div>
-            <Labeled label="Nome do grupo">
+            <Labeled label={t('Nome do grupo')}>
               {(id) => <input id={id} className={fieldClass} value={group} onChange={(e) => setGroup(e.target.value)} />}
             </Labeled>
             <Button
@@ -237,7 +237,7 @@ function ConnectorActions(props: Props & { connector: ImportPlanConnector }) {
               disabled={props.busy || !group.trim() || selected.length === 0}
               onClick={() => props.onAdjust({ op: 'groupEndpoints', id: c.key, endpointIds: selected, name: group })}
             >
-              Agrupar
+              {t('Agrupar')}
             </Button>
           </div>
         </InspectorSection>
@@ -266,19 +266,19 @@ function EndpointActions(props: Props & { owner: ImportPlanConnector; endpointId
 
   return (
     <>
-      <InspectorSection title="Endpoint">
+      <InspectorSection title={t('Endpoint')}>
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 text-xs">
             <MethodBadge method={e.method} className="w-14" />
             <span className="truncate font-mono">{e.path}</span>
           </div>
           <CommitField
-            label="Nome"
+            label={t('Nome')}
             value={e.name}
             disabled={props.busy}
             onCommit={(name) => props.onAdjust({ op: 'renameEndpoint', connectorId: owner.key, endpointId: e.id, name })}
           />
-          <Labeled label="Mover para">
+          <Labeled label={t('Mover para')}>
             {(id) => (
               <select
                 id={id}
@@ -290,8 +290,8 @@ function EndpointActions(props: Props & { owner: ImportPlanConnector; endpointId
                   props.onAdjust({ op: 'moveEndpoint', connectorId: owner.key, endpointId: e.id, to: parseRef(ev.target.value) })
                 }
               >
-                <option value="">{owner.name} (atual)</option>
-                <optgroup label="Deste import">
+                <option value="">{t('{name} (atual)', { name: owner.name })}</option>
+                <optgroup label={t('Deste import')}>
                   {moveTargets.map((c) => (
                     <option key={c.key} value={refValue({ id: c.key })}>
                       {c.name} ({c.id})
@@ -299,7 +299,7 @@ function EndpointActions(props: Props & { owner: ImportPlanConnector; endpointId
                   ))}
                 </optgroup>
                 {preview.projectConnectors.length > 0 && (
-                  <optgroup label="Do projeto">
+                  <optgroup label={t('Do projeto')}>
                     {preview.projectConnectors.map((c) => (
                       <option key={c.id} value={refValue({ id: c.id, existing: true })}>
                         {c.name} ({c.id})
@@ -317,25 +317,24 @@ function EndpointActions(props: Props & { owner: ImportPlanConnector; endpointId
             disabled={props.busy}
             onClick={() => props.onAdjust({ op: 'excludeEndpoint', connectorId: owner.key, endpointId: e.id })}
           >
-            Não importar
+            {t('Não importar')}
           </Button>
         </div>
       </InspectorSection>
-      <InspectorSection title="Mesclar como cenário">
+      <InspectorSection title={t('Mesclar como cenário')}>
         <div className="flex flex-col gap-2">
           <p className="text-xs text-muted">
-            A requisição vira um cenário de teste do endpoint escolhido: o que muda (corpo, headers, query, parâmetros
-            do caminho) vira override, e o teste de status do Postman vira a asserção.
+            {t('A requisição vira um cenário de teste do endpoint escolhido: o que muda (corpo, headers, query, parâmetros do caminho) vira override, e o teste de status do Postman vira a asserção.')}
           </p>
           {suggestion && (
-            <p className="text-xs text-accent">Parece uma variação de "{suggestion.into.endpointName}".</p>
+            <p className="text-xs text-accent">{t('Parece uma variação de "{endpointName}".', { endpointName: suggestion.into.endpointName })}</p>
           )}
-          <Labeled label="Endpoint">
+          <Labeled label={t('Endpoint')}>
             {(id) => (
               <select id={id} className={fieldClass} value={target} onChange={(ev) => setTarget(ev.target.value)}>
-                <option value="">Escolha…</option>
+                <option value="">{t('Escolha…')}</option>
                 {imported.length > 0 && (
-                  <optgroup label="Deste import">
+                  <optgroup label={t('Deste import')}>
                     {imported.map(({ c, x }) => (
                       <option key={`${c.key}/${x.id}`} value={JSON.stringify({ connector: { id: c.key }, endpointId: x.id })}>
                         {x.name} · {x.path}
@@ -344,7 +343,7 @@ function EndpointActions(props: Props & { owner: ImportPlanConnector; endpointId
                   </optgroup>
                 )}
                 {project.length > 0 && (
-                  <optgroup label="Do projeto">
+                  <optgroup label={t('Do projeto')}>
                     {project.map(({ c, x }) => (
                       <option
                         key={`${c.id}/${x.id}`}
@@ -358,7 +357,7 @@ function EndpointActions(props: Props & { owner: ImportPlanConnector; endpointId
               </select>
             )}
           </Labeled>
-          <Labeled label="Nome do cenário (opcional)">
+          <Labeled label={t('Nome do cenário (opcional)')}>
             {(id) => (
               <input
                 id={id}
@@ -384,7 +383,7 @@ function EndpointActions(props: Props & { owner: ImportPlanConnector; endpointId
               })
             }
           >
-            Mesclar como cenário
+            {t('Mesclar como cenário')}
           </Button>
         </div>
       </InspectorSection>
@@ -395,7 +394,7 @@ function EndpointActions(props: Props & { owner: ImportPlanConnector; endpointId
 function EnvironmentActions(props: Props & { environment: ImportPlanEnvironment }) {
   const env = props.environment
   return (
-    <InspectorSection title="Ambiente">
+    <InspectorSection title={t('Ambiente')}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className="font-medium">{env.name}</span>
@@ -403,7 +402,7 @@ function EnvironmentActions(props: Props & { environment: ImportPlanEnvironment 
         </div>
         {env.conflict && (
           <>
-            <Labeled label="Quando o id já existe">
+            <Labeled label={t('Quando o id já existe')}>
               {(id) => (
                 <select
                   id={id}
@@ -424,7 +423,7 @@ function EnvironmentActions(props: Props & { environment: ImportPlanEnvironment 
           </>
         )}
         {env.excluded ? (
-          <p className="text-xs text-muted">Fora do import. Desfaça o ajuste na lista abaixo para trazer de volta.</p>
+          <p className="text-xs text-muted">{t('Fora do import. Desfaça o ajuste na lista abaixo para trazer de volta.')}</p>
         ) : (
           <Button
             size="sm"
@@ -433,7 +432,7 @@ function EnvironmentActions(props: Props & { environment: ImportPlanEnvironment 
             disabled={props.busy}
             onClick={() => props.onAdjust({ op: 'excludeEnvironment', id: env.key })}
           >
-            Não importar
+            {t('Não importar')}
           </Button>
         )}
       </div>
@@ -444,7 +443,7 @@ function EnvironmentActions(props: Props & { environment: ImportPlanEnvironment 
 function FlowActions(props: Props & { flow: ImportPlanFlow }) {
   const flow = props.flow
   return (
-    <InspectorSection title="Fluxo">
+    <InspectorSection title={t('Fluxo')}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className="font-medium">{flow.name}</span>
@@ -452,12 +451,12 @@ function FlowActions(props: Props & { flow: ImportPlanFlow }) {
         </div>
         {flow.missingConnectors && (
           <p className="text-xs text-danger">
-            Usa conector(es) que não vão estar no projeto: {flow.missingConnectors.join(', ')}.
+            {t('Usa conector(es) que não vão estar no projeto: {join}.', { join: flow.missingConnectors.join(', ') })}
           </p>
         )}
         {flow.conflict && (
           <>
-            <Labeled label="Quando o id já existe">
+            <Labeled label={t('Quando o id já existe')}>
               {(id) => (
                 <select
                   id={id}
@@ -468,19 +467,19 @@ function FlowActions(props: Props & { flow: ImportPlanFlow }) {
                 >
                   {(Object.keys(CONFLICT_LABEL) as ImportConflictMode[]).map((m) => (
                     <option key={m} value={m}>
-                      {m === 'merge' ? 'manter o do projeto' : CONFLICT_LABEL[m]}
+                      {m === 'merge' ? t('manter o do projeto') : CONFLICT_LABEL[m]}
                     </option>
                   ))}
                 </select>
               )}
             </Labeled>
             <p className="-mt-2 text-xs text-muted">
-              {flow.conflict === 'merge' ? 'Fluxo não é mesclado nó a nó: o do projeto fica como está.' : CONFLICT_HINT[flow.conflict]}
+              {flow.conflict === 'merge' ? t('Fluxo não é mesclado nó a nó: o do projeto fica como está.') : CONFLICT_HINT[flow.conflict]}
             </p>
           </>
         )}
         {flow.excluded ? (
-          <p className="text-xs text-muted">Fora do import. Desfaça o ajuste na lista abaixo para trazer de volta.</p>
+          <p className="text-xs text-muted">{t('Fora do import. Desfaça o ajuste na lista abaixo para trazer de volta.')}</p>
         ) : (
           <Button
             size="sm"
@@ -489,7 +488,7 @@ function FlowActions(props: Props & { flow: ImportPlanFlow }) {
             disabled={props.busy}
             onClick={() => props.onAdjust({ op: 'excludeFlow', id: flow.key })}
           >
-            Não importar
+            {t('Não importar')}
           </Button>
         )}
       </div>
@@ -507,7 +506,7 @@ function SyncActions(props: Props & { endpoint: ImportPlanEndpoint }) {
   if (e.status === 'new' || e.status === 'existing') return null
   const labels = SYNC_DECISION_LABEL[e.status]
   return (
-    <InspectorSection title="Reimportação da spec">
+    <InspectorSection title={t('Reimportação da spec')}>
       <div className="flex flex-col gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <MethodBadge method={e.method} />
@@ -515,10 +514,10 @@ function SyncActions(props: Props & { endpoint: ImportPlanEndpoint }) {
           <Badge tone={SYNC_TONE[e.status]}>{SYNC_LABEL[e.status]}</Badge>
         </div>
         <p className="text-muted">
-          {SYNC_HINT[e.status]} Cenários, documentação e o resto do endpoint ficam como estão.
+          {t('{hint} Cenários, documentação e o resto do endpoint ficam como estão.', { hint: SYNC_HINT[e.status] })}
         </p>
         <fieldset className="flex flex-col gap-1.5" disabled={props.busy}>
-          <legend className="mb-1 font-medium text-fg">O que fazer</legend>
+          <legend className="mb-1 font-medium text-fg">{t('O que fazer')}</legend>
           {(['spec', 'keep'] as const).map((d) => (
             <label key={d} className="flex items-center gap-2">
               <input
@@ -532,16 +531,16 @@ function SyncActions(props: Props & { endpoint: ImportPlanEndpoint }) {
           ))}
         </fieldset>
         {sync.changes.length > 0 && (
-          <div className="flex flex-col gap-2" aria-label="Diferenças">
-            <span className="font-medium text-fg">Diferenças (projeto → spec)</span>
+          <div className="flex flex-col gap-2" aria-label={t('Diferenças')}>
+            <span className="font-medium text-fg">{t('Diferenças (projeto → spec)')}</span>
             {sync.changes.map((ch) => (
               <div key={ch.field} className="flex flex-col gap-1">
                 <span className="text-muted">{SYNC_FIELD_LABEL[ch.field] ?? ch.field}</span>
                 <pre className="max-h-40 overflow-auto rounded-[var(--radius-control)] border border-danger/30 bg-danger/5 px-2 py-1 font-mono text-[11px] whitespace-pre-wrap">
-                  {ch.before ?? '(nada)'}
+                  {ch.before ?? t('(nada)')}
                 </pre>
                 <pre className="max-h-40 overflow-auto rounded-[var(--radius-control)] border border-success/30 bg-success/5 px-2 py-1 font-mono text-[11px] whitespace-pre-wrap">
-                  {ch.after ?? '(nada)'}
+                  {ch.after ?? t('(nada)')}
                 </pre>
               </div>
             ))}

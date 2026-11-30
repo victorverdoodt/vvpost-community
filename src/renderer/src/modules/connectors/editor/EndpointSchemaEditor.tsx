@@ -3,6 +3,7 @@ import type { ConnectorSource, SharedSchemaSource } from '@shared/ipc'
 import { Button, ErrorNotice, SchemaBuilder } from '../../../design-system'
 import { WORKSPACE_CHANGED } from '../../../panels/useWorkspace'
 import { prune } from './fields'
+import { t, tr } from '../../../i18n'
 
 type Schema = Record<string, unknown>
 
@@ -39,9 +40,9 @@ export function EndpointSchemaEditor(props: { connectorId: string; endpointId: s
   }, [props.connectorId, props.endpointId])
 
   const endpoint = source?.connector.endpoints?.find((e) => e.id === props.endpointId)
-  if (error && !source) return <ErrorNotice compact title="Não deu para abrir o conector" code="CONFIG_ERROR" message={error} />
+  if (error && !source) return <ErrorNotice compact title={t('Não deu para abrir o conector')} code="CONFIG_ERROR" message={error} />
   if (!source) return null
-  if (!endpoint) return <p className="text-xs text-muted">O endpoint não está no arquivo deste conector: edite onde ele foi declarado.</p>
+  if (!endpoint) return <p className="text-xs text-muted">{t('O endpoint não está no arquivo deste conector: edite onde ele foi declarado.')}</p>
 
   const save = async () => {
     setSaving(true)
@@ -73,23 +74,22 @@ export function EndpointSchemaEditor(props: { connectorId: string; endpointId: s
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded border border-border-subtle p-2" aria-label={`Editar os campos do corpo de ${endpoint.name}`} role="region">
+    <div className="flex flex-col gap-2 rounded border border-border-subtle p-2" aria-label={t('Editar os campos do corpo de {name}', { name: endpoint.name })} role="region">
       {shared && (
         <p className="text-xs text-muted">
-          Schema compartilhado <code className="font-mono text-fg">{shared.name}</code> ({shared.file}):{' '}
-          {shared.readOnly
-            ? `é de ${shared.readOnly} e aqui é só leitura.`
-            : `a mudança vale para ${shared.uses.length === 1 ? 'o único uso' : `os ${shared.uses.length} usos`} (${shared.uses.join(', ')}).`}
+          {tr('Schema compartilhado {code} ({file}): {detail}', { code: <code className="font-mono text-fg">{shared.name}</code>, file: shared.file, detail: shared.readOnly
+            ? t('é de {readOnly} e aqui é só leitura.', { readOnly: shared.readOnly })
+            : shared.uses.length === 1 ? t('a mudança vale para o único uso ({uses}).', { uses: shared.uses.join(', ') }) : t('a mudança vale para os {n} usos ({uses}).', { n: shared.uses.length, uses: shared.uses.join(', ') }) })}
         </p>
       )}
-      <SchemaBuilder value={schema} body={endpoint.body} onChange={setSchema} label={`Campos do corpo de ${endpoint.name}`} />
-      {error && <ErrorNotice compact title="Os campos não foram salvos" code="SCHEMA_INVALID" message={error} />}
+      <SchemaBuilder value={schema} body={endpoint.body} onChange={setSchema} label={t('Campos do corpo de {name}', { name: endpoint.name })} />
+      {error && <ErrorNotice compact title={t('Os campos não foram salvos')} code="SCHEMA_INVALID" message={error} />}
       <div className="flex gap-2">
         <Button size="sm" variant="primary" disabled={saving || !!shared?.readOnly} onClick={() => void save()}>
-          Salvar os campos
+          {t('Salvar os campos')}
         </Button>
         <Button size="sm" variant="ghost" onClick={props.onClose}>
-          Cancelar
+          {t('Cancelar')}
         </Button>
       </div>
     </div>
