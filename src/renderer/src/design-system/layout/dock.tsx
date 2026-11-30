@@ -3,15 +3,16 @@ import { createPortal } from 'react-dom'
 import { GripVertical } from 'lucide-react'
 import { cx } from '../cx'
 import type { ContextMenuEntries } from '../navigation/menu-entries'
+import { t } from '../../i18n'
 
 /** Onde um painel pode ficar dentro da área dele. */
 export type DockSide = 'left' | 'right' | 'top' | 'bottom'
 
 export const DOCK_LABEL: Record<DockSide, string> = {
-  left: 'à esquerda',
-  right: 'à direita',
-  top: 'em cima',
-  bottom: 'embaixo'
+  left: t('à esquerda'),
+  right: t('à direita'),
+  top: t('em cima'),
+  bottom: t('embaixo')
 }
 
 /** Quanto o ponteiro anda antes de o arraste começar (um clique no grip não move nada). */
@@ -176,12 +177,12 @@ export function useDock<S extends DockSide>(opts: {
           }}
         >
           {drag.side === 'join'
-            ? `Juntar ${opts.label} como aba em ${opts.join?.label ?? 'outro painel'}`
+            ? t('Juntar {label} como aba em {target}', { label: opts.label, target: opts.join?.label ?? t('outro painel') })
             : drag.side
             ? drag.side === opts.current
-              ? `${capitalize(opts.label)} fica ${DOCK_LABEL[drag.side]}`
+              ? t('{label} fica {side}', { label: capitalize(opts.label), side: DOCK_LABEL[drag.side] })
               : moveLabel(opts.label, drag.side)
-            : 'Solte numa das metades'}
+            : t('Solte numa das metades')}
         </div>
       </>,
       document.body
@@ -192,8 +193,10 @@ export function useDock<S extends DockSide>(opts: {
 
 /** "Mover o inspector para a esquerda": o texto dos itens de menu e dos comandos da paleta. */
 export function moveLabel(label: string, side: DockSide): string {
-  const to = { left: 'para a esquerda', right: 'para a direita', top: 'para cima', bottom: 'para baixo' }[side]
-  return `Mover ${label} ${to}`
+  if (side === 'left') return t('Mover {label} para a esquerda', { label })
+  if (side === 'right') return t('Mover {label} para a direita', { label })
+  if (side === 'top') return t('Mover {label} para cima', { label })
+  return t('Mover {label} para baixo', { label })
 }
 
 function capitalize(s: string): string {
@@ -205,8 +208,8 @@ export function DockGrip(props: { label: string; onPointerDown: (e: ReactPointer
   return (
     <span
       role="img"
-      aria-label={`Arrastar para mover ${props.label}`}
-      title={`Arraste para mover ${props.label} (como no VS Code)`}
+      aria-label={t('Arrastar para mover {label}', { label: props.label })}
+      title={t('Arraste para mover {label} (como no VS Code)', { label: props.label })}
       onPointerDown={props.onPointerDown}
       className={cx('flex h-6 w-4 shrink-0 cursor-grab touch-none items-center justify-center text-faint hover:text-fg', props.className)}
     >

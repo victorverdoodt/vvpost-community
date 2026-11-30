@@ -2,14 +2,15 @@ import { Check, X } from 'lucide-react'
 import type { ScriptUsage } from '@shared/ipc'
 import { formatMs } from '../format'
 import { Badge } from '../primitives/Badge'
+import { t, tr } from '../../i18n'
 
 /** Rótulo da aba de testes: "Testes (2/3)" ou "Scripts" quando nenhum teste rodou. */
 export function scriptTabLabel(scripts: ScriptUsage): string {
   const passed = scripts.tests.filter((t) => t.passed).length
-  return scripts.tests.length ? `Testes (${passed}/${scripts.tests.length})` : 'Scripts'
+  return scripts.tests.length ? t('Testes ({passed}/{length})', { passed, length: scripts.tests.length }) : t('Scripts')
 }
 
-const origin = (from: string) => (from === 'request' ? 'da requisição' : from === 'endpoint' ? 'do endpoint' : `do conector ${from}`)
+const origin = (from: string) => (from === 'request' ? t('da requisição') : from === 'endpoint' ? t('do endpoint') : t('do conector {from}', { from }))
 
 /**
  * O que os scripts pre e post fizeram (fase 13): os testes de vv.test, o erro de um script, os
@@ -18,17 +19,17 @@ const origin = (from: string) => (from === 'request' ? 'da requisição' : from 
 export function ScriptReport({ scripts }: { scripts: ScriptUsage }) {
   const variables = Object.entries(scripts.variables)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 text-xs" aria-label="Resultado dos scripts">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 text-xs" aria-label={t('Resultado dos scripts')}>
       <p className="text-muted">
-        {scripts.ran.length ? `Rodaram ${scripts.ran.join(', ')} em ${formatMs(scripts.durationMs)}.` : 'Nenhum script rodou.'}
+        {scripts.ran.length ? t('Rodaram {x1} em {ms}.', { x1: scripts.ran.join(', '), ms: formatMs(scripts.durationMs) }) : t('Nenhum script rodou.')}
       </p>
       {scripts.error && (
         <p role="alert" className="rounded-[var(--radius-control)] border border-danger/35 bg-danger/12 px-2 py-1.5 text-danger">
-          O script {scripts.error.script} falhou: {scripts.error.message}
+          {t('O script {script} falhou: {message}', { script: scripts.error.script, message: scripts.error.message })}
         </p>
       )}
       {scripts.tests.length > 0 && (
-        <ul className="flex flex-col gap-1" aria-label="Testes">
+        <ul className="flex flex-col gap-1" aria-label={t('Testes')}>
           {scripts.tests.map((t, i) => (
             <li key={i} className="flex items-start gap-2">
               {t.passed ? (
@@ -46,8 +47,8 @@ export function ScriptReport({ scripts }: { scripts: ScriptUsage }) {
         </ul>
       )}
       {variables.length > 0 && (
-        <section aria-label="Variáveis dos scripts">
-          <h3 className="mb-1 text-[11px] font-medium tracking-wide text-muted uppercase">Variáveis</h3>
+        <section aria-label={t('Variáveis dos scripts')}>
+          <h3 className="mb-1 text-[11px] font-medium tracking-wide text-muted uppercase">{t('Variáveis')}</h3>
           <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-0.5 font-mono">
             {variables.map(([name, value]) => (
               <div key={name} className="contents">
@@ -56,13 +57,13 @@ export function ScriptReport({ scripts }: { scripts: ScriptUsage }) {
               </div>
             ))}
           </dl>
-          <p className="mt-1 text-faint">Valem como {'{{nome}}'} nas próximas requisições deste ambiente, até fechar o app.</p>
+          <p className="mt-1 text-faint">{tr('Valem como {name} nas próximas requisições deste ambiente, até fechar o app.', { name: '{{nome}}' })}</p>
         </section>
       )}
       {scripts.logs && (
-        <section aria-label="Console dos scripts">
+        <section aria-label={t('Console dos scripts')}>
           <h3 className="mb-1 flex items-center gap-2 text-[11px] font-medium tracking-wide text-muted uppercase">
-            Console <Badge>{scripts.logs.split('\n').length}</Badge>
+            {t('Console')}{' '}<Badge>{scripts.logs.split('\n').length}</Badge>
           </h3>
           <pre className="overflow-auto rounded-[var(--radius-control)] bg-elevated p-2 font-mono whitespace-pre-wrap">{scripts.logs}</pre>
         </section>

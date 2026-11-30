@@ -67,12 +67,15 @@ const SCRIPTS = [
   'e2e-request-flow.mjs',
   'e2e-flow-inheritance.mjs',
   'e2e-projects.mjs',
-  'e2e-architecture-drift.mjs'
+  'e2e-architecture-drift.mjs',
+  'e2e-locale.mjs'
 ]
 
 const here = dirname(fileURLToPath(import.meta.url))
 const vault = mkdtempSync(join(tmpdir(), 'vvpost-e2e-vault-'))
-const env = { ...process.env, VVPOST_VAULT_DIR: vault, VVPOST_VAULT_KEYSTORE: 'file' }
+// Os E2E procuram os textos em português: o idioma fica fixo, não o do runner (inglês no CI).
+// O e2e-locale.mjs troca o idioma por conta própria.
+const env = { ...process.env, VVPOST_VAULT_DIR: vault, VVPOST_VAULT_KEYSTORE: 'file', VVPOST_LOCALE: 'pt-BR' }
 let code = 0
 for (const script of SCRIPTS) {
   const r = spawnSync(process.execPath, [join(here, script)], { stdio: 'inherit', env })

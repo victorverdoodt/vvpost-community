@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Trash2, X } from 'lucide-react'
 import type { CookieEntry, HttpSettings, HttpSettingsInput } from '@shared/ipc'
 import { Badge, Button, controlClass, IconButton, table, useToast } from '../../design-system'
+import { t } from '../../i18n'
 
 function Row(props: { label: string; children: ReactNode }) {
   return (
@@ -13,10 +14,10 @@ function Row(props: { label: string; children: ReactNode }) {
 }
 
 const MODE_HINT: Record<HttpSettings['proxy']['mode'], string> = {
-  system: 'O proxy configurado no sistema operacional (inclusive PAC e WPAD).',
-  env: 'HTTPS_PROXY, HTTP_PROXY e NO_PROXY do ambiente em que o app abriu.',
-  manual: 'Um proxy HTTP, HTTPS ou SOCKS5 para todas as requisições.',
-  off: 'Todas as requisições saem direto.'
+  system: t('O proxy configurado no sistema operacional (inclusive PAC e WPAD).'),
+  env: t('HTTPS_PROXY, HTTP_PROXY e NO_PROXY do ambiente em que o app abriu.'),
+  manual: t('Um proxy HTTP, HTTPS ou SOCKS5 para todas as requisições.'),
+  off: t('Todas as requisições saem direto.')
 }
 
 const toInput = (s: HttpSettings): HttpSettingsInput => ({
@@ -60,7 +61,7 @@ export function NetworkSettings() {
         setSaved(s)
         setForm(toInput(s))
         setPassword('')
-        toast('Configurações de rede salvas; valem a partir da próxima requisição.', 'success')
+        toast(t('Configurações de rede salvas; valem a partir da próxima requisição.'), 'success')
       })
       .catch((err: Error) => toast(err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'danger'))
   const setProxy = (patch: Partial<HttpSettingsInput['proxy']>) => setForm({ ...form, proxy: { ...form.proxy, ...patch } })
@@ -70,23 +71,23 @@ export function NetworkSettings() {
     <>
       <Row label="Proxy">
         <select
-          aria-label="Modo do proxy"
+          aria-label={t('Modo do proxy')}
           className={controlClass}
           value={form.proxy.mode}
           onChange={(e) => setProxy({ mode: e.target.value as HttpSettings['proxy']['mode'] })}
         >
-          <option value="system">Do sistema</option>
-          <option value="env">Variáveis de ambiente</option>
-          <option value="manual">Manual</option>
-          <option value="off">Sem proxy</option>
+          <option value="system">{t('Do sistema')}</option>
+          <option value="env">{t('Variáveis de ambiente')}</option>
+          <option value="manual">{t('Manual')}</option>
+          <option value="off">{t('Sem proxy')}</option>
         </select>
         <span className="text-muted">{MODE_HINT[form.proxy.mode]}</span>
       </Row>
       {form.proxy.mode === 'manual' && (
         <>
-          <Row label="Endereço do proxy">
+          <Row label={t('Endereço do proxy')}>
             <input
-              aria-label="Endereço do proxy"
+              aria-label={t('Endereço do proxy')}
               className={`w-72 font-mono ${controlClass}`}
               placeholder="http://proxy.empresa:3128"
               value={form.proxy.url}
@@ -94,11 +95,11 @@ export function NetworkSettings() {
               spellCheck={false}
             />
           </Row>
-          <Row label="Sem proxy para">
+          <Row label={t('Sem proxy para')}>
             <input
-              aria-label="Hosts sem proxy"
+              aria-label={t('Hosts sem proxy')}
               className={`w-72 font-mono ${controlClass}`}
-              placeholder=".interno.empresa, 10.0.0.0/8"
+              placeholder={t('.interno.empresa, 10.0.0.0/8')}
               value={form.proxy.bypass}
               onChange={(e) => setProxy({ bypass: e.target.value })}
               spellCheck={false}
@@ -107,44 +108,44 @@ export function NetworkSettings() {
         </>
       )}
       {form.proxy.mode !== 'off' && (
-        <Row label="Autenticação do proxy">
+        <Row label={t('Autenticação do proxy')}>
           <input
-            aria-label="Usuário do proxy"
+            aria-label={t('Usuário do proxy')}
             className={`w-40 ${controlClass}`}
-            placeholder="usuário (opcional)"
+            placeholder={t('usuário (opcional)')}
             value={form.proxy.username}
             onChange={(e) => setProxy({ username: e.target.value })}
             spellCheck={false}
           />
           <input
-            aria-label="Senha do proxy"
+            aria-label={t('Senha do proxy')}
             type="password"
             className={`w-40 ${controlClass}`}
-            placeholder={saved.proxy.hasPassword ? 'senha guardada' : 'senha'}
+            placeholder={saved.proxy.hasPassword ? t('senha guardada') : t('senha')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="off"
           />
           {saved.proxy.hasPassword && (
             <Button size="sm" variant="ghost" onClick={() => save({ password: null })}>
-              Apagar a senha
+              {t('Apagar a senha')}
             </Button>
           )}
-          {!saved.vault && <span className="text-warning">Sem cofre do sistema: a senha vale só até fechar o app.</span>}
+          {!saved.vault && <span className="text-warning">{t('Sem cofre do sistema: a senha vale só até fechar o app.')}</span>}
         </Row>
       )}
-      <Row label="Certificados">
+      <Row label={t('Certificados')}>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={form.verifyTls} onChange={(e) => setForm({ ...form, verifyTls: e.target.checked })} />
-          Verificar o certificado TLS dos servidores
+          {t('Verificar o certificado TLS dos servidores')}
         </label>
-        {!form.verifyTls && <Badge tone="warning">Inseguro: aceita qualquer certificado</Badge>}
+        {!form.verifyTls && <Badge tone="warning">{t('Inseguro: aceita qualquer certificado')}</Badge>}
       </Row>
-      <Row label="CAs extras (PEM)">
+      <Row label={t('CAs extras (PEM)')}>
         {form.caFiles.map((file) => (
           <span key={file} className="flex items-center gap-1 font-mono">
             {file}
-            <IconButton label={`Tirar a CA ${file}`} onClick={() => setForm({ ...form, caFiles: form.caFiles.filter((f) => f !== file) })}>
+            <IconButton label={t('Tirar a CA {file}', { file })} onClick={() => setForm({ ...form, caFiles: form.caFiles.filter((f) => f !== file) })}>
               <X size={13} aria-hidden />
             </IconButton>
           </span>
@@ -156,18 +157,18 @@ export function NetworkSettings() {
             void window.vvpost.pickFile('ca').then((file) => file && !form.caFiles.includes(file) && setForm({ ...form, caFiles: [...form.caFiles, file] }))
           }
         >
-          Adicionar CA
+          {t('Adicionar CA')}
         </Button>
       </Row>
       <Row label="Cookies">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={form.cookies} onChange={(e) => setForm({ ...form, cookies: e.target.checked })} />
-          Guardar os cookies recebidos e reenviar para o mesmo domínio
+          {t('Guardar os cookies recebidos e reenviar para o mesmo domínio')}
         </label>
       </Row>
       <Row label="">
         <Button size="sm" disabled={!dirty} onClick={() => save()}>
-          Salvar rede e cookies
+          {t('Salvar rede e cookies')}
         </Button>
         {dirty && (
           <Button
@@ -178,18 +179,18 @@ export function NetworkSettings() {
               setPassword('')
             }}
           >
-            Descartar
+            {t('Descartar')}
           </Button>
         )}
       </Row>
 
-      <div className="mt-2 flex flex-col gap-2" aria-label="Cookie jar">
+      <div className="mt-2 flex flex-col gap-2" aria-label={t('Cookie jar')}>
         <div className="flex items-center gap-2">
-          <h4 className="text-xs font-semibold">Cookies guardados ({cookies.length})</h4>
+          <h4 className="text-xs font-semibold">{t('Cookies guardados ({count})', { count: cookies.length })}</h4>
           <input
-            aria-label="Filtrar cookies"
+            aria-label={t('Filtrar cookies')}
             className={`w-48 ${controlClass}`}
-            placeholder="Filtrar por domínio ou nome"
+            placeholder={t('Filtrar por domínio ou nome')}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -200,19 +201,19 @@ export function NetworkSettings() {
             disabled={!cookies.length}
             onClick={() => void window.vvpost.deleteCookies().then(setCookies)}
           >
-            Apagar todos
+            {t('Apagar todos')}
           </Button>
         </div>
         {shown.length > 0 && (
           <table className={table.root} aria-label="Cookies">
             <thead>
               <tr>
-                <th className={table.th}>Domínio</th>
-                <th className={table.th}>Nome</th>
-                <th className={table.th}>Valor</th>
-                <th className={table.th}>Caminho</th>
-                <th className={table.th}>Expira</th>
-                <th className={table.th} aria-label="Ações" />
+                <th className={table.th}>{t('Domínio')}</th>
+                <th className={table.th}>{t('Nome')}</th>
+                <th className={table.th}>{t('Valor')}</th>
+                <th className={table.th}>{t('Caminho')}</th>
+                <th className={table.th}>{t('Expira')}</th>
+                <th className={table.th} aria-label={t('Ações')} />
               </tr>
             </thead>
             <tbody>
@@ -220,12 +221,12 @@ export function NetworkSettings() {
                 <tr key={`${c.domain}\0${c.path}\0${c.name}`} className={table.row}>
                   <td className={`${table.td} font-mono`}>
                     {c.hostOnly ? c.domain : `.${c.domain}`}
-                    {c.secure && <Badge tone="neutral">Secure</Badge>}
+                    {c.secure && <Badge tone="neutral">{t('Secure')}</Badge>}
                   </td>
                   <td className={`${table.td} font-mono`}>{c.name}</td>
                   <td className={`${table.td} max-w-48 truncate font-mono`} title={c.value}>
                     <input
-                      aria-label={`Valor do cookie ${c.name}`}
+                      aria-label={t('Valor do cookie {name}', { name: c.name })}
                       className="w-full bg-transparent font-mono"
                       defaultValue={c.value}
                       onBlur={(e) => {
@@ -238,7 +239,7 @@ export function NetworkSettings() {
                   <td className={table.td}>{expiry(c)}</td>
                   <td className={table.td}>
                     <IconButton
-                      label={`Apagar o cookie ${c.name}`}
+                      label={t('Apagar o cookie {name}', { name: c.name })}
                       onClick={() => void window.vvpost.deleteCookies({ domain: c.domain, name: c.name, path: c.path }).then(setCookies)}
                     >
                       <Trash2 size={13} aria-hidden />
@@ -251,7 +252,7 @@ export function NetworkSettings() {
         )}
         <form
           className="flex flex-wrap items-center gap-2"
-          aria-label="Adicionar cookie"
+          aria-label={t('Adicionar cookie')}
           onSubmit={(e) => {
             e.preventDefault()
             void window.vvpost
@@ -260,15 +261,15 @@ export function NetworkSettings() {
                 setCookies(list)
                 setDraft({ name: '', value: '', domain: '', path: '/' })
               })
-              .catch(() => toast('Cookie inválido: confira nome, domínio e caminho.', 'danger'))
+              .catch(() => toast(t('Cookie inválido: confira nome, domínio e caminho.'), 'danger'))
           }}
         >
-          <input aria-label="Domínio do novo cookie" className={`w-40 font-mono ${controlClass}`} placeholder="api.exemplo.com" value={draft.domain} onChange={(e) => setDraft({ ...draft, domain: e.target.value })} />
-          <input aria-label="Nome do novo cookie" className={`w-28 font-mono ${controlClass}`} placeholder="nome" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-          <input aria-label="Valor do novo cookie" className={`w-40 font-mono ${controlClass}`} placeholder="valor" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} />
-          <input aria-label="Caminho do novo cookie" className={`w-20 font-mono ${controlClass}`} value={draft.path} onChange={(e) => setDraft({ ...draft, path: e.target.value })} />
+          <input aria-label={t('Domínio do novo cookie')} className={`w-40 font-mono ${controlClass}`} placeholder="api.exemplo.com" value={draft.domain} onChange={(e) => setDraft({ ...draft, domain: e.target.value })} />
+          <input aria-label={t('Nome do novo cookie')} className={`w-28 font-mono ${controlClass}`} placeholder="nome" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          <input aria-label={t('Valor do novo cookie')} className={`w-40 font-mono ${controlClass}`} placeholder="valor" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} />
+          <input aria-label={t('Caminho do novo cookie')} className={`w-20 font-mono ${controlClass}`} value={draft.path} onChange={(e) => setDraft({ ...draft, path: e.target.value })} />
           <Button size="sm" type="submit" disabled={!draft.name.trim() || !draft.domain.trim()}>
-            Adicionar cookie
+            {t('Adicionar cookie')}
           </Button>
         </form>
       </div>

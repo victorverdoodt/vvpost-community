@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FolderPlus } from 'lucide-react'
 import type { ProjectTemplate, ProjectTemplateId, WorkspaceState } from '@shared/ipc'
 import { Button, cx, ErrorNotice, useToast } from '../../design-system'
+import { t } from '../../i18n'
 
 const SHOW = 'vvpost:new-project'
 
@@ -31,8 +32,8 @@ export function NewProject(props: { onCreated: (state: WorkspaceState) => void }
         setOpen(false)
         notify(
           state.missingSecrets.length
-            ? `Projeto criado em ${state.dir}. Configure ${state.missingSecrets.length === 1 ? 'o segredo pendente' : `os ${state.missingSecrets.length} segredos pendentes`} em Secrets.`
-            : `Projeto criado em ${state.dir}.`,
+            ? t('Projeto criado em {dir}. Configure {x2} em Secrets.', { dir: state.dir, x2: state.missingSecrets.length === 1 ? 'o segredo pendente' : `os ${state.missingSecrets.length} segredos pendentes` })
+            : t('Projeto criado em {dir}.', { dir: state.dir }),
           'success'
         )
         props.onCreated(state)
@@ -75,7 +76,7 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
       <form
         role="dialog"
         aria-modal="true"
-        aria-label="Novo projeto"
+        aria-label={t('Novo projeto')}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
@@ -90,11 +91,11 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
         }}
         className="flex max-h-[76vh] w-[min(34rem,92vw)] flex-col gap-3 overflow-auto rounded-[var(--radius-card)] bg-elevated p-4 text-xs shadow-[var(--shadow-overlay)]"
       >
-        <h2 className="text-[13px] font-semibold text-fg">Novo projeto</h2>
+        <h2 className="text-[13px] font-semibold text-fg">{t('Novo projeto')}</h2>
         <p className="text-muted">
-          Escolha um modelo e depois a pasta, que precisa estar vazia. Os segredos entram como pendentes, sem valor.
+          {t('Escolha um modelo e depois a pasta, que precisa estar vazia. Os segredos entram como pendentes, sem valor.')}
         </p>
-        <div role="radiogroup" aria-label="Modelo do projeto" className="flex flex-col gap-2">
+        <div role="radiogroup" aria-label={t('Modelo do projeto')} className="flex flex-col gap-2">
           {(templates ?? []).map((t, i) => (
             <label
               key={t.id}
@@ -121,9 +122,9 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
         </div>
         {selected && (
           <div className="flex flex-col gap-1">
-            <span className="text-muted">Arquivos que o modelo cria</span>
+            <span className="text-muted">{t('Arquivos que o modelo cria')}</span>
             <ul
-              aria-label="Arquivos do modelo"
+              aria-label={t('Arquivos do modelo')}
               className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px] text-fg/90"
             >
               {selected.files.map((f) => (
@@ -134,20 +135,20 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
         )}
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={git} onChange={(e) => setGit(e.target.checked)} />
-          Iniciar um repositório Git na pasta (sem commit)
+          {t('Iniciar um repositório Git na pasta (sem commit)')}
         </label>
         {error && (
           <ErrorNotice
             compact
-            title="O projeto não foi criado"
+            title={t('O projeto não foi criado')}
             code="CONFIG_ERROR"
             message={error}
-            hint="Nada foi gravado. Escolha outra pasta ou abra a existente."
+            hint={t('Nada foi gravado. Escolha outra pasta ou abra a existente.')}
           />
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={props.onClose}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button
             type="submit"
@@ -156,7 +157,7 @@ function NewProjectDialog(props: { onClose: () => void; onCreated: (state: Works
             icon={<FolderPlus size={14} aria-hidden />}
             disabled={!selected || busy}
           >
-            Escolher a pasta e criar
+            {t('Escolher a pasta e criar')}
           </Button>
         </div>
       </form>

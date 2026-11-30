@@ -124,7 +124,8 @@ Documentação, MCP & IA e Configurações abrem pela sidebar e pela paleta. Em 
   Claude Code, Cursor e GitHub Copilot, as ferramentas do servidor e as edições de IA à espera de
   revisão.
 - **Configurações**: conta e perfil (nome, entrar e sair), os serviços locais (Secret Engine, MCP,
-  webhooks), a sidebar expandida ou recolhida, a tabela de atalhos dos módulos e o estado do teste
+  webhooks), o idioma da interface (Português (Brasil) ou English, ou igual ao sistema), a sidebar
+  expandida ou recolhida, a tabela de atalhos dos módulos e o estado do teste
   com usuários. No macOS, `⌘` no lugar de
 `Ctrl` em todos os atalhos desta página.
 

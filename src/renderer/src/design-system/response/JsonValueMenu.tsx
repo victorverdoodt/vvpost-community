@@ -5,6 +5,7 @@ import { Button, controlClass } from '../primitives/Button'
 import type { ContextMenuEntry } from '../navigation/ContextMenu'
 import { variableNameFor } from './json-locate'
 import { toJsonPath, type JsonPathKey } from './jsonpath'
+import { t } from '../../i18n'
 
 /** Ações que dependem de quem mostra o JSON (Quick Request: ambiente selecionado e abas). */
 export interface JsonValueActions {
@@ -50,12 +51,12 @@ export function jsonValueEntries(props: {
 }): ContextMenuEntry[] {
   const target = props.actions?.variableTarget
   const entries: ContextMenuEntry[] = [
-    { type: 'header', id: 'value', label: 'Ações do valor', icon: <Braces size={11} aria-hidden /> },
-    { id: 'copy-value', label: 'Copiar valor', icon: <Copy size={14} />, shortcut: 'Mod+C', run: () => props.run('copy-value') },
-    { id: 'copy-path', label: 'Copiar path', icon: <Route size={14} />, shortcut: 'Mod+Alt+C', run: () => props.run('copy-path') },
+    { type: 'header', id: 'value', label: t('Ações do valor'), icon: <Braces size={11} aria-hidden /> },
+    { id: 'copy-value', label: t('Copiar valor'), icon: <Copy size={14} />, shortcut: 'Mod+C', run: () => props.run('copy-value') },
+    { id: 'copy-path', label: t('Copiar path'), icon: <Route size={14} />, shortcut: 'Mod+Alt+C', run: () => props.run('copy-path') },
     {
       id: 'use-as-variable',
-      label: target ? `Usar como variável (${target.label})` : 'Usar como variável (escolha um ambiente)',
+      label: target ? t('Usar como variável ({label})', { label: target.label }) : t('Usar como variável (escolha um ambiente)'),
       icon: <Variable size={14} />,
       shortcut: 'Mod+Shift+V',
       disabled: !target,
@@ -63,19 +64,19 @@ export function jsonValueEntries(props: {
     },
     {
       id: 'insert-next',
-      label: 'Inserir na próxima requisição',
+      label: t('Inserir na próxima requisição'),
       icon: <ListPlus size={14} />,
       shortcut: 'Mod+Shift+I',
       disabled: !props.actions,
       run: () => props.run('insert-next')
     }
   ]
-  if (props.onFilter) entries.push({ id: 'filter', label: 'Filtrar por este path', icon: <Filter size={14} />, run: props.onFilter })
+  if (props.onFilter) entries.push({ id: 'filter', label: t('Filtrar por este path'), icon: <Filter size={14} />, run: props.onFilter })
   if (props.onExpandAll && props.onCollapseAll) {
     entries.push(
-      { type: 'header', id: 'navigation', label: 'Navegação no JSON', icon: <Braces size={11} aria-hidden /> },
-      { id: 'expand-all', label: 'Expandir tudo', icon: <ChevronsUpDown size={14} />, run: props.onExpandAll },
-      { id: 'collapse-all', label: 'Recolher tudo', icon: <ChevronsDownUp size={14} />, run: props.onCollapseAll }
+      { type: 'header', id: 'navigation', label: t('Navegação no JSON'), icon: <Braces size={11} aria-hidden /> },
+      { id: 'expand-all', label: t('Expandir tudo'), icon: <ChevronsUpDown size={14} />, run: props.onExpandAll },
+      { id: 'collapse-all', label: t('Recolher tudo'), icon: <ChevronsDownUp size={14} />, run: props.onCollapseAll }
     )
   }
   return entries
@@ -116,7 +117,7 @@ export function VariableDialog(props: {
     <div
       ref={box}
       role="dialog"
-      aria-label="Usar como variável"
+      aria-label={t('Usar como variável')}
       style={{ left: pos.x, top: pos.y }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
@@ -144,10 +145,10 @@ export function VariableDialog(props: {
           {toJsonPath(props.path)}
         </p>
         <label className="flex flex-col gap-1 text-muted">
-          Nome da variável no ambiente {target.label}
+          {t('Nome da variável no ambiente {label}', { label: target.label })}
           <input
             autoFocus
-            aria-label="Nome da variável"
+            aria-label={t('Nome da variável')}
             aria-invalid={!valid || undefined}
             className={`${controlClass} font-mono text-fg`}
             value={name}
@@ -158,7 +159,7 @@ export function VariableDialog(props: {
         <p className="truncate font-mono text-[11px] text-muted" title={preview}>
           = {preview.length > 80 ? `${preview.slice(0, 80)}…` : preview}
         </p>
-        <p className="text-[11px] text-muted">Nomes sensíveis (token, senha, chave) vão só para o vault local, fora do Git.</p>
+        <p className="text-[11px] text-muted">{t('Nomes sensíveis (token, senha, chave) vão só para o vault local, fora do Git.')}</p>
         {error && (
           <p role="alert" className="text-[11px] text-danger">
             {error}
@@ -166,10 +167,10 @@ export function VariableDialog(props: {
         )}
         <div className="flex justify-end gap-2">
           <Button size="sm" variant="ghost" onClick={props.onClose}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button size="sm" variant="primary" type="submit" disabled={!valid || saving}>
-            Salvar variável
+            {t('Salvar variável')}
           </Button>
         </div>
       </form>
@@ -186,6 +187,6 @@ export function useJsonCommand(actions?: JsonValueActions) {
       return
     }
     const text = command === 'copy-path' ? toJsonPath(path) : valueText(value)
-    void navigator.clipboard.writeText(text).then(() => notify(command === 'copy-path' ? 'Path copiado' : 'Valor copiado', 'success'))
+    void navigator.clipboard.writeText(text).then(() => notify(command === 'copy-path' ? t('Path copiado') : t('Valor copiado'), 'success'))
   }
 }

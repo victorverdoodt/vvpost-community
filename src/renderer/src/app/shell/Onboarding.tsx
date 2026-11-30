@@ -4,6 +4,7 @@ import type { HistorySource, SecretInventory, WorkspaceInfo } from '@shared/ipc'
 import { Button, cx } from '../../design-system'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { showNewProject } from './NewProject'
+import { t } from '../../i18n'
 
 const HIDDEN_KEY = 'vvpost.onboarding.hidden'
 const SHOW = 'vvpost:onboarding-show'
@@ -129,60 +130,60 @@ export function Onboarding(props: {
   const steps: Step[] = [
     {
       id: 'project',
-      title: 'Criar, abrir ou importar um projeto',
+      title: t('Criar, abrir ou importar um projeto'),
       description: ws
-        ? `Projeto aberto: ${ws.name}.`
-        : 'Um projeto novo a partir de um modelo, uma pasta VVPost, uma coleção do Postman ou um pacote do VVPost. O importador mostra o que vai mudar antes de gravar.',
+        ? t('Projeto aberto: {name}.', { name: ws.name })
+        : t('Um projeto novo a partir de um modelo, uma pasta VVPost, uma coleção do Postman ou um pacote do VVPost. O importador mostra o que vai mudar antes de gravar.'),
       done: !!ws,
       ...(!ws && {
-        action: { label: 'Novo projeto…', run: () => (setOpen(false), showNewProject()) },
+        action: { label: t('Novo projeto…'), run: () => (setOpen(false), showNewProject()) },
         secondary: [
-          { label: 'Abrir pasta…', run: () => (setOpen(false), props.onOpenWorkspace()) },
-          { label: 'Importar', run: go('import-export') }
+          { label: t('Abrir pasta…'), run: () => (setOpen(false), props.onOpenWorkspace()) },
+          { label: t('Importar'), run: go('import-export') }
         ]
       })
     },
     {
       id: 'secrets',
-      title: 'Configurar os segredos pendentes',
+      title: t('Configurar os segredos pendentes'),
       description: !ws
-        ? 'Depois de abrir o projeto.'
+        ? t('Depois de abrir o projeto.')
         : pendingText
-          ? `Faltam valores (${pendingText}). Os valores ficam só nesta máquina e nunca aparecem aqui.`
+          ? t('Faltam valores ({pendingText}). Os valores ficam só nesta máquina e nunca aparecem aqui.', { pendingText })
           : progress?.hasSecrets
-            ? 'Todos os ambientes têm os segredos configurados.'
-            : 'O projeto não usa segredos.',
+            ? t('Todos os ambientes têm os segredos configurados.')
+            : t('O projeto não usa segredos.'),
       done: !!ws && !!progress && progress.pending.length === 0,
-      ...(ws && progress?.pending.length ? { action: { label: 'Abrir Secrets', run: go('secrets') } } : {})
+      ...(ws && progress?.pending.length ? { action: { label: t('Abrir Secrets'), run: go('secrets') } } : {})
     },
     {
       id: 'request',
-      title: 'Fazer a primeira requisição',
+      title: t('Fazer a primeira requisição'),
       description:
-        'Escolha conector, ambiente e endpoint no Quick Request e envie; a resposta mostra de onde veio a auth.',
+        t('Escolha conector, ambiente e endpoint no Quick Request e envie; a resposta mostra de onde veio a auth.'),
       done: !!progress?.passed.has('request'),
-      action: { label: 'Abrir Quick Request', run: go('quick-request') }
+      action: { label: t('Abrir Quick Request'), run: go('quick-request') }
     },
     {
       id: 'scenarios',
-      title: 'Rodar os cenários de teste',
-      description: 'A matriz roda os cenários em vários ambientes e mostra a asserção que falhou.',
+      title: t('Rodar os cenários de teste'),
+      description: t('A matriz roda os cenários em vários ambientes e mostra a asserção que falhou.'),
       done: !!progress?.passed.has('scenarios'),
-      action: { label: 'Abrir Cenários', run: go('scenarios') }
+      action: { label: t('Abrir Cenários'), run: go('scenarios') }
     },
     {
       id: 'flow',
-      title: 'Rodar um fluxo',
-      description: 'O Flow Studio encadeia requisições e usa a saída de um nó no seguinte.',
+      title: t('Rodar um fluxo'),
+      description: t('O Flow Studio encadeia requisições e usa a saída de um nó no seguinte.'),
       done: !!progress?.passed.has('flow'),
-      action: { label: 'Abrir Flow Studio', run: go('flows') }
+      action: { label: t('Abrir Flow Studio'), run: go('flows') }
     },
     {
       id: 'git',
-      title: 'Versionar com o Git',
-      description: 'Os segredos ficam fora dos commits; o assistente avisa antes de qualquer valor sair da máquina.',
+      title: t('Versionar com o Git'),
+      description: t('Os segredos ficam fora dos commits; o assistente avisa antes de qualquer valor sair da máquina.'),
       done: !!ws?.branch,
-      action: { label: 'Abrir Git', run: go('git') }
+      action: { label: t('Abrir Git'), run: go('git') }
     }
   ]
   const done = steps.filter((s) => s.done).length
@@ -205,18 +206,18 @@ export function Onboarding(props: {
         }}
         aria-expanded={open}
         aria-controls="onboarding-panel"
-        title="Primeiros passos: o que falta para usar o VVPost no seu projeto"
+        title={t('Primeiros passos: o que falta para usar o VVPost no seu projeto')}
         className="flex items-center gap-1.5 rounded px-2 py-0.5 text-accent hover:bg-border/60"
       >
         <ListChecks size={12} aria-hidden />
-        Primeiros passos {done}/{steps.length}
+        {t('Primeiros passos')} {done}/{steps.length}
       </button>
       {open && (
         <div
           ref={panel}
           id="onboarding-panel"
           role="dialog"
-          aria-label="Primeiros passos"
+          aria-label={t('Primeiros passos')}
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return
             e.preventDefault()
@@ -226,7 +227,7 @@ export function Onboarding(props: {
           className="fixed bottom-7 left-14 z-30 flex max-h-[calc(100vh-5rem)] w-96 max-w-[calc(100vw-4rem)] flex-col overflow-y-auto rounded-[var(--radius-card)] border border-border bg-elevated text-xs text-fg shadow-xl"
         >
           <div className="flex items-center gap-2 border-b border-border-subtle px-3 py-2">
-            <span className="text-sm font-semibold">Primeiros passos</span>
+            <span className="text-sm font-semibold">{t('Primeiros passos')}</span>
             <span className="text-muted">
               {done} de {steps.length}
             </span>
@@ -234,7 +235,7 @@ export function Onboarding(props: {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Fechar primeiros passos"
+              aria-label={t('Fechar primeiros passos')}
               className="rounded p-1 text-muted hover:bg-border/60 hover:text-fg"
             >
               <X size={14} aria-hidden />
@@ -251,7 +252,7 @@ export function Onboarding(props: {
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className={cx('font-medium', s.done && 'text-muted')}>
                     {s.title}
-                    <span className="sr-only">{s.done ? ' (concluída)' : ' (pendente)'}</span>
+                    <span className="sr-only">{s.done ? t(' (concluída)') : t(' (pendente)')}</span>
                   </span>
                   <span className="text-muted">{s.description}</span>
                   {!s.done && (s.action || s.secondary) && (
@@ -273,13 +274,13 @@ export function Onboarding(props: {
             ))}
           </ol>
           <div className="flex items-center gap-2 border-t border-border-subtle px-3 py-2 text-muted">
-            <span className="flex-1">MCP, plugins e o mock de segredos ficam desligados até você ligar.</span>
+            <span className="flex-1">{t('MCP, plugins e o mock de segredos ficam desligados até você ligar.')}</span>
             <button
               type="button"
               onClick={hide}
               className="rounded px-1 text-muted underline-offset-2 hover:text-fg hover:underline"
             >
-              Não mostrar mais
+              {t('Não mostrar mais')}
             </button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import type { McpServerState, MockServerState, ResourceUsage, SecretEngineState, WebhookServerState, WorkspaceInfo } from '@shared/ipc'
+import { t } from '../../i18n'
 
 const POLL_MS = 2000
 
@@ -111,6 +112,6 @@ export const AppServicesContext = createContext<AppServices | null>(null)
 
 export function useServices(): AppServices {
   const services = useContext(AppServicesContext)
-  if (!services) throw new Error('useServices fora do AppShell')
+  if (!services) throw new Error(t('useServices fora do AppShell'))
   return services
 }

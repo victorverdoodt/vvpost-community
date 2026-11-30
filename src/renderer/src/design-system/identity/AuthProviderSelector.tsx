@@ -1,5 +1,6 @@
 import { SegmentedControl } from '../primitives/SegmentedControl'
 import { PROVIDER_NAME, type AuthProvider } from './types'
+import { t } from '../../i18n'
 
 /**
  * Escolha do provedor de login quando a organização configura mais de um. Com um só, mostra
@@ -7,11 +8,11 @@ import { PROVIDER_NAME, type AuthProvider } from './types'
  */
 export function AuthProviderSelector(props: { providers: AuthProvider[]; value: AuthProvider; onChange: (p: AuthProvider) => void; disabled?: boolean }) {
   if (props.providers.length <= 1) {
-    return <p className="text-xs text-muted">Login por {PROVIDER_NAME[props.value]}</p>
+    return <p className="text-xs text-muted">{t('Login por {provider}', { provider: PROVIDER_NAME[props.value] })}</p>
   }
   return (
     <SegmentedControl
-      label="Provedor de login"
+      label={t('Provedor de login')}
       value={props.value}
       onChange={props.onChange}
       disabled={props.disabled}

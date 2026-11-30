@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 // Template do modo Visualize: um subconjunto do Handlebars, o motor que o pm.visualizer do Postman
 // usa. {{caminho}} escapa HTML, {{{caminho}}} não escapa; blocos {{#each}}, {{#if}}, {{#unless}},
 // {{#with}} com {{else}}; dentro de blocos, this, @index, @key, @first, @last e ../ (escopo acima).
@@ -42,22 +43,22 @@ export function parseTemplate(template: string): Node[] {
     if (content.startsWith('!')) continue
     if (sigil === '#') {
       const [name = '', ...rest] = content.split(/\s+/)
-      if (!['each', 'if', 'unless', 'with'].includes(name)) throw new TemplateError(`Bloco desconhecido: #${name}`)
+      if (!['each', 'if', 'unless', 'with'].includes(name)) throw new TemplateError(t('Bloco desconhecido: #{name}', { name }))
       const node: Extract<Node, { type: 'block' }> = { type: 'block', name, path: rest.join(' ') || 'this', body: [], inverse: [] }
       target().push(node)
       stack.push({ node, inElse: false })
     } else if (sigil === '/') {
       const top = stack.pop()
-      if (!top || top.node.name !== content.trim()) throw new TemplateError(`{{/${content}}} sem o bloco de abertura`)
+      if (!top || top.node.name !== content.trim()) throw new TemplateError(t('{close} sem o bloco de abertura', { close: `{{/${content}}}` }))
     } else if (content === 'else' || sigil === '^') {
       const top = stack.at(-1)
-      if (!top) throw new TemplateError('{{else}} fora de um bloco')
+      if (!top) throw new TemplateError(t('{{else}} fora de um bloco'))
       top.inElse = true
     } else {
       target().push({ type: 'var', path: content, raw: false })
     }
   }
-  if (stack.length) throw new TemplateError(`Falta {{/${stack.at(-1)!.node.name}}}`)
+  if (stack.length) throw new TemplateError(t('Falta {close}', { close: `{{/${stack.at(-1)!.node.name}}}` }))
   if (last < template.length) root.push({ type: 'text', text: template.slice(last) })
   return root
 }

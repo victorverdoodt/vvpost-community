@@ -1,7 +1,8 @@
+import { t } from '../i18n'
 /** Copia para a área de transferência e devolve a mensagem do toast ("URL copiada."). */
 export async function copyText(text: string, what: string): Promise<string> {
   await navigator.clipboard.writeText(text)
-  return `${what} na área de transferência.`
+  return t('{what} na área de transferência.', { what })
 }
 
 /** Id local livre a partir de um nome ("Cenário da request" → cenario-da-request-2). */
@@ -23,5 +24,5 @@ export function copyName(name: string, taken: Iterable<string>): string {
   const used = new Set(taken)
   const first = `${name} (cópia)`
   if (!used.has(first)) return first
-  for (let i = 2; ; i++) if (!used.has(`${name} (cópia ${i})`)) return `${name} (cópia ${i})`
+  for (let i = 2; ; i++) if (!used.has(`${name} (cópia ${i})`)) return t('{name} (cópia {i})', { name, i })
 }

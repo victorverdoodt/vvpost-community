@@ -2,6 +2,7 @@ import { ShieldCheck, ShieldOff } from 'lucide-react'
 import { Badge } from '../primitives/Badge'
 import { cx } from '../cx'
 import type { ProjectPermission } from './types'
+import { t } from '../../i18n'
 
 /** Papéis de um projeto, somando os da organização inteira ("*"). */
 export function rolesFor(permissions: ProjectPermission[] | undefined, project?: string): string[] {
@@ -26,15 +27,19 @@ export function PermissionIndicator(props: {
   if (requires) {
     const roles = rolesFor(permissions, project)
     const allowed = roles.includes('Admin') || requires.some((r) => roles.includes(r))
-    const where = project ? ` em ${project}` : ''
+    const need = requires.join(t(' ou '))
+    const has = roles.join(', ')
+    const allowedTitle = project ? t('Permitido em {project}: {roles}', { project, roles: has }) : t('Permitido: {roles}', { roles: has })
+    const needTitle = project ? t('Precisa de {need} em {project}', { need, project }) : t('Precisa de {need}', { need })
+    const youHave = roles.length ? t('você tem {roles}', { roles: has }) : t('você não tem papel')
     return (
       <span
         role="status"
         className={cx('inline-flex items-center gap-1.5 text-xs', allowed ? 'text-success' : 'text-warning', props.className)}
-        title={allowed ? `Permitido${where}: ${roles.join(', ')}` : `Precisa de ${requires.join(' ou ')}${where}${roles.length ? `; você tem ${roles.join(', ')}` : '; você não tem papel'}`}
+        title={allowed ? allowedTitle : `${needTitle}; ${youHave}`}
       >
         {allowed ? <ShieldCheck size={13} aria-hidden /> : <ShieldOff size={13} aria-hidden />}
-        {allowed ? 'Permitido' : `Precisa de ${requires.join(' ou ')}`}
+        {allowed ? t('Permitido') : t('Precisa de {need}', { need })}
       </span>
     )
   }
@@ -42,15 +47,15 @@ export function PermissionIndicator(props: {
   if (rows.length === 0) {
     return (
       <p className={cx('text-xs text-muted', props.className)} role="status">
-        Sem papéis no Control Plane: a conta está autenticada, mas não tem acesso a projetos.
+        {t('Sem papéis no Control Plane: a conta está autenticada, mas não tem acesso a projetos.')}
       </p>
     )
   }
   return (
-    <ul aria-label="Permissões" className={cx('flex flex-col gap-1 text-xs', props.className)}>
+    <ul aria-label={t('Permissões')} className={cx('flex flex-col gap-1 text-xs', props.className)}>
       {rows.map((p) => (
         <li key={p.project} className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1 truncate font-mono text-muted">{p.project === '*' ? 'organização' : p.project}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-muted">{p.project === '*' ? t('organização') : p.project}</span>
           {p.roles.map((r) => (
             <Badge key={r} tone={r === 'Admin' ? 'accent' : 'neutral'}>
               {r}

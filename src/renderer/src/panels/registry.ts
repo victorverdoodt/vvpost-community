@@ -15,13 +15,14 @@ import {
   Zap,
   type LucideIcon
 } from 'lucide-react'
+import { t } from '../i18n'
 
 export type PanelGroup = 'work' | 'project' | 'integrations'
 
 export const PANEL_GROUPS: { id: PanelGroup; label: string }[] = [
-  { id: 'work', label: 'Trabalho' },
-  { id: 'project', label: 'Projeto' },
-  { id: 'integrations', label: 'Integrações' }
+  { id: 'work', label: t('Trabalho') },
+  { id: 'project', label: t('Projeto') },
+  { id: 'integrations', label: t('Integrações') }
 ]
 
 export interface PanelDefinition {
@@ -50,7 +51,7 @@ export const panels: PanelDefinition[] = [
     id: 'quick-request',
     label: 'Quick Request',
     short: 'Quick',
-    description: 'Cliente HTTP com herança de conectores',
+    description: t('Cliente HTTP com herança de conectores'),
     icon: Zap,
     group: 'work',
     key: 1,
@@ -59,9 +60,9 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'catalog',
-    label: 'Catálogo',
+    label: t('Catálogo'),
     short: 'Conectores',
-    description: 'Conectores com herança e documentação viva',
+    description: t('Conectores com herança e documentação viva'),
     icon: Network,
     group: 'work',
     key: 3,
@@ -72,7 +73,7 @@ export const panels: PanelDefinition[] = [
     id: 'flows',
     label: 'Flow Studio',
     short: 'Flow',
-    description: 'Orquestração visual de fluxos',
+    description: t('Orquestração visual de fluxos'),
     icon: Workflow,
     group: 'work',
     key: 2,
@@ -81,9 +82,9 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'scenarios',
-    label: 'Cenários de teste',
+    label: t('Cenários de teste'),
     short: 'Tests',
-    description: 'Cenários automatizados por ambiente',
+    description: t('Cenários automatizados por ambiente'),
     icon: FlaskConical,
     group: 'work',
     key: 5,
@@ -92,9 +93,9 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'history',
-    label: 'Histórico',
+    label: t('Histórico'),
     short: 'Histórico',
-    description: 'Requisições e execuções gravadas, para reabrir e reproduzir',
+    description: t('Requisições e execuções gravadas, para reabrir e reproduzir'),
     icon: History,
     group: 'work',
     key: 9,
@@ -103,9 +104,9 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'git',
-    label: 'Git Workspace',
+    label: t('Git Workspace'),
     short: 'Git',
-    description: 'Controle de versão com segredos redigidos',
+    description: t('Controle de versão com segredos redigidos'),
     icon: GitBranch,
     group: 'project',
     key: 6,
@@ -114,9 +115,9 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'secrets',
-    label: 'Secrets',
+    label: t('Secrets'),
     short: 'Secrets',
-    description: 'Ambientes, variáveis e segredos, sem expor valores',
+    description: t('Ambientes, variáveis e segredos, sem expor valores'),
     icon: KeyRound,
     group: 'project',
     key: 4,
@@ -125,9 +126,9 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'docs',
-    label: 'Documentação',
+    label: t('Documentação'),
     short: 'Docs',
-    description: 'Documentação viva do projeto, de cada conector e endpoint, em .md e PDF',
+    description: t('Documentação viva do projeto, de cada conector e endpoint, em .md e PDF'),
     icon: BookOpen,
     group: 'project',
     phase: 5,
@@ -135,9 +136,9 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'import-export',
-    label: 'Importar e exportar',
+    label: t('Importar e exportar'),
     short: 'Importar',
-    description: 'Pacotes do VVPost e coleções do Postman',
+    description: t('Pacotes do VVPost e coleções do Postman'),
     icon: FileDown,
     group: 'project',
     key: 8,
@@ -148,7 +149,7 @@ export const panels: PanelDefinition[] = [
     id: 'mcp',
     label: 'MCP & IA',
     short: 'MCP',
-    description: 'Servidor MCP para Claude Code, Cursor e Copilot, e as alterações da IA para revisar',
+    description: t('Servidor MCP para Claude Code, Cursor e Copilot, e as alterações da IA para revisar'),
     icon: Bot,
     group: 'integrations',
     phase: 7,
@@ -156,9 +157,9 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'extensions',
-    label: 'Extensions Hub',
+    label: t('Extensions Hub'),
     short: 'Plugins',
-    description: 'Plugins e extensões',
+    description: t('Plugins e extensões'),
     icon: Puzzle,
     group: 'integrations',
     key: 7,
@@ -169,7 +170,7 @@ export const panels: PanelDefinition[] = [
     id: 'webhooks',
     label: 'Webhooks',
     short: 'Webhooks',
-    description: 'Servidor local que recebe, inspeciona e dispara fluxos e cenários',
+    description: t('Servidor local que recebe, inspeciona e dispara fluxos e cenários'),
     icon: Webhook,
     group: 'integrations',
     key: 0,
@@ -178,9 +179,9 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'settings',
-    label: 'Configurações',
+    label: t('Configurações'),
     short: 'Config.',
-    description: 'Conta, serviços locais, interface e estudo de usabilidade',
+    description: t('Conta, serviços locais, interface e estudo de usabilidade'),
     icon: Settings,
     group: 'integrations',
     phase: 1,

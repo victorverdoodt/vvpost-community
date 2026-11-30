@@ -6,6 +6,7 @@ import { cx } from '../cx'
 import { Badge } from '../primitives/Badge'
 import { Button } from '../primitives/Button'
 import { describeError, missingVariable } from './errors'
+import { t } from '../../i18n'
 
 /**
  * Padrão único de erro: título, causa, categoria e localização, e a
@@ -41,7 +42,7 @@ export function ErrorNotice(props: {
           variable: missing.name
         })
     : undefined
-  const secretsLabel = missing?.secret ? `Abrir ${missing.name} no cofre` : `Definir ${missing?.name} em Secrets`
+  const secretsLabel = missing?.secret ? t('Abrir {name} no cofre', { name: missing.name }) : t('Definir {name} em Secrets', { name: missing?.name })
   // Teste com usuários: quais erros as pessoas viram, por categoria (sem a mensagem).
   useEffect(() => track('error-shown', { code: props.code, category: d.category }), [props.code, d.category])
   const Icon = d.tone === 'neutral' ? CircleSlash : CircleAlert
@@ -79,7 +80,7 @@ export function ErrorNotice(props: {
         <div className="flex flex-wrap gap-2 pt-1">
           {openSecrets && (
             <Button size="sm" icon={<KeyRound size={13} aria-hidden />} onClick={openSecrets}>
-              {missing?.secret ? 'Abrir no cofre' : 'Definir em Secrets'}
+              {missing?.secret ? t('Abrir no cofre') : t('Definir em Secrets')}
             </Button>
           )}
           {props.actions}

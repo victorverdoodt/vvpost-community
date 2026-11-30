@@ -3,6 +3,7 @@ import { ClipboardPaste, Copy, Redo2, Scissors, TextSelect, Undo2 } from 'lucide
 import type { EditCommand } from '@shared/ipc'
 import { separator, useContextMenu, type ContextMenuEntries } from './ContextMenu'
 import { isEditableTarget, Shortcut } from './shortcuts'
+import { t } from '../../i18n'
 
 const icon = { size: 14, 'aria-hidden': true } as const
 
@@ -21,14 +22,14 @@ export function textEditEntries(field: HTMLElement): ContextMenuEntries {
     window.vvpost.editCommand(command)
   }
   return [
-    { id: 'undo', label: 'Desfazer', icon: <Undo2 {...icon} />, shortcut: Shortcut.undo, disabled: readOnly, run: run('undo') },
-    { id: 'redo', label: 'Refazer', icon: <Redo2 {...icon} />, shortcut: Shortcut.redo, disabled: readOnly, run: run('redo') },
+    { id: 'undo', label: t('Desfazer'), icon: <Undo2 {...icon} />, shortcut: Shortcut.undo, disabled: readOnly, run: run('undo') },
+    { id: 'redo', label: t('Refazer'), icon: <Redo2 {...icon} />, shortcut: Shortcut.redo, disabled: readOnly, run: run('redo') },
     separator,
-    { id: 'cut', label: 'Recortar', icon: <Scissors {...icon} />, shortcut: Shortcut.cut, disabled: readOnly || !selected, run: run('cut') },
-    { id: 'copy', label: 'Copiar', icon: <Copy {...icon} />, shortcut: Shortcut.copy, disabled: !selected, run: run('copy') },
-    { id: 'paste', label: 'Colar', icon: <ClipboardPaste {...icon} />, shortcut: Shortcut.paste, disabled: readOnly, run: run('paste') },
+    { id: 'cut', label: t('Recortar'), icon: <Scissors {...icon} />, shortcut: Shortcut.cut, disabled: readOnly || !selected, run: run('cut') },
+    { id: 'copy', label: t('Copiar'), icon: <Copy {...icon} />, shortcut: Shortcut.copy, disabled: !selected, run: run('copy') },
+    { id: 'paste', label: t('Colar'), icon: <ClipboardPaste {...icon} />, shortcut: Shortcut.paste, disabled: readOnly, run: run('paste') },
     separator,
-    { id: 'select-all', label: 'Selecionar tudo', icon: <TextSelect {...icon} />, shortcut: Shortcut.selectAll, run: run('selectAll') }
+    { id: 'select-all', label: t('Selecionar tudo'), icon: <TextSelect {...icon} />, shortcut: Shortcut.selectAll, run: run('selectAll') }
   ]
 }
 
@@ -45,7 +46,7 @@ export function TextEditMenu() {
       const target = e.target as HTMLElement | null
       if (target && isEditableTarget(target) && !(target instanceof HTMLSelectElement)) {
         e.preventDefault()
-        open({ x: e.clientX, y: e.clientY }, 'Edição de texto', textEditEntries(target), target)
+        open({ x: e.clientX, y: e.clientY }, t('Edição de texto'), textEditEntries(target), target)
         return
       }
       const text = window.getSelection()?.toString()
@@ -54,7 +55,7 @@ export function TextEditMenu() {
         open({ x: e.clientX, y: e.clientY }, 'Texto selecionado', [
           {
             id: 'copy',
-            label: 'Copiar',
+            label: t('Copiar'),
             icon: <Copy {...icon} />,
             shortcut: Shortcut.copy,
             run: () => void navigator.clipboard.writeText(text)

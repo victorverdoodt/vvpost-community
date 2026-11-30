@@ -3,6 +3,7 @@ import { Building2, KeyRound, Play, PowerOff, Scale, ShieldCheck } from 'lucide-
 import type { EnterprisePolicy, RemoteRunTarget, SecretEngineState, WorkspaceInfo } from '@shared/ipc'
 import { cx, PROVIDER_NAME } from '../../design-system'
 import { useIdentity } from './useIdentity'
+import { t } from '../../i18n'
 
 /**
  * Barra de contexto Enterprise: onde cada coisa acontece, sem abrir
@@ -33,13 +34,13 @@ export function EnterpriseBar(props: { workspace: WorkspaceInfo | null; engine: 
 
   return (
     <section
-      aria-label="Contexto Enterprise"
+      aria-label={t('Contexto Enterprise')}
       className="flex h-7 shrink-0 items-center gap-4 overflow-hidden border-b border-border bg-panel px-3 text-[11px] whitespace-nowrap text-muted"
     >
-      <Item icon={<Building2 size={12} aria-hidden />} label="Organização">
+      <Item icon={<Building2 size={12} aria-hidden />} label={t('Organização')}>
         {signedIn ? (
           <>
-            <span className="text-fg">{enterprise.organization?.name ?? 'sem organização'}</span>
+            <span className="text-fg">{enterprise.organization?.name ?? t('sem organização')}</span>
             {session.user && (
               <span>
                 {' '}
@@ -51,60 +52,60 @@ export function EnterpriseBar(props: { workspace: WorkspaceInfo | null; engine: 
         ) : (
           <span className={cx(session.status === 'expired' ? 'text-warning' : '')}>
             {session.status === 'expired'
-              ? 'sessão expirada'
+              ? t('sessão expirada')
               : session.status === 'signingIn'
-                ? 'entrando…'
-                : 'desconectado'}
+                ? t('entrando…')
+                : t('desconectado')}
             {session.status !== 'signingIn' && (
               <button type="button" onClick={signIn} className="ml-1.5 rounded px-1 text-accent hover:underline">
-                {session.status === 'expired' ? 'Entrar novamente' : 'Entrar'}
+                {session.status === 'expired' ? t('Entrar novamente') : t('Entrar')}
               </button>
             )}
           </span>
         )}
       </Item>
       {signedIn && (
-        <Item icon={<ShieldCheck size={12} aria-hidden />} label="Papéis no projeto">
+        <Item icon={<ShieldCheck size={12} aria-hidden />} label={t('Papéis no projeto')}>
           {!project ? (
-            <span>nenhum projeto aberto</span>
+            <span>{t('nenhum projeto aberto')}</span>
           ) : roles.length ? (
             <span className="text-fg">{[...new Set(roles)].join(', ')}</span>
           ) : (
-            <span className="text-warning" title="Autenticado não é autorizado: a organização não dá papel neste projeto">
-              sem papel em {project}
+            <span className="text-warning" title={t('Autenticado não é autorizado: a organização não dá papel neste projeto')}>
+              {t('sem papel em {project}', { project })}
             </span>
           )}
         </Item>
       )}
       {signedIn && enterprise.policy && <PolicyItem policy={enterprise.policy} />}
       {!!identity?.features?.length && (
-        <Item icon={<PowerOff size={12} aria-hidden />} label="Recursos desligados">
+        <Item icon={<PowerOff size={12} aria-hidden />} label={t('Recursos desligados')}>
           <span
             className="text-warning"
-            title={['Desligados pela organização:', ...identity.features.map((f) => `${f.label} (${f.source})`)].join('\n')}
+            title={[t('Desligados pela organização:'), ...identity.features.map((f) => `${f.label} (${f.source})`)].join('\n')}
           >
-            {identity.features.length === 1 ? `${identity.features[0]!.label} desligado` : `${identity.features.length} recursos desligados`}
+            {identity.features.length === 1 ? t('{label} desligado', { label: identity.features[0]!.label }) : t('{length} recursos desligados', { length: identity.features.length })}
           </span>
         </Item>
       )}
-      <Item icon={<KeyRound size={12} aria-hidden />} label="Segredos">
+      <Item icon={<KeyRound size={12} aria-hidden />} label={t('Segredos')}>
         {engine?.status === 'running' && engine.mode === 'enterpriseProxy' ? (
-          <span className="text-fg">proxy corporativo</span>
+          <span className="text-fg">{t('proxy corporativo')}</span>
         ) : engine?.status === 'running' ? (
-          <span className="text-warning" title="O mock serve valores locais para testes; não é um cofre de produção">
-            mock local (não é cofre de produção)
+          <span className="text-warning" title={t('O mock serve valores locais para testes; não é um cofre de produção')}>
+            {t('mock local (não é cofre de produção)')}
           </span>
         ) : (
-          <span title="Valores no cofre local, cifrado e só nesta máquina">vault local</span>
+          <span title={t('Valores no cofre local, cifrado e só nesta máquina')}>{t('vault local')}</span>
         )}
       </Item>
-      <Item icon={<Play size={12} aria-hidden />} label="Execução">
-        <span className="text-fg">local</span>
+      <Item icon={<Play size={12} aria-hidden />} label={t('Execução')}>
+        <span className="text-fg">{t('local')}</span>
         {target && (
           <span title={target.hint}>
             {' '}
-            · runner remoto em {target.source}
-            {!target.signedIn && ' (entre para usar)'}
+            {t('· runner remoto em {source}', { source: target.source })}
+            {!target.signedIn && t(' (entre para usar)')}
           </span>
         )}
       </Item>
@@ -122,53 +123,53 @@ const VAULT_NAME: Record<string, string> = {
 function agentPolicyLines(m: EnterprisePolicy['mcp']): string[] {
   if (!m) return []
   return [
-    ...(m.readOnly ? ['Agente (MCP) somente leitura: nada é enviado para as APIs'] : []),
-    ...(m.noWrite ? ['Agente (MCP) não edita o projeto'] : []),
-    ...(m.allowMethods ? [`Métodos do agente: ${m.allowMethods.join(', ') || 'nenhum'}`] : []),
-    ...(m.allowEnvironments ? [`Ambientes do agente: ${m.allowEnvironments.join(', ') || 'nenhum'}`] : []),
-    ...(m.protectedEnvironments?.length ? [`Ambientes protegidos para o agente: ${m.protectedEnvironments.join(', ')}`] : []),
-    ...(m.requestsPerMinute !== undefined ? [`Agente: até ${m.requestsPerMinute} requisições por minuto`] : []),
-    ...(m.maxConcurrent !== undefined ? [`Agente: até ${m.maxConcurrent} requisições ao mesmo tempo`] : []),
-    ...(m.reviewApprovers?.length ? [`Revisão de auth, destino e código aprovada no console por ${m.reviewApprovers.join(', ')}`] : [])
+    ...(m.readOnly ? [t('Agente (MCP) somente leitura: nada é enviado para as APIs')] : []),
+    ...(m.noWrite ? [t('Agente (MCP) não edita o projeto')] : []),
+    ...(m.allowMethods ? [t('Métodos do agente: {x1}', { x1: m.allowMethods.join(', ') || 'nenhum' })] : []),
+    ...(m.allowEnvironments ? [t('Ambientes do agente: {x1}', { x1: m.allowEnvironments.join(', ') || 'nenhum' })] : []),
+    ...(m.protectedEnvironments?.length ? [t('Ambientes protegidos para o agente: {x1}', { x1: m.protectedEnvironments.join(', ') })] : []),
+    ...(m.requestsPerMinute !== undefined ? [t('Agente: até {requestsPerMinute} requisições por minuto', { requestsPerMinute: m.requestsPerMinute })] : []),
+    ...(m.maxConcurrent !== undefined ? [t('Agente: até {maxConcurrent} requisições ao mesmo tempo', { maxConcurrent: m.maxConcurrent })] : []),
+    ...(m.reviewApprovers?.length ? [t('Revisão de auth, destino e código aprovada no console por {x1}', { x1: m.reviewApprovers.join(', ') })] : [])
   ]
 }
 
 /** Política efetiva do Control Plane: o resumo na barra e o resto no title. Só mostra; quem aplica é o módulo. */
 function PolicyItem(props: { policy: EnterprisePolicy }) {
   const p = props.policy
-  const scope = p.project ? `do projeto ${p.project}` : 'da organização'
+  const scope = p.project ? t('do projeto {project}', { project: p.project }) : t('da organização')
   const ttl = p.maxCacheTtlSeconds
   const details = [
-    `Política ${scope} no Control Plane`,
+    t('Política {scope} no Control Plane', { scope }),
     !p.secretsProxyEnabled
-      ? 'Cloud Proxy de segredos bloqueado'
+      ? t('Cloud Proxy de segredos bloqueado')
       : p.secretsBroker
-        ? 'Segredos pelo broker do Control Plane (o desktop não fala com o cofre)'
-        : 'Cloud Proxy de segredos liberado',
-    p.allowWrites ? 'Gravação no cofre permitida' : 'Cofre somente leitura',
+        ? t('Segredos pelo broker do Control Plane (o desktop não fala com o cofre)')
+        : t('Cloud Proxy de segredos liberado'),
+    p.allowWrites ? t('Gravação no cofre permitida') : 'Cofre somente leitura',
     `Cofres aceitos: ${p.allowedSecretProviders.map((v) => VAULT_NAME[v] ?? v).join(', ') || 'nenhum'}`,
-    ...(p.allowedUpstreamHosts.length ? [`Hosts de cofre aprovados: ${p.allowedUpstreamHosts.join(', ')}`] : []),
-    ...(ttl !== undefined ? [ttl === 0 ? 'Sem cache em memória' : `Cache em memória de até ${formatTtl(ttl)}`] : []),
-    ...(p.agentPiiDetection ? ['Dados pessoais detectados pelo formato e mascarados para o agente (MCP)'] : []),
+    ...(p.allowedUpstreamHosts.length ? [t('Hosts de cofre aprovados: {x1}', { x1: p.allowedUpstreamHosts.join(', ') })] : []),
+    ...(ttl !== undefined ? [ttl === 0 ? t('Sem cache em memória') : t('Cache em memória de até {ttl}', { ttl: formatTtl(ttl) })] : []),
+    ...(p.agentPiiDetection ? [t('Dados pessoais detectados pelo formato e mascarados para o agente (MCP)')] : []),
     ...agentPolicyLines(p.mcp),
-    `Lida às ${new Date(p.fetchedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+    t('Lida às {x1}', { x1: new Date(p.fetchedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) })
   ].join('\n')
   return (
-    <Item icon={<Scale size={12} aria-hidden />} label="Política">
+    <Item icon={<Scale size={12} aria-hidden />} label={t('Política')}>
       <span title={details}>
         {!p.secretsProxyEnabled ? (
-          <span className="text-warning">Cloud Proxy bloqueado</span>
+          <span className="text-warning">{t('Cloud Proxy bloqueado')}</span>
         ) : (
-          <span className="text-fg">{p.secretsBroker ? 'segredos pelo broker' : 'Cloud Proxy liberado'}</span>
+          <span className="text-fg">{p.secretsBroker ? t('segredos pelo broker') : t('Cloud Proxy liberado')}</span>
         )}
-        <span> · {p.allowWrites ? 'grava no cofre' : 'somente leitura'}</span>
+        <span> · {p.allowWrites ? t('grava no cofre') : t('somente leitura')}</span>
       </span>
     </Item>
   )
 }
 
 function formatTtl(seconds: number): string {
-  return seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`
+  return seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s` // i18n-ignore: unidades
 }
 
 function Item(props: { icon: ReactNode; label: string; children: ReactNode }) {

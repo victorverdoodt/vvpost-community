@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cx } from '../cx'
+import { t } from '../../i18n'
 
 export interface ContextField {
   /** Rótulo curto em caixa alta acima do campo (CONECTOR, AMBIENTE). */
@@ -34,7 +35,7 @@ export function ContextSelector(props: {
   return (
     <div
       role="group"
-      aria-label={props.label ?? 'Contexto'}
+      aria-label={props.label ?? t('Contexto')}
       className={cx('flex min-w-0 flex-wrap items-end', props.compact ? 'gap-2' : 'gap-3')}
     >
       {props.fields.map((f) => (

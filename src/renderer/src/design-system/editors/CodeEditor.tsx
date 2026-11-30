@@ -3,6 +3,7 @@ import { cx } from '../cx'
 import { findMatches, wrapIndex } from '../find/find'
 import { emptyFind, FindBar, isFindShortcut, type FindState } from '../find/FindBar'
 import { jsonError, tokenizeJson, type JsonToken } from './json-tokens'
+import { t } from '../../i18n'
 
 export type CodeLanguage = 'json' | 'text' | 'python' | 'javascript'
 
@@ -146,7 +147,7 @@ export function CodeEditor(props: {
       )}
       {find && !readOnly && (
         <FindBar
-          label={`Buscar em ${props.ariaLabel}`}
+          label={t('Buscar em {ariaLabel}', { ariaLabel: props.ariaLabel })}
           state={find}
           onChange={setFind}
           onClose={closeFind}
@@ -221,7 +222,7 @@ export function CodeEditor(props: {
           role="alert"
           className="flex h-6 shrink-0 items-center gap-2 border-t border-border-subtle px-3 font-sans text-[11px] text-danger"
         >
-          JSON inválido na linha {error.line}, coluna {error.column}
+          {t('JSON inválido na linha {line}, coluna {column}', { line: error.line, column: error.column })}
         </div>
       )}
     </div>

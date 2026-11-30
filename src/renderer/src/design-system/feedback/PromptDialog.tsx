@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '../primitives/Button'
+import { t } from '../../i18n'
 
 interface Ask {
   title: string
@@ -24,7 +25,7 @@ export function usePromptDialog() {
 
   const prompt = useCallback(
     (a: Omit<Ask, 'resolve' | 'confirmLabel'> & { label: string; confirmLabel?: string }) =>
-      new Promise<string | null>((resolve) => setAsk({ confirmLabel: 'Salvar', ...a, resolve })),
+      new Promise<string | null>((resolve) => setAsk({ confirmLabel: t('Salvar'), ...a, resolve })),
     []
   )
   const confirm = useCallback(
@@ -104,7 +105,7 @@ function PromptDialog({ ask, onDone }: { ask: Ask; onDone: (value: string | null
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={() => onDone(null)}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
           <Button ref={ok} type="submit" size="sm" variant={ask.danger ? 'danger' : 'primary'} disabled={!!problem}>
             {ask.confirmLabel}

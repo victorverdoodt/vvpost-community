@@ -50,6 +50,7 @@ export function toCode(target: CodeTarget, req: RequestSnapshot): string {
       for (const h of req.headers) parts.push(sh(`${h.name}:${h.value}`))
       for (const f of fields) parts.push(sh(f.file !== undefined ? `${f.name}@${f.file}` : `${f.name}=${f.value ?? ''}`))
       if (payload?.mode === 'binary') return `${parts.join(' ')} < ${sh(payload.file)}`
+      // i18n-ignore-next-line: HTML/código gerado, não é texto de interface
       return body ? `printf '%s' ${sh(body)} | ${parts.join(' ')}` : parts.join(' ')
     }
     case 'fetch': {
@@ -77,6 +78,7 @@ export function toCode(target: CodeTarget, req: RequestSnapshot): string {
         pre.push('')
         init.push('  body')
       }
+      // i18n-ignore-next-line: HTML/código gerado, não é texto de interface
       return `${pre.join('\n')}${pre.length ? '\n' : ''}const response = await fetch(${JSON.stringify(req.url)}, {\n${init.join(',\n')}\n})\nconsole.log(response.status, await response.text())`
     }
     case 'python': {

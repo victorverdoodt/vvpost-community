@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronRight, CircleAlert, CircleSlash, Loader2, ShieldBan, Unplug, Wrench, X } from 'lucide-react'
 import { cx } from '../cx'
 import type { FailureKind } from '../feedback/errors'
+import { t } from '../../i18n'
 
 export type Outcome = 'passed' | 'failed' | 'error'
 
@@ -44,7 +45,7 @@ export function OutcomeCell(props: {
 }) {
   if (props.pending)
     return (
-      <span className="inline-flex items-center text-muted" aria-label={`${props.label}: rodando`}>
+      <span className="inline-flex items-center text-muted" aria-label={t('{label}: rodando', { label: props.label })}>
         <Loader2 size={14} className="animate-spin" aria-hidden />
       </span>
     )
@@ -81,7 +82,7 @@ export function OutcomeTotals(props: {
   return (
     <div
       className={cx('flex flex-wrap items-center gap-3 font-mono text-xs', props.dim && 'opacity-60')}
-      aria-label="Resumo da execução"
+      aria-label={t('Resumo da execução')}
     >
       <span className="flex items-center gap-1 text-success">
         <Check size={12} aria-hidden />
@@ -93,7 +94,7 @@ export function OutcomeTotals(props: {
       </span>
       <span className={cx('flex items-center gap-1', props.error ? 'text-danger' : 'text-muted')}>
         <CircleAlert size={12} aria-hidden />
-        {props.error} com erro
+        {t('{n} com erro', { n: props.error })}
       </span>
       {props.children}
     </div>
@@ -108,7 +109,7 @@ export interface AssertionRow {
 
 /** Valor de uma asserção como aparece lado a lado: texto entre aspas, o resto em JSON. */
 function showValue(value: unknown): string {
-  if (value === undefined) return '(ausente)'
+  if (value === undefined) return t('(ausente)')
   if (typeof value === 'string') return JSON.stringify(value)
   return JSON.stringify(value, null, 2) ?? String(value)
 }
@@ -119,7 +120,7 @@ function showValue(value: unknown): string {
  */
 export function FailedAssertion(props: { label: string; expected: unknown; actual: unknown; message: string; showExpected?: boolean }) {
   return (
-    <div role="group" aria-label="Primeira asserção que falhou" className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-danger/35 bg-danger/10 p-2.5 text-xs">
+    <div role="group" aria-label={t('Primeira asserção que falhou')} className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-danger/35 bg-danger/10 p-2.5 text-xs">
       <div className="flex items-center gap-1.5 font-medium text-danger">
         <X size={12} aria-hidden />
         <span className="font-mono">{props.label}</span>
@@ -127,15 +128,15 @@ export function FailedAssertion(props: { label: string; expected: unknown; actua
       <div className="grid grid-cols-2 gap-2">
         {props.showExpected !== false && (
           <div className="min-w-0">
-            <div className="text-[10px] font-medium tracking-wider text-muted uppercase">Esperado</div>
-            <pre aria-label="Esperado" className="mt-0.5 max-h-40 overflow-auto rounded border border-border-subtle bg-elevated p-1.5 font-mono break-all whitespace-pre-wrap text-fg">
+            <div className="text-[10px] font-medium tracking-wider text-muted uppercase">{t('Esperado')}</div>
+            <pre aria-label={t('Esperado')} className="mt-0.5 max-h-40 overflow-auto rounded border border-border-subtle bg-elevated p-1.5 font-mono break-all whitespace-pre-wrap text-fg">
               {showValue(props.expected)}
             </pre>
           </div>
         )}
         <div className={cx('min-w-0', props.showExpected === false && 'col-span-2')}>
-          <div className="text-[10px] font-medium tracking-wider text-muted uppercase">Recebido</div>
-          <pre aria-label="Recebido" className="mt-0.5 max-h-40 overflow-auto rounded border border-danger/35 bg-elevated p-1.5 font-mono break-all whitespace-pre-wrap text-danger">
+          <div className="text-[10px] font-medium tracking-wider text-muted uppercase">{t('Recebido')}</div>
+          <pre aria-label={t('Recebido')} className="mt-0.5 max-h-40 overflow-auto rounded border border-danger/35 bg-elevated p-1.5 font-mono break-all whitespace-pre-wrap text-danger">
             {showValue(props.actual)}
           </pre>
         </div>
@@ -168,7 +169,7 @@ export function Collapsible(props: { label: string; defaultOpen?: boolean; child
 /** Asserções de um resultado: alvo e operador, e a mensagem com esperado e recebido. */
 export function AssertionList({ rows }: { rows: AssertionRow[] }) {
   return (
-    <table className="w-full font-mono text-xs" aria-label="Asserções">
+    <table className="w-full font-mono text-xs" aria-label={t('Asserções')}>
       <tbody>
         {rows.map((a, i) => (
           <tr key={i} className="border-b border-border-subtle align-top last:border-b-0">
