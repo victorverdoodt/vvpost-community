@@ -13,6 +13,9 @@ As ferramentas foram desenhadas para o agente, não adaptadas para ele: seguem u
 [contrato](#contrato-para-agentes) de versões, erros acionáveis e escritas atômicas, e levam a
 documentação junto quando o agente muda o código ([código e documentação juntos](#código-e-documentação-juntos)).
 
+O VVPost não traz modelo próprio: quem escreve é o agente que você liga, e qualquer cliente que fale
+MCP serve. O servidor dá a ele a estrutura, as regras e as conferências do projeto.
+
 ## Ferramentas
 
 | Ferramenta | O que faz |

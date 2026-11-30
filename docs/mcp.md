@@ -13,6 +13,9 @@ The tools were designed for the agent, not retrofitted for it: they follow a
 [contract](#agent-contract) of versions, actionable errors and atomic writes, and they bring the
 documentation along when the agent changes the code ([code and documentation together](#code-and-documentation-together)).
 
+VVPost brings no model of its own: the writing is done by the agent you connect, and any client that
+speaks MCP works. The server gives it the project's structure, rules and checks.
+
 ## Tools
 
 | Tool | What it does |
