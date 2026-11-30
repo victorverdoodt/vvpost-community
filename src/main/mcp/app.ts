@@ -1,6 +1,7 @@
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import type { CentralAgentPolicy } from './central'
+import { createActivityWriter } from './activity'
 import { createMcpServer } from './server'
 import type { McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp } from './transports'
@@ -41,6 +42,8 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     ...(options.piiPolicy && { piiPolicy: options.piiPolicy }),
     ...(options.central && { central: options.central }),
     surface: 'app',
+    // O mesmo arquivo do stdio: o app mostra as chamadas do agente seja qual for o transporte.
+    activity: createActivityWriter(workspaceDir),
     ...(options.log && { log: options.log })
   })
   try {

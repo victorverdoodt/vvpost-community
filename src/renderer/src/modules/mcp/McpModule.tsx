@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bot, Copy, FolderGit2, Power } from 'lucide-react'
 import type { ConnectRepoResult, McpClientId } from '@shared/ipc'
 import { useServices } from '../../app/shell/useAppServices'
@@ -7,6 +7,8 @@ import { copyText } from '../../lib/clipboard'
 import { navigate } from '../../lib/navigate'
 import { MCP_TOOL_SUMMARIES } from '@shared/mcp-tools'
 import { AiReviewBanner } from '../connectors/AiReview'
+import { AgentCallLines } from '../../app/shell/AgentActivity'
+import { clearAgentCalls, subscribeAgentCalls, type AgentCall } from '../../lib/mcp-activity'
 
 type Client = 'claude' | 'cursor' | 'copilot'
 
@@ -99,6 +101,40 @@ function ConnectRepo({ copy }: { copy: (text: string, what: string) => void }) {
             </li>
           ))}
         </ul>
+      )}
+    </section>
+  )
+}
+
+/**
+ * O que o agente fez pelo MCP nesta sessão do app, a mais recente em cima: pelo servidor do app ou
+ * pelo vvpost-mcp que o cliente iniciou por stdio no mesmo workspace.
+ */
+function AgentCalls() {
+  const [calls, setCalls] = useState<readonly AgentCall[]>([])
+  useEffect(() => subscribeAgentCalls(setCalls), [])
+  return (
+    <section aria-label="Atividade do agente" className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <h3 className="text-[13px] font-semibold">Atividade do agente</h3>
+        <span className="flex-1" />
+        {calls.length > 0 && (
+          <Button size="sm" variant="ghost" onClick={clearAgentCalls}>
+            Limpar
+          </Button>
+        )}
+      </div>
+      {calls.length ? (
+        <ul className="flex max-h-72 flex-col gap-1 overflow-auto rounded-[var(--radius-control)] border border-border bg-surface p-3 font-mono text-[11px]">
+          {[...calls].reverse().map((c) => (
+            <AgentCallLines key={c.call} call={c} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted">
+          Nenhuma chamada nesta sessão. Quando um agente usa o MCP neste workspace (pelo servidor do app ou pelo vvpost-mcp
+          que o cliente inicia), cada ferramenta chamada e a resposta aparecem aqui e numa caixa no canto da janela.
+        </p>
       )}
     </section>
   )
@@ -202,6 +238,8 @@ export default function McpModule() {
             --read-only, --allow-env, --allow-methods e --rate (docs/mcp.md).
           </p>
         </section>
+
+        <AgentCalls />
 
         <ConnectRepo copy={copy} />
 

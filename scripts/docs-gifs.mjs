@@ -167,24 +167,9 @@ try {
     console.log(file, `${frames.length} quadros`)
   }
 
-  // Legenda com as chamadas que o agente faz pelo MCP, por cima da janela, para a cena contar
-  // quem está mexendo no documento. As linhas são as chamadas e respostas reais.
-  const caption = (lines) =>
-    win.evaluate((lines) => {
-      let box = document.getElementById('docs-gif-caption')
-      if (!box) {
-        box = document.createElement('div')
-        box.id = 'docs-gif-caption'
-        Object.assign(box.style, {
-          position: 'fixed', right: '20px', bottom: '36px', width: '440px', zIndex: '99999', padding: '12px 14px',
-          background: 'rgba(17,20,26,0.96)', border: '1px solid #8b7cff', borderRadius: '8px',
-          font: '12px/1.6 "JetBrains Mono", ui-monospace, monospace', color: '#e7eaf0', whiteSpace: 'pre-wrap'
-        })
-        document.body.append(box)
-      }
-      box.textContent = ['Agente · MCP do VVPost', ...lines].join('\n')
-    }, lines)
-  const clearCaption = () => win.evaluate(() => document.getElementById('docs-gif-caption')?.remove())
+  // A caixa "Agente · MCP do VVPost" é a do próprio app (AgentActivity): o mcp.js deste script grava a
+  // atividade no arquivo do workspace e a janela mostra cada chamada e a resposta.
+  const activity = win.getByRole('status', { name: 'Atividade do agente pelo MCP' })
 
   // O agente documenta um endpoint pelo MCP e o guia aberto no app se atualiza sozinho.
   await record(
@@ -196,38 +181,24 @@ try {
       await noExplorer()
     },
     async () => {
-      const log = []
-      const step = async (line, fn) => {
-        log.push(`→ ${line}`)
-        await caption(log)
-        await wait(900)
-        const done = await fn()
-        log.push(`  ✓ ${done}`)
-        await caption(log)
-        await wait(1200)
+      const step = async (fn) => {
+        await fn()
+        await activity.waitFor()
+        await wait(1800)
       }
-      await step('find_references { terms: ["get_charge"] }', async () => {
-        const r = await agent.call('find_references', { terms: ['get_charge'] })
-        return r.count ? `${r.count} referência: ${r.matches[0].file}` : 'nenhuma referência'
-      })
-      await step('write_docs_page { file: "docs/guia-de-integracao.md", edits }', async () => {
-        const r = await agent.call('write_docs_page', {
+      await step(() => agent.call('find_references', { terms: ['get_charge'] }))
+      await step(() =>
+        agent.call('write_docs_page', {
           file: 'docs/guia-de-integracao.md',
           edits: [{ find: '## Erros comuns', replace: '## Consultar uma cobrança\n\n{{> endpoint connector.payments.v1/get_charge}}\n\n## Erros comuns' }]
         })
-        const errors = r.document?.errors ?? r.document?.diagnostics?.length ?? 0
-        return `gravado · documento com ${errors} erros`
-      })
+      )
       // A aba aberta relê o arquivo que o agente gravou.
       await panel.getByRole('heading', { name: /GET \/charges/ }).first().waitFor({ timeout: 15_000 })
       await panel.getByRole('heading', { name: /GET \/charges/ }).first().scrollIntoViewIfNeeded()
-      await step('export_docs { format: "pdf" }', async () => {
-        const r = await agent.call('export_docs', { format: 'pdf' })
-        return `${r.file} · ${r.pages} páginas`
-      })
+      await step(() => agent.call('export_docs', { format: 'pdf' }))
     }
   )
-  await clearCaption()
 
   // Prévia, texto e os dois lado a lado no mesmo .md, com a prévia acompanhando a digitação.
   await record(

@@ -99,7 +99,8 @@ import {
   type PublishPlan,
   type PublishPrepared,
   type PublisherSession,
-  type PublishTargetsState
+  type PublishTargetsState,
+  type McpActivityEvent
 } from '@shared/ipc'
 import type { AuthEngine, LoadedWorkspace } from '@vvpost/core/connectors'
 import { pluginLocations } from '@vvpost/core/paths'
@@ -966,6 +967,7 @@ async function setWorkspaceDir(dir: string, content: string | null = null): Prom
     console.error('Falha ao lembrar o workspace:', err)
   )
   void ensureWatcher()
+  void ensureActivityWatcher()
 }
 
 /**
@@ -1024,6 +1026,33 @@ async function ensureWatcher(): Promise<void> {
       const content = contentDir ?? root
       const change = { files: files.map((f) => relative(content, join(root, f)).split(sep).join('/')) }
       for (const listener of fileListeners) listener(change)
+    })
+  }
+}
+
+/**
+ * O que o agente faz pelo MCP neste workspace, ao vivo: o servidor do app e o vvpost-mcp que o
+ * cliente iniciou por stdio gravam no mesmo arquivo (mcp/activity.ts), e o app o acompanha.
+ */
+const activityListeners = new Set<(events: McpActivityEvent[]) => void>()
+let activityWatcher: { root: string; handle: { close(): void } } | null = null
+
+export function onMcpActivity(listener: (events: McpActivityEvent[]) => void): () => void {
+  activityListeners.add(listener)
+  void ensureActivityWatcher()
+  return () => void activityListeners.delete(listener)
+}
+
+async function ensureActivityWatcher(): Promise<void> {
+  const root = await currentRootDir()
+  if (!root || !activityListeners.size || activityWatcher?.root === root) return
+  const { watchActivity } = await import('./mcp/activity')
+  if (activityWatcher?.root === root) return
+  activityWatcher?.handle.close()
+  activityWatcher = {
+    root,
+    handle: watchActivity(root, (events) => {
+      for (const listener of activityListeners) listener(events)
     })
   }
 }

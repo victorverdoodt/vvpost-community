@@ -23,6 +23,7 @@ import type { McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp, serveStdio } from './transports'
 import { MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection } from '@shared/mcp-tools'
 import { readStats, usageReport } from './usage'
+import { createActivityWriter } from './activity'
 
 const HTTP_METHODS: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 
@@ -294,6 +295,8 @@ async function main(): Promise<void> {
     }),
     ...(webhooks && { webhooks: () => webhooks }),
     ...(codeRepo && { codeRepo }),
+    // O app aberto neste workspace mostra as chamadas ao vivo, mesmo com o cliente iniciando o servidor (VVPOST_MCP_ACTIVITY=0 desliga).
+    ...(process.env['VVPOST_MCP_ACTIVITY'] !== '0' && { activity: createActivityWriter(workspaceDir) }),
     ...(statsFile && { stats: (entry) => appendFileSync(statsFile, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`) }),
     ...(central && { central }),
     ...(toolNames && { toolNames }),

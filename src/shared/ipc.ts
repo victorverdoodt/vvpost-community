@@ -281,8 +281,30 @@ export const IpcChannel = {
   /** main → renderer: arquivos do workspace mudaram no disco (MCP, CLI, editor, Git). */
   WorkspaceFilesChanged: 'workspace:files-changed',
   /** main → renderer: uma gravação do app deixou problemas que o vvpost validate reprova. */
-  WriteProblems: 'workspace:write-problems'
+  WriteProblems: 'workspace:write-problems',
+  /** main → renderer: o agente chamou ferramentas do MCP neste workspace (no app ou por stdio). */
+  McpActivity: 'mcp:activity'
 } as const
+
+/**
+ * Uma chamada de ferramenta do agente pelo MCP: "start" quando começa, "end" quando responde
+ * (com o resumo da resposta ou o código do erro). Só resumos, depois do Secret Sanitizer.
+ */
+export interface McpActivityEvent {
+  /** Liga o início ao fim da mesma chamada. */
+  call: string
+  phase: 'start' | 'end'
+  at: string
+  tool: string
+  /** `{ file: "docs/guia.md", edits }`: valores curtos aparecem, o resto só pelo nome. */
+  args?: string
+  /** No fim: o resumo da resposta, ou o código e a mensagem do erro. */
+  result?: string
+  error?: string
+  ms?: number
+  /** Por onde o agente chegou: o servidor do app (HTTP) ou o vvpost-mcp iniciado pelo cliente (stdio). */
+  surface?: 'app' | 'stdio'
+}
 
 /** Arquivos do workspace que mudaram no disco, relativos à pasta do projeto aberto ("../" para o Compartilhado). */
 export interface WorkspaceFilesChange {
@@ -1361,6 +1383,8 @@ export interface VvpostApi {
   onIdentityChanged(listener: (state: IdentityState) => void): () => void
   /** Assina as mudanças de arquivos do workspace no disco; devolve a função que cancela a assinatura. */
   onWorkspaceFilesChanged(listener: (change: WorkspaceFilesChange) => void): () => void
+  /** Chamadas do agente pelo MCP neste workspace, ao vivo (servidor do app ou stdio). */
+  onMcpActivity(listener: (events: McpActivityEvent[]) => void): () => void
   /** Assina os problemas que uma gravação do app deixou (uma linha por problema). */
   onWriteProblems(listener: (problems: string[]) => void): () => void
   /** Catálogo com hierarquia e documentação viva, relido do disco. null sem workspace aberto. */
