@@ -318,7 +318,9 @@ documentação de cada serviço sai com a mesma estrutura e a mesma cara.
 ### Diagramas Mermaid
 
 Cada diagrama abre num editor com o código, a prévia redesenhada a cada tecla e uma paleta de
-blocos (fluxograma, sequência, C4, arquitetura, classes, estados, ER) e de ícones. O diagrama volta
+blocos (fluxograma, sequência, C4, arquitetura, classes, estados, ER) e de ícones. Fluxogramas e
+diagramas de sequência também se editam no visual, arrastando e soltando, com o código acompanhando
+cada mudança. O diagrama volta
 para o bloco do Markdown ou para um `.mmd` próprio, e o editor recusa gravar por cima de um arquivo
 que mudou por fora. No PDF, os diagramas saem nas cores do modelo e cabem na página: um fluxograma
 alto escrito em etapas vira um diagrama por etapa, com pontas que ligam uma etapa à seguinte.

@@ -16,6 +16,7 @@ import {
 import { cleanSvgBody, diagramIconPacks, reloadDiagramIcons, renderMermaid } from '../../../design-system/content/Markdown'
 import { BUILTIN_BLOCKS, categoryForKind, DIAGRAM_TEMPLATES, diagramKind } from './blocks'
 import type { MermaidEditorHandle } from './monaco-mermaid'
+import { VisualPane, visualKind } from './visual/VisualPane'
 
 let loading: Promise<(typeof import('./monaco-mermaid'))['monacoMermaid']> | null = null
 const loadMonaco = () => (loading ??= import('./monaco-mermaid').then((m) => m.monacoMermaid))
@@ -23,6 +24,16 @@ const loadMonaco = () => (loading ??= import('./monaco-mermaid').then((m) => m.m
 /** Espera depois da última tecla antes de desenhar de novo. */
 const RENDER_MS = 250
 const BLOCK_MIME = 'application/x-vvpost-diagram-block'
+/** Última vista escolhida (Prévia ou Visual), lembrada entre aberturas do editor. */
+const VIEW_KEY = 'vvpost.diagram.view'
+type View = 'preview' | 'visual'
+const savedView = (): View => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'visual' ? 'visual' : 'preview'
+  } catch {
+    return 'preview'
+  }
+}
 
 /** O que o editor de diagramas abre e para onde grava. */
 export interface DiagramTarget {
@@ -75,6 +86,15 @@ export default function DiagramStudio(props: {
   const [zoom, setZoom] = useState(1)
   const [busy, setBusy] = useState(false)
   const [tab, setTab] = useState<'blocks' | 'icons'>('blocks')
+  const [view, setView] = useState<View>(savedView)
+  const chooseView = (v: View) => {
+    setView(v)
+    try {
+      localStorage.setItem(VIEW_KEY, v)
+    } catch {
+      // Sem localStorage a escolha vale só nesta abertura.
+    }
+  }
   const [query, setQuery] = useState('')
   const [pluginBlocks, setPluginBlocks] = useState<DiagramBlock[]>([])
   const [packs, setPacks] = useState<{ prefix: string; title: string; icons: IconEntry[] }[]>([])
@@ -170,6 +190,12 @@ export default function DiagramStudio(props: {
       }))
       .filter((p) => p.icons.length)
   }, [packs, query])
+
+  /** Mudança vinda do editor visual: entra no Monaco como edição (desfazível) e na prévia. */
+  const applyVisual = (next: string) => {
+    setCode(next)
+    handle.current?.apply(next)
+  }
 
   const insert = (text: string, at?: { x: number; y: number }) => {
     if (handle.current) handle.current.insertBlock(text, at)
@@ -484,19 +510,40 @@ export default function DiagramStudio(props: {
           }}
         >
           <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1 text-xs text-muted">
-            <span className="flex-1">Prévia ao vivo · clique num nó para achar no código</span>
-            <IconButton label="Diminuir o zoom" onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))}>
+            <SegmentedControl
+              label="Vista do diagrama"
+              size="xs"
+              value={view}
+              onChange={chooseView}
+              options={[
+                { value: 'preview', label: 'Prévia' },
+                { value: 'visual', label: 'Visual' }
+              ]}
+            />
+            <span className="flex-1 truncate">
+              {view === 'visual'
+                ? visualKind(code)
+                  ? 'Arraste e solte · o código acompanha cada mudança'
+                  : 'Visual só para fluxogramas e sequência'
+                : 'Prévia ao vivo · clique num nó para achar no código'}
+            </span>
+            <IconButton label="Diminuir o zoom" disabled={view === 'visual'} onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))}>
               <Minus size={12} aria-hidden />
             </IconButton>
             <span className="w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-            <IconButton label="Aumentar o zoom" onClick={() => setZoom((z) => Math.min(4, z + 0.25))}>
+            <IconButton label="Aumentar o zoom" disabled={view === 'visual'} onClick={() => setZoom((z) => Math.min(4, z + 0.25))}>
               <Plus size={12} aria-hidden />
             </IconButton>
-            <IconButton label="Zoom 100%" onClick={() => setZoom(1)}>
+            <IconButton label="Zoom 100%" disabled={view === 'visual'} onClick={() => setZoom(1)}>
               <Scan size={12} aria-hidden />
             </IconButton>
           </div>
-          {error && (
+          {view === 'visual' && (
+            <div className="min-h-0 flex-1">
+              <VisualPane code={code} onChange={applyVisual} onReveal={(id) => handle.current?.selectId(id, { focus: false })} />
+            </div>
+          )}
+          {error && view === 'preview' && (
             <pre
               role="alert"
               className="max-h-32 shrink-0 overflow-auto border-b border-danger/40 bg-danger/10 px-2 py-1 text-xs whitespace-pre-wrap text-danger"
@@ -504,7 +551,7 @@ export default function DiagramStudio(props: {
               {error}
             </pre>
           )}
-          <div className="min-h-0 flex-1 overflow-auto p-3">
+          <div className={cx('min-h-0 flex-1 overflow-auto p-3', view === 'visual' && 'hidden')}>
             {preview ? (
               <div
                 data-testid="diagram-preview"

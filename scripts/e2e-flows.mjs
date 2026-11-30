@@ -128,9 +128,18 @@ try {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
   }, workspace)
   await win.getByRole('button', { name: 'Quick Request' }).waitFor()
-  // O canvas (React Flow) só carrega quando a aba abre: o CSS dele chega junto com o chunk.
+  // O canvas (React Flow) só carrega quando a aba abre: o CSS dele chega junto com o chunk. O chunk
+  // do CSS é dividido com o editor visual de diagramas, então a conferência é pelas regras do React Flow.
   const loaded = () =>
-    win.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => l.href.includes('FlowStudioModule')))
+    win.evaluate(() =>
+      [...document.styleSheets].some((sheet) => {
+        try {
+          return [...sheet.cssRules].some((r) => r.selectorText?.includes('.react-flow__pane'))
+        } catch {
+          return false
+        }
+      })
+    )
   assert.equal(await loaded(), false, 'o Flow Studio carregou antes de a aba abrir')
 
   await win.getByRole('button', { name: 'Flow Studio' }).click()
