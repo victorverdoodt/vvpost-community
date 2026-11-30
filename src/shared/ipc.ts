@@ -260,6 +260,12 @@ export const IpcChannel = {
   WebhooksReplay: 'webhooks:replay',
   /** main → renderer: evento novo ou atualizado (resposta, disparo) no servidor de webhooks. */
   WebhooksChanged: 'webhooks:changed',
+  TunnelGet: 'tunnel:get',
+  TunnelSet: 'tunnel:set',
+  TunnelLogin: 'tunnel:login',
+  TunnelInstall: 'tunnel:install',
+  /** main → renderer: o estado do Dev Tunnel mudou (login por código, URL, queda). */
+  TunnelChanged: 'tunnel:changed',
   RemoteRunTarget: 'remote-run:target',
   RemoteRunPreview: 'remote-run:preview',
   RemoteRunStart: 'remote-run:start',
@@ -1533,6 +1539,15 @@ export interface VvpostApi {
   replayWebhookEvent(id: number): Promise<WorkspaceResult<{ id: number | null; status: number }>>
   /** Assina as mudanças da lista de eventos; devolve a função que cancela a assinatura. */
   onWebhookChange(listener: (change: WebhookChangeEvent) => void): () => void
+  /** Estado do Dev Tunnel dos webhooks. */
+  getWebhookTunnel(): Promise<WebhookTunnelState>
+  /** Abre (liga o servidor se preciso) ou fecha o Dev Tunnel; `persistent` escolhe a URL fixa do workspace. */
+  setWebhookTunnel(input: { enabled: boolean; persistent?: boolean }): Promise<WebhookTunnelState>
+  /** Login por código no devtunnel (Microsoft ou GitHub); o código chega por onWebhookTunnelChange. */
+  loginWebhookTunnel(provider: 'microsoft' | 'github'): Promise<WebhookTunnelState>
+  /** Baixa o CLI oficial do devtunnel para a pasta do VVPost. */
+  installDevtunnel(): Promise<WebhookTunnelState>
+  onWebhookTunnelChange(listener: (state: WebhookTunnelState) => void): () => void
   /** Projeto do Control Plane para execuções remotas; null sem VVPost Enterprise com Control Plane. */
   getRemoteRunTarget(): Promise<RemoteRunTarget | null>
   /** Envia o workspace aberto (sem segredos) para a fila dos runners. */
@@ -1748,6 +1763,29 @@ export interface WebhookServerState {
   configured: boolean
   hooks: WebhookHookInfo[]
   events: number
+  message?: string
+}
+
+/**
+ * Dev Tunnel do servidor de webhooks (CLI devtunnel da Microsoft): a URL pública que recebe
+ * webhooks da internet e repassa ao servidor local.
+ */
+export interface WebhookTunnelState {
+  /** login: esperando o código digitado em `login.url`; needsLogin: o CLI não tem conta. */
+  status: 'off' | 'checking' | 'missingCli' | 'installing' | 'needsLogin' | 'login' | 'starting' | 'running' | 'error'
+  /** Raiz pública (https://<id>-<porta>.<região>.devtunnels.ms), com o túnel aberto. */
+  url: string | null
+  /** Página de tráfego do Dev Tunnels. */
+  inspectUrl: string | null
+  /** Persistente: a mesma URL sempre (túnel do workspace); temporário: apagado ao fechar. */
+  persistent: boolean
+  tunnelId: string | null
+  /** Conta do devtunnel, quando há login. */
+  account: string | null
+  /** Login por código em andamento: abrir a página e digitar o código. */
+  login?: { url: string; code: string }
+  /** O VVPost pode baixar o CLI oficial nesta plataforma. */
+  canInstall: boolean
   message?: string
 }
 

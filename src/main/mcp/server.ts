@@ -99,8 +99,10 @@ export interface McpServerOptions {
   allowEnvironments?: ReadonlySet<string>
   /** Métodos que a IA pode disparar; ausente: todos. */
   allowMethods?: RequestPolicy['allowMethods']
-  /** Troca os limites padrão (MCP_POLICY_DEFAULTS) de taxa, concorrência e timeout. */
-  limits?: Pick<RequestPolicy, 'rate' | 'maxConcurrent' | 'maxTimeoutMs'>
+  /** Troca os limites padrão (MCP_POLICY_DEFAULTS) de taxa, concorrência e timeout; throttle: false recusa em vez de esperar a janela. */
+  limits?: Pick<RequestPolicy, 'rate' | 'maxConcurrent' | 'maxTimeoutMs' | 'throttle'>
+  /** Requisições por chamada de execute_dry_run e execute_flow (--max-requests); padrão MCP_MAX_REQUESTS. */
+  maxRequests?: number
   /** Para testes: as ferramentas e o sanitizer usados. */
   tools?: readonly McpTool[]
   /** Para testes: as skills publicadas (Skills over MCP). Ausente: as do VVPost. */
@@ -403,6 +405,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       auth: options.auth,
       http,
       guard: guardFor(policy),
+      ...(options.maxRequests !== undefined && { maxRequests: options.maxRequests }),
       ...(policy.readOnly && { readOnly: true }),
       ...((policy.noWrite || reference) && { noWrite: true }),
       ...(reference && { reference }),

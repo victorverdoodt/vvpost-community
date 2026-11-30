@@ -16,6 +16,10 @@ the payment callback.
 | Terminal | `vvpost webhooks` (until `Ctrl+C`), or `vvpost run`, which starts the server only if a flow in the batch has a webhook node. |
 | MCP | `node out/main/mcp.js --webhooks`: the AI reads the events, and flows with a webhook node wait for them. |
 
+To receive from a service on the internet, **Expor na internet** (Expose to the internet) in the panel (or `vvpost webhooks
+--tunnel`) opens a Microsoft Dev Tunnel to the server, without touching `allowHosts`; in flows,
+`{{$webhookUrl}}` holds the public URL. Guide in [Dev Tunnels for webhooks](dev-tunnels.md).
+
 The port comes from `port` in `.vvpost/webhooks.json`, from `VVPOST_WEBHOOK_PORT`, or from
 `--port` (CLI) and `--webhook-port` (MCP). Events are kept in memory only (the last 200) and are
 gone when the server stops.

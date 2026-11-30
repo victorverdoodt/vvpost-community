@@ -435,6 +435,10 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.WebhooksEvent, (_e, id: unknown) => forPeople(services.getWebhookEvent(id), (v, x, m) => x && v.peopleWebhookEvent(x, m)))
   ipcMain.handle(IpcChannel.WebhooksClear, () => services.clearWebhookEvents())
   ipcMain.handle(IpcChannel.WebhooksReplay, (_e, id: unknown) => services.replayWebhookEvent(id))
+  ipcMain.handle(IpcChannel.TunnelGet, () => services.getWebhookTunnelState())
+  ipcMain.handle(IpcChannel.TunnelSet, (_e, input: unknown) => services.setWebhookTunnel(input))
+  ipcMain.handle(IpcChannel.TunnelLogin, (_e, provider: unknown) => services.loginWebhookTunnel(provider))
+  ipcMain.handle(IpcChannel.TunnelInstall, () => services.installDevtunnel())
   services.onRealtimeEvents((events) => {
     // Os eventos chegam em lote e em ordem: a máscara é a lida ao abrir a conexão (preparePeople).
     const shown = realtimePeople ? events.map((x) => realtimePeople!.view.peopleRealtimeEvent(x, realtimePeople!.m)) : events
@@ -448,6 +452,9 @@ function registerIpc(): void {
   })
   services.onMcpActivity((events) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.McpActivity, events)
+  })
+  services.onWebhookTunnelChange((state) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.TunnelChanged, state)
   })
   services.onWebhookChange((change) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.WebhooksChanged, change)

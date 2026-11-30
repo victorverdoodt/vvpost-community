@@ -38,6 +38,7 @@ linked at the top.
 | [Secret Engine](secret-engine.md) | Azure Key Vault, AWS Secrets Manager and HashiCorp Vault emulator, and the extension points |
 | [Response examples and mock server](mock.md) | Example responses on endpoints and the local mock server (app and `vvpost mock`) |
 | [Local webhook server](webhooks.md) | Receive, inspect and replay events, signed hooks, triggering flows and scenarios, the webhook node |
+| [Dev Tunnels for webhooks](dev-tunnels.md) | A public URL (Microsoft Dev Tunnel) for the webhook server: the `devtunnel` CLI without PowerShell, device-code login, temporary or persistent tunnels and `{{$webhookUrl}}` in flows |
 | [Plugin SDK and Extensions Hub](plugins.md) | Plugins in sandboxed processes, nodes and protocol adapters, permissions and the trust model |
 
 ## Contributor reference

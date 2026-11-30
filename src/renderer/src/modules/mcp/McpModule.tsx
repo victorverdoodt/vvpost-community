@@ -265,8 +265,8 @@ export default function McpModule() {
             </tbody>
           </table>
           <p className="text-muted">
-            Limites que valem sempre: 60 requisições por minuto, 4 ao mesmo tempo, timeout de até 60 s e 50 execuções por
-            chamada. Passar de um deles devolve POLICY_DENIED com o motivo.
+            Limites que valem sempre: 60 requisições por minuto e 4 ao mesmo tempo (quem passa espera a vez), timeout de até
+            60 s e 200 requisições por chamada, tentativas de polling incluídas (passar delas devolve POLICY_DENIED).
           </p>
         </section>
       </div>

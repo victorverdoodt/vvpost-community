@@ -192,8 +192,10 @@ group, one row per flow and one column per environment, with what each one check
 column:
 
 - **Rodar** (Run) executes the selected scenarios and flows (`Rodar 2 cenários e 2 fluxos`, "Run 2
-  scenarios and 2 flows"). Each flow runs once per environment, in sequence, on the same engine as
-  Flow Studio and `vvpost run --flow`. The data file doesn't change flows, as in the CLI. **Rodar no
+  scenarios and 2 flows"). Each flow runs once per environment on the same engine as
+  Flow Studio and `vvpost run --flow`, with up to **Fluxos em paralelo** (Flows in parallel) at the same time
+  (default 4, from 1 to 16, remembered on the machine; in the CLI, `--concurrency`). A flow with a webhook
+  node runs alone at the end. **Cancelar** (Cancel) stops them all. The data file doesn't change flows, as in the CLI. **Rodar no
   runner** takes the scenarios and flows on screen (`--connector` and `--flow` on the runner), and
   the report fills in the cells for both.
 - The cell says **passou** (passed, with the duration), **falhou** (failed: the node's name, an

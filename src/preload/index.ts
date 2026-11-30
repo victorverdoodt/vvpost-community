@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { IpcChannel, type FlowRunEvent, type IdentityState, type McpActivityEvent, type RealtimeEvent, type VvpostApi, type WebhookChangeEvent, type WorkspaceFilesChange } from '@shared/ipc'
+import { IpcChannel, type FlowRunEvent, type IdentityState, type McpActivityEvent, type RealtimeEvent, type VvpostApi, type WebhookChangeEvent, type WebhookTunnelState, type WorkspaceFilesChange } from '@shared/ipc'
 
 // Superfície mínima exposta ao renderer. Nada de ipcRenderer cru:
 // cada capacidade nova entra aqui com tipo definido em @shared/ipc.
@@ -180,6 +180,15 @@ const api: VvpostApi = {
     const handler = (_e: IpcRendererEvent, change: WebhookChangeEvent) => listener(change)
     ipcRenderer.on(IpcChannel.WebhooksChanged, handler)
     return () => void ipcRenderer.removeListener(IpcChannel.WebhooksChanged, handler)
+  },
+  getWebhookTunnel: () => ipcRenderer.invoke(IpcChannel.TunnelGet),
+  setWebhookTunnel: (input) => ipcRenderer.invoke(IpcChannel.TunnelSet, input),
+  loginWebhookTunnel: (provider) => ipcRenderer.invoke(IpcChannel.TunnelLogin, provider),
+  installDevtunnel: () => ipcRenderer.invoke(IpcChannel.TunnelInstall),
+  onWebhookTunnelChange: (listener) => {
+    const handler = (_e: IpcRendererEvent, state: WebhookTunnelState) => listener(state)
+    ipcRenderer.on(IpcChannel.TunnelChanged, handler)
+    return () => void ipcRenderer.removeListener(IpcChannel.TunnelChanged, handler)
   },
   getRemoteRunTarget: () => ipcRenderer.invoke(IpcChannel.RemoteRunTarget),
   previewRemoteRun: (selection) => ipcRenderer.invoke(IpcChannel.RemoteRunPreview, selection),

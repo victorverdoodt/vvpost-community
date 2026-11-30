@@ -32,6 +32,7 @@ pelo tipo do arquivo. Comece pelo [Documento do projeto](documentation.pt-BR.md)
 | [Prontidão](readiness.pt-BR.md) | O que impede o workspace de rodar, por ambiente e de uma vez: `vvpost doctor` e `check_readiness` no MCP |
 | [Servidor MCP](mcp.pt-BR.md) | O contrato para agentes (versões, erros com `code`, escritas atômicas), código e documentação juntos, como conectar os clientes e o que o Secret Sanitizer mascara |
 | [Secret Engine](secret-engine.pt-BR.md) | Emulador de Azure Key Vault, AWS Secrets Manager e HashiCorp Vault, e os pontos de extensão |
+| [Dev Tunnels para webhooks](dev-tunnels.pt-BR.md) | URL pública (Dev Tunnel da Microsoft) para o servidor de webhooks: CLI `devtunnel` sem PowerShell, login por código, túnel temporário ou fixo e `{{$webhookUrl}}` nos fluxos |
 | [Exemplos de resposta e mock server](mock.pt-BR.md) | Respostas de exemplo nos endpoints e o mock server local (app e `vvpost mock`) |
 | [Servidor local de webhooks](webhooks.pt-BR.md) | Receber, inspecionar e reenviar eventos, hooks com assinatura, disparo de fluxos e cenários, nó webhook |
 | [Plugin SDK e Extensions Hub](plugins.pt-BR.md) | Plugins em processos com sandbox, nós e adapters de protocolo, permissões e modelo de confiança |

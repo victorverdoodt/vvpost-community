@@ -52,6 +52,7 @@ const SCRIPTS = [
   'e2e-response-views.mjs',
   'e2e-context-menus.mjs',
   'e2e-webhooks.mjs',
+  'e2e-webhook-tunnel.mjs',
   'e2e-mock.mjs',
   'e2e-graphql.mjs',
   'e2e-realtime.mjs',

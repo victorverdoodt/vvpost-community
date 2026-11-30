@@ -108,6 +108,8 @@ Opções de run:
   --var <NOME=valor>    Troca o valor de uma variável em todo ambiente que a declara (repetível)
   --data <arquivo>      CSV com cabeçalho ou JSON (lista de objetos): os cenários rodam uma vez por linha,
                         com as colunas em {{coluna}} e {{$data.coluna}} e o número da linha em {{$iteration}}
+  --concurrency <n>     Fluxos (cada um em cada ambiente) rodando ao mesmo tempo (padrão: 4); fluxos com nó
+                        webhook rodam um de cada vez. Os cenários já rodam 4 requisições por vez
   --junit <arquivo>     Grava o relatório JUnit XML
   --json <arquivo>      Grava o relatório JSON ("-" escreve no stdout no lugar da saída de texto)
   --quiet               Mostra só falhas e o resumo
@@ -182,6 +184,9 @@ Opções de webhooks (.vvpost/webhooks.json define os hooks; sem ele, aceita tud
   --secrets, --var      Como no run: valores das chaves de assinatura e dos fluxos disparados
   --json -              Um evento por linha em JSON (NDJSON), sem headers nem corpo
                         Só aceita conexões locais; a saída passa pelo Secret Sanitizer
+  --tunnel              Expõe o servidor na internet por um Dev Tunnel (CLI devtunnel da Microsoft):
+                        URL pública https://<id>-<porta>.<região>.devtunnels.ms, temporária
+  --tunnel-id <id>      Túnel persistente (mesma URL sempre); "auto" usa o do workspace, o mesmo do app
 
 Opções de mock (o caminho é o basePath do conector + o path do endpoint):
   --port <n>            Porta (padrão: $VVPOST_MOCK_PORT ou 4490)
@@ -250,6 +255,7 @@ const OPTIONS = {
   catalog: { type: 'string', multiple: true },
   var: { type: 'string', multiple: true },
   data: { type: 'string' },
+  concurrency: { type: 'string' },
   junit: { type: 'string' },
   sarif: { type: 'string' },
   ruleset: { type: 'string' },
@@ -285,6 +291,8 @@ const OPTIONS = {
   'spec-wins': { type: 'boolean' },
   prune: { type: 'boolean' },
   port: { type: 'string' },
+  tunnel: { type: 'boolean' },
+  'tunnel-id': { type: 'string' },
   key: { type: 'string' },
   proxy: { type: 'string' },
   insecure: { type: 'boolean' },
@@ -502,10 +510,14 @@ export async function main(argv: string[], io: Io): Promise<number> {
       if (command === 'webhooks') {
         const env = splitList(values.env)
         if (env.length > 1) throw new UsageError('--env: o servidor de webhooks usa um ambiente só')
+        const tunnelId = values['tunnel-id']?.trim()
         return await serveWebhooks(core, sanitizer, io, {
           ...(port !== undefined && { port }),
           ...(env[0] !== undefined && { environment: env[0] }),
-          json: values.json === '-'
+          json: values.json === '-',
+          ...((values.tunnel || tunnelId) && {
+            tunnel: { ...(tunnelId && { tunnelId }), userDataDir: defaultUserDataDir(io.env) }
+          })
         })
       }
       return await run(core, sanitizer, io, values)
@@ -568,6 +580,10 @@ function parseVars(values: string[] | undefined): Record<string, string> {
 
 async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values: Values): Promise<number> {
   const data = values.data === undefined ? undefined : await readDataFile(resolve(io.cwd, values.data))
+  const concurrency = values.concurrency === undefined ? undefined : Number(values.concurrency)
+  if (concurrency !== undefined && (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 64)) {
+    throw new UsageError(`--concurrency ${values.concurrency}: use um inteiro de 1 a 64`)
+  }
   // Plugins fora do vvpost.plugins.json (ou que faltam) param antes de qualquer requisição, com o
   // motivo; numa execução filtrada, só os declarados contam.
   const filtered = splitList(values.connector).length > 0 || (values.flow ?? []).length > 0
@@ -592,7 +608,8 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
       flows: values.flow ?? [],
       scenarios: splitList(values.scenario),
       environments: splitList(values.env),
-      ...(data && { data })
+      ...(data && { data }),
+      ...(concurrency !== undefined && { concurrency })
     },
     io.signal
   )

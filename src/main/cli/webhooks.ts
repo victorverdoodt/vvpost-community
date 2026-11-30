@@ -66,8 +66,8 @@ function triggerLine(e: WebhookEvent): string {
 export async function serveWebhooks(
   core: CoreSession,
   sanitizer: SecretSanitizer,
-  io: { stdout: (t: string) => void; stderr: (t: string) => void; signal?: AbortSignal },
-  options: { port?: number; environment?: string; json: boolean }
+  io: { stdout: (t: string) => void; stderr: (t: string) => void; signal?: AbortSignal; env?: NodeJS.ProcessEnv; isTTY?: boolean },
+  options: { port?: number; environment?: string; json: boolean; tunnel?: import('./tunnel').CliTunnelOptions }
 ): Promise<number> {
   const [{ startWebhookServer }, { createTriggerQueue, runTrigger }, { createWebhookInbox }, { loadWebhooksConfig }, policy] = await Promise.all([
     import('../webhooks/server'),
@@ -132,15 +132,31 @@ export async function serveWebhooks(
       ...(hooks.length
         ? hooks.map((h) => `  ${h.path}  ${h.id}${h.trigger ? `  → ${h.trigger.flow !== undefined ? `fluxo ${h.trigger.flow}` : `cenários de ${h.trigger.connector}`}` : ''}`)
         : ['  sem .vvpost/webhooks.json: aceita qualquer caminho e responde 200']),
-      'Ctrl+C para sair.',
+      ...(options.tunnel ? [] : ['Ctrl+C para sair.']),
       ''
     ].join('\n')
   )
+
+  let tunnel: Awaited<ReturnType<typeof import('./tunnel').openCliTunnel>> | null = null
+  if (options.tunnel) {
+    try {
+      const { openCliTunnel } = await import('./tunnel')
+      tunnel = await openCliTunnel(server, core.workspaceDir, { stderr: io.stderr, env: io.env ?? process.env, isTTY: io.isTTY === true, ...(io.signal && { signal: io.signal }) }, options.tunnel)
+      io.stderr('Ctrl+C para sair.\n')
+    } catch (err) {
+      io.stderr(`vvpost: ${sanitizer.text((err as Error).message)}\n`)
+      triggers.close()
+      unsubscribe()
+      await server.close()
+      return 2
+    }
+  }
 
   await new Promise<void>((done) => {
     if (!io.signal || io.signal.aborted) return done()
     io.signal.addEventListener('abort', () => done(), { once: true })
   })
+  await tunnel?.close()
   triggers.close()
   unsubscribe()
   await server.close()
