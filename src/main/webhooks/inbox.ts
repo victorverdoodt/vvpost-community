@@ -16,6 +16,9 @@ export interface WebhookInbox extends WebhookSource {
   clear(): void
   subscribe(listener: (change: WebhookChange, event?: WebhookEvent) => void): () => void
   readonly size: number
+  /** Endereços do servidor: o local (ao ligar) e o público (túnel aberto; null ao fechar). */
+  setUrls(urls: { local?: string | null; public?: string | null }): void
+  baseUrl(): string | null
 }
 
 interface Waiter {
@@ -33,6 +36,7 @@ export function createWebhookInbox(options: { maxEvents?: number } = {}): Webhoo
   const waiters = new Set<Waiter>()
   const listeners = new Set<(change: WebhookChange, event?: WebhookEvent) => void>()
   let next = 1
+  const urls: { local: string | null; public: string | null } = { local: null, public: null }
 
   const emit = (change: WebhookChange, event?: WebhookEvent) => {
     for (const listener of listeners) {
@@ -50,6 +54,11 @@ export function createWebhookInbox(options: { maxEvents?: number } = {}): Webhoo
       return events.length
     },
     cursor: () => next,
+    setUrls(change) {
+      if (change.local !== undefined) urls.local = change.local
+      if (change.public !== undefined) urls.public = change.public
+    },
+    baseUrl: () => urls.public ?? urls.local,
     add(input) {
       const event: WebhookEvent = { ...input, id: next++ }
       events.push(event)

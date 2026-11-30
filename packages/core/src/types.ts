@@ -785,6 +785,11 @@ export interface WebhookSource {
   /** Id que o próximo evento vai ter: o que chegar daqui em diante. */
   cursor(): number
   /**
+   * Raiz pública do servidor, para {{$webhookUrl}} nos nós do fluxo: a URL do túnel (Dev
+   * Tunnels) quando há um aberto, senão a local (http://127.0.0.1:4480). null: ainda sem endereço.
+   */
+  baseUrl?(): string | null
+  /**
    * O primeiro evento não recusado com id >= `since`, fora de `skip`, em que `accept` vale;
    * espera até `timeoutMs`. null no tempo limite.
    */

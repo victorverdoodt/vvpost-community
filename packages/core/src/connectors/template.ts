@@ -17,12 +17,18 @@ export interface VariableScope {
   extra?: Readonly<Record<string, string>>
 }
 
+/**
+ * {{$webhookUrl}}: raiz do servidor de webhooks (a do túnel, se aberto). O fluxo com nó webhook
+ * a recebe como extra; fora dele, a referência falha com a explicação.
+ */
+export const WEBHOOK_URL_VARIABLE = '$webhookUrl'
+
 const PATTERN = /\{\{\s*([^{}]+?)\s*\}\}/g
 
 /**
  * Troca {{VAR}} pelos valores do escopo. Variáveis dinâmicas começam com $:
- * $uuid, $timestamp (segundos), $isoTimestamp, $randomInt e $totp:VAR (código
- * TOTP de 6 dígitos a partir da semente base32 em VAR, para logins com MFA).
+ * $uuid, $timestamp (segundos), $isoTimestamp, $randomInt, $totp:VAR (código
+ * TOTP de 6 dígitos a partir da semente base32 em VAR, para logins com MFA) e $webhookUrl.
  */
 export function interpolate(text: string, scope: VariableScope): string {
   return text.replace(PATTERN, (_, raw: string) => {
@@ -63,6 +69,12 @@ function dynamic(name: string, scope: VariableScope): string {
       return new Date().toISOString()
     case '$randomInt':
       return String(randomInt(0, 1001))
+  }
+  if (name === WEBHOOK_URL_VARIABLE) {
+    throw new UnresolvedVariableError(
+      name,
+      `{{${name}}} só tem valor num fluxo com nó webhook, com o servidor de webhooks ligado (o fluxo liga o servidor sozinho)`
+    )
   }
   if (name.startsWith('$capture.')) {
     throw new UnresolvedVariableError(

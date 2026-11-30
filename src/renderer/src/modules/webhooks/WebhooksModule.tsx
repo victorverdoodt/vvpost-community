@@ -33,6 +33,7 @@ import { useServices } from '../../app/shell/useAppServices'
 import { copyText } from '../../lib/clipboard'
 import { navigate, useNavigation } from '../../lib/navigate'
 import { toCode } from '../../lib/request-code'
+import { TunnelButton, TunnelSection, useWebhookTunnel, type WebhookTunnel } from './TunnelControls'
 
 const TRIGGER_LABEL: Record<NonNullable<WebhookEventSummary['trigger']>['status'], { text: string; tone: Tone }> = {
   queued: { text: 'na fila', tone: 'neutral' },
@@ -94,6 +95,7 @@ export default function WebhooksModule() {
   const [search, setSearch] = useState('')
   const notify = useToast()
   const ctx = useContextMenu()
+  const tunnel = useWebhookTunnel(services.refresh)
 
   const reload = useCallback(() => void window.vvpost.listWebhookEvents().then(setEvents), [])
 
@@ -205,6 +207,7 @@ export default function WebhooksModule() {
               <Copy size={12} aria-hidden />
             </button>
           )}
+          <TunnelButton tunnel={tunnel} onCopy={copy} />
           <span className="mx-1 h-4 w-px bg-border" />
           <select aria-label="Hook" value={hook} onChange={(e) => setHook(e.target.value)} className={controlClass}>
             <option value="">Todos os hooks</option>
@@ -252,8 +255,8 @@ export default function WebhooksModule() {
             title="Nenhum evento ainda"
             description={
               <>
-                Mande qualquer requisição para <span className="font-mono">{base}</span>; ela aparece aqui na hora. Para receber de um serviço na internet, use um túnel
-                (ngrok, cloudflared) e libere o host em allowHosts.
+                Mande qualquer requisição para <span className="font-mono">{tunnel.state?.url ?? base}</span>; ela aparece aqui na hora. Para receber de um serviço na
+                internet, use Expor na internet (Dev Tunnel da Microsoft, sem configurar nada) ou outro túnel com o host em allowHosts.
               </>
             }
           >
@@ -289,7 +292,7 @@ export default function WebhooksModule() {
         {detail ? (
           <EventInspector event={detail} base={base} running={running} onReplay={() => void replay(detail.id)} onCopy={copy} />
         ) : (
-          <ServerInspector state={state} />
+          <ServerInspector state={state} tunnel={tunnel} onCopy={copy} />
         )}
       </InspectorPanel>
     </div>
@@ -476,12 +479,18 @@ function EventInspector(props: { event: WebhookEvent; base: string; running: boo
   )
 }
 
-function ServerInspector({ state }: { state: WebhookServerState | null }) {
+function ServerInspector({ state, tunnel, onCopy }: { state: WebhookServerState | null; tunnel: WebhookTunnel; onCopy: (text: string, what: string) => void }) {
   if (state?.status !== 'running') {
-    return <EmptyState title="Servidor desligado" description="Ligado, o inspector mostra a URL, o ambiente e os hooks de .vvpost/webhooks.json." />
+    return (
+      <div className="flex flex-col">
+        <EmptyState title="Servidor desligado" description="Ligado, o inspector mostra a URL, o ambiente e os hooks de .vvpost/webhooks.json." />
+        <TunnelSection tunnel={tunnel} onCopy={onCopy} />
+      </div>
+    )
   }
   return (
     <div className="flex flex-col">
+      <TunnelSection tunnel={tunnel} onCopy={onCopy} />
       <InspectorSection title="Servidor">
         <Field label="URL">
           <span className="font-mono">{state.url}</span>
