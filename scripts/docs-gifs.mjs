@@ -17,6 +17,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
 import { demoServer } from './demo-server.mjs'
+import { setExplorer } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -101,14 +102,8 @@ try {
   const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
   const module = (name) => nav.getByRole('button', { name, exact: true }).click()
   const wait = (ms) => win.waitForTimeout(ms)
-  const explorer = async () => {
-    if (!(await tree.isVisible())) await win.keyboard.press('Control+Shift+E')
-    await tree.waitFor()
-  }
-  const noExplorer = async () => {
-    if (await tree.isVisible()) await win.keyboard.press('Control+Shift+E')
-    await tree.waitFor({ state: 'hidden' })
-  }
+  const explorer = () => setExplorer(win, true)
+  const noExplorer = () => setExplorer(win, false)
   const openFile = async (name) => {
     await explorer()
     await tree.getByRole('button', { name, exact: true }).click()
