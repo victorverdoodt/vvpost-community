@@ -8,6 +8,7 @@ import type { HttpHeader, WebhookEvent } from '@vvpost/core/types'
 import { loadWebhooksConfig, variableName, WEBHOOKS_FILE, type ResolvedWebhooksConfig } from './config'
 import { createWebhookInbox, type WebhookInbox } from './inbox'
 import { assertFeature } from '@vvpost/core/policy/features'
+import { t } from '../i18n'
 
 export interface WebhookServerDeps {
   inbox: WebhookInbox
@@ -123,7 +124,7 @@ export function buildWebhookApp(config: ResolvedWebhooksConfig, deps: WebhookSer
   // Corpo grande demais e afins: o evento fica registrado, sem corpo, com o motivo.
   app.setErrorHandler((err: Error & { statusCode?: number; code?: string }, req, reply) => {
     const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500
-    const reason = err.code === 'FST_ERR_CTP_BODY_TOO_LARGE' ? `corpo maior que ${Math.round(config.maxBodyBytes / 1024)} KB` : err.message
+    const reason = err.code === 'FST_ERR_CTP_BODY_TOO_LARGE' ? t('corpo maior que {x1} KB', { x1: Math.round(config.maxBodyBytes / 1024) }) : err.message
     const hook = matchHook(config.hooks, pathOf(req.url))
     deps.inbox.add(buildEvent(req, Buffer.alloc(0), { status, hook, rejected: reason, started: performance.now() }))
     void reply.code(status).send({ error: reason })
@@ -151,14 +152,14 @@ async function handle(
 
   // Remetentes de webhook são servidores: um navegador sempre manda Origin, então isso
   // barra uma página web disparando fluxos, e o Host conferido barra DNS rebinding.
-  if (req.headers.origin !== undefined) return refuse(403, 'requisição de navegador (header Origin)')
+  if (req.headers.origin !== undefined) return refuse(403, t('requisição de navegador (header Origin)'))
   const host = req.hostname.replace(/:\d+$/, '').toLowerCase()
   if (!isLoopbackHost(host) && !deps.trustedHosts?.has(host) && !hosts.some((h) => h(host))) {
-    return refuse(403, `host "${host}" fora de allowHosts em ${WEBHOOKS_FILE}`)
+    return refuse(403, t('host "{host}" fora de allowHosts em {WEBHOOKS_FILE}', { host, WEBHOOKS_FILE }))
   }
   if (hook?.methods && !hook.methods.includes(req.method as (typeof METHODS)[number])) {
     reply.header('allow', hook.methods.join(', '))
-    return refuse(405, `o hook ${hook.id} só aceita ${hook.methods.join(', ')}`)
+    return refuse(405, t('o hook {id} só aceita {x2}', { id: hook.id, x2: hook.methods.join(', ') }))
   }
 
   let signature: WebhookEvent['signature']
@@ -212,7 +213,7 @@ async function verifySignature(
   if (!key) {
     return {
       result: 'unconfigured',
-      message: `a variável ${name} da assinatura do hook ${hook.id} não tem valor ${envId ? `no ambiente ${envId}` : '(o workspace não tem ambiente)'}`
+      message: t('a variável {name} da assinatura do hook {id} não tem valor {x3}', { name, id: hook.id, x3: envId ? t('no ambiente {envId}', { envId }) : t('(o workspace não tem ambiente)') })
     }
   }
   const header = headers[sig.header.toLowerCase()]
@@ -227,7 +228,7 @@ async function verifySignature(
     else got = Buffer.from(value, 'base64')
   }
   if (got && got.length === expected.length && timingSafeEqual(got, expected)) return { result: 'valid', message: '' }
-  return { result: 'invalid', message: `assinatura inválida no header ${sig.header}` }
+  return { result: 'invalid', message: t('assinatura inválida no header {header}', { header: sig.header }) }
 }
 
 function buildEvent(

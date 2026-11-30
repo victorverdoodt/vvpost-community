@@ -11,6 +11,7 @@ import { git } from '../workspace/git'
 import { workspaceSecrets } from '../workspace/commit-guard'
 import { describeLeaks, findSecretLeaks } from '../workspace/leak-guard'
 import { isSecretName, looksLikeSecretValue, slug } from '../importers/postman'
+import { t } from '../i18n'
 
 /**
  * Pacote .zip do VVPost (docs/import-export.md, Pacote .zip): a pasta do workspace inteiro (o
@@ -116,7 +117,7 @@ function scrubEnvironment(path: string, text: string, warnings: string[]): { tex
   let pending = 0
   for (const [name, v] of Object.entries(env.variables)) {
     const looksSecret = !v.isSecret && v.value !== '' && (isSecretName(name) || looksLikeSecretValue(v.value))
-    if (looksSecret) warnings.push(`${path}: ${name} parece credencial e foi no zip como segredo pendente`)
+    if (looksSecret) warnings.push(t('{path}: {name} parece credencial e foi no zip como segredo pendente', { path, name }))
     if ((v.isSecret || looksSecret) && v.value !== REQUIRED_SECRET) {
       env.variables[name] = { ...v, type: 'string', value: REQUIRED_SECRET, isSecret: true }
       changed = true
@@ -173,11 +174,11 @@ export async function exportArchive(
       pendingSecrets += scrubbed.pending
     }
     entries.push({ path, data })
-    if (entries.length > ARCHIVE_LIMITS.maxFiles) throw new ArchiveExportError(`a pasta passa de ${ARCHIVE_LIMITS.maxFiles} arquivos`)
+    if (entries.length > ARCHIVE_LIMITS.maxFiles) throw new ArchiveExportError(t('a pasta passa de {maxFiles} arquivos', { maxFiles: ARCHIVE_LIMITS.maxFiles }))
   }
-  if (!entries.length) throw new ArchiveExportError(`nada para exportar em ${folder}`)
+  if (!entries.length) throw new ArchiveExportError(t('nada para exportar em {folder}', { folder }))
   const bytes = entries.reduce((n, e) => n + e.data.length, 0)
-  if (bytes > ARCHIVE_LIMITS.maxBytes) throw new ArchiveExportError(`a pasta passa de ${ARCHIVE_LIMITS.maxBytes / 1024 / 1024} MB`)
+  if (bytes > ARCHIVE_LIMITS.maxBytes) throw new ArchiveExportError(t('a pasta passa de {x1} MB', { x1: ARCHIVE_LIMITS.maxBytes / 1024 / 1024 }))
 
   // O mesmo leak guard do commit, com os valores de todos os vaults do workspace.
   const leaks = await findSecretLeaks(
@@ -187,8 +188,8 @@ export async function exportArchive(
   )
   if (leaks.length) {
     throw new ArchiveExportError(
-      `exportação recusada: o zip teria segredo.\n${describeLeaks(leaks).split('\n').slice(1, -1).join('\n')}\n` +
-        'Troque o valor por uma variável {{NOME}} de um ambiente, marcada como segredo.',
+      t('exportação recusada: o zip teria segredo.\n{x1}\n', { x1: describeLeaks(leaks).split('\n').slice(1, -1).join('\n') }) +
+        t('Troque o valor por uma variável {{NOME}} de um ambiente, marcada como segredo.'),
       true
     )
   }
@@ -224,10 +225,10 @@ async function outsideReferences(folder: string): Promise<string[]> {
   for (const [id, c] of ws.connectors) {
     if (ws.shared?.has(id) || !c.extends) continue
     const parent = c.extends
-    if (parent.includes(':')) notes.add(`o conector ${id} herda de ${parent}, de outro projeto, que não vai no zip`)
-    else if (ws.shared?.has(parent)) notes.add(`o conector ${id} herda de ${parent}, do Compartilhado, que não vai no zip`)
+    if (parent.includes(':')) notes.add(t('o conector {id} herda de {parent}, de outro projeto, que não vai no zip', { id, parent }))
+    else if (ws.shared?.has(parent)) notes.add(t('o conector {id} herda de {parent}, do Compartilhado, que não vai no zip', { id, parent }))
   }
-  if (notes.size) notes.add('para levar junto, exporte o workspace inteiro')
+  if (notes.size) notes.add(t('para levar junto, exporte o workspace inteiro'))
   return [...notes]
 }
 
@@ -250,8 +251,8 @@ export interface ReadArchive {
  * ela é a raiz.
  */
 export function readWorkspaceArchive(buf: Buffer, fileName = 'pacote.zip'): ReadArchive {
-  if (buf.length > ARCHIVE_LIMITS.maxBytes) throw new ArchiveError(`o zip passa de ${ARCHIVE_LIMITS.maxBytes / 1024 / 1024} MB`)
-  if (buf.length < 4 || buf.readUInt32LE(0) !== 0x04034b50) throw new ArchiveError(`${fileName} não é um .zip`)
+  if (buf.length > ARCHIVE_LIMITS.maxBytes) throw new ArchiveError(t('o zip passa de {x1} MB', { x1: ARCHIVE_LIMITS.maxBytes / 1024 / 1024 }))
+  if (buf.length < 4 || buf.readUInt32LE(0) !== 0x04034b50) throw new ArchiveError(t('{fileName} não é um .zip', { fileName }))
   let entries = readArchive(buf, ARCHIVE_LIMITS)
   const tops = new Set(entries.map((e) => e.path.split('/')[0]!))
   if (tops.size === 1 && entries.every((e) => e.path.includes('/')) && !entries.some((e) => e.path === MANIFEST_FILE)) {
@@ -268,19 +269,19 @@ export function readWorkspaceArchive(buf: Buffer, fileName = 'pacote.zip'): Read
     } catch {
       // Manifesto ilegível: o zip vale como pasta zipada à mão.
     }
-    if (!manifest) warnings.push(`${MANIFEST_FILE} ilegível; o zip foi lido como pasta`)
+    if (!manifest) warnings.push(t('{MANIFEST_FILE} ilegível; o zip foi lido como pasta', { MANIFEST_FILE }))
   }
   const files: ArchiveEntry[] = []
   for (const e of entries) {
     if (e.path === MANIFEST_FILE) continue
     if (e.path.split('/').some((p) => SKIP_DIRS.has(p))) continue
     if (isLocalFile(e.path)) {
-      warnings.push(`${e.path}: arquivo local de segredos, fica de fora`)
+      warnings.push(t('{path}: arquivo local de segredos, fica de fora', { path: e.path }))
       continue
     }
     files.push(e)
   }
-  if (!files.length) throw new ArchiveError(`${fileName} está vazio`)
+  if (!files.length) throw new ArchiveError(t('{fileName} está vazio', { fileName }))
 
   const projectDoc = (path: string) => {
     const entry = files.find((f) => f.path === path)
@@ -301,7 +302,7 @@ export function readWorkspaceArchive(buf: Buffer, fileName = 'pacote.zip'): Read
   }
   const own = projectDoc(PROJECT_FILE)
   const kind: ArchiveKind = own ? 'project' : 'workspace'
-  if (manifest && manifest.kind !== kind) warnings.push(`o manifesto diz ${manifest.kind}, mas o zip tem ${kind === 'project' ? 'um' : 'nenhum'} ${PROJECT_FILE} na raiz`)
+  if (manifest && manifest.kind !== kind) warnings.push(t('o manifesto diz {kind}, mas o zip tem {x2} {PROJECT_FILE} na raiz', { kind: manifest.kind, x2: kind === 'project' ? 'um' : 'nenhum', PROJECT_FILE }))
   const name = manifest?.name || own?.name || basename(fileName).replace(/(\.vvpost)?\.zip$/i, '')
   const pendingSecrets = files
     .filter((f) => f.path.endsWith(ENV_SUFFIX))
@@ -368,7 +369,7 @@ export interface ArchiveImportResult {
  * projeto vira um workspace de um projeto só (sem o vvpost.project.json na raiz).
  */
 export async function importArchiveAsWorkspace(archive: ReadArchive, dest: string): Promise<ArchiveImportResult> {
-  if (!(await isEmptyDir(dest))) throw new ArchiveError(`${dest} não está vazia: escolha uma pasta vazia para o workspace`)
+  if (!(await isEmptyDir(dest))) throw new ArchiveError(t('{dest} não está vazia: escolha uma pasta vazia para o workspace', { dest }))
   const entries = archive.manifest.kind === 'project' ? archive.entries.filter((e) => e.path !== PROJECT_FILE) : archive.entries
   const written = await writeEntries(dest, entries)
   return { dir: resolve(dest), written, pendingSecrets: archive.summary.pendingSecrets, warnings: archive.warnings }
@@ -389,14 +390,14 @@ export function projectTarget(archive: ReadArchive, root: string, wanted: { id?:
   const id = wanted.id?.trim() || archive.manifest.project?.id || slug(name) || 'projeto'
   const target: ProjectTarget = { id, name }
   if (archive.projects.length) {
-    target.blocked = `o zip é um workspace com ${archive.projects.length} projeto(s); abra-o como workspace novo`
+    target.blocked = t('o zip é um workspace com {length} projeto(s); abra-o como workspace novo', { length: archive.projects.length })
     return target
   }
-  if (!validateProject({ id, name }).ok) target.blocked = `"${id}" não é um id de projeto válido (letras minúsculas, números, - e _)`
+  if (!validateProject({ id, name }).ok) target.blocked = t('"{id}" não é um id de projeto válido (letras minúsculas, números, - e _)', { id })
   const layout = projectLayout(root)
   const clash = layout.projects.find((p) => p.id === id || p.folder === id)
-  if (clash) target.taken = `o workspace já tem o projeto "${clash.name}" (${clash.folder})`
-  else if (existsSync(join(layout.root, id))) target.taken = `já existe a pasta ${id} no workspace`
+  if (clash) target.taken = t('o workspace já tem o projeto "{name}" ({folder})', { name: clash.name, folder: clash.folder })
+  else if (existsSync(join(layout.root, id))) target.taken = t('já existe a pasta {id} no workspace', { id })
   return target
 }
 
@@ -412,7 +413,7 @@ export async function importArchiveAsProject(
   const root = projectLayout(dir).root
   const target = projectTarget(archive, root, wanted)
   if (target.blocked) throw new ArchiveError(target.blocked)
-  if (target.taken) throw new ArchiveError(`${target.taken}; escolha outro id`)
+  if (target.taken) throw new ArchiveError(t('{taken}; escolha outro id', { taken: target.taken }))
   const folder = join(root, target.id)
   const description = archive.manifest.project?.description
   const doc = { $schema: SchemaId.Project, id: target.id, name: target.name, ...(description && { description }) }
@@ -423,7 +424,7 @@ export async function importArchiveAsProject(
   const written = await writeEntries(folder, entries)
   const warnings = [...archive.warnings]
   if (!projectLayout(root).projects.some((p) => p.id !== target.id)) {
-    warnings.push('o workspace não tinha projetos: o que está na raiz passa a ser o Compartilhado, visível no projeto novo')
+    warnings.push(t('o workspace não tinha projetos: o que está na raiz passa a ser o Compartilhado, visível no projeto novo'))
   }
   return { dir: folder, written: written.map((p) => `${target.id}/${p}`), pendingSecrets: archive.summary.pendingSecrets, warnings }
 }

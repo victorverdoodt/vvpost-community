@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { t } from '../i18n'
 
 /**
  * Versão curta do texto de um arquivo do projeto; null: não existe. É a mesma no app e no MCP:
@@ -27,4 +28,4 @@ export async function filesVersion(paths: readonly string[]): Promise<string | n
 
 /** Mensagem de quando o arquivo mudou no disco desde que a tela abriu. */
 export const changedOnDisk = (what: string) =>
-  `${what} mudou fora do app desde que foi aberto (a IA ou outra pessoa gravou); abra de novo para não sobrescrever a mudança`
+  t('{what} mudou fora do app desde que foi aberto (a IA ou outra pessoa gravou); abra de novo para não sobrescrever a mudança', { what })

@@ -1,3 +1,4 @@
+// i18n-ignore-file: API emulada para clientes HTTP, não é texto da interface.
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { SecretBackend, SecretRecord } from './backend'

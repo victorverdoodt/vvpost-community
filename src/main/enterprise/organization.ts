@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { OrganizationRef } from '../secret-engine/backend'
+import { t } from '../i18n'
 
 /**
  * A organização que o workspace declara: `.vvpost/organization.json`, versionado com o
@@ -18,7 +19,7 @@ export function parseOrganization(raw: unknown, where: string): OrganizationRef 
   const fail = (msg: string): never => {
     throw new Error(`${where}: ${msg}`)
   }
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return fail('precisa ser um objeto { "controlPlane": "https://..." }')
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return fail(t('precisa ser um objeto { "controlPlane": "https://..." }'))
   const r = raw as Record<string, unknown>
   let url: URL | null = null
   try {
@@ -26,11 +27,11 @@ export function parseOrganization(raw: unknown, where: string): OrganizationRef 
   } catch {
     url = null
   }
-  if (!url || url.protocol !== 'https:' || url.username || url.password) fail('controlPlane precisa ser a URL HTTPS do Control Plane, sem usuário ou senha')
+  if (!url || url.protocol !== 'https:' || url.username || url.password) fail(t('controlPlane precisa ser a URL HTTPS do Control Plane, sem usuário ou senha'))
   const key = (name: 'project' | 'environment') => {
     const v = r[name]
     if (v === undefined) return undefined
-    return typeof v === 'string' && KEY.test(v) ? v : fail(`${name} não é uma chave válida (minúsculas, números, ".", "_" e "-")`)
+    return typeof v === 'string' && KEY.test(v) ? v : fail(t('{name} não é uma chave válida (minúsculas, números, ".", "_" e "-")', { name }))
   }
   const project = key('project')
   const environment = key('environment')
@@ -55,7 +56,7 @@ export async function readOrganization(dirs: string[]): Promise<OrganizationRef 
     try {
       parsed = JSON.parse(text)
     } catch (err) {
-      throw new Error(`${file}: JSON inválido (${(err as Error).message})`)
+      throw new Error(t('{file}: JSON inválido ({message})', { file, message: (err as Error).message }))
     }
     return parseOrganization(parsed, file)
   }

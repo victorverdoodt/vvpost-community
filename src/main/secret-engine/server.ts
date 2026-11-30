@@ -1,3 +1,4 @@
+// i18n-ignore-file: API emulada para clientes HTTP, não é texto da interface.
 import type { Socket } from 'node:net'
 import Fastify, { type FastifyInstance } from 'fastify'
 import type { SecretsEngineMode } from '@vvpost/schemas'

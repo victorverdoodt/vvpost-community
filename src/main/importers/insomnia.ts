@@ -11,6 +11,7 @@ import {
   type KeyValue
 } from './foreign'
 import type { ImportWarning } from './postman'
+import { t } from '../i18n'
 
 /**
  * Importador do Insomnia: a exportação v4 (JSON, `__export_format: 4`, com a lista `resources`) e
@@ -69,12 +70,12 @@ export function convertInsomnia(file: string, data: unknown): ForeignConversion 
   const warnings: ImportWarning[] = []
   const out: ForeignConversion = { format: 'insomnia', name: baseName(file), postman: [], warnings, errors: [] }
   if (!isObject(data) || !isInsomnia(data)) {
-    out.errors.push({ file, message: 'não parece uma exportação do Insomnia (v4 ou v5)' })
+    out.errors.push({ file, message: t('não parece uma exportação do Insomnia (v4 ou v5)') })
     return out
   }
   const parsed = data['_type'] === 'export' ? fromV4(data, file, warnings) : fromV5(data, warnings)
   if (!parsed.length) {
-    out.errors.push({ file, message: 'a exportação do Insomnia não tem coleção de requisições' })
+    out.errors.push({ file, message: t('a exportação do Insomnia não tem coleção de requisições') })
     return out
   }
   const templates = new Set<string>()
@@ -88,7 +89,7 @@ export function convertInsomnia(file: string, data: unknown): ForeignConversion 
   if (templates.size) {
     warnings.push({
       source: out.name,
-      message: `tags de template do Insomnia sem equivalente no VVPost ficaram como estão: ${[...templates].map((t) => `{% ${t} %}`).join(', ')}. Troque por {{VAR}} ou por um script pre.`
+      message: t('tags de template do Insomnia sem equivalente no VVPost ficaram como estão: {tags}. Troque por {{VAR}} ou por um script pre.', { tags: [...templates].map((tt) => `{% ${tt} %}`).join(', ') })
     })
   }
   return out
@@ -154,11 +155,11 @@ function fromV4(data: Obj, file: string, warnings: ImportWarning[]): InsWorkspac
     .filter((w) => w.children.length > 0)
   const label = result.map((w) => w.name).join(', ') || baseName(file)
   const specs = resources.filter((r) => r['_type'] === 'api_spec' && asString(r['contents']).trim()).length
-  if (specs) warnings.push({ source: label, message: `${specs} documento(s) de design (spec OpenAPI) do Insomnia ficaram de fora: importe a spec pelo importador de OpenAPI.` })
+  if (specs) warnings.push({ source: label, message: t('{specs} documento(s) de design (spec OpenAPI) do Insomnia ficaram de fora: importe a spec pelo importador de OpenAPI.', { specs }) })
   const tests = resources.filter((r) => r['_type'] === 'unit_test').length
-  if (tests) warnings.push({ source: label, message: `${tests} teste(s) de unidade do Insomnia ficaram de fora: use os scripts post ou os cenários.` })
+  if (tests) warnings.push({ source: label, message: t('{tests} teste(s) de unidade do Insomnia ficaram de fora: use os scripts post ou os cenários.', { tests }) })
   for (const [type, n] of ignored) {
-    warnings.push({ source: label, message: `${n} requisição(ões) ${type.replace('_request', '')} do Insomnia ficaram de fora: crie no Quick Request.` })
+    warnings.push({ source: label, message: t('{x1} requisição(ões) {x2} do Insomnia ficaram de fora: crie no Quick Request.', { x1: n, x2: type.replace('_request', '') }) })
   }
   return result
 }
@@ -169,7 +170,7 @@ function baseNode(kind: InsNode['kind'], r: Obj): InsNode {
   return {
     kind,
     id: asString(r['_id'] ?? meta['id']),
-    name: asString(r['name']).trim() || (kind === 'folder' ? 'Pasta' : 'Requisição'),
+    name: asString(r['name']).trim() || (kind === 'folder' ? t('Pasta') : t('Requisição')),
     description: (asString(r['description'] ?? meta['description']).trim() || undefined),
     sortKey: Number(r['metaSortKey'] ?? meta['sortKey'] ?? 0) || 0,
     children: [],
@@ -216,7 +217,7 @@ function envOf(r: Obj): InsEnvironment {
 // v5: árvore em YAML
 
 function fromV5(data: Obj, warnings: ImportWarning[]): InsWorkspace[] {
-  const name = asString(data['name']).trim() || 'Coleção do Insomnia'
+  const name = asString(data['name']).trim() || t('Coleção do Insomnia')
   const items = Array.isArray(data['collection']) ? data['collection'].filter(isObject) : []
   let ignored = 0
   const node = (r: Obj): InsNode | undefined => {
@@ -234,7 +235,7 @@ function fromV5(data: Obj, warnings: ImportWarning[]): InsWorkspace[] {
     return requestNode(r)
   }
   const children = items.map(node).filter((x): x is InsNode => !!x)
-  if (ignored) warnings.push({ source: name, message: `${ignored} requisição(ões) gRPC ou WebSocket do Insomnia ficaram de fora: crie no Quick Request.` })
+  if (ignored) warnings.push({ source: name, message: t('{ignored} requisição(ões) gRPC ou WebSocket do Insomnia ficaram de fora: crie no Quick Request.', { ignored }) })
   const envs = isObject(data['environments']) ? data['environments'] : undefined
   const environment = envs
     ? {
@@ -302,13 +303,13 @@ class Converter {
     if (node.kind === 'folder') {
       for (const [key, value] of flatten(node.environment ?? {})) {
         if (this.folderVars.has(key) && this.folderVars.get(key) !== value) {
-          this.warn(trail, `a variável "${key}" da pasta tem outro valor em outra pasta; no VVPost as variáveis são do ambiente, ficou a primeira.`)
+          this.warn(trail, t('a variável "{key}" da pasta tem outro valor em outra pasta; no VVPost as variáveis são do ambiente, ficou a primeira.', { key }))
           continue
         }
         this.folderVars.set(key, value)
       }
       if (node.headers.some((h) => !h.disabled)) {
-        this.warn(trail, 'os headers da pasta foram copiados para cada requisição dela.')
+        this.warn(trail, t('os headers da pasta foram copiados para cada requisição dela.'))
         for (const child of node.children) inheritHeaders(child, node.headers)
       }
       return {
@@ -358,7 +359,7 @@ class Converter {
           graphql: { query: this.text(parsed.query ?? ''), variables: parsed.variables ? this.text(JSON.stringify(parsed.variables)) : '' }
         }
       } catch {
-        this.warn(trail, 'corpo GraphQL do Insomnia ilegível; ficou como texto.')
+        this.warn(trail, t('corpo GraphQL do Insomnia ilegível; ficou como texto.'))
       }
     }
     if (typeof body['fileName'] === 'string' && body['fileName']) return { mode: 'file', file: { src: body['fileName'] } }
@@ -370,65 +371,65 @@ class Converter {
 
   private auth(auth: InsAuth | undefined, trail: string): Obj | undefined {
     if (!auth || !auth.type || auth.disabled) return undefined
-    const t = (k: string) => this.text(asString(auth[k]))
+    const field = (k: string) => this.text(asString(auth[k]))
     switch (auth.type) {
       case 'none':
         return { type: 'noauth' }
       case 'inherit':
         return undefined
       case 'bearer': {
-        const prefix = t('prefix').trim()
+        const prefix = field('prefix').trim()
         return prefix && prefix.toLowerCase() !== 'bearer'
-          ? postmanAuth('apikey', { key: 'Authorization', value: `${prefix} ${t('token')}`, in: 'header' })
-          : postmanAuth('bearer', { token: t('token') })
+          ? postmanAuth('apikey', { key: 'Authorization', value: `${prefix} ${field('token')}`, in: 'header' })
+          : postmanAuth('bearer', { token: field('token') })
       }
       case 'basic':
-        return postmanAuth('basic', { username: t('username'), password: t('password') })
+        return postmanAuth('basic', { username: field('username'), password: field('password') })
       case 'apikey':
         if (auth['addTo'] === 'cookie') {
-          this.warn(trail, 'API key em cookie virou header Cookie.')
-          return postmanAuth('apikey', { key: 'Cookie', value: `${t('key')}=${t('value')}`, in: 'header' })
+          this.warn(trail, t('API key em cookie virou header Cookie.'))
+          return postmanAuth('apikey', { key: 'Cookie', value: `${field('key')}=${field('value')}`, in: 'header' })
         }
-        return postmanAuth('apikey', { key: t('key'), value: t('value'), in: auth['addTo'] === 'queryParams' ? 'query' : 'header' })
+        return postmanAuth('apikey', { key: field('key'), value: field('value'), in: auth['addTo'] === 'queryParams' ? 'query' : 'header' })
       case 'digest':
-        return postmanAuth('digest', { username: t('username'), password: t('password') })
+        return postmanAuth('digest', { username: field('username'), password: field('password') })
       case 'ntlm': {
-        const [domain, user] = t('username').includes('\\') ? t('username').split('\\', 2) : ['', t('username')]
-        return postmanAuth('ntlm', { username: user, password: t('password'), domain })
+        const [domain, user] = field('username').includes('\\') ? field('username').split('\\', 2) : ['', field('username')]
+        return postmanAuth('ntlm', { username: user, password: field('password'), domain })
       }
       case 'iam':
         return postmanAuth('awsv4', {
-          accessKey: t('accessKeyId'),
-          secretKey: t('secretAccessKey'),
-          sessionToken: t('sessionToken'),
-          region: t('region'),
-          service: t('service')
+          accessKey: field('accessKeyId'),
+          secretKey: field('secretAccessKey'),
+          sessionToken: field('sessionToken'),
+          region: field('region'),
+          service: field('service')
         })
       case 'oauth1':
         return postmanAuth('oauth1', {
-          consumerKey: t('consumerKey'),
-          consumerSecret: t('consumerSecret'),
-          token: t('tokenKey'),
-          tokenSecret: t('tokenSecret'),
-          signatureMethod: t('signatureMethod'),
-          realm: t('realm')
+          consumerKey: field('consumerKey'),
+          consumerSecret: field('consumerSecret'),
+          token: field('tokenKey'),
+          tokenSecret: field('tokenSecret'),
+          signatureMethod: field('signatureMethod'),
+          realm: field('realm')
         })
       case 'oauth2': {
         const grant = asString(auth['grantType'])
         return postmanAuth('oauth2', {
           grant_type: grant === 'password' ? 'password_credentials' : grant,
-          accessTokenUrl: t('accessTokenUrl'),
-          clientId: t('clientId'),
-          clientSecret: t('clientSecret'),
-          scope: t('scope'),
-          username: t('username'),
-          password: t('password'),
+          accessTokenUrl: field('accessTokenUrl'),
+          clientId: field('clientId'),
+          clientSecret: field('clientSecret'),
+          scope: field('scope'),
+          username: field('username'),
+          password: field('password'),
           client_authentication: auth['credentialsInBody'] === true ? 'body' : 'header',
-          accessToken: t('accessToken')
+          accessToken: field('accessToken')
         })
       }
       default:
-        this.warn(trail, `autenticação "${auth.type}" do Insomnia não é suportada e foi ignorada.`)
+        this.warn(trail, t('autenticação "{type}" do Insomnia não é suportada e foi ignorada.', { type: auth.type }))
         return undefined
     }
   }

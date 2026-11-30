@@ -2,6 +2,7 @@ import { REQUIRED_SECRET, type Bundle, type Connector, type ConnectorAuth, type 
 import { joinPath } from '@vvpost/core/connectors/resolve'
 import { resolveUrl } from '@vvpost/core/connectors/auth'
 import { headerValue, mergeHeaders, templateVars, varPrefix, viewBundle, type BundleView } from './targets'
+import { t } from '../i18n'
 
 /**
  * Exporta o pacote do VVPost como coleção v2.1 do Postman, mais um ambiente do Postman por
@@ -93,7 +94,7 @@ class PostmanWriter {
         key,
         value: '',
         type: 'string',
-        description: 'Defina no ambiente do Postman.'
+        description: t('Defina no ambiente do Postman.')
       }))
     }
     const text = this.dynamic(JSON.stringify(collection))
@@ -186,7 +187,7 @@ class PostmanWriter {
           ...(request['body'] ? { body: request['body'] } : {})
         },
         code: x.status,
-        status: STATUS_TEXT[x.status] ?? '',
+        status: HTTP_REASON[x.status] ?? '',
         ...(json && { _postman_previewlanguage: 'json' }),
         header: json && !headerValue(x.headers, 'content-type') ? [{ key: 'Content-Type', value: 'application/json' }, ...exampleHeaders] : exampleHeaders,
         body: text
@@ -428,7 +429,7 @@ class PostmanWriter {
         ...(body && { body }),
         url: { raw: this.absolute(r.url, base) },
         auth: { type: 'noauth' },
-        description: `Login da auth do conector no VVPost: rode antes das outras requisições da pasta. O token vai para {{${tokenVar}}}.`
+        description: t('Login da auth do conector no VVPost: rode antes das outras requisições da pasta. O token vai para {variable}.', { variable: `{{${tokenVar}}}` })
       },
       event: [
         {
@@ -464,7 +465,7 @@ class PostmanWriter {
       const code = scripts?.[phase]
       if (!code?.trim()) continue
       const { code: translated, unsupported } = translateVvScript(code)
-      if (unsupported.length) this.warnings.push(`${trail}: o script ${phase} usa ${unsupported.join(', ')} sem equivalente no Postman; ficou como está.`)
+      if (unsupported.length) this.warnings.push(t('{trail}: o script {phase} usa {x3} sem equivalente no Postman; ficou como está.', { trail, phase, x3: unsupported.join(', ') }))
       out.push({
         listen,
         script: { type: 'text/javascript', exec: translated.split('\n') }
@@ -485,7 +486,7 @@ class PostmanWriter {
       }
     })
     const pending = values.filter((v) => v.type === 'secret').length
-    if (pending) this.warnings.push(`${env.id}: ${pending} segredo(s) vão vazios no ambiente do Postman; quem importar preenche.`)
+    if (pending) this.warnings.push(t('{id}: {pending} segredo(s) vão vazios no ambiente do Postman; quem importar preenche.', { id: env.id, pending }))
     return { name: env.name, values, _postman_variable_scope: 'environment' }
   }
 
@@ -499,7 +500,7 @@ class PostmanWriter {
   private endpointDescription(e: Endpoint): string | undefined {
     const parts: string[] = []
     if (e.description?.trim()) parts.push(e.description)
-    if (e.bodySchema) parts.push(`### Schema do corpo\n\n\`\`\`json\n${JSON.stringify(e.bodySchema, null, 2)}\n\`\`\``)
+    if (e.bodySchema) parts.push(t('### Schema do corpo\n\n```json\n{x1}\n```', { x1: JSON.stringify(e.bodySchema, null, 2) }))
     return parts.length ? parts.join('\n\n') : undefined
   }
 
@@ -520,11 +521,11 @@ class PostmanWriter {
 
   private flushCounts(): void {
     const text: Record<string, string> = {
-      plugin: 'endpoints de plugin (gRPC, Kafka...) não têm equivalente no Postman e ficaram de fora',
-      scenarios: 'os cenários de teste só vão no pacote do VVPost',
-      baseUrl: 'sem URL base no conector: a URL usa {{baseUrl}}, defina no Postman',
-      oauth2Json: 'OAuth2 com pedido de token em JSON: o Postman manda em form',
-      dynamic: 'variáveis do VVPost sem equivalente no Postman ficaram como estão'
+      plugin: t('endpoints de plugin (gRPC, Kafka...) não têm equivalente no Postman e ficaram de fora'),
+      scenarios: t('os cenários de teste só vão no pacote do VVPost'),
+      baseUrl: t('sem URL base no conector: a URL usa {{baseUrl}}, defina no Postman'),
+      oauth2Json: t('OAuth2 com pedido de token em JSON: o Postman manda em form'),
+      dynamic: t('variáveis do VVPost sem equivalente no Postman ficaram como estão')
     }
     for (const [kind, set] of this.counted) {
       const list = [...set]
@@ -571,11 +572,11 @@ export function translateVvScript(source: string): {
   return { code, unsupported: [...unsupported].sort() }
 }
 
-const STATUS_TEXT: Record<number, string> = {
+const HTTP_REASON: Record<number, string> = {
   200: 'OK',
   201: 'Created',
   202: 'Accepted',
-  204: 'No Content',
+  204: 'No Content', // i18n-ignore
   301: 'Moved Permanently',
   302: 'Found',
   304: 'Not Modified',

@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url'
 import type { EnterpriseProxyConfig, SecretsEngineMode, SecretsProvider } from '@vvpost/schemas'
 import type { ControlPlaneExtension } from '../enterprise/control-plane'
 import type { EnterpriseIdentity } from '@shared/ipc'
+import { t } from '../i18n'
 
 /**
  * Pontos de extensão do Secret Engine para o módulo Enterprise.
@@ -152,8 +153,8 @@ export function registerEnterpriseModule(mod: EnterpriseSecretsModule | null): v
 export class EnterpriseModuleMissingError extends Error {
   constructor() {
     super(
-      `O modo enterpriseProxy precisa do módulo VVPost Enterprise, que não está instalado. ` +
-        `Instale ${ENTERPRISE_PACKAGE} (ou aponte VVPOST_ENTERPRISE_MODULE para ele) ou use mode "localMock".`
+      t('O modo enterpriseProxy precisa do módulo VVPost Enterprise, que não está instalado. ') +
+        t('Instale {ENTERPRISE_PACKAGE} (ou aponte VVPOST_ENTERPRISE_MODULE para ele) ou use mode "localMock".', { ENTERPRISE_PACKAGE })
     )
   }
 }
@@ -172,25 +173,25 @@ export async function loadEnterpriseModule(env: NodeJS.ProcessEnv = process.env)
     // Só o próprio pacote ausente: uma dependência faltando dentro dele é outro erro.
     const missing = (code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND') && (err as Error).message.includes(ENTERPRISE_PACKAGE)
     if (!explicit && missing) throw new EnterpriseModuleMissingError()
-    throw new Error(`Falha ao carregar o módulo Enterprise (${specifier}): ${(err as Error).message}`)
+    throw new Error(t('Falha ao carregar o módulo Enterprise ({specifier}): {message}', { specifier, message: (err as Error).message }))
   }
   return checkModule((ns['default'] ?? ns) as EnterpriseSecretsModule, specifier)
 }
 
 function checkModule(mod: EnterpriseSecretsModule, from: string): EnterpriseSecretsModule {
   if (typeof mod?.createBackend !== 'function' || typeof mod.audit !== 'function') {
-    throw new Error(`${from} não é um módulo Enterprise válido: faltam createBackend() e audit().`)
+    throw new Error(t('{from} não é um módulo Enterprise válido: faltam createBackend() e audit().', { from }))
   }
   if (mod.controlPlane !== undefined && typeof mod.controlPlane?.activity !== 'function') {
-    throw new Error(`${from} não é um módulo Enterprise válido: controlPlane sem activity().`)
+    throw new Error(t('{from} não é um módulo Enterprise válido: controlPlane sem activity().', { from }))
   }
   const id = mod.identity
   if (id !== undefined && (['state', 'signIn', 'signOut', 'switchOrganization', 'onChange'] as const).some((k) => typeof id?.[k] !== 'function')) {
-    throw new Error(`${from} não é um módulo Enterprise válido: identity precisa de state(), signIn(), signOut(), switchOrganization() e onChange().`)
+    throw new Error(t('{from} não é um módulo Enterprise válido: identity precisa de state(), signIn(), signOut(), switchOrganization() e onChange().', { from }))
   }
   if (mod.apiVersion !== ENTERPRISE_API_VERSION) {
     throw new Error(
-      `${from} implementa a versão ${String(mod.apiVersion)} do contrato Enterprise; este VVPost espera a ${ENTERPRISE_API_VERSION}.`
+      t('{from} implementa a versão {x2} do contrato Enterprise; este VVPost espera a {ENTERPRISE_API_VERSION}.', { from, x2: String(mod.apiVersion), ENTERPRISE_API_VERSION })
     )
   }
   return mod

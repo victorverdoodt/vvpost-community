@@ -14,6 +14,7 @@ import type {
 } from '@vvpost/schemas'
 import { SECRET_PLACEHOLDER, SENSITIVE_HEADERS } from '@vvpost/core/secrets'
 import { translatePmScript } from './pm-scripts'
+import { t } from '../i18n'
 
 /**
  * Importador de coleções Postman v2.0/v2.1 e de ambientes Postman (spec item 12).
@@ -161,18 +162,18 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 
 function detect(data: unknown): 'collection' | 'environment' | string {
-  if (!isObject(data)) return 'o arquivo não contém um objeto JSON'
+  if (!isObject(data)) return t('o arquivo não contém um objeto JSON')
   const info = data['info']
   if (isObject(info)) {
     const schema = typeof info['schema'] === 'string' ? info['schema'] : ''
-    if (/collection\/v1/.test(schema)) return 'coleção Postman v1 não é suportada; exporte como v2.1'
+    if (/collection\/v1/.test(schema)) return t('coleção Postman v1 não é suportada; exporte como v2.1')
     if (Array.isArray(data['item'])) return 'collection'
   }
   if (Array.isArray(data['requests']) && Array.isArray(data['order'])) {
-    return 'coleção Postman v1 não é suportada; exporte como v2.1'
+    return t('coleção Postman v1 não é suportada; exporte como v2.1')
   }
   if (Array.isArray(data['values'])) return 'environment'
-  return 'não parece uma coleção (v2.0/v2.1) nem um ambiente do Postman'
+  return t('não parece uma coleção (v2.0/v2.1) nem um ambiente do Postman')
 }
 
 // ---------------------------------------------------------------------------
@@ -475,7 +476,7 @@ class CollectionConverter {
   ) {}
 
   convert(collection: PmCollection): Connector[] {
-    const name = collection.info.name?.trim() || 'Coleção sem nome'
+    const name = collection.info.name?.trim() || t('Coleção sem nome')
     for (const v of collection.variable ?? []) {
       if (typeof v?.key !== 'string' || !v.key || v.disabled) continue
       const info = this.vars.get(v.key)
@@ -503,21 +504,21 @@ class CollectionConverter {
       const translated = this.scriptCount - this.untranslated
       this.warn(
         name,
-        `${this.scriptCount} script(s) de pre-request/test viraram scripts pre e post com o pm.* traduzido para a API vv` +
-          (this.untranslated ? ` (${this.untranslated} com partes sem equivalente, avisadas acima)` : '') +
+        t('{scriptCount} script(s) de pre-request/test viraram scripts pre e post com o pm.* traduzido para a API vv', { scriptCount: this.scriptCount }) +
+          (this.untranslated ? t(' ({untranslated} com partes sem equivalente, avisadas acima)', { untranslated: this.untranslated }) : '') +
           (translated && this.statusAssertions
-            ? `; ${this.statusAssertions} verificação(ões) de status viraram também cenários de teste, para rodarem na matriz.`
+            ? t('; {statusAssertions} verificação(ões) de status viraram também cenários de teste, para rodarem na matriz.', { statusAssertions: this.statusAssertions })
             : '.')
       )
     }
     if (this.examples > 0) {
-      this.warn(name, `${this.examples} resposta(s) salva(s) viraram exemplos dos endpoints, para a documentação e o mock server.`)
+      this.warn(name, t('{examples} resposta(s) salva(s) viraram exemplos dos endpoints, para a documentação e o mock server.', { examples: this.examples }))
     }
 
     const origins = this.collectOrigins(root)
     root.baseUrl = mostCommon(origins)
     if (!root.baseUrl && countDrafts(root) > 0) {
-      this.warn(name, 'nenhuma requisição tem URL absoluta; defina config.baseUrl no conector antes de usar.')
+      this.warn(name, t('nenhuma requisição tem URL absoluta; defina config.baseUrl no conector antes de usar.'))
     }
     const connectors: Connector[] = []
     this.emit(root, undefined, root.baseUrl, connectors)
@@ -545,8 +546,9 @@ class CollectionConverter {
         this.untranslated++
         this.warn(
           trail,
-          `script ${phase === 'pre' ? 'de pre-request' : 'de teste'} usa ${unsupported.join(', ')} sem equivalente no VVPost; ` +
-            'ficou no script como está e vai falhar ao rodar até ser reescrito.'
+          phase === 'pre'
+            ? t('script de pre-request usa {list} sem equivalente no VVPost; ficou no script como está e vai falhar ao rodar até ser reescrito.', { list: unsupported.join(', ') })
+            : t('script de teste usa {list} sem equivalente no VVPost; ficou no script como está e vai falhar ao rodar até ser reescrito.', { list: unsupported.join(', ') })
         )
       }
       out[phase] = this.scriptValues(code)
@@ -562,9 +564,9 @@ class CollectionConverter {
         if (!value || hasTemplate(value) || !(isSecretName(name) || looksLikeSecretValue(value))) return m
         const info = this.vars.get(name)
         info.secret = info.used = info.defined = true
-        info.description ??= `Valor fixo de um script do ${this.tool}, movido para o vault.`
+        info.description ??= t('Valor fixo de um script do {tool}, movido para o vault.', { tool: this.tool })
         if (!this.secrets.some((x) => x.variable === info)) this.secrets.push({ variable: info, value })
-        return `/* ${info.name}: valor fixo movido para o vault do ambiente */`
+        return t('/* {name}: valor fixo movido para o vault do ambiente */', { name: info.name })
       }
     )
     const named = secured.replace(
@@ -579,7 +581,7 @@ class CollectionConverter {
     const endpointIds = new UniqueIds()
     for (const item of items) {
       if (!item || typeof item !== 'object') continue
-      const itemName = item.name?.trim() || 'Sem nome'
+      const itemName = item.name?.trim() || t('Sem nome')
       const trail = `${parent.trail} › ${itemName}`
       if (Array.isArray(item.item)) {
         if (item.item.length === 0) {
@@ -619,7 +621,7 @@ class CollectionConverter {
     const req: PmRequest = typeof item.request === 'string' ? { url: item.request } : (item.request ?? {})
     const method = (req.method ?? 'GET').toUpperCase() as HttpMethod
     if (!METHODS.has(method)) {
-      this.warn(trail, `método ${method} não é suportado; requisição ignorada.`)
+      this.warn(trail, t('método {method} não é suportado; requisição ignorada.', { method }))
       return undefined
     }
     const url = this.url(req.url, trail)
@@ -638,10 +640,10 @@ class CollectionConverter {
     for (const h of this.headerList(req.header)) {
       const headerName = h.key!.trim()
       if (!HEADER_NAME.test(headerName)) {
-        this.warn(trail, `cabeçalho com nome inválido "${headerName}" ignorado.`)
+        this.warn(trail, t('cabeçalho com nome inválido "{headerName}" ignorado.', { headerName }))
         continue
       }
-      if (headerName in headers) this.warn(trail, `cabeçalho "${headerName}" repetido; ficou o último valor.`)
+      if (headerName in headers) this.warn(trail, t('cabeçalho "{headerName}" repetido; ficou o último valor.', { headerName }))
       headers[headerName] = this.sensitive(
         headerName,
         str(h.value),
@@ -708,7 +710,7 @@ class CollectionConverter {
     } else raw = ''
     raw = raw.trim()
     if (!raw) {
-      this.warn(trail, 'requisição sem URL ignorada.')
+      this.warn(trail, t('requisição sem URL ignorada.'))
       return undefined
     }
 
@@ -720,7 +722,7 @@ class CollectionConverter {
     const protocol = m[1]?.toLowerCase()
     const host = m[2] ?? ''
     if (protocol && protocol !== 'http' && protocol !== 'https') {
-      this.warn(trail, `protocolo ${protocol}:// não é suportado; requisição ignorada.`)
+      this.warn(trail, t('protocolo {protocol}:// não é suportado; requisição ignorada.', { protocol }))
       return undefined
     }
     // Sem protocolo: "{{baseUrl}}" fica como está; um host literal ganha http://, como no Postman.
@@ -752,7 +754,7 @@ class CollectionConverter {
     for (const p of pairs) {
       if (!isObject(p) || typeof p.key !== 'string' || !p.key || p.disabled) continue
       const key = this.vars.rewrite(p.key)
-      if (key in query) this.warn(trail, `parâmetro de query "${key}" repetido; ficou o último valor.`)
+      if (key in query) this.warn(trail, t('parâmetro de query "{key}" repetido; ficou o último valor.', { key }))
       query[key] = this.sensitive(key, str(p.value), isSecretName(p.key))
     }
 
@@ -810,7 +812,7 @@ class CollectionConverter {
         if (inheritsAuth) {
           this.warn(
             trail,
-            `no ${this.tool} este item não usa autenticação, mas aqui herda a do conector pai. Para testar sem auth, use um cenário com headers: null.`
+            t('no {tool} este item não usa autenticação, mas aqui herda a do conector pai. Para testar sem auth, use um cenário com headers: null.', { tool: this.tool })
           )
         }
         return { headers: {}, query: {} }
@@ -823,7 +825,7 @@ class CollectionConverter {
           this.vars.markSecret(pass)
           this.warn(
             trail,
-            'basic auth montado a partir de variáveis: preencha BASIC_CREDENTIALS com base64 de "usuário:senha".'
+            t('basic auth montado a partir de variáveis: preencha BASIC_CREDENTIALS com base64 de "usuário:senha".')
           )
           return {
             headers: {
@@ -843,7 +845,7 @@ class CollectionConverter {
         const value = secret(key, p['value'])
         if (p['in'] === 'query') return { headers: {}, query: { [this.vars.rewrite(key)]: value } }
         if (!HEADER_NAME.test(key)) {
-          this.warn(trail, `API key com nome de cabeçalho inválido "${key}" foi ignorada.`)
+          this.warn(trail, t('API key com nome de cabeçalho inválido "{key}" foi ignorada.', { key }))
           return { headers: {}, query: {} }
         }
         return { headers: { [key]: value }, query: {} }
@@ -861,12 +863,12 @@ class CollectionConverter {
         const region = this.vars.rewrite(str(p['region']).trim())
         const service = this.vars.rewrite(str(p['service']).trim())
         if (!accessKeyId || !region || !service) {
-          this.warn(trail, 'AWS Signature v4 sem access key, região ou serviço: complete config.auth no conector.')
+          this.warn(trail, t('AWS Signature v4 sem access key, região ou serviço: complete config.auth no conector.'))
         }
         const auth: ConnectorAuth = {
           type: 'awsSigV4',
-          accessKeyId: accessKeyId || this.requiredSecret('AWS_ACCESS_KEY_ID', 'Access key id da AWS.'),
-          secretAccessKey: secret('AWS_SECRET_ACCESS_KEY', p['secretKey']) || this.requiredSecret('AWS_SECRET_ACCESS_KEY', 'Secret access key da AWS.'),
+          accessKeyId: accessKeyId || this.requiredSecret('AWS_ACCESS_KEY_ID', t('Access key id da AWS.')),
+          secretAccessKey: secret('AWS_SECRET_ACCESS_KEY', p['secretKey']) || this.requiredSecret('AWS_SECRET_ACCESS_KEY', t('Secret access key da AWS.')),
           region: region || 'us-east-1',
           service: service || 'execute-api'
         }
@@ -876,7 +878,7 @@ class CollectionConverter {
       case 'oauth1': {
         const consumerKey = this.vars.rewrite(str(p['consumerKey']).trim())
         if (!consumerKey) {
-          this.warn(trail, 'OAuth 1.0 sem consumer key foi ignorado.')
+          this.warn(trail, t('OAuth 1.0 sem consumer key foi ignorado.'))
           return { headers: {}, query: {} }
         }
         const method = str(p['signatureMethod']).toUpperCase()
@@ -884,7 +886,7 @@ class CollectionConverter {
         if (str(p['token']).trim()) auth.token = secret('OAUTH1_TOKEN', p['token'])
         if (str(p['tokenSecret']).trim()) auth.tokenSecret = secret('OAUTH1_TOKEN_SECRET', p['tokenSecret'])
         if (method === 'HMAC-SHA1' || method === 'HMAC-SHA256' || method === 'PLAINTEXT') auth.signatureMethod = method
-        else if (method) this.warn(trail, `OAuth 1.0 com assinatura ${method}: o VVPost assina com HMAC-SHA1, HMAC-SHA256 ou PLAINTEXT; ficou HMAC-SHA1.`)
+        else if (method) this.warn(trail, t('OAuth 1.0 com assinatura {method}: o VVPost assina com HMAC-SHA1, HMAC-SHA256 ou PLAINTEXT; ficou HMAC-SHA1.', { method }))
         if (str(p['realm']).trim()) auth.realm = this.vars.rewrite(str(p['realm']).trim())
         return { headers: {}, query: {}, auth }
       }
@@ -908,7 +910,7 @@ class CollectionConverter {
           if (p['client_authentication'] === 'body') auth.clientAuthentication = 'body'
           return { headers: {}, query: {}, auth }
         }
-        this.warn(trail, 'OAuth2 importado como token fixo; o fluxo de obtenção do token não é convertido.')
+        this.warn(trail, t('OAuth2 importado como token fixo; o fluxo de obtenção do token não é convertido.'))
         const token = secret('OAUTH2_ACCESS_TOKEN', p['accessToken'])
         const prefix = str(p['headerPrefix']).trim() || 'Bearer'
         return p['addTokenTo'] === 'queryParams'
@@ -916,7 +918,7 @@ class CollectionConverter {
           : { headers: { Authorization: `${prefix} ${token}` }, query: {} }
       }
       default:
-        this.warn(trail, `autenticação "${type}" não é suportada e foi ignorada.`)
+        this.warn(trail, t('autenticação "{type}" não é suportada e foi ignorada.', { type }))
         return { headers: {}, query: {} }
     }
   }
@@ -954,10 +956,10 @@ class CollectionConverter {
           if (f.type === 'file') {
             const src = fileSrc(f.src)
             if (!src) {
-              this.warn(trail, `campo de arquivo "${f.key}" do form-data sem arquivo escolhido no ${this.tool}; ficou de fora.`)
+              this.warn(trail, t('campo de arquivo "{key}" do form-data sem arquivo escolhido no {tool}; ficou de fora.', { key: f.key, tool: this.tool }))
               continue
             }
-            this.warn(trail, `campo de arquivo "${f.key}" aponta para ${src}, um caminho da máquina de quem exportou: confira o arquivo (caminhos relativos são da pasta do projeto).`)
+            this.warn(trail, t('campo de arquivo "{key}" aponta para {src}, um caminho da máquina de quem exportou: confira o arquivo (caminhos relativos são da pasta do projeto).', { key: f.key, src }))
             fields.push({ name, file: src, ...(typeof f.contentType === 'string' && f.contentType && { contentType: f.contentType }) })
             continue
           }
@@ -977,7 +979,7 @@ class CollectionConverter {
           try {
             variables = JSON.parse(rawVars)
           } catch {
-            this.warn(trail, 'variáveis GraphQL não são JSON válido e foram ignoradas.')
+            this.warn(trail, t('variáveis GraphQL não são JSON válido e foram ignoradas.'))
           }
         }
         return { value: this.vars.rewriteDeep({ query, variables }), contentType: 'application/json' }
@@ -985,10 +987,10 @@ class CollectionConverter {
       case 'file': {
         const src = fileSrc(body.file?.src)
         if (!src) {
-          this.warn(trail, `corpo binário sem arquivo escolhido no ${this.tool}; ficou de fora.`)
+          this.warn(trail, t('corpo binário sem arquivo escolhido no {tool}; ficou de fora.', { tool: this.tool }))
           return {}
         }
-        this.warn(trail, `corpo binário aponta para ${src}, um caminho da máquina de quem exportou: confira o arquivo (caminhos relativos são da pasta do projeto).`)
+        this.warn(trail, t('corpo binário aponta para {src}, um caminho da máquina de quem exportou: confira o arquivo (caminhos relativos são da pasta do projeto).', { src }))
         return { payload: { mode: 'binary', file: src } }
       }
       default:
@@ -1026,13 +1028,13 @@ class CollectionConverter {
       if (Object.keys(headers).length) example.headers = headers
       const body = typeof r.body === 'string' ? r.body : ''
       if (body.length > MAX_EXAMPLE_BODY) {
-        this.warn(trail, `o corpo do exemplo "${name}" tem mais de ${MAX_EXAMPLE_BODY / 1024} KB e ficou de fora.`)
+        this.warn(trail, t('o corpo do exemplo "{name}" tem mais de {x2} KB e ficou de fora.', { name, x2: MAX_EXAMPLE_BODY / 1024 }))
       } else if (body.trim()) {
         const { value, changed } = redactBody(body)
         example.body = value
         redacted ||= changed
       }
-      if (redacted) this.warn(trail, `o exemplo "${name}" tinha credenciais (headers ou campos do corpo); ficaram de fora do arquivo.`)
+      if (redacted) this.warn(trail, t('o exemplo "{name}" tinha credenciais (headers ou campos do corpo); ficaram de fora do arquivo.', { name }))
       out.push(example)
       this.examples++
     }
@@ -1053,7 +1055,7 @@ class CollectionConverter {
     return [
       {
         id: `postman_status_${status}`,
-        name: `Status ${status} (teste do ${this.tool})`,
+        name: t('Status {status} (teste do {tool})', { status, tool: this.tool }),
         assertions: [{ target: 'status', operator: 'equals', expected: status }]
       }
     ]
@@ -1126,7 +1128,7 @@ class CollectionConverter {
     }
     // No VVPost a auth executada é do conector: a requisição com auth própria fica num filho com ela.
     for (const { auth, origin, endpoints: list } of byAuth.values()) {
-      const label = list.length === 1 ? list[0]!.name : (AUTH_LABELS[auth.type] ?? auth.type)
+      const label = list.length === 1 ? list[0]!.name : (authLabels()[auth.type] ?? auth.type)
       out.push({
         $schema: CONNECTOR_SCHEMA,
         id: this.connectorIds.take(`${node.id}.${slug(label) || auth.type.toLowerCase()}`, '-'),
@@ -1138,7 +1140,7 @@ class CollectionConverter {
       })
       this.warn(
         `${node.trail} › ${list.map((e) => e.name).join(', ')}`,
-        `a autenticação ${AUTH_LABELS[auth.type] ?? auth.type} da requisição ficou num conector filho, "${node.name} (${label})": no VVPost ela é do conector.`
+        t('a autenticação {x1} da requisição ficou num conector filho, "{name} ({label})": no VVPost ela é do conector.', { x1: authLabels()[auth.type] ?? auth.type, name: node.name, label })
       )
     }
     for (const child of node.children) this.emit(child, node, base, out)
@@ -1156,7 +1158,7 @@ const RAW_CONTENT_TYPES: Record<string, string> = {
   text: 'text/plain'
 }
 
-const AUTH_LABELS: Record<string, string> = {
+const authLabels = (): Record<string, string> => ({
   digest: 'Digest',
   ntlm: 'NTLM',
   awsSigV4: 'AWS SigV4',
@@ -1165,9 +1167,9 @@ const AUTH_LABELS: Record<string, string> = {
   basic: 'Basic',
   bearer: 'Bearer',
   apiKey: 'API key',
-  login: 'login',
-  none: 'sem auth'
-}
+  login: t('login'),
+  none: t('sem auth')
+})
 
 const MAX_EXAMPLE_BODY = 256 * 1024
 /** Headers de transporte que não fazem sentido num exemplo (o mock calcula os dele). */
@@ -1289,7 +1291,7 @@ export function convertPostman(sources: PostmanSource[]): PostmanImportResult {
       return
     }
     const collection = s.data as PmCollection
-    const name = collection.info.name?.trim() || 'Coleção sem nome'
+    const name = collection.info.name?.trim() || t('Coleção sem nome')
     const converter = new CollectionConverter(vars, connectorIds, warn, s.tool)
     result.connectors.push(...converter.convert(collection))
     collections.push({ name, converter, variables: collection.variable ?? [] })
@@ -1298,8 +1300,8 @@ export function convertPostman(sources: PostmanSource[]): PostmanImportResult {
 
   if (vars.unknownDynamic.size) {
     warn(
-      'Variáveis dinâmicas',
-      `sem equivalente no VVPost ainda, ficaram como estão: ${[...vars.unknownDynamic].map((v) => `{{${v}}}`).join(', ')}.`
+      t('Variáveis dinâmicas'),
+      t('sem equivalente no VVPost ainda, ficaram como estão: {x1}.', { x1: [...vars.unknownDynamic].map((v) => `{{${v}}}`).join(', ') })
     )
   }
 
@@ -1335,7 +1337,7 @@ export function convertPostman(sources: PostmanSource[]): PostmanImportResult {
       variables[info.name] = variable(
         value,
         true,
-        info.description ?? `Extraído de um valor fixo na coleção do ${converter.tool}.`
+        info.description ?? t('Extraído de um valor fixo na coleção do {tool}.', { tool: converter.tool })
       )
       result.secrets.push({ environmentId: id, variable: info.name, value })
     }
@@ -1345,7 +1347,7 @@ export function convertPostman(sources: PostmanSource[]): PostmanImportResult {
         variables[info.name] = variable(
           '',
           info.secret,
-          info.description ?? `Usada na coleção, sem valor no ${converter.tool}.`
+          info.description ?? t('Usada na coleção, sem valor no {tool}.', { tool: converter.tool })
         )
       }
     }
@@ -1353,7 +1355,7 @@ export function convertPostman(sources: PostmanSource[]): PostmanImportResult {
       result.environments.push({
         $schema: ENVIRONMENT_SCHEMA,
         id,
-        name: `${name} (variáveis da coleção)`,
+        name: t('{name} (variáveis da coleção)', { name }),
         variables
       })
     }
@@ -1381,7 +1383,7 @@ function scrubScripts(result: PostmanImportResult, warn: (source: string, messag
       }
       if (!found.size) continue
       scripts![phase] = code
-      warn(source, `o script ${phase} tinha o valor de ${[...found].map((v) => `{{${v}}}`).join(', ')}; ficou a referência, e o valor só no vault.`)
+      warn(source, t('o script {phase} tinha o valor de {x2}; ficou a referência, e o valor só no vault.', { phase, x2: [...found].map((v) => `{{${v}}}`).join(', ') }))
     }
   }
   for (const c of result.connectors) {

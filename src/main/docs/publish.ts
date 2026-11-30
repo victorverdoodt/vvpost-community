@@ -18,6 +18,7 @@ import type { FlowCatalog } from '@vvpost/core/types'
 import type { PublishOutlineNode, PublishPrepared, PublishTargetsState } from '@shared/ipc'
 import { controlPlane, recordActivity } from '../enterprise/control-plane'
 import { safeOpen } from '../enterprise/identity'
+import { t } from '../i18n'
 
 /**
  * "Enviar para…" da Documentação no main process. O renderer só escolhe o destino, desenha os
@@ -62,7 +63,7 @@ async function publishers(deps: PublishDeps): Promise<DocsPublisher[]> {
   const { createFolderPublisher, htmlExporter, pluginExporter, workspaceExportFolder } = await import('@vvpost/core/docs/export')
   const folder = async (target: { destination: string }) => {
     const dir = await deps.dir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     return workspaceExportFolder(dir, target.destination)
   }
   const plugins = (await deps.pluginExporters?.().catch(() => [])) ?? []
@@ -89,7 +90,7 @@ export function createPublishService(deps: PublishDeps) {
 
   async function workspaceDir(): Promise<string> {
     const dir = await deps.dir()
-    if (!dir) throw new Error('Nenhum workspace aberto.')
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
     return dir
   }
 
@@ -97,11 +98,11 @@ export function createPublishService(deps: PublishDeps) {
     const dir = await workspaceDir()
     const { diagramFormat, loadPublishConfig, PUBLISH_CONFIG_FILE } = await docs()
     const loaded = await loadPublishConfig(dir)
-    if (!loaded.config) throw new Error(loaded.issues[0] ? `${loaded.issues[0].file}: ${loaded.issues[0].message}` : `${PUBLISH_CONFIG_FILE} não existe no workspace.`)
-    const target = loaded.config.targets.find((t) => t.id === targetId)
-    if (!target) throw new Error(`destino "${targetId}" não existe em ${PUBLISH_CONFIG_FILE}`)
+    if (!loaded.config) throw new Error(loaded.issues[0] ? `${loaded.issues[0].file}: ${loaded.issues[0].message}` : t('{PUBLISH_CONFIG_FILE} não existe no workspace.', { PUBLISH_CONFIG_FILE }))
+    const target = loaded.config.targets.find((tt) => tt.id === targetId)
+    if (!target) throw new Error(t('destino "{targetId}" não existe em {PUBLISH_CONFIG_FILE}', { targetId, PUBLISH_CONFIG_FILE }))
     const publisher = (await publishers(deps)).find((p) => p.id === target.provider)
-    if (!publisher) throw new Error(`Nenhum publicador "${target.provider}" disponível: vem do VVPost Enterprise ou de um plugin (Extensions Hub).`)
+    if (!publisher) throw new Error(t('Nenhum publicador "{provider}" disponível: vem do VVPost Enterprise ou de um plugin (Extensions Hub).', { provider: target.provider }))
     const ref = { id: target.id, name: target.name ?? target.id, provider: target.provider, destination: target.destination, diagrams: diagramFormat(target) }
     return { dir, loaded, target, ref, publisher }
   }
@@ -113,9 +114,9 @@ export function createPublishService(deps: PublishDeps) {
       const [{ loadPublishConfig, diagramFormat }, list] = await Promise.all([docs(), publishers(deps)])
       const loaded = await loadPublishConfig(dir)
       const targets = await Promise.all(
-        (loaded.config?.targets ?? []).map(async (t) => {
-          const p = list.find((x) => x.id === t.provider)
-          const ref = { id: t.id, name: t.name ?? t.id, provider: t.provider, destination: t.destination, diagrams: diagramFormat(t) }
+        (loaded.config?.targets ?? []).map(async (tt) => {
+          const p = list.find((x) => x.id === tt.provider)
+          const ref = { id: tt.id, name: tt.name ?? tt.id, provider: tt.provider, destination: tt.destination, diagrams: diagramFormat(tt) }
           let session: PublisherSession | undefined
           if (p) session = await p.session(ref).then(cleanSession, (err: Error) => ({ status: 'unavailable' as const, message: err.message }))
           return { ...ref, available: p !== undefined, ...(p && { providerTitle: p.title }), ...(p?.local && { local: true }), ...(session && { session }) }
@@ -134,10 +135,10 @@ export function createPublishService(deps: PublishDeps) {
       const dir = await workspaceDir()
       const { PUBLISH_CONFIG_FILE, starterPublishConfig } = await docs()
       const { workspaceWritePath } = await import('@vvpost/core/docs/compose')
-      if (!(await publishers(deps)).some((p) => p.id === provider)) throw new Error(`publicador "${provider}" não está disponível`)
-      if (!destination.trim() || destination.length > 500) throw new Error('destino inválido')
+      if (!(await publishers(deps)).some((p) => p.id === provider)) throw new Error(t('publicador "{provider}" não está disponível', { provider }))
+      if (!destination.trim() || destination.length > 500) throw new Error(t('destino inválido'))
       const path = await workspaceWritePath(dir, PUBLISH_CONFIG_FILE)
-      if (await readFile(path, 'utf8').then(() => true, () => false)) throw new Error(`${PUBLISH_CONFIG_FILE} já existe`)
+      if (await readFile(path, 'utf8').then(() => true, () => false)) throw new Error(t('{PUBLISH_CONFIG_FILE} já existe', { PUBLISH_CONFIG_FILE }))
       await writeFile(path, `${JSON.stringify(starterPublishConfig(provider, destination.trim()), null, 2)}\n`, { encoding: 'utf8', flag: 'wx' })
       return { file: PUBLISH_CONFIG_FILE }
     },
@@ -186,7 +187,7 @@ export function createPublishService(deps: PublishDeps) {
     /** Publica o que a pessoa confirmou e grava os ids no vvpost.publish.json. */
     async apply(id: string, approval: PublishApproval): Promise<PublishResult & { recorded: boolean; warning?: string }> {
       const prepared = active(id)
-      if (!prepared.plan) throw new Error('Monte o plano antes de publicar.')
+      if (!prepared.plan) throw new Error(t('Monte o plano antes de publicar.'))
       const { publisher } = await targetAndPublisher(prepared.bundle.target.id)
       const clean = cleanApproval(approval, prepared.plan)
       const started = Date.now()
@@ -221,7 +222,7 @@ export function createPublishService(deps: PublishDeps) {
 }
 
 function active(id: string) {
-  if (!current || current.id !== id) throw new Error('A publicação mudou ou expirou; monte o plano de novo.')
+  if (!current || current.id !== id) throw new Error(t('A publicação mudou ou expirou; monte o plano de novo.'))
   return current
 }
 

@@ -6,6 +6,7 @@ import { isBaseFlow } from '@vvpost/core/flows/inherit'
 import type { Flow } from '@vvpost/schemas'
 import type { RemoteRun, RemoteRunPoll, RemoteRunPreview, RemoteRunSelection, RemoteRunTarget } from '@shared/ipc'
 import { controlPlane, sharedConnectors } from './control-plane'
+import { t } from '../i18n'
 
 /** Os mesmos limites do Control Plane (RunService), conferidos antes de enviar. */
 const MAX_FILES = 2000
@@ -18,7 +19,7 @@ export const isFinal = (status: string): boolean => FINAL.has(status)
 
 async function runs() {
   const ext = (await controlPlane())?.runs
-  if (!ext) throw new Error('Execução remota precisa do VVPost Enterprise com um Control Plane configurado.')
+  if (!ext) throw new Error(t('Execução remota precisa do VVPost Enterprise com um Control Plane configurado.'))
   return ext
 }
 
@@ -35,7 +36,7 @@ export async function remoteRunTarget(): Promise<RemoteRunTarget | null> {
 export async function previewRemoteRun(dir: string, selection: RemoteRunSelection): Promise<RemoteRunPreview> {
   const ext = await runs()
   const [target, files] = await Promise.all([ext.target(), workspaceBundle(dir)])
-  if (!target) throw new Error('Execução remota precisa de um projeto no Control Plane.')
+  if (!target) throw new Error(t('Execução remota precisa de um projeto no Control Plane.'))
   const docs = Object.entries(files) as [string, Record<string, unknown>][]
   const environments = docs
     .filter(([path]) => path.startsWith('environments/'))
@@ -102,9 +103,9 @@ export async function workspaceBundle(dir: string): Promise<Record<string, unkno
   const files: Record<string, unknown> = {}
   let bytes = 0
   const add = (path: string, doc: unknown) => {
-    if (Object.keys(files).length >= MAX_FILES) throw new Error(`O workspace passa de ${MAX_FILES} arquivos para a execução remota.`)
+    if (Object.keys(files).length >= MAX_FILES) throw new Error(t('O workspace passa de {MAX_FILES} arquivos para a execução remota.', { MAX_FILES }))
     bytes += Buffer.byteLength(path) + Buffer.byteLength(JSON.stringify(doc))
-    if (bytes > MAX_BYTES) throw new Error('O workspace passa de 5 MB para a execução remota.')
+    if (bytes > MAX_BYTES) throw new Error(t('O workspace passa de 5 MB para a execução remota.'))
     files[path] = doc
   }
   const read = async (abs: string): Promise<unknown> => {

@@ -7,6 +7,7 @@ import { connectorToFlows } from '@vvpost/core/flows/inherit'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { applyProjectOps, type ApplyOptions } from './apply'
 import type { ProjectApplyResult, ProjectOp } from './ops'
+import { t } from '../i18n'
 
 const CONNECTOR_SUFFIX = '.connector.vvpost.json'
 
@@ -32,27 +33,27 @@ export async function planMigration(dir: string, only?: readonly string[]): Prom
   const plan: MigrationPlan = { ops: [], converted: [], schemas: [], skipped: [] }
   const docs: (Connector | Flow)[] = []
   for (const id of only ?? []) {
-    if (!ws.connectors.has(id)) plan.skipped.push({ id, reason: 'não existe no workspace' })
+    if (!ws.connectors.has(id)) plan.skipped.push({ id, reason: t('não existe no workspace') })
   }
   for (const [id, file] of ws.connectorFiles) {
     if (only && !only.includes(id)) continue
     if (ws.shared?.has(id)) {
-      if (only) plan.skipped.push({ id, file, reason: `é de ${ws.shared.get(id)}, só leitura aqui` })
+      if (only) plan.skipped.push({ id, file, reason: t('é de {x1}, só leitura aqui', { x1: ws.shared.get(id) }) })
       continue
     }
     if (ws.flowSources?.has(id) || !file.endsWith(CONNECTOR_SUFFIX)) {
-      if (only) plan.skipped.push({ id, file, reason: 'já é um fluxo-base' })
+      if (only) plan.skipped.push({ id, file, reason: t('já é um fluxo-base') })
       continue
     }
     // O documento como está no arquivo: os endpoints que vêm de fluxos não entram na conta.
     const raw = validateConnector(JSON.parse(await readFile(join(dir, file), 'utf8')))
     if (raw.ok) docs.push(raw.value)
     if (!raw.ok) {
-      plan.skipped.push({ id, file, reason: 'o arquivo não passa no schema' })
+      plan.skipped.push({ id, file, reason: t('o arquivo não passa no schema') })
       continue
     }
     const { unsupported } = connectorToFlows(raw.value)
-    if (unsupported.length) plan.skipped.push({ id, file, reason: `ainda não cabe no formato de fluxos: ${unsupported.join('; ')}` })
+    if (unsupported.length) plan.skipped.push({ id, file, reason: t('ainda não cabe no formato de fluxos: {x1}', { x1: unsupported.join('; ') }) })
     else {
       plan.ops.push({ op: 'migrateConnector', id })
       plan.converted.push(id)

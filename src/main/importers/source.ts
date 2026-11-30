@@ -4,6 +4,7 @@ import { parse as parseYaml } from 'yaml'
 import type { ImportFolder, ImportText } from './foreign'
 import { isInsomnia } from './insomnia'
 import { isOpenApi } from './openapi'
+import { t } from '../i18n'
 
 /** Arquivos (e respostas) maiores que isso provavelmente não são coleções nem specs, ou travariam a conversão. */
 export const MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -27,13 +28,13 @@ export function parseImportText(text: string, file: string): unknown {
     } catch (err) {
       const data = tryYaml(content)
       if (isOpenApi(data) || isInsomnia(data)) return data
-      throw new Error(`JSON inválido (${(err as Error).message})`)
+      throw new Error(t('JSON inválido ({message})', { message: (err as Error).message }))
     }
   }
   try {
     return parseYaml(content, { maxAliasCount: 1000 })
   } catch (err) {
-    throw new Error(`YAML inválido (${(err as Error).message.split('\n')[0]})`)
+    throw new Error(t('YAML inválido ({x1})', { x1: (err as Error).message.split('\n')[0] }))
   }
 }
 
@@ -49,7 +50,7 @@ function tryYaml(text: string): unknown {
 export async function readImportFile(path: string): Promise<unknown> {
   const info = await stat(path)
   if (info.isDirectory()) return readImportFolder(path)
-  if (info.size > MAX_FILE_BYTES) throw new Error('arquivo maior que 50 MB')
+  if (info.size > MAX_FILE_BYTES) throw new Error(t('arquivo maior que 50 MB'))
   return parseImportText(await readFile(path, 'utf8'), basename(path))
 }
 
@@ -72,34 +73,34 @@ export async function readImportFolder(dir: string): Promise<ImportFolder> {
         continue
       }
       if (!entry.isFile() || !(/\.bru$/i.test(entry.name) || path === 'bruno.json' || path === '.env')) continue
-      if (++count > MAX_FOLDER_FILES) throw new Error(`a pasta tem mais de ${MAX_FOLDER_FILES} arquivos .bru`)
+      if (++count > MAX_FOLDER_FILES) throw new Error(t('a pasta tem mais de {MAX_FOLDER_FILES} arquivos .bru', { MAX_FOLDER_FILES }))
       const text = await readFile(join(dir, path), 'utf8')
       total += text.length
-      if (total > MAX_FILE_BYTES) throw new Error('a pasta tem mais de 50 MB de arquivos .bru')
+      if (total > MAX_FILE_BYTES) throw new Error(t('a pasta tem mais de 50 MB de arquivos .bru'))
       files[path] = text
     }
   }
   await walk('')
   if (!Object.keys(files).some((p) => p.endsWith('.bru') || p === 'bruno.json')) {
-    throw new Error('a pasta não é uma coleção do Bruno (sem bruno.json nem arquivos .bru)')
+    throw new Error(t('a pasta não é uma coleção do Bruno (sem bruno.json nem arquivos .bru)'))
   }
   return { $folder: files, name: basename(dir) }
 }
 
 /** Baixa uma spec (ou coleção) por HTTP(S), com timeout e limite de tamanho. */
 export async function fetchImportUrl(url: string): Promise<unknown> {
-  if (!isUrl(url)) throw new Error('a URL precisa começar com http:// ou https://')
+  if (!isUrl(url)) throw new Error(t('a URL precisa começar com http:// ou https://'))
   let res: Response
   try {
     res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { accept: 'application/json, application/yaml, text/yaml, text/xml, application/xml, */*' } })
   } catch (err) {
     const cause = (err as { cause?: { message?: string } }).cause?.message
-    throw new Error(`não foi possível baixar ${url}: ${cause ?? (err as Error).message}`)
+    throw new Error(t('não foi possível baixar {url}: {x2}', { url, x2: cause ?? (err as Error).message }))
   }
   if (!res.ok) throw new Error(`${url} respondeu ${res.status}`)
-  if (Number(res.headers.get('content-length') ?? 0) > MAX_FILE_BYTES) throw new Error('resposta maior que 50 MB')
+  if (Number(res.headers.get('content-length') ?? 0) > MAX_FILE_BYTES) throw new Error(t('resposta maior que 50 MB'))
   const text = await res.text()
-  if (text.length > MAX_FILE_BYTES) throw new Error('resposta maior que 50 MB')
+  if (text.length > MAX_FILE_BYTES) throw new Error(t('resposta maior que 50 MB'))
   const type = res.headers.get('content-type') ?? ''
   const name = /ya?ml/i.test(type) ? 'spec.yaml' : (new URL(url).pathname.split('/').pop() || 'spec.json')
   return parseImportText(text, name)

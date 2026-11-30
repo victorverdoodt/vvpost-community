@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { BrowserWindow } from 'electron'
 import type { PrintLayout } from '@vvpost/core/docs/theme'
 import { htmlToPdf, MAX_PDF_HTML_BYTES, printDocument } from './pdf'
+import { t } from '../i18n'
 
 /** Pedido de impressão gravado por quem roda fora do Electron (o export_docs do MCP). */
 export interface PrintJob {
@@ -48,7 +49,7 @@ export async function runPrintJob(jobFile: string): Promise<void> {
   } finally {
     win.destroy()
   }
-  if (Buffer.byteLength(html) > MAX_PDF_HTML_BYTES) throw new Error('documento grande demais para o PDF')
+  if (Buffer.byteLength(html) > MAX_PDF_HTML_BYTES) throw new Error(t('documento grande demais para o PDF'))
   const pdf = await htmlToPdf(printDocument(job.title, html, job.layout), job.layout)
   await writeFile(job.out, pdf)
 }
@@ -85,6 +86,6 @@ async function loadPrintPage(win: BrowserWindow): Promise<void> {
   if (devServerUrl) return win.loadURL(`${devServerUrl}/print.html`)
   // Este módulo vai num chunk (out/main/chunks): a página fica em out/renderer.
   const page = [join(__dirname, '../renderer/print.html'), join(__dirname, '../../renderer/print.html')].find((p) => existsSync(p))
-  if (!page) throw new Error('print.html não está no build')
+  if (!page) throw new Error(t('print.html não está no build'))
   await win.loadFile(page)
 }

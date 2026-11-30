@@ -38,6 +38,7 @@ import { mergeSecrets, readSecretsStore, type SecretValue, type SecretsStore } f
 import { aiGuard, connectorFingerprints, reviewReasons } from './guard'
 import { ProjectOpError, type ProjectApplyResult, type ProjectChange, type ProjectOp, type ProjectOpIssue } from './ops'
 import { addReviewMarks } from './review'
+import { t } from '../i18n'
 
 export const CONNECTOR_SUFFIX = '.connector.vvpost.json'
 export const DOCS_SUFFIX = '.connector.vvpost.md'
@@ -144,14 +145,14 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     review: []
   }
   if (ops.length > MAX_OPS) {
-    result.errors.push({ op: -1, message: `${ops.length} operações no lote; o limite é ${MAX_OPS}` })
+    result.errors.push({ op: -1, message: t('{length} operações no lote; o limite é {MAX_OPS}', { length: ops.length, MAX_OPS }) })
     return result
   }
   if (options.expect) {
     const conflicts: NonNullable<ProjectApplyResult['conflicts']> = []
     for (const [path, expected] of Object.entries(options.expect)) {
       if (isAbsolute(path) || normalize(path).split(/[\\/]/).includes('..')) {
-        result.errors.push({ op: -1, message: `expect: caminho fora do projeto: ${path}` })
+        result.errors.push({ op: -1, message: t('expect: caminho fora do projeto: {path}', { path }) })
         continue
       }
       const actual = versionOf(await diskText(join(dir, path)))
@@ -202,7 +203,7 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     changes.map((c) => ({ path: c.path, content: c.after ?? null })),
     pending
   )
-  if (leaks.length) result.errors.push({ op: -1, message: describeLeaks(leaks).replace(/^Commit bloqueado/, 'Gravação bloqueada') })
+  if (leaks.length) result.errors.push({ op: -1, message: describeLeaks(leaks).replace(/^Commit bloqueado/, t('Gravação bloqueada')) })
   if (options.checkText) {
     for (const c of changes) {
       const had = new Set((c.before ?? '').split('\n'))
@@ -215,10 +216,10 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     // Tirar a marca de dado pessoal é decisão do usuário: com ela, o valor não chega à IA.
     const marked = (texts: (string | null | undefined)[]) => {
       const fields = new Map<string, PiiType>()
-      for (const t of texts) {
-        if (!t) continue
+      for (const tt of texts) {
+        if (!tt) continue
         try {
-          sensitiveFields(JSON.parse(t), fields)
+          sensitiveFields(JSON.parse(tt), fields)
         } catch {
           // não é JSON (página .md): sem schema
         }
@@ -230,7 +231,7 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     if (lost.length) {
       result.errors.push({
         op: -1,
-        message: `a IA não tira a marca x-sensitive (dado pessoal) de ${lost.join(', ')}: quem tira é o usuário, no app ou no arquivo`
+        message: t('a IA não tira a marca x-sensitive (dado pessoal) de {x1}: quem tira é o usuário, no app ou no arquivo', { x1: lost.join(', ') })
       })
     }
   }
@@ -351,7 +352,7 @@ async function loadDraft(dir: string): Promise<Draft> {
       const id = (doc as { id?: unknown } | null)?.id
       if (!r.ok && typeof id === 'string') {
         const issues = r.issues.map((x) => `${x.path} ${x.message}`).join('; ')
-        draft.invalidEnvironments.set(id, `${file} não passa no schema (${issues}); corrija o arquivo antes de editar o ambiente`)
+        draft.invalidEnvironments.set(id, t('{file} não passa no schema ({issues}); corrija o arquivo antes de editar o ambiente', { file, issues }))
       }
       continue
     }
@@ -402,8 +403,8 @@ function schemaEntry(draft: Draft, name: string): Entry<JsonSchema> {
   const entry = draft.schemas.get(name)
   if (entry) return entry
   const from = draft.readOnlySchemas.get(name)
-  if (from) throw new OpError(`o schema "${name}" é de ${from.shared} (${from.file}) e aqui é só leitura: edite onde ele está, ou crie um "${name}" no projeto com upsertSchema`)
-  throw new OpError(`o schema "${name}" não existe (schemas do projeto: ${[...draft.schemas.keys()].join(', ') || 'nenhum'})`)
+  if (from) throw new OpError(t('o schema "{name}" é de {shared} ({file}) e aqui é só leitura: edite onde ele está, ou crie um "{name4}" no projeto com upsertSchema', { name, shared: from.shared, file: from.file, name4: name }))
+  throw new OpError(t('o schema "{name}" não existe (schemas do projeto: {x2})', { name, x2: [...draft.schemas.keys()].join(', ') || 'nenhum' }))
 }
 
 /** Quem cita o schema: "conector <id>", "fluxo <id>" ou "schema <nome>". */
@@ -438,7 +439,7 @@ const EMPTY_BY_TYPE: Record<string, unknown> = { string: '', integer: 0, number:
  * caminhos de objeto ("a.b"); o exemplo que já tem o campo fica como está.
  */
 function fillSchemaExamples(draft: Draft, name: string, path: string, field: BodyFieldSpec | null, op: number): void {
-  if (path.includes('[')) throw new OpError('fillExamples vale para caminhos de objeto ("a.b"), não de lista')
+  if (path.includes('[')) throw new OpError(t('fillExamples vale para caminhos de objeto ("a.b"), não de lista'))
   const keys = path.split('.')
   const value = field && (field.example !== undefined ? field.example : (EMPTY_BY_TYPE[String(field.type)] ?? null))
   const lookup = schemaLookup(draft)
@@ -518,7 +519,7 @@ const clone = <T>(v: T): T => structuredClone(v)
 
 function readOnlyRefused(draft: Draft, id: string): void {
   const from = draft.readOnly.get(id)
-  if (from) throw new OpError(`"${id}" é de ${from} e aqui é só leitura: edite onde ele está, ou crie outro id com "extends": "${id}"`)
+  if (from) throw new OpError(t('"{id}" é de {from} e aqui é só leitura: edite onde ele está, ou crie outro id com "extends": "{id3}"', { id, from, id3: id }))
 }
 
 function connectorEntry(draft: Draft, id: string): Entry<Connector> {
@@ -531,10 +532,10 @@ function connectorEntry(draft: Draft, id: string): Entry<Connector> {
     const endpoint = id.slice(dot + 1)
     if (owner?.doc.endpoints?.some((x) => x.id === endpoint)) {
       throw new OpError(
-        `conector "${id}" não existe: é o endpoint "${endpoint}" do conector "${id.slice(0, dot)}"; mude-o com upsertEndpoint, setBodyField ou setBodySchema { connectorId: "${id.slice(0, dot)}", endpointId: "${endpoint}" }`
+        t('conector "{id}" não existe: é o endpoint "{endpoint}" do conector "{parent}"; mude-o com upsertEndpoint, setBodyField ou setBodySchema {args}', { id, endpoint, parent: id.slice(0, dot), args: `{ connectorId: "${id.slice(0, dot)}", endpointId: "${endpoint}" }` })
       )
     }
-    throw new OpError(`conector "${id}" não existe`)
+    throw new OpError(t('conector "{id}" não existe', { id }))
   }
   return e
 }
@@ -558,7 +559,7 @@ function openFlowBase(draft: Draft, id: string): Entry<Connector> | undefined {
   const compiled = compileFlows([base, ...children].map((f) => ({ flow: f.doc, file: f.file })), catalog)
   const connector = compiled.bases[0]?.connector
   if (!connector || compiled.issues.length) {
-    throw new OpError(`"${id}" é um fluxo-base (${baseFile}) com problema (${compiled.issues.map((x) => x.message).join('; ')}): corrija o fluxo com upsertFlow`)
+    throw new OpError(t('"{id}" é um fluxo-base ({baseFile}) com problema ({x3}): corrija o fluxo com upsertFlow', { id, baseFile, x3: compiled.issues.map((x) => x.message).join('; ') }))
   }
   const { endpoints: _, ...own } = connector
   const backing: FlowBacking = { base, requests: new Map(), connector: own, endpoints: new Map() }
@@ -601,7 +602,7 @@ function closeFlowBases(draft: Draft, errors: ProjectOpIssue[]): void {
     draft.connectors.delete(id)
     const { endpoints = [], ...own } = entry.doc
     if (flows.unsupported.length) {
-      errors.push({ op: entry.op, message: `"${id}" é um fluxo-base e o fluxo ainda não guarda: ${flows.unsupported.join('; ')}` })
+      errors.push({ op: entry.op, message: t('"{id}" é um fluxo-base e o fluxo ainda não guarda: {x2}', { id, x2: flows.unsupported.join('; ') }) })
       continue
     }
     const { base } = backing
@@ -664,7 +665,7 @@ function closeFlowBases(draft: Draft, errors: ProjectOpIssue[]): void {
     for (const [index, endpoint] of endpoints.entries()) {
       const request = requests[index]!
       if (draft.flows.has(request.doc.id)) {
-        errors.push({ op: entry.op, message: `o endpoint "${endpoint.id}" de "${id}" e o fluxo "${request.doc.id}" que já existe teriam o mesmo id` })
+        errors.push({ op: entry.op, message: t('o endpoint "{id}" de "{id2}" e o fluxo "{id3}" que já existe teriam o mesmo id', { id: endpoint.id, id2: id, id3: request.doc.id }) })
         continue
       }
       draft.flows.set(request.doc.id, request)
@@ -680,15 +681,15 @@ function closeFlowBases(draft: Draft, errors: ProjectOpIssue[]): void {
 function endpointOf(draft: Draft, entry: Entry<Connector>, endpointId: string): Endpoint {
   const e = entry.doc.endpoints?.find((x) => x.id === endpointId)
   const flow = draft.flowSources.get(`${entry.doc.id}/${endpointId}`)
-  if (!e && flow) throw new OpError(`o endpoint "${endpointId}" de "${entry.doc.id}" é um fluxo de requisição (${flow}): edite o fluxo com upsertFlow`)
-  if (!e) throw new OpError(`endpoint "${endpointId}" não existe em "${entry.doc.id}"`)
+  if (!e && flow) throw new OpError(t('o endpoint "{endpointId}" de "{id}" é um fluxo de requisição ({flow}): edite o fluxo com upsertFlow', { endpointId, id: entry.doc.id, flow }))
+  if (!e) throw new OpError(t('endpoint "{endpointId}" não existe em "{id}"', { endpointId, id: entry.doc.id }))
   return e
 }
 
 /** Um endpoint novo não pode ter o id de um fluxo de requisição do mesmo conector. */
 function endpointOfFlowRefused(draft: Draft, connectorId: string, endpointId: string): void {
   const flow = draft.flowSources.get(`${connectorId}/${endpointId}`)
-  if (flow) throw new OpError(`"${connectorId}" já tem o endpoint "${endpointId}" no fluxo de requisição ${flow}`)
+  if (flow) throw new OpError(t('"{connectorId}" já tem o endpoint "{endpointId}" no fluxo de requisição {flow}', { connectorId, endpointId, flow }))
 }
 
 /** Fluxos que herdam do conector (extends). */
@@ -704,7 +705,7 @@ function touch<T>(entry: Entry<T>, op: number): void {
 function cleanPath(target: string, suffix: string, what: string): string {
   const clean = normalize(target)
   if (isAbsolute(target) || clean.startsWith('..') || clean.split(sep).some((p) => p.startsWith('.') && p !== '.') || !clean.endsWith(suffix)) {
-    throw new OpError(`caminho de ${what} inválido: ${target} (relativo ao workspace, terminado em ${suffix})`)
+    throw new OpError(t('caminho de {what} inválido: {target} (relativo ao workspace, terminado em {suffix})', { what, target, suffix }))
   }
   return clean.split(sep).join('/')
 }
@@ -716,7 +717,7 @@ function environmentEntry(draft: Draft, id: string): Entry<Environment> {
   const inProject = isProjectDir(draft.dir)
   throw new OpError(
     draft.invalidEnvironments.get(id) ??
-      `ambiente "${id}" não existe${inProject ? ' neste projeto; para complementar um ambiente do Compartilhado, crie antes upsertEnvironment com o mesmo id (as variáveis do projeto se somam às da raiz)' : ''}`
+      t('ambiente "{id}" não existe{x2}', { id, x2: inProject ? t(' neste projeto; para complementar um ambiente do Compartilhado, crie antes upsertEnvironment com o mesmo id (as variáveis do projeto se somam às da raiz)') : '' })
   )
 }
 
@@ -739,11 +740,11 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
   switch (op.op) {
     case 'upsertConnector': {
       const doc = clone(op.connector)
-      if (!doc || typeof doc !== 'object' || typeof doc.id !== 'string') throw new OpError('connector precisa de um id')
+      if (!doc || typeof doc !== 'object' || typeof doc.id !== 'string') throw new OpError(t('connector precisa de um id'))
       delete doc.$schema
       readOnlyRefused(draft, doc.id)
       const existing = draft.connectors.get(doc.id) ?? openFlowBase(draft, doc.id)
-      if (existing?.asFlows && op.file) throw new OpError(`"${doc.id}" é um fluxo-base (${existing.file}): o arquivo é o do fluxo`)
+      if (existing?.asFlows && op.file) throw new OpError(t('"{id}" é um fluxo-base ({file}): o arquivo é o do fluxo', { id: doc.id, file: existing.file }))
       const file = op.file ? cleanPath(op.file, CONNECTOR_SUFFIX, 'conector') : (existing?.file ?? `connectors/${doc.id}${CONNECTOR_SUFFIX}`)
       if (existing) {
         if (file !== existing.file) moveFile(draft, existing, file)
@@ -771,14 +772,14 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     case 'moveConnector': {
       const entry = connectorEntry(draft, op.id)
       if (entry.asFlows && ((op.newId && op.newId !== op.id) || op.file)) {
-        throw new OpError(`"${op.id}" é um fluxo-base (${entry.file}): renomeie ou mova o fluxo com upsertFlow`)
+        throw new OpError(t('"{id}" é um fluxo-base ({file}): renomeie ou mova o fluxo com upsertFlow', { id: op.id, file: entry.file }))
       }
       if (op.extends !== undefined) {
         if (op.extends === null) delete entry.doc.extends
         else entry.doc.extends = op.extends
       }
       if (op.newId && op.newId !== op.id) {
-        if (draft.connectors.has(op.newId) || draft.flowSources.has(op.newId) || draft.readOnly.has(op.newId)) throw new OpError(`já existe um conector "${op.newId}"`)
+        if (draft.connectors.has(op.newId) || draft.flowSources.has(op.newId) || draft.readOnly.has(op.newId)) throw new OpError(t('já existe um conector "{newId}"', { newId: op.newId }))
         draft.connectors.delete(op.id)
         entry.doc.id = op.newId
         draft.connectors.set(op.newId, entry)
@@ -806,20 +807,20 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const entry = connectorEntry(draft, op.id)
       const children = [...draft.connectors.values()].filter((c) => c.doc.extends === op.id).map((c) => c.doc.id)
       children.push(...flowsExtending(draft, op.id))
-      if (children.length) throw new OpError(`"${op.id}" tem filhos (${children.join(', ')}); mova ou apague os filhos antes`)
+      if (children.length) throw new OpError(t('"{id}" tem filhos ({x2}); mova ou apague os filhos antes', { id: op.id, x2: children.join(', ') }))
       draft.connectors.delete(op.id)
       draft.deleted.set(entry.from ?? entry.file, i)
       if (entry.from) draft.deleted.set(entry.file, i)
       for (const request of entry.asFlows?.requests.values() ?? []) draft.deleted.set(request.file, i)
       draft.docs.set(docsFileOf(entry.file), { text: null, op: i })
       const users = flowsUsing(draft, op.id)
-      if (users.length) warnings.push({ op: i, message: `os fluxos ${users.join(', ')} usam "${op.id}"` })
+      if (users.length) warnings.push({ op: i, message: t('os fluxos {x1} usam "{id}"', { x1: users.join(', '), id: op.id }) })
       return
     }
     case 'upsertEndpoint': {
       const entry = connectorEntry(draft, op.connectorId)
       const endpoint = clone(op.endpoint)
-      if (!endpoint || typeof endpoint.id !== 'string') throw new OpError('endpoint precisa de um id')
+      if (!endpoint || typeof endpoint.id !== 'string') throw new OpError(t('endpoint precisa de um id'))
       endpointOfFlowRefused(draft, op.connectorId, endpoint.id)
       const list = (entry.doc.endpoints ??= [])
       const at = list.findIndex((e) => e.id === endpoint.id)
@@ -844,7 +845,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const to = op.toConnectorId ? connectorEntry(draft, op.toConnectorId) : from
       const newId = op.newId ?? endpoint.id
       if ((to !== from || newId !== endpoint.id) && to.doc.endpoints?.some((e) => e.id === newId)) {
-        throw new OpError(`já existe o endpoint "${newId}" em "${to.doc.id}"`)
+        throw new OpError(t('já existe o endpoint "{newId}" em "{id}"', { newId, id: to.doc.id }))
       }
       endpointOfFlowRefused(draft, to.doc.id, newId)
       from.doc.endpoints = from.doc.endpoints!.filter((e) => e !== endpoint)
@@ -865,14 +866,14 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       if (!entry.doc.endpoints.length) delete entry.doc.endpoints
       touch(entry, i)
       const users = flowsUsing(draft, op.connectorId, op.endpointId)
-      if (users.length) warnings.push({ op: i, message: `os fluxos ${users.join(', ')} usam o endpoint "${op.endpointId}"` })
+      if (users.length) warnings.push({ op: i, message: t('os fluxos {x1} usam o endpoint "{endpointId}"', { x1: users.join(', '), endpointId: op.endpointId }) })
       return
     }
     case 'upsertScenario': {
       const entry = connectorEntry(draft, op.connectorId)
       const endpoint = endpointOf(draft, entry, op.endpointId)
       const scenario = clone(op.scenario)
-      if (!scenario || typeof scenario.id !== 'string') throw new OpError('scenario precisa de um id')
+      if (!scenario || typeof scenario.id !== 'string') throw new OpError(t('scenario precisa de um id'))
       const list = (endpoint.scenarios ??= [])
       const at = list.findIndex((s) => s.id === scenario.id)
       if (at >= 0) list[at] = scenario
@@ -885,7 +886,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const endpoint = endpointOf(draft, entry, op.endpointId)
       const before = endpoint.scenarios?.length ?? 0
       endpoint.scenarios = (endpoint.scenarios ?? []).filter((s) => s.id !== op.scenarioId)
-      if (endpoint.scenarios.length === before) throw new OpError(`cenário "${op.scenarioId}" não existe em "${op.endpointId}"`)
+      if (endpoint.scenarios.length === before) throw new OpError(t('cenário "{scenarioId}" não existe em "{endpointId}"', { scenarioId: op.scenarioId, endpointId: op.endpointId }))
       if (!endpoint.scenarios.length) delete endpoint.scenarios
       touch(entry, i)
       return
@@ -896,10 +897,10 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       let schema = op.schema ?? undefined
       if (op.fromBody) {
         const body = bodyValue(endpoint.body)
-        if (body === undefined) throw new OpError(`o endpoint "${op.endpointId}" não tem corpo padrão em JSON para gerar o schema`)
+        if (body === undefined) throw new OpError(t('o endpoint "{endpointId}" não tem corpo padrão em JSON para gerar o schema', { endpointId: op.endpointId }))
         schema = inferBodySchema(body)
       }
-      if (schema !== undefined && (typeof schema !== 'object' || Array.isArray(schema))) throw new OpError('schema precisa ser um objeto JSON Schema')
+      if (schema !== undefined && (typeof schema !== 'object' || Array.isArray(schema))) throw new OpError(t('schema precisa ser um objeto JSON Schema'))
       if (schema) endpoint.bodySchema = clone(schema)
       else delete endpoint.bodySchema
       touch(entry, i)
@@ -913,7 +914,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       if (shared !== undefined) {
         applyOp(draft, { op: 'setSchemaField', name: shared, path: op.path, field: op.field }, i, warnings)
         const users = schemaUsers(draft, shared)
-        warnings.push({ op: i, message: `o corpo de "${op.connectorId}/${op.endpointId}" é o schema compartilhado "${shared}": o campo mudou em ${schemaFile(shared)}, que vale para ${users.join(', ')}` })
+        warnings.push({ op: i, message: t('o corpo de "{connectorId}/{endpointId}" é o schema compartilhado "{shared}": o campo mudou em {x4}, que vale para {x5}', { connectorId: op.connectorId, endpointId: op.endpointId, shared, x4: schemaFile(shared), x5: users.join(', ') }) })
         return
       }
       try {
@@ -929,12 +930,12 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'upsertSchema': {
       if (typeof op.name !== 'string' || !SCHEMA_NAME.test(op.name)) {
-        throw new OpError(`nome de schema inválido: "${String(op.name)}" (letras, números, _, . e -, começando por letra ou _)`)
+        throw new OpError(t('nome de schema inválido: "{x1}" (letras, números, _, . e -, começando por letra ou _)', { x1: String(op.name) }))
       }
-      if (!op.schema || typeof op.schema !== 'object' || Array.isArray(op.schema)) throw new OpError('schema precisa ser um objeto JSON Schema')
+      if (!op.schema || typeof op.schema !== 'object' || Array.isArray(op.schema)) throw new OpError(t('schema precisa ser um objeto JSON Schema'))
       const doc = clone(op.schema)
       if (rootSchemaName(doc) === op.name) {
-        throw new OpError(`o schema "${op.name}" não pode ser só a citação dele mesmo; mande o schema inteiro ou mude um campo com setSchemaField`)
+        throw new OpError(t('o schema "{name}" não pode ser só a citação dele mesmo; mande o schema inteiro ou mude um campo com setSchemaField', { name: op.name }))
       }
       const existing = draft.schemas.get(op.name)
       if (existing) {
@@ -943,7 +944,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         return
       }
       const root = draft.readOnlySchemas.get(op.name)
-      if (root) warnings.push({ op: i, message: `o schema "${op.name}" do projeto passa a valer aqui no lugar do de ${root.shared}` })
+      if (root) warnings.push({ op: i, message: t('o schema "{name}" do projeto passa a valer aqui no lugar do de {shared}', { name: op.name, shared: root.shared }) })
       draft.deleted.delete(schemaFile(op.name))
       draft.schemas.set(op.name, { file: schemaFile(op.name), doc, dirty: true, op: i })
       return
@@ -951,7 +952,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     case 'deleteSchema': {
       const entry = schemaEntry(draft, op.name)
       const users = schemaUsers(draft, op.name)
-      if (users.length) throw new OpError(`o schema "${op.name}" é citado por ${users.join(', ')}; troque as citações antes de apagar`)
+      if (users.length) throw new OpError(t('o schema "{name}" é citado por {x2}; troque as citações antes de apagar', { name: op.name, x2: users.join(', ') }))
       draft.schemas.delete(op.name)
       draft.deleted.set(entry.file, i)
       return
@@ -970,7 +971,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'extractSchemas': {
       const minUses = op.minUses ?? 2
-      if (!Number.isInteger(minUses) || minUses < 1) throw new OpError('minUses precisa ser um inteiro a partir de 1')
+      if (!Number.isInteger(minUses) || minUses < 1) throw new OpError(t('minUses precisa ser um inteiro a partir de 1'))
       const docs: (Entry<Connector> | Entry<Flow>)[] = [...draft.connectors.values(), ...draft.flows.values()]
       const before = docs.map((e) => JSON.stringify(e.doc))
       // Endpoints de spec ainda como vieram dela: o hash acompanha, para a reimportação não ver edição.
@@ -986,14 +987,14 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         draft.schemas.set(name, { file: schemaFile(name), doc: schema, dirty: true, op: i })
       }
       const summary = [...found.uses].map(([name, n]) => `${name} (${n})`).join(', ')
-      warnings.push({ op: i, message: summary ? `schemas compartilhados citados no lugar das cópias: ${summary}` : 'nenhum schema repetido para compartilhar' })
+      warnings.push({ op: i, message: summary ? t('schemas compartilhados citados no lugar das cópias: {summary}', { summary }) : t('nenhum schema repetido para compartilhar') })
       return
     }
     case 'upsertExample': {
       const entry = connectorEntry(draft, op.connectorId)
       const endpoint = endpointOf(draft, entry, op.endpointId)
       const example = clone(op.example)
-      if (!example || typeof example.id !== 'string') throw new OpError('example precisa de um id')
+      if (!example || typeof example.id !== 'string') throw new OpError(t('example precisa de um id'))
       const list = (endpoint.examples ??= [])
       const at = list.findIndex((e) => e.id === example.id)
       if (at >= 0) list[at] = example
@@ -1006,14 +1007,14 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const endpoint = endpointOf(draft, entry, op.endpointId)
       const before = endpoint.examples?.length ?? 0
       endpoint.examples = (endpoint.examples ?? []).filter((e) => e.id !== op.exampleId)
-      if (endpoint.examples.length === before) throw new OpError(`exemplo "${op.exampleId}" não existe em "${op.endpointId}"`)
+      if (endpoint.examples.length === before) throw new OpError(t('exemplo "{exampleId}" não existe em "{endpointId}"', { exampleId: op.exampleId, endpointId: op.endpointId }))
       if (!endpoint.examples.length) delete endpoint.examples
       touch(entry, i)
       return
     }
     case 'upsertEnvironment': {
       const incoming = clone(op.environment)
-      if (!incoming || typeof incoming.id !== 'string') throw new OpError('environment precisa de um id')
+      if (!incoming || typeof incoming.id !== 'string') throw new OpError(t('environment precisa de um id'))
       const existing = draft.environments.get(incoming.id)
       if (!existing && draft.invalidEnvironments.has(incoming.id)) throw new OpError(draft.invalidEnvironments.get(incoming.id)!)
       if (!existing) {
@@ -1061,7 +1062,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         next = { type: 'string', value: REQUIRED_SECRET, isSecret: true }
       } else {
         const value = keepValue ? current!.value : (op.value ?? current?.value ?? '')
-        if (value === REQUIRED_SECRET) throw new OpError(`${op.name}: ${REQUIRED_SECRET} só vale para variáveis secretas`)
+        if (value === REQUIRED_SECRET) throw new OpError(t('{name}: {REQUIRED_SECRET} só vale para variáveis secretas', { name: op.name, REQUIRED_SECRET }))
         next = { type: typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'boolean' : 'string', value } as never
       }
       const description = op.description ?? current?.description
@@ -1080,18 +1081,18 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'deleteVariable': {
       const entry = environmentEntry(draft, op.environmentId)
-      if (!(op.name in entry.doc.variables)) throw new OpError(`variável "${op.name}" não existe em "${op.environmentId}"`)
+      if (!(op.name in entry.doc.variables)) throw new OpError(t('variável "{name}" não existe em "{environmentId}"', { name: op.name, environmentId: op.environmentId }))
       delete entry.doc.variables[op.name]
       touch(entry, i)
       return
     }
     case 'upsertFlow': {
       const doc = clone(op.flow)
-      if (!doc || typeof doc.id !== 'string') throw new OpError('flow precisa de um id')
+      if (!doc || typeof doc.id !== 'string') throw new OpError(t('flow precisa de um id'))
       delete doc.$schema
       // Uma base com o id de um conector só de leitura trocaria, aqui, o que é de outro lugar.
       if (doc.defaults || doc.nodes?.some((n) => n.type === 'request' && n.cache)) readOnlyRefused(draft, doc.id)
-      if (draft.connectors.get(doc.id)?.asFlows) throw new OpError(`"${doc.id}" foi editado como conector neste lote; mande o fluxo em outro lote`)
+      if (draft.connectors.get(doc.id)?.asFlows) throw new OpError(t('"{id}" foi editado como conector neste lote; mande o fluxo em outro lote', { id: doc.id }))
       const existing = draft.flows.get(doc.id)
       const file = op.file ? cleanPath(op.file, FLOW_SUFFIX, 'fluxo') : (existing?.file ?? `flows/${doc.id}${FLOW_SUFFIX}`)
       if (existing) {
@@ -1104,15 +1105,15 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     case 'upsertFlowCase':
     case 'deleteFlowCase': {
       const entry = draft.flows.get(op.flowId)
-      if (!entry) throw new OpError(`fluxo "${op.flowId}" não existe`)
+      if (!entry) throw new OpError(t('fluxo "{flowId}" não existe', { flowId: op.flowId }))
       const cases = [...(entry.doc.cases ?? [])]
       if (op.op === 'deleteFlowCase') {
         const at = cases.findIndex((c) => c.id === op.caseId)
-        if (at < 0) throw new OpError(`caso "${op.caseId}" não existe em "${op.flowId}"`)
+        if (at < 0) throw new OpError(t('caso "{caseId}" não existe em "{flowId}"', { caseId: op.caseId, flowId: op.flowId }))
         cases.splice(at, 1)
       } else {
         const c = clone(op.case)
-        if (!c || typeof c.id !== 'string') throw new OpError('case precisa de um id')
+        if (!c || typeof c.id !== 'string') throw new OpError(t('case precisa de um id'))
         const at = cases.findIndex((x) => x.id === c.id)
         if (at >= 0) cases[at] = c
         else cases.splice(op.index ?? cases.length, 0, c)
@@ -1123,11 +1124,11 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       return
     }
     case 'migrateConnector': {
-      if (draft.flowSources.has(op.id) || draft.connectors.get(op.id)?.asFlows) throw new OpError(`"${op.id}" já é um fluxo-base`)
+      if (draft.flowSources.has(op.id) || draft.connectors.get(op.id)?.asFlows) throw new OpError(t('"{id}" já é um fluxo-base', { id: op.id }))
       const entry = connectorEntry(draft, op.id)
       const catalog = catalogOf(draft)
       const { base, requests, unsupported } = connectorToFlows(entry.doc, chainBasePath(op.id, catalog))
-      if (unsupported.length) throw new OpError(`"${op.id}" ainda não cabe no formato de fluxos: ${unsupported.join('; ')}`)
+      if (unsupported.length) throw new OpError(t('"{id}" ainda não cabe no formato de fluxos: {x2}', { id: op.id, x2: unsupported.join('; ') }))
       catalog.delete(op.id)
       const folder = `flows/${op.id}`
       const files = new Map<Flow, string>([[base, `${folder}/${op.id}${FLOW_SUFFIX}`]])
@@ -1138,11 +1139,11 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         .map((f) => ({ flow: f.doc, file: f.file }))
       const compiled = compileFlows([...[...files].map(([flow, file]) => ({ flow, file })), ...children], catalog)
       if (compiled.issues.length || !compiled.bases[0]) {
-        throw new OpError(`"${op.id}" não converte: ${compiled.issues.map((x) => x.message).join('; ') || 'a base não compila'}`)
+        throw new OpError(t('"{id}" não converte: {x2}', { id: op.id, x2: compiled.issues.map((x) => x.message).join('; ') || t('a base não compila') }))
       }
       for (const [flow] of files) {
         const taken = draft.flows.get(flow.id)
-        if (taken) throw new OpError(`já existe o fluxo "${flow.id}" (${taken.file})`)
+        if (taken) throw new OpError(t('já existe o fluxo "{id}" ({file})', { id: flow.id, file: taken.file }))
       }
       draft.connectors.delete(op.id)
       draft.deleted.set(entry.from ?? entry.file, i)
@@ -1162,21 +1163,21 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'deleteFlow': {
       const entry = draft.flows.get(op.id)
-      if (!entry) throw new OpError(`fluxo "${op.id}" não existe`)
+      if (!entry) throw new OpError(t('fluxo "{id}" não existe', { id: op.id }))
       draft.flows.delete(op.id)
       draft.deleted.set(entry.file, i)
       return
     }
     case 'writeDoc': {
       const entry = connectorEntry(draft, op.connectorId)
-      if (typeof op.markdown !== 'string') throw new OpError('markdown precisa ser texto')
+      if (typeof op.markdown !== 'string') throw new OpError(t('markdown precisa ser texto'))
       draft.docs.set(docsFileOf(entry.file), { text: op.markdown === '' ? null : op.markdown, op: i })
       return
     }
     case 'storeSecret': {
       const env = environmentEntry(draft, op.environmentId)
       if (!env.doc.variables[op.variable]?.isSecret) {
-        throw new OpError(`"${op.variable}" não é uma variável secreta de "${op.environmentId}"; crie com setVariable secret: true`)
+        throw new OpError(t('"{variable}" não é uma variável secreta de "{environmentId}"; crie com setVariable secret: true', { variable: op.variable, environmentId: op.environmentId }))
       }
       draft.secrets.push({
         value: { environmentId: op.environmentId, variable: op.variable, value: op.value },
@@ -1186,7 +1187,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       return
     }
     default:
-      throw new OpError(`operação desconhecida: ${String((op as { op?: unknown }).op)}`)
+      throw new OpError(t('operação desconhecida: {x1}', { x1: String((op as { op?: unknown }).op) }))
   }
 }
 
@@ -1196,7 +1197,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
  * [{name, value}] que o agente costuma mandar vira o objeto do formato.
  */
 function mergeConfig(current: unknown, patch: Record<string, unknown>, op: number, warnings: { op: number; message: string }[]): Record<string, unknown> {
-  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new OpError('config precisa ser um objeto (as chaves mandadas trocam as de agora; null remove)')
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new OpError(t('config precisa ser um objeto (as chaves mandadas trocam as de agora; null remove)'))
   const out: Record<string, unknown> = { ...((current as Record<string, unknown> | undefined) ?? {}) }
   for (const [key, value] of Object.entries(patch)) {
     if (value === null) {
@@ -1210,16 +1211,16 @@ function mergeConfig(current: unknown, patch: Record<string, unknown>, op: numbe
     let headers = value as unknown
     if (Array.isArray(headers)) {
       if (!headers.every((h) => h && typeof h === 'object' && typeof h.name === 'string')) {
-        throw new OpError('config.headers é um objeto {"Nome": "valor"} (null remove um header), não uma lista')
+        throw new OpError(t('config.headers é um objeto {"Nome": "valor"} (null remove um header), não uma lista'))
       }
       headers = Object.fromEntries(headers.map((h: { name: string; value?: unknown }) => [h.name, h.value ?? null]))
-      warnings.push({ op, message: 'config.headers veio como lista [{name, value}] e foi gravado no formato {"Nome": "valor"}' })
+      warnings.push({ op, message: t('config.headers veio como lista [{name, value}] e foi gravado no formato {"Nome": "valor"}') })
     }
-    if (!headers || typeof headers !== 'object') throw new OpError('config.headers é um objeto {"Nome": "valor"} (null remove um header)')
+    if (!headers || typeof headers !== 'object') throw new OpError(t('config.headers é um objeto {"Nome": "valor"} (null remove um header)'))
     const merged: Record<string, unknown> = { ...((out['headers'] as Record<string, unknown> | undefined) ?? {}) }
     for (const [name, v] of Object.entries(headers)) {
       if (v === null) delete merged[name]
-      else if (typeof v !== 'string') throw new OpError(`config.headers.${name} precisa ser texto (um valor ou {{VAR}})`)
+      else if (typeof v !== 'string') throw new OpError(t('config.headers.{name} precisa ser texto (um valor ou {{VAR}})', { name }))
       else merged[name] = v
     }
     if (Object.keys(merged).length) out['headers'] = merged
@@ -1310,7 +1311,7 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
     if (literals.length) {
       result.errors.push({
         op: e.op,
-        message: `credencial escrita direto no conector "${id}" (${literals.join(', ')}); use uma variável {{NOME}} de um ambiente, marcada como segredo`
+        message: t('credencial escrita direto no conector "{id}" ({literals}); use uma variável {{NOME}} de um ambiente, marcada como segredo', { id, literals: literals.join(', ') })
       })
     }
   }
@@ -1345,10 +1346,10 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
     const doc = e?.doc as (Flow & { scenarios?: unknown[]; examples?: unknown[] }) | undefined
     // Só o nó que não cabe num endpoint (pathParams, followRedirects...): com cenários ou exemplos,
     // eles seriam ignorados em silêncio. O resto das issues o catálogo já mostra.
-    if (!e || !doc?.extends || !issue.message.includes(`o nó de "${doc.id}"`)) continue
+    if (!e || !doc?.extends || !issue.message.includes(t('o nó de "{id}"', { id: doc.id }))) continue
     if (doc.scenarios?.length || doc.examples?.length) {
-      result.errors.push({ op: e.op, message: `fluxo "${doc.id}" não vira endpoint de "${doc.extends}" (os cenários e exemplos seriam ignorados): ${issue.message}` })
-    } else result.warnings.push({ op: e.op, message: `fluxo "${doc.id}" não vira endpoint de "${doc.extends}": ${issue.message}` })
+      result.errors.push({ op: e.op, message: t('fluxo "{id}" não vira endpoint de "{extends}" (os cenários e exemplos seriam ignorados): {message}', { id: doc.id, extends: doc.extends, message: issue.message }) })
+    } else result.warnings.push({ op: e.op, message: t('fluxo "{id}" não vira endpoint de "{extends}": {message}', { id: doc.id, extends: doc.extends, message: issue.message }) })
   }
   for (const [id, e] of draft.flows) {
     if (!e.dirty) continue
@@ -1361,7 +1362,7 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
     if (literals.length) {
       result.errors.push({
         op: e.op,
-        message: `credencial escrita direto no fluxo "${id}" (${literals.join(', ')}); use uma variável {{NOME}} de um ambiente, marcada como segredo`
+        message: t('credencial escrita direto no fluxo "{id}" ({literals}); use uma variável {{NOME}} de um ambiente, marcada como segredo', { id, literals: literals.join(', ') })
       })
     }
     for (const node of e.doc.nodes) {
@@ -1370,9 +1371,9 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
       if (!connectorId) continue
       const connector = withFlowBases.get(connectorId)
       if (!connector) {
-        result.warnings.push({ op: e.op, message: `fluxo "${id}", nó "${node.name}": conector "${connectorId}" não existe` })
+        result.warnings.push({ op: e.op, message: t('fluxo "{id}", nó "{name}": conector "{connectorId}" não existe', { id, name: node.name, connectorId }) })
       } else if (node.type === 'request' && node.request.endpoint && !connector.endpoints?.some((x) => x.id === node.request.endpoint)) {
-        result.warnings.push({ op: e.op, message: `fluxo "${id}", nó "${node.name}": endpoint "${node.request.endpoint}" não existe em "${connectorId}"` })
+        result.warnings.push({ op: e.op, message: t('fluxo "{id}", nó "{name}": endpoint "{endpoint}" não existe em "{connectorId}"', { id, name: node.name, endpoint: node.request.endpoint, connectorId }) })
       }
     }
   }
@@ -1382,13 +1383,13 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
   for (const [name, e] of draft.schemas) {
     if (!e.dirty) continue
     const r = validateJsonSchema(resolveSchemaRefs(e.doc, lookup), null)
-    const broken = !r.ok && r.issues.find((x) => x.path === '' && x.message.startsWith('schema inválido'))
-    const why = broken && (/Maximum call stack/.test(broken.message) ? 'as citações de schema fecham um ciclo sem conteúdo' : broken.message.replace(/^schema inválido: /, ''))
+    const broken = !r.ok && r.issues.find((x) => x.path === '' && x.message.startsWith(t('schema inválido')))
+    const why = broken && (/Maximum call stack/.test(broken.message) ? t('as citações de schema fecham um ciclo sem conteúdo') : broken.message.replace(/^schema inválido: /, ''))
     if (broken) result.errors.push({ op: e.op, message: `schema "${name}" inválido: ${why}` })
   }
   const cites = (what: string, refs: Set<string>, op: number) => {
     for (const name of refs) {
-      if (!lookup(name)) result.errors.push({ op, message: `${what} cita o schema "${name}", que não existe (crie com upsertSchema)` })
+      if (!lookup(name)) result.errors.push({ op, message: t('{what} cita o schema "{name}", que não existe (crie com upsertSchema)', { what, name }) })
     }
   }
   for (const [id, e] of draft.connectors) if (e.dirty) cites(`o conector "${id}"`, schemaRefs(e.doc.endpoints), e.op)
@@ -1414,7 +1415,7 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
     const issues = checkBody(now.value.schema, now.value.body)
     if (!issues.length) continue
     const op = now.file ? (flowOps.get(now.file) ?? -1) : (draft.connectors.get(connectorId)?.op ?? -1)
-    result.warnings.push({ op, message: `endpoint "${key}": corpo padrão fora do bodySchema (${fmt(issues)}); o vvpost validate do CI reprova` })
+    result.warnings.push({ op, message: t('endpoint "{key}": corpo padrão fora do bodySchema ({x2}); o vvpost validate do CI reprova', { key, x2: fmt(issues) }) })
   }
   // Resposta de exemplo fora do schema dela: idem, só os exemplos que o lote mudou.
   const examplesBefore = responseExamples(
@@ -1435,14 +1436,14 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
     const endpoint = key.slice(0, key.lastIndexOf('#'))
     result.warnings.push({
       op,
-      message: `endpoint "${endpoint}": exemplo de resposta "${now.value.name}" fora do schema dele (${fmt(issues)}); o vvpost validate do CI reprova${/obrigatório ausente/.test(fmt(issues)) && draft.schemas.size ? ' (um campo novo de schema compartilhado entra nos exemplos com setSchemaField { fillExamples: true })' : ''}`
+      message: t('endpoint "{endpoint}": exemplo de resposta "{name}" fora do schema dele ({x3}); o vvpost validate do CI reprova{x4}', { endpoint, name: now.value.name, x3: fmt(issues), x4: /obrigatório ausente/.test(fmt(issues)) && draft.schemas.size ? t(' (um campo novo de schema compartilhado entra nos exemplos com setSchemaField { fillExamples: true })') : '' })
     })
   }
 
   const files = new Map<string, string>()
   const claim = (file: string, what: string, op: number) => {
     const other = files.get(file)
-    if (other) result.errors.push({ op, message: `${what} e ${other} usariam o mesmo arquivo ${file}` })
+    if (other) result.errors.push({ op, message: t('{what} e {other} usariam o mesmo arquivo {file}', { what, other, file }) })
     else files.set(file, what)
   }
   for (const [id, e] of draft.connectors) claim(e.file, `o conector "${id}"`, e.op)
@@ -1492,11 +1493,11 @@ function chainOk(id: string, catalog: ReadonlyMap<string, Connector>): boolean {
 function chainError(id: string, catalog: ReadonlyMap<string, Connector>): string {
   const seen: string[] = []
   for (let current: string | undefined = id; current; current = catalog.get(current)?.extends) {
-    if (seen.includes(current)) return `herança circular: ${[...seen, current].join(' → ')}`
-    if (!catalog.has(current)) return `"${seen.at(-1)}" herda de "${current}", que não existe no projeto`
+    if (seen.includes(current)) return t('herança circular: {x1}', { x1: [...seen, current].join(' → ') })
+    if (!catalog.has(current)) return t('"{x1}" herda de "{current}", que não existe no projeto', { x1: seen.at(-1), current })
     seen.push(current)
   }
-  return `herança inválida em "${id}"`
+  return t('herança inválida em "{id}"', { id })
 }
 
 // ---------------------------------------------------------------------------
@@ -1540,9 +1541,10 @@ async function planChanges(draft: Draft, result: ProjectApplyResult): Promise<Pr
     }
     if (before === content || (before !== null && !path.endsWith(DOCS_SUFFIX) && sameDocument(before, content))) continue
     if (before !== null && !known && !path.endsWith(DOCS_SUFFIX)) {
-      result.errors.push({ op, message: `${path} já existe no workspace (arquivo inválido ou de outro tipo); escolha outro file` })
+      result.errors.push({ op, message: t('{path} já existe no workspace (arquivo inválido ou de outro tipo); escolha outro file', { path }) })
       continue
     }
+    // i18n-ignore-next-line
     changes.push({ path, action: before === null ? 'create' : 'update', ...(before !== null && { before }), after: content })
   }
   return changes

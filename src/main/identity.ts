@@ -3,6 +3,7 @@ import { userInfo } from 'node:os'
 import { join } from 'node:path'
 import { disabledFeatures } from '@vvpost/core/policy/features'
 import type { EnterpriseIdentity, EnterprisePolicy, IdentityState, LocalProfile, WorkspaceResult } from '@shared/ipc'
+import { t } from './i18n'
 
 /**
  * Identidade. O core cuida só do perfil local (nome de exibição
@@ -71,9 +72,9 @@ export function initials(name: string): string {
 
 function defaultName(): string {
   try {
-    return userInfo().username || 'Usuário local'
+    return userInfo().username || t('Usuário local')
   } catch {
-    return 'Usuário local'
+    return t('Usuário local')
   }
 }
 
@@ -91,9 +92,9 @@ export function readProfile(dir: string): LocalProfile {
 
 export function writeProfile(dir: string, input: unknown): LocalProfile {
   const name = (input as { displayName?: unknown } | null)?.displayName
-  if (typeof name !== 'string' || !name.trim()) throw new Error('Informe um nome de exibição.')
+  if (typeof name !== 'string' || !name.trim()) throw new Error(t('Informe um nome de exibição.'))
   const displayName = name.trim().replace(/\s+/g, ' ')
-  if ([...displayName].length > MAX_NAME) throw new Error(`O nome de exibição tem no máximo ${MAX_NAME} caracteres.`)
+  if ([...displayName].length > MAX_NAME) throw new Error(t('O nome de exibição tem no máximo {MAX_NAME} caracteres.', { MAX_NAME }))
   writeFileSync(join(dir, PROFILE_FILE), `${JSON.stringify({ displayName }, null, 2)}\n`)
   return { displayName, initials: initials(displayName) }
 }
@@ -109,7 +110,7 @@ async function result(task: () => Promise<void> | void): Promise<WorkspaceResult
 }
 
 function enterprise(): IdentityProvider {
-  if (!provider) throw new Error('Login corporativo indisponível: o módulo Enterprise não está instalado.')
+  if (!provider) throw new Error(t('Login corporativo indisponível: o módulo Enterprise não está instalado.'))
   return provider
 }
 
@@ -118,6 +119,6 @@ export const signIn = () => result(() => enterprise().signIn())
 export const signOut = () => result(() => enterprise().signOut())
 export const switchOrganization = (id: unknown) =>
   result(() => {
-    if (typeof id !== 'string' || !id) throw new Error('Organização inválida.')
+    if (typeof id !== 'string' || !id) throw new Error(t('Organização inválida.'))
     return enterprise().switchOrganization(id)
   })

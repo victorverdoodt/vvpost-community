@@ -24,6 +24,7 @@ import {
   type ResolvedRuleset
 } from '@vvpost/core/lint'
 import type { DriftItem } from '@vvpost/core/docs/architecture'
+import { t } from '../i18n'
 
 /**
  * O lint do workspace como o app, o CLI e o MCP rodam: acha o ruleset do time (ou usa o
@@ -70,12 +71,12 @@ async function readRulesetFile(path: string): Promise<unknown> {
   try {
     text = await readFile(path, 'utf8')
   } catch (err) {
-    throw new RulesetError(`não deu para ler o ruleset ${path}: ${(err as Error).message}`)
+    throw new RulesetError(t('não deu para ler o ruleset {path}: {message}', { path, message: (err as Error).message }))
   }
   try {
     return parseYaml(text, { maxAliasCount: 100 })
   } catch (err) {
-    throw new RulesetError(`${path}: YAML/JSON inválido (${(err as Error).message})`)
+    throw new RulesetError(t('{path}: YAML/JSON inválido ({message})', { path, message: (err as Error).message }))
   }
 }
 
@@ -111,7 +112,7 @@ export async function lintWorkspace(dir: string, options: WorkspaceLintOptions =
     try {
       data.drift.push(...(await (await import('./architecture')).historyDrift(dir, ws, flows, data)))
     } catch (err) {
-      issues.push(`o histórico do Git não foi lido para doc-stale-since-change (${(err as Error).message})`)
+      issues.push(t('o histórico do Git não foi lido para doc-stale-since-change ({message})', { message: (err as Error).message }))
     }
   }
   const wantsOpenApi = [...ruleset.rules.values()].some(
@@ -121,7 +122,7 @@ export async function lintWorkspace(dir: string, options: WorkspaceLintOptions =
     try {
       documents.push(await openApiDocument(dir, ws))
     } catch (err) {
-      issues.push(`as regras de OpenAPI não rodaram: a spec não foi exportada (${(err as Error).message})`)
+      issues.push(t('as regras de OpenAPI não rodaram: a spec não foi exportada ({message})', { message: (err as Error).message }))
     }
   }
   const findings = runLint(documents, ruleset)
@@ -172,11 +173,11 @@ async function openApiDocument(dir: string, ws: LoadedWorkspace): Promise<LintDo
       })
     }
   }
-  if (!rootLocation && existsSync(join(dir, PROJECT_FILE))) rootLocation = { file: PROJECT_FILE, label: 'spec OpenAPI' }
+  if (!rootLocation && existsSync(join(dir, PROJECT_FILE))) rootLocation = { file: PROJECT_FILE, label: t('spec OpenAPI') }
   const locate = (path: JsonPathSegment[]): LintLocation | null => {
     if (path[0] === 'paths' && typeof path[1] === 'string') {
       const op = typeof path[2] === 'string' ? operations.get(`${path[1]} ${path[2]}`) : undefined
-      if (op) return { ...op, label: `${op.label} (OpenAPI ${String(path[2]).toUpperCase()} ${path[1]})` }
+      if (op) return { ...op, label: t('{label} (OpenAPI {x2} {x3})', { label: op.label, x2: String(path[2]).toUpperCase(), x3: path[1] }) }
       // O caminho inteiro: o primeiro endpoint dele.
       for (const [key, loc] of operations) if (key.startsWith(`${path[1]} `)) return loc
       return null
@@ -185,7 +186,7 @@ async function openApiDocument(dir: string, ws: LoadedWorkspace): Promise<LintDo
       const tag = (spec['tags'] as { name?: string }[] | undefined)?.[path[1]]
       return (tag?.name && byName.get(tag.name)) || null
     }
-    return rootLocation ? { ...rootLocation, label: `${rootLocation.label} (OpenAPI)` } : null
+    return rootLocation ? { ...rootLocation, label: t('{label} (OpenAPI)', { label: rootLocation.label }) } : null
   }
   return { format: 'oas3', data: spec, locate }
 }

@@ -4,6 +4,7 @@ import { FLOW_SUFFIX } from '@vvpost/core/flows/workspace'
 import type { Connector } from '@vvpost/schemas'
 import { applyProjectOps, CONNECTOR_SUFFIX } from './apply'
 import type { ProjectOp } from './ops'
+import { t } from '../i18n'
 
 /**
  * O editor de conector grava no formato do workspace (docs/flows.md, Herança): um fluxo-base volta
@@ -17,8 +18,8 @@ export async function saveConnectorInFormat(dir: string, connector: Connector, f
   if (file) {
     if (!file.endsWith(FLOW_SUFFIX)) return null
     const owner = [...(ws.flowSources ?? [])].find(([key, f]) => f === file && !key.includes('/'))?.[0]
-    if (!owner) throw new Error(`${file} não é um fluxo-base`)
-    if (owner !== connector.id) throw new Error(`"${owner}" é um fluxo-base (${file}): o id se troca pelo fluxo`)
+    if (!owner) throw new Error(t('{file} não é um fluxo-base', { file }))
+    if (owner !== connector.id) throw new Error(t('"{owner}" é um fluxo-base ({file}): o id se troca pelo fluxo', { owner, file }))
     ops = [{ op: 'upsertConnector', connector }]
   } else {
     const legacy = [...ws.connectorFiles].some(([id, f]) => f.endsWith(CONNECTOR_SUFFIX) && !ws.shared?.has(id))
@@ -29,7 +30,7 @@ export async function saveConnectorInFormat(dir: string, connector: Connector, f
     ]
   }
   const result = await applyProjectOps(dir, ops, { actor: 'app' })
-  if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n') || 'O conector não foi gravado.')
+  if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n') || t('O conector não foi gravado.'))
   const base = `/${connector.id}${FLOW_SUFFIX}`
   return { file: file ?? result.changes.find((c) => c.path.endsWith(base))?.path ?? `flows/${connector.id}/${connector.id}${FLOW_SUFFIX}` }
 }

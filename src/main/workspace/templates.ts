@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { validateConnector, validateEnvironment, validateFlow, type Connector } from '@vvpost/schemas'
 import { connectorToFlows } from '@vvpost/core/flows/inherit'
 import type { ProjectTemplate, ProjectTemplateId } from '@shared/ipc'
+import { t } from '../i18n'
 
 /**
  * Modelos de projeto novo: o mínimo para a primeira requisição
@@ -16,13 +17,13 @@ const environment = (id: string, name: string, baseUrl: string, secret: boolean,
   id,
   name,
   variables: {
-    BASE_URL: { type: 'string', value: baseUrl, description: 'URL base da API neste ambiente' },
+    BASE_URL: { type: 'string', value: baseUrl, description: t('URL base da API neste ambiente') },
     ...(secret && {
       API_TOKEN: {
         type: 'string',
         value: '__REQUIRED_SECRET__',
         isSecret: true,
-        description: 'Token da API; o valor fica no vault local, fora do Git'
+        description: t('Token da API; o valor fica no vault local, fora do Git')
       }
     }),
     ...extra
@@ -30,8 +31,8 @@ const environment = (id: string, name: string, baseUrl: string, secret: boolean,
 })
 
 const readme = (title: string, body: string) =>
-  `# ${title}\n\n${body}\n\nProjeto VVPost: fluxos em \`flows/\` (a base com a URL e a auth, e um arquivo por requisição que herda dela) e ambientes em \`environments/\`. ` +
-  'Segredos ficam no cofre local do VVPost, cifrado e fora desta pasta.\n'
+  t('# {title}\n\n{body}\n\nProjeto VVPost: fluxos em `flows/` (a base com a URL e a auth, e um arquivo por requisição que herda dela) e ambientes em `environments/`. ', { title, body }) +
+  t('Segredos ficam no cofre local do VVPost, cifrado e fora desta pasta.\n')
 
 const FLOW_SUFFIX = '.flow.vvpost.json'
 
@@ -42,7 +43,7 @@ const FLOW_SUFFIX = '.flow.vvpost.json'
  */
 function asFlowFiles(connector: Connector): Record<string, unknown> {
   const { base, requests, unsupported } = connectorToFlows(connector)
-  if (unsupported.length) throw new Error(`O modelo ${connector.id} não cabe em fluxos: ${unsupported.join('; ')}`)
+  if (unsupported.length) throw new Error(t('O modelo {id} não cabe em fluxos: {x2}', { id: connector.id, x2: unsupported.join('; ') }))
   const folder = `flows/${connector.id}`
   return Object.fromEntries([
     [`${folder}/${connector.id}${FLOW_SUFFIX}`, base],
@@ -50,26 +51,29 @@ function asFlowFiles(connector: Connector): Record<string, unknown> {
   ])
 }
 
-const TEMPLATES: Record<ProjectTemplateId, { name: string; description: string; files: () => Record<string, unknown> }> = {
+type Template = { name: string; description: string; files: () => Record<string, unknown> }
+
+/** Os modelos no idioma da interface: nomes, descrições e o conteúdo dos arquivos. */
+const templates = (): Record<ProjectTemplateId, Template> => ({
   empty: {
-    name: 'Projeto vazio',
-    description: 'Um ambiente Desenvolvimento com BASE_URL. Os fluxos você cria pelo Novo do explorador.',
+    name: t('Projeto vazio'),
+    description: t('Um ambiente Desenvolvimento com BASE_URL. Os fluxos você cria pelo Novo do explorador.'),
     files: () => ({
-      'environments/dev.env.json': environment('env.dev', 'Desenvolvimento', 'http://localhost:3000', false),
+      'environments/dev.env.json': environment('env.dev', t('Desenvolvimento'), 'http://localhost:3000', false),
       '.gitignore': GITIGNORE,
-      'README.md': readme('Projeto VVPost', 'Comece criando um fluxo-base (URL e auth) pelo Novo do explorador.')
+      'README.md': readme(t('Projeto VVPost'), t('Comece criando um fluxo-base (URL e auth) pelo Novo do explorador.'))
     })
   },
   'rest-api': {
-    name: 'API REST com token',
+    name: t('API REST com token'),
     description:
-      'Um fluxo-base com URL base e auth Bearer, três requisições que herdam dela (com cenários) e os ambientes Desenvolvimento e Homologação.',
+      t('Um fluxo-base com URL base e auth Bearer, três requisições que herdam dela (com cenários) e os ambientes Desenvolvimento e Homologação.'),
     files: () => ({
       ...asFlowFiles({
         id: 'api',
-        name: 'Minha API',
+        name: t('Minha API'),
         version: '1.0.0',
-        description: 'URL base e token Bearer vêm do ambiente; os endpoints herdam os dois.',
+        description: t('URL base e token Bearer vêm do ambiente; os endpoints herdam os dois.'),
         config: {
           baseUrl: '{{BASE_URL}}',
           headers: { Accept: 'application/json' },
@@ -78,13 +82,13 @@ const TEMPLATES: Record<ProjectTemplateId, { name: string; description: string; 
         endpoints: [
           {
             id: 'list_items',
-            name: 'Listar itens',
+            name: t('Listar itens'),
             method: 'GET',
             path: '/items',
             scenarios: [
               {
                 id: 'ok',
-                name: 'Responde 200',
+                name: t('Responde 200'),
                 assertions: [
                   { target: 'status', operator: 'equals', expected: 200 },
                   {
@@ -98,48 +102,49 @@ const TEMPLATES: Record<ProjectTemplateId, { name: string; description: string; 
           },
           {
             id: 'get_item',
-            name: 'Buscar item',
+            name: t('Buscar item'),
             method: 'GET',
             path: '/items/{{item_id}}'
           },
           {
             id: 'create_item',
-            name: 'Criar item',
+            name: t('Criar item'),
             method: 'POST',
             path: '/items',
             headers: { 'Content-Type': 'application/json' },
-            body: { name: 'Exemplo' },
+            body: { name: t('Exemplo') },
             scenarios: [
               {
                 id: 'created',
-                name: 'Cria o item',
+                name: t('Cria o item'),
                 assertions: [{ target: 'status', operator: 'equals', expected: 201 }]
               }
             ]
           }
         ]
       }),
-      'environments/dev.env.json': environment('env.dev', 'Desenvolvimento', 'http://localhost:3000', true, {
+      'environments/dev.env.json': environment('env.dev', t('Desenvolvimento'), 'http://localhost:3000', true, {
         item_id: { type: 'string', value: '1' }
       }),
-      'environments/hml.env.json': environment('env.hml', 'Homologação', 'https://hml.api.exemplo.com', true),
+      'environments/hml.env.json': environment('env.hml', t('Homologação'), 'https://hml.api.exemplo.com', true),
       '.gitignore': GITIGNORE,
       'README.md': readme(
-        'Minha API',
-        'Troque a BASE_URL de cada ambiente, configure o API_TOKEN em Secrets e rode "Listar itens" no Quick Request.'
+        t('Minha API'),
+        t('Troque a BASE_URL de cada ambiente, configure o API_TOKEN em Secrets e rode "Listar itens" no Quick Request.')
       )
     })
   }
-}
+})
 
-export const PROJECT_TEMPLATES: ProjectTemplate[] = Object.entries(TEMPLATES).map(([id, t]) => ({
-  id: id as ProjectTemplateId,
-  name: t.name,
-  description: t.description,
-  files: Object.keys(t.files())
-}))
+export const projectTemplates = (): ProjectTemplate[] =>
+  Object.entries(templates()).map(([id, tpl]) => ({
+    id: id as ProjectTemplateId,
+    name: tpl.name,
+    description: tpl.description,
+    files: Object.keys(tpl.files())
+  }))
 
-export const isProjectTemplate = (id: unknown): id is ProjectTemplateId => typeof id === 'string' && Object.hasOwn(TEMPLATES, id)
+export const isProjectTemplate = (id: unknown): id is ProjectTemplateId => typeof id === 'string' && Object.hasOwn(templates(), id)
 
 /** O que pode já estar na pasta: um repositório recém-criado ou o lixo do sistema. */
 const IGNORABLE = new Set(['.git', '.DS_Store', 'Thumbs.db', 'desktop.ini'])
@@ -157,10 +162,10 @@ export async function createFromTemplate(dir: string, id: ProjectTemplateId): Pr
   ).filter((name) => !IGNORABLE.has(name))
   if (existing.length) {
     throw new Error(
-      `A pasta já tem ${existing.length === 1 ? `o arquivo ${existing[0]}` : `${existing.length} arquivos (${existing.slice(0, 3).join(', ')}…)`}. Escolha uma pasta vazia para o projeto novo, ou use Abrir workspace.`
+      t('A pasta já tem {x1}. Escolha uma pasta vazia para o projeto novo, ou use Abrir workspace.', { x1: existing.length === 1 ? t('o arquivo {name}', { name: existing[0] }) : t('{n} arquivos ({names}…)', { n: existing.length, names: existing.slice(0, 3).join(', ') }) })
     )
   }
-  const files = TEMPLATES[id].files()
+  const files = templates()[id].files()
   for (const [path, data] of Object.entries(files)) {
     const check = path.endsWith('.connector.vvpost.json')
       ? validateConnector(data)
@@ -169,7 +174,7 @@ export async function createFromTemplate(dir: string, id: ProjectTemplateId): Pr
         : path.endsWith('.env.json')
           ? validateEnvironment(data)
           : null
-    if (check && !check.ok) throw new Error(`O modelo ${id} gerou ${path} fora do schema: ${check.issues[0]?.message}`)
+    if (check && !check.ok) throw new Error(t('O modelo {id} gerou {path} fora do schema: {message}', { id, path, message: check.issues[0]?.message }))
   }
   for (const [path, data] of Object.entries(files)) {
     const target = join(dir, path)

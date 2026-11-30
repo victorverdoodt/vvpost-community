@@ -16,6 +16,7 @@ import { renameSchemaRefs, schemaBody, schemaRefs } from '@vvpost/core/connector
 import { endpointHash, schemaHash, SPEC_FIELDS } from './openapi'
 import { keepSensitiveMarks, specAddsSensitiveMarks } from './spec-hash'
 import { slug, UniqueIds, type ImportedSecret } from './postman'
+import { t } from '../i18n'
 
 /**
  * Revisão do import antes de gravar (módulo puro, sem disco nem Electron).
@@ -132,7 +133,7 @@ export function planImport(
       applyAdjustment(draft, project, adj)
     } catch (err) {
       // Ajuste malformado (vindo do renderer) não derruba a revisão: vira erro dele.
-      errors.push({ adjustment: i, message: err instanceof AdjustError ? err.message : 'ajuste inválido' })
+      errors.push({ adjustment: i, message: err instanceof AdjustError ? err.message : t('ajuste inválido') })
     }
   })
   draft.connectors = preorder(draft.connectors)
@@ -223,10 +224,10 @@ function reconcileSchemas(
     for (const s of write.values()) renameSchemaRefs(s, names)
   }
   if (edited.length) {
-    draft.notes.push({ source: 'Schemas', message: `${edited.join(', ')} foi editado no projeto e ficou como está; a versão da spec não foi aplicada.` })
+    draft.notes.push({ source: 'Schemas', message: t('{x1} foi editado no projeto e ficou como está; a versão da spec não foi aplicada.', { x1: edited.join(', ') }) })
   }
   if (renamed.length) {
-    draft.notes.push({ source: 'Schemas', message: `nomes já usados no projeto por outro schema: ${renamed.join(', ')}.` })
+    draft.notes.push({ source: 'Schemas', message: t('nomes já usados no projeto por outro schema: {x1}.', { x1: renamed.join(', ') }) })
   }
   return { ops: [...write].map(([name, schema]): ImportOp => ({ op: 'upsertSchema', name, schema })), report }
 }
@@ -238,7 +239,7 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
   switch (adj.op) {
     case 'renameConnector': {
       const name = adj.name.trim()
-      if (!name) throw new AdjustError('o nome não pode ficar vazio')
+      if (!name) throw new AdjustError(t('o nome não pode ficar vazio'))
       imported(draft, adj.id).name = name
       return
     }
@@ -249,11 +250,11 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
         return
       }
       if (adj.parent.existing) {
-        if (!project.connectors.has(adj.parent.id)) throw new AdjustError(`conector "${adj.parent.id}" não está no projeto`)
+        if (!project.connectors.has(adj.parent.id)) throw new AdjustError(t('conector "{id}" não está no projeto', { id: adj.parent.id }))
       } else {
         imported(draft, adj.parent.id)
         if (adj.parent.id === c.id || descendants(draft, c.id).has(adj.parent.id)) {
-          throw new AdjustError(`"${c.name}" não pode herdar de si mesmo nem de um filho`)
+          throw new AdjustError(t('"{name}" não pode herdar de si mesmo nem de um filho', { name: c.name }))
         }
       }
       c.extends = adj.parent.id
@@ -261,7 +262,7 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
     }
     case 'dissolveConnector': {
       const c = imported(draft, adj.id)
-      if (!c.extends) throw new AdjustError(`"${c.name}" não tem pai para receber os endpoints`)
+      if (!c.extends) throw new AdjustError(t('"{name}" não tem pai para receber os endpoints', { name: c.name }))
       const parentId = c.extends
       const parentRef = { id: parentId, existing: !isImported(draft, parentId) }
       const before = baseUrlOf(draft, project, { id: c.id })
@@ -269,7 +270,7 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
       if (before !== after && c.endpoints?.length) {
         draft.notes.push({
           source: c.name,
-          message: `os endpoints passam a usar a URL base ${after ?? '(nenhuma)'} em vez de ${before ?? '(nenhuma)'}.`
+          message: t('os endpoints passam a usar a URL base {x1} em vez de {x2}.', { x1: after ?? '(nenhuma)', x2: before ?? '(nenhuma)' })
         })
       }
       for (const e of c.endpoints ?? []) addEndpoint(draft, project, parentRef, e)
@@ -286,8 +287,8 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
     case 'groupEndpoints': {
       const c = imported(draft, adj.id)
       const name = adj.name.trim()
-      if (!name) throw new AdjustError('o grupo precisa de um nome')
-      if (adj.endpointIds.length === 0) throw new AdjustError('escolha ao menos um endpoint para agrupar')
+      if (!name) throw new AdjustError(t('o grupo precisa de um nome'))
+      if (adj.endpointIds.length === 0) throw new AdjustError(t('escolha ao menos um endpoint para agrupar'))
       const moving = adj.endpointIds.map((id) => endpointOf(c, id))
       const ids = new UniqueIds([...draft.connectors.map((x) => x.id), ...project.connectors.keys()])
       const group: Connector = {
@@ -304,7 +305,7 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
     }
     case 'renameEndpoint': {
       const name = adj.name.trim()
-      if (!name) throw new AdjustError('o nome não pode ficar vazio')
+      if (!name) throw new AdjustError(t('o nome não pode ficar vazio'))
       endpointOf(imported(draft, adj.connectorId), adj.endpointId).name = name
       return
     }
@@ -313,13 +314,13 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
       const e = endpointOf(from, adj.endpointId)
       if (!adj.to.existing && adj.to.id === from.id) return
       if (!adj.to.existing) imported(draft, adj.to.id)
-      else if (!project.connectors.has(adj.to.id)) throw new AdjustError(`conector "${adj.to.id}" não está no projeto`)
+      else if (!project.connectors.has(adj.to.id)) throw new AdjustError(t('conector "{id}" não está no projeto', { id: adj.to.id }))
       const before = baseUrlOf(draft, project, { id: from.id })
       const after = baseUrlOf(draft, project, adj.to)
       if (before !== after) {
         draft.notes.push({
           source: `${from.name} › ${e.name}`,
-          message: `o caminho ${e.path} passa a usar a URL base ${after ?? '(nenhuma)'} em vez de ${before ?? '(nenhuma)'}.`
+          message: t('o caminho {path} passa a usar a URL base {x2} em vez de {x3}.', { path: e.path, x2: after ?? '(nenhuma)', x3: before ?? '(nenhuma)' })
         })
       }
       setEndpoints(from, (from.endpoints ?? []).filter((x) => x !== e))
@@ -338,13 +339,13 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
       const targetConnector = adj.into.connector.existing
         ? project.connectors.get(adj.into.connector.id)
         : imported(draft, adj.into.connector.id)
-      if (!targetConnector) throw new AdjustError(`conector "${adj.into.connector.id}" não está no projeto`)
+      if (!targetConnector) throw new AdjustError(t('conector "{id}" não está no projeto', { id: adj.into.connector.id }))
       const target = adj.into.connector.existing
         ? (targetConnector.endpoints ?? []).find((e) => e.id === adj.into.endpointId) ??
           additionsOf(draft, targetConnector.id).endpoints.find((e) => e.id === adj.into.endpointId)
         : (targetConnector.endpoints ?? []).find((e) => e.id === adj.into.endpointId)
-      if (!target) throw new AdjustError(`endpoint "${adj.into.endpointId}" não existe em ${targetConnector.name}`)
-      if (target === source) throw new AdjustError('uma requisição não vira cenário dela mesma')
+      if (!target) throw new AdjustError(t('endpoint "{endpointId}" não existe em {name}', { endpointId: adj.into.endpointId, name: targetConnector.name }))
+      if (target === source) throw new AdjustError(t('uma requisição não vira cenário dela mesma'))
 
       const pending = adj.into.connector.existing ? additionsOf(draft, targetConnector.id).scenarios : []
       const taken = [
@@ -355,7 +356,7 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
       if (usedDefault) {
         draft.notes.push({
           source: `${targetConnector.name} › ${target.name} › ${scenario.name}`,
-          message: 'a requisição não tinha teste de status no Postman; o cenário verifica status < 500.'
+          message: t('a requisição não tinha teste de status no Postman; o cenário verifica status < 500.')
         })
       }
       if (adj.into.connector.existing) pending.push({ endpointId: target.id, scenario })
@@ -370,7 +371,7 @@ function applyAdjustment(draft: Draft, project: ProjectSnapshot, adj: ImportAdju
       draft.excludedFlows.add(adj.id)
       return
     default:
-      throw new AdjustError('ajuste desconhecido')
+      throw new AdjustError(t('ajuste desconhecido'))
   }
 }
 
@@ -401,13 +402,13 @@ function isImported(draft: Draft, id: string): boolean {
 
 function imported(draft: Draft, id: string): Connector {
   const c = draft.connectors.find((x) => x.id === id)
-  if (!c) throw new AdjustError(`conector "${id}" não está mais no import`)
+  if (!c) throw new AdjustError(t('conector "{id}" não está mais no import', { id }))
   return c
 }
 
 function endpointOf(c: Connector, id: string): Endpoint {
   const e = (c.endpoints ?? []).find((x) => x.id === id)
-  if (!e) throw new AdjustError(`endpoint "${id}" não está em ${c.name}`)
+  if (!e) throw new AdjustError(t('endpoint "{id}" não está em {name}', { id, name: c.name }))
   return e
 }
 
@@ -470,13 +471,13 @@ function preorder(connectors: Connector[]): Connector[] {
  * variação não cabe no endpoint.
  */
 export function matchPath(template: string, path: string): Record<string, string> | undefined {
-  const t = template.split('/')
+  const tt = template.split('/')
   const p = path.split('/')
-  if (t.length !== p.length) return undefined
+  if (tt.length !== p.length) return undefined
   const params: Record<string, string> = {}
-  for (let i = 0; i < t.length; i++) {
-    if (t[i] === p[i]) continue
-    const param = t[i]!.match(/^\{([^{}]+)\}$/)
+  for (let i = 0; i < tt.length; i++) {
+    if (tt[i] === p[i]) continue
+    const param = tt[i]!.match(/^\{([^{}]+)\}$/)
     if (!param || !p[i] || /^\{[^{}]+\}$/.test(p[i]!)) return undefined
     params[param[1]!] = p[i]!
   }
@@ -521,10 +522,10 @@ export function scenarioFromVariant(
   name?: string
 ): { scenario: Scenario; usedDefault: boolean } {
   if (source.method !== target.method) {
-    throw new AdjustError(`métodos diferentes (${source.method} e ${target.method}); só dá para mesclar variações do mesmo endpoint`)
+    throw new AdjustError(t('métodos diferentes ({method} e {method2}); só dá para mesclar variações do mesmo endpoint', { method: source.method, method2: target.method }))
   }
   const pathParams = matchPath(target.path, source.path)
-  if (!pathParams) throw new AdjustError(`o caminho ${source.path} não corresponde a ${target.path}`)
+  if (!pathParams) throw new AdjustError(t('o caminho {path} não corresponde a {path2}', { path: source.path, path2: target.path }))
 
   const overrides: NonNullable<Scenario['overrides']> = {}
   if (!deepEqual(source.body, target.body)) {
@@ -577,10 +578,10 @@ export function suggestScenarioMerges(connectors: Connector[]): ImportScenarioSu
       if (targets.has(source)) continue
       // Prefere o mais genérico (mais parâmetros) e, empatado, o primeiro.
       const candidates = endpoints
-        .filter((t) => t !== source && !sources.has(t) && t.method === source.method && matchPath(t.path, source.path))
+        .filter((tt) => tt !== source && !sources.has(tt) && tt.method === source.method && matchPath(tt.path, source.path))
         // Operações SOAP dividem método e caminho: quem as distingue é a action.
-        .filter((t) => soapAction(t) === soapAction(source))
-        .filter((t) => t.path !== source.path || endpoints.indexOf(t) < endpoints.indexOf(source))
+        .filter((tt) => soapAction(tt) === soapAction(source))
+        .filter((tt) => tt.path !== source.path || endpoints.indexOf(tt) < endpoints.indexOf(source))
         .sort((a, b) => params(b.path) - params(a.path) || endpoints.indexOf(a) - endpoints.indexOf(b))
       const target = candidates[0]
       if (!target) continue
@@ -1062,7 +1063,7 @@ function reconcileFlows(
     if (missing.size) {
       draft.notes.push({
         source: flow.name,
-        message: `o fluxo usa conector(es) que não vão estar no projeto: ${[...missing].join(', ')}.`
+        message: t('o fluxo usa conector(es) que não vão estar no projeto: {x1}.', { x1: [...missing].join(', ') })
       })
     }
     ops.push({ op: 'upsertFlow', flow: next })

@@ -6,6 +6,7 @@ import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type Edit
 import { benchEnabled, finishBench } from './bench'
 import { connectEnterpriseIdentity } from './enterprise/identity'
 import * as identity from './identity'
+import { setMainLocale, t } from './i18n'
 import { currentLocale, readLocalePreference, writeLocalePreference } from './locale'
 import { getResourceUsage } from './memory'
 import { setBundledEnterpriseModule } from './secret-engine/backend'
@@ -45,7 +46,7 @@ const printJob = process.argv.find((a) => a.startsWith('--vvpost-print='))?.slic
 
 if (printJob === null && !app.requestSingleInstanceLock()) {
   // O benchmark e os testes leem isto para explicar a saída sem paint (código 0).
-  process.stderr.write('VVPOST_SINGLE_INSTANCE: outra instância do VVPost já está aberta com esta pasta de dados\n')
+  process.stderr.write('VVPOST_SINGLE_INSTANCE: outra instância do VVPost já está aberta com esta pasta de dados\n') // i18n-ignore: antes do idioma; o benchmark lê
   app.quit()
 }
 
@@ -251,7 +252,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.ResponseSave, (e, input: unknown) => {
     const v = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
     if (typeof v['data'] !== 'string' || (v['encoding'] !== 'utf8' && v['encoding'] !== 'base64')) {
-      return { ok: false, reason: 'error', message: 'Corpo inválido' }
+      return { ok: false, reason: 'error', message: t('Corpo inválido') }
     }
     return services.saveResponse(BrowserWindow.fromWebContents(e.sender), {
       fileName: typeof v['fileName'] === 'string' ? v['fileName'] : 'resposta',
@@ -272,7 +273,7 @@ function registerIpc(): void {
     const v = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
     const value = v['value']
     if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
-      return { ok: false, message: 'Valor inválido' }
+      return { ok: false, message: t('Valor inválido') }
     }
     return services.setEnvironmentVariable({ environmentId: String(v['environmentId']), name: String(v['name']), value })
   })
@@ -349,18 +350,18 @@ function registerIpc(): void {
   )
   ipcMain.handle(IpcChannel.DocsGenerate, (_e, scope: unknown) => {
     const s = docScope(scope)
-    return s ? services.generateDocs(s) : { ok: false, message: 'escopo de documentação inválido' }
+    return s ? services.generateDocs(s) : { ok: false, message: t('escopo de documentação inválido') }
   })
   ipcMain.handle(IpcChannel.DocsSaveMarkdown, (e, scope: unknown, generated: unknown) => {
     const s = docScope(scope)
     return s
       ? services.saveDocsMarkdown(BrowserWindow.fromWebContents(e.sender), s, generated === true)
-      : { ok: false, reason: 'error', message: 'escopo de documentação inválido' }
+      : { ok: false, reason: 'error', message: t('escopo de documentação inválido') }
   })
   ipcMain.handle(IpcChannel.DocsSavePdf, (e, title: unknown, html: unknown, cover: unknown) =>
     typeof title === 'string' && typeof html === 'string'
       ? services.saveDocsPdf(BrowserWindow.fromWebContents(e.sender), title.slice(0, 200), html, cover === true)
-      : { ok: false, reason: 'error', message: 'documento inválido' }
+      : { ok: false, reason: 'error', message: t('documento inválido') }
   )
   ipcMain.handle(IpcChannel.DocsProject, () => services.docsProject())
   ipcMain.handle(IpcChannel.DocsSaveProject, (_e, draft: unknown) => services.saveDocsProject(draft))
@@ -388,7 +389,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.DocsPreviewPdf, (_e, config: unknown, title: unknown, html: unknown) =>
     typeof title === 'string' && typeof html === 'string'
       ? services.previewDocsPdf(config, title.slice(0, 200), html)
-      : { ok: false, message: 'documento inválido' }
+      : { ok: false, message: t('documento inválido') }
   )
   ipcMain.handle(IpcChannel.ConnectorRead, (_e, id: string) => services.readConnector(String(id)))
   ipcMain.handle(IpcChannel.SchemaRead, (_e, name: unknown) => services.readSharedSchema(String(name)))
@@ -491,8 +492,9 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.LocaleGet, () => readLocalePreference())
   // O idioma vai no argumento do renderer: troca gravando a escolha e reabrindo a janela.
   ipcMain.handle(IpcChannel.LocaleSet, async (_e, pref: unknown) => {
-    if (!isLocalePreference(pref)) throw new Error('idioma inválido')
+    if (!isLocalePreference(pref)) throw new Error(t('idioma inválido'))
     await writeLocalePreference(pref)
+    setMainLocale(currentLocale())
     const old = mainWindow
     createWindow()
     if (old) {
@@ -517,6 +519,7 @@ void app.whenReady().then(() => {
     )
     return
   }
+  setMainLocale(currentLocale())
   identity.setProfileDir(app.getPath('userData'))
   startUxStudy()
   registerIpc()

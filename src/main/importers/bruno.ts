@@ -14,6 +14,7 @@ import {
   type KeyValue
 } from './foreign'
 import type { ImportWarning } from './postman'
+import { t } from '../i18n'
 
 /**
  * Importador do Bruno: a pasta da coleção (`bruno.json`, os `.bru` das requisições, `folder.bru`,
@@ -271,14 +272,14 @@ export function convertBruno(file: string, data: unknown, looseFiles: { file: st
   else if (isBrunoJson(data)) collection = data as unknown as BrunoCollection
   else if (looseFiles.length) collection = looseCollection(file, looseFiles)
   else {
-    out.errors.push({ file, message: 'não parece uma coleção do Bruno (pasta, .bru ou exportação JSON)' })
+    out.errors.push({ file, message: t('não parece uma coleção do Bruno (pasta, .bru ou exportação JSON)') })
     return out
   }
   out.name = collection.name || baseName(file)
   const conv = new Converter(out.name, warnings, collection.dotenv ?? {})
   const postman = conv.collection(collection)
   if (!(postman['item'] as unknown[]).length) {
-    out.errors.push({ file, message: 'a coleção do Bruno não tem requisições HTTP' })
+    out.errors.push({ file, message: t('a coleção do Bruno não tem requisições HTTP') })
     return out
   }
   out.postman.push({ file, tool: 'Bruno', data: postman })
@@ -348,14 +349,14 @@ class Converter {
     let skipped = 0
     for (const item of sorted) {
       if (!item || typeof item !== 'object') continue
-      const name = item.name?.trim() || 'Sem nome'
+      const name = item.name?.trim() || t('Sem nome')
       const here = `${trail} › ${name}`
       if (item.type === 'folder' || Array.isArray(item.items)) {
         const req = item.root?.request
         for (const v of req?.vars?.req ?? []) {
           if (!v.enabled) continue
           if (this.variables.has(v.name) && this.variables.get(v.name) !== this.text(v.value)) {
-            this.warn(here, `a variável "${v.name}" da pasta tem outro valor em outro lugar; no VVPost as variáveis são do ambiente, ficou a primeira.`)
+            this.warn(here, t('a variável "{name}" da pasta tem outro valor em outro lugar; no VVPost as variáveis são do ambiente, ficou a primeira.', { name: v.name }))
           } else this.variables.set(v.name, this.text(v.value))
         }
         const event = this.events(req, here)
@@ -376,7 +377,7 @@ class Converter {
       const r = item.request ?? {}
       out.push(this.request(r, name, here, headers, item.type === 'graphql-request'))
     }
-    if (skipped) this.warn(trail, `${skipped} requisição(ões) gRPC ou WebSocket do Bruno ficaram de fora: crie no Quick Request.`)
+    if (skipped) this.warn(trail, t('{skipped} requisição(ões) gRPC ou WebSocket do Bruno ficaram de fora: crie no Quick Request.', { skipped }))
     return out
   }
 
@@ -445,7 +446,7 @@ class Converter {
       case '':
         return undefined
       default:
-        this.warn(trail, `corpo "${mode}" do Bruno não é suportado e ficou de fora.`)
+        this.warn(trail, t('corpo "{mode}" do Bruno não é suportado e ficou de fora.', { mode }))
         return undefined
     }
   }
@@ -455,44 +456,44 @@ class Converter {
     const mode = asString(auth?.mode)
     if (!auth || !mode || mode === 'inherit') return undefined
     const p = (isObject(auth[mode]) ? auth[mode] : {}) as Obj
-    const t = (k: string) => this.text(p[k])
+    const field = (k: string) => this.text(p[k])
     switch (mode) {
       case 'none':
         return { type: 'noauth' }
       case 'bearer':
-        return postmanAuth('bearer', { token: t('token') })
+        return postmanAuth('bearer', { token: field('token') })
       case 'basic':
-        return postmanAuth('basic', { username: t('username'), password: t('password') })
+        return postmanAuth('basic', { username: field('username'), password: field('password') })
       case 'apikey':
-        return postmanAuth('apikey', { key: t('key'), value: t('value'), in: p['placement'] === 'queryparams' ? 'query' : 'header' })
+        return postmanAuth('apikey', { key: field('key'), value: field('value'), in: p['placement'] === 'queryparams' ? 'query' : 'header' })
       case 'digest':
-        return postmanAuth('digest', { username: t('username'), password: t('password') })
+        return postmanAuth('digest', { username: field('username'), password: field('password') })
       case 'ntlm':
-        return postmanAuth('ntlm', { username: t('username'), password: t('password'), domain: t('domain') })
+        return postmanAuth('ntlm', { username: field('username'), password: field('password'), domain: field('domain') })
       case 'awsv4':
-        if (t('profileName')) this.warn(trail, 'o perfil da AWS do Bruno não é lido: preencha a access key e a secret key no ambiente.')
+        if (field('profileName')) this.warn(trail, t('o perfil da AWS do Bruno não é lido: preencha a access key e a secret key no ambiente.'))
         return postmanAuth('awsv4', {
-          accessKey: t('accessKeyId'),
-          secretKey: t('secretAccessKey'),
-          sessionToken: t('sessionToken'),
-          region: t('region'),
-          service: t('service')
+          accessKey: field('accessKeyId'),
+          secretKey: field('secretAccessKey'),
+          sessionToken: field('sessionToken'),
+          region: field('region'),
+          service: field('service')
         })
       case 'oauth2': {
-        const grant = t('grant_type') || t('grantType')
+        const grant = field('grant_type') || field('grantType')
         return postmanAuth('oauth2', {
           grant_type: grant === 'password' ? 'password_credentials' : grant,
-          accessTokenUrl: t('access_token_url') || t('accessTokenUrl'),
-          clientId: t('client_id') || t('clientId'),
-          clientSecret: t('client_secret') || t('clientSecret'),
-          scope: t('scope'),
-          username: t('username'),
-          password: t('password'),
-          client_authentication: /body/i.test(t('credentials_placement') || t('credentialsPlacement')) ? 'body' : 'header'
+          accessTokenUrl: field('access_token_url') || field('accessTokenUrl'),
+          clientId: field('client_id') || field('clientId'),
+          clientSecret: field('client_secret') || field('clientSecret'),
+          scope: field('scope'),
+          username: field('username'),
+          password: field('password'),
+          client_authentication: /body/i.test(field('credentials_placement') || field('credentialsPlacement')) ? 'body' : 'header'
         })
       }
       default:
-        this.warn(trail, `autenticação "${mode}" do Bruno não é suportada e foi ignorada.`)
+        this.warn(trail, t('autenticação "{mode}" do Bruno não é suportada e foi ignorada.', { mode }))
         return undefined
     }
   }
@@ -535,7 +536,7 @@ class Converter {
     const left = new Set<string>()
     for (const m of out.matchAll(/(?<![.\w$])(bru|req|res)\.[A-Za-z_$][\w$]*/g)) left.add(m[0])
     if (left.size) {
-      this.warn(trail, `script usa ${[...left].sort().join(', ')} sem equivalente no VVPost; ficou no script como está e vai falhar ao rodar até ser reescrito.`)
+      this.warn(trail, t('script usa {x1} sem equivalente no VVPost; ficou no script como está e vai falhar ao rodar até ser reescrito.', { x1: [...left].sort().join(', ') }))
     }
     return out
   }
@@ -545,9 +546,9 @@ class Converter {
     if (lhs === 'res.status' || lhs === 'res.getStatus()') return 'pm.response.code'
     if (lhs === 'res.responseTime' || lhs === 'res.getResponseTime()') return 'pm.response.responseTime'
     const header = lhs.match(/^res\.headers(?:\.([\w-]+)|\[\s*(['"])([^'"]+)\2\s*\])$/)
-    if (header) return `pm.response.headers.get(${JSON.stringify(header[1] ?? header[3])})`
+    if (header) return `pm.response.headers.get(${JSON.stringify(header[1] ?? header[3])})` // i18n-ignore
     const body = lhs.match(/^res\.body((?:\.[A-Za-z_$][\w$]*|\[\s*\d+\s*\]|\[\s*(['"])[^'"]+\2\s*\])*)$/)
-    if (body) return `pm.response.json()${body[1]}`
+    if (body) return `pm.response.json()${body[1]}` // i18n-ignore
     return undefined
   }
 
@@ -562,7 +563,7 @@ class Converter {
     if (!chain) return undefined
     // eq com número de status fica no formato que o importador também transforma em cenário.
     const code = op === 'eq' && actual === 'pm.response.code' ? `pm.expect(pm.response.code).to.equal(${value})` : `pm.expect(${actual})${chain}`
-    return `pm.test(${JSON.stringify(`${lhs} ${rule}`)}, function () { ${code}; });`
+    return `pm.test(${JSON.stringify(`${lhs} ${rule}`)}, function () { ${code}; });` // i18n-ignore
   }
 
   environments(envs: BrunoEnvironment[]): Obj[] {
@@ -585,10 +586,10 @@ class Converter {
 
   finish(): void {
     if (this.assertions.converted) {
-      this.warn(this.name, `${this.assertions.converted} asserção(ões) do bloco assert viraram testes no script post.`)
+      this.warn(this.name, t('{converted} asserção(ões) do bloco assert viraram testes no script post.', { converted: this.assertions.converted }))
     }
     if (this.assertions.skipped.size) {
-      this.warn(this.name, `asserções e variáveis pós-resposta sem tradução ficaram de fora: ${[...this.assertions.skipped].join('; ')}.`)
+      this.warn(this.name, t('asserções e variáveis pós-resposta sem tradução ficaram de fora: {x1}.', { x1: [...this.assertions.skipped].join('; ') }))
     }
   }
 }

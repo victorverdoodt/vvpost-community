@@ -37,6 +37,7 @@ export function isOpenApi(data: unknown): boolean {
 }
 
 import { endpointHash, schemaHash } from './spec-hash'
+import { t } from '../i18n'
 
 export { endpointHash, schemaHash, SPEC_FIELDS } from './spec-hash'
 
@@ -56,12 +57,12 @@ export function convertOpenApi(file: string, data: unknown, location: string): I
     errors: []
   }
   if (!isOpenApi(data)) {
-    out.errors.push({ file, message: 'não é uma spec OpenAPI 3.x nem Swagger 2.0' })
+    out.errors.push({ file, message: t('não é uma spec OpenAPI 3.x nem Swagger 2.0') })
     return out
   }
   const spec = data as Obj
   if (!isObject(spec['paths'])) {
-    out.errors.push({ file, message: 'a spec não tem "paths"' })
+    out.errors.push({ file, message: t('a spec não tem "paths"') })
     return out
   }
   new Converter(file, spec, location, out).run()
@@ -112,8 +113,8 @@ class Converter {
 
     // Tags na ordem da lista do topo e, depois, na ordem em que aparecem nas operações.
     const tagInfo = new Map<string, string | undefined>()
-    for (const t of Array.isArray(this.spec['tags']) ? this.spec['tags'] : []) {
-      if (isObject(t) && str(t['name'])) tagInfo.set(str(t['name'])!, str(t['description']))
+    for (const tt of Array.isArray(this.spec['tags']) ? this.spec['tags'] : []) {
+      if (isObject(tt) && str(tt['name'])) tagInfo.set(str(tt['name'])!, str(tt['description']))
     }
     const byTag = new Map<string, Endpoint[]>()
     const rootEndpoints: Endpoint[] = []
@@ -128,7 +129,7 @@ class Converter {
       const item = this.deref(rawItem)
       if (!isObject(item)) continue
       if (!path.startsWith('/')) {
-        this.warn(this.title, `caminho "${path}" ignorado: não começa com /.`)
+        this.warn(this.title, t('caminho "{path}" ignorado: não começa com /.', { path }))
         continue
       }
       if (isObject(item['trace'])) this.count('TRACE', `TRACE ${path}`)
@@ -171,7 +172,7 @@ class Converter {
     this.flushCounts()
     const kind = this.v2 ? 'Swagger 2.0' : `OpenAPI ${String(this.spec['openapi'])}`
     this.out.sources.push({ file: this.file, kind: 'openapi', name: `${this.title} (${kind})` })
-    if (!this.out.connectors.some((c) => c.endpoints?.length)) this.warn(this.title, 'a spec não tem operações.')
+    if (!this.out.connectors.some((c) => c.endpoints?.length)) this.warn(this.title, t('a spec não tem operações.'))
   }
 
   // -------------------------------------------------------------------------
@@ -185,7 +186,7 @@ class Converter {
       const scheme = schemes.find((s) => s === 'https') ?? schemes.find((s) => s === 'http') ?? fromLocation?.protocol.slice(0, -1) ?? 'https'
       const basePath = (str(this.spec['basePath']) ?? '').replace(/\/+$/, '')
       if (!host) {
-        this.warn(this.title, 'a spec não diz o host: a URL base ficou {{BASE_URL}}; defina BASE_URL no ambiente.')
+        this.warn(this.title, t('a spec não diz o host: a URL base ficou {{BASE_URL}}; defina BASE_URL no ambiente.'))
         return `{{BASE_URL}}${basePath}`
       }
       return `${scheme}://${host}${basePath}`
@@ -201,12 +202,12 @@ class Converter {
     }
     if (servers.length > 1) {
       const others = servers.slice(1).map((s) => str(s['url'])).filter(Boolean)
-      this.warn(this.title, `a spec declara ${servers.length} servidores; a URL base é o primeiro (${url}). Os outros: ${others.join(', ')}.`)
+      this.warn(this.title, t('a spec declara {length} servidores; a URL base é o primeiro ({url}). Os outros: {x3}.', { length: servers.length, url, x3: others.join(', ') }))
     }
     if (/^https?:\/\//i.test(url)) return url.replace(/\/+$/, '')
     if (/^https?:\/\//.test(this.location)) return new URL(url, this.location).href.replace(/\/+$/, '')
     const path = url.replace(/^\.?\/*/, '/').replace(/\/+$/, '')
-    this.warn(this.title, `o servidor "${url}" é relativo: a URL base ficou {{BASE_URL}}${path}; defina BASE_URL no ambiente.`)
+    this.warn(this.title, t('o servidor "{url}" é relativo: a URL base ficou {base}; defina BASE_URL no ambiente.', { url, base: `{{BASE_URL}}${path}` }))
     return `{{BASE_URL}}${path}`
   }
 
@@ -245,7 +246,7 @@ class Converter {
     const [name, scopes] = chosen
     const scheme = this.deref(schemes[name])
     if (!isObject(scheme)) {
-      this.warn(this.title, `esquema de segurança "${name}" não existe na spec.`)
+      this.warn(this.title, t('esquema de segurança "{name}" não existe na spec.', { name }))
       return undefined
     }
     const v = (suffix: string) => `{{${this.prefix}_${suffix}}}`
@@ -261,14 +262,14 @@ class Converter {
       const into = str(scheme['in'])
       const keyName = str(scheme['name'])
       if (!keyName || (into !== 'header' && into !== 'query')) {
-        this.warn(where, `API key ${into === 'cookie' ? 'em cookie' : 'sem nome'} não tem equivalente na auth do conector; configure à mão.`)
+        this.warn(where, t('API key {x1} não tem equivalente na auth do conector; configure à mão.', { x1: into === 'cookie' ? t('em cookie') : t('sem nome') }))
         return undefined
       }
       auth = { type: 'apiKey', name: keyName, value: v('API_KEY'), in: into }
     } else if (type === 'oauth2') {
       auth = this.oauth2(scheme, scopes, v, where)
     } else {
-      this.warn(where, `o tipo ${type ?? '?'}${kind ? ` (${kind})` : ''} não tem equivalente na auth do conector; configure à mão.`)
+      this.warn(where, t('o tipo {x1}{x2} não tem equivalente na auth do conector; configure à mão.', { x1: type ?? '?', x2: kind ? ` (${kind})` : '' }))
       return undefined
     }
     if (auth) {
@@ -288,7 +289,7 @@ class Converter {
       if (tokenUrl && flow === 'password') {
         return { type: 'oauth2', grantType: 'password', tokenUrl, ...credentials, username: v('USERNAME'), password: v('PASSWORD'), ...scope }
       }
-      this.warn(where, `o fluxo OAuth2 "${flow ?? '?'}" pede o navegador e ainda não é suportado; configure a auth à mão.`)
+      this.warn(where, t('o fluxo OAuth2 "{x1}" pede o navegador e ainda não é suportado; configure a auth à mão.', { x1: flow ?? '?' }))
       return undefined
     }
     const flows = isObject(scheme['flows']) ? scheme['flows'] : {}
@@ -308,7 +309,7 @@ class Converter {
         ...scope
       }
     }
-    this.warn(where, `os fluxos OAuth2 da spec (${Object.keys(flows).join(', ') || 'nenhum'}) pedem o navegador e ainda não são suportados; configure a auth à mão.`)
+    this.warn(where, t('os fluxos OAuth2 da spec ({x1}) pedem o navegador e ainda não são suportados; configure a auth à mão.', { x1: Object.keys(flows).join(', ') || 'nenhum' }))
     return undefined
   }
 
@@ -438,7 +439,7 @@ class Converter {
     if (!isObject(rb) || !isObject(rb['content'])) return {}
     const content = rb['content'] as Obj
     const types = Object.keys(content)
-    const json = types.find((t) => /^application\/json\b/i.test(t)) ?? types.find((t) => /[/+]json\b/i.test(t))
+    const json = types.find((tt) => /^application\/json\b/i.test(tt)) ?? types.find((tt) => /[/+]json\b/i.test(tt))
     if (json) {
       const media = this.deref(content[json])
       if (!isObject(media)) return {}
@@ -446,14 +447,14 @@ class Converter {
       const example = this.mediaExample(media) ?? (schema ? sample(schema, schema) : undefined)
       return { ...(schema && { schema }), ...(example !== undefined && { example }), ...(!/^application\/json\b/i.test(json) && { contentType: json }) }
     }
-    const form = types.find((t) => /^application\/x-www-form-urlencoded/i.test(t)) ?? types.find((t) => /^multipart\/form-data/i.test(t))
+    const form = types.find((tt) => /^application\/x-www-form-urlencoded/i.test(tt)) ?? types.find((tt) => /^multipart\/form-data/i.test(tt))
     if (form) {
       const media = this.deref(content[form])
       const schema = isObject(media) ? this.bodySchema(media['schema'], operation) : undefined
       const example = isObject(media) ? this.mediaExample(media) : undefined
       return { payload: this.formPayload(/^multipart/i.test(form) ? 'multipart' : 'urlencoded', schema, example, operation) }
     }
-    const text = types.find((t) => /^text\/|\/xml\b|\+xml\b/i.test(t))
+    const text = types.find((tt) => /^text\/|\/xml\b|\+xml\b/i.test(tt))
     if (text) {
       const media = this.deref(content[text])
       const example = isObject(media) ? this.mediaExample(media) : undefined
@@ -546,7 +547,7 @@ class Converter {
       const name = label ? `${status} ${label}` : String(status)
       if (this.v2) {
         const mimes = isObject(res['examples']) ? (res['examples'] as Obj) : {}
-        const mime = Object.keys(mimes).find((t) => /[/+]json\b/i.test(t))
+        const mime = Object.keys(mimes).find((tt) => /[/+]json\b/i.test(tt))
         const schema = res['schema'] !== undefined ? this.bodySchema(res['schema'], operation) : undefined
         const body = mime ? mimes[mime] : schema ? sample(schema, schema) : undefined
         add(status, name, body, body !== undefined ? 'application/json' : undefined, schema)
@@ -554,7 +555,7 @@ class Converter {
       }
       const content = isObject(res['content']) ? (res['content'] as Obj) : {}
       const types = Object.keys(content)
-      const json = types.find((t) => /^application\/json\b/i.test(t)) ?? types.find((t) => /[/+]json\b/i.test(t))
+      const json = types.find((tt) => /^application\/json\b/i.test(tt)) ?? types.find((tt) => /[/+]json\b/i.test(tt))
       const media = json ? this.deref(content[json]) : undefined
       if (!json || !isObject(media)) {
         add(status, name, undefined)
@@ -749,7 +750,7 @@ class Converter {
     if (!isObject(v) || typeof v['$ref'] !== 'string' || depth > 16) return v
     const target = this.pointer(v['$ref'])
     if (target === undefined) {
-      this.warn(this.title, `referência ${v['$ref']} não encontrada${v['$ref'].startsWith('#') ? '' : ' (referências a outros arquivos não são seguidas)'}.`)
+      this.warn(this.title, t('referência {x1} não encontrada{x2}.', { x1: v['$ref'], x2: v['$ref'].startsWith('#') ? '' : t(' (referências a outros arquivos não são seguidas)') }))
       return undefined
     }
     return this.deref(target, depth + 1)
@@ -770,16 +771,16 @@ class Converter {
 
   private flushCounts(): void {
     const text: Record<string, string> = {
-      TRACE: 'operações TRACE ignoradas (o VVPost não envia TRACE)',
-      cookie: 'parâmetros em cookie não entram no endpoint; defina o header Cookie à mão',
-      formFile: 'campos de arquivo do formulário ficam de fora; escolha o arquivo no Quick Request',
-      binary: 'corpo que não é JSON nem texto não entra no endpoint',
-      servers: 'operações com servidor próprio usam a URL base do conector',
-      noauth: 'operações sem auth na spec (security: []) ficaram públicas (requiresAuth: false): o vvpost run roda os cenários delas sem a auth do conector',
-      secret: 'exemplos com cara de credencial viraram variáveis {{...}} para o ambiente preencher',
-      externalRef: 'referências a outros arquivos não são seguidas: o trecho ficou sem validação no bodySchema',
-      exampleOffSchema: 'exemplos de resposta fora do schema da própria spec: o vvpost validate reprova até o exemplo ou o schema ser corrigido',
-      bigSchema: `bodySchema maior que ${MAX_BODY_SCHEMA_BYTES / 1024} KB ficou de fora`
+      TRACE: t('operações TRACE ignoradas (o VVPost não envia TRACE)'),
+      cookie: t('parâmetros em cookie não entram no endpoint; defina o header Cookie à mão'),
+      formFile: t('campos de arquivo do formulário ficam de fora; escolha o arquivo no Quick Request'),
+      binary: t('corpo que não é JSON nem texto não entra no endpoint'),
+      servers: t('operações com servidor próprio usam a URL base do conector'),
+      noauth: t('operações sem auth na spec (security: []) ficaram públicas (requiresAuth: false): o vvpost run roda os cenários delas sem a auth do conector'),
+      secret: t('exemplos com cara de credencial viraram variáveis {{...}} para o ambiente preencher'),
+      externalRef: t('referências a outros arquivos não são seguidas: o trecho ficou sem validação no bodySchema'),
+      exampleOffSchema: t('exemplos de resposta fora do schema da própria spec: o vvpost validate reprova até o exemplo ou o schema ser corrigido'),
+      bigSchema: t('bodySchema maior que {x1} KB ficou de fora', { x1: MAX_BODY_SCHEMA_BYTES / 1024 })
     }
     for (const [kind, ops] of this.counted) {
       const shown = ops.slice(0, 5).join(', ') + (ops.length > 5 ? ` e mais ${ops.length - 5}` : '')
@@ -843,7 +844,7 @@ export function sample(schema: unknown, root: Obj, depth = 0, seen: string[] = [
     return branch === undefined ? null : sample(branch, root, depth, seen)
   }
   const types = Array.isArray(schema['type']) ? schema['type'] : [schema['type']]
-  const type = types.find((t) => t !== 'null') ?? (isObject(schema['properties']) ? 'object' : schema['items'] ? 'array' : undefined)
+  const type = types.find((tt) => tt !== 'null') ?? (isObject(schema['properties']) ? 'object' : schema['items'] ? 'array' : undefined)
   switch (type) {
     case 'object':
       return objectSample(schema, root, depth, seen)

@@ -2,6 +2,7 @@ import { basename } from 'node:path'
 import type { DocDiagnostic } from '@vvpost/core/docs'
 import type { DocsExporter, ExportFolder, exportToFolder } from '@vvpost/core/docs/export'
 import type { PublishTarget } from '@vvpost/schemas'
+import { t } from '../i18n'
 
 export type FolderExportResult = Awaited<ReturnType<typeof exportToFolder>>
 
@@ -48,24 +49,24 @@ export async function exportDocsSite(dir: string, options: SiteExportOptions): P
   if (loaded.issues.length) throw new SiteConfigError(loaded.issues.map((i) => `${i.file}: ${i.message}`).join('; '))
   let target: PublishTarget
   if (loaded.config) {
-    const exportable = loaded.config.targets.filter((t) => exporters.some((e) => e.id === t.provider))
+    const exportable = loaded.config.targets.filter((tt) => exporters.some((e) => e.id === tt.provider))
     if (options.target) {
-      const found = loaded.config.targets.find((t) => t.id === options.target)
-      if (!found) throw new SiteConfigError(`destino "${options.target}" não existe em ${publish.PUBLISH_CONFIG_FILE}`)
-      if (!exportable.includes(found)) throw new SiteConfigError(`o destino "${found.id}" é do publicador ${found.provider}, que não exporta para uma pasta: ${options.remoteHint}`)
+      const found = loaded.config.targets.find((tt) => tt.id === options.target)
+      if (!found) throw new SiteConfigError(t('destino "{target}" não existe em {PUBLISH_CONFIG_FILE}', { target: options.target, PUBLISH_CONFIG_FILE: publish.PUBLISH_CONFIG_FILE }))
+      if (!exportable.includes(found)) throw new SiteConfigError(t('o destino "{id}" é do publicador {provider}, que não exporta para uma pasta: {remoteHint}', { id: found.id, provider: found.provider, remoteHint: options.remoteHint }))
       target = found
     } else if (exportable.length === 1) target = exportable[0]!
     else if (exportable.length) {
-      throw new SiteConfigError(`${publish.PUBLISH_CONFIG_FILE} tem ${exportable.length} destinos exportáveis; escolha com ${options.targetOption} (${exportable.map((t) => t.id).join(', ')})`)
-    } else throw new SiteConfigError(`${publish.PUBLISH_CONFIG_FILE} não tem destino com o provider ${exporters.map((e) => e.id).join(' ou ')}`)
+      throw new SiteConfigError(t('{PUBLISH_CONFIG_FILE} tem {length} destinos exportáveis; escolha com {targetOption} ({x4})', { PUBLISH_CONFIG_FILE: publish.PUBLISH_CONFIG_FILE, length: exportable.length, targetOption: options.targetOption, x4: exportable.map((tt) => tt.id).join(', ') }))
+    } else throw new SiteConfigError(t('{PUBLISH_CONFIG_FILE} não tem destino com o provider {x2}', { PUBLISH_CONFIG_FILE: publish.PUBLISH_CONFIG_FILE, x2: exporters.map((e) => e.id).join(' ou ') }))
   } else {
-    if (options.target) throw new SiteConfigError(`${publish.PUBLISH_CONFIG_FILE} não existe; sem ele, a exportação usa a estrutura de partida (sem ${options.targetOption})`)
+    if (options.target) throw new SiteConfigError(t('{PUBLISH_CONFIG_FILE} não existe; sem ele, a exportação usa a estrutura de partida (sem {targetOption})', { PUBLISH_CONFIG_FILE: publish.PUBLISH_CONFIG_FILE, targetOption: options.targetOption }))
     target = publish.starterPublishConfig('html', 'dist/site').targets[0]!
     // Sem o documento do projeto, a página de cima só agrupa os guias e a referência.
     if ((await docs.loadDocsProject(dir)).source === null) {
       const root = target.structure[0] as { page: string; source?: string }
       delete root.source
-      root.page = 'Documentação'
+      root.page = 'Documentação' // i18n-ignore: o site exportado fica no idioma do projeto
     }
   }
   const exporter = exporters.find((e) => e.id === target.provider)!
@@ -77,7 +78,7 @@ export async function exportDocsSite(dir: string, options: SiteExportOptions): P
   if (pending.length && bundle.target.diagrams !== 'code') {
     const { renderDiagramsInSubprocess } = await import('./print-spawn')
     const drawn = await renderDiagramsInSubprocess(pending, bundle.target.diagrams === 'svg' ? 'svg' : 'png').catch((err: Error) => {
-      warnings.push(`os diagramas não viraram imagem (${err.message})`)
+      warnings.push(t('os diagramas não viraram imagem ({message})', { message: err.message }))
       return []
     })
     for (const d of drawn ?? []) {
@@ -89,7 +90,7 @@ export async function exportDocsSite(dir: string, options: SiteExportOptions): P
   let mermaidScript: string | undefined
   if (publish.pendingDiagrams(bundle).length && bundle.target.diagrams !== 'code') {
     mermaidScript = exporter.id === 'html' ? ((await (await import('./mermaid-script')).loadMermaidScript()) ?? undefined) : undefined
-    if (!mermaidScript) warnings.push('sem o executável do VVPost (o app ou VVPOST_ELECTRON) nem o mermaid.min.js, os diagramas vão como código Mermaid')
+    if (!mermaidScript) warnings.push(t('sem o executável do VVPost (o app ou VVPOST_ELECTRON) nem o mermaid.min.js, os diagramas vão como código Mermaid'))
   }
 
   const folder = options.folder ?? (await exp.workspaceExportFolder(dir, target.destination))

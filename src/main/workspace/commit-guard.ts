@@ -5,6 +5,7 @@ import { SECRETS_FILE } from '@vvpost/core/secrets'
 import * as gitOps from './git'
 import { findSecretLeaks, type SecretLeak } from './leak-guard'
 import { readSecretsStore, type SecretsStore } from './vault'
+import { t } from '../i18n'
 
 /** Marca do hook instalado pelo VVPost: reinstalar troca só o que tem a marca. */
 export const HOOK_MARKER = '# vvpost-guard'
@@ -48,7 +49,7 @@ export async function guardRepository(dir: string, options: { all?: boolean } = 
   // O próprio vault nunca vai para o Git, em nenhuma pasta.
   for (const path of paths) {
     if (path === SECRETS_FILE || path.endsWith(`/${SECRETS_FILE}`)) {
-      leaks.push({ file: path, reason: 'o arquivo de segredos locais do VVPost' })
+      leaks.push({ file: path, reason: t('o arquivo de segredos locais do VVPost') })
     }
   }
   const files = await Promise.all(
@@ -75,7 +76,7 @@ export function hookScript(workspace: string, fallback: string[] | null): string
   const ws = shQuote(workspace)
   const lines = [
     '#!/bin/sh',
-    `${HOOK_MARKER}: confere os arquivos do commit contra os segredos do VVPost (vvpost guard --install).`,
+    `${HOOK_MARKER}: confere os arquivos do commit contra os segredos do VVPost (vvpost guard --install).`, // i18n-ignore: o hook gravado no repositório
     'if command -v vvpost >/dev/null 2>&1; then',
     `  exec vvpost guard --workspace ${ws}`,
     'fi'
@@ -84,8 +85,8 @@ export function hookScript(workspace: string, fallback: string[] | null): string
     lines.push(`if [ -e ${shQuote(fallback[0]!)} ]; then`, `  exec env ELECTRON_RUN_AS_NODE=1 ${fallback.map(shQuote).join(' ')} guard --workspace ${ws}`, 'fi')
   }
   lines.push(
-    'echo "vvpost guard: o comando vvpost não foi encontrado; o commit foi recusado sem conferir os segredos." >&2',
-    'echo "Instale o CLI (npm i -g vvpost) ou reinstale o hook pelo app. git commit --no-verify pula a conferência." >&2',
+    'echo "vvpost guard: o comando vvpost não foi encontrado; o commit foi recusado sem conferir os segredos." >&2', // i18n-ignore
+    'echo "Instale o CLI (npm i -g vvpost) ou reinstale o hook pelo app. git commit --no-verify pula a conferência." >&2', // i18n-ignore
     'exit 1',
     ''
   )
@@ -110,7 +111,7 @@ export async function installPreCommitHook(dir: string, fallback: string[] | nul
   if (current === script) return { file, status: 'unchanged' }
   if (current !== null && !current.includes(HOOK_MARKER)) {
     throw new gitOps.GitError(
-      `Já existe um pre-commit que não é do VVPost (${file}). Acrescente a ele a linha: vvpost guard --workspace ${shQuote(workspace)}`,
+      t('Já existe um pre-commit que não é do VVPost ({file}). Acrescente a ele a linha: vvpost guard --workspace {x2}', { file, x2: shQuote(workspace) }),
       'FAILED'
     )
   }

@@ -19,6 +19,7 @@ import { convertPostman, type PostmanSource } from './postman'
 import { convertWsdl, isWsdlText } from './wsdl'
 import { fetchImportUrl, isUrl, readImportFile, readSourceLocation, storedLocation } from './source'
 import { validateImport } from './workspace'
+import { t } from '../i18n'
 
 /** Um arquivo de import já lido. `location` (caminho absoluto ou URL) fica no conector de uma spec OpenAPI. */
 export interface ImportSource extends PostmanSource {
@@ -77,7 +78,7 @@ export async function prepareSpecReimport(dir: string, connectorId: string): Pro
   const { connectors } = await loadProject(dir)
   const root = specRoot(connectors, connectorId)
   if (!root) {
-    return prepareSources([], [{ file: connectorId, message: 'o conector não veio de uma spec OpenAPI (nem o raiz dele)' }])
+    return prepareSources([], [{ file: connectorId, message: t('o conector não veio de uma spec OpenAPI (nem o raiz dele)') }])
   }
   const location = root.source!.location
   try {
@@ -129,7 +130,7 @@ function convertForeign(sources: ImportSource[]): { postman: PostmanSource[]; fo
     else if (isImportText(d) && isWsdlText(d.$text)) conv = convertWsdl(s.file, d.$text)
     else if (isImportText(d)) {
       rest.push({ ...s, data: undefined })
-      foreign.push({ format: 'wsdl', name: s.file, postman: [], warnings: [], errors: [{ file: s.file, message: 'XML que não é um WSDL 1.1, nem .bru do Bruno' }] })
+      foreign.push({ format: 'wsdl', name: s.file, postman: [], warnings: [], errors: [{ file: s.file, message: t('XML que não é um WSDL 1.1, nem .bru do Bruno') }] })
       continue
     } else {
       rest.push(s)
@@ -167,15 +168,15 @@ export function prepareSources(input: ImportSource[], readErrors: { file: string
     Object.assign(result.docs!, b.docs)
     mergeSchemas(result, b)
     for (const c of b.connectors) {
-      if (result.connectors.some((x) => x.id === c.id)) result.errors.push({ file: s.file, message: `conector "${c.id}" já veio de outro arquivo` })
+      if (result.connectors.some((x) => x.id === c.id)) result.errors.push({ file: s.file, message: t('conector "{id}" já veio de outro arquivo', { id: c.id }) })
       else result.connectors.push(c)
     }
     for (const e of b.environments) {
-      if (result.environments.some((x) => x.id === e.id)) result.errors.push({ file: s.file, message: `ambiente "${e.id}" já veio de outro arquivo` })
+      if (result.environments.some((x) => x.id === e.id)) result.errors.push({ file: s.file, message: t('ambiente "{id}" já veio de outro arquivo', { id: e.id }) })
       else result.environments.push(e)
     }
     for (const f of b.flows ?? []) {
-      if (result.flows!.some((x) => x.id === f.id)) result.errors.push({ file: s.file, message: `fluxo "${f.id}" já veio de outro arquivo` })
+      if (result.flows!.some((x) => x.id === f.id)) result.errors.push({ file: s.file, message: t('fluxo "{id}" já veio de outro arquivo', { id: f.id }) })
       else result.flows!.push(f)
     }
   }
@@ -304,13 +305,13 @@ export async function writeImport(
   target: ImportTarget,
   input: ImportPlanInput = {}
 ): Promise<{ written: string[] }> {
-  if (prepared.invalid.length) throw new Error('a conversão gerou arquivos inválidos; nada foi gravado')
+  if (prepared.invalid.length) throw new Error(t('a conversão gerou arquivos inválidos; nada foi gravado'))
   const project = await loadProject(target.dir)
   const ops = inWorkspaceFormat(planImport(forTarget(prepared.result, target.dir), project, input).ops, project)
   const applied = await applyProjectOps(target.dir, ops, { actor: 'app' })
   if (!applied.ok) {
     const first = applied.errors[0]
-    throw new Error(first ? `${describeOp(ops[first.op])}: ${first.message}` : 'a gravação falhou')
+    throw new Error(first ? `${describeOp(ops[first.op])}: ${first.message}` : t('a gravação falhou'))
   }
   return { written: applied.changes.map((c) => c.path) }
 }
@@ -338,7 +339,7 @@ function sourceWarnings(result: ImportSourceResult, dir: string | undefined): { 
     .filter((c) => c.source && !isUrl(c.source.location) && isAbsolute(c.source.location))
     .map((c) => ({
       source: c.name,
-      message: 'a spec está fora da pasta do projeto: o conector guarda o caminho absoluto, que só vale nesta máquina. Para o time reimportar, ponha a spec no projeto ou importe pela URL.'
+      message: t('a spec está fora da pasta do projeto: o conector guarda o caminho absoluto, que só vale nesta máquina. Para o time reimportar, ponha a spec no projeto ou importe pela URL.')
     }))
 }
 
@@ -347,7 +348,7 @@ export function describeOp(op: ProjectOp | undefined): string {
     case 'upsertConnector':
       return op.connector.id
     case 'migrateConnector':
-      return `${op.id} (fluxos)`
+      return t('{id} (fluxos)', { id: op.id })
     case 'upsertEndpoint':
       return `${op.connectorId} › ${op.endpoint.id}`
     case 'upsertScenario':
@@ -355,11 +356,11 @@ export function describeOp(op: ProjectOp | undefined): string {
     case 'upsertEnvironment':
       return op.environment.id
     case 'storeSecret':
-      return `${op.environmentId} (segredo ${op.variable})`
+      return t('{environmentId} (segredo {variable})', { environmentId: op.environmentId, variable: op.variable })
     case 'upsertFlow':
       return op.flow.id
     case 'writeDoc':
-      return `${op.connectorId} (documentação)`
+      return t('{connectorId} (documentação)', { connectorId: op.connectorId })
     case 'upsertSchema':
       return `schema ${op.name}`
     default:
