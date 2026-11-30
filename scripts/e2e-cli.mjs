@@ -131,7 +131,7 @@ try {
 
     const passing = await vvpost(command, ['run', '--workspace', 'ws', '--env', 'ci', '--scenario', 'get_cart/ok', '--flow', 'flow.total', '--connector', 'orders'], env)
     assert.equal(passing.code, 0, `${label}: ${passing.stdout}${passing.stderr}`)
-    assert.match(passing.stdout, /PASSOU · 1 cenários passaram · 1 fluxos ok/)
+    assert.match(passing.stdout, /PASSOU · 1 cenário passou · 1 fluxo ok/)
     assert.match(passing.stdout, /✓ Sum/)
 
     const failing = await vvpost(command, ['run', '--workspace', 'ws', '--env', 'ci', '--junit', 'out/junit.xml', '--json', 'out/report.json'], env)

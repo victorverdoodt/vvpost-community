@@ -7,6 +7,7 @@ import { accessCheckScenario } from '@vvpost/core/scenarios/access'
 import type { LoadedWorkspace, WorkspaceIssue } from '@vvpost/core/connectors/workspace'
 import type { CoreSession } from '@vvpost/core/session'
 import { plainFlows } from '@vvpost/core/flows/workspace'
+import { t } from '../i18n'
 
 /** Erro de uso ou de configuração antes de qualquer disparo: o CLI sai com código 2. */
 export class UsageError extends Error {}
@@ -112,16 +113,16 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
   const environments = selection.environments.includes('all') ? [...ws.environments.keys()] : selection.environments
   for (const id of environments) {
     if (!ws.environments.has(id)) {
-      throw new UsageError(`ambiente "${id}" não existe no workspace (${list(ws.environments.keys())})`)
+      throw new UsageError(t('ambiente "{id}" não existe no workspace ({available})', { id, available: list(ws.environments.keys()) }))
     }
   }
   if (selection.environments.includes('all') && environments.length === 0) {
-    throw new UsageError('--env all: o workspace não tem ambientes em environments/')
+    throw new UsageError(t('--env all: o workspace não tem ambientes em environments/'))
   }
 
   const everything = selection.connectors.length === 0 && selection.flows.length === 0
   for (const id of selection.connectors) {
-    if (!ws.connectors.has(id)) throw new UsageError(`conector "${id}" não existe no workspace (${list(ws.connectors.keys())})`)
+    if (!ws.connectors.has(id)) throw new UsageError(t('conector "{id}" não existe no workspace ({available})', { id, available: list(ws.connectors.keys()) }))
   }
   const connectorIds = everything ? [...ws.connectors.keys()].filter((id) => hasScenarios(ws, id)).sort() : selection.connectors
 
@@ -134,14 +135,14 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
       const invalid = catalog.issues.find((i) => i.file === workspacePath(ws.dir, ref))
       throw new UsageError(
         invalid
-          ? `fluxo ${invalid.file} é inválido: ${invalid.message}`
-          : `fluxo "${ref}" não existe no workspace (${list(catalog.flows.map((f) => f.flow.id))})`
+          ? t('fluxo {file} é inválido: {message}', { file: invalid.file, message: invalid.message })
+          : t('fluxo "{id}" não existe no workspace ({available})', { id: ref, available: list(catalog.flows.map((f) => f.flow.id)) })
       )
     }
     if (!flows.includes(found)) flows.push(found)
   }
   if (connectorIds.length === 0 && flows.length === 0) {
-    throw new UsageError('nada para rodar: o workspace não tem cenários de teste nem fluxos')
+    throw new UsageError(t('nada para rodar: o workspace não tem cenários de teste nem fluxos'))
   }
 
   const result: CliRunResult = {
@@ -187,7 +188,7 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
     if (report.results.length || report.error !== undefined) result.scenarios.push(report)
   }
   if (filters.length && connectorIds.length && result.scenarios.length === 0 && !signal?.aborted) {
-    throw new UsageError(`nenhum cenário corresponde a --scenario ${filters.join(', ')}`)
+    throw new UsageError(t('nenhum cenário corresponde a --scenario {filters}', { filters: filters.join(', ') }))
   }
 
   // Cada fluxo em cada ambiente é um trabalho; N rodam ao mesmo tempo e o relatório sai na ordem de
@@ -242,5 +243,5 @@ function workspacePath(dir: string, ref: string): string {
 
 const list = (ids: Iterable<string>): string => {
   const all = [...ids]
-  return all.length ? `disponíveis: ${all.join(', ')}` : 'nenhum no workspace'
+  return all.length ? t('disponíveis: {ids}', { ids: all.join(', ') }) : t('nenhum no workspace')
 }

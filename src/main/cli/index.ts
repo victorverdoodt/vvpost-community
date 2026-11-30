@@ -24,9 +24,12 @@ import { lazyWebhookServer, serveWebhooks } from './webhooks'
 import { pluginCommand } from './plugin'
 import { serveMock } from './mock'
 import { readCatalogFile } from './catalog'
-import { schemaCommand, SCHEMA_HELP } from './schema'
-import { secretsCommand, SECRETS_HELP } from './vault-command'
-import { loginCommand, LOGIN_HELP } from './login'
+import { schemaCommand, schemaHelp } from './schema'
+import { secretsCommand, secretsHelp } from './vault-command'
+import { loginCommand, loginHelp } from './login'
+import { inLocale, mainHelpEn } from './help-en'
+import { t, withLocale } from '../i18n'
+import { resolveLocale, type Locale } from '@shared/locale'
 import { syncCommand } from './sync'
 import { docsExportCommand, DOCS_EXPORT_HELP_OPTIONS } from './docs-export'
 import { lintCommand, LINT_HELP_OPTIONS } from './lint'
@@ -42,7 +45,8 @@ import { loadEnterpriseModule } from '../secret-engine/backend'
 
 export const CLI_VERSION = '0.1.0'
 
-const HELP = `VVPost CLI: roda os cenários de teste e os fluxos do workspace, para CI/CD, e importa e exporta pacotes.
+// i18n-ignore-next-line: a ajuda em inglês fica em help-en.ts.
+const HELP_PT = `VVPost CLI: roda os cenários de teste e os fluxos do workspace, para CI/CD, e importa e exporta pacotes.
 
 Uso: vvpost <comando> [opções]
 
@@ -225,6 +229,8 @@ Outras opções:
   --version, -v         Mostra a versão
 `
 
+const help = (): string => inLocale(HELP_PT, mainHelpEn(SECRET_ENV_PREFIX))
+
 export interface Io {
   stdout: (text: string) => void
   stderr: (text: string) => void
@@ -322,13 +328,26 @@ type Values = ReturnType<typeof parse>['values']
 const splitList = (values: string[] | undefined) =>
   (values ?? []).flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean)
 
+/**
+ * O idioma da saída para pessoas: VVPOST_LOCALE, depois LC_ALL, LC_MESSAGES e LANG. O `--json` e os
+ * códigos de saída não mudam com ele.
+ */
+export function cliLocale(env: NodeJS.ProcessEnv): Locale {
+  const system = [env['LC_ALL'], env['LC_MESSAGES'], env['LANG']].filter((v): v is string => !!v)
+  return resolveLocale(undefined, env['VVPOST_LOCALE'], system)
+}
+
 /** Roda o CLI e devolve o código de saída. Separado do processo para os testes. */
-export async function main(argv: string[], io: Io): Promise<number> {
+export function main(argv: string[], io: Io): Promise<number> {
+  return withLocale(cliLocale(io.env), () => cli(argv, io))
+}
+
+async function cli(argv: string[], io: Io): Promise<number> {
   let parsed
   try {
     parsed = parse(argv)
   } catch (err) {
-    io.stderr(`vvpost: ${(err as Error).message}\nUse vvpost --help para ver as opções.\n`)
+    io.stderr(`vvpost: ${(err as Error).message}\n${t('Use vvpost --help para ver as opções.')}\n`)
     return 2
   }
   const { values, positionals } = parsed
@@ -338,36 +357,36 @@ export async function main(argv: string[], io: Io): Promise<number> {
   }
   const command = positionals[0]
   if (command === 'schema' && values.help) {
-    io.stdout(SCHEMA_HELP)
+    io.stdout(schemaHelp())
     return 0
   }
   if (command === 'login' && values.help) {
-    io.stdout(LOGIN_HELP)
+    io.stdout(loginHelp())
     return 0
   }
   if (command === 'secrets' && values.help) {
-    io.stdout(SECRETS_HELP)
+    io.stdout(secretsHelp())
     return 0
   }
   if (values.help || !command || command === 'help') {
-    io.stdout(HELP)
+    io.stdout(help())
     return command || values.help ? 0 : 2
   }
   if (command === 'plugin') return pluginCommand(io, positionals.slice(1), values)
   // --project e --env aqui são do Control Plane, não do workspace.
   if (command === 'login') return loginCommand(io, positionals.slice(1), values, io.openExternal)
   if (positionals.length > (command === 'schema' || command === 'connect' ? 2 : 1) && command !== 'import' && command !== 'secrets' && !(command === 'docs' && ['init', 'templates', 'agents', 'export'].includes(positionals[1] ?? '') && positionals.length === 2)) {
-    io.stderr(`vvpost: argumento inesperado "${positionals[1]}" (filtros vão em --connector, --scenario e --flow)\n`)
+    io.stderr(`vvpost: ${t('argumento inesperado "{arg}" (filtros vão em --connector, --scenario e --flow)', { arg: positionals[1] })}\n`)
     return 2
   }
   if (!['run', 'list', 'projects', 'migrate', 'validate', 'doctor', 'lint', 'export', 'import', 'sync', 'docs', 'schema', 'webhooks', 'mock', 'guard', 'connect', 'secrets'].includes(command)) {
-    io.stderr(`vvpost: comando desconhecido "${command}" (use run, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login ou plugin)\n`)
+    io.stderr(`vvpost: ${t('comando desconhecido "{command}" (use run, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login ou plugin)', { command })}\n`)
     return 2
   }
   const portText = values.port ?? io.env[command === 'mock' ? 'VVPOST_MOCK_PORT' : 'VVPOST_WEBHOOK_PORT']
   const port = portText === undefined ? undefined : Number(portText)
   if (port !== undefined && (!Number.isInteger(port) || port < 0 || port > 65535)) {
-    io.stderr(`vvpost: porta inválida: ${portText}\n`)
+    io.stderr(`vvpost: ${t('porta inválida: {port}', { port: portText })}\n`)
     return 2
   }
 
@@ -375,7 +394,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
   // Um .zip do VVPost abre como workspace numa pasta que ainda não existe.
   if (command === 'import' && positionals.slice(1).some(isZip) && !existsSync(folder)) mkdirSync(folder, { recursive: true })
   if (!existsSync(folder) || !statSync(folder).isDirectory()) {
-    io.stderr(`vvpost: workspace não encontrado: ${folder}\n`)
+    io.stderr(`vvpost: ${t('workspace não encontrado: {folder}', { folder })}\n`)
     return 2
   }
   // Com --project, a pasta do projeto no workspace; sem, o projeto que contém a pasta, se houver.
@@ -456,7 +475,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
 
     const historyLevel = values.history ?? (values['history-db'] !== undefined ? 'headers' : undefined)
     if (historyLevel !== undefined && !['off', 'metadata', 'headers', 'full'].includes(historyLevel)) {
-      io.stderr(`vvpost: --history ${historyLevel}: use metadata, headers, full ou off\n`)
+      io.stderr(`vvpost: ${t('--history {level}: use metadata, headers, full ou off', { level: historyLevel })}\n`)
       return 2
     }
     const record = historyLevel !== undefined && historyLevel !== 'off' && command === 'run'
@@ -499,7 +518,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
       if (command === 'list') return await list(core, io, values.json === '-')
       if (command === 'doctor') {
         const { doctor } = await import('./doctor')
-        return await doctor(() => core.load(), (t) => sanitizer.text(t), io, {
+        return await doctor(() => core.load(), (text) => sanitizer.text(text), io, {
           environmentIds: splitList(values.env),
           json: values.json === '-',
           probe: !values['no-probe'],
@@ -509,7 +528,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
       if (command === 'validate') return await validate(core, io, values.strict === true, values.lint === true ? { ...(values.ruleset && { ruleset: resolve(io.cwd, values.ruleset) }) } : undefined)
       if (command === 'webhooks') {
         const env = splitList(values.env)
-        if (env.length > 1) throw new UsageError('--env: o servidor de webhooks usa um ambiente só')
+        if (env.length > 1) throw new UsageError(t('--env: o servidor de webhooks usa um ambiente só'))
         const tunnelId = values['tunnel-id']?.trim()
         return await serveWebhooks(core, sanitizer, io, {
           ...(port !== undefined && { port }),
@@ -547,7 +566,7 @@ async function cliFeaturePolicy(workspaceDir: string, io: Io): Promise<FeaturePo
   applyFeaturePolicy(session)
   const state = await session?.ready()
   if (state?.status === 'unavailable') {
-    io.stderr(`vvpost: política da organização indisponível (${state.reason}); ${FEATURE_IDS.join(', ')} ficam desligados. Rode vvpost login <url do Control Plane> para lê-la.\n`)
+    io.stderr(`vvpost: ${t('política da organização indisponível ({reason}); {features} ficam desligados. Rode vvpost login <url do Control Plane> para lê-la.', { reason: state.reason, features: FEATURE_IDS.join(', ') })}\n`)
   }
   return session
 }
@@ -558,7 +577,7 @@ async function readDataFile(path: string): Promise<{ name: string; rows: Record<
   try {
     text = await readFile(path, 'utf8')
   } catch (err) {
-    throw new UsageError(`--data: não foi possível ler ${path}: ${(err as Error).message}`)
+    throw new UsageError(t('--data: não foi possível ler {path}: {message}', { path, message: (err as Error).message }))
   }
   try {
     const { rows } = parseDataFile(text, dataFormatOf(path))
@@ -572,7 +591,7 @@ function parseVars(values: string[] | undefined): Record<string, string> {
   const out: Record<string, string> = {}
   for (const entry of values ?? []) {
     const eq = entry.indexOf('=')
-    if (eq <= 0) throw new Error(`--var ${entry}: use NOME=valor`)
+    if (eq <= 0) throw new Error(t('--var {entry}: use NOME=valor', { entry }))
     out[entry.slice(0, eq)] = entry.slice(eq + 1)
   }
   return out
@@ -582,14 +601,14 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
   const data = values.data === undefined ? undefined : await readDataFile(resolve(io.cwd, values.data))
   const concurrency = values.concurrency === undefined ? undefined : Number(values.concurrency)
   if (concurrency !== undefined && (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 64)) {
-    throw new UsageError(`--concurrency ${values.concurrency}: use um inteiro de 1 a 64`)
+    throw new UsageError(t('--concurrency {value}: use um inteiro de 1 a 64', { value: values.concurrency }))
   }
   // Plugins fora do vvpost.plugins.json (ou que faltam) param antes de qualquer requisição, com o
   // motivo; numa execução filtrada, só os declarados contam.
   const filtered = splitList(values.connector).length > 0 || (values.flow ?? []).length > 0
   const plugins = await core.pluginProblems(await core.load(), await core.loadFlows(), { declaredOnly: filtered })
   if (plugins.length) {
-    io.stderr(`vvpost: plugins do workspace:\n${plugins.map((p) => `  ${p}\n`).join('')}`)
+    io.stderr(`vvpost: ${t('plugins do workspace:')}\n${plugins.map((p) => `  ${p}\n`).join('')}`)
     return 2
   }
   // A máscara para pessoas (privacy.json ou a organização) é decidida antes de qualquer requisição:
@@ -680,7 +699,7 @@ async function saveHistory(
       await store.close()
     }
   } catch (err) {
-    io.stderr(`vvpost: não foi possível gravar o histórico em ${path}: ${sanitizer.text((err as Error).message)}\n`)
+    io.stderr(`vvpost: ${t('não foi possível gravar o histórico em {path}: {message}', { path, message: sanitizer.text((err as Error).message) })}\n`)
   }
 }
 
@@ -696,19 +715,25 @@ async function migrateCommand(dir: string, io: Io, values: Values): Promise<numb
   }
   for (const e of errors) io.stderr(`vvpost: ${e.message}\n`)
   if (errors.length) {
-    io.stderr('vvpost: nada foi gravado\n')
+    io.stderr(`vvpost: ${t('nada foi gravado')}\n`)
     return 2
   }
-  const verb = { create: 'cria', update: 'muda', delete: 'apaga' } as const
+  const verb = { create: t('cria'), update: t('muda'), delete: t('apaga') }
   const out: string[] = []
-  if (plan.converted.length) out.push(`${values['dry-run'] ? 'Converteria' : 'Convertidos'} ${plan.converted.length} conector(es).`)
-  else out.push('Nenhum conector para converter.')
+  const n = plan.converted.length
+  if (n) out.push(values['dry-run'] ? t('Converteria {n} conector.', { n, plural: 'Converteria {n} conectores.' }) : t('{n} conector convertido.', { n, plural: '{n} conectores convertidos.' }))
+  else out.push(t('Nenhum conector para converter.'))
   if (plan.schemas.length) {
-    const list = plan.schemas.map((s) => `${s.name} (${s.uses} cópias)`).join(', ')
-    out.push(`${values['dry-run'] ? 'Compartilharia' : 'Compartilhados'} ${plan.schemas.length} schema(s) repetido(s) em schemas/: ${list}.`)
+    const list = plan.schemas.map((s) => t('{name} ({n} cópias)', { name: s.name, n: s.uses })).join(', ')
+    const m = plan.schemas.length
+    out.push(
+      values['dry-run']
+        ? t('Compartilharia {n} schema repetido em schemas/: {list}.', { n: m, list, plural: 'Compartilharia {n} schemas repetidos em schemas/: {list}.' })
+        : t('{n} schema repetido compartilhado em schemas/: {list}.', { n: m, list, plural: '{n} schemas repetidos compartilhados em schemas/: {list}.' })
+    )
   }
-  if (changes.length) out.push('Arquivos:', ...changes.map((c) => `  ${verb[c.action]} ${c.path}`))
-  if (plan.skipped.length) out.push('', 'Ficam no formato antigo:', ...plan.skipped.map((s) => `  ${s.id}${s.file ? ` (${s.file})` : ''}: ${s.reason}`))
+  if (changes.length) out.push(t('Arquivos:'), ...changes.map((c) => `  ${verb[c.action]} ${c.path}`))
+  if (plan.skipped.length) out.push('', t('Ficam no formato antigo:'), ...plan.skipped.map((s) => `  ${s.id}${s.file ? ` (${s.file})` : ''}: ${s.reason}`))
   io.stdout(`${out.join('\n')}\n`)
   return 0
 }
@@ -721,16 +746,16 @@ function projectsCommand(dir: string, io: Io, asJson: boolean): number {
     return 0
   }
   const out = [`Workspace ${layout.root}`, '']
-  if (!layout.projects.length) out.push('Sem projetos: o workspace é um projeto só (crie uma subpasta com vvpost.project.json para separar).')
+  if (!layout.projects.length) out.push(t('Sem projetos: o workspace é um projeto só (crie uma subpasta com vvpost.project.json para separar).'))
   else {
-    out.push('Projetos:')
+    out.push(t('Projetos:'))
     for (const p of layout.projects) {
-      const ref = p.reference ? `, referência só para leitura: ${[p.reference.workspace, p.reference.openapi].filter(Boolean).join(' ou ')}` : ''
+      const ref = p.reference ? `, ${t('referência só para leitura: {source}', { source: [p.reference.workspace, p.reference.openapi].filter(Boolean).join(t(' ou ')) })}` : ''
       out.push(`  ${p.id === current ? '*' : ' '} ${p.id}  ${p.name}  (${p.folder}/${ref})`)
     }
-    out.push(`  ${current ? ' ' : '*'} Compartilhado  (o resto da pasta, visível em todos os projetos)`)
+    out.push(`  ${current ? ' ' : '*'} ${t('Compartilhado  (o resto da pasta, visível em todos os projetos)')}`)
   }
-  if (layout.issues.length) out.push('', 'Arquivos ignorados:', ...layout.issues.map((i) => `  ${i.file}: ${i.message}`))
+  if (layout.issues.length) out.push('', t('Arquivos ignorados:'), ...layout.issues.map((i) => `  ${i.file}: ${i.message}`))
   io.stdout(`${out.join('\n')}\n`)
   return 0
 }
@@ -756,15 +781,16 @@ async function list(core: CoreSession, io: Io, asJson: boolean): Promise<number>
     )
     return 0
   }
-  const out = [`Workspace ${ws.dir}${ws.project ? `  (projeto ${ws.project.id})` : ''}`, '', 'Conectores:']
+  const out = [`Workspace ${ws.dir}${ws.project ? `  (${t('projeto {id}', { id: ws.project.id })})` : ''}`, '', t('Conectores:')]
   for (const c of connectors) {
-    out.push(`  ${c.id}  ${c.scenarios.length} cenários  (${c.file})${c.error ? `  erro: ${c.error}` : ''}`)
+    out.push(`  ${c.id}  ${t('{n} cenário', { n: c.scenarios.length, plural: '{n} cenários' })}  (${c.file})${c.error ? `  ${t('erro:')} ${c.error}` : ''}`)
     for (const s of c.scenarios) out.push(`    ${s}`)
   }
-  if (!connectors.length) out.push('  (nenhum)')
-  out.push('', 'Ambientes:', ...(environments.length ? environments.map((e) => `  ${e.id}  ${e.name}`) : ['  (nenhum)']))
-  out.push('', 'Fluxos:', ...(flowList.length ? flowList.map((f) => `  ${f.id}  ${f.nodes} nós  (${f.file})`) : ['  (nenhum)']))
-  if (issues.length) out.push('', 'Arquivos ignorados:', ...issues.map((i) => `  ${i.file}: ${i.message}`))
+  const none = `  ${t('(nenhum)')}`
+  if (!connectors.length) out.push(none)
+  out.push('', t('Ambientes:'), ...(environments.length ? environments.map((e) => `  ${e.id}  ${e.name}`) : [none]))
+  out.push('', t('Fluxos:'), ...(flowList.length ? flowList.map((f) => `  ${f.id}  ${t('{n} nó', { n: f.nodes, plural: '{n} nós' })}  (${f.file})`) : [none]))
+  if (issues.length) out.push('', t('Arquivos ignorados:'), ...issues.map((i) => `  ${i.file}: ${i.message}`))
   io.stdout(`${out.join('\n')}\n`)
   return 0
 }
@@ -785,15 +811,15 @@ async function guardCommand(workspaceDir: string, io: Io, values: Values): Promi
   try {
     if (values.install) {
       const r = await installPreCommitHook(workspaceDir, io.self ?? null)
-      const said = { installed: 'instalado', updated: 'atualizado', unchanged: 'já estava instalado' }[r.status]
+      const said = { installed: t('Hook de pre-commit instalado'), updated: t('Hook de pre-commit atualizado'), unchanged: t('Hook de pre-commit já estava instalado') }[r.status]
       if (json) io.stdout(`${JSON.stringify(r)}\n`)
-      else io.stdout(`Hook de pre-commit ${said}: ${r.file}\nCada commit, de qualquer ferramenta, passa pelo vvpost guard.\n`)
+      else io.stdout(`${said}: ${r.file}\n${t('Cada commit, de qualquer ferramenta, passa pelo vvpost guard.')}\n`)
       return 0
     }
     const r = await guardRepository(workspaceDir, { all: values.all === true })
     if (json) io.stdout(`${JSON.stringify({ ok: !r.leaks.length, checked: r.checked.length, leaks: r.leaks })}\n`)
     else if (r.leaks.length) io.stderr(`${describeLeaks(r.leaks)}\n`)
-    else io.stdout(`vvpost guard: ${r.checked.length} ${r.checked.length === 1 ? 'arquivo conferido' : 'arquivos conferidos'}, nenhum segredo.\n`)
+    else io.stdout(`vvpost guard: ${t('{n} arquivo conferido, nenhum segredo.', { n: r.checked.length, plural: '{n} arquivos conferidos, nenhum segredo.' })}\n`)
     return r.leaks.length ? 1 : 0
   } catch (err) {
     io.stderr(`vvpost guard: ${(err as Error).message}\n`)
@@ -823,11 +849,11 @@ async function validate(core: CoreSession, io: Io, strict = false, lint?: { rule
     }
   }
   for (const p of problems) io.stderr(`${p.file}: ${p.message}\n`)
-  for (const w of warnings) io.stderr(`aviso: ${w.file}: ${w.message}\n`)
+  for (const w of warnings) io.stderr(`${t('aviso:')} ${w.file}: ${w.message}\n`)
   io.stdout(
     problems.length
-      ? `${problems.length} problema(s) no workspace ${ws.dir}\n`
-      : `Workspace ok: ${ws.connectors.size} conectores, ${ws.environments.size} ambientes, ${flows.flows.length} fluxos\n`
+      ? `${t('{n} problema no workspace {dir}', { n: problems.length, dir: ws.dir, plural: '{n} problemas no workspace {dir}' })}\n`
+      : `${t('Workspace ok: {connectors}, {environments}, {flows}', { connectors: t('{n} conector', { n: ws.connectors.size, plural: '{n} conectores' }), environments: t('{n} ambiente', { n: ws.environments.size, plural: '{n} ambientes' }), flows: t('{n} fluxo', { n: flows.flows.length, plural: '{n} fluxos' }) })}\n`
   )
   return problems.length ? 2 : 0
 }
@@ -836,7 +862,7 @@ async function exportCommand(dir: string, io: Io, values: Values): Promise<numbe
   if (values.format === 'zip') return exportArchiveCommand(dir, io, values)
   const format = (values.format ?? 'vvpost') as ExportFormat
   if (!['vvpost', 'postman', 'openapi'].includes(format)) {
-    io.stderr(`vvpost: --format "${format}" (use vvpost, postman, openapi ou zip)\n`)
+    io.stderr(`vvpost: ${t('--format "{format}" (use vvpost, postman, openapi ou zip)', { format })}\n`)
     return 2
   }
   const filters = {
@@ -857,10 +883,10 @@ async function exportCommand(dir: string, io: Io, values: Values): Promise<numbe
       },
       { name: values.name ?? basename(dir), generator: `vvpost CLI ${CLI_VERSION}`, yaml: /\.ya?ml$/i.test(values.out ?? '') }
     )
-    for (const w of result.warnings) io.stderr(`aviso: ${w}\n`)
+    for (const w of result.warnings) io.stderr(`${t('aviso:')} ${w}\n`)
     const [main, ...extra] = result.files
     if (values.out === '-') {
-      if (extra.length) io.stderr(`aviso: ${extra.length} ambiente(s) do Postman não vão para o stdout; use --out <arquivo>\n`)
+      if (extra.length) io.stderr(`${t('aviso:')} ${t('{n} ambiente do Postman não vai para o stdout; use --out <arquivo>', { n: extra.length, plural: '{n} ambientes do Postman não vão para o stdout; use --out <arquivo>' })}\n`)
       io.stdout(main.text)
       return 0
     }
@@ -871,12 +897,23 @@ async function exportCommand(dir: string, io: Io, values: Values): Promise<numbe
     await writeFile(target, main.text)
     for (const f of extra) await writeFile(`${stem}${f.suffix}`, f.text)
     const s = result.summary
-    const what =
+    const counts = [t('{n} conector', { n: s.connectors, plural: '{n} conectores' }), t('{n} endpoint', { n: s.endpoints, plural: '{n} endpoints' })]
+    if (format === 'vvpost') {
+      counts.push(
+        t('{n} cenário', { n: s.scenarios, plural: '{n} cenários' }),
+        t('{n} ambiente', { n: s.environments, plural: '{n} ambientes' }),
+        t('{n} fluxo', { n: s.flows, plural: '{n} fluxos' }),
+        t('{n} documentação', { n: s.docs, plural: '{n} documentações' })
+      )
+    } else if (extra.length) counts.push(t('{n} ambiente do Postman ao lado', { n: extra.length, plural: '{n} ambientes do Postman ao lado' }))
+    const what = counts.join(', ')
+    const label =
       format === 'vvpost'
-        ? `${s.connectors} conectores, ${s.endpoints} endpoints, ${s.scenarios} cenários, ${s.environments} ambientes, ${s.flows} fluxos, ${s.docs} documentações`
-        : `${s.connectors} conectores, ${s.endpoints} endpoints` + (extra.length ? `, ${extra.length} ambiente(s) do Postman ao lado` : '')
-    const label = format === 'vvpost' ? 'Pacote gravado' : format === 'postman' ? 'Coleção do Postman gravada' : 'Spec OpenAPI gravada'
-    io.stdout(`${label} em ${target}: ${what}\n`)
+        ? t('Pacote gravado em {target}: {what}', { target, what })
+        : format === 'postman'
+          ? t('Coleção do Postman gravada em {target}: {what}', { target, what })
+          : t('Spec OpenAPI gravada em {target}: {what}', { target, what })
+    io.stdout(`${label}\n`)
     for (const f of extra) io.stdout(`  ${stem}${f.suffix}\n`)
     return 0
   } catch (err) {
@@ -889,12 +926,12 @@ const isZip = (file: string) => /\.zip$/i.test(file)
 
 const archiveCounts = (s: ArchiveSummary) =>
   [
-    s.projects && `${s.projects} projeto(s)`,
-    `${s.connectors} conectores`,
-    `${s.flows} fluxos`,
-    `${s.environments} ambientes`,
-    `${s.docs} Markdown`,
-    `${s.files} arquivos`
+    s.projects && t('{n} projeto', { n: s.projects, plural: '{n} projetos' }),
+    t('{n} conector', { n: s.connectors, plural: '{n} conectores' }),
+    t('{n} fluxo', { n: s.flows, plural: '{n} fluxos' }),
+    t('{n} ambiente', { n: s.environments, plural: '{n} ambientes' }),
+    t('{n} Markdown', { n: s.docs }),
+    t('{n} arquivo', { n: s.files, plural: '{n} arquivos' })
   ]
     .filter(Boolean)
     .join(', ')
@@ -904,20 +941,23 @@ async function exportArchiveCommand(dir: string, io: Io, values: Values): Promis
   const filters = ['connector', 'endpoint', 'env', 'flow'] as const
   const used = filters.find((f) => values[f]?.length)
   if (used || values['no-scenarios'] || values['no-docs']) {
-    io.stderr(`vvpost: --format zip leva a pasta inteira; --${used ?? (values['no-scenarios'] ? 'no-scenarios' : 'no-docs')} vale só para o pacote, o Postman e o OpenAPI\n`)
+    io.stderr(`vvpost: ${t('--format zip leva a pasta inteira; --{option} vale só para o pacote, o Postman e o OpenAPI', { option: used ?? (values['no-scenarios'] ? 'no-scenarios' : 'no-docs') })}\n`)
     return 2
   }
   const { exportArchive, ArchiveExportError, ARCHIVE_SUFFIX } = await import('../bundle/archive')
   try {
     const result = await exportArchive(dir, 'project', { ...(values.name && { name: values.name }), generator: `vvpost CLI ${CLI_VERSION}` })
-    for (const w of result.warnings) io.stderr(`aviso: ${w}\n`)
+    for (const w of result.warnings) io.stderr(`${t('aviso:')} ${w}\n`)
     const target = resolve(io.cwd, values.out ?? `${basename(result.folder)}${ARCHIVE_SUFFIX}`)
     await mkdir(dirname(target), { recursive: true })
     await writeFile(target, result.data)
-    const what = result.manifest.kind === 'project' ? `projeto ${result.manifest.project?.id ?? result.manifest.name}` : 'workspace'
+    const counts = archiveCounts(result.summary)
+    const pending = result.summary.pendingSecrets
     io.stdout(
-      `Zip do ${what} gravado em ${target}: ${archiveCounts(result.summary)}` +
-        (result.summary.pendingSecrets ? `; ${result.summary.pendingSecrets} segredo(s) sem valor` : '') +
+      (result.manifest.kind === 'project'
+        ? t('Zip do projeto {id} gravado em {target}: {counts}', { id: result.manifest.project?.id ?? result.manifest.name, target, counts })
+        : t('Zip do workspace gravado em {target}: {counts}', { target, counts })) +
+        (pending ? `; ${t('{n} segredo sem valor', { n: pending, plural: '{n} segredos sem valor' })}` : '') +
         '\n'
     )
     return 0
@@ -933,7 +973,7 @@ async function exportArchiveCommand(dir: string, io: Io, values: Values): Promis
  */
 async function importArchiveCommand(folder: string, dir: string, io: Io, values: Values, files: string[]): Promise<number> {
   if (files.length !== 1) {
-    io.stderr('vvpost: importe um .zip por vez, sem outros arquivos junto\n')
+    io.stderr(`vvpost: ${t('importe um .zip por vez, sem outros arquivos junto')}\n`)
     return 2
   }
   const archive = await import('../bundle/archive')
@@ -946,29 +986,38 @@ async function importArchiveCommand(folder: string, dir: string, io: Io, values:
     if (empty) plan = { mode: 'workspace', dir: folder }
     else {
       const target = archive.projectTarget(read, projectLayout(dir).root, wanted)
-      if (target.blocked) throw new Error(`${target.blocked} (numa pasta vazia: --workspace <pasta nova>)`)
-      if (target.taken) throw new Error(`${target.taken}; use --as <outro-id>`)
+      if (target.blocked) throw new Error(`${target.blocked} (${t('numa pasta vazia: --workspace <pasta nova>')})`)
+      if (target.taken) throw new Error(`${target.taken}; ${t('use --as <outro-id>')}`)
       plan = { mode: 'project', dir: join(projectLayout(dir).root, target.id) }
     }
     if (values['dry-run']) {
-      for (const w of read.warnings) io.stderr(`aviso: ${w}\n`)
-      io.stdout(
-        `Mudaria: ${plan.mode === 'workspace' ? 'workspace novo' : 'projeto novo'} em ${plan.dir}: ${archiveCounts(read.summary)}\n`
-      )
+      for (const w of read.warnings) io.stderr(`${t('aviso:')} ${w}\n`)
+      const vars = { dir: plan.dir, counts: archiveCounts(read.summary) }
+      io.stdout(`${plan.mode === 'workspace' ? t('Mudaria: workspace novo em {dir}: {counts}', vars) : t('Mudaria: projeto novo em {dir}: {counts}', vars)}\n`)
       return 0
     }
     const result =
       plan.mode === 'workspace' ? await archive.importArchiveAsWorkspace(read, folder) : await archive.importArchiveAsProject(read, dir, wanted)
-    for (const w of result.warnings) io.stderr(`aviso: ${w}\n`)
+    for (const w of result.warnings) io.stderr(`${t('aviso:')} ${w}\n`)
+    const vars = { dir: result.dir, counts: archiveCounts(read.summary) }
+    const pending = result.pendingSecrets
     io.stdout(
       [
-        `${plan.mode === 'workspace' ? 'Workspace aberto do zip' : 'Projeto importado do zip'} em ${result.dir}: ${archiveCounts(read.summary)}`,
-        ...(result.pendingSecrets ? [`${result.pendingSecrets} segredo(s) sem valor: preencha no módulo Secrets do app ou passe ${SECRET_ENV_PREFIX}<VAR> no CI`] : [])
+        plan.mode === 'workspace' ? t('Workspace aberto do zip em {dir}: {counts}', vars) : t('Projeto importado do zip em {dir}: {counts}', vars),
+        ...(pending
+          ? [
+              t('{n} segredo sem valor: preencha no módulo Secrets do app ou passe {prefix}<VAR> no CI', {
+                n: pending,
+                prefix: SECRET_ENV_PREFIX,
+                plural: '{n} segredos sem valor: preencha no módulo Secrets do app ou passe {prefix}<VAR> no CI'
+              })
+            ]
+          : [])
       ].join('\n') + '\n'
     )
     return 0
   } catch (err) {
-    io.stderr(`vvpost: ${(err as Error).message}\nvvpost: nada foi gravado\n`)
+    io.stderr(`vvpost: ${(err as Error).message}\nvvpost: ${t('nada foi gravado')}\n`)
     return 2
   }
 }
@@ -977,7 +1026,7 @@ async function importArchiveCommand(folder: string, dir: string, io: Io, values:
 function docsScope(values: Values): DocScope {
   const one = (name: 'connector' | 'endpoint' | 'scenario') => {
     const list = splitList(values[name])
-    if (list.length > 1) throw new UsageError(`--${name}: o docs documenta um item por vez`)
+    if (list.length > 1) throw new UsageError(t('--{name}: o docs documenta um item por vez', { name }))
     return list[0]
   }
   let connector = one('connector')
@@ -993,8 +1042,8 @@ function docsScope(values: Values): DocScope {
     endpoint ??= scenario.slice(0, at)
     scenario = scenario.slice(at + 1)
   }
-  if (scenario && !endpoint) throw new UsageError('--scenario precisa do endpoint: --endpoint <id> ou --scenario <endpoint>/<cenário>')
-  if (endpoint && !connector) throw new UsageError('--endpoint precisa do conector: --connector <id> ou --endpoint <conector>/<endpoint>')
+  if (scenario && !endpoint) throw new UsageError(t('--scenario precisa do endpoint: --endpoint <id> ou --scenario <endpoint>/<cenário>'))
+  if (endpoint && !connector) throw new UsageError(t('--endpoint precisa do conector: --connector <id> ou --endpoint <conector>/<endpoint>'))
   if (scenario) return { kind: 'request', connectorId: connector!, endpointId: endpoint!, scenarioId: scenario }
   if (endpoint) return { kind: 'endpoint', connectorId: connector!, endpointId: endpoint }
   if (connector) return { kind: 'connector', connectorId: connector }
@@ -1013,13 +1062,13 @@ async function docsCommand(dir: string, io: Io, values: Values): Promise<number>
     const flows = await loadFlows(dir)
     const options = { projectName: basename(dir), generator: `vvpost CLI ${CLI_VERSION}` }
     const { document, markdown: reference } = await docs.generateDocumentation(ws, flows, scope, options)
-    for (const i of document.issues) io.stderr(`aviso: ${i.file}: ${i.message}\n`)
+    for (const i of document.issues) io.stderr(`${t('aviso:')} ${i.file}: ${i.message}\n`)
     // O documento do projeto (docs/projeto.md, com o modelo do vvpost.docs.json) é a documentação do projeto.
     let markdown = reference
     let failed = false
     if (scope.kind === 'project' && !values.generated) {
       const project = await docs.loadDocsProject(dir)
-      for (const i of project.configIssues) io.stderr(`aviso: ${i.file}: ${i.message}\n`)
+      for (const i of project.configIssues) io.stderr(`${t('aviso:')} ${i.file}: ${i.message}\n`)
       if (project.source !== null) {
         const composed = await docs.composeDocumentation(ws, flows, {
           ...options,
@@ -1027,7 +1076,7 @@ async function docsCommand(dir: string, io: Io, values: Values): Promise<number>
           sourceFile: project.sourceFile,
           config: project.config
         })
-        for (const d of composed.diagnostics) io.stderr(`${d.severity === 'error' ? 'erro' : 'aviso'}: ${d.file}:${d.line}: ${d.message}\n`)
+        for (const d of composed.diagnostics) io.stderr(`${d.severity === 'error' ? t('erro:') : t('aviso:')} ${d.file}:${d.line}: ${d.message}\n`)
         markdown = composed.markdown
         failed = values.strict === true && composed.diagnostics.some((d) => d.severity === 'error')
       }
@@ -1040,7 +1089,14 @@ async function docsCommand(dir: string, io: Io, values: Values): Promise<number>
     await mkdir(dirname(target), { recursive: true })
     await writeFile(target, markdown)
     const endpoints = document.connectors.reduce((n, c) => n + c.endpoints.length, 0)
-    io.stdout(`Documentação (${document.scopeLabel.toLowerCase()}) gravada em ${target}: ${document.connectors.length} conector(es), ${endpoints} endpoint(s)\n`)
+    io.stdout(
+      `${t('Documentação ({scope}) gravada em {target}: {connectors}, {endpoints}', {
+        scope: document.scopeLabel.toLowerCase(),
+        target,
+        connectors: t('{n} conector', { n: document.connectors.length, plural: '{n} conectores' }),
+        endpoints: t('{n} endpoint', { n: endpoints, plural: '{n} endpoints' })
+      })}\n`
+    )
     return failed ? 1 : 0
   } catch (err) {
     io.stderr(`vvpost: ${(err as Error).message}\n`)
@@ -1052,11 +1108,11 @@ async function docsCommand(dir: string, io: Io, values: Values): Promise<number>
 async function docsTemplatesCommand(dir: string, io: Io): Promise<number> {
   const docs = await import('@vvpost/core/docs')
   const { templates, issues } = await docs.listDocTemplates(dir)
-  for (const t of templates) {
-    const id = t.origin === 'builtin' ? t.id.slice('builtin:'.length) : t.id
-    io.stdout(`${id.padEnd(28)} ${t.name}\n${' '.repeat(29)}${t.description}\n`)
+  for (const tpl of templates) {
+    const id = tpl.origin === 'builtin' ? tpl.id.slice('builtin:'.length) : tpl.id
+    io.stdout(`${id.padEnd(28)} ${tpl.name}\n${' '.repeat(29)}${tpl.description}\n`)
   }
-  for (const i of issues) io.stderr(`aviso: ${i.file}: ${i.message}\n`)
+  for (const i of issues) io.stderr(`${t('aviso:')} ${i.file}: ${i.message}\n`)
   return 0
 }
 
@@ -1065,7 +1121,7 @@ async function connectCommand(dir: string, io: Io, values: Values, repoArg: stri
   const [{ AGENT_CLIENTS, connectRepo, detectClients }, docs] = await Promise.all([import('../mcp/connect'), import('@vvpost/core/docs')])
   const target = resolve(io.cwd, repoArg ?? '.')
   if (!existsSync(target) || !statSync(target).isDirectory()) {
-    io.stderr(`vvpost: repositório não encontrado: ${target}\n`)
+    io.stderr(`vvpost: ${t('repositório não encontrado: {target}', { target })}\n`)
     return 2
   }
   const repo = await docs.codeRepoRoot(target)
@@ -1073,12 +1129,12 @@ async function connectCommand(dir: string, io: Io, values: Values, repoArg: stri
   const asked = splitList(values.client)
   const unknown = asked.filter((c) => !known.includes(c as never))
   if (unknown.length) {
-    io.stderr(`vvpost: cliente desconhecido: ${unknown.join(', ')} (use ${known.join(', ')})\n`)
+    io.stderr(`vvpost: ${t('cliente desconhecido: {clients} (use {known})', { clients: unknown.join(', '), known: known.join(', ') })}\n`)
     return 2
   }
   const layout = projectLayout(dir)
   if (repo === layout.root) {
-    io.stderr('vvpost: o repositório e o workspace são a mesma pasta; rode na pasta do workspace (ou com --workspace) e passe o repositório de código\n')
+    io.stderr(`vvpost: ${t('o repositório e o workspace são a mesma pasta; rode na pasta do workspace (ou com --workspace) e passe o repositório de código')}\n`)
     return 2
   }
   const project = layout.current?.id
@@ -1088,7 +1144,7 @@ async function connectCommand(dir: string, io: Io, values: Values, repoArg: stri
     endpoint = { transport: 'http', url: values.http.replace(/\/+(mcp)?\/?$/, ''), ...(io.env['VVPOST_MCP_TOKEN'] && { token: true }) }
   } else {
     if (!io.self?.[1]) {
-      io.stderr('vvpost: não achei o servidor MCP ao lado do CLI; use --http com o servidor do app\n')
+      io.stderr(`vvpost: ${t('não achei o servidor MCP ao lado do CLI; use --http com o servidor do app')}\n`)
       return 2
     }
     const server = join(dirname(io.self[1]), 'mcp.js')
@@ -1104,12 +1160,16 @@ async function connectCommand(dir: string, io: Io, values: Values, repoArg: stri
   try {
     const steps = await connectRepo({ repo, workspace: layout.root, ...(project && { project }), clients, endpoint, dryRun: !!values['dry-run'] })
     const dry = !!values['dry-run']
-    const verb = { created: dry ? 'criaria' : 'criado', updated: dry ? 'atualizaria' : 'atualizado', unchanged: 'já estava', manual: 'faça à mão' }
+    const verb = { created: dry ? t('criaria') : t('criado'), updated: dry ? t('atualizaria') : t('atualizado'), unchanged: t('já estava'), manual: t('faça à mão') }
     for (const step of steps) {
-      const who = step.client === 'rule' ? 'regra' : AGENT_CLIENTS.find((c) => c.id === step.client)!.label
+      const who = step.client === 'rule' ? t('regra') : AGENT_CLIENTS.find((c) => c.id === step.client)!.label
       io.stdout(`${who}: ${verb[step.action]}: ${step.action === 'manual' ? step.command : step.target}\n`)
     }
-    if (!dry) io.stdout(`Pronto: ${repo} está ligado ao VVPost${project ? ` (projeto ${project})` : ''}. Reinicie a sessão do agente para ele ver o servidor e a regra.\n`)
+    if (!dry) {
+      io.stdout(
+        `${project ? t('Pronto: {repo} está ligado ao VVPost (projeto {project}). Reinicie a sessão do agente para ele ver o servidor e a regra.', { repo, project }) : t('Pronto: {repo} está ligado ao VVPost. Reinicie a sessão do agente para ele ver o servidor e a regra.', { repo })}\n`
+      )
+    }
     return steps.some((s) => s.action === 'manual') ? 1 : 0
   } catch (err) {
     io.stderr(`vvpost: ${(err as Error).message}\n`)
@@ -1129,9 +1189,13 @@ async function docsAgentsCommand(io: Io, values: Values): Promise<number> {
   try {
     const { action } = await docs.installAgentSnippet(target)
     io.stdout(
-      action === 'unchanged'
-        ? `${target} já tem o trecho de documentação do VVPost\n`
-        : `Trecho de documentação do VVPost ${action === 'appended' ? 'acrescentado a' : 'gravado em'} ${target}\n`
+      `${
+        action === 'unchanged'
+          ? t('{target} já tem o trecho de documentação do VVPost', { target })
+          : action === 'appended'
+            ? t('Trecho de documentação do VVPost acrescentado a {target}', { target })
+            : t('Trecho de documentação do VVPost gravado em {target}', { target })
+      }\n`
     )
     return 0
   } catch (err) {
@@ -1146,19 +1210,19 @@ async function docsInitCommand(dir: string, io: Io, values: Values): Promise<num
     const [{ loadWorkspace }, docs] = await Promise.all([import('@vvpost/core/connectors/workspace'), import('@vvpost/core/docs')])
     const project = await docs.loadDocsProject(dir)
     if (project.configExists || project.source !== null) {
-      io.stderr(`vvpost: o projeto já tem documento (${project.configExists ? docs.DOCS_CONFIG_FILE : project.sourceFile}); edite os arquivos ou use o editor do app\n`)
+      io.stderr(`vvpost: ${t('o projeto já tem documento ({file}); edite os arquivos ou use o editor do app', { file: project.configExists ? docs.DOCS_CONFIG_FILE : project.sourceFile })}\n`)
       return 2
     }
     const { templates } = await docs.listDocTemplates(dir)
     const wanted = values.template ?? 'api-guide'
-    const template = templates.find((t) => t.id === wanted || t.id === `builtin:${wanted}` || t.id === `project:${wanted}`)
+    const template = templates.find((tpl) => tpl.id === wanted || tpl.id === `builtin:${wanted}` || tpl.id === `project:${wanted}`)
     if (!template) {
-      io.stderr(`vvpost: modelo "${wanted}" não existe; veja vvpost docs templates\n`)
+      io.stderr(`vvpost: ${t('modelo "{id}" não existe; veja vvpost docs templates', { id: wanted })}\n`)
       return 2
     }
-    const draft = docs.applyDocTemplate(template, { title: values.title ?? `Documentação de ${basename(dir)}` })
+    const draft = docs.applyDocTemplate(template, { title: values.title ?? t('Documentação de {name}', { name: basename(dir) }) })
     const { files } = await docs.writeDocsProject(await loadWorkspace(dir), draft)
-    io.stdout(`Criados ${files.join(' e ')} com o modelo ${template.name}. Gere com: vvpost docs\n`)
+    io.stdout(`${t('Criados {files} com o modelo {template}. Gere com: vvpost docs', { files: files.join(t(' e ')), template: template.name })}\n`)
     return 0
   } catch (err) {
     io.stderr(`vvpost: ${(err as Error).message}\n`)
@@ -1167,7 +1231,7 @@ async function docsInitCommand(dir: string, io: Io, values: Values): Promise<num
 }
 
 const CONFLICT_MODES: readonly ImportConflictMode[] = ['merge', 'rename', 'replace']
-const SYNC_TEXT = { updated: 'mudou na spec', conflict: 'conflito', removed: 'saiu da spec' }
+const syncText = () => ({ updated: t('mudou na spec'), conflict: t('conflito'), removed: t('saiu da spec') })
 
 /** Lê os arquivos (ou URLs) do import; um que não dá para ler vira erro dele, sem parar os outros. */
 async function readSources(files: string[], cwd: string): Promise<[ImportSource[], { file: string; message: string }[]]> {
@@ -1187,16 +1251,16 @@ async function readSources(files: string[], cwd: string): Promise<[ImportSource[
 
 async function importCommand(dir: string, io: Io, values: Values, files: string[]): Promise<number> {
   if (!files.length && !values.reimport) {
-    io.stderr('vvpost: diga o que importar: vvpost import <arquivo.vvpost.bundle.json | coleção do Postman | spec OpenAPI | Insomnia | pasta ou .bru do Bruno | .har | .wsdl | URL>...\n')
+    io.stderr(`vvpost: ${t('diga o que importar: vvpost import <arquivo.vvpost.bundle.json | coleção do Postman | spec OpenAPI | Insomnia | pasta ou .bru do Bruno | .har | .wsdl | URL>...')}\n`)
     return 2
   }
   if (files.length && values.reimport) {
-    io.stderr('vvpost: --reimport já diz de onde ler a spec; não passe arquivos junto\n')
+    io.stderr(`vvpost: ${t('--reimport já diz de onde ler a spec; não passe arquivos junto')}\n`)
     return 2
   }
   const mode = (values.conflict ?? 'merge') as ImportConflictMode
   if (!CONFLICT_MODES.includes(mode)) {
-    io.stderr(`vvpost: --conflict ${values.conflict}: use merge, rename ou replace\n`)
+    io.stderr(`vvpost: ${t('--conflict {mode}: use merge, rename ou replace', { mode: values.conflict })}\n`)
     return 2
   }
   const prepared = values.reimport
@@ -1238,7 +1302,7 @@ async function importCommand(dir: string, io: Io, values: Values, files: string[
   if (preview.errors.length) {
     if (asJson) io.stdout(`${JSON.stringify({ ok: false, ...out }, null, 2)}\n`)
     for (const e of preview.errors) io.stderr(`${e.file}: ${e.message}\n`)
-    io.stderr('vvpost: nada foi gravado\n')
+    io.stderr(`vvpost: ${t('nada foi gravado')}\n`)
     return 2
   }
   if (!values['dry-run'] && preview.changes.length) await writeImport(prepared, target, input)
@@ -1246,17 +1310,20 @@ async function importCommand(dir: string, io: Io, values: Values, files: string[
     io.stdout(`${JSON.stringify({ ok: true, dryRun: !!values['dry-run'], ...out }, null, 2)}\n`)
     return 0
   }
-  for (const w of out.warnings) io.stderr(`aviso: ${w.source}: ${w.message}\n`)
-  const lines = preview.changes.map((c) => `  ${c.action === 'create' ? 'novo' : c.action === 'update' ? 'alterado' : 'apagado'}  ${c.path}`)
+  for (const w of out.warnings) io.stderr(`${t('aviso:')} ${w.source}: ${w.message}\n`)
+  const lines = preview.changes.map((c) => `  ${c.action === 'create' ? t('novo') : c.action === 'update' ? t('alterado') : t('apagado')}  ${c.path}`)
+  const SYNC_TEXT = syncText()
   io.stdout(
     [
       preview.changes.length
-        ? `${values['dry-run'] ? 'Mudaria' : 'Importado'} em ${dir}: ${preview.changes.length} arquivo(s)`
-        : `Nada para importar em ${dir}: tudo já está no projeto`,
+        ? values['dry-run']
+          ? t('Mudaria em {dir}: {n} arquivo', { dir, n: preview.changes.length, plural: 'Mudaria em {dir}: {n} arquivos' })
+          : t('Importado em {dir}: {n} arquivo', { dir, n: preview.changes.length, plural: 'Importado em {dir}: {n} arquivos' })
+        : t('Nada para importar em {dir}: tudo já está no projeto', { dir }),
       ...lines,
-      ...sync.map((x) => `  ${SYNC_TEXT[x.status as keyof typeof SYNC_TEXT]}${x.decision === 'spec' ? '' : ' (mantido)'}  ${x.endpoint}${x.changes.length ? `: ${x.changes.join(', ')}` : ''}`),
+      ...sync.map((x) => `  ${SYNC_TEXT[x.status as keyof typeof SYNC_TEXT]}${x.decision === 'spec' ? '' : ` ${t('(mantido)')}`}  ${x.endpoint}${x.changes.length ? `: ${x.changes.join(', ')}` : ''}`),
       ...(preview.secretValues && !values['dry-run']
-        ? [`${preview.secretValues} valor(es) de segredo no cofre local (cifrado, fora da pasta)`]
+        ? [t('{n} valor de segredo no cofre local (cifrado, fora da pasta)', { n: preview.secretValues, plural: '{n} valores de segredo no cofre local (cifrado, fora da pasta)' })]
         : [])
     ].join('\n') + '\n'
   )
@@ -1275,7 +1342,7 @@ async function cliClientConfig(values: Values, io: Io): Promise<{ client: HttpCl
   const ca: string[] = []
   for (const file of values.ca ?? []) {
     const pem = await readFile(resolve(io.cwd, file), 'utf8').catch(() => null)
-    if (pem === null || !pem.includes('-----BEGIN CERTIFICATE-----')) throw new Error(`--ca ${file}: não é um certificado PEM legível`)
+    if (pem === null || !pem.includes('-----BEGIN CERTIFICATE-----')) throw new Error(t('--ca {file}: não é um certificado PEM legível', { file }))
     ca.push(pem)
   }
   const jarFile = values['cookie-jar'] === undefined ? undefined : resolve(io.cwd, values['cookie-jar'])
@@ -1285,9 +1352,9 @@ async function cliClientConfig(values: Values, io: Io): Promise<{ client: HttpCl
     try {
       stored = JSON.parse(raw) as StoredCookie[]
     } catch {
-      throw new Error(`--cookie-jar ${values['cookie-jar']}: não é JSON`)
+      throw new Error(t('--cookie-jar {file}: não é JSON', { file: values['cookie-jar'] }))
     }
-    if (!Array.isArray(stored)) throw new Error(`--cookie-jar ${values['cookie-jar']}: esperava uma lista de cookies`)
+    if (!Array.isArray(stored)) throw new Error(t('--cookie-jar {file}: esperava uma lista de cookies', { file: values['cookie-jar'] }))
   }
   const cookies = new CookieJar(stored)
   return {
@@ -1300,7 +1367,7 @@ async function cliClientConfig(values: Values, io: Io): Promise<{ client: HttpCl
 
 /** Mostra a URL do login e tenta abrir no navegador padrão; se não abrir, a pessoa copia do terminal. */
 function openInBrowser(url: string, io: Io): void {
-  io.stderr(`vvpost: faça o login no navegador para continuar:\n  ${url}\n`)
+  io.stderr(`vvpost: ${t('faça o login no navegador para continuar:')}\n  ${url}\n`)
   const [cmd, args] =
     // rundll32 no Windows: o cmd /c start interpretaria os & da query.
     process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url]] : [process.platform === 'darwin' ? 'open' : 'xdg-open', [url]]

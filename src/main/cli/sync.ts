@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { isUrl } from '../importers/source'
 import { syncSpecSources, type SpecSyncEndpoint, type SpecSyncReport } from '../importers/spec-sync'
 import type { Io } from './index'
+import { t } from '../i18n'
 
 export interface SyncValues {
   connector?: string[]
@@ -14,14 +15,14 @@ export interface SyncValues {
   json?: string
 }
 
-const STATUS_TEXT: Record<SpecSyncEndpoint['status'], string> = {
-  new: 'novo',
-  updated: 'mudou na spec',
-  conflict: 'conflito',
-  edited: 'editado aqui',
-  linked: 'vinculado',
-  removed: 'saiu da spec'
-}
+const statusText = (): Record<SpecSyncEndpoint['status'], string> => ({
+  new: t('novo'),
+  updated: t('mudou na spec'),
+  conflict: t('conflito'),
+  edited: t('editado aqui'),
+  linked: t('vinculado'),
+  removed: t('saiu da spec')
+})
 
 /**
  * vvpost sync (docs/openapi-sync.md): a spec OpenAPI do código como fonte do contrato. Sem opção,
@@ -31,16 +32,16 @@ const STATUS_TEXT: Record<SpecSyncEndpoint['status'], string> = {
 export async function syncCommand(dir: string, io: Io, values: SyncValues): Promise<number> {
   const failOn = values['fail-on'] ?? 'drift'
   if (failOn !== 'drift' && failOn !== 'breaking') {
-    io.stderr(`vvpost: --fail-on ${failOn}: use drift ou breaking\n`)
+    io.stderr(`vvpost: ${t('--fail-on {value}: use drift ou breaking', { value: failOn })}\n`)
     return 2
   }
   const connectors = (values.connector ?? []).flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean)
   if (values.link !== undefined && connectors.length !== 1) {
-    io.stderr('vvpost: --link pede o conector a vincular: vvpost sync --link <arquivo | URL> --connector <id>\n')
+    io.stderr(`vvpost: ${t('--link pede o conector a vincular: vvpost sync --link <arquivo | URL> --connector <id>')}\n`)
     return 2
   }
   if (values.link !== undefined && values.check) {
-    io.stderr('vvpost: --link grava o vínculo; para só ver o plano, use --dry-run\n')
+    io.stderr(`vvpost: ${t('--link grava o vínculo; para só ver o plano, use --dry-run')}\n`)
     return 2
   }
   const apply = !values.check && !values['dry-run']
@@ -65,35 +66,48 @@ export async function syncCommand(dir: string, io: Io, values: SyncValues): Prom
 
 function text(report: SpecSyncReport, apply: boolean, check: boolean): string {
   const lines: string[] = []
+  const STATUS_TEXT = statusText()
+  const label = { schema: 'schema', breaks: t('quebra'), only: t('só no VVPost') }
+  const pad = Math.max(13, ...[...Object.values(STATUS_TEXT), ...Object.values(label)].map((l) => l.length + 1))
   for (const r of report.results) {
     lines.push(`${r.connector} ← ${r.location}${r.version ? ` (${r.version})` : ''}`)
-    for (const e of r.errors) lines.push(`  erro  ${e.file}: ${e.message}`)
+    for (const e of r.errors) lines.push(`  ${t('erro')}  ${e.file}: ${e.message}`)
     for (const e of r.endpoints) {
       const fields = e.fields?.length ? `: ${e.fields.join(', ')}` : ''
       const what =
         e.status === 'removed'
           ? e.applied
-            ? ' (apagado)'
-            : ' (fica; --prune apaga)'
+            ? ` ${t('(apagado)')}`
+            : ` ${t('(fica; --prune apaga)')}`
           : e.status === 'new'
             ? ''
             : e.applied
-              ? ' (a spec ganha)'
-              : ' (fica a versão do projeto)'
-      const deps = e.dependents?.length ? ` · depende dele: ${e.dependents.join(', ')}` : ''
-      lines.push(`  ${STATUS_TEXT[e.status].padEnd(13)} ${`${e.method} ${e.path}`.padEnd(28)} ${e.key}${fields}${what}${deps}`)
+              ? ` ${t('(a spec ganha)')}`
+              : ` ${t('(fica a versão do projeto)')}`
+      const deps = e.dependents?.length ? ` · ${t('depende dele: {list}', { list: e.dependents.join(', ') })}` : ''
+      lines.push(`  ${STATUS_TEXT[e.status].padEnd(pad)} ${`${e.method} ${e.path}`.padEnd(28)} ${e.key}${fields}${what}${deps}`)
     }
     for (const s of r.schemas) {
-      lines.push(`  ${'schema'.padEnd(13)} ${s.name} (${s.status === 'new' ? 'novo' : s.status === 'updated' ? 'mudou na spec' : s.applied ? 'editado aqui; a spec ganha' : 'editado aqui; fica'})`)
+      const state = s.status === 'new' ? STATUS_TEXT.new : s.status === 'updated' ? STATUS_TEXT.updated : s.applied ? t('editado aqui; a spec ganha') : t('editado aqui; fica')
+      lines.push(`  ${label.schema.padEnd(pad)} ${s.name} (${state})`)
     }
-    for (const b of r.breaks) lines.push(`  ${'quebra'.padEnd(13)} ${b.file}: ${b.message}`)
-    if (r.onlyInProject.length) lines.push(`  ${'só no VVPost'.padEnd(13)} ${r.onlyInProject.join(', ')} (o sync não mexe)`)
+    for (const b of r.breaks) lines.push(`  ${label.breaks.padEnd(pad)} ${b.file}: ${b.message}`)
+    if (r.onlyInProject.length) lines.push(`  ${label.only.padEnd(pad)} ${r.onlyInProject.join(', ')} ${t('(o sync não mexe)')}`)
     if (r.errors.length) continue
-    if (!r.drift && !r.changes.length) lines.push('  Em dia com a spec')
-    else if (apply) lines.push(`  ${r.changes.length} arquivo(s) gravado(s)${r.drift && r.endpoints.some((e) => !e.applied) ? '; o que ficou acima segue diferente da spec' : ''}`)
+    if (!r.drift && !r.changes.length) lines.push(`  ${t('Em dia com a spec')}`)
+    else if (apply) {
+      const saved = t('{n} arquivo gravado', { n: r.changes.length, plural: '{n} arquivos gravados' })
+      lines.push(`  ${saved}${r.drift && r.endpoints.some((e) => !e.applied) ? `; ${t('o que ficou acima segue diferente da spec')}` : ''}`)
+    }
     else {
       const diffs = r.endpoints.filter((e) => e.status !== 'linked' || e.fields?.length).length + r.schemas.length
-      lines.push(check ? `  Drift: ${diffs} diferença(s) com a spec; vvpost sync aplica` : `  Mudaria ${r.changes.length} arquivo(s); vvpost sync aplica`)
+      lines.push(
+        `  ${
+          check
+            ? t('Drift: {n} diferença com a spec; vvpost sync aplica', { n: diffs, plural: 'Drift: {n} diferenças com a spec; vvpost sync aplica' })
+            : t('Mudaria {n} arquivo; vvpost sync aplica', { n: r.changes.length, plural: 'Mudaria {n} arquivos; vvpost sync aplica' })
+        }`
+      )
     }
   }
   return `${lines.join('\n')}\n`

@@ -1,6 +1,7 @@
 import type { ProxyConfig } from '@vvpost/core/http/proxy'
 import type { LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import type { ReadinessFinding } from '@vvpost/core/readiness'
+import { t } from '../i18n'
 
 /**
  * `vvpost doctor` (docs/readiness.md): a prontidão do workspace no terminal ou em JSON, com os segredos
@@ -37,16 +38,16 @@ export async function doctor(load: () => Promise<LoadedWorkspace>, clean: Clean,
     return report.ready ? 0 : 2
   }
   const line = (f: ReadinessFinding) => `  ${MARK[f.severity]} ${f.message}${f.hint ? `\n      ${f.hint}` : ''}`
-  const out = [`Workspace ${ws.dir}: ${report.connectors} conectores`]
+  const out = [`Workspace ${ws.dir}: ${t('{n} conector', { n: report.connectors, plural: '{n} conectores' })}`]
   if (report.workspace.length) out.push('', 'Workspace:', ...report.workspace.map(line))
   for (const env of report.environments) {
-    const title = env.id ? `${env.id}${env.name && env.name !== env.id ? ` (${env.name})` : ''}` : '(sem ambiente)'
+    const title = env.id ? `${env.id}${env.name && env.name !== env.id ? ` (${env.name})` : ''}` : t('(sem ambiente)')
     out.push('', `${env.canExecute ? '✓' : '✗'} ${title}`)
     for (const p of env.probes ?? []) out.push(`    ${p.ok === null ? '?' : p.ok ? '✓' : '✗'} ${p.origin}${p.ms !== undefined ? ` ${p.ms} ms` : ''}${p.ok === null && p.error ? ` (${p.error})` : ''}`)
     out.push(...env.findings.map(line))
   }
-  out.push('', report.ready ? 'Pronto para rodar.' : 'Com bloqueio: os cenários desses ambientes falhariam pelo ambiente, não pelo código.')
-  out.push(`Não conferido: ${report.unverified.join('; ')}.`)
+  out.push('', report.ready ? t('Pronto para rodar.') : t('Com bloqueio: os cenários desses ambientes falhariam pelo ambiente, não pelo código.'))
+  out.push(t('Não conferido: {list}.', { list: report.unverified.join('; ') }))
   io.stdout(`${clean(out.join('\n'))}\n`)
   return report.ready ? 0 : 2
 }

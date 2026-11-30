@@ -1,7 +1,9 @@
 import { resolve } from 'node:path'
 import type { DocsExporter } from '@vvpost/core/docs/export'
 import type { Io } from './index'
+import { t } from '../i18n'
 
+// i18n-ignore-next-line: a ajuda em inglês fica em help-en.ts.
 export const DOCS_EXPORT_HELP_OPTIONS = `Opções de docs export (vvpost docs export; guia em docs/publish.md):
   --target <id>         Destino do vvpost.publish.json com um exportador (html ou de plugin). Sem ele: o único
                         destino exportável; sem vvpost.publish.json, um site html com a estrutura de partida
@@ -33,11 +35,11 @@ export async function docsExportCommand(dir: string, io: Io, values: DocsExportV
   const quiet = values.json === '-'
   const say = (text: string) => (quiet ? io.stderr(text) : io.stdout(text))
   if (values.json !== undefined && values.json !== '-') {
-    io.stderr('vvpost: --json só aceita "-" (stdout) no docs export\n')
+    io.stderr(`vvpost: ${t('--json só aceita "-" (stdout) no docs export')}\n`)
     return 2
   }
   if (values.label !== undefined && (!values.label.trim() || values.label.length > 80)) {
-    io.stderr('vvpost: --label precisa de um nome de até 80 caracteres\n')
+    io.stderr(`vvpost: ${t('--label precisa de um nome de até 80 caracteres')}\n`)
     return 2
   }
   const [exp, site] = await Promise.all([import('@vvpost/core/docs/export'), import('../docs/site-export')])
@@ -57,17 +59,25 @@ export async function docsExportCommand(dir: string, io: Io, values: DocsExportV
       label: values.label,
       force: values.force,
       targetOption: '--target',
-      remoteHint: `publique pelo app (Documentação → Enviar para…)${options.plugins ? '' : ' ou tire o --no-plugins'}`
+      remoteHint: options.plugins ? t('publique pelo app (Documentação → Enviar para…)') : t('publique pelo app (Documentação → Enviar para…) ou tire o --no-plugins')
     })
-    for (const d of diagnostics) io.stderr(`${d.severity === 'error' ? 'erro' : 'aviso'}: ${d.file}${d.line > 1 ? `:${d.line}` : ''}: ${d.message}\n`)
-    for (const w of warnings) io.stderr(`aviso: ${w}\n`)
+    for (const d of diagnostics) io.stderr(`${d.severity === 'error' ? t('erro:') : t('aviso:')} ${d.file}${d.line > 1 ? `:${d.line}` : ''}: ${d.message}\n`)
+    for (const w of warnings) io.stderr(`${t('aviso:')} ${w}\n`)
     const tally = site.siteTally(result)
     if (quiet) {
       io.stdout(`${JSON.stringify({ target: target.id, exporter: exporter.id, dir: folder.dir, items: result.items, warnings: result.plan.warnings }, null, 2)}\n`)
     }
-    for (const w of result.plan.warnings) io.stderr(`aviso: ${w}\n`)
+    for (const w of result.plan.warnings) io.stderr(`${t('aviso:')} ${w}\n`)
     say(
-      `${exporter.title} gravado em ${folder.dir}: ${tally.pages} página(s), ${tally.created} nova(s), ${tally.updated} atualizada(s), ${tally.unchanged} igual(is), ${tally.archived} removida(s)\n`
+      `${t('{title} gravado em {dir}: {pages}, {created} nova(s), {updated} atualizada(s), {unchanged} igual(is), {archived} removida(s)', {
+        title: exporter.title,
+        dir: folder.dir,
+        pages: t('{n} página', { n: tally.pages, plural: '{n} páginas' }),
+        created: tally.created,
+        updated: tally.updated,
+        unchanged: tally.unchanged,
+        archived: tally.archived
+      })}\n`
     )
     return 0
   } catch (err) {

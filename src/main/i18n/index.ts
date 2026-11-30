@@ -12,6 +12,8 @@ export { locale, t } from '@shared/i18n'
 
 const context = new AsyncLocalStorage<Locale>()
 setScopedLocale(() => context.getStore())
+// O catálogo fica carregado mesmo em português: o CLI escolhe o idioma por contexto (withLocale).
+setLocale('pt-BR', en as Catalog)
 
 /** Liga o idioma da interface no main (no início e quando a pessoa troca nas Configurações). */
 export function setMainLocale(next: Locale): void {

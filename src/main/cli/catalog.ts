@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { SharedConnector } from '@vvpost/core/connectors/shared'
+import { t } from '../i18n'
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -15,7 +16,7 @@ export async function readCatalogFile(path: string): Promise<SharedConnector[]> 
   try {
     doc = JSON.parse(await readFile(path, 'utf8'))
   } catch (err) {
-    throw new Error(`--catalog ${path}: ${err instanceof SyntaxError ? `JSON inválido (${err.message})` : (err as Error).message}`)
+    throw new Error(`--catalog ${path}: ${err instanceof SyntaxError ? t('JSON inválido ({message})', { message: err.message }) : (err as Error).message}`)
   }
   const name = basename(path)
   if (Array.isArray(doc)) return doc.map((d) => ({ source: name, doc: d }))
@@ -31,5 +32,5 @@ export async function readCatalogFile(path: string): Promise<SharedConnector[]> 
     })
   }
   if (isRecord(doc) && typeof doc['id'] === 'string') return [{ source: name, doc }]
-  throw new Error(`--catalog ${path}: use a resposta de /api/v1/catalog ({ "connectors": [...] }), uma lista de conectores ou um conector`)
+  throw new Error(`--catalog ${path}: ${t('use a resposta de /api/v1/catalog ({ "connectors": [...] }), uma lista de conectores ou um conector')}`)
 }
