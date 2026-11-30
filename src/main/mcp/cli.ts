@@ -6,7 +6,7 @@ import type { HttpMethod } from '@shared/ipc'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { featureDenial } from '@vvpost/core/policy/features'
-import { MCP_POLICY_DEFAULTS } from '@vvpost/core/policy/request-policy'
+import { MCP_MAX_REQUESTS, MCP_POLICY_DEFAULTS } from '@vvpost/core/policy/request-policy'
 import { DETECTABLE, type DetectablePii } from '@vvpost/core/pii'
 import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { setSharedConnectors, type SharedConnector } from '@vvpost/core/connectors/shared'
@@ -47,7 +47,10 @@ Uso: node out/main/mcp.js [opções]
                         do Control Plane mandando aprovar no console, recusa (POLICY_DENIED) e abre o pedido lá
   --allow-env <ids>     Ambientes em que a IA pode disparar, separados por vírgula
   --allow-methods <m>   Métodos HTTP que a IA pode disparar (ex.: GET,HEAD); padrão: todos
-  --rate <n>            Requisições por minuto que a IA pode disparar (padrão: ${MCP_POLICY_DEFAULTS.rate.requests})
+  --rate <n>            Requisições por minuto que a IA pode disparar (padrão: ${MCP_POLICY_DEFAULTS.rate.requests}); passar disso
+                        espera a janela em vez de falhar
+  --max-requests <n>    Requisições por chamada de execute_dry_run e execute_flow, com as tentativas de
+                        polling (padrão: ${MCP_MAX_REQUESTS})
   --pii-detect          Mascara também dados pessoais em campos sem x-sensitive, reconhecidos pelo formato
                         (${DETECTABLE.join(', ')}). Soma com o .vvpost/privacy.json do workspace
   --pii-types <tipos>   O mesmo, só com estes tipos, separados por vírgula (ex.: cpf,email)
@@ -96,6 +99,7 @@ async function main(): Promise<void> {
       'allow-env': { type: 'string' },
       'allow-methods': { type: 'string' },
       rate: { type: 'string' },
+      'max-requests': { type: 'string' },
       'pii-detect': { type: 'boolean' },
       'pii-types': { type: 'string' },
       webhooks: { type: 'boolean' },
@@ -233,6 +237,12 @@ async function main(): Promise<void> {
     process.exitCode = 2
     return
   }
+  const maxRequests = values['max-requests'] === undefined ? undefined : Number(values['max-requests'])
+  if (maxRequests !== undefined && (!Number.isInteger(maxRequests) || maxRequests < 1)) {
+    log(`--max-requests inválido: ${values['max-requests']} (requisições por chamada, inteiro maior que 0)`)
+    process.exitCode = 2
+    return
+  }
   // --pii-detect liga todos os tipos; --pii-types só os da lista.
   let piiDetect: boolean | DetectablePii[] = values['pii-detect'] === true
   const piiTypes = values['pii-types']
@@ -290,6 +300,7 @@ async function main(): Promise<void> {
     ...(allowMethods && { allowMethods }),
     ...(piiDetect !== false && { piiDetect }),
     ...(rate !== undefined && { limits: { ...MCP_POLICY_DEFAULTS, rate: { requests: rate, perMs: 60_000 } } }),
+    ...(maxRequests !== undefined && { maxRequests }),
     ...(allowEnv !== undefined && {
       allowEnvironments: new Set(allowEnv.split(',').map((s) => s.trim()).filter(Boolean))
     }),

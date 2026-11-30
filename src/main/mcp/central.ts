@@ -19,7 +19,7 @@ export interface LocalAgentLimits {
   noWrite?: boolean
   allowMethods?: ReadonlySet<HttpMethod>
   allowEnvironments?: ReadonlySet<string>
-  limits?: Pick<RequestPolicy, 'rate' | 'maxConcurrent' | 'maxTimeoutMs'>
+  limits?: Pick<RequestPolicy, 'rate' | 'maxConcurrent' | 'maxTimeoutMs' | 'throttle'>
 }
 
 export interface EffectiveAgentPolicy {
@@ -27,7 +27,7 @@ export interface EffectiveAgentPolicy {
   noWrite: boolean
   allowMethods?: ReadonlySet<HttpMethod>
   allowEnvironments?: ReadonlySet<string>
-  limits: { rate: { requests: number; perMs: number }; maxConcurrent: number; maxTimeoutMs: number }
+  limits: { rate: { requests: number; perMs: number }; maxConcurrent: number; maxTimeoutMs: number; throttle: boolean }
   /** Ambientes protegidos pela política, além dos marcados no arquivo (ou que parecem produção). */
   protectedEnvironments?: ReadonlySet<string>
   /** A revisão de auth, destino e código é aprovada no console; a local é recusada. */
@@ -53,7 +53,9 @@ export function effectiveAgentPolicy(local: LocalAgentLimits, state: AgentPolicy
   const base = {
     rate: local.limits?.rate ?? MCP_POLICY_DEFAULTS.rate,
     maxConcurrent: local.limits?.maxConcurrent ?? MCP_POLICY_DEFAULTS.maxConcurrent,
-    maxTimeoutMs: local.limits?.maxTimeoutMs ?? MCP_POLICY_DEFAULTS.maxTimeoutMs
+    maxTimeoutMs: local.limits?.maxTimeoutMs ?? MCP_POLICY_DEFAULTS.maxTimeoutMs,
+    // Passar da taxa espera a janela em vez de falhar (um lote ou um polling longo fica mais lento).
+    throttle: local.limits?.throttle ?? MCP_POLICY_DEFAULTS.throttle
   }
   let out: Omit<EffectiveAgentPolicy, 'key'>
   if (state.status === 'unavailable') {
@@ -96,7 +98,7 @@ export function effectiveAgentPolicy(local: LocalAgentLimits, state: AgentPolicy
     }
   }
   const list = (s: ReadonlySet<string> | undefined) => (s ? [...s].sort().join(',') : '*')
-  const key = [out.readOnly, out.noWrite, list(out.allowMethods), list(out.allowEnvironments), out.limits.rate.requests, out.limits.rate.perMs, out.limits.maxConcurrent, out.limits.maxTimeoutMs].join('|')
+  const key = [out.readOnly, out.noWrite, list(out.allowMethods), list(out.allowEnvironments), out.limits.rate.requests, out.limits.rate.perMs, out.limits.maxConcurrent, out.limits.maxTimeoutMs, out.limits.throttle].join('|')
   return { ...out, key }
 }
 
