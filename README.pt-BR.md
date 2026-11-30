@@ -12,8 +12,8 @@
   <strong>A documentação do seu backend, ligada ao que executa.</strong><br />
   Pare de manter a documentação da API à mão: deixe ela executável, versionada e em sincronia com o código.<br />
   Endpoints, contratos, arquitetura, fluxos entre serviços e decisões ficam em arquivos do seu Git.
-  O VVPost não escreve, ele organiza: você escreve à mão, importa da OpenAPI ou do Postman, ou deixa
-  qualquer IA compatível com MCP manter em dia. Pessoas, o CI e agentes leem, conferem e atualizam a mesma fonte, e ela quebra o build
+  O VVPost gera a documentação a partir delas, sem IA, e as especificações vêm de você: escritas à
+  mão, importadas da OpenAPI ou do Postman, ou mantidas por qualquer IA compatível com MCP. Pessoas, o CI e agentes leem, conferem e atualizam a mesma fonte, e ela quebra o build
   quando deixa de dizer a verdade.
 </p>
 
@@ -27,7 +27,7 @@
 
 <p align="center">
   <a href="https://victorverdoodt.github.io/vvpost-community/pt-BR/">Site</a> ·
-  <a href="#o-vvpost-organiza-quem-escreve-você-escolhe">Quem escreve a documentação</a> ·
+  <a href="#você-escreve-as-especificações-o-vvpost-gera-o-resto">De onde vêm as especificações</a> ·
   <a href="#demonstração-em-5-minutos">Ver funcionando</a> ·
   <a href="#por-que-o-workspace-tem-tudo-isso">Por que tem tudo isso</a> ·
   <a href="#experimentar-sem-migrar">Experimentar nas suas APIs</a> ·
@@ -57,12 +57,13 @@ que muda o código, sem nunca ver uma credencial.
 
 <p align="center"><sub><a href="https://victorverdoodt.github.io/vvpost-community/pt-BR/#tour">Veja o tour de 46 segundos</a>: abrir o workspace, ler um endpoint documentado, enviar, rodar cenários e fluxos, e um agente atualizar o guia pelo MCP. Filmado do app, no projeto de demonstração.</sub></p>
 
-## O VVPost organiza; quem escreve, você escolhe
+## Você escreve as especificações, o VVPost gera o resto
 
-O VVPost não tem IA própria e não inventa texto. O que ele faz é dar à documentação do seu backend
-uma estrutura e um padrão, do contrato de cada endpoint à arquitetura de ponta a ponta (contexto,
-containers, o caminho de uma requisição entre serviços, decisões), e mantê-la ligada ao que
-executa. O conteúdo vem de três lugares, misturados à vontade no mesmo projeto:
+O VVPost é um gerador no sentido clássico, sem IA: das especificações do projeto (endpoints,
+schemas, conectores, fluxos e páginas) ele monta a referência, os diagramas, o contexto C4, a
+sequência de cada fluxo e o PDF, num padrão só para o backend inteiro, do contrato de cada endpoint
+à arquitetura de ponta a ponta. O que ele não faz é escrever essas especificações. Elas vêm de três
+lugares, misturados à vontade no mesmo projeto:
 
 - **À mão**, nos editores do app, com modelos C4, arc42, ADR e Diátaxis para todo serviço seguir o
   mesmo padrão.
@@ -72,8 +73,8 @@ executa. O conteúdo vem de três lugares, misturados à vontade no mesmo projet
   [MCP](docs/mcp.pt-BR.md). O modelo que escreve é o seu; o VVPost dá a ele a estrutura, as regras
   e as conferências.
 
-Venha de onde vier, o resultado são os mesmos arquivos no seu Git, conferidos pelo mesmo
-`validate`, `lint` e cenários.
+Venham de onde vierem, as especificações são os mesmos arquivos no seu Git, geram a mesma
+documentação e são conferidas pelo mesmo `validate`, `lint` e cenários.
 
 ## O que faz uma documentação ser viva
 

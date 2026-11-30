@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>VVPost: documentação viva para backend, local-first e pronta para agentes</title>
-    <meta name="description" content="VVPost: workspace de documentação viva para backend. Ele não escreve a documentação, ele organiza: endpoints, contratos, arquitetura, fluxos entre serviços e decisões em arquivos do seu Git, escritos à mão, importados da OpenAPI ou do Postman, ou mantidos por qualquer IA compatível com MCP que não vê as credenciais, e conferidos no CI. Local-first e open source (Apache 2.0)." />
+    <meta name="description" content="VVPost: workspace de documentação viva para backend. Ele gera a referência, os diagramas e o PDF a partir das suas especificações, sem IA: endpoints, contratos, arquitetura, fluxos entre serviços e decisões em arquivos do seu Git, escritos à mão, importados da OpenAPI ou do Postman, ou mantidos por qualquer IA compatível com MCP que não vê as credenciais, e conferidos no CI. Local-first e open source (Apache 2.0)." />
     <link rel="canonical" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
     <link rel="alternate" hreflang="en" href="https://victorverdoodt.github.io/vvpost-community/" />
     <link rel="alternate" hreflang="pt-BR" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
@@ -41,11 +41,11 @@
         <h1>A documentação do seu backend, <em>ligada ao que executa.</em></h1>
         <p class="value">Pare de manter a documentação da API à mão. Deixe ela executável, versionada e em sincronia com o código.</p>
         <p class="lead">
-          Endpoints, contratos, arquitetura, fluxos entre serviços e decisões ficam em arquivos do seu Git e se citam em vez de se copiar. Cada endpoint documentado tem Testar, cada exemplo pode ser um cenário que roda no CI, cada fluxo vira diagrama a partir do arquivo que executa. O VVPost não escreve por você, ele organiza: você escreve à mão, importa da OpenAPI ou do Postman, ou deixa a IA que você já usa manter tudo em dia pelo MCP, sem ver as credenciais. Local, versionado e open source.
+          Endpoints, contratos, arquitetura, fluxos entre serviços e decisões ficam em arquivos do seu Git e se citam em vez de se copiar. Cada endpoint documentado tem Testar, cada exemplo pode ser um cenário que roda no CI, cada fluxo vira diagrama a partir do arquivo que executa. O VVPost gera tudo isso a partir das suas especificações, sem IA; as especificações você escreve à mão, importa da OpenAPI ou do Postman, ou deixa a IA que você já usa manter em dia pelo MCP, sem ela ver as credenciais. Local, versionado e open source.
         </p>
         <div class="cta">
           <a class="btn primary" href="#comecar">Começar em 5 minutos</a>
-          <a class="btn" href="#quem-escreve">Quem escreve a documentação</a>
+          <a class="btn" href="#quem-escreve">De onde vêm as especificações</a>
         </div>
         <p class="note">Windows, macOS e Linux · open source, Apache 2.0</p>
         <figure id="tour" class="tour">
@@ -68,8 +68,8 @@
 
       <section id="quem-escreve">
         <div class="wrap">
-          <h2>O VVPost organiza. Quem escreve, você escolhe.</h2>
-          <p class="sub">O VVPost não tem IA própria e não inventa texto. Ele dá à documentação do seu backend uma estrutura e um padrão, do contrato de cada endpoint à arquitetura de ponta a ponta (contexto, containers, o caminho entre serviços, decisões), e a mantém ligada ao que executa. O conteúdo vem de três lugares, misturados à vontade no mesmo projeto.</p>
+          <h2>Você escreve as especificações. O VVPost gera o resto.</h2>
+          <p class="sub">O VVPost é um gerador no sentido clássico, sem IA: das especificações do projeto (endpoints, schemas, conectores, fluxos e páginas) ele monta a referência, os diagramas, o contexto C4, a sequência de cada fluxo e o PDF, num padrão só para o backend inteiro, de cada endpoint à arquitetura de ponta a ponta. O que ele não faz é escrever essas especificações. Elas vêm de três lugares, misturados à vontade no mesmo projeto.</p>
           <div class="grid">
             <article class="card">
               <span class="tag">À mão</span>
@@ -87,7 +87,7 @@
               <p>Claude Code, Cursor, Copilot, Codex ou qualquer cliente que fale MCP. O modelo que escreve é o seu; o VVPost dá a ele a estrutura, as regras e as conferências.</p>
             </article>
           </div>
-          <p class="fine">Venha de onde vier, o resultado são os mesmos arquivos no seu Git, conferidos pelo mesmo <code>validate</code>, <code>lint</code> e cenários.</p>
+          <p class="fine">Venham de onde vierem, as especificações são os mesmos arquivos no seu Git, geram a mesma documentação e são conferidas pelo mesmo <code>validate</code>, <code>lint</code> e cenários.</p>
         </div>
       </section>
 
@@ -153,7 +153,7 @@
       <section id="pecas">
         <div class="wrap">
           <h2>Por que o workspace tem tudo isso</h2>
-          <p class="sub">Visto de fora, o VVPost tem recursos de um cliente de API, de um site de documentação, de um executor de testes e de um cofre de segredos. Cada um está lá porque, sem ele, uma parte do backend não poderia ser documentada, conferida ou entregue a um agente com segurança.</p>
+          <p class="sub">Visto de fora, o VVPost tem recursos de um cliente de API, de um gerador de documentação, de um executor de testes e de um cofre de segredos. Cada um está lá porque, sem ele, uma parte do backend não poderia ser documentada, conferida ou entregue a um agente com segurança.</p>
           <div class="grid">
             <article class="card">
               <span class="tag">Catálogo com herança</span>

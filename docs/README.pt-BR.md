@@ -11,10 +11,11 @@ as credenciais. No app, o projeto abre como um workspace, com um explorador e ab
 pelo tipo do arquivo. Comece pelo [Documento do projeto](documentation.pt-BR.md) e pela
 [Interface](interface.pt-BR.md).
 
-O VVPost não escreve a documentação; ele organiza e padroniza. O conteúdo é escrito à mão no app,
-importado da OpenAPI, do Postman e de outros formatos ([Importar e exportar](import-export.pt-BR.md))
-ou mantido em dia por qualquer IA que fale MCP ([Servidor MCP](mcp.pt-BR.md)), e em todos os casos
-cai nos mesmos arquivos, sob as mesmas conferências.
+O VVPost gera a referência, os diagramas e o PDF a partir das especificações do projeto, sem IA;
+ele não escreve as especificações. Elas são escritas à mão no app, importadas da OpenAPI, do
+Postman e de outros formatos ([Importar e exportar](import-export.pt-BR.md)) ou mantidas em dia por
+qualquer IA que fale MCP ([Servidor MCP](mcp.pt-BR.md)), e em todos os casos caem nos mesmos
+arquivos, sob as mesmas conferências.
 
 ## Guias de uso
 

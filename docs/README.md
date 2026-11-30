@@ -11,10 +11,10 @@ it ever seeing the credentials. In the app, the project opens as a workspace, wi
 tabs whose editor changes with the file type. Start with the [Project document](documentation.md)
 and the [Interface](interface.md).
 
-VVPost doesn't write the documentation; it organizes and standardizes it. The content is written by
-hand in the app, imported from OpenAPI, Postman and other formats
-([Import and export](import-export.md)) or kept up to date by any AI that speaks MCP
-([MCP server](mcp.md)), and in every case it lands in the same files, under the same checks.
+VVPost generates the reference, diagrams and PDF from the project's specs, without AI; it doesn't
+write the specs. They are written by hand in the app, imported from OpenAPI, Postman and other
+formats ([Import and export](import-export.md)) or kept up to date by any AI that speaks MCP
+([MCP server](mcp.md)), and in every case they land in the same files, under the same checks.
 
 The app's interface is currently in Portuguese. These guides quote UI labels exactly as they appear
 on screen, usually with an English translation alongside. Every page has a Portuguese version,

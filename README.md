@@ -12,8 +12,8 @@
   <strong>Your backend's documentation, wired to what actually runs.</strong><br />
   Stop maintaining API documentation by hand: keep it executable, versioned and in sync with your code.<br />
   Endpoints, contracts, architecture, service-to-service flows and decisions live as files in your Git.
-  VVPost doesn't write them, it organizes them: you write them by hand, import them from OpenAPI or
-  Postman, or let any MCP-compatible AI keep them up to date. People, CI and agents read, check and update the same source, and it breaks the build
+  VVPost generates the docs from them without AI, and the specs come from you: written by hand,
+  imported from OpenAPI or Postman, or kept up to date by any MCP-compatible AI. People, CI and agents read, check and update the same source, and it breaks the build
   the moment it stops telling the truth.
 </p>
 
@@ -27,7 +27,7 @@
 
 <p align="center">
   <a href="https://victorverdoodt.github.io/vvpost-community/">Website</a> ·
-  <a href="#vvpost-organizes-who-writes-is-up-to-you">Who writes the docs</a> ·
+  <a href="#you-write-the-specs-vvpost-generates-the-rest">Where the specs come from</a> ·
   <a href="#5-minute-demo">See it run</a> ·
   <a href="#why-the-workspace-has-all-of-this">Why it has all this</a> ·
   <a href="#try-it-without-migrating">Try it on your APIs</a> ·
@@ -60,12 +60,13 @@ same step as the code, without ever seeing a credential.
 > The app's interface is currently in Portuguese. This documentation quotes UI labels exactly as
 > they appear on screen, with an English translation where it helps.
 
-## VVPost organizes; who writes is up to you
+## You write the specs, VVPost generates the rest
 
-VVPost has no AI of its own and doesn't make up text. What it does is give your backend's
-documentation one structure and one standard, from each endpoint's contract to the architecture end
-to end (context, containers, the path a request takes across services, decisions), and keep it tied
-to what runs. The content comes from three places, mixed freely in the same project:
+VVPost is a generator in the classic sense, with no AI: from the specs in the project (endpoints,
+schemas, connectors, flows and pages) it builds the reference, the diagrams, the C4 context, each
+flow's sequence and the PDF, in one standard for the whole backend, from each endpoint's contract to
+the architecture end to end. What it doesn't do is write those specs. They come from three places,
+mixed freely in the same project:
 
 - **By hand**, in the app's editors, with C4, arc42, ADR and Diátaxis templates so every service
   follows the same standard.
@@ -76,8 +77,8 @@ to what runs. The content comes from three places, mixed freely in the same proj
   [MCP](docs/mcp.md). The model that writes is yours; VVPost gives it the structure, the rules and
   the checks.
 
-Whatever the source, the result is the same files in your Git, checked by the same `validate`,
-`lint` and scenarios.
+Whatever the source, the specs are the same files in your Git, generate the same documentation and
+are checked by the same `validate`, `lint` and scenarios.
 
 ## What makes documentation living
 
