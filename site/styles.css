@@ -171,3 +171,37 @@ pre.cmd { margin: 0; padding: 16px 20px; overflow-x: auto; background: var(--pan
   header.top .lang { margin-left: auto; }
   header.top .lang + .btn { margin-left: 0; }
 }
+
+/* Topo: a chamada de valor e o vídeo do app, com os passos dele. */
+.hero p.value { font-size: clamp(17px, 2.2vw, 21px); font-weight: 600; color: var(--fg); max-width: 720px; margin: 0 auto 16px; }
+.tour { margin: 48px 0 0; }
+.tour video { display: block; width: 100%; height: auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: 0 24px 64px -24px rgb(0 0 0 / 0.8); }
+.tour figcaption { margin-top: 16px; text-align: left; }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(5, minmax(0, 1fr)); font-size: 13px; color: var(--muted); }
+.steps li { counter-increment: step; border-top: 2px solid var(--border); padding-top: 10px; }
+.steps li::before { content: counter(step); font: 600 12px var(--mono); color: var(--accent); margin-right: 6px; }
+.steps b { color: var(--fg); font-weight: 600; display: inline; }
+.steps b::after { content: ''; display: block; }
+.tour .fine { display: block; text-align: center; margin-top: 16px; }
+
+/* Comparação: as três ferramentas separadas convergem no VVPost. */
+.converge { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tool { background: var(--panel); border: 1px dashed var(--border); border-radius: var(--radius-card); padding: 20px; }
+.tool h3, .hub h3 { margin: 0 0 6px; font-size: 15px; }
+.tool p, .hub p { margin: 0; color: var(--muted); font-size: 14px; }
+.tool .tag, .hub .tag { font: 500 11px var(--mono); color: var(--faint); margin-bottom: 10px; display: block; }
+.joint { position: relative; height: 28px; margin: 0 calc(100% / 6); border: 2px solid var(--accent); border-top: 0; border-radius: 0 0 10px 10px; opacity: 0.7; }
+.joint::after { content: ''; position: absolute; left: 50%; top: 100%; height: 24px; border-left: 2px solid var(--accent); transform: translateX(-1px); }
+.hub { margin-top: 24px; background: linear-gradient(180deg, rgb(139 124 255 / 0.12), var(--panel)); border: 1px solid var(--accent); border-radius: var(--radius-card); padding: 24px; }
+.hub .tag { color: var(--accent); }
+.hub h3 { font-size: 18px; }
+.chips { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); }
+.chips li { border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; background: var(--surface); }
+.chips b { color: var(--fg); font-weight: 600; margin-right: 4px; }
+
+@media (max-width: 720px) {
+  .steps { grid-template-columns: 1fr; }
+  .converge { grid-template-columns: 1fr; }
+  .joint { height: 24px; margin: 0 auto; width: 0; border: 0; border-left: 2px solid var(--accent); border-radius: 0; }
+  .joint::after { display: none; }
+}

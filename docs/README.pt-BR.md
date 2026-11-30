@@ -20,17 +20,17 @@ pelo tipo do arquivo. Comece pelo [Documento do projeto](documentation.pt-BR.md)
 | [Catálogo e documentação viva](catalog.pt-BR.md) | Árvore de herança, configuração efetiva, Markdown e Mermaid, validação de corpo, editor e documentação rica em `.md` e PDF |
 | [Documento do projeto](documentation.pt-BR.md) | Markdown com prévia em PDF: modelo com logo, capa, cabeçalho e rodapé, diretivas de trechos, modelos C4/arc42/Diátaxis/ADR, Testar, CLI e MCP |
 | [Enviar para…](publish.pt-BR.md) | Exportar a documentação como site HTML estático (portal de parceiros, Backstage, com a página Mudanças), em MkDocs ou no formato de um plugin, e publicar em outro lugar (Confluence Cloud no Enterprise): o `vvpost.publish.json`, o plano com confirmação, `vvpost docs export` e os pontos de extensão |
-| [Cenários de teste](tests.pt-BR.md) | Matriz cenário × ambiente, overrides, asserções, expectativa por ambiente e cenários encadeados |
+| [Cenários de teste](tests.pt-BR.md) | Matriz cenário × ambiente, overrides, asserções, expectativa por ambiente, cenários encadeados, fluxos na mesma matriz (em paralelo) e dicas vivas que apontam para a seção da doc |
 | [Importar e exportar](import-export.pt-BR.md) | Pacote do VVPost e importadores do Postman, OpenAPI, Insomnia, Bruno, HAR e WSDL, com revisão antes de gravar |
 | [Sincronizar com a OpenAPI do código](openapi-sync.pt-BR.md) | Para times code-first: a spec gerada pelo código como fonte do contrato, `vvpost sync`, relatório de drift e o `--check` no CI |
 | [Lint de regras](lint.pt-BR.md) | Estilo e erros comuns com regras por JSONPath no formato do Spectral: ruleset padrão, ruleset do time, OpenAPI, app, `vvpost lint` (SARIF e JUnit) e MCP |
 | [Marca e produto](brand.pt-BR.md) | O contrato do frontend: tokens no formato W3C DTCG em `brand/`, contraste por modo, o código conferido contra os tokens no lint, as diretivas `{{> tokens}}` e `{{> contrast}}` e o `get_brand` do MCP |
 | [Adotar no time](adocao.pt-BR.md) | Só com o CLI e o MCP, sem o app; workspace num repositório central ou no de cada serviço; política do agente obrigatória no Enterprise |
 | [Git Workspace](git-workspace.pt-BR.md) | Commit com redação de segredos, branches, pull e onboarding após clone |
-| [Flow Studio](flows.pt-BR.md) | Formato dos fluxos, Context Engine (`$nodes`), polling, espera, asserção e nó Python |
+| [Flow Studio](flows.pt-BR.md) | Formato dos fluxos, Context Engine (`$nodes`), polling, espera, asserção, nó Python, casos parametrizados (`cases`) e dicas do fluxo |
 | [CLI para CI/CD](cli.pt-BR.md) | `vvpost run`, `lint`, `export`, `import`, `sync` e `docs`, JUnit e JSON, códigos de saída e segredos do CI |
 | [Prontidão](readiness.pt-BR.md) | O que impede o workspace de rodar, por ambiente e de uma vez: `vvpost doctor` e `check_readiness` no MCP |
-| [Servidor MCP](mcp.pt-BR.md) | O contrato para agentes (versões, erros com `code`, escritas atômicas), código e documentação juntos, como conectar os clientes e o que o Secret Sanitizer mascara |
+| [Servidor MCP](mcp.pt-BR.md) | O contrato para agentes (versões, erros com `code`, escritas atômicas), código e documentação juntos, como conectar os clientes, a atividade do agente ao vivo no app, o orçamento por chamada e o que o Secret Sanitizer mascara |
 | [Secret Engine](secret-engine.pt-BR.md) | Emulador de Azure Key Vault, AWS Secrets Manager e HashiCorp Vault, e os pontos de extensão |
 | [Dev Tunnels para webhooks](dev-tunnels.pt-BR.md) | URL pública (Dev Tunnel da Microsoft) para o servidor de webhooks: CLI `devtunnel` sem PowerShell, login por código, túnel temporário ou fixo e `{{$webhookUrl}}` nos fluxos |
 | [Exemplos de resposta e mock server](mock.pt-BR.md) | Respostas de exemplo nos endpoints e o mock server local (app e `vvpost mock`) |

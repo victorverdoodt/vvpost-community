@@ -10,6 +10,7 @@
 <p align="center">
   A living documentation workspace for backends, local-first and built for AI agents.<br />
   <strong>Your backend's documentation, wired to what actually runs.</strong><br />
+  Stop maintaining API documentation by hand: keep it executable, versioned and in sync with your code.<br />
   Endpoints, contracts, architecture, service-to-service flows and decisions live as files in your Git.
   People, CI and AI agents read, check and update the same source, and it breaks the build
   the moment it stops telling the truth.
@@ -50,7 +51,9 @@ scenario that runs in CI; the service-to-service flow is the same file that exec
 sequence diagram in the PDF. An agent connected through the MCP server updates all of it in the same
 step as the code, without ever seeing a credential.
 
-![VVPost workspace: explorer, tabs per file type and a .md with its preview alongside](docs/assets/screenshots/workspace.png)
+[![The 46-second tour, filmed from the app: open the workspace, read a documented endpoint, try it, run the scenarios and flows, and an agent updates the guide over MCP](site/img/tour.webp)](https://victorverdoodt.github.io/vvpost-community/#tour)
+
+<p align="center"><sub><a href="https://victorverdoodt.github.io/vvpost-community/#tour">Watch the 46-second tour</a>: open the workspace, read a documented endpoint, send it, run the scenarios and flows, and an agent updates the guide over MCP. Filmed from the app, on the demo project.</sub></p>
 
 > The app's interface is currently in Portuguese. This documentation quotes UI labels exactly as
 > they appear on screen, with an English translation where it helps.
@@ -71,9 +74,14 @@ step as the code, without ever seeing a credential.
 
 ## Why the workspace has all of this
 
-From the outside, VVPost has features of an API client, a documentation generator, a test runner
-and a secrets vault. Each one is there because without it, some part of the backend could not be
-documented, verified or handed to an agent safely:
+From the outside, VVPost looks like three tools you may already have. An **API client** executes
+requests. **API documentation** describes the contracts. **API testing** checks the behavior. Kept
+apart, each one drifts from the others: the collection calls an endpoint the spec no longer has, the
+guide shows an example no test runs, and the test checks a field nobody documented. VVPost isn't one
+more of the three; it is the project where they are the same files, so the documented endpoint is the
+one you send, the guide's example is the scenario CI runs, and people and agents keep all of it in
+sync through the same rules. Each piece below is there because without it, some part of the backend
+could not be documented, verified or handed to an agent safely:
 
 | Piece | What it does for the documentation |
 | --- | --- |
@@ -367,7 +375,16 @@ Table-driven tests per endpoint: each scenario overrides the body, headers or qu
 assertions, and the matrix runs scenario × environment with expected and actual values in each
 cell. Scenarios are part of the endpoint's reference and can be cited in a page with
 `{{> request …}}`, so the example the guide shows is the one CI runs. Chained scenarios,
-per-environment expectations and iterations from CSV or JSON. [Guide](docs/tests.md)
+per-environment expectations and iterations from CSV or JSON. The connector's flows sit in the same
+list and matrix, with a **FLUXO** (FLOW) badge, and run in parallel up to the limit you set, in the app
+and in `vvpost run`. [Guide](docs/tests.md) · [Flows in the matrix](docs/tests.md#flows-in-the-matrix)
+
+When a result fails, the documentation explains it. The section that lists the known errors (a
+`422 SALDO_INSUFICIENTE` row in a table: the campaign has no balance, top it up) is cited by the
+endpoint or the flow in `hints`, and the matching row shows up live in the cell's detail, on the flow
+node, in `vvpost run` and over MCP, with a preview of the section and **Abrir na doc** (Open in doc),
+which opens the page at its anchor. A hint can also watch a body field, so an API that answers 200
+with an internal status (`statusCode: 8 · Sem saldo`) still points to the right section. [Live hints](docs/tests.md#live-hints)
 
 ![Scenario matrix per environment](docs/assets/screenshots/cenarios.png)
 
@@ -376,8 +393,10 @@ per-environment expectations and iterations from CSV or JSON. [Guide](docs/tests
 Graph flows with topological execution, where each node's output is available in `$nodes` to the
 ones that follow. Request nodes (with polling), condition, assertion, wait, webhook, Python and
 plugin nodes, and a request's pre and post scripts run on the same engine. In the document,
-`{{> flows}}` renders each flow as a diagram, drawn from the file that executes.
-[Guide](docs/flows.md)
+`{{> flows}}` renders each flow as a diagram, drawn from the file that executes. The variations
+of one journey (approved, insufficient balance, invalid CPF) are cases of the same flow, each with
+its inputs and expectations, instead of one copied flow per test. [Guide](docs/flows.md) ·
+[Flow cases](docs/flows.md#flow-cases)
 
 ![Flow Studio with a checkout flow](docs/assets/screenshots/flow-studio.png)
 
@@ -386,7 +405,10 @@ plugin nodes, and a request's pre and post scripts run on the same engine. In th
 - **Mock server** serving each endpoint's response examples, so integrators can start from the docs
   before the backend exists. [Guide](docs/mock.md)
 - **Local webhooks** on `localhost:4480`, with HMAC signature checks and triggering of flows and
-  scenarios, to document and verify what the API sends back. [Guide](docs/webhooks.md)
+  scenarios, to document and verify what the API sends back. When the sender is out on the
+  internet, a Microsoft Dev Tunnel gives the server a public URL from the app or with
+  `vvpost webhooks --tunnel`, and flows read it from `{{$webhookUrl}}`. [Guide](docs/webhooks.md) ·
+  [Dev Tunnels](docs/dev-tunnels.md)
 - **History**: every run with the built and the sent request, response, timings, auth and
   assertions, to reopen and reproduce. [Guide](docs/quick-request.md#history)
 - **Secret Manager emulator** (Azure Key Vault, AWS Secrets Manager and HashiCorp Vault) on
@@ -413,6 +435,11 @@ claude mcp add vvpost -- node /path/to/vvpost/out/main/mcp.js --workspace /path/
 ```
 
 ![An agent over MCP finds where the endpoint appears, adds the lookup to the integration guide and exports the PDF, and the guide open in the app shows the new section](docs/assets/gifs/mcp-agente.gif)
+
+You see what the agent does while it works. The **Agente · MCP do VVPost** (Agent) box in the app
+shows each call and its answer as they happen, whether the client talks to the app's server or
+started `vvpost-mcp` over stdio, and the status bar reads **MCP: Ativo (CLI)** (Active) when an agent
+is connected that way. [Live agent activity](docs/mcp.md#live-agent-activity)
 
 ### The docs change with the code
 
@@ -495,7 +522,8 @@ its behalf.
 
 A project is a folder of JSON and Markdown. Documentation goes through code review like any other
 code, and its history is Git's. Secrets live in an encrypted local vault, outside the project
-folder, with the key in the OS keychain (Keychain, Windows DPAPI or libsecret), and committing,
+folder, with the key in the OS keychain (Keychain, the Windows Credential Manager with DPAPI, with no
+PowerShell involved, or libsecret), and committing,
 from the app or through the pre-commit hook (`vvpost guard --install`), refuses any file that would
 carry one ([leak guarantees](docs/security-model.md#secret-leak-guarantees)). The app, the CLI and
 the MCP server use the same engine (`@vvpost/core`, plain Node), so what passed on your machine
@@ -514,9 +542,11 @@ After the [5-minute demo](#5-minute-demo), with `npm run dev` open:
    assembles the connectors, the map, the flows and the environments from the same files.
 5. Open the *Criar cobrança* (Create charge) endpoint of the *Payments Service v1* connector, use
    **Testar** (Try it) and send with `Ctrl+Enter`. The OAuth2 token is fetched in the background and
-   the response shows up below.
-6. In **Cenários de teste** (Test scenarios), run the three scenarios (one fails on purpose); in
-   **Flow Studio**, run the *Checkout* flow. In **Documentação → Editor**, the document comes out as
+   the response shows up below. If you skipped step 3, the error names the missing secret and
+   **Abrir no cofre** (Open in vault) takes you straight to it.
+6. In **Cenários de teste** (Test scenarios), run the three scenarios and the two flows (one
+   scenario fails on purpose; click its cell to see expected and received); in **Flow Studio**, run
+   the *Checkout* flow. In **Documentação → Editor**, the document comes out as
    a PDF.
 
 Already have collections or specs? See [Try it without migrating](#try-it-without-migrating). To
