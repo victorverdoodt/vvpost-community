@@ -506,7 +506,7 @@ export interface ResponseExample {
   schema?: Record<string, unknown>
 }
 /**
- * Dica viva: o texto mora numa seção da documentação (doc), e o when diz em que resultado ela aparece. Sem when, numa seção com tabela, a dica aparece num erro cuja linha está na tabela (uma célula igual ao status, ao código do erro ou a um valor da resposta).
+ * Dica viva: o texto mora numa seção da documentação (doc), e o when diz em que resultado ela aparece. Sem when, numa seção com tabela, a dica aparece quando uma linha cita o resultado: num erro, uma célula igual ao status, ao código do erro ou a um valor da resposta; num sucesso, pela coluna que nomeia o campo (Status, statusCode). field fixa o campo do corpo.
  */
 export interface Hint {
   /**
@@ -521,6 +521,10 @@ export interface Hint {
    * Numa seção com tabela: fixa a linha da dica pelo texto de uma célula, em vez de achar pela resposta. A prévia mostra o cabeçalho e só essa linha.
    */
   row?: string
+  /**
+   * Campo do corpo cujo valor é procurado na tabela da seção, ex.: body.statusCode ou body.messageCode (status interno de uma resposta 200). A dica aparece com sucesso ou erro, sempre que a tabela tiver uma linha com o valor; uma dica por campo mostra cada um com a sua linha.
+   */
+  field?: string
   /**
    * Quando a dica aparece: todas as condições dadas valem. Sem status, code e assertions, vale a tabela da seção.
    */

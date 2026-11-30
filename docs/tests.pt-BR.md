@@ -232,7 +232,17 @@ com a prévia da seção e **Abrir na doc**, que abre a página já na âncora.
   | 409 | ORCAMENTO_DUPLICADO | Orçamento já usado | Gere outro código |
   ```
 
+- **Num sucesso** (HTTP 200), a linha vale quando a coluna dela nomeia o campo do corpo ou o status:
+  cabeçalho `statusCode` ou `Status` para `body.statusCode`, `Status` para o HTTP. Um valor solto que só
+  por acaso aparece numa célula não vira dica.
+- `field` fixa o campo do corpo cujo valor a tabela procura (`body.statusCode`, `body.retorno.messageCode`),
+  com sucesso ou erro. Uma dica por campo mostra cada um com a sua linha, e o título começa pelo campo
+  (`statusCode: 8 · Sem saldo`). É o caso de uma API que devolve 200 com um status interno no corpo.
 - `row` fixa a linha pelo texto de uma célula, para quando o erro não cita nada da tabela.
+- Uma célula cita o valor quando é igual a ele ou começa por ele e um separador (`8 - Sem saldo`,
+  `422 Unprocessable`).
+- O inspetor do fluxo e do cenário lista as dicas configuradas, com **Abrir na doc**, antes e depois de
+  rodar; a que casou na execução escolhida vem marcada. O hover da célula cita a dica.
 - **Com `when`**, ele decide: `status` (um ou uma lista), `code` (o código do erro, como `TIMEOUT`
   ou `HTTP_STATUS`) e `assertions` (as mesmas dos cenários, sobre a resposta), todos juntos. A
   prévia é a linha da tabela que casar ou, sem ela, a seção (cortada).

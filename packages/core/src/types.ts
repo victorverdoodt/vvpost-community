@@ -1,4 +1,4 @@
-import type { Connector, Flow, PluginField, RequestPayload, RequestScripts, ResponseExample } from '@vvpost/schemas'
+import type { Connector, Flow, Hint, PluginField, RequestPayload, RequestScripts, ResponseExample } from '@vvpost/schemas'
 
 export type { RequestPayload, RequestScripts } from '@vvpost/schemas'
 
@@ -251,6 +251,8 @@ export interface CatalogConnector {
     scenarios: CatalogScenario[]
     /** Exemplos de resposta, como no arquivo: o que o mock server devolve. */
     examples?: ResponseExample[]
+    /** Dicas vivas do endpoint (seções da documentação), como no arquivo. */
+    hints?: Hint[]
   }[]
   /** Herança quebrada (pai ausente, ciclo): o conector não pode ser usado. */
   error?: string

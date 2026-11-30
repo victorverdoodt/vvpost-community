@@ -69,6 +69,77 @@ describe('dicas vivas', () => {
     expect(matchHints([{ doc: 'docs/descontos.md#erros', row: 'ORCAMENTO_DUPLICADO' }], failure(409, {}), docs)[0]?.title).toContain('Gere outro código')
   })
 
+  it('sucesso HTTP com status interno no corpo: a coluna que nomeia o campo acha a linha', async () => {
+    const doc = [
+      '# Desconto V2',
+      '',
+      '## Status da solicitação {#status}',
+      '',
+      '| Status interno | Significado | O que fazer |',
+      '| --- | --- | --- |',
+      '| 1 | Em andamento | Aguarde o processamento |',
+      '| 8 - Sem saldo | Campanha sem saldo |  |',
+      '| 99 | Erro interno | Abra um chamado |',
+      '',
+      '## Mensagens {#mensagens}',
+      '',
+      '| Código | Texto |',
+      '| --- | --- |',
+      '| 2 | Qualquer coisa |'
+    ].join('\n')
+    const dir = workspace({ 'docs/v2.md': doc })
+    const hints: Hint[] = [{ doc: 'docs/v2.md#status' }, { doc: 'docs/v2.md#mensagens' }]
+    const docs = await loadHintDocs(dir, hints)
+    // HTTP 200, mas o statusInterno do corpo é 8: a linha "8 - Sem saldo" casa pela coluna Status interno.
+    expect(matchHints(hints, failure(200, { solicitacao: { id: 'abc', statusInterno: 8 } }), docs)).toEqual([
+      {
+        title: '8 - Sem saldo · Campanha sem saldo',
+        doc: 'docs/v2.md#status',
+        row: '8 - Sem saldo · Campanha sem saldo',
+        preview: '| Status interno | Significado | O que fazer |\n| --- | --- | --- |\n| 8 - Sem saldo | Campanha sem saldo |  |'
+      }
+    ])
+    // statusCode também casa com "Status interno"? Não: o nome não bate. Mas statusCode com a coluna "Status" casa.
+    const byStatus = await loadHintDocs(workspace({ 'docs/s.md': '| Status | Significado |\n|---|---|\n| 1 | Em andamento |\n' }), [{ doc: 'docs/s.md' }])
+    expect(matchHints([{ doc: 'docs/s.md' }], failure(200, { statusCode: 1 }), byStatus)[0]?.title).toBe('1 · Em andamento')
+    // Num sucesso, um valor solto que só por acaso aparece numa célula não vira dica.
+    expect(matchHints(hints, failure(200, { pagina: 2, total: 99 }), docs)).toEqual([])
+  })
+
+  it('field: cada campo do corpo (statusCode, messageCode) com a sua linha, mesmo num 200', async () => {
+    const doc = [
+      '## Status {#status}',
+      '',
+      '| Valor | Significado |',
+      '| --- | --- |',
+      '| 8 | Sem saldo na campanha |',
+      '',
+      '## Mensagens {#mensagens}',
+      '',
+      '| Código | Texto | O que fazer |',
+      '| --- | --- | --- |',
+      '| MSG-104 | Saldo insuficiente | Ponha saldo no cotawebs |'
+    ].join('\n')
+    const dir = workspace({ 'docs/v2.md': doc })
+    const hints: Hint[] = [
+      { doc: 'docs/v2.md#status', field: 'body.statusCode' },
+      { doc: 'docs/v2.md#mensagens', field: 'body.retorno.messageCode' }
+    ]
+    const docs = await loadHintDocs(dir, hints)
+    const found = matchHints(hints, failure(200, { statusCode: 8, retorno: { messageCode: 'msg-104' } }), docs)
+    expect(found.map((h) => h.title)).toEqual(['statusCode: 8 · Sem saldo na campanha', 'messageCode: MSG-104 · Saldo insuficiente · Ponha saldo no cotawebs'])
+    // Valor que a tabela não tem, ou campo ausente: sem dica.
+    expect(matchHints(hints, failure(200, { statusCode: 1 }), docs)).toEqual([])
+    const v = validateConnector({
+      id: 'c',
+      name: 'C',
+      version: '1.0.0',
+      config: { baseUrl: 'https://x' },
+      endpoints: [{ id: 'e', name: 'E', method: 'GET', path: '/e', hints: [{ doc: 'docs/a.md', field: 'status' }] }]
+    })
+    expect(v.ok).toBe(false)
+  })
+
   it('com when, ele decide; a prévia é a seção (ou a linha fixada em row)', async () => {
     const dir = workspace({ 'docs/descontos.md': DOC })
     const hints: Hint[] = [

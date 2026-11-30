@@ -1,6 +1,7 @@
 import { BookOpen, Lightbulb } from 'lucide-react'
+import type { Hint } from '@vvpost/schemas'
 import type { HintMatch } from '@shared/ipc'
-import { Button } from '../../design-system'
+import { Button, InspectorSection } from '../../design-system'
 import { Markdown } from '../../design-system/content/Markdown'
 import { openDoc } from '../../app/workspace/docs'
 
@@ -49,5 +50,62 @@ export function HintList({ hints, className }: { hints?: readonly HintMatch[]; c
         )
       })}
     </div>
+  )
+}
+
+/** Quando a dica aparece, em palavras: o que o when pede ou, sem ele, um erro citado na tabela. */
+export function hintWhen(h: Hint): string {
+  const w = h.when
+  const parts: string[] = []
+  if (w?.node) parts.push(`nó ${w.node}`)
+  if (w?.status !== undefined) parts.push(`status ${(Array.isArray(w.status) ? w.status : [w.status]).join(' ou ')}`)
+  if (w?.code) parts.push(`erro ${w.code}`)
+  if (w?.assertions?.length) parts.push(w.assertions.length === 1 ? '1 asserção' : `${w.assertions.length} asserções`)
+  const conditional = w?.status !== undefined || !!w?.code || !!w?.assertions?.length
+  if (h.field) parts.push(`o valor de ${h.field} na tabela`)
+  else if (!conditional) parts.push(h.row ? `erro na linha ${h.row}` : 'linha da tabela que cita o resultado')
+  return `aparece com ${parts.join(', ')}`
+}
+
+/**
+ * As dicas configuradas (endpoint.hints, flow.hints), antes e depois de rodar: dá para abrir a
+ * seção da doc mesmo quando nenhum resultado casou. A que casou vem marcada.
+ */
+export function ConfiguredHints({ hints, matched }: { hints: readonly (Hint & { from?: string })[]; matched?: readonly HintMatch[] }) {
+  if (!hints.length) return null
+  const hit = new Set((matched ?? []).map((m) => m.doc))
+  return (
+    <InspectorSection title="Dicas da documentação" count={hints.length}>
+      <ul aria-label="Dicas configuradas" className="flex flex-col gap-1.5 text-xs">
+        {hints.map((h, i) => {
+          const target = hintTarget(h.doc)
+          const label = h.title ?? target.section ?? target.file
+          return (
+            <li key={`${h.doc}|${i}`} className="flex min-w-0 items-start gap-2">
+              <Lightbulb size={13} aria-hidden className={`mt-0.5 shrink-0 ${hit.has(h.doc) ? 'text-accent' : 'text-muted'}`} />
+              <div className="min-w-0 flex-1">
+                <div className="break-words text-fg">
+                  {label}
+                  {hit.has(h.doc) && <span className="ml-1.5 text-accent">· casou na execução</span>}
+                </div>
+                <div className="truncate text-muted" title={`${h.doc} · ${hintWhen(h)}`}>
+                  {h.from ? `${h.from} · ` : ''}
+                  {hintWhen(h)}
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<BookOpen size={13} aria-hidden />}
+                title={`Abrir ${h.doc}`}
+                onClick={() => openDoc({ kind: 'markdown', file: target.file, ...(target.section && { section: target.section }) })}
+              >
+                Abrir na doc
+              </Button>
+            </li>
+          )
+        })}
+      </ul>
+    </InspectorSection>
   )
 }

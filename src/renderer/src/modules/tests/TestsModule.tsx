@@ -1036,6 +1036,7 @@ export default function TestsModule() {
             onRun={() => void runFlows([focusedFlow])}
             onOpen={() => navigate({ module: 'flows', flowId: focusedFlow.flow.id })}
             onClose={() => setFlowFocused(null)}
+            endpointHints={(connectorId, endpointId) => workspace?.connectors.find((c) => c.id === connectorId)?.endpoints.find((e) => e.id === endpointId)?.hints}
           />
         )}
         {!focusedFlow && (
@@ -1271,9 +1272,10 @@ function iterationsTitle(list: ScenarioResult[]): string {
 /** Dica da célula: tempo e status, ou o tipo de falha e o código. */
 function cellTitle(r: ScenarioResult): string {
   const timing = `${formatMs(r.durationMs)}${r.status ? ` · HTTP ${r.status}` : ''}`
-  if (r.outcome === 'error') return `${FAILURE_LABEL[failureKind(r.error?.code)]}: ${r.error?.code ?? 'erro'} · ${timing}`
-  if (r.outcome === 'failed') return `${FAILURE_LABEL.assertion} · ${timing}`
-  return timing
+  const tip = r.hints?.[0] ? ` · dica: ${r.hints[0].title}` : ''
+  if (r.outcome === 'error') return `${FAILURE_LABEL[failureKind(r.error?.code)]}: ${r.error?.code ?? 'erro'} · ${timing}${tip}`
+  if (r.outcome === 'failed') return `${FAILURE_LABEL.assertion} · ${timing}${tip}`
+  return `${timing}${tip}`
 }
 
 function ResultDetail(props: {
