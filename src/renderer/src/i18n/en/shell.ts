@@ -33,7 +33,6 @@ const messages: Catalog = {
   'Mostrar os primeiros passos': 'Show first steps',
   'Desligar o mock de Secret Managers': 'Stop the Secret Managers mock',
   'Ligar o mock de Secret Managers': 'Start the Secret Managers mock',
-  'Serviço': 'Service',
   'Desligar o servidor MCP': 'Stop the MCP server',
   'Ligar o servidor MCP': 'Start the MCP server',
   'Desligar o servidor de webhooks': 'Stop the webhook server',

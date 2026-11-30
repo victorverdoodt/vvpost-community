@@ -104,6 +104,15 @@ try {
     await panel.locator('svg').first().waitFor()
   })
 
+  // Vista Visual do mesmo diagrama: colunas e mensagens para arrastar; volta à Prévia depois.
+  await shot('diagrama-visual', async () => {
+    await openFile('cobranca.mmd')
+    await panel.getByRole('radio', { name: 'Visual' }).click()
+    await panel.getByTestId('visual-message-0').waitFor()
+    await panel.getByTestId('visual-message-2').click()
+  })
+  if (!only.size || only.has('diagrama-visual')) await panel.getByRole('radio', { name: 'Prévia' }).click()
+
   await shot('endpoint', async () => {
     await explorer()
     await expand('Payments Service v1')

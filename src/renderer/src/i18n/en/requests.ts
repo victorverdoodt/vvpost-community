@@ -576,7 +576,6 @@ const messages: Catalog = {
   '{dropped} mensagens mais antigas saíram da lista': '{dropped} older messages were dropped from the list',
   'Evento': 'Event',
   'Nome do evento': 'Event name',
-  'mensagem': 'message',
   'Mensagem a enviar': 'Message to send',
   '{ "texto": "oi" }  (o argumento do evento; {{VAR}} vale)': '{ "text": "hi" }  (the event argument; {{VAR}} works)',
   'Texto ou JSON; {{VAR}} vale': 'Text or JSON; {{VAR}} works',

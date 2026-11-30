@@ -324,7 +324,8 @@ every service's documentation comes out with the same structure and the same loo
 ### Mermaid diagrams
 
 Each diagram opens in an editor with the code, a preview redrawn on every keystroke, and a palette
-of blocks (flowchart, sequence, C4, architecture, class, state, ER) and icons. The diagram goes back
+of blocks (flowchart, sequence, C4, architecture, class, state, ER) and icons. Flowcharts and sequence
+diagrams can also be edited visually, by drag and drop, with the code following every change. The diagram goes back
 into the Markdown block or into its own `.mmd`, and the editor refuses to overwrite a file that
 changed on disk. In the PDF, diagrams use the template's colors and fit on the page: a tall
 flowchart written in stages becomes one diagram per stage, with connectors linking each stage to the

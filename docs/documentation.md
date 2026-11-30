@@ -121,6 +121,34 @@ Clicking a node in the preview selects its id in the code. In the document's **E
 **Diagrama** button opens the ` ```mermaid ` block the cursor is in (or a new one), and **Aplicar no
 documento** (Apply to document) puts the code back into the text.
 
+### Visual editing (drag and drop)
+
+![Visual view of a sequence diagram, with columns and messages to drag](assets/screenshots/diagrama-visual.png)
+
+Above the preview, **Prévia | Visual** (Preview | Visual) switches the right side to a visual editor
+of the same code, in the spirit of the Mermaid Live Editor and draw.io. There is no second file and
+no conversion step: every gesture becomes a small edit in the code (undone with `Ctrl+Z` in the
+code), and whatever you type in the code shows up in the visual. Only the touched line is rewritten,
+so comments, `classDef`, `style`, `click` and anything the visual doesn't understand stay as they
+were (a warning names the lines that stay code-only). The choice of view is remembered.
+
+- **Flowcharts** (`flowchart`, `graph`): a canvas. Drag a shape from the bar (process, rounded,
+  start/end, decision, database, subprocess, input/output) onto the canvas to create a node; pull
+  from a node's handle and drop it on another node to link them; drag a link's end to reconnect it.
+  With a node selected, the bar edits its text and shape; with a link selected, its text and style
+  (solid, dotted, thick). `Delete` removes the selection (with its links, `style` and `click`, and
+  `linkStyle` indices are renumbered), double-click renames, and the direction selector rewrites the
+  header (`flowchart LR`, `TB`...). Positions you drag are only for arranging during the session;
+  the final drawing is Mermaid's (**Reorganizar** goes back to the automatic layout).
+- **Sequence diagrams**: one column per participant and one row per message. Drag the dot of a
+  column onto another column to create a message, drag a column to reorder the participants (their
+  declarations move to the top, in the new order), and drag a message to change its position. With a
+  message selected, the bar edits sender, arrow, receiver and text; **Participante** adds one.
+  Blocks (`loop`, `alt`, `opt`...) and notes stay in the code.
+
+Other diagram types (C4, architecture, class, state, ER, Gantt...) keep the code, the palette and
+the preview.
+
 The palette has two tabs:
 
 - **Blocos** (Blocks): nodes, links and groups for flowcharts, sequence, C4, architecture, class,

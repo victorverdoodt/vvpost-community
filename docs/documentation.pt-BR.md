@@ -117,6 +117,34 @@ direita, redesenhada a cada tecla, com zoom e o erro de sintaxe na hora. Clicar 
 seleciona o id dele no código. No **Editor** do documento, o botão **Diagrama** abre o bloco
 ` ```mermaid ` em que o cursor está (ou um novo) e **Aplicar no documento** devolve o código ao texto.
 
+### Edição visual (arrastar e soltar)
+
+![Vista Visual de um diagrama de sequência, com colunas e mensagens para arrastar](assets/screenshots/diagrama-visual.png)
+
+Acima da prévia, **Prévia | Visual** troca o lado direito por um editor visual do mesmo código, no
+espírito do Mermaid Live Editor e do draw.io. Não há segundo arquivo nem conversão: cada gesto vira
+uma edição pequena no código (o `Ctrl+Z` do código desfaz), e o que se digita no código aparece no
+visual. Só a linha tocada é reescrita, então comentários, `classDef`, `style`, `click` e o que o
+visual não entende ficam como estavam (um aviso diz quais linhas ficam só no código). A vista
+escolhida fica lembrada.
+
+- **Fluxogramas** (`flowchart`, `graph`): um canvas. Arraste uma forma da barra (processo,
+  arredondado, início/fim, decisão, banco de dados, subprocesso, entrada/saída) para o canvas para
+  criar o nó; puxe da alça de um nó e solte em outro para ligar; arraste a ponta de uma ligação para
+  religar. Com um nó escolhido, a barra muda o texto e a forma; com uma ligação, o texto e o estilo
+  (contínua, tracejada, grossa). `Delete` exclui o que está escolhido (com as ligações, o `style` e o
+  `click` do nó, e os índices do `linkStyle` renumerados), o duplo clique renomeia e o seletor de
+  direção reescreve o cabeçalho (`flowchart LR`, `TB`...). As posições arrastadas servem só para
+  organizar durante a sessão; o desenho final é o do Mermaid (**Reorganizar** volta ao automático).
+- **Diagramas de sequência**: uma coluna por participante e uma linha por mensagem. Arraste o ponto
+  de uma coluna até outra para criar a mensagem, arraste uma coluna para reordenar os participantes
+  (as declarações vão para o topo, na ordem nova) e arraste uma mensagem para mudar a posição dela.
+  Com uma mensagem escolhida, a barra muda remetente, seta, destinatário e texto; **Participante**
+  cria um. Blocos (`loop`, `alt`, `opt`...) e notas ficam no código.
+
+Os outros tipos (C4, arquitetura, classes, estados, ER, Gantt...) seguem com o código, a paleta e a
+prévia.
+
 A paleta tem duas abas:
 
 - **Blocos**: nós, ligações e grupos de fluxograma, sequência, C4, arquitetura, classes, estados e
