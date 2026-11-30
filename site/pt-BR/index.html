@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'" />
+    <title>VVPost: documentação viva para backend, local-first e pronta para agentes</title>
+    <meta name="description" content="VVPost: workspace de documentação viva para backend. Endpoints, contratos, arquitetura, fluxos entre serviços e decisões em arquivos do seu Git, ligados ao que executa, conferidos no CI e mantidos por agentes de IA que não veem as credenciais. Local-first e open source (Apache 2.0)." />
+    <link rel="canonical" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
+    <link rel="alternate" hreflang="en" href="https://victorverdoodt.github.io/vvpost-community/" />
+    <link rel="alternate" hreflang="pt-BR" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
+    <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+    <link rel="preload" href="../inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="./">
+          <img src="../icon.svg" width="24" height="24" alt="" />
+          VVPost
+        </a>
+        <nav class="links" aria-label="Seções">
+          <a href="#recursos">Documentação viva</a>
+          <a href="#pecas">Por que tem tudo isso</a>
+          <a href="#workspace">O que cobre</a>
+          <a href="#produto">Como se prova</a>
+          <a href="#agentes">Agentes</a>
+          <a href="#comecar">Começar</a>
+          <a href="#open-source">Open source</a>
+        </nav>
+        <a class="lang" href="../" hreflang="en" lang="en">English</a>
+        <a class="btn primary sm" href="https://github.com/victorverdoodt/vvpost-community">GitHub</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero wrap">
+        <span class="eyebrow">Workspace de documentação viva para backend, local-first e preparado para agentes de IA</span>
+        <h1>A documentação do seu backend, <em>ligada ao que executa.</em></h1>
+        <p class="lead">
+          Endpoints, contratos, arquitetura, fluxos entre serviços e decisões ficam em arquivos do seu Git e se citam em vez de se copiar. Cada endpoint documentado tem Testar, cada exemplo pode ser um cenário que roda no CI, cada fluxo vira diagrama a partir do arquivo que executa, e um agente de IA atualiza tudo no mesmo PR do código, sem ver as credenciais. Local, versionado e open source.
+        </p>
+        <div class="cta">
+          <a class="btn primary" href="#comecar">Começar em 5 minutos</a>
+          <a class="btn" href="#pecas">Por que tem tudo isso</a>
+        </div>
+        <p class="note">Windows, macOS e Linux · open source, Apache 2.0</p>
+        <img class="shot" src="../img/workspace.webp" srcset="../img/workspace.webp 1440w, ../img/workspace@2x.webp 2880w" sizes="(max-width: 1120px) 100vw, 1080px" width="1440" height="900" alt="Workspace do VVPost: explorador com conectores, fluxos, ambientes, documentos e diagramas, a barra de abas e um guia em Markdown aberto lado a lado, com o endpoint e o diagrama de sequência montados do projeto." />
+      </div>
+
+      <section id="recursos">
+        <div class="wrap">
+          <h2>Documentação que não envelhece calada</h2>
+          <p class="sub">A documentação de um backend não é só a lista de endpoints. É o contrato de cada API, a auth que elas exigem, os eventos que mandam por WebSocket ou webhook, o caminho de um pedido entre serviços, o diagrama de contexto e as decisões de arquitetura. Hoje cada pedaço mora num lugar (a spec num arquivo, as requisições numa coleção, a arquitetura numa wiki) e todos envelhecem sem avisar. Com agentes de IA escrevendo boa parte do código, as mudanças chegam mais rápido do que alguém consegue revisar. No VVPost, a documentação tem três propriedades.</p>
+          <div class="grid">
+            <article class="card">
+              <span class="tag">Cita</span>
+              <h3>Ela cita o que existe, em vez de copiar</h3>
+              <p>Endpoints, cenários, fluxos, ambientes e páginas são arquivos relacionados no seu Git. Uma página escreve <code>{{&gt; endpoint …}}</code> e mostra o endpoint como está agora; se alguém o renomeia, a página aponta o arquivo e a linha, e o <code>vvpost validate</code> barra o PR.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Roda</span>
+              <h3>Ela roda</h3>
+              <p>O mesmo motor executa no app, no CLI, no CI e no agente. Cada endpoint tem Testar, cada exemplo pode ser um cenário com asserções e cada fluxo descrito é um fluxo que executa. Documentação que não dá para executar não tem como provar que está certa.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Acompanha</span>
+              <h3>Ela muda junto com o código</h3>
+              <p>Pelo MCP, o agente que altera o backend atualiza o catálogo, as páginas e os diagramas que citam o que mudou, confere que nenhuma menção ficou para trás e gera o PDF de novo, com operações estruturadas e credenciais que ele não lê.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="pecas">
+        <div class="wrap">
+          <h2>Por que o workspace tem tudo isso</h2>
+          <p class="sub">Visto de fora, o VVPost tem recursos de um cliente de API, de um gerador de documentação, de um executor de testes e de um cofre de segredos. Cada um está lá porque, sem ele, uma parte do backend não poderia ser documentada, conferida ou entregue a um agente com segurança.</p>
+          <div class="grid">
+            <article class="card">
+              <span class="tag">Catálogo com herança</span>
+              <h3>A referência das APIs</h3>
+              <p>Cada endpoint com schema, exemplos e a auth e os headers que realmente valem, herdados da base corporativa, com a origem de cada valor.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Páginas, modelos e diagramas</span>
+              <h3>O que não é endpoint</h3>
+              <p>Contexto e containers (C4), arc42, decisões (ADR), guias (Diátaxis) e diagramas Mermaid, com a mesma cara em todos os serviços e saída em PDF.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Cliente e protocolos</span>
+              <h3>Só se documenta o que se consegue chamar</h3>
+              <p>REST, GraphQL com introspecção, WebSocket, SSE, Socket.IO, SOAP pelo WSDL e, por plugin, gRPC e Kafka. O Testar de cada endpoint confere a documentação contra a API real.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Cenários</span>
+              <h3>Exemplos que se provam</h3>
+              <p>O caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, no app e no CI.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Fluxos</span>
+              <h3>O caminho entre serviços</h3>
+              <p>Login, cliente, cobrança: o fluxo é o arquivo que executa e sai no documento como diagrama, em vez de um desenho que envelhece.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Mock e webhooks</span>
+              <h3>A documentação responde</h3>
+              <p>Quem integra usa os exemplos documentados antes de o backend existir, e os eventos que a API manda de volta são recebidos e conferidos.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Cofre e sanitizer</span>
+              <h3>Documentação que executa usa credenciais</h3>
+              <p>Sem o cofre, elas iriam para o Git, para o PDF e para o contexto do agente. Os valores ficam fora do projeto, e o que sai para a IA vem mascarado.</p>
+            </article>
+            <article class="card">
+              <span class="tag">validate, lint e sync</span>
+              <h3>A documentação quebra o build quando mente</h3>
+              <p>Referência quebrada, schema que não bate, cenário que falha, spec do código que mudou ou regra do time violada reprovam o PR. E tudo entra a partir da OpenAPI ou da coleção que já existe.</p>
+            </article>
+          </div>
+          <p class="fine">Se uma peça não ajuda a descrever o backend, a provar que a descrição está certa ou a mantê-la atualizada com segurança, ela não entra.</p>
+        </div>
+      </section>
+
+      <section id="workspace">
+        <div class="wrap">
+          <h2>O que a documentação cobre</h2>
+          <p class="sub">Um workspace guarda a documentação de vários serviços, com um Compartilhado de bases e ambientes de que todos herdam, e o app abre cada um como um editor de código abre um repositório. Cada item do explorador abre numa aba, com o editor do tipo dele: um <code>.md</code> abre com a prévia montada do projeto, um endpoint mostra a própria documentação com <b>Testar</b>, um diagrama abre no editor Mermaid ao vivo. O botão <b>Novo</b> cria requisição, fluxo, conector, cenário, documento ou diagrama do mesmo lugar.</p>
+          <div class="gallery">
+            <figure class="frame">
+              <img src="../img/novo.webp" srcset="../img/novo.webp 1440w, ../img/novo@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Modal Novo do VVPost com as opções requisição, fluxo, conector, endpoint, cenário de teste, ambiente, documento, diagrama e projeto a partir de um modelo." />
+              <figcaption><b>Novo.</b> Qualquer artefato do projeto a partir de um só lugar, com <code>Ctrl+Shift+N</code>.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="../img/previa-raw.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Documento do projeto Acme Payments aberto como .md: a prévia com o diagrama C4, o texto puro e os dois lado a lado, com a prévia acompanhando a digitação." />
+              <figcaption><b>Documentos em Markdown.</b> Prévia montada do projeto, texto puro ou os dois lado a lado, com diagramas C4 e Mermaid.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="../img/documentacao-pdf.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Editor da documentação do projeto: o texto digitado no Markdown à esquerda aparece na página do PDF à direita." />
+              <figcaption><b>Documento do projeto em PDF.</b> O Markdown de um lado e o PDF do outro, remontado enquanto você digita, com capa, sumário, cabeçalho e logo do modelo.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="../img/diagrama.webp" srcset="../img/diagrama.webp 1440w, ../img/diagrama@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Editor de diagramas Mermaid: paleta de blocos, código e prévia ao vivo de um diagrama de sequência." />
+              <figcaption><b>Diagramas ao vivo.</b> Código, paleta de blocos e ícones e a prévia redesenhada a cada tecla.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="produto">
+        <div class="wrap">
+          <h2>Como ela se prova</h2>
+          <p class="sub">Capturas do VVPost rodando o projeto de demonstração, a documentação do backend de pagamentos de uma empresa fictícia: uma base corporativa com OAuth2, dois conectores que herdam dela, um fluxo de checkout, cenários de teste e as páginas no modelo C4. O mesmo motor roda no app, no CLI, no MCP e nos plugins.</p>
+          <div class="gallery">
+            <figure class="frame">
+              <img src="../img/requisicao-canvas.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Requisição POST /charges do fluxo Cobrança PIX enviada na visão Simples, com o passo Cliente rodando antes e a auth OAuth2 do conector, e o mesmo documento aberto no Canvas." />
+              <figcaption><b>Testar.</b> O endpoint documentado vira requisição pronta: a auth vem do conector, e a mesma requisição abre como fluxo, com os passos de antes rodando a cada envio.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="../img/mcp.webp" srcset="../img/mcp.webp 1440w, ../img/mcp@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Módulo MCP e IA do VVPost: servidor MCP, como conectar Claude Code, Cursor e Copilot e a lista de ferramentas." />
+              <figcaption><b>MCP &amp; IA.</b> Ferramentas, prompts e resources para a IA ler, testar e documentar o projeto, sem ver credenciais.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="../img/catalogo-heranca.webp" srcset="../img/catalogo-heranca.webp 1440w, ../img/catalogo-heranca@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Catálogo do VVPost: diagrama de herança da Corporate Base para o Payments Service e tabela de valores efetivos com a origem de cada um." />
+              <figcaption><b>Catálogo com herança.</b> Cada campo mostra o valor efetivo e de onde veio: herdado, sobrescrito ou definido no conector.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="../img/testes.webp" srcset="../img/testes.webp 1440w, ../img/testes@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Cenários de teste do VVPost: três cenários de POST /charges em Development, dois passando e um falhando." />
+              <figcaption><b>Cenários em matriz.</b> Os exemplos da documentação, com sucesso, validação e falha de propósito por ambiente, no app ou no CI com o CLI.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="../img/flow-studio.webp" srcset="../img/flow-studio.webp 1440w, ../img/flow-studio@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Flow Studio do VVPost: fluxo de checkout com os nós concluídos e o inspector do nó Charge." />
+              <figcaption><b>Flow Studio.</b> Login, cliente e carrinho, uma condição e a cobrança, com a saída de cada nó em <code>$nodes</code>.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="../img/historico.webp" srcset="../img/historico.webp 1440w, ../img/historico@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Histórico do VVPost: execução dos cenários aberta, com cada requisição, a resposta e o botão Reproduzir." />
+              <figcaption><b>Histórico.</b> Cada execução de requisição, fluxo ou cenário, com os segredos mascarados e o botão de reproduzir.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="agentes">
+        <div class="wrap">
+          <h2>Agentes de IA mantêm a documentação</h2>
+          <p class="sub">O agente lê a documentação antes de mexer no backend e a atualiza depois, pelo servidor MCP do VVPost, que não é uma camada fina sobre arquivos. Cada ferramenta segue o mesmo contrato, pensado para quem lê e age sem adivinhar: diz a versão do que leu, recusa gravar por cima do que mudou, explica o erro e aponta a próxima chamada.</p>
+          <div class="grid">
+            <article class="card">
+              <span class="tag">Concorrência</span>
+              <h3>Você e o agente no mesmo projeto</h3>
+              <p>As leituras trazem a versão de cada arquivo e as escritas a conferem. Se você salvou no app enquanto o agente trabalhava, ele recebe <code>CONFLICT</code> com as duas versões em vez de sobrescrever, e o app faz o mesmo no outro sentido.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Erros</span>
+              <h3>Erro que diz o que fazer</h3>
+              <p>Todo erro tem um <code>code</code> estável e, quando a próxima chamada é óbvia, um <code>hint</code>. O lote é validado e gravado num passo só, tudo ou nada, e já devolve o catálogo conferido e as diretivas do documento que a mudança quebrou.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Leitura</span>
+              <h3>Menos idas e vindas</h3>
+              <p>Leituras em lote, visões resumidas do catálogo e <code>find_references</code>, que mostra onde um nome aparece em páginas, diagramas, fluxos e conectores antes de apagar ou renomear e confirma depois que nada ficou para trás.</p>
+            </article>
+            <article class="card">
+              <span class="tag">PDF</span>
+              <h3>O PDF sai pelo agente</h3>
+              <p><code>export_docs</code> imprime o documento com a capa, o logo, as cores e os diagramas do modelo, e cada escrita avisa quando um PDF exportado ficou desatualizado.</p>
+            </article>
+          </div>
+          <p class="fine">O contrato torna o trabalho do agente previsível e conferível. Num benchmark público, ainda pequeno (cinco tarefas, um projeto, um agente), o custo e a qualidade empataram com e sem o VVPost, e com ele o agente nunca viu a chave da API. A metodologia, os dados brutos e os limites estão no repositório do core, em <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.pt-BR.md"><code>docs/benchmark-agentes.md</code></a>.</p>
+          <img class="shot" src="../img/mcp-agente.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Um agente pelo MCP do VVPost procura onde o endpoint de consulta aparece, acrescenta a seção ao guia de integração e exporta o PDF, e o guia aberto no app mostra a seção nova com o endpoint e o diagrama de sequência." />
+        </div>
+      </section>
+
+      <section id="codigo-e-docs">
+        <div class="wrap">
+          <h2>A documentação muda junto com o código</h2>
+          <p class="sub">Com a regra do VVPost no <code>CLAUDE.md</code> ou no <code>AGENTS.md</code> do repositório, que o próprio agente instala com <code>install_agent_rules</code> (ou você, com <code>vvpost docs agents</code>), a documentação entra em toda mudança feita pelo agente: ele atualiza o catálogo e as páginas e os diagramas que citam o que mudou, confere que nenhuma menção ficou para trás e gera o PDF de novo, no modelo que o projeto usa.</p>
+          <div class="grid">
+            <article class="card">
+              <span class="tag">Diagramas</span>
+              <h3>Diagrama grande, dividido por etapa</h3>
+              <p>Um fluxograma escrito em etapas sai no PDF como um diagrama por etapa, com pontas que dizem de onde cada passo vem e para onde segue. Um fluxograma grande sem etapas gera um aviso na linha dele, para quem escreve dividir.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Produção</span>
+              <h3>Produção protegida por padrão</h3>
+              <p>Ambientes de produção ficam protegidos sem configurar nada: o agente só monta o plano, os webhooks não disparam e o app confirma cada envio. Mudanças de auth ou de destino feitas pelo agente esperam a sua revisão.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Cofre</span>
+              <h3>Nenhum segredo na pasta do projeto</h3>
+              <p>Os valores ficam num cofre local cifrado, fora do projeto, com a chave no Keychain, no DPAPI ou no Secret Service. Um agente com acesso à pasta não acha credencial nenhuma, e o hook de pre-commit recusa o commit que levaria uma.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="comecar">
+        <div class="wrap">
+          <h2>Começar</h2>
+          <p class="sub">Os instaladores ainda não são publicados. Por enquanto, o VVPost roda a partir do código-fonte, com Node 22.19 ou mais novo. A demonstração abaixo sobe a API fictícia do projeto de exemplo, roda os cenários como o CI roda e abre o app.</p>
+<pre class="cmd"><code>git clone https://github.com/victorverdoodt/vvpost-community.git
+cd vvpost-community
+npm ci &amp;&amp; npm run build
+node scripts/demo-server.mjs &amp;
+VVPOST_SECRET_CLIENT_SECRET=demo-secret node out/main/cli.js run --workspace examples/demo-workspace --env env.dev
+npm run dev</code></pre>
+          <p class="fine">O passo a passo, com o que abrir no app, está na <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/README.pt-BR.md">demonstração de 5 minutos do README</a>. Para gerar o instalador do seu sistema em <code>dist/</code>: <code>npm run dist</code>.</p>
+        </div>
+      </section>
+
+      <section id="open-source">
+        <div class="wrap">
+          <h2>Open source</h2>
+          <p class="sub">O core do VVPost é open source sob a licença Apache 2.0: o app, o CLI, o servidor MCP e o formato do projeto. Issues e PRs são bem-vindos.</p>
+          <div class="grid">
+            <a class="card" href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/README.pt-BR.md"><h3>Documentação</h3><p>O documento do projeto, o catálogo, fluxos, testes, CLI, MCP e plugins.</p></a>
+            <a class="card" href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/mcp.pt-BR.md"><h3>Servidor MCP</h3><p>O contrato para agentes, a regra no repositório e o que fica protegido.</p></a>
+            <a class="card" href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/cli.pt-BR.md"><h3>CLI para CI/CD</h3><p><code>vvpost run</code>, <code>validate</code>, <code>lint</code> e <code>sync</code> no pipeline.</p></a>
+            <a class="card" href="https://github.com/victorverdoodt/vvpost-community/blob/main/CONTRIBUTING.pt-BR.md"><h3>Contribuir</h3><p>Como rodar, testar e mandar um PR.</p></a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>VVPost Community · Apache 2.0</span>
+        <nav aria-label="Rodapé">
+          <a href="https://github.com/victorverdoodt/vvpost-community">GitHub</a>
+          <a href="https://github.com/victorverdoodt/vvpost-community/issues">Issues</a>
+          <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/SECURITY.pt-BR.md">Segurança</a>
+          <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/LICENSE">Licença</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
