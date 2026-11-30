@@ -18,13 +18,14 @@ export function listenDiskChanges(): () => void {
   })
 }
 
-/** Chama `handler` quando algum arquivo que `match` aceita muda no disco. */
-export function useDiskChange(match: (file: string) => boolean, handler: () => void): void {
+/** Chama `handler` com os arquivos que `match` aceita, quando algum deles muda no disco. */
+export function useDiskChange(match: (file: string) => boolean, handler: (files: string[]) => void): void {
   const ref = useRef({ match, handler })
   ref.current = { match, handler }
   useEffect(() => {
     const listener = (e: Event) => {
-      if ((e as CustomEvent<string[]>).detail.some((f) => ref.current.match(f))) ref.current.handler()
+      const files = (e as CustomEvent<string[]>).detail.filter((f) => ref.current.match(f))
+      if (files.length) ref.current.handler(files)
     }
     window.addEventListener(DISK_CHANGED, listener)
     return () => window.removeEventListener(DISK_CHANGED, listener)

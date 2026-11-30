@@ -27,8 +27,11 @@ import { directiveMenu, previewDirective, type DirectiveContext } from './direct
 import type { DiagramTarget } from './diagram/DiagramStudio'
 import type { DocReferences, DocsEditorHandle, MonacoDocs } from './monaco-docs'
 import { openDoc } from '../../app/workspace/docs'
+import { sameText, useDiskChange } from '../../lib/disk-changes'
 import { useInlinePreviews, usePreviewSync } from './usePreviewSync'
 
+/** O modelo do documento, na raiz do projeto (DOCS_CONFIG_FILE do core). */
+const DOCS_CONFIG_FILE = 'vvpost.docs.json'
 const PdfView = lazy(() => import('../../design-system/response/PdfView'))
 
 let loading: Promise<MonacoDocs> | null = null
@@ -111,6 +114,36 @@ export default function DocsEditor(props: {
     if (dirtyRef.current) notify('Um diagrama foi salvo nos arquivos do projeto; o texto aberto aqui tem mudanças e não foi relido', 'warning')
     else load()
   }, [props.externalChange, load, notify])
+
+  // Gravado fora do app (um agente pelo MCP, o CLI, um editor, o Git): sem mudanças aqui, o editor
+  // segue o disco; com mudanças, avisa em vez de perder. Um include que mudou monta a prévia de novo.
+  const savedRef = useRef(saved)
+  savedRef.current = saved
+  const projectRef = useRef(project)
+  projectRef.current = project
+  useDiskChange(
+    () => true,
+    (files) =>
+      void window.vvpost.docsProject().then((r) => {
+        const before = savedRef.current
+        if (!r.ok || !before) return
+        const own = new Set([DOCS_CONFIG_FILE, projectRef.current?.sourceFile ?? r.value.sourceFile])
+        const onDisk = { config: JSON.stringify(r.value.config), source: r.value.source ?? '' }
+        const changed = r.value.source !== null && (onDisk.config !== before.config || !sameText(onDisk.source, before.source))
+        if (!changed) {
+          // A própria gravação (os dois arquivos, com o que já está aqui) não monta nada de novo.
+          if (files.some((f) => !own.has(f))) setProject(r.value)
+          return
+        }
+        // O rascunho de partida, ainda sem arquivo e sem mexer, não conta como mudança aqui.
+        const untouched = before.source === '' && latest.current.source === projectRef.current?.starter
+        if (dirtyRef.current && !untouched) return notify('O documento mudou fora do app; o texto aberto aqui tem mudanças e não foi relido', 'warning')
+        setProject(r.value)
+        setConfig(r.value.config)
+        setSource(onDisk.source)
+        setSaved({ config: onDisk.config, source: onDisk.source })
+      })
+  )
 
   const firstStyle = useRef(props.showStyle)
   useEffect(() => {
