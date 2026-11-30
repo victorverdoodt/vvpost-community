@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { summarizeWorkspace } from '@vvpost/core/connectors/summary'
-import type { ConnectorCatalog } from '@vvpost/core'
+import type { ConnectorCatalog } from '@shared/ipc'
 import { newDraft, type RequestDraft } from '../src/renderer/src/modules/quick-request/draft'
 import { pendingSecrets } from '../src/renderer/src/modules/quick-request/pending-secrets'
 
