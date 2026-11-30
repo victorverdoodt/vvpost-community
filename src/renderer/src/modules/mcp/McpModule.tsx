@@ -9,18 +9,19 @@ import { MCP_TOOL_SUMMARIES } from '@shared/mcp-tools'
 import { AiReviewBanner } from '../connectors/AiReview'
 import { AgentCallLines } from '../../app/shell/AgentActivity'
 import { clearAgentCalls, subscribeAgentCalls, type AgentCall } from '../../lib/mcp-activity'
+import { t } from '../../i18n'
 
 type Client = 'claude' | 'cursor' | 'copilot'
 
 const CLIENTS: { id: Client; label: string }[] = [
-  { id: 'claude', label: 'Claude Code' },
-  { id: 'cursor', label: 'Cursor' },
-  { id: 'copilot', label: 'GitHub Copilot (VS Code)' }
+  { id: 'claude', label: t('Claude Code') },
+  { id: 'cursor', label: t('Cursor') },
+  { id: 'copilot', label: t('GitHub Copilot (VS Code)') }
 ]
 
 /** A configuração de cada cliente para o servidor HTTP ligado no app (docs/mcp.md). */
 function clientConfig(client: Client, url: string, token: boolean): string {
-  const auth = token ? { Authorization: 'Bearer <token de VVPOST_MCP_TOKEN>' } : undefined
+  const auth = token ? { Authorization: t('Bearer <token de VVPOST_MCP_TOKEN>') } : undefined
   if (client === 'claude')
     return `claude mcp add --transport http vvpost ${url}/mcp${token ? ' --header "Authorization: Bearer <token>"' : ''}`
   if (client === 'cursor')
@@ -29,23 +30,23 @@ function clientConfig(client: Client, url: string, token: boolean): string {
 }
 
 const CLIENT_FILE: Record<Client, string> = {
-  claude: 'No terminal, na pasta do projeto',
-  cursor: 'Em .cursor/mcp.json no projeto (ou ~/.cursor/mcp.json)',
-  copilot: 'Em .vscode/mcp.json no workspace (modo Agent)'
+  claude: t('No terminal, na pasta do projeto'),
+  cursor: t('Em .cursor/mcp.json no projeto (ou ~/.cursor/mcp.json)'),
+  copilot: t('Em .vscode/mcp.json no workspace (modo Agent)')
 }
 
 const REPO_CLIENTS: { id: McpClientId; label: string }[] = [
-  { id: 'claude', label: 'Claude Code' },
-  { id: 'cursor', label: 'Cursor' },
-  { id: 'vscode', label: 'Copilot (VS Code)' },
-  { id: 'codex', label: 'Codex' }
+  { id: 'claude', label: t('Claude Code') },
+  { id: 'cursor', label: t('Cursor') },
+  { id: 'vscode', label: t('Copilot (VS Code)') },
+  { id: 'codex', label: t('Codex') }
 ]
 
 const STEP_TEXT: Record<'created' | 'updated' | 'unchanged' | 'manual', string> = {
-  created: 'criado',
-  updated: 'atualizado',
-  unchanged: 'já estava',
-  manual: 'rode à mão'
+  created: t('criado'),
+  updated: t('atualizado'),
+  unchanged: t('já estava'),
+  manual: t('rode à mão')
 }
 
 /**
@@ -65,12 +66,10 @@ function ConnectRepo({ copy }: { copy: (text: string, what: string) => void }) {
       .finally(() => setBusy(false))
   }
   return (
-    <section aria-label="Ligar um repositório de código" className="flex flex-col gap-2">
-      <h3 className="text-[13px] font-semibold">Ligar um repositório de código</h3>
+    <section aria-label={t('Ligar um repositório de código')} className="flex flex-col gap-2">
+      <h3 className="text-[13px] font-semibold">{t('Ligar um repositório de código')}</h3>
       <p className="text-muted">
-        Registra este servidor nos clientes escolhidos e grava a regra do VVPost no CLAUDE.md (Claude Code) ou AGENTS.md
-        (os outros) do repositório: ao mudar o código, o agente atualiza junto o catálogo, as páginas e o PDF. Rodar de
-        novo não duplica nada. Pelo terminal: vvpost connect &lt;repositório&gt;.
+        {t('Registra este servidor nos clientes escolhidos e grava a regra do VVPost no CLAUDE.md (Claude Code) ou AGENTS.md (os outros) do repositório: ao mudar o código, o agente atualiza junto o catálogo, as páginas e o PDF. Rodar de novo não duplica nada. Pelo terminal: vvpost connect <repositório>.')}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         {REPO_CLIENTS.map((c) => (
@@ -81,21 +80,21 @@ function ConnectRepo({ copy }: { copy: (text: string, what: string) => void }) {
         ))}
         <span className="flex-1" />
         <Button size="sm" icon={<FolderGit2 size={14} aria-hidden />} disabled={busy || !clients.length} onClick={connect}>
-          Escolher repositório e ligar
+          {t('Escolher repositório e ligar')}
         </Button>
       </div>
-      {result && !result.ok && <ErrorNotice compact title="Não deu para ligar o repositório" code="CONNECT_ERROR" message={result.message} />}
+      {result && !result.ok && <ErrorNotice compact title={t('Não deu para ligar o repositório')} code="CONNECT_ERROR" message={result.message} />}
       {result?.ok && (
-        <ul aria-label="Repositório ligado" className="flex flex-col gap-1">
-          <li className="text-success">{result.repo} ligado ao VVPost. Reinicie a sessão do agente para ele ver o servidor e a regra.</li>
+        <ul aria-label={t('Repositório ligado')} className="flex flex-col gap-1">
+          <li className="text-success">{t('{repo} ligado ao VVPost. Reinicie a sessão do agente para ele ver o servidor e a regra.', { repo: result.repo })}</li>
           {result.steps.map((step) => (
             <li key={`${step.client}:${step.target}`} className="flex items-center gap-2">
               <Badge tone={step.action === 'manual' ? 'warning' : step.action === 'unchanged' ? 'neutral' : 'success'}>{STEP_TEXT[step.action]}</Badge>
-              <span>{step.client === 'rule' ? 'Regra' : REPO_CLIENTS.find((c) => c.id === step.client)?.label}</span>
+              <span>{step.client === 'rule' ? t('Regra') : REPO_CLIENTS.find((c) => c.id === step.client)?.label}</span>
               <span className="truncate font-mono text-muted">{step.command ?? step.target}</span>
               {step.command && (
-                <Button size="sm" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => copy(step.command!, 'Comando copiado')}>
-                  Copiar
+                <Button size="sm" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => copy(step.command!, t('Comando copiado'))}>
+                  {t('Copiar')}
                 </Button>
               )}
             </li>
@@ -114,13 +113,13 @@ function AgentCalls() {
   const [calls, setCalls] = useState<readonly AgentCall[]>([])
   useEffect(() => subscribeAgentCalls(setCalls), [])
   return (
-    <section aria-label="Atividade do agente" className="flex flex-col gap-2">
+    <section aria-label={t('Atividade do agente')} className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <h3 className="text-[13px] font-semibold">Atividade do agente</h3>
+        <h3 className="text-[13px] font-semibold">{t('Atividade do agente')}</h3>
         <span className="flex-1" />
         {calls.length > 0 && (
           <Button size="sm" variant="ghost" onClick={clearAgentCalls}>
-            Limpar
+            {t('Limpar')}
           </Button>
         )}
       </div>
@@ -132,8 +131,7 @@ function AgentCalls() {
         </ul>
       ) : (
         <p className="text-muted">
-          Nenhuma chamada nesta sessão. Quando um agente usa o MCP neste workspace (pelo servidor do app ou pelo vvpost-mcp
-          que o cliente inicia), cada ferramenta chamada e a resposta aparecem aqui e numa caixa no canto da janela.
+          {t('Nenhuma chamada nesta sessão. Quando um agente usa o MCP neste workspace (pelo servidor do app ou pelo vvpost-mcp que o cliente inicia), cada ferramenta chamada e a resposta aparecem aqui e numa caixa no canto da janela.')}
         </p>
       )}
     </section>
@@ -154,21 +152,21 @@ export default function McpModule() {
   const url = mcp?.url ?? 'http://127.0.0.1:4470'
   const config = clientConfig(client, url, !!mcp?.token)
   const copy = (text: string, what: string) =>
-    void copyText(text, what).then((m) => notify(m, 'success'), () => notify('Não deu para copiar.', 'danger'))
+    void copyText(text, what).then((m) => notify(m, 'success'), () => notify(t('Não deu para copiar.'), 'danger'))
 
   return (
     <div className="h-full overflow-auto">
       <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-5 text-xs">
-        <section aria-label="Servidor MCP" className="flex flex-col gap-3">
+        <section aria-label={t('Servidor MCP')} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <Bot size={18} className="text-accent" aria-hidden />
-            <h2 className="text-sm font-semibold">Servidor MCP</h2>
+            <h2 className="text-sm font-semibold">{t('Servidor MCP')}</h2>
             <Badge tone={running ? 'success' : mcp?.status === 'error' ? 'danger' : 'neutral'}>
-              {running ? 'Ligado' : mcp?.status === 'starting' ? 'Ligando…' : mcp?.status === 'error' ? 'Erro' : 'Desligado'}
+              {running ? t('Ligado') : mcp?.status === 'starting' ? t('Ligando…') : mcp?.status === 'error' ? t('Erro') : t('Desligado')}
             </Badge>
             {!!mcp?.external && (
-              <Badge tone="success" title="vvpost-mcp iniciado pelo cliente de IA por stdio neste workspace">
-                Ativo via CLI{mcp.external > 1 ? ` (${mcp.external})` : ''}
+              <Badge tone="success" title={t('vvpost-mcp iniciado pelo cliente de IA por stdio neste workspace')}>
+                {t('Ativo via CLI{x}', { x: mcp.external > 1 ? ` (${mcp.external})` : '' })}
               </Badge>
             )}
             <span className="flex-1" />
@@ -179,45 +177,43 @@ export default function McpModule() {
               disabled={services.busy !== null || mcp?.status === 'starting'}
               onClick={services.toggleMcp}
             >
-              {running ? 'Desligar' : 'Ligar o servidor'}
+              {running ? t('Desligar') : t('Ligar o servidor')}
             </Button>
           </div>
           <p className="text-muted">
-            Claude Code, Cursor e Copilot usam o workspace aberto pelo servidor HTTP em loopback (Streamable HTTP em
-            /mcp e SSE em /sse). Credenciais passam pelo Secret Sanitizer: a IA vê os nomes dos segredos, nunca os valores.
+            {t('Claude Code, Cursor e Copilot usam o workspace aberto pelo servidor HTTP em loopback (Streamable HTTP em /mcp e SSE em /sse). Credenciais passam pelo Secret Sanitizer: a IA vê os nomes dos segredos, nunca os valores.')}
           </p>
           {!!mcp?.external && (
             <p className="text-muted">
-              O cliente de IA iniciou o vvpost-mcp por stdio neste workspace: o agente já usa o MCP sem o servidor do app. Ligue o
-              servidor só para clientes configurados pela URL abaixo.
+              {t('O cliente de IA iniciou o vvpost-mcp por stdio neste workspace: o agente já usa o MCP sem o servidor do app. Ligue o servidor só para clientes configurados pela URL abaixo.')}
             </p>
           )}
           {mcp?.status === 'error' && mcp.message && (
             <ErrorNotice
               compact
-              title="O servidor MCP não ligou"
+              title={t('O servidor MCP não ligou')}
               code="MCP_ERROR"
               message={mcp.message}
               location={url}
             />
           )}
           <div className="flex flex-col">
-            <Field label="Endereço">
+            <Field label={t('Endereço')}>
               <span className="flex items-center gap-2 font-mono">
                 {url}/mcp
-                <Button size="sm" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => copy(`${url}/mcp`, 'URL copiada')}>
-                  Copiar URL
+                <Button size="sm" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={() => copy(`${url}/mcp`, t('URL copiada'))}>
+                  {t('Copiar URL')}
                 </Button>
               </span>
             </Field>
-            <Field label="Workspace">{mcp?.workspace ?? services.workspace?.dir ?? 'nenhum aberto'}</Field>
-            <Field label="Token">{mcp?.token ? 'exigido (VVPOST_MCP_TOKEN)' : 'não exigido (só loopback)'}</Field>
+            <Field label="Workspace">{mcp?.workspace ?? services.workspace?.dir ?? t('nenhum aberto')}</Field>
+            <Field label="Token">{mcp?.token ? t('exigido (VVPOST_MCP_TOKEN)') : t('não exigido (só loopback)')}</Field>
           </div>
         </section>
 
-        <section aria-label="Conectar um cliente" className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold">Conectar um cliente</h3>
-          <div role="tablist" aria-label="Cliente MCP" className="flex gap-1">
+        <section aria-label={t('Conectar um cliente')} className="flex flex-col gap-2">
+          <h3 className="text-[13px] font-semibold">{t('Conectar um cliente')}</h3>
+          <div role="tablist" aria-label={t('Cliente MCP')} className="flex gap-1">
             {CLIENTS.map((c) => (
               <button
                 key={c.id}
@@ -236,17 +232,16 @@ export default function McpModule() {
           </div>
           <p className="text-muted">{CLIENT_FILE[client]}:</p>
           <div className="relative">
-            <pre aria-label={`Configuração do ${CLIENTS.find((c) => c.id === client)!.label}`} className="overflow-auto rounded-[var(--radius-control)] border border-border bg-surface p-3 font-mono text-[11px]">
+            <pre aria-label={t('Configuração do {label}', { label: CLIENTS.find((c) => c.id === client)!.label })} className="overflow-auto rounded-[var(--radius-control)] border border-border bg-surface p-3 font-mono text-[11px]">
               {config}
             </pre>
-            <Button size="sm" className="absolute top-2 right-2" icon={<Copy size={13} aria-hidden />} onClick={() => copy(config, 'Configuração copiada')}>
-              Copiar
+            <Button size="sm" className="absolute top-2 right-2" icon={<Copy size={13} aria-hidden />} onClick={() => copy(config, t('Configuração copiada'))}>
+              {t('Copiar')}
             </Button>
           </div>
-          {!running && !mcp?.external && <p className="text-warning">Ligue o servidor para o cliente conseguir se conectar.</p>}
+          {!running && !mcp?.external && <p className="text-warning">{t('Ligue o servidor para o cliente conseguir se conectar.')}</p>}
           <p className="text-muted">
-            Sem o app aberto, o cliente pode iniciar o servidor por stdio (vvpost-mcp --workspace …, do pacote npm vvpost), com os modos
-            --read-only, --allow-env, --allow-methods e --rate (docs/mcp.md).
+            {t('Sem o app aberto, o cliente pode iniciar o servidor por stdio (vvpost-mcp --workspace …, do pacote npm vvpost), com os modos --read-only, --allow-env, --allow-methods e --rate (docs/mcp.md).')}
           </p>
         </section>
 
@@ -254,18 +249,18 @@ export default function McpModule() {
 
         <ConnectRepo copy={copy} />
 
-        <section aria-label="Alterações da IA para revisar" className="-mx-4 flex flex-col gap-1">
-          <h3 className="px-4 text-[13px] font-semibold">Alterações da IA para revisar</h3>
+        <section aria-label={t('Alterações da IA para revisar')} className="-mx-4 flex flex-col gap-1">
+          <h3 className="px-4 text-[13px] font-semibold">{t('Alterações da IA para revisar')}</h3>
           <AiReviewBanner
-            emptyText="Nenhuma alteração da IA esperando revisão. Quando a IA muda a auth, o destino ou as credenciais de um conector, ou o código de um fluxo, ela só monta as requisições até você aprovar aqui ou no Catálogo."
+            emptyText={t('Nenhuma alteração da IA esperando revisão. Quando a IA muda a auth, o destino ou as credenciais de um conector, ou o código de um fluxo, ela só monta as requisições até você aprovar aqui ou no Catálogo.')}
             onOpenConnector={(id) => navigate({ module: 'catalog', connectorId: id })}
             onApproved={() => undefined}
           />
         </section>
 
-        <section aria-label="Ferramentas e limites" className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold">Ferramentas</h3>
-          <table className={table.root} aria-label="Ferramentas do servidor MCP">
+        <section aria-label={t('Ferramentas e limites')} className="flex flex-col gap-2">
+          <h3 className="text-[13px] font-semibold">{t('Ferramentas')}</h3>
+          <table className={table.root} aria-label={t('Ferramentas do servidor MCP')}>
             <tbody>
               {MCP_TOOL_SUMMARIES.map(([name, what]) => (
                 <tr key={name} className={table.row}>
@@ -276,8 +271,7 @@ export default function McpModule() {
             </tbody>
           </table>
           <p className="text-muted">
-            Limites que valem sempre: 60 requisições por minuto e 4 ao mesmo tempo (quem passa espera a vez), timeout de até
-            60 s e 200 requisições por chamada, tentativas de polling incluídas (passar delas devolve POLICY_DENIED).
+            {t('Limites que valem sempre: 60 requisições por minuto e 4 ao mesmo tempo (quem passa espera a vez), timeout de até 60 s e 200 requisições por chamada, tentativas de polling incluídas (passar delas devolve POLICY_DENIED).')}
           </p>
         </section>
       </div>

@@ -15,6 +15,7 @@ import { useWorkspace } from '../../../panels/useWorkspace'
 import { filesChanged, openDoc, REVEAL_SECTION, takeSection, type DocTab } from '../docs'
 import { sameText, useDiskChange } from '../../../lib/disk-changes'
 import { useInlinePreviews, usePreviewSync, type SyncedPreview } from '../../../modules/docs/usePreviewSync'
+import { t } from '../../../i18n'
 
 const DiagramStudio = lazy(() => import('../../../modules/docs/diagram/DiagramStudio'))
 
@@ -88,7 +89,7 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
     })
   useDiskChange(
     () => true,
-    () => setDiskTick((t) => t + 1)
+    () => setDiskTick((prev) => prev + 1)
   )
   const [projectRead, setProjectRead] = useState(false)
   useEffect(() => {
@@ -108,14 +109,14 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
   useEffect(() => {
     if (text === null || (view === 'raw' && !inline)) return
     const id = ++sequence.current
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       void window.vvpost.compileDocs({ config: { source: props.file, toc: false }, source: text }).then((r) => {
         if (id !== sequence.current) return
         if (!r.ok) return setCompiled({ markdown: '', from: text, diagnostics: [{ file: props.file, line: 1, severity: 'error', message: r.message }] })
         setCompiled({ markdown: r.value.printMarkdown, from: text, diagnostics: r.value.diagnostics, ...(r.value.sourceLines && { sourceLines: r.value.sourceLines }) })
       })
     }, compiled ? PREVIEW_MS : 0)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, view, inline, props.file, diskTick])
 
@@ -125,10 +126,10 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
     setBusy(true)
     const r = await window.vvpost.saveMarkdownFile({ file: props.file, text: current, previous: before })
     setBusy(false)
-    if (!r.ok) return notify(`Não foi possível salvar: ${r.message}`, 'danger')
+    if (!r.ok) return notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
     setSaved(current)
     filesChanged()
-    notify(`Salvo em ${r.value.file}`, 'success')
+    notify(t('Salvo em {file}', { file: r.value.file }), 'success')
   }, [props.file, notify])
 
   const context = useMemo<DirectiveContext>(
@@ -151,7 +152,7 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
       const current = latest.current.text
       if (!section || current === null) return
       const line = sectionLine(current, section, project?.markdownFiles.find((f) => f.file === props.file)?.sections)
-      if (!line) return notify(`A seção "${section}" não está em ${props.file}`, 'warning')
+      if (!line) return notify(t('A seção "{section}" não está em {file}', { section, file: props.file }), 'warning')
       if (view === 'preview') setView('split')
       if (editor.current) editor.current.revealLine(line)
       else reveal.current = line
@@ -212,7 +213,7 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
   const insert = (snippet: string) => {
     if (view === 'preview') setView('split')
     if (editor.current) editor.current.insertBlock(snippet)
-    else setText((t) => `${(t ?? '').replace(/\n*$/, '\n\n')}${snippet}\n`)
+    else setText((prev) => `${(prev ?? '').replace(/\n*$/, '\n\n')}${snippet}\n`)
   }
 
   /** Bloco ```mermaid do cursor (ou um novo no cursor) no editor de diagramas, com volta para o texto. */
@@ -223,7 +224,7 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
       block
         ? {
             code: block.code,
-            label: `Diagrama de ${props.file}`,
+            label: t('Diagrama de {file}', { file: props.file }),
             buffer: (code) => {
               const now = editor.current
               if (!now) return
@@ -234,8 +235,8 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
             }
           }
         : {
-            code: 'flowchart LR\n  inicio([Início]) --> passo[Processo]',
-            label: 'Diagrama novo no documento',
+            code: t('flowchart LR\n  inicio([Início]) --> passo[Processo]'),
+            label: t('Diagrama novo no documento'),
             buffer: (code) => insert(`\`\`\`mermaid\n${code}\n\`\`\``)
           }
     )
@@ -243,41 +244,41 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
   // "Editar" num diagrama da prévia: a marca de origem diz onde ele está escrito.
   const editFromPreview = useCallback((raw: string, label: string) => {
     const { origin, code } = splitDiagramOrigin(raw)
-    setDiagram(origin ? { code, label: origin.line ? `${label} de ${origin.file}` : origin.file, origin, previous: code } : { code, label })
+    setDiagram(origin ? { code, label: origin.line ? t('{label} de {file}', { label, file: origin.file }) : origin.file, origin, previous: code } : { code, label })
   }, [])
 
-  if (error) return <EmptyState icon={<TriangleAlert size={20} aria-hidden />} title={`Não foi possível abrir ${props.file}`} description={error} />
-  if (text === null) return <EmptyState icon={<BookOpen size={20} aria-hidden />} title={`Abrindo ${props.file}…`} />
+  if (error) return <EmptyState icon={<TriangleAlert size={20} aria-hidden />} title={t('Não foi possível abrir {file}', { file: props.file })} description={error} />
+  if (text === null) return <EmptyState icon={<BookOpen size={20} aria-hidden />} title={t('Abrindo {file}…', { file: props.file })} />
 
   const errors = diagnostics.filter((d) => d.severity === 'error').length
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-label={`Documento ${props.file}`}>
+    <section className="flex h-full min-h-0 flex-col" aria-label={t('Documento {file}', { file: props.file })}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-xs">
         <span className="min-w-0 truncate font-mono text-muted" title={props.file}>
           {props.file}
         </span>
-        {dirty && <Badge tone="warning">não salvo</Badge>}
+        {dirty && <Badge tone="warning">{t('não salvo')}</Badge>}
         {diagnostics.length > 0 && (
           <Badge tone={errors ? 'danger' : 'warning'}>
-            {diagnostics.length === 1 ? '1 problema' : `${diagnostics.length} problemas`}
+            {t('{n} problema', { n: diagnostics.length, plural: '{n} problemas' })}
           </Badge>
         )}
         <span className="flex-1" />
-        <MarkdownViewSwitch value={view} onChange={setView} previewLabel="Prévia viva" />
+        <MarkdownViewSwitch value={view} onChange={setView} previewLabel={t('Prévia viva')} />
         <span className="h-4 w-px bg-border" aria-hidden />
-        <Button size="sm" icon={<ListPlus size={14} aria-hidden />} onClick={(e) => menu.open(e.currentTarget, 'Inserir no documento', directiveMenu(context, props.file, insert))}>
-          Inserir
+        <Button size="sm" icon={<ListPlus size={14} aria-hidden />} onClick={(e) => menu.open(e.currentTarget, t('Inserir no documento'), directiveMenu(context, props.file, insert))}>
+          {t('Inserir')}
         </Button>
-        <Button size="sm" icon={<Shapes size={14} aria-hidden />} disabled={view === 'preview'} title="Edita o diagrama Mermaid em que o cursor está, ou cria um novo no cursor" onClick={openDiagram}>
-          Diagrama
+        <Button size="sm" icon={<Shapes size={14} aria-hidden />} disabled={view === 'preview'} title={t('Edita o diagrama Mermaid em que o cursor está, ou cria um novo no cursor')} onClick={openDiagram}>
+          {t('Diagrama')}
         </Button>
         {project?.sourceFile === props.file && (
-          <Button size="sm" icon={<BookOpen size={14} aria-hidden />} title="O documento do projeto, com o modelo e o PDF ao lado" onClick={() => navigate({ module: 'docs' })}>
-            Editor com PDF
+          <Button size="sm" icon={<BookOpen size={14} aria-hidden />} title={t('O documento do projeto, com o modelo e o PDF ao lado')} onClick={() => navigate({ module: 'docs' })}>
+            {t('Editor com PDF')}
           </Button>
         )}
         <Button size="sm" variant="primary" icon={<Save size={14} aria-hidden />} disabled={busy || !dirty} onClick={() => void save()} title="Ctrl+S">
-          {busy ? 'Salvando…' : 'Salvar'}
+          {busy ? t('Salvando…') : t('Salvar')}
         </Button>
       </div>
       {menu.menu}
@@ -285,13 +286,13 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
         <div role="alert" className="flex shrink-0 items-center gap-2 border-b border-border bg-warning/10 px-4 py-1.5 text-xs">
           <TriangleAlert size={14} className="shrink-0 text-warning" aria-hidden />
           <span className="min-w-0 flex-1">
-            {props.file} mudou fora do app (um agente pelo MCP ou outro editor) e esta aba tem mudanças não salvas.
+            {t('{file} mudou fora do app (um agente pelo MCP ou outro editor) e esta aba tem mudanças não salvas.', { file: props.file })}
           </span>
-          <Button size="sm" onClick={load} title="Descarta as mudanças desta aba">
-            Recarregar do disco
+          <Button size="sm" onClick={load} title={t('Descarta as mudanças desta aba')}>
+            {t('Recarregar do disco')}
           </Button>
-          <Button size="sm" variant="ghost" onClick={keepMine} title="Salvar grava esta versão por cima da do disco">
-            Manter o meu
+          <Button size="sm" variant="ghost" onClick={keepMine} title={t('Salvar grava esta versão por cima da do disco')}>
+            {t('Manter o meu')}
           </Button>
         </div>
       )}
@@ -333,10 +334,10 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
                 onDoubleClick={jumpToSource}
               >
                 <DiagramEditContext.Provider value={editFromPreview}>
-                  {compiled ? <Markdown source={compiled.markdown} lines /> : <p className="text-xs text-muted">Montando a prévia…</p>}
+                  {compiled ? <Markdown source={compiled.markdown} lines /> : <p className="text-xs text-muted">{t('Montando a prévia…')}</p>}
                 </DiagramEditContext.Provider>
               </div>
-              {view === 'split' && <SplitHandle split={split} row={row} edge="left" label="Divisão entre o texto e a prévia" />}
+              {view === 'split' && <SplitHandle split={split} row={row} edge="left" label={t('Divisão entre o texto e a prévia')} />}
             </div>
           )}
         </div>

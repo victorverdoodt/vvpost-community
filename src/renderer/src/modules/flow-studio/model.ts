@@ -8,15 +8,16 @@ import type {
   FlowNodeResult,
   PluginContribution
 } from '@shared/ipc'
+import { t } from '../../i18n'
 
 export type FlowNodeType = FlowNode['type']
 
 export const NODE_LABELS: Record<FlowNodeType, string> = {
-  request: 'Requisição',
-  condition: 'Condição',
+  request: t('Requisição'),
+  condition: t('Condição'),
   python: 'Python',
   plugin: 'Plugin',
-  wait: 'Espera',
+  wait: t('Espera'),
   webhook: 'Webhook',
   oauth2: 'OAuth2'
 }
@@ -35,9 +36,9 @@ const NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 /** Nome válido em $nodes.<nome> e ainda livre no fluxo (ignorando o próprio nó). */
 export function nameProblem(flow: Flow, nodeId: string, name: string): string | null {
-  if (!NAME_PATTERN.test(name)) return 'use letras, números e _, começando por letra (vai em $nodes.Nome)'
-  if (name.length > 64) return 'no máximo 64 caracteres'
-  if (flow.nodes.some((n) => n.id !== nodeId && n.name === name)) return `já existe um nó ${name}`
+  if (!NAME_PATTERN.test(name)) return t('use letras, números e _, começando por letra (vai em $nodes.Nome)')
+  if (name.length > 64) return t('no máximo 64 caracteres')
+  if (flow.nodes.some((n) => n.id !== nodeId && n.name === name)) return t('já existe um nó {name}', { name })
   return null
 }
 
@@ -82,7 +83,7 @@ export function newNode(
     case 'condition':
       return { id, name, type, position, condition: { target: '$nodes.', operator: 'equals', expected: 200 } }
     case 'python':
-      return { id, name, type, position, python: { code: '# nodes tem a saída dos nós anteriores\noutput = {}\n' } }
+      return { id, name, type, position, python: { code: t('# nodes tem a saída dos nós anteriores\noutput = {}\n') } }
     case 'wait':
       return { id, name, type, position, wait: { ms: 1000 } }
     case 'webhook':
@@ -269,7 +270,7 @@ function childKeys(value: unknown): { key: string | number; value: unknown }[] {
 }
 
 export function describeValue(value: unknown): string {
-  if (Array.isArray(value)) return `lista (${value.length})`
+  if (Array.isArray(value)) return t('lista ({length})', { length: value.length })
   if (value === null) return 'null'
   if (typeof value === 'object') return 'objeto'
   if (typeof value === 'string') return value.length > 40 ? `"${value.slice(0, 40)}…"` : JSON.stringify(value)
@@ -492,11 +493,11 @@ export function highImpactOperations(
         .find((c) => c.id === node.request.connector)
         ?.endpoints.find((e) => e.id === node.request.endpoint)
       const method = node.request.method ?? endpoint?.method ?? 'GET'
-      if (method === 'DELETE') out.push({ nodeId: node.id, name: node.name, reason: 'DELETE apaga um recurso' })
+      if (method === 'DELETE') out.push({ nodeId: node.id, name: node.name, reason: t('DELETE apaga um recurso') })
       else if (production && (method === 'POST' || method === 'PUT' || method === 'PATCH'))
-        out.push({ nodeId: node.id, name: node.name, reason: `${method} grava em ${env!.name}` })
+        out.push({ nodeId: node.id, name: node.name, reason: t('{method} grava em {name}', { method, name: env!.name }) })
     } else if (node.type === 'python' && production && node.python.network?.includes('*'))
-      out.push({ nodeId: node.id, name: node.name, reason: `Python com rede para qualquer host em ${env!.name}` })
+      out.push({ nodeId: node.id, name: node.name, reason: t('Python com rede para qualquer host em {name}', { name: env!.name }) })
   }
   return out
 }

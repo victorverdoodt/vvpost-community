@@ -18,6 +18,7 @@ import {
   type ContextMenuEntries
 } from '../../design-system'
 import { navigate } from '../../lib/navigate'
+import { t, tr } from '../../i18n'
 
 const buttonClass = buttonClassFor('secondary', 'md')
 const primaryClass = buttonClassFor('primary', 'md')
@@ -29,29 +30,29 @@ async function openInModule(path: string): Promise<string | null> {
   if (path.endsWith('.connector.vvpost.json')) {
     const r = await window.vvpost.getConnectorRegistry()
     const c = r.ok ? r.value?.connectors.find((x) => x.file === path) : undefined
-    if (!c) return 'O conector deste arquivo não está no catálogo (inválido ou apagado).'
+    if (!c) return t('O conector deste arquivo não está no catálogo (inválido ou apagado).')
     navigate({ module: 'catalog', connectorId: c.id })
     return null
   }
   if (path.endsWith('.flow.vvpost.json')) {
     const r = await window.vvpost.listFlows()
     const f = r.ok ? r.value?.flows.find((x) => x.file === path) : undefined
-    if (!f) return 'O fluxo deste arquivo não abre (inválido ou apagado).'
+    if (!f) return t('O fluxo deste arquivo não abre (inválido ou apagado).')
     navigate({ module: 'flows', flowId: f.flow.id })
     return null
   }
-  return 'Este arquivo não abre em nenhum módulo.'
+  return t('Este arquivo não abre em nenhum módulo.')
 }
 const moduleFor = (path: string) =>
-  path.endsWith('.connector.vvpost.json') ? 'Catálogo' : path.endsWith('.flow.vvpost.json') ? 'Flow Studio' : null
+  path.endsWith('.connector.vvpost.json') ? t('Catálogo') : path.endsWith('.flow.vvpost.json') ? 'Flow Studio' : null
 
 const KIND_LABEL: Record<GitChange['kind'], { letter: string; title: string; color: string }> = {
-  modified: { letter: 'M', title: 'Modificado', color: 'text-warning' },
-  added: { letter: 'A', title: 'Adicionado', color: 'text-success' },
-  untracked: { letter: 'U', title: 'Novo, fora do Git', color: 'text-success' },
-  deleted: { letter: 'D', title: 'Apagado', color: 'text-danger' },
-  renamed: { letter: 'R', title: 'Renomeado', color: 'text-info' },
-  conflicted: { letter: '!', title: 'Em conflito', color: 'text-danger' }
+  modified: { letter: 'M', title: t('Modificado'), color: 'text-warning' },
+  added: { letter: 'A', title: t('Adicionado'), color: 'text-success' },
+  untracked: { letter: 'U', title: t('Novo, fora do Git'), color: 'text-success' },
+  deleted: { letter: 'D', title: t('Apagado'), color: 'text-danger' },
+  renamed: { letter: 'R', title: t('Renomeado'), color: 'text-info' },
+  conflicted: { letter: '!', title: t('Em conflito'), color: 'text-danger' }
 }
 
 type Message = { tone: 'ok' | 'error'; text: string }
@@ -107,7 +108,7 @@ export default function GitModule() {
         if (s.missingSecrets.length) setWizard(true)
         return s
       },
-      (s) => (s ? `Clonado em ${s.dir}` : '')
+      (s) => (s ? t('Clonado em {dir}', { dir: s.dir }) : '')
     )
 
   if (!loaded) return null
@@ -131,13 +132,13 @@ export default function GitModule() {
         <div className="border-t border-border px-4 py-2">
           <ErrorNotice
             compact
-            title="Falha no Git"
+            title={t('Falha no Git')}
             code="GIT_ERROR"
             message={message.text}
             location={state?.branch ?? state?.dir}
             actions={
               <Button size="sm" variant="ghost" onClick={() => setMessage(null)}>
-                Dispensar
+                {t('Dispensar')}
               </Button>
             }
           />
@@ -155,7 +156,7 @@ export default function GitModule() {
             setWizard(false)
             if (next) {
               setState(next)
-              setMessage({ tone: 'ok', text: 'Segredos salvos no cofre local (cifrado, fora da pasta do projeto).' })
+              setMessage({ tone: 'ok', text: t('Segredos salvos no cofre local (cifrado, fora da pasta do projeto).') })
             }
             if (error) setMessage({ tone: 'error', text: error })
           }}
@@ -171,14 +172,13 @@ function Start(props: { busy: boolean; onOpen: () => void; onClone: (url: string
     <div className="flex flex-1 items-center justify-center p-6">
       <div className="flex w-full max-w-lg flex-col gap-6">
         <div>
-          <h1 className="text-base font-semibold">Git Workspace</h1>
+          <h1 className="text-base font-semibold">{t('Git Workspace')}</h1>
           <p className="mt-1 text-sm text-muted">
-            O workspace é uma pasta com conectores e ambientes em JSON, versionada com o Git. Segredos são commitados
-            como <span className="font-mono">__REQUIRED_SECRET__</span> e os valores ficam só na sua máquina.
+            {tr('O workspace é uma pasta com conectores e ambientes em JSON, versionada com o Git. Segredos são commitados como {span} e os valores ficam só na sua máquina.', { span: <span className="font-mono">__REQUIRED_SECRET__</span> })}
           </p>
         </div>
         <button type="button" className={`${buttonClass} self-start`} disabled={props.busy} onClick={props.onOpen}>
-          Abrir pasta…
+          {t('Abrir pasta…')}
         </button>
         <form
           className="flex flex-col gap-2"
@@ -188,7 +188,7 @@ function Start(props: { busy: boolean; onOpen: () => void; onClone: (url: string
           }}
         >
           <label htmlFor="clone-url" className="text-xs font-semibold tracking-wide text-muted uppercase">
-            Clonar repositório
+            {t('Clonar repositório')}
           </label>
           <div className="flex gap-2">
             <input
@@ -199,7 +199,7 @@ function Start(props: { busy: boolean; onOpen: () => void; onClone: (url: string
               onChange={(e) => setUrl(e.target.value)}
             />
             <button type="submit" className={buttonClass} disabled={props.busy || !url.trim()}>
-              Clonar…
+              {t('Clonar…')}
             </button>
           </div>
         </form>
@@ -236,7 +236,7 @@ function Workspace(props: {
   const paths = state.changes.map((c) => c.path).join('\0')
   useEffect(() => {
     setSelected(new Set(state.changes.filter((c) => c.kind !== 'conflicted').map((c) => c.path)))
-    const left = tabs.filter((t) => state.changes.some((c) => c.path === t))
+    const left = tabs.filter((tab) => state.changes.some((c) => c.path === tab))
     if (left.length !== tabs.length) setTabs(left)
     if (focused && !left.includes(focused)) {
       setFocused(left.at(-1) ?? null)
@@ -255,7 +255,7 @@ function Workspace(props: {
   }
   const closeTab = (path: string) => {
     const i = tabs.indexOf(path)
-    const left = tabs.filter((t) => t !== path)
+    const left = tabs.filter((tab) => tab !== path)
     setTabs(left)
     if (focused !== path) return
     const next = left[Math.min(i, left.length - 1)]
@@ -266,10 +266,10 @@ function Workspace(props: {
     }
   }
   const tabEntries = (path: string): ContextMenuEntries => [
-    { id: 'close', label: 'Fechar a aba', run: () => closeTab(path) },
+    { id: 'close', label: t('Fechar a aba'), run: () => closeTab(path) },
     {
       id: 'close-others',
-      label: 'Fechar as outras abas',
+      label: t('Fechar as outras abas'),
       disabled: tabs.length < 2,
       run: () => {
         setTabs([path])
@@ -278,7 +278,7 @@ function Workspace(props: {
     },
     {
       id: 'close-all',
-      label: 'Fechar todas as abas',
+      label: t('Fechar todas as abas'),
       run: () => {
         setTabs([])
         setFocused(null)
@@ -286,7 +286,7 @@ function Workspace(props: {
       }
     },
     separator,
-    { id: 'copy-path', label: 'Copiar o caminho', icon: <Copy {...icon} />, run: () => copy(path, 'Caminho copiado') }
+    { id: 'copy-path', label: t('Copiar o caminho'), icon: <Copy {...icon} />, run: () => copy(path, t('Caminho copiado')) }
   ]
   // O diff aberto acompanha o estado: depois de atualizar, mostra o conteúdo novo.
   useEffect(() => {
@@ -312,7 +312,7 @@ function Workspace(props: {
         return out.state
       },
       (out) =>
-        (out.commit ? `Commit ${out.commit} com ${out.committed.length} arquivo(s).` : 'Sem commit: depois de redigir os segredos, os arquivos ficaram iguais ao último commit.') +
+        (out.commit ? t('Commit {commit} com {length} arquivo(s).', { commit: out.commit, length: out.committed.length }) : t('Sem commit: depois de redigir os segredos, os arquivos ficaram iguais ao último commit.')) +
         (out.redacted.length
           ? ` Segredos redigidos: ${out.redacted.map((r) => `${r.file} (${r.variables.join(', ')})`).join('; ')}.`
           : '')
@@ -324,7 +324,7 @@ function Workspace(props: {
       undefined,
       (s) =>
         action === 'pull' && s.operation === 'merge'
-          ? `O pull trouxe conflitos em ${s.changes.filter((c) => c.kind === 'conflicted').length} arquivo(s). Resolva cada um e conclua o merge.`
+          ? t('O pull trouxe conflitos em {length} arquivo(s). Resolva cada um e conclua o merge.', { length: s.changes.filter((c) => c.kind === 'conflicted').length })
           : label
     )
 
@@ -347,49 +347,49 @@ function Workspace(props: {
   const dialog = usePromptDialog()
   const say = (text: string, tone: Message['tone'] = 'ok') => props.onMessage({ tone, text })
   const copy = (text: string, what: string) =>
-    void navigator.clipboard.writeText(text).then(() => say(`${what} na área de transferência.`), () => say('Não deu para copiar.', 'error'))
-  const checkout = (name: string) => run(() => window.vvpost.checkoutBranch(name), undefined, `Na branch ${name}.`)
+    void navigator.clipboard.writeText(text).then(() => say(t('{what} na área de transferência.', { what })), () => say(t('Não deu para copiar.'), 'error'))
+  const checkout = (name: string) => run(() => window.vvpost.checkoutBranch(name), undefined, t('Na branch {name}.', { name }))
   const branchFrom = async (from: string) => {
     const name = await dialog.prompt({
-      title: `Nova branch a partir de ${from}`,
-      label: 'Nome da branch',
+      title: t('Nova branch a partir de {from}', { from }),
+      label: t('Nome da branch'),
       initial: 'feature/',
-      confirmLabel: 'Criar',
-      validate: (v) => (state.branches.some((b) => b.name === v) ? 'Já existe uma branch com esse nome.' : /\s|\.\.|^[-/]|\/$/.test(v) ? 'Nome de branch inválido.' : undefined)
+      confirmLabel: t('Criar'),
+      validate: (v) => (state.branches.some((b) => b.name === v) ? t('Já existe uma branch com esse nome.') : /\s|\.\.|^[-/]|\/$/.test(v) ? t('Nome de branch inválido.') : undefined)
     })
     if (!name) return
     if (from !== state.branch && !(await checkout(from))) return
-    await run(() => window.vvpost.createBranch(name), undefined, `Branch ${name} criada a partir de ${from}.`)
+    await run(() => window.vvpost.createBranch(name), undefined, t('Branch {name} criada a partir de {from}.', { name, from }))
   }
   const discard = async (files: GitChange[]) => {
     const names = files.map((c) => c.path)
     const ok = await dialog.confirm({
-      title: files.length === 1 ? `Descartar as mudanças em ${names[0]}?` : `Descartar as mudanças em ${files.length} arquivos?`,
-      message: `${files.some((c) => c.kind === 'untracked' || c.kind === 'added') ? 'Arquivos novos são apagados. ' : ''}Isso não dá para desfazer.`,
-      confirmLabel: 'Descartar',
+      title: files.length === 1 ? t('Descartar as mudanças em {x1}?', { x1: names[0] }) : t('Descartar as mudanças em {length} arquivos?', { length: files.length }),
+      message: t('{x1}Isso não dá para desfazer.', { x1: files.some((c) => c.kind === 'untracked' || c.kind === 'added') ? t('Arquivos novos são apagados. ') : '' }),
+      confirmLabel: t('Descartar'),
       danger: true
     })
-    if (ok) await run(() => window.vvpost.discardChanges(names), undefined, files.length === 1 ? `Mudanças em ${names[0]} descartadas.` : `${files.length} arquivos voltaram ao último commit.`)
+    if (ok) await run(() => window.vvpost.discardChanges(names), undefined, files.length === 1 ? t('Mudanças em {x1} descartadas.', { x1: names[0] }) : t('{length} arquivos voltaram ao último commit.', { length: files.length }))
   }
 
   const changeEntries = (c: GitChange): ContextMenuEntries => {
     const target = moduleFor(c.path)
     return [
-      { id: 'diff', label: c.kind === 'conflicted' ? 'Resolver o conflito' : 'Ver o diff', icon: <FileDiffIcon {...icon} />, run: () => void showDiff(c.path) },
+      { id: 'diff', label: c.kind === 'conflicted' ? t('Resolver o conflito') : t('Ver o diff'), icon: <FileDiffIcon {...icon} />, run: () => void showDiff(c.path) },
       c.kind !== 'conflicted' && {
         id: 'toggle',
-        label: selected.has(c.path) ? 'Tirar do commit' : 'Incluir no commit',
+        label: selected.has(c.path) ? t('Tirar do commit') : t('Incluir no commit'),
         icon: selected.has(c.path) ? <Square {...icon} /> : <SquareCheck {...icon} />,
         run: () => toggle(c.path)
       },
-      target && c.kind !== 'deleted' && { id: 'module', label: `Abrir no ${target}`, run: () => void openInModule(c.path).then((err) => {
+      target && c.kind !== 'deleted' && { id: 'module', label: t('Abrir no {target}', { target }), run: () => void openInModule(c.path).then((err) => {
             if (err) say(err, 'error')
           }) },
       separator,
-      { id: 'copy-path', label: 'Copiar o caminho', icon: <Copy {...icon} />, shortcut: Shortcut.copy, run: () => copy(c.path, 'Caminho copiado') },
+      { id: 'copy-path', label: t('Copiar o caminho'), icon: <Copy {...icon} />, shortcut: Shortcut.copy, run: () => copy(c.path, t('Caminho copiado')) },
       c.kind !== 'deleted' && {
         id: 'reveal',
-        label: 'Revelar no explorador',
+        label: t('Revelar no explorador'),
         icon: <FolderOpen {...icon} />,
         shortcut: Shortcut.reveal,
         run: () => void window.vvpost.revealInFolder({ repoPath: c.path }).then((r) => {
@@ -397,31 +397,31 @@ function Workspace(props: {
           })
       },
       separator,
-      c.kind !== 'conflicted' && { id: 'discard', label: 'Descartar as mudanças…', icon: <RotateCcw {...icon} />, shortcut: Shortcut.remove, danger: true, disabled: busy, run: () => void discard([c]) }
+      c.kind !== 'conflicted' && { id: 'discard', label: t('Descartar as mudanças…'), icon: <RotateCcw {...icon} />, shortcut: Shortcut.remove, danger: true, disabled: busy, run: () => void discard([c]) }
     ]
   }
   const discardable = state.changes.filter((c) => c.kind !== 'conflicted')
   const listEntries = (): ContextMenuEntries => [
-    { id: 'all', label: 'Incluir todos no commit', icon: <SquareCheck {...icon} />, run: () => setSelected(new Set(discardable.map((c) => c.path))) },
-    { id: 'none', label: 'Tirar todos do commit', icon: <Square {...icon} />, run: () => setSelected(new Set()) },
+    { id: 'all', label: t('Incluir todos no commit'), icon: <SquareCheck {...icon} />, run: () => setSelected(new Set(discardable.map((c) => c.path))) },
+    { id: 'none', label: t('Tirar todos do commit'), icon: <Square {...icon} />, run: () => setSelected(new Set()) },
     separator,
-    { id: 'refresh', label: 'Atualizar', run: props.onRefresh },
-    discardable.length > 0 && { id: 'discard-all', label: 'Descartar todas as mudanças…', icon: <RotateCcw {...icon} />, danger: true, disabled: busy, run: () => void discard(discardable) }
+    { id: 'refresh', label: t('Atualizar'), run: props.onRefresh },
+    discardable.length > 0 && { id: 'discard-all', label: t('Descartar todas as mudanças…'), icon: <RotateCcw {...icon} />, danger: true, disabled: busy, run: () => void discard(discardable) }
   ]
   const branchEntries = (b: { name: string; remote: boolean }): ContextMenuEntries => [
-    { id: 'checkout', label: b.name === state.branch ? 'Branch atual' : 'Fazer checkout', icon: b.name === state.branch ? <Check {...icon} /> : <GitBranch {...icon} />, disabled: busy || b.name === state.branch || state.operation !== null, run: () => void checkout(b.name) },
-    { id: 'branch-from', label: 'Nova branch a partir desta…', icon: <GitBranchPlus {...icon} />, disabled: busy || state.operation !== null, run: () => void branchFrom(b.name) },
+    { id: 'checkout', label: b.name === state.branch ? t('Branch atual') : t('Fazer checkout'), icon: b.name === state.branch ? <Check {...icon} /> : <GitBranch {...icon} />, disabled: busy || b.name === state.branch || state.operation !== null, run: () => void checkout(b.name) },
+    { id: 'branch-from', label: t('Nova branch a partir desta…'), icon: <GitBranchPlus {...icon} />, disabled: busy || state.operation !== null, run: () => void branchFrom(b.name) },
     separator,
-    { id: 'copy-name', label: 'Copiar o nome', icon: <Copy {...icon} />, shortcut: Shortcut.copy, run: () => copy(b.name, 'Nome da branch copiado') }
+    { id: 'copy-name', label: t('Copiar o nome'), icon: <Copy {...icon} />, shortcut: Shortcut.copy, run: () => copy(b.name, t('Nome da branch copiado')) }
   ]
   useMenuCommands('Git', [
-    { id: 'refresh', label: 'Atualizar o estado do Git', run: props.onRefresh },
-    { id: 'fetch', label: 'Fetch', disabled: busy || state.remotes.length === 0, run: () => void sync('fetch', 'Remotos atualizados.') },
-    { id: 'pull', label: 'Pull', disabled: busy || !state.upstream, run: () => void sync('pull', 'Pull concluído.') },
-    { id: 'push', label: 'Push', disabled: busy || state.remotes.length === 0 || state.head === null, run: () => void sync('push', 'Push concluído.') },
+    { id: 'refresh', label: t('Atualizar o estado do Git'), run: props.onRefresh },
+    { id: 'fetch', label: t('Fetch'), disabled: busy || state.remotes.length === 0, run: () => void sync('fetch', 'Remotos atualizados.') },
+    { id: 'pull', label: 'Pull', disabled: busy || !state.upstream, run: () => void sync('pull', t('Pull concluído.')) },
+    { id: 'push', label: 'Push', disabled: busy || state.remotes.length === 0 || state.head === null, run: () => void sync('push', t('Push concluído.')) },
     {
       id: 'install-hook',
-      label: 'Conferir segredos também nos commits fora do app',
+      label: t('Conferir segredos também nos commits fora do app'),
       disabled: busy,
       run: () =>
         void run(
@@ -429,31 +429,31 @@ function Workspace(props: {
           () => undefined,
           (r) =>
             r.status === 'unchanged'
-              ? 'O hook de pre-commit do VVPost já está instalado.'
-              : `Hook de pre-commit ${r.status === 'installed' ? 'instalado' : 'atualizado'}: commits do terminal e da IDE passam pela mesma conferência de segredos.`
+              ? t('O hook de pre-commit do VVPost já está instalado.')
+              : t('Hook de pre-commit {x1}: commits do terminal e da IDE passam pela mesma conferência de segredos.', { x1: r.status === 'installed' ? t('instalado') : t('atualizado') })
         )
     },
-    { id: 'new-branch', label: 'Nova branch…', icon: <GitBranchPlus {...icon} />, disabled: busy, run: () => void branchFrom(state.branch ?? state.head ?? 'HEAD') },
-    { id: 'commit', label: `Commit (${selected.size})`, shortcut: Shortcut.run, disabled: busy || selected.size === 0 || !commitMessage.trim() || state.operation !== null, run: () => void commit() },
-    focused && state.changes.some((c) => c.path === focused) && { id: 'discard', label: `Descartar as mudanças em ${focused}…`, danger: true, run: () => void discard(state.changes.filter((c) => c.path === focused && c.kind !== 'conflicted')) }
+    { id: 'new-branch', label: t('Nova branch…'), icon: <GitBranchPlus {...icon} />, disabled: busy, run: () => void branchFrom(state.branch ?? state.head ?? 'HEAD') },
+    { id: 'commit', label: t('Commit ({size})', { size: selected.size }), shortcut: Shortcut.run, disabled: busy || selected.size === 0 || !commitMessage.trim() || state.operation !== null, run: () => void commit() },
+    focused && state.changes.some((c) => c.path === focused) && { id: 'discard', label: t('Descartar as mudanças em {focused}…', { focused }), danger: true, run: () => void discard(state.changes.filter((c) => c.path === focused && c.kind !== 'conflicted')) }
   ])
 
   if (!state.isRepo) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-sm">
         <div className="font-mono text-xs text-muted">{state.dir}</div>
-        <div>Esta pasta ainda não é um repositório Git.</div>
+        <div>{t('Esta pasta ainda não é um repositório Git.')}</div>
         <div className="flex gap-2">
           <button
             type="button"
             className={buttonClass}
             disabled={busy}
-            onClick={() => void run(() => window.vvpost.initWorkspace(), undefined, 'Repositório criado.')}
+            onClick={() => void run(() => window.vvpost.initWorkspace(), undefined, t('Repositório criado.'))}
           >
-            Iniciar repositório
+            {t('Iniciar repositório')}
           </button>
           <button type="button" className={buttonClass} disabled={busy} onClick={props.onOpen}>
-            Abrir outra pasta…
+            {t('Abrir outra pasta…')}
           </button>
         </div>
       </div>
@@ -476,17 +476,17 @@ function Workspace(props: {
             onChange={(e) => {
               if (e.target.value === '\0new') return setNewBranch('')
               const name = e.target.value
-              void run(() => window.vvpost.checkoutBranch(name), undefined, `Na branch ${name}.`)
+              void run(() => window.vvpost.checkoutBranch(name), undefined, t('Na branch {name}.', { name }))
             }}
           >
-            {state.branch === null && <option value="">HEAD destacado ({state.head ?? 'sem commits'})</option>}
+            {state.branch === null && <option value="">{t('HEAD destacado ({x})', { x: state.head ?? t('sem commits') })}</option>}
             {local.map((b) => (
               <option key={b.name} value={b.name}>
                 {b.name}
               </option>
             ))}
             {remote.length > 0 && (
-              <optgroup label="Remotas">
+              <optgroup label={t('Remotas')}>
                 {remote.map((b) => (
                   <option key={b.name} value={b.name}>
                     {b.name}
@@ -494,7 +494,7 @@ function Workspace(props: {
                 ))}
               </optgroup>
             )}
-            <option value={'\0new'}>+ Nova branch…</option>
+            <option value={'\0new'}>{t('+ Nova branch…')}</option>
           </select>
         ) : (
           <form
@@ -514,28 +514,28 @@ function Workspace(props: {
           >
             <input
               autoFocus
-              aria-label="Nome da nova branch"
+              aria-label={t('Nome da nova branch')}
               className={`${inputClass} py-1 font-mono`}
               placeholder="feature/minha-branch"
               value={newBranch}
               onChange={(e) => setNewBranch(e.target.value)}
             />
             <button type="submit" className={buttonClass} disabled={busy || !newBranch.trim()}>
-              Criar
+              {t('Criar')}
             </button>
             <button type="button" className={buttonClass} onClick={() => setNewBranch(null)}>
-              Cancelar
+              {t('Cancelar')}
             </button>
           </form>
         )}
         {state.upstream && (
-          <span className="font-mono text-xs text-muted" title={`Rastreando ${state.upstream}`}>
+          <span className="font-mono text-xs text-muted" title={t('Rastreando {upstream}', { upstream: state.upstream })}>
             ↑{state.ahead} ↓{state.behind}
           </span>
         )}
         <div className="ml-auto flex gap-1.5">
           <button type="button" className={buttonClass} disabled={busy} onClick={props.onRefresh}>
-            Atualizar
+            {t('Atualizar')}
           </button>
           <button
             type="button"
@@ -543,13 +543,13 @@ function Workspace(props: {
             disabled={busy || state.remotes.length === 0}
             onClick={() => void sync('fetch', 'Remotos atualizados.')}
           >
-            Fetch
+            {t('Fetch')}
           </button>
           <button
             type="button"
             className={buttonClass}
             disabled={busy || !state.upstream}
-            onClick={() => void sync('pull', 'Pull concluído.')}
+            onClick={() => void sync('pull', t('Pull concluído.'))}
           >
             Pull
           </button>
@@ -557,31 +557,30 @@ function Workspace(props: {
             type="button"
             className={buttonClass}
             disabled={busy || state.remotes.length === 0 || state.head === null}
-            onClick={() => void sync('push', 'Push concluído.')}
+            onClick={() => void sync('push', t('Push concluído.'))}
           >
             Push
           </button>
           <button type="button" className={buttonClass} disabled={busy} onClick={props.onOpen}>
-            Trocar pasta…
+            {t('Trocar pasta…')}
           </button>
         </div>
       </header>
 
       {state.secretsFileTracked && (
         <div role="alert" className="border-b border-danger/40 bg-danger/10 px-4 py-2 text-xs text-danger">
-          <span className="font-mono">.vvpost/secrets.local.json</span> está versionado neste repositório: os valores já
-          estão no histórico do Git. Tire o arquivo do Git e troque os segredos expostos.
+          {tr('{span} está versionado neste repositório: os valores já estão no histórico do Git. Tire o arquivo do Git e troque os segredos expostos.', { span: <span className="font-mono">.vvpost/secrets.local.json</span> })}
         </div>
       )}
       {state.operation === 'merge' && (
         <div
           role="region"
-          aria-label="Merge em andamento"
+          aria-label={t('Merge em andamento')}
           className="flex flex-wrap items-center gap-3 border-b border-info/40 bg-info/10 px-4 py-2 text-xs text-info"
         >
           {conflicts > 0
-            ? `Merge em andamento: ${conflicts} arquivo(s) em conflito. Abra cada um marcado com ! para resolver.`
-            : 'Merge em andamento: todos os conflitos foram resolvidos.'}
+            ? t('Merge em andamento: {conflicts} arquivo(s) em conflito. Abra cada um marcado com ! para resolver.', { conflicts })
+            : t('Merge em andamento: todos os conflitos foram resolvidos.')}
           <span className="ml-auto" />
           <button
             type="button"
@@ -591,11 +590,11 @@ function Workspace(props: {
               void run(
                 () => window.vvpost.finishMerge(),
                 (out) => out.state,
-                (out) => `Merge concluído no commit ${out.commit}.`
+                (out) => t('Merge concluído no commit {commit}.', { commit: out.commit })
               )
             }
           >
-            Concluir merge
+            {t('Concluir merge')}
           </button>
           <button
             type="button"
@@ -605,26 +604,24 @@ function Workspace(props: {
               void run(
                 () => window.vvpost.abortMerge(),
                 undefined,
-                'Merge abortado: a branch voltou a como estava antes do pull.'
+                t('Merge abortado: a branch voltou a como estava antes do pull.')
               )
             }
           >
-            Abortar merge
+            {t('Abortar merge')}
           </button>
         </div>
       )}
       {state.operation && state.operation !== 'merge' && (
         <div className="border-b border-info/40 bg-info/10 px-4 py-2 text-xs text-info">
-          Há um {state.operation} em andamento, começado fora do app. Resolva os conflitos aqui e termine no terminal (
-          <span className="font-mono">git {state.operation} --continue</span> ou{' '}
-          <span className="font-mono">--abort</span>).
+          {tr('Há um {operation} em andamento, começado fora do app. Resolva os conflitos aqui e termine no terminal ({span} ou {span2}).', { operation: state.operation, span: <span className="font-mono">git {state.operation} --continue</span>, span2: <span className="font-mono">--abort</span> })}
         </div>
       )}
       {state.missingSecrets.length > 0 && (
         <div className="flex items-center gap-3 border-b border-warning/40 bg-warning/10 px-4 py-2 text-xs text-warning">
-          {state.missingSecrets.length} segredo(s) sem valor nesta máquina.
+          {t('{length} segredo(s) sem valor nesta máquina.', { length: state.missingSecrets.length })}
           <button type="button" className="underline" onClick={props.onWizard}>
-            Preencher agora
+            {t('Preencher agora')}
           </button>
         </div>
       )}
@@ -633,31 +630,31 @@ function Workspace(props: {
         <DockablePane
           as="section"
           id="git.changes"
-          title={`Mudanças (${state.changes.length})`}
-          dockLabel="a lista de mudanças"
-          label="Largura da lista de mudanças"
+          title={t('Mudanças ({length})', { length: state.changes.length })}
+          dockLabel={t('a lista de mudanças')}
+          label={t('Largura da lista de mudanças')}
           defaultSize={320}
           min={220}
           max={640}
           className="flex flex-col border-r border-border"
-          aria-label="Mudanças do Git"
+          aria-label={t('Mudanças do Git')}
         >
-          <ul className="min-h-0 flex-1 overflow-auto px-2" aria-label="Mudanças" {...ctx.bind('Mudanças', listEntries)}>
-            {state.changes.length === 0 && <li className="px-2 py-1 text-xs text-muted">Nada para commitar.</li>}
+          <ul className="min-h-0 flex-1 overflow-auto px-2" aria-label={t('Mudanças')} {...ctx.bind(t('Mudanças'), listEntries)}>
+            {state.changes.length === 0 && <li className="px-2 py-1 text-xs text-muted">{t('Nada para commitar.')}</li>}
             {state.changes.map((c) => {
               const k = KIND_LABEL[c.kind]
               const secrets = unredacted.get(c.path)
               return (
                 <li
                   key={c.path}
-                  {...ctx.bind(`Arquivo ${c.path}`, () => changeEntries(c))}
+                  {...ctx.bind(t('Arquivo {path}', { path: c.path }), () => changeEntries(c))}
                   className={`flex items-center gap-2 rounded px-2 py-1 text-xs ${
                     focused === c.path ? 'bg-border' : 'hover:bg-border/50'
                   }`}
                 >
                   <input
                     type="checkbox"
-                    aria-label={`Incluir ${c.path} no commit`}
+                    aria-label={t('Incluir {path} no commit', { path: c.path })}
                     checked={selected.has(c.path)}
                     disabled={c.kind === 'conflicted'}
                     onChange={() => toggle(c.path)}
@@ -672,9 +669,9 @@ function Workspace(props: {
                     {secrets && (
                       <span
                         className="shrink-0 rounded border border-warning/40 px-1 text-warning"
-                        title={`Vão para o arquivo local no commit: ${secrets.join(', ')}`}
+                        title={t('Vão para o arquivo local no commit: {x1}', { x1: secrets.join(', ') })}
                       >
-                        redige {secrets.length}
+                        {t('redige {n}', { n: secrets.length })}
                       </span>
                     )}
                   </button>
@@ -687,9 +684,9 @@ function Workspace(props: {
           </ul>
           <details className="border-t border-border">
             <summary className="cursor-pointer px-4 py-2 text-xs font-semibold tracking-wide text-muted uppercase">
-              Branches ({state.branches.length})
+              {t('Branches ({length})', { length: state.branches.length })}
             </summary>
-            <ul className="max-h-40 overflow-auto px-2 pb-2" aria-label="Ramificações do repositório">
+            <ul className="max-h-40 overflow-auto px-2 pb-2" aria-label={t('Ramificações do repositório')}>
               {[...local, ...remote].map((b) => (
                 <li key={b.name}>
                   <button
@@ -698,13 +695,13 @@ function Workspace(props: {
                       b.name === state.branch ? 'text-fg' : 'text-muted hover:bg-border/50 hover:text-fg'
                     }`}
                     aria-current={b.name === state.branch ? 'true' : undefined}
-                    title={b.name === state.branch ? 'Branch atual' : 'Duplo clique faz checkout; botão direito para mais'}
+                    title={b.name === state.branch ? t('Branch atual') : t('Duplo clique faz checkout; botão direito para mais')}
                     onDoubleClick={() => b.name !== state.branch && !busy && void checkout(b.name)}
                     {...ctx.bind(`Branch ${b.name}`, () => branchEntries(b))}
                   >
                     <GitBranch size={12} aria-hidden className="shrink-0" />
                     <span className="truncate">{b.name}</span>
-                    {b.remote && <span className="ml-auto font-sans text-faint">remota</span>}
+                    {b.remote && <span className="ml-auto font-sans text-faint">{t('remota')}</span>}
                     {b.name === state.branch && <Check size={12} aria-hidden className="ml-auto shrink-0 text-success" />}
                   </button>
                 </li>
@@ -719,12 +716,12 @@ function Workspace(props: {
             }}
           >
             {state.operation && (
-              <p className="text-xs text-muted">Com um {state.operation} em andamento, o commit fica para depois.</p>
+              <p className="text-xs text-muted">{t('Com um {operation} em andamento, o commit fica para depois.', { operation: state.operation })}</p>
             )}
             <textarea
-              aria-label="Mensagem do commit"
+              aria-label={t('Mensagem do commit')}
               className={`${inputClass} h-20 resize-none`}
-              placeholder="Mensagem do commit"
+              placeholder={t('Mensagem do commit')}
               value={commitMessage}
               onChange={(e) => setCommitMessage(e.target.value)}
             />
@@ -733,20 +730,20 @@ function Workspace(props: {
               className={primaryClass}
               disabled={busy || selected.size === 0 || !commitMessage.trim() || state.operation !== null}
             >
-              Commit ({selected.size})
+              {t('Commit ({size})', { size: selected.size })}
             </button>
           </form>
         </DockablePane>
         <section className="flex min-w-0 flex-1 flex-col">
           {tabs.length > 0 && (
             <WorkspaceTabs
-              label="Arquivos abertos"
+              label={t('Arquivos abertos')}
               idPrefix="git"
-              tabs={tabs.map((t) => {
-                const k = KIND_LABEL[state.changes.find((c) => c.path === t)?.kind ?? 'modified']
+              tabs={tabs.map((tab) => {
+                const k = KIND_LABEL[state.changes.find((c) => c.path === tab)?.kind ?? 'modified']
                 return {
-                  id: t,
-                  title: t,
+                  id: tab,
+                  title: tab,
                   icon: (
                     <span aria-hidden className={`font-mono text-[11px] font-semibold ${k.color}`}>
                       {k.letter}
@@ -755,9 +752,9 @@ function Workspace(props: {
                 }
               })}
               activeId={focused}
-              onSelect={(t) => void showDiff(t)}
+              onSelect={(tab) => void showDiff(tab)}
               onClose={closeTab}
-              contextMenu={(t) => tabEntries(t.id)}
+              contextMenu={(tab) => tabEntries(tab.id)}
             />
           )}
           <div
@@ -768,7 +765,7 @@ function Workspace(props: {
           >
             {focused && isConflicted(focused) ? (
               <>
-                <div className="border-b border-border px-4 py-2 font-mono text-xs">{focused} (em conflito)</div>
+                <div className="border-b border-border px-4 py-2 font-mono text-xs">{t('{focused} (em conflito)', { focused })}</div>
                 <ConflictView
                   path={focused}
                   busy={busy}
@@ -782,7 +779,7 @@ function Workspace(props: {
               </>
             ) : (
               <div className="flex flex-1 items-center justify-center text-sm text-muted">
-                Escolha um arquivo para ver o diff.
+                {t('Escolha um arquivo para ver o diff.')}
               </div>
             )}
           </div>

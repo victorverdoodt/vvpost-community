@@ -7,6 +7,7 @@ import { navigate } from '../../../lib/navigate'
 import { openInQuickRequest } from '../../../lib/open-request'
 import { useWorkspace, WORKSPACE_CHANGED } from '../../../panels/useWorkspace'
 import { openDoc, type DocTab } from '../docs'
+import { t } from '../../../i18n'
 
 // A documentação viva (marked, Mermaid) é o mesmo chunk do módulo Documentação.
 const DocsViewer = lazy(() => import('../../../modules/docs/DocsViewer'))
@@ -51,17 +52,17 @@ export default function EndpointTab(props: { connectorId: string; endpointId: st
         </span>
         <span className="flex-1" />
         <Button size="sm" variant="primary" icon={<Play size={14} aria-hidden />} disabled={!endpoint} onClick={test}>
-          Testar
+          {t('Testar')}
         </Button>
         <Button size="sm" icon={<Braces size={14} aria-hidden />} aria-pressed={schema} onClick={() => setSchema((v) => !v)}>
-          Schema do corpo
+          {t('Schema do corpo')}
         </Button>
         <Button
           size="sm"
           icon={<Plus size={14} aria-hidden />}
           onClick={() => openDoc({ kind: 'scenario', connectorId: props.connectorId, endpointId: props.endpointId })}
         >
-          Novo cenário
+          {t('Novo cenário')}
         </Button>
         <Button
           size="sm"
@@ -69,10 +70,10 @@ export default function EndpointTab(props: { connectorId: string; endpointId: st
           disabled={!endpoint?.scenarios.length}
           onClick={() => navigate({ module: 'scenarios', connectorId: props.connectorId, endpointId: props.endpointId, action: 'run' })}
         >
-          Rodar cenários
+          {t('Rodar cenários')}
         </Button>
         <Button size="sm" icon={<Network size={14} aria-hidden />} onClick={() => openDoc({ kind: 'connector', connectorId: props.connectorId })}>
-          Conector
+          {t('Conector')}
         </Button>
       </div>
       <div className="min-h-0 flex-1">

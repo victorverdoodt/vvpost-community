@@ -62,6 +62,7 @@ import { describeAssertion, Overrides, ScenarioDetail } from './ScenarioDetail'
 import { FlowBadge, FlowChecks, FlowDetail, flowCellText, flowCellTitle } from './FlowDetail'
 import { HintList } from './Hints'
 import { flowCellKey, flowKey, flowOutcome, flowRows, flowsForConnector, reportRowId, rowId, rowName, type TestFlow } from './flows'
+import { t, tr } from '../../i18n'
 
 type CatalogEndpoint = CatalogConnector['endpoints'][number]
 
@@ -117,7 +118,7 @@ export default function TestsModule() {
   const [flowFocused, setFlowFocused] = useState<{ flowId: string; environmentId?: string } | null>(null)
 
   // Colunas da matriz: os ambientes marcados, na ordem do workspace. Sem escolha, o ambiente do Quick Request.
-  const envOptions = useMemo(() => [{ id: '', name: 'Sem ambiente' }, ...(workspace?.environments ?? [])], [workspace])
+  const envOptions = useMemo(() => [{ id: '', name: t('Sem ambiente') }, ...(workspace?.environments ?? [])], [workspace])
   const chosen = picked ?? new Set([ws.selection.environmentId])
   const columns = envOptions.filter((e) => chosen.has(e.id))
 
@@ -168,7 +169,7 @@ export default function TestsModule() {
   const runChecked = async () => {
     const list = checkedFlows
     if (checkedKeys.length === 0 && list.length === 0) return
-    if (!(await confirmProtected(dialog.confirm, columns, 'Rodar os testes'))) return
+    if (!(await confirmProtected(dialog.confirm, columns, t('Rodar os testes')))) return
     if (checkedKeys.length > 0)
       await run(allChecked ? (endpointId ? { endpointIds: [endpointId] } : {}) : { scenarioKeys: checkedKeys }, columns, true)
     if (list.length > 0 && !stopFlows.current) await runFlows(list, columns, true)
@@ -202,9 +203,9 @@ export default function TestsModule() {
   const pickData = async () => {
     const picked = await window.vvpost.pickDataFile()
     if (!picked) return
-    if (!picked.ok) return toast(`Arquivo de dados: ${picked.message}`, 'danger')
+    if (!picked.ok) return toast(t('Arquivo de dados: {message}', { message: picked.message }), 'danger')
     setData(picked.value)
-    toast(`${picked.value.rows.length} ${picked.value.rows.length === 1 ? 'linha' : 'linhas'} de ${picked.value.name}: cada cenário roda uma vez por linha`, 'success')
+    toast(t('{n} linha de {name}: cada cenário roda uma vez por linha', { n: picked.value.rows.length, name: picked.value.name, plural: '{n} linhas de {name}: cada cenário roda uma vez por linha' }), 'success')
   }
 
   const remoteTarget = useRemoteRunTarget()
@@ -236,15 +237,15 @@ export default function TestsModule() {
     if (!preview.ok) return toast(preview.message, 'danger')
     const endpointName = connector.endpoints.find((e) => e.id === endpointId)?.name
     const scope = [
-      remoteScenarios && (endpointName ? `cenários de ${endpointName}` : 'todos os cenários do conector'),
-      flowIds.length > 0 && (flowIds.length === 1 ? `o fluxo ${shownFlows[0]!.flow.name}` : `${flowIds.length} fluxos (${[...new Set(shownFlows.map((f) => f.flow.name))].join(', ')})`)
+      remoteScenarios && (endpointName ? t('cenários de {endpointName}', { endpointName }) : t('todos os cenários do conector')),
+      flowIds.length > 0 && (flowIds.length === 1 ? t('o fluxo {name}', { name: shownFlows[0]!.flow.name }) : t('{n} fluxos ({names})', { n: flowIds.length, names: [...new Set(shownFlows.map((f) => f.flow.name))].join(', ') }))
     ]
       .filter(Boolean)
-      .join(' e ')
+      .join(t(' e '))
     const ok = await dialog.confirm({
-      title: `Enviar ao runner de ${preview.value.source}?`,
+      title: t('Enviar ao runner de {source}?', { source: preview.value.source }),
       message: describeRemoteRun(preview.value, scope),
-      confirmLabel: 'Enviar ao runner'
+      confirmLabel: t('Enviar ao runner')
     })
     if (ok) void remote.start(selection)
   }
@@ -259,7 +260,7 @@ export default function TestsModule() {
   const run = async (scope: Pick<ScenarioRunInput, 'endpointIds' | 'scenarioKeys'>, envs = columns, confirmed = false) => {
     if (!connector || running || flowRunning || envs.length === 0) return
     stopFlows.current = false
-    if (!confirmed && !(await confirmProtected(dialog.confirm, envs, 'Rodar os cenários'))) return
+    if (!confirmed && !(await confirmProtected(dialog.confirm, envs, t('Rodar os cenários')))) return
     const runId = crypto.randomUUID()
     const keys = new Set<string>()
     for (const e of endpoints) {
@@ -292,7 +293,7 @@ export default function TestsModule() {
    */
   const runFlows = async (list: TestFlow[], envs = columns, confirmed = false) => {
     if (running || flowRunning || envs.length === 0 || list.length === 0) return
-    if (!confirmed && !(await confirmProtected(dialog.confirm, envs, 'Rodar os fluxos'))) return
+    if (!confirmed && !(await confirmProtected(dialog.confirm, envs, t('Rodar os fluxos')))) return
     stopFlows.current = false
     const jobs = list.flatMap((f) => envs.map((c) => ({ flow: f.flow, caseId: f.case?.id, environmentId: c.id, key: flowCellKey(rowId(f), c.id) })))
     const pending = new Set(jobs.map((j) => j.key))
@@ -375,7 +376,7 @@ export default function TestsModule() {
   const toast = useToast()
   const dialog = usePromptDialog()
   const copy = (text: string, what: string) =>
-    void copyText(text, what).then((m) => toast(m, 'success'), () => toast('Não deu para copiar.', 'danger'))
+    void copyText(text, what).then((m) => toast(m, 'success'), () => toast(t('Não deu para copiar.'), 'danger'))
   const apply = async (ops: Parameters<typeof window.vvpost.editProject>[0], done: string) => {
     const r = await window.vvpost.editProject(ops)
     if (!r.ok) {
@@ -404,11 +405,11 @@ export default function TestsModule() {
   const endpointEntries = (e: CatalogEndpoint): ContextMenuEntries =>
     connector
       ? [
-          { id: 'run', label: 'Executar os cenários', icon: <Play size={14} aria-hidden />, shortcut: Shortcut.run, disabled: !canRun, run: () => void run({ endpointIds: [e.id] }) },
-          { id: 'new', label: 'Novo cenário', icon: <Plus size={14} aria-hidden />, run: () => setEditing({ endpointId: e.id }) },
-          { id: 'quick', label: 'Abrir no Quick Request', icon: <Zap size={14} aria-hidden />, shortcut: Shortcut.openInNewTab, run: () => openEndpoint(e) },
-          { id: 'copy-curl', label: 'Copiar como cURL', icon: <Terminal size={14} aria-hidden />, shortcut: Shortcut.copyAsCurl, run: () => copy(endpointCurl(e), 'cURL copiado (sem a auth do conector)') },
-          { id: 'catalog', label: 'Abrir no Catálogo', run: () => navigate({ module: 'catalog', connectorId: connector.id, endpointId: e.id }) },
+          { id: 'run', label: t('Executar os cenários'), icon: <Play size={14} aria-hidden />, shortcut: Shortcut.run, disabled: !canRun, run: () => void run({ endpointIds: [e.id] }) },
+          { id: 'new', label: t('Novo cenário'), icon: <Plus size={14} aria-hidden />, run: () => setEditing({ endpointId: e.id }) },
+          { id: 'quick', label: t('Abrir no Quick Request'), icon: <Zap size={14} aria-hidden />, shortcut: Shortcut.openInNewTab, run: () => openEndpoint(e) },
+          { id: 'copy-curl', label: t('Copiar como cURL'), icon: <Terminal size={14} aria-hidden />, shortcut: Shortcut.copyAsCurl, run: () => copy(endpointCurl(e), t('cURL copiado (sem a auth do conector)')) },
+          { id: 'catalog', label: t('Abrir no Catálogo'), run: () => navigate({ module: 'catalog', connectorId: connector.id, endpointId: e.id }) },
           separator,
           ...docsMenuItems({ kind: 'endpoint', connectorId: connector.id, endpointId: e.id })
         ]
@@ -423,7 +424,7 @@ export default function TestsModule() {
           apply,
           dialog,
           openInQuick: () => openEndpoint(e),
-          copyCurl: () => copy(endpointCurl(e), 'cURL do endpoint copiado'),
+          copyCurl: () => copy(endpointCurl(e), t('cURL do endpoint copiado')),
           onEdit: () => setEditing({ endpointId: e.id, scenarioId: s.id }),
           onRun: () => void run({ scenarioKeys: [`${e.id}/${s.id}`] })
         })
@@ -435,7 +436,7 @@ export default function TestsModule() {
     return [
       {
         id: 'rerun',
-        label: r ? 'Executar de novo só esta célula' : 'Executar só esta célula',
+        label: r ? t('Executar de novo só esta célula') : t('Executar só esta célula'),
         icon: <RotateCw size={14} aria-hidden />,
         shortcut: Shortcut.run,
         disabled: !!running || !!editing,
@@ -443,7 +444,7 @@ export default function TestsModule() {
       },
       r && {
         id: 'detail',
-        label: 'Ver o detalhe',
+        label: t('Ver o detalhe'),
         run: () => {
           setFlowFocused(null)
           setFocused(scenarioKey(e.id, s.id))
@@ -451,15 +452,15 @@ export default function TestsModule() {
         }
       },
       separator,
-      r?.bodyPreview && { id: 'copy-body', label: 'Copiar o corpo da resposta', icon: <Copy size={14} aria-hidden />, shortcut: Shortcut.copy, run: () => copy(r.bodyPreview!, 'Corpo copiado') },
+      r?.bodyPreview && { id: 'copy-body', label: t('Copiar o corpo da resposta'), icon: <Copy size={14} aria-hidden />, shortcut: Shortcut.copy, run: () => copy(r.bodyPreview!, t('Corpo copiado')) },
       failed.length > 0 && {
         id: 'copy-failed',
-        label: 'Copiar as asserções que falharam',
-        run: () => copy(failed.map((a) => `✗ ${describeAssertion(a)}: ${a.message}`).join('\n'), 'Asserções copiadas')
+        label: t('Copiar as asserções que falharam'),
+        run: () => copy(failed.map((a) => `✗ ${describeAssertion(a)}: ${a.message}`).join('\n'), t('Asserções copiadas'))
       },
       r && {
         id: 'quick',
-        label: 'Abrir a requisição no Quick Request',
+        label: t('Abrir a requisição no Quick Request'),
         icon: <Zap size={14} aria-hidden />,
         shortcut: Shortcut.openInNewTab,
         run: () => connector && openInQuickRequest(scenarioAsRequest(connector.id, r, e, s))
@@ -469,19 +470,19 @@ export default function TestsModule() {
 
   // Vindo do Catálogo ou do Quick Request: seleciona o conector e executa ou abre o editor.
   const [pendingRun, setPendingRun] = useState<Pick<ScenarioRunInput, 'endpointIds' | 'scenarioKeys'> | null>(null)
-  useNavigation('scenarios', (t) => {
-    if (connector?.id !== t.connectorId) ws.selectConnector(t.connectorId)
+  useNavigation('scenarios', (target) => {
+    if (connector?.id !== target.connectorId) ws.selectConnector(target.connectorId)
     setSelected(null)
     setFlowFocused(null)
     setFlowPick('')
-    setEndpointId(t.endpointId ?? '')
-    if (t.action === 'edit' || t.action === 'new') {
-      setEditing({ endpointId: t.endpointId, ...(t.action === 'edit' && { scenarioId: t.scenarioId }) })
+    setEndpointId(target.endpointId ?? '')
+    if (target.action === 'edit' || target.action === 'new') {
+      setEditing({ endpointId: target.endpointId, ...(target.action === 'edit' && { scenarioId: target.scenarioId }) })
       return
     }
     setEditing(null)
-    if (t.action === 'run')
-      setPendingRun(t.scenarioId && t.endpointId ? { scenarioKeys: [`${t.endpointId}/${t.scenarioId}`] } : t.endpointId ? { endpointIds: [t.endpointId] } : {})
+    if (target.action === 'run')
+      setPendingRun(target.scenarioId && target.endpointId ? { scenarioKeys: [`${target.endpointId}/${target.scenarioId}`] } : target.endpointId ? { endpointIds: [target.endpointId] } : {})
   })
   useEffect(() => {
     if (!pendingRun || !connector || running) return
@@ -490,10 +491,10 @@ export default function TestsModule() {
   })
 
   const selectedEndpoint = shown.length === 1 ? shown[0] : undefined
-  useMenuCommands('Tests', [
+  useMenuCommands('Tests', [ // i18n-ignore
     connector && {
       id: 'run-all',
-      label: `Rodar os cenários de ${selectedEndpoint?.name ?? connector.name}`,
+      label: t('Rodar os cenários de {x1}', { x1: selectedEndpoint?.name ?? connector.name }),
       icon: <Play size={14} aria-hidden />,
       // Ctrl+Enter já é da barra de execução; aqui só a dica.
       hint: formatShortcut(Shortcut.run),
@@ -501,17 +502,21 @@ export default function TestsModule() {
       disabled: !canRun || checkedKeys.length === 0,
       run: runChecked
     },
-    connector && !connector.error && { id: 'edit', label: 'Editar cenários', icon: <Pencil size={14} aria-hidden />, run: () => setEditing({}) },
-    selectedEndpoint && { id: 'new', label: `Novo cenário em ${selectedEndpoint.name}`, icon: <Plus size={14} aria-hidden />, run: () => setEditing({ endpointId: selectedEndpoint.id }) },
-    { id: 'only-failures', label: onlyFailures ? 'Mostrar todos os cenários' : 'Mostrar só as falhas', run: () => setOnlyFailures(!onlyFailures) }
+    connector && !connector.error && { id: 'edit', label: t('Editar cenários'), icon: <Pencil size={14} aria-hidden />, run: () => setEditing({}) },
+    selectedEndpoint && { id: 'new', label: t('Novo cenário em {name}', { name: selectedEndpoint.name }), icon: <Plus size={14} aria-hidden />, run: () => setEditing({ endpointId: selectedEndpoint.id }) },
+    { id: 'only-failures', label: onlyFailures ? t('Mostrar todos os cenários') : t('Mostrar só as falhas'), run: () => setOnlyFailures(!onlyFailures) }
   ], { shortcuts: true })
 
   const runCount = checkedKeys.length * columns.length * (data?.rows.length ?? 1)
   const flowCount = checkedFlows.length * columns.length
   const runLabel =
     flowCount === 0
-      ? `Rodar ${runCount || ''} ${runCount === 1 ? 'cenário' : 'cenários'}`
-      : `Rodar ${runCount ? `${runCount} ${runCount === 1 ? 'cenário' : 'cenários'} e ` : ''}${flowCount} ${flowCount === 1 ? 'fluxo' : 'fluxos'}`
+      ? runCount
+        ? t('Rodar {n} cenário', { n: runCount, plural: 'Rodar {n} cenários' })
+        : t('Rodar cenários')
+      : runCount
+        ? t('Rodar {scenarios} e {n} fluxo', { scenarios: t('{n} cenário', { n: runCount, plural: '{n} cenários' }), n: flowCount, plural: 'Rodar {scenarios} e {n} fluxos' })
+        : t('Rodar {n} fluxo', { n: flowCount, plural: 'Rodar {n} fluxos' })
   const changeConnector = (id: string) => {
     ws.selectConnector(id)
     setEditing(null)
@@ -533,37 +538,37 @@ export default function TestsModule() {
           {!workspace ? (
             <div className="flex items-center gap-3 text-xs text-muted">
               <Button size="sm" icon={<FolderOpen size={14} aria-hidden />} onClick={ws.open}>
-                Abrir workspace…
+                {t('Abrir workspace…')}
               </Button>
-              <span>Os cenários ficam nos arquivos de conector do workspace.</span>
+              <span>{t('Os cenários ficam nos arquivos de conector do workspace.')}</span>
               {ws.result && !ws.result.ok && <span className="text-danger">{ws.result.message}</span>}
             </div>
           ) : (
             <>
               <ContextSelector
-                label="Contexto dos testes"
+                label={t('Contexto dos testes')}
                 fields={[
                   {
-                    label: 'Conector',
-                    ariaLabel: 'Conector',
+                    label: t('Conector'),
+                    ariaLabel: t('Conector'),
                     icon: <Network size={13} aria-hidden />,
                     value: connector?.id ?? '',
                     onFocus: ws.reload,
                     onChange: changeConnector,
                     options: [
-                      { value: '', label: 'Escolha…' },
+                      { value: '', label: t('Escolha…') },
                       ...workspace.connectors.map((c) => ({
                         value: c.id,
-                        label: c.error ? `${c.name} (erro)` : c.name,
+                        label: c.error ? t('{name} (erro)', { name: c.name }) : c.name,
                         disabled: !!c.error
                       }))
                     ]
                   }
                 ]}
               >
-                <fieldset className="flex min-w-0 flex-col gap-1" aria-label="Ambientes da matriz">
+                <fieldset className="flex min-w-0 flex-col gap-1" aria-label={t('Ambientes da matriz')}>
                   <legend className="mb-1 text-[10px] font-medium tracking-wider text-muted uppercase">
-                    Ambientes
+                    {t('Ambientes')}
                   </legend>
                   <div className="flex flex-wrap gap-1.5">
                     {envOptions.map((e) => (
@@ -588,7 +593,7 @@ export default function TestsModule() {
               <div className="ml-auto flex items-center gap-2">
                 {connector && !editing && !connector.error && (
                   <Button icon={<Pencil size={14} aria-hidden />} onClick={() => setEditing({})}>
-                    Editar cenários
+                    {t('Editar cenários')}
                   </Button>
                 )}
                 {remoteTarget && (
@@ -656,22 +661,22 @@ export default function TestsModule() {
         ) : !connector ? (
           <EmptyState
             icon={<FlaskConical size={20} aria-hidden />}
-            title={workspace ? 'Escolha um conector' : 'Nenhum workspace aberto'}
+            title={workspace ? t('Escolha um conector') : t('Nenhum workspace aberto')}
             description={
               workspace
-                ? 'Os cenários ficam em endpoints[].scenarios no arquivo *.connector.vvpost.json.'
-                : 'Abra o workspace para ver os cenários de teste dos conectores.'
+                ? t('Os cenários ficam em endpoints[].scenarios no arquivo *.connector.vvpost.json.')
+                : t('Abra o workspace para ver os cenários de teste dos conectores.')
             }
           />
         ) : endpoints.length === 0 && flows.length === 0 ? (
-          <EmptyState icon={<FlaskConical size={20} aria-hidden />} title={`${connector.name} não tem cenários`}>
+          <EmptyState icon={<FlaskConical size={20} aria-hidden />} title={t('{name} não tem cenários', { name: connector.name })}>
             {connector.endpoints.length > 0 && !connector.error && (
               <Button
                 variant="primary"
                 icon={<Plus size={14} aria-hidden />}
                 onClick={() => setEditing({ endpointId: connector.endpoints[0]!.id })}
               >
-                Criar cenário
+                {t('Criar cenário')}
               </Button>
             )}
           </EmptyState>
@@ -681,9 +686,9 @@ export default function TestsModule() {
               as="nav"
               id="tests.endpoints"
               title="Endpoints"
-              dockLabel="a lista de endpoints"
+              dockLabel={t('a lista de endpoints')}
               inspector="tests"
-              label="Largura da lista de endpoints"
+              label={t('Largura da lista de endpoints')}
               defaultSize={208}
               min={160}
               max={480}
@@ -691,7 +696,7 @@ export default function TestsModule() {
               aria-label="Endpoints"
             >
               <EndpointButton active={!endpointId && !flowPick} onClick={() => pickEndpoint('')}>
-                <span>{flows.length ? 'Todos os testes' : 'Todos os endpoints'}</span>
+                <span>{flows.length ? t('Todos os testes') : t('Todos os endpoints')}</span>
                 <span className="ml-auto text-muted">{endpoints.reduce((n, e) => n + e.scenarios.length, 0) + flows.length}</span>
               </EndpointButton>
               {endpoints.map((e) => (
@@ -725,18 +730,18 @@ export default function TestsModule() {
               ))}
               <label className="mt-3 flex items-center gap-2 px-2 text-muted">
                 <input type="checkbox" checked={onlyFailures} onChange={(e) => setOnlyFailures(e.target.checked)} />
-                Só falhas
+                {t('Só falhas')}
               </label>
             </DockablePane>
 
             <div className="min-h-0 min-w-0 flex-1 overflow-auto">
-              <table className={table.root} aria-label="Matriz de cenários">
+              <table className={table.root} aria-label={t('Matriz de cenários')}>
                 <thead className={table.head}>
                   <tr>
                     <th className="w-8 pl-3">
                       <input
                         type="checkbox"
-                        aria-label="Selecionar todos os cenários"
+                        aria-label={t('Selecionar todos os cenários')}
                         checked={allKeys.length > 0 && allKeysChecked === allKeys.length}
                         ref={(el) => {
                           if (el) el.indeterminate = allKeysChecked > 0 && allKeysChecked < allKeys.length
@@ -744,8 +749,8 @@ export default function TestsModule() {
                         onChange={(ev) => toggleScenarios(allKeys, ev.target.checked)}
                       />
                     </th>
-                    <th className={table.th}>Cenário e overrides</th>
-                    <th className={table.th}>Asserções</th>
+                    <th className={table.th}>{t('Cenário e overrides')}</th>
+                    <th className={table.th}>{t('Asserções')}</th>
                     {columns.map((c) => (
                       <th key={c.id} className={`${table.th} text-center`}>
                         {c.name}
@@ -766,7 +771,7 @@ export default function TestsModule() {
                           <td className="pl-3">
                             <input
                               type="checkbox"
-                              aria-label={`Selecionar os cenários de ${e.name}`}
+                              aria-label={t('Selecionar os cenários de {name}', { name: e.name })}
                               checked={groupChecked === groupKeys.length}
                               ref={(el) => {
                                 if (el) el.indeterminate = groupChecked > 0 && groupChecked < groupKeys.length
@@ -783,13 +788,13 @@ export default function TestsModule() {
                           </td>
                           <td className="px-2 text-right whitespace-nowrap">
                             <IconButton
-                              label={`Novo cenário em ${e.name}`}
+                              label={t('Novo cenário em {name}', { name: e.name })}
                               onClick={() => setEditing({ endpointId: e.id })}
                             >
                               <Plus size={13} aria-hidden />
                             </IconButton>
                             <IconButton
-                              label={`Rodar os cenários de ${e.name}`}
+                              label={t('Rodar os cenários de {name}', { name: e.name })}
                               disabled={!!running || columns.length === 0}
                               onClick={() => void run({ endpointIds: [e.id] })}
                             >
@@ -813,12 +818,12 @@ export default function TestsModule() {
                                 if ((ev.target as HTMLElement).closest('button, input, a, label')) return
                                 focus()
                               }}
-                              {...(s.id !== ACCESS_CHECK_ID && ctx.bind(`Cenário ${s.name}`, () => scenarioEntries(e, s)))}
+                              {...(s.id !== ACCESS_CHECK_ID && ctx.bind(t('Cenário {name}', { name: s.name }), () => scenarioEntries(e, s)))}
                             >
                               <td className="w-8 pt-2 pl-3 align-top">
                                 <input
                                   type="checkbox"
-                                  aria-label={`Selecionar ${s.name}`}
+                                  aria-label={t('Selecionar {name}', { name: s.name })}
                                   checked={!unchecked.has(sKey)}
                                   onChange={(ev) => toggleScenarios([sKey], ev.target.checked)}
                                 />
@@ -827,7 +832,7 @@ export default function TestsModule() {
                                 <button
                                   type="button"
                                   className="max-w-64 text-left text-fg hover:underline"
-                                  aria-label={`Ver o cenário ${s.name}`}
+                                  aria-label={t('Ver o cenário {name}', { name: s.name })}
                                   aria-pressed={focused === sKey && !selected}
                                   onClick={focus}
                                 >
@@ -852,14 +857,14 @@ export default function TestsModule() {
                                   <td
                                     key={c.id}
                                     className="px-2 py-2 text-center"
-                                    {...ctx.bind(`${s.name} em ${c.name}`, () => cellEntries(e, s, c))}
+                                    {...ctx.bind(t('{scenario} em {connector}', { scenario: s.name, connector: c.name }), () => cellEntries(e, s, c))}
                                   >
                                     <OutcomeCell
                                       outcome={r?.outcome}
                                       pending={!!running?.keys.has(key)}
                                       text={r && (list ? iterationsText(list) : cellText(r))}
                                       kind={r && r.outcome === 'error' ? failureKind(r.error?.code) : undefined}
-                                      label={`${s.name} em ${c.name}`}
+                                      label={t('{scenario} em {connector}', { scenario: s.name, connector: c.name })}
                                       title={r && (list ? iterationsTitle(list) : cellTitle(r))}
                                       active={selected === key}
                                       onClick={() => {
@@ -875,14 +880,14 @@ export default function TestsModule() {
                               <td className="px-2 py-2 text-right whitespace-nowrap">
                                 {s.id !== ACCESS_CHECK_ID && (
                                   <IconButton
-                                    label={`Editar ${s.name}`}
+                                    label={t('Editar {name}', { name: s.name })}
                                     onClick={() => setEditing({ endpointId: e.id, scenarioId: s.id })}
                                   >
                                     <Pencil size={13} aria-hidden />
                                   </IconButton>
                                 )}
                                 <IconButton
-                                  label={`Rodar ${s.name}`}
+                                  label={t('Rodar {name}', { name: s.name })}
                                   disabled={!!running || columns.length === 0}
                                   onClick={() => void run({ scenarioKeys: [`${e.id}/${s.id}`] })}
                                 >
@@ -905,7 +910,7 @@ export default function TestsModule() {
                           <td className="pl-3">
                             <input
                               type="checkbox"
-                              aria-label="Selecionar os fluxos"
+                              aria-label={t('Selecionar os fluxos')}
                               checked={groupChecked === shownFlowKeys.length}
                               ref={(el) => {
                                 if (el) el.indeterminate = groupChecked > 0 && groupChecked < shownFlowKeys.length
@@ -916,13 +921,12 @@ export default function TestsModule() {
                           <td colSpan={2 + columns.length} className="px-3 py-1.5">
                             <span className="inline-flex items-center gap-2">
                               <FlowBadge />
-                              Fluxos
-                              <span className="text-muted">vários nós, cada um roda inteiro e confere as asserções dele</span>
+                              {tr('Fluxos{span}', { span: <span className="text-muted">{t('vários nós, cada um roda inteiro e confere as asserções dele')}</span> })}
                             </span>
                           </td>
                           <td className="px-2 text-right whitespace-nowrap">
                             <IconButton
-                              label="Rodar os fluxos"
+                              label={t('Rodar os fluxos')}
                               disabled={!canRun}
                               onClick={() => void runFlows(shownFlows)}
                             >
@@ -950,7 +954,7 @@ export default function TestsModule() {
                               <td className="w-8 pt-2 pl-3 align-top">
                                 <input
                                   type="checkbox"
-                                  aria-label={`Selecionar ${rowName(f)}`}
+                                  aria-label={t('Selecionar {x1}', { x1: rowName(f) })}
                                   checked={!unchecked.has(fKey)}
                                   onChange={(ev) => toggleScenarios([fKey], ev.target.checked)}
                                 />
@@ -961,7 +965,7 @@ export default function TestsModule() {
                                   <button
                                     type="button"
                                     className="max-w-64 text-left text-fg hover:underline"
-                                    aria-label={`Ver o fluxo ${rowName(f)}`}
+                                    aria-label={t('Ver o fluxo {x1}', { x1: rowName(f) })}
                                     aria-pressed={isFocused}
                                     onClick={() => focusFlow()}
                                   >
@@ -970,7 +974,7 @@ export default function TestsModule() {
                                   </button>
                                 </span>
                                 <div className="max-w-64 truncate font-mono text-muted" title={f.file}>
-                                  {f.flow.nodes.length} nós · {f.file}
+                                  {t('{length} nós · {file}', { length: f.flow.nodes.length, file: f.file })}
                                 </div>
                               </td>
                               <td className={`${table.td} font-mono text-muted`}>
@@ -987,7 +991,7 @@ export default function TestsModule() {
                                       pending={!!flowRunning?.keys.has(key)}
                                       text={r && outcome ? flowCellText(r) : undefined}
                                       kind={r && outcome === 'error' ? failureKind(r.error ? 'CONFIG_ERROR' : r.results.find((n) => n.status === 'error')?.error?.code) : undefined}
-                                      label={`${rowName(f)} em ${c.name}`}
+                                      label={t('{scenario} em {connector}', { scenario: rowName(f), connector: c.name })}
                                       title={r && flowCellTitle(r)}
                                       active={isFocused && flowFocused?.environmentId === c.id}
                                       onClick={() => (isFocused && flowFocused?.environmentId === c.id ? setFlowFocused(null) : focusFlow(c.id))}
@@ -997,13 +1001,13 @@ export default function TestsModule() {
                               })}
                               <td className="px-2 py-2 text-right whitespace-nowrap">
                                 <IconButton
-                                  label={`Abrir ${rowName(f)} no Flow Studio`}
+                                  label={t('Abrir {x1} no Flow Studio', { x1: rowName(f) })}
                                   onClick={() => navigate({ module: 'flows', flowId: f.flow.id })}
                                 >
                                   <Workflow size={13} aria-hidden />
                                 </IconButton>
                                 <IconButton
-                                  label={`Rodar ${f.flow.name}`}
+                                  label={t('Rodar {name}', { name: f.flow.name })}
                                   disabled={!canRun}
                                   onClick={() => void runFlows([f])}
                                 >
@@ -1024,7 +1028,7 @@ export default function TestsModule() {
       </div>
       {ctx.menu}
       {dialog.element}
-      <InspectorPanel id="tests" title="Inspector">
+      <InspectorPanel id="tests" title={t('Inspector')}>
         {focusedFlow && (
           <FlowDetail
             flow={focusedFlow}
@@ -1087,8 +1091,8 @@ export default function TestsModule() {
               />
             ) : (
               <EmptyState
-                title="Nenhum cenário selecionado"
-                description="Clique num cenário para ver o que ele manda e confere, ou numa célula da matriz para ver asserções, requisição e resposta."
+                title={t('Nenhum cenário selecionado')}
+                description={t('Clique num cenário para ver o que ele manda e confere, ou numa célula da matriz para ver asserções, requisição e resposta.')}
               />
             )}
           </>
@@ -1126,8 +1130,8 @@ function useFlowConcurrency(): [number, (n: number) => void] {
 
 function FlowConcurrencyControl(props: { value: number; disabled: boolean; onChange: (n: number) => void }) {
   return (
-    <label className="flex flex-col gap-1" title="Quantos fluxos (cada um em cada ambiente) rodam ao mesmo tempo. Fluxo com webhook roda sozinho.">
-      <span className="text-[10px] font-medium tracking-wider text-muted uppercase">Fluxos em paralelo</span>
+    <label className="flex flex-col gap-1" title={t('Quantos fluxos (cada um em cada ambiente) rodam ao mesmo tempo. Fluxo com webhook roda sozinho.')}>
+      <span className="text-[10px] font-medium tracking-wider text-muted uppercase">{t('Fluxos em paralelo')}</span>
       <input
         type="number"
         min={1}
@@ -1135,7 +1139,7 @@ function FlowConcurrencyControl(props: { value: number; disabled: boolean; onCha
         value={props.value}
         disabled={props.disabled}
         onChange={(e) => props.onChange(Number(e.target.value))}
-        aria-label="Fluxos em paralelo"
+        aria-label={t('Fluxos em paralelo')}
         className={cx(controlClass, 'h-8 w-16 font-mono')}
       />
     </label>
@@ -1146,13 +1150,13 @@ function DataFileControl(props: { data: DataFile | null; disabled: boolean; onPi
   const { data } = props
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-[10px] font-medium tracking-wider text-muted uppercase">Dados</span>
+      <span className="text-[10px] font-medium tracking-wider text-muted uppercase">{t('Dados')}</span>
       {data ? (
-        <div className="flex h-8 items-center gap-1.5" aria-label="Arquivo de dados">
-          <Badge tone="info" title={`Colunas: ${data.columns.join(', ')}`}>
-            <FileSpreadsheet size={12} aria-hidden /> {data.name} · {data.rows.length} {data.rows.length === 1 ? 'iteração' : 'iterações'}
+        <div className="flex h-8 items-center gap-1.5" aria-label={t('Arquivo de dados')}>
+          <Badge tone="info" title={t('Colunas: {x1}', { x1: data.columns.join(', ') })}>
+            <FileSpreadsheet size={12} aria-hidden /> {data.name} · {data.rows.length} {data.rows.length === 1 ? t('iteração') : t('iterações')}
           </Badge>
-          <IconButton label="Rodar sem o arquivo de dados" disabled={props.disabled} onClick={props.onClear}>
+          <IconButton label={t('Rodar sem o arquivo de dados')} disabled={props.disabled} onClick={props.onClear}>
             <X size={13} aria-hidden />
           </IconButton>
         </div>
@@ -1161,9 +1165,9 @@ function DataFileControl(props: { data: DataFile | null; disabled: boolean; onPi
           icon={<FileSpreadsheet size={14} aria-hidden />}
           disabled={props.disabled}
           onClick={props.onPick}
-          title="CSV com cabeçalho ou JSON: cada linha vira uma iteração, com as colunas em {{coluna}}"
+          title={t('CSV com cabeçalho ou JSON: cada linha vira uma iteração, com as colunas em {{coluna}}')}
         >
-          Arquivo de dados…
+          {t('Arquivo de dados…')}
         </Button>
       )}
     </div>
@@ -1173,14 +1177,14 @@ function DataFileControl(props: { data: DataFile | null; disabled: boolean; onPi
 /** As iterações da célula: cada uma com o resultado; escolher troca o detalhe abaixo. */
 function IterationPicker(props: { results: ScenarioResult[]; current?: number; onPick: (n: number) => void }) {
   return (
-    <InspectorSection title="Iterações" count={props.results.length}>
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Iterações do arquivo de dados">
+    <InspectorSection title={t('Iterações')} count={props.results.length}>
+      <div className="flex flex-wrap gap-1" role="group" aria-label={t('Iterações do arquivo de dados')}>
         {props.results.map((r) => (
           <button
             key={r.iteration}
             type="button"
             aria-pressed={r.iteration === props.current}
-            title={r.outcome === 'passed' ? `Linha ${r.iteration}: passou` : `Linha ${r.iteration}: ${r.outcome === 'failed' ? 'falhou' : 'erro'}`}
+            title={r.outcome === 'passed' ? t('Linha {iteration}: passou', { iteration: r.iteration }) : t('Linha {iteration}: {x2}', { iteration: r.iteration, x2: r.outcome === 'failed' ? t('falhou') : t('erro') })}
             onClick={() => r.iteration !== undefined && props.onPick(r.iteration)}
             className={cx(
               'h-6 min-w-8 rounded-[var(--radius-control)] border px-1.5 font-mono text-[11px]',
@@ -1223,10 +1227,10 @@ function RunSummary(props: { report: ScenarioRunReport; totals: ScenarioRunRepor
   if (report.error) return <div className="text-xs text-danger">{report.error}</div>
   return (
     <OutcomeTotals {...props.totals} dim={running}>
-      <span className="text-muted" title="Duração do último disparo">
-        último disparo: {report.results.length} em {formatMs(report.durationMs)}
+      <span className="text-muted" title={t('Duração do último disparo')}>
+        {t('último disparo: {length} em {x}', { length: report.results.length, x: formatMs(report.durationMs) })}
       </span>
-      {report.canceled && <Badge tone="warning">cancelado</Badge>}
+      {report.canceled && <Badge tone="warning">{t('cancelado')}</Badge>}
     </OutcomeTotals>
   )
 }
@@ -1264,15 +1268,15 @@ function iterationsText(list: ScenarioResult[]): string {
 function iterationsTitle(list: ScenarioResult[]): string {
   const failing = list.filter((r) => r.outcome !== 'passed').map((r) => `#${r.iteration}`)
   return failing.length
-    ? `${failing.length} de ${list.length} iterações não passaram: ${failing.slice(0, 10).join(', ')}${failing.length > 10 ? '…' : ''}`
-    : `${list.length} iterações passaram`
+    ? t('{length} de {length2} iterações não passaram: {x3}{x4}', { length: failing.length, length2: list.length, x3: failing.slice(0, 10).join(', '), x4: failing.length > 10 ? '…' : '' })
+    : t('{length} iterações passaram', { length: list.length })
 }
 
 /** Dica da célula: tempo e status, ou o tipo de falha e o código. */
 function cellTitle(r: ScenarioResult): string {
   const timing = `${formatMs(r.durationMs)}${r.status ? ` · HTTP ${r.status}` : ''}`
   const tip = r.hints?.[0] ? ` · dica: ${r.hints[0].title}` : ''
-  if (r.outcome === 'error') return `${FAILURE_LABEL[failureKind(r.error?.code)]}: ${r.error?.code ?? 'erro'} · ${timing}${tip}`
+  if (r.outcome === 'error') return `${FAILURE_LABEL[failureKind(r.error?.code)]}: ${r.error?.code ?? t('erro')} · ${timing}${tip}`
   if (r.outcome === 'failed') return `${FAILURE_LABEL.assertion} · ${timing}${tip}`
   return `${timing}${tip}`
 }
@@ -1294,7 +1298,7 @@ function ResultDetail(props: {
     document.getElementById('scenario-response-body')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   const hasBody = result.bodyPreview !== undefined && result.bodyPreview !== ''
   return (
-    <section aria-label="Detalhe do cenário">
+    <section aria-label={t('Detalhe do cenário')}>
       <InspectorSection
         title={props.scenario?.name ?? result.scenarioId}
         actions={
@@ -1303,21 +1307,21 @@ function ResultDetail(props: {
               size="sm"
               variant="ghost"
               onClick={props.onOpenInQuick}
-              title="Abrir numa aba nova do Quick Request, no mesmo conector e ambiente"
+              title={t('Abrir numa aba nova do Quick Request, no mesmo conector e ambiente')}
             >
-              Abrir no Quick Request
+              {t('Abrir no Quick Request')}
             </Button>
           )
         }
       >
         {kind && (
-          <div className="mb-2 flex flex-wrap items-center gap-2" aria-label="Tipo de falha">
+          <div className="mb-2 flex flex-wrap items-center gap-2" aria-label={t('Tipo de falha')}>
             <Badge tone={kind === 'policy' ? 'info' : kind === 'config' ? 'warning' : kind === 'canceled' ? 'neutral' : 'danger'}>
               {FAILURE_LABEL[kind]}
             </Badge>
             {kind === 'assertion' && (
               <span className="text-xs text-muted">
-                {failures.length} de {result.assertions.length} {result.assertions.length === 1 ? 'asserção falhou' : 'asserções falharam'}
+                {t('{failed} de {n} asserção falhou', { failed: failures.length, n: result.assertions.length, plural: '{failed} de {n} asserções falharam' })}
               </span>
             )}
           </div>
@@ -1332,25 +1336,25 @@ function ResultDetail(props: {
           />
         )}
         <HintList hints={result.hints} className="my-2" />
-        <div className="my-2 flex flex-wrap gap-1.5" aria-label="Ações do cenário">
+        <div className="my-2 flex flex-wrap gap-1.5" aria-label={t('Ações do cenário')}>
           {props.onOpenEndpoint && (
             <Button size="sm" variant="ghost" icon={<Network size={13} aria-hidden />} onClick={props.onOpenEndpoint}>
-              Abrir endpoint
+              {t('Abrir endpoint')}
             </Button>
           )}
           {hasBody && (
             <Button size="sm" variant="ghost" icon={<FileSearch size={13} aria-hidden />} onClick={showBody}>
-              Inspecionar resposta
+              {t('Inspecionar resposta')}
             </Button>
           )}
           {props.onEdit && (
             <Button size="sm" variant="ghost" icon={<Pencil size={13} aria-hidden />} onClick={props.onEdit}>
-              Editar cenário
+              {t('Editar cenário')}
             </Button>
           )}
         </div>
-        <Field label="Ambiente">{props.environment}</Field>
-        <Field label="Requisição">
+        <Field label={t('Ambiente')}>{props.environment}</Field>
+        <Field label={t('Requisição')}>
           <span className="inline-flex min-w-0 items-center gap-2">
             <MethodBadge method={result.request.method} />
             <span className="truncate font-mono">{result.request.url}</span>
@@ -1365,14 +1369,14 @@ function ResultDetail(props: {
             '—'
           )}
         </Field>
-        <Field label="Duração">
+        <Field label={t('Duração')}>
           <span className="font-mono">{formatMs(result.durationMs)}</span>
         </Field>
         {result.error && (
           <ErrorNotice
             compact
             className="mt-2"
-            title="O cenário não rodou"
+            title={t('O cenário não rodou')}
             code={result.error.code}
             message={result.error.message}
             location={props.environment || undefined}
@@ -1381,10 +1385,10 @@ function ResultDetail(props: {
         )}
       </InspectorSection>
       {result.assertions.length > 0 && (
-        <InspectorSection title="Asserções" count={result.assertions.length}>
+        <InspectorSection title={t('Asserções')} count={result.assertions.length}>
           {/* Com uma falha em destaque, o resto fica a um clique. */}
           <Collapsible
-            label={first ? `Ver todas as ${result.assertions.length} asserções` : `${result.assertions.length} asserções`}
+            label={first ? t('Ver todas as {length} asserções', { length: result.assertions.length }) : t('{length} asserções', { length: result.assertions.length })}
             defaultOpen={!first}
           >
             <AssertionList
@@ -1394,10 +1398,10 @@ function ResultDetail(props: {
         </InspectorSection>
       )}
       {hasBody && (
-        <InspectorSection title="Corpo da resposta" id="scenario-response-body">
+        <InspectorSection title={t('Corpo da resposta')} id="scenario-response-body">
           <div className="-mx-3 flex h-56 border-y border-border-subtle">
             <CodeEditor
-              ariaLabel="Corpo da resposta do cenário"
+              ariaLabel={t('Corpo da resposta do cenário')}
               value={formatJson(result.bodyPreview ?? '')}
               language="json"
             />
@@ -1406,7 +1410,7 @@ function ResultDetail(props: {
       )}
       <div className="p-3">
         <Button size="sm" variant="ghost" onClick={props.onClose}>
-          Fechar detalhe
+          {t('Fechar detalhe')}
         </Button>
       </div>
     </section>

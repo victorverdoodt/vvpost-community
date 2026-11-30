@@ -96,6 +96,7 @@ import { openInQuickRequest } from '../../lib/open-request'
 import { openFlowAsRequest } from '../../lib/flow-view'
 import { flowToRequest } from '@vvpost/core/flows/simple-flow'
 import { confirmProtected } from '../../lib/protected'
+import { t, tr } from '../../i18n'
 
 const icon = { size: 14, 'aria-hidden': true } as const
 
@@ -176,18 +177,18 @@ export default function FlowStudioModule() {
 
   // "Abrir no Flow Studio" (Git, histórico): troca para o fluxo pedido.
   // Com `flow` (scripts de uma requisição), abre um rascunho novo, que só vai para o disco se for salvo.
-  useNavigation('flows', (t) => {
-    let id = t.flowId
-    if (t.flow && t.file) {
+  useNavigation('flows', (target) => {
+    let id = target.flowId
+    if (target.flow && target.file) {
       // A visão Simples passando ao canvas com mudança não salva: o rascunho do arquivo leva a mudança.
-      const { flow: changed, file } = t
+      const { flow: changed, file } = target
       id = changed.id
       setDrafts((prev) => new Map(prev).set(id, { file, flow: changed, saved: prev.get(id)?.saved ?? '' }))
       setStatuses(new Map())
       setReport(null)
-    } else if (t.flow) {
-      id = flowIdFor(t.flow.name, new Set(drafts.keys()))
-      const flow = { ...t.flow, id }
+    } else if (target.flow) {
+      id = flowIdFor(target.flow.name, new Set(drafts.keys()))
+      const flow = { ...target.flow, id }
       setDrafts((prev) => new Map(prev).set(id, { flow, saved: '' }))
       setStatuses(new Map())
       setReport(null)
@@ -328,7 +329,7 @@ export default function FlowStudioModule() {
           id: edgeKey(e),
           source: e.from,
           target: e.to,
-          ...(e.branch && { sourceHandle: e.branch, label: e.branch === 'true' ? 'sim' : 'não' }),
+          ...(e.branch && { sourceHandle: e.branch, label: e.branch === 'true' ? t('sim') : t('não') }),
           animated: statuses.get(e.to)?.status === 'running',
           markerEnd: { type: MarkerType.ArrowClosed },
           style: taken ? { stroke: '#6d8cff', strokeWidth: 2 } : undefined
@@ -371,7 +372,7 @@ export default function FlowStudioModule() {
     (c: Connection) => {
       if (!flow || !c.source || !c.target) return
       if (createsCycle(flow, c.source, c.target)) {
-        setMessage({ kind: 'error', text: 'Essa ligação criaria um ciclo: o fluxo roda em ordem, sem voltar.' })
+        setMessage({ kind: 'error', text: t('Essa ligação criaria um ciclo: o fluxo roda em ordem, sem voltar.') })
         return
       }
       const source = flow.nodes.find((n) => n.id === c.source)
@@ -433,7 +434,7 @@ export default function FlowStudioModule() {
     setDrafts((prev) =>
       new Map(prev).set(draft.flow.id, { file: result.value.file, flow: draft.flow, saved: serialize(draft.flow), version: result.value.version })
     )
-    setMessage({ kind: 'info', text: `Salvo em ${result.value.file}` })
+    setMessage({ kind: 'info', text: t('Salvo em {file}', { file: result.value.file }) })
     reloadFlows()
   }
 
@@ -445,14 +446,14 @@ export default function FlowStudioModule() {
     const risky = highImpactOperations(target, connectors, env)
     if (risky.length) {
       const ok = await dialog.confirm({
-        title: `Rodar ${risky.length === 1 ? 'uma operação' : `${risky.length} operações`} de impacto elevado?`,
-        message: `${risky.map((r) => `${r.name}: ${r.reason}`).join('. ')}. ${env ? `Ambiente ${env.name}.` : 'Sem ambiente.'}`,
-        confirmLabel: 'Rodar mesmo assim',
+        title: t('Rodar {x1} de impacto elevado?', { x1: risky.length === 1 ? t('uma operação') : t('{length} operações', { length: risky.length }) }),
+        message: `${risky.map((r) => `${r.name}: ${r.reason}`).join('. ')}. ${env ? `Ambiente ${env.name}.` : t('Sem ambiente.')}`,
+        confirmLabel: t('Rodar mesmo assim'),
         danger: true
       })
-      if (!ok) return setMessage({ kind: 'info', text: 'Execução cancelada antes de começar.' })
-    } else if (!(await confirmProtected(dialog.confirm, [env], 'Rodar o fluxo')))
-      return setMessage({ kind: 'info', text: 'Execução cancelada antes de começar.' })
+      if (!ok) return setMessage({ kind: 'info', text: t('Execução cancelada antes de começar.') })
+    } else if (!(await confirmProtected(dialog.confirm, [env], t('Rodar o fluxo'))))
+      return setMessage({ kind: 'info', text: t('Execução cancelada antes de começar.') })
     const id = crypto.randomUUID()
     runIdRef.current = id
     setRunId(id)
@@ -475,7 +476,7 @@ export default function FlowStudioModule() {
       if (outcome.error) setMessage({ kind: 'error', text: outcome.error })
       else if (until) {
         const name = flow.nodes.find((n) => n.id === until)?.name
-        setMessage({ kind: 'info', text: `Executado até ${name}: ${target.nodes.length} de ${flow.nodes.length} nós.` })
+        setMessage({ kind: 'info', text: t('Executado até {name}: {length} de {length3} nós.', { name, length: target.nodes.length, length3: flow.nodes.length }) })
       }
     } finally {
       setRunId(null)
@@ -510,7 +511,7 @@ export default function FlowStudioModule() {
   const focusName = (nodeId: string) => {
     setSelectedId(nodeId)
     setTimeout(() => {
-      const field = document.querySelector<HTMLInputElement>('input[aria-label="Nome do nó"]')
+      const field = document.querySelector<HTMLInputElement>(`input[aria-label="${t('Nome do nó')}"]`)
       field?.focus()
       field?.select()
     }, 50)
@@ -522,7 +523,7 @@ export default function FlowStudioModule() {
     openInQuickRequest({ ...request, environmentId: ws.selection.environmentId || null }, 'flow')
     if (missing.length)
       toast(
-        `Sem valor da última execução para ${missing.join(', ')}: rode o fluxo até este nó para preencher.`,
+        t('Sem valor da última execução para {x1}: rode o fluxo até este nó para preencher.', { x1: missing.join(', ') }),
         'warning'
       )
   }
@@ -532,21 +533,21 @@ export default function FlowStudioModule() {
     return [
       {
         id: 'run-until',
-        label: 'Executar até aqui',
+        label: t('Executar até aqui'),
         icon: <StepForward {...icon} />,
         disabled: !!runId,
         run: () => void run(node.id)
       },
       node.type === 'request' && {
         id: 'open-in-quick',
-        label: 'Abrir no Quick Request',
+        label: t('Abrir no Quick Request'),
         icon: <Send {...icon} />,
         run: () => openNodeInQuick(node)
       },
       separator,
       {
         id: 'duplicate',
-        label: 'Duplicar',
+        label: t('Duplicar'),
         icon: <CopyPlus {...icon} />,
         shortcut: Shortcut.duplicate,
         run: () => {
@@ -558,24 +559,24 @@ export default function FlowStudioModule() {
       },
       {
         id: 'rename',
-        label: 'Renomear',
+        label: t('Renomear'),
         icon: <Pencil {...icon} />,
         shortcut: Shortcut.rename,
         run: () => focusName(node.id)
       },
       {
         id: 'copy-ref',
-        label: `Copiar referência $nodes.${node.name}`,
+        label: t('Copiar referência $nodes.{name}', { name: node.name }),
         icon: <Braces {...icon} />,
         shortcut: Shortcut.copy,
         run: () =>
           void navigator.clipboard
             .writeText(`{{ $nodes.${node.name} }}`)
-            .then(() => toast(`{{ $nodes.${node.name} }} na área de transferência.`, 'success'))
+            .then(() => toast(t('{ref} na área de transferência.', { ref: `{{ $nodes.${node.name} }}` }), 'success'))
       },
       {
         id: 'unlink',
-        label: 'Desconectar',
+        label: t('Desconectar'),
         icon: <Unlink {...icon} />,
         disabled: !linked,
         run: () =>
@@ -584,18 +585,18 @@ export default function FlowStudioModule() {
       separator,
       {
         id: 'delete',
-        label: 'Excluir…',
+        label: t('Excluir…'),
         icon: <Trash2 {...icon} />,
         shortcut: Shortcut.remove,
         danger: true,
         run: async () => {
           const links = (flow?.edges ?? []).filter((e) => e.from === node.id || e.to === node.id).length
           const ok = await dialog.confirm({
-            title: `Excluir o nó ${node.name ?? node.id}?`,
+            title: t('Excluir o nó {x1}?', { x1: node.name ?? node.id }),
             message: links
-              ? `As ${links} ligações dele vão junto. Até salvar, recarregar o fluxo desfaz.`
-              : 'Até salvar, recarregar o fluxo desfaz.',
-            confirmLabel: 'Excluir',
+              ? t('As {links} ligações dele vão junto. Até salvar, recarregar o fluxo desfaz.', { links })
+              : t('Até salvar, recarregar o fluxo desfaz.'),
+            confirmLabel: t('Excluir'),
             danger: true
           })
           if (ok) removeNode(node.id)
@@ -607,20 +608,20 @@ export default function FlowStudioModule() {
   const edgeEntries = (edge: FlowEdge): ContextMenuEntries => [
     {
       id: 'select-source',
-      label: 'Selecionar a origem',
+      label: t('Selecionar a origem'),
       icon: <ArrowLeftToLine {...icon} />,
       run: () => setSelectedId(edge.from)
     },
     {
       id: 'select-target',
-      label: 'Selecionar o destino',
+      label: t('Selecionar o destino'),
       icon: <ArrowRightToLine {...icon} />,
       run: () => setSelectedId(edge.to)
     },
     separator,
     {
       id: 'delete',
-      label: 'Excluir a ligação',
+      label: t('Excluir a ligação'),
       icon: <Trash2 {...icon} />,
       shortcut: Shortcut.remove,
       danger: true,
@@ -637,7 +638,7 @@ export default function FlowStudioModule() {
     contributions.size > 0 && separator,
     ...[...contributions].map(([key, c]) => ({
       id: `add-${key}`,
-      label: `${c.title} (${c.kind === 'adapter' ? `adapter ${c.name}` : c.pluginName})`,
+      label: `${c.title} (${c.kind === 'adapter' ? `adapter ${c.name}` /* i18n-ignore */ : c.pluginName})`,
       run: () => addNode((f, pos) => newPluginNode(f, c, pos), at)
     }))
   ]
@@ -649,20 +650,20 @@ export default function FlowStudioModule() {
       menuHeader(flow.name),
       {
         id: 'add',
-        label: at ? 'Adicionar nó aqui' : 'Adicionar nó',
+        label: at ? t('Adicionar nó aqui') : t('Adicionar nó'),
         icon: <Plus {...icon} />,
         items: addNodeItems(at)
       },
       {
         id: 'fit',
-        label: 'Ajustar à tela',
+        label: t('Ajustar à tela'),
         icon: <Maximize {...icon} />,
         run: () => void canvas.current?.fitView({ maxZoom: 1 })
       },
       separator,
       {
         id: 'run',
-        label: 'Executar o fluxo',
+        label: t('Executar o fluxo'),
         icon: <Play {...icon} />,
         hint: 'Ctrl+Enter',
         disabled: !!runId || !flow.nodes.length,
@@ -670,7 +671,7 @@ export default function FlowStudioModule() {
       },
       {
         id: 'save',
-        label: dirty ? 'Salvar' : 'Salvo',
+        label: dirty ? t('Salvar') : t('Salvo'),
         icon: <Save {...icon} />,
         disabled: !dirty,
         run: () => void save()
@@ -678,31 +679,31 @@ export default function FlowStudioModule() {
       separator,
       {
         id: 'rename-flow',
-        label: 'Renomear o fluxo…',
+        label: t('Renomear o fluxo…'),
         icon: <Pencil {...icon} />,
         run: async () => {
-          const name = await dialog.prompt({ title: 'Renomear o fluxo', label: 'Nome', initial: flow.name })
+          const name = await dialog.prompt({ title: t('Renomear o fluxo'), label: t('Nome'), initial: flow.name })
           if (name && name !== flow.name) updateFlow((f) => ({ ...f, name }))
         }
       },
       {
         id: 'duplicate-flow',
-        label: 'Duplicar o fluxo',
+        label: t('Duplicar o fluxo'),
         icon: <CopyPlus {...icon} />,
         run: async () => {
-          const name = `${flow.name} (cópia)`
+          const name = t('{name} (cópia)', { name: flow.name })
           const copy: Flow = { ...structuredClone(flow), id: flowIdFor(name, taken), name }
           const r = await window.vvpost.saveFlow(copy)
           if (!r.ok) return toast(r.message, 'danger')
           setDrafts((prev) => new Map(prev).set(copy.id, { file: r.value.file, flow: copy, saved: serialize(copy) }))
           setCurrentId(copy.id)
           setSelectedId(null)
-          toast(`Fluxo duplicado em ${r.value.file}.`, 'success')
+          toast(t('Fluxo duplicado em {file}.', { file: r.value.file }), 'success')
         }
       },
       {
         id: 'reveal',
-        label: 'Revelar o arquivo',
+        label: t('Revelar o arquivo'),
         icon: <FolderOpen {...icon} />,
         shortcut: Shortcut.reveal,
         disabled: !draft.file,
@@ -713,14 +714,14 @@ export default function FlowStudioModule() {
       },
       {
         id: 'delete-flow',
-        label: 'Excluir o fluxo…',
+        label: t('Excluir o fluxo…'),
         icon: <Trash2 {...icon} />,
         danger: true,
         run: async () => {
           const ok = await dialog.confirm({
-            title: `Excluir o fluxo ${flow.name}?`,
-            message: draft.file ? `O arquivo ${draft.file} é apagado do workspace.` : 'O fluxo ainda não foi salvo.',
-            confirmLabel: 'Excluir',
+            title: t('Excluir o fluxo {name}?', { name: flow.name }),
+            message: draft.file ? t('O arquivo {file} é apagado do workspace.', { file: draft.file }) : t('O fluxo ainda não foi salvo.'),
+            confirmLabel: t('Excluir'),
             danger: true
           })
           if (!ok) return
@@ -735,7 +736,7 @@ export default function FlowStudioModule() {
           })
           setCurrentId([...drafts.keys()].find((id) => id !== flow.id) ?? null)
           setSelectedId(null)
-          toast(`Fluxo ${flow.name} excluído.`, 'success')
+          toast(t('Fluxo {name} excluído.', { name: flow.name }), 'success')
         }
       }
     ]
@@ -747,7 +748,7 @@ export default function FlowStudioModule() {
     ...flowEntries(),
     ...(selectedNode
       ? nodeEntries(selectedNode).map((e) =>
-          e && typeof e === 'object' && !('type' in e) ? { ...e, label: `Nó ${selectedNode.name}: ${e.label}` } : e
+          e && typeof e === 'object' && !('type' in e) ? { ...e, label: t('Nó {name}: {label}', { name: selectedNode.name, label: e.label }) } : e
         )
       : [])
   ])
@@ -792,17 +793,17 @@ export default function FlowStudioModule() {
     select: switchFlow,
     close: closeFlowTab,
     menu: (id) => [
-      { id: 'close', label: 'Fechar a aba', run: () => closeFlowTab(id) },
+      { id: 'close', label: t('Fechar a aba'), run: () => closeFlowTab(id) },
       {
         id: 'close-others',
-        label: 'Fechar os outros fluxos',
+        label: t('Fechar os outros fluxos'),
         disabled: openTabs.length < 2,
         run: () => {
           setOpenIds([id])
           switchFlow(id)
         }
       },
-      { id: 'new-flow', label: 'Novo fluxo', run: () => setCreating('') }
+      { id: 'new-flow', label: t('Novo fluxo'), run: () => setCreating('') }
     ]
   })
   if (ws.result && !ws.result.ok)
@@ -811,11 +812,11 @@ export default function FlowStudioModule() {
     return (
       <EmptyState
         icon={<Workflow size={20} aria-hidden />}
-        title="Nenhum workspace aberto"
-        description="Abra a pasta do workspace para editar e rodar os fluxos (*.flow.vvpost.json)."
+        title={t('Nenhum workspace aberto')}
+        description={t('Abra a pasta do workspace para editar e rodar os fluxos (*.flow.vvpost.json).')}
       >
         <button type="button" onClick={ws.open} className={buttonClass}>
-          Abrir workspace…
+          {t('Abrir workspace…')}
         </button>
       </EmptyState>
     )
@@ -838,24 +839,24 @@ export default function FlowStudioModule() {
       <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
           <SegmentedControl
-            label="Visão do documento"
+            label={t('Visão do documento')}
             size="xs"
             value="canvas"
             disabled={!flow}
             onChange={(v) => v === 'simple' && viewAsSimple()}
             options={[
-              { value: 'simple', label: 'Simples', disabled: !simple, ...(!simple && { title: 'Só um fluxo de um nó de requisição abre na visão Simples' }) },
+              { value: 'simple', label: t('Simples'), disabled: !simple, ...(!simple && { title: t('Só um fluxo de um nó de requisição abre na visão Simples') }) },
               { value: 'canvas', label: 'Canvas' }
             ]}
           />
           <select
-            aria-label="Fluxo"
-            {...ctx.bind(`Fluxo ${flow?.name ?? ''}`, () => flowEntries())}
+            aria-label={t('Fluxo')}
+            {...ctx.bind(t('Fluxo {x1}', { x1: flow?.name ?? '' }), () => flowEntries())}
             className={selectClass}
             value={currentId ?? ''}
             onChange={(e) => switchFlow(e.target.value || null)}
           >
-            {flowList.length === 0 && <option value="">Nenhum fluxo</option>}
+            {flowList.length === 0 && <option value="">{t('Nenhum fluxo')}</option>}
             {flowList.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -864,7 +865,7 @@ export default function FlowStudioModule() {
           </select>
           {creating === null ? (
             <button type="button" className={buttonClass} onClick={() => setCreating('')}>
-              Novo fluxo
+              {t('Novo fluxo')}
             </button>
           ) : (
             <form
@@ -876,15 +877,15 @@ export default function FlowStudioModule() {
             >
               <input
                 autoFocus
-                aria-label="Nome do novo fluxo"
-                placeholder="Nome do fluxo"
+                aria-label={t('Nome do novo fluxo')}
+                placeholder={t('Nome do fluxo')}
                 value={creating}
                 onChange={(e) => setCreating(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && setCreating(null)}
                 className={selectClass}
               />
               <button type="submit" className={buttonClass} disabled={!creating.trim()}>
-                Criar
+                {t('Criar')}
               </button>
             </form>
           )}
@@ -901,7 +902,7 @@ export default function FlowStudioModule() {
             </button>
           ))}
           <select
-            aria-label="Adicionar nó de plugin"
+            aria-label={t('Adicionar nó de plugin')}
             className={selectClass}
             disabled={!flow || contributions.size === 0}
             value=""
@@ -910,24 +911,24 @@ export default function FlowStudioModule() {
               if (c) addNode((f, pos) => newPluginNode(f, c, pos))
             }}
           >
-            <option value="">{contributions.size ? '+ Plugin…' : 'Sem plugins ligados'}</option>
+            <option value="">{contributions.size ? t('+ Plugin…') : t('Sem plugins ligados')}</option>
             {[...contributions].map(([key, c]) => (
               <option key={key} value={key}>
-                {c.title} ({c.kind === 'adapter' ? `adapter ${c.name}` : c.pluginName})
+                {c.title} ({c.kind === 'adapter' ? `adapter ${c.name}` /* i18n-ignore */ : c.pluginName})
               </option>
             ))}
           </select>
           <button type="button" className={buttonClass} disabled={!dirty} onClick={() => void save()}>
-            {dirty ? 'Salvar' : 'Salvo'}
+            {dirty ? t('Salvar') : t('Salvo')}
           </button>
           <span className="flex-1" />
           <select
-            aria-label="Ambiente do fluxo"
+            aria-label={t('Ambiente do fluxo')}
             className={selectClass}
             value={ws.selection.environmentId}
             onChange={(e) => ws.selectEnvironment(e.target.value)}
           >
-            <option value="">Sem ambiente</option>
+            <option value="">{t('Sem ambiente')}</option>
             {ws.workspace?.environments.map((env) => (
               <option key={env.id} value={env.id}>
                 {env.name}
@@ -945,13 +946,12 @@ export default function FlowStudioModule() {
         {(message || counts || (catalog?.ok && !!catalog.value?.issues.length)) && (
           <div className="flex flex-wrap gap-3 border-b border-border px-3 py-1 text-xs">
             {counts && (
-              <span role="status" aria-label="Resumo da execução">
-                {report!.outcome === 'canceled'
-                  ? 'Cancelado'
+              <span role="status" aria-label={t('Resumo da execução')}>
+                {t('{x}: {success} ok, {error} com erro, {skipped} pulados em {durationMs} ms', { x: report!.outcome === 'canceled'
+                  ? t('Cancelado')
                   : report!.outcome === 'success'
-                    ? 'Fluxo ok'
-                    : 'Fluxo com erro'}
-                : {counts.success} ok, {counts.error} com erro, {counts.skipped} pulados em {report!.durationMs} ms
+                    ? t('Fluxo ok')
+                    : t('Fluxo com erro'), success: counts.success, error: counts.error, skipped: counts.skipped, durationMs: report!.durationMs })}
               </span>
             )}
             {firstFailed && flow?.nodes.some((n) => n.id === firstFailed.nodeId) && (
@@ -960,8 +960,7 @@ export default function FlowStudioModule() {
                 onClick={() => setSelectedId(firstFailed.nodeId)}
                 className="rounded text-danger underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
               >
-                Ver o nó com erro: {firstFailed.name}
-                {firstFailed.error && ` (${describeError(firstFailed.error.code).category})`}
+                {t('Ver o nó com erro: {name}{x}', { name: firstFailed.name, x: firstFailed.error && ` (${describeError(firstFailed.error.code).category})` })}
               </button>
             )}
             {message && <span className={message.kind === 'error' ? 'text-danger' : 'text-muted'}>{message.text}</span>}
@@ -989,7 +988,7 @@ export default function FlowStudioModule() {
               disabled={!flow}
               onAdd={(ref, name) => addNode((f, pos) => newEndpointNode(f, ref, name, pos))}
             />
-            <div className="relative min-w-0 flex-1" aria-label="Canvas do fluxo">
+            <div className="relative min-w-0 flex-1" aria-label={t('Canvas do fluxo')}>
               {flow ? (
                 <ReactFlow
                   nodes={rfNodes}
@@ -1023,24 +1022,24 @@ export default function FlowStudioModule() {
                     if (!node) return
                     e.preventDefault()
                     setSelectedId(node.id)
-                    ctx.open(e, `Nó ${node.name}`, nodeEntries(node))
+                    ctx.open(e, t('Nó {name}', { name: node.name }), nodeEntries(node))
                   }}
                   onEdgeContextMenu={(e, edge) => {
                     const fe = (flow.edges ?? []).find((x) => edgeKey(x) === edge.id)
                     if (!fe) return
                     e.preventDefault()
-                    ctx.open(e, 'Ligação', edgeEntries(fe))
+                    ctx.open(e, t('Ligação'), edgeEntries(fe))
                   }}
                   onPaneContextMenu={(e) => {
                     e.preventDefault()
                     const at = canvas.current?.screenToFlowPosition({ x: e.clientX, y: e.clientY })
-                    ctx.open({ x: e.clientX, y: e.clientY }, 'Canvas do fluxo', flowEntries(at))
+                    ctx.open({ x: e.clientX, y: e.clientY }, t('Canvas do fluxo'), flowEntries(at))
                   }}
                   onKeyDown={(e) => {
                     // Shift+F10 e os atalhos do menu no nó focado (o React Flow foca o nó com Tab).
                     const id = (e.target as HTMLElement).closest<HTMLElement>('.react-flow__node')?.dataset['id']
                     const node = id ? flow.nodes.find((n) => n.id === id) : undefined
-                    if (node) ctx.bind(`Nó ${node.name}`, () => nodeEntries(node)).onKeyDown(e)
+                    if (node) ctx.bind(t('Nó {name}', { name: node.name }), () => nodeEntries(node)).onKeyDown(e)
                   }}
                   colorMode="dark"
                   fitView
@@ -1056,13 +1055,13 @@ export default function FlowStudioModule() {
               ) : (
                 <EmptyState
                   icon={<Workflow size={20} aria-hidden />}
-                  title="Nenhum fluxo"
-                  description="Crie um fluxo para começar."
+                  title={t('Nenhum fluxo')}
+                  description={t('Crie um fluxo para começar.')}
                 />
               )}
             </div>
           </div>
-          <InspectorPanel id="flows" title="Inspector do nó" defaultWidth={384}>
+          <InspectorPanel id="flows" title={t('Inspector do nó')} defaultWidth={384}>
             <div className="flex flex-col gap-4 overflow-x-hidden p-3">
               {flow && selected ? (
                 <>
@@ -1094,10 +1093,9 @@ export default function FlowStudioModule() {
                   {flow ? (
                     <>
                       <BaseSettings flow={flow} connectors={connectors} onChange={(next) => updateFlow(() => next)} />
-                      <p className="mt-4">Selecione um nó para editar.</p>
+                      <p className="mt-4">{t('Selecione um nó para editar.')}</p>
                       <p className="mt-2">
-                        Nós ligados rodam em ordem; nós sem dependência entre si rodam em paralelo. A saída de cada um
-                        fica em <code>$nodes.Nome</code> para os seguintes.
+                        {tr('Nós ligados rodam em ordem; nós sem dependência entre si rodam em paralelo. A saída de cada um fica em {code} para os seguintes.', { code: <code>$nodes.Nome</code> })}
                       </p>
                     </>
                   ) : null}

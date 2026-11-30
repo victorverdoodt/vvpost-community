@@ -27,6 +27,7 @@ import { Shortcut } from '../../design-system/navigation/shortcuts'
 import type { NavigateTarget } from '../../lib/navigate'
 import type { OpenRequest } from '../../lib/open-request'
 import { docsMenuItems } from '../../modules/docs/open'
+import { t } from '../../i18n'
 
 // Menus de contexto (botão direito, Shift+F10) das linhas do explorador. Sem estado: o
 // Explorer passa as ações (deps), e os testes conferem os itens sem montar a árvore.
@@ -54,7 +55,7 @@ export interface ExplorerMenuDeps {
 /** O que dá para criar pelo menu de uma seção. */
 export type NewKind = 'request' | 'connector' | 'endpoint' | 'scenario' | 'flow' | 'environment' | 'markdown' | 'diagram'
 
-const open = (run: () => void): ContextMenuItem => ({ id: 'open', label: 'Abrir', run })
+const open = (run: () => void): ContextMenuItem => ({ id: 'open', label: t('Abrir'), run })
 const copyItem = (id: string, label: string, text: string, done: string, d: ExplorerMenuDeps, shortcut?: string): ContextMenuItem => ({
   id,
   label,
@@ -64,37 +65,37 @@ const copyItem = (id: string, label: string, text: string, done: string, d: Expl
 })
 const revealItem = (path: string, d: ExplorerMenuDeps): ContextMenuItem => ({
   id: 'reveal',
-  label: 'Revelar o arquivo',
+  label: t('Revelar o arquivo'),
   icon: ic(FolderOpen),
   shortcut: Shortcut.reveal,
   run: () => d.reveal(path)
 })
-const deleteItem = (run: () => void): ContextMenuItem => ({ id: 'delete', label: 'Excluir…', icon: ic(Trash2), danger: true, shortcut: Shortcut.remove, run })
+const deleteItem = (run: () => void): ContextMenuItem => ({ id: 'delete', label: t('Excluir…'), icon: ic(Trash2), danger: true, shortcut: Shortcut.remove, run })
 
 export function connectorMenu(c: CatalogConnector, onOpen: () => void, d: ExplorerMenuDeps): ContextMenuEntries {
   const editable = !c.shared && !c.asFlow
   return [
     open(onOpen),
-    { id: 'catalog', label: 'Abrir no Catálogo', icon: ic(Network), run: () => d.navigate({ module: 'catalog', connectorId: c.id }) },
+    { id: 'catalog', label: t('Abrir no Catálogo'), icon: ic(Network), run: () => d.navigate({ module: 'catalog', connectorId: c.id }) },
     {
       id: 'quick',
-      label: 'Nova requisição no conector',
+      label: t('Nova requisição no conector'),
       icon: ic(Zap),
       disabled: !!c.error,
       run: () => d.openQuick({ method: 'GET', url: '', headers: [], body: '', connectorId: c.id, environmentId: null })
     },
-    { id: 'tests', label: 'Abrir os cenários em Tests', icon: ic(FlaskConical), run: () => d.navigate({ module: 'scenarios', connectorId: c.id }) },
+    { id: 'tests', label: t('Abrir os cenários em Tests'), icon: ic(FlaskConical), run: () => d.navigate({ module: 'scenarios', connectorId: c.id }) },
     separator,
-    copyItem('copy-id', 'Copiar o id', c.id, 'Id copiado', d, Shortcut.copy),
+    copyItem('copy-id', t('Copiar o id'), c.id, t('Id copiado'), d, Shortcut.copy),
     !!c.file && !c.shared && revealItem(c.file, d),
     separator,
     editable &&
       deleteItem(() =>
         d.remove({
-          title: `Excluir o conector ${c.name}?`,
-          message: `O arquivo ${c.file ?? c.id} (e a documentação .md ao lado) é apagado do workspace. Dá para recuperar pelo Git.`,
+          title: t('Excluir o conector {name}?', { name: c.name }),
+          message: t('O arquivo {x1} (e a documentação .md ao lado) é apagado do workspace. Dá para recuperar pelo Git.', { x1: c.file ?? c.id }),
           ops: [{ op: 'deleteConnector', id: c.id }],
-          done: `Conector ${c.name} excluído.`
+          done: t('Conector {name} excluído.', { name: c.name })
         })
       ),
     separator,
@@ -109,41 +110,41 @@ export function endpointMenu(c: CatalogConnector, e: Endpoint, onOpen: () => voi
     open(onOpen),
     {
       id: 'quick',
-      label: 'Abrir no Quick Request',
+      label: t('Abrir no Quick Request'),
       icon: ic(SquarePlus),
       run: () => d.openQuick({ method: e.method, url: e.path, headers: [], body: '', connectorId: c.id, environmentId: null, endpointId: e.id })
     },
-    !c.shared && { id: 'catalog', label: 'Abrir no Catálogo', icon: ic(Network), run: () => d.navigate({ module: 'catalog', connectorId: c.id, endpointId: e.id }) },
+    !c.shared && { id: 'catalog', label: t('Abrir no Catálogo'), icon: ic(Network), run: () => d.navigate({ module: 'catalog', connectorId: c.id, endpointId: e.id }) },
     {
       id: 'run',
-      label: 'Executar os cenários',
+      label: t('Executar os cenários'),
       icon: ic(Play),
       disabled: !e.scenarios.length,
       run: () => d.navigate({ module: 'scenarios', connectorId: c.id, endpointId: e.id, action: 'run' })
     },
     !c.shared && {
       id: 'new-scenario',
-      label: 'Novo cenário',
+      label: t('Novo cenário'),
       icon: ic(FlaskConical),
       run: () => d.navigate({ module: 'scenarios', connectorId: c.id, endpointId: e.id, action: 'new' })
     },
     separator,
-    copyItem('copy-path', 'Copiar o caminho', e.path, 'Caminho copiado', d, Shortcut.copy),
-    copyItem('copy-id', 'Copiar o id', e.id, 'Id copiado', d),
+    copyItem('copy-path', t('Copiar o caminho'), e.path, t('Caminho copiado'), d, Shortcut.copy),
+    copyItem('copy-id', t('Copiar o id'), e.id, t('Id copiado'), d),
     !!file && !c.shared && revealItem(file, d),
     separator,
     !c.shared &&
       (e.flowFile ? !!flowId : !c.asFlow) &&
       deleteItem(() =>
         d.remove({
-          title: `Excluir o endpoint ${e.name}?`,
+          title: t('Excluir o endpoint {name}?', { name: e.name }),
           message: e.flowFile
-            ? `O fluxo ${e.flowFile} é apagado do workspace. Dá para recuperar pelo Git.`
+            ? t('O fluxo {flowFile} é apagado do workspace. Dá para recuperar pelo Git.', { flowFile: e.flowFile })
             : e.scenarios.length
-              ? `Os ${e.scenarios.length} cenários dele vão junto.`
+              ? t('Os {length} cenários dele vão junto.', { length: e.scenarios.length })
               : undefined,
           ops: e.flowFile ? [{ op: 'deleteFlow', id: flowId! }] : [{ op: 'deleteEndpoint', connectorId: c.id, endpointId: e.id }],
-          done: `Endpoint ${e.name} excluído.`
+          done: t('Endpoint {name} excluído.', { name: e.name })
         })
       ),
     separator,
@@ -155,18 +156,18 @@ export function scenarioMenu(c: CatalogConnector, e: Endpoint, s: { id: string; 
   const at = { module: 'scenarios', connectorId: c.id, endpointId: e.id, scenarioId: s.id } as const
   return [
     open(onOpen),
-    { id: 'run', label: 'Executar', icon: ic(Play), run: () => d.navigate({ ...at, action: 'run' }) },
-    !c.shared && { id: 'edit', label: 'Editar em Tests', icon: ic(FlaskConical), run: () => d.navigate({ ...at, action: 'edit' }) },
+    { id: 'run', label: t('Executar'), icon: ic(Play), run: () => d.navigate({ ...at, action: 'run' }) },
+    !c.shared && { id: 'edit', label: t('Editar em Tests'), icon: ic(FlaskConical), run: () => d.navigate({ ...at, action: 'edit' }) },
     separator,
-    copyItem('copy-id', 'Copiar o id', s.id, 'Id copiado', d, Shortcut.copy),
+    copyItem('copy-id', t('Copiar o id'), s.id, t('Id copiado'), d, Shortcut.copy),
     separator,
     !c.shared &&
       !e.flowFile &&
       deleteItem(() =>
         d.remove({
-          title: `Excluir o cenário ${s.name}?`,
+          title: t('Excluir o cenário {name}?', { name: s.name }),
           ops: [{ op: 'deleteScenario', connectorId: c.id, endpointId: e.id, scenarioId: s.id }],
-          done: `Cenário ${s.name} excluído.`
+          done: t('Cenário {name} excluído.', { name: s.name })
         })
       ),
     separator,
@@ -177,18 +178,18 @@ export function scenarioMenu(c: CatalogConnector, e: Endpoint, s: { id: string; 
 export function flowMenu(flow: { id: string; name: string }, file: string, onOpen: () => void, d: ExplorerMenuDeps): ContextMenuEntries {
   return [
     open(onOpen),
-    { id: 'canvas', label: 'Abrir no canvas', icon: ic(Workflow), run: () => d.navigate({ module: 'flows', flowId: flow.id }) },
+    { id: 'canvas', label: t('Abrir no canvas'), icon: ic(Workflow), run: () => d.navigate({ module: 'flows', flowId: flow.id }) },
     separator,
-    copyItem('copy-path', 'Copiar o caminho', file, 'Caminho copiado', d, Shortcut.copy),
-    copyItem('copy-id', 'Copiar o id', flow.id, 'Id copiado', d),
+    copyItem('copy-path', t('Copiar o caminho'), file, t('Caminho copiado'), d, Shortcut.copy),
+    copyItem('copy-id', t('Copiar o id'), flow.id, t('Id copiado'), d),
     revealItem(file, d),
     separator,
     deleteItem(() =>
       d.remove({
-        title: `Excluir o fluxo ${flow.name}?`,
-        message: `O arquivo ${file} é apagado do workspace. Dá para recuperar pelo Git.`,
+        title: t('Excluir o fluxo {name}?', { name: flow.name }),
+        message: t('O arquivo {file} é apagado do workspace. Dá para recuperar pelo Git.', { file }),
         ops: [{ op: 'deleteFlow', id: flow.id }],
-        done: `Fluxo ${flow.name} excluído.`
+        done: t('Fluxo {name} excluído.', { name: flow.name })
       })
     )
   ]
@@ -196,16 +197,16 @@ export function flowMenu(flow: { id: string; name: string }, file: string, onOpe
 
 export function environmentMenu(env: { id: string; name: string }, onOpen: () => void, d: ExplorerMenuDeps): ContextMenuEntries {
   return [
-    { id: 'open', label: 'Abrir os segredos', run: onOpen },
+    { id: 'open', label: t('Abrir os segredos'), run: onOpen },
     separator,
-    copyItem('copy-id', 'Copiar o id', env.id, 'Id copiado', d, Shortcut.copy),
+    copyItem('copy-id', t('Copiar o id'), env.id, t('Id copiado'), d, Shortcut.copy),
     separator,
     deleteItem(() =>
       d.remove({
-        title: `Excluir o ambiente ${env.name}?`,
-        message: 'O arquivo do ambiente é apagado, com as variáveis. Os valores do vault local continuam guardados.',
+        title: t('Excluir o ambiente {name}?', { name: env.name }),
+        message: t('O arquivo do ambiente é apagado, com as variáveis. Os valores do vault local continuam guardados.'),
         ops: [{ op: 'deleteEnvironment', id: env.id }],
-        done: `Ambiente ${env.name} excluído.`
+        done: t('Ambiente {name} excluído.', { name: env.name })
       })
     )
   ]
@@ -216,8 +217,8 @@ export function fileMenu(file: string, onOpen: () => void, d: ExplorerMenuDeps):
   return [
     open(onOpen),
     separator,
-    { id: 'rename', label: 'Renomear…', icon: ic(Pencil), shortcut: Shortcut.rename, run: () => d.renameFile(file) },
-    copyItem('copy-path', 'Copiar o caminho', file, 'Caminho copiado', d, Shortcut.copy),
+    { id: 'rename', label: t('Renomear…'), icon: ic(Pencil), shortcut: Shortcut.rename, run: () => d.renameFile(file) },
+    copyItem('copy-path', t('Copiar o caminho'), file, t('Caminho copiado'), d, Shortcut.copy),
     revealItem(file, d),
     separator,
     deleteItem(() => d.removeFile(file))
@@ -263,34 +264,34 @@ const newItem = (id: string, label: string, icon: LucideIcon, kind: NewKind, d: 
 export function sectionMenu(section: ExplorerSection, s: SectionMenuContext, d: ExplorerMenuDeps): ContextMenuEntries {
   const own: ContextMenuEntries = {
     connectors: [
-      newItem('new-connector', 'Novo fluxo-base (conector)', Network, 'connector', d),
-      newItem('new-endpoint', 'Nova requisição de uma base (endpoint)', Route, 'endpoint', d),
-      newItem('new-scenario', 'Novo cenário de teste', FlaskConical, 'scenario', d),
-      newItem('new-request', 'Nova requisição no Quick Request', Zap, 'request', d),
+      newItem('new-connector', t('Novo fluxo-base (conector)'), Network, 'connector', d),
+      newItem('new-endpoint', t('Nova requisição de uma base (endpoint)'), Route, 'endpoint', d),
+      newItem('new-scenario', t('Novo cenário de teste'), FlaskConical, 'scenario', d),
+      newItem('new-request', t('Nova requisição no Quick Request'), Zap, 'request', d),
       separator,
-      !!s.legacy && !!s.convert && { id: 'convert', label: 'Converter para fluxos…', icon: ic(ArrowRightLeft), run: s.convert },
+      !!s.legacy && !!s.convert && { id: 'convert', label: t('Converter para fluxos…'), icon: ic(ArrowRightLeft), run: s.convert },
       !!s.unused &&
         !!s.toggleUnused && {
           id: 'unused',
-          label: `${s.showUnused ? 'Esconder' : 'Mostrar'} ${s.unused} do Compartilhado sem uso aqui`,
+          label: s.showUnused ? t('Esconder {n} do Compartilhado sem uso aqui', { n: s.unused }) : t('Mostrar {n} do Compartilhado sem uso aqui', { n: s.unused }),
           icon: ic(Boxes),
           run: s.toggleUnused
         },
-      !!s.expandAll && { id: 'expand-all', label: 'Expandir tudo', icon: ic(ChevronsUpDown), run: s.expandAll },
-      !!s.collapseAll && { id: 'collapse-all', label: 'Recolher tudo', icon: ic(ChevronsDownUp), run: s.collapseAll }
+      !!s.expandAll && { id: 'expand-all', label: t('Expandir tudo'), icon: ic(ChevronsUpDown), run: s.expandAll },
+      !!s.collapseAll && { id: 'collapse-all', label: t('Recolher tudo'), icon: ic(ChevronsDownUp), run: s.collapseAll }
     ],
-    flows: [newItem('new-flow', 'Novo fluxo', Workflow, 'flow', d)],
+    flows: [newItem('new-flow', t('Novo fluxo'), Workflow, 'flow', d)],
     environments: [
-      newItem('new-environment', 'Novo ambiente', KeyRound, 'environment', d),
+      newItem('new-environment', t('Novo ambiente'), KeyRound, 'environment', d),
       separator,
-      { id: 'secrets', label: 'Abrir os segredos', icon: ic(KeyRound), run: () => d.navigate({ module: 'secrets' }) }
+      { id: 'secrets', label: t('Abrir os segredos'), icon: ic(KeyRound), run: () => d.navigate({ module: 'secrets' }) }
     ],
     docs: [
-      newItem('new-markdown', 'Novo documento', BookOpen, 'markdown', d),
+      newItem('new-markdown', t('Novo documento'), BookOpen, 'markdown', d),
       separator,
       ...docsMenuItems({ kind: 'project' })
     ],
-    diagrams: [newItem('new-diagram', 'Novo diagrama', Shapes, 'diagram', d)],
+    diagrams: [newItem('new-diagram', t('Novo diagrama'), Shapes, 'diagram', d)],
     brand: []
   }[section]
   return [
@@ -298,12 +299,12 @@ export function sectionMenu(section: ExplorerSection, s: SectionMenuContext, d: 
     separator,
     {
       id: 'reveal-folder',
-      label: `Revelar a pasta ${SECTION_FOLDER[section]}/`,
+      label: t('Revelar a pasta {x1}/', { x1: SECTION_FOLDER[section] }),
       icon: ic(FolderOpen),
       run: () => d.reveal(SECTION_FOLDER[section])
     },
     separator,
-    { id: 'toggle', label: s.collapsed ? 'Expandir a seção' : 'Recolher a seção', run: s.toggle },
-    { id: 'reload', label: 'Recarregar', icon: ic(RefreshCw), run: s.reload }
+    { id: 'toggle', label: s.collapsed ? t('Expandir a seção') : t('Recolher a seção'), run: s.toggle },
+    { id: 'reload', label: t('Recarregar'), icon: ic(RefreshCw), run: s.reload }
   ]
 }

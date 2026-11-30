@@ -1206,7 +1206,7 @@ function SentRequestBar({ sent }: { sent: SentRequest }) {
 }
 
 export const AUTH_LABEL: Record<AuthUsage['type'], string> = {
-  bearer: 'Token fixo',
+  bearer: t('Token fixo'),
   apiKey: 'API key',
   basic: 'Basic',
   oauth2: 'OAuth2',

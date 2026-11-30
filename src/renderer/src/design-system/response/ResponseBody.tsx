@@ -355,7 +355,7 @@ export default function ResponseBody(props: {
           <input
             aria-label={display.filterable === 'jsonpath' ? t('Filtro JSONPath') : t('Filtro XPath')}
             aria-invalid={display.filterError ? true : undefined}
-            placeholder={display.filterable === 'jsonpath' ? '$.data[*].id' : '//item/name'}
+            placeholder={display.filterable === 'jsonpath' ? '$.data[*].id' /* i18n-ignore */ : '//item/name'}
             className={`${controlClass} h-6 flex-1 font-mono ${display.filterError ? 'border-warning' : ''}`}
             value={filter}
             autoFocus

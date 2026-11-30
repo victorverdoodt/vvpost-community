@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { MissingSecret, WorkspaceState } from '@shared/ipc'
 import { buttonClass as buttonClassFor } from '../../design-system'
+import { t } from '../../i18n'
 
 const buttonClass = buttonClassFor('secondary', 'md')
 const primaryClass = buttonClassFor('primary', 'md')
@@ -47,17 +48,16 @@ export function SecretsWizard(props: {
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface/80 p-6">
       <div
         role="dialog"
-        aria-label="Configurar segredos"
+        aria-label={t('Configurar segredos')}
         className="flex max-h-full w-full max-w-xl flex-col rounded-lg border border-border bg-panel shadow-xl"
       >
         <header className="border-b border-border px-5 py-4">
           <div className="text-xs text-muted">
-            Passo {step + 1} de {steps.length}
+            {t('Passo {x} de {length}', { x: step + 1, length: steps.length })}
           </div>
-          <h2 className="mt-1 text-base font-semibold">Segredos de {current[0]?.environmentName}</h2>
+          <h2 className="mt-1 text-base font-semibold">{t('Segredos de {environmentName}', { environmentName: current[0]?.environmentName })}</h2>
           <p className="mt-1 text-xs text-muted">
-            Este workspace usa segredos que não vão para o Git. Os valores ficam só nesta máquina, em{' '}
-            cofre local, cifrado e fora da pasta do projeto. Deixe em branco para preencher depois.
+            {t('Este workspace usa segredos que não vão para o Git. Os valores ficam só nesta máquina, em cofre local, cifrado e fora da pasta do projeto. Deixe em branco para preencher depois.')}
           </p>
         </header>
         <div className="flex min-h-0 flex-col gap-4 overflow-auto px-5 py-4">
@@ -69,7 +69,7 @@ export function SecretsWizard(props: {
                 type={reveal ? 'text' : 'password'}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder={m.placeholder ?? 'Valor do segredo'}
+                placeholder={m.placeholder ?? t('Valor do segredo')}
                 value={values[key(m)] ?? ''}
                 onChange={(e) => setValues((v) => ({ ...v, [key(m)]: e.target.value }))}
                 className="rounded-md border border-border bg-surface px-3 py-2 font-mono text-sm outline-none focus:border-accent"
@@ -78,29 +78,29 @@ export function SecretsWizard(props: {
           ))}
           <label className="flex items-center gap-2 text-xs text-muted">
             <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} />
-            Mostrar valores
+            {t('Mostrar valores')}
           </label>
         </div>
         <footer className="flex items-center gap-2 border-t border-border px-5 py-3">
           <span className="text-xs text-muted">
-            {filled} de {props.missing.length} preenchido(s)
+            {t('{filled} de {length} preenchido(s)', { filled, length: props.missing.length })}
           </span>
           <div className="ml-auto flex gap-2">
             <button type="button" className={buttonClass} disabled={busy} onClick={() => props.onDone(null)}>
-              Depois
+              {t('Depois')}
             </button>
             {step > 0 && (
               <button type="button" className={buttonClass} disabled={busy} onClick={() => setStep(step - 1)}>
-                Voltar
+                {t('Voltar')}
               </button>
             )}
             {last ? (
               <button type="button" className={primaryClass} disabled={busy} onClick={() => void finish()}>
-                Concluir
+                {t('Concluir')}
               </button>
             ) : (
               <button type="button" className={primaryClass} onClick={() => setStep(step + 1)}>
-                Próximo
+                {t('Próximo')}
               </button>
             )}
           </div>

@@ -23,6 +23,7 @@ import {
   type ExplorerSection,
   type SectionMenuContext
 } from './explorer-menus'
+import { t } from '../../i18n'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -64,7 +65,7 @@ function Row(props: {
       style={{ paddingLeft: 4 + props.depth * 12 }}
     >
       {props.onToggle ? (
-        <button type="button" tabIndex={-1} aria-label={props.expanded ? 'Recolher' : 'Expandir'} onClick={props.onToggle} className="flex h-5 w-4 shrink-0 items-center justify-center text-faint hover:text-fg">
+        <button type="button" tabIndex={-1} aria-label={props.expanded ? t('Recolher') : t('Expandir')} onClick={props.onToggle} className="flex h-5 w-4 shrink-0 items-center justify-center text-faint hover:text-fg">
           {props.expanded ? <ChevronDown size={12} aria-hidden /> : <ChevronRight size={12} aria-hidden />}
         </button>
       ) : (
@@ -103,29 +104,29 @@ async function convertToFlows(confirm: ReturnType<typeof usePromptDialog>['confi
     const why = plan?.skipped.map((s) => `${s.id}: ${s.reason}`).join('; ')
     return { message: `Nada a converter${why ? ` (${why})` : ''}.`, tone: 'warning' }
   }
-  const skipped = plan.skipped.length ? ` Ficam como estão: ${plan.skipped.map((s) => `${s.id} (${s.reason})`).join(', ')}.` : ''
+  const skipped = plan.skipped.length ? t(' Ficam como estão: {x1}.', { x1: plan.skipped.map((s) => `${s.id} (${s.reason})`).join(', ') }) : ''
   const parts = [
     ...(plan.converted.length
-      ? [`${plan.converted.length} conector(es) viram fluxos-base, um arquivo por requisição em flows/<conector>/: ${plan.converted.join(', ')}. As requisições, a herança e a documentação continuam iguais.`]
+      ? [t('{length} conector(es) viram fluxos-base, um arquivo por requisição em flows/<conector>/: {x2}. As requisições, a herança e a documentação continuam iguais.', { length: plan.converted.length, x2: plan.converted.join(', ') })]
       : []),
     ...(schemas.length
-      ? [`${schemas.length} schema(s) copiado(s) em vários endpoints viram compartilhados em schemas/ (${schemas.map((s) => s.name).join(', ')}): editar um muda todos os usos.`]
+      ? [t('{length} schema(s) copiado(s) em vários endpoints viram compartilhados em schemas/ ({x2}): editar um muda todos os usos.', { length: schemas.length, x2: schemas.map((s) => s.name).join(', ') })]
       : [])
   ]
   const ok = await confirm({
-    title: 'Converter para fluxos',
+    title: t('Converter para fluxos'),
     message: `${parts.join(' ')}${skipped}`,
-    confirmLabel: 'Converter'
+    confirmLabel: t('Converter')
   })
   if (!ok) return null
   const done = await window.vvpost.migrateProject(false)
   if (!done.ok) return { message: done.message, tone: 'danger' }
-  if (done.value?.errors.length) return { message: `Nada foi gravado: ${done.value.errors.join('; ')}`, tone: 'danger' }
+  if (done.value?.errors.length) return { message: t('Nada foi gravado: {errors}', { errors: done.value.errors.join('; ') }), tone: 'danger' }
   const summary = [
-    ...(plan.converted.length ? [`${plan.converted.length} conector(es) convertido(s) em fluxos`] : []),
-    ...(schemas.length ? [`${schemas.length} schema(s) compartilhado(s)`] : [])
+    ...(plan.converted.length ? [t('{length} conector(es) convertido(s) em fluxos', { length: plan.converted.length })] : []),
+    ...(schemas.length ? [t('{n} schema(s) compartilhado(s)', { n: schemas.length })] : [])
   ]
-  return { message: `${summary.join(' e ')}.`, tone: 'success' }
+  return { message: `${summary.join(t(' e '))}.`, tone: 'success' }
 }
 
 const CONVERT_LATER_KEY = 'vvpost.explorer.convertLater'
@@ -208,7 +209,7 @@ export default function Explorer(props: {
   const toggleBase = flip(setClosed)
 
   const q = filter.trim().toLowerCase()
-  const hit = (...texts: (string | undefined)[]) => !q || texts.some((t) => t?.toLowerCase().includes(q))
+  const hit = (...texts: (string | undefined)[]) => !q || texts.some((text) => text?.toLowerCase().includes(q))
   const connectors = useMemo(
     () =>
       (ws.workspace?.connectors ?? []).flatMap((c) => {
@@ -259,9 +260,9 @@ export default function Explorer(props: {
   // e não "Nenhum workspace aberto" com o botão de abrir outro.
   if (!ws.result) {
     return (
-      <aside aria-label="Explorador do projeto" aria-busy="true" className="flex h-full w-full flex-col gap-3 bg-panel p-3 text-xs">
+      <aside aria-label={t('Explorador do projeto')} aria-busy="true" className="flex h-full w-full flex-col gap-3 bg-panel p-3 text-xs">
         <p role="status" className="text-muted">
-          Carregando o workspace…
+          {t('Carregando o workspace…')}
         </p>
       </aside>
     )
@@ -269,10 +270,10 @@ export default function Explorer(props: {
 
   if (!ws.workspace) {
     return (
-      <aside aria-label="Explorador do projeto" className="flex h-full w-full flex-col gap-3 bg-panel p-3 text-xs">
-        <p className="text-muted">Nenhum workspace aberto.</p>
+      <aside aria-label={t('Explorador do projeto')} className="flex h-full w-full flex-col gap-3 bg-panel p-3 text-xs">
+        <p className="text-muted">{t('Nenhum workspace aberto.')}</p>
         <Button size="sm" icon={<FolderOpen size={14} aria-hidden />} onClick={ws.open}>
-          Abrir workspace…
+          {t('Abrir workspace…')}
         </Button>
       </aside>
     )
@@ -311,7 +312,7 @@ export default function Explorer(props: {
 
   // Um fluxo de um nó abre na visão Simples (Quick Request), a menos que já esteja aberto no canvas.
   const openFlow = ({ file, flow, version }: FlowCatalog['flows'][number]) => {
-    const inCanvas = tabSource('flows')?.tabs.some((t) => t.id === flow.id)
+    const inCanvas = tabSource('flows')?.tabs.some((tab) => tab.id === flow.id)
     if (inCanvas || !openFlowAsRequest(flow, { file, version }, 'explorer')) navigate({ module: 'flows', flowId: flow.id })
   }
 
@@ -330,10 +331,10 @@ export default function Explorer(props: {
   const deps: ExplorerMenuDeps = {
     navigate,
     openQuick: openInQuickRequest,
-    copy: (text, what) => void navigator.clipboard.writeText(text).then(() => notify(`${what} na área de transferência.`, 'success')),
+    copy: (text, what) => void navigator.clipboard.writeText(text).then(() => notify(t('{what} na área de transferência.', { what }), 'success')),
     reveal: (path) => void window.vvpost.revealInFolder({ workspacePath: path }).then((r) => !r.ok && notify(r.message, 'danger')),
     remove: async ({ title, message, ops, done }) => {
-      if (!(await dialog.confirm({ title, message, confirmLabel: 'Excluir', danger: true }))) return
+      if (!(await dialog.confirm({ title, message, confirmLabel: t('Excluir'), danger: true }))) return
       const r = await window.vvpost.editProject(ops)
       if (!r.ok) return notify(r.message, 'danger')
       notify(done, 'success')
@@ -344,32 +345,32 @@ export default function Explorer(props: {
     renameFile: async (file) => {
       const ext = file.slice(file.lastIndexOf('.'))
       const to = await dialog.prompt({
-        title: 'Renomear',
-        message: 'O caminho é relativo ao workspace; mudar a pasta move o arquivo. Os {{> include}} que apontam para o nome antigo não mudam.',
-        label: 'Novo caminho',
+        title: t('Renomear'),
+        message: t('O caminho é relativo ao workspace; mudar a pasta move o arquivo. Os {{> include}} que apontam para o nome antigo não mudam.'),
+        label: t('Novo caminho'),
         initial: file,
-        confirmLabel: 'Renomear',
-        validate: (v) => (v.toLowerCase().endsWith(ext.toLowerCase()) ? undefined : `O nome precisa terminar em ${ext}.`)
+        confirmLabel: t('Renomear'),
+        validate: (v) => (v.toLowerCase().endsWith(ext.toLowerCase()) ? undefined : t('O nome precisa terminar em {ext}.', { ext }))
       })
       if (!to || to === file) return
       const r = await window.vvpost.renameDocsFile({ from: file, to })
       if (!r.ok) return notify(r.message, 'danger')
       closeDocTab(fileRef(file))
-      notify(`Renomeado para ${r.value.file}.`, 'success')
+      notify(t('Renomeado para {file}.', { file: r.value.file }), 'success')
       afterFileChange()
     },
     removeFile: async (file) => {
       const ok = await dialog.confirm({
-        title: `Excluir ${file.slice(file.lastIndexOf('/') + 1)}?`,
-        message: `O arquivo ${file} é apagado do workspace. Dá para recuperar pelo Git.`,
-        confirmLabel: 'Excluir',
+        title: t('Excluir {x1}?', { x1: file.slice(file.lastIndexOf('/') + 1) }),
+        message: t('O arquivo {file} é apagado do workspace. Dá para recuperar pelo Git.', { file }),
+        confirmLabel: t('Excluir'),
         danger: true
       })
       if (!ok) return
       const r = await window.vvpost.deleteDocsFile(file)
       if (!r.ok) return notify(r.message, 'danger')
       closeDocTab(fileRef(file))
-      notify(`${file} excluído.`, 'success')
+      notify(t('{file} excluído.', { file }), 'success')
       afterFileChange()
     },
     create: (kind) => {
@@ -399,15 +400,15 @@ export default function Explorer(props: {
           label={
             <>
               {c.name}
-              {c.shared && <span className="ml-1.5 text-[10px] text-faint">compartilhado</span>}
+              {c.shared && <span className="ml-1.5 text-[10px] text-faint">{t('compartilhado')}</span>}
             </>
           }
-          title={`${c.id}${c.file ? ` · ${c.file}` : ''}${c.shared ? ` · compartilhado (${c.shared}), só leitura` : ''}${c.error ? ` · ${c.error}` : ''}`}
+          title={`${c.id}${c.file ? ` · ${c.file}` : ''}${c.shared ? t(' · compartilhado ({shared}), só leitura', { shared: c.shared }) : ''}${c.error ? ` · ${c.error}` : ''}`}
           active={doc?.kind === 'connector' && doc.connectorId === c.id}
           expanded={open}
           onToggle={kids.length ? () => toggleBase(c.id) : c.endpoints.length ? () => toggle(c.id) : undefined}
           onOpen={() => openDoc({ kind: 'connector', connectorId: c.id })}
-          menu={ctx.bind(`Conector ${c.name}`, () => connectorMenu(c, () => openDoc({ kind: 'connector', connectorId: c.id }), deps))}
+          menu={ctx.bind(t('Conector {name}', { name: c.name }), () => connectorMenu(c, () => openDoc({ kind: 'connector', connectorId: c.id }), deps))}
         />
         {open && kids.map((k) => connectorRow(k, depth + 1))}
         {open &&
@@ -438,7 +439,7 @@ export default function Explorer(props: {
                       label={s.name}
                       active={doc?.kind === 'scenario' && doc.connectorId === c.id && doc.endpointId === e.id && doc.scenarioId === s.id}
                       onOpen={() => openDoc({ kind: 'scenario', connectorId: c.id, endpointId: e.id, scenarioId: s.id })}
-                      menu={ctx.bind(`Cenário ${s.name}`, () =>
+                      menu={ctx.bind(t('Cenário {name}', { name: s.name }), () =>
                         scenarioMenu(c, e, s, () => openDoc({ kind: 'scenario', connectorId: c.id, endpointId: e.id, scenarioId: s.id }), deps)
                       )}
                     />
@@ -452,14 +453,14 @@ export default function Explorer(props: {
   const envs = ws.workspace.environments.filter((e) => hit(e.name, e.id))
 
   return (
-    <aside aria-label="Explorador do projeto" className="flex h-full w-full flex-col bg-panel">
+    <aside aria-label={t('Explorador do projeto')} className="flex h-full w-full flex-col bg-panel">
       <div className={cx('flex h-9 shrink-0 items-center gap-1 border-b border-border pr-1', props.dock ? 'pl-1' : 'pl-3')} {...props.headerMenu}>
         {props.dock}
         <span className="min-w-0 flex-1 truncate text-[11px] font-medium tracking-wide text-faint uppercase" title={ws.workspace.dir}>
-          Explorador
+          {t('Explorador')}
         </span>
         <IconButton
-          label="Recarregar"
+          label={t('Recarregar')}
           onClick={() => {
             ws.reload()
             loadFiles()
@@ -467,8 +468,8 @@ export default function Explorer(props: {
         >
           <RefreshCw {...icon} />
         </IconButton>
-        <Button size="sm" variant="primary" icon={<Plus size={14} aria-hidden />} onClick={showNewItem} title="Criar novo (Ctrl+Shift+N)">
-          Novo
+        <Button size="sm" variant="primary" icon={<Plus size={14} aria-hidden />} onClick={showNewItem} title={t('Criar novo (Ctrl+Shift+N)')}>
+          {t('Novo')}
         </Button>
       </div>
       <label className="mx-2 mt-2 flex h-7 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface px-2 text-xs text-muted focus-within:border-accent">
@@ -477,30 +478,30 @@ export default function Explorer(props: {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={(e) => e.key === 'Escape' && setFilter('')}
-          placeholder="Filtrar"
-          aria-label="Filtrar o explorador"
+          placeholder={t('Filtrar')}
+          aria-label={t('Filtrar o explorador')}
           className="min-w-0 flex-1 bg-transparent outline-none"
         />
       </label>
       {legacy > 0 && (
         <div className="mx-2 mt-2 flex shrink-0 flex-col gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface p-2 text-xs text-muted">
           <p>
-            {legacy} conector(es) no formato antigo. Em fluxos, a autenticação e cada requisição viram um arquivo que herda da base.
+            {t('{legacy} conector(es) no formato antigo. Em fluxos, a autenticação e cada requisição viram um arquivo que herda da base.', { legacy })}
           </p>
           <div className="flex gap-1.5">
             <Button size="sm" icon={<ArrowRightLeft size={14} aria-hidden />} onClick={() => void convert()} disabled={converting}>
-              Converter para fluxos
+              {t('Converter para fluxos')}
             </Button>
-            <Button size="sm" variant="ghost" onClick={postpone} title="Depois, pela paleta (Ctrl+K): Converter conectores para fluxos">
-              Agora não
+            <Button size="sm" variant="ghost" onClick={postpone} title={t('Depois, pela paleta (Ctrl+K): Converter conectores para fluxos')}>
+              {t('Agora não')}
             </Button>
           </div>
         </div>
       )}
-      <div role="tree" aria-label="Arquivos do projeto" className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+      <div role="tree" aria-label={t('Arquivos do projeto')} className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
         {section(
           'connectors',
-          'Conectores',
+          t('Conectores'),
           visible.length,
           <>
             {tree.roots.map((c) => connectorRow(c, 0))}
@@ -509,11 +510,11 @@ export default function Explorer(props: {
                 type="button"
                 onClick={() => setShowUnused((v) => !v)}
                 aria-expanded={showUnused}
-                title="Bases do Compartilhado que nenhum conector deste projeto herda"
+                title={t('Bases do Compartilhado que nenhum conector deste projeto herda')}
                 className="flex h-7 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-left text-[11px] text-faint hover:bg-elevated hover:text-fg"
               >
                 <Boxes {...icon} />
-                {showUnused ? 'Esconder' : 'Mostrar'} {unused.size} do Compartilhado sem uso aqui
+                {showUnused ? t('Esconder {n} do Compartilhado sem uso aqui', { n: unused.size }) : t('Mostrar {n} do Compartilhado sem uso aqui', { n: unused.size })}
               </button>
             )}
           </>,
@@ -535,7 +536,7 @@ export default function Explorer(props: {
         )}
         {section(
           'flows',
-          'Fluxos',
+          t('Fluxos'),
           flowList.length,
           flowList.map(({ file, flow }) => (
             <Row
@@ -546,13 +547,13 @@ export default function Explorer(props: {
               title={file}
               active={props.activeFlowId === flow.id}
               onOpen={() => openFlow({ file, flow })}
-              menu={ctx.bind(`Fluxo ${flow.name}`, () => flowMenu(flow, file, () => openFlow({ file, flow }), deps))}
+              menu={ctx.bind(t('Fluxo {name}', { name: flow.name }), () => flowMenu(flow, file, () => openFlow({ file, flow }), deps))}
             />
           ))
         )}
         {section(
           'environments',
-          'Ambientes',
+          t('Ambientes'),
           envs.length,
           envs.map((e) => (
             <Row
@@ -560,16 +561,16 @@ export default function Explorer(props: {
               depth={0}
               icon={<KeyRound {...icon} className={e.missingSecrets.length ? 'text-warning' : undefined} />}
               label={e.name}
-              title={e.missingSecrets.length ? `${e.missingSecrets.length} segredo(s) pendente(s)` : e.id}
+              title={e.missingSecrets.length ? t('{length} segredo(s) pendente(s)', { length: e.missingSecrets.length }) : e.id}
               active={props.activeKey === 'tool:secrets'}
               onOpen={() => navigate({ module: 'secrets', environmentId: e.id })}
-              menu={ctx.bind(`Ambiente ${e.name}`, () => environmentMenu(e, () => navigate({ module: 'secrets', environmentId: e.id }), deps))}
+              menu={ctx.bind(t('Ambiente {name}', { name: e.name }), () => environmentMenu(e, () => navigate({ module: 'secrets', environmentId: e.id }), deps))}
             />
           ))
         )}
         {section(
           'docs',
-          'Documentos',
+          t('Documentos'),
           md.length,
           md.map((f) => (
             <Row
@@ -580,7 +581,7 @@ export default function Explorer(props: {
               title={f}
               active={doc?.kind === 'markdown' && doc.file === f}
               onOpen={() => openDoc({ kind: 'markdown', file: f })}
-              menu={ctx.bind(`Documento ${f}`, () => fileMenu(f, () => openDoc({ kind: 'markdown', file: f }), deps))}
+              menu={ctx.bind(t('Documento {f}', { f }), () => fileMenu(f, () => openDoc({ kind: 'markdown', file: f }), deps))}
             />
           ))
         )}
@@ -597,7 +598,7 @@ export default function Explorer(props: {
               title={f}
               active={doc?.kind === 'diagram' && doc.file === f}
               onOpen={() => openDoc({ kind: 'diagram', file: f })}
-              menu={ctx.bind(`Diagrama ${f}`, () => fileMenu(f, () => openDoc({ kind: 'diagram', file: f }), deps))}
+              menu={ctx.bind(t('Diagrama {f}', { f }), () => fileMenu(f, () => openDoc({ kind: 'diagram', file: f }), deps))}
             />
           ))
         )}
@@ -619,7 +620,7 @@ export default function Explorer(props: {
             ))
           )}
         {q && !connectors.length && !flowList.length && !envs.length && !md.length && !mmd.length && !tokens.length && (
-          <p className="px-2 py-3 text-xs text-muted">Nada com “{filter}”.</p>
+          <p className="px-2 py-3 text-xs text-muted">{t('Nada com “{filter}”.', { filter })}</p>
         )}
       </div>
       {dialog.element}

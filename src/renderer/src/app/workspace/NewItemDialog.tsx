@@ -7,21 +7,22 @@ import { useWorkspace } from '../../panels/useWorkspace'
 import { showNewProject } from '../shell/NewProject'
 import { filesChanged, openDoc } from './docs'
 import type { NewItemKind } from './NewItem'
+import { t } from '../../i18n'
 
 type Kind = NewItemKind
 
 const icon = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const
 
 const OPTIONS: { kind: Kind; label: string; description: string; icon: ReactNode; hint?: string }[] = [
-  { kind: 'request', label: 'Requisição', description: 'Quick Request: HTTP, GraphQL, WebSocket ou plugin, com a herança do conector', icon: <Zap {...icon} />, hint: Shortcut.newRequest },
-  { kind: 'flow', label: 'Fluxo', description: 'Requisições, condições, Python e webhooks em sequência no canvas', icon: <Workflow {...icon} /> },
-  { kind: 'connector', label: 'Fluxo-base (conector)', description: 'URL base, auth, headers e mTLS que as requisições herdam', icon: <Network {...icon} /> },
-  { kind: 'endpoint', label: 'Requisição de uma base (endpoint)', description: 'Uma operação que herda URL e auth da base, no editor dela', icon: <Route {...icon} /> },
-  { kind: 'scenario', label: 'Cenário de teste', description: 'Overrides e asserções de um endpoint, por ambiente', icon: <FlaskConical {...icon} /> },
-  { kind: 'environment', label: 'Ambiente', description: 'Variáveis e segredos de dev, staging, produção…', icon: <KeyRound {...icon} /> },
-  { kind: 'markdown', label: 'Documento', description: 'Markdown com as diretivas {{> ...}}: documentação viva, com prévia ou raw', icon: <BookOpen {...icon} /> },
-  { kind: 'diagram', label: 'Diagrama', description: 'Mermaid (.mmd) com prévia ao vivo, ícones e blocos', icon: <Shapes {...icon} /> },
-  { kind: 'project', label: 'Projeto a partir de um modelo', description: 'Uma pasta nova com conectores, ambientes e fluxos de exemplo', icon: <FolderPlus {...icon} /> }
+  { kind: 'request', label: t('Requisição'), description: t('Quick Request: HTTP, GraphQL, WebSocket ou plugin, com a herança do conector'), icon: <Zap {...icon} />, hint: Shortcut.newRequest },
+  { kind: 'flow', label: t('Fluxo'), description: t('Requisições, condições, Python e webhooks em sequência no canvas'), icon: <Workflow {...icon} /> },
+  { kind: 'connector', label: t('Fluxo-base (conector)'), description: t('URL base, auth, headers e mTLS que as requisições herdam'), icon: <Network {...icon} /> },
+  { kind: 'endpoint', label: t('Requisição de uma base (endpoint)'), description: t('Uma operação que herda URL e auth da base, no editor dela'), icon: <Route {...icon} /> },
+  { kind: 'scenario', label: t('Cenário de teste'), description: t('Overrides e asserções de um endpoint, por ambiente'), icon: <FlaskConical {...icon} /> },
+  { kind: 'environment', label: t('Ambiente'), description: t('Variáveis e segredos de dev, staging, produção…'), icon: <KeyRound {...icon} /> },
+  { kind: 'markdown', label: t('Documento'), description: t('Markdown com as diretivas {{> ...}}: documentação viva, com prévia ou raw'), icon: <BookOpen {...icon} /> },
+  { kind: 'diagram', label: t('Diagrama'), description: t('Mermaid (.mmd) com prévia ao vivo, ícones e blocos'), icon: <Shapes {...icon} /> },
+  { kind: 'project', label: t('Projeto a partir de um modelo'), description: t('Uma pasta nova com conectores, ambientes e fluxos de exemplo'), icon: <FolderPlus {...icon} /> }
 ]
 
 /** O modal Novo: a lista do que criar e, quando precisa, o nome ou o conector. */
@@ -129,7 +130,7 @@ export default function NewItemDialog(props: { onClose: () => void; onNewRequest
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Novo"
+        aria-label={t('Novo')}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key !== 'Escape') return
@@ -142,11 +143,11 @@ export default function NewItemDialog(props: { onClose: () => void; onNewRequest
       >
         <div className="flex items-center gap-2">
           <Plus size={16} className="text-accent" aria-hidden />
-          <h2 className="flex-1 text-[13px] font-semibold text-fg">{current ? `Novo: ${current.label}` : 'Criar novo'}</h2>
+          <h2 className="flex-1 text-[13px] font-semibold text-fg">{current ? t('Novo: {label}', { label: current.label }) : t('Criar novo')}</h2>
           <Kbd>{formatShortcut('Mod+Shift+N')}</Kbd>
         </div>
         {!step ? (
-          <div ref={list} role="listbox" aria-label="O que criar" onKeyDown={onListKey} className="grid gap-1 sm:grid-cols-2">
+          <div ref={list} role="listbox" aria-label={t('O que criar')} onKeyDown={onListKey} className="grid gap-1 sm:grid-cols-2">
             {OPTIONS.map((o, i) => {
               const disabled = noWorkspace && o.kind !== 'request' && o.kind !== 'project'
               return (
@@ -158,7 +159,7 @@ export default function NewItemDialog(props: { onClose: () => void; onNewRequest
                   data-option={o.kind}
                   tabIndex={i === cursor ? 0 : -1}
                   disabled={disabled}
-                  title={disabled ? 'Abra um workspace antes' : undefined}
+                  title={disabled ? t('Abra um workspace antes') : undefined}
                   onFocus={() => setCursor(i)}
                   onClick={() => choose(o.kind)}
                   className={cx(
@@ -189,7 +190,7 @@ export default function NewItemDialog(props: { onClose: () => void; onNewRequest
             <p className="text-muted">{current?.description}</p>
             {(step === 'flow' || step === 'markdown') && (
               <label className="flex flex-col gap-1">
-                <span className="text-muted">{step === 'flow' ? 'Nome do fluxo' : 'Título do documento'}</span>
+                <span className="text-muted">{step === 'flow' ? t('Nome do fluxo') : t('Título do documento')}</span>
                 <input autoFocus value={name} onChange={(e) => setName(e.target.value)} className={controlClass} />
                 {step === 'markdown' && name.trim() && (
                   <span className="font-mono text-faint">{safeName(name)}</span>
@@ -198,9 +199,9 @@ export default function NewItemDialog(props: { onClose: () => void; onNewRequest
             )}
             {(step === 'endpoint' || step === 'scenario') && (
               <>
-                {connectors.length === 0 && <p className="text-warning">O workspace ainda não tem conector editável. Crie um conector antes.</p>}
+                {connectors.length === 0 && <p className="text-warning">{t('O workspace ainda não tem conector editável. Crie um conector antes.')}</p>}
                 <label className="flex flex-col gap-1">
-                  <span className="text-muted">Conector</span>
+                  <span className="text-muted">{t('Conector')}</span>
                   <select
                     autoFocus
                     value={connector?.id ?? ''}
@@ -229,13 +230,13 @@ export default function NewItemDialog(props: { onClose: () => void; onNewRequest
                     </select>
                   </label>
                 )}
-                {step === 'endpoint' && <p className="text-muted">O endpoint é adicionado no editor do conector, na seção Endpoints.</p>}
+                {step === 'endpoint' && <p className="text-muted">{t('O endpoint é adicionado no editor do conector, na seção Endpoints.')}</p>}
               </>
             )}
-            {error && <ErrorNotice compact title="Não foi possível criar" code="CONFIG_ERROR" message={error} />}
+            {error && <ErrorNotice compact title={t('Não foi possível criar')} code="CONFIG_ERROR" message={error} />}
             <div className="flex justify-end gap-2">
               <Button type="button" size="sm" variant="ghost" onClick={() => setStep(null)}>
-                Voltar
+                {t('Voltar')}
               </Button>
               <Button
                 type="submit"
@@ -248,7 +249,7 @@ export default function NewItemDialog(props: { onClose: () => void; onNewRequest
                   (step === 'scenario' && !endpoint)
                 }
               >
-                {step === 'endpoint' ? 'Abrir o conector' : 'Criar'}
+                {step === 'endpoint' ? t('Abrir o conector') : t('Criar')}
               </Button>
             </div>
           </form>

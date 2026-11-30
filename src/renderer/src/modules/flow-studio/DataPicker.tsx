@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describeValue, javascriptExpression, pathExpression, pythonExpression, type KnownOutputs } from './model'
 import type { PickTarget } from './TemplateInput'
+import { t, tr } from '../../i18n'
 
 interface Props {
   /** Nós cuja saída pode ser usada (os anteriores ao nó selecionado). */
@@ -28,23 +29,23 @@ export function DataPicker({ names, outputs, target }: Props) {
     target.insert(text)
   }
   return (
-    <section aria-label="Visual Data Picker" className="flex min-w-0 flex-col gap-1">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Dados dos nós anteriores</h3>
+    <section aria-label={t('Visual Data Picker')} className="flex min-w-0 flex-col gap-1">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Dados dos nós anteriores')}</h3>
       {names.length === 0 ? (
         <p className="text-xs text-muted">
-          Este nó não tem nós anteriores. Ligue um nó a ele para usar a saída em $nodes.
+          {t('Este nó não tem nós anteriores. Ligue um nó a ele para usar a saída em $nodes.')}
         </p>
       ) : available.length === 0 ? (
-        <p className="text-xs text-muted">Rode o fluxo para navegar nas respostas de {names.join(', ')}.</p>
+        <p className="text-xs text-muted">{t('Rode o fluxo para navegar nas respostas de {join}.', { join: names.join(', ') })}</p>
       ) : (
         <>
           <p className="text-xs text-muted">
             {target ? (
               <>
-                Clique num campo para inserir em <span className="text-fg">{target.label}</span>.
+                {tr('Clique num campo para inserir em {span}.', { span: <span className="text-fg">{target.label}</span> })}
               </>
             ) : (
-              'Foque um campo do nó e clique num valor para inserir a referência.'
+              t('Foque um campo do nó e clique num valor para inserir a referência.')
             )}
           </p>
           <ul className="font-mono text-xs">
@@ -96,8 +97,8 @@ function TreeItem({
         )}
         <button
           type="button"
-          title={`Inserir ${pathExpression(path)}`}
-          aria-label={`Inserir ${pathExpression(path)}`}
+          title={t('Inserir {x1}', { x1: pathExpression(path) })}
+          aria-label={t('Inserir {x1}', { x1: pathExpression(path) })}
           onClick={() => onPick(path)}
           className="flex min-w-0 gap-2 rounded px-1 hover:bg-border"
         >
