@@ -166,6 +166,11 @@ export default function McpModule() {
             <Badge tone={running ? 'success' : mcp?.status === 'error' ? 'danger' : 'neutral'}>
               {running ? 'Ligado' : mcp?.status === 'starting' ? 'Ligando…' : mcp?.status === 'error' ? 'Erro' : 'Desligado'}
             </Badge>
+            {!!mcp?.external && (
+              <Badge tone="success" title="vvpost-mcp iniciado pelo cliente de IA por stdio neste workspace">
+                Ativo via CLI{mcp.external > 1 ? ` (${mcp.external})` : ''}
+              </Badge>
+            )}
             <span className="flex-1" />
             <Button
               size="sm"
@@ -181,6 +186,12 @@ export default function McpModule() {
             Claude Code, Cursor e Copilot usam o workspace aberto pelo servidor HTTP em loopback (Streamable HTTP em
             /mcp e SSE em /sse). Credenciais passam pelo Secret Sanitizer: a IA vê os nomes dos segredos, nunca os valores.
           </p>
+          {!!mcp?.external && (
+            <p className="text-muted">
+              O cliente de IA iniciou o vvpost-mcp por stdio neste workspace: o agente já usa o MCP sem o servidor do app. Ligue o
+              servidor só para clientes configurados pela URL abaixo.
+            </p>
+          )}
           {mcp?.status === 'error' && mcp.message && (
             <ErrorNotice
               compact
@@ -232,7 +243,7 @@ export default function McpModule() {
               Copiar
             </Button>
           </div>
-          {!running && <p className="text-warning">Ligue o servidor para o cliente conseguir se conectar.</p>}
+          {!running && !mcp?.external && <p className="text-warning">Ligue o servidor para o cliente conseguir se conectar.</p>}
           <p className="text-muted">
             Sem o app aberto, o cliente pode iniciar o servidor por stdio (vvpost-mcp --workspace …, do pacote npm vvpost), com os modos
             --read-only, --allow-env, --allow-methods e --rate (docs/mcp.md).

@@ -359,6 +359,12 @@ Secret Sanitizer e da máscara de dados pessoais. Por isso os argumentos aparece
 responde: antes, a linha mostra só o nome dela. `VVPOST_MCP_ACTIVITY=0` no ambiente do `vvpost-mcp`
 desliga a gravação.
 
+A barra de status e o módulo MCP & IA também mostram quando o cliente iniciou o `vvpost-mcp` por stdio no workspace
+aberto: **MCP: Ativo (CLI)**, com o ponto aceso, mesmo com o servidor do app desligado. Enquanto roda, cada servidor
+por stdio deixa um arquivo com o id do processo numa pasta ao lado do arquivo de atividade, e o app conta os que
+ainda estão vivos. O clique no toggle continua ligando o servidor HTTP do app, que só os clientes configurados pela
+URL precisam. `VVPOST_MCP_ACTIVITY=0` também esconde essa presença.
+
 ## Claude Code
 
 ```sh

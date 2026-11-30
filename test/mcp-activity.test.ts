@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createSecretSanitizer } from '@vvpost/core/sanitizer'
 import type { McpActivityEvent } from '../src/shared/ipc'
-import { activityFile, createActivityWriter, summarizeArgs, summarizeResult, watchActivity } from '../src/main/mcp/activity'
+import { activityFile, countPresence, createActivityWriter, presenceDir, registerPresence, summarizeArgs, summarizeResult, watchActivity } from '../src/main/mcp/activity'
 import { createMcpServer } from '../src/main/mcp/server'
 import type { McpTool } from '../src/main/mcp/tools'
 import { applyActivity } from '../src/shared/mcp-activity'
@@ -122,5 +122,31 @@ describe('lista do app', () => {
       ['find_references', true, 'count: 1'],
       ['write_docs_page', false, undefined]
     ])
+  })
+})
+
+describe('presença do vvpost-mcp por stdio', () => {
+  it('conta o servidor enquanto ele roda e esquece quando sai', () => {
+    const dir = join(base, 'presenca')
+    expect(countPresence(join(base, 'ws'), dir)).toBe(0)
+    const leave = registerPresence(join(base, 'ws'), dir)
+    expect(countPresence(join(base, 'ws'), dir)).toBe(1)
+    leave()
+    expect(countPresence(join(base, 'ws'), dir)).toBe(0)
+  })
+
+  it('descarta o arquivo de um processo que morreu sem limpar', () => {
+    const dir = join(base, 'presenca-morta')
+    mkdirSync(dir, { recursive: true })
+    // Um pid acima do máximo do sistema nunca está vivo.
+    writeFileSync(join(dir, '2147483646.json'), '{}')
+    writeFileSync(join(dir, 'lixo.txt'), '')
+    expect(countPresence(join(base, 'ws'), dir)).toBe(0)
+    expect(existsSync(join(dir, '2147483646.json'))).toBe(false)
+  })
+
+  it('fica ao lado do arquivo de atividade do mesmo workspace', () => {
+    const ws = join(base, 'ws2')
+    expect(presenceDir(ws, base)).toBe(activityFile(ws, base).replace(/\.jsonl$/, '.clients'))
   })
 })
