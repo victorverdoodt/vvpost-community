@@ -1,60 +1,62 @@
-# Quick Request, resposta, histórico e auth headless
+**English** · [Português](quick-request.pt-BR.md)
 
-![Quick Request com conector, auth herdada e resposta](assets/screenshots/quick-request.png)
+# Quick Request, the response, history and headless auth
 
-## Como o disparo funciona
+![Quick Request with a connector, inherited auth and a response](assets/screenshots/quick-request.png)
 
-O renderer nunca faz rede: `window.vvpost.sendRequest()` vai por IPC até o dispatcher do
-main process, que usa um `Agent` do undici compartilhado pelo app inteiro. O pool mantém
-sockets em keep-alive por origem, então só o primeiro disparo para um host paga o
-handshake TCP/TLS. A resposta volta com status, cabeçalhos, corpo (descomprimido, até
-10 MB guardados) e tempos (TTFB, download, total). Erros de rede voltam como valor com um
-código (`TIMEOUT`, `CONNECTION_REFUSED`, `DNS_FAILURE`...), e a requisição pode ser cancelada.
+## How sending works
 
-O undici e o Kysely ficam em chunks separados do main process, carregados só no primeiro
-uso: o histórico abre depois do primeiro paint, e o undici só no primeiro envio.
+The renderer never touches the network: `window.vvpost.sendRequest()` goes over IPC to the main
+process dispatcher, which uses a single undici `Agent` shared across the whole app. The pool keeps
+keep-alive sockets per origin, so only the first request to a host pays for the TCP/TLS
+handshake. The response comes back with the status, headers, body (decompressed, up to
+10 MB kept) and timings (TTFB, download, total). Network errors come back as a value with a
+code (`TIMEOUT`, `CONNECTION_REFUSED`, `DNS_FAILURE`...), and a request can be cancelled.
 
-## Montar a requisição
+undici and Kysely live in separate main-process chunks, loaded only on first
+use: the history opens after the first paint, and undici only on the first send.
 
-Cada requisição é uma aba (`Ctrl+T` abre, `Ctrl+W` fecha, `Ctrl+Shift+T` reabre a fechada e
-`Ctrl+N` abre uma requisição nova; `Ctrl+L` vai para a URL). `Ctrl+Enter` envia e `Esc` cancela
-o envio em andamento.
+## Building the request
 
-- **Params** edita a query em linhas, nos dois sentidos com a URL, e lista os parâmetros de rota.
-  Cada linha mostra a origem (do endpoint, sobrescrita ou definida aqui) e pode ser desativada sem
-  ser apagada; os parâmetros do endpoint removidos aparecem com **Restaurar**.
-- **Enviada**, ao lado da resposta, mostra o que foi para a rede: a URL final e os headers herdados
-  e da auth, com as credenciais mascaradas. A edição se recolhe sozinha depois do envio em janelas
-  baixas (zoom de 150%) e a escolha fica lembrada. Nessas janelas a faixa de contexto (conector,
-  ambiente, endpoint e preparação) também vira uma linha só, sem os rótulos acima dos campos (o
-  nome de cada um fica na dica).
-- Três níveis de abas, cada um com a sua cara: as requisições abertas são abas de arquivo, com a
-  barra no topo; o conteúdo que se edita (Params, Headers, Body, Auth) tem abas sublinhadas; a
-  resposta (corpo, cookies, headers, timeline) usa botões segmentados.
-- O menu da requisição (botão direito na aba ou na URL, ou a Command Palette com `Ctrl+K`) tem
-  duplicar em nova aba (`Ctrl+D`), copiar a URL, copiar como cURL (`Ctrl+Shift+C`), fetch,
-  Python ou HTTPie, colar um cURL como requisição, gerar um cenário de teste a partir da request
-  ([tests.md](tests.md)) e abrir o conector no Catálogo.
+Each request is a tab (`Ctrl+T` opens one, `Ctrl+W` closes it, `Ctrl+Shift+T` reopens the last closed one and
+`Ctrl+N` opens a new request; `Ctrl+L` jumps to the URL). `Ctrl+Enter` sends and `Esc` cancels
+the request in flight.
 
-### Corpo
+- **Params** edits the query as rows, kept in sync with the URL both ways, and lists the path parameters.
+  Each row shows where it comes from (the endpoint, overridden or defined here) and can be disabled without
+  being deleted; endpoint parameters you removed show up with **Restaurar** (Restore).
+- **Enviada** (Sent), next to the response, shows what went over the wire: the final URL and the inherited
+  and auth headers, with credentials masked. On short windows (150% zoom) the editor collapses on its own after
+  sending, and that choice is remembered. On those windows the context strip (connector,
+  environment, endpoint and preparation) also becomes a single line, without the labels above the fields (each
+  one's name moves to its tooltip).
+- Three levels of tabs, each with its own look: open requests are file tabs, with the
+  bar at the top; the content you edit (Params, Headers, Body, Auth) uses underlined tabs; the
+  response (body, cookies, headers, timeline) uses segmented buttons.
+- The request menu (right-click the tab or the URL, or the Command Palette with `Ctrl+K`) can
+  duplicate into a new tab (`Ctrl+D`), copy the URL, copy as cURL (`Ctrl+Shift+C`), fetch,
+  Python or HTTPie, paste a cURL as a request, generate a test scenario from the request
+  ([tests.md](tests.md)) and open the connector in the Catalog.
 
-A aba **Body** tem cinco modos:
+### Body
 
-- **Texto/JSON**: o corpo em texto, com validação e formatação de JSON. Sem `Content-Type`, o
-  VVPost manda `application/json` quando o texto é JSON e `text/plain` nos outros casos.
-- **x-www-form-urlencoded**: campos em linhas, que podem ser desativados sem ser apagados.
-- **form-data**: `multipart/form-data` com campos de texto e de arquivo (o tipo de cada linha), e
-  o `Content-Type` de cada parte, se precisar. O VVPost gera o boundary; um `Content-Type`
-  `multipart/form-data` digitado nos headers sem boundary quebraria o corpo, então o importador do
-  Postman tira esse header.
-- **Binário**: um arquivo inteiro como corpo, com o `Content-Type` pela extensão ou o digitado.
-- **GraphQL**: a consulta e as variáveis, enviadas como `{ "query", "variables", "operationName" }`
-  em JSON ([abaixo](#graphql)).
+The **Body** tab has five modes:
 
-Os arquivos são escolhidos pelo diálogo do sistema e vão como caminho: o processo principal lê os
-bytes no envio (até 100 MB por arquivo), e o renderer nunca carrega o arquivo. No endpoint de um
-conector o mesmo corpo fica em `payload` (no lugar de `body`), com caminhos relativos à pasta do
-projeto, e os cenários trocam com `overrides.payload`:
+- **Texto/JSON** (Text/JSON): the body as text, with JSON validation and formatting. Without a `Content-Type`,
+  VVPost sends `application/json` when the text is JSON and `text/plain` otherwise.
+- **x-www-form-urlencoded**: fields as rows, which can be disabled without being deleted.
+- **form-data**: `multipart/form-data` with text and file fields (each row's type), plus
+  each part's `Content-Type` if needed. VVPost generates the boundary; a `multipart/form-data`
+  `Content-Type` typed into the headers without a boundary would break the body, so the Postman
+  importer drops that header.
+- **Binário** (Binary): a whole file as the body, with the `Content-Type` taken from the extension or typed in.
+- **GraphQL**: the query and variables, sent as `{ "query", "variables", "operationName" }`
+  in JSON ([below](#graphql)).
+
+Files are picked through the system dialog and travel as a path: the main process reads the
+bytes when sending (up to 100 MB per file), and the renderer never loads the file. On a
+connector endpoint the same body lives in `payload` (instead of `body`), with paths relative to the project
+folder, and scenarios override it with `overrides.payload`:
 
 ```json
 {
@@ -72,171 +74,171 @@ projeto, e os cenários trocam com `overrides.payload`:
 }
 ```
 
-Textos e caminhos aceitam `{{VAR}}`. Quem dispara sem uma pessoa (a IA pelo MCP, um hook de
-webhook) só envia arquivos de dentro do projeto. No histórico ficam os campos e os caminhos dos
-arquivos, sem os bytes; copiar como cURL vira `-F`, `--data-urlencode` ou `--data-binary @arquivo`
-(e colar um cURL com essas opções monta o modo certo).
+Text and paths accept `{{VAR}}`. Whatever fires without a person (the AI over MCP, a webhook
+hook) can only send files from inside the project. The history keeps the fields and file paths,
+without the bytes; copying as cURL becomes `-F`, `--data-urlencode` or `--data-binary @file`
+(and pasting a cURL with those options picks the right mode).
 
-### Formulário pelo schema
+### Form from the schema
 
-Quando o endpoint escolhido tem `bodySchema` (o import do [OpenAPI](import-export.md) grava o de
-cada operação, e num endpoint escrito à mão os campos se definem no
-[Catálogo](catalog.md#campos-do-corpo-sem-openapi), pela IA ou com `vvpost schema`), o modo **Texto/JSON** abre como
-formulário: cada propriedade vira um campo com o controle do tipo dela, e **JSON raw**, no canto da
-barra do corpo, volta ao texto. Os dois editam o mesmo corpo; a escolha fica na aba.
+When the chosen endpoint has a `bodySchema` (the [OpenAPI](import-export.md) import writes one for
+each operation, and on a hand-written endpoint you define the fields in the
+[Catalog](catalog.md#body-fields-without-openapi), through the AI or with `vvpost schema`), **Texto/JSON** mode opens as
+a form: each property becomes a field with a control for its type, and **JSON raw**, in the corner of the
+body bar, switches back to text. Both edit the same body; the choice is kept per tab.
 
-![Corpo da requisição pelo formulário gerado do schema do endpoint](assets/screenshots/formulario.png)
+![Request body edited through the form generated from the endpoint's schema](assets/screenshots/formulario.png)
 
-- **enum** e **booleano** viram seletor com os valores do schema; **integer** e **number** aceitam
-  número ou `{{VAR}}`; `format: date` usa o seletor de data; `default`, `examples` e o formato
-  aparecem como dica no campo.
-- Obrigatórios têm `*`; a `description` aparece embaixo do campo, e o tipo ao lado do nome
+- **enum** and **boolean** become a picker with the schema's values; **integer** and **number** accept
+  a number or `{{VAR}}`; `format: date` uses the date picker; `default`, `examples` and the format
+  show up as a hint in the field.
+- Required fields have a `*`; the `description` shows under the field, and the type next to the name
   (`integer ≥ 1`, `string · email`, `string[]`).
-- Objetos aninhados abrem em grupo; um objeto opcional ausente vira **+ nome** e some do corpo com
-  a lixeira. Listas têm **+ item** e remoção por item. `oneOf`/`anyOf` ganham um seletor do ramo,
-  escolhido pelo que já está no corpo. `$ref` e `allOf` são resolvidos.
-- Campo opcional vazio sai do corpo. Chaves que o schema não descreve continuam no corpo e são
-  listadas no formulário; edite essas no JSON raw.
-- Um corpo que não é JSON válido (por exemplo, `{{VAR}}` sem aspas no lugar de um número) mostra o
-  aviso e o atalho para o JSON raw.
+- Nested objects open as a group; a missing optional object shows as **+ name** and is removed from the body with
+  the trash icon. Lists have **+ item** and per-item removal. `oneOf`/`anyOf` get a branch picker,
+  chosen from what's already in the body. `$ref` and `allOf` are resolved.
+- An empty optional field is left out of the body. Keys the schema doesn't describe stay in the body and are
+  listed in the form; edit those in JSON raw.
+- A body that isn't valid JSON (for example, an unquoted `{{VAR}}` where a number goes) shows a
+  warning and a shortcut to JSON raw.
 
-O mesmo formulário aparece no corpo do nó de requisição do [Flow Studio](flows.md#nó-de-requisição).
+The same form shows up in the body of the [Flow Studio](flows.md#request-node) request node.
 
 ### GraphQL
 
-No modo **GraphQL** da aba Body (com `POST`), a consulta fica num editor com realce, as
-variáveis num campo JSON e, com mais de uma operação nomeada no documento, **Operação** escolhe
-qual rodar. O corpo da aba é sempre o JSON montado deles, então copiar como cURL, gerar cenário de
-teste e salvar no endpoint levam a consulta junto; um endpoint cujo `body` é
-`{ "query": ... }` abre direto nesse modo.
+In the Body tab's **GraphQL** mode (with `POST`), the query sits in an editor with highlighting, the
+variables in a JSON field and, when the document has more than one named operation, **Operação** (Operation) picks
+which one to run. The tab's body is always the JSON built from them, so copying as cURL, generating a test
+scenario and saving to the endpoint carry the query along; an endpoint whose `body` is
+`{ "query": ... }` opens straight into this mode.
 
-**Buscar schema**, no painel **Schema**, manda a consulta de introspecção para a URL da aba pelo
-mesmo caminho do envio (auth e headers do conector, ambiente, proxy). Com o schema:
+**Buscar schema** (Fetch schema), in the **Schema** panel, sends the introspection query to the tab's URL through the
+same path as a regular send (connector auth and headers, environment, proxy). With the schema:
 
-- o **autocomplete** (`Ctrl+Espaço`, ou ao abrir `{` e `(`) sugere os campos do tipo em que o
-  cursor está, os argumentos do campo dentro de `( )` e os tipos depois de `on`, com o tipo no
-  formato do SDL (`[User!]!`) e a descrição; um campo de objeto já abre a seleção `{ }`;
-- o **explorer** lista as raízes (`Query`, `Mutation`, `Subscription`) e os outros tipos, com busca
-  por tipo ou campo. Clicar num campo insere no cursor (com os argumentos obrigatórios), e clicar
-  no tipo dele abre esse tipo.
+- **autocomplete** (`Ctrl+Space`, or when you type `{` and `(`) suggests the fields of the type the
+  cursor is in, the field's arguments inside `( )` and the types after `on`, with the type in
+  SDL form (`[User!]!`) and its description; an object field opens the `{ }` selection right away;
+- the **explorer** lists the roots (`Query`, `Mutation`, `Subscription`) and the other types, with search
+  by type or field. Clicking a field inserts it at the cursor (with its required arguments), and clicking
+  its type opens that type.
 
-O schema fica guardado por conector e URL enquanto o app está aberto; **Atualizar** busca de
-novo. Um servidor com a introspecção desligada responde com o erro dele, que aparece no painel.
-`Ctrl+Enter` dentro da consulta envia.
+The schema is kept per connector and URL while the app is open; **Atualizar** (Refresh) fetches it
+again. A server with introspection turned off answers with its own error, which shows up in the panel.
+`Ctrl+Enter` inside the query sends it.
 
-### WebSocket, SSE e Socket.IO
+### WebSocket, SSE and Socket.IO
 
-O seletor **Protocolo** da barra de execução também abre conexões persistentes: **WebSocket**,
-**SSE** (Server-Sent Events) e **Socket.IO**. A aba passa a **Conectar** em vez de enviar
-(`Ctrl+Enter` conecta e desconecta), e a resposta vira a **tela de mensagens**: o estado da
-conexão, as mensagens recebidas e enviadas com hora, nome do evento e tamanho, filtro por texto e
-por direção, e cada mensagem abre com o JSON formatado. A lista guarda as 2.000 mais novas.
+The **Protocolo** (Protocol) picker in the run bar also opens persistent connections: **WebSocket**,
+**SSE** (Server-Sent Events) and **Socket.IO**. The tab then **Conectar** (Connect)s instead of sending
+(`Ctrl+Enter` connects and disconnects), and the response becomes the **message view**: the connection
+state, received and sent messages with time, event name and size, filtering by text and
+by direction, and each message opens with formatted JSON. The list keeps the newest 2,000.
 
-A conexão herda tudo do contexto, como uma requisição: com conector, a URL é um caminho relativo à
-`baseUrl` + `basePath` (uma `baseUrl` `https://` vira `wss://` no WebSocket), os headers do
-conector e da aba e a auth vão no handshake, e o mTLS, o proxy e as CAs extras valem. Auth por
-desafio (Digest, NTLM) não abre conexão persistente: mande o header de auth na aba. Uma URL
-absoluta de outra origem não leva as credenciais do conector.
+The connection inherits everything from context, just like a request: with a connector, the URL is a path relative to
+`baseUrl` + `basePath` (an `https://` `baseUrl` becomes `wss://` for WebSocket), the connector's
+and the tab's headers and the auth go into the handshake, and mTLS, the proxy and extra CAs
+apply. Challenge-based auth (Digest, NTLM) can't open a persistent connection: send the auth header in the tab. An absolute
+URL on another origin doesn't carry the connector's credentials.
 
-- **WebSocket**: a caixa embaixo envia texto ou JSON; `{{VAR}}` é resolvida pelo ambiente da
-  conexão. **Subprotocolos**, na aba Headers, vão no `Sec-WebSocket-Protocol`. Frames binários
-  aparecem em base64.
-- **SSE**: só recebe. `GET` por padrão; com `POST` (APIs que respondem em stream), a aba Body vale.
-  A resposta precisa ser `text/event-stream`; o fim do stream fecha a conexão, sem reconectar
-  sozinha.
-- **Socket.IO** (servidores 3.x e 4.x, Engine.IO v4 sobre WebSocket): o caminho da URL é o
-  namespace (`/admin`), no caminho padrão `/socket.io/`; uma URL que já tem `/socket.io` usa esse
-  caminho e o namespace `/`. A conexão só fica **Conectado** quando o namespace aceita; uma recusa
-  aparece com a mensagem do servidor. Envie com o nome do **Evento** e o argumento em JSON (texto
-  que não é JSON vai como string). O ping do servidor é respondido sozinho. Anexos binários não
-  são suportados.
+- **WebSocket**: the box at the bottom sends text or JSON; `{{VAR}}` is resolved from the connection's
+  environment. **Subprotocolos** (Subprotocols), in the Headers tab, go in `Sec-WebSocket-Protocol`. Binary frames
+  show up in base64.
+- **SSE**: receive only. `GET` by default; with `POST` (APIs that respond with a stream), the Body tab applies.
+  The response must be `text/event-stream`; the end of the stream closes the connection, with no automatic
+  reconnect.
+- **Socket.IO** (3.x and 4.x servers, Engine.IO v4 over WebSocket): the URL path is the
+  namespace (`/admin`), on the default `/socket.io/` path; a URL that already contains `/socket.io` uses that
+  path and the `/` namespace. The connection only shows **Conectado** (Connected) once the namespace accepts it; a refusal
+  shows up with the server's message. Send with the **Evento** (Event) name and the argument as JSON (text
+  that isn't JSON goes as a string). Server pings are answered automatically. Binary attachments aren't
+  supported.
 
-O que aparece na tela passa pelo Secret Sanitizer, como o histórico: um token que o servidor
-devolve numa mensagem, ou um `{{SEGREDO}}` enviado, aparece como `[REDACTED_SECRET]`. As conexões
-não entram no histórico, e fechar a aba ou trocar de workspace fecha a conexão.
+What shows on screen goes through the Secret Sanitizer, like the history: a token the server
+returns in a message, or a `{{SECRET}}` you sent, shows up as `[REDACTED_SECRET]`. Connections
+don't go into the history, and closing the tab or switching workspaces closes the connection.
 
-### Rede: proxy, certificados e cookies
+### Network: proxy, certificates and cookies
 
-Em **Configurações > Rede e cookies** (valem para o Quick Request, os cenários, os fluxos e o MCP
-do app, e ficam em `userData`, fora do projeto):
+Under **Configurações > Rede e cookies** (Settings > Network and cookies), which apply to Quick Request, scenarios, flows and the
+app's MCP, and are stored in `userData`, outside the project:
 
-- **Proxy**: do sistema (o padrão; inclui PAC e WPAD), das variáveis `HTTPS_PROXY`, `HTTP_PROXY`,
-  `ALL_PROXY` e `NO_PROXY`, manual (HTTP, HTTPS ou SOCKS5, com a lista de hosts sem proxy, que
-  aceita sufixos, `host:porta` e faixas CIDR) ou desligado. Endereços de loopback nunca passam
-  pelo proxy. A senha do proxy vai para o cofre do sistema (DPAPI, Keychain ou libsecret); sem
-  cofre, vale só até o app fechar.
-- **Certificados**: desligar a verificação TLS (aceita certificado autoassinado, expirado ou de
-  outro host, em todas as requisições) e CAs extras em PEM, somadas às do sistema e à `tls.ca` do
-  conector.
-- **Cookies**: o cookie jar guarda os `Set-Cookie` recebidos (inclusive nos redirecionamentos) por
-  domínio e caminho, respeita `Secure`, `Max-Age` e `Expires`, e reenvia nas próximas requisições
-  para o mesmo domínio. Um `Cookie` digitado na aba vence o do jar com o mesmo nome. A lista mostra
-  os cookies guardados para filtrar, editar o valor, apagar um, apagar todos e adicionar à mão. Os
-  cookies ficam em `userData/cookies.json` (os de sessão não passam de uma execução do app), e o
-  MCP não usa o jar: a sessão do usuário não vai para a IA.
+- **Proxy**: the system's (the default; includes PAC and WPAD), from the `HTTPS_PROXY`, `HTTP_PROXY`,
+  `ALL_PROXY` and `NO_PROXY` variables, manual (HTTP, HTTPS or SOCKS5, with a no-proxy host list that
+  accepts suffixes, `host:port` and CIDR ranges) or off. Loopback addresses never go
+  through the proxy. The proxy password goes into the system keychain (DPAPI, Keychain or libsecret); without
+  one, it lasts only until the app closes.
+- **Certificates**: turn off TLS verification (accepts self-signed, expired or
+  wrong-host certificates, on every request) and extra PEM CAs, added to the system's and to the connector's
+  `tls.ca`.
+- **Cookies**: the cookie jar stores the `Set-Cookie`s it receives (redirects included) by
+  domain and path, honors `Secure`, `Max-Age` and `Expires`, and sends them again on later requests
+  to the same domain. A `Cookie` typed in the tab wins over a jar cookie with the same name. The list shows
+  the stored cookies so you can filter, edit a value, delete one, delete all and add one by hand. The
+  cookies live in `userData/cookies.json` (session cookies don't outlive one run of the app), and
+  MCP doesn't use the jar: the user's session never goes to the AI.
 
-Um redirecionamento para outra origem não leva `Authorization`, `Cookie`, `Proxy-Authorization`
-nem headers com nome de credencial; 303 (e 301/302 depois de um POST) vira GET sem corpo.
+A redirect to another origin doesn't carry `Authorization`, `Cookie`, `Proxy-Authorization`
+or headers with credential names; a 303 (and a 301/302 after a POST) becomes a GET with no body.
 
-## A resposta
+## The response
 
-A resposta tem as abas **Resposta**, **Cookies** (lidos do `Set-Cookie`), headers e **Timeline**
-(TTFB, download e total), e estes modos de visualização:
+The response has the **Resposta** (Response), **Cookies** (read from `Set-Cookie`), headers and **Timeline**
+(TTFB, download and total) tabs, and these view modes:
 
-| Modo | O que mostra |
+| Mode | What it shows |
 | --- | --- |
-| Pretty | Formatado e com realce. A linguagem vem do content-type e do texto (Auto) ou é escolhida: JSON, XML, HTML, JavaScript, YAML, Markdown ou Texto. |
-| Raw | O texto como chegou. |
-| Preview | HTML e Markdown num iframe isolado, sem scripts e sem rede; imagem, áudio, vídeo e PDF a partir dos bytes. |
-| Visualize | Um template de visualização, compatível com o `pm.visualizer` das coleções importadas (subconjunto do Handlebars, com `vv.response` e `pm.response`), num iframe isolado, sem acesso ao app e sem rede. |
-| Hex e Base64 | Os bytes da resposta. |
+| Pretty | Formatted and highlighted. The language comes from the content type and the text (Auto) or is picked by hand: JSON, XML, HTML, JavaScript, YAML, Markdown or Text. |
+| Raw | The text as it arrived. |
+| Preview | HTML and Markdown in a sandboxed iframe, without scripts or network access; images, audio, video and PDF from the bytes. |
+| Visualize | A visualization template, compatible with `pm.visualizer` from imported collections (a Handlebars subset, with `vv.response` and `pm.response`), in a sandboxed iframe with no access to the app and no network. |
+| Hex and Base64 | The response bytes. |
 
-A barra da resposta tem busca, filtro (JSONPath para JSON e XPath para XML e HTML), quebra de linha, copiar e **Salvar em arquivo…**, que grava o arquivo original. O menu
-da resposta também compara com a resposta anterior da mesma aba.
+The response bar has search, filtering (JSONPath for JSON and XPath for XML and HTML), line wrap, copy and **Salvar em arquivo…** (Save to file…), which writes the original file. The
+response menu can also diff against the previous response in the same tab.
 
-Clicar com o botão direito (ou clicar) num valor do JSON, na resposta ou no body da requisição,
-abre o menu de valores: copiar o valor (`Ctrl+C`) ou o path (`Ctrl+Alt+C`), usar como variável do
-ambiente (`Ctrl+Shift+V`; nomes sensíveis vão para o vault local, não para o arquivo), inserir na
-próxima requisição (`Ctrl+Shift+I`, abre uma aba nova com o valor no body), filtrar pelo path e
-expandir ou recolher tudo.
+Right-clicking (or clicking) a JSON value, in the response or in the request body,
+opens the value menu: copy the value (`Ctrl+C`) or its path (`Ctrl+Alt+C`), use it as an environment
+variable (`Ctrl+Shift+V`; sensitive names go to the local vault, not to the file), insert it into the
+next request (`Ctrl+Shift+I`, which opens a new tab with the value in the body), filter by the path and
+expand or collapse everything.
 
-## Histórico
+## History
 
-![Histórico com a execução dos cenários, a requisição e a resposta](assets/screenshots/historico.png)
+![History showing a scenario run, the request and the response](assets/screenshots/historico.png)
 
-Cada disparo (Quick Request, lote de cenários, fluxo e `vvpost run --history`) vai para o
-histórico em `<userData>/vvpost.db`, SQLite em modo WAL, com a requisição como montada e como foi
-para a rede, a resposta, os tempos, a auth, as asserções e os logs. O módulo
-**Histórico** (`Ctrl+9`) lista as execuções com filtros por origem, resultado e texto, e cada uma
-abre com o modelo, a requisição enviada, a resposta, as asserções e os nós do fluxo.
+Every run (Quick Request, scenario batch, flow and `vvpost run --history`) goes into the
+history in `<userData>/vvpost.db`, SQLite in WAL mode, with the request as built and as it went
+over the wire, the response, timings, auth, assertions and logs. The
+**Histórico** (History) module (`Ctrl+9`) lists runs with filters by source, result and text, and each one
+opens with the template, the request sent, the response, the assertions and the flow nodes.
 
-- **Reabrir no Quick Request** leva o modelo para uma aba nova, com conector e ambiente.
-- **Reproduzir** refaz a requisição pelo modelo, resolvendo `{{VAR}}`, a herança e a auth de novo
-  no estado atual dos arquivos e do vault; a execução nova aponta para a original. É recusado
-  quando o nível não guardou o necessário ou quando o modelo tem valor mascarado: aí, reabra e
-  preencha.
-- A tela de configuração do módulo escolhe o nível por origem (`off`, `metadata`, `headers` ou
-  `full`; padrão `full`) e os limites: execuções guardadas (1000), idade máxima (30 dias) e corpo
-  por requisição (256 KB), além do tamanho total (200 MB). Passou de um limite, as execuções mais
-  antigas saem.
-- Execuções num Execution Runner da organização (**Rodar no runner**, com o módulo Enterprise)
-  entram quando terminam, no nível dos cenários, com o selo **Remota**, o Control Plane e o número
-  da execução. O filtro **Remotas** mostra só elas. Ficam os cenários com status, erro e asserções;
-  as requisições rodaram no runner, então nenhuma reproduz daqui. Um runner que sumiu aparece como
-  erro `RUNNER_LOST`.
-- Credenciais nunca vão em claro, em nenhum nível: no modelo viram `__REQUIRED_SECRET__`, e o resto
-  passa pelo Secret Sanitizer. O banco usa o `node:sqlite` embutido no Electron, então não há
-  módulo nativo para recompilar.
+- **Reabrir no Quick Request** (Reopen in Quick Request) brings the template into a new tab, with its connector and environment.
+- **Reproduzir** (Replay) redoes the request from the template, resolving `{{VAR}}`, inheritance and auth again
+  against the current state of the files and the vault; the new run points to the original. It's refused
+  when the level didn't keep what's needed or when the template has a masked value: in that case, reopen and
+  fill it in.
+- The module's settings screen picks the level per source (`off`, `metadata`, `headers` or
+  `full`; default `full`) and the limits: runs kept (1000), maximum age (30 days) and body size
+  per request (256 KB), plus total size (200 MB). Once a limit is passed, the oldest
+  runs are dropped.
+- Runs on an organization's Execution Runner (**Rodar no runner** (Run on runner), with the Enterprise module)
+  come in when they finish, at the scenario level, with the **Remota** (Remote) badge, the Control Plane and the run
+  number. The **Remotas** filter shows only those. Scenarios are kept with their status, error and assertions;
+  the requests ran on the runner, so none of them can be replayed from here. A runner that disappeared shows up as
+  a `RUNNER_LOST` error.
+- Credentials are never stored in the clear, at any level: in the template they become `__REQUIRED_SECRET__`, and the rest
+  goes through the Secret Sanitizer. The database uses the `node:sqlite` built into Electron, so there's no
+  native module to rebuild.
 
-O inspector do Quick Request (`Ctrl+B` recolhe) também mostra as requisições recentes.
+The Quick Request inspector (`Ctrl+B` collapses it) also shows recent requests.
 
-## Scripts pre e post
+## Pre and post scripts
 
-A aba **Scripts** tem dois editores de JavaScript: **Antes do envio** (pre-request) e **Depois da
-resposta** (post-response). Por trás, uma requisição com scripts vira um fluxo do Flow Studio,
-script → requisição → script, que roda no mesmo motor e no runtime do `vvpost-plugin-javascript`
-(precisa do plugin ligado). **Ver como fluxo** abre esse fluxo como rascunho no canvas, para ver
-a ordem ou continuar a partir dele.
+The **Scripts** tab has two JavaScript editors: **Antes do envio** (Before sending, pre-request) and **Depois da
+resposta** (After the response, post-response). Under the hood, a request with scripts becomes a Flow Studio flow,
+script → request → script, which runs on the same engine and in the `vvpost-plugin-javascript` runtime
+(the plugin must be enabled). **Ver como fluxo** (View as flow) opens that flow as a draft on the canvas, so you can see
+the order or keep building from it.
 
 ```js
 // Antes do envio: altera o que vai para a rede.
@@ -249,127 +251,127 @@ vv.test('tem id', => expect(vv.response.json()).toHaveProperty('id'))
 vv.variables.set('usuarioId', vv.response.json().id)
 ```
 
-| API | O que faz |
+| API | What it does |
 | --- | --- |
-| `vv.request` | `method`, `url`, `headers` e `query` (objetos por nome) e `body` (texto). No pre, o que o script mudar é o que vai para a rede. |
-| `vv.response` | Só no post: `status` (e `code`), `headers`, `body` (JSON já lido, ou texto), `responseTime`, `json()` e `text()`. Um 4xx/5xx também chega ao post. |
-| `vv.variables` | `get`, `has`, `set`, `unset` e `toObject`. Lê o ambiente e o que scripts anteriores definiram; `set` vale como `{{nome}}` nas próximas requisições do mesmo ambiente até fechar o app (nos cenários e fluxos, dentro da execução). `vv.environment` é o mesmo objeto. |
-| `vv.test(nome, fn)` | Declara um teste; uma exceção dentro de `fn` o reprova. |
-| `vv.expect(valor)` | Asserções no estilo chai (`to.equal`, `to.eql`, `to.include`, `to.have.property`, `to.be.above`, `to.be.a('string')`, `to.have.status`, `not`...) e no estilo Jest (`toBe`, `toEqual`, `toContain`, `toMatch`, `toHaveProperty`, `toHaveLength`, `toBeGreaterThan`...). |
-| `console.log`, `http.send`, `signal` | Como no nó JavaScript ([plugins.md](plugins.md#vvpost-plugin-javascript)). |
+| `vv.request` | `method`, `url`, `headers` and `query` (objects keyed by name) and `body` (text). In pre, whatever the script changes is what goes over the wire. |
+| `vv.response` | Post only: `status` (and `code`), `headers`, `body` (already-parsed JSON, or text), `responseTime`, `json()` and `text()`. A 4xx/5xx also reaches post. |
+| `vv.variables` | `get`, `has`, `set`, `unset` and `toObject`. Reads the environment and whatever earlier scripts set; `set` works as `{{name}}` in later requests on the same environment until the app closes (in scenarios and flows, within the run). `vv.environment` is the same object. |
+| `vv.test(name, fn)` | Declares a test; an exception inside `fn` fails it. |
+| `vv.expect(value)` | Chai-style assertions (`to.equal`, `to.eql`, `to.include`, `to.have.property`, `to.be.above`, `to.be.a('string')`, `to.have.status`, `not`...) and Jest-style ones (`toBe`, `toEqual`, `toContain`, `toMatch`, `toHaveProperty`, `toHaveLength`, `toBeGreaterThan`...). |
+| `console.log`, `http.send`, `signal` | As in the JavaScript node ([plugins.md](plugins.md#vvpost-plugin-javascript)). |
 
-Scripts também ficam no conector (`config.scripts`, herdado pela cadeia de `extends` como os
-headers) e no endpoint (`scripts`), editáveis no Catálogo. Todos rodam, nesta ordem: os do conector
-raiz até o conector, os do endpoint e os da aba (no pre e no post). A aba Scripts mostra quantos
-vêm herdados.
+Scripts can also live on the connector (`config.scripts`, inherited through the `extends` chain like
+headers) and on the endpoint (`scripts`), editable in the Catalog. They all run, in this order: from the root
+connector down to the connector, then the endpoint's and then the tab's (in both pre and post). The Scripts tab shows how many
+are inherited.
 
-- A resposta ganha a aba **Testes** com os testes que passaram e falharam, o console de cada script
-  e as variáveis definidas. Um teste reprovado não muda o status da requisição.
-- Um pre que lança erro para a requisição antes da rede, com `SCRIPT_ERROR` e a linha do script.
-  Um post que lança erro aparece na aba Testes.
-- Segredos chegam ao script como `{{NOME}}`: o script pode colocá-los na requisição, que o main
-  process resolve no envio, mas nunca lê o valor. Logs, testes e variáveis passam pelo Secret
-  Sanitizer como o resto da resposta.
-- Nos cenários, cada `vv.test` vira uma asserção `test: <nome>` do resultado; no Flow Studio, um nó
-  de requisição de um endpoint com scripts os roda (com `scripts: false` no nó, não), e um teste
-  reprovado falha o nó com `ASSERTION_FAILED`. No CLI e no MCP, o mesmo.
-- O histórico guarda os scripts da aba no nível **completo** (com os valores do vault mascarados);
-  **Reproduzir** roda os scripts de novo.
+- The response gets a **Testes** (Tests) tab with the tests that passed and failed, each script's console
+  and the variables it set. A failed test doesn't change the request's status.
+- A pre script that throws stops the request before it reaches the network, with `SCRIPT_ERROR` and the script line.
+  A post script that throws shows up in the Tests tab.
+- Secrets reach the script as `{{NAME}}`: the script can put them in the request, which the main
+  process resolves when sending, but it never reads the value. Logs, tests and variables go through the Secret
+  Sanitizer like the rest of the response.
+- In scenarios, each `vv.test` becomes a `test: <name>` assertion in the result; in Flow Studio, a
+  request node for an endpoint with scripts runs them (not with `scripts: false` on the node), and a
+  failed test fails the node with `ASSERTION_FAILED`. Same in the CLI and MCP.
+- The history keeps the tab's scripts at the **full** level (with vault values masked);
+  **Reproduzir** (Replay) runs the scripts again.
 
-O `node:vm` do plugin não é uma fronteira de segurança: rode scripts em que você confia, como faria
-num terminal.
+The plugin's `node:vm` isn't a security boundary: run scripts you trust, as you would
+in a terminal.
 
-## Requisição e fluxo: o mesmo documento
+## Request and flow: the same document
 
-Uma requisição do Quick Request é um fluxo do Flow Studio visto de forma simplificada. O botão
-**Simples | Canvas**, no fim da faixa de contexto (e no cabeçalho do Flow Studio), troca a visão do
-mesmo documento, no mesmo lugar da barra de abas; a mudança ainda não salva vai junto.
+A Quick Request request is a Flow Studio flow seen in a simplified form. The
+**Simples | Canvas** (Simple | Canvas) toggle, at the end of the context strip (and in the Flow Studio header), switches the view of the
+same document, in the same spot on the tab bar; unsaved changes come along.
 
-![Fluxo Cobrança PIX enviado na visão Simples, com o passo Cliente rodando antes, e aberto no Canvas](assets/gifs/requisicao-canvas.gif)
+![The Cobrança PIX flow sent from the Simple view, with the Cliente step running first, then opened on the Canvas](assets/gifs/requisicao-canvas.gif)
 
-- **`Ctrl+S`** grava a aba como um `flows/*.flow.vvpost.json`. A primeira vez pergunta o nome; as
-  seguintes regravam o mesmo arquivo, e a aba mostra o ponto de mudança não salva enquanto difere
-  dele. A aba leva o nome do fluxo.
-- **Um fluxo que termina num nó de requisição** abre na visão Simples (o explorador já abre assim).
-  A aba edita esse último nó; os nós anteriores rodam em segundo plano antes de cada envio, como a
-  [preparação](#fluxo-de-preparação), e o contexto mostra **Antes: Login → ...**. A requisição lê a
-  saída deles com `{{ $nodes.Login.data.token }}`. Ao salvar, o grafo de antes fica como estava.
-- **Preparação escolhida** no contexto entra no fluxo ao salvar, como os nós de antes.
-- **Um fluxo que herda** ([herança entre fluxos](flows.md#herança-entre-fluxos)) abre com a base como
-  conector: a URL é relativa a ela, e o login, os headers e o mTLS da base valem no envio. Salvar
-  mantém o `extends`, os cenários, os exemplos e o schema do corpo. Um fluxo-base abre no canvas.
-- O conector, o endpoint e os scripts pre e post da aba vão para o nó (`requestScripts`, que rodam
-  depois dos do conector e do endpoint, na mesma ordem do Quick Request). Uma resposta 4xx/5xx segue
-  como resposta (`ignoreHttpErrors`), como no Quick Request.
-- Fica no canvas (o Simples aparece desligado) o fluxo que termina em mais de um nó ou num nó que
-  não é de requisição, que tem um nó solto, ou cujo último nó usa polling, `fromScript`,
-  `"scripts": false`, `pathParams` ou um header `null`. Conexões realtime e protocolos de plugin
-  não viram fluxo.
-- Salvar recusa um header de credencial com valor digitado (`Authorization: Bearer abc...`) e
-  qualquer valor do vault: use um `{{NOME}}` do ambiente marcado como segredo, ou um
-  `{{ $nodes... }}` de um nó anterior.
+- **`Ctrl+S`** saves the tab as a `flows/*.flow.vvpost.json`. The first time it asks for a name; after that
+  it rewrites the same file, and the tab shows the unsaved-change dot while it differs from
+  it. The tab takes the flow's name.
+- **A flow that ends in a request node** opens in the Simple view (the explorer already opens it that way).
+  The tab edits that last node; the nodes before it run in the background before each send, like the
+  [preparation](#preparation-flow), and the context shows **Antes: Login → ...** (Before: Login → ...). The request reads
+  their output with `{{ $nodes.Login.data.token }}`. When you save, the graph before it stays as it was.
+- **A preparation picked** in the context becomes part of the flow on save, like the nodes before it.
+- **A flow that inherits** ([flow inheritance](flows.md#flow-inheritance)) opens with its base as the
+  connector: the URL is relative to it, and the base's login, headers and mTLS apply when sending. Saving
+  keeps the `extends`, the scenarios, the examples and the body schema. A base flow opens on the canvas.
+- The tab's connector, endpoint and pre and post scripts go onto the node (`requestScripts`, which run
+  after the connector's and the endpoint's, in the same order as Quick Request). A 4xx/5xx response comes through
+  as a response (`ignoreHttpErrors`), as in Quick Request.
+- A flow stays on the canvas (with Simple shown as disabled) when it ends in more than one node or in a node that
+  isn't a request, has a disconnected node, or whose last node uses polling, `fromScript`,
+  `"scripts": false`, `pathParams` or a `null` header. Realtime connections and plugin protocols
+  don't become flows.
+- Saving refuses a credential header with a typed value (`Authorization: Bearer abc...`) and
+  any vault value: use a `{{NAME}}` from the environment marked as secret, or a
+  `{{ $nodes... }}` from an earlier node.
 
-## Conectores no Quick Request (Headless Auth Binding)
+## Connectors in Quick Request (Headless Auth Binding)
 
-Na barra superior, **Abrir workspace** escolhe a pasta (a mesma do painel Git Workspace) com os conectores
-(`*.connector.vvpost.json` em qualquer subpasta) e `environments/*.env.json`, com os segredos no
-[cofre local](security-model.md#cofre-local). Com um **Conector** escolhido, a URL vira um caminho relativo à
-`baseUrl` + `basePath` herdados, e o main process aplica antes do disparo tudo o que vem da
-cadeia de `extends`: headers, certificado de cliente (mTLS) e autenticação. O **Ambiente**
-resolve os `{{VAR}}` do conector e da própria requisição; segredos vêm do arquivo local.
-O seletor **Endpoint** preenche método, caminho, headers e corpo a partir do conector.
+In the top bar, **Abrir workspace** (Open workspace) picks the folder (the same one as the Git Workspace panel) holding the connectors
+(`*.connector.vvpost.json` in any subfolder) and `environments/*.env.json`, with secrets in the
+[local vault](security-model.md#local-vault). With a **Conector** (Connector) picked, the URL becomes a path relative to the inherited
+`baseUrl` + `basePath`, and before sending, the main process applies everything that comes from the
+`extends` chain: headers, client certificate (mTLS) and authentication. The **Ambiente** (Environment)
+resolves the `{{VAR}}`s of the connector and of the request itself; secrets come from the local file.
+The **Endpoint** picker fills in the method, path, headers and body from the connector.
 
-O aviso **Segredos sem valor** lista só os segredos que esta requisição usa: os da cadeia do conector
-(`baseUrl`, headers, mTLS e os nomes citados nos scripts), os da auth herdada, inclusive a requisição de
-login, e os que a aba usa na URL, nos headers ligados, no corpo e nos scripts. Um segredo do ambiente que
-só outro conector usa (um gateway vizinho na mesma raiz, por exemplo) fica fora do aviso. Clicar nele abre
-o Secrets no ambiente da requisição, no primeiro segredo pendente.
+The **Segredos sem valor** (Secrets without a value) warning lists only the secrets this request uses: those in the connector chain
+(`baseUrl`, headers, mTLS and names mentioned in scripts), those in the inherited auth, including the login
+request, and those the tab uses in the URL, enabled headers, body and scripts. An environment secret that
+only another connector uses (a neighboring gateway under the same root, for example) is left out of the warning. Clicking it opens
+Secrets on the request's environment, at the first missing secret.
 
-O erro de configuração de um envio que esbarrou num segredo sem valor no cofre local (ou numa variável
-que o ambiente não define) também leva ao Secrets: a mensagem é um link e o botão **Abrir no cofre**
-abre o ambiente da requisição já na variável. O mesmo vale para o detalhe de um cenário em Tests e para
-o nó que falhou no Flow Studio.
+The configuration error from a send that hit a secret with no value in the local vault (or a variable
+the environment doesn't define) also leads to Secrets: the message is a link, and the **Abrir no cofre** (Open in vault) button
+opens the request's environment right at that variable. The same goes for a scenario's detail in Tests and for
+the failed node in Flow Studio.
 
-Um endpoint público (`"requiresAuth": false`, o [gate de acesso](tests.md#gate-de-acesso-requiresauth))
-vai sem credencial, como no `vvpost run` e no MCP: sem a auth do conector e sem os headers de
-credencial herdados (`Authorization`, `Cookie`, `X-Api-Key`...). Os outros headers herdados vão, e um
-header de credencial digitado na aba também. O Inspector e a aba Auth avisam, e **Enviar a auth mesmo
-assim** no Inspector manda a auth do conector naquela aba (para uma API em que a auth é opcional). O
-histórico marca o envio sem credencial, e **Reproduzir** repete do mesmo jeito.
+A public endpoint (`"requiresAuth": false`, the [access gate](tests.md#access-gate-requiresauth))
+goes out without credentials, as in `vvpost run` and MCP: without the connector's auth and without inherited
+credential headers (`Authorization`, `Cookie`, `X-Api-Key`...). Other inherited headers are sent, and so is a
+credential header typed in the tab. The Inspector and the Auth tab warn about it, and **Enviar a auth mesmo
+assim** (Send the auth anyway) in the Inspector sends the connector's auth on that tab (for an API where auth is optional). The
+history marks the send as credential-free, and **Reproduzir** (Replay) repeats it the same way.
 
-### Fluxo de preparação
+### Preparation flow
 
-Quando o workspace tem fluxos (`flows/*.flow.vvpost.json`), o contexto ganha o seletor
-**Preparação**: o fluxo escolhido roda em segundo plano antes de cada envio da aba, sem abrir o
-canvas, pelo mesmo dispatcher e cache de tokens. A requisição lê a saída dos nós
-como um nó do próprio fluxo leria: `Authorization: Bearer {{ $nodes.Login.data.token }}` no header,
-`?tenant={{ $nodes.Login.data.tenant }}` na URL ou no corpo. Serve para logins que não cabem no
-`config.auth` do conector, para criar dados de teste antes da chamada ou para encadear um token de
-outra API.
+When the workspace has flows (`flows/*.flow.vvpost.json`), the context gains the
+**Preparação** (Preparation) picker: the chosen flow runs in the background before each send from the tab, without opening the
+canvas, through the same dispatcher and token cache. The request reads the nodes' output
+the way a node in that flow would: `Authorization: Bearer {{ $nodes.Login.data.token }}` in a header,
+`?tenant={{ $nodes.Login.data.tenant }}` in the URL or the body. It's useful for logins that don't fit the connector's
+`config.auth`, for creating test data before the call, or for chaining a token from
+another API.
 
-- A resposta mostra **Preparação** com o fluxo, os nós e o tempo; a Timeline ganha a etapa.
-- Um nó que falha para a requisição antes da rede, com `PREPARE_FAILED`, o nó no erro e
-  **Abrir o fluxo no Flow Studio**. Um `{{ $nodes... }}` que não está na saída é `CONFIG_ERROR`.
-- O histórico guarda a requisição como digitada e o fluxo, nunca os valores que ele devolveu:
-  **Reproduzir** roda a preparação de novo. As requisições do fluxo não viram execução à parte.
+- The response shows **Preparação** (Preparation) with the flow, its nodes and the time taken; the Timeline gets that step.
+- A node that fails stops the request before it reaches the network, with `PREPARE_FAILED`, the node in the error and
+  **Abrir o fluxo no Flow Studio** (Open the flow in Flow Studio). A `{{ $nodes... }}` that isn't in the output is a `CONFIG_ERROR`.
+- The history keeps the request as typed plus the flow, never the values the flow returned:
+  **Reproduzir** (Replay) runs the preparation again. The flow's requests don't become separate runs.
 
-A autenticação fica em `config.auth` (formato em [`packages/schemas`](../packages/schemas/README.md#autenticação-e-mtls)):
+Authentication lives in `config.auth` (format in [`packages/schemas`](../packages/schemas/README.md#authentication-and-mtls)):
 
-| `type` | O que o main process faz |
+| `type` | What the main process does |
 | --- | --- |
-| `bearer`, `apiKey`, `basic` | Monta o header (ou query) com os valores do ambiente. |
-| `oauth2` | Pede o token (client credentials ou password) ao `tokenUrl`, em form ou, com `tokenRequestFormat: "json"`, em JSON; guarda em memória até expirar e usa o `refresh_token` quando há. Com `authorization_code`, abre o `authUrl` no navegador do sistema (com PKCE S256, a não ser com `pkce: false`), recebe o code num endereço de loopback (`redirectUri`, padrão `http://127.0.0.1:<porta livre>/callback`) e troca pelo token. |
-| `digest`, `ntlm` | Mandam a requisição, recebem o 401 com o desafio e repetem uma vez com a resposta. O NTLM (v2) faz as duas etapas na mesma conexão, uma requisição por vez para o mesmo usuário. |
-| `awsSigV4`, `oauth1` | Assinam a requisição final (método, URL, headers e corpo; com form-data, os bytes exatos que vão na rede). |
-| `login` | Chama o endpoint de login da API (JSON, form ou texto, com `{{$totp:VAR}}` para MFA), tira o token de `body.<caminho>` ou `headers.<nome>` e injeta onde o conector mandar. |
+| `bearer`, `apiKey`, `basic` | Builds the header (or query) from the environment's values. |
+| `oauth2` | Requests the token (client credentials or password) from `tokenUrl`, as a form or, with `tokenRequestFormat: "json"`, as JSON; keeps it in memory until it expires and uses the `refresh_token` when there is one. With `authorization_code`, it opens `authUrl` in the system browser (with PKCE S256, unless `pkce: false`), receives the code on a loopback address (`redirectUri`, default `http://127.0.0.1:<free port>/callback`) and exchanges it for the token. |
+| `digest`, `ntlm` | Send the request, receive the 401 with the challenge and retry once with the response. NTLM (v2) does both steps on the same connection, one request at a time for the same user. |
+| `awsSigV4`, `oauth1` | Sign the final request (method, URL, headers and body; with form-data, the exact bytes that go over the wire). |
+| `login` | Calls the API's login endpoint (JSON, form or text, with `{{$totp:VAR}}` for MFA), pulls the token from `body.<path>` or `headers.<name>` and injects it wherever the connector says. |
 
-O login no navegador só abre com uma pessoa do outro lado: no app e no `vvpost` rodando num
-terminal (fora do CI), que mostra a URL e tenta abrir o navegador. Pelo MCP e pelos hooks, uma
-auth `authorization_code` sem token em memória falha com `AUTH_FAILED`.
+Browser login only opens when there's a person on the other end: in the app, and in `vvpost` running in a
+terminal (outside CI), which shows the URL and tries to open the browser. Over MCP and from hooks, an
+`authorization_code` auth with no token in memory fails with `AUTH_FAILED`.
 
-Tokens nunca vão para o disco nem para o renderer. Requisições simultâneas dividem um único
-fluxo de token, e um token em cache recusado com 401 é descartado e a requisição é repetida
-uma vez. Um header de auth digitado à mão vence a herança. Credenciais herdadas só vão para a
-origem da `baseUrl`: uma URL absoluta de outro host é recusada com `CONFIG_ERROR`. O histórico
-guarda a requisição como digitada (caminho relativo e `{{VAR}}`) com o conector e o ambiente,
-para poder ser repetida, e nunca o token. **Renovar token** descarta o token em memória.
+Tokens never go to disk or to the renderer. Concurrent requests share a single
+token flow, and a cached token refused with a 401 is discarded and the request is retried
+once. An auth header typed by hand wins over inheritance. Inherited credentials only go to the
+`baseUrl` origin: an absolute URL on another host is refused with `CONFIG_ERROR`. The history
+keeps the request as typed (relative path and `{{VAR}}`) with the connector and environment,
+so it can be repeated, and never the token. **Renovar token** (Renew token) discards the token in memory.

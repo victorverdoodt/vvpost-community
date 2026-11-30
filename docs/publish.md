@@ -1,22 +1,24 @@
-# Enviar para… (publicar e exportar a documentação)
+**English** · [Português](publish.pt-BR.md)
 
-O botão **Enviar para…** da Documentação leva a documentação do projeto para fora do VVPost: como
-um **site HTML estático** numa pasta (para um portal de parceiros, o GitHub Pages ou o Backstage),
-no formato de um **exportador de plugin** (como o MkDocs do Backstage TechDocs) ou para um destino
-remoto, como o Confluence Cloud ou o de um **publicador de plugin**, com a conta da própria pessoa. A estrutura das páginas (o que vira
-pasta, o que vira página e de onde vem o conteúdo) fica no repositório, no `vvpost.publish.json`, e
-vai para o Git com o resto.
+# Send to… (publishing and exporting the documentation)
 
-O core traz o formato do arquivo, a montagem das páginas, o exportador `html` e os pontos de
-extensão. O publicador do Confluence Cloud vem com o VVPost Enterprise, que também guarda o login
-corporativo e os destinos que a organização libera. Os exportadores para outros formatos vêm de
-plugins (`contributes.exporters`), e os publicadores para outros destinos remotos também
-(`contributes.publishers`, [abaixo](#publicadores-de-plugins)).
+The Documentation's **Enviar para…** (Send to…) button takes the project documentation out of
+VVPost: as a **static HTML site** in a folder (for a partner portal, GitHub Pages or Backstage), in
+the format of a **plugin exporter** (such as MkDocs for Backstage TechDocs), or to a remote
+destination, such as Confluence Cloud or a **plugin publisher**'s, with the person's own account.
+The page structure (what becomes a folder, what becomes a page and where the content comes from)
+lives in the repository, in `vvpost.publish.json`, and goes to Git with everything else.
 
-No CI, `vvpost docs export` gera o site (ou a saída de um exportador de plugin) sem abrir o app:
-veja [No CI](#no-ci-vvpost-docs-export).
+The core provides the file format, the page assembly, the `html` exporter and the extension points.
+The Confluence Cloud publisher comes with VVPost Enterprise, which also holds the corporate login and
+the destinations the organization allows. Exporters for other formats come from plugins
+(`contributes.exporters`), and so do publishers for other remote destinations
+(`contributes.publishers`, [below](#plugin-publishers)).
 
-## O arquivo `vvpost.publish.json`
+In CI, `vvpost docs export` generates the site (or a plugin exporter's output) without opening the
+app: see [In CI](#in-ci-vvpost-docs-export).
+
+## The `vvpost.publish.json` file
 
 ```json
 {
@@ -43,52 +45,53 @@ veja [No CI](#no-ci-vvpost-docs-export).
 }
 ```
 
-| Campo | O que faz |
+| Field | What it does |
 | --- | --- |
-| `id` | Nome do destino no arquivo (minúsculas, dígitos, `.`, `_`, `-`). |
-| `provider` | Quem atende o destino: `html` (o site estático, do core), o id de um exportador ou publicador de plugin (`mkdocs`, do plugin oficial) ou `confluence-cloud` (Enterprise). |
-| `destination` | Num exportador, a pasta de saída, relativa ao workspace e dentro dele (`dist/site`). Num publicador, onde a estrutura começa: no Enterprise, um destino do catálogo da organização (`catalog:<id>`), que fixa o espaço e a página-raiz. |
-| `diagrams` | Como os diagramas Mermaid vão: `png`, `svg` ou `code` (o código, sem imagem). Padrão: `svg` no `html` e `png` nos outros. |
-| `site` | Opções dos exportadores: `title` (o título do site; padrão, o do `vvpost.docs.json`), `changelog` (a página Mudanças; padrão `true`), `backstage` (Backstage TechDocs) e `baseUrl` (o endereço público, para o `sitemap.xml` e os links canônicos). |
-| `structure` | A árvore de pastas e páginas, até 8 níveis e 200 nós. |
-| `published` | Escrito pelo app depois de cada publicação: o id, a versão e o hash de cada página no destino, por chave. Faça o commit dele, para a próxima publicação achar as mesmas páginas. |
+| `id` | The destination's name in the file (lowercase, digits, `.`, `_`, `-`). |
+| `provider` | Who serves the destination: `html` (the static site, from the core), the id of a plugin exporter or publisher (`mkdocs`, from the official plugin) or `confluence-cloud` (Enterprise). |
+| `destination` | For an exporter, the output folder, relative to the workspace and inside it (`dist/site`). For a publisher, where the structure starts: in Enterprise, a destination from the organization's catalog (`catalog:<id>`), which pins the space and the root page. |
+| `diagrams` | How Mermaid diagrams go out: `png`, `svg` or `code` (the code, no image). Default: `svg` for `html` and `png` for the others. |
+| `site` | Exporter options: `title` (the site title; defaults to the one in `vvpost.docs.json`), `changelog` (the Changes page; default `true`), `backstage` (Backstage TechDocs) and `baseUrl` (the public address, for `sitemap.xml` and canonical links). |
+| `structure` | The tree of folders and pages, up to 8 levels and 200 nodes. |
+| `published` | Written by the app after each publish: each page's id, version and hash at the destination, by key. Commit it, so the next publish finds the same pages. |
 
-### Nós da estrutura
+### Structure nodes
 
-| Nó | Vira |
+| Node | Becomes |
 | --- | --- |
-| `{ "folder": "Guias", "children": [...] }` | Uma pasta. |
-| `{ "page": "Título", "source": "...", "children": [...] }` | Uma página. `source` é `document` (o documento do projeto), um `.md` do workspace (com `#seção` para só um trecho), `connector:<id>` ou `endpoint:<conector>/<endpoint>`. Sem `source`, a página só agrupa as filhas. |
-| `{ "pages": "docs/**/*.md", "title": "{{heading}}" }` | Uma página por arquivo do glob, em ordem alfabética. O título é o primeiro título do arquivo (`{{heading}}`) ou o nome dele (`{{file}}`). O documento-fonte do projeto e os arquivos que outro nó já usa ficam de fora. |
-| `{ "each": "connector", "split": "endpoints" }` | Uma página por conector, em ordem de nome (`title` aceita `{{name}}` e `{{id}}`; `connectors` limita a lista). Com `split: "endpoints"`, cada endpoint vira uma página filha; com `sections` (padrão), o endpoint fica numa seção da página do conector. |
+| `{ "folder": "Guias", "children": [...] }` | A folder. |
+| `{ "page": "Title", "source": "...", "children": [...] }` | A page. `source` is `document` (the project document), a workspace `.md` (with `#section` for just one excerpt), `connector:<id>` or `endpoint:<connector>/<endpoint>`. Without `source`, the page only groups its children. |
+| `{ "pages": "docs/**/*.md", "title": "{{heading}}" }` | One page per file in the glob, in alphabetical order. The title is the file's first heading (`{{heading}}`) or its name (`{{file}}`). The project's source document and files another node already uses are left out. |
+| `{ "each": "connector", "split": "endpoints" }` | One page per connector, in name order (`title` accepts `{{name}}` and `{{id}}`; `connectors` limits the list). With `split: "endpoints"`, each endpoint becomes a child page; with `sections` (default), the endpoint stays in a section of the connector's page. |
 
-Cada nó tem uma chave (`key`) que liga a página do repositório à do destino. A chave padrão vem
-da origem (`document`, `file:docs/guia.md`, `connector:billing`, `folder:guias`...). Dê uma
-`key` explícita quando mudar o título ou a origem de uma página que já foi publicada, para ela
-não virar uma página nova.
+Each node has a key (`key`) that links the page in the repository to the one at the destination.
+The default key comes from the origin (`document`, `file:docs/guia.md`, `connector:billing`,
+`folder:guias`...). Give an explicit `key` when you change the title or origin of a page that was
+already published, so it doesn't become a new page.
 
-## No app
+## In the app
 
-1. **Documentação → Enviar para…**. Sem `vvpost.publish.json`, o app cria um com a estrutura de
-   partida acima.
-2. Escolha o destino e entre com a sua conta. O publicador usa as suas permissões: você só
-   publica onde já pode escrever.
-3. **Ver o que vai mudar** monta as páginas, desenha os diagramas e compara com o destino, sem
-   mudar nada lá. Cada página aparece como nova, com mudança, igual, editada no destino (alguém
-   mudou a página depois da última publicação) ou fora da estrutura.
-4. Marque o que publicar. Mudança comum vem marcada; página editada no destino e arquivamento só
-   vão se você marcar. Página que já existe só muda depois da confirmação.
-5. No fim, o app grava os ids no `published` do arquivo. Se o arquivo mudou no meio (um `git
-   pull`, por exemplo), ele avisa em vez de sobrescrever.
+1. **Documentação → Enviar para…** (Documentation → Send to…). Without a `vvpost.publish.json`, the
+   app creates one with the starter structure above.
+2. Pick the destination and sign in with your account. The publisher uses your permissions: you can
+   only publish where you can already write.
+3. **Ver o que vai mudar** (See what will change) builds the pages, draws the diagrams and compares
+   with the destination, without changing anything there. Each page shows up as new, changed,
+   unchanged, edited at the destination (someone changed the page after the last publish) or
+   outside the structure.
+4. Check what to publish. Regular changes come checked; a page edited at the destination and
+   archiving only go if you check them. A page that already exists only changes after confirmation.
+5. At the end, the app writes the ids to the file's `published`. If the file changed in the
+   meantime (a `git pull`, for example), it warns instead of overwriting.
 
-O conteúdo passa pelo Secret Sanitizer antes de sair: nenhum valor de segredo do cofre vai para
-o destino. Links entre arquivos `.md` publicados viram links entre as páginas, e imagens do
-workspace viram anexos.
+Content goes through the Secret Sanitizer before leaving: no secret value from the vault reaches the
+destination. Links between published `.md` files become links between the pages, and workspace
+images become attachments.
 
-## Site HTML estático (`html`)
+## Static HTML site (`html`)
 
-O exportador `html` grava a documentação como um site que não precisa de servidor nem de nada
-externo: abre direto do disco e serve em qualquer hospedagem estática.
+The `html` exporter writes the documentation as a site that needs no server and nothing external:
+it opens straight from disk and works on any static hosting.
 
 ```json
 {
@@ -100,128 +103,130 @@ externo: abre direto do disco e serve em qualquer hospedagem estática.
 }
 ```
 
-- Uma página `.html` por página da estrutura (a primeira é o `index.html`), com nomes estáveis
-  pela chave do nó (`guias-inicio.html`, `connector-billing.html`), navegação lateral com as
-  pastas, sumário da página, anterior e próxima, e busca no próprio site (tecla `/`).
-- Os diagramas viram imagens em `assets/` (SVG, ou PNG com `"diagrams": "png"`), com o código
-  Mermaid embaixo; imagens do workspace também vão para `assets/`.
-- A cor de destaque, o logo, a versão e a organização vêm do modelo do projeto (`vvpost.docs.json`).
-- HTML cru dos arquivos `.md` aparece como texto, e links `javascript:` saem: o site nunca
-  interpreta o que veio dos arquivos. Nenhum valor de segredo entra (o mesmo Secret Sanitizer do
-  resto da documentação).
-- Com `site.baseUrl`, o site ganha `sitemap.xml` e `<link rel="canonical">`.
+- One `.html` page per page in the structure (the first one is `index.html`), with stable names from
+  the node key (`guias-inicio.html`, `connector-billing.html`), side navigation with the folders, an
+  on-page table of contents, previous and next, and search within the site itself (the `/` key).
+- Diagrams become images in `assets/` (SVG, or PNG with `"diagrams": "png"`), with the Mermaid code
+  below; workspace images also go to `assets/`.
+- The accent color, logo, version and organization come from the project template
+  (`vvpost.docs.json`).
+- Raw HTML in `.md` files is shown as text, and `javascript:` links are removed: the site never
+  interprets what came from the files. No secret value gets in (the same Secret Sanitizer as the
+  rest of the documentation).
+- With `site.baseUrl`, the site gets a `sitemap.xml` and `<link rel="canonical">`.
 
-### Página Mudanças
+### Changes page
 
-A pasta guarda o estado da exportação no `vvpost-site.json`: o hash de cada página e de cada
-endpoint e o que mudou em cada exportação. A seguinte compara com ele e acrescenta à página
-**Mudanças** (`mudancas.html`) os endpoints e as páginas novos, alterados e removidos, com o nome
-da versão quando houver (`vvpost docs export --label v2.3.0`). Uma exportação sem mudança não cria
-entrada. No CI, guarde a pasta entre as execuções (o artefato do último deploy, o branch
-`gh-pages`) para o histórico continuar; `"site": { "changelog": false }` tira a página.
+The folder keeps the export state in `vvpost-site.json`: the hash of every page and endpoint and
+what changed in each export. The next export compares against it and adds to the **Mudanças**
+(Changes) page (`mudancas.html`) the new, changed and removed endpoints and pages, with the version
+name when there is one (`vvpost docs export --label v2.3.0`). An export with no change creates no
+entry. In CI, keep the folder between runs (the last deploy's artifact, the `gh-pages` branch) so
+the history continues; `"site": { "changelog": false }` removes the page.
 
-### Exportar pelo app
+### Exporting from the app
 
-O mesmo **Enviar para…**: sem `vvpost.publish.json`, escolha **Site HTML** e a pasta (padrão
-`dist/site`). Não há conta. **Ver o que vai mudar** compara com a exportação anterior na pasta:
-página nova, que muda (com o diff), igual, editada à mão na pasta depois da última exportação ou
-fora da estrutura. Como num destino remoto, página que já existe só muda com confirmação, e o que
-saiu da estrutura só é apagado se você marcar. No fim, **Abrir a pasta**. O `vvpost.publish.json`
-não muda: o estado fica no `vvpost-site.json` da pasta.
+The same **Enviar para…**: without a `vvpost.publish.json`, choose **Site HTML** and the folder
+(default `dist/site`). There's no account. **Ver o que vai mudar** compares against the previous
+export in the folder: a new page, one that changes (with the diff), unchanged, edited by hand in the
+folder after the last export, or outside the structure. As with a remote destination, a page that
+already exists only changes with confirmation, and whatever left the structure is only deleted if
+you check it. At the end, **Abrir a pasta** (Open the folder). `vvpost.publish.json` doesn't change:
+the state lives in the folder's `vvpost-site.json`.
 
-A pasta precisa estar vazia na primeira exportação (arquivos ocultos, como `.git`, não contam):
-o VVPost não sobrescreve uma pasta que não criou. Depois, ele só apaga o que ele mesmo gravou.
+The folder must be empty on the first export (hidden files, like `.git`, don't count): VVPost won't
+overwrite a folder it didn't create. After that, it only deletes what it wrote itself.
 
-### No CI (`vvpost docs export`)
+### In CI (`vvpost docs export`)
 
 ```sh
 npx vvpost docs export --workspace . --target portal --label "$GITHUB_REF_NAME"
 ```
 
-| Opção | O que faz |
+| Option | What it does |
 | --- | --- |
-| `--target <id>` | O destino do `vvpost.publish.json` (com um exportador). Sem ele, o único exportável; sem o arquivo, um site `html` com a estrutura de partida em `dist/site`. |
-| `--out <pasta>` | Outra pasta de saída (relativa à pasta atual). |
-| `--label <versão>` | Nome desta versão na página Mudanças. |
-| `--force` | Sobrescreve as páginas editadas à mão na pasta. Sem ele, o comando sai com 1 e lista as páginas. |
-| `--no-plugins` | Só o exportador `html`. |
-| `--json -` | O resultado em JSON no stdout. |
+| `--target <id>` | The destination in `vvpost.publish.json` (with an exporter). Without it, the only exportable one; without the file, an `html` site with the starter structure in `dist/site`. |
+| `--out <folder>` | A different output folder (relative to the current folder). |
+| `--label <version>` | This version's name on the Changes page. |
+| `--force` | Overwrites pages edited by hand in the folder. Without it, the command exits with 1 and lists the pages. |
+| `--no-plugins` | Only the `html` exporter. |
+| `--json -` | The result as JSON on stdout. |
 
-Os diagramas viram imagem quando o executável do VVPost está por perto (o app instalado, ou
-`VVPOST_ELECTRON` apontando para ele). Sem ele (o pacote npm, um runner de CI, o worker do VVBuilder),
-o site `html` leva o próprio `assets/mermaid.min.js` e o navegador desenha os diagramas, sem CDN e só
-nas páginas que têm diagrama; o código continua em "Código do diagrama". Os exportadores de plugin
-recebem só o código Mermaid. Os publicadores remotos (Confluence Cloud) continuam só no app, com a confirmação de cada
-página.
+Diagrams become images when the VVPost executable is nearby (the installed app, or `VVPOST_ELECTRON`
+pointing to it). Without it (the npm package, a CI runner, the VVBuilder worker), the `html` site
+ships its own `assets/mermaid.min.js` and the browser draws the diagrams, with no CDN and only on
+pages that have a diagram; the code stays under "Código do diagrama" (Diagram code). Plugin exporters
+receive only the Mermaid code. Remote publishers (Confluence Cloud) stay app-only, with confirmation
+for each page.
 
-### Pelo agente (MCP)
+### From the agent (MCP)
 
-`export_docs` com `format: "site"` faz o mesmo que o `vvpost docs export` com o exportador `html`:
-o destino `html` do `vvpost.publish.json` (`target` escolhe entre vários) ou, sem o arquivo, o site
-com a estrutura de partida em `dist/site`. `out` troca a pasta, sempre dentro do projeto, e `label`
-nomeia a versão na página Mudanças. Uma página editada à mão na pasta faz a chamada falhar com
-`CONFLICT`; `force: true` sobrescreve. O MCP não carrega plugins, então o destino de um exportador
-de plugin sai pelo CLI, e os publicadores remotos seguem só no app.
+`export_docs` with `format: "site"` does the same as `vvpost docs export` with the `html` exporter:
+the `html` destination in `vvpost.publish.json` (`target` picks among several) or, without the file,
+the site with the starter structure in `dist/site`. `out` changes the folder, always inside the
+project, and `label` names the version on the Changes page. A page edited by hand in the folder makes
+the call fail with `CONFLICT`; `force: true` overwrites. MCP doesn't load plugins, so a plugin
+exporter's destination goes through the CLI, and remote publishers stay app-only.
 
-## MkDocs e Backstage TechDocs
+## MkDocs and Backstage TechDocs
 
-O plugin oficial **MkDocs e Backstage TechDocs** (`vvpost-plugin-mkdocs`, ligado no Extensions
-Hub) traz o exportador `mkdocs`: o `mkdocs.yml` com a navegação da estrutura e uma página Markdown
-por página em `docs/`, com os diagramas e as imagens em `docs/assets/`, os alertas como
-admonitions e a página Mudanças. É o formato que o Backstage TechDocs gera.
+The official **MkDocs e Backstage TechDocs** plugin (`vvpost-plugin-mkdocs`, enabled in the
+Extensions Hub) provides the `mkdocs` exporter: an `mkdocs.yml` with the structure's navigation and
+one Markdown page per page in `docs/`, with diagrams and images in `docs/assets/`, alerts as
+admonitions, and the Changes page. It's the format Backstage TechDocs builds.
 
 ```json
 { "id": "techdocs", "provider": "mkdocs", "destination": "techdocs", "site": { "backstage": true }, "structure": [...] }
 ```
 
-Com `site.backstage`, o `mkdocs.yml` já usa o plugin `techdocs-core`. Aponte o
-`catalog-info.yaml` do componente para a pasta (`backstage.io/techdocs-ref: dir:./techdocs`) e o
-TechDocs gera e publica como faz com qualquer projeto MkDocs. No CI:
-`vvpost docs export --target techdocs` e depois `techdocs-cli generate` e `publish`.
+With `site.backstage`, `mkdocs.yml` already uses the `techdocs-core` plugin. Point the component's
+`catalog-info.yaml` at the folder (`backstage.io/techdocs-ref: dir:./techdocs`) and TechDocs builds
+and publishes it like any MkDocs project. In CI: `vvpost docs export --target techdocs`, then
+`techdocs-cli generate` and `publish`.
 
-Para publicar o site `html` pronto, sem o build do MkDocs, `"site": { "backstage": true }` no
-destino `html` grava também o `techdocs_metadata.json`, que o `techdocs-cli publish --directory`
-pede. Nesse caminho o TechDocs mostra as páginas do site como elas são, sem o tema dele; o
-`mkdocs` é o caminho recomendado para o Backstage.
+To publish the ready-made `html` site, without the MkDocs build, `"site": { "backstage": true }` on
+the `html` destination also writes the `techdocs_metadata.json` that
+`techdocs-cli publish --directory` asks for. On that path TechDocs shows the site's pages as they
+are, without its theme; `mkdocs` is the recommended path for Backstage.
 
-## Exportadores de plugins
+## Plugin exporters
 
-Um plugin acrescenta formatos com `contributes.exporters` no manifesto e `exporters[id].export(ctx)`
-no código ([plugins.md](plugins.md#exportadores-da-documentação)). O exportador roda no processo do
-plugin, com as mesmas permissões dos nós: recebe em `ctx.bundle` as páginas já montadas e sem
-segredos (a mesma árvore dos publicadores), o histórico em `ctx.changelog`, e devolve os arquivos.
-Quem grava é o VVPost, só dentro da pasta de saída; caminhos com `..`, absolutos ou o
-`vvpost-site.json` são recusados.
+A plugin adds formats with `contributes.exporters` in the manifest and `exporters[id].export(ctx)`
+in the code ([plugins.md](plugins.md#documentation-exporters)). The exporter runs in the plugin's
+process, with the same permissions as nodes: it receives in `ctx.bundle` the pages already built and
+free of secrets (the same tree publishers get), the history in `ctx.changelog`, and returns the
+files. VVPost does the writing, only inside the output folder; paths with `..`, absolute paths or
+`vvpost-site.json` are rejected.
 
-## Publicadores de plugins
+## Plugin publishers
 
-Um plugin também publica num destino remoto (uma wiki, um portal de documentação, o Notion) com
-`contributes.publishers` no manifesto e `publishers[id]` no código, com `plan(ctx)`, `publish(ctx)` e
-`session(ctx)` opcional ([plugins.md](plugins.md#publicadores-da-documentação)). O plugin monta o
-plano e publica; o VVPost cuida do que é da pessoa:
+A plugin can also publish to a remote destination (a wiki, a documentation portal, Notion) with
+`contributes.publishers` in the manifest and `publishers[id]` in the code, with `plan(ctx)`,
+`publish(ctx)` and an optional `session(ctx)` ([plugins.md](plugins.md#documentation-publishers)).
+The plugin builds the plan and publishes; VVPost takes care of what belongs to the person:
 
-- **A credencial.** No **Enviar para…**, a pessoa cola o token pedido pelo manifesto (o `auth.label`,
-  com o link de `auth.help`). Ele vai direto ao cofre local, cifrado e fora de qualquer projeto, e
-  vale para esse publicador em qualquer workspace. **Sair** apaga. Um token que a `session` do plugin
-  recusa não fica guardado.
-- **A rede.** O plugin só fala com o destino por `ctx.http`, e só com os `hosts` do manifesto, por
-  HTTPS (HTTP só no loopback). O VVPost põe a auth em cada requisição, troca qualquer `Authorization`
-  ou `Cookie` que o plugin tenha posto, não segue redirecionamentos (a auth não vai para outro host) e
-  tira o token do que volta. O plugin nunca vê a credencial. As requisições usam o proxy e as CAs das
-  configurações de HTTP e não entram no histórico.
-- **A confirmação.** O plano e o resultado são conferidos campo a campo, só com as chaves do pacote.
-  Uma página que o plugin diz ter mudado sem a confirmação da pessoa vira falha no resultado e não
-  é gravada no `vvpost.publish.json`. O hash gravado é o do pacote.
+- **The credential.** In **Enviar para…**, the person pastes the token the manifest asks for (the
+  `auth.label`, with the `auth.help` link). It goes straight to the local vault, encrypted and
+  outside any project, and works for that publisher in any workspace. **Sair** (Sign out) deletes
+  it. A token the plugin's `session` rejects isn't kept.
+- **The network.** The plugin only talks to the destination through `ctx.http`, and only with the
+  manifest's `hosts`, over HTTPS (HTTP only on loopback). VVPost adds the auth to each request,
+  replaces any `Authorization` or `Cookie` the plugin set, doesn't follow redirects (the auth doesn't
+  go to another host) and strips the token from what comes back. The plugin never sees the
+  credential. Requests use the HTTP settings' proxy and CAs and don't go into history.
+- **The confirmation.** The plan and the result are checked field by field, only with the bundle's
+  keys. A page the plugin claims to have changed without the person's confirmation becomes a failure
+  in the result and isn't written to `vvpost.publish.json`. The stored hash is the bundle's.
 
-A organização desliga os publicadores de plugins junto com os plugins (o recurso `plugins` dos
-[recursos desligados](security-model.md#recursos-desligados)). Um publicador do módulo Enterprise
-com o mesmo id vence o do plugin.
+The organization turns plugin publishers off together with plugins (the `plugins` feature among
+the [disabled features](security-model.md#disabled-features)). An Enterprise module publisher with
+the same id wins over the plugin's.
 
-## Ponto de extensão para publicadores
+## Extension point for publishers
 
-Um publicador implementa `DocsPublisher` (`@vvpost/core/docs/publish`) e chega ao app pelo
-`publishers` da extensão do Control Plane (o mesmo ponto de extensão do módulo Enterprise) ou de um
-plugin, montado por `pluginPublisher` a partir de `contributes.publishers`:
+A publisher implements `DocsPublisher` (`@vvpost/core/docs/publish`) and reaches the app through the
+Control Plane extension's `publishers` (the same extension point as the Enterprise module) or from a
+plugin, built by `pluginPublisher` from `contributes.publishers`:
 
 ```ts
 interface DocsPublisher {
@@ -235,14 +240,13 @@ interface DocsPublisher {
 }
 ```
 
-- O publicador recebe um `PublishBundle` neutro: a árvore de nós com o título, o hash e os
-  blocos de cada página (títulos com âncora, parágrafos, listas, tabelas, código, alertas,
-  diagramas, links entre páginas e imagens), mais os anexos. Ele não lê o workspace nem
-  interpreta Markdown.
-- `plan` só lê o destino. `publish` recebe a aprovação da pessoa (`update`, `conflicts`,
-  `archive`) e não pode mudar nada fora dela.
-- A sessão que volta para a interface é copiada campo a campo (`status`, `account`,
-  `destination`, `message` e, para um publicador que entra com uma credencial colada,
-  `credential: { label, help }`): token nenhum sai do main process. Com `credential`, o diálogo
-  mostra o campo, e `signIn` recebe o valor em `ctx.credential`.
-- Cada publicação vira um evento `docsPublish` na atividade do Control Plane, com as contagens.
+- The publisher receives a neutral `PublishBundle`: the node tree with each page's title, hash and
+  blocks (headings with anchors, paragraphs, lists, tables, code, alerts, diagrams, links between
+  pages and images), plus the attachments. It doesn't read the workspace or interpret Markdown.
+- `plan` only reads the destination. `publish` receives the person's approval (`update`,
+  `conflicts`, `archive`) and can't change anything outside it.
+- The session returned to the UI is copied field by field (`status`, `account`, `destination`,
+  `message` and, for a publisher that signs in with a pasted credential,
+  `credential: { label, help }`): no token leaves the main process. With `credential`, the dialog
+  shows the field, and `signIn` receives the value in `ctx.credential`.
+- Each publish becomes a `docsPublish` event in the Control Plane activity, with the counts.

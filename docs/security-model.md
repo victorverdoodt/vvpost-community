@@ -1,80 +1,82 @@
-# Modelo de segurança
+**English** · [Português](security-model.pt-BR.md)
 
-O VVPost trata segredos como dados de primeira classe: o valor real fica só no
-[cofre local](#cofre-local) (cifrado, fora da pasta do projeto) ou em memória, e toda superfície que leva dados para
-fora (commits, exports, histórico, CLI, MCP, plugins, webhooks) passa por uma conferência. Esta
-página descreve as garantias e os limites de quem dispara requisições sem um humano.
+# Security model
 
-## Cofre local
+VVPost treats secrets as first-class data: the real value lives only in the
+[local vault](#local-vault) (encrypted, outside the project folder) or in memory, and every surface that sends data
+out (commits, exports, history, CLI, MCP, plugins, webhooks) goes through a check. This page
+describes the guarantees, and the limits that apply to anything that fires requests without a human in the loop.
 
-Os valores reais das variáveis `isSecret` ficam num cofre por pasta de workspace (ou de projeto),
-fora dela: em `<userData>/vault` (no Linux, `~/.config/vvpost/vault`; `VVPOST_VAULT_DIR` troca),
-um arquivo por pasta, cifrado com AES-256-GCM e só o dono lê e escreve. A chave é uma por usuário
-do sistema e fica no cofre do sistema:
+## Local vault
 
-| Sistema | Onde fica a chave |
+The real values of `isSecret` variables live in a vault per workspace (or project) folder,
+outside that folder: in `<userData>/vault` (on Linux, `~/.config/vvpost/vault`; `VVPOST_VAULT_DIR` overrides it),
+one file per folder, encrypted with AES-256-GCM and readable and writable only by its owner. The key is one per
+OS user and lives in the system keychain:
+
+| System | Where the key lives |
 | --- | --- |
-| macOS | Keychain (pelo `security`) |
-| Windows | Gerenciador de Credenciais, protegido pelo DPAPI do usuário, por módulo nativo (`@napi-rs/keyring`), sem abrir processo: funciona com o PowerShell bloqueado. Sem o módulo, o DPAPI pelo PowerShell de `%SystemRoot%`; uma chave que já estava no DPAPI passa para o Gerenciador de Credenciais na primeira leitura |
-| Linux | Secret Service: GNOME Keyring ou KWallet (pelo `secret-tool` da libsecret) |
-| Sem cofre do sistema (contêiner, Linux sem libsecret, Windows sem o módulo nativo e com o PowerShell bloqueado) | Arquivo `vault.key` na pasta do cofre, só do dono. Quando o cofre do sistema aparece, a chave passa para ele e o arquivo some |
+| macOS | Keychain (through `security`) |
+| Windows | Credential Manager, protected by the user's DPAPI, through a native module (`@napi-rs/keyring`) without spawning a process, so it works with PowerShell blocked. Without the module, DPAPI through PowerShell from `%SystemRoot%`; a key already in DPAPI moves to the Credential Manager on first read |
+| Linux | Secret Service: GNOME Keyring or KWallet (through libsecret's `secret-tool`) |
+| No system keychain (container, Linux without libsecret, Windows without the native module and with PowerShell blocked) | A `vault.key` file in the vault folder, owner-only. Once a system keychain shows up, the key moves there and the file is removed |
 
-O app, o CLI e o servidor MCP leem o mesmo cofre. Backup, sync ou `git add -f` da pasta do projeto
-não levam nenhum valor, e o arquivo do cofre sozinho não abre. Um cofre cifrado com outra chave
-(outra sessão sem acesso ao Keychain, por exemplo) dá erro em vez de virar vazio, e não é
-sobrescrito. `VVPOST_VAULT_KEY` (32 bytes em base64) dá a chave direto, para quem precisa.
+The app, the CLI and the MCP server read the same vault. Backing up, syncing or `git add -f`-ing the project folder
+carries no values, and the vault file alone can't be opened. A vault encrypted with a different key
+(another session without Keychain access, for example) raises an error instead of reading as empty, and it isn't
+overwritten. `VVPOST_VAULT_KEY` (32 bytes in base64) supplies the key directly, for those who need it.
 
-O formato antigo, `.vvpost/secrets.local.json` em texto puro dentro do projeto, migra sozinho na
-primeira leitura: os valores entram no cofre (vencendo os que já estavam), o cofre é conferido e o
-arquivo é apagado. No CI não há cofre: os segredos chegam por `VVPOST_SECRET_<VAR>` ou
+The old format, a plain-text `.vvpost/secrets.local.json` inside the project, migrates on its own on
+first read: the values go into the vault (winning over the ones already there), the vault is verified and the
+file is deleted. CI has no vault: secrets arrive through `VVPOST_SECRET_<VAR>` or
 `--secrets` ([CLI](cli.md)).
 
 ## Secret Sanitizer
 
-Tudo o que vai para a IA pelo MCP, para o terminal e os relatórios do CLI, para o histórico e para
-as exportações passa pelo Secret Sanitizer: cada valor conhecido do vault, cada token obtido pela
-auth e cada campo de credencial é trocado por `[REDACTED_SECRET]` antes de sair. A IA lê schemas e
-respostas, roda cenários e edita o projeto, mas nenhuma credencial chega a ela pelo VVPost, e a
-auth é aplicada pelo próprio VVPost ([MCP](mcp.md)). O que essa garantia cobre, e o que fica de fora,
-está em [ler um segredo e usar um segredo](#ler-um-segredo-e-usar-um-segredo) e em
-[o que não é garantido](#o-que-não-é-garantido).
+Everything that goes to the AI over MCP, to the CLI's terminal output and reports, to the history and to
+exports passes through the Secret Sanitizer: every known vault value, every token obtained by
+auth and every credential field is replaced with `[REDACTED_SECRET]` before it leaves. The AI reads schemas and
+responses, runs scenarios and edits the project, but no credential reaches it through VVPost, and
+auth is applied by VVPost itself ([MCP](mcp.md)). What this guarantee covers, and what it leaves out,
+is in [reading a secret and using a secret](#reading-a-secret-and-using-a-secret) and in
+[what isn't guaranteed](#what-isnt-guaranteed).
 
-## Ler um segredo e usar um segredo
+## Reading a secret and using a secret
 
-São duas proteções diferentes, e o VVPost dá garantias diferentes para cada uma.
+These are two different protections, and VVPost gives different guarantees for each.
 
-**Ler.** Nenhum valor de segredo sai do VVPost para o agente. Vale para todo caminho de saída do
-servidor MCP: o resultado de cada ferramenta e a mensagem de cada erro (inclusive erro de rede e
-de validação), as respostas HTTP (corpo, headers, `Set-Cookie` e os campos de `select`), a requisição montada no `plan`,
-os logs do nó Python e a saída de cada nó em `execute_flow`, os eventos de webhook, as páginas, o
-documento do projeto e as referências achadas por `find_references` ou trocadas por `replace_references` (inclusive um valor que alguém
-colou numa página ou na descrição de um fluxo), os resources e os prompts. O mesmo vale para o
-terminal e os relatórios do CLI e para o histórico. Nós de plugin não rodam pelo MCP. Cada caminho
-tem teste em `test/secret-leaks.test.ts`, com valores gerados a cada execução e procurados puros,
-em JSON, URL-encode, form-encode, base64 e hex.
+**Reading.** No secret value leaves VVPost for the agent. This holds for every output path of the
+MCP server: each tool's result and each error message (network and validation errors included),
+HTTP responses (body, headers, `Set-Cookie` and `select` fields), the request built by `plan`,
+Python node logs and each node's output in `execute_flow`, webhook events, pages, the
+project document and the references found by `find_references` or swapped by `replace_references` (including a value someone
+pasted into a page or a flow description), resources and prompts. The same goes for the
+CLI's terminal output and reports, and for the history. Plugin nodes don't run over MCP. Each path
+has a test in `test/secret-leaks.test.ts`, with values generated on every run and searched for raw,
+in JSON, URL-encoded, form-encoded, base64 and hex.
 
-**Usar.** O agente pode disparar requisições com a auth de um conector sem conhecer a credencial:
-é para isso que ele roda cenários e `execute_dry_run`. O VVPost limita esse uso, mas não o impede:
+**Using.** The agent can fire requests with a connector's auth without knowing the credential:
+that's what lets it run scenarios and `execute_dry_run`. VVPost limits this use but doesn't prevent it:
 
-| O agente tenta | O que acontece |
+| The agent tries to | What happens |
 | --- | --- |
-| Mandar a credencial para outro host | Recusado: com conector, só caminhos na origem da `baseUrl`, e um redirect para outra origem perde os headers de credencial. |
-| Trocar a auth, a `baseUrl`, a URL do token ou um header de credencial, ou pôr `{{SEGREDO}}` num corpo, query ou header | O conector fica marcado e só aceita `plan: true` até você revisar no app (ou `--approve-review`). |
-| Referenciar `{{SEGREDO}}` nos `overrides` ou nas asserções | Recusado. |
-| Escrever `{{SEGREDO}}` num fluxo, ou um nó Python ou de plugin | `{{SEGREDO}}` é recusado; o código só roda depois da sua revisão. |
-| Disparar num ambiente de produção | Só `plan: true`, mesmo com `--allow-env`. |
-| Criar um endpoint novo na mesma origem e chamá-lo com a auth herdada, ou chamar um endpoint de escrita (`POST`, `DELETE`) que já existe | **Permitido** dentro dos limites: `--allow-methods GET,HEAD` deixa só leitura, `--allow-env` escolhe os ambientes, `--rate` limita a taxa e `--read-only` não envia nada. |
+| Send the credential to another host | Refused: with a connector, only paths on the `baseUrl` origin are allowed, and a redirect to another origin drops the credential headers. |
+| Change the auth, the `baseUrl`, the token URL or a credential header, or put `{{SECRET}}` in a body, query or header | The connector gets flagged and accepts only `plan: true` until you review it in the app (or `--approve-review`). |
+| Reference `{{SECRET}}` in `overrides` or assertions | Refused. |
+| Write `{{SECRET}}` into a flow, or a Python or plugin node | `{{SECRET}}` is refused; the code only runs after you review it. |
+| Fire against a production environment | Only `plan: true`, even with `--allow-env`. |
+| Create a new endpoint on the same origin and call it with the inherited auth, or call an existing write endpoint (`POST`, `DELETE`) | **Allowed** within the limits: `--allow-methods GET,HEAD` restricts it to reads, `--allow-env` picks the environments, `--rate` caps the rate and `--read-only` sends nothing. |
 
-Para um agente que não deve alterar dados de verdade, rode o MCP com `--allow-methods GET,HEAD` (ou
-`--read-only`) e deixe os ambientes com dados reais protegidos.
+For an agent that shouldn't change real data, run MCP with `--allow-methods GET,HEAD` (or
+`--read-only`) and keep environments with real data protected.
 
-O que fica fora das duas garantias está em [o que não é garantido](#o-que-não-é-garantido).
+What falls outside both guarantees is in [what isn't guaranteed](#what-isnt-guaranteed).
 
-## Dados pessoais para o agente
+## Personal data and the agent
 
-O Secret Sanitizer cuida de credenciais. Dados pessoais (CPF, e-mail, telefone, cartão) que uma
-API devolve são dado de negócio e, sem marcação, chegam à IA como chegam ao app. Para que não
-cheguem, marque os campos nos schemas do projeto com `x-sensitive`:
+The Secret Sanitizer handles credentials. Personal data (CPF, email, phone, card number) that an
+API returns is business data and, unless it's marked, reaches the AI just as it reaches the app. To keep it
+from getting there, mark the fields in the project's schemas with `x-sensitive`:
 
 ```json
 {
@@ -88,223 +90,223 @@ cheguem, marque os campos nos schemas do projeto com `x-sensitive`:
 }
 ```
 
-O valor é `true` ou o tipo: `cpf`, `cnpj`, `email`, `phone`, `card`, `rg`, `name`, `address`,
-`birthDate` ou `document` (`true` e um tipo desconhecido viram `pii`). A marca vale em qualquer
-schema do projeto: [schemas compartilhados](catalog.md#schemas-compartilhados), `bodySchema` e o
-schema de um exemplo de resposta. O import do OpenAPI a mantém, e o export para OpenAPI a devolve.
+The value is `true` or the type: `cpf`, `cnpj`, `email`, `phone`, `card`, `rg`, `name`, `address`,
+`birthDate` or `document` (`true` and unknown types become `pii`). The mark works in any
+schema in the project: [shared schemas](catalog.md#shared-schemas), `bodySchema` and the
+schema of a response example. OpenAPI import keeps it, and OpenAPI export writes it back.
 
-**Como mascara.** O servidor MCP junta os nomes marcados no workspace e troca o valor desses
-campos por `[REDACTED_PII:<tipo>]`, em qualquer profundidade, antes do Secret Sanitizer e antes de
-cortar o preview. A regra é pelo nome do campo, como a dos campos de credencial: um `email`
-marcado num schema é mascarado em todas as respostas, de qualquer endpoint (erra para o lado
-seguro). Um campo marcado que é objeto ou lista some inteiro. Vale também em JSON cortado, em
-`chave=valor` de query e de form, e no header de mesmo nome.
+**How masking works.** The MCP server collects the marked names across the workspace and replaces the value of those
+fields with `[REDACTED_PII:<type>]`, at any depth, before the Secret Sanitizer runs and before the
+preview is truncated. The rule goes by field name, like the one for credential fields: an `email`
+marked in one schema is masked in every response from every endpoint (it errs on the safe
+side). A marked field that is an object or a list is removed entirely. It also applies to truncated JSON, to
+`key=value` pairs in queries and forms, and to a header with the same name.
 
-**Onde vale.** Em todo dado de execução que vai à IA: o corpo, os headers e os campos de `select`
-das respostas do `execute_dry_run`, a URL e o corpo montados no `plan`, o valor encontrado e o
-esperado de cada asserção (também dentro da mensagem), os `captures`, a saída, os logs e o erro de
-cada nó do `execute_flow`, e a URL, a query, os headers e o corpo dos eventos de webhook. As
-asserções da IA rodam sobre a resposta já mascarada: um `equals` com o CPF verdadeiro falha, e o
-passou/falhou não revela o valor. O que a IA lê do próprio projeto (`get_source`, a documentação,
-um exemplo escrito no arquivo) não muda: é o que o time versionou.
+**Where it applies.** To all execution data that goes to the AI: the body, headers and `select` fields
+of `execute_dry_run` responses, the URL and body built by `plan`, the actual and
+expected value of each assertion (inside the message too), the `captures`, and the output, logs and error of
+each `execute_flow` node, plus the URL, query, headers and body of webhook events. The AI's
+assertions run against the already-masked response: an `equals` against the real CPF fails, and
+pass/fail doesn't reveal the value. What the AI reads from the project itself (`get_source`, the documentation,
+an example written in a file) doesn't change: that's what the team put under version control.
 
-**Para o humano, por padrão nada muda.** O app (Quick Request, cenários, Flow Studio, histórico) e
-o CLI mostram os valores reais, a menos que o time ou a organização peçam o contrário (abaixo, em
-[Dados pessoais para pessoas](#dados-pessoais-para-pessoas)).
+**For humans, nothing changes by default.** The app (Quick Request, scenarios, Flow Studio, history) and
+the CLI show the real values, unless the team or the organization asks otherwise (see
+[personal data for people](#personal-data-for-people) below).
 
-**Detecção por padrão.** Para campos sem marca, o VVPost reconhece pelo formato: CPF e CNPJ com
-dígito verificador, cartão de bandeira conhecida que passa no Luhn, e-mail e telefone com DDD e
-separador (ou `+55...`). Vem desligada, porque um formato também pega o que não é dado pessoal (um
-e-mail de sistema, por exemplo). Liga em `.vvpost/privacy.json`, versionado com o workspace (vale
-para o time; num projeto, valem o do projeto e o da raiz):
+**Default detection.** For unmarked fields, VVPost can recognize data by format: CPF and CNPJ with a valid
+check digit, cards from known networks that pass Luhn, and emails and phone numbers with an area code and
+separator (or `+55...`). It's off by default, because a format also matches things that aren't personal data (a
+system email address, for example). Turn it on in `.vvpost/privacy.json`, versioned with the workspace (it applies
+to the team; in a project, both the project's file and the root's apply):
 
 ```json
 { "$schema": "https://vvpost.dev/schemas/v1/privacy.json", "agent": { "detect": ["cpf", "email"] } }
 ```
 
-`"detect": true` liga todos os tipos. Também liga com `--pii-detect` (ou `--pii-types cpf,email`) no
-`mcp.js`, e pela política Enterprise (`agentPiiDetection`, abaixo). Vale o mais forte: nada desliga
-o que outro ligou, e nada desliga o mascaramento dos campos marcados. Um `privacy.json` inválido
-faz as ferramentas recusarem com `INVALID_CONFIG`, em vez de seguirem sem detecção.
+`"detect": true` turns on every type. You can also turn it on with `--pii-detect` (or `--pii-types cpf,email`) on
+`mcp.js`, and through the Enterprise policy (`agentPiiDetection`, below). The strongest setting wins: nothing turns off
+what something else turned on, and nothing turns off masking of marked fields. An invalid `privacy.json`
+makes the tools refuse with `INVALID_CONFIG` rather than carry on without detection.
 
-**A IA não tira a marca.** `edit_project` (e toda escrita da IA no projeto) recusa um lote que tira
-`x-sensitive` de um campo; acrescentar pode. Quem tira é você, no app ou no arquivo.
+**The AI can't remove the mark.** `edit_project` (and every AI write to the project) refuses a batch that removes
+`x-sensitive` from a field; adding it is fine. Removing it is up to you, in the app or in the file.
 
-**Política Enterprise.** Com o módulo Enterprise, o campo `agentPiiDetection` da política do Control
-Plane (da organização ou do projeto) liga a detecção no servidor MCP do app e no `mcp.js`, como parte
-da [política central do agente](mcp.md#política-central-módulo-enterprise). Sem a política (sem login,
-Control Plane fora), o servidor fica no modo mais restrito, que também mascara pelo formato.
+**Enterprise policy.** With the Enterprise module, the `agentPiiDetection` field of the Control
+Plane policy (organization or project) turns on detection in the app's MCP server and in `mcp.js`, as part
+of the [central agent policy](mcp.md#central-policy-enterprise-module). Without the policy (not signed in,
+Control Plane unreachable), the server falls back to its most restrictive mode, which also masks by format.
 
-Limites: a marca é por nome, então um dado pessoal num campo sem marca, com um formato que a detecção
-não conhece (um nome em texto livre, um endereço), passa. Para dados reais de clientes, a regra
-continua: aponte a IA para ambientes com dados de teste, e use `x-sensitive` como a segunda barreira.
+Limits: the mark goes by name, so personal data in an unmarked field, in a format detection
+doesn't know (a name in free text, an address), gets through. For real customer data, the rule
+still stands: point the AI at environments with test data, and use `x-sensitive` as the second line of defense.
 
-## Dados pessoais para pessoas
+## Personal data for people
 
-O mesmo mascaramento pode valer para quem usa o app e o CLI: útil quando o time testa contra um
-ambiente com dados reais e quem está na tela não deve vê-los (suporte, demonstração, gravação de
-tela). Liga de dois jeitos:
+The same masking can apply to people using the app and the CLI. That's useful when the team tests against an
+environment with real data and whoever is looking at the screen shouldn't see it (support, demos, screen
+recordings). There are two ways to turn it on:
 
-- no `.vvpost/privacy.json` do workspace, versionado, para o time:
+- in the workspace's `.vvpost/privacy.json`, versioned, for the team:
 
   ```json
   { "$schema": "https://vvpost.dev/schemas/v1/privacy.json", "people": { "mask": true, "detect": ["cpf"] } }
   ```
 
-  `detect` é opcional e vale só para pessoas (a detecção do agente continua em `agent.detect`);
-  sem `mask: true`, nada muda;
-- pela organização, desligando o recurso `piiVisible` (como os [recursos desligados](#recursos-desligados),
-  pela política do Control Plane ou por `VVPOST_DISABLE_FEATURES=piiVisible`). Aí valem os campos
-  marcados com `x-sensitive`, mais a detecção do `people.detect`, se houver.
+  `detect` is optional and applies only to people (agent detection stays in `agent.detect`);
+  without `mask: true`, nothing changes;
+- through the organization, by disabling the `piiVisible` feature (like the [disabled features](#disabled-features),
+  through the Control Plane policy or `VVPOST_DISABLE_FEATURES=piiVisible`). Then the fields
+  marked with `x-sensitive` are masked, plus whatever `people.detect` detects, if set.
 
-**Onde vale.** No app: a resposta do Quick Request (corpo, headers, a URL e os headers enviados,
-os testes, as variáveis e os logs dos scripts), os resultados dos cenários e dos fluxos, as
-mensagens de WebSocket, SSE e Socket.IO, os eventos de webhook e o histórico (a lista, o detalhe e
-o que é gravado a partir daí). No CLI: o terminal e os relatórios do `vvpost run` (`--json`,
-`--junit`), o histórico do `--history` e as linhas do `vvpost webhooks`. A estrutura não muda: o
-nome de um nó, o id de um cenário e o nome de um header ficam, só o valor sai mascarado.
+**Where it applies.** In the app: the Quick Request response (body, headers, the URL and headers sent,
+tests, variables and script logs), scenario and flow results, WebSocket, SSE and Socket.IO
+messages, webhook events and the history (the list, the detail view and
+anything saved from there). In the CLI: the terminal output and the `vvpost run` reports (`--json`,
+`--junit`), the `--history` history and the `vvpost webhooks` lines. The structure doesn't change: a
+node's name, a scenario's id and a header's name stay; only the value is masked.
 
-Um `privacy.json` inválido não vira máscara desligada: o `vvpost run` para antes de qualquer
-requisição (saída `2`), e o app mascara os campos marcados e registra o erro no log.
+An invalid `privacy.json` never means masking is off: `vvpost run` stops before any
+request (exit code `2`), and the app masks the marked fields and logs the error.
 
-**O que não muda.** A rede: a requisição segue com o valor real, e o servidor recebe o que
-recebia. O modelo da requisição no histórico fica como foi digitado, para reproduzir. O que está
-escrito nos arquivos do projeto (um exemplo, uma variável de ambiente) aparece como está: é o que o
-time versionou. E é uma barreira de tela, não de acesso: quem tem as credenciais do ambiente ainda
-pode chamar a API por fora do VVPost.
+**What doesn't change.** The network: the request goes out with the real value, and the server receives what
+it always did. The request template in the history stays as it was typed, so it can be replayed. What's
+written in the project files (an example, an environment variable) shows as is: that's what the
+team versioned. And it's a screen barrier, not an access control: anyone with the environment's credentials can still
+call the API outside VVPost.
 
-## Limites de disparo
+## Dispatch limits
 
-Toda ferramenta que dispara requisições sem um humano conferindo cada uma passa por um
-`RequestGuard` (`packages/core/src/policy/request-policy.ts`), aplicado em `sendHeadless` depois da herança e
-antes da auth. Recusa vira `POLICY_DENIED` com o motivo; recusas não contam nos limites.
+Every tool that fires requests without a human checking each one goes through a
+`RequestGuard` (`packages/core/src/policy/request-policy.ts`), applied in `sendHeadless` after inheritance and
+before auth. A refusal becomes `POLICY_DENIED` with the reason; refusals don't count toward the limits.
 
-| Regra | O que confere |
+| Rule | What it checks |
 | --- | --- |
-| `allowMethods` | Métodos HTTP permitidos. |
-| `allowEnvironments` | Ambientes permitidos (`""` é sem ambiente). |
-| `allowOrigins` | Origens: `https://api.exemplo.com`, `https://*.exemplo.com` (só subdomínios) e `http://localhost:*`. |
-| `maxRequests` | Total por execução (uma chamada de nó). |
-| `rate` | Janela deslizante: N requisições em T ms. |
-| `maxConcurrent` | Simultâneas; as excedentes esperam a vez (e saem da fila se canceladas). |
-| `maxTimeoutMs` | Teto do timeout pedido pelo chamador. |
+| `allowMethods` | Allowed HTTP methods. |
+| `allowEnvironments` | Allowed environments (`""` means no environment). |
+| `allowOrigins` | Origins: `https://api.exemplo.com`, `https://*.exemplo.com` (subdomains only) and `http://localhost:*`. |
+| `maxRequests` | Total per execution (one node call). |
+| `rate` | Sliding window: N requests in T ms. |
+| `maxConcurrent` | Concurrent requests; the extra ones wait their turn (and leave the queue if cancelled). |
+| `maxTimeoutMs` | Ceiling on the timeout the caller asks for. |
 
-| Quem dispara | Política |
+| Who fires | Policy |
 | --- | --- |
-| Usuário (Quick Request, cenários, Flow Studio) | Sem guard: um humano disparou. Valem o timeout do dispatcher e a regra de origem do conector (abaixo). |
-| IA pelo MCP (`execute_dry_run`) | Um guard por servidor: 60 requisições por minuto, 4 simultâneas, timeout até 60 s. `--allow-methods` limita os métodos (bloqueados antes de enviar, com `plan: true` livre), `--allow-env` os ambientes (um [ambiente protegido](#ambientes-protegidos) só aceita `plan: true` mesmo liberado), `--rate` a taxa e `--read-only` não envia nada. Até 50 execuções por chamada. A IA só alcança endpoints de conectores, não URLs livres, e não referencia variáveis secretas. Conector com auth, destino ou credenciais alterados pela IA (`edit_project`) só aceita `plan: true` até o usuário revisar. |
-| IA pelo MCP (`edit_project`, `import_postman`) | Não dispara nada. Até 2000 operações por lote, atômico; `--no-write` (ou `--read-only`) desliga a edição. |
-| Plugins (`ctx.http.send`) | Um guard por execução de nó: 100 requisições, 6 simultâneas, timeout até 120 s. |
-| Plugins (rede própria) | Só os hosts de `permissions.network` no manifesto; sem o campo, nenhum (no Linux com user namespaces, num namespace de rede vazio). O processo lê só a pasta do plugin, sem gravar nem abrir subprocessos ([plugins.md](plugins.md#modelo-de-confiança)). |
-| Nó Python | Só os hosts de `python.network` no nó; sem o campo, nenhum, também sem subprocessos e ctypes (audit hook do Python e, no Linux, namespace de rede vazio) ([flows.md](flows.md#nó-python)). |
-| Hook do servidor de webhooks (`trigger`) | Um guard por servidor: 60 requisições por minuto, 4 simultâneas, timeout até 60 s. Até 2 disparos ao mesmo tempo e 20 na fila; além disso o evento é pulado. Fluxo com código não revisado, ou conector com auth ou destino alterados pela IA, não dispara ([webhooks](webhooks.md)). |
-| Secret Engine Enterprise | Regra do módulo: só hosts oficiais do provedor ou aprovados pela organização. |
+| User (Quick Request, scenarios, Flow Studio) | No guard: a human fired it. The dispatcher timeout and the connector origin rule (below) still apply. |
+| AI over MCP (`execute_dry_run`) | One guard per server: 60 requests per minute, 4 concurrent, timeout up to 60 s. `--allow-methods` restricts methods (blocked before sending, with `plan: true` always allowed), `--allow-env` restricts environments (a [protected environment](#protected-environments) only accepts `plan: true` even when allowed), `--rate` sets the rate and `--read-only` sends nothing. Up to 50 executions per call. The AI only reaches connector endpoints, not arbitrary URLs, and can't reference secret variables. A connector whose auth, destination or credentials were changed by the AI (`edit_project`) only accepts `plan: true` until the user reviews it. |
+| AI over MCP (`edit_project`, `import_postman`) | Fires nothing. Up to 2000 operations per batch, atomic; `--no-write` (or `--read-only`) turns editing off. |
+| Plugins (`ctx.http.send`) | One guard per node execution: 100 requests, 6 concurrent, timeout up to 120 s. |
+| Plugins (their own network) | Only the hosts in `permissions.network` in the manifest; without that field, none (on Linux with user namespaces, inside an empty network namespace). The process can read only the plugin folder, with no writes and no subprocesses ([plugins.md](plugins.md#trust-model)). |
+| Python node | Only the hosts in the node's `python.network`; without that field, none, and no subprocesses or ctypes either (a Python audit hook and, on Linux, an empty network namespace) ([flows.md](flows.md#python-node)). |
+| Webhook server hook (`trigger`) | One guard per server: 60 requests per minute, 4 concurrent, timeout up to 60 s. Up to 2 runs at once and 20 queued; beyond that the event is skipped. A flow with unreviewed code, or a connector whose auth or destination was changed by the AI, doesn't fire ([webhooks](webhooks.md)). |
+| Enterprise Secret Engine | The module's rule: only the provider's official hosts or hosts approved by the organization. |
 
-Regras que valem para todos: com conector, uma URL absoluta só é aceita na origem da `baseUrl`
-(credenciais herdadas não vão para outro host), e um redirecionamento para outra origem perde todo
-header de credencial: `Authorization`, `Cookie`, os de nome sensível (`X-Api-Key`, `*-Token`...) e o
-header da auth do conector, qualquer que seja o nome. O guard governa o canal do host; a rede
-própria de um plugin ou do nó Python é governada pela sandbox de processo, que só deixa sair para
-os hosts declarados.
+Rules that apply to everyone: with a connector, an absolute URL is accepted only on the `baseUrl` origin
+(inherited credentials never go to another host), and a redirect to another origin drops every
+credential header: `Authorization`, `Cookie`, sensitively named ones (`X-Api-Key`, `*-Token`...) and the
+connector's auth header, whatever its name. The guard governs the host's channel; a plugin's or a Python node's
+own network is governed by the process sandbox, which only lets traffic out to the
+declared hosts.
 
-## Ambientes protegidos
+## Protected environments
 
-Um ambiente de produção é protegido por padrão: o id ou o nome tem a palavra `prod`, `prd`,
-`production`, `producao`, `produção` ou `live` (`env.prod`, "Produção", `prd-eu`). O arquivo do
-ambiente decide nos dois sentidos com `"protected"`: `true` protege um ambiente de nome qualquer e
-`false` libera um que pareça de produção.
+A production environment is protected by default: its id or name contains `prod`, `prd`,
+`production`, `producao`, `produção` or `live` (`env.prod`, "Produção", `prd-eu`). The environment
+file decides either way with `"protected"`: `true` protects an environment with any name and
+`false` releases one that looks like production.
 
-| Quem dispara | Num ambiente protegido |
+| Who fires | In a protected environment |
 | --- | --- |
-| Usuário no app (Quick Request, cenários, Flow Studio, reprodução do histórico) | Confirma antes de cada disparo, com o nome do ambiente. |
-| IA pelo MCP (`execute_dry_run`, `execute_flow`) | Só `plan: true`: monta, valida e mostra as requisições, sem enviar. Vale mesmo com o ambiente em `--allow-env`. `get_api_catalog` marca o ambiente com `protected: true`. |
-| Hook do servidor de webhooks | Não dispara: o evento fica como pulado, com o motivo. |
-| CLI (`vvpost run`, `vvpost flow`) | Sem mudança: quem roda o comando escolheu o ambiente. |
+| User in the app (Quick Request, scenarios, Flow Studio, history replay) | Confirms before each run, with the environment's name shown. |
+| AI over MCP (`execute_dry_run`, `execute_flow`) | Only `plan: true`: builds, validates and shows the requests without sending them. This holds even when the environment is in `--allow-env`. `get_api_catalog` marks the environment with `protected: true`. |
+| Webhook server hook | Doesn't fire: the event is recorded as skipped, with the reason. |
+| CLI (`vvpost run`, `vvpost flow`) | No change: whoever runs the command chose the environment. |
 
-## Garantias contra vazamento de segredos
+## Secret leak guarantees
 
-Um segredo é todo valor do [cofre local](#cofre-local), toda credencial obtida por um fluxo de
-auth e todo campo de credencial (header ou campo de nome sensível, `isSecret: true`). As garantias,
-cada uma com teste automatizado em `test/secret-leaks.test.ts` (valores gerados a cada execução e
-procurados puros, em JSON, URL-encode, form-encode, base64 e hex):
+A secret is any value in the [local vault](#local-vault), any credential obtained by an
+auth flow and any credential field (a sensitively named header or field, `isSecret: true`). The guarantees,
+each backed by an automated test in `test/secret-leaks.test.ts` (values generated on every run and
+searched for raw, in JSON, URL-encoded, form-encoded, base64 and hex):
 
-| Superfície | Garantia |
+| Surface | Guarantee |
 | --- | --- |
-| Commits | Ambientes com segredo em texto puro são redigidos antes do commit e da resolução de conflito, com os valores indo para o cofre local; o `secrets.local.json` antigo, se ainda existir, não pode ser commitado. Depois, o leak guard (`src/main/workspace/leak-guard.ts`) confere cada arquivo do commit e recusa com `SECRET_LEAK` se achar um valor do vault (6 caracteres ou mais), credencial literal num conector ou chave privada PEM. A mensagem cita arquivo e variável, nunca o valor. A resolução de conflito passa pela mesma conferência antes de entrar no index. Commits feitos fora do app (terminal, IDE) passam pela mesma conferência com o hook de pre-commit (`vvpost guard --install`, ou "Conferir segredos também nos commits fora do app" no menu do Git), que confere o index contra os vaults de todos os projetos do workspace e recusa o commit; sem o CLI encontrado, o hook recusa em vez de pular. |
-| Exports | O import do Postman grava segredos só no vault; os arquivos gravados e a prévia mandada à interface não têm nenhum. Conectores salvos pelo app recusam credencial literal. O MCP devolve só dados sanitizados ([MCP](mcp.md)). |
-| Edição pela IA | `edit_project` e `import_postman` não gravam valor de segredo (nem no vault) e recusam, sem ecoar o valor, arquivo com valor do vault, credencial literal ou credencial que o sanitizer conhece; `[REDACTED_SECRET]` lido pela IA volta ao valor que estava no arquivo. |
-| Rede | Um redirecionamento para outra origem não leva headers de credencial nem o header da auth do conector ([limites de disparo](security-model.md#limites-de-disparo)). |
-| CLI | O terminal, o JUnit e o JSON do `vvpost run` passam pelo Secret Sanitizer, com os segredos do workspace, os que o CI injeta (`VVPOST_SECRET_*`, `--secrets`) e os tokens obtidos pela auth; nada é gravado no workspace ([CLI](cli.md)). |
-| Webhooks | A chave da assinatura de um hook só pode ser uma referência `{{VAR}}` (o schema recusa valor literal) e é lida do vault na hora de conferir; nunca entra no evento, nas respostas do servidor, nas mensagens nem nos hooks mostrados. O que o remetente manda (headers, query, corpo) sai pelo MCP (`list_webhook_events`, `get_webhook_event`) e pelo `vvpost webhooks` só sanitizado; os eventos ficam só em memória ([webhooks](webhooks.md)). |
-| Logs | O histórico (SQLite) troca por `__REQUIRED_SECRET__`, no modelo da requisição, os headers sensíveis, os parâmetros de query e os campos do corpo (JSON ou formulário) de nome de credencial, e guarda `{{VAR}}` como `{{VAR}}`; a requisição resolvida, a resposta, as asserções, os logs e o relatório passam pelo Secret Sanitizer com os segredos do workspace e os tokens vistos no dispatcher, em todos os níveis. O teste lê o banco e o WAL byte a byte. Carregar o workspace não escreve no console, e o teste captura console e stderr de todas as superfícies. |
+| Commits | Environments with plain-text secrets are redacted before commit and before conflict resolution, with the values moving to the local vault; the old `secrets.local.json`, if it still exists, can't be committed. Then the leak guard (`src/main/workspace/leak-guard.ts`) checks every file in the commit and refuses with `SECRET_LEAK` if it finds a vault value (6 characters or more), a literal credential in a connector or a PEM private key. The message names the file and the variable, never the value. Conflict resolution goes through the same check before anything enters the index. Commits made outside the app (terminal, IDE) get the same check through the pre-commit hook (`vvpost guard --install`, or "Conferir segredos também nos commits fora do app" (also check secrets in commits made outside the app) in the Git menu), which checks the index against the vaults of every project in the workspace and refuses the commit; if the CLI can't be found, the hook refuses rather than skipping. |
+| Exports | Postman import writes secrets only to the vault; neither the files written nor the preview sent to the UI contain any. Connectors saved by the app refuse literal credentials. MCP returns only sanitized data ([MCP](mcp.md)). |
+| AI edits | `edit_project` and `import_postman` never write a secret value (not even to the vault), and they refuse, without echoing the value, a file containing a vault value, a literal credential or a credential the sanitizer knows; a `[REDACTED_SECRET]` the AI read is restored to the value that was in the file. |
+| Network | A redirect to another origin carries neither credential headers nor the connector's auth header ([dispatch limits](security-model.md#dispatch-limits)). |
+| CLI | The terminal output, JUnit and JSON from `vvpost run` pass through the Secret Sanitizer, with the workspace's secrets, the ones CI injects (`VVPOST_SECRET_*`, `--secrets`) and the tokens obtained by auth; nothing is written to the workspace ([CLI](cli.md)). |
+| Webhooks | A hook's signing key can only be a `{{VAR}}` reference (the schema refuses a literal value) and is read from the vault at verification time; it never appears in the event, in server responses, in messages or in the hooks shown. What the sender sends (headers, query, body) leaves through MCP (`list_webhook_events`, `get_webhook_event`) and through `vvpost webhooks` only after sanitizing; events are kept only in memory ([webhooks](webhooks.md)). |
+| Logs | The history (SQLite) replaces with `__REQUIRED_SECRET__`, in the request template, sensitive headers, query parameters and body fields (JSON or form) with credential names, and keeps `{{VAR}}` as `{{VAR}}`; the resolved request, the response, assertions, logs and the report pass through the Secret Sanitizer with the workspace's secrets and the tokens seen by the dispatcher, at every level. The test reads the database and the WAL byte by byte. Loading the workspace writes nothing to the console, and the test captures console and stderr on every surface. |
 
-## Recursos desligados
+## Disabled features
 
-Alguns recursos abrem uma superfície própria na máquina: código de terceiros (plugins), um
-processo Python, scripts JavaScript, um servidor escutando numa porta local (Secret Engine no modo
-mock, servidor mock, webhooks, MCP) ou um protocolo além do HTTP. Cada um pode ser desligado por
-inteiro, no app, no CLI e no MCP ao mesmo tempo:
+Some features open their own surface on the machine: third-party code (plugins), a
+Python process, JavaScript scripts, a server listening on a local port (Secret Engine in
+mock mode, the mock server, webhooks, MCP) or a protocol beyond HTTP. Each one can be turned off
+entirely, in the app, the CLI and MCP at once:
 
-| Id | O que desliga |
+| Id | What it turns off |
 | --- | --- |
-| `secretEmulator` | O Secret Engine no modo mock (o emulador local das APIs de cofre) |
-| `pythonNode` | O nó Python do Flow Studio |
-| `scripts` | Os scripts pre e post das requisições (e o plugin JavaScript que os roda) |
-| `plugins` | Os plugins instalados pelo usuário: não rodam nem instalam |
-| `protocols` | WebSocket, SSE e Socket.IO, e os adapters de plugin (GraphQL, gRPC, Kafka) |
-| `mockServer` | O servidor mock |
-| `webhooks` | O servidor local de webhooks e o nó webhook |
-| `mcp` | O servidor MCP: as ferramentas respondem `POLICY_DENIED` |
-| `piiVisible` | Dados pessoais à vista no app e no CLI: desligado, eles saem mascarados ([dados pessoais para pessoas](#dados-pessoais-para-pessoas)) |
+| `secretEmulator` | The Secret Engine in mock mode (the local emulator for vault APIs) |
+| `pythonNode` | The Flow Studio Python node |
+| `scripts` | Pre- and post-request scripts (and the JavaScript plugin that runs them) |
+| `plugins` | User-installed plugins: they neither run nor install |
+| `protocols` | WebSocket, SSE and Socket.IO, and plugin adapters (GraphQL, gRPC, Kafka) |
+| `mockServer` | The mock server |
+| `webhooks` | The local webhook server and the webhook node |
+| `mcp` | The MCP server: the tools answer `POLICY_DENIED` |
+| `piiVisible` | Personal data shown in the app and the CLI: when off, it's masked ([personal data for people](#personal-data-for-people)) |
 
-Quem desliga: a variável `VVPOST_DISABLE_FEATURES` (ids separados por vírgula), em qualquer build,
-e, com o módulo Enterprise, a política da organização (`controlPlane.features`). As duas só somam:
-nada religa o que a outra desligou. A recusa tem o código `POLICY_DENIED` e diz o recurso e de
-onde veio a decisão; um servidor ligado para quando a política o desliga, e o app lista o que está
-desligado em **Configurações**. Com o workspace declarando a organização
-(`.vvpost/organization.json`) e sem política lida nesta máquina, todos os recursos da lista ficam
-desligados até ela chegar, como no [MCP](mcp.md#política-central-módulo-enterprise).
+Who turns them off: the `VVPOST_DISABLE_FEATURES` variable (comma-separated ids), in any build,
+and, with the Enterprise module, the organization's policy (`controlPlane.features`). The two only add up:
+nothing turns back on what the other turned off. The refusal has the code `POLICY_DENIED` and states the feature and
+where the decision came from; a running server stops when the policy turns it off, and the app lists what's
+off under **Configurações** (Settings). When the workspace declares the organization
+(`.vvpost/organization.json`) and no policy has been read on this machine yet, every feature on the list stays
+off until it arrives, as with [MCP](mcp.md#central-policy-enterprise-module).
 
-Isso reduz a superfície do VVPost instalado; não impede quem controla a máquina de rodar outro
-binário.
+This shrinks the surface of the installed VVPost; it doesn't stop whoever controls the machine from running another
+binary.
 
-## O que não é garantido
+## What isn't guaranteed
 
-As garantias acima são sobre **ler** um segredo: o valor não sai do cofre para a IA, o terminal, os
-relatórios, o histórico, os exports nem os commits. **Usar** a auth é outra coisa. A IA não conhece o
-token, mas pode disparar requisições autenticadas pelos conectores, porque é assim que ela testa.
-Esse uso é limitado (origem da `baseUrl`, ambientes protegidos, métodos, taxa, revisão de auth,
-destino e código), não proibido. Os limites que valem saber:
+The guarantees above are about **reading** a secret: the value doesn't leave the vault for the AI, the terminal,
+reports, history, exports or commits. **Using** the auth is a different matter. The AI doesn't know the
+token, but it can fire authenticated requests through connectors, because that's how it tests.
+That use is limited (the `baseUrl` origin, protected environments, methods, rate, review of auth,
+destination and code), not forbidden. The limits worth knowing:
 
-| Limite | O que fazer |
+| Limit | What to do |
 | --- | --- |
-| Num ambiente não protegido, com os métodos liberados, a IA faz escrita de verdade na API (é o teste) | `--allow-methods GET,HEAD` para só ler, `--allow-env` para os ambientes de teste, `--read-only` para nada sair, e `"protected": true` em qualquer ambiente sensível |
-| Os dados de negócio que a API devolve chegam à IA; as credenciais são mascaradas sempre, os dados pessoais só quando marcados com `x-sensitive` ou reconhecidos pela detecção | Aponte a IA para ambientes com dados de teste e marque os campos pessoais ([dados pessoais](#dados-pessoais-para-o-agente)) |
-| Um segredo que a API devolve transformado (com hash, cifrado, invertido) não é reconhecido | |
-| Um segredo com menos de 4 caracteres só é mascarado quando é o valor inteiro | Use segredos de tamanho real |
-| Código que a pessoa aprovou (nó Python, plugin) roda com a rede que declara | Revise o código no painel de revisão antes de aprovar ([plugins](plugins.md#modelo-de-confiança)) |
-| Um token que um endpoint comum devolve (sem passar pela auth do conector) não é um valor que o VVPost conhece | Ele é mascarado pelo nome do campo (`token`, `access_token`, `session`...) ou pelo formato (JWT, `Bearer ...`); um nome neutro e um formato próprio passam. Prefira obter tokens pela auth do conector |
-| O modelo de ameaça é o de um cliente que só fala com o VVPost pelo MCP. Um agente que roda como o seu usuário e também tem terminal ou leitura de arquivos alcança o que você alcança, por fora do VVPost (abaixo) | Dê ao agente só a pasta do código e o MCP, ou rode o cliente num contêiner ou usuário sem o seu cofre |
+| In an unprotected environment, with methods allowed, the AI makes real writes against the API (that's the test) | `--allow-methods GET,HEAD` for reads only, `--allow-env` for test environments, `--read-only` so nothing goes out, and `"protected": true` on any sensitive environment |
+| Business data the API returns reaches the AI; credentials are always masked, personal data only when marked with `x-sensitive` or recognized by detection | Point the AI at environments with test data and mark personal fields ([personal data](#personal-data-and-the-agent)) |
+| A secret the API returns transformed (hashed, encrypted, reversed) isn't recognized | |
+| A secret shorter than 4 characters is masked only when it's the whole value | Use real-length secrets |
+| Code the person approved (Python node, plugin) runs with the network it declares | Review the code in the review panel before approving ([plugins](plugins.md#trust-model)) |
+| A token returned by a regular endpoint (not through the connector's auth) isn't a value VVPost knows | It's masked by field name (`token`, `access_token`, `session`...) or by format (JWT, `Bearer ...`); a neutral name with a custom format gets through. Prefer obtaining tokens through the connector's auth |
+| The threat model is a client that talks to VVPost only over MCP. An agent that runs as your user and also has a terminal or file access reaches whatever you can reach, outside VVPost (below) | Give the agent only the code folder and MCP, or run the client in a container or as a user without your vault |
 
-O cofre fecha o vazamento por acaso: o arquivo fica fora da pasta do projeto e é cifrado, então um
-agente que lê o projeto, o `.vvpost` ou a própria pasta do cofre não acha credencial nenhuma (é o que
-o [benchmark](benchmark-agentes.md) mede). O que o cofre não fecha é um agente que roda como o seu
-usuário, tem terminal e decide ir atrás da chave. Por fora do VVPost, ele chega a:
+The vault closes off accidental leaks: the file sits outside the project folder and is encrypted, so an
+agent that reads the project, `.vvpost` or the vault folder itself finds no credentials (that's what
+the [benchmark](benchmark-agentes.md) measures). What the vault doesn't close off is an agent that runs as your
+user, has a terminal and decides to go after the key. Outside VVPost, it can reach:
 
-- **A chave do cofre.** Ler o arquivo do cofre não basta: é preciso pedir a chave ao cofre do sistema
-  com um comando próprio e decifrar o arquivo. O cofre do sistema entrega a chave a qualquer processo
-  do mesmo usuário sem confirmação: no Keychain do macOS (o item é criado pelo `security`, e o
-  próprio `security` o lê sem perguntar), no DPAPI e numa sessão do Secret Service já destravada.
-  Sem cofre do sistema (contêiner, Linux sem libsecret), a chave fica no arquivo `vault.key`, ao lado
-  do cofre, e aí ler arquivos do seu usuário já basta.
-- **O mock de cofres.** Ele vem desligado. Ligado pelo botão **Secrets**, serve os valores do cofre em
-  `127.0.0.1:4460` para os SDKs locais, sem senha, porque é para isso que ele existe; recusa
-  navegadores e hosts fora de `localhost`, mas qualquer processo local lê enquanto ele estiver
-  ligado. Desligue quando não estiver usando.
-- **O ambiente do terminal.** `VVPOST_SECRET_*` e o arquivo de `--secrets` do CI ficam visíveis a
-  quem roda no mesmo shell.
+- **The vault key.** Reading the vault file isn't enough: it has to ask the system keychain for the key
+  with a dedicated command and decrypt the file. The system keychain hands the key to any process
+  of the same user without confirmation: in the macOS Keychain (the item is created by `security`, and
+  `security` itself reads it without asking), in DPAPI and in an already unlocked Secret Service session.
+  Without a system keychain (container, Linux without libsecret), the key sits in the `vault.key` file next to
+  the vault, and then reading your user's files is enough.
+- **The vault mock.** It's off by default. Turned on with the **Secrets** button, it serves the vault's values on
+  `127.0.0.1:4460` to local SDKs, without a password, because that's what it's for; it refuses
+  browsers and hosts other than `localhost`, but any local process can read it while it's
+  on. Turn it off when you're not using it.
+- **The terminal environment.** `VVPOST_SECRET_*` and the CI's `--secrets` file are visible to
+  anything running in the same shell.
 
-Teste novo de superfície nova: quem cria um caminho de saída (arquivo, IPC, log, rede para a IA)
-acrescenta o caso em `secret-leaks.test.ts`.
+A new surface gets a new test: whoever adds an output path (file, IPC, log, network to the AI)
+adds the case to `secret-leaks.test.ts`.
 
-Achou um caminho que escapa dessas garantias? Siga a [política de segurança](../SECURITY.md).
+Found a path that escapes these guarantees? Follow the [security policy](../SECURITY.md).

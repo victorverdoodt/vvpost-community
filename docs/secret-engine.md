@@ -1,44 +1,47 @@
-# Secret Engine: mock local de Secret Managers
+**English** · [Português](secret-engine.pt-BR.md)
 
-O VVPost emula, numa porta local, as APIs do **Azure Key Vault**, do **AWS Secrets Manager** e
-do **HashiCorp Vault**. A aplicação que você desenvolve continua usando o SDK
-oficial do provedor; só o endereço do cofre muda para `http://localhost:4460`, e os valores vêm
-do arquivo local de segredos do workspace, o mesmo que o Git Workspace usa.
+# Secret Engine: a local Secret Manager mock
 
-## Ligar e desligar
+VVPost emulates, on a local port, the APIs of **Azure Key Vault**, **AWS Secrets Manager** and
+**HashiCorp Vault**. The application you're developing keeps using the provider's official SDK;
+only the vault address changes to `http://localhost:4460`, and the values come from the
+workspace's local secrets file, the same one Git Workspace uses.
 
-O botão **Secrets** no canto direito da barra de status liga e desliga o mock. Ele serve o
-workspace aberto no painel Git. Nada carrega até o primeiro clique: o servidor (Fastify) fica fora
-da abertura do app e, ligado, acrescenta cerca de 17 MB ao main process. O servidor escuta só
-em `127.0.0.1`.
+## Turning it on and off
 
-## De onde vêm os segredos
+The **Secrets** button on the right of the status bar turns the mock on and off. It serves the
+workspace open in the Git panel. Nothing loads until the first click: the server (Fastify) stays out
+of app startup and, when on, adds about 17 MB to the main process. The server only listens on
+`127.0.0.1`.
 
-- **Valores:** o [cofre local](security-model.md#cofre-local) da pasta, o mesmo do Git Workspace e do
-  módulo Secrets, ou um arquivo JSON `{ "<id do ambiente>": { "<nome>": "<valor>" } }` em
-  `localMock.storageFile` (em texto puro; precisa estar no `.gitignore`). Edições valem na hora.
-- **Ambiente servido:** `localMock.activeEnvironment` em `.vvpost/secrets-engine.json`. Sem esse
-  arquivo, vale o primeiro ambiente em `environments/` e a porta 4460.
-- **Escritas:** os SDKs podem criar, alterar e apagar segredos; tudo vai para o mesmo arquivo,
-  no ambiente servido.
+## Where the secrets come from
 
-## Ambientes, variáveis e segredos no app
+- **Values:** the folder's [local vault](security-model.md#local-vault), the same one used by Git
+  Workspace and the Secrets module, or a JSON file `{ "<environment id>": { "<name>": "<value>" } }`
+  in `localMock.storageFile` (in plain text; it must be in `.gitignore`). Edits apply immediately.
+- **Served environment:** `localMock.activeEnvironment` in `.vvpost/secrets-engine.json`. Without
+  that file, the first environment in `environments/` and port 4460 apply.
+- **Writes:** the SDKs can create, change and delete secrets; everything goes to the same file, in
+  the served environment.
 
-O módulo **Secrets** edita os ambientes sem abrir os arquivos:
+## Environments, variables and secrets in the app
 
-- **Novo ambiente**, **Renomear** e **Excluir ambiente** gravam e apagam
-  `environments/<nome>.env.json` (o id vira `env.<nome>`). Excluir um ambiente não mexe nos valores
-  dele no vault local.
-- **Variáveis de <ambiente>** lista todas as variáveis com tipo e valor. O valor só aparece para
-  quem não é segredo nem tem nome de credencial (`TOKEN`, `PASSWORD`, `API_KEY`...): esses ficam
-  mascarados e nunca saem do processo principal. **Nova variável**, o lápis e a lixeira criam,
-  editam (tipo, valor, `isSecret`, descrição) e excluem. Uma variável marcada como segredo grava
-  `__REQUIRED_SECRET__` no arquivo versionado e o valor no vault local.
-- **Substituir valor**, no inspector de um segredo configurado, troca o valor do vault local depois
-  de uma confirmação com o ambiente e o impacto (o que usa `{{VAR}}` passa a usar o novo, e os
-  tokens em cache são descartados). O valor antigo não aparece.
-- Um arquivo de ambiente que não passa no schema (por exemplo, um segredo em texto puro) aparece
-  com o motivo, e o app não o edita até o arquivo ser corrigido.
+The **Secrets** module edits environments without opening the files:
+
+- **Novo ambiente** (New environment), **Renomear** (Rename) and **Excluir ambiente** (Delete
+  environment) write and delete `environments/<name>.env.json` (the id becomes `env.<name>`).
+  Deleting an environment doesn't touch its values in the local vault.
+- **Variáveis de <ambiente>** (Variables of <environment>) lists every variable with its type and
+  value. The value is only shown for variables that aren't secrets and don't have a credential-like
+  name (`TOKEN`, `PASSWORD`, `API_KEY`...): those are masked and never leave the main process.
+  **Nova variável** (New variable), the pencil and the trash can create, edit (type, value,
+  `isSecret`, description) and delete. A variable marked as secret writes `__REQUIRED_SECRET__` to
+  the versioned file and the value to the local vault.
+- **Substituir valor** (Replace value), in a configured secret's inspector, replaces the local vault
+  value after a confirmation showing the environment and the impact (whatever uses `{{VAR}}` starts
+  using the new value, and cached tokens are discarded). The old value isn't shown.
+- An environment file that fails the schema (for example, a plain-text secret) shows up with the
+  reason, and the app won't edit it until the file is fixed.
 
 ```json
 {
@@ -49,17 +52,17 @@ O módulo **Secrets** edita os ambientes sem abrir os arquivos:
 }
 ```
 
-### Toggle Mock/Proxy
+### Mock/Proxy toggle
 
-Quando `.vvpost/secrets-engine.json` tem o bloco `enterpriseProxy`, a barra de status mostra,
-ao lado do botão **Secrets**, o seletor **Mock | Proxy**. Ele começa no `mode` do
-arquivo. Trocar com o engine ligado reinicia na hora no outro modo, na mesma porta, e o rótulo
-passa de `Secrets: Local Mock :4460` para `Secrets: Cloud Proxy :4460`. Com o engine
-desligado, a troca só vale para o próximo clique em **Secrets**. A escolha fica em memória, por
-workspace, até fechar o app: o arquivo versionado não muda, então ninguém altera o modo do time
-por um clique. Sem o bloco, o seletor não aparece e `Proxy` não liga (o erro diz o que falta).
-O Cloud Proxy precisa do módulo VVPost Enterprise; sem ele, o botão fica em erro com a
-explicação e o seletor volta para Mock com um clique.
+When `.vvpost/secrets-engine.json` has an `enterpriseProxy` block, the status bar shows the
+**Mock | Proxy** picker next to the **Secrets** button. It starts at the file's `mode`. Switching
+with the engine on restarts it right away in the other mode, on the same port, and the label goes
+from `Secrets: Local Mock :4460` to `Secrets: Cloud Proxy :4460`. With the engine off, the switch
+only applies to the next click on **Secrets**. The choice lives in memory, per workspace, until the
+app closes: the versioned file doesn't change, so nobody changes the team's mode with a click.
+Without the block, the picker doesn't appear and `Proxy` won't start (the error says what's
+missing). Cloud Proxy requires the VVPost Enterprise module; without it, the button shows an error
+with the explanation and the picker goes back to Mock with one click.
 
 ## Azure Key Vault
 
@@ -74,18 +77,18 @@ const client = new SecretClient('http://localhost:4460', new DefaultAzureCredent
 const { value } = await client.getSecret('DATABASE-URL')
 ```
 
-- O SDK do Azure recusa `http://` e confere se o desafio de autenticação é de um domínio pai do
-  cofre. Num cofre em `localhost` não tem como passar nessas duas verificações, então o cliente
-  precisa de `allowInsecureConnection` e `disableChallengeResourceVerification`. Vale para os SDKs
-  de outras linguagens também (as opções têm o mesmo nome em cada um).
-- **Login:** qualquer token serve. Para o `DefaultAzureCredential` funcionar sem conta, defina
-  `IDENTITY_ENDPOINT=http://localhost:4460/msi/token` e `IDENTITY_HEADER=vvpost`: o engine responde
-  como o endpoint de identidade gerenciada do App Service.
-- **Nomes:** o Key Vault não aceita `_` e não diferencia maiúsculas. `database-url`, `DATABASE-URL`
-  e `DATABASE_URL` acham a mesma variável.
-- **Operações:** get (com ou sem versão), set, list, versões (sempre uma), update de propriedades,
-  delete com soft delete, recover e purge. Itens apagados, tags e content type ficam só em memória
-  enquanto o mock roda.
+- The Azure SDK rejects `http://` and checks that the authentication challenge comes from a parent
+  domain of the vault. A vault on `localhost` can't pass those two checks, so the client needs
+  `allowInsecureConnection` and `disableChallengeResourceVerification`. The same goes for the SDKs
+  in other languages (the options have the same name in each).
+- **Login:** any token works. For `DefaultAzureCredential` to work without an account, set
+  `IDENTITY_ENDPOINT=http://localhost:4460/msi/token` and `IDENTITY_HEADER=vvpost`: the engine
+  answers like App Service's managed identity endpoint.
+- **Names:** Key Vault doesn't accept `_` and is case-insensitive. `database-url`, `DATABASE-URL`
+  and `DATABASE_URL` find the same variable.
+- **Operations:** get (with or without a version), set, list, versions (always one), properties
+  update, delete with soft delete, recover and purge. Deleted items, tags and content type live in
+  memory only while the mock runs.
 
 ## AWS Secrets Manager
 
@@ -96,65 +99,65 @@ const client = new SecretsManagerClient({ endpoint: 'http://localhost:4460' })
 const { SecretString } = await client.send(new GetSecretValueCommand({ SecretId: 'DATABASE_URL' }))
 ```
 
-- Sem mudar código: `AWS_ENDPOINT_URL_SECRETS_MANAGER=http://localhost:4460` (ou
-  `AWS_ENDPOINT_URL`). Os SDKs atuais de todas as linguagens leem essa variável.
-- **Credenciais:** qualquer uma; a assinatura não é conferida. A região sai da assinatura.
-- **Operações:** `GetSecretValue`, `BatchGetSecretValue`, `DescribeSecret`, `ListSecrets` (com filtro
-  `name`), `CreateSecret`, `PutSecretValue`, `UpdateSecret` e `DeleteSecret`. `SecretId` aceita nome ou
-  ARN. Só `SecretString`; `SecretBinary` volta como `InvalidParameterException`.
+- With no code change: `AWS_ENDPOINT_URL_SECRETS_MANAGER=http://localhost:4460` (or
+  `AWS_ENDPOINT_URL`). Current SDKs in every language read that variable.
+- **Credentials:** any; the signature isn't checked. The region comes from the signature.
+- **Operations:** `GetSecretValue`, `BatchGetSecretValue`, `DescribeSecret`, `ListSecrets` (with a
+  `name` filter), `CreateSecret`, `PutSecretValue`, `UpdateSecret` and `DeleteSecret`. `SecretId`
+  accepts a name or an ARN. `SecretString` only; `SecretBinary` comes back as
+  `InvalidParameterException`.
 
 ## HashiCorp Vault
 
 ```sh
-export VAULT_ADDR=http://localhost:4460 VAULT_TOKEN=qualquer
+export VAULT_ADDR=http://localhost:4460 VAULT_TOKEN=anything
 vault kv get secret/DATABASE_URL
 ```
 
-- **KV v2** em `/v1/<mount>/data/...` e `/v1/<mount>/metadata/...`; **KV v1** em `/v1/<mount>/...`.
-  Todo mount mostra o mesmo ambiente.
-- Cada variável é um caminho. Um valor em texto aparece como `{ "value": "..." }`; um valor que é
-  um objeto JSON aparece com os próprios campos. Variáveis com `/` no nome (`payments/STRIPE_KEY`)
-  viram pastas na listagem.
-- Listagem por `LIST` (hvac, node-vault) ou `GET ?list=true` (CLI e cliente Go).
-- Também respondem `sys/health`, `sys/seal-status`, `sys/mounts`, `sys/internal/ui/mounts` e
-  `auth/token/lookup-self`.
+- **KV v2** at `/v1/<mount>/data/...` and `/v1/<mount>/metadata/...`; **KV v1** at
+  `/v1/<mount>/...`. Every mount shows the same environment.
+- Each variable is a path. A text value appears as `{ "value": "..." }`; a value that's a JSON
+  object appears with its own fields. Variables with `/` in the name (`payments/STRIPE_KEY`) become
+  folders in the listing.
+- Listing via `LIST` (hvac, node-vault) or `GET ?list=true` (CLI and the Go client).
+- `sys/health`, `sys/seal-status`, `sys/mounts`, `sys/internal/ui/mounts` and
+  `auth/token/lookup-self` also respond.
 
-## Testado com
+## Tested with
 
-`@azure/keyvault-secrets` e `@azure/identity`, `@aws-sdk/client-secrets-manager`, `node-vault` e
-`hvac` (Python), em `test/secret-engine.test.ts`. O E2E (`scripts/e2e-secret-engine.mjs`) liga o
-mock pela barra de status do app real e lê o mesmo segredo pelas três APIs.
+`@azure/keyvault-secrets` and `@azure/identity`, `@aws-sdk/client-secrets-manager`, `node-vault` and
+`hvac` (Python), in `test/secret-engine.test.ts`. The E2E (`scripts/e2e-secret-engine.mjs`) turns on
+the mock from the real app's status bar and reads the same secret through all three APIs.
 
-## Segurança
+## Security
 
-O mock entrega segredos reais de desenvolvimento a qualquer processo local, como todo emulador.
-Para reduzir a superfície: escuta só em loopback, recusa `Host` que não seja local (DNS
-rebinding) e recusa qualquer requisição com `Origin`, o que barra páginas abertas no navegador.
+The mock hands real development secrets to any local process, like every emulator. To reduce the
+surface: it only listens on loopback, rejects a non-local `Host` (DNS rebinding) and rejects any
+request with an `Origin`, which blocks pages open in the browser.
 
-## Modo Enterprise (Cloud Proxy)
+## Enterprise mode (Cloud Proxy)
 
-O modo `enterpriseProxy` busca os segredos no cofre real da empresa, via SSO
-corporativo, e os mantém só em memória. A lógica dele fica no módulo **VVPost Enterprise**,
-distribuído sob licença comercial num pacote separado. Este repositório (Apache 2.0) só
-define os pontos de extensão, em
-[`src/main/secret-engine/backend.ts`](../src/main/secret-engine/backend.ts):
+The `enterpriseProxy` mode fetches secrets from the company's real vault, via corporate SSO, and
+keeps them in memory only. Its logic lives in the **VVPost Enterprise** module, distributed under a
+commercial license in a separate package. This repository (Apache 2.0) only defines the extension
+points, in [`src/main/secret-engine/backend.ts`](../src/main/secret-engine/backend.ts):
 
-- **`SecretBackend`**: de onde os emuladores leem e para onde escrevem (`list`, `get`, `set`,
-  `delete` e `close`). O modo `localMock` usa o cofre local (ou `localMock.storageFile`); o modo
-  `enterpriseProxy` usa o backend que o módulo devolve. Os SDKs continuam apontando para
-  `localhost:4460` com as mesmas três APIs, sem mudança de código.
-- **`SecretAuditSink`**: recebe um `SecretAuditEvent` por operação (modo, API emulada, ação,
-  nome do segredo, ambiente e resultado), nunca o valor. O evento é gravado antes da resposta
-  sair; se a trilha falhar, a operação falha (fail-closed).
-- **`EnterpriseSecretsModule`**: o contrato do pacote, com `apiVersion`
-  (`ENTERPRISE_API_VERSION`, atualmente 1), `createBackend(context)` e `audit(event)`. O contexto
-  traz a raiz do workspace, o bloco `enterpriseProxy` já validado e `openExternal` para o
-  login SSO no navegador.
+- **`SecretBackend`**: where the emulators read from and write to (`list`, `get`, `set`, `delete`
+  and `close`). `localMock` mode uses the local vault (or `localMock.storageFile`);
+  `enterpriseProxy` mode uses the backend the module returns. SDKs keep pointing at
+  `localhost:4460` with the same three APIs, with no code change.
+- **`SecretAuditSink`**: receives a `SecretAuditEvent` per operation (mode, emulated API, action,
+  secret name, environment and result), never the value. The event is written before the response
+  goes out; if the trail fails, the operation fails (fail-closed).
+- **`EnterpriseSecretsModule`**: the package contract, with `apiVersion`
+  (`ENTERPRISE_API_VERSION`, currently 1), `createBackend(context)` and `audit(event)`. The context
+  carries the workspace root, the already-validated `enterpriseProxy` block and `openExternal` for
+  SSO login in the browser.
 
-O engine carrega o módulo de `VVPOST_ENTERPRISE_MODULE` (caminho absoluto ou nome de pacote)
-ou, sem a variável, do pacote `@vvpost/enterprise` se estiver instalado. Sem módulo, o
-engine não liga em `enterpriseProxy` e diz o que falta; com `apiVersion` diferente, recusa o
-módulo.
+The engine loads the module from `VVPOST_ENTERPRISE_MODULE` (an absolute path or a package name)
+or, without the variable, from the `@vvpost/enterprise` package if it's installed. With no module,
+the engine won't start in `enterpriseProxy` and says what's missing; with a different
+`apiVersion`, it rejects the module.
 
 ```json
 {
@@ -168,23 +171,23 @@ módulo.
 }
 ```
 
-### Control Plane opcional
+### Optional Control Plane
 
-O módulo pode trazer também um `controlPlane` ([pontos de extensão](architecture.md#pontos-de-extensão-para-o-módulo-enterprise)),
-com `activity(event)`: o core manda para ele os metadados do que acontece no desktop
-(requisição com método, host e status; execuções de cenários e fluxos; Secret Engine e MCP
-ligados ou desligados), para a auditoria central. O contrato está em
-[`src/main/enterprise/control-plane.ts`](../src/main/enterprise/control-plane.ts). Nenhuma
-requisição passa pelo Control Plane.
+The module can also bring a `controlPlane`
+([extension points](architecture.md#extension-points-for-the-enterprise-module)), with
+`activity(event)`: the core sends it the metadata of what happens on the desktop (requests with
+method, host and status; scenario and flow runs; Secret Engine and MCP turned on or off), for
+central auditing. The contract is in
+[`src/main/enterprise/control-plane.ts`](../src/main/enterprise/control-plane.ts). No request goes
+through the Control Plane.
 
-O `controlPlane` também pode ter `catalog()`: o catálogo centralizado da organização, com os
-conectores corporativos que o módulo já sincronizou do Control Plane (o core não fala com o
-servidor). O app registra esses documentos com `setSharedConnectors`
-(`packages/core/src/connectors/shared.ts`), e todo `loadWorkspace` os carrega antes dos
-arquivos do disco, com a mesma validação do schema e sem credencial literal. São somente
-leitura: o Catálogo mostra a origem (`shared` no resumo), o editor recusa abrir ou gravar com
-o id deles, e um arquivo local com o mesmo id fica de fora com um aviso, para o workspace não
-trocar em silêncio o conector da organização. Para personalizar, crie um conector com
-`"extends"` apontando para o compartilhado. O formato `.vvpost` não muda, e sem módulo a
-lista é vazia. `loadWorkspace(dir, { shared })` aceita a lista direto, para o CLI e os
-runners.
+`controlPlane` can also have `catalog()`: the organization's centralized catalog, with the
+corporate connectors the module has already synced from the Control Plane (the core doesn't talk
+to the server). The app registers these documents with `setSharedConnectors`
+(`packages/core/src/connectors/shared.ts`), and every `loadWorkspace` loads them before the files
+on disk, with the same schema validation and no literal credentials. They're read-only: the Catalog
+shows their origin (`shared` in the summary), the editor refuses to open or save with their id, and
+a local file with the same id is left out with a warning, so the workspace can't silently replace
+the organization's connector. To customize, create a connector with `"extends"` pointing to the
+shared one. The `.vvpost` format doesn't change, and without a module the list is empty.
+`loadWorkspace(dir, { shared })` accepts the list directly, for the CLI and runners.

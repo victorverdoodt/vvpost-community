@@ -1,11 +1,14 @@
-# Exemplos de resposta e mock server
+**English** · [Português](mock.pt-BR.md)
 
-Cada endpoint pode guardar respostas de exemplo. Elas documentam o endpoint e são o que o mock
-server local devolve, para um front-end ou um teste andar antes de a API existir (ou sem rede).
+# Response examples and mock server
 
-## Exemplos no endpoint
+Each endpoint can store example responses. They document the endpoint and are what the local mock
+server returns, so a front end or a test can move forward before the API exists (or without a
+network).
 
-Ficam em `endpoints[].examples` do arquivo do conector:
+## Examples on the endpoint
+
+They live in `endpoints[].examples` in the connector file:
 
 ```json
 {
@@ -20,44 +23,46 @@ Ficam em `endpoints[].examples` do arquivo do conector:
 }
 ```
 
-- `status` (100 a 599), `headers` opcionais e `body` em texto ou JSON. Sem `Content-Type`, o mock
-  usa `application/json` para JSON e `text/plain` para texto.
-- No corpo, `{{$path.<nome>}}` e `{{$query.<nome>}}` trazem o que veio na requisição, e as
-  variáveis dinâmicas (`{{$uuid}}`, `{{$timestamp}}`, `{{$isoTimestamp}}`, `{{$randomInt}}`)
-  mudam a cada resposta. Variáveis de ambiente não entram: o mock não lê segredos.
-- `delayMs` atrasa a resposta, para simular latência.
-- `schema` (opcional) é o JSON Schema do corpo dessa resposta. Com ele, o exemplo deixa de ser só
-  ilustração e passa a ser conferido. Veja [Exemplo conferido pelo schema](#exemplo-conferido-pelo-schema).
+- `status` (100 to 599), optional `headers`, and a `body` as text or JSON. Without a
+  `Content-Type`, the mock uses `application/json` for JSON and `text/plain` for text.
+- In the body, `{{$path.<name>}}` and `{{$query.<name>}}` echo what came in the request, and the
+  dynamic variables (`{{$uuid}}`, `{{$timestamp}}`, `{{$isoTimestamp}}`, `{{$randomInt}}`) change on
+  every response. Environment variables aren't available: the mock doesn't read secrets.
+- `delayMs` delays the response, to simulate latency.
+- `schema` (optional) is the JSON Schema for that response's body. With it, the example stops being
+  just an illustration and gets checked. See [Schema-checked examples](#schema-checked-examples).
 
-Três jeitos de criar:
+Three ways to create them:
 
-- No **Quick Request**, com a requisição ligada a um endpoint, **Salvar a resposta como exemplo do
-  endpoint** (menu da requisição ou `Ctrl+K`) guarda a última resposta: status, `Content-Type` e
-  corpo. Os outros headers ficam de fora, porque `Set-Cookie` e afins carregam sessão. Resposta
-  cortada pelo limite de tamanho ou binária não vira exemplo.
-- No **Catálogo**, o editor do conector tem **Exemplos de resposta (mock server)** em cada
-  endpoint, em JSON.
-- O [importador de OpenAPI](import-export.md) traz as respostas documentadas: cada exemplo nomeado
-  da resposta JSON, ou um gerado pelo schema, com o status e o schema dela (até 8 por operação). A
-  reimportação da spec não mexe nos exemplos que o projeto já tem.
+- In **Quick Request**, with the request linked to an endpoint, **Salvar a resposta como exemplo do
+  endpoint** (Save the response as an endpoint example; request menu or `Ctrl+K`) stores the last
+  response: status, `Content-Type` and body. Other headers are left out, because `Set-Cookie` and
+  the like carry session data. A response truncated by the size limit, or a binary one, can't
+  become an example.
+- In the **Catálogo** (Catalog), the connector editor has **Exemplos de resposta (mock server)**
+  (Response examples) on each endpoint, in JSON.
+- The [OpenAPI importer](import-export.md) brings in the documented responses: each named example
+  of the JSON response, or one generated from the schema, with its status and schema (up to 8 per
+  operation). Reimporting the spec doesn't touch the examples the project already has.
 
-A IA pelo MCP edita com as operações `upsertExample` e `deleteExample` de `edit_project`.
+The AI edits them over MCP with the `upsertExample` and `deleteExample` operations of
+`edit_project`.
 
-Num projeto em fluxos, os exemplos ficam em `examples` do fluxo de requisição do endpoint, com o
-mesmo formato.
+In a flow-based project, examples live in `examples` on the endpoint's request flow, in the same
+format.
 
-## Exemplo conferido pelo schema
+## Schema-checked examples
 
-Um exemplo com `schema` é conferido nos dois sentidos.
+An example with a `schema` is checked in both directions.
 
-- **O exemplo segue o schema.** O `vvpost validate` reprova o exemplo cujo corpo sai do `schema` dele,
-  e o CI fica vermelho até alguém corrigir um ou outro. Um corpo em texto que é JSON vale como o JSON.
-  `{{$path.id}}` e as outras variáveis que o mock troca não contam como erro de tipo. No app, o
-  Catálogo marca o exemplo fora do schema. Uma gravação pelo app ou pelo MCP que deixa um exemplo
-  fora do schema avisa na hora.
-- **A API segue o exemplo.** A asserção `matchesExample` de um cenário confere o corpo da resposta
-  real com o `schema` do exemplo do mesmo status. Assim, documentação e API não se separam sem o
-  teste perceber ([tests.md](tests.md#asserções)).
+- **The example follows the schema.** `vvpost validate` rejects an example whose body doesn't fit
+  its `schema`, and CI stays red until someone fixes one or the other. A text body that is JSON
+  counts as that JSON. `{{$path.id}}` and the other variables the mock substitutes don't count as
+  type errors. In the app, the Catalog flags the example that doesn't fit its schema. A save from
+  the app or over MCP that leaves an example out of its schema warns right away.
+- **The API follows the example.** A scenario's `matchesExample` assertion checks the real
+  response body against the `schema` of the example with the same status. That way the docs and
+  the API can't drift apart without the test noticing ([tests.md](tests.md#assertions)).
 
 ```json
 {
@@ -69,28 +74,30 @@ Um exemplo com `schema` é conferido nos dois sentidos.
 }
 ```
 
-O importador de OpenAPI preenche o `schema` de cada exemplo com o schema da resposta na spec.
-Exemplo da spec que não segue o schema dela entra assim mesmo, e o resumo do import lista a
-operação. A exportação para OpenAPI faz o caminho de volta: o `schema` vira o schema da resposta.
+The OpenAPI importer fills each example's `schema` with the response schema from the spec. An
+example in the spec that doesn't follow its own schema is imported anyway, and the import summary
+lists the operation. Exporting to OpenAPI goes the other way: the `schema` becomes the response
+schema.
 
 ## Mock server
 
-No app, **Mock** na barra de status liga o servidor em `http://127.0.0.1:4490` (troque com
-`VVPOST_MOCK_PORT`); o número depois da porta conta as requisições atendidas. No terminal,
-`vvpost mock` faz o mesmo até o `Ctrl+C` e escreve uma linha por requisição
-([cli.md](cli.md#comandos)).
+In the app, **Mock** on the status bar starts the server on `http://127.0.0.1:4490` (change it with
+`VVPOST_MOCK_PORT`); the number after the port counts the requests served. In the terminal,
+`vvpost mock` does the same until `Ctrl+C` and prints one line per request
+([cli.md](cli.md#commands)).
 
-- O caminho é o `basePath` do conector (com a herança) mais o `path` do endpoint: o endpoint
-  acima, num conector com `basePath` `/api/v1`, responde em `GET /api/v1/users/42`. A `baseUrl`
-  não entra.
-- Entre rotas que casam, vence a com menos parâmetros (`/users/me` antes de `/users/{id}`). O
-  header `X-VVPost-Connector: <id>` escolhe o conector quando dois servem o mesmo caminho.
-- Sem pedido, vem o primeiro exemplo 2xx (ou o primeiro de todos). Para outro:
-  `?__example=<id ou nome>`, `?__status=<código>`, os headers `X-VVPost-Example` e
-  `X-VVPost-Status`, ou `Prefer: code=404` e `Prefer: example=sumiu`.
-- Sem exemplo, o endpoint responde `501`; um exemplo pedido que não existe, `404` com a lista dos
-  que existem; um caminho conhecido com outro método, `405`; um caminho fora do workspace, `404`.
-  Toda resposta tem `X-VVPost-Mock: <conector>/<endpoint>#<exemplo>`.
-- CORS liberado (inclusive o preflight), para um front-end local chamar direto. Só aceita conexões
-  de `127.0.0.1`.
-- O workspace é relido a cada requisição: um exemplo salvo agora já responde, sem reiniciar.
+- The path is the connector's `basePath` (with inheritance) plus the endpoint's `path`: the
+  endpoint above, in a connector with `basePath` `/api/v1`, answers on `GET /api/v1/users/42`. The
+  `baseUrl` isn't used.
+- Among matching routes, the one with fewer parameters wins (`/users/me` before `/users/{id}`).
+  The `X-VVPost-Connector: <id>` header picks the connector when two serve the same path.
+- If nothing is requested, the first 2xx example is returned (or the very first one). To get
+  another: `?__example=<id or name>`, `?__status=<code>`, the `X-VVPost-Example` and
+  `X-VVPost-Status` headers, or `Prefer: code=404` and `Prefer: example=sumiu`.
+- With no example, the endpoint answers `501`; a requested example that doesn't exist, `404` with
+  the list of those that do; a known path with another method, `405`; a path outside the
+  workspace, `404`. Every response carries `X-VVPost-Mock: <connector>/<endpoint>#<example>`.
+- CORS is open (including preflight), so a local front end can call it directly. It only accepts
+  connections from `127.0.0.1`.
+- The workspace is reread on every request: an example saved just now answers right away, with no
+  restart.

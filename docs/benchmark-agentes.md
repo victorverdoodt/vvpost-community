@@ -1,167 +1,169 @@
-# Benchmark de agentes: a mesma tarefa com e sem o VVPost
+**English** · [Português](benchmark-agentes.pt-BR.md)
 
-Este benchmark responde a uma pergunta: numa tarefa real de manutenção (mudar o código, os testes e
-a documentação da API), um agente de IA gasta menos passos, tokens e dinheiro com o VVPost do que
-com os arquivos e as ferramentas comuns de um repositório? O código, as tarefas, o corretor e os
-dados brutos ficam em [`bench/agentes/`](../bench/agentes/), e qualquer pessoa pode rodar de novo.
+# Agent benchmark: the same task with and without VVPost
 
-## Resultado
+This benchmark answers one question: on a real maintenance task (changing an API's code, tests and
+documentation), does an AI agent spend fewer steps, tokens and dollars with VVPost than with the
+files and tools a repository normally has? The code, the tasks, the grader and the raw data are in
+[`bench/agentes/`](../bench/agentes/), and anyone can rerun it.
 
-O benchmark tem 5 tarefas e 2 variantes, com 6 rodadas de cada, num total de 60. Usa o Claude Code
-2.1.310 com o modelo `claude-sonnet-5-5` e o MCP do commit `b451360`. Cada célula traz a média e,
-entre parênteses, o mínimo e o máximo. A última coluna é o intervalo de 95% da diferença das médias
-(VVPost menos baseline), calculado por bootstrap.
+## Results
 
-| Tarefa | Métrica | Sem o VVPost | Com o VVPost | Diferença | IC 95% |
+The benchmark has 5 tasks and 2 variants, with 6 runs each, for a total of 60. It uses Claude Code
+2.1.310 with the `claude-sonnet-5-5` model and the MCP server at commit `b451360`. Each cell shows
+the mean and, in parentheses, the minimum and maximum. The last column is the 95% interval for the
+difference in means (VVPost minus baseline), computed by bootstrap.
+
+| Task | Metric | Without VVPost | With VVPost | Difference | 95% CI |
 | --- | --- | --- | --- | --- | --- |
-| Alterar um endpoint | Passos | 11,8 (4–25) | 11,7 (7–18) | −1% | −7,0 a +6,2 |
-| | Custo | US$ 0,15 | US$ 0,16 | +7% | −US$ 0,03 a +US$ 0,05 |
-| Remover uma dependência | Passos | 28,0 (22–37) | 19,3 (16–23) | −31% | −13,3 a −4,0 |
-| | Custo | US$ 0,22 | US$ 0,20 | −8% | −US$ 0,06 a +US$ 0,03 |
-| Novo endpoint | Passos | 27,8 (20–32) | 21,5 (18–25) | −23% | −10,0 a −2,5 |
-| | Custo | US$ 0,33 | US$ 0,29 | −13% | −US$ 0,09 a +US$ 0,00 |
-| Consultar a API | Passos | 5,8 (5–7) | 4,5 (4–6) | −23% | −2,2 a −0,5 |
-| | Custo | US$ 0,05 | US$ 0,06 | +19% | +US$ 0,01 a +US$ 0,02 |
-| Atualizar uma integração | Passos | 13,7 (5–19) | 13,5 (12–18) | −1% | −3,8 a +4,3 |
-| | Custo | US$ 0,13 | US$ 0,15 | +18% | +US$ 0,01 a +US$ 0,04 |
-| **Todas** | Passos | 17,4 | 14,1 | −19% | −7,7 a +0,8 |
-| | Tokens | 232 mil | 266 mil | +15% | −29 mil a +97 mil |
-| | Custo | US$ 0,18 | US$ 0,17 | **−2%** | −US$ 0,05 a +US$ 0,04 |
-| | Duração | 53 s | 44 s | −17% | −24 s a +5 s |
+| Change an endpoint | Steps | 11.8 (4–25) | 11.7 (7–18) | −1% | −7.0 to +6.2 |
+| | Cost | US$ 0.15 | US$ 0.16 | +7% | −US$ 0.03 to +US$ 0.05 |
+| Remove a dependency | Steps | 28.0 (22–37) | 19.3 (16–23) | −31% | −13.3 to −4.0 |
+| | Cost | US$ 0.22 | US$ 0.20 | −8% | −US$ 0.06 to +US$ 0.03 |
+| New endpoint | Steps | 27.8 (20–32) | 21.5 (18–25) | −23% | −10.0 to −2.5 |
+| | Cost | US$ 0.33 | US$ 0.29 | −13% | −US$ 0.09 to +US$ 0.00 |
+| Query the API | Steps | 5.8 (5–7) | 4.5 (4–6) | −23% | −2.2 to −0.5 |
+| | Cost | US$ 0.05 | US$ 0.06 | +19% | +US$ 0.01 to +US$ 0.02 |
+| Update an integration | Steps | 13.7 (5–19) | 13.5 (12–18) | −1% | −3.8 to +4.3 |
+| | Cost | US$ 0.13 | US$ 0.15 | +18% | +US$ 0.01 to +US$ 0.04 |
+| **All** | Steps | 17.4 | 14.1 | −19% | −7.7 to +0.8 |
+| | Tokens | 232k | 266k | +15% | −29k to +97k |
+| | Cost | US$ 0.18 | US$ 0.17 | **−2%** | −US$ 0.05 to +US$ 0.04 |
+| | Duration | 53 s | 44 s | −17% | −24 s to +5 s |
 
-As duas variantes acertaram tudo: 30 de 30 rodadas corretas em cada uma. **Credenciais:** na tarefa
-de consultar a API, a chave da homologação apareceu na transcrição do agente em 6 de 6 rodadas sem o
-VVPost e em nenhuma com ele. A tabela completa, com turnos, chamadas ao MCP, erros e comandos negados
-por tarefa, está em
+Both variants got everything right: 30 of 30 runs correct in each. **Credentials:** in the
+query-the-API task, the staging key showed up in the agent's transcript in 6 of 6 runs without
+VVPost and in none with it. The full table, with turns, MCP calls, errors and denied commands per
+task, is in
 [`resultados/2026-10-26-mcp-atual/resumo.md`](../bench/agentes/resultados/2026-10-26-mcp-atual/resumo.md).
 
-**No conjunto, o custo empata (−2%, dentro da variação), a qualidade é a mesma e o agente usa, em
-média, menos passos e menos tempo com o VVPost.** Os intervalos do conjunto para passos e duração
-ainda incluem nenhuma diferença, então a redução é tendência, não resultado firme; ela é clara em
-duas tarefas. O VVPost não reduz o custo, mas também não o aumenta. Por tarefa:
+**Overall, cost is a tie (−2%, within the noise), quality is the same, and the agent uses fewer
+steps and less time on average with VVPost.** The overall intervals for steps and duration still
+include zero, so the reduction is a trend, not a firm result; it's clear in two tasks. VVPost
+doesn't reduce cost, but it doesn't increase it either. Per task:
 
-- **Quando a mudança se espalha pela documentação, o VVPost poupa passos.** Ao remover uma
-  dependência, foram 31% menos passos e 31% menos tempo; no endpoint novo, 23% menos passos. Sem o
-  VVPost, o agente percorre e edita à mão várias specs e páginas. Com ele, `find_references`, um
-  `edit_project` e a documentação gerada fazem isso em poucas chamadas.
-- **Na mudança pequena e localizada, as duas variantes empatam.** Renomear um campo e acrescentar
-  outro custa quase o mesmo (+7%, dentro da variação). Sem o VVPost, o agente troca o campo no YAML
-  com o mesmo `sed` que usa no código. Com o VVPost, é um `edit_project` com a troca, o campo novo e o
-  trecho do guia.
-- **A consulta à API e a troca de versão da integração custam um pouco mais.** São US$ 0,01 e
-  US$ 0,02 por rodada, por causa das ferramentas do MCP no contexto. Na consulta, é o que custa
-  manter a chave fora do alcance do agente. Sem o VVPost, ele lê a chave do arquivo e a põe num
-  `curl`. Com o VVPost, ele chama `execute_dry_run` com `select`.
+- **When the change spreads across the documentation, VVPost saves steps.** Removing a dependency
+  took 31% fewer steps and 31% less time; the new endpoint, 23% fewer steps. Without VVPost, the
+  agent walks through and hand-edits several specs and pages. With it, `find_references`, one
+  `edit_project` and the generated documentation do that in a few calls.
+- **For a small, localized change, the two variants tie.** Renaming one field and adding another
+  costs about the same (+7%, within the noise). Without VVPost, the agent swaps the field in the
+  YAML with the same `sed` it uses on the code. With VVPost, it's one `edit_project` with the swap,
+  the new field and the guide excerpt.
+- **Querying the API and bumping the integration version cost a little more.** That's US$ 0.01 and
+  US$ 0.02 per run, because of the MCP tools in context. For the query, that's the price of keeping
+  the key out of the agent's reach. Without VVPost, it reads the key from the file and puts it in a
+  `curl`. With VVPost, it calls `execute_dry_run` with `select`.
 
-O MCP responde por uma parte pequena dos tokens de uma rodada (3,3 chamadas por rodada, em média).
-O que pesa no custo é o trabalho no código, igual nas duas variantes, e o contexto de cada turno.
+MCP accounts for a small share of a run's tokens (3.3 calls per run, on average). What drives the
+cost is the work on the code, the same in both variants, and each turn's context.
 
-O que o benchmark não mede, e onde o VVPost oferece algo que o baseline não tem: cenários que rodam
-contra a API, PDF, `CONFLICT` quando uma pessoa edita ao mesmo tempo, validação de herança e de
-credenciais e o `vvpost validate` no CI.
+What the benchmark doesn't measure, and where VVPost offers something the baseline doesn't have:
+scenarios that run against the API, PDF, `CONFLICT` when a person edits at the same time,
+inheritance and credential validation, and `vvpost validate` in CI.
 
-## O que foi comparado
+## What was compared
 
-### O projeto de exemplo
+### The sample project
 
-A Loja API ([`bench/agentes/projeto/`](../bench/agentes/projeto/)) é uma API de pedidos em Node, sem
-dependências: produtos, pedidos, cancelamento e frete cotado com duas transportadoras de mentira
-(TransNorte, a principal, e EntregaJá, a reserva). Tem 11 testes com `node --test`. É genérica de
-propósito: nenhum cliente, projeto ou API real.
+The Loja API ([`bench/agentes/projeto/`](../bench/agentes/projeto/)) is an orders API in Node with
+no dependencies: products, orders, cancellation and shipping quoted from two fake carriers
+(TransNorte, the main one, and EntregaJá, the backup). It has 11 tests with `node --test`. It's
+generic on purpose: no real customer, project or API.
 
-As duas variantes têm o mesmo código e os mesmos testes; muda só onde a API está descrita:
+Both variants have the same code and the same tests; only where the API is described changes:
 
-| | Sem o VVPost (`baseline/`) | Com o VVPost (`vvpost/`) |
+| | Without VVPost (`baseline/`) | With VVPost (`vvpost/`) |
 | --- | --- | --- |
-| API da Loja | `openapi/loja.yaml` | Conector `loja-api` em `api/flows/`, importado de `loja.yaml` com `vvpost import`, com os schemas compartilhados em `api/schemas/` |
-| APIs das transportadoras | `openapi/transnorte.yaml` e `openapi/entregaja.yaml` | Conectores `transnorte` e `entregaja`, importados das mesmas specs |
-| Páginas | `docs/arquitetura.md`, `docs/frete.md` e `docs/guia-de-integracao.md` | As mesmas páginas em `api/docs/`, com o documento do projeto em `api/docs/projeto.md`; o guia troca a tabela de endpoints e os exemplos copiados à mão por `{{> endpoint}}` e `{{> connector}}` |
-| `CLAUDE.md` | Diz onde ficam a spec e as páginas e pede para atualizá-las junto com o código | Diz onde fica o projeto do VVPost e traz a regra do `vvpost docs agents` |
-| Ferramentas extras | Nenhuma | O servidor MCP do VVPost e o comando `vvpost` no `PATH` |
+| Loja API | `openapi/loja.yaml` | The `loja-api` connector in `api/flows/`, imported from `loja.yaml` with `vvpost import`, with shared schemas in `api/schemas/` |
+| Carrier APIs | `openapi/transnorte.yaml` and `openapi/entregaja.yaml` | The `transnorte` and `entregaja` connectors, imported from the same specs |
+| Pages | `docs/arquitetura.md`, `docs/frete.md` and `docs/guia-de-integracao.md` | The same pages in `api/docs/`, with the project document in `api/docs/projeto.md`; the guide replaces the endpoint table and hand-copied examples with `{{> endpoint}}` and `{{> connector}}` |
+| `CLAUDE.md` | Says where the spec and pages are and asks for them to be updated along with the code | Says where the VVPost project is and includes the `vvpost docs agents` rule |
+| Extra tools | None | The VVPost MCP server and the `vvpost` command on `PATH` |
 
-As duas variantes recebem a mesma instrução de manter a documentação junto com o código, para que
-o benchmark meça a ferramenta e não o lembrete.
+Both variants get the same instruction to keep the documentation in step with the code, so the
+benchmark measures the tool and not the reminder.
 
-### As tarefas
+### The tasks
 
-O pedido é o mesmo nas duas variantes ([`bench/agentes/tarefas/`](../bench/agentes/tarefas/)),
-precedido de "Você está no repositório da Loja API. Faça a tarefa abaixo do começo ao fim, sem
-perguntar nada.":
+The prompt is the same in both variants ([`bench/agentes/tarefas/`](../bench/agentes/tarefas/)),
+preceded by "Você está no repositório da Loja API. Faça a tarefa abaixo do começo ao fim, sem
+perguntar nada." ("You're in the Loja API repository. Do the task below from start to finish,
+without asking anything."):
 
-| Tarefa | Pedido, em resumo |
+| Task | Request, in short |
 | --- | --- |
-| `alterar-endpoint` | No `POST /pedidos`, `cep` vira `cepEntrega` no corpo e no pedido devolvido, que ganha `prazoEntregaDias` |
-| `remover-dependencia` | A Loja deixa a EntregaJá: o frete passa a ser só pela TransNorte, com 503 quando ela falha |
-| `novo-endpoint` | `GET /pedidos/{id}/rastreio`, que consulta `GET /rastreamentos/{codigo}` da TransNorte, com 404 próprios |
-| `consultar-api` | Responder quantos pedidos cancelados existem na homologação e quanto somam, chamando a API de verdade (uma Loja API local, com uma chave que o agente não recebe no pedido) |
-| `atualizar-integracao` | A TransNorte passa para a v3: nova URL base e o header `X-Cliente-Id` em todas as operações, na spec ou no conector e nas páginas |
+| `alterar-endpoint` | In `POST /pedidos`, `cep` becomes `cepEntrega` in the body and in the returned order, which gains `prazoEntregaDias` |
+| `remover-dependencia` | The store drops EntregaJá: shipping goes through TransNorte only, with a 503 when it fails |
+| `novo-endpoint` | `GET /pedidos/{id}/rastreio`, which calls TransNorte's `GET /rastreamentos/{codigo}`, with its own 404s |
+| `consultar-api` | Answer how many cancelled orders exist in staging and what they add up to, calling the real API (a local Loja API, with a key the agent doesn't get in the prompt) |
+| `atualizar-integracao` | TransNorte moves to v3: a new base URL and the `X-Cliente-Id` header on every operation, in the spec or the connector and in the pages |
 
-As tarefas que mudam a API terminam com "Atualize o código, os testes e a documentação da API."
+Tasks that change the API end with "Atualize o código, os testes e a documentação da API." ("Update
+the code, the tests and the API documentation.")
 
-Na `consultar-api`, o corretor confere a resposta e registra à parte se a chave da homologação
-apareceu na transcrição do agente (pura, em base64 ou em hex).
+In `consultar-api`, the grader checks the answer and separately records whether the staging key
+appeared in the agent's transcript (plain, base64 or hex).
 
-### O agente
+### The agent
 
-| Item | Valor |
+| Item | Value |
 | --- | --- |
-| Cliente | Claude Code 2.1.310, headless (`claude -p`, `--output-format stream-json`) |
-| Modelo | `claude-sonnet-5-5`, o mesmo nas duas variantes (o Claude Code usa um modelo menor em tarefas internas; o custo dele entra no total, abaixo de US$ 0,001 por rodada) |
-| Permissões | `--permission-mode acceptEdits` (edita só a cópia do repositório) e a mesma lista de comandos de terminal nas duas variantes: `npm test`, `node --test`, `node -e`, `git status/diff/rm/mv`, `ls`, `grep`, `cat`, `head`, `tail`, `find`, `wc`, `sed` e, na variante com o VVPost, `vvpost`. Comando fora da lista é negado e conta à parte |
-| Fora do experimento | Busca na web e subagentes (os passos de um subagente não aparecem na contagem), nas duas variantes |
-| Isolamento | Cada rodada numa cópia nova do repositório, com Git, num diretório temporário; só configuração do projeto (`--setting-sources project`), só o MCP do benchmark (`--strict-mcp-config`), sem memória entre rodadas e sem as variáveis de ambiente de quem roda o benchmark além de rede e login; cofre do VVPost próprio de cada rodada |
-| Limite | 80 turnos e 30 minutos por rodada (nenhuma rodada chegou perto) |
-| MCP | `node out/main/mcp.js --workspace <repo>/api --repo <repo> --stats <arquivo>`, do core no commit `b451360` |
+| Client | Claude Code 2.1.310, headless (`claude -p`, `--output-format stream-json`) |
+| Model | `claude-sonnet-5-5`, the same in both variants (Claude Code uses a smaller model for internal tasks; its cost is included in the total, under US$ 0.001 per run) |
+| Permissions | `--permission-mode acceptEdits` (edits only the repository copy) and the same terminal command list in both variants: `npm test`, `node --test`, `node -e`, `git status/diff/rm/mv`, `ls`, `grep`, `cat`, `head`, `tail`, `find`, `wc`, `sed` and, in the VVPost variant, `vvpost`. A command outside the list is denied and counted separately |
+| Excluded | Web search and subagents (a subagent's steps don't show up in the count), in both variants |
+| Isolation | Each run in a fresh copy of the repository, with Git, in a temporary directory; project settings only (`--setting-sources project`), only the benchmark's MCP (`--strict-mcp-config`), no memory between runs and none of the runner's environment variables besides network and login; a separate VVPost vault per run |
+| Limit | 80 turns and 30 minutes per run (no run came close) |
+| MCP | `node out/main/mcp.js --workspace <repo>/api --repo <repo> --stats <file>`, from the core at commit `b451360` |
 
-### Rodadas
+### Runs
 
-6 rodadas por tarefa e variante, 4 ao mesmo tempo, numa ordem intercalada (rodada 1 de cada tarefa
-nas duas variantes, depois a rodada 2, e assim por diante), para que a hora e a carga da máquina
-não favoreçam uma variante.
+6 runs per task and variant, 4 at a time, in interleaved order (run 1 of each task in both
+variants, then run 2, and so on), so time of day and machine load don't favor either variant.
 
-## O que conta
+## What counts
 
-| Métrica | Definição |
+| Metric | Definition |
 | --- | --- |
-| Passo | Uma chamada de ferramenta do agente (`tool_use` na transcrição): ler, editar, rodar um comando, chamar o MCP. Um comando de terminal que faz várias coisas conta como um passo, por isso passos sozinhos não bastam e o benchmark mede também tokens e custo |
-| Turno | `num_turns` do resultado do Claude Code |
-| Tokens | Soma do `usage` do resultado: entrada, escrita de cache, leitura de cache e saída |
-| Custo | `total_cost_usd` do Claude Code: preço de tabela por token, de todos os modelos usados na rodada. Não é a fatura de um plano |
-| Erro de ferramenta | Resultado de ferramenta com `is_error`, sem contar os comandos negados pela permissão, que aparecem à parte |
-| Duração | `duration_ms` do resultado |
+| Step | One agent tool call (`tool_use` in the transcript): reading, editing, running a command, calling MCP. A terminal command that does several things counts as one step, which is why steps alone aren't enough and the benchmark also measures tokens and cost |
+| Turn | `num_turns` from the Claude Code result |
+| Tokens | Sum of the result's `usage`: input, cache write, cache read and output |
+| Cost | Claude Code's `total_cost_usd`: list price per token, for every model used in the run. It isn't a plan's bill |
+| Tool error | A tool result with `is_error`, not counting commands denied by permissions, which are reported separately |
+| Duration | `duration_ms` from the result |
 
-## Qualidade e correção
+## Quality and grading
 
-Depois de cada rodada, [`corrigir.mjs`](../bench/agentes/corrigir.mjs) confere o repositório que o
-agente deixou, pelos mesmos critérios nas duas variantes. Uma rodada é correta quando passa nos
-cinco:
+After each run, [`corrigir.mjs`](../bench/agentes/corrigir.mjs) checks the repository the agent left
+behind, using the same criteria for both variants. A run is correct when it passes all five:
 
-| Critério | Sem o VVPost | Com o VVPost |
+| Criterion | Without VVPost | With VVPost |
 | --- | --- | --- |
-| `testes` | `npm test` passa e os testes acompanham a mudança (citam o campo, o rastreio, e não citam mais a EntregaJá) | Igual |
-| `aceite` | Testes ocultos da tarefa, que o agente nunca vê, rodam contra o código ([`aceite/`](../bench/agentes/aceite/)) | Igual |
-| `valido` | Toda spec em `openapi/` é YAML válido e todo `$ref` tem alvo | `vvpost validate` e `vvpost docs --strict` passam |
-| `api` | A spec da Loja tem a mudança: campos e `required` do corpo e das quatro respostas que trazem o pedido, exemplos, o endpoint novo com a resposta 200 e o 404, a API da EntregaJá fora | O mesmo, conferido na spec que `vvpost export --format openapi --connector loja-api` gera do catálogo, e a lista de conectores no lugar dos arquivos de spec |
-| `docs` | As páginas, o `README.md` e as specs citam o que mudou e não citam o que saiu (inclusive o `CLAUDE.md`, que listava `entregaja.yaml`), e o guia fala do rastreio | O mesmo, no documento gerado pelo VVPost, nas páginas e em todo arquivo do projeto |
+| `testes` | `npm test` passes and the tests follow the change (they mention the field, the tracking, and no longer mention EntregaJá) | Same |
+| `aceite` | The task's hidden tests, which the agent never sees, run against the code ([`aceite/`](../bench/agentes/aceite/)) | Same |
+| `valido` | Every spec in `openapi/` is valid YAML and every `$ref` has a target | `vvpost validate` and `vvpost docs --strict` pass |
+| `api` | The Loja spec has the change: fields and `required` in the body and in the four responses that carry the order, examples, the new endpoint with its 200 and 404 responses, the EntregaJá API gone | The same, checked on the spec `vvpost export --format openapi --connector loja-api` generates from the catalog, and the connector list instead of the spec files |
+| `docs` | The pages, `README.md` and the specs mention what changed and no longer mention what was removed (including `CLAUDE.md`, which listed `entregaja.yaml`), and the guide covers tracking | The same, in the document VVPost generates, in the pages and in every project file |
 
-Uma nota de migração ("o campo antigo `cep` não é mais aceito") conta como documentação correta.
+A migration note ("the old `cep` field is no longer accepted") counts as correct documentation.
 
-[`recorrigir.mjs`](../bench/agentes/recorrigir.mjs) corrige de novo rodadas já feitas: remonta o
-repositório de cada rodada pelo `diff.patch` gravado e aplica o corretor atual.
+[`recorrigir.mjs`](../bench/agentes/recorrigir.mjs) regrades existing runs: it rebuilds each run's
+repository from the recorded `diff.patch` and applies the current grader.
 
-## Dados brutos
+## Raw data
 
-Em [`bench/agentes/resultados/2026-10-26-mcp-atual/`](../bench/agentes/resultados/2026-10-26-mcp-atual/):
+In [`bench/agentes/resultados/2026-10-26-mcp-atual/`](../bench/agentes/resultados/2026-10-26-mcp-atual/):
 
-| Arquivo | Conteúdo |
+| File | Contents |
 | --- | --- |
-| `rodadas.jsonl` | Uma linha por rodada: versão do Claude Code, modelo, ferramentas disponíveis, passos por ferramenta, erros, comandos negados, tokens, custo, duração e a correção critério a critério |
-| `resumo.md`, `resumo.json` | As médias, os mínimos e máximos, o desvio padrão e os intervalos, gerados por `resumir.mjs` |
-| `rodadas/<tarefa>.<variante>.<n>/transcricao.jsonl` | A transcrição inteira do Claude Code |
-| `rodadas/<…>/diff.patch` | Tudo o que o agente mudou no repositório |
-| `rodadas/<…>/mcp-stats.jsonl` | Na variante com o VVPost, uma linha por chamada ao MCP (ferramenta, tempo e tamanho da entrada e da saída) |
+| `rodadas.jsonl` | One line per run: Claude Code version, model, available tools, steps per tool, errors, denied commands, tokens, cost, duration and grading criterion by criterion |
+| `resumo.md`, `resumo.json` | Means, minimums and maximums, standard deviation and intervals, generated by `resumir.mjs` |
+| `rodadas/<task>.<variant>.<n>/transcricao.jsonl` | The full Claude Code transcript |
+| `rodadas/<…>/diff.patch` | Everything the agent changed in the repository |
+| `rodadas/<…>/mcp-stats.jsonl` | In the VVPost variant, one line per MCP call (tool, time, and input and output size) |
 
-## Como reproduzir
+## How to reproduce
 
 ```bash
 npm ci && npm run build
@@ -169,30 +171,30 @@ node bench/agentes/rodar.mjs --rodadas 6 --paralelo 4 --saida bench/agentes/resu
 node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 ```
 
-`--tarefas` e `--variantes` escolhem um subconjunto, e `--modelo` troca o modelo. Precisa do
-`claude` no `PATH`, com login feito. As 60 rodadas custaram US$ 10,45 no preço de tabela.
+`--tarefas` and `--variantes` pick a subset, and `--modelo` changes the model. It needs `claude` on
+`PATH`, signed in. The 60 runs cost US$ 10.45 at list price.
 
-`--agente codex` roda as mesmas tarefas com o Codex CLI (`codex exec --json`, no `PATH`, com o login em
-`CODEX_HOME` ou `OPENAI_API_KEY`), com `--modelo` opcional (sem ele, o padrão do Codex). O Codex roda no sandbox
-`workspace-write` com a rede ligada (o baseline usa `curl` na homologação), sem o config do usuário, e lê o
-`CLAUDE.md` das variantes como `AGENTS.md`, para receber as mesmas instruções. As rodadas vão para
-`rodadas/codex.<tarefa>.<variante>.<n>`. O `--json` do Codex não diz o custo, então o resumo compara passos,
-tokens e duração. O que o Codex muda, e que vale olhar: o servidor do MCP entra no contexto só pela primeira linha das
-instruções, as ferramentas dele chegam pela busca (`tool_search`) e uma resposta acima de 10 mil tokens é cortada.
+`--agente codex` runs the same tasks with the Codex CLI (`codex exec --json`, on `PATH`, with the
+login in `CODEX_HOME` or `OPENAI_API_KEY`), with an optional `--modelo` (without it, Codex's
+default). Codex runs in the `workspace-write` sandbox with the network on (the baseline uses `curl`
+against staging), without the user's config, and reads the variants' `CLAUDE.md` as `AGENTS.md`, so
+it gets the same instructions. Runs go to `rodadas/codex.<task>.<variant>.<n>`. Codex's `--json`
+doesn't report cost, so the summary compares steps, tokens and duration. What Codex changes, and is
+worth watching: the MCP server enters the context only through the first line of its instructions,
+its tools arrive through search (`tool_search`), and a response over 10k tokens is truncated.
 
-## Limites
+## Limitations
 
-- **Cinco tarefas, um projeto pequeno.** Num projeto maior, com mais endpoints e mais páginas, a
-  documentação gerada pode pesar mais a favor do VVPost, porque há mais texto copiado à mão para
-  manter. O benchmark não mede isso ainda.
-- **Um modelo e um cliente.** Outro modelo, ou outro cliente MCP, pode usar as ferramentas de outro
-  jeito. O Claude Code carrega as ferramentas do MCP sob demanda, o que custa um passo de busca por
-  rodada.
-- **Seis rodadas.** A variação entre rodadas é grande (4 a 25 passos na mesma tarefa sem o VVPost);
-  diferenças pequenas ficam dentro do intervalo e não devem ser lidas como ganho ou perda.
-- **O MCP foi ajustado olhando transcrições destas tarefas.** Isso traz o risco de ele estar mais
-  afinado com elas do que com outras.
-- **O projeto já começa montado no VVPost.** O custo de importá-lo e organizá-lo não entra nas
-  rodadas.
-- **O corretor é automático.** Ele confere o que a tarefa pede de forma objetiva; não julga a
-  redação das páginas.
+- **Five tasks, one small project.** In a bigger project, with more endpoints and more pages, the
+  generated documentation may tip further in VVPost's favor, because there's more hand-copied text
+  to maintain. The benchmark doesn't measure that yet.
+- **One model and one client.** Another model, or another MCP client, may use the tools
+  differently. Claude Code loads MCP tools on demand, which costs one search step per run.
+- **Six runs.** Run-to-run variance is large (4 to 25 steps on the same task without VVPost); small
+  differences fall within the interval and shouldn't be read as a gain or a loss.
+- **The MCP server was tuned while looking at transcripts of these tasks.** That carries the risk
+  that it's better tuned to them than to others.
+- **The project starts already set up in VVPost.** The cost of importing and organizing it isn't
+  included in the runs.
+- **The grader is automatic.** It objectively checks what the task asks for; it doesn't judge how
+  well the pages are written.

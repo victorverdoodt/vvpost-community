@@ -1,158 +1,161 @@
-# Arquitetura e contratos
+**English** · [Português](architecture.pt-BR.md)
 
-Referência para quem contribui com o core, escreve plugins ou integra o VVPost: como o código se
-divide, os pontos de extensão que o core oferece, o contrato de autenticação e as regras de
-herança e de versionamento dos arquivos do workspace.
+# Architecture and contracts
 
-## Visão geral
+Reference for anyone contributing to the core, writing plugins or integrating VVPost: how the code
+is split, the extension points the core offers, the authentication contract, and the inheritance
+and versioning rules for workspace files.
 
-O VVPost é um app Electron com três partes:
+## Overview
 
-| Parte | Onde | O que faz |
+VVPost is an Electron app with three parts:
+
+| Part | Where | What it does |
 | --- | --- | --- |
-| Motor (`@vvpost/core`) | `packages/core` | Node puro, sem Electron: herança de conectores, auth headless, dispatcher HTTP (Undici), cenários, fluxos, Secret Sanitizer e políticas de disparo. O app, o CLI, o servidor MCP e os plugins usam o mesmo motor. |
-| Main process | `src/main` | Workspace e Git, vault local, Secret Engine, servidor MCP, servidor de webhooks, plugins em processos isolados, histórico em SQLite e o IPC com a interface. |
-| Interface | `src/renderer` | React, carregada sob demanda por módulo, sobre o design system em `src/renderer/src/design-system`. Fala com o main só pelo IPC tipado de `src/shared/ipc.ts`. |
+| Engine (`@vvpost/core`) | `packages/core` | Plain Node, no Electron: connector inheritance, headless auth, HTTP dispatcher (Undici), scenarios, flows, Secret Sanitizer and dispatch policies. The app, the CLI, the MCP server and plugins all use the same engine. |
+| Main process | `src/main` | Workspace and Git, local vault, Secret Engine, MCP server, webhook server, plugins in isolated processes, SQLite history and IPC with the UI. |
+| UI | `src/renderer` | React, loaded on demand per module, on top of the design system in `src/renderer/src/design-system`. It talks to main only through the typed IPC in `src/shared/ipc.ts`. |
 
-Os formatos dos arquivos ficam em `packages/schemas` ([schemas JSON](../packages/schemas/README.md)).
-A organização das pastas e os comandos estão em [development.md](development.md).
+File formats live in `packages/schemas` ([JSON Schemas](../packages/schemas/README.md)). The folder
+layout and commands are in [development.md](development.md).
 
-## Pontos de extensão para o módulo Enterprise
+## Extension points for the Enterprise module
 
-O VVPost é **local-first**: o core não exige backend nenhum, e o motor HTTP, o editor e o
-formato `.vvpost` não dependem de servidor. Um módulo opcional (o VVPost Enterprise, comercial)
-pode acrescentar recursos corporativos, sempre pelos contratos abaixo, que são a única
-superfície que o core expõe para ele. Sem módulo, cada ponto é vazio e o app funciona inteiro.
+VVPost is **local-first**: the core requires no backend at all, and the HTTP engine, the editor and
+the `.vvpost` format don't depend on a server. An optional module (VVPost Enterprise, commercial)
+can add corporate features, always through the contracts below, which are the only surface the
+core exposes to it. Without a module, each point is empty and the app works in full.
 
-| Ponto de extensão | Onde | O que o módulo fornece |
+| Extension point | Where | What the module provides |
 | --- | --- | --- |
-| Carregamento do módulo | `src/main/secret-engine/backend.ts` (`EnterpriseSecretsModule`, `ENTERPRISE_API_VERSION`) | Pacote `@vvpost/enterprise` ou caminho em `VVPOST_ENTERPRISE_MODULE`; versão de API diferente é recusada |
-| Backend de segredos | `SecretBackend` e `SecretAuditSink` (mesmo arquivo) | De onde o Secret Engine lê no modo `enterpriseProxy`, e a trilha de auditoria (fail-closed) |
-| Identidade | `registerIdentityProvider` em `src/main/identity.ts`, contrato `IdentityState` em `src/shared/ipc.ts` | Login corporativo opcional, organização, papéis e política exibida na barra de contexto |
-| Atividade | `controlPlane.activity` em `src/main/enterprise/control-plane.ts` | Recebe metadados do que acontece no desktop (nunca caminho, query, headers ou corpo), com melhor esforço |
-| Catálogo compartilhado | `controlPlane.catalog` e `setSharedConnectors` (`packages/core/src/connectors/shared.ts`) | Conectores somente leitura que o workspace pode estender por `extends` |
-| Execução remota | `controlPlane.runs` em `src/main/enterprise/remote-runs.ts` | Envia o workspace sem segredos para rodar fora da máquina e devolve o relatório do CLI |
-| Recursos desligados | `controlPlane.features` em `src/main/enterprise/control-plane.ts`, aplicada por `src/main/enterprise/features.ts` e `packages/core/src/policy/features.ts` | A lista de recursos que a organização desligou no app, no CLI e no MCP; só desliga, nunca liga ([modelo de segurança](security-model.md#recursos-desligados)) |
-| Política do agente | `controlPlane.agent` em `src/main/enterprise/control-plane.ts`, aplicada por `src/main/mcp/central.ts` | Política do MCP que só restringe as opções locais (fail-closed sem ela), um evento por chamada de ferramenta e a revisão de auth, destino e código aprovada fora do app ([mcp.md](mcp.md#política-central-módulo-enterprise)) |
+| Module loading | `src/main/secret-engine/backend.ts` (`EnterpriseSecretsModule`, `ENTERPRISE_API_VERSION`) | The `@vvpost/enterprise` package or a path in `VVPOST_ENTERPRISE_MODULE`; a different API version is rejected |
+| Secrets backend | `SecretBackend` and `SecretAuditSink` (same file) | Where the Secret Engine reads from in `enterpriseProxy` mode, and the audit trail (fail-closed) |
+| Identity | `registerIdentityProvider` in `src/main/identity.ts`, the `IdentityState` contract in `src/shared/ipc.ts` | Optional corporate login, organization, roles and policy shown in the context bar |
+| Activity | `controlPlane.activity` in `src/main/enterprise/control-plane.ts` | Receives metadata about what happens on the desktop (never path, query, headers or body), best effort |
+| Shared catalog | `controlPlane.catalog` and `setSharedConnectors` (`packages/core/src/connectors/shared.ts`) | Read-only connectors the workspace can extend through `extends` |
+| Remote execution | `controlPlane.runs` in `src/main/enterprise/remote-runs.ts` | Sends the workspace without secrets to run off the machine and returns the CLI report |
+| Disabled features | `controlPlane.features` in `src/main/enterprise/control-plane.ts`, enforced by `src/main/enterprise/features.ts` and `packages/core/src/policy/features.ts` | The list of features the organization turned off in the app, the CLI and MCP; it only turns things off, never on ([security model](security-model.md#disabled-features)) |
+| Agent policy | `controlPlane.agent` in `src/main/enterprise/control-plane.ts`, enforced by `src/main/mcp/central.ts` | An MCP policy that only restricts local options (fail-closed without it), one event per tool call, and review of auth, destination and code approved outside the app ([mcp.md](mcp.md#central-policy-enterprise-module)) |
 
-**Regras de projeto:**
-- O core só conhece os contratos; nenhuma regra de negócio do módulo entra aqui.
-- Os dados que cruzam um ponto de extensão são copiados campo a campo e nunca carregam
-  segredos, tokens ou valores do vault para o renderer, para logs ou para arquivos versionados.
-- Requisições, fluxos e testes continuam executando localmente; nenhum ponto de extensão coloca
-  um servidor no caminho das requisições.
+**Project rules:**
+- The core only knows the contracts; none of the module's business rules belong here.
+- Data crossing an extension point is copied field by field and never carries secrets, tokens or
+  vault values to the renderer, logs or versioned files.
+- Requests, flows and tests keep running locally; no extension point puts a server in the path of
+  requests.
 
-## Contrato de autenticação
+## Authentication contract
 
-A autenticação dos conectores é um serviço do main process, não da tela. O mesmo motor
-(`createAuthEngine` em `packages/core/src/connectors/auth.ts`, chamado por `sendHeadless`) atende o Quick
-Request, os cenários de teste, os nós do Flow Studio, os plugins, o servidor MCP e a linha de
-comando, e não importa nada do Electron nem do renderer (um teste confere o grafo de imports).
+Connector authentication is a main-process service, not a UI one. The same engine
+(`createAuthEngine` in `packages/core/src/connectors/auth.ts`, called by `sendHeadless`) serves Quick
+Request, test scenarios, Flow Studio nodes, plugins, the MCP server and the command line, and it
+imports nothing from Electron or the renderer (a test checks the import graph).
 
-**Entrada:** o conector já resolvido (com a origem da auth na cadeia), o escopo de variáveis do
-ambiente ativo, a `baseUrl` interpolada e a função de envio do dispatcher (com o mTLS do conector).
-**Saída:** só headers e parâmetros de query prontos, mais um `usage` (`type`, `from`, `source`,
-`ms`, `expiresAt`) que nunca carrega a credencial nem o token.
+**Input:** the already-resolved connector (with the origin of the auth in the chain), the active
+environment's variable scope, the interpolated `baseUrl` and the dispatcher's send function (with
+the connector's mTLS). **Output:** only ready-to-use headers and query parameters, plus a `usage`
+(`type`, `from`, `source`, `ms`, `expiresAt`) that never carries the credential or the token.
 
-| Tipo | Onde entra | Roda fluxo | Renovável | Campos que só aceitam `{{VAR}}` |
+| Type | Where it goes | Runs a flow | Renewable | Fields that only accept `{{VAR}}` |
 | --- | --- | --- | --- | --- |
-| `bearer` | header (`header`, padrão `Authorization`) | não | não | `token` |
-| `apiKey` | header ou query (`in`) com o nome `name` | não | não | `value` |
-| `basic` | `Authorization` | não | não | `password` |
-| `oauth2` | `Authorization` com o `token_type` devolvido; pedido de token em form ou JSON (`tokenRequestFormat`) | token endpoint | sim (refresh_token, ou grant de novo) | `clientSecret`, `password` |
-| `login` | `inject` (padrão `Authorization: Bearer {{$token}}`) | endpoint de login | sim | campos de nome sensível do corpo e dos headers |
-| `digest` | `Authorization: Digest`, em resposta ao 401 do servidor (MD5, SHA-256, `-sess`, qop `auth`) | não | não | `password` |
-| `ntlm` | `Authorization: NTLM` (NTLMv2), negotiate e authenticate na mesma conexão | não | não | `password` |
-| `awsSigV4` | `Authorization: AWS4-HMAC-SHA256` mais `X-Amz-Date` (e `X-Amz-Security-Token`; no S3, `X-Amz-Content-Sha256`), assinando método, URL, headers e corpo | não | não | `secretAccessKey`, `sessionToken` |
-| `oauth1` | `Authorization: OAuth` (HMAC-SHA1, HMAC-SHA256 ou PLAINTEXT), assinando a query e o corpo urlencoded | não | não | `consumerSecret`, `tokenSecret` |
+| `bearer` | header (`header`, default `Authorization`) | no | no | `token` |
+| `apiKey` | header or query (`in`) named `name` | no | no | `value` |
+| `basic` | `Authorization` | no | no | `password` |
+| `oauth2` | `Authorization` with the returned `token_type`; token request as form or JSON (`tokenRequestFormat`) | token endpoint | yes (refresh_token, or the grant again) | `clientSecret`, `password` |
+| `login` | `inject` (default `Authorization: Bearer {{$token}}`) | login endpoint | yes | sensitive-named fields in the body and headers |
+| `digest` | `Authorization: Digest`, in response to the server's 401 (MD5, SHA-256, `-sess`, qop `auth`) | no | no | `password` |
+| `ntlm` | `Authorization: NTLM` (NTLMv2), negotiate and authenticate on the same connection | no | no | `password` |
+| `awsSigV4` | `Authorization: AWS4-HMAC-SHA256` plus `X-Amz-Date` (and `X-Amz-Security-Token`; on S3, `X-Amz-Content-Sha256`), signing method, URL, headers and body | no | no | `secretAccessKey`, `sessionToken` |
+| `oauth1` | `Authorization: OAuth` (HMAC-SHA1, HMAC-SHA256 or PLAINTEXT), signing the query and the urlencoded body | no | no | `consumerSecret`, `tokenSecret` |
 
-Invariantes, válidos para todo tipo (presente e futuro) e conferidos por
-`test/auth-contract.test.ts` para cada tipo do schema:
-1. **Sem interação, com uma exceção:** a auth nunca abre janela nem pergunta nada; falha vira
-   `AUTH_FAILED` com a mensagem do servidor. A exceção é o `oauth2` com `grantType:
-   "authorization_code"`: o core abre um servidor de loopback só pelo tempo do login e pede a quem
-   o chama (o app, o CLI num terminal) para abrir o `authUrl` no navegador, com PKCE S256. Sem esse
-   hook, ou com um `RequestGuard` (MCP com política, hooks de webhook), o login nunca abre e só
-   valem o token em cache e o `refresh_token`.
-2. **Só em memória:** tokens obtidos ficam em RAM, por conector que define a auth + workspace +
-   ambiente + valores das variáveis; mudar de ambiente nunca reaproveita token, e `clear()` descarta.
-3. **Um fluxo por vez:** pedidos simultâneos com a mesma chave dividem o mesmo fluxo; cancelar uma
-   requisição não cancela o fluxo que serve outras.
-4. **Renovação:** o token vence 30 s antes do `expires_in`; um 401 com token vindo do cache descarta
-   o token e repete a requisição uma única vez.
-5. **Precedência:** um header digitado pelo chamador com o nome do header da auth substitui a auth
-   inteira (o fluxo nem roda); `overrides.headers: null` ou retirar esse header desliga a auth.
-6. **Fora da política:** o fluxo de auth foi escrito no workspace e não passa pela política de
-   disparo dos [limites de disparo](security-model.md#limites-de-disparo); só a requisição do chamador passa.
+Invariants, valid for every type (current and future) and checked by `test/auth-contract.test.ts`
+for each type in the schema:
+1. **No interaction, with one exception:** auth never opens a window or asks anything; a failure
+   becomes `AUTH_FAILED` with the server's message. The exception is `oauth2` with
+   `grantType: "authorization_code"`: the core opens a loopback server only for the duration of the
+   login and asks its caller (the app, the CLI in a terminal) to open `authUrl` in the browser, with
+   PKCE S256. Without that hook, or with a `RequestGuard` (MCP with a policy, webhook hooks), the
+   login never opens and only the cached token and the `refresh_token` apply.
+2. **Memory only:** obtained tokens live in RAM, keyed by the connector that defines the auth +
+   workspace + environment + variable values; switching environments never reuses a token, and
+   `clear()` discards them.
+3. **One flow at a time:** concurrent requests with the same key share the same flow; cancelling
+   one request doesn't cancel the flow serving others.
+4. **Renewal:** the token expires 30 s before `expires_in`; a 401 with a cached token discards the
+   token and retries the request exactly once.
+5. **Precedence:** a header typed by the caller with the auth header's name replaces the whole auth
+   (the flow doesn't even run); `overrides.headers: null` or removing that header turns auth off.
+6. **Outside the policy:** the auth flow was written in the workspace and doesn't go through the
+   [dispatch limits](security-model.md#dispatch-limits) policy; only the caller's request does.
 
-Um `tokenUrl` (ou `request.url` do login) relativo entra depois da `baseUrl` inteira, com o
-caminho dela e sem o `basePath`: com `baseUrl` `https://h/api/v1`, `/oauth/token` vira
-`https://h/api/v1/oauth/token`. Para a raiz do host, use a URL absoluta. O plano do
-`execute_dry_run` mostra a URL resolvida e avisa quando a `baseUrl` tem caminho.
+A relative `tokenUrl` (or the login's `request.url`) is appended to the whole `baseUrl`, with its
+path and without the `basePath`: with `baseUrl` `https://h/api/v1`, `/oauth/token` becomes
+`https://h/api/v1/oauth/token`. For the host root, use the absolute URL. The `execute_dry_run`
+plan shows the resolved URL and warns when the `baseUrl` has a path.
 
-Um tipo novo de auth entra em três lugares: o schema (`connector.json`), a tabela
-`AUTH_CONTRACT` (`packages/core/src/connectors/auth-contract.ts`) e o motor. O teste de contrato falha se o
-schema e a tabela divergirem.
+A new auth type goes in three places: the schema (`connector.json`), the `AUTH_CONTRACT` table
+(`packages/core/src/connectors/auth-contract.ts`) and the engine. The contract test fails if the
+schema and the table diverge.
 
-## Precedência e conflitos na herança
+## Inheritance precedence and conflicts
 
-A configuração efetiva de uma requisição é montada em camadas, da mais genérica para a mais
-específica; a camada de cima vence (`resolveConnector` em `packages/core/src/connectors/resolve.ts`).
-Um fluxo-base conta como conector e um fluxo de requisição, como endpoint
-([Herança entre fluxos](flows.md#herança-entre-fluxos)):
+A request's effective configuration is built in layers, from the most generic to the most specific;
+the upper layer wins (`resolveConnector` in `packages/core/src/connectors/resolve.ts`). A base flow
+counts as a connector and a request flow as an endpoint
+([Flow inheritance](flows.md#flow-inheritance)):
 
-1. Conector raiz da cadeia `extends`.
-2. Cada descendente, até o conector usado.
+1. Root connector of the `extends` chain.
+2. Each descendant, down to the connector in use.
 3. Endpoint (`headers`, `query`, `path`).
-4. Requisição: overrides do cenário, campos do Quick Request, do nó do fluxo ou da IA.
-5. Auth do conector mais próximo que a define, aplicada por último.
+4. Request: scenario overrides, Quick Request fields, the flow node's or the AI's.
+5. Auth from the nearest connector that defines it, applied last.
 
-| Campo | Regra |
+| Field | Rule |
 | --- | --- |
-| `baseUrl` | Substituída pela camada mais específica que define. |
-| `basePath` | Concatenado da raiz ao filho, sem barras duplicadas; o `path` do endpoint vem depois. |
-| `headers` | Mesclados pelo nome sem diferenciar maiúsculas; o de cima vence. `null` num override retira o header; `overrides.headers: null` retira todos os herdados e a auth. |
-| `auth` | Herdada inteira, nunca campo a campo. O filho que define substitui; `{ "type": "none" }` desliga para ele e os descendentes, que podem definir outra. |
-| `tls` | Herdado inteiro; o filho que define substitui. |
-| `endpoints` | Não são herdados: cada conector expõe os próprios. |
-| Ambiente | Só a camada 4 escolhe; variáveis são resolvidas no envio, depois da herança. |
+| `baseUrl` | Replaced by the most specific layer that defines it. |
+| `basePath` | Concatenated from root to child, with no doubled slashes; the endpoint's `path` comes after. |
+| `headers` | Merged by name, case-insensitively; the upper one wins. `null` in an override removes the header; `overrides.headers: null` removes every inherited header and the auth. |
+| `auth` | Inherited whole, never field by field. A child that defines it replaces it; `{ "type": "none" }` turns it off for that child and its descendants, which can define another. |
+| `tls` | Inherited whole; a child that defines it replaces it. |
+| `endpoints` | Not inherited: each connector exposes its own. |
+| Environment | Only layer 4 chooses it; variables are resolved at send time, after inheritance. |
 
-Conflitos e o que acontece:
+Conflicts and what happens:
 
-| Situação | Resultado |
+| Situation | Result |
 | --- | --- |
-| Ciclo de `extends`, pai ausente, mais de 16 níveis | Erro no conector (`CONFIG_ERROR` no envio, marcado no Catálogo); os outros conectores seguem usáveis. |
-| Header de um conector da cadeia com o nome do header da auth efetiva | Erro: "conflito de herança". Tire o header ou desligue a auth. Auth na query não conflita. |
-| Header repetido com maiúsculas diferentes no mesmo objeto | Erro de validação do arquivo. |
-| Header da requisição (camada 4) com o nome do header da auth | Não é conflito: substitui a auth explicitamente ([contrato de autenticação](#contrato-de-autenticação)). |
-| Filho troca a origem da `baseUrl` e herda a auth definida para outra origem | Aviso no Catálogo ("as credenciais vão para a nova origem"); a requisição segue. Não avisa quando a origem tem `{{VAR}}`. |
-| Dois arquivos com o mesmo id de conector, ou de ambiente | Vale o primeiro em ordem de caminho; o outro vira issue e fica de fora. |
-| Arquivo com schema mais novo ou de outro tipo | Recusado ([versionamento](#versionamento-dos-esquemas)). |
+| An `extends` cycle, a missing parent, more than 16 levels | Error on the connector (`CONFIG_ERROR` on send, flagged in the Catalog); the other connectors stay usable. |
+| A header from a connector in the chain with the same name as the effective auth header | Error: "conflito de herança" (inheritance conflict). Remove the header or turn off the auth. Auth in the query doesn't conflict. |
+| A header repeated with different casing in the same object | File validation error. |
+| A request header (layer 4) with the auth header's name | Not a conflict: it explicitly replaces the auth ([authentication contract](#authentication-contract)). |
+| A child changes the `baseUrl` origin and inherits auth defined for another origin | Warning in the Catalog ("as credenciais vão para a nova origem", the credentials go to the new origin); the request proceeds. No warning when the origin has `{{VAR}}`. |
+| Two files with the same connector id, or environment id | The first in path order wins; the other becomes an issue and is left out. |
+| A file with a newer schema or one for another type | Rejected ([versioning](#schema-versioning)). |
 
-## Versionamento dos esquemas
+## Schema versioning
 
-Cada schema tem uma versão major, que está na URL do `$id`
-(`https://vvpost.dev/schemas/v1/connector.json`). Os arquivos do workspace declaram a versão no
-`"$schema"`, e `checkSchemaVersion` (`packages/schemas/src/versioning.ts`) roda antes de toda
-validação:
+Each schema has a major version, which is in the `$id` URL
+(`https://vvpost.dev/schemas/v1/connector.json`). Workspace files declare the version in
+`"$schema"`, and `checkSchemaVersion` (`packages/schemas/src/versioning.ts`) runs before every
+validation:
 
-| `"$schema"` do arquivo | Resultado |
+| The file's `"$schema"` | Result |
 | --- | --- |
-| ausente | lido na versão atual |
-| `https://vvpost.dev/schemas/vN/<tipo>.json` com N igual à do app | validado |
-| N menor | migrado em memória pelas `MIGRATIONS` (N → N+1 → ... → atual) e validado; o arquivo só é regravado na versão atual quando o app salvar |
-| N maior | recusado: "o arquivo usa o schema vN, mais novo que o deste VVPost; atualize o app" |
-| URL de outro tipo (ex.: ambiente lido como conector) | recusado |
-| caminho local terminado em `/<tipo>.json` | lido na versão atual (cópia do schema para o editor) |
-| qualquer outro valor | recusado |
+| absent | read at the current version |
+| `https://vvpost.dev/schemas/vN/<type>.json` with N equal to the app's | validated |
+| lower N | migrated in memory through `MIGRATIONS` (N → N+1 → ... → current) and validated; the file is only rewritten at the current version when the app saves it |
+| higher N | rejected: the file uses schema vN, newer than this VVPost's; update the app |
+| URL for another type (e.g. an environment read as a connector) | rejected |
+| local path ending in `/<type>.json` | read at the current version (a copy of the schema for the editor) |
+| any other value | rejected |
 
-Política de evolução:
-- **Mesma versão:** só campo novo opcional, com default que preserva o comportamento antigo.
-  Como os schemas recusam campos desconhecidos, um app mais antigo que o workspace aponta
-  "campo desconhecido": a regra é app igual ou mais novo que o workspace.
-- **Versão nova (major):** remover ou renomear campo, mudar significado ou default, ou deixar
-  uma regra mais restrita. Exige a migração da versão anterior em `MIGRATIONS` (um teste falha
-  sem ela), o schema novo em `schemas/` e o `CURRENT_SCHEMA_VERSION` atualizado.
-- O `version` de um conector (semver) é a versão da API que ele descreve, não do schema. Uma
-  mudança incompatível de API ganha id novo (`connector.billing.v3`), e os filhos escolhem quando
-  migrar pelo `extends`.
+Evolution policy:
+- **Same version:** only a new optional field, with a default that preserves the old behavior.
+  Since the schemas reject unknown fields, an app older than the workspace reports "unknown field":
+  the rule is that the app must be the same as or newer than the workspace.
+- **New (major) version:** removing or renaming a field, changing a meaning or a default, or
+  tightening a rule. It requires the migration from the previous version in `MIGRATIONS` (a test
+  fails without it), the new schema in `schemas/` and an updated `CURRENT_SCHEMA_VERSION`.
+- A connector's `version` (semver) is the version of the API it describes, not of the schema. A
+  breaking API change gets a new id (`connector.billing.v3`), and children choose when to migrate
+  through `extends`.
