@@ -89,6 +89,12 @@ npm run bench       # runs the build 5 times and compares against the budgets; t
 On Linux without a display (CI, containers), run the benchmark and the E2E tests with
 `xvfb-run -a`.
 
+An E2E test waits for the state on screen, never for a fixed time: on the Windows runner the
+workspace and the catalog arrive seconds after the window. To show or hide the explorer, use
+`setExplorer(win, open)` from `scripts/e2e-helpers.mjs`, which reads the state from the sidebar
+button. Checking the tree and pressing `Ctrl+Shift+E` closes an explorer that was open, waiting for
+the catalog.
+
 The benchmark uses a temporary data folder per run (`--user-data-dir`), so it runs with VVPost open
 and without the user's workspace. Dispatch overhead is measured after RAM: 200 requests to a
 loopback server through the Send button's path (IPC, connector inheritance, API key auth,
