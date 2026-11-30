@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { HintList } from '../tests/Hints'
 import {
   HTTP_METHODS,
   type CatalogConnector,
@@ -1140,6 +1141,7 @@ function ResultView({ result }: { result: FlowNodeResult }) {
         )}
       </div>
       {result.reason && <p className="text-muted">{result.reason}</p>}
+      <HintList hints={result.hints} />
       {result.error && (
         <ErrorNotice
           compact

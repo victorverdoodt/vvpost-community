@@ -190,6 +190,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `c4-element-ambiguous` | dica | Elemento com o nome de mais de um item do catálogo: diga qual com `vvpost:bind`. |
 | `doc-stale-since-change` | info | Num repositório Git, página com diagrama ligado ao catálogo, ou ADR, cujo conector ou fluxo mudou de estrutura (endpoint novo ou removido, `baseUrl`, `basePath`, auth, herança, o que o fluxo chama) depois do último commit da página. A mensagem diz o que mudou. Página com mudança ainda não commitada conta como revista; depois de revisar, qualquer mudança commitada na página (por exemplo `<!-- vvpost:revisado 2026-10-26 -->`) tira o aviso. |
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
+| `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.md](tests.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-unknown-reference` | aviso | Em qualquer página (ADRs também), uma citação em código inline que não existe mais: `` `conector/endpoint` `` ou `` `conector/endpoint/cenário` `` de um conector que existe, ou um id com o prefixo dos ids do projeto (`connector.x`) que nenhum conector ou fluxo tem. As diretivas `{{> ...}}` o `vvpost validate` já confere. |
 
 O achado aponta para a linha do diagrama ou da página: no app, o painel **Lint** abre o arquivo;

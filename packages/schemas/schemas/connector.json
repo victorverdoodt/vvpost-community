@@ -450,9 +450,61 @@
           "type": "array",
           "description": "Respostas de exemplo do endpoint: documentação e o que o mock server local devolve.",
           "items": { "$ref": "#/$defs/responseExample" }
+        },
+        "hints": {
+          "type": "array",
+          "description": "Dicas vivas: quando uma resposta deste endpoint casa com o when (num cenário, num fluxo, no Quick Request), o resultado mostra a dica com a prévia da seção da documentação e o link para ela.",
+          "items": { "$ref": "#/$defs/hint" }
         }
       },
       "not": { "required": ["body", "payload"] }
+    },
+    "hint": {
+      "title": "Hint",
+      "type": "object",
+      "description": "Dica viva: o texto mora numa seção da documentação (doc), e o when diz em que resultado ela aparece. Sem when, numa seção com tabela, a dica aparece num erro cuja linha está na tabela (uma célula igual ao status, ao código do erro ou a um valor da resposta).",
+      "required": ["doc"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "description": "Frase curta mostrada no resultado, ex.: Sem saldo no CotasWeb. Sem title: as células da linha da tabela, ou o título da seção." },
+        "doc": {
+          "type": "string",
+          "description": "Arquivo Markdown do workspace e a seção, ex.: docs/descontos.md#saldo-insuficiente (o id {#...} do título ou o texto dele).",
+          "pattern": "^[^#]+\\.md(#.+)?$"
+        },
+        "row": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Numa seção com tabela: fixa a linha da dica pelo texto de uma célula, em vez de achar pela resposta. A prévia mostra o cabeçalho e só essa linha."
+        },
+        "when": {
+          "type": "object",
+          "description": "Quando a dica aparece: todas as condições dadas valem. Sem status, code e assertions, vale a tabela da seção.",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "node": {
+              "type": "string",
+              "description": "Só nas dicas de um fluxo: o nó (pelo nome) cujo resultado é conferido.",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "status": {
+              "description": "Status HTTP da resposta, ou uma lista deles.",
+              "oneOf": [
+                { "type": "integer", "minimum": 100, "maximum": 599 },
+                { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 100, "maximum": 599 } }
+              ]
+            },
+            "code": { "type": "string", "description": "Código do erro, ex.: HTTP_STATUS, TIMEOUT, POLL_TIMEOUT, ASSERTION_FAILED." },
+            "assertions": {
+              "type": "array",
+              "description": "Conferidas na resposta, como as asserções de um cenário (status, body.<caminho>, headers.<nome>).",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/assertion" }
+            }
+          }
+        }
+      }
     },
     "requestScripts": {
       "title": "RequestScripts",

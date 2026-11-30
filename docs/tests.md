@@ -199,6 +199,46 @@ ambiente, com o que cada um confere na coluna de asserções:
   requisição, status HTTP e as tentativas do polling. **Abrir no Flow Studio** abre o fluxo no canvas.
 - **Só falhas** mantém os fluxos que não passaram em algum ambiente.
 
+## Dicas vivas
+
+A causa de um erro conhecido (saldo, cadastro, limite em outro sistema) mora numa seção da
+documentação, e o endpoint ou o fluxo aponta para ela com `hints`. Quando um resultado casa, a dica
+aparece ao vivo no detalhe da célula, no nó do fluxo (Testes e Flow Studio), no `vvpost run` e no MCP,
+com a prévia da seção e **Abrir na doc**, que abre a página já na âncora.
+
+```json
+"hints": [
+  { "doc": "docs/descontos.md#erros-da-concessao" },
+  { "doc": "docs/descontos.md#saldo", "title": "Saldo da campanha", "when": { "status": 422, "code": "HTTP_STATUS" } }
+]
+```
+
+- `doc`: a página (relativa ao workspace) e, depois do `#`, a âncora da seção (`{#id}` no título ou o
+  slug dele). Sem âncora, vale a página inteira.
+- **Sem `when`, numa seção com tabela**, a dica aparece num erro (status 4xx/5xx ou código de erro)
+  quando uma linha da tabela tem uma célula igual ao status, ao código do erro ou a um valor do corpo
+  da resposta (até 4 níveis, sem diferenciar maiúsculas; crase e negrito na célula não atrapalham).
+  A tabela não tem formato fixo: as colunas são as que a página já usa. Vale a linha com mais
+  células iguais; o título é a linha e a prévia é o cabeçalho com ela.
+
+  ```markdown
+  ## Erros da concessão {#erros-da-concessao}
+
+  | Status | Código | Causa | O que fazer |
+  | --- | --- | --- | --- |
+  | 422 | `SALDO_INSUFICIENTE` | Campanha sem saldo | Ponha saldo no cotawebs |
+  | 409 | ORCAMENTO_DUPLICADO | Orçamento já usado | Gere outro código |
+  ```
+
+- `row` fixa a linha pelo texto de uma célula, para quando o erro não cita nada da tabela.
+- **Com `when`**, ele decide: `status` (um ou uma lista), `code` (o código do erro, como `TIMEOUT`
+  ou `HTTP_STATUS`) e `assertions` (as mesmas dos cenários, sobre a resposta), todos juntos. A
+  prévia é a linha da tabela que casar ou, sem ela, a seção (cortada).
+- Num fluxo, `flow.hints` vale para os nós de requisição e `when.node` escolhe o nó pelo nome. As
+  dicas do endpoint também valem no nó que chama o endpoint.
+- `title` troca o título (padrão: a linha da tabela, ou o título da seção).
+- O lint `hint-doc-missing` ([lint.md](lint.md)) acusa a dica cuja página ou âncora não existe.
+
 ## No app
 
 - **Rodar N cenários** executa os cenários marcados em todos os ambientes marcados, 4 requisições por vez,

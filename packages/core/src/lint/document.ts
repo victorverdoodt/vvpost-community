@@ -10,6 +10,7 @@ import { resolveConnector } from '../connectors/resolve'
 import { SENSITIVE_HEADERS } from '../secrets'
 import { loadBrand } from '../brand/load'
 import { agentFilesCodeMapDrift, codeMapDrift, repoRoot } from '../docs/codemap'
+import { loadHintDocs } from '../hints'
 import { formatTokenValue, type BrandItem } from '../brand/tokens'
 import type { LintDocument, LintLocation } from './engine'
 import type { JsonPathSegment } from './jsonpath'
@@ -100,7 +101,12 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await Promise.all(docs.map((p) => codeMapDrift(root, p.file, p.text)))).flat(),
     ...(await agentFilesCodeMapDrift(ws.dir, root))
   ]
-  const drift = [...architectureDrift(diagrams, catalog), ...docs.flatMap((p) => staleReferences(p.file, p.text, catalog)), ...codeMaps]
+  const drift = [
+    ...architectureDrift(diagrams, catalog),
+    ...docs.flatMap((p) => staleReferences(p.file, p.text, catalog)),
+    ...codeMaps,
+    ...(await hintDrift(ws.dir, connectors, flowEntries, connectorFile))
+  ]
   const auth = connectorAuth(connectors, ws.connectors)
   const brandLoad = await loadBrand(ws.dir, { ...(ws.root && { root: ws.root }), scan: true })
   const tokens: LintBrandToken[] = brandLoad.files.flatMap((f) =>
@@ -315,4 +321,36 @@ async function readDocPages(dir: string, connectors: Connector[]): Promise<{ pag
     })
   }
   return { pages, diagramFiles }
+}
+
+/** Dica (endpoint.hints, flow.hints) cuja página ou seção não existe: a dica nunca teria prévia nem destino. */
+async function hintDrift(
+  dir: string,
+  connectors: readonly Connector[],
+  flows: readonly { file: string; flow: Flow }[],
+  connectorFile: (id: string) => string | undefined
+): Promise<DriftItem[]> {
+  const owners: { file: string; label: string; connectorId?: string; flowId?: string; hints: NonNullable<Flow['hints']> }[] = [
+    ...connectors.flatMap((c) =>
+      (c.endpoints ?? [])
+        .filter((e) => e.hints?.length)
+        .map((e) => ({ file: connectorFile(c.id) ?? c.id, label: `${c.id}/${e.id}`, connectorId: c.id, hints: e.hints! }))
+    ),
+    ...flows.filter((f) => f.flow.hints?.length).map((f) => ({ file: f.file, label: f.flow.id, flowId: f.flow.id, hints: f.flow.hints! }))
+  ]
+  if (!owners.length) return []
+  const docs = await loadHintDocs(dir, owners.flatMap((o) => o.hints))
+  return owners.flatMap((o) =>
+    o.hints
+      .filter((h) => docs.get(h.doc) === null)
+      .map((h) => ({
+        code: 'hint-doc-missing' as const,
+        message: `A dica de ${o.label} aponta para ${h.doc}, que não existe`,
+        hint: h.doc.includes('#') ? 'Crie a seção com essa âncora ({#id} no título) ou corrija o doc da dica' : 'Crie a página ou corrija o doc da dica',
+        file: o.file,
+        label: o.label,
+        ...(o.connectorId && { connectorId: o.connectorId }),
+        ...(o.flowId && { flowId: o.flowId })
+      }))
+  )
 }

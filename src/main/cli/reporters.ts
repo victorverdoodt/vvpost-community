@@ -1,4 +1,4 @@
-import type { FlowNodeResult, FlowRunReport, ScenarioResult } from '@shared/ipc'
+import type { FlowNodeResult, FlowRunReport, HintMatch, ScenarioResult } from '@shared/ipc'
 import type { CliRunResult, RunSummary } from './run'
 
 /** Versão do formato do relatório JSON (`--json`). Muda só com quebra de compatibilidade. */
@@ -63,6 +63,9 @@ function scenarioCase(connectorId: string, r: ScenarioResult): Case {
   }
   return base
 }
+
+/** Dica viva: o título e a seção da documentação, para abrir no editor. */
+const hintLine = (h: HintMatch) => `dica: ${h.title} (${h.doc})`
 
 /** flow.<id>, ou flow.<id>.<caso> na execução de um caso do fluxo. */
 const flowLabel = (report: FlowRunReport) => `flow.${report.flowId}${report.case ? `.${report.case.id}` : ''}`
@@ -179,6 +182,7 @@ export function prettyReport(result: CliRunResult, summary: RunSummary, options:
       if (r.outcome !== 'passed' && r.request?.url) out.push(`      ${dim(`${r.request.method} ${r.request.url}`)}`)
       if (r.error) out.push(`      ${red(`${r.error.code}: ${r.error.message}`)}`)
       for (const a of r.assertions) if (!a.passed) out.push(`      ${red(`${a.target} ${a.operator}: ${a.message}`)}`)
+      for (const h of r.hints ?? []) out.push(`      ${hintLine(h)}`)
     }
     out.push('')
   }
@@ -199,6 +203,7 @@ export function prettyReport(result: CliRunResult, summary: RunSummary, options:
       out.push(`  ${nodeMark} ${n.name}${dim(detail + python)}`)
       if (n.status === 'error' && n.request) out.push(`      ${dim(`${n.request.method} ${n.request.url}`)}`)
       if (n.error) out.push(`      ${(unexpected ? red : dim)(`${n.error.code}: ${n.error.message}`)}`)
+      for (const h of n.hints ?? []) out.push(`      ${hintLine(h)}`)
     }
     for (const f of report.case?.failures ?? []) out.push(`  ${red('✗')} ${red(f)}`)
     out.push('')

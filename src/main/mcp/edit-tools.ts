@@ -51,7 +51,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - writeDoc {connectorId, markdown} (seção de endpoint: título terminado em {#endpointId}; "" apaga)
 - replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops do lote, em qualquer posição; find_references.exact mostra onde troca) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
   Uma mudança de API numa chamada: replaceReferences para o nome que mudou, setSchemaField {fillExamples: true} para o campo novo e writePage para o texto do guia, tudo ou nada.
-Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample; no flow, requestNode).`
+Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
 
 const getSchema: McpTool = {
   name: 'get_schema',

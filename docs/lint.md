@@ -43,6 +43,7 @@ ruleset do time troca.
 | `c4-relation-missing` | aviso | Elemento de um fluxo sem relação com um conector que o fluxo chama. |
 | `c4-relation-unknown-element` | aviso | `Rel` com um alias que o diagrama não declara. |
 | `doc-code-map` | aviso | Cópia do mapa do código (`<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz que não bate com as áreas e os arquivos da pasta. |
+| `hint-doc-missing` | aviso | Dica (`hints` do endpoint ou do fluxo) cuja página ou âncora não existe: a dica ficaria sem prévia e sem destino. |
 | `doc-unknown-reference` | aviso | Página que cita em código inline um endpoint, cenário, conector ou fluxo que não existe mais. |
 | `c4-relation-stale` | info | Relação de um fluxo com um conector que ele não chama mais. |
 | `doc-stale-since-change` | info | Página de arquitetura (diagrama ligado ao catálogo, ou ADR) cujo conector ou fluxo mudou de estrutura depois do último commit dela, pelo histórico do Git. |
@@ -111,7 +112,7 @@ O `given` é um JSONPath sobre o projeto, como está nos arquivos (sem a heranç
 | `$.docs[*]` | Página `.md` de `docs/` (sem `docs/export`): `file`, `title`, `headings`, `text`, `directives`, `references.connectors`, `references.endpoints` |
 | `$.diagrams[*]` | Diagrama de arquitetura de `docs/` (C4, ou fluxograma e `architecture-beta` com `%% vvpost:`) (bloco ` ```mermaid ` ou `.mmd`): `file`, `line`, `type`, `title`, `elements` (`alias`, `macro`, `kind`, `external`, `label`, `technology`, `description`, `parent`, `line`), `relations` (`from`, `to`, `label`, `technology`, `line`), `bindings`, `covers`, `ignores` |
 | `$.auth[*]` | Auth de cada conector com a herança: `connector`, `auth` (o tipo, ou `null`), `from`, `authHeader`, e por endpoint (`id`) os `credentialHeaders` que ele manda por conta própria, com os dos cenários (`scenarios[].credentialHeaders`); a regra `connector-auth-consistent` lê daqui com a função `authConsistency` |
-| `$.drift[*]` | Divergência entre a documentação e o catálogo: `code`, `message`, `hint`, `file`, `line` (as regras `c4-*`, `doc-unknown-reference`, `doc-code-map` e `doc-stale-since-change` leem daqui com a função `drift`) |
+| `$.drift[*]` | Divergência entre a documentação e o catálogo: `code`, `message`, `hint`, `file`, `line` (as regras `c4-*`, `doc-unknown-reference`, `doc-code-map`, `doc-stale-since-change` e `hint-doc-missing` leem daqui com a função `drift`) |
 | `$.tokens[*]` | Token da [marca](brand.md): `name`, `type`, `value` (resolvido, em texto: `#bd948a`, `8px`), `modes`, `description`, `file`, `line` |
 | `$.brand[*]` | Achado da marca: `code`, `message`, `hint`, `file`, `line`, `label`, `token` (as regras `tokens-*` e `brand-*` leem daqui com a função `drift`) |
 

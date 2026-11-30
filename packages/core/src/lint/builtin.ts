@@ -164,6 +164,7 @@ const VVPOST_RULES = {
   ...drift('c4-element-ambiguous', 'Elemento do C4 com nome de um só item do catálogo', 'hint'),
   ...drift('doc-unknown-reference', 'Citação no texto de conector, endpoint ou fluxo que existe', 'warn'),
   ...drift('doc-code-map', 'Cópia do mapa do código (<!-- vvpost:codemap pasta -->) com as áreas e os arquivos que o código tem', 'warn'),
+  ...drift('hint-doc-missing', 'Dica (hints) que aponta para uma página e uma seção que existem em docs/', 'warn'),
   ...drift('doc-stale-since-change', 'Página de arquitetura revisada depois da última mudança estrutural do que ela mostra', 'info'),
   // --- Marca e produto: tokens e o código do frontend ($.brand, docs/brand.md) ---
   ...brand('tokens-invalid', 'Arquivo de tokens no formato DTCG, com alias que resolvem e tipos válidos', 'error'),

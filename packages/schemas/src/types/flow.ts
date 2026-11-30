@@ -52,6 +52,10 @@ export interface Flow {
   nodes: FlowNode[]
   edges?: FlowEdge[]
   /**
+   * Dicas vivas do fluxo: quando o resultado de um nó casa com o when (when.node diz o nó), a execução mostra a dica com a prévia da seção da documentação. Num fluxo de requisição, valem como as dicas do endpoint.
+   */
+  hints?: import('./connector').Hint[]
+  /**
    * Casos de teste do fluxo inteiro (table-driven): o fluxo roda uma vez por caso, com as variáveis do caso trocadas nos nós, e o caso passa quando nenhum nó falha (fora o erro esperado) e as asserções dele valem. É como os cenários de um endpoint, para um fluxo de vários nós (docs/flows.md, Casos do fluxo).
    */
   cases?: FlowCase[]

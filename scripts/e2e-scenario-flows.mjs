@@ -84,8 +84,15 @@ put('flows/job.ponta-a-ponta.flow.vvpost.json', {
   edges: [
     { from: 'criar', to: 'st' },
     { from: 'st', to: 'fim' }
-  ]
+  ],
+  // Dica viva: o estado final do job cai numa linha da tabela da doc.
+  hints: [{ doc: 'docs/jobs.md#erros', when: { node: 'Status', assertions: [{ target: 'body.state', operator: 'equals', expected: 'FAILED' }] } }]
 })
+mkdirSync(join(workspace, 'docs'), { recursive: true })
+writeFileSync(
+  join(workspace, 'docs/jobs.md'),
+  '# Jobs\n\n## Erros do job {#erros}\n\n| Estado | Causa | O que fazer |\n| --- | --- | --- |\n| FAILED | Fila de relatórios parada | Reinicie o worker |\n| CANCELED | Cancelado por alguém | Crie outro job |\n'
+)
 for (const [id, name, env] of [
   ['env.dev', 'Desenvolvimento', 'dev'],
   ['env.hml', 'Homologação', 'hml']
@@ -152,7 +159,16 @@ try {
   const detail = panel.getByRole('region', { name: 'Detalhe do fluxo' })
   await detail.getByText('Falhou no nó Concluido').waitFor()
   await detail.getByRole('list', { name: 'Nós do fluxo' }).getByText(/3 tentativas/).waitFor()
+  // A dica do nó Status: a linha da tabela da doc, com a prévia, e o botão que abre a doc na seção.
+  const hints = detail.getByRole('list', { name: 'Dicas da documentação' })
+  await hints.getByText('FAILED · Fila de relatórios parada · Reinicie o worker').waitFor()
+  await hints.getByLabel('Prévia de docs/jobs.md#erros').getByRole('cell', { name: 'Reinicie o worker' }).waitFor()
+  assert.equal(await hints.getByText('Crie outro job').count(), 0)
+  await hints.scrollIntoViewIfNeeded()
   if (process.env.E2E_SCREENSHOT) await win.screenshot({ path: process.env.E2E_SCREENSHOT })
+  await hints.getByRole('button', { name: 'Abrir na doc' }).click()
+  await win.getByRole('heading', { name: 'Erros do job' }).first().waitFor()
+  await win.getByRole('button', { name: 'Cenários de teste' }).click()
 
   // Escolher o fluxo na lista mostra só ele; o Rodar passa a contar só os fluxos.
   await entry.click()
