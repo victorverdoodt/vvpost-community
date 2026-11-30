@@ -65,7 +65,13 @@ const walk = (dir) => {
 }
 walk(join(pkgDir, 'dist'))
 for (const file of files) {
-  if (/require\(["']electron["']\)/.test(readFileSync(file, 'utf8'))) {
+  // Só código: um comentário que cita require('electron') não importa nada.
+  const code = readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .filter((line) => !/^\s*(\/\/|\*)/.test(line))
+    .join('\n')
+  if (/require\(["']electron["']\)/.test(code)) {
     throw new Error(`${relative(root, file)} importa o Electron: o pacote npm roda em Node puro.`)
   }
 }
