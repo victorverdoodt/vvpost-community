@@ -31,6 +31,7 @@ import { Markdown, markdownToPrintHtml, MermaidDiagram } from '../../design-syst
 import type React from 'react'
 import { openFlow, runScenario, testEndpoint } from './test-actions'
 import { DocsOutline } from './DocsOutline'
+import { useDiskChange } from '../../lib/disk-changes'
 
 /** Origem dos headers do próprio endpoint no modelo (ENDPOINT_ORIGIN do core). */
 const ENDPOINT_ORIGIN = '(endpoint)'
@@ -54,11 +55,20 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
   const scroller = useRef<HTMLDivElement>(null)
   const article = useRef<HTMLElement>(null)
 
+  // Só a última geração vale: uma mais lenta que chega depois não volta o texto para trás.
+  const sequence = useRef(0)
+  const generate = useCallback(() => {
+    const id = ++sequence.current
+    void window.vvpost.generateDocs(scope).then((r) => id === sequence.current && setResult(r))
+  }, [scope])
   const load = useCallback(() => {
     setResult(null)
-    void window.vvpost.generateDocs(scope).then(setResult)
-  }, [scope])
+    generate()
+  }, [generate])
   useEffect(load, [load])
+  // Gravado fora do app (um agente pelo MCP, o CLI, um editor, o Git): gera de novo sem esvaziar a
+  // tela, para o texto mudar no lugar, sem perder a rolagem nem precisar do "Gerar de novo".
+  useDiskChange(() => true, generate)
 
   const doc = result?.ok ? result.value.document : null
   const composed = result?.ok && variant === 'composed' ? result.value.composed : undefined

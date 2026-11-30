@@ -2,11 +2,12 @@
 // Teste ponta a ponta das abas abertas quando um arquivo muda fora do app (build de produção em
 // out/): um agente grava pelo MCP (aqui, a gravação direta no disco, que é o que o MCP faz). Sem
 // mudanças na aba, o documento .md, o diagrama, o conector e o fluxo releem sozinhos, sem a janela
-// perder o foco; com mudanças, a aba avisa e deixa escolher. O explorador vê o arquivo novo, e a
-// própria gravação do app não vira aviso.
+// perder o foco; com mudanças, a aba avisa e deixa escolher. A documentação do projeto (Visualizar
+// e Editor) segue a página gravada como o MCP grava (.tmp renomeado). O explorador vê o arquivo
+// novo, e a própria gravação do app não vira aviso.
 // Uso: npm run build && node scripts/e2e-disk-changes.mjs   (Linux sem display: xvfb-run -a)
 import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -25,6 +26,12 @@ const editJson = (rel, change) => {
   const data = JSON.parse(readFileSync(file(rel), 'utf8'))
   change(data)
   writeFileSync(file(rel), `${JSON.stringify(data, null, 2)}\n`)
+}
+// Como o write_docs_page e o write_docs_project do MCP gravam: num .tmp ao lado, renomeado por cima.
+const writeAtomic = (rel, change) => {
+  const tmp = `${file(rel)}.${process.pid}.e2e.tmp`
+  writeFileSync(tmp, change(readFileSync(file(rel), 'utf8')))
+  renameSync(tmp, file(rel))
 }
 
 const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
@@ -103,6 +110,23 @@ try {
   await bar.getByRole('tab', { name: 'Checkout' }).waitFor()
   editJson('flows/checkout.flow.vvpost.json', (f) => (f.name = 'Checkout do agente'))
   await bar.getByRole('tab', { name: 'Checkout do agente' }).waitFor()
+
+  // Documentação do projeto aberta: a página que o agente grava pelo MCP (incluída no documento)
+  // aparece no Visualizar sem o "Gerar de novo", e o documento-fonte chega ao Editor sem mudanças nele.
+  await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Documentação' }).click()
+  const viewer = panel.getByRole('region', { name: 'Documentação gerada' })
+  await viewer.getByText('Para cobrar um cliente').waitFor()
+  writeAtomic('docs/guia-de-integracao.md', (t) => t.replace('Para cobrar um cliente', 'Para cobrar um cliente (texto do agente)'))
+  await viewer.getByText('(texto do agente)').waitFor()
+  await panel.getByRole('radio', { name: 'Editor' }).click()
+  const docsEditor = panel.getByRole('region', { name: 'Editor da documentação do projeto' })
+  await docsEditor.locator('.monaco-editor').waitFor()
+  await docsEditor.getByText('Contexto do sistema').first().waitFor()
+  writeAtomic('docs/projeto.md', (t) => t.replace('Contexto do sistema', 'Contexto escrito pelo agente'))
+  await docsEditor.locator('.monaco-editor').getByText('Contexto escrito pelo agente').first().waitFor()
+  assert.equal(await docsEditor.getByText('não salvo').count(), 0, 'o documento relido do disco ficou como não salvo')
+  await panel.getByRole('radio', { name: 'Visualizar' }).click()
+  await viewer.getByText('Contexto escrito pelo agente').first().waitFor()
 
   // Reler o workspace não grava nada: parado, nenhum aviso novo chega (sem ciclo de releituras).
   await win.waitForTimeout(800)

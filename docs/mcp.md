@@ -127,8 +127,9 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   explorer and the catalog reload; a tab for a `.md`, a diagram, a connector or a flow
   without changes reloads on its own, and one with unsaved changes warns and lets you choose between
   **Recarregar do disco** (Reload from disk) and **Manter o meu** (Keep mine) (Save overwrites). An
-  endpoint's documentation and a `.md` preview re-render on every change. Build folders, dependencies and
-  `.git` are excluded.
+  endpoint's documentation, a `.md` preview and the Documentation module (View, in place, without
+  losing the scroll; the Editor, which reloads the document without changes and warns with them)
+  re-render on every change. Build folders, dependencies and `.git` are excluded.
 - **Batches and idempotency.** `edit_project` is an atomic batch; `write_docs_page { pages: [...] }`
   writes several pages all or nothing. Repeating a batch that changes nothing returns `unchanged: true` and
   doesn't rewrite any file (Git stays clean), and a repeated `create_project` returns `existed: true`.

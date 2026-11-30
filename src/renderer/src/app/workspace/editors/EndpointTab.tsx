@@ -7,7 +7,6 @@ import { navigate } from '../../../lib/navigate'
 import { openInQuickRequest } from '../../../lib/open-request'
 import { useWorkspace, WORKSPACE_CHANGED } from '../../../panels/useWorkspace'
 import { openDoc, type DocTab } from '../docs'
-import { useDiskChange } from '../../../lib/disk-changes'
 
 // A documentação viva (marked, Mermaid) é o mesmo chunk do módulo Documentação.
 const DocsViewer = lazy(() => import('../../../modules/docs/DocsViewer'))
@@ -21,11 +20,6 @@ export default function EndpointTab(props: { connectorId: string; endpointId: st
   const ws = useWorkspace()
   const [schema, setSchema] = useState(false)
   const [version, setVersion] = useState(0)
-  // A documentação viva é só leitura: qualquer arquivo gravado fora do app a remonta.
-  useDiskChange(
-    () => !schema,
-    () => setVersion((v) => v + 1)
-  )
   const connector = ws.workspace?.connectors.find((c) => c.id === props.connectorId)
   const endpoint = connector?.endpoints.find((e) => e.id === props.endpointId)
   const scope = useMemo<DocScope>(
