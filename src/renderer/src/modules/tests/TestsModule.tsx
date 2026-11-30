@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Copy, FileSearch, FileSpreadsheet, FlaskConical, FolderOpen, Network, Pencil, Play, Plus, RotateCw, Terminal, X, Zap } from 'lucide-react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Copy, FileSearch, FileSpreadsheet, FlaskConical, FolderOpen, Network, Pencil, Play, Plus, RotateCw, Terminal, Workflow, X, Zap } from 'lucide-react'
 import type {
   CatalogConnector,
   CatalogScenario,
   DataFile,
+  FlowRunReport,
   ScenarioResult,
   ScenarioRunInput,
   ScenarioRunReport
@@ -57,6 +58,8 @@ import { describeRemoteRun, RemoteRunButton, RemoteRunStrip, useRemoteRun, useRe
 import { confirmProtected } from '../../lib/protected'
 import { accessCheckScenario, ACCESS_CHECK_ID } from '@vvpost/core/scenarios/access'
 import { describeAssertion, Overrides, ScenarioDetail } from './ScenarioDetail'
+import { FlowBadge, FlowChecks, FlowDetail, flowCellText, flowCellTitle } from './FlowDetail'
+import { flowCellKey, flowKey, flowOutcome, flowsForConnector, type TestFlow } from './flows'
 
 type CatalogEndpoint = CatalogConnector['endpoints'][number]
 
@@ -97,6 +100,15 @@ export default function TestsModule() {
   const [iterationPick, setIterationPick] = useState<number | null>(null)
   /** Editor aberto: num cenário, num cenário novo do endpoint, ou no primeiro cenário. */
   const [editing, setEditing] = useState<{ endpointId?: string; scenarioId?: string } | null>(null)
+  /** Fluxos comuns do workspace: os que usam o conector entram na lista, marcados como fluxo. */
+  const [allFlows, setAllFlows] = useState<TestFlow[]>([])
+  /** Fluxo escolhido na lista (no lugar de um endpoint). */
+  const [flowPick, setFlowPick] = useState('')
+  const [flowRuns, setFlowRuns] = useState<ReadonlyMap<string, FlowRunReport>>(new Map())
+  const [flowRunning, setFlowRunning] = useState<{ runId: string; keys: ReadonlySet<string> } | null>(null)
+  const stopFlows = useRef(false)
+  /** Fluxo em foco no inspector e, dentro dele, o ambiente cujo resultado está aberto. */
+  const [flowFocused, setFlowFocused] = useState<{ flowId: string; environmentId?: string } | null>(null)
 
   // Colunas da matriz: os ambientes marcados, na ordem do workspace. Sem escolha, o ambiente do Quick Request.
   const envOptions = useMemo(() => [{ id: '', name: 'Sem ambiente' }, ...(workspace?.environments ?? [])], [workspace])
@@ -104,12 +116,36 @@ export default function TestsModule() {
   const columns = envOptions.filter((e) => chosen.has(e.id))
 
   const endpoints = useMemo(() => (connector?.endpoints ?? []).map(withAccessCheck).filter((e) => e.scenarios.length > 0), [connector])
-  const shown = endpointId ? endpoints.filter((e) => e.id === endpointId) : endpoints
+  const shown = flowPick ? [] : endpointId ? endpoints.filter((e) => e.id === endpointId) : endpoints
+  useEffect(() => {
+    if (!workspace) return setAllFlows([])
+    let live = true
+    void window.vvpost.listFlows().then((r) => live && setAllFlows(r.ok && r.value ? r.value.flows : []))
+    return () => {
+      live = false
+    }
+  }, [workspace])
+  const flows = useMemo(
+    () => (connector ? flowsForConnector(allFlows, workspace?.flowFiles, connector.id) : []),
+    [allFlows, workspace, connector]
+  )
+  const shownFlows = flowPick ? flows.filter((f) => f.flow.id === flowPick) : endpointId ? [] : flows
+  const shownFlowKeys = shownFlows.map((f) => flowKey(f.flow.id))
+  const checkedFlows = shownFlows.filter((f) => !unchecked.has(flowKey(f.flow.id)))
+  const isFlowFailing = (f: TestFlow) =>
+    columns.some((c) => {
+      const r = flowRuns.get(flowCellKey(f.flow.id, c.id))
+      const o = r && flowOutcome(r)
+      return o && o !== 'passed'
+    })
   const total = shown.reduce((n, e) => n + e.scenarios.length, 0)
   // Os cenários marcados entre os que estão na tela: é o que o botão Rodar executa.
   const shownKeys = shown.flatMap((e) => e.scenarios.map((s) => scenarioKey(e.id, s.id)))
   const checkedKeys = shownKeys.filter((k) => !unchecked.has(k))
   const allChecked = checkedKeys.length === shownKeys.length
+  // O checkbox do cabeçalho marca cenários e fluxos da tela.
+  const allKeys = [...shownKeys, ...shownFlowKeys]
+  const allKeysChecked = checkedKeys.length + checkedFlows.length
   const toggleScenarios = (keys: string[], check: boolean) =>
     setUnchecked((prev) => {
       const next = new Set(prev)
@@ -120,8 +156,15 @@ export default function TestsModule() {
       return next
     })
   // Todos marcados roda como antes (pelo endpoint ou o conector inteiro); senão, só os marcados.
-  const runChecked = () =>
-    void run(allChecked ? (endpointId ? { endpointIds: [endpointId] } : {}) : { scenarioKeys: checkedKeys })
+  // Os fluxos marcados rodam depois dos cenários, um por ambiente.
+  const runChecked = async () => {
+    const list = checkedFlows
+    if (checkedKeys.length === 0 && list.length === 0) return
+    if (!(await confirmProtected(dialog.confirm, columns, 'Rodar os testes'))) return
+    if (checkedKeys.length > 0)
+      await run(allChecked ? (endpointId ? { endpointIds: [endpointId] } : {}) : { scenarioKeys: checkedKeys }, columns, true)
+    if (list.length > 0 && !stopFlows.current) await runFlows(list, columns, true)
+  }
 
   // Resultados de um relatório (local ou do runner) entram na matriz pelas mesmas chaves.
   // Com iterações, a célula mostra a primeira que não passou (ou a última) e guarda todas para o inspector.
@@ -189,9 +232,10 @@ export default function TestsModule() {
     setPicked(next)
   }
 
-  const run = async (scope: Pick<ScenarioRunInput, 'endpointIds' | 'scenarioKeys'>, envs = columns) => {
-    if (!connector || running || envs.length === 0) return
-    if (!(await confirmProtected(dialog.confirm, envs, 'Rodar os cenários'))) return
+  const run = async (scope: Pick<ScenarioRunInput, 'endpointIds' | 'scenarioKeys'>, envs = columns, confirmed = false) => {
+    if (!connector || running || flowRunning || envs.length === 0) return
+    stopFlows.current = false
+    if (!confirmed && !(await confirmProtected(dialog.confirm, envs, 'Rodar os cenários'))) return
     const runId = crypto.randomUUID()
     const keys = new Set<string>()
     for (const e of endpoints) {
@@ -218,8 +262,43 @@ export default function TestsModule() {
     }
   }
 
+  /** Roda cada fluxo em cada ambiente, em sequência, pelo mesmo motor do Flow Studio e do vvpost run. */
+  const runFlows = async (list: TestFlow[], envs = columns, confirmed = false) => {
+    if (running || flowRunning || envs.length === 0 || list.length === 0) return
+    if (!confirmed && !(await confirmProtected(dialog.confirm, envs, 'Rodar os fluxos'))) return
+    stopFlows.current = false
+    const pending = new Set(list.flatMap((f) => envs.map((c) => flowCellKey(f.flow.id, c.id))))
+    try {
+      for (const f of list) {
+        for (const c of envs) {
+          if (stopFlows.current) return
+          const runId = crypto.randomUUID()
+          const key = flowCellKey(f.flow.id, c.id)
+          setFlowRunning({ runId, keys: new Set(pending) })
+          const report = await timedRun('flows', () => window.vvpost.runFlow({ runId, flow: f.flow, environmentId: c.id }))
+          pending.delete(key)
+          setFlowRuns((prev) => new Map(prev).set(key, report))
+        }
+      }
+    } finally {
+      setFlowRunning(null)
+    }
+  }
+  const cancelRun = () => {
+    if (running) void window.vvpost.cancelScenarios(running.runId)
+    stopFlows.current = true
+    if (flowRunning) void window.vvpost.cancelFlow(flowRunning.runId)
+  }
+
   // O resumo conta a matriz que está na tela, não só o último disparo (que pode ter sido um cenário).
   const matrixTotals = { passed: 0, failed: 0, error: 0 }
+  for (const f of flows) {
+    for (const c of columns) {
+      const r = flowRuns.get(flowCellKey(f.flow.id, c.id))
+      const o = r && flowOutcome(r)
+      if (o) matrixTotals[o]++
+    }
+  }
   for (const e of endpoints) {
     for (const s of e.scenarios) {
       for (const c of columns) {
@@ -229,6 +308,13 @@ export default function TestsModule() {
     }
   }
 
+  const focusedFlow = flowFocused ? flows.find((f) => f.flow.id === flowFocused.flowId) : undefined
+  const pickedFlowRun = (() => {
+    const envId = flowFocused?.environmentId
+    if (!focusedFlow || envId === undefined) return undefined
+    const report = flowRuns.get(flowCellKey(focusedFlow.flow.id, envId))
+    return report && { environmentId: envId, report }
+  })()
   const selectedIterations = selected ? iterations.get(selected) : undefined
   const selectedResult = selected
     ? (selectedIterations?.find((r) => r.iteration === iterationPick) ?? results.get(selected))
@@ -274,7 +360,7 @@ export default function TestsModule() {
     })
   const endpointCurl = (e: CatalogEndpoint) =>
     toCode('curl', { method: e.method, url: `${connector?.baseUrl ?? ''}${e.path}`, headers: e.headers, ...(e.body && { body: e.body }) })
-  const canRun = !running && columns.length > 0 && !editing
+  const canRun = !running && !flowRunning && columns.length > 0 && !editing
 
   const endpointEntries = (e: CatalogEndpoint): ContextMenuEntries =>
     connector
@@ -320,6 +406,7 @@ export default function TestsModule() {
         id: 'detail',
         label: 'Ver o detalhe',
         run: () => {
+          setFlowFocused(null)
           setFocused(scenarioKey(e.id, s.id))
           setSelected(cellKey(e.id, s.id, env.id))
         }
@@ -346,6 +433,8 @@ export default function TestsModule() {
   useNavigation('scenarios', (t) => {
     if (connector?.id !== t.connectorId) ws.selectConnector(t.connectorId)
     setSelected(null)
+    setFlowFocused(null)
+    setFlowPick('')
     setEndpointId(t.endpointId ?? '')
     if (t.action === 'edit' || t.action === 'new') {
       setEditing({ endpointId: t.endpointId, ...(t.action === 'edit' && { scenarioId: t.scenarioId }) })
@@ -379,12 +468,23 @@ export default function TestsModule() {
   ], { shortcuts: true })
 
   const runCount = checkedKeys.length * columns.length * (data?.rows.length ?? 1)
+  const flowCount = checkedFlows.length * columns.length
+  const runLabel =
+    flowCount === 0
+      ? `Rodar ${runCount || ''} ${runCount === 1 ? 'cenário' : 'cenários'}`
+      : `Rodar ${runCount ? `${runCount} ${runCount === 1 ? 'cenário' : 'cenários'} e ` : ''}${flowCount} ${flowCount === 1 ? 'fluxo' : 'fluxos'}`
   const changeConnector = (id: string) => {
     ws.selectConnector(id)
     setEditing(null)
     setEndpointId('')
     setSelected(null)
     setFocused(null)
+    setFlowPick('')
+    setFlowFocused(null)
+  }
+  const pickEndpoint = (id: string) => {
+    setFlowPick('')
+    setEndpointId(id)
   }
 
   return (
@@ -459,11 +559,11 @@ export default function TestsModule() {
                   />
                 )}
                 <ExecutionToolbar
-                  state={running ? 'running' : 'idle'}
-                  runLabel={`Rodar ${runCount || ''} ${runCount === 1 ? 'cenário' : 'cenários'}`}
-                  canRun={!!connector && checkedKeys.length > 0 && columns.length > 0 && !editing}
-                  onRun={runChecked}
-                  onCancel={running ? () => void window.vvpost.cancelScenarios(running.runId) : undefined}
+                  state={running || flowRunning ? 'running' : 'idle'}
+                  runLabel={runLabel}
+                  canRun={!!connector && checkedKeys.length + checkedFlows.length > 0 && columns.length > 0 && !editing}
+                  onRun={() => void runChecked()}
+                  onCancel={running || flowRunning ? cancelRun : undefined}
                 />
               </div>
             </>
@@ -481,10 +581,16 @@ export default function TestsModule() {
           />
         )}
 
-        {report && (
+        {report ? (
           <div className="shrink-0 border-b border-border-subtle px-4 py-2">
-            <RunSummary report={report} totals={matrixTotals} running={!!running} />
+            <RunSummary report={report} totals={matrixTotals} running={!!running || !!flowRunning} />
           </div>
+        ) : (
+          flowRuns.size > 0 && (
+            <div className="shrink-0 border-b border-border-subtle px-4 py-2">
+              <OutcomeTotals {...matrixTotals} dim={!!flowRunning} />
+            </div>
+          )
         )}
 
         {connector && editing ? (
@@ -517,7 +623,7 @@ export default function TestsModule() {
                 : 'Abra o workspace para ver os cenários de teste dos conectores.'
             }
           />
-        ) : endpoints.length === 0 ? (
+        ) : endpoints.length === 0 && flows.length === 0 ? (
           <EmptyState icon={<FlaskConical size={20} aria-hidden />} title={`${connector.name} não tem cenários`}>
             {connector.endpoints.length > 0 && !connector.error && (
               <Button
@@ -544,15 +650,15 @@ export default function TestsModule() {
               className="flex flex-col gap-0.5 overflow-auto border-r border-border-subtle p-2 text-xs"
               aria-label="Endpoints"
             >
-              <EndpointButton active={!endpointId} onClick={() => setEndpointId('')}>
-                <span>Todos os endpoints</span>
-                <span className="ml-auto text-muted">{endpoints.reduce((n, e) => n + e.scenarios.length, 0)}</span>
+              <EndpointButton active={!endpointId && !flowPick} onClick={() => pickEndpoint('')}>
+                <span>{flows.length ? 'Todos os testes' : 'Todos os endpoints'}</span>
+                <span className="ml-auto text-muted">{endpoints.reduce((n, e) => n + e.scenarios.length, 0) + flows.length}</span>
               </EndpointButton>
               {endpoints.map((e) => (
                 <EndpointButton
                   key={e.id}
                   active={e.id === endpointId}
-                  onClick={() => setEndpointId(e.id)}
+                  onClick={() => pickEndpoint(e.id)}
                   menu={ctx.bind(`Endpoint ${e.name}`, () => endpointEntries(e))}
                 >
                   <MethodBadge method={e.method} className="w-14" />
@@ -560,6 +666,21 @@ export default function TestsModule() {
                     {e.name}
                   </span>
                   <span className="ml-auto text-muted">{e.scenarios.length}</span>
+                </EndpointButton>
+              ))}
+              {flows.map((f) => (
+                <EndpointButton
+                  key={`flow:${f.flow.id}`}
+                  active={f.flow.id === flowPick}
+                  onClick={() => {
+                    setEndpointId('')
+                    setFlowPick(f.flow.id)
+                  }}
+                >
+                  <FlowBadge className="w-14" />
+                  <span className="truncate" title={`${f.file} · ${f.flow.name}`}>
+                    {f.flow.name}
+                  </span>
                 </EndpointButton>
               ))}
               <label className="mt-3 flex items-center gap-2 px-2 text-muted">
@@ -576,11 +697,11 @@ export default function TestsModule() {
                       <input
                         type="checkbox"
                         aria-label="Selecionar todos os cenários"
-                        checked={shownKeys.length > 0 && allChecked}
+                        checked={allKeys.length > 0 && allKeysChecked === allKeys.length}
                         ref={(el) => {
-                          if (el) el.indeterminate = !allChecked && checkedKeys.length > 0
+                          if (el) el.indeterminate = allKeysChecked > 0 && allKeysChecked < allKeys.length
                         }}
-                        onChange={(ev) => toggleScenarios(shownKeys, ev.target.checked)}
+                        onChange={(ev) => toggleScenarios(allKeys, ev.target.checked)}
                       />
                     </th>
                     <th className={table.th}>Cenário e overrides</th>
@@ -639,6 +760,7 @@ export default function TestsModule() {
                         {rows.map((s) => {
                           const sKey = scenarioKey(e.id, s.id)
                           const focus = () => {
+                            setFlowFocused(null)
                             setSelected(null)
                             setFocused(focused === sKey && !selected ? null : sKey)
                           }
@@ -702,6 +824,7 @@ export default function TestsModule() {
                                       active={selected === key}
                                       onClick={() => {
                                         setIterationPick(null)
+                                        setFlowFocused(null)
                                         setFocused(sKey)
                                         setSelected(selected === key ? null : key)
                                       }}
@@ -732,6 +855,126 @@ export default function TestsModule() {
                       </Fragment>
                     )
                   })}
+                  {(() => {
+                    const rows = onlyFailures ? shownFlows.filter(isFlowFailing) : shownFlows
+                    if (rows.length === 0) return null
+                    const groupChecked = shownFlowKeys.filter((k) => !unchecked.has(k)).length
+                    return (
+                      <Fragment key="flows">
+                        <tr className={table.group}>
+                          <td className="pl-3">
+                            <input
+                              type="checkbox"
+                              aria-label="Selecionar os fluxos"
+                              checked={groupChecked === shownFlowKeys.length}
+                              ref={(el) => {
+                                if (el) el.indeterminate = groupChecked > 0 && groupChecked < shownFlowKeys.length
+                              }}
+                              onChange={(ev) => toggleScenarios(shownFlowKeys, ev.target.checked)}
+                            />
+                          </td>
+                          <td colSpan={2 + columns.length} className="px-3 py-1.5">
+                            <span className="inline-flex items-center gap-2">
+                              <FlowBadge />
+                              Fluxos
+                              <span className="text-muted">vários nós, cada um roda inteiro e confere as asserções dele</span>
+                            </span>
+                          </td>
+                          <td className="px-2 text-right whitespace-nowrap">
+                            <IconButton
+                              label="Rodar os fluxos"
+                              disabled={!canRun}
+                              onClick={() => void runFlows(shownFlows)}
+                            >
+                              <Play size={13} aria-hidden />
+                            </IconButton>
+                          </td>
+                        </tr>
+                        {rows.map((f) => {
+                          const fKey = flowKey(f.flow.id)
+                          const focusFlow = (environmentId?: string) => {
+                            setSelected(null)
+                            setFocused(null)
+                            setFlowFocused({ flowId: f.flow.id, ...(environmentId !== undefined && { environmentId }) })
+                          }
+                          const isFocused = flowFocused?.flowId === f.flow.id
+                          return (
+                            <tr
+                              key={fKey}
+                              className={cx(table.row, 'cursor-pointer', isFocused && flowFocused?.environmentId === undefined && 'bg-accent/10')}
+                              onClick={(ev) => {
+                                if ((ev.target as HTMLElement).closest('button, input, a, label')) return
+                                focusFlow()
+                              }}
+                            >
+                              <td className="w-8 pt-2 pl-3 align-top">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Selecionar ${f.flow.name}`}
+                                  checked={!unchecked.has(fKey)}
+                                  onChange={(ev) => toggleScenarios([fKey], ev.target.checked)}
+                                />
+                              </td>
+                              <td className={table.td} title={f.flow.description}>
+                                <span className="inline-flex items-center gap-2">
+                                  <FlowBadge />
+                                  <button
+                                    type="button"
+                                    className="max-w-64 text-left text-fg hover:underline"
+                                    aria-label={`Ver o fluxo ${f.flow.name}`}
+                                    aria-pressed={isFocused}
+                                    onClick={() => focusFlow()}
+                                  >
+                                    {f.flow.name}
+                                  </button>
+                                </span>
+                                <div className="max-w-64 truncate font-mono text-muted" title={f.file}>
+                                  {f.flow.nodes.length} nós · {f.file}
+                                </div>
+                              </td>
+                              <td className={`${table.td} font-mono text-muted`}>
+                                <FlowChecks flow={f.flow} />
+                              </td>
+                              {columns.map((c) => {
+                                const key = flowCellKey(f.flow.id, c.id)
+                                const r = flowRuns.get(key)
+                                const outcome = r && flowOutcome(r)
+                                return (
+                                  <td key={c.id} className="px-2 py-2 text-center">
+                                    <OutcomeCell
+                                      outcome={outcome}
+                                      pending={!!flowRunning?.keys.has(key)}
+                                      text={r && outcome ? flowCellText(r) : undefined}
+                                      kind={r && outcome === 'error' ? failureKind(r.error ? 'CONFIG_ERROR' : r.results.find((n) => n.status === 'error')?.error?.code) : undefined}
+                                      label={`${f.flow.name} em ${c.name}`}
+                                      title={r && flowCellTitle(r)}
+                                      active={isFocused && flowFocused?.environmentId === c.id}
+                                      onClick={() => (isFocused && flowFocused?.environmentId === c.id ? setFlowFocused(null) : focusFlow(c.id))}
+                                    />
+                                  </td>
+                                )
+                              })}
+                              <td className="px-2 py-2 text-right whitespace-nowrap">
+                                <IconButton
+                                  label={`Abrir ${f.flow.name} no Flow Studio`}
+                                  onClick={() => navigate({ module: 'flows', flowId: f.flow.id })}
+                                >
+                                  <Workflow size={13} aria-hidden />
+                                </IconButton>
+                                <IconButton
+                                  label={`Rodar ${f.flow.name}`}
+                                  disabled={!canRun}
+                                  onClick={() => void runFlows([f])}
+                                >
+                                  <Play size={13} aria-hidden />
+                                </IconButton>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </Fragment>
+                    )
+                  })()}
                 </tbody>
               </table>
             </div>
@@ -741,56 +984,73 @@ export default function TestsModule() {
       {ctx.menu}
       {dialog.element}
       <InspectorPanel id="tests" title="Inspector">
-        {selectedResult && selectedIterations && (
-          <IterationPicker results={selectedIterations} current={selectedResult.iteration} onPick={setIterationPick} />
-        )}
-        {selectedResult ? (
-          <ResultDetail
-            result={selectedResult}
-            scenario={endpoints.find((e) => e.id === selectedResult.endpointId)?.scenarios.find((s) => s.id === selectedResult.scenarioId)}
-            environment={envOptions.find((e) => e.id === selectedResult.environmentId)?.name ?? ''}
-            onOpenEndpoint={
-              connector ? () => navigate({ module: 'catalog', connectorId: connector.id, endpointId: selectedResult.endpointId }) : undefined
-            }
-            onEdit={() => setEditing({ endpointId: selectedResult.endpointId, scenarioId: selectedResult.scenarioId })}
-            onOpenInQuick={
-              connector
-                ? () => {
-                    const endpoint = endpoints.find((e) => e.id === selectedResult.endpointId)
-                    const scenario = endpoint?.scenarios.find((s) => s.id === selectedResult.scenarioId)
-                    openInQuickRequest(scenarioAsRequest(connector.id, selectedResult, endpoint, scenario), 'scenario')
-                  }
-                : undefined
-            }
-            onClose={() => setSelected(null)}
-          />
-        ) : focusedScenario ? (
-          <ScenarioDetail
-            endpoint={focusedScenario.endpoint}
-            scenario={focusedScenario.scenario}
+        {focusedFlow && (
+          <FlowDetail
+            flow={focusedFlow}
             environments={columns}
-            resultFor={(envId) => results.get(cellKey(focusedScenario.endpoint.id, focusedScenario.scenario.id, envId))}
-            onPickResult={(envId) => {
-              setIterationPick(null)
-              setSelected(cellKey(focusedScenario.endpoint.id, focusedScenario.scenario.id, envId))
-            }}
+            resultFor={(envId) => flowRuns.get(flowCellKey(focusedFlow.flow.id, envId))}
+            {...(pickedFlowRun && { picked: pickedFlowRun })}
+            onPickResult={(envId) => setFlowFocused({ flowId: focusedFlow.flow.id, environmentId: envId })}
             canRun={canRun}
-            onRun={() => void run({ scenarioKeys: [scenarioKey(focusedScenario.endpoint.id, focusedScenario.scenario.id)] })}
-            onEdit={
-              focusedScenario.scenario.id !== ACCESS_CHECK_ID
-                ? () => setEditing({ endpointId: focusedScenario.endpoint.id, scenarioId: focusedScenario.scenario.id })
-                : undefined
-            }
-            onOpenEndpoint={
-              connector ? () => navigate({ module: 'catalog', connectorId: connector.id, endpointId: focusedScenario.endpoint.id }) : undefined
-            }
-            onClose={() => setFocused(null)}
+            onRun={() => void runFlows([focusedFlow])}
+            onOpen={() => navigate({ module: 'flows', flowId: focusedFlow.flow.id })}
+            onClose={() => setFlowFocused(null)}
           />
-        ) : (
-          <EmptyState
-            title="Nenhum cenário selecionado"
-            description="Clique num cenário para ver o que ele manda e confere, ou numa célula da matriz para ver asserções, requisição e resposta."
-          />
+        )}
+        {!focusedFlow && (
+          <>
+            {selectedResult && selectedIterations && (
+              <IterationPicker results={selectedIterations} current={selectedResult.iteration} onPick={setIterationPick} />
+            )}
+            {selectedResult ? (
+              <ResultDetail
+                result={selectedResult}
+                scenario={endpoints.find((e) => e.id === selectedResult.endpointId)?.scenarios.find((s) => s.id === selectedResult.scenarioId)}
+                environment={envOptions.find((e) => e.id === selectedResult.environmentId)?.name ?? ''}
+                onOpenEndpoint={
+                  connector ? () => navigate({ module: 'catalog', connectorId: connector.id, endpointId: selectedResult.endpointId }) : undefined
+                }
+                onEdit={() => setEditing({ endpointId: selectedResult.endpointId, scenarioId: selectedResult.scenarioId })}
+                onOpenInQuick={
+                  connector
+                    ? () => {
+                        const endpoint = endpoints.find((e) => e.id === selectedResult.endpointId)
+                        const scenario = endpoint?.scenarios.find((s) => s.id === selectedResult.scenarioId)
+                        openInQuickRequest(scenarioAsRequest(connector.id, selectedResult, endpoint, scenario), 'scenario')
+                      }
+                    : undefined
+                }
+                onClose={() => setSelected(null)}
+              />
+            ) : focusedScenario ? (
+              <ScenarioDetail
+                endpoint={focusedScenario.endpoint}
+                scenario={focusedScenario.scenario}
+                environments={columns}
+                resultFor={(envId) => results.get(cellKey(focusedScenario.endpoint.id, focusedScenario.scenario.id, envId))}
+                onPickResult={(envId) => {
+                  setIterationPick(null)
+                  setSelected(cellKey(focusedScenario.endpoint.id, focusedScenario.scenario.id, envId))
+                }}
+                canRun={canRun}
+                onRun={() => void run({ scenarioKeys: [scenarioKey(focusedScenario.endpoint.id, focusedScenario.scenario.id)] })}
+                onEdit={
+                  focusedScenario.scenario.id !== ACCESS_CHECK_ID
+                    ? () => setEditing({ endpointId: focusedScenario.endpoint.id, scenarioId: focusedScenario.scenario.id })
+                    : undefined
+                }
+                onOpenEndpoint={
+                  connector ? () => navigate({ module: 'catalog', connectorId: connector.id, endpointId: focusedScenario.endpoint.id }) : undefined
+                }
+                onClose={() => setFocused(null)}
+              />
+            ) : (
+              <EmptyState
+                title="Nenhum cenário selecionado"
+                description="Clique num cenário para ver o que ele manda e confere, ou numa célula da matriz para ver asserções, requisição e resposta."
+              />
+            )}
+          </>
         )}
       </InspectorPanel>
     </div>

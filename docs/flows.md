@@ -264,6 +264,9 @@ nó:
 - Sem a condição valer a tempo, o nó falha com `POLL_TIMEOUT` e a última resposta fica na saída.
   O resultado do nó traz `attempts`, o número de tentativas.
 
+Um fluxo assim (requisição, polling e asserção) também roda na área de testes: ele aparece na lista
+do conector, marcado como fluxo, e roda na matriz por ambiente ([tests.md](tests.md#fluxos-na-matriz)).
+
 ## Nó de espera
 
 O nó `wait` só espera antes de seguir: `{ "type": "wait", "wait": { "ms": 5000 } }`. Serve para

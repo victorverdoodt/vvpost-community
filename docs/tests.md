@@ -169,6 +169,29 @@ valor,status
   (`#2`), e o JSON traz `iteration` em cada resultado e `data` no lote
   ([cli.md](cli.md#opções-de-run)).
 
+## Fluxos na matriz
+
+Um fluxo de vários nós ([flows.md](flows.md)) também é um teste: ele roda inteiro, e o que confere
+são os nós `condition` com `failWhenFalse` (asserções) e o `poll` das requisições, que falha com
+`POLL_TIMEOUT` quando a condição não vale a tempo. Um fluxo como "solicitar o desconto e acompanhar o
+status até sair de Em andamento" é um fluxo, não um cenário.
+
+Na lista de endpoints do módulo, os fluxos comuns que usam o conector (um nó de requisição dele ou o
+`extends`) vêm junto, com a marca **FLUXO** no lugar do método. Um fluxo que usa três conectores
+aparece nos três; fluxos-base e fluxos de requisição não entram, porque já são o conector e os
+endpoints. Na matriz, os fluxos ficam no grupo **Fluxos**, uma linha por fluxo e uma coluna por
+ambiente, com o que cada um confere na coluna de asserções:
+
+- **Rodar** executa os cenários e os fluxos marcados (`Rodar 2 cenários e 2 fluxos`). Cada fluxo
+  roda uma vez por ambiente, em sequência, pelo mesmo motor do Flow Studio e do `vvpost run --flow`.
+  O arquivo de dados não muda os fluxos, como no CLI. **Rodar no runner** continua só com os cenários.
+- A célula diz **passou** (com a duração), **falhou** (o nome do nó: asserção, polling esgotado ou
+  status HTTP de erro) ou o tipo do erro (`rede`, `config`), com as mesmas cores dos cenários.
+- Clicar no fluxo ou numa célula mostra no inspector o arquivo, o que ele confere, o resultado em
+  cada ambiente e, na execução escolhida, o nó que falhou em destaque e cada nó com status,
+  requisição, status HTTP e as tentativas do polling. **Abrir no Flow Studio** abre o fluxo no canvas.
+- **Só falhas** mantém os fluxos que não passaram em algum ambiente.
+
 ## No app
 
 - **Rodar N cenários** executa os cenários marcados em todos os ambientes marcados, 4 requisições por vez,
