@@ -190,3 +190,25 @@ export function failureKind(code?: string | null): FailureKind {
   if (category === 'Cancelado') return 'canceled'
   return 'config'
 }
+
+/** A variável que faltou num erro do motor: o segredo sem valor no cofre ou a variável fora do ambiente. */
+export interface MissingVariable {
+  name: string
+  /** true: segredo declarado sem valor no cofre local; false: variável que o ambiente não define. */
+  secret: boolean
+}
+
+const MISSING_SECRET = /segredo \{\{\s*([^{}]+?)\s*\}\} (?:sem valor|não tem valor)/
+const MISSING_VARIABLE = /variável \{\{\s*([^{}$]+?)\s*\}\} não definida/
+
+/**
+ * Lê na mensagem de um erro de configuração qual variável faltou ("segredo {{X}} sem valor no cofre
+ * local", "variável {{X}} não definida no ambiente ativo"), para o erro levar ao Secrets nela.
+ */
+export function missingVariable(code: string, message: string): MissingVariable | null {
+  if (code !== 'CONFIG_ERROR' && code !== 'RUNNER_ERROR' && code !== 'PREPARE_FAILED' && code !== 'AUTH_FAILED') return null
+  const secret = MISSING_SECRET.exec(message)
+  if (secret) return { name: secret[1]!, secret: true }
+  const variable = MISSING_VARIABLE.exec(message)
+  return variable ? { name: variable[1]!, secret: false } : null
+}

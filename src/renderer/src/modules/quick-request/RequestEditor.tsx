@@ -101,6 +101,8 @@ export function RequestEditor(props: {
   /** Conexão realtime: fecha (ou cancela a abertura) e envia a mensagem da caixa. */
   onDisconnect?: () => void
   onSendMessage?: () => void
+  /** Ambiente escolhido no contexto: o erro de segredo sem valor abre o Secrets nele. */
+  environmentId?: string
 }) {
   const { draft, connector } = props
   const adapters = props.adapters ?? NO_ADAPTERS
@@ -665,6 +667,7 @@ export function RequestEditor(props: {
               </Button>
             )
           })}
+          {...(props.environmentId && { environmentId: props.environmentId })}
           emptyHint="Envie com o botão ou Ctrl+Enter."
           visualizer={draft.visualizer ?? ''}
           onVisualizerChange={(visualizer) => props.onChange({ visualizer })}
