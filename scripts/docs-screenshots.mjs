@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
 import { demoServer } from './demo-server.mjs'
+import { setExplorer } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -65,14 +66,8 @@ try {
     writeFileSync(join(out, `${name}.png`), Buffer.from(png, 'base64'))
     console.log(join(out, `${name}.png`))
   }
-  const noExplorer = async () => {
-    if (await tree.isVisible()) await win.keyboard.press('Control+Shift+E')
-    await tree.waitFor({ state: 'hidden' })
-  }
-  const explorer = async () => {
-    if (!(await tree.isVisible())) await win.keyboard.press('Control+Shift+E')
-    await tree.waitFor()
-  }
+  const noExplorer = () => setExplorer(win, false)
+  const explorer = () => setExplorer(win, true)
   const openFile = async (name) => {
     await explorer()
     await tree.getByRole('button', { name, exact: true }).click()

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
+import { setExplorer } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -51,12 +52,7 @@ try {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
   const shot = async (name) => shots && (await win.waitForTimeout(300), await win.screenshot({ path: join(shots, `${name}.png`) }))
 
-  const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
-  await win.getByRole('tablist', { name: 'Abas do workspace' }).waitFor()
-  // Em janela larga o explorador abre sozinho, às vezes só depois do resize (runner lento do Windows):
-  // espera um pouco antes de decidir abrir com o atalho, para não fechar o que já ia abrir.
-  if (!(await tree.waitFor({ timeout: 5000 }).then(() => true, () => false))) await win.keyboard.press('Control+Shift+E')
-  await tree.waitFor()
+  await setExplorer(win)
   const main = win.locator('main')
   const explorer = win.locator('[data-explorer-side]')
   const explorerGrip = win.getByRole('img', { name: 'Arrastar para mover o explorador' })
@@ -108,10 +104,8 @@ try {
   win = await app.firstWindow()
   win.on('pageerror', (e) => errors.push(e.message))
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
-  await win.getByRole('tablist', { name: 'Abas do workspace' }).waitFor()
-  await win.waitForTimeout(800)
-  // Mostrar ou não o explorador depende da largura da janela até alguém escolher; o lado não.
-  if (!(await win.getByRole('tree', { name: 'Arquivos do projeto' }).isVisible())) await win.keyboard.press('Control+Shift+E')
+  // O explorador volta aberto (a escolha ficou gravada) e no lado em que ficou.
+  await setExplorer(win)
   await win.locator('[data-explorer-side="bottom"]').waitFor()
   await win.locator('main > div:not([hidden]) aside[data-inspector-side="bottom"]').waitFor()
   await win.locator('main > div:not([hidden]) [data-edit-side="right"]').waitFor()

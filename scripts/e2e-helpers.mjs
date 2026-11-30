@@ -41,3 +41,19 @@ export function readVault(workspace) {
   decipher.setAAD(Buffer.from(`vvpost-vault:${doc.dir}`))
   return JSON.parse(Buffer.concat([decipher.update(Buffer.from(doc.data, 'base64')), decipher.final()]).toString('utf8'))
 }
+
+/**
+ * Abre (ou fecha) o explorador e espera a árvore. Sem escolha gravada, o app decide pela largura da
+ * janela, e só relê essa decisão quando o workspace carrega: se o teste aumenta a janela antes disso,
+ * o explorador abre sozinho nesse momento, que no runner do Windows chega segundos depois da janela.
+ * Olhar a árvore e apertar Ctrl+Shift+E corria com essa abertura (o atalho fechava o que acabara de
+ * abrir). Aqui: espera o workspace carregado (a barra de status mostra o Git), lê o estado no botão
+ * da barra lateral (aria-pressed) e só clica se precisar; o clique grava a escolha, e nada mais muda.
+ */
+export async function setExplorer(win, open = true) {
+  await win.getByText(/^Git: (?!sem workspace)/).waitFor()
+  const button = win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Explorador', exact: true })
+  if ((await button.getAttribute('aria-pressed')) !== String(open)) await button.click()
+  await win.locator(`nav[aria-label="Módulos"] button[aria-label="Explorador"][aria-pressed="${open}"]`).waitFor()
+  await win.getByRole('tree', { name: 'Arquivos do projeto' }).waitFor({ state: open ? 'visible' : 'hidden' })
+}
