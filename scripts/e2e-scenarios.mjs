@@ -150,6 +150,15 @@ try {
   await envs.getByLabel('Desenvolvimento').check()
   await envs.getByLabel('Homologação').check()
 
+  // Clicar no cenário, antes de rodar, mostra no inspector o que ele manda e confere.
+  await panel.getByRole('button', { name: 'Ver o cenário Erro - Valor Inválido' }).click()
+  const scenarioView = panel.getByRole('region', { name: 'Cenário selecionado' })
+  await scenarioView.getByText('body.error == "INVALID_AMOUNT"').waitFor()
+  await scenarioView.getByText('/charges', { exact: true }).waitFor()
+  assert.equal(await scenarioView.getByText('ainda não rodou').count(), 2)
+  await scenarioView.getByRole('button', { name: 'Fechar detalhe' }).click()
+  assert.equal(await scenarioView.count(), 0)
+
   const start = performance.now()
   await panel.getByRole('button', { name: 'Rodar 6 cenários' }).click()
   await panel.getByText('5 passaram').waitFor()
@@ -236,6 +245,25 @@ try {
   await panel.getByRole('button', { name: 'Rodar sem o arquivo de dados' }).click()
   await panel.getByRole('button', { name: 'Rodar 6 cenários' }).waitFor()
   await cell('Sucesso com PIX', 'Homologação').click()
+  await detail.getByText('2 de 3 asserções falharam').waitFor()
+
+  // Checkbox por cenário: o Rodar executa só os marcados; "selecionar todos" volta para o lote inteiro.
+  await panel.getByLabel('Selecionar Erro - Sem Auth').uncheck()
+  await panel.getByLabel('Selecionar Erro - Valor Inválido').uncheck()
+  const selectAll = panel.getByLabel('Selecionar todos os cenários')
+  assert.equal(await selectAll.evaluate((el) => el.indeterminate), true)
+  const beforeChecked = requests
+  await panel.getByRole('button', { name: 'Rodar 2 cenários' }).click()
+  await panel.getByText('último disparo: 2 em').waitFor()
+  assert.equal(requests - beforeChecked, 2)
+  await selectAll.check()
+  await panel.getByRole('button', { name: 'Rodar 6 cenários' }).waitFor()
+  await selectAll.uncheck()
+  assert.equal(await panel.getByRole('button', { name: 'Rodar cenários' }).isDisabled(), true)
+  await selectAll.check()
+  // Clicar no nome do cenário depois de rodar: o resultado de cada ambiente abre o detalhe da célula.
+  await panel.getByRole('button', { name: 'Ver o cenário Sucesso com PIX' }).click()
+  await scenarioView.getByRole('button', { name: 'Detalhe de Sucesso com PIX em Homologação' }).click()
   await detail.getByText('2 de 3 asserções falharam').waitFor()
 
   const html = await win.content()

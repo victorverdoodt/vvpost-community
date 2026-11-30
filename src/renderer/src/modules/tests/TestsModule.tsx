@@ -56,6 +56,7 @@ import { ScenarioEditor } from '../connectors/editor/ScenarioEditor'
 import { describeRemoteRun, RemoteRunButton, RemoteRunStrip, useRemoteRun, useRemoteRunTarget } from './RemoteRun'
 import { confirmProtected } from '../../lib/protected'
 import { accessCheckScenario, ACCESS_CHECK_ID } from '@vvpost/core/scenarios/access'
+import { describeAssertion, Overrides, ScenarioDetail } from './ScenarioDetail'
 
 type CatalogEndpoint = CatalogConnector['endpoints'][number]
 
@@ -67,6 +68,7 @@ function withAccessCheck(e: CatalogEndpoint): CatalogEndpoint {
 
 const cellKey = (endpointId: string, scenarioId: string, environmentId: string) =>
   `${endpointId}/${scenarioId}@${environmentId}`
+const scenarioKey = (endpointId: string, scenarioId: string) => `${endpointId}/${scenarioId}`
 
 /**
  * Tests: a matriz de cenários. Os cenários table-driven de cada endpoint, como
@@ -84,6 +86,10 @@ export default function TestsModule() {
   const [running, setRunning] = useState<{ runId: string; keys: ReadonlySet<string> } | null>(null)
   const [report, setReport] = useState<ScenarioRunReport | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  /** Cenário em foco no inspector (clique na linha): mostra o cenário mesmo antes de rodar. */
+  const [focused, setFocused] = useState<string | null>(null)
+  /** Cenários desmarcados: ficam fora do "Rodar". Guardar os de fora faz um cenário novo já entrar marcado. */
+  const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set())
   const [onlyFailures, setOnlyFailures] = useState(false)
   /** Arquivo de dados: com ele, cada cenário roda uma vez por linha, e a célula junta as iterações. */
   const [data, setData] = useState<DataFile | null>(null)
@@ -100,6 +106,22 @@ export default function TestsModule() {
   const endpoints = useMemo(() => (connector?.endpoints ?? []).map(withAccessCheck).filter((e) => e.scenarios.length > 0), [connector])
   const shown = endpointId ? endpoints.filter((e) => e.id === endpointId) : endpoints
   const total = shown.reduce((n, e) => n + e.scenarios.length, 0)
+  // Os cenários marcados entre os que estão na tela: é o que o botão Rodar executa.
+  const shownKeys = shown.flatMap((e) => e.scenarios.map((s) => scenarioKey(e.id, s.id)))
+  const checkedKeys = shownKeys.filter((k) => !unchecked.has(k))
+  const allChecked = checkedKeys.length === shownKeys.length
+  const toggleScenarios = (keys: string[], check: boolean) =>
+    setUnchecked((prev) => {
+      const next = new Set(prev)
+      for (const k of keys) {
+        if (check) next.delete(k)
+        else next.add(k)
+      }
+      return next
+    })
+  // Todos marcados roda como antes (pelo endpoint ou o conector inteiro); senão, só os marcados.
+  const runChecked = () =>
+    void run(allChecked ? (endpointId ? { endpointIds: [endpointId] } : {}) : { scenarioKeys: checkedKeys })
 
   // Resultados de um relatório (local ou do runner) entram na matriz pelas mesmas chaves.
   // Com iterações, a célula mostra a primeira que não passou (ou a última) e guarda todas para o inspector.
@@ -211,6 +233,12 @@ export default function TestsModule() {
   const selectedResult = selected
     ? (selectedIterations?.find((r) => r.iteration === iterationPick) ?? results.get(selected))
     : undefined
+  const focusedScenario = (() => {
+    if (!focused) return undefined
+    for (const e of endpoints)
+      for (const s of e.scenarios) if (scenarioKey(e.id, s.id) === focused) return { endpoint: e, scenario: s }
+    return undefined
+  })()
   const isFailing = (e: CatalogEndpoint, s: CatalogScenario) =>
     columns.some((c) => {
       const r = results.get(cellKey(e.id, s.id, c.id))
@@ -288,7 +316,14 @@ export default function TestsModule() {
         disabled: !!running || !!editing,
         run: () => void run({ scenarioKeys: [`${e.id}/${s.id}`] }, [env])
       },
-      r && { id: 'detail', label: 'Ver o detalhe', run: () => setSelected(cellKey(e.id, s.id, env.id)) },
+      r && {
+        id: 'detail',
+        label: 'Ver o detalhe',
+        run: () => {
+          setFocused(scenarioKey(e.id, s.id))
+          setSelected(cellKey(e.id, s.id, env.id))
+        }
+      },
       separator,
       r?.bodyPreview && { id: 'copy-body', label: 'Copiar o corpo da resposta', icon: <Copy size={14} aria-hidden />, shortcut: Shortcut.copy, run: () => copy(r.bodyPreview!, 'Corpo copiado') },
       failed.length > 0 && {
@@ -335,20 +370,21 @@ export default function TestsModule() {
       // Ctrl+Enter já é da barra de execução; aqui só a dica.
       hint: formatShortcut(Shortcut.run),
       keywords: ['testar', 'endpoint', 'executar', 'cenario'],
-      disabled: !canRun || total === 0,
-      run: () => void run(endpointId ? { endpointIds: [endpointId] } : {})
+      disabled: !canRun || checkedKeys.length === 0,
+      run: runChecked
     },
     connector && !connector.error && { id: 'edit', label: 'Editar cenários', icon: <Pencil size={14} aria-hidden />, run: () => setEditing({}) },
     selectedEndpoint && { id: 'new', label: `Novo cenário em ${selectedEndpoint.name}`, icon: <Plus size={14} aria-hidden />, run: () => setEditing({ endpointId: selectedEndpoint.id }) },
     { id: 'only-failures', label: onlyFailures ? 'Mostrar todos os cenários' : 'Mostrar só as falhas', run: () => setOnlyFailures(!onlyFailures) }
   ], { shortcuts: true })
 
-  const runCount = total * columns.length * (data?.rows.length ?? 1)
+  const runCount = checkedKeys.length * columns.length * (data?.rows.length ?? 1)
   const changeConnector = (id: string) => {
     ws.selectConnector(id)
     setEditing(null)
     setEndpointId('')
     setSelected(null)
+    setFocused(null)
   }
 
   return (
@@ -418,15 +454,15 @@ export default function TestsModule() {
                 {remoteTarget && (
                   <RemoteRunButton
                     target={remoteTarget}
-                    disabled={!connector || total === 0 || columns.length === 0 || !!editing || remote.active || !!data}
+                    disabled={!connector || total === 0 || !allChecked || columns.length === 0 || !!editing || remote.active || !!data}
                     onClick={() => void runRemote()}
                   />
                 )}
                 <ExecutionToolbar
                   state={running ? 'running' : 'idle'}
                   runLabel={`Rodar ${runCount || ''} ${runCount === 1 ? 'cenário' : 'cenários'}`}
-                  canRun={!!connector && total > 0 && columns.length > 0 && !editing}
-                  onRun={() => void run(endpointId ? { endpointIds: [endpointId] } : {})}
+                  canRun={!!connector && checkedKeys.length > 0 && columns.length > 0 && !editing}
+                  onRun={runChecked}
                   onCancel={running ? () => void window.vvpost.cancelScenarios(running.runId) : undefined}
                 />
               </div>
@@ -465,6 +501,7 @@ export default function TestsModule() {
                   setResults(new Map())
                   setReport(null)
                   setSelected(null)
+                  setFocused(null)
                   ws.reload()
                 }
               }}
@@ -535,6 +572,17 @@ export default function TestsModule() {
               <table className={table.root} aria-label="Matriz de cenários">
                 <thead className={table.head}>
                   <tr>
+                    <th className="w-8 pl-3">
+                      <input
+                        type="checkbox"
+                        aria-label="Selecionar todos os cenários"
+                        checked={shownKeys.length > 0 && allChecked}
+                        ref={(el) => {
+                          if (el) el.indeterminate = !allChecked && checkedKeys.length > 0
+                        }}
+                        onChange={(ev) => toggleScenarios(shownKeys, ev.target.checked)}
+                      />
+                    </th>
                     <th className={table.th}>Cenário e overrides</th>
                     <th className={table.th}>Asserções</th>
                     {columns.map((c) => (
@@ -549,9 +597,22 @@ export default function TestsModule() {
                   {shown.map((e) => {
                     const rows = onlyFailures ? e.scenarios.filter((s) => isFailing(e, s)) : e.scenarios
                     if (rows.length === 0) return null
+                    const groupKeys = e.scenarios.map((s) => scenarioKey(e.id, s.id))
+                    const groupChecked = groupKeys.filter((k) => !unchecked.has(k)).length
                     return (
                       <Fragment key={e.id}>
                         <tr className={table.group} {...ctx.bind(`Endpoint ${e.name}`, () => endpointEntries(e))}>
+                          <td className="pl-3">
+                            <input
+                              type="checkbox"
+                              aria-label={`Selecionar os cenários de ${e.name}`}
+                              checked={groupChecked === groupKeys.length}
+                              ref={(el) => {
+                                if (el) el.indeterminate = groupChecked > 0 && groupChecked < groupKeys.length
+                              }}
+                              onChange={(ev) => toggleScenarios(groupKeys, ev.target.checked)}
+                            />
+                          </td>
                           <td colSpan={2 + columns.length} className="px-3 py-1.5 font-mono">
                             <span className="inline-flex items-center gap-2">
                               <MethodBadge method={e.method} />
@@ -575,70 +636,99 @@ export default function TestsModule() {
                             </IconButton>
                           </td>
                         </tr>
-                        {rows.map((s) => (
-                          <tr
-                            key={s.id}
-                            className={table.row}
-                            {...(s.id !== ACCESS_CHECK_ID && ctx.bind(`Cenário ${s.name}`, () => scenarioEntries(e, s)))}
-                          >
-                            <td className={table.td} title={s.description}>
-                              <div className="max-w-64 text-fg">{s.name}</div>
-                              <div className="font-mono text-muted">
-                                <Overrides scenario={s} />
-                              </div>
-                            </td>
-                            <td className={`${table.td} font-mono text-muted`}>
-                              {s.assertions.map((a, i) => (
-                                <div key={i} className="max-w-56 truncate" title={describeAssertion(a)}>
-                                  {describeAssertion(a)}
+                        {rows.map((s) => {
+                          const sKey = scenarioKey(e.id, s.id)
+                          const focus = () => {
+                            setSelected(null)
+                            setFocused(focused === sKey && !selected ? null : sKey)
+                          }
+                          return (
+                            <tr
+                              key={s.id}
+                              className={cx(table.row, 'cursor-pointer', focused === sKey && !selected && 'bg-accent/10')}
+                              onClick={(ev) => {
+                                // Botões, checkbox e células de resultado cuidam do próprio clique.
+                                if ((ev.target as HTMLElement).closest('button, input, a, label')) return
+                                focus()
+                              }}
+                              {...(s.id !== ACCESS_CHECK_ID && ctx.bind(`Cenário ${s.name}`, () => scenarioEntries(e, s)))}
+                            >
+                              <td className="w-8 pt-2 pl-3 align-top">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Selecionar ${s.name}`}
+                                  checked={!unchecked.has(sKey)}
+                                  onChange={(ev) => toggleScenarios([sKey], ev.target.checked)}
+                                />
+                              </td>
+                              <td className={table.td} title={s.description}>
+                                <button
+                                  type="button"
+                                  className="max-w-64 text-left text-fg hover:underline"
+                                  aria-label={`Ver o cenário ${s.name}`}
+                                  aria-pressed={focused === sKey && !selected}
+                                  onClick={focus}
+                                >
+                                  {s.name}
+                                </button>
+                                <div className="font-mono text-muted">
+                                  <Overrides scenario={s} />
                                 </div>
-                              ))}
-                            </td>
-                            {columns.map((c) => {
-                              const key = cellKey(e.id, s.id, c.id)
-                              const r = results.get(key)
-                              const list = iterations.get(key)
-                              return (
-                                <td
-                                  key={c.id}
-                                  className="px-2 py-2 text-center"
-                                  {...ctx.bind(`${s.name} em ${c.name}`, () => cellEntries(e, s, c))}
-                                >
-                                  <OutcomeCell
-                                    outcome={r?.outcome}
-                                    pending={!!running?.keys.has(key)}
-                                    text={r && (list ? iterationsText(list) : cellText(r))}
-                                    kind={r && r.outcome === 'error' ? failureKind(r.error?.code) : undefined}
-                                    label={`${s.name} em ${c.name}`}
-                                    title={r && (list ? iterationsTitle(list) : cellTitle(r))}
-                                    active={selected === key}
-                                    onClick={() => {
-                                      setIterationPick(null)
-                                      setSelected(selected === key ? null : key)
-                                    }}
-                                  />
-                                </td>
-                              )
-                            })}
-                            <td className="px-2 py-2 text-right whitespace-nowrap">
-                              {s.id !== ACCESS_CHECK_ID && (
+                              </td>
+                              <td className={`${table.td} font-mono text-muted`}>
+                                {s.assertions.map((a, i) => (
+                                  <div key={i} className="max-w-56 truncate" title={describeAssertion(a)}>
+                                    {describeAssertion(a)}
+                                  </div>
+                                ))}
+                              </td>
+                              {columns.map((c) => {
+                                const key = cellKey(e.id, s.id, c.id)
+                                const r = results.get(key)
+                                const list = iterations.get(key)
+                                return (
+                                  <td
+                                    key={c.id}
+                                    className="px-2 py-2 text-center"
+                                    {...ctx.bind(`${s.name} em ${c.name}`, () => cellEntries(e, s, c))}
+                                  >
+                                    <OutcomeCell
+                                      outcome={r?.outcome}
+                                      pending={!!running?.keys.has(key)}
+                                      text={r && (list ? iterationsText(list) : cellText(r))}
+                                      kind={r && r.outcome === 'error' ? failureKind(r.error?.code) : undefined}
+                                      label={`${s.name} em ${c.name}`}
+                                      title={r && (list ? iterationsTitle(list) : cellTitle(r))}
+                                      active={selected === key}
+                                      onClick={() => {
+                                        setIterationPick(null)
+                                        setFocused(sKey)
+                                        setSelected(selected === key ? null : key)
+                                      }}
+                                    />
+                                  </td>
+                                )
+                              })}
+                              <td className="px-2 py-2 text-right whitespace-nowrap">
+                                {s.id !== ACCESS_CHECK_ID && (
+                                  <IconButton
+                                    label={`Editar ${s.name}`}
+                                    onClick={() => setEditing({ endpointId: e.id, scenarioId: s.id })}
+                                  >
+                                    <Pencil size={13} aria-hidden />
+                                  </IconButton>
+                                )}
                                 <IconButton
-                                  label={`Editar ${s.name}`}
-                                  onClick={() => setEditing({ endpointId: e.id, scenarioId: s.id })}
+                                  label={`Rodar ${s.name}`}
+                                  disabled={!!running || columns.length === 0}
+                                  onClick={() => void run({ scenarioKeys: [`${e.id}/${s.id}`] })}
                                 >
-                                  <Pencil size={13} aria-hidden />
+                                  <Play size={13} aria-hidden />
                                 </IconButton>
-                              )}
-                              <IconButton
-                                label={`Rodar ${s.name}`}
-                                disabled={!!running || columns.length === 0}
-                                onClick={() => void run({ scenarioKeys: [`${e.id}/${s.id}`] })}
-                              >
-                                <Play size={13} aria-hidden />
-                              </IconButton>
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+                            </tr>
+                          )
+                        })}
                       </Fragment>
                     )
                   })}
@@ -674,10 +764,32 @@ export default function TestsModule() {
             }
             onClose={() => setSelected(null)}
           />
+        ) : focusedScenario ? (
+          <ScenarioDetail
+            endpoint={focusedScenario.endpoint}
+            scenario={focusedScenario.scenario}
+            environments={columns}
+            resultFor={(envId) => results.get(cellKey(focusedScenario.endpoint.id, focusedScenario.scenario.id, envId))}
+            onPickResult={(envId) => {
+              setIterationPick(null)
+              setSelected(cellKey(focusedScenario.endpoint.id, focusedScenario.scenario.id, envId))
+            }}
+            canRun={canRun}
+            onRun={() => void run({ scenarioKeys: [scenarioKey(focusedScenario.endpoint.id, focusedScenario.scenario.id)] })}
+            onEdit={
+              focusedScenario.scenario.id !== ACCESS_CHECK_ID
+                ? () => setEditing({ endpointId: focusedScenario.endpoint.id, scenarioId: focusedScenario.scenario.id })
+                : undefined
+            }
+            onOpenEndpoint={
+              connector ? () => navigate({ module: 'catalog', connectorId: connector.id, endpointId: focusedScenario.endpoint.id }) : undefined
+            }
+            onClose={() => setFocused(null)}
+          />
         ) : (
           <EmptyState
-            title="Nenhuma célula selecionada"
-            description="Rode os cenários e clique numa célula da matriz para ver asserções, requisição e resposta."
+            title="Nenhum cenário selecionado"
+            description="Clique num cenário para ver o que ele manda e confere, ou numa célula da matriz para ver asserções, requisição e resposta."
           />
         )}
       </InspectorPanel>
@@ -952,53 +1064,6 @@ function ResultDetail(props: {
       </div>
     </section>
   )
-}
-
-function Overrides({ scenario }: { scenario: CatalogScenario }) {
-  const o = scenario.overrides
-  if (!o) return <span>sem overrides</span>
-  const parts: string[] = []
-  if (o.pathParams) parts.push(...Object.entries(o.pathParams).map(([k, v]) => `{${k}} = ${v}`))
-  if (o.query) parts.push(...Object.entries(o.query).map(([k, v]) => (v === null ? `−?${k}` : `?${k}=${v}`)))
-  if (o.headers === null) parts.push('sem headers herdados')
-  else if (o.headers) parts.push(...Object.entries(o.headers).map(([k, v]) => (v === null ? `−${k}` : `${k}: ${v}`)))
-  if ('body' in o) parts.push(o.body === null ? 'sem corpo' : `body ${compact(o.body)}`)
-  return (
-    <>
-      {parts.map((p, i) => (
-        <div key={i} className="max-w-48 truncate" title={p}>
-          {p}
-        </div>
-      ))}
-    </>
-  )
-}
-
-const OPERATOR: Record<string, string> = {
-  equals: '==',
-  notEquals: '!=',
-  lessThan: '<',
-  lessThanOrEqual: '<=',
-  greaterThan: '>',
-  greaterThanOrEqual: '>=',
-  contains: 'contém',
-  matches: '~',
-  exists: 'existe',
-  notExists: 'não existe',
-  matchesSchema: 'segue schema',
-  matchesExample: 'segue o schema do exemplo'
-}
-
-function describeAssertion(a: { target: string; operator: string; expected?: unknown }): string {
-  const op = OPERATOR[a.operator] ?? a.operator
-  if (a.operator === 'exists' || a.operator === 'notExists' || a.operator === 'matchesSchema' || a.operator === 'matchesExample')
-    return `${a.target} ${op}`
-  return `${a.target} ${op} ${compact(a.expected)}`
-}
-
-function compact(value: unknown): string {
-  const text = typeof value === 'string' ? JSON.stringify(value) : (JSON.stringify(value) ?? String(value))
-  return text.length > 80 ? `${text.slice(0, 80)}…` : text
 }
 
 /**
