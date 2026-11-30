@@ -4,7 +4,8 @@ import { Badge, Button, ContextSelector, cx } from '../../design-system'
 import type { useWorkspace } from '../../panels/useWorkspace'
 import { useShortWindow } from '../../lib/short-window'
 import { navigate } from '../../lib/navigate'
-import type { Endpoint } from './draft'
+import type { Endpoint, RequestDraft } from './draft'
+import { pendingSecrets } from './pending-secrets'
 
 /**
  * Faixa de contexto do Quick Request: conector, ambiente e endpoint (ContextSelector) e o resumo
@@ -12,6 +13,8 @@ import type { Endpoint } from './draft'
  */
 export function QuickContext(props: {
   ws: ReturnType<typeof useWorkspace>
+  /** A aba ativa: o aviso de segredos lista só os que ela usa (com o conector e a auth herdada). */
+  draft?: RequestDraft
   onPickEndpoint: (endpoint: Endpoint) => void
   /** Fluxos do workspace que podem preparar a requisição (login, token, dados). */
   flows: { id: string; name: string }[]
@@ -42,7 +45,7 @@ export function QuickContext(props: {
   }
 
   const dynamicAuth = connector?.auth?.type === 'oauth2' || connector?.auth?.type === 'login'
-  const missing = environment?.missingSecrets ?? []
+  const missing = pendingSecrets(environment?.missingSecrets ?? [], props.draft, connector)
   const via = (from: string) => (connector && from !== connector.id ? ` · de ${from}` : '')
 
   return (

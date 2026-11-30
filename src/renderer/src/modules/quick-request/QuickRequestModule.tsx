@@ -612,6 +612,7 @@ export default function QuickRequestModule() {
       <div className="flex min-w-0 flex-1 flex-col">
         <QuickContext
           ws={ws}
+          draft={active}
           flows={flows}
           prepareFlowId={active.prepareFlowId ?? ''}
           onPrepareFlow={(id) => update(active.id, { prepareFlowId: id || null })}

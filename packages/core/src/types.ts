@@ -220,6 +220,13 @@ export interface CatalogConnector {
   auth?: { type: AuthUsage['type']; from: string; summary: string }
   /** Conector que define o certificado mTLS herdado. */
   tlsFrom?: string
+  /**
+   * Variáveis que toda requisição do conector usa: baseUrl, headers herdados, mTLS e as que os
+   * scripts da cadeia citam. A auth fica em authVariables, porque endpoint público vai sem ela.
+   */
+  variables?: string[]
+  /** Variáveis da auth herdada (o login, o token, a chave), inclusive a requisição de login. */
+  authVariables?: string[]
   /** Scripts pre e post da cadeia (fase 13), da raiz ao conector: rodam em toda requisição dele. */
   scripts?: { from: string; pre?: string; post?: string }[]
   endpoints: {

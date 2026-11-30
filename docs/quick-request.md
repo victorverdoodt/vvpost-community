@@ -319,6 +319,12 @@ cadeia de `extends`: headers, certificado de cliente (mTLS) e autenticação. O 
 resolve os `{{VAR}}` do conector e da própria requisição; segredos vêm do arquivo local.
 O seletor **Endpoint** preenche método, caminho, headers e corpo a partir do conector.
 
+O aviso **Segredos sem valor** lista só os segredos que esta requisição usa: os da cadeia do conector
+(`baseUrl`, headers, mTLS e os nomes citados nos scripts), os da auth herdada, inclusive a requisição de
+login, e os que a aba usa na URL, nos headers ligados, no corpo e nos scripts. Um segredo do ambiente que
+só outro conector usa (um gateway vizinho na mesma raiz, por exemplo) fica fora do aviso. Clicar nele abre
+o Secrets no ambiente da requisição, no primeiro segredo pendente.
+
 Um endpoint público (`"requiresAuth": false`, o [gate de acesso](tests.md#gate-de-acesso-requiresauth))
 vai sem credencial, como no `vvpost run` e no MCP: sem a auth do conector e sem os headers de
 credencial herdados (`Authorization`, `Cookie`, `X-Api-Key`...). Os outros headers herdados vão, e um
