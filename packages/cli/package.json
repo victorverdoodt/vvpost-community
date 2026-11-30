@@ -30,6 +30,9 @@
     "dist",
     "plugins"
   ],
+  "dependencies": {
+    "@napi-rs/keyring": "2.1.2"
+  },
   "scripts": {
     "prepublishOnly": "node -e \"require('fs').accessSync('dist/main/cli.js')\" || (echo \"Rode npm run build:cli na raiz do repositório antes de publicar.\" && exit 1)"
   },

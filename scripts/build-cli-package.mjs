@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Monta o pacote npm `vvpost` (packages/cli): o CLI e o servidor MCP num bundle CommonJS para
-// Node puro, sem dependências em runtime (undici, Fastify, Kysely, o ajv e o motor entram no
-// bundle), mais os plugins oficiais e a licença. O pacote fica pronto para `npm pack` ou
+// Node puro (undici, Fastify, Kysely, o ajv e o motor entram no bundle), mais os plugins oficiais
+// e a licença. A única dependência em runtime é o @napi-rs/keyring: binário do cofre do sistema
+// (packages/core/src/native-keyring.ts), que não entra num bundle. O pacote fica pronto para `npm pack` ou
 // `npm publish` dentro de packages/cli; nada é publicado por aqui.
 // Uso: npm run build:cli
 import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'

@@ -41,6 +41,11 @@ module.exports = {
     // Licença e avisos de terceiros junto do app instalado.
     { from: '.', to: '.', filter: ['LICENSE', 'NOTICE'] },
     { from: 'installer/bin', to: 'bin', filter: process.platform === 'win32' ? ['vvpost.cmd'] : ['vvpost'] },
+    // Cofre do sistema no Windows sem PowerShell (packages/core/src/native-keyring.ts): o binário
+    // do @napi-rs/keyring vai solto em resources/native, fora do app.asar, que não abre um .node.
+    ...(process.platform === 'win32'
+      ? [{ from: 'node_modules/@napi-rs/keyring-win32-x64-msvc/keyring.win32-x64-msvc.node', to: 'native/keyring.node' }]
+      : []),
     ...(enterpriseDir
       ? [
           // Só o que roda no desktop: o runner e o Control Plane são servidores e ficam de fora.

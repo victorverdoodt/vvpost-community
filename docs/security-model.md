@@ -15,9 +15,9 @@ do sistema e fica no cofre do sistema:
 | Sistema | Onde fica a chave |
 | --- | --- |
 | macOS | Keychain (pelo `security`) |
-| Windows | DPAPI do usuário, a proteção do Gerenciador de Credenciais (pelo PowerShell de `%SystemRoot%`) |
+| Windows | Gerenciador de Credenciais, protegido pelo DPAPI do usuário, por módulo nativo (`@napi-rs/keyring`), sem abrir processo: funciona com o PowerShell bloqueado. Sem o módulo, o DPAPI pelo PowerShell de `%SystemRoot%`; uma chave que já estava no DPAPI passa para o Gerenciador de Credenciais na primeira leitura |
 | Linux | Secret Service: GNOME Keyring ou KWallet (pelo `secret-tool` da libsecret) |
-| Sem cofre do sistema (contêiner, Linux sem libsecret, Windows que bloqueia o PowerShell) | Arquivo `vault.key` na pasta do cofre, só do dono. Quando o cofre do sistema aparece, a chave passa para ele e o arquivo some |
+| Sem cofre do sistema (contêiner, Linux sem libsecret, Windows sem o módulo nativo e com o PowerShell bloqueado) | Arquivo `vault.key` na pasta do cofre, só do dono. Quando o cofre do sistema aparece, a chave passa para ele e o arquivo some |
 
 O app, o CLI e o servidor MCP leem o mesmo cofre. Backup, sync ou `git add -f` da pasta do projeto
 não levam nenhum valor, e o arquivo do cofre sozinho não abre. Um cofre cifrado com outra chave
