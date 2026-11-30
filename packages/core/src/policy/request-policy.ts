@@ -22,6 +22,11 @@ export interface RequestPolicy {
   maxRequests?: number
   /** Janela deslizante: no máximo `requests` em `perMs`. */
   rate?: { requests: number; perMs: number }
+  /**
+   * Com a janela cheia, espera a vaga (no máximo `perMs`) em vez de recusar: um lote grande ou um
+   * polling longo fica mais lento, não falha. Sem ele, passar da taxa é recusa.
+   */
+  throttle?: boolean
   /** Requisições ao mesmo tempo; as outras esperam a vez. */
   maxConcurrent?: number
   /** Teto do timeout pedido pelo chamador. */
@@ -51,6 +56,7 @@ export interface RequestGuard {
 /** Limites padrão da IA pelo MCP: um agente em laço não vira teste de carga. */
 export const MCP_POLICY_DEFAULTS = {
   rate: { requests: 60, perMs: 60_000 },
+  throttle: true,
   maxConcurrent: 4,
   maxTimeoutMs: 60_000
 } as const satisfies Partial<RequestPolicy>
@@ -99,15 +105,40 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
     if (policy.maxRequests !== undefined && count >= policy.maxRequests) {
       return `${policy.actor} passou do limite de ${policy.maxRequests} requisições por execução`
     }
-    if (policy.rate) {
-      const cutoff = now() - policy.rate.perMs
-      while (recent.length && recent[0]! <= cutoff) recent.shift()
-      if (recent.length >= policy.rate.requests) {
-        const wait = Math.ceil((recent[0]! + policy.rate.perMs - now()) / 1000)
-        return `${policy.actor} passou do limite de ${policy.rate.requests} requisições em ${policy.rate.perMs / 1000} s; tente de novo em ${wait} s`
-      }
-    }
+    const wait = rateWaitMs()
+    if (wait > 0 && !policy.throttle) return rateMessage(wait)
     return null
+  }
+
+  /** Quanto falta para abrir uma vaga na janela da taxa; 0 com vaga. */
+  function rateWaitMs(): number {
+    if (!policy.rate) return 0
+    const cutoff = now() - policy.rate.perMs
+    while (recent.length && recent[0]! <= cutoff) recent.shift()
+    return recent.length >= policy.rate.requests ? Math.max(1, recent[0]! + policy.rate.perMs - now()) : 0
+  }
+
+  const rateMessage = (waitMs: number) =>
+    `${policy.actor} passou do limite de ${policy.rate!.requests} requisições em ${policy.rate!.perMs / 1000} s; tente de novo em ${Math.ceil(waitMs / 1000)} s`
+
+  /** Com throttle, espera a janela abrir (cancelável); devolve false se cancelada. */
+  async function waitForRate(signal?: AbortSignal): Promise<boolean> {
+    for (let wait = rateWaitMs(); wait > 0; wait = rateWaitMs()) {
+      if (signal?.aborted) return false
+      const ok = await new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => {
+          signal?.removeEventListener('abort', cancel)
+          resolve(true)
+        }, wait)
+        const cancel = () => {
+          clearTimeout(timer)
+          resolve(false)
+        }
+        signal?.addEventListener('abort', cancel, { once: true })
+      })
+      if (!ok) return false
+    }
+    return true
   }
 
   /** Reserva uma vaga de concorrência; a vaga de quem termina passa direto para o próximo da fila. */
@@ -147,6 +178,16 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
       const early = check(req)
       if (early) return { ok: false, message: early }
       if (!(await acquire(signal))) return { ok: false, message: 'Requisição cancelada' }
+      // Com throttle, a vaga de concorrência espera a janela da taxa abrir.
+      // Da última conferência até reservar a vaga na janela não há await: dois na fila não pegam a mesma vaga.
+      if (policy.throttle) {
+        do {
+          if (!(await waitForRate(signal))) {
+            releaseSlot()
+            return { ok: false, message: 'Requisição cancelada' }
+          }
+        } while (rateWaitMs() > 0)
+      }
       const late = check(req)
       if (late) {
         releaseSlot()
@@ -188,5 +229,33 @@ export function parseOriginPattern(pattern: string): (url: URL) => boolean {
     if (wantPort !== '*' && urlPort !== wantPort) return false
     const h = url.hostname.toLowerCase()
     return wildcard ? h.endsWith(`.${wantHost}`) : h === wantHost
+  }
+}
+
+/**
+ * Orçamento padrão de uma chamada da IA pelo MCP (--max-requests troca): execuções de cenário num
+ * lote, ou requisições de um fluxo com as tentativas de polling. A taxa por minuto do guard continua
+ * valendo entre as chamadas, então um orçamento maior deixa a chamada mais longa, não mais rápida.
+ */
+export const MCP_MAX_REQUESTS = 200
+
+/**
+ * Um orçamento por chamada sobre um guard compartilhado: a taxa e a concorrência continuam do
+ * guard, e esta chamada manda no máximo `max` requisições (as tentativas de polling contam).
+ */
+export function withBudget(guard: RequestGuard, max: number): RequestGuard {
+  let used = 0
+  return {
+    policy: guard.policy,
+    get count() {
+      return used
+    },
+    async admit(req, signal) {
+      if (used >= max) return { ok: false, message: `${guard.policy.actor} passou do limite de ${max} requisições por chamada` }
+      used++
+      const decision = await guard.admit(req, signal)
+      if (!decision.ok) used--
+      return decision
+    }
   }
 }

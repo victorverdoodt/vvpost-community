@@ -134,6 +134,11 @@ try {
   await envs.getByLabel('Desenvolvimento').check()
   await envs.getByLabel('Homologação').check()
 
+  // Os dois ambientes do fluxo rodam ao mesmo tempo (paralelismo 2; o padrão é 4).
+  const concurrency = panel.getByLabel('Fluxos em paralelo')
+  assert.equal(await concurrency.inputValue(), '4')
+  await concurrency.fill('2')
+
   await panel.getByRole('button', { name: 'Rodar 2 cenários e 2 fluxos' }).click()
   const cell = (name, env) => panel.getByRole('button', { name: `${name} em ${env}` })
   await panel.getByText('3 passaram').waitFor()

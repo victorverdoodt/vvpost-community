@@ -71,6 +71,7 @@ uma pasta de dentro de um projeto vale o projeto, e `--project` escolhe outro.
 | `--no-plugins` | Não carrega plugins: nós de plugin falham com `PLUGIN_UNAVAILABLE`. |
 | `--history <nível>` | Grava a execução no histórico do app, com as requisições de cada cenário e fluxo: `metadata`, `headers` ou `full`. Sem a opção, nada é gravado. Uma falha ao gravar só avisa no stderr. |
 | `--history-db <arquivo>` | Banco do histórico (padrão: `$VVPOST_HISTORY_DB` ou o `vvpost.db` da pasta `userData` do app). Sozinho, grava no nível `headers`. |
+| `--concurrency <n>` | Fluxos (cada um em cada ambiente) rodando ao mesmo tempo, de 1 a 64. Padrão `4`. Fluxos com nó webhook rodam um por vez no fim, porque o receptor é um só. O relatório sai na ordem de sempre. Os cenários já rodam 4 requisições ao mesmo tempo. |
 | `--port <n>` | Porta do servidor de webhooks, que o `run` liga só quando um fluxo tem nó webhook (padrão: a de `.vvpost/webhooks.json`, `$VVPOST_WEBHOOK_PORT` ou `4480`). A URL sai no stderr. |
 | `--proxy <url ou off>` | Proxy de todas as requisições (HTTP, HTTPS ou SOCKS5, com usuário e senha na URL se precisar). Sem a opção, vale o que `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` e `NO_PROXY` dizem, como no curl; `off` desliga. Loopback nunca passa pelo proxy. |
 | `--insecure` | Não verifica o certificado TLS dos servidores (autoassinado, expirado, de outro host). |

@@ -779,8 +779,8 @@ describe('execute_flow', () => {
     }
   })
 
-  it('o polling conta as tentativas no limite por chamada; espera e asserção aparecem no plano', async () => {
-    write('flows/espera.flow.vvpost.json', {
+  it('o polling conta como uma requisição antes de rodar; as tentativas gastam o orçamento da chamada', async () => {
+    const pollFlow = (expected: number) => ({
       id: 'flow.espera',
       name: 'Espera',
       nodes: [
@@ -789,12 +789,13 @@ describe('execute_flow', () => {
           id: 'a',
           name: 'Eco',
           type: 'request',
-          request: { connector: 'billing', endpoint: 'echo', poll: { until: { target: '$nodes.Eco.status', operator: 'equals', expected: 200 }, maxAttempts: 60 } }
+          request: { connector: 'billing', endpoint: 'echo', poll: { until: { target: '$nodes.Eco.status', operator: 'equals', expected }, intervalMs: 100, maxAttempts: 60 } }
         },
         { id: 'c', name: 'Ok', type: 'condition', failWhenFalse: true, condition: { target: '$nodes.Eco.status', operator: 'equals', expected: 200 } }
       ],
       edges: [{ from: 'w', to: 'a' }, { from: 'a', to: 'c' }]
     })
+    write('flows/espera.flow.vvpost.json', pollFlow(200))
     try {
       const plan = await call('execute_flow', { flowId: 'flow.espera', environmentId: 'dev', plan: true })
       expect(plan.data.nodes).toEqual([
@@ -803,9 +804,21 @@ describe('execute_flow', () => {
         { id: 'c', name: 'Ok', type: 'condition', failWhenFalse: true }
       ])
       expect(plan.data.requests[0].poll).toMatchObject({ maxAttempts: 60 })
-      const { data, isError } = await call('execute_flow', { flowId: 'flow.espera', environmentId: 'dev' })
-      expect(isError).toBe(true)
-      expect(data.error).toMatch(/pode mandar 60 requisições \(contando as tentativas de polling\)/)
+      // 60 tentativas possíveis não recusam mais o fluxo: o status vem na primeira.
+      const ok = await call('execute_flow', { flowId: 'flow.espera', environmentId: 'dev' })
+      expect(ok.data.outcome).toBe('success')
+      expect(ok.data.nodes[1]).toMatchObject({ name: 'Eco', attempts: 1 })
+
+      // Um polling que nunca termina para no orçamento da chamada (--max-requests), com o motivo.
+      write('flows/espera.flow.vvpost.json', pollFlow(201))
+      const small = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), maxRequests: 3 })
+      const spent = await call('execute_flow', { flowId: 'flow.espera', environmentId: 'dev' }, small)
+      expect(spent.data.outcome).toBe('failed')
+      expect(spent.data.nodes[1]).toMatchObject({
+        name: 'Eco',
+        attempts: 4,
+        error: { code: 'POLICY_DENIED', message: expect.stringMatching(/passou do limite de 3 requisições por chamada/) }
+      })
     } finally {
       rmSync(join(dir, 'flows/espera.flow.vvpost.json'))
     }

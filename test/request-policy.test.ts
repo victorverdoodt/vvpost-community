@@ -6,7 +6,7 @@ import type { HttpRequestInput, HttpResult } from '@shared/ipc'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { sendHeadless } from '@vvpost/core/connectors/headless'
 import { createMcpServer } from '../src/main/mcp/server'
-import { createRequestGuard, parseOriginPattern } from '@vvpost/core/policy/request-policy'
+import { createRequestGuard, parseOriginPattern, withBudget } from '@vvpost/core/policy/request-policy'
 
 // Permissões e limites de quem dispara requisições sem um humano.
 
@@ -97,6 +97,26 @@ describe('guard de requisições', () => {
   })
 })
 
+describe('orçamento por chamada', () => {
+  it('withBudget limita a chamada sem mexer no guard compartilhado, e recusa não gasta', async () => {
+    const shared = createRequestGuard({ actor: 'a IA (MCP)', allowMethods: new Set(['GET']) })
+    const call = withBudget(shared, 2)
+    const req = { method: 'GET' as const, url: 'https://api.exemplo.com/a' }
+    const go = async (r = req) => {
+      const d = await call.admit(r)
+      if (d.ok) d.release()
+      return d.ok ? 'ok' : d.message
+    }
+    expect(await go({ ...req, method: 'POST' as 'GET' })).toMatch(/não pode usar POST/)
+    expect(await go()).toBe('ok')
+    expect(await go()).toBe('ok')
+    expect(await go()).toMatch(/limite de 2 requisições por chamada/)
+    expect(call.count).toBe(2)
+    // Outra chamada tem o próprio orçamento.
+    expect((await withBudget(shared, 2).admit(req)).ok).toBe(true)
+  })
+})
+
 describe('sendHeadless com guard', () => {
   it('recusa com POLICY_DENIED antes do fluxo de auth, e cada tentativa conta', async () => {
     const http = fakeHttp()
@@ -170,13 +190,13 @@ describe('MCP', () => {
     expect(http.sent.map((s) => s.method)).toEqual(['GET'])
   })
 
-  it('o limite de taxa vale entre chamadas e volta como POLICY_DENIED', async () => {
+  it('sem throttle, o limite de taxa vale entre chamadas e volta como POLICY_DENIED', async () => {
     const http = fakeHttp()
     const server = createMcpServer({
       workspaceDir: dir,
       http,
       auth: createAuthEngine(),
-      limits: { rate: { requests: 2, perMs: 60_000 }, maxConcurrent: 4 }
+      limits: { rate: { requests: 2, perMs: 60_000 }, maxConcurrent: 4, throttle: false }
     })
     const req = { connectorId: 'api', request: { endpointId: 'list' } }
     expect((await call(server, req)).data.results[0].outcome).toBe('passed')
@@ -184,6 +204,18 @@ describe('MCP', () => {
     const third = (await call(server, req)).data.results[0]
     expect(third).toMatchObject({ outcome: 'error', error: { code: 'POLICY_DENIED', message: expect.stringMatching(/a IA \(MCP\) passou do limite de 2/) } })
     expect(http.sent).toHaveLength(2)
+  })
+
+  it('padrão: passar da taxa espera a janela abrir em vez de falhar', async () => {
+    const http = fakeHttp()
+    const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), limits: { rate: { requests: 2, perMs: 300 }, maxConcurrent: 4 } })
+    const req = { connectorId: 'api', request: { endpointId: 'list' } }
+    const start = Date.now()
+    const outcomes = await Promise.all(Array.from({ length: 5 }, () => call(server, req).then((r) => r.data.results[0].outcome)))
+    expect(outcomes).toEqual(['passed', 'passed', 'passed', 'passed', 'passed'])
+    expect(http.sent).toHaveLength(5)
+    // 5 em janelas de 2 por 300 ms: a quinta só sai depois de duas janelas.
+    expect(Date.now() - start).toBeGreaterThanOrEqual(550)
   })
 
   it('padrão: no máximo 4 requisições da IA ao mesmo tempo', async () => {

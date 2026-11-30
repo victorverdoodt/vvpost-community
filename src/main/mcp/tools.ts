@@ -13,7 +13,7 @@ import { environmentValues, loadWorkspace, type LoadedWorkspace } from '@vvpost/
 import { protectWorkspace } from '@vvpost/core/protect'
 import { isCredentialHeader } from '@vvpost/core/secrets'
 import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
-import type { RequestGuard } from '@vvpost/core/policy/request-policy'
+import { MCP_MAX_REQUESTS, withBudget, type RequestGuard } from '@vvpost/core/policy/request-policy'
 import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
 import { evaluateAssertion, toSubject } from '@vvpost/core/scenarios/assert'
 import { buildScenarioRequest } from '@vvpost/core/scenarios/request'
@@ -31,8 +31,6 @@ import type { WebhookInbox } from '../webhooks/inbox'
 const BODY_PREVIEW_CHARS = 4000
 /** Corpo devolvido com select: só os campos pedidos, então cabe uma lista inteira. */
 const SELECTED_BODY_CHARS = 20_000
-/** Um lote de cenários pedido pela IA não passa disto (é teste, não carga). */
-const MAX_RUNS = 50
 /** Espera máxima de um nó webhook num fluxo rodado pela IA. */
 const MCP_WEBHOOK_WAIT_MS = 120_000
 
@@ -58,6 +56,8 @@ export interface ToolContext {
   centralReview?: boolean
   /** Permissões e limites de toda requisição que a IA dispara. */
   guard?: RequestGuard
+  /** Requisições por chamada (MCP_MAX_REQUESTS sem a opção). */
+  maxRequests?: number
   /** Servidor local de webhooks ligado (no app, ou com --webhooks): eventos e nós webhook. */
   webhooks?: () => McpWebhooks | null
   signal?: AbortSignal
@@ -508,7 +508,8 @@ const executeDryRun: McpTool = {
       )
     }
     const runs = jobs.length * Math.max(environmentIds.length, 1)
-    if (runs > MAX_RUNS) throw new ToolError(`${runs} execuções pedidas; o limite por chamada é ${MAX_RUNS}`)
+    const budget = ctx.maxRequests ?? MCP_MAX_REQUESTS
+    if (runs > budget) throw new ToolError(`${runs} execuções pedidas; o limite por chamada é ${budget} (--max-requests no servidor MCP)`)
 
     if (plan) {
       return {
@@ -541,7 +542,7 @@ const executeDryRun: McpTool = {
         environmentIds,
         scenarioKeys: jobs.map((j) => `${j.endpoint.id}/${j.scenario.id}`)
       },
-      { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: ctx.guard }) }
+      { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: withBudget(ctx.guard, budget) }) }
     )
     return {
       mode: 'scenarios',
@@ -899,7 +900,7 @@ const executeFlow: McpTool = {
         }
       }
       const poll = n.request.poll
-      // Com polling, o nó pode mandar várias requisições: conta o máximo para o limite por chamada.
+      // Com polling, o nó pode mandar várias requisições: o máximo que cabe no tempo, para o plano.
       const attempts = poll ? (poll.maxAttempts ?? Math.floor((poll.timeoutMs ?? 30_000) / (poll.intervalMs ?? 1000)) + 1) : 1
       return [
         {
@@ -946,9 +947,12 @@ const executeFlow: McpTool = {
         `o nó ${blocked.node} faz ${blocked.method}, bloqueado pela configuração do servidor MCP (métodos permitidos: ${[...methods!].join(', ')}); use plan: true`
       )
     }
-    const total = requests.reduce((sum, r) => sum + r.attempts, 0)
-    if (total > MAX_RUNS) {
-      throw new ToolError(`o fluxo pode mandar ${total} requisições (contando as tentativas de polling); o limite por chamada é ${MAX_RUNS}`)
+    // O polling conta como uma requisição aqui: quantas tentativas ele faz depende da API. As
+    // tentativas de verdade contam no orçamento durante a execução (withBudget), e a taxa por
+    // minuto as espaça; passar do orçamento falha o nó com POLICY_DENIED.
+    const budget = ctx.maxRequests ?? MCP_MAX_REQUESTS
+    if (requests.length > budget) {
+      throw new ToolError(`o fluxo tem ${requests.length} nós de requisição; o limite por chamada é ${budget} requisições (--max-requests no servidor MCP)`)
     }
     // Fluxos com código de antes da revisão (ou vindos do Git) também passam pela revisão do usuário.
     await markUnreviewedFlows(ctx.workspaceDir)
@@ -977,7 +981,7 @@ const executeFlow: McpTool = {
         auth: ctx.auth,
         http: ctx.http,
         ...(ctx.signal && { signal: ctx.signal }),
-        ...(ctx.guard && { guard: ctx.guard }),
+        ...(ctx.guard && { guard: withBudget(ctx.guard, budget) }),
         ...(webhooks
           ? {
               // A chamada da IA não fica presa a um nó que espera uma hora: no máximo MCP_WEBHOOK_WAIT_MS.

@@ -183,7 +183,9 @@ endpoints. Na matriz, os fluxos ficam no grupo **Fluxos**, uma linha por fluxo e
 ambiente, com o que cada um confere na coluna de asserções:
 
 - **Rodar** executa os cenários e os fluxos marcados (`Rodar 2 cenários e 2 fluxos`). Cada fluxo
-  roda uma vez por ambiente, em sequência, pelo mesmo motor do Flow Studio e do `vvpost run --flow`.
+  roda uma vez por ambiente pelo mesmo motor do Flow Studio e do `vvpost run --flow`, até
+  **Fluxos em paralelo** ao mesmo tempo (padrão 4, de 1 a 16, lembrado na máquina; no CLI,
+  `--concurrency`). Fluxo com nó webhook roda sozinho no fim. **Cancelar** para todos.
   O arquivo de dados não muda os fluxos, como no CLI. **Rodar no runner** leva os cenários e os
   fluxos da tela (`--connector` e `--flow` no runner), e o relatório preenche as células dos dois.
 - A célula diz **passou** (com a duração), **falhou** (o nome do nó: asserção, polling esgotado ou
