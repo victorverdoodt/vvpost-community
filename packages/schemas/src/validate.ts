@@ -11,7 +11,7 @@ import projectSchema from '../schemas/project.json' with { type: 'json' }
 import workspacePluginsSchema from '../schemas/workspace-plugins.json' with { type: 'json' }
 import docsSchema from '../schemas/docs.json' with { type: 'json' }
 import publishSchema from '../schemas/publish.json' with { type: 'json' }
-import type { Connector } from './types/connector.ts'
+import type { Connector, Hint } from './types/connector.ts'
 import type { Environment } from './types/environment.ts'
 import type { SecretsEngineConfig } from './types/secrets-engine.ts'
 import type { Flow } from './types/flow.ts'
@@ -196,6 +196,20 @@ function run<T>(
  * pode herdar de si mesmo. Ciclos entre conectores diferentes exigem o catálogo
  * inteiro e ficam com o resolvedor de herança.
  */
+/** Num endpoint, when.node não vale; num fluxo, o nó precisa existir. */
+function hintRules(hints: readonly Hint[] | undefined, base: string, nodes?: ReadonlySet<string>): ValidationIssue[] {
+  const issues: ValidationIssue[] = []
+  hints?.forEach((h, i) => {
+    const w = h.when
+    if (!w) return
+    if (w.node !== undefined && !nodes) issues.push({ path: `${base}/${i}/when/node`, message: 'when.node só vale nas dicas de um fluxo' })
+    else if (w.node !== undefined && nodes && nodes.size > 0 && !nodes.has(w.node)) {
+      issues.push({ path: `${base}/${i}/when/node`, message: `nó "${w.node}" não existe no fluxo` })
+    }
+  })
+  return issues
+}
+
 function connectorRules(connector: Connector): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   if (connector.extends === connector.id) {
@@ -226,6 +240,7 @@ function connectorRules(connector: Connector): ValidationIssue[] {
       endpointIds.set(endpoint.id, i)
     }
     headers(`/endpoints/${i}/headers`, endpoint.headers)
+    issues.push(...hintRules(endpoint.hints, `/endpoints/${i}/hints`))
     const scenarioIds = new Map<string, number>()
     endpoint.scenarios?.forEach((scenario, j) => {
       headers(`/endpoints/${i}/scenarios/${j}/overrides/headers`, scenario.overrides?.headers)
@@ -321,6 +336,8 @@ function flowRules(flow: Flow): ValidationIssue[] {
       headerNames.set(name.toLowerCase(), name)
     }
   }
+  // Num fluxo com extends, um nó da base também vale em when.node: o catálogo confere.
+  issues.push(...hintRules(flow.hints, '/hints', flow.extends ? new Set() : new Set(names.keys())))
   const caseIds = new Map<string, number>()
   flow.cases?.forEach((c, i) => {
     const first = caseIds.get(c.id)

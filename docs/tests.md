@@ -211,6 +211,46 @@ column:
   flow on the canvas.
 - **Só falhas** (Failures only) keeps the flows that didn't pass in some environment.
 
+## Live hints
+
+The cause of a known error (balance, registration, a limit in another system) lives in a section of
+the documentation, and the endpoint or the flow points to it with `hints`. When a result matches,
+the hint shows up live in the cell detail, on the flow node (Tests and Flow Studio), in `vvpost run`
+and over MCP, with a preview of the section and **Abrir na doc**, which opens the page at the anchor.
+
+```json
+"hints": [
+  { "doc": "docs/descontos.md#erros-da-concessao" },
+  { "doc": "docs/descontos.md#saldo", "title": "Saldo da campanha", "when": { "status": 422, "code": "HTTP_STATUS" } }
+]
+```
+
+- `doc`: the page (relative to the workspace) and, after the `#`, the section anchor (`{#id}` in the
+  heading, or its slug). Without an anchor, the whole page counts.
+- **Without `when`, in a section with a table**, the hint shows up on an error (4xx/5xx status or an
+  error code) when a table row has a cell equal to the status, the error code or a value of the
+  response body (up to 4 levels deep, case-insensitive; backticks and bold in the cell don't get in
+  the way). The table has no fixed format: the columns are whatever the page already uses. The row
+  with the most matching cells wins; the title is the row and the preview is the header with it.
+
+  ```markdown
+  ## Erros da concessão {#erros-da-concessao}
+
+  | Status | Código | Causa | O que fazer |
+  | --- | --- | --- | --- |
+  | 422 | `SALDO_INSUFICIENTE` | Campanha sem saldo | Ponha saldo no cotawebs |
+  | 409 | ORCAMENTO_DUPLICADO | Orçamento já usado | Gere outro código |
+  ```
+
+- `row` pins the row by the text of one cell, for when the error cites nothing in the table.
+- **With `when`**, it decides: `status` (one or a list), `code` (the error code, such as `TIMEOUT`
+  or `HTTP_STATUS`) and `assertions` (the same as scenarios', over the response), all together. The
+  preview is the matching table row or, without one, the section (cut).
+- In a flow, `flow.hints` applies to the request nodes and `when.node` picks the node by name. The
+  endpoint's hints also apply on the node that calls the endpoint.
+- `title` replaces the title (default: the table row, or the section heading).
+- The `hint-doc-missing` lint ([lint.md](lint.md)) flags a hint whose page or anchor doesn't exist.
+
 ## In the app
 
 - **Rodar N cenários** (Run N scenarios) executes the selected scenarios in every selected

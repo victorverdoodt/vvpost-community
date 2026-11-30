@@ -300,6 +300,12 @@ cada caso é uma linha da matriz; o `vvpost run` roda cada caso em cada ambiente
 `flow.<id>.<caso>`); pelo MCP, `execute_flow` roda todos ou o `caseId`, e o `edit_project` cria e
 apaga casos com `upsertFlowCase` e `deleteFlowCase`. Rodar o fluxo no Flow Studio roda sem caso.
 
+## Dicas do fluxo
+
+`hints` no fluxo liga um erro de um nó a uma seção da documentação, com a prévia no resultado do nó;
+`when.node` escolhe o nó. O formato e a tabela que acha a linha sozinha estão em
+[tests.pt-BR.md](tests.pt-BR.md#dicas-vivas).
+
 ## Nó de espera
 
 O nó `wait` só espera antes de seguir: `{ "type": "wait", "wait": { "ms": 5000 } }`. Serve para

@@ -3,6 +3,7 @@ import {
   type Flow,
   type FlowCondition,
   type FlowConditionNode,
+  type Hint,
   type FlowNode,
   type FlowPythonNode,
   type FlowRequestNode,
@@ -28,6 +29,7 @@ import { scriptEnvironment, scriptFlow, scriptResult, scriptSteps, REQUEST_NODE,
 import { runPython, type PythonRunOptions } from './python'
 import { featureDenial } from '../policy/features'
 import { applyCase, caseVariables, evaluateCase } from './cases'
+import { loadHintDocs, matchHints, outputSubject, type HintDocs } from '../hints'
 import { pathMatches, resolveWebhookPath, WEBHOOK_TIMEOUT_MS, webhookOutput } from './webhook'
 
 /** Nós rodando ao mesmo tempo, no máximo. */
@@ -160,6 +162,7 @@ async function runPlain(input: FlowRunInput, ctx: FlowRunContext): Promise<FlowR
     return report()
   }
   const flow = inheritConnector(validation.value)
+  const hintDocs = await loadHintDocs(ctx.workspace.dir, [...(flow.hints ?? []), ...flow.nodes.flatMap((n) => endpointHints(n, ctx.workspace) ?? [])])
 
   const graph = buildGraph(flow)
   const webhookRun: WebhookRun = { since: ctx.webhookSince ?? ctx.webhooks?.cursor() ?? 0, taken: new Set() }
@@ -171,7 +174,8 @@ async function runPlain(input: FlowRunInput, ctx: FlowRunContext): Promise<FlowR
   const onAbort = () => inFlight.forEach((id) => ctx.http.cancel(`${input.runId}:${id}`))
   ctx.signal?.addEventListener('abort', onAbort)
 
-  const finish = (result: FlowNodeResult) => {
+  const finish = (raw: FlowNodeResult) => {
+    const result = withHints(raw, graph.nodes.get(raw.nodeId), flow, ctx.workspace, hintDocs)
     done.set(result.nodeId, result)
     results.push(result)
     ctx.onEvent?.({ runId: input.runId, type: 'node', nodeId: result.nodeId, status: result.status, result })
@@ -330,6 +334,31 @@ async function runNodeIn(
 }
 
 export { isBaseFlow }
+
+/** As dicas do endpoint de um nó de requisição (endpoint.hints). */
+function endpointHints(node: FlowNode, workspace: LoadedWorkspace): Hint[] | undefined {
+  if (node.type !== 'request' || !node.request.connector || !node.request.endpoint) return undefined
+  try {
+    return resolveConnector(node.request.connector, workspace.connectors).endpoints.find((e) => e.id === node.request.endpoint)?.hints
+  } catch {
+    // Conector inválido: o nó falha com o motivo.
+    return undefined
+  }
+}
+
+/**
+ * Dicas vivas do resultado de um nó: as do endpoint de um nó de requisição (endpoint.hints) e
+ * as do fluxo (flow.hints) com when.node igual ao nó, ou sem when.node. Nó pulado não tem dica.
+ */
+function withHints(result: FlowNodeResult, node: FlowNode | undefined, flow: Flow, workspace: LoadedWorkspace, docs: HintDocs): FlowNodeResult {
+  if (result.status === 'skipped' || !node) return result
+  const fromEndpoint = endpointHints(node, workspace)
+  const flowHints = flow.hints?.filter((h) => h.when?.node === undefined || h.when.node === node.name)
+  if (!fromEndpoint?.length && !flowHints?.length) return result
+  const subject = { ...(result.output?.status !== undefined && { status: result.output.status }), ...(result.error && { code: result.error.code }), response: outputSubject(result.output) }
+  const hints = matchHints([...(fromEndpoint ?? []), ...(flowHints ?? [])], subject, docs)
+  return hints.length ? { ...result, hints } : result
+}
 
 /**
  * Rodar uma base é testar a auth dela: o login (ou o OAuth2 de defaults.auth) roda de verdade,

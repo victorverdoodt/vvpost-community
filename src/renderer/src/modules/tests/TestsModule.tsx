@@ -60,6 +60,7 @@ import { confirmProtected } from '../../lib/protected'
 import { accessCheckScenario, ACCESS_CHECK_ID } from '@vvpost/core/scenarios/access'
 import { describeAssertion, Overrides, ScenarioDetail } from './ScenarioDetail'
 import { FlowBadge, FlowChecks, FlowDetail, flowCellText, flowCellTitle } from './FlowDetail'
+import { HintList } from './Hints'
 import { flowCellKey, flowKey, flowOutcome, flowRows, flowsForConnector, reportRowId, rowId, rowName, type TestFlow } from './flows'
 
 type CatalogEndpoint = CatalogConnector['endpoints'][number]
@@ -1329,6 +1330,7 @@ function ResultDetail(props: {
             showExpected={first.operator !== 'exists' && first.operator !== 'notExists' && first.operator !== 'matchesExample'}
           />
         )}
+        <HintList hints={result.hints} className="my-2" />
         <div className="my-2 flex flex-wrap gap-1.5" aria-label="Ações do cenário">
           {props.onOpenEndpoint && (
             <Button size="sm" variant="ghost" icon={<Network size={13} aria-hidden />} onClick={props.onOpenEndpoint}>

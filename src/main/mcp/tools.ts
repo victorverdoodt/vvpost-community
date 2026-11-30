@@ -1,5 +1,5 @@
 import { REQUIRED_SECRET, type Assertion, type Endpoint, type Scenario } from '@vvpost/schemas'
-import type { HttpHeader, HttpResponseData, HttpResult, ScenarioResult } from '@shared/ipc'
+import type { HintMatch, HttpHeader, HttpResponseData, HttpResult, ScenarioResult } from '@shared/ipc'
 import type { AuthEngine } from '@vvpost/core/connectors/auth'
 import { ConfigError } from '@vvpost/core/connectors/errors'
 import { resolveUrl } from '@vvpost/core/connectors/auth'
@@ -16,6 +16,7 @@ import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { MCP_MAX_REQUESTS, withBudget, type RequestGuard } from '@vvpost/core/policy/request-policy'
 import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
 import { evaluateAssertion, toSubject } from '@vvpost/core/scenarios/assert'
+import { loadHintDocs, matchHints, type HintSubject } from '@vvpost/core/hints'
 import { buildScenarioRequest } from '@vvpost/core/scenarios/request'
 import { accessCheckScenario } from '@vvpost/core/scenarios/access'
 import { runScenarios } from '@vvpost/core/scenarios/run'
@@ -528,13 +529,15 @@ const executeDryRun: McpTool = {
 
     if (request) {
       const results = []
+      const seen = new Set<string>()
       for (const environmentId of environmentIds.length ? environmentIds : ['']) {
-        results.push(await runAdhoc(ws, connectorId, jobs[0]!.endpoint, jobs[0]!.scenario, environmentId, ctx, request.select))
+        results.push(await runAdhoc(ws, connectorId, jobs[0]!.endpoint, jobs[0]!.scenario, environmentId, ctx, request.select, seen))
       }
       return { mode: 'request', results }
     }
 
     const runId = `mcp:${crypto.randomUUID()}`
+    const seenHints = new Set<string>()
     const report = await runScenarios(
       {
         runId,
@@ -554,11 +557,29 @@ const executeDryRun: McpTool = {
       results: report.results.map((r) => {
         const last = r.requestId ? ctx.http.lastResponse?.(r.requestId) : undefined
         const scenario = connector.endpoints.find((e) => e.id === r.endpointId)?.scenarios?.find((s) => s.id === r.scenarioId)
-        return withPreview(maskResult(r, ctx.pii, scenario?.capture), last?.ok ? last.response : undefined, ctx.sanitizer, ctx.pii)
+        const shown = withPreview(maskResult(r, ctx.pii, scenario?.capture), last?.ok ? last.response : undefined, ctx.sanitizer, ctx.pii)
+        return r.hints ? { ...shown, hints: aiHints(r.hints, seenHints, ctx) } : shown
       })
     }
   }
 }
+
+/**
+ * Dicas vivas devolvidas à IA: a prévia (sanitizada e curta) só na primeira vez que a mesma
+ * dica aparece na chamada; nas outras, só o título e a seção, para não gastar tokens.
+ */
+function aiHints(hints: readonly HintMatch[], seen: Set<string>, ctx: Pick<ToolContext, 'sanitizer' | 'pii'>): HintMatch[] {
+  const clean = (text: string) => ctx.sanitizer.text(ctx.pii.text(text))
+  return hints.map(({ preview, ...raw }) => {
+    const key = `${raw.doc}|${raw.row ?? ''}`
+    const first = !seen.has(key)
+    seen.add(key)
+    const h = { ...raw, title: clean(raw.title), ...(raw.row && { row: clean(raw.row) }) }
+    return first && preview ? { ...h, preview: cut(clean(preview), HINT_PREVIEW_CHARS) } : h
+  })
+}
+
+const HINT_PREVIEW_CHARS = 600
 
 /** Corta o texto já sanitizado sem deixar um [REDACTED_SECRET] pela metade. */
 function cut(text: string, max = BODY_PREVIEW_CHARS): string {
@@ -777,8 +798,14 @@ async function runAdhoc(
   scenario: Scenario,
   environmentId: string,
   ctx: ToolContext,
-  select?: string[]
+  select?: string[],
+  seenHints = new Set<string>()
 ) {
+  const hintDocs = endpoint.hints?.length ? await loadHintDocs(ws.dir, endpoint.hints) : undefined
+  const hintsOf = (subject: HintSubject) => {
+    const found = matchHints(endpoint.hints, subject, hintDocs)
+    return found.length ? { hints: aiHints(found, seenHints, ctx) } : {}
+  }
   // Como nos fluxos da IA, plugins não sobem pelo MCP: o guard dela não alcança o processo do plugin.
   if (endpoint.plugin) {
     return { environmentId, outcome: 'error', error: { code: 'PLUGIN_UNAVAILABLE', message: `o endpoint usa o adapter ${endpoint.plugin.adapter}; endpoints de plugin rodam pelo app ou pelo CLI` } }
@@ -806,7 +833,14 @@ async function runAdhoc(
   )
   const request = { method: built.method, url: ctx.pii.text(built.url) }
   if (!result.ok) {
-    return { environmentId, outcome: 'error', request, error: { ...result.error, message: ctx.pii.text(result.error.message) }, ...(result.auth && { auth: result.auth }) }
+    return {
+      environmentId,
+      outcome: 'error',
+      request,
+      error: { ...result.error, message: ctx.pii.text(result.error.message) },
+      ...(result.auth && { auth: result.auth }),
+      ...hintsOf({ code: result.error.code })
+    }
   }
   // Dados pessoais e depois credenciais: as asserções da IA rodam sobre a resposta já mascarada.
   const response = ctx.sanitizer.sanitize({
@@ -825,7 +859,8 @@ async function runAdhoc(
     ...(result.auth && { auth: result.auth }),
     ...(assertions.length && { assertions }),
     ...(select ? selectedBody(response.body, select) : { responseHeaders: response.headers.filter((h) => !TRANSPORT_HEADERS.has(h.name.toLowerCase())), body: cut(response.body) }),
-    ...(response.truncated && { bodyTruncatedBytes: response.sizeBytes })
+    ...(response.truncated && { bodyTruncatedBytes: response.sizeBytes }),
+    ...hintsOf({ status: response.status, response: subject })
   }
 }
 
@@ -1015,6 +1050,7 @@ const executeFlow: McpTool = {
     // Na ordem do fluxo, não na ordem em que os nós terminaram.
     const order = new Map(flow.nodes.map((n, i) => [n.id, i]))
     const v = shownValues(ws, environmentId)
+    const seenHints = new Set<string>()
     const shape = (report: Awaited<ReturnType<typeof runOne>>) => ({
       outcome: report.outcome,
       durationMs: report.durationMs,
@@ -1036,7 +1072,8 @@ const executeFlow: McpTool = {
           ...(r.auth && { auth: r.auth }),
           ...(r.output?.status !== undefined && { httpStatus: r.output.status }),
           ...(r.output && { data: nodePreview(r.output.data, ctx) }),
-          ...(r.logs && { logs: nodePreview(r.logs, ctx) })
+          ...(r.logs && { logs: nodePreview(r.logs, ctx) }),
+          ...(r.hints && { hints: aiHints(r.hints, seenHints, ctx) })
         }))
     })
     const reports = []

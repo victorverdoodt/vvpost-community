@@ -859,6 +859,36 @@ describe('execute_flow', () => {
     }
   })
 
+  it('dica viva: a prévia vem uma vez por chamada, as repetições trazem só o título e a seção', async () => {
+    mkdirSync(join(dir, 'docs'), { recursive: true })
+    writeFileSync(join(dir, 'docs/erros.md'), '# Erros {#erros}\n\n| Status | Causa |\n|---|---|\n| 400 | Pedido inválido: confira o corpo |\n')
+    write('connectors/dicas.connector.vvpost.json', {
+      id: 'dicas',
+      name: 'Dicas',
+      version: '1.0.0',
+      config: { baseUrl: '{{BASE_URL}}' },
+      endpoints: [
+        {
+          id: 'ruim',
+          name: 'Ruim',
+          method: 'POST',
+          path: '/oauth/bad',
+          hints: [{ doc: 'docs/erros.md#erros' }],
+          scenarios: ['a', 'b'].map((id) => ({ id, name: id, assertions: [{ target: 'status', operator: 'equals', expected: 200 }] }))
+        }
+      ]
+    })
+    try {
+      const { data } = await call('execute_dry_run', { connectorId: 'dicas', environmentIds: ['dev'] })
+      const hints = data.results.map((r: { hints?: unknown[] }) => r.hints)
+      expect(hints[0]).toEqual([{ title: '400 · Pedido inválido: confira o corpo', doc: 'docs/erros.md#erros', row: '400 · Pedido inválido: confira o corpo', preview: expect.stringContaining('| 400 |') }])
+      expect(hints[1]).toEqual([{ title: '400 · Pedido inválido: confira o corpo', doc: 'docs/erros.md#erros', row: '400 · Pedido inválido: confira o corpo' }])
+    } finally {
+      rmSync(join(dir, 'connectors/dicas.connector.vvpost.json'))
+      rmSync(join(dir, 'docs/erros.md'))
+    }
+  })
+
   it('os métodos fora da lista permitida não disparam', async () => {
     const onlyGet = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine(), allowMethods: new Set(['GET'] as const) })
     const { data, isError } = await call('execute_flow', { flowId: 'flow.cobranca', environmentId: 'dev' }, onlyGet)

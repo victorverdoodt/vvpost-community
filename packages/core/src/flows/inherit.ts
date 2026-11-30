@@ -314,7 +314,9 @@ export function requestFlowToEndpoint(flow: Flow): Endpoint | string {
     ...(r.requestScripts && { scripts: r.requestScripts }),
     ...(source && { source }),
     ...(flow.scenarios && { scenarios: flow.scenarios }),
-    ...(flow.examples && { examples: flow.examples })
+    ...(flow.examples && { examples: flow.examples }),
+    // O fluxo de requisição tem um nó só: as dicas dele são as do endpoint (sem when.node).
+    ...(flow.hints && { hints: flow.hints.map(({ when, ...h }) => { const { node: _, ...rest } = when ?? {}; return Object.keys(rest).length ? { ...h, when: rest } : h }) })
   }
 }
 
@@ -438,6 +440,7 @@ export function connectorToFlows(connector: Connector, basePath = ''): Connector
       ...(e.requiresAuth !== undefined && { requiresAuth: e.requiresAuth }),
       ...(e.scenarios && { scenarios: e.scenarios }),
       ...(e.examples && { examples: e.examples }),
+      ...(e.hints && { hints: e.hints }),
       ...(e.source && { source: e.source })
     })
   }

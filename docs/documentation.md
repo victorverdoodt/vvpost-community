@@ -197,6 +197,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `c4-element-ambiguous` | hint | An element named after more than one catalog item: say which with `vvpost:bind`. |
 | `doc-stale-since-change` | info | In a Git repository, a page with a diagram bound to the catalog, or an ADR, whose connector or flow changed structure (new or removed endpoint, `baseUrl`, `basePath`, auth, inheritance, what the flow calls) after the page's last commit. The message says what changed. A page with uncommitted changes counts as reviewed; after reviewing, any committed change to the page (for example `<!-- vvpost:revisado 2026-10-26 -->`) clears the warning. |
 | `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |
+| `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
 | `doc-unknown-reference` | warning | In any page (ADRs included), an inline-code reference that no longer exists: `` `connector/endpoint` `` or `` `connector/endpoint/scenario` `` of a connector that exists, or an id with the project's id prefix (`connector.x`) that no connector or flow has. `vvpost validate` already checks `{{> ...}}` directives. |
 
 The finding points to the line in the diagram or page: in the app, the **Lint** panel opens the

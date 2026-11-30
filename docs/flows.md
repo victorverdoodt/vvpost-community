@@ -306,6 +306,12 @@ each case is a row in the matrix; `vvpost run` runs each case in each environmen
 `flow.<id>.<case>`); over MCP, `execute_flow` runs all of them or the `caseId`, and `edit_project` creates and
 deletes cases with `upsertFlowCase` and `deleteFlowCase`. Running the flow in Flow Studio runs it without a case.
 
+## Flow hints
+
+`hints` on the flow links a node's error to a section of the documentation, with the preview in the
+node's result; `when.node` picks the node. The format and the table that finds the row on its own are
+in [tests.md](tests.md#live-hints).
+
 ## Wait node
 
 The `wait` node just waits before moving on: `{ "type": "wait", "wait": { "ms": 5000 } }`. It's

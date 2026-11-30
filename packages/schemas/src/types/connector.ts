@@ -328,6 +328,10 @@ export interface Endpoint {
    * Respostas de exemplo do endpoint: documentação e o que o mock server local devolve.
    */
   examples?: ResponseExample[]
+  /**
+   * Dicas vivas: quando uma resposta deste endpoint casa com o when (num cenário, num fluxo, no Quick Request), o resultado mostra a dica com a prévia da seção da documentação e o link para ela.
+   */
+  hints?: Hint[]
 }
 export interface QueryParams {
   [k: string]: string
@@ -500,6 +504,46 @@ export interface ResponseExample {
    * JSON Schema do corpo desta resposta (o import de OpenAPI preenche). O vvpost validate reprova o exemplo fora dele, e a asserção matchesExample confere a resposta real com o schema do exemplo do mesmo status.
    */
   schema?: Record<string, unknown>
+}
+/**
+ * Dica viva: o texto mora numa seção da documentação (doc), e o when diz em que resultado ela aparece. Sem when, numa seção com tabela, a dica aparece num erro cuja linha está na tabela (uma célula igual ao status, ao código do erro ou a um valor da resposta).
+ */
+export interface Hint {
+  /**
+   * Frase curta mostrada no resultado, ex.: Sem saldo no CotasWeb. Sem title: as células da linha da tabela, ou o título da seção.
+   */
+  title?: string
+  /**
+   * Arquivo Markdown do workspace e a seção, ex.: docs/descontos.md#saldo-insuficiente (o id {#...} do título ou o texto dele).
+   */
+  doc: string
+  /**
+   * Numa seção com tabela: fixa a linha da dica pelo texto de uma célula, em vez de achar pela resposta. A prévia mostra o cabeçalho e só essa linha.
+   */
+  row?: string
+  /**
+   * Quando a dica aparece: todas as condições dadas valem. Sem status, code e assertions, vale a tabela da seção.
+   */
+  when?: {
+    /**
+     * Só nas dicas de um fluxo: o nó (pelo nome) cujo resultado é conferido.
+     */
+    node?: string
+    /**
+     * Status HTTP da resposta, ou uma lista deles.
+     */
+    status?: number | [number, ...number[]]
+    /**
+     * Código do erro, ex.: HTTP_STATUS, TIMEOUT, POLL_TIMEOUT, ASSERTION_FAILED.
+     */
+    code?: string
+    /**
+     * Conferidas na resposta, como as asserções de um cenário (status, body.<caminho>, headers.<nome>).
+     *
+     * @minItems 1
+     */
+    assertions?: [Assertion, ...Assertion[]]
+  }
 }
 /**
  * Spec de onde o conector (e os filhos dele) foi importado. Reimportar a spec dali mescla o que mudou.

@@ -364,6 +364,8 @@ base64. O teste de superfície fica em `test/secret-leaks.test.ts` ([garantias](
   e nome `<cenário> [<ambiente>]`; asserção falha vira `<failure>` com esperado e recebido, e erro
   de requisição vira `<error>`. Nos fluxos, cada nó é um `testcase`: erro vira `<failure>`, nó
   pulado vira `<skipped>`, e os logs do nó vão em `<system-out>`.
+- **Texto**: o cenário ou o nó com erro que casa uma [dica viva](tests.pt-BR.md#dicas-vivas) ganha a linha
+  `dica: <título> (<página>#<âncora>)`; no JSON, a dica vai em `hints`, com a prévia.
 - **JSON** (`version: 1`): `outcome` (`passed`, `failed`, `error` ou `canceled`), os totais, os
   ambientes, os relatórios de cenários e de fluxos no mesmo formato que o app mostra
   (`ScenarioRunReport` e `FlowRunReport` de `src/shared/ipc.ts`) e os arquivos ignorados.

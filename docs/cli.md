@@ -364,6 +364,8 @@ base64. The surface test lives in `test/secret-leaks.test.ts` ([guarantees](secu
   and name `<scenario> [<environment>]`; a failed assertion becomes a `<failure>` with expected and actual, and a request
   error becomes an `<error>`. In flows, each node is a `testcase`: an error becomes `<failure>`, a skipped
   node becomes `<skipped>`, and the node's logs go in `<system-out>`.
+- **Text**: a scenario or node whose error matches a [live hint](tests.md#live-hints) gets the line
+  `dica: <title> (<page>#<anchor>)`; in the JSON, the hint goes in `hints`, with the preview.
 - **JSON** (`version: 1`): `outcome` (`passed`, `failed`, `error` or `canceled`), the totals, the
   environments, the scenario and flow reports in the same format the app shows
   (`ScenarioRunReport` and `FlowRunReport` from `src/shared/ipc.ts`) and the skipped files.

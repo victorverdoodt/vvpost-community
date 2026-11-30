@@ -3,6 +3,7 @@ import type { FlowCase, FlowRunReport } from '@shared/ipc'
 import { Badge, Button, ErrorNotice, Field, InspectorSection, OutcomeCell, cx, failureKind, FAILURE_SHORT, formatMs } from '../../design-system'
 import { describeAssertion } from './ScenarioDetail'
 import { failingNode, flowChecks, flowOutcome, rowName, type TestFlow } from './flows'
+import { HintList } from './Hints'
 
 /** Marca de fluxo na lista e na matriz, no lugar do método de um endpoint: vários nós, roda inteiro. */
 export function FlowBadge(props: { className?: string }) {
@@ -50,7 +51,8 @@ export function flowCellTitle(report: FlowRunReport): string {
   const node = failingNode(report)
   if (!node && report.case?.failures.length) return `Caso ${report.case.name}: ${report.case.failures.join('; ')}`
   if (!node) return `Passou: ${report.results.length} nós em ${formatMs(report.durationMs)}`
-  return `${node.name}: ${node.error?.code ?? 'erro'}${node.error?.message ? `: ${node.error.message}` : ''}`
+  const hint = report.results.flatMap((r) => r.hints ?? [])[0]
+  return `${node.name}: ${node.error?.code ?? 'erro'}${node.error?.message ? `: ${node.error.message}` : ''}${hint ? ` · dica: ${hint.title}` : ''}`
 }
 
 /**
@@ -210,6 +212,7 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
                 </span>
               )}
               {r.reason && <span className="text-muted">{r.reason}</span>}
+              <HintList hints={r.hints} className="mt-1" />
             </li>
           )
         })}

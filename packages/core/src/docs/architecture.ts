@@ -82,6 +82,7 @@ export type DriftCode =
   | 'doc-unknown-reference'
   | 'doc-stale-since-change'
   | 'doc-code-map'
+  | 'hint-doc-missing'
 
 /** Correção de um item de drift, em linhas do arquivo de antes (a partir de 1). */
 export interface DriftFix {

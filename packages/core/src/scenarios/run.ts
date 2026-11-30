@@ -1,4 +1,4 @@
-import type { Endpoint, ResponseExample, Scenario } from '@vvpost/schemas'
+import type { Endpoint, Hint, ResponseExample, Scenario } from '@vvpost/schemas'
 import type { HttpResult, ScenarioResult, ScenarioRunInput, ScenarioRunReport } from '../types'
 import type { AuthEngine } from '../connectors/auth'
 import { ConfigError } from '../connectors/errors'
@@ -13,6 +13,7 @@ import { iterationValues, MAX_DATA_ROWS } from './data'
 import { buildScenarioRequest } from './request'
 import { accessCheckScenario, ACCESS_CHECK_ID } from './access'
 import { sendWithScripts, stepsFor } from '../flows/scripted-send'
+import { loadHintDocs, matchHints, type HintDocs } from '../hints'
 
 /** Requisições do lote em paralelo. Baixo de propósito: não é teste de carga, e a ordem fica legível nos logs da API. */
 export const SCENARIO_CONCURRENCY = 4
@@ -28,6 +29,8 @@ export interface ScenarioRunContext {
   guard?: RequestGuard
   /** Carrega os plugins ligados; só é chamado se um endpoint do lote usa adapter de plugin. */
   plugins?: () => Promise<FlowPluginRunner>
+  /** As seções da documentação das dicas dos endpoints, lidas no começo da execução. */
+  hintDocs?: HintDocs
 }
 
 interface Job {
@@ -84,6 +87,8 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
     if (err instanceof ConfigError) return report([], { error: err.message })
     throw err
   }
+  const hinted = endpoints.flatMap((e) => e.hints ?? [])
+  if (hinted.length) ctx = { ...ctx, hintDocs: await loadHintDocs(ctx.workspace.dir, hinted) }
   const environmentIds = input.environmentIds?.length ? input.environmentIds : ['']
   const missingEnv = environmentIds.find((id) => id && !ctx.workspace.environments.has(id))
   if (missingEnv) return report([], { error: `ambiente "${missingEnv}" não existe no workspace` })
@@ -263,7 +268,7 @@ async function runOne(
   }
   if (endpoint.plugin) {
     base.requestId = id
-    return evaluate(base, { method: endpoint.method, url: endpoint.path }, scenario, environmentId, await runPluginScenario(id, connectorId, job, ctx, extra), job.iteration?.values, endpoint.examples)
+    return evaluate(base, { method: endpoint.method, url: endpoint.path }, scenario, environmentId, await runPluginScenario(id, connectorId, job, ctx, extra), job.iteration?.values, endpoint.examples, endpoint.hints, ctx.hintDocs)
   }
   let built
   try {
@@ -300,7 +305,7 @@ async function runOne(
       ? await sendWithScripts(input, { ...headless, ...(ctx.plugins && { plugins: await ctx.plugins() }) }, options)
       : null
   const result = scripted ?? (await sendHeadless(input, headless, options))
-  return evaluate(base, request, scenario, environmentId, result, job.iteration?.values, endpoint.examples)
+  return evaluate(base, request, scenario, environmentId, result, job.iteration?.values, endpoint.examples, endpoint.hints, ctx.hintDocs)
 }
 
 /** Endpoint com plugin: a config do endpoint com overrides.config por cima (null tira o campo), pelo adapter. */
@@ -340,9 +345,12 @@ function evaluate(
   environmentId: string,
   result: HttpResult,
   data?: Readonly<Record<string, string>>,
-  examples?: readonly ResponseExample[]
+  examples?: readonly ResponseExample[],
+  hintList?: readonly Hint[],
+  hintDocs?: HintDocs
 ): ScenarioResult {
   if (!result.ok) {
+    const hints = matchHints(hintList, { code: result.error.code }, hintDocs)
     return {
       ...base,
       outcome: 'error',
@@ -350,11 +358,13 @@ function evaluate(
       durationMs: result.timings.totalMs,
       error: result.error,
       ...(result.auth && { auth: result.auth }),
-      assertions: []
+      assertions: [],
+      ...(hints.length && { hints })
     }
   }
   const { response } = result
   const subject = toSubject(response)
+  const hints = matchHints(hintList, { status: response.status, response: subject }, hintDocs)
   // Expectativa por ambiente: uma asserção com environments só vale neles.
   const assertions = scenario.assertions
     .filter((a) => !a.environments || a.environments.includes(environmentId))
@@ -382,7 +392,8 @@ function evaluate(
     assertions,
     ...(Object.keys(captures).length && { captures }),
     bodyPreview: response.body.length > BODY_PREVIEW_CHARS ? `${response.body.slice(0, BODY_PREVIEW_CHARS)}…` : response.body,
-    responseHeaders: response.headers
+    responseHeaders: response.headers,
+    ...(hints.length && { hints })
   }
 }
 

@@ -342,6 +342,16 @@ export interface AssertionResult extends ScenarioAssertion {
   message: string
 }
 
+/** Uma dica viva que casou com um resultado: o título e a seção da documentação (arquivo.md#seção). */
+export interface HintMatch {
+  title: string
+  doc: string
+  /** A linha da tabela que casou (as células), quando a seção tem uma tabela. */
+  row?: string
+  /** Prévia em Markdown: o cabeçalho e a linha da tabela, ou a seção (cortada). */
+  preview?: string
+}
+
 export interface ScenarioResult {
   endpointId: string
   scenarioId: string
@@ -368,6 +378,8 @@ export interface ScenarioResult {
   /** Começo do corpo da resposta, para o detalhe da célula. */
   bodyPreview?: string
   responseHeaders?: HttpHeader[]
+  /** Dicas vivas do endpoint (endpoint.hints) que casaram com o resultado. */
+  hints?: HintMatch[]
 }
 
 export interface ScenarioRunReport {
@@ -450,6 +462,8 @@ export interface FlowNodeResult {
   reason?: string
   /** Testes dos scripts do endpoint e do conector que rodaram em volta do nó de requisição. */
   tests?: ScriptTestResult[]
+  /** Dicas vivas (do endpoint do nó e do fluxo) que casaram com o resultado do nó. */
+  hints?: HintMatch[]
 }
 
 export type FlowRunEvent =

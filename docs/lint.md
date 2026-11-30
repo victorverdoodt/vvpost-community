@@ -45,6 +45,7 @@ the team's ruleset can change it.
 | `c4-relation-missing` | warning | A flow's element without a relation to a connector the flow calls. |
 | `c4-relation-unknown-element` | warning | A `Rel` with an alias the diagram doesn't declare. |
 | `doc-code-map` | warning | A copy of the code map (`<!-- vvpost:codemap <folder> -->`) in a page or in the root `AGENTS.md`/`CLAUDE.md` that doesn't match the folder's areas and files. |
+| `hint-doc-missing` | warning | A hint (`hints` on an endpoint or flow) whose page or anchor doesn't exist: the hint would have no preview and no target. |
 | `doc-unknown-reference` | warning | A page that cites, in inline code, an endpoint, scenario, connector or flow that no longer exists. |
 | `c4-relation-stale` | info | A flow's relation to a connector it no longer calls. |
 | `doc-stale-since-change` | info | An architecture page (a diagram bound to the catalog, or an ADR) whose connector or flow changed structure after the page's last commit, according to Git history. |
@@ -114,7 +115,7 @@ the rule off until someone extends with `all`. `aliases` works as in Spectral
 | `$.docs[*]` | A `.md` page in `docs/` (excluding `docs/export`): `file`, `title`, `headings`, `text`, `directives`, `references.connectors`, `references.endpoints` |
 | `$.diagrams[*]` | An architecture diagram in `docs/` (C4, or a flowchart and `architecture-beta` with `%% vvpost:`) (a ` ```mermaid ` block or `.mmd`): `file`, `line`, `type`, `title`, `elements` (`alias`, `macro`, `kind`, `external`, `label`, `technology`, `description`, `parent`, `line`), `relations` (`from`, `to`, `label`, `technology`, `line`), `bindings`, `covers`, `ignores` |
 | `$.auth[*]` | Each connector's auth with inheritance: `connector`, `auth` (the type, or `null`), `from`, `authHeader`, and per endpoint (`id`) the `credentialHeaders` it sends on its own, including those of its scenarios (`scenarios[].credentialHeaders`); the `connector-auth-consistent` rule reads from here with the `authConsistency` function |
-| `$.drift[*]` | Divergence between the documentation and the catalog: `code`, `message`, `hint`, `file`, `line` (the `c4-*`, `doc-unknown-reference`, `doc-code-map` and `doc-stale-since-change` rules read from here with the `drift` function) |
+| `$.drift[*]` | Divergence between the documentation and the catalog: `code`, `message`, `hint`, `file`, `line` (the `c4-*`, `doc-unknown-reference`, `doc-code-map`, `doc-stale-since-change` and `hint-doc-missing` rules read from here with the `drift` function) |
 | `$.tokens[*]` | A [brand](brand.md) token: `name`, `type`, `value` (resolved, as text: `#bd948a`, `8px`), `modes`, `description`, `file`, `line` |
 | `$.brand[*]` | A brand finding: `code`, `message`, `hint`, `file`, `line`, `label`, `token` (the `tokens-*` and `brand-*` rules read from here with the `drift` function) |
 

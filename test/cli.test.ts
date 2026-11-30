@@ -312,6 +312,32 @@ describe('vvpost run', () => {
     expect(junit).toMatch(/name="caso Pago"[^>]*>\s*<failure/)
   })
 
+  it('dica viva: o erro que cai numa linha da tabela da doc mostra a dica no cenário e no nó do fluxo', async () => {
+    put('docs/cobranca.md', '# Cobrança\n\n## Erros {#erros}\n\n| Código | Causa | O que fazer |\n|---|---|---|\n| `INVALID_AMOUNT` | Valor zerado ou negativo | Mande amount > 0 |\n| SALDO | Sem saldo | Ponha saldo no cotawebs |\n')
+    const connector = JSON.parse(readFileSync(join(workspace, 'connectors/billing.connector.vvpost.json'), 'utf8'))
+    connector.endpoints[0].hints = [{ doc: 'docs/cobranca.md#erros' }]
+    connector.endpoints[0].scenarios[1].assertions = [{ target: 'status', operator: 'equals', expected: 200 }]
+    put('connectors/billing.connector.vvpost.json', connector)
+    put('flows/charge.flow.vvpost.json', {
+      id: 'flow.charge',
+      name: 'Charge',
+      nodes: [{ id: 'charge', name: 'Charge', type: 'request', request: { connector: 'billing', endpoint: 'charge', body: { amount: 0 } } }],
+      edges: [],
+      hints: [
+        { doc: 'docs/cobranca.md#erros', title: 'Confira o valor do pedido', when: { node: 'Charge', status: 400 } }
+      ]
+    })
+    const r = await cli(['run', '--env', 'dev', '--json', 'out/dica.json'])
+    expect(r.code).toBe(1)
+    const lines = r.stdout.split('\n').filter((l) => l.includes('dica: INVALID_AMOUNT · Valor zerado ou negativo · Mande amount > 0 (docs/cobranca.md#erros)'))
+    expect(lines).toHaveLength(2)
+    expect(r.stdout).not.toContain('cotawebs')
+    expect(r.stdout).toContain('dica: Confira o valor do pedido (docs/cobranca.md#erros)')
+    const report = JSON.parse(readFileSync(join(root, 'out/dica.json'), 'utf8'))
+    expect(report.flows[0].report.results[0].hints[0]).toMatchObject({ doc: 'docs/cobranca.md#erros', row: 'INVALID_AMOUNT · Valor zerado ou negativo · Mande amount > 0' })
+    expect(report.flows[0].report.results[0].hints[0].preview).toContain('| Código | Causa | O que fazer |')
+  })
+
   it('erros de uso saem com 2 e dizem o que existe', async () => {
     const env = await cli(['run', '--env', 'prod'])
     expect(env.code).toBe(2)
