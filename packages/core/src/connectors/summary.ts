@@ -3,9 +3,12 @@ import type { CatalogConnector, ConnectorCatalog, HttpMethod } from '../types'
 import { joinPath, resolveConnector } from './resolve'
 import { isProtectedEnvironment } from '../policy/protected'
 import { environmentValues, type LoadedWorkspace } from './workspace'
+import { namesInScripts, referencedVariables } from './references'
 
 /** O que o renderer vê do workspace: modelos com {{VAR}}, nunca valores de segredo. */
 export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
+  // Nomes de todos os ambientes: um script cita a variável pelo nome, não por {{VAR}}.
+  const names = new Set([...ws.environments.values()].flatMap((e) => Object.keys(e.variables)))
   const connectors: CatalogConnector[] = [...ws.connectors.values()].map((raw) => {
     try {
       const c = resolveConnector(raw.id, ws.connectors)
@@ -22,6 +25,7 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
         headers: Object.entries(c.headers).map(([name, value]) => ({ name, value })),
         auth: c.auth && { type: c.auth.config.type, from: c.auth.from, summary: describeAuth(c.auth.config) },
         tlsFrom: c.tls?.from,
+        ...usedVariables(c, names),
         ...(c.scripts.length && { scripts: c.scripts }),
         endpoints: c.endpoints.map((e) => ({
           id: e.id,
@@ -66,6 +70,17 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
     issues: ws.issues,
     ...(flowFiles.length && { flowFiles }),
     ...(legacy && { legacy })
+  }
+}
+
+/** O que o conector usa do ambiente, para o Quick Request avisar só dos segredos que a requisição precisa. */
+function usedVariables(c: ReturnType<typeof resolveConnector>, names: ReadonlySet<string>): Pick<CatalogConnector, 'variables' | 'authVariables'> {
+  const variables = referencedVariables([c.baseUrl ?? '', c.basePath, c.headers, c.tls?.config ?? {}])
+  namesInScripts(c.scripts.flatMap((s) => [s.pre, s.post]), names, variables)
+  const auth = c.auth ? referencedVariables(c.auth.config) : new Set<string>()
+  return {
+    ...(variables.size && { variables: [...variables].sort() }),
+    ...(auth.size && { authVariables: [...auth].sort() })
   }
 }
 

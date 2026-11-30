@@ -3,6 +3,7 @@ import { resolveUrl } from './connectors/auth'
 import { resolveConnector, type ResolvedConnector } from './connectors/resolve'
 import { environmentValues, type LoadedWorkspace } from './connectors/workspace'
 import { proxyFor, type ProxyConfig } from './http/proxy'
+import { referencedVariables } from './connectors/references'
 
 /**
  * Prontidão (docs/readiness.md): o que impede o workspace de rodar alguma coisa, de uma vez só.
@@ -70,21 +71,7 @@ export interface ReadinessOptions {
 const REF = /\{\{\s*([^{}]+?)\s*\}\}/g
 const DEFAULT_TIMEOUT_MS = 3000
 
-/** Nomes de variáveis de um valor (strings, listas e objetos); dinâmicas ($uuid, $token) ficam de fora, $totp:VAR vale VAR. */
-export function referencedVariables(value: unknown, into = new Set<string>()): Set<string> {
-  if (typeof value === 'string') {
-    for (const m of value.matchAll(REF)) {
-      const name = m[1]!.trim()
-      if (name.startsWith('$totp:')) into.add(name.slice('$totp:'.length).trim())
-      else if (!name.startsWith('$')) into.add(name)
-    }
-  } else if (Array.isArray(value)) {
-    for (const v of value) referencedVariables(v, into)
-  } else if (value && typeof value === 'object') {
-    for (const v of Object.values(value)) referencedVariables(v, into)
-  }
-  return into
-}
+export { referencedVariables }
 
 function fill(text: string, values: ReadonlyMap<string, string>): string | undefined {
   let missing = false
