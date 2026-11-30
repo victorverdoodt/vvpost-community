@@ -12,6 +12,7 @@ import { separator, useContextMenu, type ContextMenuEntries } from '../navigatio
 import { parseCookies, suggestedFileName } from './body'
 import type { JsonValueActions } from './JsonValueMenu'
 import { ScriptReport, scriptTabLabel } from './ScriptReport'
+import { t } from '../../i18n'
 
 const ResponseBody = /* @__PURE__ */ lazy(() => import('./ResponseBody'))
 
@@ -58,27 +59,27 @@ export function ResponseViewer(props: {
     if (!result?.ok) return props.menu?.() ?? []
     const r = result.response
     const copy = (text: string, what: string) =>
-      void navigator.clipboard.writeText(text).then(() => notify(`${what} na área de transferência.`, 'success'))
+      void navigator.clipboard.writeText(text).then(() => notify(t('{what} na área de transferência.', { what }), 'success'))
     const selection = window.getSelection()?.toString()
     return [
-      selection && { id: 'copy-selection', label: 'Copiar a seleção', icon: <Copy size={14} aria-hidden />, run: () => copy(selection, 'Seleção copiada') },
+      selection && { id: 'copy-selection', label: t('Copiar a seleção'), icon: <Copy size={14} aria-hidden />, run: () => copy(selection, t('Seleção copiada')) },
       selection && separator,
-      { id: 'copy-body', label: 'Copiar o corpo', icon: <Copy size={14} aria-hidden />, disabled: !r.body, run: () => copy(r.body, 'Corpo copiado') },
+      { id: 'copy-body', label: t('Copiar o corpo'), icon: <Copy size={14} aria-hidden />, disabled: !r.body, run: () => copy(r.body, 'Corpo copiado') },
       {
         id: 'copy-headers',
-        label: 'Copiar os headers',
+        label: t('Copiar os headers'),
         icon: <FileJson size={14} aria-hidden />,
         run: () => copy(r.headers.map((h) => `${h.name}: ${h.value}`).join('\n'), 'Headers copiados')
       },
       {
         id: 'copy-status',
-        label: 'Copiar status e tempo',
+        label: t('Copiar status e tempo'),
         icon: <Timer size={14} aria-hidden />,
         run: () => copy(`${r.status} ${r.statusText} · ${formatMs(r.timings.totalMs)} · ${formatBytes(r.sizeBytes)}`, 'Status copiado')
       },
       {
         id: 'save',
-        label: 'Salvar em arquivo…',
+        label: t('Salvar em arquivo…'),
         icon: <Download size={14} aria-hidden />,
         run: () =>
           void window.vvpost
@@ -88,20 +89,20 @@ export function ResponseViewer(props: {
               encoding: r.bodyBase64 !== undefined ? 'base64' : 'utf8'
             })
             .then((s) => {
-              if (s.ok) notify(`Resposta salva em ${s.path}`, 'success')
-              else if (s.reason === 'error') notify(`Não deu para salvar: ${s.message}`, 'danger')
+              if (s.ok) notify(t('Resposta salva em {path}', { path: s.path }), 'success')
+              else if (s.reason === 'error') notify(t('Não deu para salvar: {message}', { message: s.message }), 'danger')
             })
       },
       ...(props.menu ? [separator, ...props.menu()] : [])
     ]
   }
-  const menu = ctx.bind('Resposta', panelEntries)
+  const menu = ctx.bind(t('Resposta'), panelEntries)
 
   if (!result) {
     return (
       <EmptyState
-        title={props.pending ? 'Enviando…' : 'Sem resposta ainda'}
-        description={props.pending ? undefined : (props.emptyHint ?? 'A resposta aparecerá aqui.')}
+        title={props.pending ? t('Enviando…') : t('Sem resposta ainda')}
+        description={props.pending ? undefined : (props.emptyHint ?? t('A resposta aparecerá aqui.'))}
       />
     )
   }
@@ -115,7 +116,7 @@ export function ResponseViewer(props: {
           {props.meta}
         </div>
         <ErrorNotice
-          title={result.error.code === 'ABORTED' ? 'Requisição cancelada' : 'Falha ao executar a requisição'}
+          title={result.error.code === 'ABORTED' ? t('Requisição cancelada') : t('Falha ao executar a requisição')}
           code={result.error.code}
           message={result.error.message}
           location={props.errorLocation}
@@ -128,12 +129,12 @@ export function ResponseViewer(props: {
   }
 
   const { response } = result
-  const t = response.timings
+  const timing = response.timings
   const steps = [
     ...(props.timeline ?? []),
-    { label: 'Primeiro byte (TTFB)', ms: t.ttfbMs },
-    { label: 'Download', ms: t.downloadMs },
-    { label: 'Total', ms: t.totalMs }
+    { label: t('Primeiro byte (TTFB)'), ms: timing.ttfbMs },
+    { label: t('Download'), ms: timing.downloadMs },
+    { label: t('Total'), ms: timing.totalMs }
   ]
   const max = Math.max(...steps.map((s) => s.ms), 1)
   const cookies = parseCookies(response.headers)
@@ -142,21 +143,21 @@ export function ResponseViewer(props: {
 
   return (
     <section
-      aria-label="Resposta"
+      aria-label={t('Resposta')}
       className={`flex min-h-0 flex-1 flex-col ${props.pending ? 'opacity-60' : ''}`}
       {...menu}
     >
       {ctx.menu}
       <Tabs
-        label="Resposta"
+        label={t('Resposta')}
         variant="segmented"
         value={shown}
         onChange={setTab}
         tabs={[
-          { id: 'body', label: props.bodyLabel ?? 'Resposta' },
-          { id: 'cookies', label: `Cookies (${cookies.length})` },
-          { id: 'headers', label: `Headers (${response.headers.length})` },
-          { id: 'timeline', label: 'Timeline' },
+          { id: 'body', label: props.bodyLabel ?? t('Resposta') },
+          { id: 'cookies', label: t('Cookies ({length})', { length: cookies.length }) },
+          { id: 'headers', label: t('Headers ({length})', { length: response.headers.length }) },
+          { id: 'timeline', label: t('Timeline') },
           ...(result.scripts ? [{ id: 'tests' as const, label: scriptTabLabel(result.scripts) }] : [])
         ]}
         right={
@@ -166,9 +167,9 @@ export function ResponseViewer(props: {
             </Badge>
             <span
               className="whitespace-nowrap font-mono text-xs text-muted"
-              title={`TTFB ${formatMs(t.ttfbMs)} · download ${formatMs(t.downloadMs)}`}
+              title={t('TTFB {ms} · download {ms2}', { ms: formatMs(timing.ttfbMs), ms2: formatMs(timing.downloadMs) })}
             >
-              {formatMs(t.totalMs)}
+              {formatMs(timing.totalMs)}
             </span>
             <span className="whitespace-nowrap font-mono text-xs text-muted">{formatBytes(response.sizeBytes)}</span>
             {props.meta && <span className="truncate text-xs">{props.meta}</span>}
@@ -188,7 +189,7 @@ export function ResponseViewer(props: {
       {shown === 'cookies' &&
         (cookies.length ? (
           <div className="min-h-0 flex-1 overflow-auto">
-            <table className={table.root} aria-label="Cookies da resposta">
+            <table className={table.root} aria-label={t('Cookies da resposta')}>
               <thead className={table.head}>
                 <tr>
                   {['Nome', 'Valor', 'Domain', 'Path', 'Expira', 'HttpOnly', 'Secure', 'SameSite'].map((h) => (
@@ -205,9 +206,9 @@ export function ResponseViewer(props: {
                     <td className={`${table.td} break-all`}>{c.value}</td>
                     <td className={table.td}>{c.domain ?? ''}</td>
                     <td className={table.td}>{c.path ?? ''}</td>
-                    <td className={table.td}>{c.expires ?? (c.maxAge !== undefined ? `max-age ${c.maxAge}` : 'Sessão')}</td>
-                    <td className={table.td}>{c.httpOnly ? 'sim' : 'não'}</td>
-                    <td className={table.td}>{c.secure ? 'sim' : 'não'}</td>
+                    <td className={table.td}>{c.expires ?? (c.maxAge !== undefined ? t('max-age {maxAge}', { maxAge: c.maxAge }) : t('Sessão'))}</td>
+                    <td className={table.td}>{c.httpOnly ? t('sim') : t('não')}</td>
+                    <td className={table.td}>{c.secure ? t('sim') : t('não')}</td>
                     <td className={table.td}>{c.sameSite ?? ''}</td>
                   </tr>
                 ))}
@@ -215,7 +216,7 @@ export function ResponseViewer(props: {
             </table>
           </div>
         ) : (
-          <EmptyState title="Sem cookies" description="A resposta não trouxe nenhum Set-Cookie." />
+          <EmptyState title={t('Sem cookies')} description={t('A resposta não trouxe nenhum Set-Cookie.')} />
         ))}
       {shown === 'headers' && (
         <table className="w-full font-mono text-xs">

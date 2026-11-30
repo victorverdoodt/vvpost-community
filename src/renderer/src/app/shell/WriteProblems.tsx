@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useToast } from '../../design-system'
+import { t } from '../../i18n'
 
 /**
  * Aviso depois de uma gravação do app que deixou o projeto com um problema que o `vvpost validate`
@@ -12,7 +13,7 @@ export function WriteProblems() {
     () =>
       window.vvpost.onWriteProblems((problems) => {
         const more = problems.length > 1 ? ` (e mais ${problems.length - 1})` : ''
-        notify(`Esta mudança deixou um problema que o vvpost validate reprova: ${problems[0]}${more}`, 'warning')
+        notify(t('Esta mudança deixou um problema que o vvpost validate reprova: {x1}{more}', { x1: problems[0], more }), 'warning')
       }),
     [notify]
   )

@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Plus, Trash2, Wand2 } from 'lucide-react'
 import { BODY_FIELD_TYPES, inferBodySchema, type BodyFieldType } from '@vvpost/core/connectors/body-schema'
 import { cx } from '../cx'
 import { Button, controlClass, IconButton } from '../primitives/Button'
+import { t } from '../../i18n'
 
 type Schema = Record<string, unknown>
 const isRecord = (v: unknown): v is Schema => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -61,26 +62,26 @@ export function SchemaBuilder(props: {
     props.onChange(empty ? undefined : next)
   }
   return (
-    <div role="group" aria-label={props.label ?? 'Campos do corpo'} className="flex flex-col gap-2 text-xs">
+    <div role="group" aria-label={props.label ?? t('Campos do corpo')} className="flex flex-col gap-2 text-xs">
       {rootIsObject ? (
         <Properties schema={root ?? { type: 'object', properties: {} }} onChange={set} depth={0} prefix="" />
       ) : (
-        <p className="text-muted">O schema do corpo não é um objeto (é uma lista ou uma referência): edite no JSON Schema.</p>
+        <p className="text-muted">{t('O schema do corpo não é um objeto (é uma lista ou uma referência): edite no JSON Schema.')}</p>
       )}
       <div className="flex flex-wrap gap-2">
         {canInfer && (
           <Button
             size="sm"
             variant="secondary"
-            title="Cria os campos pelos valores do corpo padrão: tipos e formatos de data e e-mail, nenhum obrigatório"
+            title={t('Cria os campos pelos valores do corpo padrão: tipos e formatos de data e e-mail, nenhum obrigatório')}
             onClick={() => props.onChange(inferBodySchema(body))}
           >
-            <Wand2 {...icon} /> {root ? 'Gerar de novo do corpo padrão' : 'Gerar do corpo padrão'}
+            <Wand2 {...icon} /> {root ? t('Gerar de novo do corpo padrão') : t('Gerar do corpo padrão')}
           </Button>
         )}
         {root && (
           <Button size="sm" variant="ghost" onClick={() => props.onChange(undefined)}>
-            <Trash2 {...icon} /> Tirar o schema
+            <Trash2 {...icon} />{' '}{t('Tirar o schema')}
           </Button>
         )}
       </div>
@@ -116,7 +117,7 @@ function Properties(props: { schema: Schema; onChange: (next: Schema) => void; d
   }
   return (
     <div className={cx('flex flex-col gap-1.5', props.depth > 0 && 'border-l border-border-subtle pl-3')}>
-      {names.length === 0 && props.depth === 0 && <p className="text-muted">Nenhum campo ainda.</p>}
+      {names.length === 0 && props.depth === 0 && <p className="text-muted">{t('Nenhum campo ainda.')}</p>}
       {names.map((name) => (
         <FieldRow
           key={name}
@@ -146,7 +147,7 @@ function Properties(props: { schema: Schema; onChange: (next: Schema) => void; d
       ))}
       <button
         type="button"
-        aria-label={props.prefix ? `Adicionar campo em ${props.prefix.replace(/\.$/, '')}` : 'Adicionar campo'}
+        aria-label={props.prefix ? t('Adicionar campo em {x1}', { x1: props.prefix.replace(/\.$/, '') }) : t('Adicionar campo')}
         onClick={add}
         className="flex items-center gap-1 self-start rounded px-1 py-0.5 text-muted hover:bg-elevated hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
       >
@@ -175,7 +176,7 @@ function FieldRow(props: {
   const hasMore = s['enum'] !== undefined || s['format'] !== undefined
   const [more, setMore] = useState(hasMore)
   const nameProblem =
-    !name.trim() ? 'o nome não pode ficar vazio' : name !== props.name && props.taken.includes(name) ? `já existe o campo ${name}` : null
+    !name.trim() ? t('o nome não pode ficar vazio') : name !== props.name && props.taken.includes(name) ? t('já existe o campo {name}', { name }) : null
   const set = (patch: Schema) => {
     const next: Schema = { ...s, ...patch }
     for (const [k, v] of Object.entries(next)) if (v === undefined) delete next[k]
@@ -188,14 +189,14 @@ function FieldRow(props: {
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-1.5">
         {type ? (
-          <IconButton label={more ? `Menos opções de ${path}` : `Mais opções de ${path}`} onClick={() => setMore(!more)}>
+          <IconButton label={more ? t('Menos opções de {path}', { path }) : t('Mais opções de {path}', { path })} onClick={() => setMore(!more)}>
             {more ? <ChevronDown {...icon} /> : <ChevronRight {...icon} />}
           </IconButton>
         ) : (
           <span className="w-6" />
         )}
         <input
-          aria-label={`Nome do campo ${path}`}
+          aria-label={t('Nome do campo {path}', { path })}
           className={cx(input, 'w-36 font-mono', nameProblem && 'border-danger')}
           value={name}
           title={nameProblem ?? undefined}
@@ -206,7 +207,7 @@ function FieldRow(props: {
         />
         {type ? (
           <select
-            aria-label={`Tipo de ${path}`}
+            aria-label={t('Tipo de {path}', { path })}
             className={cx(input, 'w-24')}
             value={type}
             onChange={(e) => props.onChange(withType(s, e.target.value as BodyFieldType))}
@@ -218,18 +219,18 @@ function FieldRow(props: {
             ))}
           </select>
         ) : (
-          <span className="w-24 text-muted" title="Schema com $ref, oneOf ou sem tipo: edite no JSON Schema">
-            avançado
+          <span className="w-24 text-muted" title={t('Schema com $ref, oneOf ou sem tipo: edite no JSON Schema')}>
+            {t('avançado')}
           </span>
         )}
         {type === 'array' && (
           <select
-            aria-label={`Tipo dos itens de ${path}`}
+            aria-label={t('Tipo dos itens de {path}', { path })}
             className={cx(input, 'w-28')}
             value={itemType ?? ''}
             onChange={(e) => set({ items: withType(items ?? {}, e.target.value as BodyFieldType) })}
           >
-            {!itemType && <option value="">avançado</option>}
+            {!itemType && <option value="">{t('avançado')}</option>}
             {BODY_FIELD_TYPES.filter((t) => t !== 'array').map((t) => (
               <option key={t} value={t}>
                 de {TYPE_LABEL[t]}
@@ -238,17 +239,17 @@ function FieldRow(props: {
           </select>
         )}
         <label className="flex items-center gap-1 text-muted">
-          <input type="checkbox" aria-label={`${path} obrigatório`} checked={props.required} onChange={(e) => props.onRequired(e.target.checked)} />
-          obrigatório
+          <input type="checkbox" aria-label={t('{path} obrigatório', { path })} checked={props.required} onChange={(e) => props.onRequired(e.target.checked)} />
+          {t('obrigatório')}
         </label>
         <input
-          aria-label={`Descrição de ${path}`}
-          placeholder="descrição"
+          aria-label={t('Descrição de {path}', { path })}
+          placeholder={t('descrição')}
           className={cx(input, 'min-w-24 flex-1 basis-24')}
           value={typeof s['description'] === 'string' ? s['description'] : ''}
           onChange={(e) => set({ description: e.target.value || undefined })}
         />
-        <IconButton label={`Remover o campo ${path}`} onClick={props.onRemove}>
+        <IconButton label={t('Remover o campo {path}', { path })} onClick={props.onRemove}>
           <Trash2 {...icon} />
         </IconButton>
       </div>
@@ -279,7 +280,7 @@ function MoreOptions(props: { path: string; schema: Schema; type: BodyFieldType;
   }
   const limit = (key: string, label: string) => (
     <input
-      aria-label={`${label} de ${path}`}
+      aria-label={t('{label} de {path}', { label, path })}
       placeholder={label}
       inputMode="numeric"
       className={cx(input, 'w-20')}
@@ -294,8 +295,8 @@ function MoreOptions(props: { path: string; schema: Schema; type: BodyFieldType;
     <div className="ml-7 flex flex-wrap items-center gap-1.5">
       {(type === 'string' || numeric) && (
         <input
-          aria-label={`Valores aceitos de ${path}`}
-          placeholder="valores aceitos, separados por vírgula (enum)"
+          aria-label={t('Valores aceitos de {path}', { path })}
+          placeholder={t('valores aceitos, separados por vírgula (enum)')}
           className={cx(input, 'flex-1 basis-56 font-mono')}
           value={values}
           spellCheck={false}
@@ -306,14 +307,14 @@ function MoreOptions(props: { path: string; schema: Schema; type: BodyFieldType;
       )}
       {type === 'string' && (
         <select
-          aria-label={`Formato de ${path}`}
+          aria-label={t('Formato de {path}', { path })}
           className={cx(input, 'w-28')}
           value={typeof s['format'] === 'string' ? s['format'] : ''}
           onChange={(e) => props.set({ format: e.target.value || undefined })}
         >
           {FORMATS.map((f) => (
             <option key={f} value={f}>
-              {f || 'sem formato'}
+              {f || t('sem formato')}
             </option>
           ))}
           {typeof s['format'] === 'string' && !FORMATS.includes(s['format'] as (typeof FORMATS)[number]) && (
@@ -333,8 +334,8 @@ function MoreOptions(props: { path: string; schema: Schema; type: BodyFieldType;
           {limit('maxLength', 'máx. caracteres')}
         </>
       )}
-      {type === 'boolean' && <span className="text-muted">Sem outras opções para booleano.</span>}
-      {(type === 'object' || type === 'array') && <span className="text-muted">Os campos ficam abaixo.</span>}
+      {type === 'boolean' && <span className="text-muted">{t('Sem outras opções para booleano.')}</span>}
+      {(type === 'object' || type === 'array') && <span className="text-muted">{t('Os campos ficam abaixo.')}</span>}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { cx, Kbd, OrganizationSwitcher, PermissionIndicator, UserMenu } from '..
 import { Logo } from './Logo'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { useIdentity } from './useIdentity'
+import { t } from '../../i18n'
 
 /** Módulos com atalho na barra superior, como na referência (os demais ficam na sidebar e na paleta). */
 const QUICK_LINKS = ['quick-request', 'flows', 'scenarios', 'git']
@@ -36,23 +37,23 @@ export function TopBar(props: {
       <button
         type="button"
         onClick={props.onSwitchWorkspace}
-        aria-label="Trocar de pasta"
+        aria-label={t('Trocar de pasta')}
         // Com projetos, a pasta cede espaço antes do nome do projeto aberto.
         title={
-          props.workspace ? `${props.workspace.dir}\nClique para trocar de pasta` : 'Escolher a pasta do workspace'
+          props.workspace ? `${props.workspace.dir}\n${t('Clique para trocar de pasta')}` : t('Escolher a pasta do workspace')
         }
         className="flex h-7 max-w-56 min-w-0 shrink-[4] items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent px-2 text-xs hover:border-border hover:bg-elevated"
       >
         <FolderOpen size={14} className="shrink-0 text-muted" aria-hidden />
         <span className={cx('truncate', !props.workspace && 'text-muted')}>
-          {props.workspace?.name ?? 'Abrir workspace'}
+          {props.workspace?.name ?? t('Abrir workspace')}
         </span>
         <ChevronDown size={13} className="shrink-0 text-faint" aria-hidden />
       </button>
       {props.workspace?.projects && <ChevronRight size={14} className="shrink-0 text-faint" aria-hidden />}
       <ProjectSwitcher workspace={props.workspace} onChanged={props.onProjectChanged} />
       <span className="mx-2 h-4 w-px shrink-0 bg-border" />
-      <nav aria-label="Atalhos rápidos" className="flex min-w-0 items-center gap-0.5 max-md:hidden">
+      <nav aria-label={t('Atalhos rápidos')} className="flex min-w-0 items-center gap-0.5 max-md:hidden">
         {links.map((p) => {
           const Icon = p.icon
           const active = p.id === props.activeId
@@ -78,11 +79,11 @@ export function TopBar(props: {
       <button
         type="button"
         onClick={props.onPalette}
-        aria-label="Buscar ou executar comando"
+        aria-label={t('Buscar ou executar comando')}
         className="flex h-7 w-72 min-w-0 shrink-[3] items-center gap-2 rounded-[var(--radius-control)] border border-border bg-surface px-2 text-xs text-muted hover:border-faint max-lg:w-auto"
       >
         <Search size={14} className="shrink-0" aria-hidden />
-        <span className="flex-1 truncate text-left max-lg:hidden">Buscar ou executar comando…</span>
+        <span className="flex-1 truncate text-left max-lg:hidden">{t('Buscar ou executar comando…')}</span>
         <Kbd>Ctrl+K</Kbd>
       </button>
       <span className="ml-1">

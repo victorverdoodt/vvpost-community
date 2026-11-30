@@ -1,6 +1,7 @@
 // Acha o valor JSON sob o cursor de um texto (o body da request no editor): o caminho do valor ou
 // da chave que contém a posição. Parser próprio porque o JSON.parse não devolve posições.
 import type { JsonPathKey } from './jsonpath'
+import { t } from '../../i18n'
 
 interface Span {
   path: JsonPathKey[]
@@ -16,7 +17,7 @@ export function jsonPathAt(text: string, offset: number): JsonPathKey[] | null {
     while (i < text.length && /\s/.test(text[i]!)) i++
   }
   const fail = (): never => {
-    throw new SyntaxError(`posição ${i}`)
+    throw new SyntaxError(t('posição {i}', { i }))
   }
   const string = () => {
     if (text[i] !== '"') fail()

@@ -7,6 +7,7 @@ import { separator, type ContextMenuEntries } from '../navigation/menu-entries'
 import { useContextMenu } from '../navigation/ContextMenu'
 import { DOCK_LABEL, DOCK_REQUEST, DockGrip, dockEntries, registerDockHost, requestDock, useDock, type DockSide } from './dock'
 import { ResizablePane } from './ResizablePane'
+import { t } from '../../i18n'
 
 const SIDES = ['left', 'right'] as const satisfies readonly DockSide[]
 const TABS = ['list', 'inspector'] as const
@@ -89,8 +90,8 @@ export function DockablePane(props: {
       ? [
           separator,
           ...(together
-            ? INSPECTOR_SIDES.map((s) => ({ id: `split-${s}`, label: `Separar o inspector (${DOCK_LABEL[s]})`, run: () => requestDock('inspector', s) }))
-            : [{ id: 'join', label: 'Juntar o inspector aqui, como aba', run: () => requestDock('inspector', 'join') }])
+            ? INSPECTOR_SIDES.map((s) => ({ id: `split-${s}`, label: t('Separar o inspector ({side})', { side: DOCK_LABEL[s] }), run: () => requestDock('inspector', s) }))
+            : [{ id: 'join', label: t('Juntar o inspector aqui, como aba'), run: () => requestDock('inspector', 'join') }])
         ]
       : [])
   ]
@@ -121,7 +122,7 @@ export function DockablePane(props: {
         <div className="flex h-7 shrink-0 items-center gap-1 border-b border-border-subtle px-1 text-xs" {...ctx.bind(props.title, entries)}>
           <DockGrip label={props.dockLabel} onPointerDown={dock.onPointerDown} />
           {together ? (
-            <div role="tablist" aria-label={`Abas de ${props.title}`} className="flex min-w-0 flex-1 gap-0.5">
+            <div role="tablist" aria-label={t('Abas de {title}', { title: props.title })} className="flex min-w-0 flex-1 gap-0.5">
               {(
                 [
                   ['list', props.title],
@@ -147,7 +148,7 @@ export function DockablePane(props: {
             <span className="min-w-0 flex-1 truncate font-semibold">{props.title}</span>
           )}
           {props.actions}
-          <IconButton label={`Mover ${props.dockLabel}…`} onClick={(e) => ctx.open(e.currentTarget, `Mover ${props.dockLabel}`, entries())}>
+          <IconButton label={t('Mover {dockLabel}…', { dockLabel: props.dockLabel })} onClick={(e) => ctx.open(e.currentTarget, `Mover ${props.dockLabel}`, entries())}>
             <Move size={13} aria-hidden />
           </IconButton>
         </div>
@@ -155,7 +156,7 @@ export function DockablePane(props: {
           {props.children}
         </Tag>
         {/* O inspector juntado desenha aqui (por portal). */}
-        <div ref={slot} hidden={showing !== 'inspector'} role={together ? 'tabpanel' : undefined} aria-label="Inspector" className="flex min-h-0 flex-1 flex-col overflow-auto" />
+        <div ref={slot} hidden={showing !== 'inspector'} role={together ? 'tabpanel' : undefined} aria-label={t('Inspector')} className="flex min-h-0 flex-1 flex-col overflow-auto" />
       </div>
     </ResizablePane>
   )

@@ -133,8 +133,8 @@ zoom) the module list scrolls, and the palette and the collapse button stay visi
 - **MCP & IA**: turns the MCP server on and off, copies the URL, shows ready-made configuration for
   Claude Code, Cursor and GitHub Copilot, the server's tools and AI edits awaiting review.
 - **Configurações** (Settings): account and profile (name, sign in and out), local services (Secret
-  Engine, MCP, webhooks), expanded or collapsed sidebar, the module shortcut table and the
-  user-testing status. On macOS, `⌘` replaces `Ctrl` in every shortcut on this page.
+  Engine, MCP, webhooks), the interface language (Português (Brasil) or English, or the same as the
+  system), expanded or collapsed sidebar, the module shortcut table and the user-testing status. On macOS, `⌘` replaces `Ctrl` in every shortcut on this page.
 
 ## Command Palette and search
 

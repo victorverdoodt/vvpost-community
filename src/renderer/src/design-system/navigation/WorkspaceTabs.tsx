@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import { Plus, X } from 'lucide-react'
 import { cx } from '../cx'
 import { useContextMenu, type ContextMenuEntries } from './ContextMenu'
+import { t } from '../../i18n'
 
 export interface WorkspaceTab {
   id: string
@@ -32,7 +33,7 @@ export function WorkspaceTabs(props: {
   const ctx = useContextMenu()
   const onKeyDown = (e: React.KeyboardEvent) => {
     const { tabs } = props
-    const i = tabs.findIndex((t) => t.id === props.activeId)
+    const i = tabs.findIndex((tab) => tab.id === props.activeId)
     let next: number | null = null
     if (e.key === 'ArrowRight') next = (i + 1) % tabs.length
     else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length
@@ -55,11 +56,11 @@ export function WorkspaceTabs(props: {
         onKeyDown={onKeyDown}
         className="flex min-w-0 items-stretch overflow-x-auto [scrollbar-width:none]"
       >
-        {props.tabs.map((t) => {
-          const active = t.id === props.activeId
+        {props.tabs.map((tab) => {
+          const active = tab.id === props.activeId
           return (
             <div
-              key={t.id}
+              key={tab.id}
               className={cx(
                 'group relative flex max-w-56 shrink-0 items-center border-r border-border-subtle',
                 active ? 'bg-surface text-fg' : 'text-muted hover:bg-elevated hover:text-fg'
@@ -67,33 +68,33 @@ export function WorkspaceTabs(props: {
             >
               {active && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-accent" />}
               <div
-                id={`${props.idPrefix}-tab-${t.id}`}
+                id={`${props.idPrefix}-tab-${tab.id}`}
                 role="tab"
                 aria-selected={active}
-                aria-controls={`${props.idPrefix}-panel-${t.id}`}
+                aria-controls={`${props.idPrefix}-panel-${tab.id}`}
                 tabIndex={active ? 0 : -1}
-                onClick={() => props.onSelect(t.id)}
-                onAuxClick={(e) => e.button === 1 && props.onClose?.(t.id)}
-                {...(props.contextMenu && ctx.bind(`Aba ${t.title}`, () => props.contextMenu!(t)))}
-                title={t.title}
+                onClick={() => props.onSelect(tab.id)}
+                onAuxClick={(e) => e.button === 1 && props.onClose?.(tab.id)}
+                {...(props.contextMenu && ctx.bind(t('Aba {title}', { title: tab.title }), () => props.contextMenu!(tab)))}
+                title={tab.title}
                 className="flex h-full min-w-0 cursor-pointer items-center gap-2 pr-1 pl-3 text-xs select-none"
               >
-                {t.icon}
-                <span className="truncate">{t.title}</span>
+                {tab.icon}
+                <span className="truncate">{tab.title}</span>
               </div>
               {props.onClose && (
                 <button
                   type="button"
                   tabIndex={-1}
-                  onClick={() => props.onClose!(t.id)}
-                  aria-label="Fechar aba"
-                  title="Fechar aba (Delete)"
+                  onClick={() => props.onClose!(tab.id)}
+                  aria-label={t('Fechar aba')}
+                  title={t('Fechar aba (Delete)')}
                   className={cx(
                     'mr-1.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted hover:bg-border hover:text-fg',
-                    !active && !t.dirty && 'opacity-0 group-hover:opacity-100'
+                    !active && !tab.dirty && 'opacity-0 group-hover:opacity-100'
                   )}
                 >
-                  {t.dirty ? (
+                  {tab.dirty ? (
                     <>
                       <span aria-hidden className="h-2 w-2 rounded-full bg-fg group-hover:hidden" />
                       <X size={12} aria-hidden className="hidden group-hover:block" />
@@ -112,8 +113,8 @@ export function WorkspaceTabs(props: {
         <button
           type="button"
           onClick={props.onNew}
-          aria-label={props.newLabel ?? 'Nova aba'}
-          title={props.newLabel ?? 'Nova aba'}
+          aria-label={props.newLabel ?? t('Nova aba')}
+          title={props.newLabel ?? t('Nova aba')}
           className="flex w-9 shrink-0 items-center justify-center text-muted hover:bg-elevated hover:text-fg"
         >
           <Plus size={14} aria-hidden />

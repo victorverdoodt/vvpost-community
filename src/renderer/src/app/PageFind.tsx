@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { FindBar, type FindState } from '../design-system/find/FindBar'
 import { useDomFind } from '../design-system/find/useDomFind'
+import { t } from '../i18n'
 
 /**
  * A busca da tela (Ctrl+F / Cmd+F fora de um editor): procura no texto do módulo ativo ou da
@@ -29,7 +30,7 @@ export function PageFind(props: {
   return (
     <div className="absolute top-[3.25rem] right-4 z-30 w-[min(28rem,calc(100%-2rem))] overflow-hidden rounded-[var(--radius-card)] border border-border bg-elevated shadow-[var(--shadow-overlay)]">
       <FindBar
-        label="Buscar na tela"
+        label={t('Buscar na tela')}
         className="border-b-0"
         state={props.state}
         onChange={props.onChange}

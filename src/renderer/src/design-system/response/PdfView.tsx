@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { t } from '../../i18n'
 
 /** Páginas desenhadas no máximo; o resto fica para o arquivo salvo. */
 const MAX_PAGES = 50
@@ -48,7 +49,7 @@ export default function PdfView(props: {
           canvas.height = viewport.height
           canvas.style.width = `${viewport.width / devicePixelRatio}px`
           canvas.setAttribute('role', 'img')
-          canvas.setAttribute('aria-label', `Página ${n} de ${doc.numPages}`)
+          canvas.setAttribute('aria-label', t('Página {x1} de {numPages}', { x1: n, numPages: doc.numPages }))
           canvas.className = 'mx-auto shadow-[var(--shadow-overlay)]'
           target?.appendChild(canvas)
           await page.render({ canvas, viewport }).promise
@@ -69,12 +70,12 @@ export default function PdfView(props: {
     <div className="flex min-h-0 flex-1 flex-col overflow-auto bg-elevated">
       <p className="sticky top-0 z-[1] border-b border-border-subtle bg-panel px-3 py-1 text-[11px] text-muted" aria-live="polite">
         {!state
-          ? 'Abrindo o PDF…'
+          ? t('Abrindo o PDF…')
           : 'error' in state
-            ? <span className="text-danger">Não deu para abrir o PDF: {state.error}</span>
+            ? <span className="text-danger">{t('Não deu para abrir o PDF: {error}', { error: state.error })}</span>
             : state.shown < state.pages
-              ? `PDF com ${state.pages} páginas; mostrando as ${state.shown} primeiras. Salve a resposta para ver todas.`
-              : `PDF com ${state.pages} ${state.pages === 1 ? 'página' : 'páginas'}`}
+              ? t('PDF com {pages} páginas; mostrando as {shown} primeiras. Salve a resposta para ver todas.', { pages: state.pages, shown: state.shown })
+              : t('PDF com {n} página', { n: state.pages, plural: 'PDF com {n} páginas' })}
       </p>
       <div ref={host} data-testid="pdf-pages" className="flex flex-col gap-4 p-4" />
     </div>

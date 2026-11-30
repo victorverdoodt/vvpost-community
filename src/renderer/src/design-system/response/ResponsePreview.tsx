@@ -6,6 +6,7 @@ import { formatBytes } from '../format'
 import { Button } from '../primitives/Button'
 import { table } from '../tables/ResultsTable'
 import { bytesToBase64, header, mimeOf, previewMime, sandboxedHtml, type MediaKind } from './body'
+import { t } from '../../i18n'
 
 const PdfView = /* @__PURE__ */ lazy(() => import('./PdfView'))
 
@@ -33,8 +34,8 @@ export function ResponsePreview(props: {
   if (response.truncated && (kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf')) {
     return (
       <EmptyState
-        title="Resposta grande demais para a prévia"
-        description={`O app guarda até 10 MB do corpo e este tem ${formatBytes(response.sizeBytes)}.`}
+        title={t('Resposta grande demais para a prévia')}
+        description={t('O app guarda até 10 MB do corpo e este tem {bytes}.', { bytes: formatBytes(response.sizeBytes) })}
       />
     )
   }
@@ -45,18 +46,18 @@ export function ResponsePreview(props: {
     case 'audio':
       return (
         <div className="flex flex-1 items-center justify-center p-6">
-          <audio controls src={dataUrl} aria-label="Áudio da resposta" />
+          <audio controls src={dataUrl} aria-label={t('Áudio da resposta')} />
         </div>
       )
     case 'video':
       return (
         <div className="flex min-h-0 flex-1 items-center justify-center bg-elevated p-4">
-          <video controls src={dataUrl} aria-label="Vídeo da resposta" className="max-h-full max-w-full" />
+          <video controls src={dataUrl} aria-label={t('Vídeo da resposta')} className="max-h-full max-w-full" />
         </div>
       )
     case 'pdf':
       return (
-        <Suspense fallback={<p className="p-3 text-xs text-muted">Abrindo o PDF…</p>}>
+        <Suspense fallback={<p className="p-3 text-xs text-muted">{t('Abrindo o PDF…')}</p>}>
           <PdfView bytes={bytes} />
         </Suspense>
       )
@@ -77,14 +78,14 @@ export function ResponsePreview(props: {
       return (
         <EmptyState
           icon={<Binary size={20} aria-hidden />}
-          title="Sem prévia para este tipo"
-          description={`${mimeOf(header(response.headers, 'content-type')) || 'Sem content-type'} · ${formatBytes(response.sizeBytes)}`}
+          title={t('Sem prévia para este tipo')}
+          description={`${mimeOf(header(response.headers, 'content-type')) || t('Sem content-type')} · ${formatBytes(response.sizeBytes)}`}
         >
           <Button size="sm" onClick={props.onHex}>
-            Ver em hex
+            {t('Ver em hex')}
           </Button>
           <Button size="sm" icon={<Download size={14} aria-hidden />} onClick={props.onSave}>
-            Salvar em arquivo
+            {t('Salvar em arquivo')}
           </Button>
         </EmptyState>
       )
@@ -94,7 +95,7 @@ export function ResponsePreview(props: {
 function ImagePreview(props: { src: string; mime: string; size: number }) {
   const [dims, setDims] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
-  if (failed) return <EmptyState title="Não deu para abrir a imagem" description={`${props.mime} · ${formatBytes(props.size)}`} />
+  if (failed) return <EmptyState title={t('Não deu para abrir a imagem')} description={`${props.mime} · ${formatBytes(props.size)}`} />
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <p className="border-b border-border-subtle px-3 py-1 text-[11px] text-muted">
@@ -104,7 +105,7 @@ function ImagePreview(props: { src: string; mime: string; size: number }) {
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
         <img
           src={props.src}
-          alt="Imagem da resposta"
+          alt={t('Imagem da resposta')}
           className="max-h-full max-w-full rounded-[var(--radius-control)] border border-border-subtle bg-[repeating-conic-gradient(var(--color-elevated)_0_25%,var(--color-panel)_0_50%)] bg-[length:16px_16px] object-contain"
           onLoad={(e) => setDims(`${e.currentTarget.naturalWidth} × ${e.currentTarget.naturalHeight}`)}
           onError={() => setFailed(true)}
@@ -122,7 +123,7 @@ function HtmlFrame(props: { html: string }) {
   const doc = useMemo(() => sandboxedHtml(props.html), [props.html])
   return (
     <iframe
-      title="Prévia do HTML"
+      title={t('Prévia do HTML')}
       sandbox=""
       referrerPolicy="no-referrer"
       srcDoc={doc}
@@ -148,7 +149,7 @@ function MarkdownFrame(props: { text: string }) {
       alive = false
     }
   }, [props.text])
-  return html === null ? <p className="p-3 text-xs text-muted">Renderizando…</p> : <HtmlFrame html={html} />
+  return html === null ? <p className="p-3 text-xs text-muted">{t('Renderizando…')}</p> : <HtmlFrame html={html} />
 }
 
 /** JSON como tabela (lista de objetos) ou como pares chave e valor. */
@@ -160,7 +161,7 @@ function JsonTable(props: { text: string }) {
       return null
     }
   }, [props.text])
-  if (!parsed) return <EmptyState title="JSON inválido" description="Use o modo Raw para ver o corpo como veio." />
+  if (!parsed) return <EmptyState title={t('JSON inválido')} description={t('Use o modo Raw para ver o corpo como veio.')} />
   const value = parsed.value
   const rows = Array.isArray(value) ? value : null
   const objectRows = rows?.every((r) => r && typeof r === 'object' && !Array.isArray(r)) ? (rows as Record<string, unknown>[]) : null
@@ -168,7 +169,7 @@ function JsonTable(props: { text: string }) {
     const columns = [...new Set(objectRows.slice(0, 500).flatMap((r) => Object.keys(r)))].slice(0, 50)
     return (
       <div className="min-h-0 flex-1 overflow-auto">
-        <table className={table.root} aria-label="Resposta em tabela">
+        <table className={table.root} aria-label={t('Resposta em tabela')}>
           <thead className={table.head}>
             <tr>
               <th className={table.th}>#</th>
@@ -192,7 +193,7 @@ function JsonTable(props: { text: string }) {
             ))}
           </tbody>
         </table>
-        {objectRows.length > 500 && <p className="p-3 text-xs text-muted">Mostrando 500 de {objectRows.length} itens.</p>}
+        {objectRows.length > 500 && <p className="p-3 text-xs text-muted">{t('Mostrando 500 de {total} itens.', { total: objectRows.length })}</p>}
       </div>
     )
   }
@@ -203,7 +204,7 @@ function JsonTable(props: { text: string }) {
       : [['valor', value]]
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <table className={table.root} aria-label="Resposta em tabela">
+      <table className={table.root} aria-label={t('Resposta em tabela')}>
         <tbody>
           {entries.slice(0, 1000).map(([k, v]) => (
             <tr key={k} className={table.row}>

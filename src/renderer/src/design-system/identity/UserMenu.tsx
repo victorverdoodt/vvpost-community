@@ -4,6 +4,7 @@ import type { IdentityState } from '@shared/ipc'
 import { cx } from '../cx'
 import { Button } from '../primitives/Button'
 import { SessionStatus } from './SessionStatus'
+import { t } from '../../i18n'
 
 /**
  * Avatar da barra superior e menu da conta. Mostra o perfil
@@ -31,7 +32,7 @@ export function UserMenu(props: {
   const avatar = signedIn && session.user ? initialsOf(session.user.name) : (props.identity?.profile.initials ?? '')
   const subtitle = signedIn
     ? [enterprise?.organization?.name, 'Conta autenticada'].filter(Boolean).join(' · ')
-    : 'Usuário local · Sem sessão autenticada'
+    : t('Usuário local · Sem sessão autenticada')
 
   const close = (focus = true) => {
     setOpen(false)
@@ -75,7 +76,7 @@ export function UserMenu(props: {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Conta: ${name || 'carregando'}`}
+        aria-label={t('Conta: {x1}', { x1: name || 'carregando' })}
         title={`${name}\n${subtitle}`}
         disabled={!props.identity}
         onClick={() => (open ? close() : setOpen(true))}
@@ -90,7 +91,7 @@ export function UserMenu(props: {
         <div
           ref={menu}
           role="menu"
-          aria-label="Conta"
+          aria-label={t('Conta')}
           className="absolute top-9 right-0 z-50 w-80 rounded-[var(--radius-card)] border border-border bg-panel p-1.5 shadow-[var(--shadow-overlay)]"
         >
           <div className="flex items-start gap-2.5 px-2 py-2">
@@ -138,7 +139,7 @@ export function UserMenu(props: {
             ) : (
               <button type="button" role="menuitem" className={item} onClick={() => setEditing(true)}>
                 <Pencil size={14} className="text-muted" aria-hidden />
-                Editar perfil local
+                {t('Editar perfil local')}
               </button>
             )}
             {enterprise?.available && !signedIn && (
@@ -157,7 +158,7 @@ export function UserMenu(props: {
                 ) : (
                   <LogIn size={14} className="text-accent" aria-hidden />
                 )}
-                {session?.status === 'expired' ? 'Entrar novamente' : 'Conectar conta Enterprise'}
+                {session?.status === 'expired' ? t('Entrar novamente') : t('Conectar conta Enterprise')}
               </button>
             )}
             {signedIn && (
@@ -171,7 +172,7 @@ export function UserMenu(props: {
                 }}
               >
                 <LogOut size={14} className="text-muted" aria-hidden />
-                Sair da conta
+                {t('Sair da conta')}
               </button>
             )}
           </div>
@@ -197,7 +198,7 @@ function RenameForm(props: {
       }}
     >
       <label className="block text-[11px] text-muted" htmlFor="profile-name">
-        Nome de exibição (só nesta estação)
+        {t('Nome de exibição (só nesta estação)')}
       </label>
       <input
         id="profile-name"
@@ -216,10 +217,10 @@ function RenameForm(props: {
       {error && <p className="text-xs text-danger">{error}</p>}
       <div className="flex justify-end gap-1.5">
         <Button variant="ghost" onClick={props.onCancel}>
-          Cancelar
+          {t('Cancelar')}
         </Button>
         <Button type="submit" variant="primary" disabled={!value.trim()}>
-          Salvar
+          {t('Salvar')}
         </Button>
       </div>
     </form>

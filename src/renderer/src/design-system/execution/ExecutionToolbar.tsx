@@ -3,6 +3,7 @@ import { Play, RotateCcw, Square } from 'lucide-react'
 import { Button } from '../primitives/Button'
 import { Kbd } from '../primitives/Kbd'
 import { formatMs } from '../format'
+import { t } from '../../i18n'
 
 export type ExecutionState = 'idle' | 'running' | 'done' | 'failed' | 'cancelled'
 
@@ -62,9 +63,9 @@ export function ExecutionToolbar(props: {
           icon={<Square size={13} aria-hidden />}
           onClick={props.onCancel}
           disabled={!props.onCancel}
-          title={props.onCancel ? 'Cancelar (Esc)' : undefined}
+          title={props.onCancel ? t('Cancelar (Esc)') : undefined}
         >
-          Cancelar
+          {t('Cancelar')}
         </Button>
       ) : (
         <Button
@@ -76,7 +77,7 @@ export function ExecutionToolbar(props: {
             // Dentro de um <form>, o submit do form já executa.
             if (!e.currentTarget.form) props.onRun()
           }}
-          title="Executar (Ctrl+Enter)"
+          title={t('Executar (Ctrl+Enter)')}
         >
           {props.runLabel}
           <span className="max-xl:hidden">
@@ -90,8 +91,8 @@ export function ExecutionToolbar(props: {
           size="md"
           icon={<RotateCcw size={14} aria-hidden />}
           onClick={props.onRepeat}
-          aria-label="Repetir"
-          title="Repetir a última execução"
+          aria-label={t('Repetir')}
+          title={t('Repetir a última execução')}
         />
       )}
       <div className="flex shrink-0 items-center gap-2 text-xs text-muted" aria-live="polite">

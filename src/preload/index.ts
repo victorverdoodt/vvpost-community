@@ -1,9 +1,13 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { LOCALE_ARG } from '@shared/locale'
 import { IpcChannel, type FlowRunEvent, type IdentityState, type McpActivityEvent, type RealtimeEvent, type VvpostApi, type WebhookChangeEvent, type WebhookTunnelState, type WorkspaceFilesChange } from '@shared/ipc'
 
 // Superfície mínima exposta ao renderer. Nada de ipcRenderer cru:
 // cada capacidade nova entra aqui com tipo definido em @shared/ipc.
 const api: VvpostApi = {
+  locale: process.argv.find((a) => a.startsWith(LOCALE_ARG))?.slice(LOCALE_ARG.length) ?? 'pt-BR',
+  getLocalePreference: () => ipcRenderer.invoke(IpcChannel.LocaleGet),
+  setLocalePreference: (pref) => ipcRenderer.invoke(IpcChannel.LocaleSet, pref),
   getResourceUsage: () => ipcRenderer.invoke(IpcChannel.GetResourceUsage),
   reportFirstPaint: () => ipcRenderer.send(IpcChannel.BenchFirstPaint),
   trackUx: (type, data) => ipcRenderer.send(IpcChannel.UxStudyTrack, type, data),

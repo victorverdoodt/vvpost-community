@@ -8,6 +8,8 @@ import { Badge, Button, controlClass, formatShortcut, table, type Tone } from '.
 import { navigate } from '../../lib/navigate'
 import { panels } from '../../panels/registry'
 import { NetworkSettings } from './NetworkSettings'
+import { t } from '../../i18n'
+import type { LocalePreference } from '@shared/locale'
 
 function Section(props: { title: string; children: ReactNode; description?: string }) {
   return (
@@ -28,11 +30,40 @@ function Row(props: { label: string; children: ReactNode }) {
   )
 }
 
+/** Idioma da interface: trocar grava a escolha e reabre a janela (o main passa o idioma ao abrir). */
+function LanguageRow() {
+  const [pref, setPref] = useState<LocalePreference | null>(null)
+  useEffect(() => {
+    void window.vvpost.getLocalePreference().then(setPref)
+  }, [])
+  return (
+    <Row label={t('Idioma')}>
+      <select
+        aria-label={t('Idioma')}
+        className={controlClass}
+        value={pref ?? 'system'}
+        disabled={pref === null}
+        onChange={(e) => {
+          const next = e.target.value as LocalePreference
+          setPref(next)
+          void window.vvpost.setLocalePreference(next)
+        }}
+      >
+        <option value="system">{t('Igual ao sistema')}</option>
+        {/* Cada idioma no próprio idioma, para quem não lê o atual achar o seu. */}
+        <option value="pt-BR">Português (Brasil)</option>
+        <option value="en">English</option>
+      </select>
+      <span className="text-muted">{t('A janela recarrega no idioma novo.')}</span>
+    </Row>
+  )
+}
+
 const STATUS: Record<string, { label: string; tone: Tone }> = {
-  running: { label: 'Ligado', tone: 'success' },
-  starting: { label: 'Ligando…', tone: 'info' },
-  error: { label: 'Erro', tone: 'danger' },
-  off: { label: 'Desligado', tone: 'neutral' }
+  running: { label: t('Ligado'), tone: 'success' },
+  starting: { label: t('Ligando…'), tone: 'info' },
+  error: { label: t('Erro'), tone: 'danger' },
+  off: { label: t('Desligado'), tone: 'neutral' }
 }
 const status = (s: string | undefined) => STATUS[s ?? 'off'] ?? STATUS['off']!
 
@@ -70,11 +101,11 @@ export default function SettingsModule() {
       <div className="mx-auto flex max-w-3xl flex-col gap-5 px-6 py-5 text-xs">
         <div className="flex items-center gap-2">
           <Settings size={18} className="text-accent" aria-hidden />
-          <h2 className="text-sm font-semibold">Configurações</h2>
+          <h2 className="text-sm font-semibold">{t('Configurações')}</h2>
         </div>
 
-        <Section title="Conta e perfil" description="O VVPost não pede conta: o perfil local fica nesta estação.">
-          <Row label="Nome de exibição">
+        <Section title={t('Conta e perfil')} description={t('O VVPost não pede conta: o perfil local fica nesta estação.')}>
+          <Row label={t('Nome de exibição')}>
             <form
               className="flex gap-2"
               onSubmit={(e) => {
@@ -83,56 +114,56 @@ export default function SettingsModule() {
               }}
             >
               <input
-                aria-label="Nome de exibição"
+                aria-label={t('Nome de exibição')}
                 className={`w-56 ${controlClass}`}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
               <Button size="sm" type="submit" disabled={!name.trim() || name.trim() === identity?.profile.displayName}>
-                Salvar
+                {t('Salvar')}
               </Button>
             </form>
             {nameError && <span className="text-danger">{nameError}</span>}
           </Row>
           {enterprise?.available ? (
             <>
-              <Row label="Conta corporativa">
+              <Row label={t('Conta corporativa')}>
                 {enterprise.session.status === 'signedIn' ? (
                   <>
                     <span>{enterprise.session.user?.name}</span>
                     {enterprise.organization && <Badge tone="accent">{enterprise.organization.name}</Badge>}
                     <Button size="sm" variant="ghost" onClick={signOut}>
-                      Sair
+                      {t('Sair')}
                     </Button>
                   </>
                 ) : (
                   <Button size="sm" onClick={signIn}>
-                    Entrar com a conta corporativa
+                    {t('Entrar com a conta corporativa')}
                   </Button>
                 )}
               </Row>
               {enterprise.policy && (
-                <Row label="Política da organização">
+                <Row label={t('Política da organização')}>
                   <span className="text-muted">
-                    Escrita de segredos {enterprise.policy.allowWrites ? 'permitida' : 'bloqueada'} · proxy de segredos{' '}
-                    {enterprise.policy.secretsProxyEnabled ? 'ligado' : 'desligado'}
+                    {enterprise.policy.allowWrites ? t('Escrita de segredos permitida') : t('Escrita de segredos bloqueada')} ·{' '}
+                    {enterprise.policy.secretsProxyEnabled ? t('proxy de segredos ligado') : t('proxy de segredos desligado')}
                   </span>
                 </Row>
               )}
             </>
           ) : (
-            <Row label="Conta corporativa">
-              <span className="text-muted">Sem o módulo Enterprise: usuário local, sem sessão autenticada.</span>
+            <Row label={t('Conta corporativa')}>
+              <span className="text-muted">{t('Sem o módulo Enterprise: usuário local, sem sessão autenticada.')}</span>
             </Row>
           )}
         </Section>
 
         <Section
-          title="Serviços locais"
-          description="Os mesmos botões da barra de status. Todos ouvem só em 127.0.0.1 e começam desligados."
+          title={t('Serviços locais')}
+          description={t('Os mesmos botões da barra de status. Todos ouvem só em 127.0.0.1 e começam desligados.')}
         >
           {!!identity?.features?.length && (
-            <Row label="Desligados pela organização">
+            <Row label={t('Desligados pela organização')}>
               <ul className="flex flex-col gap-0.5">
                 {identity.features.map((f) => (
                   <li key={f.id}>
@@ -142,21 +173,21 @@ export default function SettingsModule() {
               </ul>
             </Row>
           )}
-          <Row label="Secret Engine (mock de Secret Managers)">
+          <Row label={t('Secret Engine (mock de Secret Managers)')}>
             <Badge tone={status(engine?.status).tone}>{status(engine?.status).label}</Badge>
             {engine?.status === 'running' && <span className="font-mono text-muted">:{engine.port}</span>}
             <Button
               size="sm"
               variant="ghost"
               disabled={busy || engine?.status === 'starting' || (!!engineOff && engine?.status !== 'running')}
-              title={engineOff ? `${engineOff.label}: desligado pela ${engineOff.source}` : undefined}
+              title={engineOff ? t('{label}: desligado pela {source}', { label: engineOff.label, source: engineOff.source }) : undefined}
               onClick={services.toggleEngine}
             >
-              {engine?.status === 'running' ? 'Desligar' : 'Ligar'}
+              {engine?.status === 'running' ? t('Desligar') : t('Ligar')}
             </Button>
             {engine?.proxyAvailable && (
               <select
-                aria-label="Modo do Secret Engine"
+                aria-label={t('Modo do Secret Engine')}
                 className={controlClass}
                 value={engine.mode}
                 disabled={busy}
@@ -167,46 +198,47 @@ export default function SettingsModule() {
               </select>
             )}
           </Row>
-          <Row label="Servidor MCP">
+          <Row label={t('Servidor MCP')}>
             <Badge tone={status(mcp?.status).tone}>{status(mcp?.status).label}</Badge>
             {mcp?.url && <span className="font-mono text-muted">{mcp.url}</span>}
             <Button
               size="sm"
               variant="ghost"
               disabled={busy || mcp?.status === 'starting' || (!!off('mcp') && mcp?.status !== 'running')}
-              title={off('mcp') && `${off('mcp')!.label}: desligado pela ${off('mcp')!.source}`}
+              title={off('mcp') && t('{label}: desligado pela {source}', { label: off('mcp')!.label, source: off('mcp')!.source })}
               onClick={services.toggleMcp}
             >
-              {mcp?.status === 'running' ? 'Desligar' : 'Ligar'}
+              {mcp?.status === 'running' ? t('Desligar') : t('Ligar')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => navigate({ module: 'mcp' })}>
-              Abrir MCP & IA
+              {t('Abrir MCP & IA')}
             </Button>
           </Row>
-          <Row label="Servidor de webhooks">
+          <Row label={t('Servidor de webhooks')}>
             <Badge tone={status(webhooks?.status).tone}>{status(webhooks?.status).label}</Badge>
             {webhooks?.url && <span className="font-mono text-muted">{webhooks.url}</span>}
             <Button
               size="sm"
               variant="ghost"
               disabled={busy || webhooks?.status === 'starting' || (!!off('webhooks') && webhooks?.status !== 'running')}
-              title={off('webhooks') && `${off('webhooks')!.label}: desligado pela ${off('webhooks')!.source}`}
+              title={off('webhooks') && t('{label}: desligado pela {source}', { label: off('webhooks')!.label, source: off('webhooks')!.source })}
               onClick={services.toggleWebhooks}
             >
-              {webhooks?.status === 'running' ? 'Desligar' : 'Ligar'}
+              {webhooks?.status === 'running' ? t('Desligar') : t('Ligar')}
             </Button>
           </Row>
         </Section>
 
         <Section
-          title="Rede e cookies"
-          description="Proxy, certificados e cookies de todas as requisições do app (Quick Request, cenários, fluxos e MCP). Ficam nesta estação, fora do projeto."
+          title={t('Rede e cookies')}
+          description={t('Proxy, certificados e cookies de todas as requisições do app (Quick Request, cenários, fluxos e MCP). Ficam nesta estação, fora do projeto.')}
         >
           <NetworkSettings />
         </Section>
 
-        <Section title="Interface">
-          <Row label="Sidebar">
+        <Section title={t('Interface')}>
+          <LanguageRow />
+          <Row label={t('Sidebar')}>
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -216,24 +248,24 @@ export default function SettingsModule() {
                   setSidebarExpanded(e.target.checked)
                 }}
               />
-              Expandida, com os rótulos dos módulos
+              {t('Expandida, com os rótulos dos módulos')}
             </label>
           </Row>
-          <Row label="Primeiros passos">
+          <Row label={t('Primeiros passos')}>
             <Button size="sm" variant="ghost" onClick={showOnboarding}>
-              Mostrar o checklist
+              {t('Mostrar o checklist')}
             </Button>
           </Row>
         </Section>
 
-        <Section title="Atalhos dos módulos" description="Os outros atalhos ficam na paleta de comandos (Ctrl+K).">
-          <table className={table.root} aria-label="Atalhos dos módulos">
+        <Section title={t('Atalhos dos módulos')} description={t('Os outros atalhos ficam na paleta de comandos (Ctrl+K).')}>
+          <table className={table.root} aria-label={t('Atalhos dos módulos')}>
             <tbody>
               {panels.map((p) => (
                 <tr key={p.id} className={table.row}>
                   <td className={table.td}>{p.label}</td>
                   <td className={`${table.td} font-mono text-muted`}>
-                    {p.key === undefined ? 'sidebar e paleta' : formatShortcut(`Mod+${p.key}`)}
+                    {p.key === undefined ? t('sidebar e paleta') : formatShortcut(`Mod+${p.key}`)}
                   </td>
                 </tr>
               ))}
@@ -241,13 +273,13 @@ export default function SettingsModule() {
           </table>
         </Section>
 
-        <Section title="Teste com usuários">
-          <Row label="Modo de estudo">
-            <Badge tone={study ? 'warning' : 'neutral'}>{study ? 'Gravando eventos' : 'Desligado'}</Badge>
+        <Section title={t('Teste com usuários')}>
+          <Row label={t('Modo de estudo')}>
+            <Badge tone={study ? 'warning' : 'neutral'}>{study ? t('Gravando eventos') : t('Desligado')}</Badge>
             <span className="text-muted">
               {study
-                ? 'Só ids, códigos e tempos, numa pasta local.'
-                : 'Liga com --ux-study=<pasta> ou VVPOST_UX_STUDY; nada sai da estação.'}
+                ? t('Só ids, códigos e tempos, numa pasta local.')
+                : t('Liga com --ux-study=<pasta> ou VVPOST_UX_STUDY; nada sai da estação.')}
             </span>
           </Row>
         </Section>

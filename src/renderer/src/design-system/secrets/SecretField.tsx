@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { Copy, Eye, KeyRound, Lock } from 'lucide-react'
 import { Button } from '../primitives/Button'
+import { t } from '../../i18n'
 
 /**
  * Valor de segredo mascarado (contrato do design system). Nunca recebe o valor: mostra só se ele
@@ -49,7 +50,7 @@ export function SecretField(props: {
         }}
       >
         <label htmlFor={id} className="text-[11px] text-muted">
-          Novo valor de {props.label}
+          {t('Novo valor de {label}', { label: props.label })}
         </label>
         <input
           id={id}
@@ -63,10 +64,10 @@ export function SecretField(props: {
         />
         <div className="flex gap-2">
           <Button size="sm" variant="primary" type="submit" disabled={!value || saving}>
-            Salvar no vault local
+            {t('Salvar no vault local')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-            Cancelar
+            {t('Cancelar')}
           </Button>
         </div>
       </form>
@@ -79,28 +80,28 @@ export function SecretField(props: {
         <Lock size={13} className="shrink-0 text-muted" aria-hidden />
         <span
           className={props.hasValue ? 'tracking-widest text-muted' : 'text-faint'}
-          aria-label={props.hasValue ? 'valor mascarado' : 'sem valor'}
+          aria-label={props.hasValue ? t('valor mascarado') : t('sem valor')}
         >
-          {props.hasValue ? '••••••••••••' : 'sem valor'}
+          {props.hasValue ? '••••••••••••' : t('sem valor')}
         </span>
         <span className="flex-1" />
         {props.onReveal || props.onCopy ? (
           <>
             {props.onReveal && (
               <Button size="sm" variant="ghost" icon={<Eye size={13} aria-hidden />} onClick={props.onReveal}>
-                Revelar
+                {t('Revelar')}
               </Button>
             )}
             {props.onCopy && (
               <Button size="sm" variant="ghost" icon={<Copy size={13} aria-hidden />} onClick={props.onCopy}>
-                Copiar
+                {t('Copiar')}
               </Button>
             )}
           </>
         ) : (
           props.revealPolicy && (
             <span className="font-sans text-[11px] text-faint" title={props.revealPolicy}>
-              revelar indisponível
+              {t('revelar indisponível')}
             </span>
           )
         )}
@@ -108,7 +109,7 @@ export function SecretField(props: {
       {props.revealPolicy && !props.onReveal && !props.onCopy && <p className="text-[11px] text-muted">{props.revealPolicy}</p>}
       {props.onSet && (
         <Button size="sm" icon={<KeyRound size={13} aria-hidden />} onClick={() => setEditing(true)}>
-          {props.hasValue ? 'Substituir valor' : 'Definir valor'}
+          {props.hasValue ? t('Substituir valor') : t('Definir valor')}
         </Button>
       )}
     </div>

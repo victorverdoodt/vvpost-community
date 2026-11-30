@@ -3,6 +3,7 @@ import { Boxes, ChevronDown, FolderPlus, Layers } from 'lucide-react'
 import type { WorkspaceInfo } from '@shared/ipc'
 import { menuHeader, separator, useContextMenu, usePromptDialog, useToast } from '../../design-system'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
+import { t } from '../../i18n'
 
 const SHOW_MENU = 'vvpost:project-menu'
 const SHOW_NEW = 'vvpost:project-new'
@@ -32,12 +33,12 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
     notify(message, 'success')
   }
   const create = async () => {
-    if (!props.workspace) return notify('Abra um workspace antes de criar um projeto.', 'warning')
+    if (!props.workspace) return notify(t('Abra um workspace antes de criar um projeto.'), 'warning')
     const name = await dialog.prompt({
-      title: 'Novo projeto no workspace',
-      message: 'Uma subpasta com conectores, fluxos e docs próprios. Ambientes, segredos e o Compartilhado da raiz valem lá dentro.',
-      label: 'Nome do projeto',
-      confirmLabel: 'Criar'
+      title: t('Novo projeto no workspace'),
+      message: t('Uma subpasta com conectores, fluxos e docs próprios. Ambientes, segredos e o Compartilhado da raiz valem lá dentro.'),
+      label: t('Nome do projeto'),
+      confirmLabel: t('Criar')
     })
     if (name) done(await window.vvpost.createWorkspaceProject({ name }), `Projeto "${name}" criado e aberto.`)
   }
@@ -45,7 +46,7 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
 
   const openMenu = () => {
     if (!projects) return void create()
-    ctx.open(button.current ?? { x: 200, y: 44 }, 'Projetos do workspace', [
+    ctx.open(button.current ?? { x: 200, y: 44 }, t('Projetos do workspace'), [
       menuHeader('Projetos'),
       ...projects.list.map((p) => ({
         id: `project:${p.id}`,
@@ -58,14 +59,14 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
       separator,
       {
         id: 'project:shared',
-        label: 'Compartilhado (raiz)',
-        hint: 'o que os projetos herdam',
+        label: t('Compartilhado (raiz)'),
+        hint: t('o que os projetos herdam'),
         icon: <Boxes {...icon} />,
         checked: projects.current === null,
         run: () => void switchTo(null, 'Compartilhado')
       },
       separator,
-      { id: 'project:new', label: 'Novo projeto…', icon: <FolderPlus {...icon} />, run: () => void create() }
+      { id: 'project:new', label: t('Novo projeto…'), icon: <FolderPlus {...icon} />, run: () => void create() }
     ])
   }
 
@@ -92,9 +93,9 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
           ref={button}
           type="button"
           onClick={openMenu}
-          aria-label="Trocar de projeto"
+          aria-label={t('Trocar de projeto')}
           aria-haspopup="menu"
-          title={`${current}\n${projects.list.length} projeto(s) no workspace · clique para trocar ou criar`}
+          title={`${current}\n${t('{n} projeto no workspace · clique para trocar ou criar', { n: projects.list.length, plural: '{n} projetos no workspace · clique para trocar ou criar' })}`}
           className="flex h-7 max-w-72 min-w-0 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent px-2 text-xs hover:border-border hover:bg-elevated"
         >
           <Layers size={14} className="shrink-0 text-muted" aria-hidden />

@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 /**
  * Lógica do formulário gerado de um JSON Schema (o bodySchema do endpoint, como o import do
  * OpenAPI grava): resolve $ref e allOf, diz que controle cada campo usa e edita o valor por
@@ -68,15 +69,15 @@ function mergeSchemas(a: Schema, b: Schema): Schema {
 
 /** Os tipos declarados, sem o "null" (que vira a opção de enviar null). */
 function types(s: Schema): string[] {
-  const t = s['type']
-  const list = Array.isArray(t) ? t.filter((x): x is string => typeof x === 'string') : typeof t === 'string' ? [t] : []
+  const kinds = s['type']
+  const list = Array.isArray(kinds) ? kinds.filter((x): x is string => typeof x === 'string') : typeof kinds === 'string' ? [kinds] : []
   return list.filter((x) => x !== 'null')
 }
 
 /** O schema aceita null (type com "null", ou enum com null). */
 export function isNullable(s: Schema): boolean {
-  const t = s['type']
-  return (Array.isArray(t) && t.includes('null')) || (Array.isArray(s['enum']) && s['enum'].includes(null))
+  const kinds = s['type']
+  return (Array.isArray(kinds) && kinds.includes('null')) || (Array.isArray(s['enum']) && s['enum'].includes(null))
 }
 
 /** Valores aceitos de um enum ou const, sem o null. */
@@ -89,15 +90,15 @@ export function enumValues(s: Schema): unknown[] | undefined {
 /** Que controle o campo usa. */
 export function fieldKind(s: Schema): FieldKind {
   if (enumValues(s)) return 'enum'
-  const [t] = types(s)
-  switch (t) {
+  const [kinds] = types(s)
+  switch (kinds) {
     case 'object':
     case 'array':
     case 'string':
     case 'number':
     case 'integer':
     case 'boolean':
-      return t
+      return kinds
   }
   if (s['type'] === 'null') return 'null'
   if (isSchema(s['properties'])) return 'object'
@@ -118,8 +119,8 @@ export function variantsOf(root: Schema, s: Schema): Schema[] | undefined {
 export function variantLabel(raw: unknown, s: Schema, i: number): string {
   if (typeof s['title'] === 'string') return s['title']
   if (isSchema(raw) && typeof raw['$ref'] === 'string') return raw['$ref'].split('/').pop()!.replace(/~1/g, '/').replace(/~0/g, '~')
-  const t = types(s)
-  return t.length ? `${t.join(' | ')}${i ? ` (${i + 1})` : ''}` : `Opção ${i + 1}`
+  const kinds = types(s)
+  return kinds.length ? `${kinds.join(' | ')}${i ? ` (${i + 1})` : ''}` : t('Opção {x1}', { x1: i + 1 })
 }
 
 /** O ramo que melhor descreve `value`: o que tem o tipo dele e mais propriedades em comum. */
@@ -248,10 +249,10 @@ export function setIn(value: unknown, path: FormPath, next: unknown): unknown {
  * Vazio: undefined (num campo opcional, a chave sai do corpo).
  */
 export function parseNumberInput(text: string, integer: boolean): number | string | undefined {
-  const t = text.trim()
-  if (!t) return undefined
-  if (WHOLE_TEMPLATE.test(t)) return t
-  const n = Number(t.replace(',', '.'))
+  const kinds = text.trim()
+  if (!kinds) return undefined
+  if (WHOLE_TEMPLATE.test(kinds)) return kinds
+  const n = Number(kinds.replace(',', '.'))
   if (!Number.isFinite(n) || (integer && !Number.isInteger(n))) return text
   return n
 }

@@ -1,5 +1,6 @@
 // Funções puras do ResponseViewer: tipo do corpo, formatação, hex, cookies e busca.
 import type { HttpHeader } from '@shared/ipc'
+import { t } from '../../i18n'
 
 /** Linguagens do modo Pretty (como o seletor do Postman). */
 export type BodyLanguage = 'json' | 'xml' | 'html' | 'javascript' | 'yaml' | 'markdown' | 'text'
@@ -224,7 +225,7 @@ export function suggestedFileName(headers: HttpHeader[]): string {
   if (plain) return plain.trim()
   const mime = mimeOf(header(headers, 'content-type'))
   const ext = EXTENSIONS[mime] ?? (/json/.test(mime) ? 'json' : /xml/.test(mime) ? 'xml' : mime.startsWith('text/') ? 'txt' : 'bin')
-  return `resposta.${ext}`
+  return t('resposta.{ext}', { ext })
 }
 
 export { findMatches } from '../find/find'
