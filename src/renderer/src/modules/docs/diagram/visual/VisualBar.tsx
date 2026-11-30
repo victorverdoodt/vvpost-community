@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { controlClass } from '../../../../design-system'
+import { t } from '../../../../i18n'
 
 /** Tipo do arraste de uma forma da barra do visual para o canvas. */
 export const SHAPE_MIME = 'application/x-vvpost-mermaid-shape'
@@ -7,7 +8,7 @@ export const SHAPE_MIME = 'application/x-vvpost-mermaid-shape'
 /** Barra do editor visual: a paleta de formas sem seleção, o que dá para mudar no item escolhido com ela. */
 export function VisualBar({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-2 py-1 text-xs" aria-label="Barra do editor visual">
+    <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-2 py-1 text-xs" aria-label={t('Barra do editor visual')}>
       {children}
     </div>
   )

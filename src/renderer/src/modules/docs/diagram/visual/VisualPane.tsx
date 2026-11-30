@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Shapes } from 'lucide-react'
 import { EmptyState } from '../../../../design-system'
 import { diagramKind } from '../blocks'
+import { t } from '../../../../i18n'
 
 // O canvas (React Flow) só carrega quando a vista Visual abre.
 const FlowchartCanvas = lazy(() => import('./FlowchartCanvas'))
@@ -20,12 +21,12 @@ export function VisualPane(props: { code: string; onChange(code: string): void; 
     return (
       <EmptyState
         icon={<Shapes size={20} aria-hidden />}
-        title="O modo visual edita fluxogramas e diagramas de sequência"
-        description="Este tipo de diagrama segue pelo código e pela prévia. Comece de um modelo de fluxograma ou de sequência para arrastar e soltar."
+        title={t('O modo visual edita fluxogramas e diagramas de sequência')}
+        description={t('Este tipo de diagrama segue pelo código e pela prévia. Comece de um modelo de fluxograma ou de sequência para arrastar e soltar.')}
       />
     )
   return (
-    <Suspense fallback={<p className="p-3 text-xs text-muted">Abrindo o editor visual…</p>}>
+    <Suspense fallback={<p className="p-3 text-xs text-muted">{t('Abrindo o editor visual…')}</p>}>
       {kind === 'flowchart' ? (
         <FlowchartCanvas code={props.code} onChange={props.onChange} onReveal={props.onReveal} />
       ) : (

@@ -3,6 +3,7 @@ import { GripVertical, Plus, Trash2, User } from 'lucide-react'
 import { editSequence, parseSequence, SEQ_ARROWS, type SeqEdit } from '@vvpost/core/docs/mermaid-sequence'
 import { Button, controlClass, cx, usePromptDialog } from '../../../../design-system'
 import { InlineText, VisualBar } from './VisualBar'
+import { t } from '../../../../i18n'
 
 const PARTICIPANT = 'application/x-vvpost-seq-participant'
 const LINK = 'application/x-vvpost-seq-link'
@@ -52,7 +53,7 @@ export default function SequenceBoard(props: { code: string; onChange(code: stri
       apply({ type: 'move-participant', id: moving, to: col.get(id)! })
     } else if (from) {
       e.preventDefault()
-      apply({ type: 'add-message', from, to: id, text: 'mensagem' })
+      apply({ type: 'add-message', from, to: id, text: t('mensagem') })
       setSelection({ kind: 'message', index: messages.length })
     }
   }
@@ -61,7 +62,7 @@ export default function SequenceBoard(props: { code: string; onChange(code: stri
   }
 
   const addParticipant = async () => {
-    const label = await dialog.prompt({ title: 'Novo participante', label: 'Nome', initial: 'Serviço' })
+    const label = await dialog.prompt({ title: t('Novo participante'), label: t('Nome'), initial: t('Serviço') })
     if (label) apply({ type: 'add-participant', label })
   }
 
@@ -79,45 +80,45 @@ export default function SequenceBoard(props: { code: string; onChange(code: stri
         {participant ? (
           <>
             <span className="font-mono text-muted">{participant.id}</span>
-            <InlineText label="Nome do participante" value={participant.label} onCommit={(label) => apply({ type: 'rename-participant', id: participant.id, label })} />
+            <InlineText label={t('Nome do participante')} value={participant.label} onCommit={(label) => apply({ type: 'rename-participant', id: participant.id, label })} />
             <Button size="sm" variant="ghost" icon={<Trash2 size={12} aria-hidden />} onClick={removeSelected}>
-              Excluir participante
+              {t('Excluir participante')}
             </Button>
           </>
         ) : message ? (
           <>
-            <select aria-label="De" className={controlClass} value={message.from} onChange={(e) => apply({ type: 'edit-message', index: message.index, from: e.target.value })}>
+            <select aria-label={t('De')} className={controlClass} value={message.from} onChange={(e) => apply({ type: 'edit-message', index: message.index, from: e.target.value })}>
               {participants.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
                 </option>
               ))}
             </select>
-            <select aria-label="Seta" className={`font-mono ${controlClass}`} value={message.arrow} onChange={(e) => apply({ type: 'edit-message', index: message.index, arrow: e.target.value })}>
+            <select aria-label={t('Seta')} className={`font-mono ${controlClass}`} value={message.arrow} onChange={(e) => apply({ type: 'edit-message', index: message.index, arrow: e.target.value })}>
               {SEQ_ARROWS.map((a) => (
                 <option key={a} value={a}>
                   {a}
                 </option>
               ))}
             </select>
-            <select aria-label="Para" className={controlClass} value={message.to} onChange={(e) => apply({ type: 'edit-message', index: message.index, to: e.target.value })}>
+            <select aria-label={t('Para')} className={controlClass} value={message.to} onChange={(e) => apply({ type: 'edit-message', index: message.index, to: e.target.value })}>
               {participants.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
                 </option>
               ))}
             </select>
-            <InlineText label="Texto da mensagem" value={message.text} onCommit={(text) => apply({ type: 'edit-message', index: message.index, text })} />
+            <InlineText label={t('Texto da mensagem')} value={message.text} onCommit={(text) => apply({ type: 'edit-message', index: message.index, text })} />
             <Button size="sm" variant="ghost" icon={<Trash2 size={12} aria-hidden />} onClick={removeSelected}>
-              Excluir mensagem
+              {t('Excluir mensagem')}
             </Button>
           </>
         ) : (
           <>
             <Button size="sm" icon={<Plus size={12} aria-hidden />} onClick={() => void addParticipant()}>
-              Participante
+              {t('Participante')}
             </Button>
-            <span className="text-muted">Arraste o ponto de uma coluna até outra para criar a mensagem; arraste colunas e mensagens para reordenar.</span>
+            <span className="text-muted">{t('Arraste o ponto de uma coluna até outra para criar a mensagem; arraste colunas e mensagens para reordenar.')}</span>
           </>
         )}
       </VisualBar>
@@ -144,7 +145,7 @@ export default function SequenceBoard(props: { code: string; onChange(code: stri
                   props.onReveal(p.id)
                 }}
                 onDoubleClick={async () => {
-                  const label = await dialog.prompt({ title: `Renomear ${p.id}`, label: 'Nome', initial: p.label })
+                  const label = await dialog.prompt({ title: t('Renomear {id}', { id: p.id }), label: t('Nome'), initial: p.label })
                   if (label) apply({ type: 'rename-participant', id: p.id, label })
                 }}
                 className="px-2"
@@ -162,8 +163,8 @@ export default function SequenceBoard(props: { code: string; onChange(code: stri
                     draggable
                     role="button"
                     tabIndex={-1}
-                    aria-label={`Criar mensagem saindo de ${p.label}`}
-                    title="Arraste até outra coluna para criar uma mensagem"
+                    aria-label={t('Criar mensagem saindo de {nome}', { nome: p.label })}
+                    title={t('Arraste até outra coluna para criar uma mensagem')}
                     data-testid={`visual-link-${p.id}`}
                     onDragStart={(e) => {
                       e.stopPropagation()
@@ -210,7 +211,7 @@ export default function SequenceBoard(props: { code: string; onChange(code: stri
                     props.onReveal(`${m.from}${m.arrow}`)
                   }}
                   onDoubleClick={async () => {
-                    const text = await dialog.prompt({ title: `${m.from} → ${m.to}`, label: 'Texto da mensagem', initial: m.text })
+                    const text = await dialog.prompt({ title: `${m.from} → ${m.to}`, label: t('Texto da mensagem'), initial: m.text })
                     if (text) apply({ type: 'edit-message', index: m.index, text })
                   }}
                   className={cx('group relative h-10 cursor-grab rounded', selected ? 'bg-accent/10' : 'hover:bg-border/30')}

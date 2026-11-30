@@ -1,0 +1,68 @@
+import type { Catalog } from '..'
+
+// Inglês: vista Visual do editor de diagramas (fluxograma e sequência). A chave é o texto em pt-BR do código (t()).
+const messages: Catalog = {
+  'A linha {linhas} fica só no código (o visual não entende essa sintaxe e não mexe nela).': {
+    one: 'Line {linhas} stays code-only (the visual view does not understand that syntax and leaves it alone).',
+    other: 'Lines {linhas} stay code-only (the visual view does not understand that syntax and leaves them alone).'
+  },
+  'Abrindo o editor visual…': 'Opening the visual editor…',
+  'Arraste até outra coluna para criar uma mensagem': 'Drag to another column to create a message',
+  'Arraste o ponto de uma coluna até outra para criar a mensagem; arraste colunas e mensagens para reordenar.':
+    "Drag a column's dot onto another column to create a message; drag columns and messages to reorder them.",
+  'Arraste uma forma:': 'Drag a shape:',
+  Arredondado: 'Rounded',
+  'Banco de dados': 'Database',
+  Bandeira: 'Flag',
+  'Barra do editor visual': 'Visual editor bar',
+  Contínua: 'Solid',
+  'Criar mensagem saindo de {nome}': 'Create a message from {nome}',
+  Círculo: 'Circle',
+  'Círculo duplo': 'Double circle',
+  'Da direita para a esquerda': 'Right to left',
+  'Da esquerda para a direita': 'Left to right',
+  De: 'From',
+  'De baixo para cima': 'Bottom to top',
+  'De cima para baixo': 'Top to bottom',
+  Decisão: 'Decision',
+  'Direção do fluxograma': 'Flowchart direction',
+  'Entrada / saída': 'Input / output',
+  'Entrada / saída (invertido)': 'Input / output (reversed)',
+  'Este tipo de diagrama segue pelo código e pela prévia. Comece de um modelo de fluxograma ou de sequência para arrastar e soltar.':
+    'This diagram type is edited through the code and the preview. Start from a flowchart or sequence template to drag and drop.',
+  'Estilo da ligação': 'Link style',
+  'Excluir ligação': 'Delete link',
+  'Excluir mensagem': 'Delete message',
+  'Excluir nó': 'Delete node',
+  'Excluir participante': 'Delete participant',
+  'Forma do nó': 'Node shape',
+  'Forma {forma}': 'Shape {forma}',
+  Formas: 'Shapes',
+  Grossa: 'Thick',
+  'Início / fim': 'Start / end',
+  'Nome do participante': 'Participant name',
+  'Novo nó': 'New node',
+  'Novo participante': 'New participant',
+  'O modo visual edita fluxogramas e diagramas de sequência': 'The visual view edits flowcharts and sequence diagrams',
+  Para: 'To',
+  Participante: 'Participant',
+  Processo: 'Process',
+  'Renomear {id}': 'Rename {id}',
+  Reorganizar: 'Re-layout',
+  Serviço: 'Service',
+  Seta: 'Arrow',
+  Subprocesso: 'Subprocess',
+  'Texto (vazio tira)': 'Text (empty removes it)',
+  'Texto da ligação': 'Link text',
+  'Texto da ligação {de} → {para}': 'Link text {de} → {para}',
+  'Texto da mensagem': 'Message text',
+  'Texto do nó': 'Node text',
+  Tracejada: 'Dotted',
+  Trapézio: 'Trapezoid',
+  'Trapézio invertido': 'Inverted trapezoid',
+  'Volta às posições automáticas': 'Back to the automatic layout',
+  mensagem: 'message',
+  '{forma}: arraste para o canvas (ou clique)': '{forma}: drag onto the canvas (or click)'
+}
+
+export default messages

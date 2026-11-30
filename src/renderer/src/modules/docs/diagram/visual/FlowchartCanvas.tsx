@@ -22,34 +22,35 @@ import { layoutFlowchart } from '@vvpost/core/docs/mermaid-layout'
 import { Button, controlClass, cx, usePromptDialog } from '../../../../design-system'
 import { HandleBoundsGuard } from '../../../flow-studio/HandleBoundsGuard'
 import { InlineText, SHAPE_MIME, VisualBar } from './VisualBar'
+import { t } from '../../../../i18n'
 
 /** Formas que o visual oferece, com o nome que aparece na paleta e no seletor. */
-export const SHAPES: { shape: FlowShape; title: string }[] = [
-  { shape: 'rect', title: 'Processo' },
-  { shape: 'round', title: 'Arredondado' },
-  { shape: 'stadium', title: 'Início / fim' },
-  { shape: 'diamond', title: 'Decisão' },
-  { shape: 'cylinder', title: 'Banco de dados' },
-  { shape: 'subroutine', title: 'Subprocesso' },
-  { shape: 'parallelogram', title: 'Entrada / saída' },
-  { shape: 'hexagon', title: 'Preparação' },
-  { shape: 'circle', title: 'Círculo' },
-  { shape: 'double-circle', title: 'Círculo duplo' },
-  { shape: 'asymmetric', title: 'Bandeira' },
-  { shape: 'trapezoid', title: 'Trapézio' },
-  { shape: 'trapezoid-alt', title: 'Trapézio invertido' },
-  { shape: 'parallelogram-alt', title: 'Entrada / saída (invertido)' }
+export const shapes = (): { shape: FlowShape; title: string }[] => [
+  { shape: 'rect', title: t('Processo') },
+  { shape: 'round', title: t('Arredondado') },
+  { shape: 'stadium', title: t('Início / fim') },
+  { shape: 'diamond', title: t('Decisão') },
+  { shape: 'cylinder', title: t('Banco de dados') },
+  { shape: 'subroutine', title: t('Subprocesso') },
+  { shape: 'parallelogram', title: t('Entrada / saída') },
+  { shape: 'hexagon', title: t('Preparação') },
+  { shape: 'circle', title: t('Círculo') },
+  { shape: 'double-circle', title: t('Círculo duplo') },
+  { shape: 'asymmetric', title: t('Bandeira') },
+  { shape: 'trapezoid', title: t('Trapézio') },
+  { shape: 'trapezoid-alt', title: t('Trapézio invertido') },
+  { shape: 'parallelogram-alt', title: t('Entrada / saída (invertido)') }
 ]
-const STYLES: { style: Exclude<EdgeStyle, 'invisible'>; title: string }[] = [
-  { style: 'solid', title: 'Contínua' },
-  { style: 'dotted', title: 'Tracejada' },
-  { style: 'thick', title: 'Grossa' }
+const styles = (): { style: Exclude<EdgeStyle, 'invisible'>; title: string }[] => [
+  { style: 'solid', title: t('Contínua') },
+  { style: 'dotted', title: t('Tracejada') },
+  { style: 'thick', title: t('Grossa') }
 ]
-const DIRECTIONS: { value: FlowDirection; title: string }[] = [
-  { value: 'TB', title: 'De cima para baixo' },
-  { value: 'LR', title: 'Da esquerda para a direita' },
-  { value: 'BT', title: 'De baixo para cima' },
-  { value: 'RL', title: 'Da direita para a esquerda' }
+const directions = (): { value: FlowDirection; title: string }[] => [
+  { value: 'TB', title: t('De cima para baixo') },
+  { value: 'LR', title: t('Da esquerda para a direita') },
+  { value: 'BT', title: t('De baixo para cima') },
+  { value: 'RL', title: t('Da direita para a esquerda') }
 ]
 
 /** Recortes das formas que não são retângulos (o canvas aproxima o desenho do Mermaid). */
@@ -230,13 +231,13 @@ function Canvas(props: FlowchartCanvasProps) {
   const rename = async (id: string) => {
     const node = model?.nodes.find((n) => n.id === id)
     if (!node) return
-    const label = await dialog.prompt({ title: `Renomear ${id}`, label: 'Texto do nó', initial: node.label })
+    const label = await dialog.prompt({ title: t('Renomear {id}', { id }), label: t('Texto do nó'), initial: node.label })
     if (label) apply({ type: 'rename-node', id, label })
   }
   const relabel = async (index: number) => {
     const edge = model?.edges[index]
     if (!edge) return
-    const label = await dialog.prompt({ title: `Texto da ligação ${edge.from} → ${edge.to}`, label: 'Texto (vazio tira)', initial: edge.label ?? '' })
+    const label = await dialog.prompt({ title: t('Texto da ligação {de} → {para}', { de: edge.from, para: edge.to }), label: t('Texto (vazio tira)'), initial: edge.label ?? '' })
     if (label !== null) apply({ type: 'edge-label', index, label })
   }
 
@@ -251,7 +252,7 @@ function Canvas(props: FlowchartCanvasProps) {
     const shape = e.dataTransfer.getData(SHAPE_MIME) as FlowShape
     if (shape) {
       e.preventDefault()
-      const title = SHAPES.find((s) => s.shape === shape)?.title ?? 'Novo nó'
+      const title = shapes().find((s) => s.shape === shape)?.title ?? t('Novo nó')
       const r = apply({ type: 'add-node', label: title, shape })
       if (r.id) {
         manual.current.set(r.id, flow.screenToFlowPosition({ x: e.clientX - 80, y: e.clientY - 28 }))
@@ -270,10 +271,10 @@ function Canvas(props: FlowchartCanvasProps) {
         {node ? (
           <>
             <span className="font-mono text-muted">{node.id}</span>
-            <InlineText label="Texto do nó" value={node.label} onCommit={(label) => apply({ type: 'rename-node', id: node.id, label })} />
+            <InlineText label={t('Texto do nó')} value={node.label} onCommit={(label) => apply({ type: 'rename-node', id: node.id, label })} />
             {!node.object && (
-              <select aria-label="Forma do nó" className={controlClass} value={node.shape} onChange={(e) => apply({ type: 'set-shape', id: node.id, shape: e.target.value as FlowShape })}>
-                {SHAPES.map((s) => (
+              <select aria-label={t('Forma do nó')} className={controlClass} value={node.shape} onChange={(e) => apply({ type: 'set-shape', id: node.id, shape: e.target.value as FlowShape })}>
+                {shapes().map((s) => (
                   <option key={s.shape} value={s.shape}>
                     {s.title}
                   </option>
@@ -281,7 +282,7 @@ function Canvas(props: FlowchartCanvasProps) {
               </select>
             )}
             <Button size="sm" variant="ghost" icon={<Trash2 size={12} aria-hidden />} onClick={() => remove({ nodes: [node.id], edges: [] })}>
-              Excluir nó
+              {t('Excluir nó')}
             </Button>
           </>
         ) : edge ? (
@@ -289,34 +290,34 @@ function Canvas(props: FlowchartCanvasProps) {
             <span className="font-mono text-muted">
               {edge.from} → {edge.to}
             </span>
-            <InlineText label="Texto da ligação" value={edge.label ?? ''} onCommit={(label) => apply({ type: 'edge-label', index: edge.index, label })} />
+            <InlineText label={t('Texto da ligação')} value={edge.label ?? ''} onCommit={(label) => apply({ type: 'edge-label', index: edge.index, label })} />
             <select
-              aria-label="Estilo da ligação"
+              aria-label={t('Estilo da ligação')}
               className={controlClass}
               value={edge.style === 'invisible' ? 'solid' : edge.style}
               onChange={(e) => apply({ type: 'edge-style', index: edge.index, style: e.target.value as 'solid' })}
             >
-              {STYLES.map((s) => (
+              {styles().map((s) => (
                 <option key={s.style} value={s.style}>
                   {s.title}
                 </option>
               ))}
             </select>
             <Button size="sm" variant="ghost" icon={<Trash2 size={12} aria-hidden />} onClick={() => remove({ nodes: [], edges: [edge.index] })}>
-              Excluir ligação
+              {t('Excluir ligação')}
             </Button>
           </>
         ) : (
           <>
-            <span className="text-muted">Arraste uma forma:</span>
-            <ul className="flex flex-wrap gap-1" aria-label="Formas">
-              {SHAPES.slice(0, 7).map((s) => (
+            <span className="text-muted">{t('Arraste uma forma:')}</span>
+            <ul className="flex flex-wrap gap-1" aria-label={t('Formas')}>
+              {shapes().slice(0, 7).map((s) => (
                 <li key={s.shape}>
                   <button
                     type="button"
                     draggable
-                    title={`${s.title}: arraste para o canvas (ou clique)`}
-                    aria-label={`Forma ${s.title}`}
+                    title={t('{forma}: arraste para o canvas (ou clique)', { forma: s.title })}
+                    aria-label={t('Forma {forma}', { forma: s.title })}
                     onDragStart={(e) => {
                       e.dataTransfer.setData(SHAPE_MIME, s.shape)
                       e.dataTransfer.effectAllowed = 'copy'
@@ -334,12 +335,12 @@ function Canvas(props: FlowchartCanvasProps) {
               ))}
             </ul>
             <span className="flex-1" />
-            <select aria-label="Direção do fluxograma" className={controlClass} value={model.direction === 'TD' ? 'TB' : model.direction} onChange={(e) => {
+            <select aria-label={t('Direção do fluxograma')} className={controlClass} value={model.direction === 'TD' ? 'TB' : model.direction} onChange={(e) => {
                 // Outra direção: as posições arrastadas não valem mais, o canvas volta ao automático.
                 manual.current.clear()
                 apply({ type: 'direction', direction: e.target.value as FlowDirection })
               }}>
-              {DIRECTIONS.map((d) => (
+              {directions().map((d) => (
                 <option key={d.value} value={d.value}>
                   {d.title}
                 </option>
@@ -349,22 +350,25 @@ function Canvas(props: FlowchartCanvasProps) {
               size="sm"
               variant="ghost"
               icon={<LayoutGrid size={12} aria-hidden />}
-              title="Volta às posições automáticas"
+              title={t('Volta às posições automáticas')}
               onClick={() => {
                 manual.current.clear()
                 setNodes((ns) => ns.map((n) => ({ ...n, position: auto.get(n.id) ?? n.position })))
                 void flow.fitView({ maxZoom: 1 })
               }}
             >
-              Reorganizar
+              {t('Reorganizar')}
             </Button>
           </>
         )}
       </VisualBar>
       {model.opaque.length > 0 && (
         <p className="shrink-0 border-b border-border bg-warning/10 px-2 py-1 text-xs text-warning">
-          {model.opaque.length === 1 ? `A linha ${model.opaque[0]} fica só no código` : `As linhas ${model.opaque.join(', ')} ficam só no código`} (o visual não entende
-          essa sintaxe e não mexe nela).
+          {t('A linha {linhas} fica só no código (o visual não entende essa sintaxe e não mexe nela).', {
+            n: model.opaque.length,
+            linhas: model.opaque.join(', '),
+            plural: 'As linhas {linhas} ficam só no código (o visual não entende essa sintaxe e não mexe nela).'
+          })}
         </p>
       )}
       <div
