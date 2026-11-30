@@ -359,6 +359,12 @@ Secret Sanitizer and the personal data mask. That's why the arguments show up wh
 responds: before that, the line shows only its name. `VVPOST_MCP_ACTIVITY=0` in `vvpost-mcp`'s environment
 turns the recording off.
 
+The status bar and the MCP & IA module also show when the client started `vvpost-mcp` over stdio on the open
+workspace: **MCP: Ativo (CLI)** (Active, CLI) with the dot lit, even with the app's server off. While it runs, each
+stdio server leaves a file named after its process id in a folder next to the activity file, and the app counts the
+ones still alive. Clicking the toggle still starts the app's HTTP server, which only clients configured by URL need.
+`VVPOST_MCP_ACTIVITY=0` also hides it.
+
 ## Claude Code
 
 ```sh

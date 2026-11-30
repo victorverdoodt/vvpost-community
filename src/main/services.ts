@@ -1053,6 +1053,7 @@ async function ensureActivityWatcher(): Promise<void> {
   activityWatcher = {
     root,
     handle: watchActivity(root, (events) => {
+      if (events.some((e) => e.surface === 'stdio')) lastStdioCall = Date.now()
       for (const listener of activityListeners) listener(events)
     })
   }
@@ -2478,11 +2479,28 @@ export function cancelRemoteRun(id: unknown): Promise<WorkspaceResult<RemoteRun>
 let mcp: Promise<RunningAppMcp> | null = null
 let mcpState: McpServerState = { status: 'off', url: null, workspace: null, token: false }
 
-export function getMcpServerState(): McpServerState {
-  return mcpState
+/** Última chamada vinda de um vvpost-mcp por stdio (cobre um servidor de versão sem o arquivo de presença). */
+let lastStdioCall = 0
+const STDIO_RECENT_MS = 2 * 60_000
+
+/**
+ * O servidor do app e, à parte, quantos vvpost-mcp o cliente de IA iniciou por stdio neste workspace:
+ * o agente pode estar usando o MCP com o servidor do app desligado.
+ */
+export async function getMcpServerState(): Promise<McpServerState> {
+  const root = await currentRootDir()
+  if (!root) return mcpState
+  const { countPresence } = await import('./mcp/activity')
+  const external = Math.max(countPresence(root), Date.now() - lastStdioCall < STDIO_RECENT_MS ? 1 : 0)
+  return external ? { ...mcpState, external } : mcpState
 }
 
 export async function setMcpServer(enabled: boolean): Promise<McpServerState> {
+  await switchMcpServer(enabled)
+  return getMcpServerState()
+}
+
+async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
   const token = process.env['VVPOST_MCP_TOKEN'] || undefined
   if (!enabled) {
     const running = mcp
