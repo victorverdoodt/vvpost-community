@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ProjectEdit, SecretInventory } from '@shared/ipc'
 import { Button, controlClass } from '../../design-system'
+import { t } from '../../i18n'
 
 type Variable = SecretInventory['environments'][number]['variables'][number]
 type VariableType = Variable['type']
@@ -11,7 +12,7 @@ const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
 function parseValue(type: VariableType, text: string): { value: string | number | boolean } | { problem: string } {
   if (type === 'number') {
     const n = Number(text.replace(',', '.'))
-    return text.trim() !== '' && Number.isFinite(n) ? { value: n } : { problem: 'Digite um número.' }
+    return text.trim() !== '' && Number.isFinite(n) ? { value: n } : { problem: t('Digite um número.') }
   }
   if (type === 'boolean') return { value: text === 'true' }
   return { value: text }
@@ -45,9 +46,9 @@ export function VariableForm(props: {
   const keepsSecret = !!current?.isSecret && secret
   const parsed = parseValue(secret ? 'string' : type, text)
   const problem = !NAME.test(name)
-    ? 'Use letras, dígitos e _, sem começar por dígito.'
+    ? t('Use letras, dígitos e _, sem começar por dígito.')
     : !current && props.taken.includes(name)
-      ? `${name} já existe em ${props.environment.name}.`
+      ? t('{name} já existe em {name2}.', { name, name2: props.environment.name })
       : !keepsSecret && !(hidden && text === '') && 'problem' in parsed
         ? parsed.problem
         : null
@@ -75,16 +76,16 @@ export function VariableForm(props: {
   return (
     <form
       className="flex flex-col gap-3 text-xs"
-      aria-label={current ? `Editar a variável ${current.name}` : 'Nova variável'}
+      aria-label={current ? t('Editar a variável {name}', { name: current.name }) : t('Nova variável')}
       onSubmit={(e) => {
         e.preventDefault()
         void save()
       }}
     >
       <label className="flex flex-col gap-1">
-        <span className="text-muted">Nome</span>
+        <span className="text-muted">{t('Nome')}</span>
         <input
-          aria-label="Nome da variável"
+          aria-label={t('Nome da variável')}
           className={`${controlClass} font-mono`}
           value={name}
           disabled={!!current}
@@ -97,35 +98,35 @@ export function VariableForm(props: {
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
-          aria-label="Segredo (isSecret)"
+          aria-label={t('Segredo (isSecret)')}
           checked={secret}
           onChange={(e) => setSecret(e.target.checked)}
         />
-        Segredo (isSecret): o valor fica no vault local, fora do Git
+        {t('Segredo (isSecret): o valor fica no vault local, fora do Git')}
       </label>
       {!secret && (
         <label className="flex flex-col gap-1">
-          <span className="text-muted">Tipo</span>
+          <span className="text-muted">{t('Tipo')}</span>
           <select
-            aria-label="Tipo da variável"
+            aria-label={t('Tipo da variável')}
             className={controlClass}
             value={type}
             onChange={(e) => setType(e.target.value as VariableType)}
           >
-            <option value="string">Texto</option>
-            <option value="number">Número</option>
-            <option value="boolean">Sim ou não</option>
+            <option value="string">{t('Texto')}</option>
+            <option value="number">{t('Número')}</option>
+            <option value="boolean">{t('Sim ou não')}</option>
           </select>
         </label>
       )}
       {keepsSecret ? (
-        <p className="text-muted">O valor continua no vault local. Para trocá-lo, use Substituir valor no segredo.</p>
+        <p className="text-muted">{t('O valor continua no vault local. Para trocá-lo, use Substituir valor no segredo.')}</p>
       ) : (
         <label className="flex flex-col gap-1">
-          <span className="text-muted">{secret ? 'Valor (vai para o vault local)' : 'Valor'}</span>
+          <span className="text-muted">{secret ? t('Valor (vai para o vault local)') : t('Valor')}</span>
           {!secret && type === 'boolean' ? (
             <select
-              aria-label="Valor da variável"
+              aria-label={t('Valor da variável')}
               className={controlClass}
               value={text === 'true' ? 'true' : 'false'}
               onChange={(e) => setText(e.target.value)}
@@ -135,21 +136,21 @@ export function VariableForm(props: {
             </select>
           ) : (
             <input
-              aria-label="Valor da variável"
+              aria-label={t('Valor da variável')}
               className={`${controlClass} font-mono`}
               type={secret || hidden ? 'password' : 'text'}
               autoComplete="off"
               value={text}
-              placeholder={hidden ? 'vazio mantém o valor atual' : secret ? 'valor do segredo' : ''}
+              placeholder={hidden ? t('vazio mantém o valor atual') : secret ? t('valor do segredo') : ''}
               onChange={(e) => setText(e.target.value)}
             />
           )}
         </label>
       )}
       <label className="flex flex-col gap-1">
-        <span className="text-muted">Descrição</span>
+        <span className="text-muted">{t('Descrição')}</span>
         <input
-          aria-label="Descrição da variável"
+          aria-label={t('Descrição da variável')}
           className={controlClass}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -158,10 +159,10 @@ export function VariableForm(props: {
       {problem && name && <p className="text-danger">{problem}</p>}
       <div className="flex gap-2">
         <Button size="sm" variant="primary" type="submit" disabled={!!problem || saving}>
-          {current ? 'Salvar variável' : 'Criar variável'}
+          {current ? t('Salvar variável') : t('Criar variável')}
         </Button>
         <Button size="sm" variant="ghost" onClick={props.onCancel}>
-          Cancelar
+          {t('Cancelar')}
         </Button>
       </div>
     </form>

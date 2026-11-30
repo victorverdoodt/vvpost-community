@@ -5,6 +5,7 @@ import { formatShortcut, separator, Shortcut, type ContextMenuEntries } from '..
 import { freeId } from '../../lib/clipboard'
 import { CODE_TARGET_LABEL, toCode, type CodeTarget, type RequestSnapshot } from '../../lib/request-code'
 import { activeHeaders, draftPayload, parseQuery, type RequestDraft } from './draft'
+import { t } from '../../i18n'
 
 const icon = { size: 14, 'aria-hidden': true } as const
 
@@ -56,11 +57,11 @@ export function requestEntries(
   const canSend = d.adapter ? true : hasUrl
   const live = d.live?.status === 'open' || d.live?.status === 'connecting'
   const copyAs = (target: CodeTarget) => () =>
-    actions.copy(toCode(target, snap()), `${CODE_TARGET_LABEL[target]} copiado${connector?.auth ? ' (sem a auth do conector)' : ''}`)
+    actions.copy(toCode(target, snap()), connector?.auth ? t('{target} copiado (sem a auth do conector)', { target: CODE_TARGET_LABEL[target] }) : t('{target} copiado', { target: CODE_TARGET_LABEL[target] }))
   return [
     {
       id: 'send',
-      label: d.realtime ? (live ? 'Desconectar' : 'Conectar') : 'Enviar',
+      label: d.realtime ? (live ? t('Desconectar') : t('Conectar')) : t('Enviar'),
       icon: <Send {...icon} />,
       // Ctrl+Enter já é da barra de execução: aqui só aparece.
       hint: formatShortcut(Shortcut.run),
@@ -68,18 +69,18 @@ export function requestEntries(
       disabled: !canSend || !!d.pendingId,
       run: actions.send
     },
-    { id: 'duplicate', label: 'Duplicar em nova aba', icon: <CopyPlus {...icon} />, shortcut: Shortcut.duplicate, run: actions.duplicate },
+    { id: 'duplicate', label: t('Duplicar em nova aba'), icon: <CopyPlus {...icon} />, shortcut: Shortcut.duplicate, run: actions.duplicate },
     separator,
     {
       id: 'copy-url',
-      label: 'Copiar URL',
+      label: t('Copiar URL'),
       icon: <Copy {...icon} />,
       disabled: !hasUrl,
-      run: () => actions.copy(fullUrl(d.url, connector), 'URL copiada')
+      run: () => actions.copy(fullUrl(d.url, connector), t('URL copiada'))
     },
     {
       id: 'copy-curl',
-      label: 'Copiar como cURL',
+      label: t('Copiar como cURL'),
       icon: <Terminal {...icon} />,
       shortcut: Shortcut.copyAsCurl,
       disabled: !asCode,
@@ -87,34 +88,34 @@ export function requestEntries(
     },
     {
       id: 'copy-code',
-      label: 'Copiar como código',
+      label: t('Copiar como código'),
       icon: <Code {...icon} />,
       disabled: !asCode,
-      items: (['fetch', 'python', 'httpie'] as const).map((t) => ({ id: `code-${t}`, label: CODE_TARGET_LABEL[t], run: copyAs(t) }))
+      items: (['fetch', 'python', 'httpie'] as const).map((target) => ({ id: `code-${target}`, label: CODE_TARGET_LABEL[target], run: copyAs(target) }))
     },
     {
       id: 'paste-curl',
-      label: options.forPalette ? 'Colar cURL na requisição' : 'Colar cURL como requisição',
+      label: options.forPalette ? t('Colar cURL na requisição') : t('Colar cURL como requisição'),
       icon: <ClipboardPaste {...icon} />,
       run: actions.pasteCurl
     },
     separator,
     {
       id: 'scenario',
-      label: d.endpointId ? 'Gerar cenário de teste a partir da request' : 'Gerar cenário de teste (escolha um endpoint)',
+      label: d.endpointId ? t('Gerar cenário de teste a partir da request') : t('Gerar cenário de teste (escolha um endpoint)'),
       icon: <FlaskConical {...icon} />,
       disabled: !d.endpointId || !connector,
       run: actions.generateScenario
     },
     {
       id: 'example',
-      label: d.endpointId ? 'Salvar a resposta como exemplo do endpoint' : 'Salvar a resposta como exemplo (escolha um endpoint)',
+      label: d.endpointId ? t('Salvar a resposta como exemplo do endpoint') : t('Salvar a resposta como exemplo (escolha um endpoint)'),
       icon: <BookmarkPlus {...icon} />,
       keywords: ['mock', 'exemplo', 'resposta'],
       disabled: !d.endpointId || !connector || !d.result?.ok || !!d.adapter || !!d.realtime,
       run: actions.saveExample
     },
-    actions.openConnector && { id: 'open-connector', label: 'Abrir o conector no Catálogo', icon: <Network {...icon} />, run: actions.openConnector }
+    actions.openConnector && { id: 'open-connector', label: t('Abrir o conector no Catálogo'), icon: <Network {...icon} />, run: actions.openConnector }
   ]
 }
 
@@ -125,11 +126,11 @@ export function requestEntries(
  */
 export function exampleFromDraft(d: RequestDraft, connector: CatalogConnector): Extract<ProjectEdit, { op: 'upsertExample' }> | string {
   const endpoint = connector.endpoints.find((e) => e.id === d.endpointId)
-  if (!endpoint) return 'Escolha o endpoint da requisição para salvar o exemplo.'
-  if (!d.result?.ok) return 'Envie a requisição: o exemplo é a última resposta.'
+  if (!endpoint) return t('Escolha o endpoint da requisição para salvar o exemplo.')
+  if (!d.result?.ok) return t('Envie a requisição: o exemplo é a última resposta.')
   const res = d.result.response
-  if (res.truncated) return 'A resposta foi cortada pelo limite de tamanho; não dá para salvar como exemplo.'
-  if (res.bodyBase64) return 'Resposta binária não vira exemplo (o mock serve texto ou JSON).'
+  if (res.truncated) return t('A resposta foi cortada pelo limite de tamanho; não dá para salvar como exemplo.')
+  if (res.bodyBase64) return t('Resposta binária não vira exemplo (o mock serve texto ou JSON).')
   const type = res.headers.find((h) => h.name.toLowerCase() === 'content-type')?.value
   let body: unknown = res.body
   if (res.body && (/json/i.test(type ?? '') || /^\s*[[{]/.test(res.body))) {
@@ -217,7 +218,7 @@ function scenarioOf(
   const status = d.result?.ok ? d.result.response.status : 200
   const scenario: Scenario = {
     id: freeId(`request-status-${status}`, endpoint.scenarios.map((s) => s.id)),
-    name: `Da request (status ${status})`,
+    name: t('Da request (status {status})', { status }),
     ...(Object.keys(overrides).length && { overrides }),
     assertions: [{ target: 'status', operator: 'equals', expected: status }]
   }

@@ -4,9 +4,10 @@ import type { LintFindingView, LintReport } from '@shared/ipc'
 import { cx, IconButton, InspectorSection, usePromptDialog } from '../../design-system'
 import { navigate } from '../../lib/navigate'
 import { openDoc } from '../../app/workspace/docs'
+import { t } from '../../i18n'
 
 const TONE: Record<LintFindingView['severity'], string> = { error: 'text-danger', warn: 'text-warning', info: 'text-info', hint: 'text-muted' }
-const LABEL: Record<LintFindingView['severity'], string> = { error: 'erro', warn: 'aviso', info: 'info', hint: 'dica' }
+const LABEL: Record<LintFindingView['severity'], string> = { error: t('erro'), warn: t('aviso'), info: 'info', hint: t('dica') }
 const SHOWN = 100
 
 /**
@@ -39,14 +40,14 @@ export function LintPanel(props: { version: number; onSelectEndpoint: (connector
   const s = report?.summary
 
   const go = (f: LintFindingView) => {
-    const t = f.target
-    if (!t) return
-    if (t.kind === 'connector') props.onSelectEndpoint(t.connectorId)
-    else if (t.kind === 'endpoint') props.onSelectEndpoint(t.connectorId, t.endpointId)
-    else if (t.kind === 'scenario') navigate({ module: 'scenarios', connectorId: t.connectorId, endpointId: t.endpointId, scenarioId: t.scenarioId, action: 'edit' })
-    else if (t.kind === 'environment') navigate({ module: 'secrets', environmentId: t.environmentId, ...(t.variable && { variable: t.variable }) })
-    else if (t.kind === 'flow') navigate({ module: 'flows', flowId: t.flowId, file: t.file })
-    else openDoc(/\.mmd$/i.test(t.file) ? { kind: 'diagram', file: t.file } : { kind: 'markdown', file: t.file })
+    const target = f.target
+    if (!target) return
+    if (target.kind === 'connector') props.onSelectEndpoint(target.connectorId)
+    else if (target.kind === 'endpoint') props.onSelectEndpoint(target.connectorId, target.endpointId)
+    else if (target.kind === 'scenario') navigate({ module: 'scenarios', connectorId: target.connectorId, endpointId: target.endpointId, scenarioId: target.scenarioId, action: 'edit' })
+    else if (target.kind === 'environment') navigate({ module: 'secrets', environmentId: target.environmentId, ...(target.variable && { variable: target.variable }) })
+    else if (target.kind === 'flow') navigate({ module: 'flows', flowId: target.flowId, file: target.file })
+    else openDoc(/\.mmd$/i.test(target.file) ? { kind: 'diagram', file: target.file } : { kind: 'markdown', file: target.file })
   }
 
   // Os diagramas de arquitetura que divergem do catálogo: o VVPost mostra o plano e grava com confirmação.
@@ -59,7 +60,7 @@ export function LintPanel(props: { version: number; onSelectEndpoint: (connector
       const summary = plan.value.files
         .map((f) => [`${f.file}:`, ...f.removed.map((l) => `- ${l.trim()}`), ...f.added.map((l) => `+ ${l.trim()}`)].join('\n'))
         .join('\n\n')
-      const ok = await dialog.confirm({ title: `Corrigir ${plan.value.total} divergência(s) nos diagramas?`, message: summary, confirmLabel: 'Corrigir' })
+      const ok = await dialog.confirm({ title: t('Corrigir {n} divergência(s) nos diagramas?', { n: plan.value.total }), message: summary, confirmLabel: t('Corrigir') })
       if (!ok) return
       const done = await window.vvpost.fixDiagrams(true)
       if (!done.ok) setError(done.message)
@@ -73,17 +74,17 @@ export function LintPanel(props: { version: number; onSelectEndpoint: (connector
     <>
       {dialog.element}
       <InspectorSection
-        title="Lint"
+        title={t('Lint')}
         count={findings.length}
         defaultOpen={(s?.error ?? 0) > 0}
         actions={
           <>
             {(report?.fixable ?? 0) > 0 && (
-              <IconButton label={`Corrigir os diagramas (${report!.fixable})`} onClick={() => void fixDiagrams()} disabled={fixing}>
+              <IconButton label={t('Corrigir os diagramas ({fixable})', { fixable: report!.fixable })} onClick={() => void fixDiagrams()} disabled={fixing}>
                 <Wand2 size={12} aria-hidden />
               </IconButton>
             )}
-            <IconButton label="Rodar o lint de novo" onClick={() => setRuns((n) => n + 1)}>
+            <IconButton label={t('Rodar o lint de novo')} onClick={() => setRuns((n) => n + 1)}>
               <RefreshCw size={12} aria-hidden />
             </IconButton>
           </>
@@ -93,7 +94,7 @@ export function LintPanel(props: { version: number; onSelectEndpoint: (connector
           {error && <p className="text-danger">{error}</p>}
           {report && (
             <p className="text-muted">
-              {s!.error} erros, {s!.warn} avisos, {s!.info} infos · {report.ruleset ?? 'vvpost:recommended'}
+              {t('{error} erros, {warn} avisos, {info} infos · {ruleset}', { error: s!.error, warn: s!.warn, info: s!.info, ruleset: report.ruleset ?? 'vvpost:recommended' })}
             </p>
           )}
           {report?.issues.map((issue, n) => (
@@ -123,7 +124,7 @@ export function LintPanel(props: { version: number; onSelectEndpoint: (connector
               </span>
             </button>
           ))}
-          {findings.length > SHOWN && <p className="text-muted">e mais {findings.length - SHOWN}: vvpost lint mostra todos</p>}
+          {findings.length > SHOWN && <p className="text-muted">{t('e mais {n}: vvpost lint mostra todos', { n: findings.length - SHOWN })}</p>}
         </div>
       </InspectorSection>
     </>

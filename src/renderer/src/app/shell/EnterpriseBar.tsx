@@ -125,8 +125,8 @@ function agentPolicyLines(m: EnterprisePolicy['mcp']): string[] {
   return [
     ...(m.readOnly ? [t('Agente (MCP) somente leitura: nada é enviado para as APIs')] : []),
     ...(m.noWrite ? [t('Agente (MCP) não edita o projeto')] : []),
-    ...(m.allowMethods ? [t('Métodos do agente: {x1}', { x1: m.allowMethods.join(', ') || 'nenhum' })] : []),
-    ...(m.allowEnvironments ? [t('Ambientes do agente: {x1}', { x1: m.allowEnvironments.join(', ') || 'nenhum' })] : []),
+    ...(m.allowMethods ? [t('Métodos do agente: {methods}', { methods: m.allowMethods.join(', ') || t('nenhum') })] : []),
+    ...(m.allowEnvironments ? [t('Ambientes do agente: {environments}', { environments: m.allowEnvironments.join(', ') || t('nenhum') })] : []),
     ...(m.protectedEnvironments?.length ? [t('Ambientes protegidos para o agente: {x1}', { x1: m.protectedEnvironments.join(', ') })] : []),
     ...(m.requestsPerMinute !== undefined ? [t('Agente: até {requestsPerMinute} requisições por minuto', { requestsPerMinute: m.requestsPerMinute })] : []),
     ...(m.maxConcurrent !== undefined ? [t('Agente: até {maxConcurrent} requisições ao mesmo tempo', { maxConcurrent: m.maxConcurrent })] : []),
@@ -147,7 +147,7 @@ function PolicyItem(props: { policy: EnterprisePolicy }) {
         ? t('Segredos pelo broker do Control Plane (o desktop não fala com o cofre)')
         : t('Cloud Proxy de segredos liberado'),
     p.allowWrites ? t('Gravação no cofre permitida') : 'Cofre somente leitura',
-    `Cofres aceitos: ${p.allowedSecretProviders.map((v) => VAULT_NAME[v] ?? v).join(', ') || 'nenhum'}`,
+    t('Cofres aceitos: {vaults}', { vaults: p.allowedSecretProviders.map((v) => VAULT_NAME[v] ?? v).join(', ') || t('nenhum') }),
     ...(p.allowedUpstreamHosts.length ? [t('Hosts de cofre aprovados: {x1}', { x1: p.allowedUpstreamHosts.join(', ') })] : []),
     ...(ttl !== undefined ? [ttl === 0 ? t('Sem cache em memória') : t('Cache em memória de até {ttl}', { ttl: formatTtl(ttl) })] : []),
     ...(p.agentPiiDetection ? [t('Dados pessoais detectados pelo formato e mascarados para o agente (MCP)')] : []),

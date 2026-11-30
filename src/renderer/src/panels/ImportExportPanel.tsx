@@ -3,6 +3,7 @@ import { Tabs } from '../design-system'
 import { useNavigation } from '../lib/navigate'
 import { ExportView } from './import-export/ExportView'
 import { ImportView } from './import-export/ImportView'
+import { t } from '../i18n'
 
 type Tab = 'import' | 'export'
 
@@ -15,21 +16,21 @@ export default function ImportExportPanel() {
   const [tab, setTab] = useState<Tab>('import')
   const [reimport, setReimport] = useState<{ connectorId: string; nonce: number } | undefined>()
   // "Reimportar a spec" no Catálogo abre a revisão aqui.
-  useNavigation('import-export', (t) => {
-    if (!t.reimportConnectorId) return
+  useNavigation('import-export', (target) => {
+    if (!target.reimportConnectorId) return
     setTab('import')
-    setReimport({ connectorId: t.reimportConnectorId, nonce: Date.now() })
+    setReimport({ connectorId: target.reimportConnectorId, nonce: Date.now() })
   })
   return (
     <div className="flex h-full min-h-0 flex-col">
       <Tabs
-        label="Importar ou exportar"
+        label={t('Importar ou exportar')}
         idPrefix="import-export"
         value={tab}
         onChange={setTab}
         tabs={[
-          { id: 'import', label: 'Importar' },
-          { id: 'export', label: 'Exportar' }
+          { id: 'import', label: t('Importar') },
+          { id: 'export', label: t('Exportar') }
         ]}
       />
       <div role="tabpanel" id={`import-export-panel-${tab}`} className="min-h-0 flex-1">

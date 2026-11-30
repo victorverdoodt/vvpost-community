@@ -53,22 +53,23 @@ import { toCode } from '../../lib/request-code'
 import { HistorySettingsView, LEVEL_LABEL } from './HistorySettings'
 import { confirmProtected } from '../../lib/protected'
 import { useWorkspace } from '../../panels/useWorkspace'
+import { t, tr } from '../../i18n'
 
 /** remote: as execuções de um Execution Runner, de qualquer origem. */
 type SourceFilter = HistorySource | 'all' | 'remote'
 
 export const SOURCE_LABEL: Record<HistorySource, string> = {
   request: 'Quick Request',
-  scenarios: 'Cenários',
-  flow: 'Fluxo',
+  scenarios: t('Cenários'),
+  flow: t('Fluxo'),
   cli: 'CLI'
 }
 
 const OUTCOME_LABEL: Record<HistoryOutcome, string> = {
   passed: 'ok',
-  failed: 'falhou',
-  error: 'erro',
-  canceled: 'cancelado'
+  failed: t('falhou'),
+  error: t('erro'),
+  canceled: t('cancelado')
 }
 
 /** Cancelado aparece como erro na célula (com o texto dizendo "cancelado"). */
@@ -93,13 +94,13 @@ export default function HistoryModule() {
   const [exchangeId, setExchangeId] = useState<number | null>(null)
   const [view, setView] = useState<'runs' | 'settings'>('runs')
   const root = useRef<HTMLDivElement>(null)
-  useNavigation('history', (t) => {
+  useNavigation('history', (target) => {
     setView('runs')
-    if (t.runId !== undefined) {
+    if (target.runId !== undefined) {
       setSource('all')
       setOutcome('')
       setSearch('')
-      setSelectedId(t.runId)
+      setSelectedId(target.runId)
     }
   })
 
@@ -122,8 +123,8 @@ export default function HistoryModule() {
 
   // A busca espera a digitação parar; os filtros recarregam na hora.
   useEffect(() => {
-    const t = setTimeout(refresh, search ? 200 : 0)
-    return () => clearTimeout(t)
+    const timer = setTimeout(refresh, search ? 200 : 0)
+    return () => clearTimeout(timer)
   }, [refresh, search])
 
   // O módulo fica montado quando oculto: só relê enquanto está visível (execuções de outros módulos).
@@ -173,37 +174,37 @@ export default function HistoryModule() {
   const ws = useWorkspace()
   // Reproduzir num ambiente protegido pede confirmação, como qualquer disparo (docs/security-model.md).
   const confirmReplay = (x: HistoryExchange) =>
-    confirmProtected(dialog.confirm, [ws.workspace?.environments.find((e) => e.id === x.environmentId)], 'Reproduzir a requisição')
+    confirmProtected(dialog.confirm, [ws.workspace?.environments.find((e) => e.id === x.environmentId)], t('Reproduzir a requisição'))
   const copy = (text: string, what: string) =>
-    void copyText(text, what).then((m) => notify(m, 'success'), () => notify('Não deu para copiar.', 'danger'))
+    void copyText(text, what).then((m) => notify(m, 'success'), () => notify(t('Não deu para copiar.'), 'danger'))
   const firstExchange = async (id: number) => {
     const run = id === detail?.id ? detail : await window.vvpost.getHistoryRun(id)
     const x = run?.exchanges[0]
-    if (!x) notify('A execução não tem requisições guardadas.', 'warning')
+    if (!x) notify(t('A execução não tem requisições guardadas.'), 'warning')
     return x ?? null
   }
   const replay = async (x: HistoryExchange) => {
-    if (!x.replayable) return notify(`Reproduzir indisponível: ${x.replayBlocked ?? 'nível de histórico baixo'}.`, 'warning')
+    if (!x.replayable) return notify(t('Reproduzir indisponível: {reason}.', { reason: x.replayBlocked ?? t('nível de histórico baixo') }), 'warning')
     if (!(await confirmReplay(x))) return
     const r = await window.vvpost.replayHistory(x.id)
     if (!r.ok) return notify(r.message, 'warning')
-    notify(r.result.ok ? `Reproduzida: HTTP ${r.result.response.status}` : `Reproduzida com erro: ${r.result.error.code}`, r.result.ok && r.result.response.status < 400 ? 'success' : 'warning')
+    notify(r.result.ok ? t('Reproduzida: HTTP {status}', { status: r.result.response.status }) : t('Reproduzida com erro: {code}', { code: r.result.error.code }), r.result.ok && r.result.response.status < 400 ? 'success' : 'warning')
     refresh()
     if (r.runId !== null) setSelectedId(r.runId)
   }
   const exchangeEntries = (x: HistoryExchange): ContextMenuEntries => [
-    { id: 'reopen', label: 'Reabrir no Quick Request', icon: <ExternalLink size={14} aria-hidden />, shortcut: Shortcut.openInNewTab, run: () => reopenExchange(x, notify) },
-    { id: 'replay', label: 'Reproduzir', icon: <RotateCcw size={14} aria-hidden />, shortcut: Shortcut.run, disabled: !x.replayable, hint: x.replayable ? undefined : x.replayBlocked, run: () => void replay(x) },
+    { id: 'reopen', label: t('Reabrir no Quick Request'), icon: <ExternalLink size={14} aria-hidden />, shortcut: Shortcut.openInNewTab, run: () => reopenExchange(x, notify) },
+    { id: 'replay', label: t('Reproduzir'), icon: <RotateCcw size={14} aria-hidden />, shortcut: Shortcut.run, disabled: !x.replayable, hint: x.replayable ? undefined : x.replayBlocked, run: () => void replay(x) },
     separator,
-    { id: 'copy-url', label: 'Copiar URL', icon: <Copy size={14} aria-hidden />, shortcut: Shortcut.copy, run: () => copy(x.sent?.url ?? x.url, 'URL copiada') },
-    { id: 'copy-curl', label: 'Copiar como cURL', icon: <Terminal size={14} aria-hidden />, shortcut: Shortcut.copyAsCurl, run: () => copy(exchangeCurl(x), 'cURL copiado (segredos mascarados)') },
-    x.response?.body !== undefined && { id: 'copy-body', label: 'Copiar o corpo da resposta', run: () => copy(x.response!.body!, 'Corpo copiado') }
+    { id: 'copy-url', label: t('Copiar URL'), icon: <Copy size={14} aria-hidden />, shortcut: Shortcut.copy, run: () => copy(x.sent?.url ?? x.url, t('URL copiada')) },
+    { id: 'copy-curl', label: t('Copiar como cURL'), icon: <Terminal size={14} aria-hidden />, shortcut: Shortcut.copyAsCurl, run: () => copy(exchangeCurl(x), t('cURL copiado (segredos mascarados)')) },
+    x.response?.body !== undefined && { id: 'copy-body', label: t('Copiar o corpo da resposta'), run: () => copy(x.response!.body!, t('Corpo copiado')) }
   ]
   const runEntries = (r: HistoryRunSummary): ContextMenuEntries => [
-    { id: 'open', label: 'Ver a execução', run: () => setSelectedId(r.id) },
+    { id: 'open', label: t('Ver a execução'), run: () => setSelectedId(r.id) },
     {
       id: 'reopen',
-      label: 'Reabrir no Quick Request',
+      label: t('Reabrir no Quick Request'),
       icon: <ExternalLink size={14} aria-hidden />,
       shortcut: Shortcut.openInNewTab,
       disabled: r.exchangeCount === 0,
@@ -211,36 +212,36 @@ export default function HistoryModule() {
     },
     {
       id: 'replay',
-      label: r.exchangeCount > 1 ? 'Reproduzir a primeira requisição' : 'Reproduzir',
+      label: r.exchangeCount > 1 ? t('Reproduzir a primeira requisição') : t('Reproduzir'),
       icon: <RotateCcw size={14} aria-hidden />,
       shortcut: Shortcut.run,
       disabled: r.exchangeCount === 0,
       run: () => void firstExchange(r.id).then((x) => x && replay(x))
     },
     separator,
-    r.url && { id: 'copy-url', label: 'Copiar URL', icon: <Copy size={14} aria-hidden />, shortcut: Shortcut.copy, run: () => copy(r.url!, 'URL copiada') },
+    r.url && { id: 'copy-url', label: t('Copiar URL'), icon: <Copy size={14} aria-hidden />, shortcut: Shortcut.copy, run: () => copy(r.url!, t('URL copiada')) },
     {
       id: 'copy-curl',
-      label: 'Copiar como cURL',
+      label: t('Copiar como cURL'),
       icon: <Terminal size={14} aria-hidden />,
       shortcut: Shortcut.copyAsCurl,
       disabled: r.exchangeCount === 0,
-      run: () => void firstExchange(r.id).then((x) => x && copy(exchangeCurl(x), 'cURL copiado (segredos mascarados)'))
+      run: () => void firstExchange(r.id).then((x) => x && copy(exchangeCurl(x), t('cURL copiado (segredos mascarados)')))
     },
     separator,
-    r.flowId && { id: 'flow', label: 'Abrir o fluxo no Flow Studio', icon: <Workflow size={14} aria-hidden />, run: () => navigate({ module: 'flows', flowId: r.flowId! }) },
-    r.source === 'scenarios' && r.connectorId && { id: 'tests', label: 'Abrir os cenários em Tests', icon: <FlaskConical size={14} aria-hidden />, run: () => navigate({ module: 'scenarios', connectorId: r.connectorId! }) },
-    r.connectorId && { id: 'catalog', label: 'Abrir o conector no Catálogo', run: () => navigate({ module: 'catalog', connectorId: r.connectorId! }) },
-    r.replayOf !== null && { id: 'original', label: `Ver a execução original (#${r.replayOf})`, run: () => setSelectedId(r.replayOf) },
+    r.flowId && { id: 'flow', label: t('Abrir o fluxo no Flow Studio'), icon: <Workflow size={14} aria-hidden />, run: () => navigate({ module: 'flows', flowId: r.flowId! }) },
+    r.source === 'scenarios' && r.connectorId && { id: 'tests', label: t('Abrir os cenários em Tests'), icon: <FlaskConical size={14} aria-hidden />, run: () => navigate({ module: 'scenarios', connectorId: r.connectorId! }) },
+    r.connectorId && { id: 'catalog', label: t('Abrir o conector no Catálogo'), run: () => navigate({ module: 'catalog', connectorId: r.connectorId! }) },
+    r.replayOf !== null && { id: 'original', label: t('Ver a execução original (#{replayOf})', { replayOf: r.replayOf }), run: () => setSelectedId(r.replayOf) },
     separator,
     {
       id: 'delete',
-      label: 'Apagar…',
+      label: t('Apagar…'),
       icon: <Trash2 size={14} aria-hidden />,
       shortcut: Shortcut.remove,
       danger: true,
       run: async () => {
-        const ok = await dialog.confirm({ title: 'Apagar esta execução do histórico?', message: r.url ?? r.title, confirmLabel: 'Apagar', danger: true })
+        const ok = await dialog.confirm({ title: t('Apagar esta execução do histórico?'), message: r.url ?? r.title, confirmLabel: t('Apagar'), danger: true })
         if (!ok) return
         await window.vvpost.deleteHistoryRun(r.id)
         if (r.id === selectedId) setSelectedId(null)
@@ -249,9 +250,9 @@ export default function HistoryModule() {
     }
   ]
   const selectedRun = runs?.find((r) => r.id === selectedId)
-  useMenuCommands('Histórico', [
-    { id: 'reload', label: 'Recarregar o histórico', icon: <RefreshCw size={14} aria-hidden />, run: refresh },
-    { id: 'settings', label: view === 'settings' ? 'Voltar às execuções' : 'Configurar o histórico', icon: <Settings2 size={14} aria-hidden />, run: () => setView(view === 'settings' ? 'runs' : 'settings') },
+  useMenuCommands(t('Histórico'), [
+    { id: 'reload', label: t('Recarregar o histórico'), icon: <RefreshCw size={14} aria-hidden />, run: refresh },
+    { id: 'settings', label: view === 'settings' ? t('Voltar às execuções') : t('Configurar o histórico'), icon: <Settings2 size={14} aria-hidden />, run: () => setView(view === 'settings' ? 'runs' : 'settings') },
     ...(selectedRun && view === 'runs' ? runEntries(selectedRun).filter((e) => e && 'id' in e && e.id !== 'open') : [])
   ], { shortcuts: true })
 
@@ -265,40 +266,40 @@ export default function HistoryModule() {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
           <SegmentedControl<SourceFilter>
-            label="Origem"
+            label={t('Origem')}
             value={source}
             onChange={setSource}
             options={[
-              { value: 'all', label: 'Tudo' },
-              { value: 'request', label: 'Requisições' },
-              { value: 'scenarios', label: 'Cenários' },
-              { value: 'flow', label: 'Fluxos' },
+              { value: 'all', label: t('Tudo') },
+              { value: 'request', label: t('Requisições') },
+              { value: 'scenarios', label: t('Cenários') },
+              { value: 'flow', label: t('Fluxos') },
               { value: 'cli', label: 'CLI' },
-              { value: 'remote', label: 'Remotas' }
+              { value: 'remote', label: t('Remotas') }
             ]}
           />
           <select
-            aria-label="Resultado"
+            aria-label={t('Resultado')}
             value={outcome}
             onChange={(e) => setOutcome(e.target.value as HistoryOutcome | '')}
             className={controlClass}
           >
-            <option value="">Qualquer resultado</option>
-            <option value="passed">Ok</option>
-            <option value="failed">Falhou</option>
-            <option value="error">Erro</option>
-            <option value="canceled">Cancelado</option>
+            <option value="">{t('Qualquer resultado')}</option>
+            <option value="passed">{t('Ok')}</option>
+            <option value="failed">{t('Falhou')}</option>
+            <option value="error">{t('Erro')}</option>
+            <option value="canceled">{t('Cancelado')}</option>
           </select>
           <input
             type="search"
-            aria-label="Procurar no histórico"
-            placeholder="Procurar por URL, cenário ou título"
+            aria-label={t('Procurar no histórico')}
+            placeholder={t('Procurar por URL, cenário ou título')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className={cx(controlClass, 'w-64 font-mono')}
           />
           <span className="flex-1" />
-          <IconButton label="Recarregar" onClick={refresh}>
+          <IconButton label={t('Recarregar')} onClick={refresh}>
             <RefreshCw size={14} aria-hidden />
           </IconButton>
           <Button
@@ -308,7 +309,7 @@ export default function HistoryModule() {
             aria-pressed={view === 'settings'}
             onClick={() => setView(view === 'settings' ? 'runs' : 'settings')}
           >
-            Configurar
+            {t('Configurar')}
           </Button>
         </div>
 
@@ -317,11 +318,11 @@ export default function HistoryModule() {
         ) : runs === null ? null : runs.length === 0 ? (
           <EmptyState
             icon={<History size={20} aria-hidden />}
-            title={query.source || query.outcome || query.search ? 'Nada encontrado' : 'Histórico vazio'}
+            title={query.source || query.outcome || query.search ? t('Nada encontrado') : t('Histórico vazio')}
             description={
               query.source || query.outcome || query.search
-                ? 'Nenhuma execução corresponde aos filtros.'
-                : 'Requisições do Quick Request, lotes de cenários e fluxos aparecem aqui, com request e response no nível escolhido em Configurar.'
+                ? t('Nenhuma execução corresponde aos filtros.')
+                : t('Requisições do Quick Request, lotes de cenários e fluxos aparecem aqui, com request e response no nível escolhido em Configurar.')
             }
           />
         ) : (
@@ -330,32 +331,32 @@ export default function HistoryModule() {
               id="history.runs"
               edge="bottom"
               unit="%"
-              label="Altura da lista de execuções"
+              label={t('Altura da lista de execuções')}
               defaultSize={40}
               min={12}
               max={85}
               className="overflow-auto border-b border-border"
             >
-              <RunsTable runs={runs} selectedId={selectedId} onSelect={setSelectedId} menu={(r) => ctx.bind(`Execução ${r.url ?? r.title}`, () => runEntries(r))} />
+              <RunsTable runs={runs} selectedId={selectedId} onSelect={setSelectedId} menu={(r) => ctx.bind(t('Execução {name}', { name: r.url ?? r.title }), () => runEntries(r))} />
               {more && (
                 <div className="p-2 text-center">
                   <Button size="sm" variant="ghost" onClick={loadMore}>
-                    Carregar mais
+                    {t('Carregar mais')}
                   </Button>
                 </div>
               )}
             </ResizablePane>
             {detail ? (
-              <RunView run={detail} exchange={exchange} onSelectExchange={setExchangeId} menu={(x) => ctx.bind(`Requisição ${x.label ?? x.url}`, () => exchangeEntries(x))} />
+              <RunView run={detail} exchange={exchange} onSelectExchange={setExchangeId} menu={(x) => ctx.bind(t('Requisição {name}', { name: x.label ?? x.url }), () => exchangeEntries(x))} />
             ) : (
-              <EmptyState title="Nenhuma execução selecionada" description="Escolha uma linha para ver as requisições, a resposta e as asserções." />
+              <EmptyState title={t('Nenhuma execução selecionada')} description={t('Escolha uma linha para ver as requisições, a resposta e as asserções.')} />
             )}
           </div>
         )}
       </div>
       {ctx.menu}
       {dialog.element}
-      <InspectorPanel id="history" title="Inspector">
+      <InspectorPanel id="history" title={t('Inspector')}>
         {detail && view === 'runs' ? (
           <RunInspector
             run={detail}
@@ -369,7 +370,7 @@ export default function HistoryModule() {
             onDeleted={afterDelete}
           />
         ) : (
-          <EmptyState title="Nada selecionado" description="O inspector mostra a execução e a requisição escolhidas, com reproduzir e reabrir." />
+          <EmptyState title={t('Nada selecionado')} description={t('O inspector mostra a execução e a requisição escolhidas, com reproduzir e reabrir.')} />
         )}
       </InspectorPanel>
     </div>
@@ -385,15 +386,15 @@ function RunsTable(props: {
   menu: (r: HistoryRunSummary) => MenuBinding
 }) {
   return (
-    <table className={table.root} aria-label="Execuções">
+    <table className={table.root} aria-label={t('Execuções')}>
       <thead className={table.head}>
         <tr>
-          <th className={table.th}>Quando</th>
-          <th className={table.th}>Origem</th>
-          <th className={table.th}>Execução</th>
-          <th className={table.th}>Resultado</th>
-          <th className={cx(table.th, 'text-right')}>Duração</th>
-          <th className={cx(table.th, 'text-right')}>Requisições</th>
+          <th className={table.th}>{t('Quando')}</th>
+          <th className={table.th}>{t('Origem')}</th>
+          <th className={table.th}>{t('Execução')}</th>
+          <th className={table.th}>{t('Resultado')}</th>
+          <th className={cx(table.th, 'text-right')}>{t('Duração')}</th>
+          <th className={cx(table.th, 'text-right')}>{t('Requisições')}</th>
         </tr>
       </thead>
       <tbody>
@@ -413,8 +414,8 @@ function RunsTable(props: {
                 <span className="flex items-center gap-1">
                   <Badge tone={r.source === 'request' ? 'info' : r.source === 'cli' ? 'neutral' : 'accent'}>{SOURCE_LABEL[r.source]}</Badge>
                   {r.remote && (
-                    <Badge tone="warning" title={`Execution Runner de ${r.remote.source}, execução #${r.remote.runId}`}>
-                      <Server size={11} aria-hidden /> Remota
+                    <Badge tone="warning" title={t('Execution Runner de {source}, execução #{runId}', { source: r.remote.source, runId: r.remote.runId })}>
+                      <Server size={11} aria-hidden />{' '}{t('Remota')}
                     </Badge>
                   )}
                 </span>
@@ -433,7 +434,7 @@ function RunsTable(props: {
                   <span className={cx('min-w-0 truncate', r.source === 'request' && 'font-mono')}>
                     {r.source === 'request' ? r.url : r.title}
                   </span>
-                  {r.replayOf !== null && <Badge tone="cyan">reproduzida</Badge>}
+                  {r.replayOf !== null && <Badge tone="cyan">{t('reproduzida')}</Badge>}
                 </button>
               </td>
               <td className={cx(table.td, 'whitespace-nowrap')}>
@@ -441,7 +442,7 @@ function RunsTable(props: {
                   outcome={cellOutcome(r.outcome)}
                   kind={r.errorCode ? failureKind(r.errorCode) : undefined}
                   text={runCellText(r)}
-                  label={`Resultado: ${OUTCOME_LABEL[r.outcome]}`}
+                  label={t('Resultado: {outcome}', { outcome: OUTCOME_LABEL[r.outcome] })}
                 />
               </td>
               <td className={cx(table.td, 'text-right font-mono whitespace-nowrap text-muted')}>{formatMs(r.durationMs)}</td>
@@ -455,8 +456,8 @@ function RunsTable(props: {
 }
 
 function runCellText(r: HistoryRunSummary): string {
-  if (r.outcome === 'canceled') return 'cancelado'
-  if (r.source === 'request') return r.status !== null ? String(r.status) : (r.errorCode ?? 'erro')
+  if (r.outcome === 'canceled') return t('cancelado')
+  if (r.source === 'request') return r.status !== null ? String(r.status) : (r.errorCode ?? t('erro'))
   if (r.totals) return `${r.totals.passed}/${r.totals.passed + r.totals.failed + r.totals.error}`
   return OUTCOME_LABEL[r.outcome]
 }
@@ -473,27 +474,27 @@ function RunView(props: {
   const nodes = flowNodes(run.report)
   const [tab, setTab] = useState<DetailTab>('response')
   const tabs: { id: DetailTab; label: string }[] = [
-    { id: 'response', label: 'Resposta' },
-    { id: 'request', label: 'Requisição' },
-    ...(exchange?.assertions?.length ? [{ id: 'assertions' as const, label: `Asserções (${exchange.assertions.length})` }] : []),
-    ...(exchange?.logs ? [{ id: 'logs' as const, label: 'Logs' }] : []),
-    ...(nodes.length ? [{ id: 'nodes' as const, label: `Nós (${nodes.length})` }] : [])
+    { id: 'response', label: t('Resposta') },
+    { id: 'request', label: t('Requisição') },
+    ...(exchange?.assertions?.length ? [{ id: 'assertions' as const, label: t('Asserções ({length})', { length: exchange.assertions.length }) }] : []),
+    ...(exchange?.logs ? [{ id: 'logs' as const, label: t('Logs') }] : []),
+    ...(nodes.length ? [{ id: 'nodes' as const, label: t('Nós ({length})', { length: nodes.length }) }] : [])
   ]
-  const current = tabs.some((t) => t.id === tab) ? tab : 'response'
+  const current = tabs.some((item) => item.id === tab) ? tab : 'response'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {run.totals && run.source !== 'request' && (
         <div className="flex h-8 shrink-0 items-center border-b border-border-subtle px-3">
           <OutcomeTotals {...run.totals}>
-            {run.outcome === 'canceled' && <Badge tone="warning">cancelado</Badge>}
-            <span className="text-muted">nível {LEVEL_LABEL[run.level].toLowerCase()}</span>
+            {run.outcome === 'canceled' && <Badge tone="warning">{t('cancelado')}</Badge>}
+            <span className="text-muted">{t('nível {toLowerCase}', { toLowerCase: LEVEL_LABEL[run.level].toLowerCase() })}</span>
           </OutcomeTotals>
         </div>
       )}
       {run.exchanges.length > 1 && (
         <div className="max-h-40 shrink-0 overflow-auto border-b border-border">
-          <table className={table.root} aria-label="Requisições da execução">
+          <table className={table.root} aria-label={t('Requisições da execução')}>
             <tbody>
               {run.exchanges.map((x) => (
                 <tr key={x.id} className={cx(table.row, x.id === exchange?.id && 'bg-accent/10')} {...props.menu(x)}>
@@ -515,7 +516,7 @@ function RunView(props: {
                       outcome={cellOutcome(x.outcome)}
                       kind={x.errorCode ? failureKind(x.errorCode) : undefined}
                       text={x.status !== null ? String(x.status) : (x.errorCode ?? '—')}
-                      label={`${x.label ?? x.url}: ${x.outcome ? OUTCOME_LABEL[x.outcome] : 'sem resultado'}`}
+                      label={`${x.label ?? x.url}: ${x.outcome ? OUTCOME_LABEL[x.outcome] : t('sem resultado')}`}
                       active={x.id === exchange?.id}
                       onClick={() => props.onSelectExchange(x.id)}
                     />
@@ -529,20 +530,20 @@ function RunView(props: {
       )}
       {exchange || nodes.length ? (
         <>
-          <Tabs label="Detalhe" value={current} onChange={setTab} tabs={tabs} />
+          <Tabs label={t('Detalhe')} value={current} onChange={setTab} tabs={tabs} />
           {current === 'response' &&
             (exchange ? (
               <ResponseViewer
                 result={toResult(exchange)}
                 pending={false}
-                meta={!exchange.response && exchange.status !== null ? <span className="text-faint">headers e corpo não gravados (nível {LEVEL_LABEL[run.level].toLowerCase()})</span> : undefined}
-                emptyHint="Esta execução não disparou requisições."
+                meta={!exchange.response && exchange.status !== null ? <span className="text-faint">{t('headers e corpo não gravados (nível {toLowerCase})', { toLowerCase: LEVEL_LABEL[run.level].toLowerCase() })}</span> : undefined}
+                emptyHint={t('Esta execução não disparou requisições.')}
               />
             ) : (
-              <EmptyState title="Sem requisições" description="Os nós deste fluxo não dispararam requisições HTTP." />
+              <EmptyState title={t('Sem requisições')} description={t('Os nós deste fluxo não dispararam requisições HTTP.')} />
             ))}
           {current === 'request' &&
-            (exchange ? <RequestView exchange={exchange} level={run.level} /> : <EmptyState title="Sem requisições" />)}
+            (exchange ? <RequestView exchange={exchange} level={run.level} /> : <EmptyState title={t('Sem requisições')} />)}
           {current === 'assertions' && exchange?.assertions && (
             <div className="min-h-0 flex-1 overflow-auto p-3">
               <AssertionList
@@ -560,45 +561,45 @@ function RunView(props: {
           {current === 'nodes' && <NodesTable nodes={nodes} />}
         </>
       ) : (
-        <EmptyState title="Sem requisições" description="Esta execução não disparou requisições." />
+        <EmptyState title={t('Sem requisições')} description={t('Esta execução não disparou requisições.')} />
       )}
     </div>
   )
 }
 
 function RequestView({ exchange, level }: { exchange: HistoryExchange; level: HistoryRunSummary['level'] }) {
-  const t = exchange.template
+  const tpl = exchange.template
   const s = exchange.sent
   const options = [
-    t?.inheritHeaders === false && 'sem headers nem auth do conector',
-    t?.anonymous && 'sem credencial (sem a auth do conector e sem os headers de credencial)',
-    t?.dropHeaders?.length && `headers herdados retirados: ${t.dropHeaders.join(', ')}`,
-    t?.extra && `${Object.keys(t.extra).length} valores de $nodes`
+    tpl?.inheritHeaders === false && t('sem headers nem auth do conector'),
+    tpl?.anonymous && t('sem credencial (sem a auth do conector e sem os headers de credencial)'),
+    tpl?.dropHeaders?.length && `headers herdados retirados: ${tpl.dropHeaders.join(', ')}`,
+    tpl?.extra && t('{length} valores de $nodes', { length: Object.keys(tpl.extra).length })
   ].filter(Boolean)
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <section className="border-b border-border-subtle p-3" aria-label="Modelo da requisição">
-        <h3 className="mb-2 text-xs font-semibold">Como foi montada <span className="font-normal text-muted">(com {'{{VAR}}'}, como o Quick Request reabre)</span></h3>
+      <section className="border-b border-border-subtle p-3" aria-label={t('Modelo da requisição')}>
+        <h3 className="mb-2 text-xs font-semibold">{tr('Como foi montada {span}', { span: <span className="font-normal text-muted">{t('(com {text}, como o Quick Request reabre)', { text: '{{VAR}}' })}</span> })}</h3>
         <div className="mb-2 flex items-center gap-2 font-mono text-xs">
           <MethodBadge method={exchange.method} />
           <span className="break-all">{exchange.url}</span>
         </div>
         {options.length > 0 && <p className="mb-2 text-xs text-muted">{options.join(' · ')}</p>}
-        {t?.headers ? <HeadersTable headers={t.headers} label="Headers do modelo" /> : <LevelNote level={level} what="os headers" />}
-        {t && 'body' in t && t.body ? (
-          <CodeEditor ariaLabel="Corpo do modelo" value={pretty(t.body)} language={looksJson(t.body) ? 'json' : 'text'} className="mt-2 max-h-64" />
+        {tpl?.headers ? <HeadersTable headers={tpl.headers} label={t('Headers do modelo')} /> : <LevelNote level={level} what={t('os headers')} />}
+        {tpl && 'body' in tpl && tpl.body ? (
+          <CodeEditor ariaLabel={t('Corpo do modelo')} value={pretty(tpl.body)} language={looksJson(tpl.body) ? 'json' : 'text'} className="mt-2 max-h-64" />
         ) : null}
       </section>
-      <section className="p-3" aria-label="Requisição enviada">
-        <h3 className="mb-2 text-xs font-semibold">Como foi para a rede <span className="font-normal text-muted">(herança, auth e variáveis resolvidas; segredos mascarados)</span></h3>
+      <section className="p-3" aria-label={t('Requisição enviada')}>
+        <h3 className="mb-2 text-xs font-semibold">{tr('Como foi para a rede {span}', { span: <span className="font-normal text-muted">{t('(herança, auth e variáveis resolvidas; segredos mascarados)')}</span> })}</h3>
         {s ? (
           <>
             <div className="mb-2 font-mono text-xs break-all">{s.url}</div>
-            <HeadersTable headers={s.headers} label="Headers enviados" />
-            {s.body ? <CodeEditor ariaLabel="Corpo enviado" value={pretty(s.body)} language={looksJson(s.body) ? 'json' : 'text'} className="mt-2 max-h-64" /> : null}
+            <HeadersTable headers={s.headers} label={t('Headers enviados')} />
+            {s.body ? <CodeEditor ariaLabel={t('Corpo enviado')} value={pretty(s.body)} language={looksJson(s.body) ? 'json' : 'text'} className="mt-2 max-h-64" /> : null}
           </>
         ) : (
-          <LevelNote level={level} what="a requisição resolvida" />
+          <LevelNote level={level} what={t('a requisição resolvida')} />
         )}
       </section>
     </div>
@@ -606,11 +607,11 @@ function RequestView({ exchange, level }: { exchange: HistoryExchange; level: Hi
 }
 
 function LevelNote({ level, what }: { level: HistoryRunSummary['level']; what: string }) {
-  return <p className="text-xs text-faint">O nível {LEVEL_LABEL[level].toLowerCase()} não guarda {what}.</p>
+  return <p className="text-xs text-faint">{t('O nível {toLowerCase} não guarda {what}.', { toLowerCase: LEVEL_LABEL[level].toLowerCase(), what })}</p>
 }
 
 function HeadersTable({ headers, label }: { headers: { name: string; value: string }[]; label: string }) {
-  if (!headers.length) return <p className="text-xs text-faint">Sem headers.</p>
+  if (!headers.length) return <p className="text-xs text-faint">{t('Sem headers.')}</p>
   return (
     <table className="w-full font-mono text-xs" aria-label={label}>
       <tbody>
@@ -628,13 +629,13 @@ function HeadersTable({ headers, label }: { headers: { name: string; value: stri
 function NodesTable({ nodes }: { nodes: FlowNodeResult[] }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <table className={table.root} aria-label="Nós do fluxo">
+      <table className={table.root} aria-label={t('Nós do fluxo')}>
         <thead className={table.head}>
           <tr>
-            <th className={table.th}>Nó</th>
-            <th className={table.th}>Estado</th>
-            <th className={cx(table.th, 'text-right')}>Duração</th>
-            <th className={table.th}>Detalhe</th>
+            <th className={table.th}>{t('Nó')}</th>
+            <th className={table.th}>{t('Estado')}</th>
+            <th className={cx(table.th, 'text-right')}>{t('Duração')}</th>
+            <th className={table.th}>{t('Detalhe')}</th>
           </tr>
         </thead>
         <tbody>
@@ -644,10 +645,10 @@ function NodesTable({ nodes }: { nodes: FlowNodeResult[] }) {
               <td className={table.td}>
                 <OutcomeCell
                   outcome={n.status === 'success' ? 'passed' : n.status === 'error' ? 'failed' : undefined}
-                  text={n.status === 'success' ? 'ok' : n.status === 'error' ? (n.error?.code ?? 'erro') : undefined}
+                  text={n.status === 'success' ? 'ok' : n.status === 'error' ? (n.error?.code ?? t('erro')) : undefined}
                   label={`${n.name}: ${n.status}`}
                 />
-                {n.status === 'skipped' && <span className="text-muted">pulado</span>}
+                {n.status === 'skipped' && <span className="text-muted">{t('pulado')}</span>}
               </td>
               <td className={cx(table.td, 'text-right font-mono text-muted')}>{formatMs(n.durationMs)}</td>
               <td className={cx(table.td, 'text-muted')}>
@@ -683,7 +684,7 @@ function RunInspector(props: {
       if (!r.ok) notify(r.message, 'warning')
       else {
         notify(
-          r.result.ok ? `Reproduzida: HTTP ${r.result.response.status} em ${formatMs(r.result.response.timings.totalMs)}` : `Reproduzida com erro: ${r.result.error.code}`,
+          r.result.ok ? t('Reproduzida: HTTP {status} em {ms}', { status: r.result.response.status, ms: formatMs(r.result.response.timings.totalMs) }) : t('Reproduzida com erro: {code}', { code: r.result.error.code }),
           r.result.ok && r.result.response.status < 400 ? 'success' : 'warning'
         )
         props.onReplayed(r.runId)
@@ -697,39 +698,38 @@ function RunInspector(props: {
 
   return (
     <>
-      <InspectorSection title="Execução">
-        <Field label="Origem">{SOURCE_LABEL[run.source]}</Field>
+      <InspectorSection title={t('Execução')}>
+        <Field label={t('Origem')}>{SOURCE_LABEL[run.source]}</Field>
         {run.remote && (
-          <Field label="Onde">
-            Execution Runner de <span className="font-mono">{run.remote.source}</span>, execução #{run.remote.runId}. As
-            requisições rodaram no runner: nenhuma reproduz daqui.
+          <Field label={t('Onde')}>
+            {tr('Execution Runner de {span}, execução #{runId}. As requisições rodaram no runner: nenhuma reproduz daqui.', { span: <span className="font-mono">{run.remote.source}</span>, runId: run.remote.runId })}
           </Field>
         )}
-        <Field label="Quando">{formatDateTime(run.createdAt)}</Field>
-        <Field label="Resultado">{OUTCOME_LABEL[run.outcome]}</Field>
-        <Field label="Nível">{LEVEL_LABEL[run.level]}</Field>
+        <Field label={t('Quando')}>{formatDateTime(run.createdAt)}</Field>
+        <Field label={t('Resultado')}>{OUTCOME_LABEL[run.outcome]}</Field>
+        <Field label={t('Nível')}>{LEVEL_LABEL[run.level]}</Field>
         {run.connectorId && (
-          <Field label="Conector">
+          <Field label={t('Conector')}>
             <span className="font-mono">{run.connectorId}</span>
           </Field>
         )}
         {run.environmentId && (
-          <Field label="Ambiente">
+          <Field label={t('Ambiente')}>
             <span className="font-mono">{run.environmentId}</span>
           </Field>
         )}
         {run.flowId && (
-          <Field label="Fluxo">
+          <Field label={t('Fluxo')}>
             <span className="font-mono">{run.flowId}</span>
           </Field>
         )}
-        <Field label="Duração">{formatMs(run.durationMs)}</Field>
-        <Field label="Requisições">{run.exchangeCount}</Field>
-        <Field label="Guardado">{formatBytes(run.bytes)}</Field>
+        <Field label={t('Duração')}>{formatMs(run.durationMs)}</Field>
+        <Field label={t('Requisições')}>{run.exchangeCount}</Field>
+        <Field label={t('Guardado')}>{formatBytes(run.bytes)}</Field>
         {run.replayOf !== null && (
-          <Field label="Reproduz">
+          <Field label={t('Reproduz')}>
             <button type="button" className="text-cyan hover:underline" onClick={() => props.onOpenRun(run.replayOf!)}>
-              execução #{run.replayOf}
+              {t('execução #{replayOf}', { replayOf: run.replayOf })}
             </button>
           </Field>
         )}
@@ -737,14 +737,13 @@ function RunInspector(props: {
       </InspectorSection>
 
       {exchange && (
-        <InspectorSection title="Requisição">
-          {exchange.label && <Field label="Cenário ou nó">{exchange.label}</Field>}
-          <Field label="Status">{exchange.status ?? exchange.errorCode ?? '—'}</Field>
+        <InspectorSection title={t('Requisição')}>
+          {exchange.label && <Field label={t('Cenário ou nó')}>{exchange.label}</Field>}
+          <Field label={t('Status')}>{exchange.status ?? exchange.errorCode ?? '—'}</Field>
           {exchange.errorMessage && <p className="py-1 text-xs text-danger">{exchange.errorMessage}</p>}
           {exchange.auth && (
             <Field label="Auth">
-              {exchange.auth.type} de <span className="font-mono">{exchange.auth.from}</span> ({exchange.auth.source}
-              {exchange.auth.retried ? ', repetida após 401' : ''})
+              {tr('{type} de {from} ({source}{retried})', { type: exchange.auth.type, from: <span className="font-mono">{exchange.auth.from}</span>, source: exchange.auth.source, retried: exchange.auth.retried ? t(', repetida após 401') : '' })}
             </Field>
           )}
           <div className="flex flex-wrap gap-2 pt-2">
@@ -753,22 +752,22 @@ function RunInspector(props: {
               variant="primary"
               icon={<RotateCcw size={14} aria-hidden />}
               disabled={!exchange.replayable || replaying}
-              title={exchange.replayable ? 'Envia de novo, resolvendo {{VAR}} e a auth no ambiente atual' : exchange.replayBlocked}
+              title={exchange.replayable ? t('Envia de novo, resolvendo {{VAR}} e a auth no ambiente atual') : exchange.replayBlocked}
               onClick={() => void replay()}
             >
-              {replaying ? 'Reproduzindo…' : 'Reproduzir'}
+              {replaying ? t('Reproduzindo…') : t('Reproduzir')}
             </Button>
             <Button size="sm" icon={<ExternalLink size={14} aria-hidden />} onClick={reopen}>
-              Reabrir no Quick Request
+              {t('Reabrir no Quick Request')}
             </Button>
           </div>
           {!exchange.replayable && exchange.replayBlocked && (
-            <p className="pt-2 text-xs text-muted">Reproduzir indisponível: {exchange.replayBlocked}.</p>
+            <p className="pt-2 text-xs text-muted">{t('Reproduzir indisponível: {replayBlocked}.', { replayBlocked: exchange.replayBlocked })}</p>
           )}
         </InspectorSection>
       )}
 
-      <InspectorSection title="Apagar">
+      <InspectorSection title={t('Apagar')}>
         <Button
           size="sm"
           variant="danger"
@@ -778,7 +777,7 @@ function RunInspector(props: {
             void window.vvpost.deleteHistoryRun(run.id).then(props.onDeleted)
           }}
         >
-          {confirmDelete ? 'Confirmar: apagar esta execução' : 'Apagar esta execução'}
+          {confirmDelete ? t('Confirmar: apagar esta execução') : t('Apagar esta execução')}
         </Button>
       </InspectorSection>
     </>
@@ -798,9 +797,9 @@ function reopenExchange(exchange: HistoryExchange, notify: ReturnType<typeof use
     prepareFlowId: exchange.template?.prepareFlowId ?? null,
     ...(exchange.template?.scripts && { scripts: exchange.template.scripts })
   })
-  const t = exchange.template
-  if (t?.inheritHeaders === false || t?.anonymous || t?.dropHeaders?.length || t?.extra) {
-    notify('Aberta no Quick Request. Ajustes de herança e valores de $nodes do cenário ou fluxo não vão junto; Reproduzir os mantém.', 'info')
+  const tpl = exchange.template
+  if (tpl?.inheritHeaders === false || tpl?.anonymous || tpl?.dropHeaders?.length || tpl?.extra) {
+    notify(t('Aberta no Quick Request. Ajustes de herança e valores de $nodes do cenário ou fluxo não vão junto; Reproduzir os mantém.'), 'info')
   }
 }
 
@@ -817,8 +816,8 @@ function exchangeCurl(x: HistoryExchange): string {
 
 /** Resposta gravada no formato do ResponseViewer; sem headers e corpo no nível metadados. */
 function toResult(x: HistoryExchange): HttpResult {
-  const t = x.timings
-  const timings = t && 'ttfbMs' in t ? t : { ttfbMs: 0, downloadMs: 0, totalMs: t?.totalMs ?? x.durationMs }
+  const timing = x.timings
+  const timings = timing && 'ttfbMs' in timing ? timing : { ttfbMs: 0, downloadMs: 0, totalMs: timing?.totalMs ?? x.durationMs }
   if (x.status === null) {
     return { ok: false, error: { code: (x.errorCode ?? 'NETWORK_ERROR') as HttpErrorCode, message: x.errorMessage ?? '' }, timings: { totalMs: timings.totalMs }, ...(x.auth && { auth: x.auth }) }
   }

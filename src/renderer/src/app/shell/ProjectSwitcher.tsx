@@ -40,14 +40,14 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
       label: t('Nome do projeto'),
       confirmLabel: t('Criar')
     })
-    if (name) done(await window.vvpost.createWorkspaceProject({ name }), `Projeto "${name}" criado e aberto.`)
+    if (name) done(await window.vvpost.createWorkspaceProject({ name }), t('Projeto "{name}" criado e aberto.', { name }))
   }
-  const switchTo = async (id: string | null, name: string) => done(await window.vvpost.switchProject(id), `Aberto: ${name}.`)
+  const switchTo = async (id: string | null, name: string) => done(await window.vvpost.switchProject(id), t('Aberto: {name}.', { name }))
 
   const openMenu = () => {
     if (!projects) return void create()
     ctx.open(button.current ?? { x: 200, y: 44 }, t('Projetos do workspace'), [
-      menuHeader('Projetos'),
+      menuHeader(t('Projetos')),
       ...projects.list.map((p) => ({
         id: `project:${p.id}`,
         label: p.name,
@@ -63,7 +63,7 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
         hint: t('o que os projetos herdam'),
         icon: <Boxes {...icon} />,
         checked: projects.current === null,
-        run: () => void switchTo(null, 'Compartilhado')
+        run: () => void switchTo(null, t('Compartilhado'))
       },
       separator,
       { id: 'project:new', label: t('Novo projeto…'), icon: <FolderPlus {...icon} />, run: () => void create() }
@@ -85,7 +85,7 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
     }
   }, [])
 
-  const current = projects && (projects.list.find((p) => p.id === projects.current)?.name ?? 'Compartilhado')
+  const current = projects && (projects.list.find((p) => p.id === projects.current)?.name ?? t('Compartilhado'))
   return (
     <>
       {current && (

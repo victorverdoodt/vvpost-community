@@ -12,7 +12,7 @@ export function WriteProblems() {
   useEffect(
     () =>
       window.vvpost.onWriteProblems((problems) => {
-        const more = problems.length > 1 ? ` (e mais ${problems.length - 1})` : ''
+        const more = problems.length > 1 ? t(' (e mais {n})', { n: problems.length - 1 }) : ''
         notify(t('Esta mudança deixou um problema que o vvpost validate reprova: {x1}{more}', { x1: problems[0], more }), 'warning')
       }),
     [notify]

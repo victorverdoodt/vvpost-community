@@ -2,6 +2,7 @@ import type { CatalogConnector, Flow, HttpHeader, HttpMethod, HttpResult, Realti
 import type { FlowRef } from '../../lib/open-request'
 import { simpleSignature, type SimpleRequest } from '@vvpost/core/flows/simple-flow'
 import { fromGraphqlBody } from './graphql'
+import { t } from '../../i18n'
 
 export interface HeaderRow extends HttpHeader {
   key: number
@@ -193,7 +194,7 @@ export function newDraft(): RequestDraft {
 export function draftTitle(d: RequestDraft): string {
   if (d.adapter) return `${d.adapter} ${d.url.trim()}`.trim()
   if (d.realtime) return `${REALTIME_LABEL[d.realtime]} ${d.url.trim().replace(/^[a-z]+:\/\/[^/]+/i, '') || '/'}`
-  if (!d.url.trim()) return 'Nova requisição'
+  if (!d.url.trim()) return t('Nova requisição')
   const path = d.url.trim().replace(/^[a-z]+:\/\/[^/]+/i, '') || '/'
   return `${d.method} ${path}`
 }

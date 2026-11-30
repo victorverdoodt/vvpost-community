@@ -45,9 +45,10 @@ import { FormBodyEditor } from './FormBodyEditor'
 import { fromGraphqlBody } from './graphql'
 import { isShortWindow } from '../../lib/short-window'
 import { useLayoutChoice, usePanelSize } from '../../lib/layout'
+import { t, tr } from '../../i18n'
 
 type RequestTab = 'params' | 'headers' | 'body' | 'auth' | 'scripts'
-const BODY_LABEL: Record<Exclude<BodyMode, 'raw'>, string> = { urlencoded: 'form', multipart: 'form-data', binary: 'arquivo', graphql: 'GraphQL' }
+const BODY_LABEL: Record<Exclude<BodyMode, 'raw'>, string> = { urlencoded: 'form', multipart: 'form-data', binary: t('arquivo'), graphql: 'GraphQL' }
 const GraphqlBodyEditor = lazy(() => import('./GraphqlBodyEditor'))
 /** Adapter de plugin (gRPC, Kafka...) que o Quick Request oferece como protocolo. */
 export type AdapterContribution = PluginContribution & { pluginName: string }
@@ -74,7 +75,7 @@ const REQUEST_MAX = 80
 const REQUEST_WIDTH = { fallback: 45, min: 25, max: 75 }
 const EDIT_SIDES = ['top', 'left', 'right'] as const
 type EditSide = (typeof EDIT_SIDES)[number]
-const EDIT_LABEL = 'a edição da requisição'
+const EDIT_LABEL = t('a edição da requisição')
 
 export function RequestEditor(props: {
   draft: RequestDraft
@@ -195,7 +196,7 @@ export function RequestEditor(props: {
     <>
       {ctx.menu}
       <form
-        {...ctx.bind(`Requisição ${draft.method} ${draft.url.trim() || '(sem URL)'}`, props.menu)}
+        {...ctx.bind(t('Requisição {method} {url}', { method: draft.method, url: draft.url.trim() || t('(sem URL)') }), props.menu)}
         className="shrink-0 px-4 pt-3"
         onSubmit={(e) => {
           e.preventDefault()
@@ -204,7 +205,7 @@ export function RequestEditor(props: {
       >
         <ExecutionToolbar
           state={state}
-          runLabel={draft.realtime ? (connected ? 'Desconectar' : 'Conectar') : 'Enviar'}
+          runLabel={draft.realtime ? (connected ? t('Desconectar') : t('Conectar')) : t('Enviar')}
           runIcon={draft.realtime ? connected ? <Unplug size={14} aria-hidden /> : <Plug size={14} aria-hidden /> : <Send size={14} aria-hidden />}
           canRun={draft.adapter ? !!adapter : !!draft.url.trim()}
           onRun={props.onSend}
@@ -212,8 +213,8 @@ export function RequestEditor(props: {
         >
           {props.onWantAdapters && (
             <select
-              aria-label="Protocolo"
-              title="Protocolo: HTTP, uma conexão (WebSocket, SSE, Socket.IO) ou o adapter de um plugin ligado (gRPC, Kafka...)"
+              aria-label={t('Protocolo')}
+              title={t('Protocolo: HTTP, uma conexão (WebSocket, SSE, Socket.IO) ou o adapter de um plugin ligado (gRPC, Kafka...)')}
               value={draft.adapter ?? (draft.realtime ? `rt:${draft.realtime}` : '')}
               disabled={connected}
               onPointerEnter={props.onWantAdapters}
@@ -242,7 +243,7 @@ export function RequestEditor(props: {
               {draft.adapter && !adapter && (
                 <option value={draft.adapter}>
                   {draft.adapter}
-                  {props.adapters ? ' (indisponível)' : ''}
+                  {props.adapters ? t(' (indisponível)') : ''}
                 </option>
               )}
             </select>
@@ -251,7 +252,7 @@ export function RequestEditor(props: {
             <div className="flex h-8 min-w-0 flex-1 items-center gap-2 truncate rounded-[var(--radius-control)] border border-border-subtle px-2.5 text-xs text-muted">
               <span className="font-semibold text-fg">{adapter?.title ?? draft.adapter}</span>
               {draft.url.trim() && <span className="truncate font-mono">{draft.url.trim()}</span>}
-              {connector && <span className="truncate">· conector {connector.name}</span>}
+              {connector && <span className="truncate">{t('· conector {name}', { name: connector.name })}</span>}
             </div>
           ) : !withMethod ? (
             <span className="flex h-8 shrink-0 items-center rounded-[var(--radius-control)] border border-border-subtle px-2.5 font-mono text-xs font-semibold text-cyan">
@@ -259,7 +260,7 @@ export function RequestEditor(props: {
             </span>
           ) : (
             <select
-              aria-label="Método HTTP"
+              aria-label={t('Método HTTP')}
               value={draft.method}
               onChange={(e) => props.onChange({ method: e.target.value as HttpMethod })}
               className={`h-8 w-24 border px-2 font-mono text-xs font-semibold ${methodColor(draft.method)}`}
@@ -273,7 +274,7 @@ export function RequestEditor(props: {
             {connector?.baseUrl && (
               <span
                 className="max-w-[40%] shrink-0 truncate border-r border-border-subtle px-2.5 text-cyan"
-                title="baseUrl herdada do conector"
+                title={t('baseUrl herdada do conector')}
               >
                 {connector.baseUrl}
               </span>
@@ -284,7 +285,7 @@ export function RequestEditor(props: {
                 draft.realtime === 'websocket'
                   ? connector ? '/ws' : 'wss://api.exemplo.com/ws'
                   : draft.realtime === 'socketio'
-                    ? connector ? '/ (ou /namespace)' : 'https://api.exemplo.com/namespace'
+                    ? connector ? t('/ (ou /namespace)') : 'https://api.exemplo.com/namespace'
                     : draft.realtime === 'sse'
                       ? connector ? '/eventos' : 'https://api.exemplo.com/eventos'
                       : connector ? '/recurso' : 'https://api.exemplo.com/recurso'
@@ -317,7 +318,7 @@ export function RequestEditor(props: {
       >
       {draft.adapter && (
         <section
-          aria-label="Campos do protocolo"
+          aria-label={t('Campos do protocolo')}
           className={cx('flex min-h-40 flex-1 flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-panel', editMargin)}
         >
           {adapter ? (
@@ -332,8 +333,8 @@ export function RequestEditor(props: {
           ) : (
             props.adapters && (
               <EmptyState
-                title={`O protocolo ${draft.adapter} não está disponível`}
-                description="Instale ou ligue o plugin que traz esse adapter no Extensions Hub."
+                title={t('O protocolo {adapter} não está disponível', { adapter: draft.adapter })}
+                description={t('Instale ou ligue o plugin que traz esse adapter no Extensions Hub.')}
               />
             )
           )}
@@ -346,23 +347,23 @@ export function RequestEditor(props: {
           editMargin,
           collapsed ? 'shrink-0' : 'min-h-0 flex-1'
         )}
-        {...editMenu.bind('Edição da requisição', moveEntries)}
+        {...editMenu.bind(t('Edição da requisição'), moveEntries)}
       >
         <Tabs
-          label="Requisição"
+          label={t('Requisição')}
           value={tab}
-          onChange={(t) => {
-            setTab(t)
+          onChange={(next) => {
+            setTab(next)
             setCollapsed(false)
           }}
           right={
             <>
               <DockGrip label={EDIT_LABEL} onPointerDown={dock.onPointerDown} />
-              <IconButton label="Mover a edição…" onClick={(e) => editMenu.open(e.currentTarget, 'Mover a edição', moveEntries())}>
+              <IconButton label={t('Mover a edição…')} onClick={(e) => editMenu.open(e.currentTarget, t('Mover a edição'), moveEntries())}>
                 <Move {...icon} />
               </IconButton>
               <IconButton
-                label={collapsed ? 'Mostrar a edição da requisição' : 'Recolher a edição e dar espaço à resposta'}
+                label={collapsed ? t('Mostrar a edição da requisição') : t('Recolher a edição e dar espaço à resposta')}
                 aria-expanded={!collapsed}
                 onClick={() => setCollapsed(!collapsed)}
               >
@@ -376,7 +377,7 @@ export function RequestEditor(props: {
               id: 'headers',
               label: `Headers${localCount + inheritedCount ? ` (${localCount + inheritedCount})` : ''}`
             },
-            ...(withMethod ? [{ id: 'body' as const, label: draft.bodyMode && draft.bodyMode !== 'raw' ? `Body (${BODY_LABEL[draft.bodyMode]})` : 'Body' }] : []),
+            ...(withMethod ? [{ id: 'body' as const, label: draft.bodyMode && draft.bodyMode !== 'raw' ? `Body (${BODY_LABEL[draft.bodyMode]})` : 'Body' }] : []), // i18n-ignore
             { id: 'auth', label: 'Auth' },
             // Os scripts rodam em volta de uma requisição: uma conexão realtime não tem.
             ...(draft.realtime ? [] : [{ id: 'scripts' as const, label: `Scripts${scriptCount ? ` (${scriptCount})` : ''}` }])
@@ -395,10 +396,10 @@ export function RequestEditor(props: {
         )}
         {!collapsed && tab === 'headers' && draft.realtime === 'websocket' && (
           <label className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3 py-1 text-xs text-muted">
-            Subprotocolos
+            {t('Subprotocolos')}
             <input
-              aria-label="Subprotocolos do WebSocket"
-              placeholder="graphql-transport-ws, chat (Sec-WebSocket-Protocol)"
+              aria-label={t('Subprotocolos do WebSocket')}
+              placeholder={t('graphql-transport-ws, chat (Sec-WebSocket-Protocol)')}
               value={draft.subprotocols ?? ''}
               onChange={(e) => props.onChange({ subprotocols: e.target.value })}
               className="h-6 min-w-0 flex-1 border px-2 font-mono text-xs text-fg"
@@ -420,7 +421,7 @@ export function RequestEditor(props: {
         {!collapsed && tab === 'body' && bodyAllowed && (
           <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-2 py-1">
             <SegmentedControl<BodyMode>
-              label="Tipo do corpo"
+              label={t('Tipo do corpo')}
               size="xs"
               value={draft.bodyMode ?? 'raw'}
               onChange={(bodyMode) =>
@@ -432,10 +433,10 @@ export function RequestEditor(props: {
                 }))
               }
               options={[
-                { value: 'raw', label: 'Texto/JSON' },
+                { value: 'raw', label: t('Texto/JSON') },
                 { value: 'urlencoded', label: 'x-www-form-urlencoded' },
                 { value: 'multipart', label: 'form-data' },
-                { value: 'binary', label: 'Binário' },
+                { value: 'binary', label: t('Binário') },
                 { value: 'graphql', label: 'GraphQL' }
               ]}
             />
@@ -443,13 +444,13 @@ export function RequestEditor(props: {
               <>
                 <span className="flex-1" />
                 <SegmentedControl<'form' | 'json'>
-                  label="Edição do corpo"
+                  label={t('Edição do corpo')}
                   size="xs"
                   value={bodyView}
                   onChange={(v) => props.onChange({ bodyView: v })}
                   options={[
-                    { value: 'form', label: 'Formulário', title: 'Campos gerados do schema do endpoint' },
-                    { value: 'json', label: 'JSON raw' }
+                    { value: 'form', label: t('Formulário'), title: t('Campos gerados do schema do endpoint') },
+                    { value: 'json', label: t('JSON raw') }
                   ]}
                 />
               </>
@@ -466,7 +467,7 @@ export function RequestEditor(props: {
                 schemaKey={`${connector?.id ?? ''}|${draft.url.trim()}`}
                 onChange={(graphql, body) => props.onChange({ graphql, body })}
                 onRun={props.onSend}
-                introspect={(body) => props.onIntrospect?.(body) ?? Promise.reject(new Error('introspecção indisponível'))}
+                introspect={(body) => props.onIntrospect?.(body) ?? Promise.reject(new Error(t('introspecção indisponível')))}
               />
             </Suspense>
           )}
@@ -499,26 +500,26 @@ export function RequestEditor(props: {
             ) : (
             <div
               className="flex min-h-0 flex-1 flex-col"
-              onContextMenu={fieldMenu(ctx.open, 'Corpo da requisição', () => [
+              onContextMenu={fieldMenu(ctx.open, t('Corpo da requisição'), () => [
                 {
                   id: 'format',
-                  label: 'Formatar JSON',
+                  label: t('Formatar JSON'),
                   icon: <Braces {...icon} />,
                   disabled: !draft.body.trim(),
                   run: () => props.onChange({ body: formatJson(draft.body) })
                 },
                 {
                   id: 'copy-body',
-                  label: 'Copiar o corpo inteiro',
+                  label: t('Copiar o corpo inteiro'),
                   icon: <Copy {...icon} />,
                   disabled: !draft.body,
                   run: () => void navigator.clipboard.writeText(draft.body)
                 },
-                { id: 'clear-body', label: 'Limpar o corpo', icon: <Trash2 {...icon} />, danger: true, disabled: !draft.body, run: () => props.onChange({ body: '' }) }
+                { id: 'clear-body', label: t('Limpar o corpo'), icon: <Trash2 {...icon} />, danger: true, disabled: !draft.body, run: () => props.onChange({ body: '' }) }
               ])}
             >
             <CodeEditor
-              ariaLabel="Corpo da requisição"
+              ariaLabel={t('Corpo da requisição')}
               language="json"
               validate
               value={draft.body}
@@ -541,7 +542,7 @@ export function RequestEditor(props: {
                   })
                 )
               }}
-              placeholder='{ "chave": "valor" }'
+              placeholder={t('{ "chave": "valor" }')}
               toolbar={
                 <>
                   <span>JSON</span>
@@ -551,7 +552,7 @@ export function RequestEditor(props: {
                     className="hover:text-fg"
                     onClick={() => props.onChange({ body: formatJson(draft.body) })}
                   >
-                    Formatar
+                    {t('Formatar')}
                   </button>
                 </>
               }
@@ -559,7 +560,7 @@ export function RequestEditor(props: {
             </div>
             )
           ) : (
-            <EmptyState title={`${draft.method} não envia corpo`} description="Troque o método para enviar um corpo." />
+            <EmptyState title={t('{method} não envia corpo', { method: draft.method })} description={t('Troque o método para enviar um corpo.')} />
           ))}
         {!collapsed && tab === 'auth' && <AuthTab connector={connector} publicEndpoint={endpoint?.requiresAuth === false && !endpoint.plugin} withAuth={!!draft.withAuth} />}
         {!collapsed && tab === 'scripts' && (
@@ -585,7 +586,7 @@ export function RequestEditor(props: {
       {sideBySide ? (
         <ResizeHandle
           edge={editSide === 'left' ? 'right' : 'left'}
-          label="Largura da edição da requisição"
+          label={t('Largura da edição da requisição')}
           size={areaPx(requestWidth.size, true)}
           min={areaPx(REQUEST_WIDTH.min, true)}
           max={areaPx(REQUEST_WIDTH.max, true)}
@@ -598,7 +599,7 @@ export function RequestEditor(props: {
           // arrastar até em cima recolhe a edição.
           <ResizeHandle
             edge="bottom"
-            label="Altura da edição da requisição"
+            label={t('Altura da edição da requisição')}
             size={areaPx(requestHeight.size)}
             min={Math.max(160, areaPx(REQUEST_MIN))}
             max={areaPx(REQUEST_MAX)}
@@ -639,9 +640,8 @@ export function RequestEditor(props: {
             (draft.result?.prepare || draft.result?.auth || draft.result?.plugin) && (
               <>
                 {draft.result.plugin && (
-                  <span title={draft.result.plugin.logs ? `Logs do plugin:\n${draft.result.plugin.logs}` : undefined}>
-                    pelo adapter {draft.result.plugin.adapter}
-                    {draft.result.plugin.logs ? ' (com logs)' : ''}
+                  <span title={draft.result.plugin.logs ? t('Logs do plugin:\n{logs}', { logs: draft.result.plugin.logs }) : undefined}>
+                    {draft.result.plugin.logs ? t('pelo adapter {adapter} (com logs)', { adapter: draft.result.plugin.adapter }) : t('pelo adapter {adapter}', { adapter: draft.result.plugin.adapter })}
                     {(draft.result.prepare || draft.result.auth) && <span className="text-faint"> · </span>}
                   </span>
                 )}
@@ -653,36 +653,36 @@ export function RequestEditor(props: {
           }
           timeline={[
             ...(draft.result?.prepare
-              ? [{ label: 'Preparação', ms: draft.result.prepare.durationMs, detail: `fluxo ${draft.result.prepare.flowName}` }]
+              ? [{ label: t('Preparação'), ms: draft.result.prepare.durationMs, detail: t('fluxo {name}', { name: draft.result.prepare.flowName }) }]
               : []),
             ...(draft.result?.auth && draft.result.auth.source !== 'cache' && draft.result.auth.source !== 'static'
-              ? [{ label: 'Auth do conector', ms: draft.result.auth.ms, detail: `de ${draft.result.auth.from}` }]
+              ? [{ label: t('Auth do conector'), ms: draft.result.auth.ms, detail: t('de {from}', { from: draft.result.auth.from }) }]
               : [])
           ]}
           {...(draft.result?.prepare?.failed && {
-            errorLocation: `${draft.result.prepare.flowName} · nó ${draft.result.prepare.failed.name}`,
+            errorLocation: t('{flow} · nó {node}', { flow: draft.result.prepare.flowName, node: draft.result.prepare.failed.name }),
             errorActions: props.onOpenFlow && (
               <Button size="sm" icon={<Workflow {...icon} />} onClick={() => props.onOpenFlow!(draft.result!.prepare!.flowId)}>
-                Abrir o fluxo no Flow Studio
+                {t('Abrir o fluxo no Flow Studio')}
               </Button>
             )
           })}
           {...(props.environmentId && { environmentId: props.environmentId })}
-          emptyHint="Envie com o botão ou Ctrl+Enter."
+          emptyHint={t('Envie com o botão ou Ctrl+Enter.')}
           visualizer={draft.visualizer ?? ''}
           onVisualizerChange={(visualizer) => props.onChange({ visualizer })}
           {...(props.jsonActions && { jsonActions: props.jsonActions })}
           menu={() => [
             {
               id: 'compare',
-              label: 'Comparar com a resposta anterior',
+              label: t('Comparar com a resposta anterior'),
               icon: <GitCompare {...icon} />,
               disabled: !draft.previous || !draft.result,
               run: () => setComparing(true)
             },
             {
               id: 'resend',
-              label: 'Enviar de novo',
+              label: t('Enviar de novo'),
               icon: <Send {...icon} />,
               hint: formatShortcut(Shortcut.run),
               disabled: !!draft.pendingId,
@@ -719,14 +719,14 @@ function HeadersEditor(props: {
     return [
       {
         id: 'toggle',
-        label: h.enabled ? 'Desativar' : 'Ativar',
+        label: h.enabled ? t('Desativar') : t('Ativar'),
         icon: <ToggleLeft {...icon} />,
         disabled: empty,
         run: () => props.onUpdate(h.key, { enabled: !h.enabled })
       },
       {
         id: 'duplicate',
-        label: 'Duplicar',
+        label: t('Duplicar'),
         icon: <CopyPlus {...icon} />,
         shortcut: Shortcut.duplicate,
         disabled: empty,
@@ -734,7 +734,7 @@ function HeadersEditor(props: {
       },
       {
         id: 'copy',
-        label: 'Copiar como "Nome: valor"',
+        label: t('Copiar como "Nome: valor"'),
         icon: <Copy {...icon} />,
         shortcut: Shortcut.copy,
         disabled: empty,
@@ -742,7 +742,7 @@ function HeadersEditor(props: {
       },
       {
         id: 'remove',
-        label: 'Remover',
+        label: t('Remover'),
         icon: <Trash2 {...icon} />,
         shortcut: Shortcut.remove,
         danger: true,
@@ -752,13 +752,13 @@ function HeadersEditor(props: {
       separator,
       {
         id: 'remove-disabled',
-        label: 'Remover os desativados',
+        label: t('Remover os desativados'),
         disabled: !props.rows.some((r) => !r.enabled),
         run: () => props.onChange(props.rows.filter((r) => r.enabled || r === props.rows.at(-1)))
       },
       {
         id: 'copy-all',
-        label: 'Copiar todos os headers',
+        label: t('Copiar todos os headers'),
         disabled: !props.rows.some((r) => r.enabled && r.name.trim()),
         run: () =>
           void navigator.clipboard.writeText(
@@ -777,36 +777,36 @@ function HeadersEditor(props: {
           <div
             key={h.key}
             className="flex items-center gap-2"
-            {...props.bind(`Header ${h.name || 'novo'}`, () => rowEntries(h))}
+            {...props.bind((h.name ? t('Header {name}', { name: h.name }) : t('Header novo')), () => rowEntries(h))}
             onContextMenu={(e) => {
-              if (isEditableTarget(e.target)) return fieldMenu(props.open, `Header ${h.name || 'novo'}`, () => rowEntries(h))(e)
-              props.bind(`Header ${h.name || 'novo'}`, () => rowEntries(h)).onContextMenu(e)
+              if (isEditableTarget(e.target)) return fieldMenu(props.open, (h.name ? t('Header {name}', { name: h.name }) : t('Header novo')), () => rowEntries(h))(e)
+              props.bind((h.name ? t('Header {name}', { name: h.name }) : t('Header novo')), () => rowEntries(h)).onContextMenu(e)
             }}
           >
             <input
               type="checkbox"
-              aria-label="Ativar cabeçalho"
+              aria-label={t('Ativar cabeçalho')}
               checked={h.enabled}
               onChange={(e) => props.onUpdate(h.key, { enabled: e.target.checked })}
             />
             <input
-              aria-label="Nome do cabeçalho"
-              placeholder="Nome"
+              aria-label={t('Nome do cabeçalho')}
+              placeholder={t('Nome')}
               className="h-7 w-1/3 border px-2 font-mono text-xs"
               value={h.name}
               onChange={(e) => props.onUpdate(h.key, { name: e.target.value })}
               spellCheck={false}
             />
             <input
-              aria-label="Valor do cabeçalho"
-              placeholder="Valor"
+              aria-label={t('Valor do cabeçalho')}
+              placeholder={t('Valor')}
               className="h-7 flex-1 border px-2 font-mono text-xs"
               value={h.value}
               onChange={(e) => props.onUpdate(h.key, { value: e.target.value })}
               spellCheck={false}
             />
             <IconButton
-              label="Remover cabeçalho"
+              label={t('Remover cabeçalho')}
               disabled={h === props.rows.at(-1)}
               onClick={() => props.onRemove(h.key)}
               className="disabled:invisible"
@@ -817,21 +817,21 @@ function HeadersEditor(props: {
         ))}
       </div>
       {props.connector && (props.connector.headers.length > 0 || props.connector.auth) && (
-        <div className="mt-2 border-t border-border-subtle pt-2" aria-label="Herdados do conector">
-          <p className="mb-1 text-[11px] text-muted">Herdados de {props.connector.chain.join(' → ')}</p>
+        <div className="mt-2 border-t border-border-subtle pt-2" aria-label={t('Herdados do conector')}>
+          <p className="mb-1 text-[11px] text-muted">{t('Herdados de {join}', { join: props.connector.chain.join(' → ') })}</p>
           {props.connector.headers.map((h) => {
             const overridden = local.has(h.name.toLowerCase())
             const entries = (): ContextMenuEntries => [
               {
                 id: 'copy',
-                label: 'Copiar como "Nome: valor"',
+                label: t('Copiar como "Nome: valor"'),
                 icon: <Copy {...icon} />,
                 shortcut: Shortcut.copy,
                 run: () => void navigator.clipboard.writeText(`${h.name}: ${h.value}`)
               },
               {
                 id: 'override',
-                label: 'Sobrescrever nesta requisição',
+                label: t('Sobrescrever nesta requisição'),
                 icon: <PenLine {...icon} />,
                 disabled: overridden,
                 run: () => {
@@ -842,7 +842,7 @@ function HeadersEditor(props: {
               },
               props.onOpenConnector && {
                 id: 'open-connector',
-                label: 'Abrir o conector no Catálogo',
+                label: t('Abrir o conector no Catálogo'),
                 icon: <Network {...icon} />,
                 run: props.onOpenConnector
               }
@@ -851,7 +851,7 @@ function HeadersEditor(props: {
               <div
                 key={h.name}
                 tabIndex={0}
-                {...props.bind(`Header herdado ${h.name}`, entries)}
+                {...props.bind(t('Header herdado {name}', { name: h.name }), entries)}
                 className="flex items-center gap-2 py-0.5 pl-6 font-mono text-xs"
               >
                 <span className={`w-1/3 shrink-0 truncate ${overridden ? 'text-faint line-through' : 'text-muted'}`}>
@@ -924,14 +924,14 @@ function ParamsEditor(props: {
     return [
       {
         id: 'toggle',
-        label: p.enabled ? 'Desativar' : 'Ativar',
+        label: p.enabled ? t('Desativar') : t('Ativar'),
         icon: <ToggleLeft {...icon} />,
         disabled: empty,
         run: () => toggle(i)
       },
       {
         id: 'duplicate',
-        label: 'Duplicar',
+        label: t('Duplicar'),
         icon: <CopyPlus {...icon} />,
         shortcut: Shortcut.duplicate,
         disabled: empty || !p.enabled,
@@ -939,66 +939,66 @@ function ParamsEditor(props: {
       },
       {
         id: 'copy',
-        label: 'Copiar como nome=valor',
+        label: t('Copiar como nome=valor'),
         icon: <Copy {...icon} />,
         shortcut: Shortcut.copy,
         disabled: empty,
         run: () => void navigator.clipboard.writeText(`${p.name}=${p.value}`)
       },
-      { id: 'remove', label: 'Remover', icon: <Trash2 {...icon} />, shortcut: Shortcut.remove, danger: true, disabled: empty, run: () => remove(i) },
+      { id: 'remove', label: t('Remover'), icon: <Trash2 {...icon} />, shortcut: Shortcut.remove, danger: true, disabled: empty, run: () => remove(i) },
       separator,
       {
         id: 'copy-query',
-        label: 'Copiar a query string',
+        label: t('Copiar a query string'),
         disabled: !params.length,
         run: () => void navigator.clipboard.writeText(withQuery('', params).replace(/^\?/, ''))
       },
-      { id: 'remove-all', label: 'Remover todos', danger: true, disabled: !params.length && !disabled.length, run: () => props.onChange([], []) }
+      { id: 'remove-all', label: t('Remover todos'), danger: true, disabled: !params.length && !disabled.length, run: () => props.onChange([], []) }
     ]
   }
   // Parâmetros do endpoint que não estão em nenhuma linha: removidos nesta requisição.
   const removed = props.fromEndpoint.filter((e) => !rows.some((r) => r.name === e.name))
   return (
     <div className="min-h-0 flex-1 overflow-auto p-2">
-      <div className="flex flex-col gap-1" aria-label="Parâmetros da query">
+      <div className="flex flex-col gap-1" aria-label={t('Parâmetros da query')}>
         {rows.map((p, i) => {
           const origin = i === last ? null : paramOrigin(p, props.fromEndpoint)
           return (
             <div
               key={i}
               className="flex items-center gap-2"
-              {...props.bind(`Parâmetro ${p.name || 'novo'}`, () => entries(i))}
+              {...props.bind((p.name ? t('Parâmetro {name}', { name: p.name }) : t('Parâmetro novo')), () => entries(i))}
               onContextMenu={(e) => {
-                if (isEditableTarget(e.target)) return fieldMenu(props.open, `Parâmetro ${p.name || 'novo'}`, () => entries(i))(e)
-                props.bind(`Parâmetro ${p.name || 'novo'}`, () => entries(i)).onContextMenu(e)
+                if (isEditableTarget(e.target)) return fieldMenu(props.open, (p.name ? t('Parâmetro {name}', { name: p.name }) : t('Parâmetro novo')), () => entries(i))(e)
+                props.bind((p.name ? t('Parâmetro {name}', { name: p.name }) : t('Parâmetro novo')), () => entries(i)).onContextMenu(e)
               }}
             >
               <input
                 type="checkbox"
-                aria-label={`Ativar parâmetro ${p.name || 'novo'}`}
+                aria-label={p.name ? t('Ativar parâmetro {name}', { name: p.name }) : t('Ativar parâmetro novo')}
                 checked={p.enabled}
                 disabled={i === last}
                 onChange={() => toggle(i)}
                 className="disabled:invisible"
               />
               <input
-                aria-label="Nome do parâmetro"
-                placeholder="Nome"
+                aria-label={t('Nome do parâmetro')}
+                placeholder={t('Nome')}
                 className={cx('h-7 w-1/3 border px-2 font-mono text-xs', !p.enabled && 'text-faint line-through')}
                 value={p.name}
                 onChange={(e) => set(i, { name: e.target.value })}
                 spellCheck={false}
               />
               <input
-                aria-label="Valor do parâmetro"
-                placeholder="Valor"
+                aria-label={t('Valor do parâmetro')}
+                placeholder={t('Valor')}
                 className={cx('h-7 min-w-0 flex-1 border px-2 font-mono text-xs', !p.enabled && 'text-faint line-through')}
                 value={p.value}
                 onChange={(e) => set(i, { value: e.target.value })}
                 spellCheck={false}
               />
               {origin && props.fromEndpoint.length > 0 && <InheritanceBadge kind={origin.kind} from={origin.from} />}
-              <IconButton label="Remover parâmetro" disabled={i === last} onClick={() => remove(i)} className="disabled:invisible">
+              <IconButton label={t('Remover parâmetro')} disabled={i === last} onClick={() => remove(i)} className="disabled:invisible">
                 <X size={13} aria-hidden />
               </IconButton>
             </div>
@@ -1006,8 +1006,8 @@ function ParamsEditor(props: {
         })}
       </div>
       {removed.length > 0 && (
-        <div className="mt-2 border-t border-border-subtle pt-2 text-xs" aria-label="Removidos do endpoint">
-          <p className="mb-1 text-[11px] text-muted">Do endpoint, fora desta requisição</p>
+        <div className="mt-2 border-t border-border-subtle pt-2 text-xs" aria-label={t('Removidos do endpoint')}>
+          <p className="mb-1 text-[11px] text-muted">{t('Do endpoint, fora desta requisição')}</p>
           {removed.map((p) => (
             <div key={p.name} className="flex items-center gap-2 py-0.5 pl-6 font-mono">
               <span className="w-1/3 truncate text-faint line-through">{p.name}</span>
@@ -1017,15 +1017,15 @@ function ParamsEditor(props: {
                 className="rounded px-1 font-sans text-[11px] text-accent hover:underline"
                 onClick={() => props.onChange([...params, p], disabled)}
               >
-                Restaurar
+                {t('Restaurar')}
               </button>
             </div>
           ))}
         </div>
       )}
       {route.length > 0 && (
-        <div className="mt-2 border-t border-border-subtle pt-2 text-xs" aria-label="Parâmetros de rota">
-          <p className="mb-1 text-[11px] text-muted">Parâmetros de rota (troque na URL ou nos cenários)</p>
+        <div className="mt-2 border-t border-border-subtle pt-2 text-xs" aria-label={t('Parâmetros de rota')}>
+          <p className="mb-1 text-[11px] text-muted">{t('Parâmetros de rota (troque na URL ou nos cenários)')}</p>
           {route.map((name) => (
             <p key={name} className="py-0.5 pl-1 font-mono text-cyan">
               {`{${name}}`}
@@ -1041,8 +1041,8 @@ function AuthTab({ connector, publicEndpoint, withAuth }: { connector: CatalogCo
   if (!connector?.auth) {
     return (
       <EmptyState
-        title={connector ? 'Este conector não define auth' : 'Sem conector'}
-        description="Um header Authorization na aba Headers vai como está. Com um conector, a auth herdada é resolvida no envio, sem o segredo passar pela interface."
+        title={connector ? t('Este conector não define auth') : t('Sem conector')}
+        description={t('Um header Authorization na aba Headers vai como está. Com um conector, a auth herdada é resolvida no envio, sem o segredo passar pela interface.')}
       />
     )
   }
@@ -1058,14 +1058,13 @@ function AuthTab({ connector, publicEndpoint, withAuth }: { connector: CatalogCo
       </div>
       <p className="font-mono text-muted">{auth.summary}</p>
       <p className="text-muted">
-        A credencial é obtida e renovada no processo principal a cada envio; o token nunca chega a esta tela. Um header
-        com o mesmo nome na aba Headers substitui a auth herdada.
+        {t('A credencial é obtida e renovada no processo principal a cada envio; o token nunca chega a esta tela. Um header com o mesmo nome na aba Headers substitui a auth herdada.')}
       </p>
       {publicEndpoint && (
         <p className={withAuth ? 'text-muted' : 'text-warning'}>
           {withAuth
-            ? 'O endpoint é público, mas esta aba manda a auth (opção no Inspector).'
-            : 'O endpoint é público (requiresAuth: false): o envio vai sem esta auth e sem os headers de credencial, como no vvpost run. Para mandar a auth, marque "Enviar a auth mesmo assim" no Inspector.'}
+            ? t('O endpoint é público, mas esta aba manda a auth (opção no Inspector).')
+            : t('O endpoint é público (requiresAuth: false): o envio vai sem esta auth e sem os headers de credencial, como no vvpost run. Para mandar a auth, marque "Enviar a auth mesmo assim" no Inspector.')}
         </p>
       )}
     </div>
@@ -1074,14 +1073,10 @@ function AuthTab({ connector, publicEndpoint, withAuth }: { connector: CatalogCo
 
 type ScriptPhase = 'pre' | 'post'
 const PHASE_HINT: Record<ScriptPhase, string> = {
-  pre: `// Roda antes do envio e pode mudar a requisição.
-// vv.request.headers['X-Assinatura'] = vv.variables.get('TENANT')
-// vv.request.query.pagina = 2`,
-  post: `// Roda com a resposta: testes e variáveis para as próximas requisições.
-// vv.test('status 200', () => vv.expect(vv.response.status).to.equal(200))
-// vv.variables.set('token', vv.response.json().token)`
+  pre: t('// Roda antes do envio e pode mudar a requisição.\n// vv.request.headers[\'X-Assinatura\'] = vv.variables.get(\'TENANT\')\n// vv.request.query.pagina = 2'),
+  post: t('// Roda com a resposta: testes e variáveis para as próximas requisições.\n// vv.test(\'status 200\', () => vv.expect(vv.response.status).to.equal(200))\n// vv.variables.set(\'token\', vv.response.json().token)')
 }
-const phaseLabel = (from: string) => (from === 'endpoint' ? 'do endpoint' : `do conector ${from}`)
+const phaseLabel = (from: string) => (from === 'endpoint' ? t('do endpoint') : t('do conector {from}', { from }))
 
 /**
  * Scripts pre e post da aba (fase 13). Por trás, a requisição vira um fluxo do Flow Studio
@@ -1102,22 +1097,22 @@ function ScriptsTab(props: {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border-subtle px-2 py-1 text-xs">
         <SegmentedControl<ScriptPhase>
-          label="Momento do script"
+          label={t('Momento do script')}
           size="xs"
           value={phase}
           onChange={setPhase}
           options={[
-            { value: 'pre', label: `Antes do envio${props.draft.scripts?.pre?.trim() ? ' •' : ''}` },
-            { value: 'post', label: `Depois da resposta${props.draft.scripts?.post?.trim() ? ' •' : ''}` }
+            { value: 'pre', label: t('Antes do envio') + (props.draft.scripts?.pre?.trim() ? ' •' : '') },
+            { value: 'post', label: t('Depois da resposta') + (props.draft.scripts?.post?.trim() ? ' •' : '') }
           ]}
         />
         {inherited.length > 0 && (
           <span className="flex min-w-0 items-center gap-1 text-muted" title={inherited.map((s) => `${phaseLabel(s.from)}:\n${s[phase]}`).join('\n\n')}>
             <InheritanceBadge kind="inherited" from={inherited.map((s) => (s.from === 'endpoint' ? 'endpoint' : s.from)).join(', ')} />
-            <span className="truncate">rodam antes deste</span>
+            <span className="truncate">{t('rodam antes deste')}</span>
             {props.onOpenConnector && (
               <button type="button" className="shrink-0 underline hover:text-fg" onClick={props.onOpenConnector}>
-                ver no Catálogo
+                {t('ver no Catálogo')}
               </button>
             )}
           </span>
@@ -1125,22 +1120,22 @@ function ScriptsTab(props: {
         <span className="flex-1" />
         {props.onViewFlow && (
           <Button size="sm" variant="ghost" icon={<Workflow {...icon} />} onClick={props.onViewFlow} disabled={!props.draft.url.trim()}>
-            Ver como fluxo
+            {t('Ver como fluxo')}
           </Button>
         )}
       </div>
       <CodeEditor
         key={phase}
-        ariaLabel={phase === 'pre' ? 'Script antes do envio' : 'Script depois da resposta'}
+        ariaLabel={phase === 'pre' ? t('Script antes do envio') : t('Script depois da resposta')}
         language="javascript"
         value={code}
         onChange={(value) => props.onChange({ [phase]: value })}
         placeholder={PHASE_HINT[phase]}
         toolbar={
           <>
-            <span>JavaScript · API vv (request, response, variables, test, expect)</span>
+            <span>{t('JavaScript · API vv (request, response, variables, test, expect)')}</span>
             <span className="flex-1" />
-            <span className="text-faint">segredos aparecem como {'{{NOME}}'}</span>
+            <span className="text-faint">{t('segredos aparecem como {text}', { text: t('{{NOME}}') })}</span>
           </>
         }
       />
@@ -1180,21 +1175,21 @@ function useEditorCollapsed(): [boolean, (v: boolean) => void] {
 function SentRequestBar({ sent }: { sent: SentRequest }) {
   const [open, setOpen] = useState(false)
   return (
-    <section aria-label="Requisição enviada" className="mx-4 mt-2 rounded-[var(--radius-card)] border border-dashed border-border text-xs">
+    <section aria-label={t('Requisição enviada')} className="mx-4 mt-2 rounded-[var(--radius-card)] border border-dashed border-border text-xs">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex w-full min-w-0 items-center gap-2 px-3 py-1.5 text-left hover:bg-border/40"
-        title="O que foi para a rede, com herança, auth e variáveis resolvidas (segredos mascarados)"
+        title={t('O que foi para a rede, com herança, auth e variáveis resolvidas (segredos mascarados)')}
       >
         {open ? <ChevronDown {...icon} /> : <ChevronRight {...icon} />}
-        <span className="shrink-0 text-[11px] font-medium tracking-wide text-muted uppercase">Enviada</span>
+        <span className="shrink-0 text-[11px] font-medium tracking-wide text-muted uppercase">{t('Enviada')}</span>
         <span className={cx('shrink-0 font-mono font-semibold', methodColor(sent.method))}>{sent.method}</span>
         <span className="min-w-0 flex-1 truncate font-mono" data-testid="sent-url">
           {sent.url}
         </span>
-        <span className="shrink-0 text-muted">{sent.headers.length} headers</span>
+        <span className="shrink-0 text-muted">{t('{n} header', { n: sent.headers.length, plural: '{n} headers' })}</span>
       </button>
       {open && (
         <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-0.5 border-t border-border-subtle px-3 py-2 pl-8 font-mono text-[11px]">
@@ -1226,27 +1221,27 @@ export const AUTH_LABEL: Record<AuthUsage['type'], string> = {
 export function AuthBadge({ auth }: { auth: AuthUsage }) {
   const source =
     auth.source === 'cache'
-      ? 'token em cache'
+      ? t('token em cache')
       : auth.source === 'fetched'
-        ? `token obtido em ${formatMs(auth.ms)}`
+        ? t('token obtido em {ms}', { ms: formatMs(auth.ms) })
         : auth.source === 'refreshed'
-          ? `token renovado em ${formatMs(auth.ms)}`
-          : 'credencial do ambiente'
-  const expires = auth.expiresAt ? ` · expira às ${formatTime(auth.expiresAt)}` : ''
+          ? t('token renovado em {ms}', { ms: formatMs(auth.ms) })
+          : t('credencial do ambiente')
+  const expires = auth.expiresAt ? t(' · expira às {time}', { time: formatTime(auth.expiresAt) }) : ''
   return (
-    <span className="text-muted" aria-label="Auth do conector" title={`Auth herdada de ${auth.from}${expires}`}>
+    <span className="text-muted" aria-label={t('Auth do conector')} title={t('Auth herdada de {from}{expires}', { from: auth.from, expires })}>
       {AUTH_LABEL[auth.type]} · {source}
-      {auth.retried ? ' (após 401)' : ''}
+      {auth.retried ? t(' (após 401)') : ''}
     </span>
   )
 }
 
 /** O fluxo de preparação que rodou antes da requisição: nome, nós e tempo. */
 export function PrepareBadge({ prepare }: { prepare: PrepareUsage }) {
-  const nodes = prepare.nodes.length === 1 ? '1 nó' : `${prepare.nodes.length} nós`
+  const nodes = t('{n} nó em {time}', { n: prepare.nodes.length, time: formatMs(prepare.durationMs), plural: '{n} nós em {time}' })
   return (
-    <span className="text-muted" aria-label="Preparação" title={`Fluxo ${prepare.flowId}: ${prepare.nodes.join(', ') || 'nenhum nó rodou'}`}>
-      Preparação {prepare.flowName} · {prepare.failed ? `parou em ${prepare.failed.name}` : `${nodes} em ${formatMs(prepare.durationMs)}`}
+    <span className="text-muted" aria-label={t('Preparação')} title={t('Fluxo {flowId}: {nodes}', { flowId: prepare.flowId, nodes: prepare.nodes.join(', ') || t('nenhum nó rodou') })}>
+      {t('Preparação {flowName} · {detail}', { flowName: prepare.flowName, detail: prepare.failed ? t('parou em {name}', { name: prepare.failed.name }) : nodes })}
     </span>
   )
 }
@@ -1283,16 +1278,16 @@ function SchemaBody(props: { schema: Record<string, unknown>; body: string; onCh
         <SchemaForm
           schema={props.schema}
           value={parsed.value}
-          label="Formulário do corpo"
+          label={t('Formulário do corpo')}
           onChange={(value) => props.onChange(value === undefined ? '' : JSON.stringify(value, null, 2))}
         />
       ) : (
         <EmptyState
-          title="O corpo não é um JSON válido"
-          description={`Corrija no JSON raw para voltar ao formulário (${parsed.message}).`}
+          title={t('O corpo não é um JSON válido')}
+          description={t('Corrija no JSON raw para voltar ao formulário ({message}).', { message: parsed.message })}
         >
           <Button size="sm" onClick={props.onShowJson}>
-            Abrir o JSON raw
+            {t('Abrir o JSON raw')}
           </Button>
         </EmptyState>
       )}

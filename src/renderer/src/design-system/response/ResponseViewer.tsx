@@ -64,18 +64,18 @@ export function ResponseViewer(props: {
     return [
       selection && { id: 'copy-selection', label: t('Copiar a seleção'), icon: <Copy size={14} aria-hidden />, run: () => copy(selection, t('Seleção copiada')) },
       selection && separator,
-      { id: 'copy-body', label: t('Copiar o corpo'), icon: <Copy size={14} aria-hidden />, disabled: !r.body, run: () => copy(r.body, 'Corpo copiado') },
+      { id: 'copy-body', label: t('Copiar o corpo'), icon: <Copy size={14} aria-hidden />, disabled: !r.body, run: () => copy(r.body, t('Corpo copiado')) },
       {
         id: 'copy-headers',
         label: t('Copiar os headers'),
         icon: <FileJson size={14} aria-hidden />,
-        run: () => copy(r.headers.map((h) => `${h.name}: ${h.value}`).join('\n'), 'Headers copiados')
+        run: () => copy(r.headers.map((h) => `${h.name}: ${h.value}`).join('\n'), t('Headers copiados'))
       },
       {
         id: 'copy-status',
         label: t('Copiar status e tempo'),
         icon: <Timer size={14} aria-hidden />,
-        run: () => copy(`${r.status} ${r.statusText} · ${formatMs(r.timings.totalMs)} · ${formatBytes(r.sizeBytes)}`, 'Status copiado')
+        run: () => copy(`${r.status} ${r.statusText} · ${formatMs(r.timings.totalMs)} · ${formatBytes(r.sizeBytes)}`, t('Status copiado'))
       },
       {
         id: 'save',
@@ -192,7 +192,7 @@ export function ResponseViewer(props: {
             <table className={table.root} aria-label={t('Cookies da resposta')}>
               <thead className={table.head}>
                 <tr>
-                  {['Nome', 'Valor', 'Domain', 'Path', 'Expira', 'HttpOnly', 'Secure', 'SameSite'].map((h) => (
+                  {[t('Nome'), t('Valor'), 'Domain', 'Path', t('Expira'), 'HttpOnly', 'Secure', 'SameSite'].map((h) => (
                     <th key={h} className={table.th}>
                       {h}
                     </th>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { RequestScripts } from '@shared/ipc'
 import { buttonClass } from '../../../design-system'
+import { t } from '../../../i18n'
 
 /** Sem largura: quem usa decide (w-full nos campos de formulário, larguras fixas nas linhas). */
 export const fieldClass = 'border px-2 py-1 text-xs'
@@ -102,19 +103,19 @@ export function KeyValueEditor(props: {
       {rows.map((row, i) => (
         <div key={i} className="flex items-center gap-1">
           <input
-            aria-label={`${props.label}: nome ${i + 1}`}
+            aria-label={t('{label}: nome {n}', { label: props.label, n: i + 1 })}
             className={`${fieldClass} w-1/3 font-mono`}
-            placeholder={props.namePlaceholder ?? 'nome'}
+            placeholder={props.namePlaceholder ?? t('nome')}
             value={row.name}
             onChange={(e) => update(rows.map((r, j) => (j === i ? { ...r, name: e.target.value } : r)))}
           />
           {row.value === null ? (
-            <span className="flex-1 px-2 text-xs text-warning">removido</span>
+            <span className="flex-1 px-2 text-xs text-warning">{t('removido')}</span>
           ) : (
             <input
-              aria-label={`${props.label}: valor ${i + 1}`}
+              aria-label={t('{label}: valor {n}', { label: props.label, n: i + 1 })}
               className={`${fieldClass} min-w-0 flex-1 font-mono`}
-              placeholder={props.valuePlaceholder ?? 'valor ou {{VAR}}'}
+              placeholder={props.valuePlaceholder ?? t('valor ou {{VAR}}')}
               value={row.value}
               onChange={(e) => update(rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))}
             />
@@ -123,16 +124,16 @@ export function KeyValueEditor(props: {
             <button
               type="button"
               className={smallButton}
-              title={row.value === null ? 'Voltar a definir um valor' : 'Tirar o valor herdado nesta requisição'}
+              title={row.value === null ? t('Voltar a definir um valor') : t('Tirar o valor herdado nesta requisição')}
               onClick={() => update(rows.map((r, j) => (j === i ? { ...r, value: r.value === null ? '' : null } : r)))}
             >
-              {row.value === null ? 'Definir' : 'Remover herdado'}
+              {row.value === null ? t('Definir') : t('Remover herdado')}
             </button>
           )}
           <button
             type="button"
             className={smallButton}
-            aria-label={`Apagar linha ${i + 1} de ${props.label}`}
+            aria-label={t('Apagar linha {n} de {label}', { n: i + 1, label: props.label })}
             onClick={() => update(rows.filter((_, j) => j !== i))}
           >
             ×
@@ -221,7 +222,7 @@ export function JsonField(props: {
         }}
       />
       {error ? (
-        <span className="text-[11px] text-danger">JSON inválido: {error}</span>
+        <span className="text-[11px] text-danger">{t('JSON inválido: {error}', { error })}</span>
       ) : (
         props.hint && <span className="text-[11px] text-muted">{props.hint}</span>
       )}
@@ -241,24 +242,24 @@ export function ScriptsField(props: { scope: string; value: RequestScripts | und
   }
   return (
     <details open={count > 0}>
-      <summary className="cursor-pointer text-muted">Scripts {props.scope}{count ? ` (${count})` : ''}</summary>
+      <summary className="cursor-pointer text-muted">{t('Scripts {scope}{count}', { scope: props.scope, count: count ? ` (${count})` : '' })}</summary>
       <div className="mt-2 grid grid-cols-2 gap-3">
         <TextField
-          label="Antes do envio (pre)"
+          label={t('Antes do envio (pre)')}
           multiline
           mono
           value={props.value?.pre}
           onChange={(pre) => set({ pre })}
-          placeholder="vv.request.headers['X-Tenant'] = vv.variables.get('TENANT')"
+          placeholder={t('vv.request.headers[\'X-Tenant\'] = vv.variables.get(\'TENANT\')')}
         />
         <TextField
-          label="Depois da resposta (post)"
+          label={t('Depois da resposta (post)')}
           multiline
           mono
           value={props.value?.post}
           onChange={(post) => set({ post })}
-          placeholder="vv.test('status 200', () => vv.expect(vv.response.status).to.equal(200))"
-          hint="Os do conector rodam antes dos do endpoint e dos da requisição."
+          placeholder={t('vv.test(\'status 200\', () => vv.expect(vv.response.status).to.equal(200))')}
+          hint={t('Os do conector rodam antes dos do endpoint e dos da requisição.')}
         />
       </div>
     </details>

@@ -3,6 +3,7 @@ import { Bot, Check, ChevronRight } from 'lucide-react'
 import type { AiReviewItem } from '@shared/ipc'
 import { Badge, Button, cx } from '../../design-system'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
+import { locale, t } from '../../i18n'
 
 /**
  * Alterações que a IA fez pelo MCP e que esperam o usuário (docs/mcp.md, "Regras da
@@ -51,7 +52,7 @@ export function AiReviewBanner(props: {
   const central = items.some((i) => i.central)
   const requests = [...new Set(items.map((i) => i.request).filter((r): r is number => r !== undefined))]
   return (
-    <section aria-label="Alterações da IA para revisar" className="shrink-0 border-b border-border bg-warning/5 px-4 py-2 text-xs">
+    <section aria-label={t('Alterações da IA para revisar')} className="shrink-0 border-b border-border bg-warning/5 px-4 py-2 text-xs">
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -62,16 +63,16 @@ export function AiReviewBanner(props: {
           <ChevronRight size={12} className={cx('shrink-0 transition-transform', open && 'rotate-90')} aria-hidden />
           <Bot size={14} className="shrink-0 text-warning" aria-hidden />
           <span className="truncate">
-            {items.length === 1 ? '1 alteração feita pela IA aguarda' : `${items.length} alterações feitas pela IA aguardam`}{' '}
             {central
-              ? `aprovação no console do Control Plane${requests.length ? ` (pedido ${requests.map((r) => `#${r}`).join(', ')})` : ''}, como manda a política da organização.`
-              : 'sua revisão.'}{' '}
-            Até lá, a IA só monta as requisições, sem disparar.
+              ? requests.length
+                ? t('{n} alteração feita pela IA aguarda aprovação no console do Control Plane (pedido {requests}), como manda a política da organização. Até lá, a IA só monta as requisições, sem disparar.', { n: items.length, requests: requests.map((r) => `#${r}`).join(', '), plural: '{n} alterações feitas pela IA aguardam aprovação no console do Control Plane (pedido {requests}), como manda a política da organização. Até lá, a IA só monta as requisições, sem disparar.' })
+                : t('{n} alteração feita pela IA aguarda aprovação no console do Control Plane, como manda a política da organização. Até lá, a IA só monta as requisições, sem disparar.', { n: items.length, plural: '{n} alterações feitas pela IA aguardam aprovação no console do Control Plane, como manda a política da organização. Até lá, a IA só monta as requisições, sem disparar.' })
+              : t('{n} alteração feita pela IA aguarda sua revisão. Até lá, a IA só monta as requisições, sem disparar.', { n: items.length, plural: '{n} alterações feitas pela IA aguardam sua revisão. Até lá, a IA só monta as requisições, sem disparar.' })}
           </span>
         </button>
         {!central && (
           <Button size="sm" variant="primary" icon={<Check size={14} aria-hidden />} onClick={() => approve()}>
-            Aprovar todas
+            {t('Aprovar todas')}
           </Button>
         )}
       </div>
@@ -80,25 +81,25 @@ export function AiReviewBanner(props: {
         <ul className="mt-2 flex max-h-64 flex-col gap-1 overflow-auto">
           {items.map((item) => (
             <li key={item.key} className="flex items-center gap-2 rounded-[var(--radius-control)] bg-surface px-2 py-1.5">
-              <Badge tone={item.kind === 'flow' ? 'info' : 'warning'}>{item.kind === 'flow' ? 'fluxo' : 'conector'}</Badge>
+              <Badge tone={item.kind === 'flow' ? 'info' : 'warning'}>{item.kind === 'flow' ? t('fluxo') : t('conector')}</Badge>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-fg" title={item.id}>
                   {item.name ?? item.id}
                 </p>
                 <p className="truncate text-muted" title={item.reason}>
-                  {item.reason ?? (item.kind === 'flow' ? 'nós de código escritos pela IA' : 'auth, destino ou credenciais alterados pela IA')}
+                  {item.reason ?? (item.kind === 'flow' ? t('nós de código escritos pela IA') : t('auth, destino ou credenciais alterados pela IA'))}
                   {' · '}
-                  {new Date(item.at).toLocaleString('pt-BR')}
+                  {new Date(item.at).toLocaleString(locale())}
                 </p>
               </div>
               {item.kind === 'connector' && (
                 <Button size="sm" onClick={() => props.onOpenConnector(item.id)}>
-                  Ver
+                  {t('Ver')}
                 </Button>
               )}
               {!central && (
                 <Button size="sm" onClick={() => approve([item.key])}>
-                  Aprovar
+                  {t('Aprovar')}
                 </Button>
               )}
             </li>

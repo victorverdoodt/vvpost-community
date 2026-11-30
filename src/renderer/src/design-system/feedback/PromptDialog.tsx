@@ -51,7 +51,7 @@ function PromptDialog({ ask, onDone }: { ask: Ask; onDone: (value: string | null
   const input = useRef<HTMLInputElement>(null)
   const ok = useRef<HTMLButtonElement>(null)
   const restore = useRef(document.activeElement as HTMLElement | null)
-  const problem = ask.label !== undefined ? (value.trim() ? ask.validate?.(value.trim()) : 'Preencha o campo.') : undefined
+  const problem = ask.label !== undefined ? (value.trim() ? ask.validate?.(value.trim()) : t('Preencha o campo.')) : undefined
 
   useEffect(() => {
     if (input.current) {

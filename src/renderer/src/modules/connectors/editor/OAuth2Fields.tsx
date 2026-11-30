@@ -1,5 +1,6 @@
 import type { Connector } from '@shared/ipc'
 import { SelectField, TextField } from './fields'
+import { t } from '../../../i18n'
 
 type OAuth2 = Extract<NonNullable<NonNullable<Connector['config']>['auth']>, { type: 'oauth2' }>
 
@@ -22,12 +23,12 @@ export function OAuth2Fields(props: { auth: OAuth2; onChange: (auth: OAuth2) => 
   return (
     <div className={props.narrow ? 'flex flex-col gap-3' : 'grid grid-cols-3 gap-3'}>
       <SelectField
-        label="Grant"
+        label={t('Grant')}
         value={auth.grantType}
         options={[
           { value: 'client_credentials', label: 'client_credentials' },
           { value: 'password', label: 'password' },
-          { value: 'authorization_code', label: 'authorization_code (navegador)' }
+          { value: 'authorization_code', label: t('authorization_code (navegador)') }
         ]}
         onChange={(v) => patch({ grantType: v })}
       />
@@ -38,8 +39,8 @@ export function OAuth2Fields(props: { auth: OAuth2; onChange: (auth: OAuth2) => 
           label="PKCE"
           value={auth.pkce === false ? 'off' : 'on'}
           options={[
-            { value: 'on', label: 'S256 (recomendado)' },
-            { value: 'off', label: 'Desligado' }
+            { value: 'on', label: t('S256 (recomendado)') },
+            { value: 'off', label: t('Desligado') }
           ]}
           onChange={(v) => patch({ pkce: v === 'on' ? undefined : false })}
         />
@@ -47,24 +48,24 @@ export function OAuth2Fields(props: { auth: OAuth2; onChange: (auth: OAuth2) => 
       {field('tokenUrl', 'Token URL', '/oauth/token')}
       {field('clientId', 'Client id')}
       {field('clientSecret', 'Client secret', '{{CLIENT_SECRET}}')}
-      {auth.grantType === 'password' && field('username', 'Usuário')}
+      {auth.grantType === 'password' && field('username', t('Usuário'))}
       {auth.grantType === 'password' && field('password', 'Senha', '{{PASSWORD}}')}
       {field('scope', 'Scope')}
       {field('audience', 'Audience')}
       <SelectField
-        label="Credenciais do cliente"
+        label={t('Credenciais do cliente')}
         value={auth.clientAuthentication ?? 'basic'}
         options={[
-          { value: 'basic', label: 'Authorization: Basic' },
-          { value: 'body', label: 'No corpo' }
+          { value: 'basic', label: t('Authorization: Basic') },
+          { value: 'body', label: t('No corpo') }
         ]}
         onChange={(v) => patch({ clientAuthentication: v })}
       />
       <SelectField
-        label="Corpo do pedido de token"
+        label={t('Corpo do pedido de token')}
         value={auth.tokenRequestFormat ?? 'form'}
         options={[
-          { value: 'form', label: 'Form (x-www-form-urlencoded)' },
+          { value: 'form', label: t('Form (x-www-form-urlencoded)') },
           { value: 'json', label: 'JSON' }
         ]}
         onChange={(v) => patch({ tokenRequestFormat: v })}

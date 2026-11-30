@@ -4,6 +4,7 @@ import type { HttpResult } from '@shared/ipc'
 import { Badge, Button, CodeEditor, cx, ErrorNotice, ResizablePane } from '../../design-system'
 import { INTROSPECTION_QUERY, graphqlBody, operationNames, parseIntrospection, userTypes, type GqlField, type GqlSchema, type GqlType } from './graphql'
 import type { GraphqlEditorHandle, MonacoGraphql } from './monaco-graphql'
+import { t, tr } from '../../i18n'
 
 let loading: Promise<MonacoGraphql> | null = null
 /** O Monaco só carrega quando o corpo GraphQL é aberto. */
@@ -80,12 +81,12 @@ export default function GraphqlBodyEditor(props: {
     try {
       const result = await props.introspect(JSON.stringify({ query: INTROSPECTION_QUERY, operationName: 'IntrospectionQuery' }))
       if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
-      if (result.response.status >= 400) throw new Error(`HTTP ${result.response.status} na introspecção`)
+      if (result.response.status >= 400) throw new Error(t('HTTP {status} na introspecção', { status: result.response.status }))
       let json: unknown
       try {
         json = JSON.parse(result.response.body)
       } catch {
-        throw new Error('a resposta da introspecção não é JSON')
+        throw new Error(t('a resposta da introspecção não é JSON'))
       }
       const parsed = parseIntrospection(json)
       cache.set(props.schemaKey, parsed)
@@ -109,20 +110,20 @@ export default function GraphqlBodyEditor(props: {
   }, [props.value.variables])
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden" aria-label="Corpo GraphQL" role="group">
+    <div className="flex min-h-0 flex-1 overflow-hidden" aria-label={t('Corpo GraphQL')} role="group">
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-2 py-1 text-xs text-muted">
-          <span>Consulta</span>
+          <span>{t('Consulta')}</span>
           {operations.length > 1 && (
             <label className="ml-auto flex items-center gap-1.5">
-              Operação
+              {t('Operação')}
               <select
-                aria-label="Operação a rodar"
+                aria-label={t('Operação a rodar')}
                 className="h-6 rounded border border-border bg-elevated px-1 text-xs text-fg"
                 value={props.value.operationName ?? ''}
                 onChange={(e) => change({ ...(e.target.value ? { operationName: e.target.value } : { operationName: undefined }) })}
               >
-                <option value="">(a primeira)</option>
+                <option value="">{t('(a primeira)')}</option>
                 {operations.map((o) => (
                   <option key={o} value={o}>
                     {o}
@@ -135,25 +136,25 @@ export default function GraphqlBodyEditor(props: {
         <div ref={host} data-editor={ready ? 'monaco' : 'loading'} className={ready ? 'min-h-12 flex-1 overflow-hidden' : 'hidden'} />
         {!ready && (
           <CodeEditor
-            ariaLabel="Consulta GraphQL"
+            ariaLabel={t('Consulta GraphQL')}
             language="text"
             value={props.value.query}
             onChange={(query) => change({ query })}
-            placeholder="query { ... }"
+            placeholder={t('query { ... }')}
           />
         )}
         <div className="flex h-24 shrink-0 flex-col border-t border-border-subtle">
           <CodeEditor
-            ariaLabel="Variáveis GraphQL"
+            ariaLabel={t('Variáveis GraphQL')}
             language="json"
             validate
             value={props.value.variables}
             onChange={(variables) => change({ variables })}
-            placeholder='{ "id": "1" }'
+            placeholder={t('{ "id": "1" }')}
             toolbar={
               <>
-                <span>Variáveis (JSON)</span>
-                {variablesInvalid && <span className="text-danger">precisam ser um objeto JSON</span>}
+                <span>{t('Variáveis (JSON)')}</span>
+                {variablesInvalid && <span className="text-danger">{t('precisam ser um objeto JSON')}</span>}
               </>
             }
           />
@@ -183,39 +184,39 @@ function SchemaExplorer(props: { schema: GqlSchema | null; loading: boolean; err
       return next
     })
   const roots = schema ? [schema.query, schema.mutation, schema.subscription].filter((n): n is string => !!n) : []
-  const others = schema ? userTypes(schema).filter((t) => !roots.includes(t.name)) : []
+  const others = schema ? userTypes(schema).filter((type) => !roots.includes(type.name)) : []
   const q = filter.trim().toLowerCase()
-  const matches = (t: GqlType) => !q || t.name.toLowerCase().includes(q) || t.fields.some((f) => f.name.toLowerCase().includes(q))
+  const matches = (type: GqlType) => !q || type.name.toLowerCase().includes(q) || type.fields.some((f) => f.name.toLowerCase().includes(q))
 
   const insertField = (f: GqlField) => {
-    const t = schema?.types.get(f.named)
-    const nested = t && (t.kind === 'OBJECT' || t.kind === 'INTERFACE' || t.kind === 'UNION')
+    const type = schema?.types.get(f.named)
+    const nested = type && (type.kind === 'OBJECT' || type.kind === 'INTERFACE' || type.kind === 'UNION')
     const args = f.args.filter((a) => a.type.endsWith('!')).map((a) => `${a.name}: `)
     props.onInsert(`${f.name}${args.length ? `(${args.join(', ')})` : ''}${nested ? ' {\n  \n}' : ''}`)
   }
 
-  const typeBlock = (t: GqlType, root: boolean) => {
-    const isOpen = open.has(t.name) || (!!q && t.fields.some((f) => f.name.toLowerCase().includes(q)))
+  const typeBlock = (type: GqlType, root: boolean) => {
+    const isOpen = open.has(type.name) || (!!q && type.fields.some((f) => f.name.toLowerCase().includes(q)))
     return (
-      <li key={t.name}>
-        <button type="button" className="flex w-full items-center gap-1 px-2 py-0.5 text-left hover:bg-elevated" aria-expanded={isOpen} onClick={() => toggle(t.name)}>
+      <li key={type.name}>
+        <button type="button" className="flex w-full items-center gap-1 px-2 py-0.5 text-left hover:bg-elevated" aria-expanded={isOpen} onClick={() => toggle(type.name)}>
           {isOpen ? <ChevronDown size={12} aria-hidden /> : <ChevronRight size={12} aria-hidden />}
-          <span className={cx('font-mono', root ? 'text-fg' : 'text-muted')}>{t.name}</span>
-          <span className="ml-auto text-[10px] text-faint">{t.kind === 'INPUT_OBJECT' ? 'input' : t.kind.toLowerCase()}</span>
+          <span className={cx('font-mono', root ? 'text-fg' : 'text-muted')}>{type.name}</span>
+          <span className="ml-auto text-[10px] text-faint">{type.kind === 'INPUT_OBJECT' ? t('input') : type.kind.toLowerCase()}</span>
         </button>
         {isOpen && (
-          <ul aria-label={`Campos de ${t.name}`} className="pl-5">
-            {t.kind === 'ENUM' &&
-              t.values.map((v) => (
+          <ul aria-label={t('Campos de {name}', { name: type.name })} className="pl-5">
+            {type.kind === 'ENUM' &&
+              type.values.map((v) => (
                 <li key={v} className="px-2 font-mono text-muted">
                   {v}
                 </li>
               ))}
-            {t.fields
-              .filter((f) => !q || t.name.toLowerCase().includes(q) || f.name.toLowerCase().includes(q))
+            {type.fields
+              .filter((f) => !q || type.name.toLowerCase().includes(q) || f.name.toLowerCase().includes(q))
               .map((f) => (
                 <li key={f.name} className="flex items-baseline gap-1 px-2" title={[f.description, f.deprecated && `Obsoleto: ${f.deprecated}`].filter(Boolean).join('\n')}>
-                  {t.kind === 'INPUT_OBJECT' ? (
+                  {type.kind === 'INPUT_OBJECT' ? (
                     <span className="font-mono text-fg">{f.name}</span>
                   ) : (
                     <button type="button" className={cx('font-mono hover:underline', f.deprecated ? 'text-faint line-through' : 'text-fg')} onClick={() => insertField(f)}>
@@ -239,39 +240,38 @@ function SchemaExplorer(props: { schema: GqlSchema | null; loading: boolean; err
       as="aside"
       id="quick.graphql-schema"
       edge="left"
-      label="Largura do schema GraphQL"
+      label={t('Largura do schema GraphQL')}
       defaultSize={288}
       min={200}
       max={640}
       className="flex flex-col border-l border-border-subtle text-xs"
-      aria-label="Schema GraphQL"
+      aria-label={t('Schema GraphQL')}
     >
       <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-2 py-1">
-        <span className="text-muted">Schema</span>
-        {schema && <Badge tone="neutral">{userTypes(schema).length} tipos</Badge>}
+        <span className="text-muted">{t('Schema')}</span>
+        {schema && <Badge tone="neutral">{t('{n} tipo', { n: userTypes(schema).length, plural: '{n} tipos' })}</Badge>}
         <Button size="sm" variant="ghost" className="ml-auto" icon={<RefreshCw size={12} aria-hidden />} disabled={props.loading} onClick={props.onFetch}>
-          {props.loading ? 'Buscando…' : schema ? 'Atualizar' : 'Buscar schema'}
+          {props.loading ? t('Buscando…') : schema ? t('Atualizar') : t('Buscar schema')}
         </Button>
       </div>
       {props.error && (
         <div className="p-2">
-          <ErrorNotice compact title="Introspecção falhou" code="GRAPHQL_INTROSPECTION" message={props.error} hint="Confira a URL, a auth e se o servidor permite introspecção." />
+          <ErrorNotice compact title={t('Introspecção falhou')} code="GRAPHQL_INTROSPECTION" message={props.error} hint={t('Confira a URL, a auth e se o servidor permite introspecção.')} />
         </div>
       )}
       {!schema ? (
         <p className="p-3 text-muted">
-          <strong className="text-fg">Buscar schema</strong> manda a consulta de introspecção para a URL da aba, com a auth do conector, e liga o
-          autocomplete e o explorer.
+          {tr('{strong} manda a consulta de introspecção para a URL da aba, com a auth do conector, e liga o autocomplete e o explorer.', { strong: <strong className="text-fg">{t('Buscar schema')}</strong> })}
         </p>
       ) : (
         <>
           <label className="flex shrink-0 items-center gap-1.5 border-b border-border-subtle px-2 py-1">
             <Search size={12} aria-hidden className="text-muted" />
-            <input aria-label="Buscar no schema" className="min-w-0 flex-1 bg-transparent text-xs outline-none" placeholder="Tipo ou campo" value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <input aria-label={t('Buscar no schema')} className="min-w-0 flex-1 bg-transparent text-xs outline-none" placeholder={t('Tipo ou campo')} value={filter} onChange={(e) => setFilter(e.target.value)} />
           </label>
-          <ul className="min-h-0 flex-1 overflow-auto py-1" aria-label="Tipos do schema">
-            {roots.map((n) => schema.types.get(n)).filter((t): t is GqlType => !!t && matches(t)).map((t) => typeBlock(t, true))}
-            {others.filter(matches).map((t) => typeBlock(t, false))}
+          <ul className="min-h-0 flex-1 overflow-auto py-1" aria-label={t('Tipos do schema')}>
+            {roots.map((n) => schema.types.get(n)).filter((type): type is GqlType => !!type && matches(type)).map((type) => typeBlock(type, true))}
+            {others.filter(matches).map((type) => typeBlock(type, false))}
           </ul>
         </>
       )}

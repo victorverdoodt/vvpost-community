@@ -18,6 +18,7 @@ import { QuickInspector } from './QuickInspector'
 import { fullUrl, requestEntries, exampleFromDraft, scenarioFromDraft, type RequestActions } from './menus'
 import { RequestEditor, type AdapterContribution } from './RequestEditor'
 import { confirmProtected } from '../../lib/protected'
+import { t } from '../../i18n'
 
 /**
  * Fluxos do workspace para a preparação, lidos depois do primeiro paint e de
@@ -100,14 +101,14 @@ export default function QuickRequestModule() {
   const jsonActions: JsonValueActions = {
     variableTarget: ws.environment ? { environmentId: ws.environment.id, label: ws.environment.name } : null,
     async useAsVariable(name, value) {
-      if (!ws.environment) return 'Escolha um ambiente no contexto.'
+      if (!ws.environment) return t('Escolha um ambiente no contexto.')
       const r = await window.vvpost.setEnvironmentVariable({ environmentId: ws.environment.id, name, value })
       if (!r.ok) return r.message
       ws.reload()
       toast(
         r.value.secret
-          ? `{{${name}}} salva como segredo no vault local (${ws.environment.name})`
-          : `{{${name}}} salva em ${r.value.file}`,
+          ? t('{ref} salva como segredo no vault local ({environment})', { ref: `{{${name}}}`, environment: ws.environment.name })
+          : t('{ref} salva em {file}', { ref: `{{${name}}}`, file: r.value.file }),
         'success'
       )
       return null
@@ -120,7 +121,7 @@ export default function QuickRequestModule() {
         return [...all.slice(0, i + 1), d, ...all.slice(i + 1)]
       })
       setActiveId(d.id)
-      toast('Valor inserido no body de uma nova requisição', 'success')
+      toast(t('Valor inserido no body de uma nova requisição'), 'success')
     }
   }
 
@@ -197,7 +198,7 @@ export default function QuickRequestModule() {
       return
     }
     if (draft.pendingId || (!draft.adapter && !draft.url.trim())) return
-    if (!(await confirmProtected(dialog.confirm, [ws.environment ?? undefined], 'Enviar a requisição'))) return
+    if (!(await confirmProtected(dialog.confirm, [ws.environment ?? undefined], t('Enviar a requisição')))) return
     const requestId = crypto.randomUUID()
     update(draft.id, { pendingId: requestId })
     try {
@@ -261,13 +262,13 @@ export default function QuickRequestModule() {
    */
   const saveAsFlow = async (d: RequestDraft) => {
     const req = draftRequest(d, connector?.id)
-    if (!req) return toast('Conexões realtime e protocolos de plugin ainda não viram fluxo.', 'warning')
-    if (!ws.workspace) return toast('Abra um workspace para salvar a requisição como fluxo.', 'warning')
-    if (!req.url) return toast('Preencha a URL antes de salvar.', 'warning')
+    if (!req) return toast(t('Conexões realtime e protocolos de plugin ainda não viram fluxo.'), 'warning')
+    if (!ws.workspace) return toast(t('Abra um workspace para salvar a requisição como fluxo.'), 'warning')
+    if (!req.url) return toast(t('Preencha a URL antes de salvar.'), 'warning')
     let ref = d.flow
     if (!ref) {
       const endpoint = connector && d.endpointId ? connector.endpoints.find((e) => e.id === d.endpointId) : undefined
-      const name = (await dialog.prompt({ title: 'Salvar a requisição como fluxo', label: 'Nome do fluxo', initial: endpoint?.name ?? draftTitle(d), confirmLabel: 'Salvar' }))?.trim()
+      const name = (await dialog.prompt({ title: t('Salvar a requisição como fluxo'), label: t('Nome do fluxo'), initial: endpoint?.name ?? draftTitle(d), confirmLabel: t('Salvar') }))?.trim()
       if (!name) return
       const listed = await window.vvpost.listFlows()
       const taken = new Set(listed.ok && listed.value ? listed.value.flows.map((f) => f.flow.id) : [])
@@ -302,13 +303,13 @@ export default function QuickRequestModule() {
       }
     })
     filesChanged()
-    toast(`Salvo em ${r.value.file}`, 'success')
+    toast(t('Salvo em {file}', { file: r.value.file }), 'success')
   }
 
   /** Visão Canvas: a aba vira o fluxo no Flow Studio, no mesmo lugar da barra de abas. */
   const viewAsCanvas = (d: RequestDraft) => {
     const req = draftRequest(d, connector?.id)
-    if (!req) return toast('Conexões realtime e protocolos de plugin ainda não viram fluxo.', 'warning')
+    if (!req) return toast(t('Conexões realtime e protocolos de plugin ainda não viram fluxo.'), 'warning')
     if (d.flow && !isDirty(d)) navigate({ module: 'flows', flowId: d.flow.id })
     else {
       const name = d.flow?.name ?? draftTitle(d)
@@ -394,12 +395,12 @@ export default function QuickRequestModule() {
   const pasteCurl = (target: RequestDraft) =>
     void navigator.clipboard.readText().then((text) => {
       const req = parseCurl(text)
-      if (!req) return toast('A área de transferência não tem um comando curl.', 'warning')
+      if (!req) return toast(t('A área de transferência não tem um comando curl.'), 'warning')
       const method = (HTTP_METHODS as readonly string[]).includes(req.method) ? (req.method as HttpMethod) : 'GET'
       const patch = { method, url: req.url, headers: toRows(req.headers), body: req.body ?? '', ...payloadDraft(req.payload), endpointId: null, adapter: null, realtime: null }
       if (target.url.trim()) openTab({ ...newDraft(), ...patch }, target.id)
       else update(target.id, patch)
-      toast('Requisição montada a partir do cURL.', 'success')
+      toast(t('Requisição montada a partir do cURL.'), 'success')
     })
 
   const generateScenario = (d: RequestDraft) => {
@@ -409,7 +410,7 @@ export default function QuickRequestModule() {
     void window.vvpost.editProject([op]).then((r) => {
       if (!r.ok) return toast(r.message, 'danger')
       ws.reload()
-      toast(`Cenário "${op.scenario.name}" criado em ${connector.name}.`, 'success')
+      toast(t('Cenário "{name}" criado em {name2}.', { name: op.scenario.name, name2: connector.name }), 'success')
       navigate({ module: 'scenarios', connectorId: connector.id, endpointId: op.endpointId })
     })
   }
@@ -421,7 +422,7 @@ export default function QuickRequestModule() {
     void window.vvpost.editProject([op]).then((r) => {
       if (!r.ok) return toast(r.message, 'danger')
       ws.reload()
-      toast(`Exemplo "${op.example.name}" salvo em ${op.endpointId}: o mock server já responde com ele.`, 'success')
+      toast(t('Exemplo "{name}" salvo em {endpointId}: o mock server já responde com ele.', { name: op.example.name, endpointId: op.endpointId }), 'success')
     })
   }
 
@@ -442,7 +443,7 @@ export default function QuickRequestModule() {
       separator,
       {
         id: 'save-flow',
-        label: d.flow ? `Salvar o fluxo ${d.flow.name}` : 'Salvar como fluxo…',
+        label: d.flow ? t('Salvar o fluxo {name}', { name: d.flow.name }) : t('Salvar como fluxo…'),
         icon: <Save {...icon} />,
         shortcut: Shortcut.save,
         disabled: !!d.realtime || !!d.adapter,
@@ -450,31 +451,31 @@ export default function QuickRequestModule() {
       },
       {
         id: 'view-canvas',
-        label: 'Ver no canvas (Flow Studio)',
+        label: t('Ver no canvas (Flow Studio)'),
         icon: <Workflow {...icon} />,
         disabled: !!d.realtime || !!d.adapter,
         run: () => viewAsCanvas(d)
       },
       separator,
-      { id: 'close', label: 'Fechar', icon: <X {...icon} />, shortcut: Shortcut.closeTab, run: () => closeTab(d.id) },
+      { id: 'close', label: t('Fechar'), icon: <X {...icon} />, shortcut: Shortcut.closeTab, run: () => closeTab(d.id) },
       {
         id: 'close-others',
-        label: 'Fechar as outras',
+        label: t('Fechar as outras'),
         disabled: drafts.length < 2,
         run: () => closeTabs(drafts.filter((x) => x.id !== d.id).map((x) => x.id))
       },
       {
         id: 'close-right',
-        label: 'Fechar as da direita',
+        label: t('Fechar as da direita'),
         disabled: i === drafts.length - 1,
         run: () => closeTabs(drafts.slice(i + 1).map((x) => x.id))
       },
-      { id: 'close-all', label: 'Fechar todas', run: () => closeTabs(drafts.map((x) => x.id)) },
+      { id: 'close-all', label: t('Fechar todas'), run: () => closeTabs(drafts.map((x) => x.id)) },
       separator,
-      { id: 'new', label: 'Nova requisição', icon: <Plus {...icon} />, shortcut: Shortcut.newTab, run: addTab },
+      { id: 'new', label: t('Nova requisição'), icon: <Plus {...icon} />, shortcut: Shortcut.newTab, run: addTab },
       {
         id: 'reopen',
-        label: 'Reabrir aba fechada',
+        label: t('Reabrir aba fechada'),
         icon: <History {...icon} />,
         shortcut: Shortcut.reopenTab,
         disabled: closed.current.length === 0,
@@ -620,13 +621,13 @@ export default function QuickRequestModule() {
           trailing={
             !active.realtime && !active.adapter ? (
               <SegmentedControl
-                label="Visão do documento"
+                label={t('Visão do documento')}
                 size="xs"
                 value="simple"
                 onChange={(v) => v === 'canvas' && viewAsCanvas(active)}
                 options={[
-                  { value: 'simple', label: 'Simples' },
-                  { value: 'canvas', label: 'Canvas' }
+                  { value: 'simple', label: t('Simples') },
+                  { value: 'canvas', label: t('Canvas') }
                 ]}
               />
             ) : undefined
@@ -685,7 +686,7 @@ export default function QuickRequestModule() {
                 if (!req) return false
                 const method = (HTTP_METHODS as readonly string[]).includes(req.method) ? (req.method as HttpMethod) : 'GET'
                 update(d.id, { method, url: req.url, headers: toRows(req.headers), body: req.body ?? '', ...payloadDraft(req.payload), endpointId: null, adapter: null, realtime: null })
-                toast('Requisição montada a partir do cURL colado.', 'success')
+                toast(t('Requisição montada a partir do cURL colado.'), 'success')
                 return true
               }}
               onOpenConnector={connector ? () => navigate({ module: 'catalog', connectorId: connector.id }) : undefined}
@@ -707,14 +708,14 @@ export default function QuickRequestModule() {
         onResendHistory={(entry) => openHistory(entry, true)}
         onDeleteHistory={(entry) => void window.vvpost.deleteHistoryRun(entry.id).then(refreshHistory)}
         onCopyHistory={(entry, as) => {
-          if (as === 'url') return notify(copyText(entry.url ?? '', 'URL copiada'))
+          if (as === 'url') return notify(copyText(entry.url ?? '', t('URL copiada')))
           notify(
             window.vvpost.getHistoryRun(entry.id).then((run) => {
               const x = run?.exchanges[0]
-              if (!x) throw new Error('A entrada não está mais no histórico.')
+              if (!x) throw new Error(t('A entrada não está mais no histórico.'))
               const c = ws.workspace?.connectors.find((k) => k.id === x.connectorId) ?? null
               const req = { method: x.method, url: fullUrl(x.url, c), headers: x.template?.headers ?? [], body: x.template?.body ?? undefined }
-              return copyText(toCode('curl', req), 'cURL copiado')
+              return copyText(toCode('curl', req), t('cURL copiado'))
             })
           )
         }}

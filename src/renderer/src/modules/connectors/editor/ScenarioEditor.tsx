@@ -12,6 +12,7 @@ import {
   smallButton
 } from './fields'
 import { buttonClass, ErrorNotice, ResizablePane } from '../../../design-system'
+import { t, tr } from '../../../i18n'
 
 type Endpoint = NonNullable<Connector['endpoints']>[number]
 type Scenario = NonNullable<Endpoint['scenarios']>[number]
@@ -25,11 +26,11 @@ const OPERATORS: { value: AssertionOperator; label: string }[] = [
   { value: 'greaterThan', label: 'greaterThan' },
   { value: 'greaterThanOrEqual', label: 'greaterThanOrEqual' },
   { value: 'contains', label: 'contains' },
-  { value: 'matches', label: 'matches (regex)' },
+  { value: 'matches', label: t('matches (regex)') },
   { value: 'exists', label: 'exists' },
   { value: 'notExists', label: 'notExists' },
   { value: 'matchesSchema', label: 'matchesSchema' },
-  { value: 'matchesExample', label: 'matchesExample (schema do exemplo)' }
+  { value: 'matchesExample', label: t('matchesExample (schema do exemplo)') }
 ]
 
 const newScenario = (taken: Set<string>): Scenario => {
@@ -37,7 +38,7 @@ const newScenario = (taken: Set<string>): Scenario => {
   while (taken.has(`cenario-${n}`)) n++
   return {
     id: `cenario-${n}`,
-    name: 'Novo cenário',
+    name: t('Novo cenário'),
     assertions: [{ target: 'status', operator: 'equals', expected: 200 }]
   }
 }
@@ -157,7 +158,7 @@ export function ScenarioEditor(props: {
   return (
     <form
       className="flex min-h-0 flex-1 gap-3 text-xs"
-      aria-label={`Editar cenários de ${draft.name}`}
+      aria-label={t('Editar cenários de {name}', { name: draft.name })}
       onSubmit={(e) => {
         e.preventDefault()
         void save()
@@ -167,15 +168,15 @@ export function ScenarioEditor(props: {
         as="nav"
         id="catalog.scenarios"
         edge="right"
-        label="Largura da lista de cenários"
+        label={t('Largura da lista de cenários')}
         defaultSize={224}
         min={160}
         max={480}
         className="flex flex-col gap-2 overflow-auto pr-1"
-        aria-label="Cenários do endpoint"
+        aria-label={t('Cenários do endpoint')}
       >
         <SelectField
-          label="Endpoint"
+          label={t('Endpoint')}
           value={String(endpointIndex)}
           options={endpoints.map((e, i) => ({ value: String(i), label: `${e.method} ${e.path} · ${e.name}` }))}
           onChange={(v) => {
@@ -206,19 +207,19 @@ export function ScenarioEditor(props: {
             setScenarioIndex(scenarios.length)
           }}
         >
-          + Novo cenário
+          {t('+ Novo cenário')}
         </button>
       </ResizablePane>
 
       <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-auto pr-2">
         {!scenario ? (
           <p className="text-muted">
-            {endpoint ? 'Este endpoint não tem cenários. Crie um.' : 'O conector não tem endpoints.'}
+            {endpoint ? t('Este endpoint não tem cenários. Crie um.') : t('O conector não tem endpoints.')}
           </p>
         ) : (
           <>
             <Section
-              title="Cenário"
+              title={t('Cenário')}
               actions={
                 <button
                   type="button"
@@ -228,27 +229,27 @@ export function ScenarioEditor(props: {
                     setScenarioIndex(scenarios.length > 1 ? 0 : null)
                   }}
                 >
-                  Apagar cenário
+                  {t('Apagar cenário')}
                 </button>
               }
             >
               <div className="grid grid-cols-2 gap-3">
                 <TextField
-                  label="Id"
+                  label={t('Id')}
                   required
                   mono
                   value={scenario.id}
                   onChange={(v) => setScenario({ id: v ?? '' })}
                 />
                 <TextField
-                  label="Nome"
+                  label={t('Nome')}
                   required
                   value={scenario.name}
                   onChange={(v) => setScenario({ name: v ?? '' })}
                 />
               </div>
               <TextField
-                label="Descrição"
+                label={t('Descrição')}
                 value={scenario.description}
                 onChange={(v) => setScenario({ description: v })}
               />
@@ -262,18 +263,18 @@ export function ScenarioEditor(props: {
               onValidity={validity('capture')}
             />
 
-            <Section title="Overrides">
+            <Section title={t('Overrides')}>
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={scenario.overrides?.headers === null}
                   onChange={(e) => setOverrides({ headers: e.target.checked ? null : undefined })}
                 />
-                Sem headers nem auth herdados (ex.: testar 401)
+                {t('Sem headers nem auth herdados (ex.: testar 401)')}
               </label>
               {scenario.overrides?.headers !== null && (
                 <KeyValueEditor
-                  label="Header"
+                  label={t('Header')}
                   allowRemove
                   value={scenario.overrides?.headers}
                   onChange={(headers) => setOverrides({ headers })}
@@ -287,23 +288,23 @@ export function ScenarioEditor(props: {
                   onChange={(query) => setOverrides({ query })}
                 />
                 <KeyValueEditor
-                  label="Parâmetro de rota"
+                  label={t('Parâmetro de rota')}
                   value={scenario.overrides?.pathParams}
                   onChange={(v) => setOverrides({ pathParams: v as Record<string, string> | undefined })}
                 />
               </div>
               <JsonField
-                label="Corpo (substitui o padrão do endpoint)"
+                label={t('Corpo (substitui o padrão do endpoint)')}
                 value={scenario.overrides?.body}
                 onChange={(body) => setOverrides({ body })}
                 onValidity={validity('body')}
-                hint={endpoint?.body !== undefined ? 'Vazio usa o corpo padrão do endpoint.' : undefined}
+                hint={endpoint?.body !== undefined ? t('Vazio usa o corpo padrão do endpoint.') : undefined}
                 rows={6}
               />
             </Section>
 
             <Section
-              title={`Asserções (${scenario.assertions.length})`}
+              title={t('Asserções ({length})', { length: scenario.assertions.length })}
               actions={
                 <button
                   type="button"
@@ -317,26 +318,25 @@ export function ScenarioEditor(props: {
                     })
                   }
                 >
-                  + Asserção
+                  {t('+ Asserção')}
                 </button>
               }
             >
               <p className="text-[11px] text-muted">
-                Alvo: status, responseTimeMs, body, body.caminho ou headers.nome. O esperado é JSON (200, true,
-                "texto"); texto solto vira string. Sem ambiente marcado, a asserção vale em todos.
+                {t('Alvo: status, responseTimeMs, body, body.caminho ou headers.nome. O esperado é JSON (200, true, "texto"); texto solto vira string. Sem ambiente marcado, a asserção vale em todos.')}
               </p>
               <ol className="flex flex-col gap-2">
                 {scenario.assertions.map((a, i) => (
-                  <li key={i} className="flex flex-col gap-1" aria-label={`Asserção ${i + 1}`}>
+                  <li key={i} className="flex flex-col gap-1" aria-label={t('Asserção {x1}', { x1: i + 1 })}>
                     <div className="flex items-start gap-2">
                     <input
-                      aria-label={`Alvo da asserção ${i + 1}`}
+                      aria-label={t('Alvo da asserção {x1}', { x1: i + 1 })}
                       className={`${fieldClass} w-48 shrink-0 font-mono`}
                       value={a.target}
                       onChange={(e) => setAssertion(i, { target: e.target.value })}
                     />
                     <select
-                      aria-label={`Operador da asserção ${i + 1}`}
+                      aria-label={t('Operador da asserção {x1}', { x1: i + 1 })}
                       className={`${fieldClass} w-40 shrink-0`}
                       value={a.operator}
                       onChange={(e) => {
@@ -356,10 +356,10 @@ export function ScenarioEditor(props: {
                     </select>
                     <div className="min-w-0 flex-1">
                       {a.operator === 'exists' || a.operator === 'notExists' ? null : a.operator === 'matchesExample' ? (
-                        <p className="py-1 text-xs text-muted">O corpo segue o schema do exemplo de resposta do mesmo status.</p>
+                        <p className="py-1 text-xs text-muted">{t('O corpo segue o schema do exemplo de resposta do mesmo status.')}</p>
                       ) : a.operator === 'matchesSchema' ? (
                         <JsonField
-                          label="JSON Schema esperado"
+                          label={t('JSON Schema esperado')}
                           value={a.expected}
                           onChange={(expected) => setAssertion(i, { expected })}
                           onValidity={validity(`assert-${i}`)}
@@ -375,10 +375,10 @@ export function ScenarioEditor(props: {
                     <button
                       type="button"
                       className={smallButton}
-                      aria-label={`Apagar asserção ${i + 1}`}
+                      aria-label={t('Apagar asserção {x1}', { x1: i + 1 })}
                       disabled={scenario.assertions.length === 1}
                       title={
-                        scenario.assertions.length === 1 ? 'Um cenário precisa de ao menos uma asserção' : undefined
+                        scenario.assertions.length === 1 ? t('Um cenário precisa de ao menos uma asserção') : undefined
                       }
                       onClick={() =>
                         setScenario({
@@ -404,25 +404,25 @@ export function ScenarioEditor(props: {
         {error && (
           <ErrorNotice
             compact
-            title="O cenário não foi salvo"
+            title={t('O cenário não foi salvo')}
             code="SCHEMA_INVALID"
             message={error}
             location={source?.file}
-            hint="Corrija o que a mensagem aponta e salve de novo; nada foi gravado no arquivo."
+            hint={t('Corrija o que a mensagem aponta e salve de novo; nada foi gravado no arquivo.')}
           />
         )}
         <div className="flex items-center gap-2">
           {source && <span className="font-mono text-muted">{source.file}</span>}
           <span className="ml-auto" />
           <button type="button" className={smallButton} onClick={() => props.onDone(false)}>
-            Cancelar
+            {t('Cancelar')}
           </button>
           <button
             type="submit"
             disabled={saving || invalid.size > 0}
             className={buttonClass('primary', 'md')}
           >
-            Salvar cenários
+            {t('Salvar cenários')}
           </button>
         </div>
       </div>
@@ -441,9 +441,9 @@ function ExpectedInput(props: { index: number; value: unknown; onChange: (value:
   }, [JSON.stringify(props.value)])
   return (
     <input
-      aria-label={`Esperado da asserção ${props.index + 1}`}
+      aria-label={t('Esperado da asserção {x1}', { x1: props.index + 1 })}
       className={`${inputClass} font-mono`}
-      placeholder="esperado"
+      placeholder={t('esperado')}
       value={text}
       onChange={(e) => {
         setText(e.target.value)
@@ -487,18 +487,18 @@ function ChainingSection(props: {
 
   const capture = props.scenario.capture
   const problems = Object.entries(capture ?? {}).flatMap(([name, source]) => [
-    ...(CAPTURE_NAME.test(name) ? [] : [`"${name}": o nome usa letras, números e _, sem começar por número`]),
-    ...(CAPTURE_SOURCE.test(source) ? [] : [`"${name}": a origem é status, body, body.caminho ou headers.nome`])
+    ...(CAPTURE_NAME.test(name) ? [] : [t('"{name}": o nome usa letras, números e _, sem começar por número', { name })]),
+    ...(CAPTURE_SOURCE.test(source) ? [] : [t('"{name}": a origem é status, body, body.caminho ou headers.nome', { name })])
   ])
   const valid = problems.length === 0
   useEffect(() => props.onValidity(valid), [valid])
 
   return (
-    <Section title="Encadeamento">
-      <fieldset className="flex flex-col gap-1" aria-label="Depende de">
-        <legend className="mb-1 text-xs text-muted">Depende de (rodam antes, no mesmo ambiente; se um falhar, este não é enviado)</legend>
+    <Section title={t('Encadeamento')}>
+      <fieldset className="flex flex-col gap-1" aria-label={t('Depende de')}>
+        <legend className="mb-1 text-xs text-muted">{t('Depende de (rodam antes, no mesmo ambiente; se um falhar, este não é enviado)')}</legend>
         {choices.length === 0 && !missing.length ? (
-          <span className="text-[11px] text-muted">O conector não tem outros cenários.</span>
+          <span className="text-[11px] text-muted">{t('O conector não tem outros cenários.')}</span>
         ) : (
           <div className="flex max-h-40 flex-col gap-0.5 overflow-auto">
             {choices.map((o) => (
@@ -514,22 +514,21 @@ function ChainingSection(props: {
               <label key={key} className="flex items-center gap-2 text-warning">
                 <input type="checkbox" checked onChange={() => toggle(key, false)} />
                 <span className="font-mono">{key}</span>
-                <span>não existe neste conector</span>
+                <span>{t('não existe neste conector')}</span>
               </label>
             ))}
           </div>
         )}
       </fieldset>
       <KeyValueEditor
-        label="Captura"
+        label={t('Captura')}
         namePlaceholder="nome"
-        valuePlaceholder="body.id, headers.location ou status"
+        valuePlaceholder={t('body.id, headers.location ou status')}
         value={capture}
         onChange={(v) => props.onChange({ capture: v as Record<string, string> | undefined })}
       />
       <p className="text-[11px] text-muted">
-        Os cenários que dependem deste leem cada valor com <code className="font-mono">{'{{$capture.<nome>}}'}</code> nos
-        overrides.
+        {tr('Os cenários que dependem deste leem cada valor com {code} nos overrides.', { code: <code className="font-mono">{t('{{$capture.<nome>}}')}</code> })}
       </p>
       {problems.map((p) => (
         <p key={p} role="alert" className="text-[11px] text-danger">
@@ -556,8 +555,8 @@ function AssertionEnvironments(props: {
     props.onChange(next.length ? (next as [string, ...string[]]) : undefined)
   }
   return (
-    <div className="flex flex-wrap items-center gap-1 pl-1" role="group" aria-label={`Ambientes da asserção ${props.index + 1}`}>
-      <span className="text-[11px] text-muted">{chosen.length ? 'Só em' : 'Em todos os ambientes'}</span>
+    <div className="flex flex-wrap items-center gap-1 pl-1" role="group" aria-label={t('Ambientes da asserção {x1}', { x1: props.index + 1 })}>
+      <span className="text-[11px] text-muted">{chosen.length ? t('Só em') : t('Em todos os ambientes')}</span>
       {all.map((e) => {
         const on = chosen.includes(e.id)
         const gone = !props.environments.some((x) => x.id === e.id)
@@ -566,7 +565,7 @@ function AssertionEnvironments(props: {
             key={e.id}
             type="button"
             aria-pressed={on}
-            title={gone ? 'Este ambiente não existe mais no workspace' : on ? 'Tirar este ambiente' : 'Valer só nos ambientes marcados'}
+            title={gone ? t('Este ambiente não existe mais no workspace') : on ? t('Tirar este ambiente') : t('Valer só nos ambientes marcados')}
             onClick={() => toggle(e.id)}
             className={`rounded border px-1.5 py-0.5 text-[11px] ${on ? 'border-accent bg-accent/15 text-fg' : 'border-border text-muted hover:text-fg'} ${gone ? 'line-through' : ''}`}
           >

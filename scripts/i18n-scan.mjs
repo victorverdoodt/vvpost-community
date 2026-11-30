@@ -13,11 +13,13 @@ import ts from 'typescript'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const RENDERER = join(root, 'src/renderer/src')
 
-const VISIBLE_ATTRS = new Set(['ariaLabel', 'title', 'aria-label', 'aria-description', 'placeholder', 'alt', 'label', 'description', 'hint', 'emptyText', 'confirmLabel', 'cancelLabel'])
+const VISIBLE_ATTRS = new Set(['ariaLabel', 'title', 'aria-label', 'aria-description', 'placeholder', 'alt', 'label', 'description', 'hint', 'emptyText', 'confirmLabel', 'cancelLabel', 'newLabel'])
 /** Chamadas cujo primeiro argumento é texto para pessoas: avisos, toasts, menus, erros mostrados na tela. */
 const MESSAGE_CALLS = /^(notify|toast|showToast|say|bind|set\w*(Error|Message|Notice|Status|Hint|Problem|Info|Warning|Feedback))$/
 const MESSAGE_ERRORS = /Error$/
-const LABEL_PROPS = new Set(['category', 'label', 'title', 'description', 'placeholder', 'hint', 'empty', 'emptyText', 'confirmLabel', 'cancelLabel', 'tooltip', 'summary', 'action'])
+/** Chamadas cujo texto para pessoas não é o primeiro argumento: copy(valor, 'Id copiado'), useMenuCommands('Histórico', …). */
+const MESSAGE_ARG = { copy: 1, copyText: 1, useMenuCommands: 0 }
+const LABEL_PROPS = new Set(['category', 'label', 'title', 'description', 'placeholder', 'hint', 'empty', 'emptyText', 'confirmLabel', 'cancelLabel', 'tooltip', 'summary', 'action', 'group', 'newLabel'])
 
 /** Texto que é o mesmo nos dois idiomas: nomes de produto, siglas, formatos. */
 export const NEUTRAL = new Set([
@@ -27,7 +29,9 @@ export const NEUTRAL = new Set([
   'Headers', 'Body', 'Query', 'Auth', 'Bearer', 'Basic', 'OAuth 2.0', 'API Key', 'AWS', 'Azure', 'GCP', 'Vault', 'Mermaid',
   'Markdown', 'C4', 'ADR', 'Spectral', 'Backstage', 'MkDocs', 'Confluence', 'Electron', 'Node.js', 'TLS', 'mTLS', 'CA',
   'Ctrl', 'Shift', 'Alt', 'Enter', 'Esc', 'Tab', 'Raw', 'Hex', 'Base64', 'cURL', 'curl', 'fetch', 'GET', 'POST', 'PUT',
-  'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'Português (Brasil)', 'English', 'Cookies', 'Proxy', 'Commit', 'Push', 'Pull', 'Branch', 'Diff', 'Stash', 'Plugins'
+  'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'Português (Brasil)', 'English', 'Cookies', 'Proxy', 'Commit', 'Push', 'Pull', 'Branch', 'Diff', 'Stash', 'Plugins',
+  'Workspace', 'Layout', 'Endpoint', 'Endpoints', 'Status', 'Logs', 'Scripts', 'Token', 'Header', 'Overrides', 'Lint',
+  'Grant', 'Params', 'Digest', 'Id', 'Hash', 'Request', 'Response', 'Mock', 'Runner', 'Canvas', 'null', 'item', 'ok', 'docs', 'extends', 'true', 'false', 'Secrets'
 ])
 
 /** Parece texto para pessoas: tem letra e não é um identificador, um caminho, um seletor ou um nome neutro. */
@@ -36,7 +40,7 @@ export function isProse(raw, word = false) {
   if (!/[A-Za-zÀ-ú]{2,}/.test(s)) return false
   if (NEUTRAL.has(s)) return false
   // Dentro de {…} entre os filhos de um elemento, uma palavra solta ('ligado') é texto.
-  if (word && /^[a-zà-ú]{3,}$/.test(s)) return true
+  if (word && /^[a-zà-ú]{2,}$/.test(s)) return true
   if (/^[a-z][\w.-]*$/.test(s)) return false // identificador, id, classe
   if (/^[\w./:@{}$*-]+$/.test(s) && !/[A-ZÀ-Ú]/.test(s[0] ?? '')) return false // caminho, URL, glob
   if (/^[A-Z0-9_]+$/.test(s)) return false // CONSTANTE, código de erro
@@ -47,7 +51,7 @@ export function isProse(raw, word = false) {
 }
 
 /** Cara de frase em português: duas palavras e um acento ou uma palavra curta típica. */
-const PT = /[áéíóúâêôãõçà]|\b(de|do|da|dos|das|não|com|para|sem|em|um|uma|os|as|no|na|nos|nas|ao|que|ou|por|pela|pelo|até|já|só)\b/i
+const PT = /[áéíóúâêôãõçà]|\b(o|e|de|do|da|dos|das|não|com|para|sem|em|um|uma|os|as|no|na|nos|nas|ao|que|ou|por|pela|pelo|até|já|só)\b/i
 
 /**
  * Literal em qualquer lugar do código com cara de frase em português, fora dos lugares que não são
@@ -57,12 +61,17 @@ export function isPortugueseLiteral(n, sf) {
   let text = null
   if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) text = n.text
   else if (ts.isTemplateExpression(n)) text = [n.head.text, ...n.templateSpans.map((sp) => sp.literal.text)].join(' ')
-  if (text === null || !/[A-Za-zÀ-ú]{2,}\s+[A-Za-zÀ-ú]/.test(text) || !PT.test(text)) return false
+  if (text === null) return false
+  // Uma palavra só com acento ('Método', 'Histórico') também é texto; sem acento, precisa de duas palavras.
+  const accented = /^[A-Za-zÀ-ú]*[áéíóúâêôãõç][A-Za-zÀ-ú]*$/.test(text.trim())
+  if (!accented && (!/[A-Za-zÀ-ú]{2,}\s+[A-Za-zÀ-ú]/.test(text) || !PT.test(text))) return false
   if (/^\s*</.test(text)) return false // HTML/CSS embutido
   const p = n.parent
   if (!p) return false
   if (ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isLiteralTypeNode(p) || ts.isCaseClause(p) || ts.isElementAccessExpression(p)) return false
   if (ts.isPropertyAssignment(p) && p.name === n) return false
+  // Sinônimos para a busca da paleta (keywords: […]): termos de busca em português, não texto exibido.
+  if (ts.isArrayLiteralExpression(p) && p.parent && ts.isPropertyAssignment(p.parent) && p.parent.name.getText(sf) === 'keywords') return false
   if (ts.isJsxAttribute(p) && p.name.getText(sf) === 'className') return false
   if (ts.isBinaryExpression(p) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken].includes(p.operatorToken.kind)) return false
   if (ts.isCallExpression(p) && ts.isPropertyAccessExpression(p.expression) && ts.isIdentifier(p.expression.expression) && p.expression.expression.text === 'console') return false
@@ -95,6 +104,7 @@ function templateText(node) {
 /** Sobe pelos pais até achar um JSX: o literal está dentro de {…} de um elemento? */
 function insideJsxExpression(node) {
   for (let p = node.parent; p; p = p.parent) {
+    if (ts.isTypeNode(p) || ts.isJsxOpeningElement(p) || ts.isJsxSelfClosingElement(p)) return false
     if (ts.isJsxExpression(p)) return !(p.parent && ts.isJsxAttribute(p.parent))
     if (ts.isCallExpression(p) || ts.isArrowFunction(p) || ts.isFunctionDeclaration(p) || ts.isBlock(p) || ts.isJsxAttribute(p)) return false
     if (ts.isBinaryExpression(p) && ![ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.PlusToken].includes(p.operatorToken.kind)) return false
@@ -174,8 +184,11 @@ export function scan(dir = RENDERER) {
         if (ts.isCallExpression(n) ? MESSAGE_CALLS.test(callee) : MESSAGE_ERRORS.test(callee)) {
           for (const leaf of textLeaves(n.arguments[0])) flag(leaf, stringOf(leaf) ?? templateText(leaf) ?? '', leaf !== n.arguments[0])
         }
+        const arg = ts.isCallExpression(n) && Object.hasOwn(MESSAGE_ARG, callee) ? n.arguments[MESSAGE_ARG[callee]] : undefined
+        if (arg) for (const leaf of textLeaves(arg)) flag(leaf, stringOf(leaf) ?? templateText(leaf) ?? '', true)
       } else if (ts.isJsxText(n)) {
-        flag(n, n.text)
+        // Entre tags, até uma palavra solta ('novo', 'em') é texto.
+        flag(n, n.text, true)
       } else if (ts.isJsxAttribute(n) && n.initializer) {
         const name = n.name.getText(sf)
         if (VISIBLE_ATTRS.has(name)) {

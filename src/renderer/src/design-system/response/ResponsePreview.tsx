@@ -201,7 +201,7 @@ function JsonTable(props: { text: string }) {
     ? value.map((v, i) => [String(i), v])
     : value && typeof value === 'object'
       ? Object.entries(value)
-      : [['valor', value]]
+      : [[t('valor'), value]]
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <table className={table.root} aria-label={t('Resposta em tabela')}>

@@ -38,38 +38,39 @@ import { copyText } from '../../lib/clipboard'
 import { useNavigation } from '../../lib/navigate'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { VariableForm } from './VariableForm'
+import { t } from '../../i18n'
 
 const STATE: Record<SecretState, { label: string; tone: Tone; hint: string }> = {
   configured: {
-    label: 'Configurado',
+    label: t('Configurado'),
     tone: 'success',
-    hint: 'Valor no vault local; o arquivo versionado guarda só __REQUIRED_SECRET__.'
+    hint: t('Valor no vault local; o arquivo versionado guarda só __REQUIRED_SECRET__.')
   },
   missing: {
-    label: 'Pendente',
+    label: t('Pendente'),
     tone: 'warning',
-    hint: 'O ambiente pede este segredo e o vault local ainda não tem valor.'
+    hint: t('O ambiente pede este segredo e o vault local ainda não tem valor.')
   },
   plaintext: {
-    label: 'Texto puro',
+    label: t('Texto puro'),
     tone: 'danger',
-    hint: 'Marcado como segredo, mas o valor está no arquivo versionado. O próximo commit pelo app redige.'
+    hint: t('Marcado como segredo, mas o valor está no arquivo versionado. O próximo commit pelo app redige.')
   },
   unmarked: {
-    label: 'Sem isSecret',
+    label: t('Sem isSecret'),
     tone: 'danger',
-    hint: 'Nome de credencial com valor no arquivo versionado e sem isSecret: vai para o Git como está.'
+    hint: t('Nome de credencial com valor no arquivo versionado e sem isSecret: vai para o Git como está.')
   }
 }
 
 /** Ambiente ou variável que o projeto herda do Compartilhado: vale aqui, mas edita-se na raiz. */
 const SHARED_HINT =
-  'Vem do ambiente do Compartilhado (a raiz do workspace): edite na raiz. O valor do segredo fica no cofre da raiz.'
+  t('Vem do ambiente do Compartilhado (a raiz do workspace): edite na raiz. O valor do segredo fica no cofre da raiz.')
 
-const TYPE_LABEL = { string: 'texto', number: 'número', boolean: 'sim ou não' } as const
+const TYPE_LABEL = { string: t('texto'), number: t('número'), boolean: t('sim ou não') } as const
 
 const REVEAL_POLICY =
-  'Só valores do vault local podem ser revelados ou copiados, sempre com confirmação. Um valor no arquivo versionado está à vista nele.'
+  t('Só valores do vault local podem ser revelados ou copiados, sempre com confirmação. Um valor no arquivo versionado está à vista nele.')
 /** Quanto tempo um valor revelado fica na tela. */
 const REVEAL_MS = 10_000
 
@@ -126,12 +127,12 @@ export default function SecretsModule() {
   const engine = services.engine
   const engineRunning = engine?.status === 'running'
   const engineLabel = engineRunning
-    ? `Local Mock em :${engine.port}${engine.environment ? ` · ${engine.environment}` : ''}`
+    ? t('Local Mock em :{port}', { port: engine.port }) + (engine.environment ? ` · ${engine.environment}` : '')
     : engine?.status === 'starting'
-      ? 'Iniciando…'
+      ? t('Iniciando…')
       : engine?.status === 'error'
-        ? (engine.message ?? 'Erro')
-        : 'Desligado'
+        ? (engine.message ?? t('Erro'))
+        : t('Desligado')
 
   const open = () =>
     void window.vvpost.openWorkspace().then((r) => {
@@ -162,20 +163,20 @@ export default function SecretsModule() {
   const createEnvironment = async () => {
     const taken = new Set(inventory?.environments.map((e) => e.id))
     const name = await dialog.prompt({
-      title: 'Novo ambiente',
-      label: 'Nome',
-      confirmLabel: 'Criar',
+      title: t('Novo ambiente'),
+      label: t('Nome'),
+      confirmLabel: t('Criar'),
       validate: (v) =>
         slug(v)
           ? taken.has(`env.${slug(v)}`)
-            ? `env.${slug(v)} já existe.`
+            ? t('{file} já existe.', { file: `env.${slug(v)}` })
             : undefined
-          : 'Use ao menos uma letra ou dígito.'
+          : t('Use ao menos uma letra ou dígito.')
     })
     if (!name) return
     const id = `env.${slug(name)}`
     if (
-      await edit([{ op: 'upsertEnvironment', environment: { id, name } }], `Ambiente ${name} criado em environments/.`)
+      await edit([{ op: 'upsertEnvironment', environment: { id, name } }], t('Ambiente {name} criado em environments/.', { name }))
     ) {
       setEnvId(id)
       setSelected(null)
@@ -183,31 +184,31 @@ export default function SecretsModule() {
   }
   const renameEnvironment = async () => {
     if (!env) return
-    const name = await dialog.prompt({ title: `Renomear ${env.name}`, label: 'Nome', initial: env.name })
+    const name = await dialog.prompt({ title: t('Renomear {name}', { name: env.name }), label: t('Nome'), initial: env.name })
     if (name && name !== env.name)
-      await edit([{ op: 'upsertEnvironment', environment: { id: env.id, name } }], `Ambiente renomeado para ${name}.`)
+      await edit([{ op: 'upsertEnvironment', environment: { id: env.id, name } }], t('Ambiente renomeado para {name}.', { name }))
   }
   const deleteEnvironment = async () => {
     if (!env) return
     const ok = await dialog.confirm({
-      title: `Excluir o ambiente ${env.name}?`,
-      message: `O arquivo ${env.file} é apagado, com as ${env.variables.length} variáveis. Os valores do vault local de ${env.name} continuam em ${inventory?.storeFile}.`,
-      confirmLabel: 'Excluir',
+      title: t('Excluir o ambiente {name}?', { name: env.name }),
+      message: t('O arquivo {file} é apagado, com as {length} variáveis. Os valores do vault local de {name} continuam em {storeFile}.', { file: env.file, length: env.variables.length, name: env.name, storeFile: inventory?.storeFile }),
+      confirmLabel: t('Excluir'),
       danger: true
     })
-    if (ok && (await edit([{ op: 'deleteEnvironment', id: env.id }], `Ambiente ${env.name} excluído.`))) setEnvId('')
+    if (ok && (await edit([{ op: 'deleteEnvironment', id: env.id }], t('Ambiente {name} excluído.', { name: env.name })))) setEnvId('')
   }
   const deleteVariable = async (name: string) => {
     if (!env) return
     const ok = await dialog.confirm({
-      title: `Excluir a variável ${name}?`,
-      message: `Requisições, cenários e fluxos que usam {{${name}}} em ${env.name} deixam de ter valor para ela.`,
-      confirmLabel: 'Excluir',
+      title: t('Excluir a variável {name}?', { name }),
+      message: t('Requisições, cenários e fluxos que usam {ref} em {environment} deixam de ter valor para ela.', { ref: `{{${name}}}`, environment: env.name }),
+      confirmLabel: t('Excluir'),
       danger: true
     })
     if (
       ok &&
-      (await edit([{ op: 'deleteVariable', environmentId: env.id, name }], `${name} excluída de ${env.name}.`))
+      (await edit([{ op: 'deleteVariable', environmentId: env.id, name }], t('{name} excluída de {name2}.', { name, name2: env.name })))
     ) {
       if (selected === name) setSelected(null)
       if (editing === name) setEditing(null)
@@ -218,14 +219,14 @@ export default function SecretsModule() {
   const replaceValue = async (variable: string, value: string) => {
     if (!env) return
     const ok = await dialog.confirm({
-      title: `Substituir o valor de ${variable} em ${env.name}?`,
-      message: `O valor atual do vault local é trocado e não dá para recuperá-lo pelo app. Requisições, cenários e fluxos que usam {{${variable}}} em ${env.name} passam a usar o novo, e os tokens em cache são descartados.`,
-      confirmLabel: 'Substituir',
+      title: t('Substituir o valor de {variable} em {name}?', { variable, name: env.name }),
+      message: t('O valor atual do vault local é trocado e não dá para recuperá-lo pelo app. Requisições, cenários e fluxos que usam {ref} em {environment} passam a usar o novo, e os tokens em cache são descartados.', { ref: `{{${variable}}}`, environment: env.name }),
+      confirmLabel: t('Substituir'),
       danger: true
     })
     if (!ok) return
     const r = await window.vvpost.replaceSecret({ environmentId: env.id, variable, value })
-    if (r.ok) notify(`${variable} substituído no vault local de ${env.name}.`, 'success')
+    if (r.ok) notify(t('{variable} substituído no vault local de {name}.', { variable, name: env.name }), 'success')
     else notify(r.message, 'danger')
     setRevealed(null)
     reload()
@@ -234,14 +235,14 @@ export default function SecretsModule() {
   const setValue = async (variable: string, value: string) => {
     if (!env) return
     const r = await window.vvpost.saveSecrets([{ environmentId: env.id, variable, value }])
-    if (r.ok) notify(`${variable} gravado no vault local de ${env.name}.`, 'success')
+    if (r.ok) notify(t('{variable} gravado no vault local de {name}.', { variable, name: env.name }), 'success')
     else notify(r.message, 'danger')
     reload()
   }
 
-  useNavigation('secrets', (t) => {
-    if (t.environmentId) setEnvId(t.environmentId)
-    if (t.variable) setSelected(t.variable)
+  useNavigation('secrets', (target) => {
+    if (target.environmentId) setEnvId(target.environmentId)
+    if (target.variable) setSelected(target.variable)
   })
   const keyOf = (environmentId: string, variable: string) => `${environmentId}/${variable}`
   useEffect(() => {
@@ -252,13 +253,13 @@ export default function SecretsModule() {
   const reveal = async (variable: string) => {
     if (!env) return
     const ok = await dialog.confirm({
-      title: `Revelar ${variable}?`,
-      message: `O valor de ${env.name} aparece no inspector por ${REVEAL_MS / 1000} segundos. Confira se ninguém está vendo a sua tela.`,
-      confirmLabel: 'Revelar'
+      title: t('Revelar {variable}?', { variable }),
+      message: t('O valor de {name} aparece no inspector por {seconds} segundos. Confira se ninguém está vendo a sua tela.', { name: env.name, seconds: REVEAL_MS / 1000 }),
+      confirmLabel: t('Revelar')
     })
     if (!ok) return
     const r = await window.vvpost.revealSecret(env.id, variable, false)
-    if (!r.ok || r.value.value === undefined) return notify(r.ok ? 'Sem valor no vault local.' : r.message, 'danger')
+    if (!r.ok || r.value.value === undefined) return notify(r.ok ? t('Sem valor no vault local.') : r.message, 'danger')
     setSelected(variable)
     setRevealed({ key: keyOf(env.id, variable), value: r.value.value, until: Date.now() + REVEAL_MS })
     clearTimeout(hideTimer.current)
@@ -267,22 +268,22 @@ export default function SecretsModule() {
   const copyValue = async (variable: string) => {
     if (!env) return
     const ok = await dialog.confirm({
-      title: `Copiar o valor de ${variable}?`,
+      title: t('Copiar o valor de {variable}?', { variable }),
       message:
-        'O valor vai para a área de transferência sem passar pela tela e é apagado dela em 30 segundos, se ainda estiver lá.',
-      confirmLabel: 'Copiar'
+        t('O valor vai para a área de transferência sem passar pela tela e é apagado dela em 30 segundos, se ainda estiver lá.'),
+      confirmLabel: t('Copiar')
     })
     if (!ok) return
     const r = await window.vvpost.revealSecret(env.id, variable, true)
     notify(
-      r.ok ? `${variable} copiado; a área de transferência é limpa em 30 s.` : r.message,
+      r.ok ? t('{variable} copiado; a área de transferência é limpa em 30 s.', { variable }) : r.message,
       r.ok ? 'success' : 'danger'
     )
   }
   const copy = (text: string, what: string) =>
     void copyText(text, what).then(
       (m) => notify(m, 'success'),
-      () => notify('Não deu para copiar.', 'danger')
+      () => notify(t('Não deu para copiar.'), 'danger')
     )
   const revealFile = (path: string) =>
     void window.vvpost.revealInFolder({ workspacePath: path }).then((r) => !r.ok && notify(r.message, 'danger'))
@@ -290,14 +291,14 @@ export default function SecretsModule() {
   const secretEntries = (s: { variable: string; state: SecretState }): ContextMenuEntries => [
     {
       id: 'copy-ref',
-      label: `Copiar a referência {{${s.variable}}}`,
+      label: t('Copiar a referência {ref}', { ref: `{{${s.variable}}}` }),
       icon: <Copy size={14} aria-hidden />,
       shortcut: Shortcut.copy,
-      run: () => copy(`{{${s.variable}}}`, 'Referência copiada')
+      run: () => copy(`{{${s.variable}}}`, t('Referência copiada'))
     },
     s.state === 'missing' && {
       id: 'set',
-      label: 'Definir valor…',
+      label: t('Definir valor…'),
       icon: <KeyRound size={14} aria-hidden />,
       run: () => {
         setSelected(s.variable)
@@ -306,20 +307,20 @@ export default function SecretsModule() {
     },
     s.state === 'configured' && {
       id: 'reveal',
-      label: 'Revelar valor…',
+      label: t('Revelar valor…'),
       icon: <Eye size={14} aria-hidden />,
       run: () => void reveal(s.variable)
     },
     s.state === 'configured' && {
       id: 'copy-value',
-      label: 'Copiar valor…',
+      label: t('Copiar valor…'),
       icon: <KeyRound size={14} aria-hidden />,
       run: () => void copyValue(s.variable)
     },
     separator,
     env && {
       id: 'reveal-env',
-      label: 'Revelar o arquivo do ambiente',
+      label: t('Revelar o arquivo do ambiente'),
       icon: <FolderOpen size={14} aria-hidden />,
       shortcut: Shortcut.reveal,
       run: () => revealFile(env.file)
@@ -345,17 +346,17 @@ export default function SecretsModule() {
           {!inventory ? (
             <div className="flex items-center gap-3 text-xs text-muted">
               <Button size="sm" icon={<FolderOpen size={14} aria-hidden />} onClick={open}>
-                Abrir workspace…
+                {t('Abrir workspace…')}
               </Button>
               {result && !result.ok && <span className="text-danger">{result.message}</span>}
             </div>
           ) : (
             <ContextSelector
-              label="Escopo dos segredos"
+              label={t('Escopo dos segredos')}
               fields={[
                 {
-                  label: 'Ambiente',
-                  ariaLabel: 'Ambiente dos segredos',
+                  label: t('Ambiente'),
+                  ariaLabel: t('Ambiente dos segredos'),
                   value: env?.id ?? '',
                   status: env
                     ? counts.missing
@@ -377,7 +378,7 @@ export default function SecretsModule() {
           {inventory && (
             <div className="flex items-center gap-1">
               <Button size="sm" icon={<Plus size={14} aria-hidden />} onClick={() => void createEnvironment()}>
-                Novo ambiente
+                {t('Novo ambiente')}
               </Button>
               {env && (
                 <>
@@ -389,7 +390,7 @@ export default function SecretsModule() {
                     title={env.shared ? SHARED_HINT : undefined}
                     onClick={() => void renameEnvironment()}
                   >
-                    Renomear
+                    {t('Renomear')}
                   </Button>
                   <Button
                     size="sm"
@@ -399,7 +400,7 @@ export default function SecretsModule() {
                     title={env.shared ? SHARED_HINT : undefined}
                     onClick={() => void deleteEnvironment()}
                   >
-                    Excluir ambiente
+                    {t('Excluir ambiente')}
                   </Button>
                 </>
               )}
@@ -407,7 +408,7 @@ export default function SecretsModule() {
           )}
           <div className="ml-auto flex h-8 items-center gap-2 rounded-[var(--radius-control)] border border-border bg-elevated px-2.5 text-xs">
             <KeyRound size={14} className={engineRunning ? 'text-success' : 'text-muted'} aria-hidden />
-            <span>Secrets Engine</span>
+            <span>{t('Secrets Engine')}</span>
             <Badge tone={engineRunning ? 'success' : engine?.status === 'error' ? 'danger' : 'neutral'}>
               {engineLabel}
             </Badge>
@@ -417,7 +418,7 @@ export default function SecretsModule() {
               disabled={services.busy !== null || engine?.status === 'starting'}
               onClick={services.toggleEngine}
             >
-              {engineRunning ? 'Desligar' : 'Ligar mock'}
+              {engineRunning ? t('Desligar') : t('Ligar mock')}
             </Button>
           </div>
         </div>
@@ -425,17 +426,17 @@ export default function SecretsModule() {
         {!inventory ? (
           <EmptyState
             icon={<KeyRound size={20} aria-hidden />}
-            title="Nenhum workspace aberto"
-            description="Abra o workspace para ver os segredos de cada ambiente."
+            title={t('Nenhum workspace aberto')}
+            description={t('Abra o workspace para ver os segredos de cada ambiente.')}
           />
         ) : !env ? (
           <EmptyState
             icon={<KeyRound size={20} aria-hidden />}
-            title="Nenhum ambiente no workspace"
-            description="Ambientes são arquivos environments/*.env.json; variáveis com isSecret ficam aqui."
+            title={t('Nenhum ambiente no workspace')}
+            description={t('Ambientes são arquivos environments/*.env.json; variáveis com isSecret ficam aqui.')}
           >
             <Button size="sm" icon={<Plus size={14} aria-hidden />} onClick={() => void createEnvironment()}>
-              Novo ambiente
+              {t('Novo ambiente')}
             </Button>
           </EmptyState>
         ) : (
@@ -443,23 +444,23 @@ export default function SecretsModule() {
             {env.secrets.length === 0 ? (
               <p className="flex items-center gap-2 px-4 py-3 text-xs text-muted">
                 <CircleCheck size={14} className="text-success" aria-hidden />
-                {env.name} não tem segredos. Marque uma variável como segredo para guardá-la fora do Git.
+                {t('{name} não tem segredos. Marque uma variável como segredo para guardá-la fora do Git.', { name: env.name })}
               </p>
             ) : (
               <>
-                <div className="flex flex-wrap gap-3 px-4 py-2 text-xs text-muted" aria-label="Resumo dos segredos">
-                  <span className="text-success">{counts.configured} configurados</span>
-                  <span className={counts.missing ? 'text-warning' : ''}>{counts.missing} pendentes</span>
+                <div className="flex flex-wrap gap-3 px-4 py-2 text-xs text-muted" aria-label={t('Resumo dos segredos')}>
+                  <span className="text-success">{t('{n} configurado', { n: counts.configured, plural: '{n} configurados' })}</span>
+                  <span className={counts.missing ? 'text-warning' : ''}>{t('{n} pendente', { n: counts.missing, plural: '{n} pendentes' })}</span>
                   <span className={counts.plaintext + counts.unmarked ? 'text-danger' : ''}>
-                    {counts.plaintext + counts.unmarked} expostos no arquivo versionado
+                    {t('{n} exposto no arquivo versionado', { n: counts.plaintext + counts.unmarked, plural: '{n} expostos no arquivo versionado' })}
                   </span>
                 </div>
-                <table className={table.root} aria-label={`Segredos de ${env.name}`}>
+                <table className={table.root} aria-label={t('Segredos de {name}', { name: env.name })}>
                   <thead className={table.head}>
                     <tr>
-                      <th className={table.th}>Variável</th>
-                      <th className={table.th}>Estado</th>
-                      <th className={table.th}>Descrição</th>
+                      <th className={table.th}>{t('Variável')}</th>
+                      <th className={table.th}>{t('Estado')}</th>
+                      <th className={table.th}>{t('Descrição')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -468,7 +469,7 @@ export default function SecretsModule() {
                         key={s.variable}
                         className={cx(table.row, 'cursor-pointer', selected === s.variable && 'bg-accent/10')}
                         onClick={() => setSelected(s.variable)}
-                        {...ctx.bind(`Segredo ${s.variable}`, () => secretEntries(s))}
+                        {...ctx.bind(t('Segredo {variable}', { variable: s.variable }), () => secretEntries(s))}
                       >
                         <td className={table.td}>
                           <button
@@ -484,7 +485,7 @@ export default function SecretsModule() {
                           </button>
                           {s.shared && (
                             <Badge className="ml-2" title={SHARED_HINT}>
-                              Compartilhado
+                              {t('Compartilhado')}
                             </Badge>
                           )}
                         </td>
@@ -506,7 +507,7 @@ export default function SecretsModule() {
               </>
             )}
             <div className="mt-4 flex items-center gap-2 px-4 py-2">
-              <h3 className="text-[13px] font-semibold">Variáveis de {env.name}</h3>
+              <h3 className="text-[13px] font-semibold">{t('Variáveis de {name}', { name: env.name })}</h3>
               <span className="text-xs text-muted">{env.file}</span>
               <Button
                 size="sm"
@@ -516,32 +517,32 @@ export default function SecretsModule() {
                 title={env.shared ? SHARED_HINT : undefined}
                 onClick={() => setEditing('')}
               >
-                Nova variável
+                {t('Nova variável')}
               </Button>
             </div>
             {env.problem && (
               <ErrorNotice
                 compact
                 className="mx-4 mb-2"
-                title="Ambiente fora do schema"
+                title={t('Ambiente fora do schema')}
                 code="SCHEMA_INVALID"
-                message={`${env.file} não passa no schema (${env.problem}).`}
+                message={t('{file} não passa no schema ({problem}).', { file: env.file, problem: env.problem })}
                 location={env.file}
-                hint="Corrija o arquivo para editar este ambiente no app; um segredo em texto puro precisa voltar a __REQUIRED_SECRET__, com o valor no vault local."
+                hint={t('Corrija o arquivo para editar este ambiente no app; um segredo em texto puro precisa voltar a __REQUIRED_SECRET__, com o valor no vault local.')}
               />
             )}
             {env.variables.length === 0 ? (
-              <p className="px-4 text-xs text-muted">Nenhuma variável ainda.</p>
+              <p className="px-4 text-xs text-muted">{t('Nenhuma variável ainda.')}</p>
             ) : (
-              <table className={table.root} aria-label={`Variáveis de ${env.name}`}>
+              <table className={table.root} aria-label={t('Variáveis de {name}', { name: env.name })}>
                 <thead className={table.head}>
                   <tr>
-                    <th className={table.th}>Variável</th>
-                    <th className={table.th}>Tipo</th>
-                    <th className={table.th}>Valor</th>
-                    <th className={table.th}>Descrição</th>
+                    <th className={table.th}>{t('Variável')}</th>
+                    <th className={table.th}>{t('Tipo')}</th>
+                    <th className={table.th}>{t('Valor')}</th>
+                    <th className={table.th}>{t('Descrição')}</th>
                     <th className={`${table.th} w-20`}>
-                      <span className="sr-only">Ações</span>
+                      <span className="sr-only">{t('Ações')}</span>
                     </th>
                   </tr>
                 </thead>
@@ -552,16 +553,16 @@ export default function SecretsModule() {
                         {v.name}
                         {v.shared && (
                           <Badge className="ml-2 font-sans" title={SHARED_HINT}>
-                            Compartilhado
+                            {t('Compartilhado')}
                           </Badge>
                         )}
                       </td>
-                      <td className={`${table.td} text-muted`}>{v.isSecret ? 'segredo' : TYPE_LABEL[v.type]}</td>
+                      <td className={`${table.td} text-muted`}>{v.isSecret ? t('segredo') : TYPE_LABEL[v.type]}</td>
                       <td className={`${table.td} font-mono break-all`}>
                         {v.value !== undefined ? (
                           String(v.value)
                         ) : (
-                          <span className="tracking-widest text-muted" aria-label="valor oculto">
+                          <span className="tracking-widest text-muted" aria-label={t('valor oculto')}>
                             ••••••
                           </span>
                         )}
@@ -574,7 +575,7 @@ export default function SecretsModule() {
                             className="rounded p-1 text-muted hover:text-fg disabled:opacity-40"
                             disabled={!!env.problem || !!v.shared}
                             title={v.shared ? SHARED_HINT : undefined}
-                            aria-label={`Editar ${v.name}`}
+                            aria-label={t('Editar {name}', { name: v.name })}
                             onClick={() => setEditing(v.name)}
                           >
                             <Pencil size={13} aria-hidden />
@@ -584,7 +585,7 @@ export default function SecretsModule() {
                             className="rounded p-1 text-muted hover:text-danger disabled:opacity-40"
                             disabled={!!env.problem || !!v.shared}
                             title={v.shared ? SHARED_HINT : undefined}
-                            aria-label={`Excluir ${v.name}`}
+                            aria-label={t('Excluir {name}', { name: v.name })}
                             onClick={() => void deleteVariable(v.name)}
                           >
                             <Trash2 size={13} aria-hidden />
@@ -602,9 +603,9 @@ export default function SecretsModule() {
 
       {ctx.menu}
       {dialog.element}
-      <InspectorPanel id="secrets" title="Inspector">
+      <InspectorPanel id="secrets" title={t('Inspector')}>
         {editing !== null && env ? (
-          <InspectorSection title={editing ? `Variável ${editing}` : `Nova variável em ${env.name}`}>
+          <InspectorSection title={editing ? t('Variável {editing}', { editing }) : t('Nova variável em {name}', { name: env.name })}>
             <VariableForm
               key={`${env.id}/${editing}`}
               environment={env}
@@ -614,7 +615,7 @@ export default function SecretsModule() {
                 })}
               taken={env.variables.map((v) => v.name)}
               onSave={(op) =>
-                edit([op], editing ? `${op.name} salva em ${env.file}.` : `${op.name} criada em ${env.name}.`)
+                edit([op], editing ? t('{name} salva em {file}.', { name: op.name, file: env.file }) : t('{name} criada em {name2}.', { name: op.name, name2: env.name }))
               }
               onCancel={() => setEditing(null)}
             />
@@ -622,26 +623,26 @@ export default function SecretsModule() {
         ) : secret && env && inventory ? (
           <>
             <InspectorSection title={secret.variable}>
-              <Field label="Referência">
+              <Field label={t('Referência')}>
                 <span className="font-mono text-cyan">{`{{${secret.variable}}}`}</span>
               </Field>
-              <Field label="Escopo">{env.name}</Field>
-              <Field label="Declarado em">
+              <Field label={t('Escopo')}>{env.name}</Field>
+              <Field label={t('Declarado em')}>
                 <span className="font-mono" title={env.file}>
                   {env.file}
                 </span>
               </Field>
-              <Field label="Valor em">
+              <Field label={t('Valor em')}>
                 <span className="font-mono">
                   {secret.state === 'configured' || secret.state === 'missing' ? inventory.storeFile : env.file}
                 </span>
               </Field>
-              <Field label="Estado">
+              <Field label={t('Estado')}>
                 <Badge tone={STATE[secret.state].tone}>{STATE[secret.state].label}</Badge>
               </Field>
               <p className="mt-2 text-xs text-muted">{STATE[secret.state].hint}</p>
             </InspectorSection>
-            <InspectorSection title="Valor">
+            <InspectorSection title={t('Valor')}>
               <SecretField
                 label={secret.variable}
                 hasValue={secret.state !== 'missing'}
@@ -662,44 +663,44 @@ export default function SecretsModule() {
                 <div className="mt-2 flex flex-col gap-1" role="status">
                   <code
                     className="rounded-[var(--radius-control)] border border-warning/40 bg-warning/10 px-2 py-1.5 font-mono text-xs break-all text-fg"
-                    aria-label={`Valor de ${secret.variable}`}
+                    aria-label={t('Valor de {variable}', { variable: secret.variable })}
                   >
                     {shownValue}
                   </code>
                   <span className="flex items-center gap-2 text-[11px] text-muted">
-                    Some em {REVEAL_MS / 1000} s.
+                    {t('Some em {seconds} s.', { seconds: REVEAL_MS / 1000 })}
                     <Button
                       size="sm"
                       variant="ghost"
                       icon={<EyeOff size={13} aria-hidden />}
                       onClick={() => setRevealed(null)}
                     >
-                      Ocultar agora
+                      {t('Ocultar agora')}
                     </Button>
                   </span>
                 </div>
               )}
             </InspectorSection>
-            <InspectorSection title="Permissões">
-              <Field label="Revelar">
-                {secret.state === 'configured' ? `com confirmação, por ${REVEAL_MS / 1000} s` : 'não se aplica'}
+            <InspectorSection title={t('Permissões')}>
+              <Field label={t('Revelar')}>
+                {secret.state === 'configured' ? t('com confirmação, por {seconds} s', { seconds: REVEAL_MS / 1000 }) : t('não se aplica')}
               </Field>
-              <Field label="Copiar">
-                {secret.state === 'configured' ? 'com confirmação; limpa em 30 s' : 'não se aplica'}
+              <Field label={t('Copiar')}>
+                {secret.state === 'configured' ? t('com confirmação; limpa em 30 s') : t('não se aplica')}
               </Field>
-              <Field label="Gravar">
+              <Field label={t('Gravar')}>
                 {secret.state === 'missing'
-                  ? 'só escrita'
+                  ? t('só escrita')
                   : secret.state === 'configured'
-                    ? 'substituir, com confirmação; só escrita'
-                    : 'fora do app'}
+                    ? t('substituir, com confirmação; só escrita')
+                    : t('fora do app')}
               </Field>
             </InspectorSection>
           </>
         ) : (
           <EmptyState
-            title="Nenhum segredo selecionado"
-            description="Escolha uma variável para ver escopo, origem e estado."
+            title={t('Nenhum segredo selecionado')}
+            description={t('Escolha uma variável para ver escopo, origem e estado.')}
           />
         )}
       </InspectorPanel>

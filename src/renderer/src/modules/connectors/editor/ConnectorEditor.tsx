@@ -6,23 +6,24 @@ import { JsonField, KeyValueEditor, ScriptsField, Section, SelectField, TextFiel
 import { OAuth2Fields } from './OAuth2Fields'
 import { sharedSchemaName } from './EndpointSchemaEditor'
 import { buttonClass, cx, ErrorNotice, SchemaBuilder, SegmentedControl, usePromptDialog } from '../../../design-system'
+import { t, tr } from '../../../i18n'
 
 type Auth = NonNullable<NonNullable<Connector['config']>['auth']>
 type AuthKind = Auth['type'] | 'inherit'
 type Endpoint = NonNullable<Connector['endpoints']>[number]
 
 const AUTH_OPTIONS: { value: AuthKind; label: string }[] = [
-  { value: 'inherit', label: 'Herdada do pai (ou nenhuma)' },
-  { value: 'none', label: 'Desligada (none)' },
-  { value: 'bearer', label: 'Bearer token' },
-  { value: 'apiKey', label: 'API key' },
+  { value: 'inherit', label: t('Herdada do pai (ou nenhuma)') },
+  { value: 'none', label: t('Desligada (none)') },
+  { value: 'bearer', label: t('Bearer token') },
+  { value: 'apiKey', label: t('API key') },
   { value: 'basic', label: 'Basic' },
-  { value: 'oauth2', label: 'OAuth2 (client credentials, password, authorization code)' },
-  { value: 'login', label: 'Login próprio da API' },
-  { value: 'digest', label: 'Digest' },
+  { value: 'oauth2', label: t('OAuth2 (client credentials, password, authorization code)') },
+  { value: 'login', label: t('Login próprio da API') },
+  { value: 'digest', label: t('Digest') },
   { value: 'ntlm', label: 'NTLM' },
-  { value: 'awsSigV4', label: 'AWS Signature v4' },
-  { value: 'oauth1', label: 'OAuth 1.0' }
+  { value: 'awsSigV4', label: t('AWS Signature v4') },
+  { value: 'oauth1', label: t('OAuth 1.0') }
 ]
 
 const NEW_AUTH: Record<Auth['type'], Auth> = {
@@ -180,9 +181,9 @@ export function ConnectorEditor(props: {
     if (changesInheritance) {
       const n = impact!.connectors.length
       const ok = await dialog.confirm({
-        title: `Salvar uma mudança herdada por ${n === 1 ? '1 conector' : `${n} conectores`}?`,
-        message: `${impact!.connectors.join(', ')} ${n === 1 ? 'herda' : 'herdam'} a configuração de ${draft.name}: ${impact!.endpoints === 1 ? '1 endpoint muda' : `${impact!.endpoints} endpoints mudam`} junto.`,
-        confirmLabel: 'Salvar'
+        title: t('Salvar uma mudança herdada por {n} conector?', { n, plural: 'Salvar uma mudança herdada por {n} conectores?' }),
+        message: `${t('{connectors} herda a configuração de {name}:', { connectors: impact!.connectors.join(', '), name: draft.name, n, plural: '{connectors} herdam a configuração de {name}:' })} ${t('{n} endpoint muda junto.', { n: impact!.endpoints, plural: '{n} endpoints mudam junto.' })}`,
+        confirmLabel: t('Salvar')
       })
       if (!ok) return
     }
@@ -203,38 +204,38 @@ export function ConnectorEditor(props: {
       {outside && (
         <div role="alert" className="mb-3 flex items-center gap-2 rounded-[var(--radius-card)] border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
           <span className="min-w-0 flex-1">
-            Este conector mudou fora do app (um agente pelo MCP, o CLI ou outro editor) e o formulário tem mudanças não salvas.
+            {t('Este conector mudou fora do app (um agente pelo MCP, o CLI ou outro editor) e o formulário tem mudanças não salvas.')}
           </span>
-          <button type="button" className={smallButton} onClick={reload} title="Descarta as mudanças do formulário">
-            Recarregar do disco
+          <button type="button" className={smallButton} onClick={reload} title={t('Descarta as mudanças do formulário')}>
+            {t('Recarregar do disco')}
           </button>
-          <button type="button" className={smallButton} onClick={keepMine} title="Salvar grava este formulário por cima do disco">
-            Manter o meu
+          <button type="button" className={smallButton} onClick={keepMine} title={t('Salvar grava este formulário por cima do disco')}>
+            {t('Manter o meu')}
           </button>
         </div>
       )}
       <form
         ref={form}
         className="flex flex-col gap-3 text-xs"
-        aria-label={props.connectorId ? `Editar ${props.connectorId}` : 'Novo conector'}
+        aria-label={props.connectorId ? t('Editar {connectorId}', { connectorId: props.connectorId }) : t('Novo conector')}
         onSubmit={(e) => {
           e.preventDefault()
           void save()
         }}
       >
-        <Section title="Conector">
+        <Section title={t('Conector')}>
           <div className="grid grid-cols-3 gap-3">
             <TextField
-              label="Id"
+              label={t('Id')}
               required
               mono
               value={draft.id}
               onChange={(v) => set({ id: v ?? '' })}
               placeholder="billing.v2"
             />
-            <TextField label="Nome" required value={draft.name} onChange={(v) => set({ name: v ?? '' })} />
+            <TextField label={t('Nome')} required value={draft.name} onChange={(v) => set({ name: v ?? '' })} />
             <TextField
-              label="Versão"
+              label={t('Versão')}
               required
               mono
               value={draft.version}
@@ -243,33 +244,30 @@ export function ConnectorEditor(props: {
             />
           </div>
           <SelectField
-            label="Herda de (extends)"
+            label={t('Herda de (extends)')}
             value={draft.extends ?? ''}
             options={[
-              { value: '', label: '(nenhum: conector raiz)' },
+              { value: '', label: t('(nenhum: conector raiz)') },
               ...props.connectorIds.filter((id) => id !== draft.id).map((id) => ({ value: id, label: id }))
             ]}
             onChange={(v) => set({ extends: v || undefined })}
           />
           <TextField
-            label="Descrição (Markdown)"
+            label={t('Descrição (Markdown)')}
             multiline
             value={draft.description}
             onChange={(v) => set({ description: v })}
           />
         </Section>
 
-        <Section title="Configuração">
+        <Section title={t('Configuração')}>
           {impact && (
             <p
               role="note"
-              aria-label="Impacto nos filhos"
+              aria-label={t('Impacto nos filhos')}
               className={changesInheritance ? 'text-warning' : 'text-muted'}
             >
-              Herdada por {impact.connectors.length === 1 ? '1 conector' : `${impact.connectors.length} conectores`} (
-              {impact.connectors.join(', ')}) e{' '}
-              {impact.endpoints === 1 ? '1 endpoint' : `${impact.endpoints} endpoints`}
-              {changesInheritance ? ': a mudança vale para todos eles.' : '.'}
+              {`${t('Herdada por {n} conector ({connectors})', { n: impact.connectors.length, connectors: impact.connectors.join(', '), plural: 'Herdada por {n} conectores ({connectors})' })} ${t('e {n} endpoint', { n: impact.endpoints, plural: 'e {n} endpoints' })}${changesInheritance ? t(': a mudança vale para todos eles.') : '.'}`}
             </p>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -278,12 +276,12 @@ export function ConnectorEditor(props: {
               className="rounded data-[highlight]:outline data-[highlight]:outline-2 data-[highlight]:outline-accent"
             >
               <TextField
-                label="URL base"
+                label={t('URL base')}
                 mono
                 value={config.baseUrl}
                 onChange={(v) => setConfig({ baseUrl: v })}
                 placeholder="{{BASE_URL}}"
-                hint="Normalmente só no conector raiz; os filhos herdam."
+                hint={t('Normalmente só no conector raiz; os filhos herdam.')}
               />
             </div>
             <div
@@ -296,7 +294,7 @@ export function ConnectorEditor(props: {
                 value={config.basePath}
                 onChange={(v) => setConfig({ basePath: v })}
                 placeholder="/billing"
-                hint="Somado ao basePath herdado."
+                hint={t('Somado ao basePath herdado.')}
               />
             </div>
           </div>
@@ -305,7 +303,7 @@ export function ConnectorEditor(props: {
             className="rounded data-[highlight]:outline data-[highlight]:outline-2 data-[highlight]:outline-accent"
           >
             <KeyValueEditor
-              label="Header"
+              label={t('Header')}
               value={config.headers}
               onChange={(v) => setConfig({ headers: v as Record<string, string> | undefined })}
             />
@@ -320,7 +318,7 @@ export function ConnectorEditor(props: {
             data-field="tls"
             className="rounded data-[highlight]:outline data-[highlight]:outline-2 data-[highlight]:outline-accent"
           >
-            <summary className="cursor-pointer text-muted">Certificado de cliente (mTLS)</summary>
+            <summary className="cursor-pointer text-muted">{t('Certificado de cliente (mTLS)')}</summary>
             <div className="mt-2 grid grid-cols-2 gap-3">
               {(['cert', 'key', 'pfx', 'ca', 'passphrase'] as const).map((k) => (
                 <TextField
@@ -334,11 +332,11 @@ export function ConnectorEditor(props: {
               ))}
             </div>
           </details>
-          <ScriptsField scope="do conector" value={config.scripts} onChange={(scripts) => setConfig({ scripts })} />
+          <ScriptsField scope={t('do conector')} value={config.scripts} onChange={(scripts) => setConfig({ scripts })} />
         </Section>
 
         <Section
-          title={`Endpoints (${endpoints.length})`}
+          title={t('Endpoints ({length})', { length: endpoints.length })}
           actions={
             <button
               type="button"
@@ -347,17 +345,17 @@ export function ConnectorEditor(props: {
                 set({
                   endpoints: [
                     ...endpoints,
-                    { id: `endpoint-${endpoints.length + 1}`, name: 'Novo endpoint', method: 'GET', path: '/' }
+                    { id: `endpoint-${endpoints.length + 1}`, name: t('Novo endpoint'), method: 'GET', path: '/' }
                   ]
                 })
                 setOpen(endpoints.length)
               }}
             >
-              + Endpoint
+              {t('+ Endpoint')}
             </button>
           }
         >
-          {endpoints.length === 0 && <p className="text-muted">Nenhum endpoint.</p>}
+          {endpoints.length === 0 && <p className="text-muted">{t('Nenhum endpoint.')}</p>}
           <ul className="flex flex-col gap-2">
             {endpoints.map((e, i) => (
               <li key={i} className="rounded-md border border-border">
@@ -371,9 +369,9 @@ export function ConnectorEditor(props: {
                     <span className="w-14 font-mono font-semibold">{e.method}</span>
                     <span className="font-mono">{e.path}</span>
                     <span className="text-muted">{e.name}</span>
-                    {e.requiresAuth !== undefined && <span className="text-muted">· {e.requiresAuth ? 'exige auth' : 'público'}</span>}
-                    {!!e.scenarios?.length && <span className="text-muted">· {e.scenarios.length} cenário(s)</span>}
-                    {!!e.examples?.length && <span className="text-muted">· {e.examples.length} exemplo(s)</span>}
+                    {e.requiresAuth !== undefined && <span className="text-muted">· {e.requiresAuth ? t('exige auth') : t('público')}</span>}
+                    {!!e.scenarios?.length && <span className="text-muted">{t('· {n} cenário', { n: e.scenarios.length, plural: '· {n} cenários' })}</span>}
+                    {!!e.examples?.length && <span className="text-muted">{t('· {n} exemplo', { n: e.examples.length, plural: '· {n} exemplos' })}</span>}
                   </button>
                   <button
                     type="button"
@@ -383,61 +381,61 @@ export function ConnectorEditor(props: {
                       setOpen(null)
                     }}
                   >
-                    Apagar
+                    {t('Apagar')}
                   </button>
                 </div>
                 {open === i && (
-                  <div className="flex flex-col gap-3 border-t border-border p-3" aria-label={`Endpoint ${i + 1}`}>
+                  <div className="flex flex-col gap-3 border-t border-border p-3" aria-label={t('Endpoint {n}', { n: i + 1 })}>
                     <div className="grid grid-cols-[1fr_1fr_7rem_2fr] gap-3">
                       <TextField
-                        label="Id"
+                        label={t('Id')}
                         required
                         mono
                         value={e.id}
                         onChange={(v) => setEndpoint(i, { id: v ?? '' })}
                       />
                       <TextField
-                        label="Nome"
+                        label={t('Nome')}
                         required
                         value={e.name}
                         onChange={(v) => setEndpoint(i, { name: v ?? '' })}
                       />
                       <SelectField<HttpMethod>
-                        label="Método"
+                        label={t('Método')}
                         value={e.method}
                         options={HTTP_METHODS.map((m) => ({ value: m, label: m }))}
                         onChange={(method) => setEndpoint(i, { method })}
                       />
                       <TextField
-                        label="Caminho"
+                        label={t('Caminho')}
                         required
                         mono
                         value={e.path}
                         onChange={(v) => setEndpoint(i, { path: v ?? '' })}
-                        hint="Parâmetros de rota como {id}."
+                        hint={t('Parâmetros de rota como {id}.')}
                       />
                     </div>
                     <div className="max-w-sm">
                       <SelectField<'' | 'true' | 'false'>
-                        label="Autenticação (o vvpost run confere sem credencial)"
+                        label={t('Autenticação (o vvpost run confere sem credencial)')}
                         value={e.requiresAuth === undefined ? '' : e.requiresAuth ? 'true' : 'false'}
                         options={[
-                          { value: '', label: 'Não declarada' },
-                          { value: 'true', label: 'Exige credencial (401/403 sem ela)' },
-                          { value: 'false', label: 'Pública (funciona sem credencial)' }
+                          { value: '', label: t('Não declarada') },
+                          { value: 'true', label: t('Exige credencial (401/403 sem ela)') },
+                          { value: 'false', label: t('Pública (funciona sem credencial)') }
                         ]}
                         onChange={(v) => setEndpoint(i, { requiresAuth: v === '' ? undefined : v === 'true' })}
                       />
                     </div>
                     <TextField
-                      label="Descrição (Markdown)"
+                      label={t('Descrição (Markdown)')}
                       multiline
                       value={e.description}
                       onChange={(v) => setEndpoint(i, { description: v })}
                     />
                     <div className="grid grid-cols-2 gap-3">
                       <KeyValueEditor
-                        label="Header do endpoint"
+                        label={t('Header do endpoint')}
                         value={e.headers}
                         onChange={(v) => setEndpoint(i, { headers: v as Record<string, string> | undefined })}
                       />
@@ -448,7 +446,7 @@ export function ConnectorEditor(props: {
                       />
                     </div>
                     <JsonField
-                      label="Corpo padrão (JSON)"
+                      label={t('Corpo padrão (JSON)')}
                       value={e.body}
                       onChange={(body) => setEndpoint(i, { body })}
                       onValidity={validity(`body-${i}`)}
@@ -462,16 +460,16 @@ export function ConnectorEditor(props: {
                       onValidity={validity(`schema-${i}`)}
                     />
                     <JsonField
-                      label="Exemplos de resposta (mock server)"
+                      label={t('Exemplos de resposta (mock server)')}
                       value={e.examples}
                       onChange={(examples) =>
                         setEndpoint(i, { examples: Array.isArray(examples) && examples.length ? (examples as Endpoint['examples']) : undefined })
                       }
                       onValidity={validity(`examples-${i}`)}
-                      hint='Lista de { "id", "name", "status", "headers"?, "body"?, "delayMs"? }. No Quick Request, "Salvar a resposta como exemplo do endpoint" cria um.'
+                      hint={t('Lista de { "id", "name", "status", "headers"?, "body"?, "delayMs"? }. No Quick Request, "Salvar a resposta como exemplo do endpoint" cria um.')}
                       rows={6}
                     />
-                    <ScriptsField scope="do endpoint" value={e.scripts} onChange={(scripts) => setEndpoint(i, { scripts })} />
+                    <ScriptsField scope={t('do endpoint')} value={e.scripts} onChange={(scripts) => setEndpoint(i, { scripts })} />
                   </div>
                 )}
               </li>
@@ -482,11 +480,11 @@ export function ConnectorEditor(props: {
         {error && (
           <ErrorNotice
             compact
-            title="O conector não foi salvo"
+            title={t('O conector não foi salvo')}
             code="SCHEMA_INVALID"
             message={error}
             location={source?.file}
-            hint="Corrija o que a mensagem aponta e salve de novo; nada foi gravado no arquivo."
+            hint={t('Corrija o que a mensagem aponta e salve de novo; nada foi gravado no arquivo.')}
           />
         )}
         <div className="flex items-center gap-2">
@@ -498,14 +496,14 @@ export function ConnectorEditor(props: {
           )}
           <span className="ml-auto" />
           <button type="button" className={cx(smallButton, 'shrink-0')} onClick={props.onCancel}>
-            Cancelar
+            {t('Cancelar')}
           </button>
           <button
             type="submit"
             disabled={saving || invalid.size > 0 || !draft.id || !draft.name}
             className={cx(buttonClass('primary', 'md'), 'shrink-0')}
           >
-            {props.connectorId ? 'Salvar conector' : 'Criar conector'}
+            {props.connectorId ? t('Salvar conector') : t('Criar conector')}
           </button>
         </div>
       </form>
@@ -535,7 +533,7 @@ function AuthEditor(props: {
   return (
     <div className="flex flex-col gap-3">
       <SelectField<AuthKind>
-        label="Autenticação"
+        label={t('Autenticação')}
         value={kind}
         options={AUTH_OPTIONS}
         onChange={(k) => {
@@ -552,13 +550,13 @@ function AuthEditor(props: {
       )}
       {auth?.type === 'apiKey' && (
         <div className="grid grid-cols-3 gap-3">
-          {field('name', 'Nome', 'X-Api-Key')}
-          {field('value', 'Valor', '{{API_KEY}}')}
+          {field('name', t('Nome'), 'X-Api-Key')}
+          {field('value', t('Valor'), '{{API_KEY}}')}
           <SelectField
-            label="Em"
+            label={t('Em')}
             value={auth.in ?? 'header'}
             options={[
-              { value: 'header', label: 'Header' },
+              { value: 'header', label: t('Header') },
               { value: 'query', label: 'Query' }
             ]}
             onChange={(v) => patch({ in: v })}
@@ -567,17 +565,17 @@ function AuthEditor(props: {
       )}
       {auth?.type === 'basic' && (
         <div className="grid grid-cols-2 gap-3">
-          {field('username', 'Usuário')}
+          {field('username', t('Usuário'))}
           {field('password', 'Senha', '{{PASSWORD}}')}
         </div>
       )}
       {auth?.type === 'oauth2' && <OAuth2Fields auth={auth} onChange={props.onChange} />}
       {(auth?.type === 'digest' || auth?.type === 'ntlm') && (
         <div className="grid grid-cols-2 gap-3">
-          {field('username', 'Usuário')}
+          {field('username', t('Usuário'))}
           {field('password', 'Senha', '{{PASSWORD}}')}
-          {auth.type === 'ntlm' && field('domain', 'Domínio', 'CORP')}
-          {auth.type === 'ntlm' && field('workstation', 'Estação')}
+          {auth.type === 'ntlm' && field('domain', t('Domínio'), 'CORP')}
+          {auth.type === 'ntlm' && field('workstation', t('Estação'))}
         </div>
       )}
       {auth?.type === 'awsSigV4' && (
@@ -585,8 +583,8 @@ function AuthEditor(props: {
           {field('accessKeyId', 'Access key id', '{{AWS_ACCESS_KEY_ID}}')}
           {field('secretAccessKey', 'Secret access key', '{{AWS_SECRET_ACCESS_KEY}}')}
           {field('sessionToken', 'Session token', '{{AWS_SESSION_TOKEN}}')}
-          {field('region', 'Região', 'us-east-1')}
-          {field('service', 'Serviço', 'execute-api')}
+          {field('region', t('Região'), 'us-east-1')}
+          {field('service', t('Serviço'), 'execute-api')}
         </div>
       )}
       {auth?.type === 'oauth1' && (
@@ -594,11 +592,11 @@ function AuthEditor(props: {
           {field('consumerKey', 'Consumer key')}
           {field('consumerSecret', 'Consumer secret', '{{CONSUMER_SECRET}}')}
           <SelectField
-            label="Assinatura"
+            label={t('Assinatura')}
             value={auth.signatureMethod ?? 'HMAC-SHA1'}
             options={[
-              { value: 'HMAC-SHA1', label: 'HMAC-SHA1' },
-              { value: 'HMAC-SHA256', label: 'HMAC-SHA256' },
+              { value: 'HMAC-SHA1', label: t('HMAC-SHA1') },
+              { value: 'HMAC-SHA256', label: t('HMAC-SHA256') },
               { value: 'PLAINTEXT', label: 'PLAINTEXT' }
             ]}
             onChange={(v) => patch({ signatureMethod: v })}
@@ -610,7 +608,7 @@ function AuthEditor(props: {
       )}
       {auth?.type === 'login' && (
         <JsonField
-          label="Login (request, token, expiresIn, ttlSeconds, inject)"
+          label={t('Login (request, token, expiresIn, ttlSeconds, inject)')}
           value={auth}
           rows={10}
           onValidity={props.onValidity}
@@ -618,12 +616,11 @@ function AuthEditor(props: {
             if (v && typeof v === 'object' && !Array.isArray(v))
               props.onChange({ ...(v as object), type: 'login' } as Auth)
           }}
-          hint="Segredos como {{VAR}} de um ambiente. Veja o schema do conector."
+          hint={t('Segredos como {{VAR}} de um ambiente. Veja o schema do conector.')}
         />
       )}
       <p className="text-[11px] text-muted">
-        Credenciais entram como {'{{VAR}}'} de um ambiente marcado como segredo: o arquivo do conector vai para o Git, e
-        o app recusa salvar valores literais.
+        {t('Credenciais entram como {text} de um ambiente marcado como segredo: o arquivo do conector vai para o Git, e o app recusa salvar valores literais.', { text: '{{VAR}}' })}
       </p>
     </div>
   )
@@ -645,29 +642,28 @@ function BodySchemaField(props: {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
-        <span className="text-xs text-muted">Campos do corpo (schema)</span>
+        <span className="text-xs text-muted">{t('Campos do corpo (schema)')}</span>
         <span className="flex-1" />
         <SegmentedControl<'visual' | 'json'>
-          label={`Edição do schema de ${props.endpointName}`}
+          label={t('Edição do schema de {endpointName}', { endpointName: props.endpointName })}
           size="xs"
           value={view}
           onChange={setView}
           options={[
-            { value: 'visual', label: 'Campos' },
-            { value: 'json', label: 'JSON Schema' }
+            { value: 'visual', label: t('Campos') },
+            { value: 'json', label: t('JSON Schema') }
           ]}
         />
       </div>
       {view === 'visual' && shared ? (
         <p className="rounded border border-border-subtle p-2 text-xs text-muted">
-          O corpo é o schema compartilhado <code className="font-mono text-fg">{shared}</code> (schemas/{shared}.schema.json), o mesmo em todos os
-          endpoints que o citam. Edite os campos pela documentação do endpoint no Catálogo, ou troque a citação no JSON Schema.
+          {tr('O corpo é o schema compartilhado {code} (schemas/{shared}.schema.json), o mesmo em todos os endpoints que o citam. Edite os campos pela documentação do endpoint no Catálogo, ou troque a citação no JSON Schema.', { code: <code className="font-mono text-fg">{shared}</code>, shared })}
         </p>
       ) : view === 'visual' ? (
-        <SchemaBuilder value={props.value} body={props.body} onChange={props.onChange} label={`Campos do corpo de ${props.endpointName}`} />
+        <SchemaBuilder value={props.value} body={props.body} onChange={props.onChange} label={t('Campos do corpo de {endpointName}', { endpointName: props.endpointName })} />
       ) : (
         <JsonField
-          label="bodySchema (JSON Schema)"
+          label={t('bodySchema (JSON Schema)')}
           value={props.value}
           onChange={(v) => props.onChange(v as Endpoint['bodySchema'])}
           onValidity={props.onValidity}
@@ -675,7 +671,7 @@ function BodySchemaField(props: {
         />
       )}
       <span className="text-[11px] text-muted">
-        Monta o formulário do Body no Quick Request e no Flow Studio, valida corpos e cenários e vira a tabela de campos da documentação.
+        {t('Monta o formulário do Body no Quick Request e no Flow Studio, valida corpos e cenários e vira a tabela de campos da documentação.')}
       </span>
     </div>
   )

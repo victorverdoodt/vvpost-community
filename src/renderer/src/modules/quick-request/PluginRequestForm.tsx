@@ -1,5 +1,6 @@
 import type { PluginContribution } from '@shared/ipc'
 import { PluginFieldInput } from '../flow-studio/PluginFields'
+import { t } from '../../i18n'
 
 const NO_OUTPUTS = new Map()
 
@@ -17,10 +18,9 @@ export default function PluginRequestForm({
   onChange(config: Record<string, unknown>): void
 }) {
   return (
-    <div role="group" aria-label={`Campos de ${contribution.title}`} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3">
+    <div role="group" aria-label={t('Campos de {title}', { title: contribution.title })} className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3">
       <p className="text-[11px] text-muted">
-        {contribution.description ?? contribution.title} · plugin {contribution.pluginName}. A baseUrl, os headers e a auth do conector escolhido
-        valem para o adapter; {'{{VAR}}'} do ambiente só é resolvido quando o plugin envia pelo host.
+        {t('{description} · plugin {pluginName}. A baseUrl, os headers e a auth do conector escolhido valem para o adapter; {text} do ambiente só é resolvido quando o plugin envia pelo host.', { description: contribution.description ?? contribution.title, pluginName: contribution.pluginName, text: '{{VAR}}' })}
       </p>
       {contribution.fields.map((field) => (
         <PluginFieldInput

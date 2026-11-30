@@ -73,10 +73,10 @@ export function statusTone(status: number): Tone {
 export type InheritanceKind = 'inherited' | 'overridden' | 'local' | 'missing'
 
 const inheritance: Record<InheritanceKind, { label: string; prep: string; tone: Tone; icon: string }> = {
-  inherited: { label: 'herdado', prep: 'de', tone: 'neutral', icon: '↧' },
-  overridden: { label: 'sobrescreve', prep: '', tone: 'warning', icon: '↻' },
+  inherited: { label: t('herdado'), prep: t('de', { ctx: 'herdado de' }), tone: 'neutral', icon: '↧' },
+  overridden: { label: t('sobrescreve'), prep: '', tone: 'warning', icon: '↻' },
   local: { label: t('definido aqui'), prep: '', tone: 'accent', icon: '•' },
-  missing: { label: 'ausente', prep: 'em', tone: 'danger', icon: '!' }
+  missing: { label: t('ausente'), prep: t('em', { ctx: 'ausente em' }), tone: 'danger', icon: '!' }
 }
 
 /**

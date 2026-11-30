@@ -52,7 +52,7 @@ export function TextEditMenu() {
       const text = window.getSelection()?.toString()
       if (text) {
         e.preventDefault()
-        open({ x: e.clientX, y: e.clientY }, 'Texto selecionado', [
+        open({ x: e.clientX, y: e.clientY }, t('Texto selecionado'), [
           {
             id: 'copy',
             label: t('Copiar'),

@@ -35,6 +35,7 @@ import { EndpointSchemaEditor } from './editor/EndpointSchemaEditor'
 import { openDocs } from '../docs/open'
 import { AiReviewBanner } from './AiReview'
 import { LintPanel } from './LintPanel'
+import { t, tr } from '../../i18n'
 
 type Tab = 'hierarchy' | 'docs' | 'edit'
 
@@ -107,11 +108,11 @@ export default function ConnectorsModule() {
   }
 
   // "Abrir o conector no Catálogo" (Quick Request, Git): seleciona o conector ou o endpoint.
-  useNavigation('catalog', (t) => {
+  useNavigation('catalog', (target) => {
     setCreating(false)
-    if (t.endpointId) selectEndpoint(t.connectorId, t.endpointId)
+    if (target.endpointId) selectEndpoint(target.connectorId, target.endpointId)
     else {
-      setSelectedId(t.connectorId)
+      setSelectedId(target.connectorId)
       setTab('hierarchy')
     }
   })
@@ -132,7 +133,7 @@ export default function ConnectorsModule() {
   })
   // Na paleta: as ações do conector selecionado.
   useMenuCommands(
-    'Catálogo',
+    t('Catálogo'),
     selected && !creating ? menus.connectorEntries(selected).map((e) => (e && typeof e === 'object' && !('type' in e) ? { ...e, label: `${selected.name}: ${e.label}` } : e)) : []
   )
 
@@ -143,7 +144,7 @@ export default function ConnectorsModule() {
           {!registry ? (
             <>
               <Button size="sm" icon={<FolderOpen size={14} aria-hidden />} onClick={open}>
-                Abrir workspace…
+                {t('Abrir workspace…')}
               </Button>
               {result && !result.ok && <span className="text-danger">{result.message}</span>}
             </>
@@ -151,17 +152,17 @@ export default function ConnectorsModule() {
             <>
               <Network size={14} className="text-accent" aria-hidden />
               <span>
-                {registry.connectors.length} {registry.connectors.length === 1 ? 'conector' : 'conectores'}
+                {registry.connectors.length} {registry.connectors.length === 1 ? t('conector') : t('conectores')}
               </span>
               {registry.issues.length > 0 && (
                 <Badge tone="warning">
                   <TriangleAlert size={11} aria-hidden />
-                  {registry.issues.length} {registry.issues.length === 1 ? 'aviso' : 'avisos'}
+                  {registry.issues.length} {registry.issues.length === 1 ? t('aviso') : t('avisos')}
                 </Badge>
               )}
               <span className="flex-1" />
               <Button size="sm" icon={<BookOpen size={14} aria-hidden />} onClick={() => openDocs({ kind: 'project' })}>
-                Documentação do projeto
+                {t('Documentação do projeto')}
               </Button>
               <Button
                 size="sm"
@@ -169,9 +170,9 @@ export default function ConnectorsModule() {
                 icon={<Plus size={14} aria-hidden />}
                 onClick={() => setCreating(true)}
               >
-                Novo conector
+                {t('Novo conector')}
               </Button>
-              <IconButton label="Recarregar" onClick={reload}>
+              <IconButton label={t('Recarregar')} onClick={reload}>
                 <RefreshCw size={14} aria-hidden />
               </IconButton>
             </>
@@ -205,41 +206,41 @@ export default function ConnectorsModule() {
         ) : !registry ? (
           <EmptyState
             icon={<Network size={20} aria-hidden />}
-            title="Nenhum workspace aberto"
-            description="Abra o workspace para ver o catálogo de conectores e a documentação de cada um."
+            title={t('Nenhum workspace aberto')}
+            description={t('Abra o workspace para ver o catálogo de conectores e a documentação de cada um.')}
           />
         ) : registry.connectors.length === 0 ? (
           <EmptyState
             icon={<Network size={20} aria-hidden />}
-            title="Nenhum conector no workspace"
-            description="Conectores são arquivos *.connector.vvpost.json; importe do Postman ou crie um."
+            title={t('Nenhum conector no workspace')}
+            description={t('Conectores são arquivos *.connector.vvpost.json; importe do Postman ou crie um.')}
           />
         ) : (
           <div className="flex min-h-0 flex-1">
             <DockablePane
               as="nav"
               id="catalog.tree"
-              title="Conectores"
-              dockLabel="a hierarquia de conectores"
+              title={t('Conectores')}
+              dockLabel={t('a hierarquia de conectores')}
               inspector="connectors"
-              label="Largura da hierarquia de conectores"
+              label={t('Largura da hierarquia de conectores')}
               defaultSize={256}
               min={180}
               max={560}
               className="flex flex-col gap-2 overflow-auto border-r border-border-subtle p-2 text-xs"
-              aria-label="Hierarquia de conectores"
+              aria-label={t('Hierarquia de conectores')}
             >
               <input
                 type="search"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                placeholder="Filtrar conectores e endpoints"
-                aria-label="Filtrar conectores e endpoints"
+                placeholder={t('Filtrar conectores e endpoints')}
+                aria-label={t('Filtrar conectores e endpoints')}
                 className="h-7 border px-2"
               />
               <ConnectorTree
                 connectors={registry.connectors}
-                projectName={registry.dir.split(/[\\/]/).filter(Boolean).pop() ?? 'Projeto'}
+                projectName={registry.dir.split(/[\\/]/).filter(Boolean).pop() ?? t('Projeto')}
                 dir={registry.dir}
                 filter={filter}
                 selectedId={selected?.id ?? ''}
@@ -249,16 +250,16 @@ export default function ConnectorsModule() {
               />
             </DockablePane>
             {selected && (
-              <section className="flex min-w-0 flex-1 flex-col" aria-label={`Conector ${selected.name}`}>
+              <section className="flex min-w-0 flex-1 flex-col" aria-label={t('Conector {name}', { name: selected.name })}>
                 <ConnectorHeader connector={selected} byId={byId} onSelect={setSelectedId} />
                 <Tabs
-                  label="Visões do conector"
+                  label={t('Visões do conector')}
                   value={tab}
                   onChange={setTab}
                   tabs={[
-                    { id: 'hierarchy', label: 'Herança' },
-                    { id: 'docs', label: 'Documentação' },
-                    { id: 'edit', label: 'Editar' }
+                    { id: 'hierarchy', label: t('Herança') },
+                    { id: 'docs', label: t('Documentação') },
+                    { id: 'edit', label: t('Editar') }
                   ]}
                 />
                 <div className="min-h-0 flex-1 overflow-auto p-4">
@@ -295,11 +296,11 @@ export default function ConnectorsModule() {
           </div>
         )}
       </div>
-      <InspectorPanel id="connectors" title="Inspector">
+      <InspectorPanel id="connectors" title={t('Inspector')}>
         {selected ? (
           <ConnectorInspector connector={selected} byId={byId} onSelect={setSelectedId} />
         ) : (
-          <EmptyState title="Nenhum conector selecionado" />
+          <EmptyState title={t('Nenhum conector selecionado')} />
         )}
         {registry && (
           <LintPanel
@@ -315,7 +316,7 @@ export default function ConnectorsModule() {
           />
         )}
         {registry && registry.issues.length > 0 && (
-          <InspectorSection title="Avisos do workspace" count={registry.issues.length}>
+          <InspectorSection title={t('Avisos do workspace')} count={registry.issues.length}>
             <div className="flex flex-col gap-1.5 text-xs">
               {registry.issues.map((i, n) => (
                 <p key={n} className="text-warning">
@@ -340,28 +341,28 @@ function ConnectorInspector(props: {
   const { connector: c, byId } = props
   return (
     <>
-      <InspectorSection title="Conector">
-        <Field label="Id">
+      <InspectorSection title={t('Conector')}>
+        <Field label={t('Id')}>
           <span className="font-mono">{c.id}</span>
         </Field>
-        <Field label="Versão">
+        <Field label={t('Versão')}>
           <span className="font-mono">v{c.version}</span>
         </Field>
-        <Field label="Arquivo">
+        <Field label={t('Arquivo')}>
           <span className="font-mono" title={c.file}>
             {c.file}
           </span>
         </Field>
-        <Field label="Herda de">{c.extends ? (byId.get(c.extends)?.name ?? c.extends) : 'nenhum (raiz)'}</Field>
+        <Field label={t('Herda de')}>{c.extends ? (byId.get(c.extends)?.name ?? c.extends) : t('nenhum (raiz)')}</Field>
         {c.error && (
-          <Field label="Herança">
-            <Badge tone="danger">quebrada</Badge>
+          <Field label={t('Herança')}>
+            <Badge tone="danger">{t('quebrada')}</Badge>
           </Field>
         )}
       </InspectorSection>
-      <InspectorSection title="Filhos" count={c.children.length}>
+      <InspectorSection title={t('Filhos')} count={c.children.length}>
         {c.children.length === 0 ? (
-          <p className="text-xs text-muted">Nenhum conector herda deste.</p>
+          <p className="text-xs text-muted">{t('Nenhum conector herda deste.')}</p>
         ) : (
           <div className="flex flex-col gap-0.5 text-xs">
             {c.children.map((id) => (
@@ -377,9 +378,9 @@ function ConnectorInspector(props: {
           </div>
         )}
       </InspectorSection>
-      <InspectorSection title="Endpoints" count={c.endpoints.length}>
+      <InspectorSection title={t('Endpoints')} count={c.endpoints.length}>
         {c.endpoints.length === 0 ? (
-          <p className="text-xs text-muted">Este conector não declara endpoints.</p>
+          <p className="text-xs text-muted">{t('Este conector não declara endpoints.')}</p>
         ) : (
           <div className="flex flex-col gap-1 text-xs">
             {c.endpoints.map((e) => (
@@ -478,7 +479,7 @@ function ConnectorTree(props: {
   }
 
   const renderEndpoints = (c: RegistryConnector, depth: number) => (
-    <ul aria-label={`Endpoints de ${c.name}`}>
+    <ul aria-label={t('Endpoints de {name}', { name: c.name })}>
       {c.endpoints.filter(endpointMatches).map((e) => {
         const key = `e:${c.id}/${e.id}`
         return (
@@ -497,13 +498,13 @@ function ConnectorTree(props: {
               </button>
             </div>
             {isOpen(key) && e.scenarios.length > 0 && (
-              <ul aria-label={`Requests de ${e.name}`}>
+              <ul aria-label={t('Requests de {name}', { name: e.name })}>
                 {e.scenarios.map((s) => (
                   <li key={s.id} style={indent(depth + 1)}>
                     <button
                       type="button"
                       onClick={() => props.onSelectEndpoint(c.id, e.id)}
-                      {...ctx.bind(`Request ${s.name}`, () => menus.scenarioEntries(c, e, s))}
+                      {...ctx.bind(t('Request {name}', { name: s.name }), () => menus.scenarioEntries(c, e, s))}
                       className={cx(row, 'text-muted hover:bg-elevated hover:text-fg')}
                     >
                       <span className="w-4 shrink-0" aria-hidden />
@@ -531,7 +532,7 @@ function ConnectorTree(props: {
           <button
             type="button"
             onClick={() => onSelect(c.id)}
-            {...rowProps(c.endpoints.length ? key : null, `Conector ${c.name}`, () => menus.connectorEntries(c))}
+            {...rowProps(c.endpoints.length ? key : null, t('Conector {name}', { name: c.name }), () => menus.connectorEntries(c))}
             aria-current={c.id === selectedId ? 'true' : undefined}
             className={cx(row, c.id === selectedId ? 'bg-accent/15 text-fg' : 'text-muted hover:bg-elevated hover:text-fg')}
           >
@@ -543,12 +544,12 @@ ${c.id}`}>
             </span>
             {c.error && (
               <Badge tone="danger" title={c.error}>
-                erro
+                {t('erro')}
               </Badge>
             )}
             <span
               className={cx('ml-auto shrink-0', c.id === selectedId ? 'text-muted' : 'text-faint')}
-              title={`${c.endpoints.length} endpoints`}
+              title={t('{n} endpoint', { n: c.endpoints.length, plural: '{n} endpoints' })}
             >
               {c.endpoints.length}
             </span>
@@ -564,8 +565,8 @@ ${c.id}`}>
       <button
         type="button"
         onClick={() => openDocs({ kind: 'project' })}
-        {...ctx.bind(`Projeto ${props.projectName}`, () => menus.projectEntries(props.dir))}
-        title="Gerar documentação do projeto (botão direito em qualquer nível para mais)"
+        {...ctx.bind(t('Projeto {projectName}', { projectName: props.projectName }), () => menus.projectEntries(props.dir))}
+        title={t('Gerar documentação do projeto (botão direito em qualquer nível para mais)')}
         className={cx(row, 'pl-1 font-medium text-fg hover:bg-elevated')}
       >
         <FolderTree size={14} className="shrink-0 text-accent" aria-hidden />
@@ -594,18 +595,18 @@ function ConnectorHeader(props: {
             <Button
               size="sm"
               icon={<RefreshCw size={14} aria-hidden />}
-              title={`Lê de novo ${c.source.location}${c.source.version ? ` (importada na versão ${c.source.version})` : ''} e mostra o que mudou antes de gravar`}
+              title={c.source.version ? t('Lê de novo {location} (importada na versão {version}) e mostra o que mudou antes de gravar', { location: c.source.location, version: c.source.version }) : t('Lê de novo {location} e mostra o que mudou antes de gravar', { location: c.source.location })}
               onClick={() => navigate({ module: 'import-export', reimportConnectorId: c.id })}
             >
-              Reimportar a spec
+              {t('Reimportar a spec')}
             </Button>
           )}
           <Button size="sm" icon={<BookOpen size={14} aria-hidden />} onClick={() => openDocs({ kind: 'connector', connectorId: c.id })}>
-            Gerar documentação
+            {t('Gerar documentação')}
           </Button>
         </span>
       </div>
-      <nav className="flex flex-wrap items-center gap-1 text-xs text-muted" aria-label="Cadeia de herança">
+      <nav className="flex flex-wrap items-center gap-1 text-xs text-muted" aria-label={t('Cadeia de herança')}>
         {c.chain.map((id, i) => (
           <span key={id} className="flex items-center gap-1">
             {i > 0 && <span className="text-faint">→</span>}
@@ -619,7 +620,7 @@ function ConnectorHeader(props: {
           </span>
         ))}
       </nav>
-      {c.error && <p className="text-xs text-danger">Herança quebrada: {c.error}</p>}
+      {c.error && <p className="text-xs text-danger">{t('Herança quebrada: {error}', { error: c.error })}</p>}
     </header>
   )
 }
@@ -645,10 +646,10 @@ function HierarchyView({
           <button
             type="button"
             className="text-[11px] text-cyan hover:underline"
-            aria-label={`Ir à definição de ${label} em ${name(from)}`}
+            aria-label={t('Ir à definição de {label} em {connector}', { label, connector: name(from) })}
             onClick={() => onGoTo(from, field)}
           >
-            Ir à definição
+            {t('Ir à definição')}
           </button>
         )}
       </span>
@@ -657,32 +658,32 @@ function HierarchyView({
 
   return (
     <div className="flex flex-col gap-4">
-      <MermaidDiagram source={c.diagrams.hierarchy} label={`Hierarquia de ${c.name}`} />
+      <MermaidDiagram source={c.diagrams.hierarchy} label={t('Hierarquia de {name}', { name: c.name })} />
       {r ? (
-        <table className={table.root} aria-label="Configuração efetiva">
+        <table className={table.root} aria-label={t('Configuração efetiva')}>
           <thead className={table.head}>
             <tr>
-              <th className={`${table.th} w-32`}>Campo</th>
-              <th className={table.th}>Valor efetivo</th>
-              <th className={`${table.th} w-64`}>Origem</th>
+              <th className={`${table.th} w-32`}>{t('Campo')}</th>
+              <th className={table.th}>{t('Valor efetivo')}</th>
+              <th className={`${table.th} w-64`}>{t('Origem')}</th>
             </tr>
           </thead>
           <tbody>
-            <Row label="URL base">
+            <Row label={t('URL base')}>
               {r.baseUrl ? (
                 <code>{r.baseUrl.value}</code>
               ) : (
-                <span className="text-muted">nenhum conector da cadeia define</span>
+                <span className="text-muted">{t('nenhum conector da cadeia define')}</span>
               )}
               {r.baseUrl && origin(r.baseUrl.from, 'baseUrl', 'URL base')}
             </Row>
             <Row label="basePath">
               {r.basePath ? <code>{r.basePath}</code> : <span className="text-muted">—</span>}
-              {c.own.basePath ? <Badge tone="accent">soma {c.own.basePath}</Badge> : <span />}
+              {c.own.basePath ? <Badge tone="accent">{t('soma {path}', { path: c.own.basePath })}</Badge> : <span />}
             </Row>
             {r.headers.length === 0 ? (
               <Row label="Headers">
-                <span className="text-muted">nenhum</span>
+                <span className="text-muted">{t('nenhum')}</span>
                 <span />
               </Row>
             ) : (
@@ -707,20 +708,20 @@ function HierarchyView({
               ))
             )}
             <Row label="Auth">
-              {r.auth ? r.auth.summary : r.authDisabledBy ? 'Desligada' : <span className="text-muted">nenhuma</span>}
+              {r.auth ? r.auth.summary : r.authDisabledBy ? t('Desligada') : <span className="text-muted">{t('nenhuma')}</span>}
               {r.auth ? origin(r.auth.from, 'auth', 'Auth') : r.authDisabledBy ? origin(r.authDisabledBy, 'auth', 'Auth') : <span />}
             </Row>
             <Row label="mTLS">
-              {r.tlsFrom ? 'Certificado de cliente' : <span className="text-muted">nenhum</span>}
+              {r.tlsFrom ? t('Certificado de cliente') : <span className="text-muted">{t('nenhum')}</span>}
               {r.tlsFrom ? origin(r.tlsFrom, 'tls', 'mTLS') : <span />}
             </Row>
           </tbody>
         </table>
       ) : (
-        <p className="text-xs text-muted">Corrija o extends para ver a configuração efetiva.</p>
+        <p className="text-xs text-muted">{t('Corrija o extends para ver a configuração efetiva.')}</p>
       )}
       <p className="text-xs text-muted">
-        O filho sobrescreve headers pelo nome e troca auth e mTLS inteiros; o basePath acumula.
+        {t('O filho sobrescreve headers pelo nome e troca auth e mTLS inteiros; o basePath acumula.')}
       </p>
     </div>
   )
@@ -728,26 +729,24 @@ function HierarchyView({
 
 function DocsView({ connector: c, onChanged }: { connector: RegistryConnector; onChanged: () => void }) {
   return (
-    <article className="flex flex-col gap-5" aria-label={`Documentação de ${c.name}`}>
+    <article className="flex flex-col gap-5" aria-label={t('Documentação de {name}', { name: c.name })}>
       {c.description && <Markdown source={c.description} />}
       {c.docs ? (
         c.docs.overview && <Markdown source={c.docs.overview} />
       ) : (
         <p className="text-xs text-muted">
-          Sem documentação escrita. Crie{' '}
-          <code>{c.file.replace(/\.connector\.vvpost\.json$/, '.connector.vvpost.md')}</code> ao lado do conector:
-          Markdown com blocos ```mermaid, e um título terminado em {'{#id-do-endpoint}'} abre a seção daquele endpoint.
+          {tr('Sem documentação escrita. Crie {code} ao lado do conector: Markdown com blocos ```mermaid, e um título terminado em {x} abre a seção daquele endpoint.', { code: <code>{c.file.replace(/\.connector\.vvpost\.json$/, '.connector.vvpost.md')}</code>, x: '{#id-do-endpoint}' })}
         </p>
       )}
       {c.diagrams.auth && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold">Autenticação</h3>
-          <MermaidDiagram source={c.diagrams.auth} label={`Fluxo de autenticação de ${c.name}`} />
+          <h3 className="text-[13px] font-semibold">{t('Autenticação')}</h3>
+          <MermaidDiagram source={c.diagrams.auth} label={t('Fluxo de autenticação de {name}', { name: c.name })} />
         </section>
       )}
       <section className="flex flex-col gap-3">
-        <h3 className="text-[13px] font-semibold">Endpoints</h3>
-        {c.endpoints.length === 0 && <p className="text-xs text-muted">Este conector não declara endpoints.</p>}
+        <h3 className="text-[13px] font-semibold">{t('Endpoints')}</h3>
+        {c.endpoints.length === 0 && <p className="text-xs text-muted">{t('Este conector não declara endpoints.')}</p>}
         {c.endpoints.map((e) => (
           <EndpointDoc key={e.id} connectorId={c.id} endpoint={e} onChanged={onChanged} />
         ))}
@@ -762,7 +761,7 @@ function EndpointDoc({ connectorId, endpoint: e, onChanged }: { connectorId: str
   return (
     <section
       className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-panel p-3"
-      aria-label={`Endpoint ${e.name}`}
+      aria-label={t('Endpoint {name}', { name: e.name })}
       id={`endpoint-${e.id}`}
     >
       <div className="flex flex-wrap items-baseline gap-x-3">
@@ -773,12 +772,12 @@ function EndpointDoc({ connectorId, endpoint: e, onChanged }: { connectorId: str
           <Badge tone={failing.length ? 'warning' : 'success'} className="ml-auto">
             {failing.length ? <TriangleAlert size={11} aria-hidden /> : <Check size={11} aria-hidden />}
             {failing.length
-              ? `${failing.length} ${failing.length === 1 ? 'corpo fora' : 'corpos fora'} do schema`
-              : 'corpos de acordo com o schema'}
+              ? t('{n} corpo fora do schema', { n: failing.length, plural: '{n} corpos fora do schema' })
+              : t('corpos de acordo com o schema')}
           </Badge>
         )}
         <IconButton
-          label={`Gerar documentação de ${e.name}`}
+          label={t('Gerar documentação de {name}', { name: e.name })}
           className={cx('self-center', !e.bodySchema && 'ml-auto')}
           onClick={() => openDocs({ kind: 'endpoint', connectorId, endpointId: e.id })}
         >
@@ -812,18 +811,18 @@ function EndpointDoc({ connectorId, endpoint: e, onChanged }: { connectorId: str
         e.method !== 'GET' &&
         e.method !== 'HEAD' && (
           <Button size="sm" variant="secondary" className="self-start" onClick={() => setEditingFields(true)}>
-            {e.bodySchema ? 'Editar os campos do corpo' : 'Definir os campos do corpo'}
+            {e.bodySchema ? t('Editar os campos do corpo') : t('Definir os campos do corpo')}
           </Button>
         )
       )}
       {!editingFields && e.fields.length > 0 && (
-        <table className={table.root} aria-label={`Campos do corpo de ${e.name}`}>
+        <table className={table.root} aria-label={t('Campos do corpo de {name}', { name: e.name })}>
           <thead className={table.head}>
             <tr>
-              <th className={table.th}>Campo</th>
-              <th className={table.th}>Tipo</th>
-              <th className={table.th}>Obrigatório</th>
-              <th className={table.th}>Descrição</th>
+              <th className={table.th}>{t('Campo')}</th>
+              <th className={table.th}>{t('Tipo')}</th>
+              <th className={table.th}>{t('Obrigatório')}</th>
+              <th className={table.th}>{t('Descrição')}</th>
             </tr>
           </thead>
           <tbody>
@@ -831,7 +830,7 @@ function EndpointDoc({ connectorId, endpoint: e, onChanged }: { connectorId: str
               <tr key={f.path} className={table.row}>
                 <td className={`${table.td} font-mono`}>{f.path}</td>
                 <td className={`${table.td} font-mono text-muted`}>{f.values ? f.values.join(' | ') : f.type}</td>
-                <td className={table.td}>{f.required ? 'sim' : ''}</td>
+                <td className={table.td}>{f.required ? t('sim') : ''}</td>
                 <td className={table.td}>{f.description}</td>
               </tr>
             ))}
@@ -839,14 +838,14 @@ function EndpointDoc({ connectorId, endpoint: e, onChanged }: { connectorId: str
         </table>
       )}
       {e.checks.length > 0 && (
-        <ul className="flex flex-col gap-1 text-xs" aria-label={`Validação dos corpos de ${e.name}`}>
+        <ul className="flex flex-col gap-1 text-xs" aria-label={t('Validação dos corpos de {name}', { name: e.name })}>
           {e.checks.map((k) => (
             <li key={k.source}>
               <span className={cx('inline-flex align-[-2px]', k.issues.length ? 'text-warning' : 'text-success')}>
                 {k.issues.length ? (
-                  <X size={12} aria-label="fora do schema" />
+                  <X size={12} aria-label={t('fora do schema')} />
                 ) : (
-                  <Check size={12} aria-label="de acordo" />
+                  <Check size={12} aria-label={t('de acordo')} />
                 )}
               </span>{' '}
               {k.label}
@@ -855,26 +854,24 @@ function EndpointDoc({ connectorId, endpoint: e, onChanged }: { connectorId: str
           ))}
           {failing.some((k) => k.source !== 'body') && (
             <li className="text-muted">
-              Cenários de erro costumam mandar corpo inválido de propósito: aqui é aviso, não falha.
+              {t('Cenários de erro costumam mandar corpo inválido de propósito: aqui é aviso, não falha.')}
             </li>
           )}
         </ul>
       )}
       {e.exampleChecks && (
-        <ul className="flex flex-col gap-1 text-xs" aria-label={`Exemplos de resposta de ${e.name}`}>
+        <ul className="flex flex-col gap-1 text-xs" aria-label={t('Exemplos de resposta de {name}', { name: e.name })}>
           {e.exampleChecks.map((k) => (
             <li key={k.id}>
-              <span className={cx('inline-flex align-[-2px]', k.issues.length ? 'text-danger' : 'text-success')}>
-                {k.issues.length ? <X size={12} aria-label="fora do schema" /> : <Check size={12} aria-label="de acordo" />}
-              </span>{' '}
-              Exemplo {k.status}: {k.name}
-              {k.issues.length > 0 && (
+              {tr('{span} Exemplo {status}: {name}{x}', { span: <span className={cx('inline-flex align-[-2px]', k.issues.length ? 'text-danger' : 'text-success')}>
+                {k.issues.length ? <X size={12} aria-label={t('fora do schema')} /> : <Check size={12} aria-label={t('de acordo')} />}
+              </span>, status: k.status, name: k.name, x: k.issues.length > 0 && (
                 <>
                   {' '}
-                  <span className="text-muted">fora do schema dele; o vvpost validate reprova</span>
+                  <span className="text-muted">{t('fora do schema dele; o vvpost validate reprova')}</span>
                   <IssueList issues={k.issues} />
                 </>
-              )}
+              ) })}
             </li>
           ))}
         </ul>
@@ -890,11 +887,11 @@ function BodyTester({ connectorId, endpoint }: { connectorId: string; endpoint: 
   const [result, setResult] = useState<BodyValidation | null>(null)
   return (
     <details className="text-xs">
-      <summary className="cursor-pointer text-muted hover:text-fg">Validar um corpo com o schema</summary>
+      <summary className="cursor-pointer text-muted hover:text-fg">{t('Validar um corpo com o schema')}</summary>
       <div className="mt-2 flex flex-col gap-2">
         <div className="flex h-36 overflow-hidden rounded-[var(--radius-control)] border border-border">
           <CodeEditor
-            ariaLabel={`Corpo para validar em ${endpoint.name}`}
+            ariaLabel={t('Corpo para validar em {name}', { name: endpoint.name })}
             language="json"
             value={body}
             onChange={(v) => {
@@ -909,12 +906,12 @@ function BodyTester({ connectorId, endpoint }: { connectorId: string; endpoint: 
             variant="primary"
             onClick={() => void window.vvpost.validateEndpointBody(connectorId, endpoint.id, body).then(setResult)}
           >
-            Validar
+            {t('Validar')}
           </Button>
           {result &&
             (result.ok ? (
               <span className="text-success" role="status">
-                Corpo válido para o schema.
+                {t('Corpo válido para o schema.')}
               </span>
             ) : 'message' in result ? (
               <span className="text-danger" role="status">
@@ -922,7 +919,7 @@ function BodyTester({ connectorId, endpoint }: { connectorId: string; endpoint: 
               </span>
             ) : (
               <div role="status" className="text-warning">
-                {result.issues.length} {result.issues.length === 1 ? 'problema' : 'problemas'}
+                {result.issues.length} {result.issues.length === 1 ? t('problema') : t('problemas')}
                 <IssueList issues={result.issues} />
               </div>
             ))}
