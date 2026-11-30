@@ -8,6 +8,7 @@ import type { HttpDispatcher } from '../http/dispatcher'
 import type { FlowPluginRunner } from '../plugins/manager'
 import { ExpressionError } from './expressions'
 import { runPluginNode } from './plugin-node'
+import { t } from '../i18n'
 
 /**
  * Protocolo de plugin fora do Flow Studio (Quick Request e cenários): a chamada passa pelo
@@ -119,14 +120,14 @@ export async function runAdapterRequest(input: AdapterRequestInput, ctx: Adapter
     )
   } catch (err) {
     if (err instanceof ConfigError || err instanceof ExpressionError) result = fail('CONFIG_ERROR', err.message)
-    else if (ctx.signal?.aborted) result = fail('ABORTED', 'execução cancelada')
+    else if (ctx.signal?.aborted) result = fail('ABORTED', t('execução cancelada'))
     else throw err
   }
 
   const plugin = { adapter: input.adapter, ...(result.logs && { logs: result.logs }) }
   const auth = result.auth && { auth: result.auth }
   if (result.status !== 'success' || !result.output) {
-    const error = result.error ?? { code: 'PLUGIN_ERROR' as const, message: 'o adapter não devolveu resultado' }
+    const error = result.error ?? { code: 'PLUGIN_ERROR' as const, message: t('o adapter não devolveu resultado') }
     const code = ctx.signal?.aborted ? 'ABORTED' : toHttpCode(error.code)
     return { ok: false, error: { code, message: error.message }, timings: { totalMs: result.durationMs }, plugin, ...auth }
   }

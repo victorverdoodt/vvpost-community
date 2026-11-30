@@ -4,6 +4,7 @@ import type { LoadedWorkspace } from './connectors/workspace'
 import type { FlowPluginRunner } from './plugins/manager'
 import type { HttpDispatcher } from './http/dispatcher'
 import type { RequestGuard } from './policy/request-policy'
+import { t } from './i18n'
 
 /**
  * Execução de cenários e fluxos a partir de um workspace já lido, dividida pelos
@@ -104,7 +105,7 @@ export async function runFlowWith(
     ...(ctx.onEvent && { onEvent: ctx.onEvent }),
     ...(plugins && { plugins }),
     ...(ctx.guard && { guard: ctx.guard }),
-    ...(webhooks instanceof Error ? { webhooksError: `o servidor de webhooks não ligou: ${webhooks.message}` } : webhooks && { webhooks }),
+    ...(webhooks instanceof Error ? { webhooksError: t('o servidor de webhooks não ligou: {message}', { message: webhooks.message }) } : webhooks && { webhooks }),
     ...(ctx.webhookSince !== undefined && { webhookSince: ctx.webhookSince })
   })
 }

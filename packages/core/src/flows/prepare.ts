@@ -1,6 +1,7 @@
 import type { Flow } from '@vvpost/schemas'
 import type { FlowRunReport, HttpRequestInput, HttpResult, PrepareUsage } from '../types'
 import { ExpressionError, Substitutions, type NodeOutput, type NodesTree } from './expressions'
+import { t } from '../i18n'
 
 /**
  * Fluxo de preparação no Quick Request: um fluxo de login, de token ou de
@@ -25,7 +26,7 @@ export function prepareUsage(flow: Pick<Flow, 'id' | 'name'>, report: FlowRunRep
     durationMs: report.durationMs,
     nodes: report.results.filter((r) => r.status === 'success').map((r) => r.name),
     ...(failed && {
-      failed: { nodeId: failed.nodeId, name: failed.name, code: failed.error?.code ?? 'FLOW_ERROR', message: failed.error?.message ?? 'falhou' }
+      failed: { nodeId: failed.nodeId, name: failed.name, code: failed.error?.code ?? 'FLOW_ERROR', message: failed.error?.message ?? t('falhou') }
     })
   }
 }
@@ -66,14 +67,14 @@ export async function prepareRequest(
   flow: Flow | undefined,
   run: (flow: Flow) => Promise<FlowRunReport>
 ): Promise<Preparation> {
-  if (!flow) return { ok: false, result: failure('CONFIG_ERROR', `o fluxo de preparação "${input.prepareFlowId}" não existe no workspace`) }
+  if (!flow) return { ok: false, result: failure('CONFIG_ERROR', t('o fluxo de preparação "{prepareFlowId}" não existe no workspace', { prepareFlowId: input.prepareFlowId })) }
   const report = await run(flow)
   const prepare = prepareUsage(flow, report)
-  if (report.outcome === 'canceled') return { ok: false, result: failure('ABORTED', 'Requisição cancelada', prepare) }
-  if (report.error) return { ok: false, result: failure('PREPARE_FAILED', `preparação ${flow.name}: ${report.error}`, prepare) }
+  if (report.outcome === 'canceled') return { ok: false, result: failure('ABORTED', t('Requisição cancelada'), prepare) }
+  if (report.error) return { ok: false, result: failure('PREPARE_FAILED', t('preparação {flow}: {error}', { flow: flow.name, error: report.error }), prepare) }
   if (prepare.failed) {
     const { name, message } = prepare.failed
-    return { ok: false, result: failure('PREPARE_FAILED', `preparação ${flow.name}: o nó ${name} falhou (${message})`, prepare) }
+    return { ok: false, result: failure('PREPARE_FAILED', t('preparação {name}: o nó {name2} falhou ({message})', { name: flow.name, name2: name, message }), prepare) }
   }
   try {
     return { ok: true, ...applyPreparation(input, preparationNodes(report)), prepare }

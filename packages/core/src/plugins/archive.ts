@@ -1,6 +1,7 @@
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import { crc32, deflateRawSync, gunzipSync, inflateRawSync } from 'node:zlib'
+import { t } from '../i18n'
 
 /**
  * Leitura e escrita dos pacotes de plugin: .zip (stored e deflate, sem zip64 nem
@@ -25,10 +26,10 @@ export interface ArchiveEntry {
 /** Caminho de uma entrada, normalizado, ou erro se ele tentar sair da pasta. */
 export function safeEntryPath(name: string): string | null {
   const normalized = name.replace(/\\/g, '/')
-  if (normalized.includes('\0')) throw new ArchiveError(`caminho inválido no pacote: ${JSON.stringify(name)}`)
-  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized)) throw new ArchiveError(`caminho absoluto no pacote: ${name}`)
+  if (normalized.includes('\0')) throw new ArchiveError(t('caminho inválido no pacote: {x1}', { x1: JSON.stringify(name) }))
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized)) throw new ArchiveError(t('caminho absoluto no pacote: {name}', { name }))
   const parts = normalized.split('/').filter((p) => p !== '' && p !== '.')
-  if (parts.some((p) => p === '..')) throw new ArchiveError(`caminho com ".." no pacote: ${name}`)
+  if (parts.some((p) => p === '..')) throw new ArchiveError(t('caminho com ".." no pacote: {name}', { name }))
   return parts.length ? parts.join('/') : null
 }
 
@@ -41,18 +42,18 @@ function readZip(buf: Buffer, limits: ArchiveLimits): ArchiveEntry[] {
       break
     }
   }
-  if (eocd < 0) throw new ArchiveError('.zip sem o diretório central (arquivo cortado?)')
+  if (eocd < 0) throw new ArchiveError(t('.zip sem o diretório central (arquivo cortado?)'))
   const count = buf.readUInt16LE(eocd + 10)
   const cdSize = buf.readUInt32LE(eocd + 12)
   const cdOffset = buf.readUInt32LE(eocd + 16)
-  if (count === 0xffff || cdOffset === 0xffffffff || cdSize === 0xffffffff) throw new ArchiveError('.zip64 não é aceito')
-  if (count > limits.maxFiles) throw new ArchiveError(`o pacote passa de ${limits.maxFiles} arquivos`)
-  if (cdOffset + cdSize > eocd) throw new ArchiveError('.zip com o diretório central inválido')
+  if (count === 0xffff || cdOffset === 0xffffffff || cdSize === 0xffffffff) throw new ArchiveError(t('.zip64 não é aceito'))
+  if (count > limits.maxFiles) throw new ArchiveError(t('o pacote passa de {maxFiles} arquivos', { maxFiles: limits.maxFiles }))
+  if (cdOffset + cdSize > eocd) throw new ArchiveError(t('.zip com o diretório central inválido'))
   const entries: ArchiveEntry[] = []
   let total = 0
   let pos = cdOffset
   for (let n = 0; n < count; n++) {
-    if (pos + 46 > buf.length || buf.readUInt32LE(pos) !== 0x02014b50) throw new ArchiveError('.zip com o diretório central inválido')
+    if (pos + 46 > buf.length || buf.readUInt32LE(pos) !== 0x02014b50) throw new ArchiveError(t('.zip com o diretório central inválido'))
     const flags = buf.readUInt16LE(pos + 8)
     const method = buf.readUInt16LE(pos + 10)
     const crc = buf.readUInt32LE(pos + 16)
@@ -66,20 +67,20 @@ function readZip(buf: Buffer, limits: ArchiveLimits): ArchiveEntry[] {
     const localOffset = buf.readUInt32LE(pos + 42)
     const name = buf.toString('utf8', pos + 46, pos + 46 + nameLen)
     pos += 46 + nameLen + extraLen + commentLen
-    if (flags & 1) throw new ArchiveError(`${name}: .zip com senha não é aceito`)
+    if (flags & 1) throw new ArchiveError(t('{name}: .zip com senha não é aceito', { name }))
     // Atributos do Unix (madeBy 3): o tipo de arquivo está nos 16 bits altos.
     const mode = madeBy === 3 ? external >>> 16 : 0
     const type = mode & 0o170000
     const isDir = name.endsWith('/') || name.endsWith('\\') || (madeBy === 0 && (external & 0x10) !== 0)
-    if (type === 0o120000) throw new ArchiveError(`${name}: links simbólicos não são aceitos no pacote`)
-    if (type && type !== 0o100000 && type !== 0o040000) throw new ArchiveError(`${name}: só arquivos e pastas são aceitos no pacote`)
+    if (type === 0o120000) throw new ArchiveError(t('{name}: links simbólicos não são aceitos no pacote', { name }))
+    if (type && type !== 0o100000 && type !== 0o040000) throw new ArchiveError(t('{name}: só arquivos e pastas são aceitos no pacote', { name }))
     const path = safeEntryPath(name)
     if (isDir || type === 0o040000 || path === null) continue
-    if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== 0x04034b50) throw new ArchiveError(`${name}: cabeçalho local inválido`)
+    if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== 0x04034b50) throw new ArchiveError(t('{name}: cabeçalho local inválido', { name }))
     const start = localOffset + 30 + buf.readUInt16LE(localOffset + 26) + buf.readUInt16LE(localOffset + 28)
-    if (start + compressedSize > buf.length) throw new ArchiveError(`${name}: dados cortados`)
+    if (start + compressedSize > buf.length) throw new ArchiveError(t('{name}: dados cortados', { name }))
     total += size
-    if (total > limits.maxBytes) throw new ArchiveError(`o pacote passa de ${limits.maxBytes / 1024 / 1024} MB descomprimido`)
+    if (total > limits.maxBytes) throw new ArchiveError(t('o pacote passa de {x1} MB descomprimido', { x1: limits.maxBytes / 1024 / 1024 }))
     const raw = buf.subarray(start, start + compressedSize)
     let data: Buffer
     if (method === 0) data = Buffer.from(raw)
@@ -87,10 +88,10 @@ function readZip(buf: Buffer, limits: ArchiveLimits): ArchiveEntry[] {
       try {
         data = inflateRawSync(raw, { maxOutputLength: Math.max(1, size) })
       } catch (err) {
-        throw new ArchiveError(`${name}: deflate inválido (${(err as Error).message})`)
+        throw new ArchiveError(t('{name}: deflate inválido ({message})', { name, message: (err as Error).message }))
       }
-    } else throw new ArchiveError(`${name}: compressão ${method} não suportada (use deflate)`)
-    if (data.length !== size || crc32(data) !== crc) throw new ArchiveError(`${name}: o conteúdo não confere com o CRC do .zip`)
+    } else throw new ArchiveError(t('{name}: compressão {method} não suportada (use deflate)', { name, method }))
+    if (data.length !== size || crc32(data) !== crc) throw new ArchiveError(t('{name}: o conteúdo não confere com o CRC do .zip', { name }))
     entries.push({ path, data })
   }
   return entries
@@ -99,7 +100,7 @@ function readZip(buf: Buffer, limits: ArchiveLimits): ArchiveEntry[] {
 function octal(buf: Buffer, start: number, length: number): number {
   const text = buf.toString('latin1', start, start + length).replace(/\0.*$/s, '').trim()
   if (!text) return 0
-  if (!/^[0-7]+$/.test(text)) throw new ArchiveError('.tar com cabeçalho inválido')
+  if (!/^[0-7]+$/.test(text)) throw new ArchiveError(t('.tar com cabeçalho inválido'))
   return parseInt(text, 8)
 }
 
@@ -113,11 +114,11 @@ function readTar(buf: Buffer, limits: ArchiveLimits): ArchiveEntry[] {
     if (header.every((b) => b === 0)) break
     let sum = 0
     for (let i = 0; i < 512; i++) sum += i >= 148 && i < 156 ? 32 : header[i]!
-    if (sum !== octal(header, 148, 8)) throw new ArchiveError('.tar com checksum inválido')
+    if (sum !== octal(header, 148, 8)) throw new ArchiveError(t('.tar com checksum inválido'))
     const size = octal(header, 124, 12)
     const type = String.fromCharCode(header[156]!)
     const dataStart = pos + 512
-    if (dataStart + size > buf.length) throw new ArchiveError('.tar cortado')
+    if (dataStart + size > buf.length) throw new ArchiveError(t('.tar cortado'))
     const data = buf.subarray(dataStart, dataStart + size)
     pos = dataStart + Math.ceil(size / 512) * 512
     const cstr = (start: number, length: number) => header.toString('utf8', start, start + length).replace(/\0.*$/s, '')
@@ -136,13 +137,13 @@ function readTar(buf: Buffer, limits: ArchiveLimits): ArchiveEntry[] {
     longName = null
     if (type === 'g') continue
     if (type === '5') continue
-    if (type === '1' || type === '2') throw new ArchiveError(`${name}: links não são aceitos no pacote`)
-    if (type !== '0' && type !== '\0' && type !== '7') throw new ArchiveError(`${name}: só arquivos e pastas são aceitos no pacote`)
+    if (type === '1' || type === '2') throw new ArchiveError(t('{name}: links não são aceitos no pacote', { name }))
+    if (type !== '0' && type !== '\0' && type !== '7') throw new ArchiveError(t('{name}: só arquivos e pastas são aceitos no pacote', { name }))
     const path = safeEntryPath(name)
     if (path === null) continue
-    if (entries.length >= limits.maxFiles) throw new ArchiveError(`o pacote passa de ${limits.maxFiles} arquivos`)
+    if (entries.length >= limits.maxFiles) throw new ArchiveError(t('o pacote passa de {maxFiles} arquivos', { maxFiles: limits.maxFiles }))
     total += size
-    if (total > limits.maxBytes) throw new ArchiveError(`o pacote passa de ${limits.maxBytes / 1024 / 1024} MB descomprimido`)
+    if (total > limits.maxBytes) throw new ArchiveError(t('o pacote passa de {x1} MB descomprimido', { x1: limits.maxBytes / 1024 / 1024 }))
     entries.push({ path, data: Buffer.from(data) })
   }
   return entries
@@ -158,15 +159,15 @@ export function readArchive(buf: Buffer, limits: ArchiveLimits): ArchiveEntry[] 
     try {
       tar = gunzipSync(buf, { maxOutputLength: limits.maxBytes + limits.maxFiles * 1024 + 1024 })
     } catch (err) {
-      throw new ArchiveError(`gzip inválido ou grande demais (${(err as Error).message})`)
+      throw new ArchiveError(t('gzip inválido ou grande demais ({message})', { message: (err as Error).message }))
     }
     entries = readTar(tar, limits)
   } else if (buf.length >= 512 && buf.toString('latin1', 257, 262) === 'ustar') entries = readTar(buf, limits)
-  else throw new ArchiveError('o arquivo não é um .zip, .tgz nem .tar')
+  else throw new ArchiveError(t('o arquivo não é um .zip, .tgz nem .tar'))
   const seen = new Set<string>()
   for (const e of entries) {
     const key = e.path.toLowerCase()
-    if (seen.has(key)) throw new ArchiveError(`${e.path} aparece duas vezes no pacote`)
+    if (seen.has(key)) throw new ArchiveError(t('{path} aparece duas vezes no pacote', { path: e.path }))
     seen.add(key)
   }
   return entries
@@ -178,13 +179,13 @@ export function readArchive(buf: Buffer, limits: ArchiveLimits): ArchiveEntry[] 
  */
 export async function extractArchive(file: string, dest: string, limits: ArchiveLimits): Promise<string> {
   const info = await stat(file)
-  if (info.size > limits.maxBytes) throw new ArchiveError(`o pacote passa de ${limits.maxBytes / 1024 / 1024} MB`)
+  if (info.size > limits.maxBytes) throw new ArchiveError(t('o pacote passa de {x1} MB', { x1: limits.maxBytes / 1024 / 1024 }))
   const entries = readArchive(await readFile(file), limits)
-  if (!entries.length) throw new ArchiveError('o pacote está vazio')
+  if (!entries.length) throw new ArchiveError(t('o pacote está vazio'))
   const root = resolve(dest)
   for (const e of entries) {
     const target = resolve(root, ...e.path.split('/'))
-    if (!target.startsWith(root + sep)) throw new ArchiveError(`caminho fora da pasta: ${e.path}`)
+    if (!target.startsWith(root + sep)) throw new ArchiveError(t('caminho fora da pasta: {path}', { path: e.path }))
     await mkdir(dirname(target), { recursive: true })
     await writeFile(target, e.data, { flag: 'wx' })
   }

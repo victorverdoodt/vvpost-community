@@ -1,6 +1,7 @@
 import type { Connector, ConnectorAuth, ConnectorTls, Endpoint } from '@vvpost/schemas'
 import { authHeaderName } from './auth-contract'
 import { ConfigError } from './errors'
+import { t } from '../i18n'
 
 /** Cadeia de extends mais longa que isto é erro: herança tão funda é acidente, não modelagem. */
 export const MAX_INHERITANCE_DEPTH = 16
@@ -51,20 +52,20 @@ export function resolveConnector(id: string, catalog: ReadonlyMap<string, Connec
   for (let current: string | undefined = id; current; ) {
     if (seen.has(current)) {
       const path = [...lineage.map((c) => c.id), current].join(' → ')
-      throw new ConfigError(`herança circular: ${path}`)
+      throw new ConfigError(t('herança circular: {path}', { path }))
     }
     seen.add(current)
     const connector = catalog.get(current)
     if (!connector) {
       throw new ConfigError(
         lineage.length
-          ? `"${lineage.at(-1)!.id}" herda de "${current}", que não existe no workspace`
-          : `conector "${current}" não existe no workspace`
+          ? t('"{id}" herda de "{current}", que não existe no workspace', { id: lineage.at(-1)!.id, current })
+          : t('conector "{current}" não existe no workspace', { current })
       )
     }
     lineage.push(connector)
     if (lineage.length > MAX_INHERITANCE_DEPTH) {
-      throw new ConfigError(`"${id}" tem mais de ${MAX_INHERITANCE_DEPTH} níveis de herança`)
+      throw new ConfigError(t('"{id}" tem mais de {MAX_INHERITANCE_DEPTH} níveis de herança', { id, MAX_INHERITANCE_DEPTH }))
     }
     current = connector.extends
   }
@@ -95,7 +96,7 @@ export function resolveConnector(id: string, catalog: ReadonlyMap<string, Connec
         resolved.warnings.push({
           code: 'INHERITED_AUTH_NEW_ORIGIN',
           connector: from,
-          message: `"${from}" troca a origem para ${after} e herda a auth de "${resolved.auth.from}", definida para ${before}: as credenciais vão para a nova origem`
+          message: t('"{from}" troca a origem para {after} e herda a auth de "{from3}", definida para {before}: as credenciais vão para a nova origem', { from, after, from3: resolved.auth.from, before })
         })
       }
     }
@@ -116,8 +117,8 @@ export function resolveConnector(id: string, catalog: ReadonlyMap<string, Connec
       const name = Object.keys(config?.headers ?? {}).find((n) => n.toLowerCase() === authHeader)
       if (name) {
         throw new ConfigError(
-          `conflito de herança: "${from}" define o header ${name}, que é o header da auth de "${resolved.auth!.from}"; ` +
-            'tire o header ou desligue a auth com { "type": "none" }'
+          t('conflito de herança: "{from}" define o header {name}, que é o header da auth de "{from3}"; ', { from, name, from3: resolved.auth!.from }) +
+            t('tire o header ou desligue a auth com { "type": "none" }')
         )
       }
     }

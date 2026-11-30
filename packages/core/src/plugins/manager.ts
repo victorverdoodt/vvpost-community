@@ -24,6 +24,7 @@ import { netnsAvailable } from '../sandbox/os'
 import { assertFeature, featureDenial, pluginContributionDenial } from '../policy/features'
 import { PluginWorker, type Invocation, type InvokeOutcome, type PluginWorkerOptions } from './host'
 import type { ContributionKind, PluginHttpRequest, PluginHttpResult } from './protocol'
+import { t } from '../i18n'
 
 export const MANIFEST_FILE = 'vvpost-plugin.json'
 /** Teto de um pacote de ícones dos diagramas (Iconify JSON). */
@@ -164,8 +165,8 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
     for (const f of c.fields ?? []) labels.set(f.key, f.label)
   }
   const summary = describeNetworkRules(network, (key) => labels.get(key) ?? key)
-  if (manifest.permissions?.connectorCredentials) summary.push('recebe as credenciais do conector do nó')
-  for (const p of manifest.contributes.publishers ?? []) summary.push(`publica em ${p.hosts.join(', ')} com a sua conta (pelo VVPost)`)
+  if (manifest.permissions?.connectorCredentials) summary.push(t('recebe as credenciais do conector do nó'))
+  for (const p of manifest.contributes.publishers ?? []) summary.push(t('publica em {x1} com a sua conta (pelo VVPost)', { x1: p.hosts.join(', ') }))
   return { network, connectorCredentials: manifest.permissions?.connectorCredentials === true, summary }
 }
 
@@ -178,13 +179,13 @@ export async function readManifest(dir: string): Promise<{ manifest: PluginManif
   try {
     raw = await readFile(join(dir, MANIFEST_FILE), 'utf8')
   } catch (err) {
-    return { error: (err as NodeJS.ErrnoException).code === 'ENOENT' ? `sem ${MANIFEST_FILE}` : (err as Error).message }
+    return { error: (err as NodeJS.ErrnoException).code === 'ENOENT' ? t('sem {file}', { file: MANIFEST_FILE }) : (err as Error).message }
   }
   let doc: unknown
   try {
     doc = JSON.parse(raw)
   } catch (err) {
-    return { error: `${MANIFEST_FILE}: JSON inválido (${(err as Error).message})` }
+    return { error: t('{MANIFEST_FILE}: JSON inválido ({message})', { MANIFEST_FILE, message: (err as Error).message }) }
   }
   const result = validatePluginManifest(doc)
   if (!result.ok) {
@@ -192,12 +193,12 @@ export async function readManifest(dir: string): Promise<{ manifest: PluginManif
   }
   const perms = result.value.permissions
   if (perms?.connectorCredentials && (perms.network ?? []).some((r) => r !== 'connector' && !r.startsWith('config:'))) {
-    return { error: `${MANIFEST_FILE}: connectorCredentials só vale com permissions.network restrito a connector e config:<campo>` }
+    return { error: t('{MANIFEST_FILE}: connectorCredentials só vale com permissions.network restrito a connector e config:<campo>', { MANIFEST_FILE }) }
   }
   const entry = resolve(dir, result.value.main)
-  if (!entry.startsWith(resolve(dir) + sep)) return { error: 'main fora da pasta do plugin' }
+  if (!entry.startsWith(resolve(dir) + sep)) return { error: t('main fora da pasta do plugin') }
   const info = await stat(entry).catch(() => null)
-  if (!info?.isFile()) return { error: `o arquivo de main (${result.value.main}) não existe` }
+  if (!info?.isFile()) return { error: t('o arquivo de main ({main}) não existe', { main: result.value.main }) }
   return { manifest: result.value, entry }
 }
 
@@ -296,7 +297,7 @@ export class PluginManager {
     if (enabled) disabled.delete(id)
     else disabled.add(id)
     await this.writeState({ ...state, disabled: [...disabled] })
-    if (!enabled) await this.stopWorker(id, `o plugin ${id} foi desligado`)
+    if (!enabled) await this.stopWorker(id, t('o plugin {id} foi desligado', { id }))
     return this.catalog()
   }
 
@@ -333,12 +334,12 @@ export class PluginManager {
     try {
       const index = await fetchRegistryIndex(registryUrl, fetcher)
       const entry = index.plugins.find((p) => p.id === pluginId)
-      if (!entry) throw new RegistryError(`o registro ${index.name} não tem o plugin ${pluginId}`)
+      if (!entry) throw new RegistryError(t('o registro {name} não tem o plugin {pluginId}', { name: index.name, pluginId }))
       const chosen = version ? entry.versions.find((v) => v.version === version) : latestVersion(entry)
-      if (!chosen) throw new RegistryError(`o registro não tem ${pluginId}@${version}`)
+      if (!chosen) throw new RegistryError(t('o registro não tem {pluginId}@{version}', { pluginId, version }))
       origin = { kind: 'registry', location: chosen.url, registry: registryUrl }
       const data = await fetcher(chosen.url, { maxBytes: MAX_INSTALL_BYTES })
-      if (sha256Hex(data) !== chosen.sha256) throw new RegistryError(`o pacote baixado não confere com o SHA-256 do registro (${chosen.url})`)
+      if (sha256Hex(data) !== chosen.sha256) throw new RegistryError(t('o pacote baixado não confere com o SHA-256 do registro ({url})', { url: chosen.url }))
       await this.clearStaging()
       await mkdir(this.stagingDir, { recursive: true })
       const file = join(this.stagingDir, `${randomUUID()}.pkg`)
@@ -357,17 +358,17 @@ export class PluginManager {
   async install(previewId: string, options: { trustKey?: boolean } = {}): Promise<PluginCatalog> {
     assertFeature('plugins')
     const pending = this.pendingInstall
-    if (!pending || pending.id !== previewId) throw new Error('Esta instalação não está mais disponível. Escolha o plugin de novo.')
+    if (!pending || pending.id !== previewId) throw new Error(t('Esta instalação não está mais disponível. Escolha o plugin de novo.'))
     this.pendingInstall = null
     // A pasta pode ter mudado desde a prévia: id, versão e assinatura precisam ser os que o usuário viu.
     const read = await readManifest(pending.sourceDir)
     if ('error' in read) throw new Error(read.error)
-    if (read.manifest.id !== pending.pluginId || read.manifest.version !== pending.version) throw new Error('O manifesto mudou depois da prévia. Escolha o plugin de novo.')
+    if (read.manifest.id !== pending.pluginId || read.manifest.version !== pending.version) throw new Error(t('O manifesto mudou depois da prévia. Escolha o plugin de novo.'))
     const check = await verifyPluginDir(pending.sourceDir, read.manifest)
     const same = check.status === pending.record.status && (check.status !== 'valid' || (pending.record.status === 'valid' && check.publicKey === pending.record.publicKey))
-    if (!same) throw new Error('Os arquivos do plugin mudaram depois da prévia. Escolha o plugin de novo.')
+    if (!same) throw new Error(t('Os arquivos do plugin mudaram depois da prévia. Escolha o plugin de novo.'))
     const target = join(this.options.userDir, pending.pluginId)
-    await this.stopWorker(pending.pluginId, `o plugin ${pending.pluginId} foi reinstalado`)
+    await this.stopWorker(pending.pluginId, t('o plugin {pluginId} foi reinstalado', { pluginId: pending.pluginId }))
     await mkdir(this.options.userDir, { recursive: true })
     await rm(target, { recursive: true, force: true })
     await cp(pending.sourceDir, target, {
@@ -394,8 +395,8 @@ export class PluginManager {
   async remove(id: string): Promise<PluginCatalog> {
     const { plugins } = await this.catalog()
     const plugin = plugins.find((p) => p.id === id && p.source === 'user')
-    if (!plugin) throw new Error(`Nenhum plugin instalado com o id ${id}.`)
-    await this.stopWorker(id, `o plugin ${id} foi removido`)
+    if (!plugin) throw new Error(t('Nenhum plugin instalado com o id {id}.', { id }))
+    await this.stopWorker(id, t('o plugin {id} foi removido', { id }))
     await rm(plugin.dir, { recursive: true, force: true })
     return this.catalog()
   }
@@ -403,7 +404,7 @@ export class PluginManager {
   /** Passa a confiar numa chave de assinatura (ou troca o nome dela). */
   async trustKey(publicKey: string, name: string): Promise<PluginCatalog> {
     const fingerprint = fingerprintOf(publicKey)
-    if (Buffer.from(publicKey, 'base64').length !== 32) throw new Error('A chave precisa ser uma chave pública Ed25519 de 32 bytes em base64.')
+    if (Buffer.from(publicKey, 'base64').length !== 32) throw new Error(t('A chave precisa ser uma chave pública Ed25519 de 32 bytes em base64.'))
     const state = await this.readState()
     const others = state.trustedKeys.filter((k) => k.publicKey !== publicKey)
     await this.writeState({ ...state, trustedKeys: [...others, { publicKey, fingerprint, name: name.trim() || fingerprint, addedAt: new Date().toISOString() }] })
@@ -493,15 +494,15 @@ export class PluginManager {
     if ('error' in read) return this.failedPreview(dir, origin, read.error)
     const { manifest } = read
     if (registry.expect && (registry.expect.id !== manifest.id || registry.expect.version !== manifest.version)) {
-      problems.push(`o pacote é ${manifest.id}@${manifest.version}, mas o registro anuncia ${registry.expect.id}@${registry.expect.version}`)
+      problems.push(t('o pacote é {id}@{version}, mas o registro anuncia {id3}@{version4}', { id: manifest.id, version: manifest.version, id3: registry.expect.id, version4: registry.expect.version }))
     }
     const [{ plugins }, state] = await Promise.all([this.catalog(), this.readState()])
     const official = plugins.find((p) => p.id === manifest.id && p.source === 'official')
-    if (official) problems.push(`o id ${manifest.id} é de um plugin oficial`)
+    if (official) problems.push(t('o id {id} é de um plugin oficial', { id: manifest.id }))
     const userRoot = resolve(this.options.userDir)
-    if (dir === userRoot || dir.startsWith(userRoot + sep)) problems.push('a pasta já está dentro da pasta de plugins instalados')
+    if (dir === userRoot || dir.startsWith(userRoot + sep)) problems.push(t('a pasta já está dentro da pasta de plugins instalados'))
     const size = await measure(dir)
-    if (size.tooLarge) problems.push(`o plugin passa de ${MAX_INSTALL_FILES} arquivos ou ${MAX_INSTALL_BYTES / 1024 / 1024} MB`)
+    if (size.tooLarge) problems.push(t('o plugin passa de {MAX_INSTALL_FILES} arquivos ou {x2} MB', { MAX_INSTALL_FILES, x2: MAX_INSTALL_BYTES / 1024 / 1024 }))
 
     let check: Awaited<ReturnType<typeof verifyPluginDir>>
     try {
@@ -510,12 +511,12 @@ export class PluginManager {
       check = { status: 'invalid', reason: (err as Error).message }
     }
     const signature = describeSignature(check, state.trustedKeys, registry.pinnedKey)
-    if (check.status === 'invalid') problems.push(`assinatura inválida: ${check.reason}`)
+    if (check.status === 'invalid') problems.push(t('assinatura inválida: {reason}', { reason: check.reason }))
     if (registry.pinnedKey && signature.status !== 'trusted' && check.status !== 'invalid') {
       problems.push(
         check.status === 'unsigned'
-          ? `o ${registry.pinnedKey.signer} exige a assinatura do plugin, e o pacote não está assinado`
-          : `o pacote foi assinado por ${signature.fingerprint}, não pela chave que o ${registry.pinnedKey.signer} fixa (${fingerprintOf(registry.pinnedKey.publicKey)})`
+          ? t('o {signer} exige a assinatura do plugin, e o pacote não está assinado', { signer: registry.pinnedKey.signer })
+          : t('o pacote foi assinado por {fingerprint}, não pela chave que o {signer} fixa ({x3})', { fingerprint: signature.fingerprint, signer: registry.pinnedKey.signer, x3: fingerprintOf(registry.pinnedKey.publicKey) })
       )
     }
     // Atualização: quem assinou a versão instalada precisa assinar a nova.
@@ -523,7 +524,9 @@ export class PluginManager {
     const previous = installed ? await readRecord(installed.dir) : null
     if (previous?.signature.status === 'valid' && (check.status !== 'valid' || check.publicKey !== previous.signature.publicKey)) {
       problems.push(
-        `a versão instalada (${installed!.version}) foi assinada por ${previous.signature.fingerprint}; esta ${check.status === 'valid' ? `é de outra chave (${check.fingerprint})` : 'não tem essa assinatura'}. Remova o plugin antes, se a troca for esperada`
+        check.status === 'valid'
+          ? t('a versão instalada ({version}) foi assinada por {previous}; esta é de outra chave ({fingerprint}). Remova o plugin antes, se a troca for esperada', { version: installed!.version, previous: previous.signature.fingerprint, fingerprint: check.fingerprint })
+          : t('a versão instalada ({version}) foi assinada por {previous}; esta não tem essa assinatura. Remova o plugin antes, se a troca for esperada', { version: installed!.version, previous: previous.signature.fingerprint })
       )
     }
 
@@ -535,7 +538,7 @@ export class PluginManager {
     }
     const conflicts = toContributions(manifest)
       .filter((c) => taken.has(`${c.kind}:${c.name}`))
-      .map((c) => `${c.kind === 'node' ? 'o nó' : 'o adapter'} ${c.name} já vem de ${taken.get(`${c.kind}:${c.name}`)}`)
+      .map((c) => t('{x1} {name} já vem de {x3}', { x1: c.kind === 'node' ? t('o nó') : t('o adapter'), name: c.name, x3: taken.get(`${c.kind}:${c.name}`) }))
     const id = randomUUID()
     const canInstall = problems.length === 0
     this.pendingInstall = canInstall
@@ -586,15 +589,15 @@ export class PluginManager {
         const denied = this.denied.get(`${kind}:${name}`)
         if (denied) return { denied }
         const owner = catalog.plugins.find((p) => p.contributions.some((c) => c.kind === kind && c.name === name))
-        const what = kind === 'node' ? `o tipo de nó ${name}` : `o adapter ${name}`
-        if (!owner) return `${what} não vem de nenhum plugin instalado (Extensions Hub)`
-        if (!owner.enabled) return `${what} é do plugin ${owner.name}, que está desligado no Extensions Hub`
-        return `${what} é do plugin ${owner.name}, que está com erro: ${owner.error ?? 'conflito com outro plugin'}`
+        const what = kind === 'node' ? t('o tipo de nó {name}', { name }) : `o adapter ${name}`
+        if (!owner) return t('{what} não vem de nenhum plugin instalado (Extensions Hub)', { what })
+        if (!owner.enabled) return t('{what} é do plugin {name}, que está desligado no Extensions Hub', { what, name: owner.name })
+        return t('{what} é do plugin {name}, que está com erro: {error}', { what, name: owner.name, error: owner.error ?? t('conflito com outro plugin') })
       },
       invoke: (pluginId, invocation) => {
         const worker = this.workers.get(pluginId)
         if (!worker) {
-          return Promise.resolve({ ok: false, code: 'PLUGIN_UNAVAILABLE' as const, message: `o plugin ${pluginId} não está disponível`, logs: '', durationMs: 0 })
+          return Promise.resolve({ ok: false, code: 'PLUGIN_UNAVAILABLE' as const, message: t('o plugin {pluginId} não está disponível', { pluginId }), logs: '', durationMs: 0 })
         }
         return worker.invoke(invocation)
       }
@@ -612,13 +615,13 @@ export class PluginManager {
       ...e,
       invoke: async (input, signal) => {
         const worker = this.workers.get(e.pluginId)
-        if (!worker) throw new Error(`o plugin ${e.pluginName} não está disponível`)
+        if (!worker) throw new Error(t('o plugin {pluginName} não está disponível', { pluginName: e.pluginName }))
         const outcome = await worker.invoke({
           kind: 'exporter',
           name: e.id,
           context: { config: {}, nodes: {}, node: { id: e.id, name: e.title }, timeoutMs: EXPORT_TIMEOUT_MS, ...input },
           ...(signal && { signal }),
-          onHttp: async () => ({ ok: false, error: { code: 'POLICY_DENIED', message: 'um exportador não faz requisições pelo host' } })
+          onHttp: async () => ({ ok: false, error: { code: 'POLICY_DENIED', message: t('um exportador não faz requisições pelo host') } })
         })
         if (!outcome.ok) throw new Error(`o exportador ${e.id} (${e.pluginName}) falhou: ${outcome.message}`)
         return outcome.value
@@ -637,7 +640,7 @@ export class PluginManager {
       ...p,
       invoke: async (op, input, onHttp, signal) => {
         const worker = this.workers.get(p.pluginId)
-        if (!worker) throw new Error(`o plugin ${p.pluginName} não está disponível`)
+        if (!worker) throw new Error(t('o plugin {pluginName} não está disponível', { pluginName: p.pluginName }))
         const outcome = await worker.invoke({
           kind: 'publisher',
           name: p.id,
@@ -652,7 +655,7 @@ export class PluginManager {
   }
 
   async shutdown(): Promise<void> {
-    await Promise.allSettled([...this.workers.values()].map((w) => w.terminate('o app está fechando')))
+    await Promise.allSettled([...this.workers.values()].map((w) => w.terminate(t('o app está fechando'))))
     this.workers.clear()
   }
 
@@ -720,13 +723,13 @@ export class PluginManager {
     const publisherSources: typeof this.publisherSources = []
     for (const s of [...official, ...user]) {
       if (!s.manifest) {
-        catalog.issues.push({ dir: s.dir, message: s.error ?? 'manifesto inválido' })
+        catalog.issues.push({ dir: s.dir, message: s.error ?? t('manifesto inválido') })
         continue
       }
       const { manifest } = s
       const first = ids.get(manifest.id)
       if (first) {
-        catalog.issues.push({ dir: s.dir, message: `id ${manifest.id} já usado por ${first}; ignorado` })
+        catalog.issues.push({ dir: s.dir, message: t('id {id} já usado por {first}; ignorado', { id: manifest.id, first }) })
         continue
       }
       ids.set(manifest.id, s.dir)
@@ -741,10 +744,10 @@ export class PluginManager {
       } else if (enabled) {
         const clash = contributions.find((c) => available.has(`${c.kind}:${c.name}`))
         if (clash) {
-          error = `conflito: ${clash.kind === 'node' ? 'o nó' : 'o adapter'} ${clash.name} já vem de ${available.get(`${clash.kind}:${clash.name}`)!.pluginName}`
+          error = t('conflito: {x1} {name} já vem de {pluginName}', { x1: clash.kind === 'node' ? t('o nó') : t('o adapter'), name: clash.name, pluginName: available.get(`${clash.kind}:${clash.name}`)!.pluginName })
         }
         const iconClash = (manifest.contributes.diagrams?.iconPacks ?? []).find((p) => iconPrefixes.has(p.prefix))
-        if (!error && iconClash) error = `conflito: os ícones ${iconClash.prefix}: já vêm de ${iconPrefixes.get(iconClash.prefix)}`
+        if (!error && iconClash) error = t('conflito: os ícones {prefix}: já vêm de {x2}', { prefix: iconClash.prefix, x2: iconPrefixes.get(iconClash.prefix) })
         // Exportadores e publicadores dividem os ids: os dois são o provider de um destino.
         const exporters = [...(manifest.contributes.exporters ?? []), ...(manifest.contributes.publishers ?? [])]
         const own = new Set<string>()
@@ -753,8 +756,8 @@ export class PluginManager {
           own.add(e.id)
           return repeated || exporterIds.has(e.id) || BUILTIN_EXPORTERS.has(e.id)
         })
-        if (!error && exporters.length > MAX_EXPORTERS) error = `o plugin declara mais de ${MAX_EXPORTERS} exportadores e publicadores`
-        if (!error && exporterClash) error = `conflito: o exportador ou publicador ${exporterClash.id} já vem de ${exporterIds.get(exporterClash.id) ?? (BUILTIN_EXPORTERS.has(exporterClash.id) ? 'VVPost' : manifest.name)}`
+        if (!error && exporters.length > MAX_EXPORTERS) error = t('o plugin declara mais de {MAX_EXPORTERS} exportadores e publicadores', { MAX_EXPORTERS })
+        if (!error && exporterClash) error = t('conflito: o exportador ou publicador {id} já vem de {x2}', { id: exporterClash.id, x2: exporterIds.get(exporterClash.id) ?? (BUILTIN_EXPORTERS.has(exporterClash.id) ? 'VVPost' : manifest.name) })
       }
       const network = manifest.permissions?.network ?? []
       let worker = this.workers.get(manifest.id)
@@ -765,7 +768,7 @@ export class PluginManager {
         worker = undefined
       }
       if (worker && (worker.entry !== s.entry || worker.sandbox.network.join('\n') !== staticNetworkRules(network).join('\n') || worker.sandbox.usesNetwork !== needsNetwork(network))) {
-        void worker.terminate(`o plugin ${manifest.id} mudou`)
+        void worker.terminate(t('o plugin {id} mudou', { id: manifest.id }))
         worker = undefined
       }
       if (enabled && !error) {
@@ -853,7 +856,7 @@ export class PluginManager {
         try {
           out.iconPacks.push({ prefix: pack.prefix, title: pack.title, pluginId: source.id, pluginName: source.name, icons: await readIconPack(source.dir, pack.file, pack.prefix) })
         } catch (err) {
-          out.issues.push({ pluginId: source.id, message: `ícones ${pack.prefix} (${pack.file}): ${(err as Error).message}` })
+          out.issues.push({ pluginId: source.id, message: t('ícones {prefix} ({file}): {message}', { prefix: pack.prefix, file: pack.file, message: (err as Error).message }) })
         }
       }
     }
@@ -865,21 +868,21 @@ export class PluginManager {
 async function readIconPack(dir: string, file: string, prefix: string): Promise<DiagramIconPack['icons']> {
   const root = await realpath(dir)
   const path = await realpath(resolve(root, file)).catch(() => null)
-  if (!path || !path.startsWith(root + sep)) throw new Error('arquivo ausente ou fora da pasta do plugin')
+  if (!path || !path.startsWith(root + sep)) throw new Error(t('arquivo ausente ou fora da pasta do plugin'))
   const info = await stat(path)
-  if (!info.isFile()) throw new Error('não é um arquivo')
-  if (info.size > MAX_ICON_PACK_BYTES) throw new Error('passa de 4 MB')
+  if (!info.isFile()) throw new Error(t('não é um arquivo'))
+  if (info.size > MAX_ICON_PACK_BYTES) throw new Error(t('passa de 4 MB'))
   let doc: unknown
   try {
     doc = JSON.parse(await readFile(path, 'utf8'))
   } catch (err) {
-    throw new Error(`JSON inválido (${(err as Error).message})`)
+    throw new Error(t('JSON inválido ({message})', { message: (err as Error).message }))
   }
   const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 10_000 ? v : undefined)
-  if (!isRecord(doc) || !isRecord(doc['icons'])) throw new Error('não está no formato do Iconify (falta icons)')
+  if (!isRecord(doc) || !isRecord(doc['icons'])) throw new Error(t('não está no formato do Iconify (falta icons)'))
   const names = Object.keys(doc['icons'])
-  if (names.length > MAX_ICONS_PER_PACK) throw new Error(`mais de ${MAX_ICONS_PER_PACK} ícones`)
+  if (names.length > MAX_ICONS_PER_PACK) throw new Error(t('mais de {MAX_ICONS_PER_PACK} ícones', { MAX_ICONS_PER_PACK }))
   const icons: Record<string, DiagramIcon> = {}
   for (const name of names) {
     const icon = doc['icons'][name]
@@ -887,7 +890,7 @@ async function readIconPack(dir: string, file: string, prefix: string): Promise<
     const size = { width: num(icon['width']), height: num(icon['height']), left: num(icon['left']), top: num(icon['top']) }
     icons[name] = { body: icon['body'], ...Object.fromEntries(Object.entries(size).filter(([, v]) => v !== undefined)) }
   }
-  if (!Object.keys(icons).length) throw new Error('nenhum ícone válido')
+  if (!Object.keys(icons).length) throw new Error(t('nenhum ícone válido'))
   const aliases: Record<string, { parent: string }> = {}
   if (isRecord(doc['aliases'])) {
     for (const [name, alias] of Object.entries(doc['aliases'])) {

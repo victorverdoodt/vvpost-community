@@ -1,6 +1,7 @@
 import { validateJsonSchema } from '@vvpost/schemas'
 import type { ResponseExample } from '@vvpost/schemas'
 import type { AssertionResult, HttpResponseData, ScenarioAssertion } from '../types'
+import { t } from '../i18n'
 
 const PREVIEW_CHARS = 200
 
@@ -60,58 +61,58 @@ export function evaluateAssertion(assertion: ScenarioAssertion, subject: Asserti
 
   switch (operator) {
     case 'exists':
-      return actual === undefined ? result(false, `${target} não existe na resposta`) : result(true, `${target} existe`)
+      return actual === undefined ? result(false, t('{target} não existe na resposta', { target })) : result(true, `${target} existe`)
     case 'notExists':
-      return actual === undefined ? result(true, `${target} não existe`) : result(false, `${target} existe na resposta`)
+      return actual === undefined ? result(true, t('{target} não existe', { target })) : result(false, t('{target} existe na resposta', { target }))
     case 'equals':
     case 'notEquals': {
-      if (actual === undefined) return result(false, `${target} não existe na resposta`)
+      if (actual === undefined) return result(false, t('{target} não existe na resposta', { target }))
       const same = sameValue(actual, expected, loose)
-      if (operator === 'equals') return same ? result(true, `${target} = ${want}`) : result(false, `esperado ${want}, recebido ${preview(actual)}`)
-      return same ? result(false, `${target} não deveria ser ${want}`) : result(true, `${target} ≠ ${want}`)
+      if (operator === 'equals') return same ? result(true, `${target} = ${want}`) : result(false, t('esperado {want}, recebido {actual}', { want, actual: preview(actual) }))
+      return same ? result(false, t('{target} não deveria ser {want}', { target, want })) : result(true, `${target} ≠ ${want}`)
     }
     case 'lessThan':
     case 'lessThanOrEqual':
     case 'greaterThan':
     case 'greaterThanOrEqual': {
       const n = toNumber(actual, loose)
-      if (typeof expected !== 'number') return result(false, 'expected deve ser um número')
+      if (typeof expected !== 'number') return result(false, t('expected deve ser um número'))
       if (n === undefined) {
-        return result(false, actual === undefined ? `${target} não existe na resposta` : `${target} não é um número`)
+        return result(false, actual === undefined ? t('{target} não existe na resposta', { target }) : t('{target} não é um número', { target }))
       }
       const [ok, symbol] = compare(operator, n, expected)
-      return ok ? result(true, `${n} ${symbol} ${expected}`) : result(false, `esperado ${symbol} ${expected}, recebido ${n}`)
+      return ok ? result(true, `${n} ${symbol} ${expected}`) : result(false, t('esperado {want}, recebido {actual}', { want: `${symbol} ${expected}`, actual: n }))
     }
     case 'contains': {
-      if (actual === undefined) return result(false, `${target} não existe na resposta`)
+      if (actual === undefined) return result(false, t('{target} não existe na resposta', { target }))
       return contains(actual, expected)
-        ? result(true, `${target} contém ${want}`)
-        : result(false, `${target} não contém ${want}`)
+        ? result(true, t('{target} contém {want}', { target, want }))
+        : result(false, t('{target} não contém {want}', { target, want }))
     }
     case 'matches': {
-      if (typeof expected !== 'string') return result(false, 'expected deve ser uma expressão regular em texto')
+      if (typeof expected !== 'string') return result(false, t('expected deve ser uma expressão regular em texto'))
       let regex: RegExp
       try {
         regex = toRegExp(expected)
       } catch (err) {
-        return result(false, `expressão regular inválida: ${(err as Error).message}`)
+        return result(false, t('expressão regular inválida: {message}', { message: (err as Error).message }))
       }
       if (typeof actual !== 'string' && typeof actual !== 'number') {
-        return result(false, actual === undefined ? `${target} não existe na resposta` : `${target} não é texto`)
+        return result(false, actual === undefined ? t('{target} não existe na resposta', { target }) : t('{target} não é texto', { target }))
       }
-      return regex.test(String(actual)) ? result(true, `${target} casa com ${regex}`) : result(false, `${preview(actual)} não casa com ${regex}`)
+      return regex.test(String(actual)) ? result(true, t('{target} casa com {regex}', { target, regex: String(regex) })) : result(false, t('{x1} não casa com {regex}', { x1: preview(actual), regex: String(regex) }))
     }
     case 'matchesSchema': {
-      if (!isRecord(expected)) return result(false, 'expected deve ser um JSON Schema (objeto)')
-      if (actual === undefined) return result(false, `${target} não existe na resposta`)
-      return followsSchema(expected, actual, `${target} segue o schema`, 'fora do schema', result)
+      if (!isRecord(expected)) return result(false, t('expected deve ser um JSON Schema (objeto)'))
+      if (actual === undefined) return result(false, t('{target} não existe na resposta', { target }))
+      return followsSchema(expected, actual, t('{target} segue o schema', { target }), t('fora do schema'), result)
     }
     case 'matchesExample': {
       // O exemplo do mesmo status que tem schema; vários com o mesmo status: vale o primeiro com schema.
       const example = examples.find((e) => e.status === subject.status && isRecord(e.schema))
-      if (!example) return result(false, `nenhum exemplo de resposta ${subject.status} com schema neste endpoint`)
-      if (actual === undefined) return result(false, `${target} não existe na resposta`)
-      return followsSchema(example.schema!, actual, `${target} segue o schema do exemplo "${example.name}"`, `fora do schema do exemplo "${example.name}"`, result)
+      if (!example) return result(false, t('nenhum exemplo de resposta {status} com schema neste endpoint', { status: subject.status }))
+      if (actual === undefined) return result(false, t('{target} não existe na resposta', { target }))
+      return followsSchema(example.schema!, actual, t('{target} segue o schema do exemplo "{name}"', { target, name: example.name }), t('fora do schema do exemplo "{name}"', { name: example.name }), result)
     }
     default:
       return result(false, `operador desconhecido "${String(operator)}"`)
@@ -146,10 +147,10 @@ export function readTarget(target: string, s: AssertionSubject): { value: unknow
     if (!s.bodyIsJson) {
       const problem =
         s.body === undefined
-          ? 'resposta sem corpo'
+          ? t('resposta sem corpo')
           : s.truncated
-            ? 'corpo grande demais para ler como JSON (cortado em 10 MB)'
-            : 'o corpo da resposta não é JSON'
+            ? t('corpo grande demais para ler como JSON (cortado em 10 MB)')
+            : t('o corpo da resposta não é JSON')
       return { value: undefined, problem }
     }
     let current = s.body

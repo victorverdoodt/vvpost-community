@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { netnsAvailable, withoutNetwork } from '../sandbox/os'
+import { t } from '../i18n'
 
 export const PYTHON_TIMEOUT_MS = 10_000
 /** Teto de memória do script (RLIMIT_AS, só em Linux; no Windows e no macOS o limite não é aplicado). */
@@ -35,6 +36,7 @@ export interface PythonRunOptions {
  * no escopo, captura os print() como logs e escreve uma linha com o resultado
  * (marcada, para não se confundir com algo que o script escreva direto no stdout).
  */
+// i18n-ignore-next-line: código Python, não texto da interface.
 const BOOTSTRAP = String.raw`
 import sys, json, io, contextlib, traceback
 def _vvpost_guard(rules):
@@ -242,10 +244,10 @@ export async function runPython(code: string, nodes: unknown, options: PythonRun
     logs,
     durationMs: elapsed()
   })
-  if (options.signal?.aborted) return fail('ABORTED', 'Execução cancelada')
+  if (options.signal?.aborted) return fail('ABORTED', t('Execução cancelada'))
   const interpreter = options.interpreter ?? (await findPython())
   if (!interpreter) {
-    return fail('PYTHON_NOT_FOUND', 'Python 3 não encontrado no PATH. Instale o Python 3.8+ ou aponte VVPOST_PYTHON para o executável.')
+    return fail('PYTHON_NOT_FOUND', t('Python 3 não encontrado no PATH. Instale o Python 3.8+ ou aponte VVPOST_PYTHON para o executável.'))
   }
   const cwd = await mkdtemp(join(tmpdir(), 'vvpost-python-'))
   const timeoutMs = options.timeoutMs ?? PYTHON_TIMEOUT_MS
@@ -269,12 +271,12 @@ export async function runPython(code: string, nodes: unknown, options: PythonRun
         killedFor = { code, message }
         child.kill('SIGKILL')
       }
-      const timer = setTimeout(() => kill('TIMEOUT', `O script passou de ${timeoutMs} ms e foi encerrado`), timeoutMs)
-      const onAbort = () => kill('ABORTED', 'Execução cancelada')
+      const timer = setTimeout(() => kill('TIMEOUT', t('O script passou de {timeoutMs} ms e foi encerrado', { timeoutMs })), timeoutMs)
+      const onAbort = () => kill('ABORTED', t('Execução cancelada'))
       options.signal?.addEventListener('abort', onAbort)
       const collect = (into: Buffer[]) => (chunk: Buffer) => {
         size += chunk.length
-        if (size > MAX_OUTPUT_BYTES) kill('PYTHON_ERROR', 'O script escreveu mais de 16 MB de saída')
+        if (size > MAX_OUTPUT_BYTES) kill('PYTHON_ERROR', t('O script escreveu mais de 16 MB de saída'))
         else into.push(chunk)
       }
       child.stdout.on('data', collect(stdout))
@@ -282,7 +284,7 @@ export async function runPython(code: string, nodes: unknown, options: PythonRun
       child.on('error', (err) => {
         clearTimeout(timer)
         options.signal?.removeEventListener('abort', onAbort)
-        resolve(fail('PYTHON_NOT_FOUND', `Não foi possível iniciar o Python (${interpreter.join(' ')}): ${err.message}`))
+        resolve(fail('PYTHON_NOT_FOUND', t('Não foi possível iniciar o Python ({x1}): {message}', { x1: interpreter.join(' '), message: err.message })))
       })
       child.on('close', (exitCode) => {
         clearTimeout(timer)
@@ -297,17 +299,17 @@ export async function runPython(code: string, nodes: unknown, options: PythonRun
         if (killedFor) return resolve(fail(killedFor.code, killedFor.message, logsWith()))
         // Dentro do namespace de rede, um interpretador que não existe é o unshare saindo com 127.
         if (markAt < 0 && cmd.command === 'unshare' && exitCode === 127 && /unshare: failed to execute/.test(err)) {
-          return resolve(fail('PYTHON_NOT_FOUND', `Não foi possível iniciar o Python (${interpreter.join(' ')}): ${err.split('\n').pop()}`))
+          return resolve(fail('PYTHON_NOT_FOUND', t('Não foi possível iniciar o Python ({x1}): {x2}', { x1: interpreter.join(' '), x2: err.split('\n').pop() })))
         }
         if (markAt < 0) {
           const last = err.trim().split('\n').pop()
-          return resolve(fail('PYTHON_ERROR', `O processo Python saiu (código ${exitCode}) sem resultado${last ? `: ${last}` : ''}`, logsWith()))
+          return resolve(fail('PYTHON_ERROR', t('O processo Python saiu (código {exitCode}) sem resultado{x2}', { exitCode, x2: last ? `: ${last}` : '' }), logsWith()))
         }
         let parsed: { ok: boolean; output?: unknown; error?: string; logs?: string; python?: string; version?: string }
         try {
           parsed = JSON.parse(out.slice(markAt + RESULT_MARK.length).trim())
         } catch {
-          return resolve(fail('PYTHON_ERROR', 'Resultado do Python ilegível', logsWith()))
+          return resolve(fail('PYTHON_ERROR', t('Resultado do Python ilegível'), logsWith()))
         }
         const logs = logsWith(parsed.logs)
         const python = parsed.python ? { python: parsed.python } : {}
@@ -315,13 +317,13 @@ export async function runPython(code: string, nodes: unknown, options: PythonRun
           return resolve({
             ...fail(
               'PYTHON_NOT_FOUND',
-              `O nó pede o Python ${parsed.version} ou mais novo, e o encontrado (${interpreter.join(' ')}) é o ${parsed.python}. Instale o ${parsed.version}+ ou aponte VVPOST_PYTHON para ele.`,
+              t('O nó pede o Python {version} ou mais novo, e o encontrado ({x2}) é o {python}. Instale o {version4}+ ou aponte VVPOST_PYTHON para ele.', { version: parsed.version, x2: interpreter.join(' '), python: parsed.python, version4: parsed.version }),
               logs
             ),
             ...python
           })
         }
-        if (!parsed.ok) return resolve({ ...fail('PYTHON_ERROR', parsed.error ?? 'erro no script', logs), ...python })
+        if (!parsed.ok) return resolve({ ...fail('PYTHON_ERROR', parsed.error ?? t('erro no script'), logs), ...python })
         resolve({ ok: true, output: parsed.output ?? null, logs, durationMs: elapsed(), ...python })
       })
       child.stdin.on('error', () => undefined)
@@ -333,5 +335,5 @@ export async function runPython(code: string, nodes: unknown, options: PythonRun
 }
 
 function trimLogs(text: string): string {
-  return text.length > MAX_LOG_CHARS ? `${text.slice(0, MAX_LOG_CHARS)}\n… (logs cortados)` : text
+  return text.length > MAX_LOG_CHARS ? t('{x1}\n… (logs cortados)', { x1: text.slice(0, MAX_LOG_CHARS) }) : text
 }

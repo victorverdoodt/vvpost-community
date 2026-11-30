@@ -16,6 +16,7 @@ import {
 import { AuthError, ConfigError } from './errors'
 import type { ResolvedConnector } from './resolve'
 import { interpolate, interpolateDeep, type VariableScope } from './template'
+import { t } from '../i18n'
 
 /** Tokens são renovados um pouco antes de expirar, para não morrerem no meio da requisição. */
 const EXPIRY_SKEW_MS = 30_000
@@ -233,20 +234,20 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
    */
   async function authorizationCode(req: AuthRequest, config: AuthOAuth2): Promise<Token> {
     if (!hooks.openBrowser || req.interactive === false) {
-      throw new AuthError('OAuth2 authorization_code precisa do login no navegador: entre pelo app ou pelo CLI e tente de novo')
+      throw new AuthError(t('OAuth2 authorization_code precisa do login no navegador: entre pelo app ou pelo CLI e tente de novo'))
     }
     const v = (text: string) => interpolate(text, req.scope)
-    if (!config.authUrl) throw new ConfigError('OAuth2 authorization_code exige authUrl')
+    if (!config.authUrl) throw new ConfigError(t('OAuth2 authorization_code exige authUrl'))
     const parse = (text: string, field: string) => {
       try {
         return new URL(text)
       } catch {
-        throw new ConfigError(`${field} inválida: ${text}`)
+        throw new ConfigError(t('{field} inválida: {text}', { field, text }))
       }
     }
     const redirect = parse(config.redirectUri ? v(config.redirectUri) : 'http://127.0.0.1/callback', 'redirectUri')
     if (redirect.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(redirect.hostname)) {
-      throw new ConfigError(`redirectUri precisa ser http em loopback (127.0.0.1, localhost ou [::1]); veio ${redirect.origin}`)
+      throw new ConfigError(t('redirectUri precisa ser http em loopback (127.0.0.1, localhost ou [::1]); veio {origin}', { origin: redirect.origin }))
     }
     const state = randomBytes(16).toString('base64url')
     const verifier = randomBytes(32).toString('base64url')
@@ -266,16 +267,16 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
       res.writeHead(ok ? 200 : 400, { 'content-type': 'text/html; charset=utf-8' })
       res.end(
         `<!doctype html><meta charset="utf-8"><title>VVPost</title><body style="font-family:sans-serif;padding:2rem">${
-          ok ? 'Login concluído. Pode fechar esta aba e voltar ao VVPost.' : 'O login não foi concluído. Volte ao VVPost para ver o motivo.'
+          ok ? t('Login concluído. Pode fechar esta aba e voltar ao VVPost.') : t('O login não foi concluído. Volte ao VVPost para ver o motivo.')
         }</body>`
       )
-      if (error) settle!.reject(new AuthError(`o provedor recusou o login (${[error, got.searchParams.get('error_description')].filter(Boolean).join(': ')})`))
-      else if (got.searchParams.get('state') !== state) settle!.reject(new AuthError('o retorno do login veio com state diferente; tente de novo'))
+      if (error) settle!.reject(new AuthError(t('o provedor recusou o login ({x1})', { x1: [error, got.searchParams.get('error_description')].filter(Boolean).join(': ') })))
+      else if (got.searchParams.get('state') !== state) settle!.reject(new AuthError(t('o retorno do login veio com state diferente; tente de novo')))
       else if (ok) settle!.resolve(got.searchParams.get('code')!)
     })
     const host = redirect.hostname.replace(/^\[|\]$/g, '')
     await new Promise<void>((resolve, reject) => {
-      server.once('error', (err) => reject(new ConfigError(`não foi possível abrir ${redirect.host} para receber o login: ${(err as NodeJS.ErrnoException).code ?? err.message}`)))
+      server.once('error', (err) => reject(new ConfigError(t('não foi possível abrir {host} para receber o login: {x2}', { host: redirect.host, x2: (err as NodeJS.ErrnoException).code ?? err.message }))))
       server.listen(Number(redirect.port || 0), host, resolve)
     })
     try {
@@ -283,7 +284,7 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
       const redirectUri = new URL(redirect)
       redirectUri.port = String(port)
       const target = parse(v(config.authUrl), 'authUrl')
-      if (target.protocol !== 'https:' && target.protocol !== 'http:') throw new ConfigError(`authUrl precisa ser http ou https; veio ${target.protocol}`)
+      if (target.protocol !== 'https:' && target.protocol !== 'http:') throw new ConfigError(t('authUrl precisa ser http ou https; veio {protocol}', { protocol: target.protocol }))
       const q = target.searchParams
       q.set('response_type', 'code')
       q.set('client_id', v(config.clientId))
@@ -297,9 +298,9 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
       }
       await hooks.openBrowser(target.toString())
       const timeout = new Promise<never>((_, reject) => {
-        const t = setTimeout(() => reject(new AuthError('o login no navegador não terminou em 5 minutos')), BROWSER_LOGIN_TIMEOUT_MS)
-        t.unref?.()
-        void code.catch(() => {}).finally(() => clearTimeout(t))
+        const tt = setTimeout(() => reject(new AuthError(t('o login no navegador não terminou em 5 minutos'))), BROWSER_LOGIN_TIMEOUT_MS)
+        tt.unref?.()
+        void code.catch(() => {}).finally(() => clearTimeout(tt))
       })
       const got = await (req.signal ? raceAbort(Promise.race([code, timeout]), req.signal) : Promise.race([code, timeout]))
       return await oauth2Token(req, config, undefined, {
@@ -358,10 +359,10 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
       const detail = isRecord(body)
         ? [body['error'], body['error_description']].filter((x) => typeof x === 'string').join(': ')
         : ''
-      throw new AuthError(`token endpoint respondeu ${res.status}${detail ? ` (${detail})` : snippet(res.body)}`)
+      throw new AuthError(t('token endpoint respondeu {status}{x2}', { status: res.status, x2: detail ? ` (${detail})` : snippet(res.body) }))
     }
     if (!isRecord(body) || typeof body['access_token'] !== 'string' || !body['access_token']) {
-      throw new AuthError('resposta do token endpoint sem access_token')
+      throw new AuthError(t('resposta do token endpoint sem access_token'))
     }
     const type = typeof body['token_type'] === 'string' ? body['token_type'] : 'Bearer'
     return {
@@ -399,11 +400,11 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
       body
     })
     if (res.status < 200 || res.status >= 300) {
-      throw new AuthError(`login respondeu ${res.status}${snippet(res.body)}`)
+      throw new AuthError(t('login respondeu {status}{x2}', { status: res.status, x2: snippet(res.body) }))
     }
     const raw = extract(res, config.token)
     if ((typeof raw !== 'string' && typeof raw !== 'number') || raw === '') {
-      throw new AuthError(`token não encontrado em ${config.token} na resposta do login`)
+      throw new AuthError(t('token não encontrado em {token} na resposta do login', { token: config.token }))
     }
     const token = String(raw)
     const template = config.inject?.value ?? 'Bearer {{$token}}'
@@ -449,7 +450,7 @@ function cacheKey(req: Pick<AuthRequest, 'scopeKey' | 'scope'>, from: string, co
 /** URL absoluta, ou caminho relativo à baseUrl do conector. */
 export function resolveUrl(url: string, baseUrl: string | undefined, field: string): string {
   if (/^https?:\/\//i.test(url)) return url
-  if (!baseUrl) throw new ConfigError(`${field} relativo ("${url}") exige baseUrl no conector`)
+  if (!baseUrl) throw new ConfigError(t('{field} relativo ("{url}") exige baseUrl no conector', { field, url }))
   return `${baseUrl.replace(/\/+$/, '')}/${url.replace(/^\/+/, '')}`
 }
 

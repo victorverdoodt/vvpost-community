@@ -3,6 +3,7 @@ import type { DocsConfig, DocsThemeTokens } from '@vvpost/schemas'
 import { isProjectDir } from '../projects'
 import { findTokenFiles, loadBrand } from './load'
 import { BASE_MODE, parseColor, type BrandFile, type BrandToken, type Rgba } from './tokens'
+import { t } from '../i18n'
 
 /**
  * As cores e as fontes da documentação (PDF, visualização e site) lidas dos tokens da marca, quando
@@ -77,7 +78,7 @@ export function resolveDocsBrand(config: DocsConfig, files: BrandFile[]): DocsBr
   const mode = wanted.mode ?? BASE_MODE
   const issues: DocsBrandResult['issues'] = []
   if (mode !== BASE_MODE && !valid.some((f) => f.modes.includes(mode))) {
-    issues.push({ file: valid[0]!.file, message: `o modo "${mode}" não existe nos tokens; valem os valores padrão` })
+    issues.push({ file: valid[0]!.file, message: t('o modo "{mode}" não existe nos tokens; valem os valores padrão', { mode }) })
   }
   const find = (name: string) => {
     for (const f of valid) {
@@ -99,10 +100,10 @@ export function resolveDocsBrand(config: DocsConfig, files: BrandFile[]): DocsBr
         used.add(hit.file)
         return out
       }
-      if (explicit) issues.push({ file: hit.file, message: `o token ${name} não é ${type === 'color' ? 'uma cor' : 'uma fonte (fontFamily)'} que dê para usar na documentação` })
+      if (explicit) issues.push({ file: hit.file, message: type === 'color' ? t('o token {name} não é uma cor que dê para usar na documentação', { name }) : t('o token {name} não é uma fonte (fontFamily) que dê para usar na documentação', { name }) })
       return undefined
     }
-    if (explicit) issues.push({ file: valid[0]!.file, message: `theme.tokens.${field}: o token ${explicit} não existe nos tokens da marca` })
+    if (explicit) issues.push({ file: valid[0]!.file, message: t('theme.tokens.{field}: o token {explicit} não existe nos tokens da marca', { field, explicit }) })
     return undefined
   }
   const theme: DocsBrandTheme = { file: valid[0]!.file }

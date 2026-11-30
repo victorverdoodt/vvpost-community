@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { validateProject } from '@vvpost/schemas'
 import { ConfigError } from './connectors/errors'
+import { t } from './i18n'
 
 /**
  * Vários projetos num workspace (docs/git-workspace.md, Projetos): uma subpasta direta do
@@ -61,7 +62,7 @@ export function projectLayout(dir: string): ProjectLayout {
     try {
       doc = JSON.parse(text)
     } catch (err) {
-      layout.issues.push({ file, message: `JSON inválido (${(err as Error).message})` })
+      layout.issues.push({ file, message: t('JSON inválido ({message})', { message: (err as Error).message }) })
       continue
     }
     const result = validateProject(doc)
@@ -71,7 +72,7 @@ export function projectLayout(dir: string): ProjectLayout {
     }
     const first = seen.get(result.value.id)
     if (first) {
-      layout.issues.push({ file, message: `projeto "${result.value.id}" já é a pasta ${first}; ignorado` })
+      layout.issues.push({ file, message: t('projeto "{id}" já é a pasta {first}; ignorado', { id: result.value.id, first }) })
       continue
     }
     seen.set(result.value.id, folder)
@@ -88,7 +89,7 @@ export function projectDir(dir: string, id: string): string {
   const project = layout.projects.find((p) => p.id === id)
   if (!project) {
     const known = layout.projects.map((p) => p.id).join(', ')
-    throw new ConfigError(`projeto "${id}" não existe no workspace (${known || 'o workspace não tem projetos'})`)
+    throw new ConfigError(t('projeto "{id}" não existe no workspace ({known})', { id, known: known || t('o workspace não tem projetos') }))
   }
   return join(layout.root, project.folder)
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * JSONPath do lint (o `given` das regras), no dialeto que o Spectral usa: `$`, `.nome`, `['nome']`,
  * `[0]`, `[-1]`, `[0:2]`, `[a,b]`, `*`, `..` (descida recursiva) e filtros `[?(...)]` com `@`,
@@ -246,7 +247,7 @@ class PathParser {
 
   parse(): Step[] {
     const s = this.src.trim()
-    if (!s.startsWith('$')) throw new JsonPathError(`JSONPath "${this.src}" deve começar com $`)
+    if (!s.startsWith('$')) throw new JsonPathError(t('JSONPath "{src}" deve começar com $', { src: this.src }))
     this.i = this.src.indexOf('$') + 1
     const steps: Step[] = []
     while (this.i < this.src.length) {
@@ -272,7 +273,7 @@ class PathParser {
   }
 
   private error(message: string): JsonPathError {
-    return new JsonPathError(`JSONPath "${this.src}": ${message} (posição ${this.i})`)
+    return new JsonPathError(t('JSONPath "{src}": {message} (posição {i})', { src: this.src, message, i: this.i }))
   }
 
   private dotName(): Selector {
@@ -281,7 +282,7 @@ class PathParser {
       return { kind: 'wildcard' }
     }
     const m = /^[^.[\]\s]+/.exec(this.src.slice(this.i))
-    if (!m) throw this.error('nome esperado depois do ponto')
+    if (!m) throw this.error(t('nome esperado depois do ponto'))
     this.i += m[0].length
     return { kind: 'name', name: m[0] }
   }
@@ -330,12 +331,12 @@ class PathParser {
     if (m && m[0].length && (m[1] !== '' || m[0].includes(':'))) {
       this.i += m[0].length
       if (!m[0].includes(':')) return { kind: 'index', index: Number(m[1]) }
-      const num = (t: string | undefined) => (t === undefined || t === '' ? undefined : Number(t))
+      const num = (tt: string | undefined) => (tt === undefined || tt === '' ? undefined : Number(tt))
       return { kind: 'slice', ...defined({ start: num(m[1]), end: num(m[2]), step: num(m[3]) }) }
     }
     // Nome sem aspas, como o Spectral aceita em uniões: [get,put,post].
     const name = /^[^,\]\s]+/.exec(this.src.slice(this.i))
-    if (!name) throw this.error('seletor vazio')
+    if (!name) throw this.error(t('seletor vazio'))
     this.i += name[0].length
     return { kind: 'name', name: name[0] }
   }
@@ -358,7 +359,7 @@ class PathParser {
   }
 
   private expect(c: string): void {
-    if (this.src[this.i] !== c) throw this.error(`"${c}" esperado`)
+    if (this.src[this.i] !== c) throw this.error(t('"{c}" esperado', { c }))
     this.i++
   }
 }
@@ -387,12 +388,12 @@ class ExprParser {
   parseUntil(close: ')' | ']'): { expr: Expr; end: number } {
     this.tokenize(close)
     const expr = this.or()
-    if (this.p < this.tokens.length) throw new JsonPathError(`JSONPath "${this.src}": filtro com sobra perto de "${this.describe(this.tokens[this.p]!)}"`)
+    if (this.p < this.tokens.length) throw new JsonPathError(t('JSONPath "{src}": filtro com sobra perto de "{x2}"', { src: this.src, x2: this.describe(this.tokens[this.p]!) }))
     return { expr, end: this.end }
   }
 
-  private describe(t: Token): string {
-    return t.t === 'regex' ? String(t.v) : String(t.v)
+  private describe(tt: Token): string {
+    return tt.t === 'regex' ? String(tt.v) : String(tt.v)
   }
 
   private tokenize(close: ')' | ']'): void {
@@ -430,7 +431,7 @@ class ExprParser {
           out += s[i] ?? ''
           i++
         }
-        if (s[i] !== c) throw new JsonPathError(`JSONPath "${s}": texto sem fechar no filtro`)
+        if (s[i] !== c) throw new JsonPathError(t('JSONPath "{s}": texto sem fechar no filtro', { s }))
         i++
         this.tokens.push({ t: 'str', v: out })
         continue
@@ -450,14 +451,14 @@ class ExprParser {
           body += s[j]
           j++
         }
-        if (s[j] !== '/') throw new JsonPathError(`JSONPath "${s}": expressão regular sem fechar no filtro`)
+        if (s[j] !== '/') throw new JsonPathError(t('JSONPath "{s}": expressão regular sem fechar no filtro', { s }))
         j++
         const flags = /^[gimsuy]*/.exec(s.slice(j))![0]
         j += flags.length
         try {
           this.tokens.push({ t: 'regex', v: new RegExp(body, flags) })
         } catch (err) {
-          throw new JsonPathError(`JSONPath "${s}": ${(err as Error).message}`)
+          throw new JsonPathError(t('JSONPath "{s}": {message}', { s, message: (err as Error).message }))
         }
         i = j
         continue
@@ -480,20 +481,20 @@ class ExprParser {
         i += id[0].length
         continue
       }
-      throw new JsonPathError(`JSONPath "${s}": caractere inesperado "${c}" no filtro`)
+      throw new JsonPathError(t('JSONPath "{s}": caractere inesperado "{c}" no filtro', { s, c }))
     }
-    if (i >= s.length) throw new JsonPathError(`JSONPath "${s}": filtro sem fechar`)
+    if (i >= s.length) throw new JsonPathError(t('JSONPath "{s}": filtro sem fechar', { s }))
     this.end = i
   }
 
   private peek(v?: string): Token | undefined {
-    const t = this.tokens[this.p]
-    if (v === undefined) return t
-    return t && t.t === 'op' && t.v === v ? t : undefined
+    const tt = this.tokens[this.p]
+    if (v === undefined) return tt
+    return tt && tt.t === 'op' && tt.v === v ? tt : undefined
   }
 
   private take(v: string): void {
-    if (!this.peek(v)) throw new JsonPathError(`JSONPath "${this.src}": "${v}" esperado no filtro`)
+    if (!this.peek(v)) throw new JsonPathError(t('JSONPath "{src}": "{v}" esperado no filtro', { src: this.src, v }))
     this.p++
   }
 
@@ -525,10 +526,10 @@ class ExprParser {
 
   private compare(): Expr {
     const left = this.postfix()
-    const t = this.peek()
-    if (t && t.t === 'op' && ['===', '!==', '==', '!=', '<', '<=', '>', '>='].includes(t.v as string)) {
+    const tt = this.peek()
+    if (tt && tt.t === 'op' && ['===', '!==', '==', '!=', '<', '<=', '>', '>='].includes(tt.v as string)) {
       this.p++
-      return { kind: 'compare', op: t.v as string, left, right: this.postfix() }
+      return { kind: 'compare', op: tt.v as string, left, right: this.postfix() }
     }
     return left
   }
@@ -539,10 +540,10 @@ class ExprParser {
       if (this.peek('.')) {
         this.p++
         const name = this.tokens[this.p]
-        if (!name || name.t !== 'id') throw new JsonPathError(`JSONPath "${this.src}": nome esperado depois do ponto no filtro`)
+        if (!name || name.t !== 'id') throw new JsonPathError(t('JSONPath "{src}": nome esperado depois do ponto no filtro', { src: this.src }))
         this.p++
         if (this.peek('(')) {
-          if (!METHODS.has(name.v as string)) throw new JsonPathError(`JSONPath "${this.src}": método ${name.v}() não suportado no filtro`)
+          if (!METHODS.has(name.v as string)) throw new JsonPathError(t('JSONPath "{src}": método {v}() não suportado no filtro', { src: this.src, v: name.v }))
           this.p++
           const args: Expr[] = []
           while (!this.peek(')')) {
@@ -555,14 +556,14 @@ class ExprParser {
         } else if (expr.kind === 'ref') {
           expr = { ...expr, access: [...expr.access, name.v as string] }
         } else {
-          throw new JsonPathError(`JSONPath "${this.src}": acesso .${name.v} fora de @ no filtro`)
+          throw new JsonPathError(t('JSONPath "{src}": acesso .{v} fora de @ no filtro', { src: this.src, v: name.v }))
         }
         continue
       }
       if (this.peek('[') && expr.kind === 'ref') {
         this.p++
         const key = this.tokens[this.p]
-        if (!key || (key.t !== 'str' && key.t !== 'num')) throw new JsonPathError(`JSONPath "${this.src}": índice esperado no filtro`)
+        if (!key || (key.t !== 'str' && key.t !== 'num')) throw new JsonPathError(t('JSONPath "{src}": índice esperado no filtro', { src: this.src }))
         this.p++
         this.take(']')
         expr = { ...expr, access: [...expr.access, key.v as string | number] }
@@ -573,18 +574,18 @@ class ExprParser {
   }
 
   private primary(): Expr {
-    const t = this.tokens[this.p]
-    if (!t) throw new JsonPathError(`JSONPath "${this.src}": filtro incompleto`)
+    const tt = this.tokens[this.p]
+    if (!tt) throw new JsonPathError(t('JSONPath "{src}": filtro incompleto', { src: this.src }))
     this.p++
-    if (t.t === 'num' || t.t === 'str') return { kind: 'literal', value: t.v }
-    if (t.t === 'regex') return { kind: 'regex', value: t.v }
-    if (t.t === 'op' && t.v === '(') {
+    if (tt.t === 'num' || tt.t === 'str') return { kind: 'literal', value: tt.v }
+    if (tt.t === 'regex') return { kind: 'regex', value: tt.v }
+    if (tt.t === 'op' && tt.v === '(') {
       const inner = this.or()
       this.take(')')
       return inner
     }
-    if (t.t === 'id') {
-      switch (t.v) {
+    if (tt.t === 'id') {
+      switch (tt.v) {
         case 'true':
           return { kind: 'literal', value: true }
         case 'false':
@@ -598,9 +599,9 @@ class ExprParser {
         case '@property':
         case '@path':
         case '@parentProperty':
-          return { kind: 'ref', base: t.v, access: [] }
+          return { kind: 'ref', base: tt.v, access: [] }
       }
     }
-    throw new JsonPathError(`JSONPath "${this.src}": "${this.describe(t)}" inesperado no filtro`)
+    throw new JsonPathError(t('JSONPath "{src}": "{x2}" inesperado no filtro', { src: this.src, x2: this.describe(tt) }))
   }
 }

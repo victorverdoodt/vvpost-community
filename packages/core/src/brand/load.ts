@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { globToRegExp } from '../lint/ruleset'
 import { brandScanContext, scanBrandSource } from './scan'
 import { parseTokensFile, type BrandFile, type BrandItem } from './tokens'
+import { t } from '../i18n'
 
 /** Pasta dos arquivos de tokens, no projeto (ou na raiz do workspace, quando o projeto não tem). */
 export const BRAND_DIR = 'brand'
@@ -49,12 +50,12 @@ export async function loadBrand(dir: string, options: { root?: string; scan?: bo
     const file = rel(dir, path)
     try {
       if ((await stat(path)).size > MAX_TOKEN_BYTES) {
-        files.push({ ...parseTokensFile(file, '{}'), problems: [{ code: 'tokens-invalid', message: 'arquivo de tokens acima de 1 MB', file }] })
+        files.push({ ...parseTokensFile(file, '{}'), problems: [{ code: 'tokens-invalid', message: t('arquivo de tokens acima de 1 MB'), file }] })
         continue
       }
       files.push(parseTokensFile(file, await readFile(path, 'utf8')))
     } catch (err) {
-      files.push({ ...parseTokensFile(file, '{}'), problems: [{ code: 'tokens-invalid', message: `não deu para ler: ${(err as Error).message}`, file }] })
+      files.push({ ...parseTokensFile(file, '{}'), problems: [{ code: 'tokens-invalid', message: t('não deu para ler: {message}', { message: (err as Error).message }), file }] })
     }
   }
   const items = files.flatMap((f) => f.problems)

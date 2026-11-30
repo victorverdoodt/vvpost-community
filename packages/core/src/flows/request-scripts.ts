@@ -3,6 +3,7 @@ import type { FlowNodeResult, HttpRequestInput, HttpResult, ScriptTestResult, Sc
 import type { ResolvedConnector } from '../connectors/resolve'
 import type { LoadedWorkspace } from '../connectors/workspace'
 import { isSensitiveName } from '../secrets'
+import { t } from '../i18n'
 
 /**
  * Scripts por requisição (fase 13). Uma requisição com scripts vira, por trás, um fluxo do
@@ -66,7 +67,7 @@ const nodeName = (prefix: string, from: string, taken: Set<string>) => {
 const ref = (name: string, path: string) => `{{ $nodes.${name}${path} }}`
 
 /** O fluxo script → requisição → script de uma requisição. Lido da esquerda para a direita, como roda. */
-export function scriptFlow(spec: ScriptFlowSpec, id = 'flow.request-scripts', name = 'Scripts da requisição'): Flow {
+export function scriptFlow(spec: ScriptFlowSpec, id = 'flow.request-scripts', name = t('Scripts da requisição')): Flow {
   const nodes: FlowNode[] = []
   const edges: FlowEdge[] = []
   const taken = new Set([REQUEST_NODE])
@@ -180,7 +181,7 @@ export function scriptResult(flow: Flow, steps: ScriptStep[], results: FlowNodeR
     ran.push(label)
     if (r.logs) logs.push(...r.logs.trimEnd().split('\n').map((line) => `[${label}] ${line}`))
     if (r.status === 'error') {
-      failed ??= { script: label, phase: origin.phase, message: r.error?.message ?? 'falhou' }
+      failed ??= { script: label, phase: origin.phase, message: r.error?.message ?? t('falhou') }
       continue
     }
     const data = (r.output?.data ?? {}) as ScriptOutput
@@ -199,7 +200,7 @@ export function scriptResult(flow: Flow, steps: ScriptStep[], results: FlowNodeR
   const request = results.find((r) => r.name === REQUEST_NODE)
   const message = failed
     ? `script ${failed.script}: ${failed.message}`
-    : (request?.error?.message ?? 'o fluxo dos scripts não chegou à requisição')
+    : (request?.error?.message ?? t('o fluxo dos scripts não chegou à requisição'))
   const code = failed ? 'SCRIPT_ERROR' : ((request?.error?.code as Exclude<HttpResult, { ok: true }>['error']['code'] | undefined) ?? 'SCRIPT_ERROR')
   return { ok: false, error: { code, message }, timings: { totalMs: durationMs }, scripts: usage }
 }

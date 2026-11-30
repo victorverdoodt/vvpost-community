@@ -6,6 +6,7 @@ import { joinPath, resolveConnector } from '../connectors/resolve'
 import { interpolate } from '../connectors/template'
 import type { LoadedWorkspace } from '../connectors/workspace'
 import { assertFeature } from '../policy/features'
+import { t } from '../i18n'
 
 /** Porta padrão do mock server (o servidor de webhooks usa a 4480, o MCP a 4470). */
 export const MOCK_DEFAULT_PORT = 4490
@@ -31,7 +32,7 @@ export function mockRoutes(ws: Pick<LoadedWorkspace, 'connectors'>, connectorIds
   const ids = connectorIds?.length ? connectorIds : [...ws.connectors.keys()].sort()
   for (const id of ids) {
     if (!ws.connectors.has(id)) {
-      problems.push(`conector "${id}" não existe no workspace`)
+      problems.push(t('conector "{id}" não existe no workspace', { id }))
       continue
     }
     try {
@@ -228,8 +229,8 @@ async function handle(req: IncomingMessage, res: ServerResponse, options: MockSe
     return json(allowed.length ? 405 : 404, {
       error: allowed.length ? 'METHOD_NOT_MOCKED' : 'ROUTE_NOT_MOCKED',
       message: allowed.length
-        ? `${method} ${url.pathname} não está no workspace; o caminho existe com ${allowed.join(', ')}`
-        : `nenhum endpoint do workspace responde em ${url.pathname}`
+        ? t('{method} {pathname} não está no workspace; o caminho existe com {x3}', { method, pathname: url.pathname, x3: allowed.join(', ') })
+        : t('nenhum endpoint do workspace responde em {pathname}', { pathname: url.pathname })
     })
   }
   const { route, params } = match
@@ -239,10 +240,10 @@ async function handle(req: IncomingMessage, res: ServerResponse, options: MockSe
   const statusText = url.searchParams.get('__status') ?? header(req, 'x-vvpost-status') ?? prefer
   const example = pickExample(route.examples, { ...(exampleAsk && { example: exampleAsk }), ...(statusText && { status: Number(statusText) }) })
   if (!example) {
-    const asked = exampleAsk ? `o exemplo "${exampleAsk}"` : statusText ? `exemplo com status ${statusText}` : 'nenhum exemplo de resposta'
+    const asked = exampleAsk ? t('o exemplo "{name}"', { name: exampleAsk }) : statusText ? t('exemplo com status {statusText}', { statusText }) : t('nenhum exemplo de resposta')
     return json(route.examples.length ? 404 : 501, {
       error: 'EXAMPLE_NOT_FOUND',
-      message: `${route.connectorId}/${route.endpointId} não tem ${asked}`,
+      message: t('{connectorId}/{endpointId} não tem {asked}', { connectorId: route.connectorId, endpointId: route.endpointId, asked }),
       examples: route.examples.map((e) => ({ id: e.id, name: e.name, status: e.status }))
     })
   }

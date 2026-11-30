@@ -9,6 +9,7 @@ import { isBinaryBody } from './body'
 import type { CookieJar } from './cookies'
 import { encodePayload, PayloadError } from './payload'
 import { proxyFor, type ProxyConfig } from './proxy'
+import { t } from '../i18n'
 
 export { isBinaryBody } from './body'
 export type { ProxyConfig } from './proxy'
@@ -86,7 +87,7 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
       url = new URL(input.url)
       if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error()
     } catch {
-      return fail({ code: 'INVALID_URL', message: `URL inválida: ${input.url}` }, elapsed())
+      return fail({ code: 'INVALID_URL', message: t('URL inválida: {url}', { url: input.url }) }, elapsed())
     }
 
     const controller = new AbortController()
@@ -126,7 +127,7 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
           await res.body.dump()
           const next = new URL(location, current)
           if (next.protocol !== 'http:' && next.protocol !== 'https:') {
-            throw Object.assign(new Error(`redirecionamento para ${next.protocol} não é seguido`), { code: 'UND_ERR_INVALID_ARG' })
+            throw Object.assign(new Error(t('redirecionamento para {protocol} não é seguido', { protocol: next.protocol })), { code: 'UND_ERR_INVALID_ARG' })
           }
           // 303, e 301/302 depois de POST, viram GET sem corpo (como navegadores e o fetch).
           if (res.statusCode === 303 ? method !== 'HEAD' : (res.statusCode === 301 || res.statusCode === 302) && method === 'POST') {
@@ -161,7 +162,7 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
       }
     } catch (err) {
       if (timeout.aborted) {
-        return fail({ code: 'TIMEOUT', message: 'Tempo limite da requisição esgotado' }, elapsed())
+        return fail({ code: 'TIMEOUT', message: t('Tempo limite da requisição esgotado') }, elapsed())
       }
       if (err instanceof PayloadError) return fail({ code: 'INVALID_REQUEST', message: err.message }, elapsed())
       return fail(toHttpError(err), elapsed())
@@ -377,7 +378,7 @@ export function toHttpError(err: unknown): HttpError {
   const as = (c: HttpErrorCode, msg = message): HttpError => ({ code: c, message: msg })
 
   if (e.name === 'AbortError' || code === 'UND_ERR_ABORTED' || code === 'ABORT_ERR') {
-    return as('ABORTED', 'Requisição cancelada')
+    return as('ABORTED', t('Requisição cancelada'))
   }
   if (['UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT'].includes(code)) {
     return as('TIMEOUT')

@@ -31,6 +31,7 @@ import { featureDenial } from '../policy/features'
 import { applyCase, caseVariables, evaluateCase } from './cases'
 import { loadHintDocs, matchHints, outputSubject, type HintDocs } from '../hints'
 import { pathMatches, resolveWebhookPath, WEBHOOK_TIMEOUT_MS, webhookOutput } from './webhook'
+import { t } from '../i18n'
 
 /** Nós rodando ao mesmo tempo, no máximo. */
 export const FLOW_CONCURRENCY = 6
@@ -119,7 +120,7 @@ export async function runFlow(input: FlowRunInput, ctx: FlowRunContext): Promise
   if (input.caseId === undefined) return runPlain(input, ctx)
   const c = input.flow?.cases?.find((x) => x.id === input.caseId)
   if (!c) {
-    return { runId: input.runId, flowId: input.flow?.id ?? '', startedAt: Date.now(), durationMs: 0, results: [], outcome: 'failed', error: `o caso "${input.caseId}" não existe no fluxo` }
+    return { runId: input.runId, flowId: input.flow?.id ?? '', startedAt: Date.now(), durationMs: 0, results: [], outcome: 'failed', error: t('o caso "{caseId}" não existe no fluxo', { caseId: input.caseId }) }
   }
   const { caseId: _, ...plain } = input
   const report = await runPlain({ ...plain, flow: applyCase(input.flow, c) }, { ...ctx, variables: { ...caseVariables(c), ...ctx.variables } })
@@ -143,17 +144,17 @@ async function runPlain(input: FlowRunInput, ctx: FlowRunContext): Promise<FlowR
   const validation = validateFlow(input.flow)
   if (!validation.ok) {
     const issues = validation.issues.slice(0, 5).map((i) => `${i.path || '/'}: ${i.message}`)
-    return report({ outcome: 'failed', error: `fluxo inválido: ${issues.join('; ')}` })
+    return report({ outcome: 'failed', error: t('fluxo inválido: {x1}', { x1: issues.join('; ') }) })
   }
   const environmentId = input.environmentId || undefined
   if (environmentId && !ctx.workspace.environments.has(environmentId)) {
-    return report({ outcome: 'failed', error: `ambiente "${environmentId}" não existe no workspace` })
+    return report({ outcome: 'failed', error: t('ambiente "{environmentId}" não existe no workspace', { environmentId }) })
   }
   if (isBaseFlow(validation.value)) {
     if (!ctx.workspace.flowSources?.has(validation.value.id)) {
       return report({
         outcome: 'failed',
-        error: `o fluxo-base "${validation.value.id}" não está no catálogo do workspace (veja os avisos do workspace); salve o fluxo e rode de novo`
+        error: t('o fluxo-base "{id}" não está no catálogo do workspace (veja os avisos do workspace); salve o fluxo e rode de novo', { id: validation.value.id })
       })
     }
     const result = await runBase(validation.value, environmentId, ctx)
@@ -194,13 +195,13 @@ async function runPlain(input: FlowRunInput, ctx: FlowRunContext): Promise<FlowR
     if (incoming.some((e) => !done.has(e.from))) return 'wait'
     if (incoming.length === 0) return 'run'
     const failed = incoming.find((e) => done.get(e.from)!.status === 'error')
-    if (failed) return { skip: `${graph.nodes.get(failed.from)!.name} falhou` }
+    if (failed) return { skip: t('{node} falhou', { node: graph.nodes.get(failed.from)!.name }) }
     if (incoming.some((e) => edgeActive(e.from, e.branch))) return 'run'
     const branch = incoming.find((e) => e.branch !== undefined && done.get(e.from)!.status === 'success')
     return {
       skip: branch
-        ? `a condição ${graph.nodes.get(branch.from)!.name} seguiu o ramo ${branch.branch === 'true' ? 'false' : 'true'}`
-        : 'nenhum nó anterior rodou'
+        ? t('a condição {name} seguiu o ramo {x2}', { name: graph.nodes.get(branch.from)!.name, x2: branch.branch === 'true' ? 'false' : 'true' })
+        : t('nenhum nó anterior rodou')
     }
   }
 
@@ -323,12 +324,12 @@ async function runNodeIn(
         return await runPluginNode(node, nodes, elsewhere, requestId, environmentId, ctx, fail)
       case 'oauth2':
         // Um fluxo com nó oauth2 é uma base e roda por runBase; aqui ele só chega num fluxo que não é base.
-        return fail('CONFIG_ERROR', 'o nó oauth2 só vale num fluxo-base: ele é a auth das requisições que herdam da base')
+        return fail('CONFIG_ERROR', t('o nó oauth2 só vale num fluxo-base: ele é a auth das requisições que herdam da base'))
     }
   } catch (err) {
     if (err instanceof ExpressionError) return fail('EXPRESSION_ERROR', err.message)
     if (err instanceof ConfigError) return fail('CONFIG_ERROR', err.message)
-    if (ctx.signal?.aborted) return fail('ABORTED', 'execução cancelada')
+    if (ctx.signal?.aborted) return fail('ABORTED', t('execução cancelada'))
     throw err
   }
 }
@@ -377,7 +378,7 @@ async function runBase(flow: Flow, environmentId: string | undefined, ctx: FlowR
       ...base,
       status: 'error',
       durationMs: 0,
-      error: { code: 'POLICY_DENIED', message: `${ctx.guard!.policy.actor} não pode disparar no ambiente "${environmentId ?? ''}"` }
+      error: { code: 'POLICY_DENIED', message: t('{actor} não pode disparar no ambiente "{x2}"', { actor: ctx.guard!.policy.actor, x2: environmentId ?? '' }) }
     }
   }
   try {
@@ -387,7 +388,7 @@ async function runBase(flow: Flow, environmentId: string | undefined, ctx: FlowR
         ...base,
         status: 'skipped',
         durationMs: 0,
-        reason: 'a base não pede token: os headers e a auth dela vão direto nas requisições que herdam dela'
+        reason: t('a base não pede token: os headers e a auth dela vão direto nas requisições que herdam dela')
       }
     }
     const { usage } = applied
@@ -442,7 +443,7 @@ async function runRequest(
   const r = node.request
   const connector = r.connector ? resolveConnector(r.connector, ctx.workspace.connectors) : undefined
   const endpoint = r.endpoint ? connector?.endpoints.find((e) => e.id === r.endpoint) : undefined
-  if (r.endpoint && !endpoint) throw new ConfigError(`o conector "${r.connector}" não tem o endpoint "${r.endpoint}"`)
+  if (r.endpoint && !endpoint) throw new ConfigError(t('o conector "{connector}" não tem o endpoint "{endpoint}"', { connector: r.connector, endpoint: r.endpoint }))
   const method = r.method ?? endpoint!.method
   const path = r.url ?? endpoint!.path
   // Scripts do endpoint e do conector: o nó vira o fluxo script → requisição → script (fase 13).
@@ -548,7 +549,7 @@ async function runRequest(
     if (attempt >= maxAttempts || performance.now() + intervalMs > deadline) {
       // Sem maxAttempts, o limite de tentativas é só o tempo dividido pelo intervalo: o motivo é o tempo.
       const why = poll.maxAttempts !== undefined && attempt >= poll.maxAttempts ? `${attempt} tentativa${attempt > 1 ? 's' : ''}` : `${timeoutMs} ms`
-      return fail('POLL_TIMEOUT', `a condição do polling não valeu em ${why}: ${check.message}`, { ...extra, output })
+      return fail('POLL_TIMEOUT', t('a condição do polling não valeu em {why}: {message}', { why, message: check.message }), { ...extra, output })
     }
     await sleep(intervalMs, ctx.signal)
   }
@@ -556,12 +557,12 @@ async function runRequest(
 
 /** A saída de um script pre (javascript.request-script): a requisição que ele montou e as variáveis. */
 function scriptOutput(name: string, nodes: NodesTree, ancestors: ReadonlySet<string>): ScriptRequest & { method: HttpMethod; variables: Record<string, string> } {
-  if (!ancestors.has(name)) throw new ExpressionError(`fromScript: o nó ${name} não é anterior a este no grafo`)
+  if (!ancestors.has(name)) throw new ExpressionError(t('fromScript: o nó {name} não é anterior a este no grafo', { name }))
   const data = nodes[name]?.data as { request?: Partial<ScriptRequest>; variables?: Record<string, string> } | undefined
   const req = data?.request
-  if (!req || typeof req.url !== 'string') throw new ExpressionError(`fromScript: ${name} não devolveu uma requisição (é um script pre?)`)
+  if (!req || typeof req.url !== 'string') throw new ExpressionError(t('fromScript: {name} não devolveu uma requisição (é um script pre?)', { name }))
   const method = String(req.method ?? 'GET').toUpperCase()
-  if (!(HTTP_METHODS as readonly string[]).includes(method)) throw new ConfigError(`o script ${name} definiu um método HTTP inválido: ${method}`)
+  if (!(HTTP_METHODS as readonly string[]).includes(method)) throw new ConfigError(t('o script {name} definiu um método HTTP inválido: {method}', { name, method }))
   const strings = (obj: unknown) =>
     Object.fromEntries(Object.entries(obj && typeof obj === 'object' ? obj : {}).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]))
   return {
@@ -656,7 +657,7 @@ async function runWithScripts(
     ...(usage.tests.length && { tests: usage.tests })
   }
   if (!result.ok) return fail(result.error.code, result.error.message, extra)
-  if (!inner?.output) return fail('SCRIPT_ERROR', 'o fluxo dos scripts não devolveu a resposta', extra)
+  if (!inner?.output) return fail('SCRIPT_ERROR', t('o fluxo dos scripts não devolveu a resposta'), extra)
   const output = inner.output
   if (usage.error) return fail('SCRIPT_ERROR', `script ${usage.error.script}: ${usage.error.message}`, { ...extra, output })
   const failedTest = usage.tests.find((t) => !t.passed)
@@ -699,7 +700,7 @@ function evaluateCondition(condition: FlowCondition, nodes: NodesTree, visible: 
   const { target, operator } = condition
   // Um nó anterior que foi pulado só não tem saída (exists dá false); um nó que não é anterior é erro.
   const name = /^\$nodes\.([A-Za-z_][A-Za-z0-9_]*)/.exec(target)?.[1] ?? ''
-  if (!visible.has(name)) throw new ExpressionError(`${target}: o nó ${name} não é anterior a ${reader} no grafo`)
+  if (!visible.has(name)) throw new ExpressionError(t('{target}: o nó {name} não é anterior a {reader} no grafo', { target, name, reader }))
   const expected = subs.value(condition.expected)
   // O motor de asserções dos cenários lê body.<caminho>; aqui o "corpo" é a árvore $nodes.
   const path = target.slice('$nodes'.length)
@@ -728,7 +729,7 @@ async function runWebhookNode(
 ): Promise<FlowNodeResult> {
   const w = node.webhook
   if (!ctx.webhooks) {
-    return fail('WEBHOOK_UNAVAILABLE', ctx.webhooksError ?? 'não há servidor de webhooks nesta execução (ligue-o no app ou use vvpost run, que o liga sozinho)')
+    return fail('WEBHOOK_UNAVAILABLE', ctx.webhooksError ?? t('não há servidor de webhooks nesta execução (ligue-o no app ou use vvpost run, que o liga sozinho)'))
   }
   const path = w.path !== undefined ? resolveWebhookPath(w.path, nodes, elsewhere) : undefined
   const visible = new Set([...ancestors, node.name])
@@ -748,8 +749,8 @@ async function runWebhookNode(
   const timeoutMs = w.timeoutMs ?? WEBHOOK_TIMEOUT_MS
   const event = await ctx.webhooks.wait(accept, { since: run.since, timeoutMs, skip: run.taken, ...(ctx.signal && { signal: ctx.signal }) })
   if (!event) {
-    const what = [w.method, w.hook && `hook ${w.hook}`, path].filter(Boolean).join(' ') || 'qualquer evento'
-    return fail('WEBHOOK_TIMEOUT', `nenhum evento (${what}${w.until ? ` com ${w.until.target} ${w.until.operator}` : ''}) chegou em ${timeoutMs} ms`)
+    const what = [w.method, w.hook && `hook ${w.hook}`, path].filter(Boolean).join(' ') || t('qualquer evento')
+    return fail('WEBHOOK_TIMEOUT', t('nenhum evento ({what}{x2}) chegou em {timeoutMs} ms', { what, x2: w.until ? ` ${t('com {condition}', { condition: `${w.until.target} ${w.until.operator}` })}` : '', timeoutMs }))
   }
   run.taken.add(event.id)
   return {

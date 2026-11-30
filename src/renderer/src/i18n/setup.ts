@@ -7,5 +7,8 @@ import { setLocale } from '.'
  */
 export async function setupLocale(): Promise<void> {
   const next = localeOf(window.vvpost.locale) ?? 'pt-BR'
-  setLocale(next, next === 'en' ? (await import('./en')).default : null)
+  if (next !== 'en') return setLocale(next, null)
+  // O motor (@vvpost/core) também fala com a interface: cenários de acesso, erros do corpo...
+  const [core, ui] = await Promise.all([import('@vvpost/core/i18n-en'), import('./en')])
+  setLocale(next, { ...core.default, ...ui.default })
 }

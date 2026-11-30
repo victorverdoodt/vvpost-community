@@ -1,4 +1,5 @@
 import { ConfigError } from '../connectors/errors'
+import { t } from '../i18n'
 
 /** Saída de um nó como fica em $nodes.<nome>: data é o principal; requisições trazem também status e headers. */
 export interface NodeOutput {
@@ -34,11 +35,11 @@ export function deepFreeze<T>(value: T): T {
 export function readPath(expression: string, nodes: NodesTree, elsewhere?: ReadonlySet<string>): unknown {
   // elsewhere: nós do fluxo que não são anteriores a quem lê, para a mensagem de erro.
   const match = NODES_REF.exec(expression.trim())
-  if (!match) throw new ExpressionError(`expressão inválida "${expression}": use $nodes.Nome.data.campo`)
+  if (!match) throw new ExpressionError(t('expressão inválida "{expression}": use $nodes.Nome.data.campo', { expression }))
   const [, name, rest] = match as unknown as [string, string, string]
   if (!Object.hasOwn(nodes, name)) {
-    const why = elsewhere?.has(name) ? 'não é anterior a este nó no grafo' : 'não existe no fluxo ou não rodou'
-    throw new ExpressionError(`$nodes.${name}: o nó ${name} ${why}`)
+    const why = elsewhere?.has(name) ? t('não é anterior a este nó no grafo') : t('não existe no fluxo ou não rodou')
+    throw new ExpressionError(t('$nodes.{name}: o nó {name2} {why}', { name, name2: name, why }))
   }
   let current: unknown = nodes[name]
   for (const part of rest.match(/[^.[\]]+/g) ?? []) {
@@ -55,7 +56,7 @@ export function readRequired(expression: string, nodes: NodesTree, elsewhere?: R
   const value = readPath(expression, nodes, elsewhere)
   if (value === undefined) {
     const name = NODES_REF.exec(expression.trim())?.[1]
-    throw new ExpressionError(`{{ ${expression.trim()} }} não existe na saída de ${name}`)
+    throw new ExpressionError(t('{ref} não existe na saída de {name}', { ref: `{{ ${expression.trim()} }}`, name }))
   }
   return value
 }

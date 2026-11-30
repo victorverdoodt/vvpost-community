@@ -18,6 +18,7 @@ import { ConfigError } from './errors'
 import { literalSecrets } from './literal-secrets'
 import { sharedConnectorsProvider, type SharedConnector } from './shared'
 import { resolveConnectorSchemas, SCHEMA_NAME, SCHEMA_SUFFIX, SCHEMAS_DIR, schemaFile, type SharedSchema } from './shared-schemas'
+import { t } from '../i18n'
 
 const CONNECTOR_SUFFIX = '.connector.vvpost.json'
 const ENV_SUFFIX = '.env.json'
@@ -116,12 +117,12 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     for (const [id, connector] of base.connectors) {
       ws.connectors.set(id, connector)
       ws.connectorFiles.set(id, up(base.connectorFiles.get(id)!))
-      ws.shared!.set(id, base.shared?.get(id) ?? 'Compartilhado do workspace')
+      ws.shared!.set(id, base.shared?.get(id) ?? t('Compartilhado do workspace'))
     }
     for (const issue of base.issues) ws.issues.push({ ...issue, file: up(issue.file) })
   }
   ws.schemas = new Map()
-  for (const [name, s] of base?.schemas ?? []) ws.schemas.set(name, { ...s, file: `../${s.file}`, shared: s.shared ?? 'Compartilhado do workspace' })
+  for (const [name, s] of base?.schemas ?? []) ws.schemas.set(name, { ...s, file: `../${s.file}`, shared: s.shared ?? t('Compartilhado do workspace') })
   // Os do projeto vencem os do Compartilhado com o mesmo nome, como nos ambientes.
   for (const s of await loadSchemas(dir, ws, rel)) ws.schemas.set(s.name, s)
 
@@ -131,7 +132,7 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
   const provider = sharedConnectorsProvider()
   if (!shared && provider) {
     shared = await provider(dir).catch((err: Error) => {
-      ws.issues.push({ file: 'shared', message: `conectores compartilhados indisponíveis: ${err.message}` })
+      ws.issues.push({ file: 'shared', message: t('conectores compartilhados indisponíveis: {message}', { message: err.message }) })
       return []
     })
   }
@@ -168,7 +169,7 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     }
     const first = ws.connectorFiles.get(result.value.id)
     if (first) {
-      ws.issues.push({ file: label, message: `id "${result.value.id}" já usado em ${first}; ignorado` })
+      ws.issues.push({ file: label, message: t('id "{id}" já usado em {first}; ignorado', { id: result.value.id, first }) })
       continue
     }
     ws.connectors.set(result.value.id, result.value)
@@ -203,8 +204,8 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
       ws.issues.push({
         file: rel(path),
         message: sharedFrom
-          ? `id "${result.value.id}" é do conector compartilhado de ${sharedFrom}; arquivo ignorado (use outro id com "extends": "${result.value.id}")`
-          : `id "${result.value.id}" já usado em ${first}; ignorado`
+          ? t('id "{id}" é do conector compartilhado de {sharedFrom}; arquivo ignorado (use outro id com "extends": "{id3}")', { id: result.value.id, sharedFrom, id3: result.value.id })
+          : t('id "{id}" já usado em {first}; ignorado', { id: result.value.id, first })
       })
       continue
     }
@@ -273,13 +274,13 @@ async function loadSchemas(dir: string, ws: LoadedWorkspace, rel: (path: string)
     const path = join(folder, name)
     const schemaName = name.slice(0, -SCHEMA_SUFFIX.length)
     if (!SCHEMA_NAME.test(schemaName)) {
-      ws.issues.push({ file: rel(path), message: `nome de schema inválido: "${schemaName}" (letras, números, _, . e -, começando por letra ou _)` })
+      ws.issues.push({ file: rel(path), message: t('nome de schema inválido: "{schemaName}" (letras, números, _, . e -, começando por letra ou _)', { schemaName }) })
       continue
     }
     const doc = await readJson(path, ws, rel(path))
     if (doc === undefined) continue
     if (!isRecord(doc)) {
-      ws.issues.push({ file: rel(path), message: 'o schema precisa ser um objeto JSON Schema' })
+      ws.issues.push({ file: rel(path), message: t('o schema precisa ser um objeto JSON Schema') })
       continue
     }
     out.push({ name: schemaName, file: schemaFile(schemaName), schema: doc })
@@ -301,7 +302,7 @@ function resolveSchemas(ws: LoadedWorkspace): void {
       (name, where) =>
         ws.issues.push({
           file: ws.flowSources?.get(where.split('#')[0]!) ?? ws.connectorFiles.get(id) ?? id,
-          message: `${where}: o schema "${name}" não existe (crie ${schemaFile(name)})`
+          message: t('{where}: o schema "{name}" não existe (crie {x3})', { where, name, x3: schemaFile(name) })
         }),
       (name, where) => uses.set(name, [...(uses.get(name) ?? []), where])
     )
@@ -324,7 +325,7 @@ export function environmentValues(ws: LoadedWorkspace, envId: string | undefined
   const missingSecrets = new Set<string>()
   if (!envId) return { values, missingSecrets }
   const env = ws.environments.get(envId)
-  if (!env) throw new ConfigError(`ambiente "${envId}" não existe no workspace`)
+  if (!env) throw new ConfigError(t('ambiente "{envId}" não existe no workspace', { envId }))
   const local = ws.secrets[envId] ?? {}
   for (const [name, variable] of Object.entries(env.variables)) {
     if (variable.isSecret || variable.value === REQUIRED_SECRET) {
@@ -390,7 +391,7 @@ async function readJson(
   try {
     return JSON.parse(text)
   } catch (err) {
-    ws.issues.push({ file, message: `JSON inválido (${(err as Error).message})` })
+    ws.issues.push({ file, message: t('JSON inválido ({message})', { message: (err as Error).message }) })
     return undefined
   }
 }
@@ -439,7 +440,7 @@ function noteFlowRefs(ws: LoadedWorkspace, refs: Map<string, string>, flow: Flow
  * Um fluxo ainda não gravado (o do canvas) pode citar uma base de outro projeto que nenhum arquivo
  * cita: ela entra no workspace já carregado, como entraria na leitura do disco.
  */
-export async function addFlowProjectRefs(ws: LoadedWorkspace, flow: Flow, file = `fluxo ${flow.id}`): Promise<void> {
+export async function addFlowProjectRefs(ws: LoadedWorkspace, flow: Flow, file = t('fluxo {id}', { id: flow.id })): Promise<void> {
   if (!ws.projects?.length) return
   const refs = new Map<string, string>()
   noteFlowRefs(ws, refs, flow, file)
@@ -485,15 +486,15 @@ async function addRefs(
     const [projectId, id] = splitProjectRef(ref)!
     const project = projects.find((p) => p.id === projectId)
     if (!project) {
-      ws.issues.push({ file, message: `"${ref}": o projeto "${projectId}" não existe no workspace (${projects.map((p) => p.id).join(', ') || 'sem projetos'})` })
+      ws.issues.push({ file, message: t('"{ref}": o projeto "{projectId}" não existe no workspace ({known})', { ref, projectId, known: projects.map((p) => p.id).join(', ') || t('sem projetos') }) })
       continue
     }
     if (project.id === ws.project?.id) {
-      ws.issues.push({ file, message: `"${ref}" é deste projeto: use só "${id}"` })
+      ws.issues.push({ file, message: t('"{ref}" é deste projeto: use só "{id}"', { ref, id }) })
       continue
     }
     if (options.visiting?.has(project.id)) {
-      const issue = { file, message: `"${ref}": referência circular entre projetos (${[...options.visiting, project.id].join(' → ')})` }
+      const issue = { file, message: t('"{ref}": referência circular entre projetos ({x2})', { ref, x2: [...options.visiting, project.id].join(' → ') }) }
       ws.issues.push(issue)
       cycles.add(issue)
       continue
@@ -506,7 +507,7 @@ async function addRefs(
     // Um ciclo é achado dentro do outro projeto; aparece também aqui, onde ele começa.
     const cycle = other?.issues.find((i) => cycles.has(i))
     if (cycle || !other?.connectors.has(id)) {
-      const issue = { file, message: cycle?.message ?? `"${ref}": o projeto "${projectId}" não tem a base "${id}"` }
+      const issue = { file, message: cycle?.message ?? t('"{ref}": o projeto "{projectId}" não tem a base "{id}"', { ref, projectId, id }) }
       ws.issues.push(issue)
       if (cycle) cycles.add(issue)
       continue
@@ -522,7 +523,7 @@ async function addRefs(
       if (!own(cid) && !splitProjectRef(cid)) break
       ws.connectors.set(key, { ...connector, id: key, ...(connector.extends && { extends: qualify(connector.extends) }) })
       ws.connectorFiles.set(key, `project:${project.id}/${other.connectorFiles.get(cid)}`)
-      ws.shared!.set(key, `projeto ${project.name}`)
+      ws.shared!.set(key, t('projeto {name}', { name: project.name }))
       cid = connector.extends
     }
   }

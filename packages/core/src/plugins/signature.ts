@@ -1,6 +1,7 @@
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify, type KeyObject } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { t } from '../i18n'
 
 /**
  * Assinatura de plugins: `vvpost-plugin.sig.json` na raiz do plugin lista o SHA-256 de cada
@@ -50,7 +51,7 @@ const SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
 
 function publicKeyObject(raw: string): KeyObject {
   const bytes = Buffer.from(raw, 'base64')
-  if (bytes.length !== 32) throw new Error('chave pública Ed25519 precisa ter 32 bytes')
+  if (bytes.length !== 32) throw new Error(t('chave pública Ed25519 precisa ter 32 bytes'))
   return createPublicKey({ key: Buffer.concat([SPKI_PREFIX, bytes]), format: 'der', type: 'spki' })
 }
 
@@ -74,7 +75,7 @@ export async function listPluginFiles(dir: string): Promise<string[]> {
       const rel = prefix ? `${prefix}/${e.name}` : e.name
       if (e.isDirectory()) await walk(join(path, e.name), rel)
       else if (e.isFile() && rel !== SIGNATURE_FILE && rel !== INSTALL_RECORD) out.push(rel)
-      else if (!e.isFile() && !e.isDirectory()) throw new Error(`${rel}: só arquivos e pastas podem ser assinados`)
+      else if (!e.isFile() && !e.isDirectory()) throw new Error(t('{rel}: só arquivos e pastas podem ser assinados', { rel }))
     }
   }
   await walk(dir, '')
@@ -90,7 +91,7 @@ async function digests(dir: string): Promise<Record<string, string>> {
 /** Assina a pasta com a chave privada (PEM) e devolve o conteúdo de vvpost-plugin.sig.json. */
 export async function signPluginDir(dir: string, privateKeyPem: string, plugin: { id: string; version: string }): Promise<SignatureFile> {
   const key = createPrivateKey(privateKeyPem)
-  if (key.asymmetricKeyType !== 'ed25519') throw new Error('a chave de assinatura precisa ser Ed25519 (vvpost plugin keygen)')
+  if (key.asymmetricKeyType !== 'ed25519') throw new Error(t('a chave de assinatura precisa ser Ed25519 (vvpost plugin keygen)'))
   const body: Omit<SignatureFile, 'signature'> = {
     version: 1,
     algorithm: 'ed25519',
@@ -113,29 +114,29 @@ export async function verifyPluginDir(dir: string, plugin: { id: string; version
   try {
     file = JSON.parse(text) as SignatureFile
   } catch {
-    return { status: 'invalid', reason: `${SIGNATURE_FILE} não é JSON` }
+    return { status: 'invalid', reason: t('{SIGNATURE_FILE} não é JSON', { SIGNATURE_FILE }) }
   }
   if (file?.version !== 1 || file.algorithm !== 'ed25519' || typeof file.publicKey !== 'string' || typeof file.signature !== 'string' || !file.files || typeof file.files !== 'object') {
-    return { status: 'invalid', reason: `${SIGNATURE_FILE} num formato desconhecido` }
+    return { status: 'invalid', reason: t('{file} num formato desconhecido', { file: SIGNATURE_FILE }) }
   }
   if (file.plugin?.id !== plugin.id || file.plugin?.version !== plugin.version) {
-    return { status: 'invalid', reason: `a assinatura é de ${file.plugin?.id}@${file.plugin?.version}, não de ${plugin.id}@${plugin.version}` }
+    return { status: 'invalid', reason: t('a assinatura é de {id}@{version}, não de {id3}@{version4}', { id: file.plugin?.id, version: file.plugin?.version, id3: plugin.id, version4: plugin.version }) }
   }
   let ok: boolean
   try {
     ok = verify(null, canonical(file), publicKeyObject(file.publicKey), Buffer.from(file.signature, 'base64'))
   } catch (err) {
-    return { status: 'invalid', reason: `assinatura ilegível (${(err as Error).message})` }
+    return { status: 'invalid', reason: t('assinatura ilegível ({message})', { message: (err as Error).message }) }
   }
-  if (!ok) return { status: 'invalid', reason: 'a assinatura não confere com a chave' }
+  if (!ok) return { status: 'invalid', reason: t('a assinatura não confere com a chave') }
   const actual = await digests(dir)
   const signed = new Set(Object.keys(file.files))
   for (const [rel, hash] of Object.entries(actual)) {
-    if (!signed.has(rel)) return { status: 'invalid', reason: `${rel} não está na assinatura (arquivo acrescentado)` }
-    if (file.files[rel] !== hash) return { status: 'invalid', reason: `${rel} mudou depois da assinatura` }
+    if (!signed.has(rel)) return { status: 'invalid', reason: t('{rel} não está na assinatura (arquivo acrescentado)', { rel }) }
+    if (file.files[rel] !== hash) return { status: 'invalid', reason: t('{rel} mudou depois da assinatura', { rel }) }
     signed.delete(rel)
   }
   const [missing] = signed
-  if (missing !== undefined) return { status: 'invalid', reason: `${missing} está na assinatura mas falta no plugin` }
+  if (missing !== undefined) return { status: 'invalid', reason: t('{missing} está na assinatura mas falta no plugin', { missing }) }
   return { status: 'valid', publicKey: file.publicKey, fingerprint: fingerprintOf(file.publicKey) }
 }

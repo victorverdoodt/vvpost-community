@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join, win32 } from 'node:path'
 import { nativeKeyring } from './native-keyring'
+import { t } from './i18n'
 
 /**
  * Onde fica a chave do cofre local (vault.ts): no cofre do sistema, para que o arquivo cifrado
@@ -50,7 +51,7 @@ function run(cmd: string, args: string[], input?: string): Promise<{ code: numbe
     try {
       child = execFile(cmd, args, { encoding: 'utf8', timeout: TIMEOUT_MS, windowsHide: true }, (err, stdout, stderr) => {
         const e = err as (NodeJS.ErrnoException & { code?: unknown }) | null
-        if (e && (e.code === 'ENOENT' || e.code === 'EACCES')) return reject(new Unavailable(`${cmd} não encontrado`))
+        if (e && (e.code === 'ENOENT' || e.code === 'EACCES')) return reject(new Unavailable(t('{cmd} não encontrado', { cmd })))
         if (e && typeof e.code !== 'number') return reject(new Unavailable(e.message))
         resolve({ code: e ? (e.code as unknown as number) : 0, stdout, stderr })
       })
@@ -58,7 +59,7 @@ function run(cmd: string, args: string[], input?: string): Promise<{ code: numbe
       // O Node lança na hora, sem passar pelo callback, quando o sistema recusa criar o processo com um
       // erro fora da lista conhecida: no Windows, "spawn UNKNOWN" (antivírus ou política que bloqueia o
       // PowerShell, por exemplo). Sem processo, o cofre do sistema não está disponível: vale o arquivo.
-      return reject(new Unavailable(`${cmd} não abriu: ${(err as Error).message}`))
+      return reject(new Unavailable(t('{cmd} não abriu: {message}', { cmd, message: (err as Error).message })))
     }
     child.stdin?.on('error', () => undefined)
     child.stdin?.end(input ?? '')
@@ -79,7 +80,7 @@ const macos: Backend = {
     return decode(r.stdout)
   },
   async set(key) {
-    const r = await run('security', ['add-generic-password', '-s', SERVICE, '-a', ACCOUNT, '-l', 'VVPost: chave do cofre local', '-U', '-w', key.toString('base64')])
+    const r = await run('security', ['add-generic-password', '-s', SERVICE, '-a', ACCOUNT, '-l', t('VVPost: chave do cofre local'), '-U', '-w', key.toString('base64')])
     if (r.code !== 0) throw new Unavailable(r.stderr.trim())
   }
 }
@@ -96,8 +97,8 @@ const libsecret: Backend = {
     return decode(r.stdout)
   },
   async set(key) {
-    const r = await run('secret-tool', ['store', '--label', 'VVPost: chave do cofre local', 'service', SERVICE, 'account', ACCOUNT], key.toString('base64'))
-    if (r.code !== 0) throw new Unavailable(r.stderr.trim() || 'secret-tool store falhou')
+    const r = await run('secret-tool', ['store', '--label', t('VVPost: chave do cofre local'), 'service', SERVICE, 'account', ACCOUNT], key.toString('base64'))
+    if (r.code !== 0) throw new Unavailable(r.stderr.trim() || t('secret-tool store falhou'))
   }
 }
 
@@ -125,7 +126,7 @@ function dpapi(dir: string, env: NodeJS.ProcessEnv): Backend {
         "$b=[Convert]::FromBase64String([Console]::In.ReadToEnd().Trim()); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Unprotect($b,$null,'CurrentUser'))",
         blob
       )
-      if (r.code !== 0) throw new Error(`A chave do cofre não abriu com o DPAPI deste usuário: ${r.stderr.trim()}`)
+      if (r.code !== 0) throw new Error(t('A chave do cofre não abriu com o DPAPI deste usuário: {x1}', { x1: r.stderr.trim() }))
       return decode(r.stdout)
     },
     async set(key) {
@@ -145,7 +146,7 @@ const windowsCredential: Backend = {
   kind: 'windows-credential',
   async get() {
     const m = nativeKeyring()
-    if (!m) throw new Unavailable('o módulo do cofre do Windows não carregou')
+    if (!m) throw new Unavailable(t('o módulo do cofre do Windows não carregou'))
     let text: string | null
     try {
       text = new m.Entry(SERVICE, ACCOUNT).getPassword()
@@ -156,7 +157,7 @@ const windowsCredential: Backend = {
   },
   async set(key) {
     const m = nativeKeyring()
-    if (!m) throw new Unavailable('o módulo do cofre do Windows não carregou')
+    if (!m) throw new Unavailable(t('o módulo do cofre do Windows não carregou'))
     try {
       new m.Entry(SERVICE, ACCOUNT).setPassword(key.toString('base64'))
     } catch (err) {
@@ -224,7 +225,7 @@ async function getOrCreate(backend: Backend, older: Backend[] = []): Promise<Buf
   }
   await backend.set(adopted ?? randomBytes(32))
   const stored = await backend.get()
-  if (!stored) throw new Unavailable('a chave gravada não voltou na leitura')
+  if (!stored) throw new Unavailable(t('a chave gravada não voltou na leitura'))
   if (adopted && stored.equals(adopted)) await from?.remove?.()
   return stored
 }
@@ -233,7 +234,7 @@ async function load(dir: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platfo
   const given = env['VVPOST_VAULT_KEY']
   if (given) {
     const key = decode(given)
-    if (!key) throw new Error('VVPOST_VAULT_KEY precisa ser 32 bytes em base64.')
+    if (!key) throw new Error(t('VVPOST_VAULT_KEY precisa ser 32 bytes em base64.'))
     return { key, kind: 'env', id: keyId(key) }
   }
   const file = keyFile(dir)

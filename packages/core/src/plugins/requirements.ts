@@ -5,6 +5,7 @@ import type { LoadedWorkspace } from '../connectors/workspace'
 import { projectLayout } from '../projects'
 import type { FlowCatalog, PluginCatalog } from '../types'
 import { compareVersions } from './registry'
+import { t } from '../i18n'
 
 /** Na raiz do workspace (onde fica o Compartilhado): os plugins que os projetos usam, com a versão. */
 export const PLUGINS_FILE = 'vvpost.plugins.json'
@@ -43,7 +44,7 @@ export async function readPluginRequirements(dir: string): Promise<PluginRequire
   try {
     doc = JSON.parse(text)
   } catch (err) {
-    throw new Error(`${file}: JSON inválido (${(err as Error).message})`)
+    throw new Error(t('{file}: JSON inválido ({message})', { file, message: (err as Error).message }))
   }
   const result = validateWorkspacePlugins(doc)
   if (!result.ok) throw new Error(`${file}: ${result.issues.map((i) => `${i.path || '/'}: ${i.message}`).join('; ')}`)
@@ -72,8 +73,8 @@ export function usedContributions(ws: LoadedWorkspace, flows: FlowCatalog): Used
     for (const node of flow.nodes) {
       if (node.type !== 'plugin') continue
       const p = node.plugin
-      if (p.node) out.push({ kind: 'node', name: p.node, where: `${file}, nó ${node.name}` })
-      else if (p.adapter) out.push({ kind: 'adapter', name: p.adapter, where: `${file}, nó ${node.name}` })
+      if (p.node) out.push({ kind: 'node', name: p.node, where: `${file}, ${t('nó {name}', { name: node.name })}` })
+      else if (p.adapter) out.push({ kind: 'adapter', name: p.adapter, where: `${file}, ${t('nó {name}', { name: node.name })}` })
     }
   }
   for (const [id, connector] of ws.connectors) {
@@ -98,13 +99,13 @@ export function pluginProblems(required: PluginRequirements | null, catalog: Plu
   if (required) {
     for (const [id, wanted] of Object.entries(required.plugins)) {
       const plugin = byId.get(id)
-      if (!plugin) problems.push(`${required.file} pede o plugin ${id} ${wanted}, que não está instalado`)
-      else if (!plugin.enabled) problems.push(`${required.file} pede o plugin ${id} ${wanted}, que está desligado`)
-      else if (!satisfiesVersion(plugin.version, wanted)) problems.push(`${required.file} pede o plugin ${id} ${wanted}; o instalado é o ${plugin.version} (${plugin.dir})`)
-      else if (plugin.error) problems.push(`o plugin ${id}, pedido em ${required.file}, não pode rodar: ${plugin.error}`)
+      if (!plugin) problems.push(t('{file} pede o plugin {id} {wanted}, que não está instalado', { file: required.file, id, wanted }))
+      else if (!plugin.enabled) problems.push(t('{file} pede o plugin {id} {wanted}, que está desligado', { file: required.file, id, wanted }))
+      else if (!satisfiesVersion(plugin.version, wanted)) problems.push(t('{file} pede o plugin {id} {wanted}; o instalado é o {version} ({dir})', { file: required.file, id, wanted, version: plugin.version, dir: plugin.dir }))
+      else if (plugin.error) problems.push(t('o plugin {id}, pedido em {file}, não pode rodar: {error}', { id, file: required.file, error: plugin.error }))
     }
   }
-  const label = { node: 'o nó', adapter: 'o protocolo' }
+  const label = { node: t('o nó'), adapter: t('o protocolo') }
   const reported = new Set<string>()
   for (const u of used) {
     const key = `${u.kind}:${u.name}`
@@ -116,13 +117,15 @@ export function pluginProblems(required: PluginRequirements | null, catalog: Plu
       const declared = required && Object.keys(required.plugins).find((id) => providers.some((p) => p.id === id))
       // O plugin declarado que falta já tem a linha dele acima.
       if (declared) continue
-      const hint = providers.length ? ` (o plugin ${providers[0]!.id} o fornece, mas está ${providers[0]!.enabled ? 'com erro' : 'desligado'})` : ''
-      problems.push(`${u.where} usa ${label[u.kind]} ${u.name}, que nenhum plugin ligado fornece${hint}`)
+      const hint = providers.length
+        ? ` ${providers[0]!.enabled ? t('(o plugin {id} o fornece, mas está com erro)', { id: providers[0]!.id }) : t('(o plugin {id} o fornece, mas está desligado)', { id: providers[0]!.id })}`
+        : ''
+      problems.push(t('{where} usa {what} {name}, que nenhum plugin ligado fornece{hint}', { where: u.where, what: label[u.kind], name: u.name, hint }))
       continue
     }
     if (required && !(usable.id in required.plugins)) {
       reported.add(key)
-      problems.push(`${u.where} usa ${label[u.kind]} ${u.name}, do plugin ${usable.id}, que não está em ${required.file}; declare "${usable.id}": "^${usable.version}"`)
+      problems.push(t('{where} usa {x2} {name}, do plugin {id}, que não está em {file}; declare "{id6}": "^{version}"', { where: u.where, x2: label[u.kind], name: u.name, id: usable.id, file: required.file, id6: usable.id, version: usable.version }))
     }
   }
   return problems

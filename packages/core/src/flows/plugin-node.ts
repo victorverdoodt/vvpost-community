@@ -11,6 +11,7 @@ import { PLUGIN_POLICY_DEFAULTS, createRequestGuard } from '../policy/request-po
 import { isHttpMethod, type PluginHttpRequest, type PluginHttpResult } from '../plugins/protocol'
 import { exactReference, readRequired, stringify, type NodeOutput, type NodesTree } from './expressions'
 import type { FlowRunContext } from './run'
+import { t } from '../i18n'
 
 /** Tempo padrão de uma chamada de plugin. */
 export const PLUGIN_TIMEOUT_MS = 30_000
@@ -83,12 +84,12 @@ export function buildPluginConfig(
   for (const field of fields) {
     let value = raw && Object.hasOwn(raw, field.key) ? raw[field.key] : field.default
     if (value === undefined || value === null || value === '') {
-      if (field.required) throw new ConfigError(`o campo "${field.label}" é obrigatório`)
+      if (field.required) throw new ConfigError(t('o campo "{label}" é obrigatório', { label: field.label }))
       continue
     }
     if (field.templates !== false) value = resolveTemplates(value, nodes, elsewhere, tainted)
     const problem = typeProblem(field, value)
-    if (problem) throw new ConfigError(`o campo "${field.label}" ${problem}`)
+    if (problem) throw new ConfigError(t('o campo "{label}" {problem}', { label: field.label, problem }))
     config[field.key] = value
   }
   return config
@@ -99,13 +100,13 @@ function typeProblem(field: PluginField, value: unknown): string | null {
     case 'text':
     case 'textarea':
     case 'code':
-      return typeof value === 'string' ? null : 'precisa ser texto'
+      return typeof value === 'string' ? null : t('precisa ser texto')
     case 'number':
-      return typeof value === 'number' && Number.isFinite(value) ? null : 'precisa ser um número'
+      return typeof value === 'number' && Number.isFinite(value) ? null : t('precisa ser um número')
     case 'boolean':
-      return typeof value === 'boolean' ? null : 'precisa ser true ou false'
+      return typeof value === 'boolean' ? null : t('precisa ser true ou false')
     case 'select':
-      return field.options?.some((o) => o.value === value) ? null : `precisa ser um de ${field.options?.map((o) => o.value).join(', ')}`
+      return field.options?.some((o) => o.value === value) ? null : t('precisa ser um de {x1}', { x1: field.options?.map((o) => o.value).join(', ') })
     case 'json':
       return null
   }
@@ -144,7 +145,7 @@ export async function runPluginNode(
   const p = node.plugin
   const kind = p.node ? 'node' : 'adapter'
   const name = (p.node ?? p.adapter)!
-  const found = ctx.plugins ? ctx.plugins.find(kind, name) : 'nenhum plugin carregado'
+  const found = ctx.plugins ? ctx.plugins.find(kind, name) : t('nenhum plugin carregado')
   if (typeof found === 'string') return fail('PLUGIN_UNAVAILABLE', found)
   if ('denied' in found) return fail('POLICY_DENIED', found.denied)
   const connector = p.connector ? resolveConnector(p.connector, ctx.workspace.connectors) : undefined
@@ -176,7 +177,7 @@ export async function runPluginNode(
   let lastRequest: { method: HttpMethod; url: string } | undefined
   let lastAuth: AuthUsage | undefined
   const onHttp = async (request: PluginHttpRequest, signal: AbortSignal): Promise<PluginHttpResult> => {
-    if (!isHttpMethod(request.method)) return { ok: false, error: { code: 'INVALID_REQUEST', message: `método HTTP inválido: ${request.method}` } }
+    if (!isHttpMethod(request.method)) return { ok: false, error: { code: 'INVALID_REQUEST', message: t('método HTTP inválido: {method}', { method: request.method }) } }
     const id = `${requestId}:${sent++}`
     const extra: Record<string, string> = {}
     const onAbort = () => ctx.http.cancel(id)
@@ -255,7 +256,7 @@ export async function runPluginNode(
   // Adapter: { data, status?, headers? }, como a saída de uma requisição.
   const value = outcome.value as { data?: unknown; status?: unknown; headers?: unknown } | null
   if (!value || typeof value !== 'object' || Array.isArray(value) || !('data' in value)) {
-    return { ...fail('PLUGIN_ERROR', `o adapter ${name} devolveu algo sem "data"`, extra), durationMs: outcome.durationMs }
+    return { ...fail('PLUGIN_ERROR', t('o adapter {name} devolveu algo sem "data"', { name }), extra), durationMs: outcome.durationMs }
   }
   const status = typeof value.status === 'number' ? value.status : undefined
   const headers =

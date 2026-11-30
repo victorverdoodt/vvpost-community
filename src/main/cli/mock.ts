@@ -14,8 +14,9 @@ export async function serveMock(
   options: { port?: number; connectors: string[]; json: boolean }
 ): Promise<number> {
   const first = mockRoutes(await loadWorkspace(workspaceDir), options.connectors)
-  const missing = options.connectors.find((id) => first.problems.some((p) => p.startsWith(`conector "${id}"`)))
-  if (missing) throw new UsageError(t('conector "{id}" não existe no workspace', { id: missing }))
+  const notFound = (id: string) => t('conector "{id}" não existe no workspace', { id })
+  const missing = options.connectors.find((id) => first.problems.includes(notFound(id)))
+  if (missing) throw new UsageError(notFound(missing))
   const server = await startMockServer({
     port: options.port ?? MOCK_DEFAULT_PORT,
     routes: async () => mockRoutes(await loadWorkspace(workspaceDir), options.connectors).routes,

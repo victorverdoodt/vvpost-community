@@ -1,5 +1,6 @@
 import { validateJsonSchema } from '@vvpost/schemas'
 import type { JsonPathSegment } from './jsonpath'
+import { t } from '../i18n'
 
 /**
  * As funções do `then` das regras: as nativas do Spectral (mesmo nome, mesmas opções) e as do
@@ -34,18 +35,19 @@ export function toRegExp(text: string): RegExp {
   return m ? new RegExp(m[1]!, m[2]!.replace('g', '')) : new RegExp(text)
 }
 
-const CASES: Record<string, { re: string; digits: string; label: string }> = {
-  flat: { re: '[a-z][a-z{d}]*', digits: '0-9', label: 'flat case (minúsculas juntas)' },
+const cases = (): Record<string, { re: string; digits: string; label: string }> => ({
+  flat: { re: '[a-z][a-z{d}]*', digits: '0-9', label: t('flat case (minúsculas juntas)') },
   camel: { re: '[a-z][a-z{d}]*(?:[A-Z{d}](?:[a-z{d}]+|$))*', digits: '0-9', label: 'camelCase' },
-  pascal: { re: '[A-Z][a-z{d}]*(?:[A-Z{d}](?:[a-z{d}]+|$))*', digits: '0-9', label: 'PascalCase' },
+  pascal: { re: '[A-Z][a-z{d}]*(?:[A-Z{d}](?:[a-z{d}]+|$))*', digits: '0-9', label: 'PascalCase' }, // i18n-ignore
   kebab: { re: '[a-z][a-z{d}]*(?:-[a-z{d}]+)*', digits: '0-9', label: 'kebab-case' },
-  cobol: { re: '[A-Z][A-Z{d}]*(?:-[A-Z{d}]+)*', digits: '0-9', label: 'COBOL-CASE' },
+  cobol: { re: '[A-Z][A-Z{d}]*(?:-[A-Z{d}]+)*', digits: '0-9', label: 'COBOL-CASE' }, // i18n-ignore
   snake: { re: '[a-z][a-z{d}]*(?:_[a-z{d}]+)*', digits: '0-9', label: 'snake_case' },
   macro: { re: '[A-Z][A-Z{d}]*(?:_[A-Z{d}]+)*', digits: '0-9', label: 'MACRO_CASE' }
-}
+})
+const CASE_IDS = ['flat', 'camel', 'pascal', 'kebab', 'cobol', 'snake', 'macro']
 
 function casingRegExp(options: Record<string, unknown>): RegExp {
-  const c = CASES[options['type'] as string]!
+  const c = cases()[options['type'] as string]!
   const body = c.re.replaceAll('{d}', options['disallowDigits'] ? '' : c.digits)
   const sep = isObject(options['separator']) ? options['separator'] : undefined
   if (!sep) return new RegExp(`^${body}$`)
@@ -70,27 +72,27 @@ const describe = (v: unknown) => (typeof v === 'string' ? `"${v}"` : JSON.string
 
 export const LINT_FUNCTIONS: Record<string, LintFunction> = {
   truthy: {
-    run: (v) => (v ? [] : [{ message: 'precisa estar preenchido' }])
+    run: (v) => (v ? [] : [{ message: t('precisa estar preenchido') }])
   },
   falsy: {
-    run: (v) => (v ? [{ message: 'não deveria estar preenchido' }] : [])
+    run: (v) => (v ? [{ message: t('não deveria estar preenchido') }] : [])
   },
   defined: {
-    run: (v) => (v === undefined ? [{ message: 'precisa estar definido' }] : [])
+    run: (v) => (v === undefined ? [{ message: t('precisa estar definido') }] : [])
   },
   undefined: {
-    run: (v) => (v === undefined ? [] : [{ message: 'não deveria estar definido' }])
+    run: (v) => (v === undefined ? [] : [{ message: t('não deveria estar definido') }])
   },
   pattern: {
     checkOptions(o) {
-      if (!isObject(o) || (o['match'] === undefined && o['notMatch'] === undefined)) return 'pattern precisa de match ou notMatch'
+      if (!isObject(o) || (o['match'] === undefined && o['notMatch'] === undefined)) return t('pattern precisa de match ou notMatch')
       for (const key of ['match', 'notMatch']) {
         if (o[key] === undefined) continue
-        if (typeof o[key] !== 'string') return `pattern: ${key} precisa ser texto`
+        if (typeof o[key] !== 'string') return t('pattern: {key} precisa ser texto', { key })
         try {
           toRegExp(o[key] as string)
         } catch (err) {
-          return `pattern: ${key} inválido (${(err as Error).message})`
+          return t('pattern: {key} inválido ({message})', { key, message: (err as Error).message })
         }
       }
       return undefined
@@ -98,28 +100,28 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
     run(v, o) {
       if (typeof v !== 'string') return []
       const out: LintFunctionResult[] = []
-      if (typeof o['match'] === 'string' && !toRegExp(o['match']).test(v)) out.push({ message: `${describe(v)} não segue o padrão ${o['match']}` })
-      if (typeof o['notMatch'] === 'string' && toRegExp(o['notMatch']).test(v)) out.push({ message: `${describe(v)} não pode seguir o padrão ${o['notMatch']}` })
+      if (typeof o['match'] === 'string' && !toRegExp(o['match']).test(v)) out.push({ message: t('{x1} não segue o padrão {x2}', { x1: describe(v), x2: o['match'] }) })
+      if (typeof o['notMatch'] === 'string' && toRegExp(o['notMatch']).test(v)) out.push({ message: t('{x1} não pode seguir o padrão {x2}', { x1: describe(v), x2: o['notMatch'] }) })
       return out
     }
   },
   casing: {
-    checkOptions: (o) => (isObject(o) && typeof o['type'] === 'string' && CASES[o['type']] ? undefined : `casing: type precisa ser ${Object.keys(CASES).join(', ')}`),
+    checkOptions: (o) => (isObject(o) && typeof o['type'] === 'string' && CASE_IDS.includes(o['type']) ? undefined : t('casing: type precisa ser {types}', { types: CASE_IDS.join(', ') })),
     run(v, o) {
       if (typeof v !== 'string' || v.length === 0) return []
-      return casingRegExp(o).test(v) ? [] : [{ message: `${describe(v)} não está em ${CASES[o['type'] as string]!.label}` }]
+      return casingRegExp(o).test(v) ? [] : [{ message: t('{x1} não está em {label}', { x1: describe(v), label: cases()[o['type'] as string]!.label }) }]
     }
   },
   enumeration: {
-    checkOptions: (o) => (isObject(o) && Array.isArray(o['values']) ? undefined : 'enumeration precisa de values (lista)'),
+    checkOptions: (o) => (isObject(o) && Array.isArray(o['values']) ? undefined : t('enumeration precisa de values (lista)')),
     run(v, o) {
       if (v === undefined || (typeof v === 'object' && v !== null)) return []
       const values = o['values'] as unknown[]
-      return values.includes(v) ? [] : [{ message: `${describe(v)} não é um de ${values.map(describe).join(', ')}` }]
+      return values.includes(v) ? [] : [{ message: t('{x1} não é um de {x2}', { x1: describe(v), x2: values.map(describe).join(', ') }) }]
     }
   },
   length: {
-    checkOptions: (o) => (isObject(o) && (typeof o['min'] === 'number' || typeof o['max'] === 'number') ? undefined : 'length precisa de min ou max'),
+    checkOptions: (o) => (isObject(o) && (typeof o['min'] === 'number' || typeof o['max'] === 'number') ? undefined : t('length precisa de min ou max')),
     run(v, o) {
       let n: number
       if (typeof v === 'string' || Array.isArray(v)) n = v.length
@@ -128,13 +130,13 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
       else return []
       const min = o['min'] as number | undefined
       const max = o['max'] as number | undefined
-      if (min !== undefined && n < min) return [{ message: `tem ${n} e o mínimo é ${min}` }]
-      if (max !== undefined && n > max) return [{ message: `tem ${n} e o máximo é ${max}` }]
+      if (min !== undefined && n < min) return [{ message: t('tem {x1} e o mínimo é {min}', { x1: n, min }) }]
+      if (max !== undefined && n > max) return [{ message: t('tem {x1} e o máximo é {max}', { x1: n, max }) }]
       return []
     }
   },
   schema: {
-    checkOptions: (o) => (isObject(o) && isObject(o['schema']) ? undefined : 'schema precisa de schema (objeto JSON Schema)'),
+    checkOptions: (o) => (isObject(o) && isObject(o['schema']) ? undefined : t('schema precisa de schema (objeto JSON Schema)')),
     run(v, o) {
       if (v === undefined) return []
       const result = validateJsonSchema(o['schema'] as object, v)
@@ -154,27 +156,27 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
         const a = keys[i - 1]
         const b = keys[i]
         if ((typeof a === 'string' || typeof a === 'number') && (typeof b === 'string' || typeof b === 'number') && String(a).localeCompare(String(b)) > 0) {
-          return [{ message: `fora da ordem alfabética: ${describe(b)} deveria vir antes de ${describe(a)}` }]
+          return [{ message: t('fora da ordem alfabética: {x1} deveria vir antes de {x2}', { x1: describe(b), x2: describe(a) }) }]
         }
       }
       return []
     }
   },
   xor: {
-    checkOptions: (o) => (isObject(o) && Array.isArray(o['properties']) && o['properties'].length >= 2 ? undefined : 'xor precisa de properties (lista com dois ou mais)'),
+    checkOptions: (o) => (isObject(o) && Array.isArray(o['properties']) && o['properties'].length >= 2 ? undefined : t('xor precisa de properties (lista com dois ou mais)')),
     run(v, o) {
       if (!isObject(v)) return []
       const props = o['properties'] as string[]
       const present = props.filter((p) => v[p] !== undefined)
-      return present.length === 1 ? [] : [{ message: `precisa de exatamente um entre ${props.join(', ')}` }]
+      return present.length === 1 ? [] : [{ message: t('precisa de exatamente um entre {x1}', { x1: props.join(', ') }) }]
     }
   },
   or: {
-    checkOptions: (o) => (isObject(o) && Array.isArray(o['properties']) && o['properties'].length >= 1 ? undefined : 'or precisa de properties (lista)'),
+    checkOptions: (o) => (isObject(o) && Array.isArray(o['properties']) && o['properties'].length >= 1 ? undefined : t('or precisa de properties (lista)')),
     run(v, o) {
       if (!isObject(v)) return []
       const props = o['properties'] as string[]
-      return props.some((p) => v[p] !== undefined) ? [] : [{ message: `precisa de pelo menos um entre ${props.join(', ')}` }]
+      return props.some((p) => v[p] !== undefined) ? [] : [{ message: t('precisa de pelo menos um entre {x1}', { x1: props.join(', ') }) }]
     }
   },
   // --- Do VVPost ---
@@ -182,7 +184,7 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
   oasOpSuccessResponse: {
     run(v) {
       if (!isObject(v)) return []
-      return Object.keys(v).some((k) => /^[23](\d\d|XX)$/i.test(k)) ? [] : [{ message: 'a operação não tem nenhuma resposta 2xx ou 3xx' }]
+      return Object.keys(v).some((k) => /^[23](\d\d|XX)$/i.test(k)) ? [] : [{ message: t('a operação não tem nenhuma resposta 2xx ou 3xx') }]
     }
   },
   /**
@@ -200,10 +202,10 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
         const vars = [...path.matchAll(/\{([^{}/]+)\}/g)].map((m) => m[1]!)
         const normalized = path.replace(/\{[^{}/]+\}/g, '{}')
         const twin = seen.get(normalized)
-        if (twin !== undefined) out.push({ message: `os caminhos ${twin} e ${path} são equivalentes (só muda o nome das variáveis)`, path: [path] })
+        if (twin !== undefined) out.push({ message: t('os caminhos {twin} e {path} são equivalentes (só muda o nome das variáveis)', { twin, path }), path: [path] })
         else seen.set(normalized, path)
         const repeated = vars.find((name, i) => vars.indexOf(name) !== i)
-        if (repeated) out.push({ message: `a variável {${repeated}} aparece mais de uma vez em ${path}`, path: [path] })
+        if (repeated) out.push({ message: t('a variável {variable} aparece mais de uma vez em {path}', { variable: `{${repeated}}`, path }), path: [path] })
         if (!isObject(item)) continue
         const shared = pathParams(item['parameters'])
         for (const [method, op] of Object.entries(item)) {
@@ -212,15 +214,15 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
           const defined = new Map([...shared, ...own])
           for (const name of new Set(vars)) {
             const p = defined.get(name)
-            if (!p) out.push({ message: `${method.toUpperCase()} ${path}: a variável {${name}} não tem parâmetro in: path`, path: [path, method] })
-            else if (p.required !== true) out.push({ message: `${method.toUpperCase()} ${path}: o parâmetro de caminho ${name} precisa de required: true`, path: [path, method, 'parameters', p.index] })
+            if (!p) out.push({ message: `${method.toUpperCase()} ${path}: ${t('a variável {variable} não tem parâmetro in: path', { variable: `{${name}}` })}`, path: [path, method] })
+            else if (p.required !== true) out.push({ message: t('{x1} {path}: o parâmetro de caminho {name} precisa de required: true', { x1: method.toUpperCase(), path, name }), path: [path, method, 'parameters', p.index] })
           }
           for (const [name, p] of own) {
-            if (!vars.includes(name)) out.push({ message: `${method.toUpperCase()} ${path}: o parâmetro de caminho ${name} não aparece no caminho`, path: [path, method, 'parameters', p.index] })
+            if (!vars.includes(name)) out.push({ message: t('{x1} {path}: o parâmetro de caminho {name} não aparece no caminho', { x1: method.toUpperCase(), path, name }), path: [path, method, 'parameters', p.index] })
           }
         }
         for (const [name, p] of shared) {
-          if (!vars.includes(name)) out.push({ message: `${path}: o parâmetro de caminho ${name} não aparece no caminho`, path: [path, 'parameters', p.index] })
+          if (!vars.includes(name)) out.push({ message: t('{path}: o parâmetro de caminho {name} não aparece no caminho', { path, name }), path: [path, 'parameters', p.index] })
         }
       }
       return out
@@ -235,7 +237,7 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
       for (const [i, p] of v.entries()) {
         if (!isObject(p) || typeof p['name'] !== 'string' || typeof p['in'] !== 'string') continue
         const key = `${p['in']}:${p['in'] === 'header' ? p['name'].toLowerCase() : p['name']}`
-        if (seen.has(key)) out.push({ message: `o parâmetro ${p['name']} (in: ${p['in']}) aparece mais de uma vez na operação`, path: [i] })
+        if (seen.has(key)) out.push({ message: t('o parâmetro {x1} (in: {x2}) aparece mais de uma vez na operação', { x1: p['name'], x2: p['in'] }), path: [i] })
         seen.add(key)
       }
       return out
@@ -252,15 +254,15 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
       const endpoints = v['endpoints'] as { id: string; credentialHeaders: string[]; scenarios: { id: string; credentialHeaders: string[] }[] }[]
       const out: LintFunctionResult[] = []
       if (v['auth']) {
-        const from = v['from'] && v['from'] !== v['connector'] ? ` (herdada de ${String(v['from'])})` : ''
-        const hint = `A credencial vem da auth ${String(v['auth'])} do conector${from}: tire o header do endpoint; se ele precisa de outra auth, crie um conector filho com ela.`
+        const from = v['from'] && v['from'] !== v['connector'] ? t(' (herdada de {x1})', { x1: String(v['from']) }) : ''
+        const hint = t('A credencial vem da auth {x1} do conector{from}: tire o header do endpoint; se ele precisa de outra auth, crie um conector filho com ela.', { x1: String(v['auth']), from })
         for (const [i, e] of endpoints.entries()) {
           if (e.credentialHeaders.length) {
-            out.push({ message: `o endpoint ${e.id} manda ${e.credentialHeaders.join(', ')} por conta própria, além da auth ${String(v['auth'])} do conector${from}`, path: ['endpoints', i], hint })
+            out.push({ message: t('o endpoint {id} manda {x2} por conta própria, além da auth {x3} do conector{from}', { id: e.id, x2: e.credentialHeaders.join(', '), x3: String(v['auth']), from }), path: ['endpoints', i], hint })
           }
           for (const [si, sc] of e.scenarios.entries()) {
             if (sc.credentialHeaders.length) {
-              out.push({ message: `o cenário ${e.id}/${sc.id} troca ${sc.credentialHeaders.join(', ')} da auth ${String(v['auth'])} do conector${from}`, path: ['endpoints', i, 'scenarios', si], hint: `${hint} Para testar uma credencial errada de propósito, use uma variável de ambiente no cenário e diga isso na descrição.` })
+              out.push({ message: t('o cenário {id}/{id2} troca {x3} da auth {x4} do conector{from}', { id: e.id, id2: sc.id, x3: sc.credentialHeaders.join(', '), x4: String(v['auth']), from }), path: ['endpoints', i, 'scenarios', si], hint: t('{hint} Para testar uma credencial errada de propósito, use uma variável de ambiente no cenário e diga isso na descrição.', { hint }) })
             }
           }
         }
@@ -268,17 +270,17 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
       }
       const withCredential = endpoints.filter((e) => e.credentialHeaders.length)
       if (!withCredential.length) return []
-      const hint = 'Defina a auth no conector (config.auth), com a credencial numa variável {{NOME}} marcada como segredo: todos os endpoints passam a mandá-la, e o agente e a documentação sabem que ela existe.'
+      const hint = t('Defina a auth no conector (config.auth), com a credencial numa variável {{NOME}} marcada como segredo: todos os endpoints passam a mandá-la, e o agente e a documentação sabem que ela existe.')
       if (withCredential.length < endpoints.length) {
         const without = endpoints.filter((e) => !e.credentialHeaders.length).map((e) => e.id)
         out.push({
-          message: `${withCredential.length} de ${endpoints.length} endpoints mandam credencial no header (${withCredential.map((e) => e.id).join(', ')}) e ${without.length} vão sem (${without.slice(0, 5).join(', ')}${without.length > 5 ? '…' : ''})`,
+          message: t('{length} de {length2} endpoints mandam credencial no header ({x3}) e {length4} vão sem ({x5}{x6})', { length: withCredential.length, length2: endpoints.length, x3: withCredential.map((e) => e.id).join(', '), length4: without.length, x5: without.slice(0, 5).join(', '), x6: without.length > 5 ? '…' : '' }),
           hint
         })
       }
       const kinds = new Set(withCredential.map((e) => e.credentialHeaders.join(',')))
-      if (kinds.size > 1) out.push({ message: `os endpoints do conector mandam credenciais em headers diferentes (${[...kinds].join(' · ')})`, hint })
-      else if (withCredential.length === endpoints.length) out.push({ message: `todos os endpoints mandam ${[...kinds][0]} à mão, sem auth no conector`, hint })
+      if (kinds.size > 1) out.push({ message: t('os endpoints do conector mandam credenciais em headers diferentes ({x1})', { x1: [...kinds].join(' · ') }), hint })
+      else if (withCredential.length === endpoints.length) out.push({ message: t('todos os endpoints mandam {x1} à mão, sem auth no conector', { x1: [...kinds][0] }), hint })
       return out
     }
   },
@@ -296,7 +298,7 @@ export const LINT_FUNCTIONS: Record<string, LintFunction> = {
       const seen = new Set<string>()
       for (const [i, item] of v.entries()) {
         const key = JSON.stringify(item)
-        if (seen.has(key)) return [{ message: `${describe(item)} aparece mais de uma vez`, path: [i] }]
+        if (seen.has(key)) return [{ message: t('{x1} aparece mais de uma vez', { x1: describe(item) }), path: [i] }]
         seen.add(key)
       }
       return []

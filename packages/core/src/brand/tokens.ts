@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Tokens da marca e do produto (docs/brand.md): o arquivo `brand/<nome>.tokens.json` no formato do
  * W3C Design Tokens Community Group (DTCG), o mesmo do Style Dictionary, do Tokens Studio e das
@@ -108,16 +109,16 @@ export function parseTokensFile(file: string, text: string): BrandFile {
   const name = file.split('/').pop()!.replace(/\.tokens\.json$/i, '')
   const out: BrandFile = { file, name, tokens: [], modes: [BASE_MODE], contrast: [], code: {}, sources: [], ignore: [], problems: [] }
   const problem = (message: string, extra: Partial<BrandItem> = {}) =>
-    out.problems.push({ code: 'tokens-invalid', message, file, hint: 'Formato em docs/brand.md (W3C DTCG: $type, $value, alias {grupo.token}).', ...extra })
+    out.problems.push({ code: 'tokens-invalid', message, file, hint: t('Formato em docs/brand.md (W3C DTCG: $type, $value, alias {grupo.token}).'), ...extra })
   let data: unknown
   try {
     data = JSON.parse(text)
   } catch (err) {
-    problem(`JSON inválido: ${(err as Error).message}`)
+    problem(t('JSON inválido: {message}', { message: (err as Error).message }))
     return out
   }
   if (!isObject(data)) {
-    problem('o arquivo precisa ser um objeto com grupos e tokens')
+    problem(t('o arquivo precisa ser um objeto com grupos e tokens'))
     return out
   }
   const lineOf = lineFinder(text)
@@ -125,7 +126,7 @@ export function parseTokensFile(file: string, text: string): BrandFile {
   // 1. Tokens: objetos com $value; o $type vem do token ou do grupo mais próximo.
   const walk = (node: Record<string, unknown>, path: string[], inherited: string | undefined, depth: number) => {
     if (depth > MAX_DEPTH) {
-      problem(`grupos aninhados demais em ${path.join('.')}`)
+      problem(t('grupos aninhados demais em {x1}', { x1: path.join('.') }))
       return
     }
     const groupType = typeof node['$type'] === 'string' ? (node['$type'] as string) : inherited
@@ -134,16 +135,16 @@ export function parseTokensFile(file: string, text: string): BrandFile {
       const tokenPath = [...path, key]
       const tokenName = tokenPath.join('.')
       if (/[{}.]/.test(key)) {
-        problem(`nome "${key}" não pode ter {, } nem ponto`, { line: lineOf(key), label: tokenName })
+        problem(t('nome "{key}" não pode ter {, } nem ponto', { key }), { line: lineOf(key), label: tokenName })
         continue
       }
       if (!isObject(child)) {
-        problem(`${tokenName} precisa ser um grupo ou um token com $value`, { line: lineOf(key), label: tokenName, token: tokenName })
+        problem(t('{tokenName} precisa ser um grupo ou um token com $value', { tokenName }), { line: lineOf(key), label: tokenName, token: tokenName })
         continue
       }
       if ('$value' in child) {
         if (out.tokens.length >= MAX_TOKENS) {
-          problem(`mais de ${MAX_TOKENS} tokens; o resto ficou de fora`)
+          problem(t('mais de {MAX_TOKENS} tokens; o resto ficou de fora', { MAX_TOKENS }))
           return
         }
         const type = typeof child['$type'] === 'string' ? (child['$type'] as string) : groupType
@@ -161,8 +162,8 @@ export function parseTokensFile(file: string, text: string): BrandFile {
   }
   walk(data, [], undefined, 0)
 
-  const byName = new Map(out.tokens.map((t) => [t.name, t]))
-  const tokenProblem = (t: BrandToken, message: string) => problem(`${t.name}: ${message}`, { ...(t.line !== undefined && { line: t.line }), label: t.name, token: t.name })
+  const byName = new Map(out.tokens.map((tt) => [tt.name, tt]))
+  const tokenProblem = (tt: BrandToken, message: string) => problem(`${tt.name}: ${message}`, { ...(tt.line !== undefined && { line: tt.line }), label: tt.name, token: tt.name })
 
   // 2. Alias e tipo de cada token.
   const resolve = (value: unknown, seen: string[]): { value?: unknown; error?: string } => {
@@ -171,9 +172,9 @@ export function parseTokensFile(file: string, text: string): BrandFile {
       if (!m) return { value }
       const target = m[1]!
       if (seen.includes(target)) return { error: `alias circular (${[...seen, target].join(' → ')})` }
-      const t = byName.get(target)
-      if (!t) return { error: `alias {${target}} não aponta para um token` }
-      return resolve(t.value, [...seen, target])
+      const tt = byName.get(target)
+      if (!tt) return { error: t('alias {ref} não aponta para um token', { ref: `{${target}}` }) }
+      return resolve(tt.value, [...seen, target])
     }
     if (Array.isArray(value)) {
       const items = value.map((v) => resolve(v, seen))
@@ -187,28 +188,28 @@ export function parseTokensFile(file: string, text: string): BrandFile {
     }
     return { value }
   }
-  for (const t of out.tokens) {
-    if (!t.type) {
+  for (const tt of out.tokens) {
+    if (!tt.type) {
       // Alias sem tipo herda o tipo de quem ele aponta.
-      const m = typeof t.value === 'string' ? ALIAS.exec(t.value) : null
+      const m = typeof tt.value === 'string' ? ALIAS.exec(tt.value) : null
       const target = m ? byName.get(m[1]!) : undefined
-      if (target?.type) t.type = target.type
+      if (target?.type) tt.type = target.type
     }
-    const r = resolve(t.value, [t.name])
+    const r = resolve(tt.value, [tt.name])
     if (r.error) {
-      tokenProblem(t, r.error)
+      tokenProblem(tt, r.error)
       continue
     }
-    if (!t.type) tokenProblem(t, 'sem $type (no token ou num grupo acima)')
-    else if (!TYPES.has(t.type)) tokenProblem(t, `$type "${t.type}" não existe no DTCG`)
+    if (!tt.type) tokenProblem(tt, t('sem $type (no token ou num grupo acima)'))
+    else if (!TYPES.has(tt.type)) tokenProblem(tt, t('$type "{type}" não existe no DTCG', { type: tt.type }))
     else {
-      const error = checkValue(t.type, r.value)
+      const error = checkValue(tt.type, r.value)
       if (error) {
-        tokenProblem(t, error)
+        tokenProblem(tt, error)
         continue
       }
     }
-    t.resolved = r.value
+    tt.resolved = r.value
   }
 
   // 3. $extensions.vvpost.
@@ -221,7 +222,7 @@ export function parseTokensFile(file: string, text: string): BrandFile {
     else
       for (const [mode, values] of Object.entries(ext['modes'])) {
         if (mode === BASE_MODE) {
-          extProblem(`"${BASE_MODE}" é o nome reservado do modo padrão`)
+          extProblem(t('"{BASE_MODE}" é o nome reservado do modo padrão', { BASE_MODE }))
           continue
         }
         if (!isObject(values)) {
@@ -230,15 +231,15 @@ export function parseTokensFile(file: string, text: string): BrandFile {
         }
         out.modes.push(mode)
         for (const [name, value] of Object.entries(values)) {
-          const t = byName.get(name)
-          if (!t) {
-            extProblem(`modes.${mode}: "${name}" não é um token do arquivo`)
+          const tt = byName.get(name)
+          if (!tt) {
+            extProblem(t('modes.{mode}: "{name}" não é um token do arquivo', { mode, name }))
             continue
           }
           const r = resolve(value, [name])
-          const error = r.error ?? (t.type && TYPES.has(t.type) ? checkValue(t.type, r.value) : undefined)
+          const error = r.error ?? (tt.type && TYPES.has(tt.type) ? checkValue(tt.type, r.value) : undefined)
           if (error) extProblem(`modes.${mode}.${name}: ${error}`)
-          else (t.modes ??= {})[mode] = r.value
+          else (tt.modes ??= {})[mode] = r.value
         }
       }
   }
@@ -247,7 +248,7 @@ export function parseTokensFile(file: string, text: string): BrandFile {
     const v = ext[key]
     if (v === undefined) return []
     if (!Array.isArray(v) || v.some((s) => typeof s !== 'string')) {
-      extProblem(`${key} precisa ser uma lista de globs`)
+      extProblem(t('{key} precisa ser uma lista de globs', { key }))
       return []
     }
     return v as string[]
@@ -256,16 +257,16 @@ export function parseTokensFile(file: string, text: string): BrandFile {
   out.ignore = strings('ignore')
 
   if (ext['code'] !== undefined) {
-    if (!isObject(ext['code'])) extProblem('code precisa ser { "<token>": ["--var-css" ou "palette.caminho.no.tema"] }')
+    if (!isObject(ext['code'])) extProblem(t('code precisa ser { "<token>": ["--var-css" ou "palette.caminho.no.tema"] }'))
     else
       for (const [name, targets] of Object.entries(ext['code'])) {
         const list = typeof targets === 'string' ? [targets] : targets
         if (!Array.isArray(list) || list.some((s) => typeof s !== 'string' || !s)) {
-          extProblem(`code.${name} precisa ser um texto ou uma lista de textos`)
+          extProblem(t('code.{name} precisa ser um texto ou uma lista de textos', { name }))
           continue
         }
         if (!byName.has(name)) {
-          extProblem(`code: "${name}" não é um token do arquivo`)
+          extProblem(t('code: "{name}" não é um token do arquivo', { name }))
           continue
         }
         out.code[name] = list as string[]
@@ -274,7 +275,7 @@ export function parseTokensFile(file: string, text: string): BrandFile {
 
   const pairs: ContrastPair[] = []
   if (ext['contrast'] !== undefined) {
-    if (!Array.isArray(ext['contrast'])) extProblem('contrast precisa ser uma lista de { "fg", "bg", "min" }')
+    if (!Array.isArray(ext['contrast'])) extProblem(t('contrast precisa ser uma lista de { "fg", "bg", "min" }'))
     else
       for (const item of ext['contrast']) {
         const pair = Array.isArray(item)
@@ -283,12 +284,14 @@ export function parseTokensFile(file: string, text: string): BrandFile {
             ? { fg: item['fg'], bg: item['bg'], min: item['min'] ?? 4.5 }
             : undefined
         if (!pair || typeof pair.fg !== 'string' || typeof pair.bg !== 'string' || typeof pair.min !== 'number' || pair.min < 1 || pair.min > 21) {
-          extProblem(`contrast: ${JSON.stringify(item)} precisa de fg, bg (nomes de token) e min entre 1 e 21`)
+          extProblem(t('contrast: {x1} precisa de fg, bg (nomes de token) e min entre 1 e 21', { x1: JSON.stringify(item) }))
           continue
         }
         const missing = [pair.fg, pair.bg].filter((n) => byName.get(n)?.type !== 'color')
         if (missing.length) {
-          extProblem(`contrast: ${missing.map((n) => `"${n}"`).join(' e ')} não ${missing.length > 1 ? 'são tokens' : 'é token'} de cor`)
+          extProblem(
+            `contrast: ${t('{list} não é token de cor', { list: missing.map((n) => `"${n}"`).join(t(' e ')), n: missing.length, plural: '{list} não são tokens de cor' })}`
+          )
           continue
         }
         pairs.push(pair as ContrastPair)
@@ -304,13 +307,21 @@ export function parseTokensFile(file: string, text: string): BrandFile {
       const result: ContrastResult = { ...pair, mode, ratio, ok: ratio === null || ratio >= pair.min, ...(fg && { fgValue: toHex(fg) }), ...(bg && { bgValue: toHex(bg) }) }
       out.contrast.push(result)
       if (!result.ok) {
-        const t = byName.get(pair.fg)!
+        const tt = byName.get(pair.fg)!
         out.problems.push({
           code: 'tokens-contrast',
-          message: `contraste de ${formatRatio(ratio!)}:1${mode === BASE_MODE ? '' : ` no modo ${mode}`} (${pair.fg} ${result.fgValue} sobre ${pair.bg} ${result.bgValue}); o mínimo é ${formatRatio(pair.min)}:1`,
+          message: t('contraste de {ratio}:1{where} ({fg} {fgValue} sobre {bg} {bgValue}); o mínimo é {min}:1', {
+            ratio: formatRatio(ratio!),
+            where: mode === BASE_MODE ? '' : t(' no modo {mode}', { mode }),
+            fg: pair.fg,
+            fgValue: result.fgValue,
+            bg: pair.bg,
+            bgValue: result.bgValue,
+            min: formatRatio(pair.min)
+          }),
           hint: suggestContrast(fg!, bg!, pair.min),
           file,
-          ...(t.line !== undefined && { line: t.line }),
+          ...(tt.line !== undefined && { line: tt.line }),
           label: `${pair.fg} / ${pair.bg}${mode === BASE_MODE ? '' : ` (${mode})`}`,
           token: pair.fg
         })
@@ -323,23 +334,23 @@ export function parseTokensFile(file: string, text: string): BrandFile {
 function checkValue(type: string, value: unknown): string | undefined {
   switch (type) {
     case 'color':
-      return parseColor(value) ? undefined : `cor inválida (${short(value)}): use #rrggbb, #rrggbbaa ou { "colorSpace": "srgb", "components": [r, g, b] }`
+      return parseColor(value) ? undefined : t('cor inválida ({value}): use #rrggbb, #rrggbbaa ou { "colorSpace": "srgb", "components": [r, g, b] }', { value: short(value) })
     case 'dimension':
-      return parseDimension(value) ? undefined : `dimensão inválida (${short(value)}): use { "value": 8, "unit": "px" } (px, rem ou em)`
+      return parseDimension(value) ? undefined : t('dimensão inválida ({value}): use { "value": 8, "unit": "px" } (px, rem ou em)', { value: short(value) })
     case 'fontFamily':
       return typeof value === 'string' || (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string'))
         ? undefined
-        : `fontFamily precisa ser um texto ou uma lista de textos (${short(value)})`
+        : t('fontFamily precisa ser um texto ou uma lista de textos ({x1})', { x1: short(value) })
     case 'fontWeight':
       return (typeof value === 'number' && value >= 1 && value <= 1000) || (typeof value === 'string' && FONT_WEIGHTS.has(value))
         ? undefined
-        : `fontWeight precisa ser um número de 1 a 1000 ou um nome (bold, regular...) (${short(value)})`
+        : t('fontWeight precisa ser um número de 1 a 1000 ou um nome (bold, regular...) ({x1})', { x1: short(value) })
     case 'number':
-      return typeof value === 'number' ? undefined : `number precisa ser um número (${short(value)})`
+      return typeof value === 'number' ? undefined : t('number precisa ser um número ({x1})', { x1: short(value) })
     case 'duration':
       return (isObject(value) && typeof value['value'] === 'number' && (value['unit'] === 'ms' || value['unit'] === 's')) || (typeof value === 'string' && /^\d+(\.\d+)?m?s$/.test(value))
         ? undefined
-        : `duração inválida (${short(value)}): use { "value": 200, "unit": "ms" }`
+        : t('duração inválida ({value}): use { "value": 200, "unit": "ms" }', { value: short(value) })
     default:
       return undefined
   }
@@ -414,8 +425,8 @@ export function toHex(c: Rgba): string {
 }
 
 /** A cor do token no modo (a do modo, senão a padrão). */
-function colorIn(t: BrandToken, mode: string): Rgba | null {
-  return parseColor(mode !== BASE_MODE && t.modes && mode in t.modes ? t.modes[mode] : t.resolved)
+function colorIn(tt: BrandToken, mode: string): Rgba | null {
+  return parseColor(mode !== BASE_MODE && tt.modes && mode in tt.modes ? tt.modes[mode] : tt.resolved)
 }
 
 const channel = (c: number) => {
@@ -450,7 +461,7 @@ function suggestContrast(fg: Rgba, bg: Rgba, min: number): string {
     { r: 255, g: 255, b: 255, a: 1 }
   ]) {
     const r = contrastRatio(text, bg)
-    if (r >= min && toHex(text) !== toHex(fg)) options.push(`texto ${toHex(text)} sobre o mesmo fundo dá ${formatRatio(r)}:1`)
+    if (r >= min && toHex(text) !== toHex(fg)) options.push(t('texto {x1} sobre o mesmo fundo dá {ratio}:1', { x1: toHex(text), ratio: formatRatio(r) }))
   }
   const darker = luminance(fg) > luminance(bg)
   for (let step = 1; step <= 20; step++) {
@@ -459,11 +470,11 @@ function suggestContrast(fg: Rgba, bg: Rgba, min: number): string {
     const candidate = { r: scale(bg.r), g: scale(bg.g), b: scale(bg.b), a: 1 }
     const r = contrastRatio(fg, candidate)
     if (r >= min) {
-      options.push(`ou o fundo ${toHex(candidate)} com o mesmo texto dá ${formatRatio(r)}:1`)
+      options.push(t('ou o fundo {x1} com o mesmo texto dá {ratio}:1', { x1: toHex(candidate), ratio: formatRatio(r) }))
       break
     }
   }
-  return options.length ? `Para passar: ${options.join('; ')}. Se a cor é da marca do cliente, a escolha é dele.` : 'Troque o texto ou o fundo por um par com mais contraste.'
+  return options.length ? t('Para passar: {x1}. Se a cor é da marca do cliente, a escolha é dele.', { x1: options.join('; ') }) : t('Troque o texto ou o fundo por um par com mais contraste.')
 }
 
 /** Distância perceptual aproximada (CIE76 no Lab) entre duas cores. */
@@ -473,7 +484,7 @@ export function colorDistance(a: Rgba, b: Rgba): number {
     const x = (r * 0.4124 + g * 0.3576 + bl * 0.1805) / 0.95047
     const y = r * 0.2126 + g * 0.7152 + bl * 0.0722
     const z = (r * 0.0193 + g * 0.1192 + bl * 0.9505) / 1.08883
-    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
+    const f = (tt: number) => (tt > 0.008856 ? Math.cbrt(tt) : 7.787 * tt + 16 / 116)
     return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))]
   }
   const [l1, a1, b1] = lab(a)

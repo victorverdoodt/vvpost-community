@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /**
  * Edição do bodySchema de um endpoint sem escrever JSON Schema à mão: um campo por caminho
  * (`cliente.nome`, `itens[].sku`) com tipo, obrigatório, descrição, enum e formato, e um schema
@@ -39,23 +40,23 @@ export function parseFieldPath(path: string): string[] {
   const parts: string[] = []
   for (const raw of path.split('.')) {
     const m = /^([^[\]]*)((?:\[\])*)$/.exec(raw)
-    if (!m || (!m[1] && !m[2])) throw new BodySchemaError(`caminho de campo inválido: "${path}" (use a.b ou lista[].campo)`)
+    if (!m || (!m[1] && !m[2])) throw new BodySchemaError(t('caminho de campo inválido: "{path}" (use a.b ou lista[].campo)', { path }))
     if (m[1]) parts.push(m[1])
     for (let i = 0; i < m[2]!.length / 2; i++) parts.push('[]')
   }
-  if (!parts.length || (parts[0] === '[]' && parts.length === 1)) throw new BodySchemaError(`caminho de campo inválido: "${path}"`)
+  if (!parts.length || (parts[0] === '[]' && parts.length === 1)) throw new BodySchemaError(t('caminho de campo inválido: "{path}"', { path }))
   return parts
 }
 
 /** O schema de um campo a partir do formato curto. */
 export function fieldSchema(spec: BodyFieldSpec): BodySchema {
-  if (!BODY_FIELD_TYPES.includes(spec.type)) throw new BodySchemaError(`tipo "${String(spec.type)}" inválido; use ${BODY_FIELD_TYPES.join(', ')}`)
+  if (!BODY_FIELD_TYPES.includes(spec.type)) throw new BodySchemaError(t('tipo "{x1}" inválido; use {x2}', { x1: String(spec.type), x2: BODY_FIELD_TYPES.join(', ') }))
   const out: BodySchema = { type: spec.type }
   if (spec.description) out['description'] = spec.description
   if (spec.type === 'array') out['items'] = { type: spec.items ?? 'string' }
   if (spec.type === 'object') out['properties'] = {}
   if (spec.enum?.length) {
-    if (!['string', 'integer', 'number'].includes(spec.type)) throw new BodySchemaError(`enum só vale para string, integer e number`)
+    if (!['string', 'integer', 'number'].includes(spec.type)) throw new BodySchemaError(t('enum só vale para string, integer e number'))
     out['enum'] = spec.enum.map((v) => coerce(v, spec.type))
   }
   if (spec.format) out['format'] = spec.format
@@ -69,7 +70,7 @@ export function fieldSchema(spec: BodyFieldSpec): BodySchema {
 function coerce(v: string | number, type: BodyFieldType): string | number {
   if (type === 'string') return String(v)
   const n = typeof v === 'number' ? v : Number(String(v).trim())
-  if (!Number.isFinite(n) || (type === 'integer' && !Number.isInteger(n))) throw new BodySchemaError(`"${v}" não é ${type}`)
+  if (!Number.isFinite(n) || (type === 'integer' && !Number.isInteger(n))) throw new BodySchemaError(t('"{v}" não é {type}', { v, type }))
   return n
 }
 
@@ -86,12 +87,12 @@ export function setBodyField(schema: BodySchema | undefined, path: string, spec:
     const part = parts[i]!
     let next: unknown
     if (part === '[]') {
-      if (parent['type'] !== 'array' && parent['items'] === undefined) throw new BodySchemaError(`${parts.slice(0, i).join('.') || 'o corpo'} não é uma lista`)
+      if (parent['type'] !== 'array' && parent['items'] === undefined) throw new BodySchemaError(t('{x1} não é uma lista', { x1: parts.slice(0, i).join('.') || t('o corpo') }))
       if (!isRecord(parent['items'])) parent['items'] = {}
       next = parent['items']
       if (spec && !isRecord((next as BodySchema)['properties'])) {
         const items = next as BodySchema
-        if (items['type'] !== undefined && items['type'] !== 'object') throw new BodySchemaError(`os itens de ${joinPath(parts.slice(0, i))} são ${String(items['type'])}, não objetos`)
+        if (items['type'] !== undefined && items['type'] !== 'object') throw new BodySchemaError(t('os itens de {x1} são {x2}, não objetos', { x1: joinPath(parts.slice(0, i)), x2: String(items['type']) }))
         items['type'] = 'object'
         items['properties'] = {}
       }
@@ -103,14 +104,14 @@ export function setBodyField(schema: BodySchema | undefined, path: string, spec:
         if (!spec) return schema
         next = props[part] = parts[i + 1] === '[]' ? { type: 'array', items: { type: 'object', properties: {} } } : { type: 'object', properties: {} }
       }
-      if (!isRecord(next)) throw new BodySchemaError(`${joinPath(parts.slice(0, i + 1))} não pode ter campos`)
-      if (typeof next['$ref'] === 'string') throw new BodySchemaError(`${joinPath(parts.slice(0, i + 1))} é uma referência (${next['$ref']}); edite o $defs no JSON Schema`)
+      if (!isRecord(next)) throw new BodySchemaError(t('{x1} não pode ter campos', { x1: joinPath(parts.slice(0, i + 1)) }))
+      if (typeof next['$ref'] === 'string') throw new BodySchemaError(t('{x1} é uma referência ({x2}); edite o $defs no JSON Schema', { x1: joinPath(parts.slice(0, i + 1)), x2: next['$ref'] }))
     }
     parent = next as BodySchema
   }
   const last = parts.at(-1)!
   if (last === '[]') {
-    if (!spec) throw new BodySchemaError('para remover os itens, remova a lista')
+    if (!spec) throw new BodySchemaError(t('para remover os itens, remova a lista'))
     parent['type'] = 'array'
     parent['items'] = fieldSchema(spec)
     return root
@@ -131,7 +132,7 @@ export function setBodyField(schema: BodySchema | undefined, path: string, spec:
     if (spec.required) required.add(last)
     else required.delete(last)
   } else {
-    if (!(last in props)) throw new BodySchemaError(`campo ${joinPath(parts)} não existe`)
+    if (!(last in props)) throw new BodySchemaError(t('campo {x1} não existe', { x1: joinPath(parts) }))
     delete props[last]
     required.delete(last)
   }
@@ -145,7 +146,7 @@ export function setBodyField(schema: BodySchema | undefined, path: string, spec:
 function propsOf(parent: BodySchema, at: string[], create: boolean): Record<string, unknown> | undefined {
   if (isRecord(parent['properties'])) return parent['properties']
   if (!create) return undefined
-  if (parent['type'] !== undefined && parent['type'] !== 'object') throw new BodySchemaError(`${joinPath(at) || 'o corpo'} é ${String(parent['type'])}, não objeto`)
+  if (parent['type'] !== undefined && parent['type'] !== 'object') throw new BodySchemaError(t('{x1} é {x2}, não objeto', { x1: joinPath(at) || t('o corpo'), x2: String(parent['type']) }))
   parent['type'] = 'object'
   return (parent['properties'] = {})
 }

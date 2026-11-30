@@ -216,6 +216,10 @@ describe('vvpost run', () => {
     const bad = await cli(['run', '--env', 'nao-existe'], { VVPOST_LOCALE: 'en' })
     expect(bad.code).toBe(2)
     expect(bad.stderr).toContain('environment "nao-existe" doesn\'t exist in the workspace (available: dev, hml)')
+    // O motor (@vvpost/core) responde no mesmo idioma: é pela mensagem dele que o CLI acha o conector que falta.
+    const mock = await cli(['mock', '--connector', 'nao-existe'], { VVPOST_LOCALE: 'en' })
+    expect(mock.code).toBe(2)
+    expect(mock.stderr).toContain('connector "nao-existe" doesn\'t exist in the workspace')
   })
 
   it('o relatório mostra a versão do Python de cada nó Python, e a versão pedida barra um Python antigo', async () => {

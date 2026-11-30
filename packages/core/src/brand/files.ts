@@ -3,6 +3,7 @@ import { dirname, relative, sep } from 'node:path'
 import { isProjectDir } from '../projects'
 import { findTokenFiles, loadBrand } from './load'
 import { BASE_MODE, formatTokenValue, parseColor, parseTokensFile, toHex, type BrandItem, type ContrastResult } from './tokens'
+import { t } from '../i18n'
 
 /**
  * O arquivo de tokens na aba própria do app: a leitura já formatada para a tela (o renderer não
@@ -52,7 +53,7 @@ export async function listBrandFiles(dir: string): Promise<string[]> {
 async function resolveBrandFile(dir: string, file: string): Promise<string> {
   const { files } = await findTokenFiles(dir, brandRoot(dir))
   const path = files.find((f) => rel(dir, f) === file)
-  if (!path) throw new Error(`"${file}" não é um arquivo de tokens do projeto (brand/*.tokens.json)`)
+  if (!path) throw new Error(t('"{file}" não é um arquivo de tokens do projeto (brand/*.tokens.json)', { file }))
   return path
 }
 
@@ -63,7 +64,7 @@ const swatch = (value: unknown) => {
 
 export async function readBrandFile(dir: string, file: string): Promise<BrandFileView> {
   const text = await readFile(await resolveBrandFile(dir, file), 'utf8')
-  if (Buffer.byteLength(text) > MAX_BYTES) throw new Error('arquivo de tokens acima de 1 MB')
+  if (Buffer.byteLength(text) > MAX_BYTES) throw new Error(t('arquivo de tokens acima de 1 MB'))
   const parsed = parseTokensFile(file, text)
   const tokens = parsed.tokens.map((t): BrandTokenView => {
     const view: BrandTokenView = { name: t.name, type: t.type, value: t.resolved === undefined ? '' : formatTokenValue(t.resolved) }
@@ -103,17 +104,17 @@ export async function writeBrandFile(
   leaks: (text: string) => boolean
 ): Promise<{ file: string }> {
   const path = await resolveBrandFile(dir, input.file)
-  if (Buffer.byteLength(input.text) > MAX_BYTES) throw new Error('arquivo de tokens acima de 1 MB')
+  if (Buffer.byteLength(input.text) > MAX_BYTES) throw new Error(t('arquivo de tokens acima de 1 MB'))
   try {
     JSON.parse(input.text)
   } catch (err) {
-    throw new Error(`JSON inválido: ${(err as Error).message}; nada foi gravado`)
+    throw new Error(t('JSON inválido: {message}; nada foi gravado', { message: (err as Error).message }))
   }
-  if (leaks(input.text)) throw new Error('o arquivo tem o valor de um segredo do workspace; nada foi gravado')
+  if (leaks(input.text)) throw new Error(t('o arquivo tem o valor de um segredo do workspace; nada foi gravado'))
   const current = await readFile(path, 'utf8')
   const norm = (t: string) => t.replace(/\r\n/g, '\n').replace(/\s+$/, '')
   if (input.previous !== undefined && norm(current) !== norm(input.previous)) {
-    throw new Error(`"${input.file}" mudou fora do app desde que foi aberto; recarregue`)
+    throw new Error(t('"{file}" mudou fora do app desde que foi aberto; recarregue', { file: input.file }))
   }
   await writeFile(path, input.text.endsWith('\n') ? input.text : `${input.text}\n`)
   return { file: input.file }

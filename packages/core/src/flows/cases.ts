@@ -2,6 +2,7 @@ import type { Flow, FlowCase, FlowCondition } from '@vvpost/schemas'
 import type { FlowRunReport } from '../types'
 import { evaluateAssertion } from '../scenarios/assert'
 import { ExpressionError, Substitutions, type NodeOutput, type NodesTree } from './expressions'
+import { t } from '../i18n'
 
 // Casos do fluxo (flow.cases): o fluxo inteiro roda uma vez por caso, com as variáveis do caso
 // trocadas nos nós, e o caso confere o erro esperado e as asserções dele no fim.
@@ -49,7 +50,7 @@ function check(condition: FlowCondition, nodes: NodesTree, vars: Readonly<Record
   const expected = new Substitutions(nodes).value(substitute(condition.expected, vars, true))
   const path = condition.target.slice('$nodes'.length)
   const name = /^\$nodes\.([A-Za-z_][A-Za-z0-9_]*)/.exec(condition.target)?.[1] ?? ''
-  if (!(name in nodes)) return { passed: false, message: `${condition.target}: o nó ${name} não rodou nem devolveu saída` }
+  if (!(name in nodes)) return { passed: false, message: t('{target}: o nó {name} não rodou nem devolveu saída', { target: condition.target, name }) }
   const result = evaluateAssertion(
     { target: `body${path}`, operator: condition.operator, ...(expected !== undefined && { expected }) },
     { status: 0, responseTimeMs: 0, headers: [], body: nodes, bodyIsJson: true, truncated: false }
@@ -70,10 +71,10 @@ export function evaluateCase(report: FlowRunReport, c: FlowCase): FlowRunReport 
   const failures = meta.failures
   if (exp) {
     const node = report.results.find((r) => r.name === exp.node)
-    const want = exp.code ? ` com ${exp.code}` : ''
-    if (!node) failures.push(`esperava erro${want} no nó ${exp.node}, mas ele não rodou`)
-    else if (node.status !== 'error') failures.push(`esperava erro${want} no nó ${exp.node}, mas ele ${node.status === 'success' ? 'passou' : 'foi pulado'}`)
-    else if (exp.code && node.error?.code !== exp.code) failures.push(`esperava ${exp.code} no nó ${exp.node}, veio ${node.error?.code}: ${node.error?.message}`)
+    const want = exp.code ? ` ${t('com {code}', { code: exp.code })}` : ''
+    if (!node) failures.push(t('esperava erro{want} no nó {node}, mas ele não rodou', { want, node: exp.node }))
+    else if (node.status !== 'error') failures.push(t('esperava erro{want} no nó {node}, mas ele {x3}', { want, node: exp.node, x3: node.status === 'success' ? t('passou') : t('foi pulado') }))
+    else if (exp.code && node.error?.code !== exp.code) failures.push(t('esperava {code} no nó {node}, veio {code3}: {message}', { code: exp.code, node: exp.node, code3: node.error?.code, message: node.error?.message }))
   }
   const nodes: Record<string, NodeOutput> = {}
   for (const r of report.results) if (r.output) nodes[r.name] = r.output
