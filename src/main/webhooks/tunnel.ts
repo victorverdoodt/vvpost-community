@@ -245,7 +245,7 @@ export interface RunningTunnel {
   tunnelId: string | null
   persistent: boolean
   /** Resolve quando o processo do devtunnel sai (fechado ou caído), com as últimas linhas. */
-  exited: Promise<{ code: number | null; output: string }>
+  exited: Promise<{ code: number | null; signal: NodeJS.Signals | null; output: string }>
   close(): Promise<void>
 }
 
@@ -307,10 +307,11 @@ export function hostTunnel(cmd: DevtunnelCommand, options: OpenTunnelOptions): P
   const recent: string[] = []
   const found: HostLine = {}
   let settle: ((tunnel: RunningTunnel | Error) => void) | null = null
-  const exited = new Promise<{ code: number | null; output: string }>((resolve) => {
-    child.once('close', (code) => {
+  const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null; output: string }>((resolve) => {
+    // No Windows, kill() termina o processo sem código de saída: o sinal diz que ele saiu.
+    child.once('close', (code, signal) => {
       lines.flush()
-      resolve({ code, output: recent.join('\n') })
+      resolve({ code, signal, output: recent.join('\n') })
     })
   })
   const close = async () => {

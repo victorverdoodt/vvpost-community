@@ -201,7 +201,9 @@ describe('devtunnel (CLI falso)', () => {
     expect(tunnel).toMatchObject({ url: 'https://tmpabc-4480.brs.devtunnels.ms', inspectUrl: 'https://tmpabc-4480-inspect.brs.devtunnels.ms', tunnelId: 'tmpabc.brs', persistent: false })
     expect(fakeState().calls).toContain('host -p 4480 --allow-anonymous --protocol http')
     await tunnel.close()
-    expect((await tunnel.exited).code).not.toBeNull()
+    // Saiu: com código (SIGINT tratado) ou, no Windows, pelo sinal do kill().
+    const exit = await tunnel.exited
+    expect(exit.code !== null || exit.signal !== null).toBe(true)
     expect(lines.some((l) => l.startsWith('Ready to accept'))).toBe(true)
   })
 
