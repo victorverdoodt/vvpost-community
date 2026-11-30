@@ -1,158 +1,165 @@
-# Documento do projeto (editor de documentação)
+**English** · [Português](documentation.pt-BR.md)
 
-O VVPost monta a documentação do projeto inteiro num documento só, no padrão visual que o time
-define: logo, capa, sumário, cabeçalho, rodapé, cores, fontes e página. O texto é Markdown, e
-trechos do projeto (endpoints, conectores, mapa, fluxos, ambientes) e de outros Markdown entram
-por diretivas, sempre atualizados. O documento sai no app (visualização e PDF), no CLI
-(`vvpost docs`) e no MCP (`generate_docs`).
+# Project document (documentation editor)
 
-![Documento do projeto no modelo C4, aberto como .md na prévia, no texto puro e lado a lado](assets/gifs/previa-raw.gif)
+VVPost assembles the whole project's documentation into a single document, in the visual standard
+the team defines: logo, cover, table of contents, header, footer, colors, fonts and page setup.
+The text is Markdown, and excerpts from the project (endpoints, connectors, map, flows,
+environments) and from other Markdown files come in through directives, always up to date. The
+document comes out of the app (view and PDF), the CLI (`vvpost docs`) and MCP (`generate_docs`).
 
-## Arquivos
+![The C4 project document, opened as .md in preview, raw text and side by side](assets/gifs/previa-raw.gif)
 
-| Arquivo | O que guarda |
+## Files
+
+| File | What it holds |
 | --- | --- |
-| `vvpost.docs.json` | O modelo: `title`, `subtitle`, `organization`, `version`, `logo` (imagem do workspace), `cover`, `toc`, `numberHeadings`, `theme` (cores e fontes, ou `theme.tokens` para lê-las dos [tokens da marca](brand.md#na-documentação-e-no-pdf)), `page` (tamanho, orientação, margens), `header` e `footer` (esquerda, centro, direita e logo), `methodology` (o nome do último modelo aplicado, só para mostrar). Schema `docs` em [packages/schemas](../packages/schemas/README.md). |
-| `docs/projeto.md` | O documento-fonte (ou o arquivo em `source` do modelo). |
-| `docs/**.md` | Páginas de nível de projeto (visão geral, arquitetura, guias, decisões) que o documento inclui. |
-| `*.doc-template.vvpost.json` | Modelos de documentação do projeto. |
+| `vvpost.docs.json` | The template: `title`, `subtitle`, `organization`, `version`, `logo` (an image in the workspace), `cover`, `toc`, `numberHeadings`, `theme` (colors and fonts, or `theme.tokens` to read them from the [brand tokens](brand.md#in-the-documentation-and-the-pdf)), `page` (size, orientation, margins), `header` and `footer` (left, center, right and logo), `methodology` (the name of the last template applied, for display only). The `docs` schema in [packages/schemas](../packages/schemas/README.md). |
+| `docs/projeto.md` | The source document (or the file in the template's `source`). |
+| `docs/**.md` | Project-level pages (overview, architecture, guides, decisions) that the document includes. |
+| `*.doc-template.vvpost.json` | The project's documentation templates. |
 
-Cabeçalho e rodapé aceitam `{{title}}`, `{{subtitle}}`, `{{organization}}`, `{{version}}`,
-`{{date}}`, `{{project}}`, `{{page}}` e `{{pages}}`.
+Header and footer accept `{{title}}`, `{{subtitle}}`, `{{organization}}`, `{{version}}`,
+`{{date}}`, `{{project}}`, `{{page}}` and `{{pages}}`.
 
-## Diretivas
+## Directives
 
-Uma linha sozinha, fora de bloco de código, vira um trecho:
+A line on its own, outside a code block, becomes an excerpt:
 
-| Diretiva | Trecho |
+| Directive | Excerpt |
 | --- | --- |
-| `{{> summary}}` | Resumo do projeto (conectores, endpoints, fluxos, ambientes). |
-| `{{> map}}` | Mapa do projeto em Mermaid. |
-| `{{> c4}}` | Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores (dentro da fronteira do conector-base) e os fluxos que chamam cada um. |
-| `{{> environments}}`, `{{> variables}}` | Ambientes e variáveis por ambiente (segredos só pelo nome). |
-| `{{> flows}}` | Os fluxos com os diagramas. |
-| `{{> reference}}` | A referência gerada inteira (todos os conectores). |
-| `{{> issues}}` | Avisos do workspace (arquivos ignorados, herança quebrada). |
-| `{{> connector <id>}}` | Um conector com os endpoints. |
-| `{{> endpoint <conector>/<endpoint>}}` | Um endpoint. |
-| `{{> request <conector>/<endpoint>/<cenário>}}` | Uma request (cenário). |
-| `{{> include <arquivo.md>#<seção>}}` | Outro Markdown do workspace, inteiro ou uma seção (pelo título ou `{#id}`). Inclusões aninham até 8 níveis; ciclos viram erro. |
-| `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
-| `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
-| `{{> tokens <grupo>}}` | Os tokens da [marca](brand.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
-| `{{> contrast}}` | Os pares de contraste da [marca](brand.md) em cada modo, com a razão WCAG e se passam. |
+| `{{> summary}}` | Project summary (connectors, endpoints, flows, environments). |
+| `{{> map}}` | Project map in Mermaid. |
+| `{{> c4}}` | A C4 context diagram generated from the catalog: the project, the connectors (inside the base connector's boundary) and the flows that call each one. |
+| `{{> environments}}`, `{{> variables}}` | Environments and variables per environment (secrets by name only). |
+| `{{> flows}}` | The flows with their diagrams. |
+| `{{> reference}}` | The whole generated reference (every connector). |
+| `{{> issues}}` | Workspace warnings (ignored files, broken inheritance). |
+| `{{> connector <id>}}` | A connector with its endpoints. |
+| `{{> endpoint <connector>/<endpoint>}}` | An endpoint. |
+| `{{> request <connector>/<endpoint>/<scenario>}}` | A request (scenario). |
+| `{{> include <file.md>#<section>}}` | Another Markdown file in the workspace, whole or one section (by heading or `{#id}`). Includes nest up to 8 levels; cycles are errors. |
+| `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |
+| `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
+| `{{> tokens <group>}}` | The [brand](brand.md) tokens (all of them, or just a group such as `color`), with the value in each mode and the description. |
+| `{{> contrast}}` | The [brand](brand.md) contrast pairs in each mode, with the WCAG ratio and whether they pass. |
 
-Os títulos do trecho entram um nível abaixo do título em que a diretiva está. Uma diretiva com
-erro aparece no documento como aviso com arquivo e linha, e o editor lista os diagnósticos.
+The excerpt's headings come in one level below the heading the directive sits under. A directive
+with an error shows up in the document as a warning with file and line, and the editor lists the
+diagnostics.
 
-## No app
+## In the app
 
-![Editor com a fonte em Markdown e a prévia em PDF, remontada ao digitar](assets/gifs/documentacao-pdf.gif)
+![Editor with the Markdown source and the PDF preview, rebuilt while typing](assets/gifs/documentacao-pdf.gif)
 
-Em **Documentação**, **Editor** abre a fonte (Monaco, com autocompletar das diretivas) ao lado da
-prévia, que remonta sozinha ao digitar (`Ctrl+Enter` remonta na hora, `Ctrl+S` grava).
-Acima do texto, a barra do editor simplificado formata a seleção sem precisar lembrar a sintaxe:
-títulos 1 a 3, negrito (`Ctrl+B`), itálico (`Ctrl+I`), riscado, código, link, listas (com
-marcadores, numerada e de tarefas), citação, bloco de código, tabela e linha horizontal. Clicar
-de novo desfaz (um título ou uma lista do mesmo tipo volta a ser texto). A mesma barra aparece nas
-abas de `.md`.
+In **Documentação** (Documentation), **Editor** opens the source (Monaco, with directive
+autocomplete) next to the preview, which rebuilds on its own as you type (`Ctrl+Enter` rebuilds
+right away, `Ctrl+S` saves). Above the text, the simplified editor bar formats the selection without
+you having to remember the syntax: headings 1 to 3, bold (`Ctrl+B`), italic (`Ctrl+I`),
+strikethrough, code, link, lists (bulleted, numbered and task), quote, code block, table and
+horizontal rule. Clicking again undoes it (a heading or a list of the same type goes back to plain
+text). The same bar appears in `.md` tabs.
 
-Com o mouse sobre uma diretiva, a dica mostra o trecho que ela monta com o projeto de agora: o texto
-de outra doc num `{{> include arquivo.md#seção}}`, o conector com a cadeia de herança num
-`{{> connector ...}}`, o endpoint, a request ou o diagrama. `Ctrl+clique` (`Cmd+clique` no macOS) na
-diretiva abre o arquivo de onde o trecho vem para editar: o `.md` do include numa aba, com o
-cursor no título da seção; o conector, o endpoint, o cenário ou o `.mmd` no editor de cada um.
-Vale no editor do documento do projeto e nas abas de `.md`.
+Hovering over a directive shows the excerpt it builds with the project as it is now: the text of
+another doc in an `{{> include file.md#section}}`, the connector with its inheritance chain in a
+`{{> connector ...}}`, the endpoint, the request or the diagram. `Ctrl+click` (`Cmd+click` on macOS)
+on the directive opens the file the excerpt comes from for editing: the include's `.md` in a tab,
+with the cursor on the section heading; the connector, endpoint, scenario or `.mmd` in its own
+editor. This works in the project document editor and in `.md` tabs.
 
-Sem passar o mouse, o próprio texto mostra o que cada diretiva monta: embaixo de cada
-`{{> include ...}}`, `{{> connector ...}}`, `{{> endpoint ...}}` e companhia aparece uma prévia
-recolhida do trecho (o texto incluído, o conector com a herança, o endpoint, um erro da diretiva),
-como o peek de definição do VS Code. **Mostrar tudo** abre o trecho inteiro ali, **Abrir** abre o
-arquivo dele. A prévia não entra no arquivo nem tira o cursor do lugar: o texto que você está
-digitando fica onde está quando um trecho novo aparece acima dele. O olho no fim da barra de
-formatação liga e desliga as prévias (a escolha fica lembrada); elas saem da mesma montagem da
-prévia ao lado, então também aparecem com só o texto aberto.
+Without hovering, the text itself shows what each directive builds: below each
+`{{> include ...}}`, `{{> connector ...}}`, `{{> endpoint ...}}` and the like, a collapsed preview
+of the excerpt appears (the included text, the connector with its inheritance, the endpoint, a
+directive error), like VS Code's peek definition. **Mostrar tudo** (Show all) opens the whole
+excerpt right there, **Abrir** (Open) opens its file. The preview isn't part of the file and doesn't
+move the cursor: the text you're typing stays put when a new excerpt appears above it. The eye icon
+at the end of the formatting bar turns the previews on and off (the choice is remembered); they come
+from the same build as the side preview, so they also show up with only the text open.
 
-Lado a lado, a prévia e o texto andam juntos, como na prévia de Markdown do VS Code: rolar um lado
-leva o outro ao mesmo trecho (dentro de um trecho incluído, a rolagem passa por ele proporcionalmente
-enquanto o texto passa pela linha da diretiva), um clique num trecho da prévia mostra e destaca as
-linhas de onde ele veio (a diretiva, para um trecho montado), o duplo clique põe o cursor lá, e o
-trecho da linha do cursor fica marcado com uma barra na prévia.
+Side by side, the preview and the text move together, like VS Code's Markdown preview: scrolling
+one side brings the other to the same spot (inside an included excerpt, the scroll moves through it
+proportionally while the text passes the directive's line), clicking an excerpt in the preview
+shows and highlights the lines it came from (the directive, for a built excerpt), double-clicking
+puts the cursor there, and the excerpt on the cursor's line is marked with a bar in the preview.
 
-A prévia tem dois formatos, no seletor **Página | PDF** acima dela: **Página** mostra o documento
-como em **Visualizar** e atualiza rápido enquanto você digita (é nela que o clique e a rolagem
-ligam a prévia ao texto); **PDF** é o arquivo de verdade, com capa, cabeçalho, rodapé e quebras de
-página. A escolha fica lembrada.
-Em **Visualizar** e na **Página**, cada diagrama só é desenhado quando chega perto da área visível e
-é solto quando se afasta (o espaço dele fica reservado), e as tabelas fora da tela não passam pelo
-layout: o documento do projeto inteiro, com centenas de diagramas e tabelas, abre sem levar o app
-a gigabytes de memória.
-O seletor **Prévia | Raw | Lado a lado** no cabeçalho mostra só a prévia, só o texto
-ou os dois; a escolha vale também para as abas de `.md` e fica lembrada.
-A aba **Estilo** edita o formato e mostra a metodologia em uso (C4, arc42, Diátaxis, ADR ou um
-modelo do time), com **Trocar…** para escolher outra; o botão **Estilo da documentação**, no topo
-de qualquer aba da Documentação, abre direto nela. **Inserir** coloca diretivas e **Modelos** aplica
-um modelo ou salva o atual como modelo do projeto ou como modelo pessoal. **Visualizar** mostra o documento
-montado com o padrão do modelo, com **Testar** em cada endpoint (abre o Quick Request) e em cada
-fluxo (abre o Flow Studio). Num documento grande, quando o sumário do texto sai da tela, um
-**sumário fixo** aparece ao lado, com as seções e a que está em leitura destacada; o botão de
-seta volta ao sumário do texto, e o sumário fixo some quando ele reaparece. Ele ocupa o mesmo lugar
-e largura do sumário da referência gerada (dá para mover de lado e redimensionar). **Exportar PDF** e **.md** saem no mesmo padrão.
+The preview has two formats, in the **Página | PDF** (Page | PDF) picker above it: **Página** shows
+the document as in **Visualizar** (View) and updates quickly as you type (it's the one where clicking
+and scrolling link the preview to the text); **PDF** is the real file, with cover, header, footer and
+page breaks. The choice is remembered. In **Visualizar** and **Página**, each diagram is only drawn
+when it nears the visible area and is released when it moves away (its space stays reserved), and
+off-screen tables skip layout: the whole project document, with hundreds of diagrams and tables,
+opens without pushing the app to gigabytes of memory.
+The **Prévia | Raw | Lado a lado** (Preview | Raw | Side by side) picker in the header shows only the
+preview, only the text or both; the choice also applies to `.md` tabs and is remembered.
+The **Estilo** (Style) tab edits the format and shows the methodology in use (C4, arc42, Diátaxis,
+ADR or a team template), with **Trocar…** (Change…) to pick another; the **Estilo da documentação**
+(Documentation style) button, at the top of any Documentation tab, opens it directly. **Inserir**
+(Insert) adds directives, and **Modelos** (Templates) applies a template or saves the current one as
+a project template or a personal one. **Visualizar** shows the assembled document in the template's
+standard, with **Testar** (Try it) on each endpoint (opens Quick Request) and each flow (opens Flow
+Studio). In a large document, when the text's table of contents scrolls off screen, a **pinned
+table of contents** appears alongside, with the sections and the one being read highlighted; the
+arrow button returns to the text's table of contents, and the pinned one disappears when that
+reappears. It takes the same place and width as the generated reference's table of contents (you
+can move it to the other side and resize it). **Exportar PDF** (Export PDF) and **.md** come out in
+the same standard.
 
-No PDF, os diagramas saem nas cores do modelo e cabem numa página. Um fluxograma alto demais,
-escrito em etapas (um `subgraph` de primeiro nível por etapa e nenhum nó fora delas), sai como
-um diagrama por etapa, com o título "Etapa 2 de 5 · …" e pontas que dizem de qual etapa um passo
-vem e em qual ele segue. Um fluxograma grande sem etapas gera um aviso na linha dele, com a
-sugestão de dividir.
+In the PDF, diagrams use the template's colors and fit on one page. A flowchart that's too tall,
+written in stages (one top-level `subgraph` per stage and no node outside them), comes out as one
+diagram per stage, titled "Etapa 2 de 5 · …" ("Stage 2 of 5 · …"), with connectors saying which stage
+a step comes from and which one it continues in. A large flowchart without stages produces a warning
+on its line, suggesting it be split.
 
-## Diagramas
+## Diagrams
 
-![Editor de diagramas Mermaid ao vivo](assets/screenshots/diagrama.png)
+![Live Mermaid diagram editor](assets/screenshots/diagrama.png)
 
-Cada diagrama Mermaid da visualização tem um botão **Editar** (aparece ao passar o mouse). Ele abre
-a aba **Diagramas**, um editor ao vivo: o código à esquerda (Monaco, `Ctrl+S` grava) e a prévia à
-direita, redesenhada a cada tecla, com zoom e o erro de sintaxe na hora. Clicar num nó da prévia
-seleciona o id dele no código. No **Editor** do documento, o botão **Diagrama** abre o bloco
-` ```mermaid ` em que o cursor está (ou um novo) e **Aplicar no documento** devolve o código ao texto.
+Each Mermaid diagram in the view has an **Editar** (Edit) button (it appears on hover). It opens the
+**Diagramas** (Diagrams) tab, a live editor: the code on the left (Monaco, `Ctrl+S` saves) and the
+preview on the right, redrawn on every keystroke, with zoom and syntax errors shown immediately.
+Clicking a node in the preview selects its id in the code. In the document's **Editor**, the
+**Diagrama** button opens the ` ```mermaid ` block the cursor is in (or a new one), and **Aplicar no
+documento** (Apply to document) puts the code back into the text.
 
-A paleta tem duas abas:
+The palette has two tabs:
 
-- **Blocos**: nós, ligações e grupos de fluxograma, sequência, C4, arquitetura, classes, estados e
-  ER. Um clique insere no cursor; arrastar para o código insere onde o bloco cair. Os grupos do tipo
-  do diagrama aberto vêm primeiro.
-- **Ícones**: o pacote `vv` (servidor, banco, fila, gateway, usuário, nuvem e outros, desenhados a
-  partir do Lucide) e os pacotes dos plugins. Um clique insere o nome `prefixo:nome`, que vale em
-  `architecture-beta` (`service api(vv:servidor)[API]`) e em nós de fluxograma
+- **Blocos** (Blocks): nodes, links and groups for flowcharts, sequence, C4, architecture, class,
+  state and ER diagrams. A click inserts at the cursor; dragging into the code inserts where the
+  block lands. Groups for the open diagram's type come first.
+- **Ícones** (Icons): the `vv` pack (server, database, queue, gateway, user, cloud and others, drawn
+  from Lucide) and the plugins' packs. A click inserts the `prefix:name` name, which works in
+  `architecture-beta` (`service api(vv:servidor)[API]`) and in flowchart nodes
   (`api@{ icon: "vv:servidor", label: "API" }`).
 
-**Modelo…** começa um diagrama inteiro (fluxograma, sequência, C4 de contexto e de contêineres,
-arquitetura com ícones, classes, estados, ER, Gantt, mapa mental e linha do tempo).
+**Modelo…** (Template…) starts a whole diagram (flowchart, sequence, C4 context and container,
+architecture with icons, class, state, ER, Gantt, mind map and timeline).
 
-Onde o diagrama é gravado:
+Where the diagram is saved:
 
-| Origem | Salvar |
+| Origin | Save |
 | --- | --- |
-| Bloco ` ```mermaid ` de um `.md` do workspace | Troca só o miolo do bloco, na mesma linha. |
-| `{{> diagram docs/diagramas/x.mmd}}` | Regrava o `.mmd`. |
-| Diagrama gerado do projeto (mapa, fluxos, sequência de endpoint) | Não tem arquivo: **Salvar como .mmd…** cria um em `docs/diagramas/` e copia a diretiva `{{> diagram ...}}` para colar no documento. |
+| A ` ```mermaid ` block in a workspace `.md` | Replaces only the block's body, at the same line. |
+| `{{> diagram docs/diagramas/x.mmd}}` | Rewrites the `.mmd`. |
+| A diagram generated from the project (map, flows, endpoint sequence) | Has no file: **Salvar como .mmd…** (Save as .mmd…) creates one in `docs/diagramas/` and copies the `{{> diagram ...}}` directive to paste into the document. |
 
-Se o arquivo mudou desde que o diagrama foi aberto (outra pessoa, o Git, a IA), o editor recusa a
-gravação e pede para abrir de novo, em vez de sobrescrever. **Abrir .mmd…** lista os diagramas do
-projeto; **Copiar Markdown** e **Copiar SVG** levam o diagrama para fora.
+If the file changed since the diagram was opened (another person, Git, the AI), the editor refuses
+to save and asks you to reopen it, instead of overwriting. **Abrir .mmd…** (Open .mmd…) lists the
+project's diagrams; **Copiar Markdown** and **Copiar SVG** (Copy Markdown, Copy SVG) take the diagram
+elsewhere.
 
-## Diagramas C4 que não envelhecem
+## C4 diagrams that don't go stale
 
-Um diagrama gerado (`{{> map}}`, `{{> c4}}`, `{{> flows}}`) sai do catálogo a cada montagem e nunca
-fica velho. Um C4 escrito à mão diz mais (pessoas, bancos, filas, fronteiras do time), mas envelhece
-calado: o serviço novo não entra, o que saiu continua lá e nenhuma referência quebra. Para isso, o
-lint compara cada diagrama C4 (`C4Context`, `C4Container`, `C4Component`, `C4Dynamic`,
-`C4Deployment`) de `docs/`, em bloco ` ```mermaid ` ou em `.mmd`, com o catálogo. Um fluxograma
-(`flowchart`, `graph`) ou um `architecture-beta` entra também quando tem alguma anotação
-`%% vvpost:` (é assim que o time diz que aquele diagrama é de arquitetura): os nós, os `subgraph`
-e os `service`/`group` são os elementos, e as setas, as relações.
+A generated diagram (`{{> map}}`, `{{> c4}}`, `{{> flows}}`) comes from the catalog on every build
+and never goes stale. A hand-written C4 says more (people, databases, queues, team boundaries), but
+it ages quietly: the new service isn't added, the removed one is still there, and no reference
+breaks. To handle that, lint compares each C4 diagram (`C4Context`, `C4Container`, `C4Component`,
+`C4Dynamic`, `C4Deployment`) in `docs/`, in a ` ```mermaid ` block or a `.mmd`, against the catalog.
+A flowchart (`flowchart`, `graph`) or an `architecture-beta` diagram is included too when it has
+some `%% vvpost:` annotation (that's how the team says the diagram is an architecture one): nodes,
+`subgraph`s and `service`/`group`s are the elements, and arrows are the relations.
 
-Cada elemento do diagrama é ligado a um conector ou fluxo pelo nome (o alias ou o rótulo igual ao
-nome ou ao id, com ou sem a versão) ou por uma anotação, que o Mermaid trata como comentário:
+Each element of the diagram is bound to a connector or flow by name (the alias or label equal to the
+name or the id, with or without the version) or by an annotation, which Mermaid treats as a comment:
 
 ```mermaid
 C4Container
@@ -170,86 +177,87 @@ C4Container
   %% vvpost:ignore connector:connector.debug
 ```
 
-| Anotação | O que faz |
+| Annotation | What it does |
 | --- | --- |
-| `%% vvpost:bind <alias> connector:<id>` (ou `flow:<id>`, vários por linha) | Liga o elemento ao item do catálogo. Ligado a um conector-base sem endpoints, o elemento representa a família inteira. Elemento com anotação não é ligado pelo nome. |
-| `%% vvpost:cover connectors flows` | Este diagrama precisa mostrar todos os conectores (ou fluxos) do projeto. Sem nenhum `cover`, basta que cada conector apareça em algum diagrama de arquitetura. |
-| `%% vvpost:ignore connector:<id>` | Fica fora de propósito. |
+| `%% vvpost:bind <alias> connector:<id>` (or `flow:<id>`, several per line) | Binds the element to the catalog item. Bound to a base connector with no endpoints, the element represents the whole family. An element with an annotation isn't bound by name. |
+| `%% vvpost:cover connectors flows` | This diagram must show every connector (or flow) in the project. With no `cover` at all, it's enough for each connector to appear in some architecture diagram. |
+| `%% vvpost:ignore connector:<id>` | Left out on purpose. |
 
-O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável no
-[ruleset do time](lint.md#ruleset-do-time)):
+What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
+[team ruleset](lint.md#team-ruleset)):
 
-| Regra | Nível | Quando |
+| Rule | Level | When |
 | --- | --- | --- |
-| `c4-binding-unknown` | erro | Anotação liga a um conector ou fluxo que não existe mais, a um alias que não está no diagrama, ou não dá para ler. |
-| `c4-connector-missing` | aviso | Conector do projeto com endpoint que nenhum C4 mostra (ou o diagrama com `cover connectors`). O `hint` traz o `System_Ext(...)` e a anotação prontos. |
-| `c4-flow-missing` | aviso | Fluxo que o diagrama com `cover flows` não mostra. |
-| `c4-relation-missing` | aviso | Elemento de um fluxo sem relação (`Rel`, direta ou pela fronteira) com um conector que o fluxo chama e que está no diagrama. |
-| `c4-relation-stale` | info | Relação de um fluxo com um conector que ele não chama mais. |
-| `c4-relation-unknown-element` | aviso | `Rel` com um alias que o diagrama não declara. |
-| `c4-element-ambiguous` | dica | Elemento com o nome de mais de um item do catálogo: diga qual com `vvpost:bind`. |
-| `doc-stale-since-change` | info | Num repositório Git, página com diagrama ligado ao catálogo, ou ADR, cujo conector ou fluxo mudou de estrutura (endpoint novo ou removido, `baseUrl`, `basePath`, auth, herança, o que o fluxo chama) depois do último commit da página. A mensagem diz o que mudou. Página com mudança ainda não commitada conta como revista; depois de revisar, qualquer mudança commitada na página (por exemplo `<!-- vvpost:revisado 2026-10-26 -->`) tira o aviso. |
-| `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
-| `doc-unknown-reference` | aviso | Em qualquer página (ADRs também), uma citação em código inline que não existe mais: `` `conector/endpoint` `` ou `` `conector/endpoint/cenário` `` de um conector que existe, ou um id com o prefixo dos ids do projeto (`connector.x`) que nenhum conector ou fluxo tem. As diretivas `{{> ...}}` o `vvpost validate` já confere. |
+| `c4-binding-unknown` | error | An annotation binds to a connector or flow that no longer exists, to an alias that isn't in the diagram, or can't be parsed. |
+| `c4-connector-missing` | warning | A project connector with an endpoint that no C4 shows (or that the diagram with `cover connectors` doesn't). The `hint` includes the ready-made `System_Ext(...)` and annotation. |
+| `c4-flow-missing` | warning | A flow the diagram with `cover flows` doesn't show. |
+| `c4-relation-missing` | warning | A flow's element with no relation (`Rel`, direct or through the boundary) to a connector the flow calls and that's in the diagram. |
+| `c4-relation-stale` | info | A flow's relation to a connector it no longer calls. |
+| `c4-relation-unknown-element` | warning | A `Rel` with an alias the diagram doesn't declare. |
+| `c4-element-ambiguous` | hint | An element named after more than one catalog item: say which with `vvpost:bind`. |
+| `doc-stale-since-change` | info | In a Git repository, a page with a diagram bound to the catalog, or an ADR, whose connector or flow changed structure (new or removed endpoint, `baseUrl`, `basePath`, auth, inheritance, what the flow calls) after the page's last commit. The message says what changed. A page with uncommitted changes counts as reviewed; after reviewing, any committed change to the page (for example `<!-- vvpost:revisado 2026-10-26 -->`) clears the warning. |
+| `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |
+| `doc-unknown-reference` | warning | In any page (ADRs included), an inline-code reference that no longer exists: `` `connector/endpoint` `` or `` `connector/endpoint/scenario` `` of a connector that exists, or an id with the project's id prefix (`connector.x`) that no connector or flow has. `vvpost validate` already checks `{{> ...}}` directives. |
 
-O achado aponta para a linha do diagrama ou da página: no app, o painel **Lint** abre o arquivo;
-no CI, `vvpost lint` reprova o C4 que liga a algo removido (e, com `--fail-on warn`, o conector novo
-que ficou de fora); pelo MCP, a escrita que cria um conector já devolve em `lint.new` que o C4 não o
-mostra, com o trecho de Mermaid para acrescentar.
+The finding points to the line in the diagram or page: in the app, the **Lint** panel opens the
+file; in CI, `vvpost lint` fails a C4 bound to something removed (and, with `--fail-on warn`, a new
+connector that was left out); over MCP, the write that creates a connector already returns in
+`lint.new` that the C4 doesn't show it, with the Mermaid snippet to add.
 
-### Correção automática
+### Automatic fixes
 
-O que é estrutural o VVPost corrige sozinho, na sintaxe de cada diagrama: acrescenta o elemento e o
-`%% vvpost:bind` do conector (ou fluxo) que falta, já com as relações dos fluxos do diagrama que o
-chamam; acrescenta a relação que um fluxo faz e o diagrama não mostra; tira o elemento ligado a algo
-que não existe mais, com as relações dele; tira a relação que o fluxo não faz mais e a anotação que
-sobrou. Rótulos, descrições e o texto em volta ficam para quem revisa.
+VVPost fixes what's structural on its own, in each diagram's syntax: it adds the element and the
+`%% vvpost:bind` for the missing connector (or flow), already with the relations from the diagram's
+flows that call it; adds the relation a flow makes that the diagram doesn't show; removes the element
+bound to something that no longer exists, with its relations; removes the relation the flow no
+longer makes and the leftover annotation. Labels, descriptions and the surrounding text are left for
+whoever reviews.
 
-| Onde | Como |
+| Where | How |
 | --- | --- |
-| App | Botão **Corrigir os diagramas** no painel **Lint** (aparece quando há o que corrigir): mostra as linhas que saem e entram e grava ao confirmar. |
-| CLI | `vvpost lint --fix`: corrige, lista os arquivos em `corrigido: ...` e roda o lint. |
-| MCP | `fix_diagrams`: sem `apply`, o plano; com `apply: true`, grava (filtros `codes` e `file`). |
+| App | The **Corrigir os diagramas** (Fix diagrams) button in the **Lint** panel (appears when there's something to fix): shows the lines going out and coming in and saves on confirmation. |
+| CLI | `vvpost lint --fix`: fixes, lists the files under `corrigido: ...` (fixed) and runs lint. |
+| MCP | `fix_diagrams`: without `apply`, the plan; with `apply: true`, it writes (`codes` and `file` filters). |
 
-## Modelos de documentação
+## Documentation templates
 
-| Modelo | Para quê |
+| Template | For |
 | --- | --- |
-| `api-guide` | Guia de API: visão geral, autenticação, ambientes, referência. |
-| `c4` | Arquitetura C4: contexto, contêineres, componentes (diagramas `C4Context`/`C4Container`). |
-| `arc42` | As 12 seções do arc42. |
-| `diataxis` | Tutoriais, guias práticos, referência e explicação. |
-| `adr` | Registro de decisões de arquitetura. |
+| `api-guide` | API guide: overview, authentication, environments, reference. |
+| `c4` | C4 architecture: context, containers, components (`C4Context`/`C4Container` diagrams). |
+| `arc42` | The 12 arc42 sections. |
+| `diataxis` | Tutorials, how-to guides, reference and explanation. |
+| `adr` | Architecture decision records. |
 
-Aplicar um modelo troca o texto e o formato, mantendo título, subtítulo, organização, versão,
-logo e o arquivo da fonte. Modelos do projeto ficam em `docs/templates/` e vão para o Git; os
-pessoais ficam na pasta do usuário.
+Applying a template swaps the text and format, keeping the title, subtitle, organization, version,
+logo and source file. Project templates live in `docs/templates/` and go to Git; personal ones live
+in the user's folder.
 
-## Pela IA (MCP)
+## From AI (MCP)
 
-O servidor MCP orienta a IA a documentar no VVPost em vez de criar `.md` soltos: as instruções do
-`initialize` dizem isso, o resource `vvpost://docs/guia` traz o guia completo e
-`vvpost://docs/modelos` os modelos, e os prompts `documentar_projeto`, `documentar_conector` e
-`aplicar_template` trazem o passo a passo. As ferramentas são `get_docs_project`,
-`save_docs_project`, `write_docs_page`, `save_docs_template`, `generate_docs` e `export_docs`, que
-grava o PDF no padrão do modelo ([mcp.md](mcp.md#documentação-do-projeto)).
+The MCP server steers the AI to document in VVPost instead of creating loose `.md` files: the
+`initialize` instructions say so, the `vvpost://docs/guia` resource has the full guide and
+`vvpost://docs/modelos` the templates, and the `documentar_projeto`, `documentar_conector` and
+`aplicar_template` prompts walk through the steps. The tools are `get_docs_project`,
+`save_docs_project`, `write_docs_page`, `save_docs_template`, `generate_docs` and `export_docs`,
+which writes the PDF in the template's standard ([mcp.md](mcp.md#project-documentation)).
 
-Cada escrita pela IA devolve o documento montado, com os diagnósticos, as diretivas que a mudança
-quebrou (um `{{> endpoint ...}}` de um conector apagado, por exemplo) e os PDFs exportados que
-ficaram desatualizados. `find_references` mostra onde um nome aparece nas páginas, nos diagramas e
-no documento, para renomear ou apagar sem deixar sobras, e `replace_references` faz a troca no
-catálogo e nas páginas num lote só.
+Every AI write returns the assembled document, with the diagnostics, the directives the change broke
+(a `{{> endpoint ...}}` for a deleted connector, for example) and the exported PDFs that went stale.
+`find_references` shows where a name appears in pages, diagrams and the document, to rename or
+delete without leftovers, and `replace_references` does the replacement in the catalog and the pages
+in a single batch.
 
-### Documentação que acompanha o código
+### Documentation that follows the code
 
-Para que a documentação mude junto com o código, a regra do VVPost precisa estar no arquivo de
-instruções do repositório de código. `install_agent_rules` (pelo próprio agente) ou
-`vvpost docs agents --out CLAUDE.md` (ou `AGENTS.md`) acrescenta um trecho curto, uma vez só, que
-aponta para o workspace e o projeto. Com ele, ao mudar o código, o agente atualiza o catálogo e
-as páginas e os diagramas afetados e gera o PDF de novo
-([código e documentação juntos](mcp.md#código-e-documentação-juntos)).
+For the documentation to change with the code, the VVPost rule must be in the code repository's
+instructions file. `install_agent_rules` (from the agent itself) or
+`vvpost docs agents --out CLAUDE.md` (or `AGENTS.md`) adds a short snippet, once, pointing to the
+workspace and the project. With it, when changing the code, the agent updates the catalog and the
+affected pages and diagrams and regenerates the PDF
+([code and documentation together](mcp.md#code-and-documentation-together)).
 
-## Pelo terminal
+## From the terminal
 
 ```bash
 vvpost docs init --template c4 --title "Plataforma de Pagamentos"
@@ -258,14 +266,15 @@ vvpost docs --strict --out build/documentacao.md
 vvpost docs agents --out AGENTS.md
 ```
 
-## Segredos
+## Secrets
 
-Tudo passa pelo Secret Sanitizer. Variáveis secretas aparecem só pelo nome, e gravar o modelo, a
-fonte, uma página, um modelo ou um diagrama com o valor de uma credencial do workspace é recusado.
+Everything goes through the Secret Sanitizer. Secret variables appear by name only, and saving the
+template, the source, a page, a template or a diagram containing the value of a workspace credential
+is rejected.
 
-O texto é tratado como prosa: `Authorization: Bearer <token>` ou "o campo password: obrigatório"
-num parágrafo ficam como estão. O que é mascarado, com o aviso de valores com cara de segredo, é o
-valor de uma credencial do workspace, um formato conhecido (JWT, chave privada, tokens de
-provedores) e o valor depois de um nome de credencial que parece uma (`Bearer abc123def456`,
-`password: hunter2024`): uma palavra só, com letras e dígitos, que não é um marcador como `<token>`
-ou `SUA_CHAVE`. Respostas, erros e logs que vão para a IA seguem a regra estrita.
+Text is treated as prose: `Authorization: Bearer <token>` or "the password field: required" in a
+paragraph stay as they are. What gets masked, with a warning about secret-looking values, is the
+value of a workspace credential, a known format (JWT, private key, provider tokens) and the value
+after a credential name that looks like one (`Bearer abc123def456`, `password: hunter2024`): a single
+word, with letters and digits, that isn't a placeholder such as `<token>` or `SUA_CHAVE`. Responses,
+errors and logs that go to the AI follow the strict rule.

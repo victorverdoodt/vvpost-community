@@ -1,32 +1,36 @@
-# Catálogo de conectores e documentação viva
+**English** · [Português](catalog.pt-BR.md)
 
-![Catálogo com a herança efetiva de um conector](assets/screenshots/catalogo.png)
+# Connector catalog and living documentation
 
-O painel **Catálogo** mostra os conectores do workspace
-como uma árvore pelo `extends`. Para cada conector há duas abas:
+![Catalog with a connector's effective inheritance](assets/screenshots/catalogo.png)
 
-- **Herança:** o diagrama da linhagem (do conector raiz até os filhos diretos) e a
-  configuração efetiva com a origem de cada valor: a URL base, o `basePath` acumulado, cada
-  header com o conector que o define e quem ele substitui, a auth (ou quem a desliga com
-  `{ "type": "none" }`) e o mTLS. Pai ausente e herança circular marcam o conector com o
-  erro, sem derrubar o resto do catálogo. Ao lado de cada valor herdado, **Ir à definição** abre
-  a aba Editar do conector que define o valor, com o campo (a URL base, o header pelo nome, a auth
-  ou o mTLS) em foco.
-- **Documentação:** a `description` do conector e dos endpoints, o arquivo
-  `<nome>.connector.vvpost.md` ao lado do conector, o diagrama do fluxo de auth headless e,
-  por endpoint, a URL montada, a tabela de campos do `bodySchema` e o corpo padrão e o de
-  cada cenário conferidos com o schema. Um campo de texto valida qualquer corpo colado.
+The **Catálogo** (Catalog) panel shows the workspace's connectors as a tree following `extends`.
+Each connector has two tabs:
 
-No Inspector, o painel **Lint** mostra os achados das [regras de estilo e dos erros comuns](lint.md)
-do projeto (o ruleset do time em `.vvpost/ruleset.yaml` ou o `vvpost:recommended`): endpoint sem
-descrição, sem exemplo ou sem cenário, resposta sem schema, caminho fora do padrão, credencial sem
-`isSecret`. Clicar num achado abre o conector, o endpoint, o cenário, o ambiente ou o fluxo dele.
+- **Herança** (Inheritance): the lineage diagram (from the root connector to the direct children)
+  and the effective configuration with the origin of each value: the base URL, the accumulated
+  `basePath`, each header with the connector that defines it and what it overrides, the auth (or
+  who turns it off with `{ "type": "none" }`) and mTLS. A missing parent or circular inheritance
+  flags the connector with the error without taking down the rest of the catalog. Next to each
+  inherited value, **Ir à definição** (Go to definition) opens the Edit tab of the connector that
+  defines the value, with the field (base URL, the header by name, auth or mTLS) focused.
+- **Documentação** (Documentation): the connector's and endpoints' `description`, the
+  `<name>.connector.vvpost.md` file next to the connector, the headless auth flow diagram and, per
+  endpoint, the assembled URL, the `bodySchema` field table, and the default body and each
+  scenario's body checked against the schema. A text field validates any pasted body.
 
-![Reimportação de uma spec OpenAPI](assets/screenshots/reimportar-spec.png)
+In the Inspector, the **Lint** panel shows the findings of the project's
+[style and common-mistake rules](lint.md) (the team ruleset in `.vvpost/ruleset.yaml` or
+`vvpost:recommended`): an endpoint without a description, example or scenario, a response without
+a schema, a path off the pattern, a credential without `isSecret`. Clicking a finding opens its
+connector, endpoint, scenario, environment or flow.
 
-Um conector importado de uma spec OpenAPI (ele ou o raiz dele tem `source`) ganha **Reimportar a
-spec** no cabeçalho e no menu de contexto: a spec é lida de novo de onde veio e a revisão mostra o
-que mudou em cada endpoint antes de gravar ([Reimportar a spec](import-export.md#reimportar-a-spec)).
+![Reimporting an OpenAPI spec](assets/screenshots/reimportar-spec.png)
+
+A connector imported from an OpenAPI spec (it or its root has `source`) gets **Reimportar a spec**
+(Reimport the spec) in the header and the context menu: the spec is read again from where it came
+from, and the review shows what changed in each endpoint before writing
+([Reimporting the spec](import-export.md#reimporting-the-spec)).
 
 ~~~markdown
 # Billing
@@ -43,122 +47,131 @@ graph LR
 Tudo até o próximo título de mesmo nível vai para o endpoint `charge_customer`.
 ~~~
 
-Um título terminado em `{#id}` abre a seção do endpoint `id`; o resto do arquivo é a visão
-geral. O Markdown vem de repositórios quaisquer, então o HTML passa pelo DOMPurify e o
-Mermaid roda com `securityLevel: 'strict'`; links `https://` abrem no navegador do sistema.
-Na validação, um valor que é inteiro uma variável (`"{{AMOUNT}}"`) só é conhecido no
-disparo e não conta como erro de tipo; num texto com variável dentro (`"{{$timestamp}}-1-1"`),
-padrão, formato, tamanho e enum também não contam (o tipo continua contando). O validador é o mesmo da asserção `matchesSchema`
-dos cenários e roda no main process. O Mermaid (o maior pedaço do painel) só carrega quando
-o primeiro diagrama aparece.
+A heading ending in `{#id}` starts the section for endpoint `id`; the rest of the file is the
+overview. Markdown comes from arbitrary repositories, so HTML goes through DOMPurify and Mermaid
+runs with `securityLevel: 'strict'`; `https://` links open in the system browser. During
+validation, a value that is entirely a variable (`"{{AMOUNT}}"`) is only known at send time and
+doesn't count as a type error; in text with a variable inside (`"{{$timestamp}}-1-1"`), pattern,
+format, length and enum don't count either (the type still does). The validator is the same as the
+scenarios' `matchesSchema` assertion and runs in the main process. Mermaid (the biggest part of the
+panel) only loads when the first diagram appears.
 
-Um endpoint que é um fluxo de requisição abre pelo explorador como a requisição dele (a visão
-Simples), com a auth e os headers da base já no envio e a herança no Inspector. Um endpoint definido
-dentro de um `.connector.vvpost.json` abre a documentação viva dele, com **Testar**, **Schema do corpo**,
-**Novo cenário** e **Rodar cenários** no topo.
+An endpoint that is a request flow opens from the explorer as its request (the Simple view), with
+the base's auth and headers already applied and the inheritance in the Inspector. An endpoint
+defined inside a `.connector.vvpost.json` opens its living documentation, with **Testar** (Try it),
+**Schema do corpo** (Body schema), **Novo cenário** (New scenario) and **Rodar cenários** (Run
+scenarios) at the top.
 
-![Endpoint Criar cobrança aberto pelo explorador, com a resposta e a herança da base](assets/screenshots/endpoint.png)
+![The Create charge endpoint opened from the explorer, with the response and the base's inheritance](assets/screenshots/endpoint.png)
 
-## Criar e editar conectores
+## Creating and editing connectors
 
-A aba **Editar** e o botão **Novo conector** editam o que o arquivo do conector define: id, nome,
-versão, `extends`, descrição, URL base, `basePath`, headers, auth por tipo, mTLS, scripts pre e post
-([quick-request.md](quick-request.md#scripts-pre-e-post)) e os endpoints (headers, query, corpo
-padrão, `bodySchema`, scripts e **Autenticação**: exige credencial, pública ou não declarada, o
-`requiresAuth` que o [gate de acesso](tests.md#gate-de-acesso-requiresauth) confere); os cenários são preservados e se editam no módulo
-de [cenários](tests.md). O app valida com o schema e recusa id repetido, trocar o id de um conector
-que tem filhos e credencial literal: auth, passphrase e headers sensíveis precisam de uma
-`{{VAR}}`, porque o arquivo vai para o Git. Salvar descarta o token em cache do conector. O
-`.connector.vvpost.md` continua sendo editado fora do app.
+The **Editar** (Edit) tab and the **Novo conector** (New connector) button edit what the connector
+file defines: id, name, version, `extends`, description, base URL, `basePath`, headers, auth by
+type, mTLS, pre and post scripts ([quick-request.md](quick-request.md#pre-and-post-scripts)) and the
+endpoints (headers, query, default body, `bodySchema`, scripts and **Autenticação**
+(Authentication): requires a credential, public or undeclared, the `requiresAuth` that the
+[access gate](tests.md#access-gate-requiresauth) checks); scenarios are preserved and are edited in
+the [scenarios](tests.md) module. The app validates against the schema and rejects a duplicate id,
+changing the id of a connector that has children, and literal credentials: auth, passphrases and
+sensitive headers need a `{{VAR}}`, because the file goes to Git. Saving discards the connector's
+cached token. The `.connector.vvpost.md` is still edited outside the app.
 
-### Campos do corpo sem OpenAPI
+### Body fields without OpenAPI
 
-O `bodySchema` é parte do formato do conector (JSON Schema do corpo), então um endpoint escrito à
-mão tem o mesmo formulário tipado de um importado do OpenAPI. Para não escrever JSON Schema:
+`bodySchema` is part of the connector format (the body's JSON Schema), so a hand-written endpoint
+gets the same typed form as one imported from OpenAPI. To avoid writing JSON Schema:
 
-- Na aba **Documentação**, cada endpoint com corpo tem **Definir os campos do corpo** (ou
-  **Editar os campos do corpo**): uma linha por campo com nome, tipo (texto, inteiro, número,
-  booleano, objeto, lista), obrigatório e descrição; a seta abre valores aceitos (enum), formato
-  (data, data-hora, e-mail, UUID, URI), mínimo e máximo. Objetos e listas de objetos abrem os campos
-  deles. **Gerar do corpo padrão** cria os campos pelos valores do corpo do endpoint (nenhum sai
-  obrigatório). **Salvar os campos** grava só o `bodySchema` daquele endpoint.
-- Na aba **Editar**, o endpoint tem o mesmo editor na visão **Campos** e o JSON Schema cru em
-  **JSON Schema**, para o que o visual não cobre (`$ref`, `oneOf`, `allOf`; esses campos aparecem
-  como "avançado" e o resto do schema não muda).
-- Pela IA, as operações `setBodyField` e `setBodySchema` do `edit_project`
-  ([mcp.md](mcp.md#editar-o-projeto)); no terminal, `vvpost schema <conector>/<endpoint>`
+- In the **Documentação** tab, every endpoint with a body has **Definir os campos do corpo** (Define
+  the body fields, or **Editar os campos do corpo**, Edit the body fields): one row per field with
+  name, type (text, integer, number, boolean, object, list), required and description; the arrow
+  opens accepted values (enum), format (date, date-time, email, UUID, URI), minimum and maximum.
+  Objects and lists of objects open their own fields. **Gerar do corpo padrão** (Generate from the
+  default body) creates the fields from the values in the endpoint's body (none come out required).
+  **Salvar os campos** (Save fields) writes only that endpoint's `bodySchema`.
+- In the **Editar** tab, the endpoint has the same editor in the **Campos** (Fields) view and the raw
+  JSON Schema in **JSON Schema**, for what the visual editor doesn't cover (`$ref`, `oneOf`,
+  `allOf`; those fields show up as "avançado", advanced, and the rest of the schema doesn't change).
+- From the AI, the `setBodyField` and `setBodySchema` operations of `edit_project`
+  ([mcp.md](mcp.md#editing-the-project)); in the terminal, `vvpost schema <connector>/<endpoint>`
   ([cli.md](cli.md#vvpost-schema)).
 
-### Schemas compartilhados
+### Shared schemas
 
-Um schema usado por vários endpoints (o `Pedido` que o criar, o trocar e a resposta do consultar
-usam) fica uma vez só, em `schemas/<Nome>.schema.json` na pasta do projeto, e os endpoints citam:
+A schema used by several endpoints (the `Pedido`, "order", used by create, replace and the lookup
+response) lives in one place, in `schemas/<Name>.schema.json` in the project folder, and the
+endpoints reference it:
 
 ```json
 { "bodySchema": { "$ref": "schema:Pedido" } }
 ```
 
-A citação vale no `bodySchema`, no `schema` de um exemplo de resposta e dentro de outro schema
-(`"cliente": { "$ref": "schema:Cliente" }`). Na leitura do workspace, cada citação é trocada pelo
-schema, então o envio, a validação dos corpos, o mock, o formulário do Body, a documentação e o MCP
-veem o schema inteiro, e editar o arquivo muda todos os usos de uma vez. Num projeto, os schemas do
-Compartilhado da raiz valem também, só para leitura; um do projeto com o mesmo nome vence. Um schema
-citado que não existe aparece nos avisos do catálogo e aceita qualquer corpo até ser criado.
+The reference works in `bodySchema`, in a response example's `schema` and inside another schema
+(`"cliente": { "$ref": "schema:Cliente" }`). When the workspace is read, each reference is replaced
+by the schema, so sending, body validation, the mock, the Body form, the documentation and MCP all
+see the full schema, and editing the file changes every use at once. In a project, the schemas from
+the root's Shared area apply too, read-only; a project schema with the same name wins. A referenced
+schema that doesn't exist shows up in the catalog warnings and accepts any body until it's created.
 
-Um campo com dado pessoal leva `"x-sensitive": "<tipo>"` (`cpf`, `email`, `phone`, `card`... ou
-`true`): o valor dele não chega à IA pelo MCP, e o app segue mostrando
-([dados pessoais para o agente](security-model.md#dados-pessoais-para-o-agente)). Vale em qualquer
-schema do projeto e passa pelo import e pelo export de OpenAPI.
+A field holding personal data gets `"x-sensitive": "<type>"` (`cpf`, `email`, `phone`, `card`... or
+`true`): its value doesn't reach the AI over MCP, and the app keeps showing it
+([personal data and the agent](security-model.md#personal-data-and-the-agent)). It works in any
+schema in the project and survives OpenAPI import and export.
 
-O import do OpenAPI cria um schema por componente ([import-export.md](import-export.md#importar-openapi-e-swagger)).
-Em **Editar os campos do corpo**, um corpo que é um schema compartilhado edita o schema, com a lista
-dos endpoints que ele muda. Pela IA, `upsertSchema`, `setSchemaField` e `deleteSchema` do
-`edit_project`, e `setBodyField` num corpo que cita um schema muda o schema.
+The OpenAPI import creates one schema per component
+([import-export.md](import-export.md#importing-openapi-and-swagger)). In **Editar os campos do
+corpo**, a body that is a shared schema edits the schema, with the list of endpoints it changes.
+From the AI, `upsertSchema`, `setSchemaField` and `deleteSchema` of `edit_project`, and
+`setBodyField` on a body that references a schema changes the schema.
 
-Um projeto importado antes, com o mesmo schema copiado em cada endpoint, passa a compartilhar com
-**Converter para fluxos** no Explorer ou `vvpost migrate`: toda entrada de `$defs` igual em dois ou
-mais endpoints vira um schema compartilhado, citado no lugar das cópias (a operação `extractSchemas`).
-O hash da spec dos endpoints acompanha, então a reimportação não vê edição.
+A project imported earlier, with the same schema copied into each endpoint, can switch to sharing
+with **Converter para fluxos** (Convert to flows) in the Explorer or `vvpost migrate`: every `$defs`
+entry identical across two or more endpoints becomes a shared schema, referenced in place of the
+copies (the `extractSchemas` operation). The endpoints' spec hash follows along, so a reimport
+doesn't see an edit.
 
-Os campos montam o formulário do Body no Quick Request e no Flow Studio
-([quick-request.md](quick-request.md#formulário-pelo-schema)), conferem o corpo padrão e o dos
-cenários e viram a tabela de campos da documentação.
+The fields build the Body form in Quick Request and Flow Studio
+([quick-request.md](quick-request.md#form-from-the-schema)), check the default body and the
+scenarios' bodies, and become the documentation's field table.
 
-Num conector com filhos, a aba Editar diz quantos conectores e endpoints herdam a configuração
-dele. Salvar uma mudança no que é herdado (URL base, `basePath`, headers, auth ou mTLS) pede
-confirmação antes, com o nome de cada conector afetado e o total de endpoints.
+On a connector with children, the Edit tab says how many connectors and endpoints inherit its
+configuration. Saving a change to something inherited (base URL, `basePath`, headers, auth or mTLS)
+asks for confirmation first, with the name of each affected connector and the total number of
+endpoints.
 
-Duplicar, renomear (`F2`) e excluir (`Del`) conectores, endpoints e cenários ficam no botão
-direito da árvore, e passam pela mesma camada de escrita em lote do projeto (tudo ou nada).
-Conectores do catálogo compartilhado do módulo Enterprise aparecem como somente leitura; para
-personalizar, crie um conector com `extends` apontando para ele.
+Duplicate, rename (`F2`) and delete (`Del`) for connectors, endpoints and scenarios are on the
+tree's right-click menu, and go through the project's same batch write layer (all or nothing).
+Connectors from the Enterprise module's shared catalog appear read-only; to customize one, create a
+connector with `extends` pointing to it.
 
-Quando a IA muda pelo MCP a auth, o destino ou as credenciais de um conector, ou o código de um
-fluxo, o Catálogo mostra o painel **Alterações da IA para revisar**, com **Aprovar** e **Aprovar
-todas** ([mcp.md](mcp.md#regras-da-escrita-pela-ia)).
+When the AI changes a connector's auth, destination or credentials over MCP, or a flow's code, the
+Catalog shows the **Alterações da IA para revisar** (AI changes to review) panel, with **Aprovar**
+(Approve) and **Aprovar todas** (Approve all) ([mcp.md](mcp.md#rules-for-ai-writes)).
 
-## Documentação rica
+## Rich documentation
 
-![Documentação do projeto montada, com o sumário do modelo](assets/screenshots/documentacao.png)
+![Assembled project documentation, with the template's table of contents](assets/screenshots/documentacao.png)
 
-O botão direito (ou `Shift+F10`) no projeto, num conector, num endpoint ou numa request da árvore
-do Catálogo, e nos endpoints e cenários dos Cenários de teste, abre **Gerar documentação**
-daquele nível. O Catálogo também tem os botões **Documentação do projeto** e **Gerar
-documentação**, e a Command Palette tem "Gerar documentação do projeto".
+Right-click (or `Shift+F10`) on the project, a connector, an endpoint or a request in the Catalog
+tree, and on endpoints and scenarios in Test scenarios, opens **Gerar documentação** (Generate
+documentation) for that level. The Catalog also has the **Documentação do projeto** (Project
+documentation) and **Gerar documentação** buttons, and the Command Palette has "Gerar documentação
+do projeto" (Generate project documentation).
 
-O documento abre por cima do módulo ativo, com sumário, e traz o mapa do projeto (herança entre
-conectores, endpoints e fluxos), os ambientes, as variáveis usadas com o valor por ambiente
-(segredos só pelo nome), a herança efetiva com a origem de cada valor, a auth (campos de
-credencial só como `{{VAR}}`) com o diagrama do fluxo de auth e, por endpoint, a sequência da
-chamada, headers, parâmetros, campos e JSON Schema do corpo, exemplos, as requests com overrides
-e asserções, a documentação escrita e os fluxos que usam o endpoint.
+The document opens on top of the active module, with a table of contents, and includes the project
+map (inheritance between connectors, endpoints and flows), the environments, the variables in use
+with their value per environment (secrets by name only), the effective inheritance with the origin
+of each value, the auth (credential fields only as `{{VAR}}`) with the auth flow diagram and, per
+endpoint, the call sequence, headers, parameters, body fields and JSON Schema, examples, the
+requests with overrides and assertions, the written documentation and the flows that use the
+endpoint.
 
-**Salvar .md** grava o Markdown com os diagramas Mermaid, e **Salvar PDF** imprime o mesmo
-documento (diagramas em SVG, tema claro) numa janela oculta sem JavaScript e sem rede. Tudo passa
-pelo Secret Sanitizer, e o arquivo é recusado se ainda tiver o valor de uma credencial do
-workspace. O mesmo documento sai no CLI (`vvpost docs`, [cli.md](cli.md#opções-de-docs)) e no
-MCP (`generate_docs`).
+**Salvar .md** (Save .md) writes the Markdown with the Mermaid diagrams, and **Salvar PDF** (Save
+PDF) prints the same document (diagrams as SVG, light theme) in a hidden window with no JavaScript
+and no network. Everything goes through the Secret Sanitizer, and the file is rejected if it still
+contains the value of a workspace credential. The same document comes out of the CLI
+(`vvpost docs`, [cli.md](cli.md#docs-options)) and MCP (`generate_docs`).
 
-Para o documento do projeto inteiro, no padrão visual do time (logo, capa, cabeçalho, rodapé,
-modelos como C4 e arc42) e com trechos de endpoints e de outros Markdown, veja
-[Documento do projeto](documentation.md).
+For the whole project's document, in the team's visual standard (logo, cover, header, footer,
+templates such as C4 and arc42) and with excerpts from endpoints and other Markdown files, see
+[Project document](documentation.md).

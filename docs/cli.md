@@ -1,110 +1,112 @@
-# CLI para CI/CD (`vvpost`)
+**English** · [Português](cli.pt-BR.md)
 
-O `vvpost` roda os cenários de teste e os fluxos do workspace sem abrir o
-app, para pipelines de CI/CD. Ele não é uma reimplementação: usa o mesmo motor do app (dispatcher
-Undici, auth headless com herança, Context Engine, plugins e Secret Sanitizer), que fica em
-`packages/core` (pacote `@vvpost/core`) e roda em Node puro. O que passa no app passa no CI, e vice-versa.
+# CLI for CI/CD (`vvpost`)
 
-## Instalação e execução
+`vvpost` runs the workspace's test scenarios and flows without opening the
+app, for CI/CD pipelines. It isn't a reimplementation: it uses the same engine as the app (the undici
+dispatcher, headless auth with inheritance, the Context Engine, plugins and the Secret Sanitizer), which lives in
+`packages/core` (the `@vvpost/core` package) and runs on plain Node. What passes in the app passes in CI, and vice versa.
 
-Três jeitos de ter o `vvpost`, todos com o mesmo motor:
+## Installing and running
 
-| Jeito | Comando | Requisito |
+There are three ways to get `vvpost`, all with the same engine:
+
+| Way | Command | Requirement |
 | --- | --- | --- |
-| Pacote npm | `npx vvpost run ...` (ou `npm i -g vvpost`) | Node 22.19 ou mais novo |
-| Com o app instalado | `vvpost run ...` (no `.deb` fica em `/usr/bin/vvpost`; nos outros sistemas, veja [packaging.md](packaging.md#o-comando-vvpost-no-instalador)) | Nada além do app: roda no Electron dele com `ELECTRON_RUN_AS_NODE=1` |
-| Do código-fonte | `npm ci && npm run build && node out/main/cli.js run ...` | Node 22.19 ou mais novo |
+| npm package | `npx vvpost run ...` (or `npm i -g vvpost`) | Node 22.19 or newer |
+| With the app installed | `vvpost run ...` (the `.deb` puts it at `/usr/bin/vvpost`; for other systems, see [packaging.md](packaging.md#the-vvpost-command-in-the-installer)) | Nothing beyond the app: it runs on the app's Electron with `ELECTRON_RUN_AS_NODE=1` |
+| From source | `npm ci && npm run build && node out/main/cli.js run ...` | Node 22.19 or newer |
 
-O pacote npm traz também o servidor MCP como `vvpost-mcp` (as mesmas opções de `node out/main/mcp.js`).
-Como ele é gerado e publicado está em [packaging.md](packaging.md#pacote-npm-do-cli-npx-vvpost).
+The npm package also ships the MCP server as `vvpost-mcp` (with the same options as `node out/main/mcp.js`).
+How it's built and published is in [packaging.md](packaging.md#cli-npm-package-npx-vvpost).
 
-## Comandos
+## Commands
 
-| Comando | O que faz |
+| Command | What it does |
 | --- | --- |
-| `vvpost run` | Roda cenários e fluxos e escreve o relatório. Sem filtros, roda os cenários de todo conector que tem cenários e todo fluxo do workspace (os fluxos-base e de requisição contam como os conectores e endpoints que são, sem rodar duas vezes). |
-| `vvpost projects` | Lista os [projetos do workspace](git-workspace.md#projetos) e marca o atual. `--json -` devolve em JSON. |
-| `vvpost list` | Lista conectores (com os cenários de cada um, já com a herança, e o arquivo, que num fluxo-base é o da base), ambientes e fluxos. `--json -` devolve em JSON. |
-| `vvpost migrate` | Converte conectores `.connector.vvpost.json` (com os endpoints dentro) para [fluxos](flows.md#converter-conectores-em-fluxos): uma base por conector e um fluxo de requisição por endpoint, um por arquivo, com a doc movida para o lado da base. O schema copiado em vários endpoints (import antigo do OpenAPI) vira [schema compartilhado](catalog.md#schemas-compartilhados) em `schemas/`. `--dry-run` só mostra o que mudaria, `--connector <id>` (repetível) limita a conversão e `--json -` devolve o plano em JSON. Conectores compartilhados e os que não cabem no formato de fluxo ficam como estão, com o motivo. Sai com 2 se a conversão for recusada (nada é gravado). |
-| `vvpost doctor` | A [prontidão](readiness.md) do workspace: por ambiente e de uma vez, o segredo sem valor, a variável que o ambiente não define, a URL inválida e a API que não abre conexão (só TCP, nada é enviado), com os segredos do CI aplicados. `--env` limita, `--no-probe` não abre conexão e `--json -` devolve em JSON. Sai com 2 se houver bloqueio. |
-| `vvpost validate` | Confere JSON, schemas e a herança de todos os arquivos do workspace, e se a documentação acompanha as definições: diretiva do documento do projeto ou seção `{#id}` do `.md` de um conector apontando para o que não existe, corpo padrão fora do `bodySchema`, [exemplo de resposta](mock.md#exemplo-conferido-pelo-schema) fora do `schema` dele e os [plugins declarados](plugins.md#plugins-declarados-no-workspace) em `vvpost.plugins.json`. Sai com 2 se algum tiver problema. Corpo de cenário fora do schema é aviso (teste negativo manda corpo inválido de propósito); com `--strict`, conta como problema. |
-| `vvpost lint` | Confere as [regras de estilo e os erros comuns](lint.md) do projeto: as do ruleset do time em `.vvpost/ruleset.yaml` (formato do Spectral, regras por JSONPath) ou as do `vvpost:recommended`, e as de OpenAPI na spec exportada quando o ruleset pede. Saída em texto, JSON, JUnit e SARIF ([abaixo](#vvpost-lint)). Sai com 2 em achado de nível `error` ou com ruleset inválido. Complementa o `validate`: `vvpost validate --lint` roda os dois, e os erros do lint também reprovam. |
-| `vvpost export` | Grava o pacote do VVPost (`.vvpost.bundle.json`) do workspace ou de uma seleção, ou, com `--format`, uma coleção do Postman (com os ambientes do Postman ao lado) ou uma spec OpenAPI 3.1 ([formatos](import-export.md#exportar-para-o-postman-e-openapi)), ou, com `--format zip`, a pasta do projeto ou do workspace inteiro num `.vvpost.zip` ([abaixo](#zip-do-workspace-ou-do-projeto)), sem nenhum valor de segredo. Sai com 1 se a exportação for recusada por segredo. |
-| `vvpost import <arquivo \| pasta \| URL>...` | Importa pacotes do VVPost, coleções/ambientes do Postman, specs OpenAPI 3.x/Swagger 2.0 (JSON ou YAML, arquivo ou URL), exportações do Insomnia, coleções do Bruno (pasta, `.bru` ou JSON), HAR e WSDL ([formatos](import-export.md#importar-do-insomnia-do-bruno-de-har-e-de-wsdl)) no workspace, e abre um `.zip` do VVPost como workspace ou projeto ([abaixo](#zip-do-workspace-ou-do-projeto)), pela mesma camada de escrita do app. Com `--reimport <conector>`, relê a spec de onde o conector veio e mescla o que mudou ([Reimportar a spec](import-export.md#reimportar-a-spec)). Sai com 2 se algum arquivo tiver problema (nada é gravado). |
-| `vvpost sync` | Sincroniza o projeto com a spec OpenAPI gerada pelo código, com `--check` para o CI ([abaixo](#vvpost-sync)). |
-| `vvpost webhooks` | Liga o [servidor local de webhooks](webhooks.md) até o `Ctrl+C`: escreve uma linha por evento e por disparo e roda os disparos dos hooks. Opções: `--port`, `--env` (ambiente das assinaturas e dos disparos), `--secrets` e `--var` como no `run`, `--json -` (NDJSON, sem headers nem corpo) e `--tunnel` / `--tunnel-id <id\|auto>` (URL pública por um [Dev Tunnel](dev-tunnels.pt-BR.md)). |
-| `vvpost mock` | Liga o [mock server](mock.md) até o `Ctrl+C`: cada endpoint responde com os exemplos de resposta salvos nele, em `basePath` + `path`. Opções: `--port` (padrão `$VVPOST_MOCK_PORT` ou `4490`), `--connector` (repetível) e `--json -` (NDJSON). Escreve as rotas no stderr e uma linha por requisição no stdout. |
-| `vvpost guard` | O leak guard do commit pelo app para commits feitos fora dele: confere o que está no index do Git (o próximo commit) contra os vaults de todos os projetos do workspace, em qualquer codificação, e recusa credencial literal num conector ou fluxo, chave privada PEM e o `.vvpost/secrets.local.json` do formato antigo. Sai com 1 se achar, citando arquivo e variável, nunca o valor. `--all` confere todos os arquivos versionados (para o CI ou a primeira vez), `--json -` devolve em JSON e `--install` instala o hook de pre-commit no repositório (o mesmo do menu do Git no app), que usa o `vvpost` do PATH ou, sem ele, o CLI de quem instalou. Um pre-commit que não é do VVPost não é sobrescrito: a mensagem mostra a linha a acrescentar. |
-| `vvpost plugin <subcomando>` | Para quem publica plugins: `keygen --out <arquivo.key>` cria a chave Ed25519, `sign <pasta> --key <arquivo.key>` grava `vvpost-plugin.sig.json`, `pack <pasta> [--key] [--out]` gera o `.zip` (assinando antes) e mostra o SHA-256 e a entrada do registro, e `verify <pasta\|pacote>` confere a assinatura (0 válida, 1 sem assinatura ou inválida). Não precisa de workspace. Veja [Publicar um plugin](plugins.md#publicar-um-plugin). |
-| `vvpost schema <conector>/<endpoint>` | Mostra e edita os campos do corpo do endpoint (o `bodySchema` do formulário tipado) sem escrever JSON Schema ([abaixo](#vvpost-schema)). |
-| `vvpost docs` | Gera a documentação rica em Markdown, com diagramas Mermaid, do projeto, de um conector, de um endpoint ou de uma request (a mesma do "Gerar documentação" do app). Com `vvpost.docs.json`, o projeto sai como o [documento do projeto](documentation.md), no padrão do modelo. Nenhum valor de segredo entra. |
-| `vvpost docs init` | Cria o modelo (`vvpost.docs.json`) e o documento-fonte (`docs/projeto.md`); `--template` (`api-guide`, `c4`, `arc42`, `diataxis`, `adr` ou um do projeto) e `--title`. |
-| `vvpost docs templates` | Lista os modelos de documentação. |
-| `vvpost docs export` | Grava a documentação como site HTML estático (ou no formato de um exportador de plugin, como o MkDocs) na pasta do destino do `vvpost.publish.json`, com a página Mudanças; `--target`, `--out`, `--label`, `--force`. Guia em [publish.md](publish.md#no-ci-vvpost-docs-export). |
-| `vvpost connect [repositório]` | Liga um repositório de código ao VVPost num passo ([abaixo](#vvpost-connect)): registra o servidor MCP nos clientes de IA e grava a regra do VVPost no `CLAUDE.md`/`AGENTS.md` dele. |
-| `vvpost secrets list \| set \| rm` | Os valores das variáveis secretas no [cofre local](security-model.md#cofre-local), sem o app ([abaixo](#vvpost-secrets)). |
-| `vvpost login <url>` | VVPost Enterprise: registra a organização pelo endereço do Control Plane, confirma o host e confere o login ([abaixo](#vvpost-login)). |
-| `vvpost docs agents` | Mostra o trecho de `CLAUDE.md`/`AGENTS.md` que manda a IA documentar no VVPost; com `--out <arquivo>`, acrescenta ao arquivo uma vez só. |
+| `vvpost run` | Runs scenarios and flows and writes the report. Without filters, it runs the scenarios of every connector that has scenarios and every flow in the workspace (base flows and request flows count as the connectors and endpoints they are, without running twice). |
+| `vvpost projects` | Lists the [workspace's projects](git-workspace.md#projects) and marks the current one. `--json -` returns JSON. |
+| `vvpost list` | Lists connectors (with each one's scenarios, inheritance already applied, and the file, which for a base flow is the base's), environments and flows. `--json -` returns JSON. |
+| `vvpost migrate` | Converts `.connector.vvpost.json` connectors (with their endpoints inside) into [flows](flows.md#converting-connectors-into-flows): one base per connector and one request flow per endpoint, one per file, with the docs moved next to the base. A schema copied across several endpoints (from an old OpenAPI import) becomes a [shared schema](catalog.md#shared-schemas) in `schemas/`. `--dry-run` only shows what would change, `--connector <id>` (repeatable) limits the conversion and `--json -` returns the plan as JSON. Shared connectors and those that don't fit the flow format stay as they are, with the reason. Exits with 2 if the conversion is refused (nothing is written). |
+| `vvpost doctor` | The workspace's [readiness](readiness.md): per environment and all at once, secrets without a value, variables the environment doesn't define, invalid URLs and APIs that won't accept a connection (TCP only, nothing is sent), with CI secrets applied. `--env` narrows it, `--no-probe` opens no connections and `--json -` returns JSON. Exits with 2 if anything is blocking. |
+| `vvpost validate` | Checks JSON, schemas and inheritance for every file in the workspace, and whether the documentation keeps up with the definitions: a project-document directive or a `{#id}` section in a connector's `.md` pointing at something that doesn't exist, a default body outside its `bodySchema`, a [response example](mock.md#schema-checked-examples) outside its `schema`, and the [declared plugins](plugins.md#plugins-declared-in-the-workspace) in `vvpost.plugins.json`. Exits with 2 if anything has a problem. A scenario body outside the schema is a warning (a negative test sends an invalid body on purpose); with `--strict`, it counts as a problem. |
+| `vvpost lint` | Checks the project's [style rules and common mistakes](lint.md): those in the team ruleset at `.vvpost/ruleset.yaml` (Spectral format, JSONPath rules) or in `vvpost:recommended`, plus OpenAPI rules on the exported spec when the ruleset asks. Output as text, JSON, JUnit and SARIF ([below](#vvpost-lint)). Exits with 2 on an `error`-level finding or an invalid ruleset. It complements `validate`: `vvpost validate --lint` runs both, and lint errors fail it too. |
+| `vvpost export` | Writes the VVPost bundle (`.vvpost.bundle.json`) of the workspace or a selection, or, with `--format`, a Postman collection (with the Postman environments next to it) or an OpenAPI 3.1 spec ([formats](import-export.md#exporting-to-postman-and-openapi)), or, with `--format zip`, the project folder or the whole workspace as a `.vvpost.zip` ([below](#workspace-or-project-zip)), without any secret value. Exits with 1 if the export is refused because of a secret. |
+| `vvpost import <file \| folder \| URL>...` | Imports VVPost bundles, Postman collections/environments, OpenAPI 3.x/Swagger 2.0 specs (JSON or YAML, file or URL), Insomnia exports, Bruno collections (folder, `.bru` or JSON), HAR and WSDL ([formats](import-export.md#importing-from-insomnia-bruno-har-and-wsdl)) into the workspace, and opens a VVPost `.zip` as a workspace or project ([below](#workspace-or-project-zip)), through the same write layer as the app. With `--reimport <connector>`, it rereads the spec the connector came from and merges what changed ([Reimporting the spec](import-export.md#reimporting-the-spec)). Exits with 2 if any file has a problem (nothing is written). |
+| `vvpost sync` | Syncs the project with the OpenAPI spec generated from code, with `--check` for CI ([below](#vvpost-sync)). |
+| `vvpost webhooks` | Starts the [local webhook server](webhooks.md) until `Ctrl+C`: writes one line per event and per trigger and runs the hooks' triggers. Options: `--port`, `--env` (the environment for signatures and triggers), `--secrets` and `--var` as in `run`, `--json -` (NDJSON, without headers or body) and `--tunnel` / `--tunnel-id <id\|auto>` (a public URL through a [Dev Tunnel](dev-tunnels.md)). |
+| `vvpost mock` | Starts the [mock server](mock.md) until `Ctrl+C`: each endpoint answers with the response examples saved on it, at `basePath` + `path`. Options: `--port` (default `$VVPOST_MOCK_PORT` or `4490`), `--connector` (repeatable) and `--json -` (NDJSON). Writes the routes to stderr and one line per request to stdout. |
+| `vvpost guard` | The app's commit leak guard, for commits made outside the app: checks what's in the Git index (the next commit) against the vaults of every project in the workspace, in any encoding, and refuses a literal credential in a connector or flow, a PEM private key and the old-format `.vvpost/secrets.local.json`. Exits with 1 if it finds anything, naming the file and variable, never the value. `--all` checks every tracked file (for CI or the first run), `--json -` returns JSON and `--install` installs the pre-commit hook in the repository (the same one as the app's Git menu), which uses the `vvpost` on the PATH or, without one, the CLI of whoever installed it. A pre-commit hook that isn't VVPost's isn't overwritten: the message shows the line to add. |
+| `vvpost plugin <subcommand>` | For plugin authors: `keygen --out <file.key>` creates the Ed25519 key, `sign <folder> --key <file.key>` writes `vvpost-plugin.sig.json`, `pack <folder> [--key] [--out]` builds the `.zip` (signing first) and shows the SHA-256 and the registry entry, and `verify <folder\|package>` checks the signature (0 valid, 1 unsigned or invalid). No workspace needed. See [Publishing a plugin](plugins.md#publishing-a-plugin). |
+| `vvpost schema <connector>/<endpoint>` | Shows and edits the endpoint's body fields (the `bodySchema` behind the typed form) without writing JSON Schema ([below](#vvpost-schema)). |
+| `vvpost docs` | Generates rich Markdown documentation, with Mermaid diagrams, for the project, a connector, an endpoint or a request (the same as the app's "Gerar documentação" (Generate documentation)). With `vvpost.docs.json`, the project comes out as the [project document](documentation.md), following the template. No secret value goes in. |
+| `vvpost docs init` | Creates the template (`vvpost.docs.json`) and the source document (`docs/projeto.md`); `--template` (`api-guide`, `c4`, `arc42`, `diataxis`, `adr` or one from the project) and `--title`. |
+| `vvpost docs templates` | Lists the documentation templates. |
+| `vvpost docs export` | Writes the documentation as a static HTML site (or in a plugin exporter's format, such as MkDocs) to the target folder from `vvpost.publish.json`, with the Changes page; `--target`, `--out`, `--label`, `--force`. Guide in [publish.md](publish.md#in-ci-vvpost-docs-export). |
+| `vvpost connect [repository]` | Connects a code repository to VVPost in one step ([below](#vvpost-connect)): registers the MCP server with the AI clients and writes the VVPost rule into the repository's `CLAUDE.md`/`AGENTS.md`. |
+| `vvpost secrets list \| set \| rm` | The values of secret variables in the [local vault](security-model.md#local-vault), without the app ([below](#vvpost-secrets)). |
+| `vvpost login <url>` | VVPost Enterprise: registers the organization by its Control Plane address, confirms the host and checks the login ([below](#vvpost-login)). |
+| `vvpost docs agents` | Shows the `CLAUDE.md`/`AGENTS.md` snippet that tells the AI to document in VVPost; with `--out <file>`, appends it to the file once. |
 
-Todos os comandos aceitam `--workspace <pasta>` (padrão: `$VVPOST_WORKSPACE` ou a pasta atual) e
-`--project <id>` (padrão: `$VVPOST_PROJECT`). Num workspace com [projetos](git-workspace.md#projetos),
-uma pasta de dentro de um projeto vale o projeto, e `--project` escolhe outro.
+Every command accepts `--workspace <folder>` (default: `$VVPOST_WORKSPACE` or the current folder) and
+`--project <id>` (default: `$VVPOST_PROJECT`). In a workspace with [projects](git-workspace.md#projects),
+a folder inside a project means that project, and `--project` picks another one.
 
-### Opções de `run`
+### `run` options
 
-| Opção | Efeito |
+| Option | Effect |
 | --- | --- |
-| `--workspace <pasta>` | Workspace VVPost (padrão: `$VVPOST_WORKSPACE` ou a pasta atual). |
-| `--env <ids>` | Ambientes, separados por vírgula ou repetindo a opção; `all` usa todos. Os cenários formam a matriz cenário × ambiente, como no app; cada fluxo roda uma vez por ambiente (e, com `cases`, uma vez por caso). Sem `--env`, roda sem ambiente. |
-| `--connector <id>` | Só os cenários deste conector (repetível). |
-| `--scenario <filtro>` | Só `<endpoint>` ou `<endpoint>/<cenário>` (repetível), em todo conector escolhido. |
-| `--flow <id ou arquivo>` | Só este fluxo (repetível). Com `--connector` e sem `--flow`, nenhum fluxo roda, e vice-versa. |
-| `--secrets <arquivo>` | Segredos num JSON `{ "<ambiente>": { "VAR": "valor" } }`, somados aos do [cofre local](security-model.md#cofre-local) da máquina. |
-| `--catalog <arquivo>` | Conectores compartilhados, somente leitura (repetível). Aceita a resposta de `GET /api/v1/catalog?project=<id>` do Control Plane, uma lista de conectores ou um conector só. Veja [Catálogo centralizado no CI](#catálogo-centralizado-no-ci). |
-| `--var NOME=valor` | Troca o valor de uma variável em todo ambiente que a declara, por exemplo a URL de um deploy de preview (repetível). |
-| `--data <arquivo>` | CSV com cabeçalho ou JSON (lista de objetos): os cenários rodam uma vez por linha, com as colunas em `{{coluna}}` e `{{$data.coluna}}` e o número da linha em `{{$iteration}}`. Os fluxos rodam uma vez, como sem a opção. Veja [execução orientada a dados](tests.md#execução-orientada-a-dados). |
-| `--junit <arquivo>` | Grava o relatório JUnit XML. |
-| `--json <arquivo>` | Grava o relatório JSON; `-` escreve no stdout no lugar da saída de texto. |
-| `--quiet` | Mostra só as falhas e o resumo. Cada cenário que falhou, e cada nó de fluxo com erro, mostra embaixo o método e a URL como foram montados (com os `pathParams` já codificados e os `{{VAR}}` ainda por resolver). |
-| `--no-color` | Sem cores (também com `NO_COLOR`, ou quando a saída não é um terminal). |
-| `--strict` | Arquivo inválido no workspace também conta como erro de configuração. Sem ele, o arquivo é ignorado com um aviso. |
-| `--no-plugins` | Não carrega plugins: nós de plugin falham com `PLUGIN_UNAVAILABLE`. |
-| `--history <nível>` | Grava a execução no histórico do app, com as requisições de cada cenário e fluxo: `metadata`, `headers` ou `full`. Sem a opção, nada é gravado. Uma falha ao gravar só avisa no stderr. |
-| `--history-db <arquivo>` | Banco do histórico (padrão: `$VVPOST_HISTORY_DB` ou o `vvpost.db` da pasta `userData` do app). Sozinho, grava no nível `headers`. |
-| `--concurrency <n>` | Fluxos (cada um em cada ambiente) rodando ao mesmo tempo, de 1 a 64. Padrão `4`. Fluxos com nó webhook rodam um por vez no fim, porque o receptor é um só. O relatório sai na ordem de sempre. Os cenários já rodam 4 requisições ao mesmo tempo. |
-| `--port <n>` | Porta do servidor de webhooks, que o `run` liga só quando um fluxo tem nó webhook (padrão: a de `.vvpost/webhooks.json`, `$VVPOST_WEBHOOK_PORT` ou `4480`). A URL sai no stderr. |
-| `--proxy <url ou off>` | Proxy de todas as requisições (HTTP, HTTPS ou SOCKS5, com usuário e senha na URL se precisar). Sem a opção, vale o que `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` e `NO_PROXY` dizem, como no curl; `off` desliga. Loopback nunca passa pelo proxy. |
-| `--insecure` | Não verifica o certificado TLS dos servidores (autoassinado, expirado, de outro host). |
-| `--ca <arquivo>` | CA extra em PEM, somada às do sistema (repetível). |
-| `--cookie-jar <arquivo>` | Lê os cookies do arquivo e grava os da execução nele no fim (JSON, permissão 600). Sem a opção, o cookie jar vale só durante a execução: um login que devolve `Set-Cookie` serve aos cenários e fluxos seguintes. |
+| `--workspace <folder>` | VVPost workspace (default: `$VVPOST_WORKSPACE` or the current folder). |
+| `--env <ids>` | Environments, comma-separated or by repeating the option; `all` uses every one. Scenarios form the scenario × environment matrix, as in the app; each flow runs once per environment (and, with `cases`, once per case). Without `--env`, it runs with no environment. |
+| `--connector <id>` | Only this connector's scenarios (repeatable). |
+| `--scenario <filter>` | Only `<endpoint>` or `<endpoint>/<scenario>` (repeatable), in every chosen connector. |
+| `--flow <id or file>` | Only this flow (repeatable). With `--connector` and no `--flow`, no flow runs, and vice versa. |
+| `--secrets <file>` | Secrets in a JSON file `{ "<environment>": { "VAR": "value" } }`, added to those in the machine's [local vault](security-model.md#local-vault). |
+| `--catalog <file>` | Shared connectors, read-only (repeatable). Accepts the response of the Control Plane's `GET /api/v1/catalog?project=<id>`, a list of connectors or a single connector. See [Centralized catalog in CI](#centralized-catalog-in-ci). |
+| `--var NAME=value` | Overrides a variable's value in every environment that declares it, for example a preview deploy's URL (repeatable). |
+| `--data <file>` | A CSV with a header or JSON (a list of objects): scenarios run once per row, with the columns available as `{{column}}` and `{{$data.column}}` and the row number as `{{$iteration}}`. Flows run once, as without the option. See [data-driven runs](tests.md#data-driven-runs). |
+| `--junit <file>` | Writes the JUnit XML report. |
+| `--json <file>` | Writes the JSON report; `-` writes it to stdout in place of the text output. |
+| `--quiet` | Shows only failures and the summary. Each failed scenario, and each flow node with an error, shows the method and URL below it as they were built (with `pathParams` already encoded and `{{VAR}}`s still unresolved). |
+| `--no-color` | No colors (also with `NO_COLOR`, or when output isn't a terminal). |
+| `--strict` | An invalid file in the workspace also counts as a configuration error. Without it, the file is skipped with a warning. |
+| `--no-plugins` | Doesn't load plugins: plugin nodes fail with `PLUGIN_UNAVAILABLE`. |
+| `--history <level>` | Records the run in the app's history, with each scenario's and flow's requests: `metadata`, `headers` or `full`. Without the option, nothing is recorded. A failure to record only warns on stderr. |
+| `--history-db <file>` | History database (default: `$VVPOST_HISTORY_DB` or the `vvpost.db` in the app's `userData` folder). On its own, it records at the `headers` level. |
+| `--concurrency <n>` | Flows (each one in each environment) running at the same time, from 1 to 64. Default `4`. Flows with a webhook node run one at a time at the end, because there's a single receiver. The report comes out in the usual order. Scenarios already run 4 requests at a time. |
+| `--port <n>` | Port for the webhook server, which `run` starts only when a flow has a webhook node (default: the one in `.vvpost/webhooks.json`, `$VVPOST_WEBHOOK_PORT` or `4480`). The URL goes to stderr. |
+| `--proxy <url or off>` | Proxy for every request (HTTP, HTTPS or SOCKS5, with user and password in the URL if needed). Without the option, whatever `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and `NO_PROXY` say applies, as with curl; `off` turns it off. Loopback never goes through the proxy. |
+| `--insecure` | Doesn't verify servers' TLS certificates (self-signed, expired, wrong host). |
+| `--ca <file>` | An extra PEM CA, added to the system's (repeatable). |
+| `--cookie-jar <file>` | Reads cookies from the file and writes the run's cookies back to it at the end (JSON, mode 600). Without the option, the cookie jar lasts only for the run: a login that returns `Set-Cookie` serves the scenarios and flows that follow. |
 
-### Opções de `export`
+### `export` options
 
-| Opção | Efeito |
+| Option | Effect |
 | --- | --- |
-| `--format <formato>` | `vvpost` (padrão), `postman` (coleção v2.1 e um `<nome>.<ambiente>.postman_environment.json` por ambiente, ao lado), `openapi` (OpenAPI 3.1 em JSON, ou YAML se `--out` terminar em `.yaml`/`.yml`) ou `zip` (a pasta do projeto ou do workspace, [abaixo](#zip-do-workspace-ou-do-projeto)). Postman e OpenAPI levam conectores e endpoints; cenários e fluxos só vão no pacote. |
-| `--connector <id>` | Só este conector, com todos os endpoints (repetível). |
-| `--endpoint <conector/endpoint>` | Só este endpoint do conector (repetível). |
-| `--env <ids>` | Só estes ambientes. Variáveis secretas vão como `__REQUIRED_SECRET__`. |
-| `--flow <id>` | Só este fluxo; os conectores que ele usa entram junto (repetível). |
-| `--no-scenarios`, `--no-docs` | Sem os cenários de teste, sem a documentação Markdown. |
-| `--name <nome>` | Nome do pacote. |
-| `--out <arquivo>` | Onde gravar (padrão `<pasta>.vvpost.bundle.json`, `.postman_collection.json` ou `.openapi.json` na pasta atual); `-` escreve no stdout só o arquivo principal. |
+| `--format <format>` | `vvpost` (default), `postman` (a v2.1 collection plus a `<name>.<environment>.postman_environment.json` per environment, next to it), `openapi` (OpenAPI 3.1 as JSON, or YAML if `--out` ends in `.yaml`/`.yml`) or `zip` (the project or workspace folder, [below](#workspace-or-project-zip)). Postman and OpenAPI carry connectors and endpoints; scenarios and flows only go in the bundle. |
+| `--connector <id>` | Only this connector, with all its endpoints (repeatable). |
+| `--endpoint <connector/endpoint>` | Only this endpoint of the connector (repeatable). |
+| `--env <ids>` | Only these environments. Secret variables go out as `__REQUIRED_SECRET__`. |
+| `--flow <id>` | Only this flow; the connectors it uses come along (repeatable). |
+| `--no-scenarios`, `--no-docs` | Without the test scenarios, without the Markdown documentation. |
+| `--name <name>` | Bundle name. |
+| `--out <file>` | Where to write (default `<folder>.vvpost.bundle.json`, `.postman_collection.json` or `.openapi.json` in the current folder); `-` writes only the main file to stdout. |
 
-Sem filtros, exporta tudo. Os pais (`extends`) dos conectores escolhidos sempre entram junto.
+Without filters, it exports everything. The chosen connectors' parents (`extends`) always come along.
 
-### Opções de `import`
+### `import` options
 
-| Opção | Efeito |
+| Option | Effect |
 | --- | --- |
-| `--conflict <modo>` | Para ids que já existem: `merge` (padrão; acrescenta só endpoints, cenários e variáveis novos, e o fluxo do projeto fica), `rename` (importa ao lado com outro id) ou `replace`. |
-| `--dry-run` | Só lista os arquivos que mudariam. |
-| `--reimport <conector>` | Relê a spec OpenAPI de `source.location` do conector (ou do raiz dele) em vez de receber arquivos. |
-| `--spec-wins` | Na reimportação, endpoint editado no projeto e alterado na spec fica com a versão da spec (o padrão mantém o do projeto). |
-| `--prune` | Na reimportação, apaga os endpoints que saíram da spec (o padrão mantém). |
-| `--json -` | Resultado em JSON no stdout (com `sync`: cada endpoint atualizado, em conflito ou fora da spec). |
+| `--conflict <mode>` | For ids that already exist: `merge` (default; adds only new endpoints, scenarios and variables, and the project's flow stays), `rename` (imports alongside with a different id) or `replace`. |
+| `--dry-run` | Only lists the files that would change. |
+| `--reimport <connector>` | Rereads the OpenAPI spec from the connector's (or its root's) `source.location` instead of taking files. |
+| `--spec-wins` | On reimport, an endpoint edited in the project and changed in the spec takes the spec's version (by default the project's is kept). |
+| `--prune` | On reimport, deletes endpoints that were removed from the spec (by default they're kept). |
+| `--json -` | The result as JSON on stdout (with `sync`: each endpoint updated, in conflict or out of the spec). |
 
-Valores de segredo que vierem nos arquivos vão para o [cofre local](security-model.md#cofre-local), cifrado e fora da pasta.
+Secret values found in the files go to the [local vault](security-model.md#local-vault), encrypted and outside the folder.
 
 ```bash
 vvpost export --workspace ./api --flow checkout --env dev --out checkout.vvpost.bundle.json
@@ -118,15 +120,15 @@ vvpost import --reimport loja-de-pets --prune --workspace ./api
 
 ### `vvpost lint`
 
-| Opção | O que faz |
+| Option | What it does |
 | --- | --- |
-| `--ruleset <arquivo>` | Outro ruleset (YAML ou JSON) no lugar de `.vvpost/ruleset.yaml`. |
-| `--fail-on <nível>` | Sai com 2 a partir deste nível: `error` (padrão), `warn`, `info` ou `hint`. |
-| `--json <arquivo>` | Relatório JSON (`version`, `ruleset`, `summary`, `issues` e `findings` com `code`, `severity`, `file`, `line`, `label`, `message`, `hint`, `path` e `target`); `-` escreve no stdout no lugar do texto. |
-| `--junit <arquivo>` | JUnit XML: uma suíte por arquivo e um caso com falha por achado do nível de `--fail-on` para cima. |
-| `--sarif <arquivo>` | SARIF 2.1.0, com os caminhos relativos à pasta de onde o CLI roda, para o code scanning do GitHub; `-` escreve no stdout. |
-| `--quiet` | O texto mostra só erros e avisos (os relatórios levam tudo). |
-| `--fix` | Antes do lint, corrige os diagramas de arquitetura que divergem do catálogo ([correção automática](documentation.md#correção-automática)) e lista os arquivos em `corrigido: ...` no stderr. |
+| `--ruleset <file>` | A different ruleset (YAML or JSON) in place of `.vvpost/ruleset.yaml`. |
+| `--fail-on <level>` | Exits with 2 from this level up: `error` (default), `warn`, `info` or `hint`. |
+| `--json <file>` | JSON report (`version`, `ruleset`, `summary`, `issues` and `findings` with `code`, `severity`, `file`, `line`, `label`, `message`, `hint`, `path` and `target`); `-` writes it to stdout in place of the text. |
+| `--junit <file>` | JUnit XML: one suite per file and one failing case per finding at the `--fail-on` level or above. |
+| `--sarif <file>` | SARIF 2.1.0, with paths relative to the folder the CLI runs from, for GitHub code scanning; `-` writes it to stdout. |
+| `--quiet` | The text shows only errors and warnings (the reports carry everything). |
+| `--fix` | Before linting, fixes architecture diagrams that diverge from the catalog ([automatic fixes](documentation.md#automatic-fixes)) and lists the files as `corrigido: ...` on stderr. |
 
 ```bash
 vvpost lint --workspace ./api
@@ -136,69 +138,69 @@ vvpost validate --lint --strict
 
 ### `vvpost sync`
 
-A spec OpenAPI gerada pelo código como fonte do contrato ([guia](openapi-sync.md)): relê a spec de
-cada conector vinculado e aplica o que mudou, com a spec ganhando nos campos de contrato e o
-VVPost guardando cenários, exemplos, docs, fluxos, ambientes e a config do conector.
+The OpenAPI spec generated from code as the source of the contract ([guide](openapi-sync.md)): rereads the spec of
+each linked connector and applies what changed, with the spec winning on contract fields and
+VVPost keeping scenarios, examples, docs, flows, environments and the connector's config.
 
 ```bash
-vvpost sync --link ./openapi.yaml --connector pagamentos   # vincula um conector que já existe
-vvpost sync                                                  # aplica o que mudou na spec
-vvpost sync --check                                          # CI: sai com 1 se o VVPost difere da spec
-vvpost sync --check --fail-on breaking                       # CI: só quando algo quebra
+vvpost sync --link ./openapi.yaml --connector pagamentos   # links an existing connector
+vvpost sync                                                  # applies what changed in the spec
+vvpost sync --check                                          # CI: exits with 1 if VVPost differs from the spec
+vvpost sync --check --fail-on breaking                       # CI: only when something breaks
 ```
 
-| Opção | O que faz |
+| Option | What it does |
 | --- | --- |
-| `--check` | Não grava; sai com 1 no drift e com 2 se a spec não der para ler. |
-| `--fail-on <drift\|breaking>` | Com `--check`: qualquer diferença (padrão) ou só quebra. |
-| `--connector <id>` | Só a spec deste conector (repetível). |
-| `--link <arquivo\|URL>` | Vincula `--connector` à spec e sincroniza. |
-| `--prune` | Apaga os endpoints que saíram da spec. |
-| `--keep-edits` | O que foi editado no VVPost fica (padrão: a spec ganha). |
-| `--dry-run` | Mostra o que mudaria, sem gravar e sem falhar. |
-| `--json -` | O relatório em JSON. |
+| `--check` | Doesn't write; exits with 1 on drift and with 2 if the spec can't be read. |
+| `--fail-on <drift\|breaking>` | With `--check`: any difference (default) or only breaking changes. |
+| `--connector <id>` | Only this connector's spec (repeatable). |
+| `--link <file\|URL>` | Links `--connector` to the spec and syncs. |
+| `--prune` | Deletes endpoints that were removed from the spec. |
+| `--keep-edits` | What was edited in VVPost stays (default: the spec wins). |
+| `--dry-run` | Shows what would change, without writing and without failing. |
+| `--json -` | The report as JSON. |
 
-### Zip do workspace ou do projeto
+### Workspace or project zip
 
-`vvpost export --format zip` grava a pasta como está num `.vvpost.zip`
-([o que vai e o que fica de fora](import-export.md#workspace-ou-projeto-em-zip-vvpostzip)): dentro de um
-projeto, ou com `--project`, o projeto; na raiz, o workspace inteiro com todos os projetos. Os filtros
-(`--connector`, `--env`...) não valem aqui. `--out` escolhe o arquivo (padrão `<pasta>.vvpost.zip`) e
-`--name` o nome no manifesto. Sai com 1 se o zip teria um valor de segredo.
+`vvpost export --format zip` writes the folder as it is into a `.vvpost.zip`
+([what goes in and what's left out](import-export.md#workspace-or-project-as-zip-vvpostzip)): inside a
+project, or with `--project`, the project; at the root, the whole workspace with every project. Filters
+(`--connector`, `--env`...) don't apply here. `--out` picks the file (default `<folder>.vvpost.zip`) and
+`--name` the name in the manifest. Exits with 1 if the zip would contain a secret value.
 
-`vvpost import <arquivo.zip>` decide pela pasta de `--workspace`:
+`vvpost import <file.zip>` decides based on the `--workspace` folder:
 
-| Pasta | O que acontece |
+| Folder | What happens |
 | --- | --- |
-| Vazia, ou que ainda não existe | O zip abre ali como workspace (o de um projeto vira um workspace de um projeto só). |
-| Um workspace | O zip de um projeto, ou de um workspace sem projetos, entra como projeto novo: `--as <id>` troca o id (o nome da pasta) e `--name` o nome. Um id que já existe é recusado. |
+| Empty, or doesn't exist yet | The zip opens there as a workspace (a project zip becomes a single-project workspace). |
+| A workspace | A project zip, or a workspace zip without projects, comes in as a new project: `--as <id>` changes the id (the folder name) and `--name` the name. An id that already exists is refused. |
 
-`--dry-run` só diz o que faria. Nada que já existe é sobrescrito, e os segredos chegam sem valor.
+`--dry-run` only says what it would do. Nothing that already exists is overwritten, and secrets arrive without values.
 
 ```bash
-vvpost export --workspace ./api --format zip --out loja.vvpost.zip               # o workspace inteiro
-vvpost export --workspace ./api --project estoque --format zip                   # só o projeto estoque
-vvpost import loja.vvpost.zip --workspace ./loja-copia                           # workspace novo
-vvpost import estoque.vvpost.zip --workspace ./outro --as estoque-legado          # projeto novo
+vvpost export --workspace ./api --format zip --out loja.vvpost.zip               # the whole workspace
+vvpost export --workspace ./api --project estoque --format zip                   # only the estoque project
+vvpost import loja.vvpost.zip --workspace ./loja-copia                           # new workspace
+vvpost import estoque.vvpost.zip --workspace ./outro --as estoque-legado          # new project
 ```
 
-### Opções de `docs`
+### `docs` options
 
-| Opção | Efeito |
+| Option | Effect |
 | --- | --- |
-| `--connector <id>` | Documenta só este conector, com todos os endpoints. Sem filtro, o projeto inteiro. |
-| `--endpoint <id>` | Só este endpoint do conector; `<conector>/<endpoint>` dispensa o `--connector`. |
-| `--scenario <id>` | Só esta request (cenário) do endpoint; `<endpoint>/<cenário>` dispensa o `--endpoint`. |
-| `--out <arquivo>` | Onde gravar (padrão `<pasta>.docs.md` na pasta atual); `-` escreve no stdout. |
-| `--generated` | No projeto, a referência gerada mesmo havendo documento do projeto. |
-| `--strict` | Sai com 1 se alguma diretiva do documento do projeto tiver erro (os diagnósticos vão para o stderr). |
+| `--connector <id>` | Documents only this connector, with all its endpoints. Without a filter, the whole project. |
+| `--endpoint <id>` | Only this endpoint of the connector; `<connector>/<endpoint>` makes `--connector` unnecessary. |
+| `--scenario <id>` | Only this request (scenario) of the endpoint; `<endpoint>/<scenario>` makes `--endpoint` unnecessary. |
+| `--out <file>` | Where to write (default `<folder>.docs.md` in the current folder); `-` writes to stdout. |
+| `--generated` | For the project, the generated reference even when there's a project document. |
+| `--strict` | Exits with 1 if any directive in the project document has an error (diagnostics go to stderr). |
 
-O documento traz a herança efetiva com a origem de cada valor, a auth (campos de credencial só
-como `{{VAR}}`), os schemas e exemplos, os cenários com overrides e asserções, a documentação
-escrita (`*.connector.vvpost.md`), os fluxos que usam cada endpoint, as variáveis usadas com o
-valor por ambiente (segredos só pelo nome) e os diagramas de herança, auth, sequência, fluxos e o
-mapa do projeto. O texto passa pelo Secret Sanitizer e é recusado se ainda tiver o valor de uma
-credencial do workspace.
+The document includes the effective inheritance with the source of each value, the auth (credential fields only
+as `{{VAR}}`), schemas and examples, scenarios with overrides and assertions, the written documentation
+(`*.connector.vvpost.md`), the flows that use each endpoint, the variables used with their
+value per environment (secrets by name only) and the inheritance, auth, sequence and flow diagrams plus the
+project map. The text goes through the Secret Sanitizer and is refused if it still contains the value of a
+workspace credential.
 
 ```bash
 vvpost docs --workspace ./api --out docs/api.md
@@ -207,25 +209,25 @@ vvpost docs --endpoint connector.billing.v2/charge_customer --out -
 
 ### `vvpost connect`
 
-Rode na pasta do workspace (ou com `--workspace` e `--project`) e passe o repositório do código que
-ele documenta. Em cada cliente, o servidor MCP fica registrado e a regra do VVPost entra no arquivo
-de instruções que aquele cliente lê, já com o workspace e o projeto. Com a regra, um pedido só sobre
-o código ("remova a rota X") também atualiza o catálogo, as páginas e o PDF.
+Run it in the workspace folder (or with `--workspace` and `--project`) and pass the code repository it
+documents. For each client, the MCP server gets registered and the VVPost rule goes into the instructions
+file that client reads, already pointing at the workspace and project. With the rule in place, a request about
+the code alone ("remove route X") also updates the catalog, the pages and the PDF.
 
-| Cliente (`--client`) | Servidor MCP | Regra |
+| Client (`--client`) | MCP server | Rule |
 | --- | --- | --- |
-| `claude` | `claude mcp add --scope local` (fica na sua máquina, fora do git) | `CLAUDE.md` |
-| `cursor` | `.cursor/mcp.json` do repositório | `AGENTS.md` |
-| `vscode` (Copilot) | `.vscode/mcp.json` do repositório | `AGENTS.md` |
+| `claude` | `claude mcp add --scope local` (stays on your machine, out of git) | `CLAUDE.md` |
+| `cursor` | The repository's `.cursor/mcp.json` | `AGENTS.md` |
+| `vscode` (Copilot) | The repository's `.vscode/mcp.json` | `AGENTS.md` |
 | `codex` | `codex mcp add` | `AGENTS.md` |
 
-Sem `--client`, vale o que o repositório e a máquina já usam (pastas `.cursor`, `.vscode`, os CLIs
-`claude` e `codex`); sem nenhum, o Claude Code. O servidor sobe por stdio, ao lado do CLI, com
-`--workspace`, `--project` e `--repo`; com `--http <url>` (ex.: `http://127.0.0.1:4470`), o cliente
-usa o servidor do app, e com `$VVPOST_MCP_TOKEN` definido o arquivo do cliente lê o token do
-ambiente, nunca o valor. Sem o CLI do cliente instalado, a linha diz o comando para rodar à mão e
-o `connect` sai com 1. `--dry-run` só diz o que faria, e rodar de novo não duplica nada. O módulo
-**MCP & IA** do app faz o mesmo pelo botão **Escolher repositório e ligar**.
+Without `--client`, it uses whatever the repository and the machine already use (the `.cursor` and `.vscode` folders, the
+`claude` and `codex` CLIs); with none of those, Claude Code. The server runs over stdio, next to the CLI, with
+`--workspace`, `--project` and `--repo`; with `--http <url>` (e.g. `http://127.0.0.1:4470`), the client
+uses the app's server, and with `$VVPOST_MCP_TOKEN` set, the client's file reads the token from the
+environment, never the value. If the client's CLI isn't installed, the output gives the command to run by hand and
+`connect` exits with 1. `--dry-run` only says what it would do, and running it again doesn't duplicate anything. The app's
+**MCP & IA** module does the same through the **Escolher repositório e ligar** (Choose repository and connect) button.
 
 ```bash
 vvpost connect ../estoque-api --project estoque
@@ -234,20 +236,20 @@ vvpost connect ../estoque-api --client claude,cursor --dry-run
 
 ### `vvpost schema`
 
-Sem opções, lista os campos do corpo do endpoint (caminho, tipo ou valores aceitos, descrição;
-`*` marca os obrigatórios). As mudanças passam pela mesma camada de escrita do app e do MCP
-(`setBodyField` e `setBodySchema`): o conector é validado antes de gravar e, com erro, nada muda.
+Without options, it lists the endpoint's body fields (path, type or accepted values, description;
+`*` marks required ones). Changes go through the same write layer as the app and MCP
+(`setBodyField` and `setBodySchema`): the connector is validated before writing and, on error, nothing changes.
 
-| Opção | Efeito |
+| Option | Effect |
 | --- | --- |
-| `--set <caminho>:<tipo>` | Cria ou troca um campo. Tipos: `string`, `integer`, `number`, `boolean`, `object`, `array`. Caminho: `valor`, `cliente.nome` ou `itens[].sku` (campo dos objetos da lista); os objetos do caminho são criados. |
-| `--required`, `--description <texto>`, `--enum <a,b>`, `--format <formato>`, `--items <tipo>` | Junto com `--set`: obrigatório, descrição, valores aceitos, formato de string (`date`, `date-time`, `email`, `uuid`...) e o tipo dos itens de uma lista. |
-| `--remove <caminho>` | Remove um campo (repetível). |
-| `--from-body` | Gera o schema do corpo padrão do endpoint (tipos e formatos pelos valores, nenhum obrigatório). |
-| `--file <schema.json>` | Troca o schema inteiro por um JSON Schema. |
-| `--clear` | Tira o schema do endpoint. |
-| `--dry-run` | Só mostra o que mudaria. |
-| `--json -` | Escreve o JSON Schema resultante no stdout. |
+| `--set <path>:<type>` | Creates or changes a field. Types: `string`, `integer`, `number`, `boolean`, `object`, `array`. Path: `valor`, `cliente.nome` or `itens[].sku` (a field of the list's objects); objects along the path are created. |
+| `--required`, `--description <text>`, `--enum <a,b>`, `--format <format>`, `--items <type>` | Together with `--set`: required, description, accepted values, string format (`date`, `date-time`, `email`, `uuid`...) and the type of a list's items. |
+| `--remove <path>` | Removes a field (repeatable). |
+| `--from-body` | Generates the schema from the endpoint's default body (types and formats from the values, nothing required). |
+| `--file <schema.json>` | Replaces the whole schema with a JSON Schema. |
+| `--clear` | Removes the schema from the endpoint. |
+| `--dry-run` | Only shows what would change. |
+| `--json -` | Writes the resulting JSON Schema to stdout. |
 
 ```bash
 vvpost schema loja/criar_pedido --from-body
@@ -258,77 +260,77 @@ vvpost schema loja/criar_pedido --remove observacao --json -
 
 ### `vvpost secrets`
 
-Os valores das variáveis `isSecret` no cofre local da pasta (do projeto, com `--project` ou dentro
-dele), o mesmo que o app e o `vvpost run` leem. Nenhum comando mostra um valor.
+The values of `isSecret` variables in the folder's local vault (the project's, with `--project` or from inside
+it), the same one the app and `vvpost run` read. No command ever shows a value.
 
-| Comando | Efeito |
+| Command | Effect |
 | --- | --- |
-| `vvpost secrets list` | Cada variável secreta por ambiente, `configurado` ou `pendente`. `--json -` em JSON. |
-| `vvpost secrets set <ambiente> <VAR>` | Grava o valor. No terminal, pede o valor sem mostrar o que é digitado; num pipe, lê o stdin inteiro (sem a quebra de linha final). Só aceita variável declarada com `"isSecret": true` no ambiente. |
-| `vvpost secrets rm <ambiente> <VAR>` | Apaga o valor do cofre. |
+| `vvpost secrets list` | Each secret variable per environment, `configurado` (set) or `pendente` (pending). `--json -` for JSON. |
+| `vvpost secrets set <environment> <VAR>` | Stores the value. In a terminal, it asks for the value without echoing what you type; in a pipe, it reads all of stdin (without the trailing newline). Only accepts a variable declared with `"isSecret": true` in the environment. |
+| `vvpost secrets rm <environment> <VAR>` | Deletes the value from the vault. |
 
-O valor nunca vai na linha de comando, que fica no histórico do shell e na lista de processos.
+The value never goes on the command line, which ends up in the shell history and the process list.
 
 ```bash
-vvpost secrets set dev API_TOKEN                      # pede o valor
-pass show api/dev | vvpost secrets set dev API_TOKEN  # de um gerenciador de senhas
+vvpost secrets set dev API_TOKEN                      # asks for the value
+pass show api/dev | vvpost secrets set dev API_TOKEN  # from a password manager
 vvpost secrets list
 ```
 
 ### `vvpost login`
 
-VVPost Enterprise. Registra a organização na máquina pelo endereço do Control Plane, sem
-`enterprise.json`: o módulo busca no Control Plane o IdP e o cliente de login (`GET
-/api/v1/discovery`, público), confirma o host e abre o login no navegador para conferir. A
-política, os cofres e o catálogo central vêm do Control Plane depois do login, a cada sessão.
+VVPost Enterprise. Registers the organization on the machine by the Control Plane's address, without
+`enterprise.json`: the module fetches the IdP and the login client from the Control Plane (`GET
+/api/v1/discovery`, public), confirms the host and opens the login in the browser to check it. The
+policy, the vaults and the central catalog come from the Control Plane after login, every session.
 
 ```bash
 vvpost login https://vvpost.contoso.com --project payments
 ```
 
-`--project` é o projeto do Control Plane e `--env`, o ambiente do broker. O host confirmado aqui
-também libera o login automático do MCP em workspaces que declaram essa organização
-([organization.json](mcp.md#o-workspace-declara-a-organização)). Os tokens ficam só em memória:
-cada processo (o app, o MCP) abre o próprio login.
+`--project` is the Control Plane project and `--env` the broker environment. The host confirmed here
+also allows MCP's automatic login in workspaces that declare this organization
+([organization.json](mcp.md#the-workspace-declares-the-organization)). Tokens stay in memory only:
+each process (the app, MCP) does its own login.
 
-### Códigos de saída
+### Exit codes
 
-| Código | Quando |
+| Code | When |
 | --- | --- |
-| `0` | Todos os cenários passaram e todos os fluxos terminaram sem nó com erro. |
-| `1` | Algum cenário falhou ou deu erro (inclusive segredo ausente, conexão recusada), ou algum fluxo terminou com nó com erro. |
-| `2` | Uso ou configuração: opção inválida, workspace, ambiente, conector ou fluxo inexistente, nada para rodar, conector com herança quebrada, fluxo inválido ou, com `--strict`, arquivo inválido. |
-| `130` | Interrompido (Ctrl+C ou SIGTERM). As requisições em voo são canceladas e o relatório parcial é escrito; o segundo Ctrl+C sai na hora. |
+| `0` | Every scenario passed and every flow finished with no failed node. |
+| `1` | A scenario failed or errored (including a missing secret or a refused connection), or a flow finished with a failed node. |
+| `2` | Usage or configuration: an invalid option, a workspace, environment, connector or flow that doesn't exist, nothing to run, a connector with broken inheritance, an invalid flow or, with `--strict`, an invalid file. |
+| `130` | Interrupted (Ctrl+C or SIGTERM). In-flight requests are cancelled and the partial report is written; a second Ctrl+C exits immediately. |
 
-### Recursos desligados
+### Disabled features
 
-`VVPOST_DISABLE_FEATURES` desliga recursos inteiros (ids separados por vírgula: `pythonNode`,
+`VVPOST_DISABLE_FEATURES` turns off whole features (comma-separated ids: `pythonNode`,
 `scripts`, `plugins`, `protocols`, `mockServer`, `webhooks`, `secretEmulator`, `mcp`,
-`piiVisible`), como no
-[modelo de segurança](security-model.md#recursos-desligados). Com o módulo Enterprise, `run`,
-`validate`, `list`, `mock` e `webhooks` aplicam também a lista da organização: a da conta aberta
-ou, no CI, a última gravada pelo `vvpost login` nesta máquina. O que estiver desligado falha com
+`piiVisible`), as in the
+[security model](security-model.md#disabled-features). With the Enterprise module, `run`,
+`validate`, `list`, `mock` and `webhooks` also apply the organization's list: that of the signed-in account
+or, in CI, the last one `vvpost login` saved on this machine. Anything turned off fails with
 `POLICY_DENIED`.
 
-## Segredos no CI
+## Secrets in CI
 
-As variáveis `isSecret` ficam fora do Git. No CI, os valores entram só em memória,
-sem nada gravado no workspace, por três caminhos, do mais fraco para o mais forte:
+`isSecret` variables stay out of Git. In CI, the values only live in memory,
+with nothing written to the workspace, through three paths, from weakest to strongest:
 
-1. `VVPOST_SECRET_<VAR>`: vale para todo ambiente que declara `VAR`. É o jeito mais simples com
-   os secrets do GitHub Actions ou do GitLab.
-2. `--secrets <arquivo>`: um valor por ambiente, no formato do vault local.
-3. `--var NOME=valor`: se a variável é `isSecret`, o valor também vai para os segredos, nunca para
-   o ambiente em texto.
+1. `VVPOST_SECRET_<VAR>`: applies to every environment that declares `VAR`. It's the simplest option with
+   GitHub Actions or GitLab secrets.
+2. `--secrets <file>`: one value per environment, in the local vault's format.
+3. `--var NAME=value`: if the variable is `isSecret`, the value also goes into the secrets, never into
+   the environment as plain text.
 
-Segredo que nenhum caminho preencheu só falha quando alguém usa: o cenário termina com
-`CONFIG_ERROR` e o CLI sai com 1.
+A secret that no path filled in only fails when something uses it: the scenario ends with
+`CONFIG_ERROR` and the CLI exits with 1.
 
-## Catálogo centralizado no CI
+## Centralized catalog in CI
 
-Com o VVPost Enterprise, conectores corporativos ficam no catálogo do Control Plane e o
-workspace só tem os conectores que herdam deles (`"extends": "corp.base"`). No app, o módulo
-Enterprise sincroniza o catálogo sozinho; no CI, baixe o snapshot e passe com `--catalog`:
+With VVPost Enterprise, corporate connectors live in the Control Plane catalog and the
+workspace only has the connectors that inherit from them (`"extends": "corp.base"`). In the app, the
+Enterprise module syncs the catalog on its own; in CI, download the snapshot and pass it with `--catalog`:
 
 ```bash
 curl -fsS -H "Authorization: Bearer $VVPOST_CP_TOKEN" \
@@ -336,54 +338,54 @@ curl -fsS -H "Authorization: Bearer $VVPOST_CP_TOKEN" \
 vvpost run --catalog catalog.json --env hml
 ```
 
-As regras são as do app: o conector compartilhado é somente leitura, um arquivo do workspace
-com o mesmo id é ignorado com um aviso (e conta como erro com `--strict`), e um conector do
-catálogo com credencial escrita por extenso fica de fora. `list` mostra a origem
-(`shared:cp.contoso.com/payments@org:3`), e `validate` confere a herança contra o catálogo.
+The rules are the app's: a shared connector is read-only, a workspace file
+with the same id is skipped with a warning (and counts as an error with `--strict`), and a catalog
+connector with a credential written out in full is left out. `list` shows the source
+(`shared:cp.contoso.com/payments@org:3`), and `validate` checks inheritance against the catalog.
 
-O catálogo também publica fluxos ([flows.md](flows.md), Herança entre fluxos): uma base com o
-login como nó (por exemplo, a auth corporativa que várias APIs usam) e fluxos de requisição que
-herdam dela. A base entra como conector compartilhado, as requisições entram como endpoints dela,
-e as bases e requisições do workspace herdam com `"extends": "<id>"`, como de um conector. O
-login da base roda uma vez e o token vale para todas as APIs que herdam. As regras são as mesmas
-dos conectores: só leitura, um id local igual é ignorado, e um fluxo com credencial escrita por
-extenso fica de fora.
+The catalog also publishes flows ([flows.md](flows.md), Flow inheritance): a base with the
+login as a node (for example, the corporate auth several APIs use) and request flows that
+inherit from it. The base comes in as a shared connector, the requests come in as its endpoints,
+and the workspace's bases and requests inherit with `"extends": "<id>"`, as from a connector. The
+base's login runs once and the token works for every API that inherits from it. The rules are the same
+as for connectors: read-only, a local id that matches is skipped, and a flow with a credential written out
+in full is left out.
 
-## Relatórios e o Secret Sanitizer
+## Reports and the Secret Sanitizer
 
-Toda saída do CLI (terminal, JUnit, JSON) passa pelo mesmo Secret Sanitizer do MCP ([modelo de segurança](security-model.md)), já
-que logs e artefatos de CI costumam ser visíveis para mais gente que o workspace. Os segredos do
-workspace e os do CI, os tokens obtidos pela auth headless, cookies de sessão e valores de headers
-e campos de nome sensível saem como `[REDACTED_SECRET]`, também codificados em URL, form, JSON e
-base64. O teste de superfície fica em `test/secret-leaks.test.ts` ([garantias](security-model.md#garantias-contra-vazamento-de-segredos)).
+All CLI output (terminal, JUnit, JSON) goes through the same Secret Sanitizer as MCP ([security model](security-model.md)), since
+CI logs and artifacts are usually visible to more people than the workspace is. The workspace's and
+CI's secrets, tokens obtained by headless auth, session cookies and the values of headers
+and fields with sensitive names come out as `[REDACTED_SECRET]`, also when encoded as URL, form, JSON and
+base64. The surface test lives in `test/secret-leaks.test.ts` ([guarantees](security-model.md#secret-leak-guarantees)).
 
-- **JUnit**: uma `testsuite` por conector (`scenarios.<conector>`) e uma por fluxo e ambiente
-  (`flow.<id> [<ambiente>]`). Cada cenário é um `testcase` com `classname` `<conector>.<endpoint>`
-  e nome `<cenário> [<ambiente>]`; asserção falha vira `<failure>` com esperado e recebido, e erro
-  de requisição vira `<error>`. Nos fluxos, cada nó é um `testcase`: erro vira `<failure>`, nó
-  pulado vira `<skipped>`, e os logs do nó vão em `<system-out>`.
-- **JSON** (`version: 1`): `outcome` (`passed`, `failed`, `error` ou `canceled`), os totais, os
-  ambientes, os relatórios de cenários e de fluxos no mesmo formato que o app mostra
-  (`ScenarioRunReport` e `FlowRunReport` de `src/shared/ipc.ts`) e os arquivos ignorados.
-- **Histórico** (`--history`): a execução aparece no módulo Histórico do app como origem CLI, com
-  o mesmo mascaramento (modelo com `__REQUIRED_SECRET__`, o resto pelo sanitizer). Num runner de
-  CI o banco vai em `--history-db`, por exemplo para guardar como artefato.
+- **JUnit**: one `testsuite` per connector (`scenarios.<connector>`) and one per flow and environment
+  (`flow.<id> [<environment>]`). Each scenario is a `testcase` with `classname` `<connector>.<endpoint>`
+  and name `<scenario> [<environment>]`; a failed assertion becomes a `<failure>` with expected and actual, and a request
+  error becomes an `<error>`. In flows, each node is a `testcase`: an error becomes `<failure>`, a skipped
+  node becomes `<skipped>`, and the node's logs go in `<system-out>`.
+- **JSON** (`version: 1`): `outcome` (`passed`, `failed`, `error` or `canceled`), the totals, the
+  environments, the scenario and flow reports in the same format the app shows
+  (`ScenarioRunReport` and `FlowRunReport` from `src/shared/ipc.ts`) and the skipped files.
+- **History** (`--history`): the run shows up in the app's History module with source CLI, with
+  the same masking (template with `__REQUIRED_SECRET__`, the rest through the sanitizer). On a CI
+  runner the database goes in `--history-db`, for example to keep it as an artifact.
 
 ## Plugins
 
-Nós de plugin usam os plugins oficiais que vêm com o build (`plugins/` na raiz do repositório e do
-pacote npm, `resources/plugins` no app instalado) e os que o usuário instalou
-pelo Extensions Hub, na mesma pasta `userData` do app (`~/.config/vvpost` no Linux,
-`%APPDATA%\vvpost` no Windows, `~/Library/Application Support/vvpost` no macOS), respeitando os
-que foram desligados. `VVPOST_USER_DATA` troca a pasta, útil no CI. Nada é carregado do workspace.
-O `vvpost.plugins.json` da raiz do workspace declara quais plugins e versões o projeto pede. O
-`run` e o `validate` param com o código 2 e o motivo quando falta um, quando a versão instalada é
-outra ou quando um nó usa um plugin fora da lista
-([Plugins declarados no workspace](plugins.md#plugins-declarados-no-workspace)).
+Plugin nodes use the official plugins that ship with the build (`plugins/` at the root of the repository and of the
+npm package, `resources/plugins` in the installed app) and the ones the user installed
+through the Extensions Hub, in the app's same `userData` folder (`~/.config/vvpost` on Linux,
+`%APPDATA%\vvpost` on Windows, `~/Library/Application Support/vvpost` on macOS), honoring the
+ones that were disabled. `VVPOST_USER_DATA` changes the folder, which is handy in CI. Nothing is loaded from the workspace.
+The `vvpost.plugins.json` at the workspace root declares which plugins and versions the project needs.
+`run` and `validate` stop with code 2 and the reason when one is missing, when the installed version is
+different or when a node uses a plugin that isn't on the list
+([Plugins declared in the workspace](plugins.md#plugins-declared-in-the-workspace)).
 
-## Exemplos
+## Examples
 
-GitHub Actions, com o resultado na aba de testes por qualquer ação que leia JUnit:
+GitHub Actions, with the result in the tests tab through any action that reads JUnit:
 
 ```yaml
 - uses: actions/checkout@v4
@@ -409,20 +411,20 @@ api-tests:
     reports: { junit: vvpost.xml }
 ```
 
-## Execução remota
+## Remote execution
 
-O CLI também é o motor da execução remota do VVPost Enterprise (módulo comercial,
-[pontos de extensão](architecture.md#pontos-de-extensão-para-o-módulo-enterprise)): um agente na rede da
-organização recebe o workspace sem segredos e roda `out/main/cli.js run --workspace <pasta
-temporária> --json <relatório> --env ... --connector ... --scenario ... --flow ...`. Os códigos de
-saída acima viram o resultado da execução (0 passou, 1 falhou, 2 erro, 130 cancelada), e os
-segredos entram pelos mesmos caminhos desta página (`VVPOST_SECRET_<VAR>` ou `--secrets`). No app,
-o botão **Rodar no runner** do módulo de testes, que só aparece com o módulo, envia o workspace
-aberto, mostra a saída ao vivo e preenche a matriz com o relatório. Com um [projeto](git-workspace.md#projetos)
-aberto, vai o projeto com o Compartilhado da raiz: os conectores e fluxos da raiz em
-`compartilhado/` e os ambientes já mesclados (as variáveis do projeto vencem), então o runner vê o
-mesmo workspace que o app, sem `--project`. Os outros projetos não vão, só as bases deles que o
-projeto usa (`"extends": "estoque:cnpj"` ou o conector de um nó): cada uma vai em
-`projetos/<projeto>/` como o app a lê, com a cadeia resolvida, sem os cenários do outro projeto e
-com um id sem `:` (`estoque.cnpj`); as referências do pacote passam a esse id, e a prévia de envio
-conta esses arquivos.
+The CLI is also the engine behind VVPost Enterprise's remote execution (a commercial module,
+[extension points](architecture.md#extension-points-for-the-enterprise-module)): an agent on the
+organization's network receives the workspace without secrets and runs `out/main/cli.js run --workspace <temporary
+folder> --json <report> --env ... --connector ... --scenario ... --flow ...`. The exit
+codes above become the run's result (0 passed, 1 failed, 2 error, 130 cancelled), and
+secrets come in through the same paths described on this page (`VVPOST_SECRET_<VAR>` or `--secrets`). In the app,
+the test module's **Rodar no runner** (Run on runner) button, which only appears with the module, sends the open
+workspace, shows the output live and fills in the matrix with the report. With a [project](git-workspace.md#projects)
+open, it sends the project along with the root's Shared area: the root's connectors and flows in
+`compartilhado/` and the environments already merged (the project's variables win), so the runner sees the
+same workspace as the app, without `--project`. Other projects don't go, only the bases of theirs that the
+project uses (`"extends": "estoque:cnpj"` or a node's connector): each one goes in
+`projetos/<project>/` the way the app reads it, with the chain resolved, without the other project's scenarios and
+with an id without `:` (`estoque.cnpj`); the bundle's references switch to that id, and the send preview
+counts those files.

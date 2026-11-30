@@ -1,41 +1,43 @@
-# Política de segurança
+**English** · [Português](SECURITY.pt-BR.md)
 
-O VVPost lida com credenciais de APIs, então levamos vulnerabilidades a sério. Obrigado por
-relatar de forma responsável.
+# Security policy
 
-## Como relatar
+VVPost handles API credentials, so we take vulnerabilities seriously. Thank you for reporting
+responsibly.
 
-**Não abra uma issue pública.** Use o relato privado do GitHub: na aba **Security** deste
-repositório, clique em **Report a vulnerability**. Inclua:
+## How to report
 
-- a versão ou o commit afetado e o sistema operacional;
-- o passo a passo para reproduzir, com um workspace mínimo se possível;
-- o impacto que você enxerga (por exemplo, um segredo que aparece em claro num commit, log,
-  export, relatório do CLI ou resposta do MCP).
+**Don't open a public issue.** Use GitHub's private reporting: on this repository's **Security**
+tab, click **Report a vulnerability**. Include:
 
-Nunca envie credenciais reais no relato; use valores de teste.
+- the affected version or commit and the operating system;
+- steps to reproduce, with a minimal workspace if possible;
+- the impact you see (for example, a secret that shows up in plain text in a commit, log, export,
+  CLI report or MCP response).
 
-## O que esperar
+Never send real credentials in the report; use test values.
 
-- Confirmação do recebimento em até 3 dias úteis.
-- Uma primeira avaliação, com a gravidade e o plano, em até 10 dias úteis.
-- Aviso quando a correção sair, e crédito no relato público se você quiser.
+## What to expect
 
-Pedimos que a vulnerabilidade não seja divulgada antes da correção ou de 90 dias, o que vier
-primeiro.
+- Acknowledgment within 3 business days.
+- An initial assessment, with severity and a plan, within 10 business days.
+- A heads-up when the fix ships, and credit in the public advisory if you'd like.
 
-## Escopo
+We ask that the vulnerability not be disclosed before the fix ships or 90 days pass, whichever
+comes first.
 
-Estão no escopo o app desktop, o CLI, o servidor MCP, o Secret Engine local, o Plugin SDK e os
-plugins oficiais deste repositório. Interessam em especial as
-[garantias contra vazamento de segredos](docs/security-model.md#garantias-contra-vazamento-de-segredos)
-e os [limites de disparo](docs/security-model.md#limites-de-disparo).
+## Scope
 
-Fora do escopo, por desenho e documentado: um plugin instalado roda com o acesso do usuário
-([plugins.md](docs/plugins.md)), o nó Python não é uma sandbox ([flows.md](docs/flows.md)) e o
-emulador de Secret Managers entrega segredos de desenvolvimento a processos locais
+In scope: the desktop app, the CLI, the MCP server, the local Secret Engine, the Plugin SDK and the
+official plugins in this repository. We're especially interested in the
+[secret leak guarantees](docs/security-model.md#secret-leak-guarantees) and the
+[dispatch limits](docs/security-model.md#dispatch-limits).
+
+Out of scope, by design and documented: an installed plugin runs with the user's access
+([plugins.md](docs/plugins.md)), the Python node is not a sandbox ([flows.md](docs/flows.md)), and
+the Secret Manager emulator hands development secrets to local processes
 ([secret-engine.md](docs/secret-engine.md)).
 
-## Versões suportadas
+## Supported versions
 
-Até a primeira versão estável, só a branch `main` recebe correções de segurança.
+Until the first stable release, only the `main` branch receives security fixes.

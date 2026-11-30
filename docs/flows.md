@@ -1,17 +1,19 @@
-# Flow Studio: canvas, Context Engine e nó Python
+**English** · [Português](flows.pt-BR.md)
 
-O Flow Studio orquestra requisições num grafo. A saída de cada nó fica em
-`$nodes.<Nome>` e os nós seguintes a referenciam com `{{ $nodes.Nome.data.campo }}`, sem scripts
-de atribuição. O canvas (React Flow) só carrega quando a aba **Flow Studio** abre; o motor e o
-executor Python são outro chunk do main process, carregado na primeira execução.
+# Flow Studio: canvas, Context Engine and the Python node
 
-![Flow Studio com o fluxo de checkout rodado e o inspector do nó](assets/screenshots/flow-studio.png)
+Flow Studio orchestrates requests as a graph. Each node's output lives in `$nodes.<Name>`, and the
+following nodes reference it with `{{ $nodes.Name.data.field }}`, with no assignment scripts. The
+canvas (React Flow) only loads when the **Flow Studio** tab opens; the engine and the Python
+executor are another main-process chunk, loaded on the first run.
 
-## O arquivo do fluxo
+![Flow Studio with the checkout flow run and the node inspector](assets/screenshots/flow-studio.png)
 
-Cada fluxo é um `*.flow.vvpost.json` em qualquer pasta do workspace (o app cria em `flows/`),
-validado pelo schema [`flow.json`](../packages/schemas/schemas/flow.json). O canvas grava as
-posições dos nós; elas não afetam a execução.
+## The flow file
+
+Each flow is a `*.flow.vvpost.json` in any folder of the workspace (the app creates them in
+`flows/`), validated by the [`flow.json`](../packages/schemas/schemas/flow.json) schema. The canvas
+saves node positions; they don't affect execution.
 
 ```json
 {
@@ -41,48 +43,50 @@ posições dos nós; elas não afetam a execução.
 }
 ```
 
-O nome do nó é o que vai em `$nodes`: letras, números e `_`, único no fluxo. Renomear um nó no
-inspetor atualiza as referências a ele nos outros nós.
+The node's name is what goes in `$nodes`: letters, digits and `_`, unique within the flow. Renaming
+a node in the inspector updates the references to it in the other nodes.
 
-## Como o fluxo roda
+## How a flow runs
 
-- **Ordem topológica.** Um nó começa quando todos os nós ligados antes dele terminaram. Nós sem
-  dependência entre si rodam em paralelo (até 6 ao mesmo tempo). Ciclos são recusados.
-- **`$nodes` imutável.** A saída de um nó é congelada quando ele termina, e cada nó enxerga só os
-  nós anteriores a ele no grafo: o resultado não depende de qual ramo paralelo terminou primeiro.
-  Referenciar um nó que não é anterior, ou um campo que não existe na saída, é erro do nó
-  (`EXPRESSION_ERROR`), em vez de seguir com um valor vazio.
-- **Condição.** O nó `condition` usa os mesmos operadores das asserções dos cenários (`equals`,
-  `greaterThan`, `exists`, `matchesSchema`...) sobre um caminho em `$nodes`. As arestas que saem
-  pela alça "sim" (`branch: "true"`) seguem quando a condição vale; as da alça "não", quando não
-  vale. O ramo não escolhido é pulado, e um nó que junta dois ramos roda com o que foi seguido.
-- **Asserção.** Uma condição com `failWhenFalse: true` não escolhe ramo: quando não vale, o nó
-  falha com `ASSERTION_FAILED` (com o valor recebido em `actual`), o fluxo termina como falho no
-  app e no CLI (`vvpost run` sai com 1), e os nós depois dela só rodam quando ela vale. As arestas
-  dela dispensam `branch` (ou usam `"true"`; `"false"` é recusado).
-- **Erros.** Um nó com erro pula os nós que dependem dele; ramos independentes continuam. Uma
-  resposta 4xx/5xx é erro, a menos que o nó marque `ignoreHttpErrors` (aí uma condição decide).
-- **Cancelar** interrompe as requisições e os scripts em andamento e não começa os nós restantes.
+- **Topological order.** A node starts when every node connected before it has finished. Nodes with
+  no dependency between them run in parallel (up to 6 at a time). Cycles are rejected.
+- **Immutable `$nodes`.** A node's output is frozen when it finishes, and each node only sees the
+  nodes before it in the graph: the result doesn't depend on which parallel branch finished first.
+  Referencing a node that isn't upstream, or a field that doesn't exist in the output, is a node
+  error (`EXPRESSION_ERROR`), instead of carrying on with an empty value.
+- **Condition.** The `condition` node uses the same operators as the scenarios' assertions
+  (`equals`, `greaterThan`, `exists`, `matchesSchema`...) on a path in `$nodes`. Edges leaving
+  through the "yes" handle (`branch: "true"`) are followed when the condition holds; those from the
+  "no" handle, when it doesn't. The branch not taken is skipped, and a node that joins two branches
+  runs with whichever one was followed.
+- **Assertion.** A condition with `failWhenFalse: true` doesn't pick a branch: when it doesn't
+  hold, the node fails with `ASSERTION_FAILED` (with the received value in `actual`), the flow ends
+  as failed in the app and the CLI (`vvpost run` exits with 1), and the nodes after it only run when
+  it holds. Its edges don't need `branch` (or use `"true"`; `"false"` is rejected).
+- **Errors.** A node with an error skips the nodes that depend on it; independent branches keep
+  going. A 4xx/5xx response is an error, unless the node sets `ignoreHttpErrors` (then a condition
+  decides).
+- **Cancel** stops the requests and scripts in progress and doesn't start the remaining nodes.
 
-## Herança entre fluxos
+## Flow inheritance
 
-Conector, endpoint e requisição são o mesmo tipo de arquivo: um fluxo que pode herdar de outro com
-`extends`. Um **fluxo-base** faz o papel do conector: guarda em `defaults` o que vale para toda
-requisição de quem herda dele (URL base, `basePath`, headers, mTLS, scripts e a auth que não é uma
-requisição à parte) e, quando a API tem login próprio, o nó de login. Um **fluxo de requisição**
-herda da base e tem um nó de requisição só, com os cenários e os exemplos: é o endpoint.
+Connector, endpoint and request are the same kind of file: a flow that can inherit from another
+with `extends`. A **base flow** plays the connector's role: it keeps in `defaults` what applies to
+every request of whoever inherits from it (base URL, `basePath`, headers, mTLS, scripts and auth
+that isn't a separate request) and, when the API has its own login, the login node. A **request
+flow** inherits from the base and has a single request node, with the scenarios and examples: it's
+the endpoint.
 
-O explorador do app mostra essa herança como árvore: cada base com as bases que herdam dela (abertas
-de início) e as requisições dela, com os cenários. Uma requisição abre na visão Simples, como
-qualquer fluxo de um nó; a base abre no editor de conector. Os arquivos que viram conectores e
-endpoints não se repetem na seção Fluxos, que fica com os fluxos de vários passos.
+The app's explorer shows this inheritance as a tree: each base with the bases that inherit from it
+(expanded at first) and its requests, with the scenarios. A request opens in the Simple view, like
+any one-node flow; the base opens in the connector editor. Files that become connectors and
+endpoints aren't repeated in the Flows section, which keeps the multi-step flows.
 
-O editor de conector também edita uma base: ao salvar, a base e os fluxos de requisição dela são
-regravados, e nenhum `.connector.vvpost.json` é criado. O id de uma base se troca pelo fluxo. Num
-workspace sem arquivos `.connector.vvpost.json`, um conector novo (Novo → Fluxo-base) é criado
-como fluxo-base. No Flow Studio, com nenhum nó selecionado, o painel **Base** edita o `extends`, a URL
-base, o `basePath` e os headers do fluxo, e o nó `oauth2` tem o mesmo formulário da auth OAuth2 do
-conector.
+The connector editor also edits a base: on save, the base and its request flows are rewritten, and
+no `.connector.vvpost.json` is created. A base's id is changed through the flow. In a workspace with
+no `.connector.vvpost.json` files, a new connector (New → Base flow) is created as a base flow. In
+Flow Studio, with no node selected, the **Base** panel edits the flow's `extends`, base URL,
+`basePath` and headers, and the `oauth2` node has the same form as a connector's OAuth2 auth.
 
 ```json
 {
@@ -122,132 +126,135 @@ conector.
 }
 ```
 
-- **Herança.** As regras são as dos conectores ([architecture.md](architecture.md#precedência-e-conflitos-na-herança)):
-  a `baseUrl` mais específica vence, o `basePath` acumula, os headers se mesclam pelo nome, `tls` e
-  `auth` vêm inteiros e os scripts rodam todos, da raiz para o filho. Um fluxo pode herdar de um
-  conector (`*.connector.vvpost.json`) e um conector, de um fluxo-base: a cadeia é uma só.
-- **Login como nó.** Um nó de requisição com `cache` numa base é o login: roda uma vez, a saída fica
-  só em memória (nunca no disco nem no histórico) e o header de `defaults` que lê `$nodes.Login`
-  leva o token a cada requisição. Valem as regras da auth headless: um pedido por vez para o mesmo
-  ambiente, renovação antes de vencer (`expiresIn`, caminho da saída com a validade em segundos, ou
-  `ttlSeconds`) e, com um 401, o token sai do cache e a requisição é repetida uma vez. A url
-  relativa do login entra depois da URL base e do `basePath` da base; `"basePath": false` no nó a
-  deixa só depois da URL base.
-- **OAuth2 como nó.** Um nó `oauth2` na base (client credentials, password ou authorization code
-  com PKCE, com os campos da auth `oauth2` de um conector) pede o token, e o `access_token` vai em
-  `Authorization` em toda requisição de quem herda, com renovação pelo `refresh_token`. Ele segue as
-  mesmas regras do login: só em memória, um pedido por vez e o 401 repetido uma vez.
+- **Inheritance.** The rules are the connectors'
+  ([architecture.md](architecture.md#inheritance-precedence-and-conflicts)): the most specific
+  `baseUrl` wins, `basePath` accumulates, headers merge by name, `tls` and `auth` come whole and all
+  scripts run, from root to child. A flow can inherit from a connector (`*.connector.vvpost.json`)
+  and a connector from a base flow: it's a single chain.
+- **Login as a node.** A request node with `cache` in a base is the login: it runs once, its output
+  stays in memory only (never on disk or in history) and the `defaults` header that reads
+  `$nodes.Login` carries the token on every request. The headless auth rules apply: one request at a
+  time for the same environment, renewal before expiry (`expiresIn`, the output path with the
+  validity in seconds, or `ttlSeconds`) and, on a 401, the token leaves the cache and the request is
+  retried once. The login's relative url goes after the base's base URL and `basePath`;
+  `"basePath": false` on the node puts it right after the base URL.
+- **OAuth2 as a node.** An `oauth2` node in the base (client credentials, password or authorization
+  code with PKCE, with the fields of a connector's `oauth2` auth) requests the token, and the
+  `access_token` goes in `Authorization` on every request of whoever inherits, with renewal through
+  the `refresh_token`. It follows the same rules as login: memory only, one request at a time and a
+  401 retried once.
 
   ```json
   { "id": "oauth2", "name": "OAuth2", "type": "oauth2",
     "oauth2": { "type": "oauth2", "grantType": "client_credentials", "tokenUrl": "/oauth/token",
                 "clientId": "{{CLIENT_ID}}", "clientSecret": "{{CLIENT_SECRET}}" } }
   ```
-- **Auth que não é requisição.** Digest, NTLM, AWS SigV4 e OAuth 1.0a assinam ou negociam a própria
-  chamada, então ficam em `defaults.auth`, como num conector. Bearer, API key e Basic também cabem
-  ali.
-- **Rodar a base.** Rodar um fluxo-base (no Flow Studio, no `execute_flow` do MCP ou no CLI) é testar a
-  auth dele. O login ou o OAuth2 roda de verdade, com um token novo, que fica no mesmo cache das
-  requisições. O resultado mostra de onde o token veio e até quando vale, nunca o token. Uma base
-  sem auth que peça token aparece como pulada. Pelo MCP, uma base com auth escrita pela IA só roda
-  depois da revisão do usuário, e o ambiente segue o `--allow-env`.
-- **Fluxos que herdam com mais nós.** Um fluxo com `extends` e vários nós manda cada requisição sem
-  `connector` pela base, com a herança aplicada.
-- **Uma auth para várias APIs.** Quando duas APIs de origens diferentes usam o mesmo login, a auth
-  vira uma base própria, sem `baseUrl` e com o login em url absoluta (`{{AUTH_URL}}/oauth/token`).
-  Cada API é uma base que herda dela e define a própria `baseUrl`, e as requisições herdam da API.
-  O token é pedido uma vez e serve às duas, e o header só vai para a origem de cada API. Como a auth
-  não tem origem própria, as APIs não recebem o aviso de troca de origem. O MCP monta esse desenho
-  com `upsertFlow` e o mostra no `get_api_catalog` como uma árvore: a auth, e as duas APIs como
-  filhas dela.
-- **Ids.** Uma base usa o formato de id de conector (minúsculas, números e `. _ -`). O id de um
-  fluxo de requisição que começa com o da base (`billing.charge_customer`) dá o id do endpoint
-  (`charge_customer`), que é o que o CLI, o MCP e os cenários encadeados usam.
+- **Auth that isn't a request.** Digest, NTLM, AWS SigV4 and OAuth 1.0a sign or negotiate the call
+  itself, so they go in `defaults.auth`, as in a connector. Bearer, API key and Basic fit there too.
+- **Running the base.** Running a base flow (in Flow Studio, MCP's `execute_flow` or the CLI) tests
+  its auth. The login or OAuth2 actually runs, with a new token, which lands in the same cache as
+  the requests. The result shows where the token came from and until when it's valid, never the
+  token. A base with no auth that requests a token shows up as skipped. Over MCP, a base with auth
+  written by the AI only runs after the user's review, and the environment follows `--allow-env`.
+- **Inheriting flows with more nodes.** A flow with `extends` and several nodes sends each request
+  without a `connector` through the base, with inheritance applied.
+- **One auth for several APIs.** When two APIs on different origins use the same login, the auth
+  becomes a base of its own, with no `baseUrl` and the login at an absolute url
+  (`{{AUTH_URL}}/oauth/token`). Each API is a base that inherits from it and defines its own
+  `baseUrl`, and the requests inherit from the API. The token is requested once and serves both,
+  and the header only goes to each API's origin. Since the auth has no origin of its own, the APIs
+  don't get the origin-change warning. MCP builds this design with `upsertFlow` and shows it in
+  `get_api_catalog` as a tree: the auth, with the two APIs as its children.
+- **Ids.** A base uses the connector id format (lowercase, digits and `. _ -`). The id of a request
+  flow that starts with the base's (`billing.charge_customer`) gives the endpoint id
+  (`charge_customer`), which is what the CLI, MCP and chained scenarios use.
 
-Limites do fluxo-base: a base tem só um nó de auth (o login ou o `oauth2`), e um header só lê a
-saída do login.
-Fluxos-base e endpoints de fluxo aparecem no Catálogo, nos Cenários, no MCP e no CLI como os
-conectores e endpoints que são. Editar pelo Catálogo, pelas operações de conector do MCP ou por
-uma importação grava nos fluxos: a base muda só quando a configuração dela muda, um endpoint novo
-ganha o arquivo dele ao lado da base, e um endpoint apagado leva o arquivo junto. Renomear uma
-base ou mudá-la de arquivo se faz pelo fluxo (`upsertFlow`). A ordem dos endpoints fica no `order`
-de cada fluxo de requisição; sem `order`, o endpoint vem depois, pelo nome do arquivo. A documentação escrita de uma base fica ao lado, em
-`<nome>.flow.vvpost.md`, como o `.connector.vvpost.md` de um conector. Algo fora dessas regras aparece como aviso do
-workspace, com o arquivo e o motivo, e o resto continua usável.
+Base flow limits: the base has only one auth node (the login or `oauth2`), and a header can only
+read the login's output. Base flows and flow endpoints appear in the Catalog, Scenarios, MCP and the
+CLI as the connectors and endpoints they are. Editing through the Catalog, MCP's connector
+operations or an import writes to the flows: the base only changes when its configuration changes, a
+new endpoint gets its own file next to the base, and a deleted endpoint takes its file with it.
+Renaming a base or moving it to another file is done through the flow (`upsertFlow`). Endpoint
+order lives in each request flow's `order`; without `order`, the endpoint comes after, by file name.
+A base's written documentation sits alongside it, in `<name>.flow.vvpost.md`, like a connector's
+`.connector.vvpost.md`. Anything outside these rules shows up as a workspace warning, with the file
+and the reason, and the rest stays usable.
 
-### Converter conectores em fluxos
+### Converting connectors into flows
 
-Conectores em `.connector.vvpost.json` (com os endpoints dentro) continuam
-funcionando. Para trazê-los ao modelo de fluxos, `vvpost migrate` (ou o op `migrateConnector` do MCP) troca cada conector por uma
-base em `flows/<id>/<id>.flow.vvpost.json` e um fluxo de requisição por endpoint ao lado, um por
-arquivo. O `extends`, os defaults, a auth (o login com cache ou o nó `oauth2`), os cenários e a
-documentação vão junto, e a herança resolvida fica igual: o CLI, o MCP e os cenários encadeados
-continuam usando os mesmos ids. Filhos que herdam do conector ficam herdando da base.
+Connectors in `.connector.vvpost.json` (with the endpoints inside) keep working. To bring them into
+the flow model, `vvpost migrate` (or MCP's `migrateConnector` op) replaces each connector with a
+base in `flows/<id>/<id>.flow.vvpost.json` and one request flow per endpoint next to it, one per
+file. `extends`, defaults, auth (the login with cache or the `oauth2` node), scenarios and
+documentation come along, and the resolved inheritance stays the same: the CLI, MCP and chained
+scenarios keep using the same ids. Children that inherit from the connector now inherit from the
+base.
 
-Uma importação (OpenAPI, Postman, pacote do VVPost e os outros formatos) segue o formato do
-workspace: num workspace que tem arquivos `.connector.vvpost.json`, ela grava conectores; nos
-outros, inclusive num workspace vazio, grava fluxos. A reimportação de uma spec funciona igual nos
-dois formatos.
+An import (OpenAPI, Postman, VVPost bundle and the other formats) follows the workspace's format: in
+a workspace with `.connector.vvpost.json` files, it writes connectors; in the others, including an
+empty workspace, it writes flows. Reimporting a spec works the same in both formats.
 
-No app, o explorador avisa quando o projeto tem arquivos `.connector.vvpost.json` e oferece
-**Converter para fluxos** (também na paleta, "Converter conectores para fluxos…"). A conversão
-mostra antes quais conectores mudam e quais ficam como estão, e só grava depois da confirmação,
-tudo de uma vez. "Agora não" esconde o aviso naquela pasta.
+In the app, the explorer warns when the project has `.connector.vvpost.json` files and offers
+**Converter para fluxos** (Convert to flows; also in the palette, "Converter conectores para
+fluxos…"). The conversion first shows which connectors change and which stay as they are, and only
+writes after confirmation, all at once. "Agora não" (Not now) hides the warning for that folder.
 
-`--dry-run` mostra os arquivos que seriam criados, mudados e apagados sem gravar nada. Ficam como
-estão, com o motivo, os conectores do Compartilhado de um projeto (convertem-se na raiz) e os que
-usam algo que o fluxo não representa (um endpoint de plugin, por exemplo). Rodar de novo não
-muda nada.
+`--dry-run` shows the files that would be created, changed and deleted without writing anything.
+Connectors in a project's Shared area (they're converted at the root) and those using something a
+flow can't represent (a plugin endpoint, for example) stay as they are, with the reason. Running it
+again changes nothing.
 
-## Saída de cada nó em `$nodes`
+## Each node's output in `$nodes`
 
-| Nó | Formato |
+| Node | Format |
 | --- | --- |
-| `request` | `{ data, status, headers, durationMs }`: `data` é o corpo em JSON (ou o texto); headers em minúsculas |
-| `condition` | `{ data: { result, message, actual } }`; `actual` com o tipo do valor (`500`, não `"500"`) |
+| `request` | `{ data, status, headers, durationMs }`: `data` is the body as JSON (or the text); headers lowercased |
+| `condition` | `{ data: { result, message, actual } }`; `actual` keeps the value's type (`500`, not `"500"`) |
 | `wait` | `{ data: { waitedMs } }` |
-| `python` | `{ data }`: o valor atribuído a `output` |
-| `plugin` (tipo de nó) | `{ data }`: o valor que o plugin devolve |
-| `plugin` (adapter) | `{ data, status, headers, durationMs }`, como uma requisição |
+| `python` | `{ data }`: the value assigned to `output` |
+| `plugin` (node type) | `{ data }`: the value the plugin returns |
+| `plugin` (adapter) | `{ data, status, headers, durationMs }`, like a request |
 
-## Nó de requisição
+## Request node
 
-Passa pelo mesmo dispatcher e pela mesma auth headless do Quick Request: com `connector`, valem a
-baseUrl, os headers herdados, a auth (com o token em cache dividido com o Quick Request e os
-cenários) e o mTLS. Com `connector` + `endpoint`, o endpoint é a base e os campos do nó funcionam
-como os overrides de um cenário (`headers`, `query`, `pathParams`, `rawPathParams`, `body`; um
-header `null` tira o herdado). Sem endpoint, `method` e `url` descrevem a requisição. Cada execução do fluxo entra no
-histórico com as requisições dos nós ([quick-request.md](quick-request.md#histórico)).
+Goes through the same dispatcher and the same headless auth as Quick Request: with `connector`, the
+baseUrl, inherited headers, auth (with the cached token shared with Quick Request and scenarios)
+and mTLS apply. With `connector` + `endpoint`, the endpoint is the base and the node's fields work
+like a scenario's overrides (`headers`, `query`, `pathParams`, `rawPathParams`, `body`; a `null`
+header removes the inherited one). Without an endpoint, `method` and `url` describe the request.
+Each flow run goes into history with the nodes' requests
+([quick-request.md](quick-request.md#history)).
 
-Referências em textos (`url`, headers, query, corpo em texto) entram como texto; em query e
-parâmetros de rota, codificadas para URL. Num corpo JSON, um valor que é só a referência,
-`"{{ $nodes.Total.data.amount }}"`, vira o valor referenciado com o tipo dele (número, objeto,
-lista). Dados vindos de uma resposta nunca são interpolados de novo: se uma API devolver o texto
-`{{API_TOKEN}}`, ele segue literal para o próximo nó e não vira o segredo do ambiente.
+References in text (`url`, headers, query, text body) come in as text; in query and route
+parameters, URL-encoded. In a JSON body, a value that is only the reference,
+`"{{ $nodes.Total.data.amount }}"`, becomes the referenced value with its type (number, object,
+list). Data from a response is never interpolated again: if an API returns the text
+`{{API_TOKEN}}`, it goes on literally to the next node and doesn't become the environment's secret.
 
-A requisição mostrada no inspetor (e devolvida pelo `execute_flow` do MCP) traz a URL inteira:
-com conector, a baseUrl e o basePath entram antes do caminho.
+The request shown in the inspector (and returned by MCP's `execute_flow`) carries the full URL: with
+a connector, the baseUrl and basePath come before the path.
 
-Scripts pre e post do conector e do endpoint ([quick-request.md](quick-request.md#scripts-pre-e-post))
-rodam em volta do nó, com as variáveis que os scripts definem valendo para os nós seguintes do
-fluxo; um `vv.test` reprovado falha o nó com `ASSERTION_FAILED`, e os testes ficam no resultado do
-nó. `"scripts": false` no nó desliga isso. Para scripts só deste fluxo, use nós
-`javascript.request-script` antes e depois do nó de requisição e `"fromScript": "<nó pre>"` nele:
-a requisição sai como o script a deixou (método, URL, headers, query e corpo).
+The connector's and endpoint's pre and post scripts
+([quick-request.md](quick-request.md#pre-and-post-scripts)) run around the node, with the variables
+the scripts define applying to the flow's following nodes; a failed `vv.test` fails the node with
+`ASSERTION_FAILED`, and the tests stay in the node's result. `"scripts": false` on the node turns
+that off. For scripts specific to this flow, use `javascript.request-script` nodes before and after
+the request node and `"fromScript": "<pre node>"` on it: the request goes out as the script left it
+(method, URL, headers, query and body).
 
-`"requestScripts": { "pre": "...", "post": "..." }` no nó são os scripts da própria requisição,
-como os da aba do Quick Request: rodam depois dos do conector e do endpoint (e também com
-`"scripts": false`). No canvas, o inspetor do nó edita em **Scripts do nó**. Um fluxo que termina
-num nó de requisição abre também na visão Simples, no Quick Request
-([quick-request.md](quick-request.md#requisição-e-fluxo-o-mesmo-documento)).
+`"requestScripts": { "pre": "...", "post": "..." }` on the node are the request's own scripts, like
+those in a Quick Request tab: they run after the connector's and the endpoint's (and also with
+`"scripts": false`). On the canvas, the node inspector edits them under **Scripts do nó** (Node
+scripts). A flow ending in a request node also opens in the Simple view, in Quick Request
+([quick-request.md](quick-request.md#request-and-flow-the-same-document)).
 
-![O mesmo fluxo Cobrança PIX na visão Canvas](assets/screenshots/requisicao-canvas.png)
+![The same Cobrança PIX flow in the Canvas view](assets/screenshots/requisicao-canvas.png)
 
-### Polling: repetir até uma condição valer
+### Polling: repeat until a condition holds
 
-Para um processamento assíncrono (um job, uma fila, um status que muda depois), `poll` repete a
-requisição até a condição valer. A condição lê a resposta de cada tentativa pelo nome do próprio
-nó:
+For asynchronous processing (a job, a queue, a status that changes later), `poll` repeats the
+request until the condition holds. The condition reads each attempt's response by the node's own
+name:
 
 ```json
 { "id": "status", "name": "Status", "type": "request",
@@ -257,21 +264,22 @@ nó:
                          "intervalMs": 2000, "timeoutMs": 60000 } } }
 ```
 
-- `intervalMs` (padrão 1000) é a espera entre as tentativas e `timeoutMs` (padrão 30000), o tempo
-  total. `maxAttempts` limita as tentativas (padrão: as que cabem no tempo).
-- Respostas 4xx/5xx no meio do polling não param o nó (um 503 enquanto o job sobe, por exemplo);
-  a resposta que encerra o polling segue a regra do `ignoreHttpErrors`.
-- Sem a condição valer a tempo, o nó falha com `POLL_TIMEOUT` e a última resposta fica na saída.
-  O resultado do nó traz `attempts`, o número de tentativas.
+- `intervalMs` (default 1000) is the wait between attempts and `timeoutMs` (default 30000) the total
+  time. `maxAttempts` caps the attempts (default: as many as fit in the time).
+- 4xx/5xx responses during polling don't stop the node (a 503 while the job starts up, for
+  example); the response that ends the polling follows the `ignoreHttpErrors` rule.
+- If the condition doesn't hold in time, the node fails with `POLL_TIMEOUT` and the last response
+  stays in the output. The node's result carries `attempts`, the number of attempts.
 
-Um fluxo assim (requisição, polling e asserção) também roda na área de testes: ele aparece na lista
-do conector, marcado como fluxo, e roda na matriz por ambiente ([tests.md](tests.md#fluxos-na-matriz)).
+A flow like this (request, polling and assertion) also runs in the test area: it appears in the
+connector's list, marked as a flow, and runs in the per-environment matrix
+([tests.md](tests.md#flows-in-the-matrix)).
 
-## Casos do fluxo
+## Flow cases
 
-Vários testes que seguem o mesmo caminho e só mudam as entradas e o que conferem (desconto
-aprovado, sem saldo, CPF inválido...) são um fluxo com `cases`, não um fluxo por teste. O fluxo
-roda inteiro uma vez por caso:
+Several tests that follow the same path and only change the inputs and what they check (discount
+approved, insufficient balance, invalid CPF...) are one flow with `cases`, not one flow per test. The flow
+runs in full once per case:
 
 ```json
 "cases": [
@@ -283,48 +291,48 @@ roda inteiro uma vez por caso:
 ]
 ```
 
-- **`vars`:** `{{cpf}}` nos nós de requisição, condição e webhook vira o valor do caso. Um texto que é
-  só `{{valor}}` no corpo ou no `expected` recebe o valor com o tipo (o `10` vai como número); no
-  meio de um texto, ou na URL e nos headers, entra como texto. As variáveis do caso valem antes das
-  do ambiente e também chegam aos headers do conector. Segredo não vai em `vars`: use `{{VAR}}` do
-  ambiente.
-- **`assertions`:** conferidas no fim, sobre a saída de qualquer nó, com a sintaxe das condições.
-  Valem também sobre um nó que falhou com status HTTP de erro (a resposta fica na saída).
-- **`expectError`:** o caso espera que este nó falhe (com o `code`, se dado). O caso passa se ele
-  falhar; os nós depois dele ficam pulados. Sem `expectError`, qualquer nó com erro reprova o caso.
+- **`vars`:** `{{cpf}}` in request, condition and webhook nodes becomes the case's value. Text that is
+  only `{{valor}}` in the body or in `expected` receives the value with its type (the `10` goes as a number); in
+  the middle of a text, or in the URL and headers, it goes in as text. Case variables take precedence over the
+  environment's and also reach the connector's headers. Secrets don't go in `vars`: use an environment
+  `{{VAR}}`.
+- **`assertions`:** checked at the end, against the output of any node, with the same syntax as conditions.
+  They also apply to a node that failed with an HTTP error status (the response stays in the output).
+- **`expectError`:** the case expects this node to fail (with the `code`, if given). The case passes if it
+  fails; the nodes after it are skipped. Without `expectError`, any node with an error fails the case.
 
-O caso passa quando nenhum nó falha fora o esperado e as asserções dele valem. Na área de testes,
-cada caso é uma linha da matriz; o `vvpost run` roda cada caso em cada ambiente (no JUnit, a suíte
-`flow.<id>.<caso>`); pelo MCP, `execute_flow` roda todos ou o `caseId`, e o `edit_project` cria e
-apaga casos com `upsertFlowCase` e `deleteFlowCase`. Rodar o fluxo no Flow Studio roda sem caso.
+A case passes when no node fails other than the expected one and its assertions hold. In the test area,
+each case is a row in the matrix; `vvpost run` runs each case in each environment (in JUnit, the suite
+`flow.<id>.<case>`); over MCP, `execute_flow` runs all of them or the `caseId`, and `edit_project` creates and
+deletes cases with `upsertFlowCase` and `deleteFlowCase`. Running the flow in Flow Studio runs it without a case.
 
-## Nó de espera
+## Wait node
 
-O nó `wait` só espera antes de seguir: `{ "type": "wait", "wait": { "ms": 5000 } }`. Serve para
-dar tempo a algo que não tem como ser consultado; quando dá para consultar, prefira o polling.
-Cancelar a execução interrompe a espera.
+The `wait` node just waits before moving on: `{ "type": "wait", "wait": { "ms": 5000 } }`. It's
+for giving time to something that can't be queried; when it can be queried, prefer polling.
+Cancelling the run interrupts the wait.
 
-## Nó webhook
+## Webhook node
 
-O nó `webhook` espera um evento do [servidor local de webhooks](webhooks.md), para fluxos
-assíncronos: criar um pedido e esperar o callback do pagamento, ou reagir ao evento que disparou o
-fluxo. `hook`, `path` (exato ou com `/*`, aceita `{{ $nodes... }}`), `method` e a condição `until`
-filtram o evento, e `timeoutMs` (padrão 60000) é o tempo de espera:
+The `webhook` node waits for an event from the [local webhook server](webhooks.md), for
+asynchronous flows: create an order and wait for the payment callback, or react to the event that
+triggered the flow. `hook`, `path` (exact or with `/*`, accepts `{{ $nodes... }}`), `method` and the
+`until` condition filter the event, and `timeoutMs` (default 60000) is how long to wait:
 
 ```json
 { "type": "webhook", "webhook": { "path": "/callbacks/{{ $nodes.Pedido.data.id }}", "until": { "target": "$nodes.Callback.data.body.status", "operator": "equals", "expected": "paid" } } }
 ```
 
-A saída em `$nodes.<nome>.data` tem `id`, `receivedAt`, `method`, `path`, `query`, `headers` (em
-minúsculas), `body` (JSON e formulário já lidos) e `hook`. No app e no `vvpost run`, o servidor liga
-sozinho; sem servidor, o nó falha com `WEBHOOK_UNAVAILABLE`, e sem evento a tempo com
-`WEBHOOK_TIMEOUT`.
+The output in `$nodes.<name>.data` has `id`, `receivedAt`, `method`, `path`, `query`, `headers`
+(lowercased), `body` (JSON and forms already parsed) and `hook`. In the app and in `vvpost run`, the
+server starts on its own; with no server, the node fails with `WEBHOOK_UNAVAILABLE`, and with no
+event in time with `WEBHOOK_TIMEOUT`.
 
-## Nó Python
+## Python node
 
-O script roda num subprocesso separado. Ele recebe `nodes` (a mesma árvore `$nodes`, como
-dicionário) e atribui o resultado a `output`, que precisa ser serializável em JSON; `print()` vai
-para os logs do nó, mostrados no inspetor.
+The script runs in a separate subprocess. It receives `nodes` (the same `$nodes` tree, as a
+dictionary) and assigns the result to `output`, which must be JSON-serializable; `print()` goes to
+the node's logs, shown in the inspector.
 
 ```python
 items = nodes['Cart']['data']['items']
@@ -332,81 +340,90 @@ print('itens:', len(items))
 output = {'count': len(items), 'amount': sum(i['price'] for i in items)}
 ```
 
-- **Interpretador:** o primeiro Python 3.8+ do PATH (`python3` ou `python`; no Windows `python`,
-  `py -3` ou `python3`). A variável `VVPOST_PYTHON` aponta para outro executável.
-- **Versão:** `"version": "3.11"` (o campo **Python mínimo** do inspetor) declara a versão mínima
-  que o script precisa. Com um Python mais antigo, o nó falha com `PYTHON_NOT_FOUND` sem rodar o
-  script, e a mensagem diz qual versão achou e em qual executável. A versão que rodou cada nó
-  aparece no relatório do `vvpost run` (`✓ Total · 41 ms · Python 3.12.3`) e no campo `python` do
-  resultado do nó no `--json`.
-- **Protocolo:** os dados vão pelo `stdin` como JSON e o resultado volta numa linha marcada do
+- **Interpreter:** the first Python 3.8+ on PATH (`python3` or `python`; on Windows `python`,
+  `py -3` or `python3`). The `VVPOST_PYTHON` variable points to another executable.
+- **Version:** `"version": "3.11"` (the inspector's **Python mínimo**, Minimum Python, field)
+  declares the minimum version the script needs. With an older Python, the node fails with
+  `PYTHON_NOT_FOUND` without running the script, and the message says which version it found and in
+  which executable. The version that ran each node appears in the `vvpost run` report
+  (`✓ Total · 41 ms · Python 3.12.3`) and in the `python` field of the node's result in `--json`.
+- **Protocol:** data goes over `stdin` as JSON and the result comes back on a marked line of
   `stdout`.
-- **Isolamento:** modo isolado do Python (`-I`: sem `PYTHONPATH` nem pacotes do site do usuário),
-  numa pasta temporária vazia apagada no fim, com ambiente mínimo (só `PATH` e o necessário no
-  Windows: nenhum token ou variável do app chega ao script), limite de tempo (`timeoutMs`, padrão
-  10 s), até 16 MB de saída e 1 GB de memória (no Linux).
-- **Rede:** sem `network`, o script não tem rede: um audit hook do Python (PEP 578) recusa DNS e
-  conexões, e no Linux com user namespaces o processo ainda roda num namespace de rede vazio, em
-  que nem um socket bruto sai. Com `"network": ["api.example.com", "*.acme.com:443"]` (o campo
-  **Rede** do inspetor), só esses hosts; `"*"` devolve o acesso de rede do usuário. Com a rede
-  restrita, o script também não abre subprocessos, não carrega `ctypes`/`cffi` e não varre
-  objetos pelo `gc`, que são os caminhos para contornar o hook. O erro diz o host recusado:
+- **Isolation:** Python's isolated mode (`-I`: no `PYTHONPATH` and no user site packages), in an
+  empty temporary folder deleted at the end, with a minimal environment (only `PATH` and what's
+  needed on Windows: no app token or variable reaches the script), a time limit (`timeoutMs`,
+  default 10 s), up to 16 MB of output and 1 GB of memory (on Linux).
+- **Network:** without `network`, the script has no network: a Python audit hook (PEP 578) refuses
+  DNS and connections, and on Linux with user namespaces the process also runs in an empty network
+  namespace, where not even a raw socket gets out. With
+  `"network": ["api.example.com", "*.acme.com:443"]` (the inspector's **Rede**, Network, field),
+  only those hosts; `"*"` gives back the user's network access. With the network restricted, the
+  script also can't start subprocesses, load `ctypes`/`cffi` or walk objects through `gc`, which
+  are the ways around the hook. The error names the rejected host:
   `PermissionError: [VVPost] o host x não está liberado em "Rede" do nó Python`.
-- **Limite:** o audit hook não é uma fronteira do sistema operacional (o próprio PEP 578 avisa) e
-  os arquivos seguem com o acesso do seu usuário. Fora do namespace de rede do Linux, código feito
-  para burlar o hook ainda pode conseguir; rode só scripts em que você confia.
+- **Limitation:** the audit hook isn't an operating-system boundary (PEP 578 itself says so), and
+  files remain accessible with your user's permissions. Outside the Linux network namespace, code
+  written to get around the hook may still succeed; only run scripts you trust.
 
-## Nós de plugin
+## Plugin nodes
 
-Plugins instalados e ligados no Extensions Hub acrescentam tipos de nó (`plugin.node`, ex.: o
-nó JavaScript) e adapters de protocolo (`plugin.adapter`, ex.: GraphQL com a auth do
-conector). Cada plugin roda num processo próprio, com as permissões que o manifesto declara.
-Formato do nó, erros e o modelo de confiança em [plugins.md](plugins.md).
+Plugins installed and enabled in the Extensions Hub add node types (`plugin.node`, e.g. the
+JavaScript node) and protocol adapters (`plugin.adapter`, e.g. GraphQL with the connector's auth).
+Each plugin runs in its own process, with the permissions its manifest declares. Node format, errors
+and the trust model are in [plugins.md](plugins.md).
 
-## No canvas
+## On the canvas
 
-- **+ Requisição / + Condição / + Espera / + Python** e o seletor **+ Plugin…** criam o nó; com um nó selecionado, o novo já sai ligado
-  a ele. Arraste da alça direita de um nó para a esquerda de outro para ligar; `Delete` remove o
-  nó ou a aresta selecionados.
-- **Endpoints do catálogo:** a coluna **Endpoints**, à esquerda do canvas, lista os endpoints de
-  cada conector, com busca. Arraste um para o canvas e o nó de requisição nasce onde foi solto,
-  com `connector` + `endpoint`; Enter ou duplo clique adicionam sem arrastar, ligados ao nó
-  selecionado. O nó guarda só a referência, então toda a herança vem junto na execução: baseUrl e
-  basePath da cadeia, headers, auth, mTLS, scripts e o corpo padrão do endpoint. O inspetor mostra
-  o que o nó herda (cadeia, base, auth e de onde vem, headers e scripts), e o card mostra o método
-  e o nome do endpoint. A coluna recolhe pela seta e lembra a escolha.
-- **Corpo pelo formulário:** num nó de endpoint com `bodySchema`, o corpo abre no formulário do
-  schema, como no [Quick Request](quick-request.md#formulário-pelo-schema), partindo do corpo do
-  endpoint; **JSON** volta ao texto. `{{ $nodes... }}` vale em qualquer campo de texto.
-- **Autocomplete:** num campo do inspetor, digitar `{{` ou `$nodes.` sugere os nós anteriores e
-  os campos da última execução.
-- **Visual Data Picker:** depois de rodar, a árvore das respostas dos nós anteriores aparece no
-  inspetor. Clique num campo para escrever a referência no último campo focado: `{{ $nodes... }}`
-  nos textos, `$nodes...` na condição e `nodes[...]` no script Python.
-- O estado de cada nó (rodando, ok, erro, pulado e o tempo) aparece no próprio nó, e o inspetor
-  mostra a requisição montada (com `{{VAR}}` do ambiente ainda sem valor), os logs e a saída.
-- **Abas:** cada fluxo aberto (pela lista, por um "Abrir no Flow Studio" ou criado com **+**) ganha
-  uma aba, como no Quick Request. Fechar a aba não descarta o rascunho: o fluxo continua na lista
-  com as mudanças não salvas.
-- **Editor do script Python:** o Monaco (realce de Python, indentação, múltiplos cursores e
-  autocomplete de `nodes['Nome']` e das chaves da última execução) só carrega quando um nó Python
-  é aberto no inspetor. Enquanto carrega, o campo de texto com o mesmo autocomplete fica no lugar.
-- **Abrir no Quick Request:** no menu de contexto de um nó de requisição, ou no topo do inspetor,
-  abre o nó numa aba do Quick Request com conector, endpoint e ambiente, e os `{{ $nodes... }}`
-  trocados pelos valores da última execução. Uma referência sem valor fica como está e o aviso diz
-  qual: rode o fluxo até o nó para preencher.
-- **Erro na propriedade:** quando um nó falha, o inspetor marca o campo que causou o erro (a URL
-  com a referência inválida, o header com a variável que falta, o script Python, o conector da
-  herança) e o aviso de erro tem **Ir para a propriedade**. O relatório da execução leva o caminho
-  em `error.property` (`request.url`, `request.headers.Authorization`, `python.code`).
+- **+ Requisição / + Condição / + Espera / + Python** (+ Request / + Condition / + Wait / + Python)
+  and the **+ Plugin…** picker create the node; with a node selected, the new one comes out already
+  connected to it. Drag from a node's right handle to another's left handle to connect them;
+  `Delete` removes the selected node or edge.
+- **Catalog endpoints:** the **Endpoints** column, to the left of the canvas, lists each connector's
+  endpoints, with search. Drag one onto the canvas and the request node is created where you drop
+  it, with `connector` + `endpoint`; Enter or double-click adds it without dragging, connected to the
+  selected node. The node only stores the reference, so all the inheritance comes along at run time:
+  the chain's baseUrl and basePath, headers, auth, mTLS, scripts and the endpoint's default body. The
+  inspector shows what the node inherits (chain, base, auth and its origin, headers and scripts), and
+  the card shows the endpoint's method and name. The column collapses with the arrow and remembers
+  the choice.
+- **Body from the form:** on an endpoint node with `bodySchema`, the body opens in the schema's
+  form, as in [Quick Request](quick-request.md#form-from-the-schema), starting from the endpoint's
+  body; **JSON** goes back to text. `{{ $nodes... }}` works in any text field.
+- **Autocomplete:** in an inspector field, typing `{{` or `$nodes.` suggests the upstream nodes and
+  the fields from the last run.
+- **Visual Data Picker:** after a run, the tree of the upstream nodes' responses appears in the
+  inspector. Click a field to write the reference into the last focused field: `{{ $nodes... }}` in
+  text, `$nodes...` in the condition and `nodes[...]` in the Python script.
+- Each node's state (running, ok, error, skipped and the time) shows on the node itself, and the
+  inspector shows the assembled request (with environment `{{VAR}}`s still without a value), the
+  logs and the output.
+- **Tabs:** each open flow (from the list, from an "Abrir no Flow Studio" or created with **+**)
+  gets a tab, as in Quick Request. Closing the tab doesn't discard the draft: the flow stays in the
+  list with its unsaved changes.
+- **Python script editor:** Monaco (Python highlighting, indentation, multiple cursors and
+  autocomplete for `nodes['Name']` and the keys from the last run) only loads when a Python node is
+  opened in the inspector. While it loads, the text field with the same autocomplete takes its
+  place.
+- **Abrir no Quick Request** (Open in Quick Request): in a request node's context menu, or at the
+  top of the inspector, opens the node in a Quick Request tab with connector, endpoint and
+  environment, and the `{{ $nodes... }}` replaced by the values from the last run. A reference with
+  no value stays as it is and the warning says which one: run the flow up to the node to fill it.
+- **Error on the property:** when a node fails, the inspector marks the field that caused the error
+  (the URL with the invalid reference, the header with the missing variable, the Python script, the
+  inheritance's connector) and the error notice has **Ir para a propriedade** (Go to property). The
+  run report carries the path in `error.property` (`request.url`,
+  `request.headers.Authorization`, `python.code`).
 
-### Confirmação antes de operações de impacto elevado
+### Confirmation before high-impact operations
 
-Antes de rodar, o Flow Studio pergunta quando o fluxo (ou o trecho em **Executar até aqui**) tem:
+Before running, Flow Studio asks when the flow (or the stretch in **Executar até aqui**, Run up to
+here) has:
 
-- um nó de requisição `DELETE`, em qualquer ambiente;
-- `POST`, `PUT` ou `PATCH` num ambiente de produção (id ou nome com `prod`, `produção` ou `live`);
-- um nó Python com rede para qualquer host (`*`) num ambiente de produção.
+- a `DELETE` request node, in any environment;
+- `POST`, `PUT` or `PATCH` in a production environment (id or name with `prod`, `produção` or
+  `live`);
+- a Python node with network access to any host (`*`) in a production environment.
 
-O diálogo lista cada nó com o motivo e o ambiente; cancelar não envia nada. O método vem do nó ou
-do endpoint do conector. O CLI e o MCP não perguntam: lá a execução já é uma decisão explícita.
+The dialog lists each node with the reason and the environment; cancelling sends nothing. The
+method comes from the node or the connector's endpoint. The CLI and MCP don't ask: there, running is
+already an explicit decision.

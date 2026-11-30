@@ -1,6 +1,6 @@
-# Dev Tunnels for webhooks
+**English** · [Português](dev-tunnels.pt-BR.md)
 
-*[Leia em português](dev-tunnels.pt-BR.md)*
+# Dev Tunnels for webhooks
 
 The [local webhook server](webhooks.md) listens on `127.0.0.1:4480`, which a payment provider,
 GitHub or a partner sandbox on the internet cannot reach. VVPost opens a **Microsoft Dev Tunnel**
@@ -112,12 +112,12 @@ started by a flow that waits for webhooks).
 
 - **Anonymous access.** Webhook senders do not log in to Microsoft, so the tunnel allows anonymous
   connections: anyone with the URL reaches the webhook server (and only it, on its port). Use
-  [signatures](webhooks.md#configurar-hooks) on hooks that trigger flows, and close the tunnel when
+  [signatures](webhooks.md#configuring-hooks) on hooks that trigger flows, and close the tunnel when
   you are done. The trigger limits of the webhook server still apply.
 - **Hosts.** The server accepts the tunnel host only while that tunnel is open. Requests with an
   `Origin` header (a browser page) are still refused.
 - **Policy.** The tunnel is part of the webhook server: when the organization turns off `webhooks`
-  ([disabled features](security-model.md#recursos-desligados)), there is no server and no tunnel.
+  ([disabled features](security-model.md#disabled-features)), there is no server and no tunnel.
 - **Network.** The CLI talks to `global.rel.tunnels.api.visualstudio.com`,
   `*.rel.tunnels.api.visualstudio.com`, `*.devtunnels.ms` and the login hosts
   (`login.microsoftonline.com`, `github.com`). A corporate proxy is read by the CLI from

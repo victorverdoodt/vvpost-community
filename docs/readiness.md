@@ -1,53 +1,55 @@
-# Prontidão: o que impede de rodar
+**English** · [Português](readiness.pt-BR.md)
 
-Um workspace pode parecer saudável e não conseguir rodar nada. O catálogo lê normal, os conectores
-resolvem, os endpoints aparecem na tela, e todo cenário falha minutos depois porque o segredo não
-tem valor nesta máquina, o ambiente não define uma variável da `baseUrl` ou a API local não está de
-pé. Quem descobre isso rodando os cenários perde tempo, e um agente de IA costuma ler a falha como
-defeito do código.
+# Readiness: what keeps it from running
 
-A prontidão confere isso antes, por ambiente, e devolve **todos os bloqueios de uma vez**, cada um
-com o próximo passo. A ideia veio do `check_readiness` do Auto-Ontology da NVIDIA, que separa
-"o catálogo lê" de "alguma coisa consegue rodar".
+A workspace can look healthy and still be unable to run anything. The catalog loads fine, the
+connectors resolve, the endpoints show up on screen, and every scenario fails minutes later because
+the secret has no value on this machine, the environment doesn't define a variable used in the
+`baseUrl`, or the local API isn't up. Whoever finds out by running the scenarios loses time, and an
+AI agent tends to read the failure as a bug in the code.
 
-## Como usar
+Readiness checks this up front, per environment, and returns **every blocker at once**, each with
+the next step. The idea came from `check_readiness` in NVIDIA's Auto-Ontology, which separates "the
+catalog loads" from "something can actually run".
 
-| Onde | Como |
+## How to use it
+
+| Where | How |
 | --- | --- |
-| Terminal e CI | `vvpost doctor` (`--env dev`, `--no-probe`, `--json -`). Sai com 0 quando está pronto e 2 com bloqueio. Os segredos do CI (`VVPOST_SECRET_*`, `--secrets`, `--var`) entram antes da conferência, como no `vvpost run`. |
-| Agente (MCP) | `check_readiness` (`environmentIds`, `probe`). As instruções do servidor pedem para chamar antes do primeiro `execute_dry_run` e quando um disparo falhar sem motivo claro. Fica no perfil `contrato` e no `tudo`. |
+| Terminal and CI | `vvpost doctor` (`--env dev`, `--no-probe`, `--json -`). Exits with 0 when ready and 2 when something blocks. CI secrets (`VVPOST_SECRET_*`, `--secrets`, `--var`) are loaded before the check, as in `vvpost run`. |
+| Agent (MCP) | `check_readiness` (`environmentIds`, `probe`). The server instructions ask the agent to call it before the first `execute_dry_run` and whenever a dispatch fails for no clear reason. It's in the `contrato` and `tudo` profiles. |
 
-## O que é conferido
+## What gets checked
 
-Para cada ambiente (ou "sem ambiente", quando o workspace não tem nenhum), olhando o que todo
-request de cada conector usa: `baseUrl`, `basePath`, headers e auth, com a herança aplicada.
+For each environment (or "no environment", when the workspace has none), looking at what every
+request of each connector uses: `baseUrl`, `basePath`, headers and auth, with inheritance applied.
 
-| Código | Nível | Quando |
+| Code | Level | When |
 | --- | --- | --- |
-| `missing-secret` | bloqueio | Um segredo usado pela auth, pelos headers ou pela `baseUrl` não tem valor no cofre local nem no CI. O hint traz o `vvpost secrets set`. |
-| `missing-secret` | aviso | Um segredo do ambiente sem valor que nenhum conector usa nesses campos (um cenário ou fluxo ainda pode usar). |
-| `undefined-variable` | bloqueio | O conector usa `{{VAR}}` e o ambiente não declara `VAR`. |
-| `no-base-url`, `invalid-url` | bloqueio | O conector não tem `baseUrl` com endpoints relativos, ou a URL montada (inclusive a do token ou do login) não é `http(s)`. |
-| `unreachable` | bloqueio | A origem da `baseUrl` ou da URL do token não abre conexão TCP: recusada, DNS que não resolve, rede sem rota ou sem resposta em 3 s. |
-| `connector-error` | bloqueio | O conector não resolve (pai ausente, ciclo no `extends`). |
-| `empty-catalog` | bloqueio | O projeto não tem conectores. |
-| `file-ignored` | aviso | Um arquivo ficou de fora do catálogo (o `vvpost validate` mostra o problema). |
+| `missing-secret` | blocker | A secret used by the auth, the headers or the `baseUrl` has no value in the local vault or in CI. The hint includes the `vvpost secrets set` command. |
+| `missing-secret` | warning | An environment secret with no value that no connector uses in those fields (a scenario or flow may still use it). |
+| `undefined-variable` | blocker | The connector uses `{{VAR}}` and the environment doesn't declare `VAR`. |
+| `no-base-url`, `invalid-url` | blocker | The connector has relative endpoints but no `baseUrl`, or the assembled URL (including the token or login URL) isn't `http(s)`. |
+| `unreachable` | blocker | The origin of the `baseUrl` or the token URL doesn't accept a TCP connection: refused, DNS that doesn't resolve, no route, or no answer within 3 s. |
+| `connector-error` | blocker | The connector doesn't resolve (missing parent, a cycle in `extends`). |
+| `empty-catalog` | blocker | The project has no connectors. |
+| `file-ignored` | warning | A file was left out of the catalog (`vvpost validate` shows the problem). |
 
-No MCP entram também os achados de nível `agent`, que limitam só a IA (o usuário roda normalmente):
-ambiente protegido (`protected`), ambiente fora do `--allow-env` (`not-allowed`), servidor em
-`--read-only` e conector ou fluxo esperando a revisão do usuário (`review-pending`). Cada ambiente
-traz `canExecute` e, no MCP, `agentCanExecute`.
+Over MCP, findings at the `agent` level are included too; they limit only the AI (the user runs
+normally): a protected environment (`protected`), an environment outside `--allow-env`
+(`not-allowed`), a server in `--read-only` mode, and a connector or flow awaiting the user's review
+(`review-pending`). Each environment carries `canExecute` and, over MCP, `agentCanExecute`.
 
-## O que não é conferido
+## What doesn't get checked
 
-A resposta lista em `unverified` o que a verificação não cobre, para ninguém ler "pronto" como mais do
-que é:
+The response lists in `unverified` what the check doesn't cover, so nobody reads "ready" as more
+than it is:
 
-- **A auth.** Credencial aceita e token emitido só se confirmam rodando um cenário.
-- **TLS, rota e status.** A sondagem só abre a conexão TCP e fecha: nenhum byte vai para a API, então
-  ela vale também para ambientes protegidos.
-- **Origens atrás de proxy.** Quando o cliente HTTP usa proxy para aquela origem, a conexão direta
-  não diz nada, e a origem fica com `ok: null`.
+- **Auth.** An accepted credential and an issued token are only confirmed by running a scenario.
+- **TLS, route and status.** The probe only opens the TCP connection and closes it: not a single
+  byte goes to the API, so it's safe for protected environments too.
+- **Origins behind a proxy.** When the HTTP client uses a proxy for that origin, a direct connection
+  says nothing, and the origin gets `ok: null`.
 
-Nenhum valor de segredo aparece na saída: o relatório passa pelo Secret Sanitizer, e os segredos
-aparecem só pelo nome.
+No secret value appears in the output: the report goes through the Secret Sanitizer, and secrets
+show up by name only.

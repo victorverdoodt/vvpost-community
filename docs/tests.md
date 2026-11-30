@@ -1,18 +1,20 @@
-# Cenários de teste: a matriz cenário × ambiente
+**English** · [Português](tests.pt-BR.md)
 
-![Matriz de cenários por ambiente](assets/screenshots/cenarios.png)
+# Test scenarios: the scenario × environment matrix
 
-Os cenários são testes *table-driven* de um endpoint: o endpoint define a requisição
-uma vez e cada cenário só diz o que muda (corpo, headers, query, parâmetros de rota) e o que
-espera da resposta. O módulo **Cenários de teste** (`Ctrl+5`) roda o lote em um ou mais
-ambientes e mostra a matriz, com uma linha por cenário e uma coluna por ambiente. O mesmo motor
-roda os cenários no CLI (`vvpost run`, [cli.md](cli.md)) e pelo MCP (`execute_dry_run`,
-[mcp.md](mcp.md)).
+![Scenario matrix per environment](assets/screenshots/cenarios.png)
 
-## Onde ficam
+Scenarios are *table-driven* tests for an endpoint: the endpoint defines the request once, and each
+scenario only says what changes (body, headers, query, route parameters) and what it expects from
+the response. The **Cenários de teste** (Test scenarios) module (`Ctrl+5`) runs the batch in one or
+more environments and shows the matrix, with one row per scenario and one column per environment.
+The same engine runs scenarios in the CLI (`vvpost run`, [cli.md](cli.md)) and over MCP
+(`execute_dry_run`, [mcp.md](mcp.md)).
 
-Os cenários moram no arquivo do conector, em `endpoints[].scenarios` (schema
-[`connector.json`](../packages/schemas/schemas/connector.json)), e vão para o Git junto com ele:
+## Where they live
+
+Scenarios live in the connector file, in `endpoints[].scenarios` (schema
+[`connector.json`](../packages/schemas/schemas/connector.json)), and go to Git with it:
 
 ```json
 {
@@ -50,37 +52,41 @@ Os cenários moram no arquivo do conector, em `endpoints[].scenarios` (schema
 
 ## Overrides
 
-| Campo | Efeito |
+| Field | Effect |
 | --- | --- |
-| `body` | Substitui o corpo padrão do endpoint. |
-| `headers` | Mescla com os headers herdados. `null` tira todos os herdados e a auth (o caso "sem auth"); um header com valor `null` tira só aquele. |
-| `query` | Mescla com a query do endpoint; um parâmetro `null` é removido. |
-| `pathParams` | Valores dos `{nome}` do caminho, codificados para URL (`a b` vai como `a%20b`). |
-| `rawPathParams` | Nomes de `pathParams` que vão como estão, sem codificar: `"pathParams": { "codigo": "%E0" }, "rawPathParams": ["codigo"]` manda `/pedidos/%E0` cru, para testar o 400 de um caminho malformado (sem ele, o `%` vira `%25` e o servidor recebe um texto qualquer). |
-| `config` | Só em endpoint com `plugin` (gRPC, Kafka...): mescla com `plugin.config`, campo a campo; `null` tira o campo. |
+| `body` | Replaces the endpoint's default body. |
+| `headers` | Merged with the inherited headers. `null` removes every inherited header and the auth (the "no auth" case); a header with a `null` value removes just that one. |
+| `query` | Merged with the endpoint's query; a `null` parameter is removed. |
+| `pathParams` | Values for the path's `{name}` placeholders, URL-encoded (`a b` goes as `a%20b`). |
+| `rawPathParams` | `pathParams` names that go as-is, unencoded: `"pathParams": { "codigo": "%E0" }, "rawPathParams": ["codigo"]` sends a raw `/pedidos/%E0`, to test a malformed path's 400 (without it, `%` becomes `%25` and the server gets some arbitrary text). |
+| `config` | Only on an endpoint with `plugin` (gRPC, Kafka...): merged with `plugin.config`, field by field; `null` removes the field. |
 
-Tudo aceita `{{VAR}}` do ambiente. O resto da requisição (baseUrl, headers, auth, mTLS) vem da
-herança do conector, como no Quick Request. Um endpoint com `plugin` é chamado pelo adapter do
-plugin, e as asserções leem o `data` dele como corpo ([plugins.md](plugins.md#protocolos-no-quick-request-e-nos-cenários)).
+Everything accepts `{{VAR}}` from the environment. The rest of the request (baseUrl, headers, auth,
+mTLS) comes from the connector's inheritance, as in Quick Request. An endpoint with `plugin` is
+called through the plugin's adapter, and the assertions read its `data` as the body
+([plugins.md](plugins.md#protocols-in-quick-request-and-scenarios)).
 
-## Asserções
+## Assertions
 
-Cada asserção tem `target`, `operator` e, menos em `exists`, `notExists` e `matchesExample`, `expected`.
+Each assertion has `target`, `operator` and, except for `exists`, `notExists` and `matchesExample`,
+`expected`.
 
-- **`target`**: `status`, `responseTimeMs`, `body`, `body.<caminho>` (com `[0]` para listas) ou
-  `headers.<nome>`.
+- **`target`**: `status`, `responseTimeMs`, `body`, `body.<path>` (with `[0]` for lists) or
+  `headers.<name>`.
 - **`operator`**: `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`,
-  `greaterThanOrEqual`, `contains`, `matches` (expressão regular), `exists`, `notExists` e
-  `matchesSchema` (o `expected` é um JSON Schema, com o mesmo validador do Catálogo) e
-  `matchesExample`. `matchesExample` só vale com `target` `body` e não leva `expected`: o corpo
-  segue o `schema` do [exemplo de resposta](mock.md#exemplo-conferido-pelo-schema) do mesmo status
-  da resposta. Sem exemplo com schema para aquele status, a asserção falha e diz por quê.
-- **`actual`** no resultado vem com o tipo da resposta (`500`, não `"500"`).
+  `greaterThanOrEqual`, `contains`, `matches` (regular expression), `exists`, `notExists`,
+  `matchesSchema` (`expected` is a JSON Schema, with the same validator as the Catalog) and
+  `matchesExample`. `matchesExample` only works with `target` `body` and takes no `expected`: the
+  body must follow the `schema` of the [example response](mock.md#schema-checked-examples) with the
+  same status as the response. With no example with a schema for that status, the assertion fails
+  and says why.
+- **`actual`** in the result keeps the response's type (`500`, not `"500"`).
 
-### Expectativa por ambiente
+### Per-environment expectations
 
-Uma asserção com `environments` só vale nesses ambientes; fora deles ela nem aparece no
-resultado. Assim o mesmo cenário espera 401 num ambiente e 200 em outro:
+An assertion with `environments` only applies in those environments; outside them it doesn't even
+show up in the result. That way the same scenario expects 401 in one environment and 200 in
+another:
 
 ```json
 "assertions": [
@@ -89,9 +95,9 @@ resultado. Assim o mesmo cenário espera 401 num ambiente e 200 em outro:
 ]
 ```
 
-## Cenários encadeados
+## Chained scenarios
 
-Um cenário pode depender de outros do mesmo conector e usar o que eles devolveram:
+A scenario can depend on others in the same connector and use what they returned:
 
 ```json
 {
@@ -103,50 +109,51 @@ Um cenário pode depender de outros do mesmo conector e usar o que eles devolver
 }
 ```
 
-e, no cenário `pix_ok`, `"capture": { "chargeId": "body.id" }`.
+and, in the `pix_ok` scenario, `"capture": { "chargeId": "body.id" }`.
 
-- `dependsOn` lista `<endpoint>/<cenário>`. As dependências rodam antes, no mesmo ambiente, e
-  entram no lote mesmo se o filtro não as escolheu.
-- `capture` guarda valores da resposta (`status`, `body`, `body.<caminho>` ou `headers.<nome>`)
-  com um nome. Os dependentes, diretos ou indiretos, leem com `{{$capture.<nome>}}` em qualquer
-  campo que aceite `{{VAR}}`; o valor entra como texto.
-- Se uma dependência não passa, o dependente não é enviado e sai com `DEPENDENCY_FAILED`. Um
-  ciclo, ou um cenário inexistente em `dependsOn`, é erro do lote.
+- `dependsOn` lists `<endpoint>/<scenario>`. Dependencies run first, in the same environment, and
+  join the batch even if the filter didn't pick them.
+- `capture` stores values from the response (`status`, `body`, `body.<path>` or `headers.<name>`)
+  under a name. Dependents, direct or indirect, read them with `{{$capture.<name>}}` in any field
+  that accepts `{{VAR}}`; the value comes in as text.
+- If a dependency fails, the dependent isn't sent and ends with `DEPENDENCY_FAILED`. A cycle, or a
+  nonexistent scenario in `dependsOn`, is a batch error.
 
-O editor de cenários do app edita os três (abaixo), e o arquivo e a IA pelo MCP continuam
-valendo.
+The app's scenario editor edits all three (below), and the file and the AI over MCP still work.
 
-## Gate de acesso (`requiresAuth`)
+## Access gate (`requiresAuth`)
 
-O endpoint diz se exige credencial: `"requiresAuth": true` (sem ela, a API responde 401 ou 403) ou
-`false` (é público). A importação e o `vvpost sync` preenchem pelo `security` da operação na spec
-OpenAPI ([import-export.md](import-export.md#importar-openapi-e-swagger)); num fluxo de requisição o
-campo fica na raiz do fluxo, ao lado de `scenarios`. Sem o campo, nada muda.
+The endpoint says whether it requires a credential: `"requiresAuth": true` (without one, the API
+answers 401 or 403) or `false` (it's public). Import and `vvpost sync` fill it in from the
+operation's `security` in the OpenAPI spec
+([import-export.md](import-export.md#importing-openapi-and-swagger)); in a request flow the field
+sits at the flow's root, next to `scenarios`. Without the field, nothing changes.
 
-O `vvpost run` (e a matriz do app e o `run_scenarios` do MCP) confere sozinho:
+`vvpost run` (and the app's matrix and MCP's `run_scenarios`) checks it on its own:
 
-- **Exige auth:** acrescenta ao endpoint o cenário `$sem-credencial`, que chama o endpoint sem a
-  auth do conector, sem os headers de credencial (`Authorization`, `Cookie`, `X-Api-Key`...) e sem
-  corpo, e passa com 401 ou 403. Os `{nome}` do caminho usam o valor de um cenário do endpoint
-  (fora os que vêm de `{{$capture...}}`) ou `00000000-0000-0000-0000-000000000000`, que passa
-  numa restrição de rota de texto ou de GUID. Rota com outra restrição (`{id:int}`): ponha o
-  valor num cenário.
-- **Público:** os cenários do endpoint rodam sem credencial, então um endpoint que passou a exigir
-  auth falha neles. Um header de credencial escrito no próprio cenário vai. Sem cenários, entra o
-  `$sem-credencial`, que passa com qualquer status menos 401 e 403; num login, em que 401 é a
-  resposta certa para dados inválidos, escreva o cenário.
+- **Requires auth:** adds the `$sem-credencial` ("no credential") scenario to the endpoint, which
+  calls the endpoint without the connector's auth, without credential headers (`Authorization`,
+  `Cookie`, `X-Api-Key`...) and without a body, and passes with 401 or 403. The path's `{name}`
+  placeholders use the value from one of the endpoint's scenarios (except those coming from
+  `{{$capture...}}`) or `00000000-0000-0000-0000-000000000000`, which passes a text or GUID route
+  constraint. For a route with another constraint (`{id:int}`), put the value in a scenario.
+- **Public:** the endpoint's scenarios run without a credential, so an endpoint that started
+  requiring auth fails them. A credential header written in the scenario itself is still sent.
+  With no scenarios, `$sem-credencial` comes in, passing with any status except 401 and 403; for a
+  login, where 401 is the right answer for invalid data, write the scenario.
 
-Com um filtro de cenários (`--scenario`, `scenarioIds`), o `$sem-credencial` só roda se for pedido
-pelo nome. Ele não fica no arquivo, e a regra de lint `endpoint-requires-auth` (info) aponta os
-endpoints que ainda não dizem se exigem auth.
+With a scenario filter (`--scenario`, `scenarioIds`), `$sem-credencial` only runs if requested by
+name. It isn't stored in the file, and the `endpoint-requires-auth` lint rule (info) points out the
+endpoints that don't yet say whether they require auth.
 
-No Quick Request, o endpoint público também vai sem credencial, a não ser que a aba peça a auth
-([quick-request.md](quick-request.md#conectores-no-quick-request-headless-auth-binding)).
+In Quick Request, a public endpoint also goes without a credential, unless the tab asks for the
+auth ([quick-request.md](quick-request.md#connectors-in-quick-request-headless-auth-binding)).
 
-## Execução orientada a dados
+## Data-driven runs
 
-Um arquivo de dados faz o lote inteiro rodar uma vez por linha, em cada ambiente marcado. Serve CSV com cabeçalho (vírgula, ponto e vírgula ou tab, aspas
-no padrão RFC 4180) ou JSON com uma lista de objetos, até 5.000 linhas.
+A data file makes the whole batch run once per row, in each selected environment. It accepts CSV
+with a header (comma, semicolon or tab, RFC 4180 quoting) or JSON with a list of objects, up to
+5,000 rows.
 
 ```csv
 valor,status
@@ -154,89 +161,96 @@ valor,status
 -5,400
 ```
 
-- Cada coluna vira variável da iteração: `{{valor}}` e `{{$data.valor}}`, por cima das variáveis
-  do ambiente (uma coluna `BASE_URL` troca a URL só naquela linha). `{{$iteration}}` é o número
-  da linha, a partir de 1.
-- O `expected` de uma asserção também lê a linha: `"expected": "{{status}}"` sozinho vira o valor
-  com o tipo do JSON (`400` é número, `true` é booleano); no meio de um texto, entra como texto.
-- `dependsOn` e `capture` ficam dentro da iteração: a dependência roda na mesma linha, e o que ela
-  capturou não passa para a linha seguinte.
-- No app, **Arquivo de dados…**, ao lado dos ambientes, escolhe o arquivo. A célula da matriz
-  mostra quantas iterações passaram (`2/3`) e o detalhe tem os botões das iterações (`#1`, `#2`…)
-  para ver cada uma. O **x** volta a rodar sem o arquivo. **Rodar no runner** fica desligado
-  com um arquivo de dados.
-- No CLI, `vvpost run --data casos.csv` (ou `.json`). O texto e o JUnit marcam a iteração
-  (`#2`), e o JSON traz `iteration` em cada resultado e `data` no lote
-  ([cli.md](cli.md#opções-de-run)).
+- Each column becomes an iteration variable: `{{valor}}` and `{{$data.valor}}`, on top of the
+  environment's variables (a `BASE_URL` column changes the URL just for that row).
+  `{{$iteration}}` is the row number, starting at 1.
+- An assertion's `expected` reads the row too: `"expected": "{{status}}"` on its own becomes the
+  value with its JSON type (`400` is a number, `true` is a boolean); inside a text, it comes in as
+  text.
+- `dependsOn` and `capture` stay inside the iteration: the dependency runs on the same row, and what
+  it captured doesn't carry over to the next row.
+- In the app, **Arquivo de dados…** (Data file…), next to the environments, picks the file. The
+  matrix cell shows how many iterations passed (`2/3`), and the detail has iteration buttons (`#1`,
+  `#2`…) to see each one. The **x** goes back to running without the file. **Rodar no runner** (Run
+  on the runner) is disabled with a data file.
+- In the CLI, `vvpost run --data casos.csv` (or `.json`). Text and JUnit mark the iteration (`#2`),
+  and JSON carries `iteration` on each result and `data` on the batch
+  ([cli.md](cli.md#run-options)).
 
-## Fluxos na matriz
+## Flows in the matrix
 
-Um fluxo de vários nós ([flows.md](flows.md)) também é um teste: ele roda inteiro, e o que confere
-são os nós `condition` com `failWhenFalse` (asserções) e o `poll` das requisições, que falha com
-`POLL_TIMEOUT` quando a condição não vale a tempo. Um fluxo como "solicitar o desconto e acompanhar o
-status até sair de Em andamento" é um fluxo, não um cenário.
+A multi-node flow ([flows.md](flows.md)) is also a test: it runs in full, and what it checks are the
+`condition` nodes with `failWhenFalse` (assertions) and the requests' `poll`, which fails with
+`POLL_TIMEOUT` when the condition doesn't hold in time. Something like "request the discount and
+track the status until it leaves In progress" is a flow, not a scenario.
 
-Na lista de endpoints do módulo, os fluxos comuns que usam o conector (um nó de requisição dele ou o
-`extends`) vêm junto, com a marca **FLUXO** no lugar do método. Um fluxo que usa três conectores
-aparece nos três; fluxos-base e fluxos de requisição não entram, porque já são o conector e os
-endpoints. Na matriz, os fluxos ficam no grupo **Fluxos**, uma linha por fluxo e uma coluna por
-ambiente, com o que cada um confere na coluna de asserções:
+In the module's endpoint list, the regular flows that use the connector (one of its request nodes
+or `extends`) come along, with a **FLUXO** (FLOW) badge in place of the method. A flow that uses
+three connectors appears under all three; base flows and request flows aren't included, because
+they already are the connector and the endpoints. In the matrix, flows sit in the **Fluxos** (Flows)
+group, one row per flow and one column per environment, with what each one checks in the assertions
+column:
 
-- **Rodar** executa os cenários e os fluxos marcados (`Rodar 2 cenários e 2 fluxos`). Cada fluxo
-  roda uma vez por ambiente pelo mesmo motor do Flow Studio e do `vvpost run --flow`, até
-  **Fluxos em paralelo** ao mesmo tempo (padrão 4, de 1 a 16, lembrado na máquina; no CLI,
-  `--concurrency`). Fluxo com nó webhook roda sozinho no fim. **Cancelar** para todos.
-  O arquivo de dados não muda os fluxos, como no CLI. **Rodar no runner** leva os cenários e os
-  fluxos da tela (`--connector` e `--flow` no runner), e o relatório preenche as células dos dois.
-- Um fluxo com casos ([flows.md](flows.md#casos-do-fluxo)) tem uma linha por caso (`Desconto ·
-  Sem saldo`), com as asserções e o erro esperado do caso na coluna de asserções; o inspector mostra
-  as variáveis do caso e, na execução, o nó do erro esperado como **esperado** e o que o caso
-  conferiu e não valeu.
-- A célula diz **passou** (com a duração), **falhou** (o nome do nó: asserção, polling esgotado ou
-  status HTTP de erro) ou o tipo do erro (`rede`, `config`), com as mesmas cores dos cenários.
-- Clicar no fluxo ou numa célula mostra no inspector o arquivo, o que ele confere, o resultado em
-  cada ambiente e, na execução escolhida, o nó que falhou em destaque e cada nó com status,
-  requisição, status HTTP e as tentativas do polling. **Abrir no Flow Studio** abre o fluxo no canvas.
-- **Só falhas** mantém os fluxos que não passaram em algum ambiente.
+- **Rodar** (Run) executes the selected scenarios and flows (`Rodar 2 cenários e 2 fluxos`, "Run 2
+  scenarios and 2 flows"). Each flow runs once per environment on the same engine as
+  Flow Studio and `vvpost run --flow`, with up to **Fluxos em paralelo** (Flows in parallel) at the same time
+  (default 4, from 1 to 16, remembered on the machine; in the CLI, `--concurrency`). A flow with a webhook
+  node runs alone at the end. **Cancelar** (Cancel) stops them all. The data file doesn't change flows, as in the CLI. **Rodar no
+  runner** takes the scenarios and flows on screen (`--connector` and `--flow` on the runner), and
+  the report fills in the cells for both.
+- A flow with cases ([flows.md](flows.md#flow-cases)) has one row per case (`Desconto ·
+  Sem saldo`), with the case's assertions and expected error in the assertions column; the inspector shows
+  the case's variables and, after a run, the node with the expected error as **esperado** (expected) and what the case
+  checked that didn't hold.
+- The cell says **passou** (passed, with the duration), **falhou** (failed: the node's name, an
+  assertion, exhausted polling or an HTTP error status) or the error type (`rede`, network;
+  `config`), with the same colors as scenarios.
+- Clicking the flow or a cell shows in the inspector the file, what it checks, the result in each
+  environment and, for the chosen run, the failed node highlighted and every node with its status,
+  request, HTTP status and polling attempts. **Abrir no Flow Studio** (Open in Flow Studio) opens the
+  flow on the canvas.
+- **Só falhas** (Failures only) keeps the flows that didn't pass in some environment.
 
-## No app
+## In the app
 
-- **Rodar N cenários** executa os cenários marcados em todos os ambientes marcados, 4 requisições por vez,
-  pelo mesmo dispatcher e pela mesma auth do Quick Request (o token em cache é dividido).
-  `Ctrl+Enter` roda e `Esc` cancela. Cada linha tem uma caixa para entrar ou sair do lote, cada
-  endpoint marca os dele e a do cabeçalho marca ou desmarca todos. **Rodar no runner** manda o
-  lote inteiro, então fica desligado com algum cenário ou fluxo desmarcado.
-- Clicar num cenário mostra no inspector o que ele manda e confere, mesmo antes de rodar: o
-  endpoint, os overrides, as asserções e o resultado em cada ambiente, que abre o detalhe da
-  célula. Dali dá para **Rodar este cenário**, **Editar cenário** e **Abrir endpoint**.
-- Cada célula abre o detalhe. A primeira asserção que falhou vem em destaque, com esperado e
-  recebido lado a lado; as outras ficam em **Ver todas as N asserções**. O detalhe tem **Abrir
-  endpoint** (no Catálogo), **Abrir no Quick Request**, **Inspecionar resposta** e **Editar
-  cenário**.
-- O tipo de falha muda a aparência da célula e vem no detalhe: **falha de asserção** (vermelho
-  cheio, com quantas falharam), **falha de transporte** (rede, timeout, TLS: vermelho tracejado,
-  `rede`), **erro de configuração** (segredo sem valor, conector, auth, dependência: amarelo,
-  `config`) e **bloqueio de política** (azul, `política`). O Histórico usa as mesmas cores.
-- Pelo botão direito numa célula dá para executar de novo só ela, copiar as asserções que falharam ou
-  abrir o cenário no Quick Request
-  (`Ctrl+Shift+Enter`) com a URL montada, os headers e o corpo do cenário, no mesmo conector e
-  ambiente.
-- **Editar cenários**, o lápis de cada linha e o **+** de cada endpoint abrem o editor de
-  overrides (corpo, headers com "remover herdado", sem headers herdados, query e parâmetros de
-  rota), de encadeamento e de asserções, que grava o arquivo do conector. Em **Encadeamento**,
-  **Depende de** lista os outros cenários do conector e **Captura** guarda valores da resposta
-  com um nome (a origem é conferida antes de salvar); trocar o id de um cenário atualiza o
-  `dependsOn` de quem dependia dele. Abaixo de cada asserção, os ambientes do workspace: nenhum
-  marcado vale em todos, e marcar alguns grava `environments`. No Quick Request, o menu da requisição
-  tem **Gerar cenário de teste a partir da request**: o que difere do endpoint vira override.
-- O botão direito num endpoint ou cenário também gera a documentação daquele nível
-  ([catalog.md](catalog.md#documentação-rica)).
-- Cada lote vai para o **Histórico** (`Ctrl+9`) com as requisições de cada cenário, no nível
-  configurado ([quick-request.md](quick-request.md#histórico)).
-- Com o módulo Enterprise e um Control Plane configurado, **Rodar no runner** manda o workspace
-  sem segredos para um runner da organização, com os cenários e os fluxos que estão na tela,
-  mostra a saída ao vivo e preenche a mesma matriz
-  ([cli.md](cli.md#execução-remota)). Antes de enviar, uma confirmação mostra o destino (o
-  Control Plane e o projeto), a pasta com o número de arquivos e o tamanho, os ambientes com os
-  nomes dos segredos que o runner vai resolver, os conectores e o escopo. Os valores do vault
-  local não aparecem nem saem da máquina, e cancelar não envia nada.
+- **Rodar N cenários** (Run N scenarios) executes the selected scenarios in every selected
+  environment, 4 requests at a time, through the same dispatcher and the same auth as Quick
+  Request (the cached token is shared). `Ctrl+Enter` runs and `Esc` cancels. Each row has a checkbox
+  to add or remove it from the batch, each endpoint checks its own, and the header's checks or
+  unchecks all of them. **Rodar no runner** sends the whole batch, so it's disabled when any
+  scenario or flow is unchecked.
+- Clicking a scenario shows in the inspector what it sends and checks, even before running: the
+  endpoint, the overrides, the assertions and the result in each environment, which opens the
+  cell's detail. From there you can **Rodar este cenário** (Run this scenario), **Editar cenário**
+  (Edit scenario) and **Abrir endpoint** (Open endpoint).
+- Each cell opens the detail. The first failed assertion is highlighted, with expected and actual
+  side by side; the others are under **Ver todas as N asserções** (See all N assertions). The
+  detail has **Abrir endpoint** (in the Catalog), **Abrir no Quick Request**, **Inspecionar
+  resposta** (Inspect response) and **Editar cenário**.
+- The failure type changes the cell's look and shows in the detail: **assertion failure** (solid
+  red, with how many failed), **transport failure** (network, timeout, TLS: dashed red, `rede`),
+  **configuration error** (secret with no value, connector, auth, dependency: yellow, `config`) and
+  **policy block** (blue, `política`). History uses the same colors.
+- Right-clicking a cell lets you run just that cell again, copy the failed assertions, or open the
+  scenario in Quick Request (`Ctrl+Shift+Enter`) with the assembled URL, headers and body of the
+  scenario, in the same connector and environment.
+- **Editar cenários** (Edit scenarios), the pencil on each row and the **+** on each endpoint open
+  the editor for overrides (body, headers with "remove inherited", no inherited headers, query and
+  route parameters), chaining and assertions, which writes the connector file. In **Encadeamento**
+  (Chaining), **Depende de** (Depends on) lists the connector's other scenarios and **Captura**
+  (Capture) stores response values under a name (the source is checked before saving); changing a
+  scenario's id updates the `dependsOn` of whatever depended on it. Below each assertion, the
+  workspace's environments: none checked means all, and checking some writes `environments`. In
+  Quick Request, the request menu has **Gerar cenário de teste a partir da request** (Generate a
+  test scenario from the request): whatever differs from the endpoint becomes an override.
+- Right-clicking an endpoint or scenario also generates the documentation for that level
+  ([catalog.md](catalog.md#rich-documentation)).
+- Each batch goes to **Histórico** (History, `Ctrl+9`) with each scenario's requests, at the
+  configured level ([quick-request.md](quick-request.md#history)).
+- With the Enterprise module and a configured Control Plane, **Rodar no runner** sends the workspace
+  without secrets to an organization runner, with the scenarios and flows on screen, shows the
+  output live and fills in the same matrix ([cli.md](cli.md#remote-execution)). Before sending, a
+  confirmation shows the destination (the Control Plane and the project), the folder with its file
+  count and size, the environments with the names of the secrets the runner will resolve, the
+  connectors and the scope. Local vault values aren't shown and never leave the machine, and
+  cancelling sends nothing.

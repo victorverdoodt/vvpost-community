@@ -1,227 +1,239 @@
-# Interface: navegação, atalhos, menus e conta
+**English** · [Português](interface.pt-BR.md)
 
-Como o app se organiza e como chegar a cada coisa pelo mouse e pelo teclado. Os componentes
-visuais ficam em `src/renderer/src/design-system` ([desenvolvimento](development.md)).
+# Interface: navigation, shortcuts, menus and account
+
+How the app is organized and how to reach everything with the mouse and the keyboard. The visual
+components live in `src/renderer/src/design-system` ([development](development.md)).
+
+The interface is currently in Portuguese. Labels are quoted as they appear on screen, with an
+English translation alongside.
 
 ## Shell
 
-![Workspace com o explorador, a barra de abas e um .md lado a lado](assets/screenshots/workspace.png)
+![Workspace with the explorer, the tab bar and a .md side by side](assets/screenshots/workspace.png)
 
-- **Barra superior**: o workspace aberto (**Abrir workspace** sem pasta; com pasta, clique no
-  nome para trocar), atalhos rápidos para os módulos, a Command Palette (`Ctrl+K`) e o menu da
-  conta, no canto direito. A barra é a própria barra de título da janela: arraste por ela.
-- **Sidebar**: o botão do **Explorador** e os módulos agrupados por intenção. Ela expande para
-  mostrar os rótulos, e a escolha fica lembrada.
-- **Explorador** (`Ctrl+Shift+E`): a árvore do projeto, com conectores (e os endpoints e cenários
-  de cada um), fluxos, ambientes, documentos `.md`, diagramas `.mmd` e os tokens da marca (`brand/*.tokens.json`), um filtro e o botão **Novo**.
-  Cada item abre numa aba. Abre sozinho em janela larga; em 150% fica fechado até você abrir, e a
-  escolha fica lembrada.
-- **Abas do workspace**: uma barra só para tudo o que está aberto, como num editor de código. O
-  editor de cada aba muda pelo tipo do arquivo (tabela abaixo). Os módulos de ferramenta (Catálogo,
-  Histórico, Git, Secrets, Extensions...) também abrem como uma aba. `Ctrl+PageDown` e
-  `Ctrl+PageUp` passam de aba, `Ctrl+W` fecha (pergunta antes se há mudança não salva) e o botão do
-  meio do mouse fecha a aba sob o cursor.
-- **Status bar**: o motor de requisições, a pasta do workspace, o servidor de webhooks (liga,
-  desliga e mostra quantos eventos chegaram, [webhooks.md](webhooks.md)), o servidor MCP (liga, desliga e
-  **Copiar URL**, [mcp.md](mcp.md#pela-barra-de-status-do-app)), o Secret Engine (com o seletor
-  Mock/Proxy quando há módulo Enterprise, [secret-engine.md](secret-engine.md)), a memória em
-  uso (amarela acima de 180 MB) e os **Primeiros passos**.
+- **Top bar**: the open workspace (**Abrir workspace**, Open workspace, when there's no folder; with
+  a folder, click its name to switch), quick shortcuts to the modules, the Command Palette
+  (`Ctrl+K`) and the account menu, on the right. The bar is the window's title bar itself: drag it
+  to move the window.
+- **Sidebar**: the **Explorador** (Explorer) button and the modules grouped by intent. It expands to
+  show labels, and the choice is remembered.
+- **Explorer** (`Ctrl+Shift+E`): the project tree, with connectors (and each one's endpoints and
+  scenarios), flows, environments, `.md` documents, `.mmd` diagrams and brand tokens
+  (`brand/*.tokens.json`), a filter and the **Novo** (New) button. Each item opens in a tab. It opens
+  on its own in a wide window; at 150% it stays closed until you open it, and the choice is
+  remembered.
+- **Workspace tabs**: a single bar for everything that's open, as in a code editor. Each tab's
+  editor depends on the file type (table below). The tool modules (Catalog, History, Git, Secrets,
+  Extensions...) also open as tabs. `Ctrl+PageDown` and `Ctrl+PageUp` move between tabs, `Ctrl+W`
+  closes one (asking first if there are unsaved changes) and the middle mouse button closes the tab
+  under the cursor.
+- **Status bar**: the request engine, the workspace folder, the webhook server (turns it on and off
+  and shows how many events arrived, [webhooks.md](webhooks.md)), the MCP server (on, off and
+  **Copiar URL**, Copy URL, [mcp.md](mcp.md#from-the-apps-status-bar)), the Secret Engine (with the
+  Mock/Proxy picker when the Enterprise module is present, [secret-engine.md](secret-engine.md)),
+  memory in use (yellow above 180 MB) and **Primeiros passos** (First steps).
 
-O ambiente escolhido num módulo vale para todos.
+The environment chosen in one module applies to all of them.
 
-### Tamanho e posição dos painéis
+### Panel size and position
 
-Como no VS Code, toda borda entre painéis arrasta: a do explorador, a do inspector, a divisão
-entre a edição e a resposta do Quick Request, a lista ao lado do canvas do Flow Studio, as listas
-de Tests, Catálogo, Git, Histórico e Webhooks, o sumário da Documentação, o schema do GraphQL e a
-divisão entre o texto e a prévia dos documentos. Com o foco na borda, as setas ajustam (`Shift`
-dá passos maiores), e `Home` e `End` vão ao mínimo e ao máximo; duplo clique volta ao tamanho
-padrão. Arrastar a borda do explorador, do inspector, da lista de endpoints do Flow Studio ou da
-edição do Quick Request até quase zero recolhe o painel.
+As in VS Code, every border between panels can be dragged: the explorer's, the inspector's, the
+split between editing and the response in Quick Request, the list next to the Flow Studio canvas,
+the lists in Tests, Catalog, Git, History and Webhooks, the Documentation outline, the GraphQL
+schema and the split between text and preview in documents. With focus on the border, the arrow
+keys adjust it (`Shift` takes bigger steps), and `Home` and `End` go to the minimum and maximum;
+double-clicking returns to the default size. Dragging the border of the explorer, the inspector,
+the Flow Studio endpoint list or the Quick Request editor to nearly zero collapses the panel.
 
-Os painéis também mudam de lugar, como as views do VS Code: arraste pelo grip (⠿) do cabeçalho e
-solte onde o destaque mostrar. O terço de cima ou de baixo da área leva o painel para cima ou para
-baixo; no resto, a metade esquerda ou direita escolhe o lado. `Esc` cancela o arraste.
+Panels can also move, like VS Code's views: drag by the grip (⠿) in the header and drop where the
+highlight shows. The top or bottom third of the area moves the panel up or down; elsewhere, the
+left or right half picks the side. `Esc` cancels the drag.
 
-| Painel | Lugares | Onde arrastar |
+| Panel | Positions | Where to drag |
 | --- | --- | --- |
-| Explorador | à esquerda, à direita ou embaixo das abas (como o painel do VS Code) | o grip ao lado de "Explorador" |
-| Inspector de cada módulo | à direita, à esquerda ou embaixo do conteúdo do módulo; cada módulo lembra o seu | o grip ao lado do título |
-| Edição da requisição (Quick Request) | em cima da resposta, ou ao lado dela, à esquerda ou à direita | o grip ao lado das abas Params, Headers... |
-| Lista lateral do módulo (hierarquia do Catálogo, endpoints de Tests e do Flow Studio, mudanças do Git, sumário da Documentação) | à esquerda ou à direita do conteúdo; cada lista lembra o seu lado | o grip ao lado do título da lista |
+| Explorer | left, right or below the tabs (like VS Code's panel) | the grip next to "Explorador" |
+| Each module's inspector | right, left or below the module's content; each module remembers its own | the grip next to the title |
+| Request editing (Quick Request) | above the response, or beside it, on the left or right | the grip next to the Params, Headers... tabs |
+| The module's side list (Catalog hierarchy, Tests and Flow Studio endpoints, Git changes, Documentation outline) | left or right of the content; each list remembers its side | the grip next to the list's title |
 
-O inspector do Catálogo, de Tests e do Flow Studio também entra como aba na lista lateral do
-módulo, como duas views num mesmo container do VS Code: arraste o grip do inspector para cima da
-lista (o destaque cobre a lista inteira) e as abas **Conectores \| Inspector** (ou **Endpoints \|
-Inspector**) dividem o mesmo lugar. A seleção e o estado do inspector ficam; só o lugar muda.
-**Separar o inspector**, no menu de mover da lista, devolve o inspector ao lado escolhido.
+The Catalog, Tests and Flow Studio inspector can also become a tab in the module's side list, like
+two views in the same VS Code container: drag the inspector's grip onto the list (the highlight
+covers the whole list) and the **Conectores \| Inspector** (or **Endpoints \| Inspector**) tabs
+share the same spot. The inspector's selection and state stay; only its place changes. **Separar o
+inspector** (Detach the inspector), in the list's move menu, puts the inspector back on the chosen
+side.
 
-Pelo teclado, o menu do cabeçalho (`Shift+F10`), o botão de mover do inspector e da edição e a
-Command Palette (**Mover o explorador para baixo**, **Mover o inspector para a esquerda**, **Mover
-a edição da requisição para a direita**, **Mover a lista lateral para a direita**, **Juntar o
-inspector à lista lateral (como aba)**...) fazem o mesmo. Na paleta, só o painel do módulo à
-mostra se move.
+From the keyboard, the header menu (`Shift+F10`), the move button on the inspector and the editor,
+and the Command Palette (**Mover o explorador para baixo**, "Move the explorer down"; **Mover o
+inspector para a esquerda**, "Move the inspector to the left"; **Mover a edição da requisição para
+a direita**, "Move request editing to the right"; **Mover a lista lateral para a direita**, "Move
+the side list to the right"; **Juntar o inspector à lista lateral (como aba)**, "Join the inspector
+to the side list (as a tab)"...) do the same. In the palette, only the visible module's panel moves.
 
-Tamanhos, painéis recolhidos e posições ficam lembrados por workspace (e por projeto, num
-workspace com projetos), fora do repositório. Um workspace aberto pela primeira vez começa com o
-último layout usado. **Restaurar o layout dos painéis**, na paleta, volta tudo ao padrão no
-workspace aberto.
+Sizes, collapsed panels and positions are remembered per workspace (and per project, in a
+workspace with projects), outside the repository. A workspace opened for the first time starts
+with the last layout used. **Restaurar o layout dos painéis** (Restore panel layout), in the
+palette, puts everything back to the default in the open workspace.
 
-Um arranjo que vale guardar ganha nome: **Salvar o layout como…** grava tamanhos, lados, painéis
-recolhidos e abas do workspace aberto com o nome escolhido (até 60 caracteres), e **Usar o layout
-<nome>** aplica de novo em qualquer workspace. **Apagar o layout <nome>** tira da paleta. Os
-layouts com nome ficam nas preferências do app, fora dos repositórios.
+An arrangement worth keeping gets a name: **Salvar o layout como…** (Save layout as…) stores the
+sizes, sides, collapsed panels and tabs of the open workspace under the chosen name (up to 60
+characters), and **Usar o layout <nome>** (Use layout <name>) applies it again in any workspace.
+**Apagar o layout <nome>** (Delete layout <name>) removes it from the palette. Named layouts live in
+the app's preferences, outside repositories.
 
-| Arquivo ou item | Editor da aba |
+| File or item | Tab editor |
 | --- | --- |
-| Requisição (Quick Request) | O cliente HTTP, com a herança do conector. Uma requisição nova é uma aba ainda sem arquivo; `Ctrl+S` grava como fluxo |
-| Fluxo (`*.flow.vvpost.json`) | O canvas do Flow Studio. Um fluxo que termina num nó de requisição abre na visão **Simples** (o Quick Request, com os nós de antes rodando em segundo plano); **Simples \| Canvas** troca a visão ([quick-request.md](quick-request.md#requisição-e-fluxo-o-mesmo-documento)) |
-| Conector (`*.connector.vvpost.json`) | O editor do conector: URL base, auth, headers, mTLS, scripts e endpoints |
-| Endpoint | A documentação viva do endpoint, com **Testar**, **Schema do corpo**, **Novo cenário**, **Rodar cenários** e o conector |
-| Cenário de teste | O editor de cenários, com as asserções por ambiente |
-| Documento (`.md`) | Seletor **Prévia viva \| Raw \| Lado a lado** no canto direito do cabeçalho: a prévia monta as diretivas `{{> ...}}` e os diagramas com o projeto de agora, e o Raw é o editor com autocomplete das diretivas. `Ctrl+S` salva; o documento do projeto também abre no **Editor com PDF** ([documentation.md](documentation.md)) |
-| Diagrama (`.mmd`) | O editor Mermaid ao vivo, com blocos e ícones |
-| Tokens da marca (`brand/*.tokens.json`) | Os tokens por grupo com a amostra da cor, o modo, o contraste e o código conferido sob pedido; a visão **JSON** edita o arquivo ([brand.md](brand.md#no-app)) |
-| Ambiente (`*.env.json`) | Abre no módulo Secrets, no ambiente escolhido |
+| Request (Quick Request) | The HTTP client, with the connector's inheritance. A new request is a tab with no file yet; `Ctrl+S` saves it as a flow |
+| Flow (`*.flow.vvpost.json`) | The Flow Studio canvas. A flow ending in a request node opens in the **Simples** (Simple) view (Quick Request, with the preceding nodes running in the background); **Simples \| Canvas** switches the view ([quick-request.md](quick-request.md#request-and-flow-the-same-document)) |
+| Connector (`*.connector.vvpost.json`) | The connector editor: base URL, auth, headers, mTLS, scripts and endpoints |
+| Endpoint | The endpoint's living documentation, with **Testar** (Try it), **Schema do corpo** (Body schema), **Novo cenário** (New scenario), **Rodar cenários** (Run scenarios) and the connector |
+| Test scenario | The scenario editor, with per-environment assertions |
+| Document (`.md`) | A **Prévia viva \| Raw \| Lado a lado** (Live preview \| Raw \| Side by side) picker on the right of the header: the preview renders the `{{> ...}}` directives and diagrams with the project as it is now, and Raw is the editor with directive autocomplete. `Ctrl+S` saves; the project document also opens in the **Editor com PDF** (Editor with PDF) ([documentation.md](documentation.md)) |
+| Diagram (`.mmd`) | The live Mermaid editor, with blocks and icons |
+| Brand tokens (`brand/*.tokens.json`) | The tokens by group with the color swatch, the mode, contrast and on-demand code checking; the **JSON** view edits the file ([brand.md](brand.md#in-the-app)) |
+| Environment (`*.env.json`) | Opens in the Secrets module, on the chosen environment |
 
-**Novo** (`Ctrl+Shift+N`, o `+` da barra de abas ou o botão do explorador) abre um modal para
-escolher o que criar: requisição, fluxo, conector, endpoint, cenário de teste, ambiente, documento,
-diagrama ou um projeto a partir de um modelo. O que precisa de nome (fluxo, documento) ou de um
-conector (endpoint, cenário) pergunta ali mesmo; o resto abre direto na aba do editor.
+**Novo** (New: `Ctrl+Shift+N`, the `+` on the tab bar or the explorer's button) opens a dialog to
+choose what to create: request, flow, connector, endpoint, test scenario, environment, document,
+diagram or a project from a template. Whatever needs a name (flow, document) or a connector
+(endpoint, scenario) asks right there; the rest opens straight into the editor tab.
 
-![Modal Novo](assets/screenshots/novo.png)
+![The New dialog](assets/screenshots/novo.png)
 
-Cada tipo de item tem um ícone só, o mesmo na sidebar, no explorador, nas abas, no modal **Novo**,
-na paleta e nos botões: raio para requisição, grafo de nós para fluxo, rede para conector, rota
-para endpoint, frasco para cenário, chave para ambiente e Secrets, livro aberto para documento e
-documentação, e formas para diagrama. O grafo de nós aparece só onde algo abre ou roda um fluxo.
+Each item type has a single icon, the same in the sidebar, the explorer, tabs, the **Novo** dialog,
+the palette and buttons: a lightning bolt for requests, a node graph for flows, a network for
+connectors, a route for endpoints, a flask for scenarios, a key for environments and Secrets, an
+open book for documents and documentation, and shapes for diagrams. The node graph only appears
+where something opens or runs a flow.
 
-| Grupo | Módulo | Atalho |
+| Group | Module | Shortcut |
 | --- | --- | --- |
-| Trabalho | Quick Request ([guia](quick-request.md)) | `Ctrl+1` |
-| Trabalho | Flow Studio ([guia](flows.md)) | `Ctrl+2` |
-| Trabalho | Catálogo ([guia](catalog.md)) | `Ctrl+3` |
-| Trabalho | Cenários de teste ([guia](tests.md)) | `Ctrl+5` |
-| Trabalho | Histórico ([guia](quick-request.md#histórico)) | `Ctrl+9` |
-| Projeto | Secrets | `Ctrl+4` |
-| Projeto | Git Workspace ([guia](git-workspace.md)) | `Ctrl+6` |
-| Projeto | Documentação ([guia](catalog.md)) | sidebar e paleta |
-| Projeto | Importar e exportar ([guia](import-export.md)) | `Ctrl+8` |
-| Integrações | MCP & IA ([guia](mcp.md#módulo-mcp--ia)) | sidebar e paleta |
-| Integrações | Extensions Hub ([guia](plugins.md)) | `Ctrl+7` |
-| Integrações | Webhooks ([guia](webhooks.md)) | `Ctrl+0` |
-| Integrações | Configurações | sidebar e paleta |
+| Work | Quick Request ([guide](quick-request.md)) | `Ctrl+1` |
+| Work | Flow Studio ([guide](flows.md)) | `Ctrl+2` |
+| Work | Catálogo, Catalog ([guide](catalog.md)) | `Ctrl+3` |
+| Work | Cenários de teste, Test scenarios ([guide](tests.md)) | `Ctrl+5` |
+| Work | Histórico, History ([guide](quick-request.md#history)) | `Ctrl+9` |
+| Project | Secrets | `Ctrl+4` |
+| Project | Git Workspace ([guide](git-workspace.md)) | `Ctrl+6` |
+| Project | Documentação, Documentation ([guide](catalog.md)) | sidebar and palette |
+| Project | Importar e exportar, Import and export ([guide](import-export.md)) | `Ctrl+8` |
+| Integrations | MCP & IA ([guide](mcp.md#the-mcp--ia-module)) | sidebar and palette |
+| Integrations | Extensions Hub ([guide](plugins.md)) | `Ctrl+7` |
+| Integrations | Webhooks ([guide](webhooks.md)) | `Ctrl+0` |
+| Integrations | Configurações, Settings | sidebar and palette |
 
-O dígito de cada módulo é fixo, independente da ordem na sidebar. Os dez dígitos já têm dono, então
-Documentação, MCP & IA e Configurações abrem pela sidebar e pela paleta. Em janela baixa (zoom de
-150%) a lista de módulos rola, e a paleta e o botão de recolher ficam sempre visíveis.
+Each module's digit is fixed, regardless of its order in the sidebar. All ten digits are taken, so
+Documentation, MCP & IA and Settings open from the sidebar and the palette. In a short window (150%
+zoom) the module list scrolls, and the palette and the collapse button stay visible.
 
-- **Documentação**: escolha o conector e, se quiser, um endpoint; a mesma visualização do menu
-  "Gerar documentação", com diagramas e exportação em PDF e `.md`, fica fixa no módulo.
-- **MCP & IA**: liga e desliga o servidor MCP, copia a URL, mostra a configuração pronta para
-  Claude Code, Cursor e GitHub Copilot, as ferramentas do servidor e as edições de IA à espera de
-  revisão.
-- **Configurações**: conta e perfil (nome, entrar e sair), os serviços locais (Secret Engine, MCP,
-  webhooks), a sidebar expandida ou recolhida, a tabela de atalhos dos módulos e o estado do teste
-  com usuários. No macOS, `⌘` no lugar de
-`Ctrl` em todos os atalhos desta página.
+- **Documentação** (Documentation): pick the connector and, optionally, an endpoint; the same view
+  as the "Gerar documentação" (Generate documentation) menu, with diagrams and PDF and `.md` export,
+  stays pinned in the module.
+- **MCP & IA**: turns the MCP server on and off, copies the URL, shows ready-made configuration for
+  Claude Code, Cursor and GitHub Copilot, the server's tools and AI edits awaiting review.
+- **Configurações** (Settings): account and profile (name, sign in and out), local services (Secret
+  Engine, MCP, webhooks), expanded or collapsed sidebar, the module shortcut table and the
+  user-testing status. On macOS, `⌘` replaces `Ctrl` in every shortcut on this page.
 
-## Command Palette e busca
+## Command Palette and search
 
-`Ctrl+K` abre a paleta: abrir módulos, nova requisição, ir para a URL, trocar a pasta do
-workspace, gerar a documentação do projeto, mostrar os primeiros passos, ligar e desligar o mock
-de Secret Managers, o servidor MCP e o de webhooks, e as ações do módulo ativo (as mesmas dos menus de
-contexto). Ela entende sinônimos ("rodar teste", "executar cenário", "testar endpoint") e mostra
-o atalho de cada comando; nada roda só por receber foco.
+`Ctrl+K` opens the palette: open modules, new request, go to URL, switch the workspace folder,
+generate the project documentation, show the first steps, turn the Secret Manager mock, the MCP
+server and the webhook server on and off, and the active module's actions (the same as in the
+context menus). It understands synonyms ("rodar teste", "executar cenário", "testar endpoint") and
+shows each command's shortcut; nothing runs just by getting focus.
 
-`Ctrl+Shift+F` procura no projeto: conectores, endpoints, cenários e fluxos.
+`Ctrl+Shift+F` searches the project: connectors, endpoints, scenarios and flows.
 
-## Menus de contexto
+## Context menus
 
-O botão direito (ou `Shift+F10`, ou a tecla de menu) abre o menu do item em todos os módulos:
-o explorador, abas e campos do Quick Request, a resposta, a árvore do Catálogo, a matriz dos cenários, os nós do
-Flow Studio, o Histórico, os segredos, o Git e o Extensions Hub. Os campos de texto têm o menu de
-edição (desfazer, recortar, copiar, colar). Algumas ações que só existem ali:
+Right-click (or `Shift+F10`, or the menu key) opens the item's menu in every module: the explorer,
+Quick Request tabs and fields, the response, the Catalog tree, the scenario matrix, Flow Studio
+nodes, History, secrets, Git and the Extensions Hub. Text fields have the editing menu (undo, cut,
+copy, paste). Some actions that only exist there:
 
-- Copiar como cURL, fetch, Python ou HTTPie, e colar um cURL como requisição.
-- Gerar um cenário de teste a partir da requisição, e gerar a documentação de qualquer nível
-  ([catalog.md](catalog.md#documentação-rica)).
-- Comparar com a resposta anterior, executar o fluxo até um nó e executar de novo só uma célula
-  da matriz.
-- No Secrets, revelar um valor do vault local por 10 segundos ou copiá-lo (a área de
-  transferência é limpa em 30 segundos), sempre com confirmação.
-- No explorador, cada linha tem as ações do item: abrir no Catálogo, no Quick Request, nos Tests
-  ou no canvas, executar os cenários, copiar o id ou o caminho, revelar o arquivo e excluir (com
-  confirmação). Conector compartilhado é só leitura: não tem excluir. Documento e diagrama também
-  renomeiam (`F2`, mudar a pasta move o arquivo) e excluem (`Delete`).
-- O cabeçalho de cada seção do explorador (Conectores, Fluxos, Ambientes, Documentos, Diagramas, Marca)
-  tem o menu da seção: criar um item do tipo dela (novo documento, fluxo, ambiente, conector,
-  endpoint, cenário...), revelar a pasta, recolher ou expandir a seção e recarregar. Em
-  Conectores, também expandir ou recolher tudo, converter para fluxos e mostrar o Compartilhado
-  sem uso.
-- No Git, descartar a mudança de um arquivo (com confirmação) e, na lista de branches, checkout e
-  "nova branch a partir desta".
+- Copy as cURL, fetch, Python or HTTPie, and paste a cURL as a request.
+- Generate a test scenario from the request, and generate the documentation for any level
+  ([catalog.md](catalog.md#rich-documentation)).
+- Compare with the previous response, run the flow up to a node, and rerun just one cell of the
+  matrix.
+- In Secrets, reveal a local vault value for 10 seconds or copy it (the clipboard is cleared after
+  30 seconds), always with confirmation.
+- In the explorer, each row has the item's actions: open in the Catalog, Quick Request, Tests or
+  the canvas, run the scenarios, copy the id or path, reveal the file and delete (with
+  confirmation). A shared connector is read-only: no delete. Documents and diagrams can also be
+  renamed (`F2`; changing the folder moves the file) and deleted (`Delete`).
+- Each explorer section's header (Conectores, Fluxos, Ambientes, Documentos, Diagramas, Marca:
+  Connectors, Flows, Environments, Documents, Diagrams, Brand) has the section menu: create an item
+  of its type (new document, flow, environment, connector, endpoint, scenario...), reveal the
+  folder, collapse or expand the section, and reload. In Connectors, also expand or collapse all,
+  convert to flows and show unused Shared items.
+- In Git, discard a file's change (with confirmation) and, in the branch list, checkout and "nova
+  branch a partir desta" (new branch from this one).
 
-## Atalhos
+## Shortcuts
 
-| Atalho | Ação |
+| Shortcut | Action |
 | --- | --- |
-| `Ctrl+Enter` | Executar: enviar, rodar os cenários ou o fluxo, reproduzir |
-| `Esc` | Cancelar a execução em andamento (fora de diálogos e menus) |
-| `Ctrl+Shift+Enter` | Abrir no Quick Request (aba nova) |
-| `Ctrl+N` | Nova requisição |
-| `Ctrl+Shift+N` | Novo: escolher o que criar |
-| `Ctrl+Shift+E` | Mostrar ou ocultar o explorador |
-| `Ctrl+S` | Salvar a aba: o documento, o fluxo ou a requisição (como fluxo) |
-| `Ctrl+PageDown`, `Ctrl+PageUp` | Aba seguinte, aba anterior |
-| `Ctrl+L` | Ir para a URL do Quick Request |
-| `Ctrl+T`, `Ctrl+W`, `Ctrl+Shift+T` | Nova aba, fechar a aba, reabrir a aba fechada |
-| `Ctrl+B` | Recolher ou abrir o inspector |
+| `Ctrl+Enter` | Run: send, run the scenarios or the flow, replay |
+| `Esc` | Cancel the run in progress (outside dialogs and menus) |
+| `Ctrl+Shift+Enter` | Open in Quick Request (new tab) |
+| `Ctrl+N` | New request |
+| `Ctrl+Shift+N` | New: choose what to create |
+| `Ctrl+Shift+E` | Show or hide the explorer |
+| `Ctrl+S` | Save the tab: the document, the flow or the request (as a flow) |
+| `Ctrl+PageDown`, `Ctrl+PageUp` | Next tab, previous tab |
+| `Ctrl+L` | Go to the Quick Request URL |
+| `Ctrl+T`, `Ctrl+W`, `Ctrl+Shift+T` | New tab, close tab, reopen closed tab |
+| `Ctrl+B` | Collapse or open the inspector |
 | `Ctrl+K` | Command Palette |
-| `Ctrl+Shift+F` | Procurar no projeto |
-| `F2` | Renomear |
-| `Ctrl+D` | Duplicar |
-| `Ctrl+C`, `Ctrl+Shift+C` | Copiar (valor, URL, caminho, referência); copiar como cURL |
-| `Del` | Excluir, remover ou descartar |
-| `Shift+Alt+R` | Revelar no explorador de arquivos |
+| `Ctrl+Shift+F` | Search the project |
+| `F2` | Rename |
+| `Ctrl+D` | Duplicate |
+| `Ctrl+C`, `Ctrl+Shift+C` | Copy (value, URL, path, reference); copy as cURL |
+| `Del` | Delete, remove or discard |
+| `Shift+Alt+R` | Reveal in the file explorer |
 
-Num campo de texto, `Ctrl+C`, `Ctrl+V`, `Del` e afins são sempre do campo. Os atalhos do menu de
-valores do JSON estão em [quick-request.md](quick-request.md#a-resposta).
+In a text field, `Ctrl+C`, `Ctrl+V`, `Del` and the like always belong to the field. The shortcuts
+for the JSON value menu are in [quick-request.md](quick-request.md#the-response).
 
-## Primeiros passos
+## First steps
 
-O botão **Primeiros passos** da status bar lista as tarefas para começar (criar, abrir ou importar um
-projeto, preencher os segredos pendentes, a primeira requisição, os cenários, um fluxo e o Git) e
-marca as concluídas. Ele não abre sozinho, pode ser ocultado e volta pela paleta ("Mostrar os
-primeiros passos"). Para conhecer o app com um projeto pronto, use o
-[projeto de demonstração](../examples/demo-workspace/README.md).
+The **Primeiros passos** (First steps) button on the status bar lists the tasks to get started
+(create, open or import a project, fill in pending secrets, the first request, scenarios, a flow and
+Git) and checks off the ones that are done. It doesn't open on its own, can be hidden, and comes back
+from the palette ("Mostrar os primeiros passos", Show first steps). To explore the app with a
+ready-made project, use the [demo project](../examples/demo-workspace/README.md).
 
-### Projeto novo a partir de um modelo
+### New project from a template
 
-**Novo projeto…** nos Primeiros passos, ou "Novo projeto a partir de um modelo…" na paleta, mostra
-os modelos e os arquivos que cada um cria antes de pedir a pasta:
+**Novo projeto…** (New project…) in First steps, or "Novo projeto a partir de um modelo…" (New
+project from a template…) in the palette, shows the templates and the files each one creates before
+asking for the folder:
 
-| Modelo | O que cria |
+| Template | What it creates |
 | --- | --- |
-| Projeto vazio | `environments/dev.env.json` (Desenvolvimento, com `BASE_URL`), `.gitignore` e `README.md` |
-| API REST com token | `connectors/api.connector.vvpost.json` (URL base e auth Bearer `{{API_TOKEN}}` herdadas, endpoints Listar, Buscar e Criar item, com cenários), os ambientes Desenvolvimento e Homologação, `.gitignore` e `README.md` |
+| Projeto vazio (Empty project) | `environments/dev.env.json` (Development, with `BASE_URL`), `.gitignore` and `README.md` |
+| API REST com token (REST API with a token) | `connectors/api.connector.vvpost.json` (inherited base URL and Bearer auth `{{API_TOKEN}}`, List, Get and Create item endpoints, with scenarios), the Development and Staging environments, `.gitignore` and `README.md` |
 
-A pasta precisa estar vazia (um `.git` recém-criado pode estar lá): um projeto novo nunca
-sobrescreve arquivos escritos à mão, e uma pasta com arquivos é recusada sem gravar nada. Os
-arquivos passam pelo schema antes de ir para o disco, os segredos entram como
-`__REQUIRED_SECRET__` (pendentes em Secrets, sem valor) e o `.gitignore` já deixa o vault local
-fora do Git. Com **Iniciar um repositório Git** marcado, a pasta vira repositório, sem commit;
-dentro de um repositório que já existe, o projeto entra nele. O projeto abre como workspace e o
-Quick Request já mostra o conector. MCP, plugins e o proxy de segredos continuam desligados.
+The folder must be empty (a freshly created `.git` may be there): a new project never overwrites
+hand-written files, and a folder with files is rejected without writing anything. Files go through
+the schema before reaching the disk, secrets come in as `__REQUIRED_SECRET__` (pending in Secrets,
+with no value) and `.gitignore` already keeps the local vault out of Git. With **Iniciar um
+repositório Git** (Initialize a Git repository) checked, the folder becomes a repository, with no
+commit; inside an existing repository, the project joins it. The project opens as a workspace and
+Quick Request already shows the connector. MCP, plugins and the secrets proxy stay off.
 
-## Conta e perfil
+## Account and profile
 
-O VVPost não pede conta. O menu da conta (o avatar no canto direito da barra superior) mostra o
-**perfil local**, com o nome de exibição e as preferências da estação, gravado em
-`<userData>/profile.json`, e o estado "Usuário local · Sem sessão autenticada".
+VVPost doesn't require an account. The account menu (the avatar on the right of the top bar) shows
+the **local profile**, with the display name and the workstation's preferences, stored in
+`<userData>/profile.json`, and the status "Usuário local · Sem sessão autenticada" (Local user · No
+authenticated session).
 
-Com o módulo Enterprise instalado, o mesmo menu oferece entrar com a conta corporativa (SSO no
-navegador do sistema; os tokens ficam só no processo principal) e, com a sessão aberta, mostra a
-organização, os papéis por projeto e a troca de organização. Uma barra de contexto Enterprise
-aparece sob a barra superior com a organização, os papéis no projeto aberto, a origem dos
-segredos e o destino da execução. Sem o módulo, nada disso aparece e o app funciona inteiro.
+With the Enterprise module installed, the same menu offers sign-in with the corporate account (SSO
+in the system browser; tokens stay in the main process only) and, once signed in, shows the
+organization, the roles per project and organization switching. An Enterprise context bar appears
+under the top bar with the organization, the roles on the open project, the origin of secrets and
+the execution target. Without the module, none of this appears and the app works in full.
