@@ -663,6 +663,7 @@ export default function QuickRequestModule() {
             <RequestEditor
               draft={d}
               connector={connector}
+              {...(environmentId && { environmentId })}
               onChange={(patch) => update(d.id, patch)}
               onSend={() => void send(d)}
               onDisconnect={() => disconnect(d)}

@@ -325,6 +325,11 @@ login, e os que a aba usa na URL, nos headers ligados, no corpo e nos scripts. U
 só outro conector usa (um gateway vizinho na mesma raiz, por exemplo) fica fora do aviso. Clicar nele abre
 o Secrets no ambiente da requisição, no primeiro segredo pendente.
 
+O erro de configuração de um envio que esbarrou num segredo sem valor no cofre local (ou numa variável
+que o ambiente não define) também leva ao Secrets: a mensagem é um link e o botão **Abrir no cofre**
+abre o ambiente da requisição já na variável. O mesmo vale para o detalhe de um cenário em Tests e para
+o nó que falhou no Flow Studio.
+
 Um endpoint público (`"requiresAuth": false`, o [gate de acesso](tests.md#gate-de-acesso-requiresauth))
 vai sem credencial, como no `vvpost run` e no MCP: sem a auth do conector e sem os headers de
 credencial herdados (`Authorization`, `Cookie`, `X-Api-Key`...). Os outros headers herdados vão, e um

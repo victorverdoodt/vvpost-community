@@ -1030,6 +1030,7 @@ function ResultDetail(props: {
             code={result.error.code}
             message={result.error.message}
             location={props.environment || undefined}
+            environmentId={result.environmentId}
           />
         )}
       </InspectorSection>

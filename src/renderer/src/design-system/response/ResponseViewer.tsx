@@ -33,6 +33,8 @@ export function ResponseViewer(props: {
   errorLocation?: string
   /** Próxima ação de um erro (abrir Secrets, trocar de ambiente). */
   errorActions?: ReactNode
+  /** Ambiente da execução: o erro de segredo sem valor abre o Secrets nele. */
+  environmentId?: string
   timeline?: { label: string; ms: number; detail?: string }[]
   emptyHint?: string
   /** Rótulo da aba do corpo (padrão "Resposta"; o painel Webhooks mostra o que chegou). */
@@ -118,6 +120,7 @@ export function ResponseViewer(props: {
           message={result.error.message}
           location={props.errorLocation}
           actions={props.errorActions}
+          {...(props.environmentId && { environmentId: props.environmentId })}
         />
         {result.scripts && (result.scripts.logs || result.scripts.ran.length > 1) && <ScriptReport scripts={result.scripts} />}
       </div>

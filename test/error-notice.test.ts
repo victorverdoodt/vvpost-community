@@ -64,3 +64,29 @@ describe('failureKind', () => {
     expect(failureKind('ABORTED')).toBe('canceled')
   })
 })
+
+describe('missingVariable', () => {
+  it('acha o segredo sem valor no cofre e a variável que o ambiente não define, para o erro levar ao Secrets', async () => {
+    const { missingVariable } = await import('../src/renderer/src/design-system/feedback/errors')
+    expect(missingVariable('CONFIG_ERROR', 'segredo {{DESCONTO_V2_PASSWORD}} sem valor no cofre local')).toEqual({
+      name: 'DESCONTO_V2_PASSWORD',
+      secret: true
+    })
+    expect(missingVariable('CONFIG_ERROR', 'variável {{ baseUrl }} não definida no ambiente ativo')).toEqual({
+      name: 'baseUrl',
+      secret: false
+    })
+    expect(missingVariable('PREPARE_FAILED', 'preparação login: o nó token falhou (segredo {{API_KEY}} sem valor no cofre local)')).toEqual({
+      name: 'API_KEY',
+      secret: true
+    })
+    expect(missingVariable('CONFIG_ERROR', 'o segredo {{TOKEN}} não tem valor em "hml"; usado por gw')).toEqual({ name: 'TOKEN', secret: true })
+  })
+
+  it('não inventa atalho para outros erros nem para variáveis dinâmicas', async () => {
+    const { missingVariable } = await import('../src/renderer/src/design-system/feedback/errors')
+    expect(missingVariable('TIMEOUT', 'segredo {{X}} sem valor no cofre local')).toBeNull()
+    expect(missingVariable('CONFIG_ERROR', 'ambiente "hml" não existe no workspace')).toBeNull()
+    expect(missingVariable('CONFIG_ERROR', 'variável dinâmica desconhecida {{$foo}}')).toBeNull()
+  })
+})
