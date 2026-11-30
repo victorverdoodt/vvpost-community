@@ -3,13 +3,15 @@ import type { SecretSanitizer } from '@vvpost/core/sanitizer'
 import type { WebhookEvent } from '@vvpost/core/types'
 import type { RunningWebhookServer } from '../webhooks/server'
 import type { WebhookInbox } from '../webhooks/inbox'
+import { t } from '../i18n'
 
-const SIGNATURE_LABEL: Record<NonNullable<WebhookEvent['signature']>, string> = {
-  valid: 'assinatura válida',
-  invalid: 'assinatura inválida',
-  missing: 'sem assinatura',
-  unconfigured: 'chave da assinatura sem valor'
-}
+const signatureLabel = (s: NonNullable<WebhookEvent['signature']>): string =>
+  ({
+    valid: t('assinatura válida'),
+    invalid: t('assinatura inválida'),
+    missing: t('sem assinatura'),
+    unconfigured: t('chave da assinatura sem valor')
+  })[s]
 
 const FINAL = new Set(['passed', 'failed', 'error', 'skipped'])
 
@@ -26,7 +28,7 @@ export function lazyWebhookServer(
     inbox: async (): Promise<WebhookInbox> => {
       starting ??= import('../webhooks/server').then((m) =>
         m.startWebhookServer(workspaceDir, { ...(options.port !== undefined && { port: options.port }), workspace: options.workspace }).then((server) => {
-          options.log?.(`Webhooks em ${server.url}: os nós webhook dos fluxos esperam os eventos aqui`)
+          options.log?.(t('Webhooks em {url}: os nós webhook dos fluxos esperam os eventos aqui', { url: server.url }))
           return server
         })
       )
@@ -47,15 +49,16 @@ function eventLine(e: WebhookEvent, json: boolean): string {
   }
   const parts = [`#${e.id}`, e.method, e.url, String(e.response.status)]
   if (e.hookId) parts.push(`hook ${e.hookId}`)
-  if (e.signature) parts.push(SIGNATURE_LABEL[e.signature])
-  if (e.rejected) parts.push(`recusado: ${e.rejected}`)
+  if (e.signature) parts.push(signatureLabel(e.signature))
+  if (e.rejected) parts.push(t('recusado: {reason}', { reason: e.rejected }))
   return parts.join('  ')
 }
 
 function triggerLine(e: WebhookEvent): string {
-  const t = e.trigger!
-  const what = t.kind === 'flow' ? `fluxo ${t.target}` : `cenários de ${t.target}`
-  return `#${e.id}  ${what}${t.environmentId ? ` em ${t.environmentId}` : ''}: ${t.status}${t.message ? ` (${t.message})` : ''}${t.durationMs !== undefined ? `  ${t.durationMs} ms` : ''}`
+  const tr = e.trigger!
+  const what = tr.kind === 'flow' ? t('fluxo {id}', { id: tr.target }) : t('cenários de {id}', { id: tr.target })
+  const where = tr.environmentId ? ` ${t('em {env}', { env: tr.environmentId })}` : ''
+  return `#${e.id}  ${what}${where}: ${tr.status}${tr.message ? ` (${tr.message})` : ''}${tr.durationMs !== undefined ? `  ${tr.durationMs} ms` : ''}`
 }
 
 /**
@@ -66,7 +69,7 @@ function triggerLine(e: WebhookEvent): string {
 export async function serveWebhooks(
   core: CoreSession,
   sanitizer: SecretSanitizer,
-  io: { stdout: (t: string) => void; stderr: (t: string) => void; signal?: AbortSignal; env?: NodeJS.ProcessEnv; isTTY?: boolean },
+  io: { stdout: (text: string) => void; stderr: (text: string) => void; signal?: AbortSignal; env?: NodeJS.ProcessEnv; isTTY?: boolean },
   options: { port?: number; environment?: string; json: boolean; tunnel?: import('./tunnel').CliTunnelOptions }
 ): Promise<number> {
   const [{ startWebhookServer }, { createTriggerQueue, runTrigger }, { createWebhookInbox }, { loadWebhooksConfig }, policy] = await Promise.all([
@@ -77,6 +80,7 @@ export async function serveWebhooks(
     import('@vvpost/core/policy/request-policy')
   ])
   const inbox = createWebhookInbox({ maxEvents: (await loadWebhooksConfig(core.workspaceDir)).maxEvents })
+  // i18n-ignore-next-line: o actor entra nas mensagens do core, que ainda não passam pelo t().
   const guard = policy.createRequestGuard({ actor: 'um webhook', ...policy.WEBHOOK_POLICY_DEFAULTS })
   const out = (line: string) => io.stdout(`${sanitizer.text(line)}\n`)
   // Com a máscara para pessoas ligada, a URL e a query do evento saem sem os dados pessoais.
@@ -128,11 +132,16 @@ export async function serveWebhooks(
   const hooks = server.config.hooks
   io.stderr(
     [
-      `Webhooks em ${server.url} (workspace ${core.workspaceDir}${server.environment ? `, ambiente ${server.environment}` : ''})`,
+      server.environment
+        ? t('Webhooks em {url} (workspace {dir}, ambiente {env})', { url: server.url, dir: core.workspaceDir, env: server.environment })
+        : t('Webhooks em {url} (workspace {dir})', { url: server.url, dir: core.workspaceDir }),
       ...(hooks.length
-        ? hooks.map((h) => `  ${h.path}  ${h.id}${h.trigger ? `  → ${h.trigger.flow !== undefined ? `fluxo ${h.trigger.flow}` : `cenários de ${h.trigger.connector}`}` : ''}`)
-        : ['  sem .vvpost/webhooks.json: aceita qualquer caminho e responde 200']),
-      ...(options.tunnel ? [] : ['Ctrl+C para sair.']),
+        ? hooks.map(
+            (h) =>
+              `  ${h.path}  ${h.id}${h.trigger ? `  → ${h.trigger.flow !== undefined ? t('fluxo {id}', { id: h.trigger.flow }) : t('cenários de {id}', { id: h.trigger.connector })}` : ''}`
+          )
+        : [`  ${t('sem .vvpost/webhooks.json: aceita qualquer caminho e responde 200')}`]),
+      ...(options.tunnel ? [] : [t('Ctrl+C para sair.')]),
       ''
     ].join('\n')
   )
@@ -142,7 +151,7 @@ export async function serveWebhooks(
     try {
       const { openCliTunnel } = await import('./tunnel')
       tunnel = await openCliTunnel(server, core.workspaceDir, { stderr: io.stderr, env: io.env ?? process.env, isTTY: io.isTTY === true, ...(io.signal && { signal: io.signal }) }, options.tunnel)
-      io.stderr('Ctrl+C para sair.\n')
+      io.stderr(`${t('Ctrl+C para sair.')}\n`)
     } catch (err) {
       io.stderr(`vvpost: ${sanitizer.text((err as Error).message)}\n`)
       triggers.close()

@@ -5,7 +5,8 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { main, type Io } from '../src/main/cli'
+import { cliLocale, main, type Io } from '../src/main/cli'
+import { ENGLISH_FROM_SYSTEM } from '../src/shared/locale'
 import { junitReport } from '../src/main/cli/reporters'
 import { applyCiValues, secretsFromProcessEnv } from '../src/main/cli/secrets'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
@@ -193,8 +194,28 @@ describe('vvpost run', () => {
     expect(r.stdout).toContain('Cenários · billing')
     expect(r.stdout).toContain('✓ dev charge/ok')
     expect(r.stdout).toContain('Fluxo · flow.charge [dev]')
-    expect(r.stdout).toMatch(/PASSOU · 4 cenários passaram · 1 fluxos ok/)
+    expect(r.stdout).toMatch(/PASSOU · 4 cenários passaram · 1 fluxo ok/)
     expect(leaks(r.stdout)).toBe(false)
+  })
+
+  it('com VVPOST_LOCALE=en, a saída para pessoas sai em inglês; o --json e o código não mudam', async () => {
+    const en = await cli(['run', '--env', 'dev'], { VVPOST_LOCALE: 'en' })
+    expect(en.code).toBe(0)
+    expect(en.stdout).toContain('Scenarios · billing')
+    expect(en.stdout).toContain('Flow · flow.charge [dev]')
+    expect(en.stdout).toMatch(/PASSED · 4 scenarios passed · 1 flow ok/)
+    const json = (r: Captured) => {
+      const { durationMs: _d, startedAt: _s, ...rest } = JSON.parse(r.stdout) as Record<string, unknown>
+      return Object.keys(rest).sort()
+    }
+    const pt = await cli(['run', '--env', 'dev', '--json', '-'])
+    const enJson = await cli(['run', '--env', 'dev', '--json', '-'], { VVPOST_LOCALE: 'en' })
+    expect(json(enJson)).toEqual(json(pt))
+    expect(JSON.parse(enJson.stdout).outcome).toBe('passed')
+    // Erro de uso: a mensagem segue o idioma, o código continua 2.
+    const bad = await cli(['run', '--env', 'nao-existe'], { VVPOST_LOCALE: 'en' })
+    expect(bad.code).toBe(2)
+    expect(bad.stderr).toContain('environment "nao-existe" doesn\'t exist in the workspace (available: dev, hml)')
   })
 
   it('o relatório mostra a versão do Python de cada nó Python, e a versão pedida barra um Python antigo', async () => {
@@ -413,6 +434,32 @@ describe('vvpost run', () => {
     expect(r.code).toBe(1)
     const report = JSON.parse(r.stdout)
     expect(report.scenarios[0].results[0].error.code).toBe('CONNECTION_REFUSED')
+  })
+})
+
+describe('idioma do CLI', () => {
+  it('VVPOST_LOCALE vence; LC_ALL, LC_MESSAGES e LANG valem quando o inglês segue o sistema', () => {
+    expect(cliLocale({})).toBe('pt-BR')
+    expect(cliLocale({ VVPOST_LOCALE: 'en', LANG: 'pt_BR.UTF-8' })).toBe('en')
+    expect(cliLocale({ VVPOST_LOCALE: 'pt-BR', LANG: 'en_US.UTF-8' })).toBe('pt-BR')
+    expect(cliLocale({ LANG: 'en_US.UTF-8' })).toBe(ENGLISH_FROM_SYSTEM ? 'en' : 'pt-BR')
+    expect(cliLocale({ LC_ALL: 'pt_BR.UTF-8', LANG: 'en_US.UTF-8' })).toBe('pt-BR')
+  })
+
+  it('a ajuda em inglês tem os mesmos comandos e opções que a em português', async () => {
+    const flags = (text: string) => [...new Set(text.match(/--[a-z][a-z-]*/g))].sort()
+    const commands = (text: string) => [...text.matchAll(/^  ([a-z]+) {2,}/gm)].map((m) => m[1]).sort()
+    for (const args of [['--help'], ['schema', '--help'], ['login', '--help'], ['secrets', '--help'], ['plugin']]) {
+      const pt = await cli(args)
+      const en = await cli(args, { VVPOST_LOCALE: 'en' })
+      const ptText = pt.stdout + pt.stderr
+      const enText = en.stdout + en.stderr
+      expect(enText, args.join(' ')).not.toBe(ptText)
+      expect(enText).not.toMatch(/ ção|ções|ário|não /)
+      expect(flags(enText), args.join(' ')).toEqual(flags(ptText))
+      expect(commands(enText), args.join(' ')).toEqual(commands(ptText))
+      expect(en.code).toBe(pt.code)
+    }
   })
 })
 

@@ -201,7 +201,7 @@ describe('vvpost export --format zip e vvpost import <zip>', () => {
     const whole = await cli(['export', '--workspace', root, '--format', 'zip', '--out', 'tudo.vvpost.zip'], out)
     expect(whole.code).toBe(0)
     expect(whole.stdout).toContain('Zip do workspace')
-    expect(whole.stdout).toContain('2 projeto(s)')
+    expect(whole.stdout).toContain('2 projetos')
     const one = await cli(['export', '--workspace', root, '--project', 'estoque', '--format', 'zip'], out)
     expect(one.code).toBe(0)
     expect(one.stdout).toContain('Zip do projeto estoque')
@@ -211,7 +211,7 @@ describe('vvpost export --format zip e vvpost import <zip>', () => {
     const opened = await cli(['import', join(out, 'tudo.vvpost.zip'), '--workspace', 'novo'], out)
     expect(opened.code).toBe(0)
     expect(opened.stdout).toContain('Workspace aberto do zip')
-    expect(opened.stdout).toContain('2 segredo(s) sem valor')
+    expect(opened.stdout).toContain('2 segredos sem valor')
     expect(projectLayout(join(out, 'novo')).projects).toHaveLength(2)
 
     // Workspace com o mesmo projeto: pede outro id, e --as resolve.

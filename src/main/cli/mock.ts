@@ -1,6 +1,7 @@
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { MOCK_DEFAULT_PORT, mockRoutes, startMockServer, type MockHit } from '@vvpost/core/mock'
 import { UsageError } from './run'
+import { t } from '../i18n'
 
 /**
  * `vvpost mock`: o mock server local com os exemplos de resposta dos endpoints, até o Ctrl+C.
@@ -14,21 +15,26 @@ export async function serveMock(
 ): Promise<number> {
   const first = mockRoutes(await loadWorkspace(workspaceDir), options.connectors)
   const missing = options.connectors.find((id) => first.problems.some((p) => p.startsWith(`conector "${id}"`)))
-  if (missing) throw new UsageError(`conector "${missing}" não existe no workspace`)
+  if (missing) throw new UsageError(t('conector "{id}" não existe no workspace', { id: missing }))
   const server = await startMockServer({
     port: options.port ?? MOCK_DEFAULT_PORT,
     routes: async () => mockRoutes(await loadWorkspace(workspaceDir), options.connectors).routes,
     onHit: (hit) => io.stdout(`${options.json ? JSON.stringify(hit) : hitLine(hit)}\n`)
   }).catch((err: NodeJS.ErrnoException) => {
-    throw new UsageError(err.code === 'EADDRINUSE' ? `a porta ${options.port ?? MOCK_DEFAULT_PORT} já está em uso (use --port)` : err.message)
+    throw new UsageError(err.code === 'EADDRINUSE' ? t('a porta {port} já está em uso (use --port)', { port: options.port ?? MOCK_DEFAULT_PORT }) : err.message)
   })
   const withExamples = first.routes.filter((r) => r.examples.length)
   io.stderr(
     [
-      `Mock em ${server.url} (workspace ${workspaceDir}): ${first.routes.length} endpoints, ${withExamples.length} com exemplos`,
-      ...first.routes.map((r) => `  ${r.method.padEnd(6)} ${r.path}  ${r.connectorId}/${r.endpointId}  ${r.examples.length ? r.examples.map((e) => `${e.status} ${e.id}`).join(', ') : '(sem exemplo: 501)'}`),
-      ...first.problems.map((p) => `  aviso: ${p}`),
-      'Escolha o exemplo com ?__example=<id>, ?__status=<código> ou o header Prefer: code=<código>. Ctrl+C para sair.',
+      t('Mock em {url} (workspace {dir}): {endpoints}, {n} com exemplos', {
+        url: server.url,
+        dir: workspaceDir,
+        endpoints: t('{n} endpoint', { n: first.routes.length, plural: '{n} endpoints' }),
+        n: withExamples.length
+      }),
+      ...first.routes.map((r) => `  ${r.method.padEnd(6)} ${r.path}  ${r.connectorId}/${r.endpointId}  ${r.examples.length ? r.examples.map((e) => `${e.status} ${e.id}`).join(', ') : t('(sem exemplo: 501)')}`),
+      ...first.problems.map((p) => `  ${t('aviso:')} ${p}`),
+      t('Escolha o exemplo com ?__example=<id>, ?__status=<código> ou o header Prefer: code=<código>. Ctrl+C para sair.'),
       ''
     ].join('\n')
   )

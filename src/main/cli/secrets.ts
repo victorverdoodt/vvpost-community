@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import type { LoadedWorkspace } from '@vvpost/core/connectors/workspace'
+import { t } from '../i18n'
 
 /** Prefixo das variáveis de ambiente do processo que levam segredos do CI ao workspace. */
 export const SECRET_ENV_PREFIX = 'VVPOST_SECRET_'
@@ -21,15 +22,15 @@ export async function readSecretsFile(path: string): Promise<Record<string, Reco
   try {
     doc = JSON.parse(await readFile(path, 'utf8'))
   } catch (err) {
-    throw new Error(`--secrets ${path}: ${err instanceof SyntaxError ? `JSON inválido (${err.message})` : (err as Error).message}`)
+    throw new Error(`--secrets ${path}: ${err instanceof SyntaxError ? t('JSON inválido ({message})', { message: err.message }) : (err as Error).message}`)
   }
-  if (!isRecord(doc)) throw new Error(`--secrets ${path}: deve ser um objeto { "<id do ambiente>": { "VAR": "valor" } }`)
+  if (!isRecord(doc)) throw new Error(`--secrets ${path}: ${t('deve ser um objeto { "<id do ambiente>": { "VAR": "valor" } }')}`)
   const out: Record<string, Record<string, string>> = {}
   for (const [envId, vars] of Object.entries(doc)) {
-    if (!isRecord(vars)) throw new Error(`--secrets ${path}: "${envId}" deve ser um objeto { "VAR": "valor" }`)
+    if (!isRecord(vars)) throw new Error(`--secrets ${path}: ${t('"{env}" deve ser um objeto { "VAR": "valor" }', { env: envId })}`)
     out[envId] = {}
     for (const [name, value] of Object.entries(vars)) {
-      if (typeof value !== 'string') throw new Error(`--secrets ${path}: ${envId}.${name} deve ser texto`)
+      if (typeof value !== 'string') throw new Error(`--secrets ${path}: ${t('{variable} deve ser texto', { variable: `${envId}.${name}` })}`)
       out[envId][name] = value
     }
   }

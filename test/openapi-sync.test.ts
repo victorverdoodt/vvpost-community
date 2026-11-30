@@ -338,7 +338,7 @@ describe('vvpost sync e sync_openapi', () => {
     const check = await cli(['sync', '--check', '--workspace', dir], dir)
     expect(check.code).toBe(1)
     expect(check.stdout).toContain('loja-de-pets.pets/listPets: name (a spec ganha)')
-    expect(check.stdout).toContain('Drift: 1 diferença(s)')
+    expect(check.stdout).toContain('Drift: 1 diferença com a spec')
     // Mudar o nome não quebra nada.
     expect((await cli(['sync', '--check', '--fail-on', 'breaking', '--workspace', dir], dir)).code).toBe(0)
 
@@ -347,7 +347,7 @@ describe('vvpost sync e sync_openapi', () => {
 
     const applied = await cli(['sync', '--workspace', dir], dir)
     expect(applied.code).toBe(0)
-    expect(applied.stdout).toMatch(/1 arquivo\(s\) gravado/)
+    expect(applied.stdout).toMatch(/1 arquivo gravado/)
     expect((await cli(['sync', '--check', '--workspace', dir], dir)).stdout).toContain('Em dia com a spec')
 
     rmSync(join(dir, 'openapi.yaml'))

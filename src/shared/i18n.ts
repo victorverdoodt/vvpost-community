@@ -32,7 +32,7 @@ export function locale(): Locale {
 /** Liga o idioma e o catálogo do processo. */
 export function setLocale(next: Locale, messages: Catalog | null): void {
   active = next
-  catalog = next === 'pt-BR' ? null : messages
+  catalog = messages
   // Os testes de node também importam este módulo: sem DOM, só não há <html lang>.
   const doc = (globalThis as { document?: { documentElement: { lang: string } } }).document
   if (doc) doc.documentElement.lang = next

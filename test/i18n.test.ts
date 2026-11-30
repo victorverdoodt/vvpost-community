@@ -35,7 +35,7 @@ const en: Catalog = ((await import(join(AREAS, 'index.ts'))) as { default: Catal
  * src/main/i18n/en.ts. O MCP fica em português (decisão do plano) e o CLI entra na etapa 6.
  */
 const MAIN = join(RENDERER, '../../main')
-const MAIN_SKIP = /^src\/main\/(mcp|cli)\//
+const MAIN_SKIP = /^src\/main\/mcp\//
 const MAIN_PENDING = new Set<string>([])
 const mainScan = scan(MAIN) as { keys: Key[]; loose: Loose[] }
 const mainKeys = mainScan.keys.filter((k) => !MAIN_SKIP.test(k.at))
