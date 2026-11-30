@@ -188,6 +188,10 @@ ambiente, com o que cada um confere na coluna de asserções:
   `--concurrency`). Fluxo com nó webhook roda sozinho no fim. **Cancelar** para todos.
   O arquivo de dados não muda os fluxos, como no CLI. **Rodar no runner** leva os cenários e os
   fluxos da tela (`--connector` e `--flow` no runner), e o relatório preenche as células dos dois.
+- Um fluxo com casos ([flows.md](flows.md#casos-do-fluxo)) tem uma linha por caso (`Desconto ·
+  Sem saldo`), com as asserções e o erro esperado do caso na coluna de asserções; o inspector mostra
+  as variáveis do caso e, na execução, o nó do erro esperado como **esperado** e o que o caso
+  conferiu e não valeu.
 - A célula diz **passou** (com a duração), **falhou** (o nome do nó: asserção, polling esgotado ou
   status HTTP de erro) ou o tipo do erro (`rede`, `config`), com as mesmas cores dos cenários.
 - Clicar no fluxo ou numa célula mostra no inspector o arquivo, o que ele confere, o resultado em

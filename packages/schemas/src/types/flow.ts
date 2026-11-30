@@ -52,6 +52,10 @@ export interface Flow {
   nodes: FlowNode[]
   edges?: FlowEdge[]
   /**
+   * Casos de teste do fluxo inteiro (table-driven): o fluxo roda uma vez por caso, com as variáveis do caso trocadas nos nós, e o caso passa quando nenhum nó falha (fora o erro esperado) e as asserções dele valem. É como os cenários de um endpoint, para um fluxo de vários nós (docs/flows.md, Casos do fluxo).
+   */
+  cases?: FlowCase[]
+  /**
    * Só num fluxo de requisição: o endpoint exige credencial (true) ou é público (false), como o requiresAuth de um endpoint.
    */
   requiresAuth?: boolean
@@ -392,4 +396,32 @@ export interface FlowEdge {
    * Só em arestas que saem de um nó condition: o ramo que esta aresta segue.
    */
   branch?: 'true' | 'false'
+}
+export interface FlowCase {
+  /**
+   * Identificador do caso, único no fluxo.
+   */
+  id: string
+  name: string
+  description?: string
+  /**
+   * Valores do caso: {{nome}} nos nós de requisição, condição e webhook vira o valor. Um texto que é só {{nome}} recebe o valor com o tipo (número, objeto...); no meio de um texto entra como texto. Valem antes das variáveis do ambiente. Não ponha segredos aqui: use {{VAR}} do ambiente.
+   */
+  vars?: {
+    [k: string]: unknown
+  }
+  /**
+   * Conferidas depois de o fluxo rodar, sobre a saída de qualquer nó (também de um nó que falhou com status HTTP de erro).
+   */
+  assertions?: FlowCondition[]
+  /**
+   * O caso espera que este nó falhe (ex.: CPF inválido devolve 400). O caso passa se ele falhar, com o código pedido; os nós depois dele ficam pulados.
+   */
+  expectError?: {
+    node: FlowNodeName
+    /**
+     * Código do erro esperado, ex.: HTTP_STATUS, ASSERTION_FAILED, POLL_TIMEOUT. Sem ele, qualquer erro serve.
+     */
+    code?: string
+  }
 }

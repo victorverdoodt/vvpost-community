@@ -1,5 +1,5 @@
 import type { BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
-import type { Connector, ConnectorConfig, ConnectorSource, Endpoint, Environment, EnvironmentVariable, Flow, ResponseExample, Scenario } from '@vvpost/schemas'
+import type { Connector, ConnectorConfig, ConnectorSource, Endpoint, Environment, EnvironmentVariable, Flow, FlowCase, ResponseExample, Scenario } from '@vvpost/schemas'
 
 /**
  * Uma alteração no projeto (o workspace VVPost). O app, o importador e a IA pelo
@@ -98,6 +98,9 @@ export type ProjectOp =
   /** Cria ou substitui um fluxo. Sem `file`: flows/<id>.flow.vvpost.json (ou o arquivo atual). */
   | { op: 'upsertFlow'; flow: Flow; file?: string }
   | { op: 'deleteFlow'; id: string }
+  /** Cria ou substitui um caso de teste (flow.cases) de um fluxo, pelo id; `index` escolhe a posição de um caso novo. */
+  | { op: 'upsertFlowCase'; flowId: string; case: FlowCase; index?: number }
+  | { op: 'deleteFlowCase'; flowId: string; caseId: string }
   /**
    * Converte um conector do formato antigo em fluxos (docs/flows.md, Herança entre fluxos): um
    * fluxo-base em flows/<id>/<id>.flow.vvpost.json e um fluxo de requisição por endpoint ao lado,
@@ -135,6 +138,8 @@ export const OP_NAMES: readonly ProjectOpName[] = [
   'deleteVariable',
   'upsertFlow',
   'deleteFlow',
+  'upsertFlowCase',
+  'deleteFlowCase',
   'migrateConnector',
   'writeDoc',
   'storeSecret'

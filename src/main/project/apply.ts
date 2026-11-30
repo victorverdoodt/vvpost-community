@@ -1101,6 +1101,27 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       } else draft.flows.set(doc.id, { file, doc, dirty: true, op: i })
       return
     }
+    case 'upsertFlowCase':
+    case 'deleteFlowCase': {
+      const entry = draft.flows.get(op.flowId)
+      if (!entry) throw new OpError(`fluxo "${op.flowId}" não existe`)
+      const cases = [...(entry.doc.cases ?? [])]
+      if (op.op === 'deleteFlowCase') {
+        const at = cases.findIndex((c) => c.id === op.caseId)
+        if (at < 0) throw new OpError(`caso "${op.caseId}" não existe em "${op.flowId}"`)
+        cases.splice(at, 1)
+      } else {
+        const c = clone(op.case)
+        if (!c || typeof c.id !== 'string') throw new OpError('case precisa de um id')
+        const at = cases.findIndex((x) => x.id === c.id)
+        if (at >= 0) cases[at] = c
+        else cases.splice(op.index ?? cases.length, 0, c)
+      }
+      entry.doc = { ...entry.doc, cases }
+      if (cases.length === 0) delete entry.doc.cases
+      touch(entry, i)
+      return
+    }
     case 'migrateConnector': {
       if (draft.flowSources.has(op.id) || draft.connectors.get(op.id)?.asFlows) throw new OpError(`"${op.id}" já é um fluxo-base`)
       const entry = connectorEntry(draft, op.id)

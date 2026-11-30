@@ -1,4 +1,4 @@
-import type { Connector, Endpoint, Flow, FlowCondition, FlowEdge, FlowNode, FlowPlugin, FlowRequest, FlowWebhook, PluginField, ResponseExample, Scenario } from '@vvpost/schemas'
+import type { Connector, Endpoint, Flow, FlowCase, FlowCondition, FlowEdge, FlowNode, FlowPlugin, FlowRequest, FlowWebhook, PluginField, ResponseExample, Scenario } from '@vvpost/schemas'
 import type {
   AssertionOperator,
   AssertionResult,
@@ -1237,7 +1237,7 @@ export type GitSyncAction = 'fetch' | 'pull' | 'push'
 
 /** Fluxo do Flow Studio, como no arquivo *.flow.vvpost.json. */
 export type { PayloadFormField } from '@vvpost/schemas'
-export type { Connector, Flow, FlowNode, FlowEdge, FlowRequest, FlowCondition, FlowPlugin, FlowWebhook, PluginField }
+export type { Connector, Flow, FlowCase, FlowNode, FlowEdge, FlowRequest, FlowCondition, FlowPlugin, FlowWebhook, PluginField }
 
 /** API exposta ao renderer via contextBridge, em `window.vvpost`. */
 export interface VvpostApi {

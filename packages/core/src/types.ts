@@ -402,6 +402,8 @@ export interface FlowRunInput {
   flow: Flow
   /** Ambiente que resolve os {{VAR}}; "" ou ausente roda sem ambiente. */
   environmentId?: string
+  /** Roda o fluxo como este caso de `flow.cases`: as variáveis do caso nos nós e o resultado conferido pelo caso. */
+  caseId?: string
 }
 
 export type FlowNodeStatus = 'running' | 'success' | 'error' | 'skipped'
@@ -464,6 +466,11 @@ export interface FlowRunReport {
   outcome: 'success' | 'failed' | 'canceled'
   /** Fluxo inválido ou workspace com problema: nada rodou. */
   error?: string
+  /**
+   * Execução de um caso do fluxo: o outcome é o do caso. `failures` diz o que o caso conferiu e
+   * não valeu (asserções, erro esperado que não veio); `expectedError` é o nó que devia falhar.
+   */
+  case?: { id: string; name: string; failures: string[]; expectedError?: string }
 }
 
 /** Problema de validação: JSON Pointer do campo ("" é a raiz) e a mensagem. */
