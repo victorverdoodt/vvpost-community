@@ -583,7 +583,10 @@ PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
   verificação do certificado do servidor (`tls.insecure` no conector, `insecureTls` num endpoint ou
   num nó de requisição) também pede revisão, com ou sem credencial: a IA pode ligar a opção, mas só
   dispara com ela depois que o usuário confirmar.
-- **Revisar no app.** O Catálogo mostra o painel "Alterações da IA para revisar", com o que se
+- **Revisar no app.** Assim que a IA faz uma alteração dessas, um aviso aparece no canto do app, em
+  qualquer tela, com **Ver detalhes** (o que se confirma e o diff do arquivo desde a última revisão,
+  com o botão de abrir o conector no Catálogo ou o fluxo no Flow Studio) e **Aprovar** ali mesmo; o X
+  esconde o aviso até a IA mexer de novo. O Catálogo mostra o painel "Alterações da IA para revisar", com o que se
   confirma em cada item (a auth e o destino efetivos do conector, com a herança, ou os nós de código
   do fluxo) e os botões **Aprovar** e **Aprovar todas**. Salvar o conector no editor também conta como
   revisão, e `node out/main/mcp.js --workspace <pasta> --approve-review` aprova tudo pelo terminal (com a

@@ -4,6 +4,7 @@ import type { AiReviewItem } from '@shared/ipc'
 import { Badge, Button, cx } from '../../design-system'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { locale, t } from '../../i18n'
+import { AiReviewDetails, aiReviewReason } from './AiReviewDetails'
 
 /**
  * Alterações que a IA fez pelo MCP e que esperam o usuário (docs/mcp.md, "Regras da
@@ -22,6 +23,7 @@ export function AiReviewBanner(props: {
   const [items, setItems] = useState<AiReviewItem[]>([])
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [details, setDetails] = useState<AiReviewItem | null>(null)
 
   const reload = useCallback(() => {
     void window.vvpost.listAiReview().then((r) => {
@@ -44,6 +46,7 @@ export function AiReviewBanner(props: {
     void window.vvpost.approveAiReview(keys).then((r) => {
       if (!r.ok) return setError(r.message)
       setError(null)
+      setDetails(null)
       reload()
       props.onApproved()
     })
@@ -87,16 +90,14 @@ export function AiReviewBanner(props: {
                   {item.name ?? item.id}
                 </p>
                 <p className="truncate text-muted" title={item.reason}>
-                  {item.reason ?? (item.kind === 'flow' ? t('nós de código escritos pela IA') : t('auth, destino ou credenciais alterados pela IA'))}
+                  {aiReviewReason(item)}
                   {' · '}
                   {new Date(item.at).toLocaleString(locale())}
                 </p>
               </div>
-              {item.kind === 'connector' && (
-                <Button size="sm" onClick={() => props.onOpenConnector(item.id)}>
-                  {t('Ver')}
-                </Button>
-              )}
+              <Button size="sm" onClick={() => setDetails(item)}>
+                {t('Ver detalhes')}
+              </Button>
               {!central && (
                 <Button size="sm" onClick={() => approve([item.key])}>
                   {t('Aprovar')}
@@ -105,6 +106,14 @@ export function AiReviewBanner(props: {
             </li>
           ))}
         </ul>
+      )}
+      {details && (
+        <AiReviewDetails
+          item={details}
+          onOpen={details.kind === 'connector' ? () => props.onOpenConnector(details.id) : undefined}
+          onApprove={() => approve([details.key])}
+          onClose={() => setDetails(null)}
+        />
       )}
     </section>
   )

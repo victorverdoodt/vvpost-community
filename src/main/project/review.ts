@@ -20,7 +20,23 @@ export interface ReviewMark {
   reason?: string
   /** Pedido de revisão aberto no console do Control Plane (revisão central), quando há um. */
   request?: number
+  /** Arquivo do conector ou do fluxo, relativo ao projeto: o aviso do app abre o diff dele. */
+  file?: string
+  /**
+   * O texto do arquivo antes da primeira alteração ainda não revisada (null: a IA criou o arquivo).
+   * Uma alteração nova da IA sobre a marca não troca: o diff mostra tudo o que espera a revisão.
+   */
+  before?: string | null
 }
+
+/** Origem de uma marca: o arquivo e o texto que ele tinha antes do lote. */
+export interface ReviewOrigin {
+  file: string
+  before: string | null
+}
+
+/** Texto anterior maior que isto não fica na marca (o diff mostra só o arquivo de agora). */
+const MAX_BEFORE_CHARS = 256 * 1024
 
 export type ReviewMarks = Record<string, ReviewMark>
 
@@ -92,12 +108,12 @@ export async function recordReviewedFlows(dir: string, flows: readonly Flow[]): 
 export async function markUnreviewedFlows(dir: string, now = new Date()): Promise<string[]> {
   const [{ flows }, reviewed, marks] = await Promise.all([loadFlows(dir), readReviewed(dir), readReviewMarks(dir)])
   const added: string[] = []
-  for (const { flow } of flows) {
+  for (const { flow, file } of flows) {
     const fp = codeFingerprint(flow)
     const key = flowReviewKey(flow.id)
     if (!fp || marks[key] || reviewed[flow.id] === hash(fp)) continue
     const code = flow.nodes.filter((n) => n.type === 'python' || n.type === 'plugin').map((n) => n.name)
-    marks[key] = { at: now.toISOString(), reason: t('nós de código: {x1} (ainda não revisados nesta máquina)', { x1: code.join(', ') }) }
+    marks[key] = { at: now.toISOString(), reason: t('nós de código: {x1} (ainda não revisados nesta máquina)', { x1: code.join(', ') }), file }
     added.push(key)
   }
   if (added.length) await writeMarks(dir, marks)
@@ -117,10 +133,24 @@ export async function addReviewMarks(
   dir: string,
   ids: string[],
   now = new Date(),
-  reasons: Readonly<Record<string, string>> = {}
+  reasons: Readonly<Record<string, string>> = {},
+  origins: Readonly<Record<string, ReviewOrigin>> = {}
 ): Promise<void> {
   const marks = await readReviewMarks(dir)
-  for (const id of ids) marks[id] = { at: now.toISOString(), ...(reasons[id] && { reason: reasons[id] }) }
+  for (const id of ids) {
+    const prev = marks[id]
+    const origin = origins[id]
+    // Já pendente: o "antes" continua o do que o usuário revisou por último (o do lote de agora
+    // mostraria só a última alteração). Marca antiga, sem o "antes", segue sem ele.
+    const fits = origin && (origin.before === null || origin.before.length <= MAX_BEFORE_CHARS)
+    const before = prev ? (prev.file === origin?.file ? prev.before : undefined) : fits && origin ? origin.before : undefined
+    marks[id] = {
+      at: now.toISOString(),
+      ...(reasons[id] && { reason: reasons[id] }),
+      ...(origin && { file: origin.file }),
+      ...(before !== undefined && { before })
+    }
+  }
   await writeMarks(dir, marks)
 }
 

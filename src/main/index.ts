@@ -347,6 +347,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.LintFixDiagrams, (_e, apply: unknown) => services.fixDiagrams(apply === true))
   ipcMain.handle(IpcChannel.ProjectBases, () => services.getProjectBases())
   ipcMain.handle(IpcChannel.AiReviewList, () => services.listAiReview())
+  ipcMain.handle(IpcChannel.AiReviewDiff, (_e, key: unknown) => services.diffAiReview(String(key)))
   ipcMain.handle(IpcChannel.AiReviewApprove, (_e, keys?: unknown) =>
     services.approveAiReview(Array.isArray(keys) ? keys.filter((k): k is string => typeof k === 'string') : undefined)
   )

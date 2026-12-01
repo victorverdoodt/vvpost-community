@@ -138,8 +138,9 @@ Conectores do catálogo compartilhado do módulo Enterprise aparecem como soment
 personalizar, crie um conector com `extends` apontando para ele.
 
 Quando a IA muda pelo MCP a auth, o destino ou as credenciais de um conector, ou o código de um
-fluxo, o Catálogo mostra o painel **Alterações da IA para revisar**, com **Aprovar** e **Aprovar
-todas** ([mcp.md](mcp.pt-BR.md#regras-da-escrita-pela-ia)).
+fluxo, um aviso aparece no canto do app com **Ver detalhes** (o diff desde a última revisão) e
+**Aprovar**, e o Catálogo mostra o painel **Alterações da IA para revisar**, com **Ver detalhes**,
+**Aprovar** e **Aprovar todas** ([mcp.md](mcp.pt-BR.md#regras-da-escrita-pela-ia)).
 
 ## Documentação rica
 

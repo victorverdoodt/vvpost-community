@@ -866,7 +866,27 @@ const messages: Catalog = {
   'fluxo {flowId}': 'flow {flowId}',
   'Execução do agente': 'Agent run',
   'O agente de IA está rodando {what} pelo MCP ({tool})…': 'The AI agent is running {what} through MCP ({tool})…',
-  'O agente de IA rodou {what} pelo MCP ({tool}) às {time}: o resultado está na matriz e no Histórico.': 'The AI agent ran {what} through MCP ({tool}) at {time}: the result is in the matrix and in the History.'
+  'O agente de IA rodou {what} pelo MCP ({tool}) às {time}: o resultado está na matriz e no Histórico.': 'The AI agent ran {what} through MCP ({tool}) at {time}: the result is in the matrix and in the History.',
+  // Aviso de revisão das alterações da IA (AiReviewNotice e AiReviewDetails).
+  'A IA alterou o fluxo {name}': 'The AI changed the flow {name}',
+  'A IA alterou o conector {name}': 'The AI changed the connector {name}',
+  '{n} alterações da IA esperam sua revisão': '{n} AI changes are waiting for your review',
+  'A política da organização manda aprovar no console do Control Plane. Até lá, a IA só monta as requisições, sem disparar.': "Your organization's policy requires approval in the Control Plane console. Until then, the AI only builds the requests without sending them.",
+  'Até você aprovar, a IA só monta as requisições, sem disparar.': 'Until you approve, the AI only builds the requests without sending them.',
+  'Esconder até a próxima alteração da IA': 'Hide until the next AI change',
+  'Ver detalhes': 'View details',
+  'e mais {n} no Catálogo': 'and {n} more in the Catalog',
+  'Alteração da IA: {name}': 'AI change: {name}',
+  'Alterado pela IA em {when}': 'Changed by the AI on {when}',
+  'A política da organização manda aprovar no console do Control Plane (pedido #{request}).': "Your organization's policy requires approval in the Control Plane console (request #{request}).",
+  'A política da organização manda aprovar no console do Control Plane.': "Your organization's policy requires approval in the Control Plane console.",
+  'Carregando o diff…': 'Loading the diff…',
+  'Esta marca não guardou o arquivo: abra o recurso para ver como ele está.': "This change didn't record its file: open the resource to see its current state.",
+  'O arquivo não mudou: a revisão vem do que ele herda (a base ou um ambiente). Abra o recurso para conferir a auth e o destino efetivos.': "The file didn't change: the review comes from what it inherits (the base or an environment). Open the resource to check the effective auth and target.",
+  'A versão anterior não foi guardada (alteração antiga ou importada): o diff mostra o arquivo inteiro.': "The previous version wasn't recorded (older or imported change): the diff shows the whole file.",
+  'Antes da IA': 'Before the AI',
+  'Sem versão anterior': 'No previous version',
+  'Agora': 'Now'
 }
 
 export default messages

@@ -201,6 +201,7 @@ export const IpcChannel = {
   ProjectBases: 'catalog:project-bases',
   AiReviewList: 'ai-review:list',
   AiReviewApprove: 'ai-review:approve',
+  AiReviewDiff: 'ai-review:diff',
   ConnectorRead: 'connector:read',
   ConnectorSave: 'connector:save',
   SchemaRead: 'schema:read',
@@ -1527,6 +1528,8 @@ export interface VvpostApi {
   listAiReview(): Promise<WorkspaceResult<AiReviewItem[]>>
   /** Confirma a revisão: sem `keys`, de todos. Devolve as chaves confirmadas. */
   approveAiReview(keys?: string[]): Promise<WorkspaceResult<string[]>>
+  /** O que mudou no arquivo de uma alteração da IA desde a última revisão (aviso de revisão do app). */
+  diffAiReview(key: string): Promise<WorkspaceResult<AiReviewDiff | null>>
   /** O conector como está no arquivo (sem herança aplicada), para editar no app. */
   readConnector(connectorId: string): Promise<WorkspaceResult<ConnectorSource>>
   /** Um schema compartilhado (schemas/<nome>.schema.json) e os endpoints que o citam, para o editor de campos. */
@@ -2030,4 +2033,19 @@ export interface AiReviewItem {
   central?: boolean
   /** Pedido de revisão aberto no console para este item. */
   request?: number
+  /** Arquivo do conector ou do fluxo, relativo ao projeto (marcas antigas não têm). */
+  file?: string
+}
+
+/** O arquivo de uma alteração da IA antes dela e agora. */
+export interface AiReviewDiff {
+  key: string
+  path: string
+  /** Texto antes da alteração da IA; null quando a IA criou o arquivo ou quando a marca não guardou. */
+  before: string | null
+  /** Texto de agora; null quando o arquivo não existe mais. */
+  after: string | null
+  /** A marca guardou o texto de antes (marcas antigas e importações não guardam). */
+  hasBefore: boolean
+  tooLarge?: boolean
 }

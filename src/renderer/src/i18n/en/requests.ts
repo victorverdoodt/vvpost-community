@@ -8,7 +8,6 @@ const messages: Catalog = {
   'Aprovar todas': 'Approve all',
   'nós de código escritos pela IA': 'code nodes written by AI',
   'auth, destino ou credenciais alterados pela IA': 'auth, target or credentials changed by AI',
-  'Ver': 'View',
   'Aprovar': 'Approve',
   'conectores': 'connectors',
   'aviso': 'warning',
