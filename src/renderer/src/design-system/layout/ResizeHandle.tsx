@@ -9,6 +9,15 @@ const COLLAPSE_SLACK = 0.5
 const STEP = 16
 
 /**
+ * O cursor da borda: as setas de redimensionar nativas do sistema (ew/ns-resize). O col/row-resize
+ * do Chromium é um bitmap próprio que o Electron no Windows não mostra (fica a seta comum); por isso
+ * o VS Code usa o ew/ns-resize fora do Mac.
+ */
+export function resizeCursor(edge: ResizeEdge): 'ew-resize' | 'ns-resize' {
+  return edge === 'left' || edge === 'right' ? 'ew-resize' : 'ns-resize'
+}
+
+/**
  * Borda arrastável de um painel: fica sobre a borda `edge` do elemento pai (que precisa ser
  * `relative`). Arrastar ajusta o tamanho; setas (Shift: passo maior), Home e End também, com o
  * foco nela; duplo clique volta ao padrão. Com `onCollapse`, arrastar bem abaixo do mínimo recolhe
@@ -34,7 +43,7 @@ export function ResizeHandle(props: {
   const end = (el: HTMLElement, id: number) => {
     drag.current = null
     if (el.hasPointerCapture(id)) el.releasePointerCapture(id)
-    document.body.style.removeProperty('cursor')
+    delete document.documentElement.dataset.resizing
     document.body.classList.remove('select-none')
   }
 
@@ -53,7 +62,8 @@ export function ResizeHandle(props: {
         e.preventDefault()
         e.currentTarget.setPointerCapture(e.pointerId)
         drag.current = { start: vertical ? e.clientX : e.clientY, size: props.size }
-        document.body.style.cursor = vertical ? 'col-resize' : 'row-resize'
+        // Durante o arraste o cursor vale na tela toda (styles.css), mesmo sobre o Monaco ou o canvas.
+        document.documentElement.dataset.resizing = resizeCursor(props.edge)
         document.body.classList.add('select-none')
       }}
       onPointerMove={(e) => {
@@ -88,11 +98,12 @@ export function ResizeHandle(props: {
       }}
       className={cx(
         'absolute z-10 touch-none transition-colors delay-150 hover:bg-accent/40 focus-visible:bg-accent/50 focus-visible:outline-none',
-        vertical ? 'inset-y-0 w-1.5 cursor-col-resize' : 'inset-x-0 h-1.5 cursor-row-resize',
-        props.edge === 'left' && '-left-[3px]',
-        props.edge === 'right' && '-right-[3px]',
-        props.edge === 'top' && '-top-[3px]',
-        props.edge === 'bottom' && '-bottom-[3px]',
+        // 8 px de área para pegar, centrados na borda (4 px para cada lado).
+        vertical ? 'inset-y-0 w-2 cursor-ew-resize' : 'inset-x-0 h-2 cursor-ns-resize',
+        props.edge === 'left' && '-left-1',
+        props.edge === 'right' && '-right-1',
+        props.edge === 'top' && '-top-1',
+        props.edge === 'bottom' && '-bottom-1',
         props.className
       )}
     />
