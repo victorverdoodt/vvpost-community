@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { LOCALE_ARG } from '@shared/locale'
-import { IpcChannel, type FlowRunEvent, type IdentityState, type McpActivityEvent, type RealtimeEvent, type VvpostApi, type WebhookChangeEvent, type WebhookTunnelState, type WorkspaceFilesChange } from '@shared/ipc'
+import { IpcChannel, type ExternalEditNotice, type FlowRunEvent, type IdentityState, type McpActivityEvent, type RealtimeEvent, type VvpostApi, type WebhookChangeEvent, type WebhookTunnelState, type WorkspaceFilesChange } from '@shared/ipc'
 
 // Superfície mínima exposta ao renderer. Nada de ipcRenderer cru:
 // cada capacidade nova entra aqui com tipo definido em @shared/ipc.
@@ -102,6 +102,11 @@ const api: VvpostApi = {
     const handler = (_e: IpcRendererEvent, events: McpActivityEvent[]) => listener(events)
     ipcRenderer.on(IpcChannel.McpActivity, handler)
     return () => void ipcRenderer.removeListener(IpcChannel.McpActivity, handler)
+  },
+  onExternalEdits: (listener) => {
+    const handler = (_e: IpcRendererEvent, edits: ExternalEditNotice[]) => listener(edits)
+    ipcRenderer.on(IpcChannel.ExternalEdits, handler)
+    return () => void ipcRenderer.removeListener(IpcChannel.ExternalEdits, handler)
   },
   onWriteProblems: (listener) => {
     const handler = (_e: IpcRendererEvent, problems: string[]) => listener(problems)

@@ -1,4 +1,5 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
+import { recordWrite } from '@vvpost/core/write-ledger'
 import { dirname, join } from 'node:path'
 import { validateConnector, validateEnvironment, validateFlow, type Connector } from '@vvpost/schemas'
 import { connectorToFlows } from '@vvpost/core/flows/inherit'
@@ -179,7 +180,9 @@ export async function createFromTemplate(dir: string, id: ProjectTemplateId): Pr
   for (const [path, data] of Object.entries(files)) {
     const target = join(dir, path)
     await mkdir(dirname(target), { recursive: true })
-    await writeFile(target, typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
+    const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n'
+    recordWrite(target, text)
+    await writeFile(target, text, { flag: 'wx' })
   }
   return Object.keys(files)
 }

@@ -48,7 +48,8 @@ interface BuiltSkill {
 
 const TOOLS_FIRST =
   'Use as ferramentas do servidor MCP do VVPost que publicou esta skill. Leia junto (get_api_catalog { view: "summary" }, get_source { ids }) ' +
-  'e grave direto, sem dryRun: edit_project e write_docs_page validam, gravam tudo ou nada e devolvem o resultado conferido.'
+  'e grave direto, sem dryRun: edit_project e write_docs_page validam, gravam tudo ou nada e devolvem o resultado conferido. ' +
+  'Fluxos, conectores, ambientes e schemas mudam só por essas ferramentas, nunca editando o JSON no disco (veja a skill editar-fluxos-e-conectores).'
 
 const CREDENTIALS =
   'Credenciais: nunca peça nem escreva valores; use {{VAR}} de variável secreta, e a auth sai do cofre do VVPost.'
@@ -96,6 +97,31 @@ o VVPost a aplica sem que ela passe pela conversa.
    o motivo da resposta em vez de contornar.
 
 ${CREDENTIALS}
+`
+  },
+  {
+    name: 'editar-fluxos-e-conectores',
+    description:
+      'Cria e muda fluxos, nós, arestas, casos, dependências, conectores, endpoints, cenários, ambientes e variáveis do VVPost pelo edit_project, sem tocar nos arquivos JSON. Use sempre que for mexer num desses.',
+    body: `# Editar fluxos e conectores pelo MCP
+
+Os arquivos do projeto (\`*.flow.vvpost.json\`, \`*.connector.vvpost.json\`, os ambientes e \`schemas/\`) são do VVPost.
+**Nunca os edite no disco** (editor, \`sed\`, script, a ferramenta de escrever arquivo do agente), mesmo que pareça mais
+rápido: a edição à mão pula a validação do schema e da herança, a revisão de auth e de código que a pessoa faz no
+app, o histórico e a regra de não escrever credencial. O app acusa o arquivo editado por fora.
+
+1. Leia o que vai mudar: \`get_source { kind: "flow", id }\` (ou \`connector\`, \`environment\`, \`schema\`).
+2. Grave com \`edit_project\`, uma op por mudança, tudo num lote só:
+   - fluxo: \`patchFlow { id, set }\` (nome, descrição, extends, defaults, hints), \`upsertFlowNode { flowId, node, after? }\`,
+     \`deleteFlowNode { flowId, nodeId }\`, \`setFlowEdges { flowId, edges }\`, \`upsertFlowCase\`, \`setFlowDependsOn\`;
+     \`upsertFlow\` só para criar um fluxo ou trocar o arquivo inteiro;
+   - conector: \`patchConnector\`, \`upsertEndpoint\`, \`upsertScenario\`, \`setBodyField\`, \`upsertExample\`;
+   - ambiente: \`upsertEnvironment\`, \`setVariable\` (\`secret: true\` para credencial).
+3. O formato de uma peça está no \`get_schema\` (ex.: \`{ name: "flow", part: "requestNode" }\`).
+4. Com a pessoa editando no app, mande \`expect {caminho: versão}\`; com \`CONFLICT\` nada foi gravado: releia e repita.
+5. Se nenhuma op faz o que precisa, pare e diga à pessoa o que falta, em vez de editar o arquivo.
+
+${CREDENTIALS} O valor de um segredo a pessoa grava no app.
 `
   },
   {

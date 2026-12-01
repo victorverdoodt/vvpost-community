@@ -1,5 +1,5 @@
 import type { BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
-import type { Connector, ConnectorConfig, ConnectorSource, Endpoint, Environment, EnvironmentVariable, Flow, FlowCase, ResponseExample, Scenario } from '@vvpost/schemas'
+import type { Connector, ConnectorConfig, ConnectorSource, Endpoint, Environment, EnvironmentVariable, Flow, FlowCase, FlowEdge, FlowNode, ResponseExample, Scenario } from '@vvpost/schemas'
 
 /**
  * Uma alteração no projeto (o workspace VVPost). O app, o importador e a IA pelo
@@ -104,6 +104,33 @@ export type ProjectOp =
   /** O dependsOn do fluxo (ou, com `caseId`, o do caso): o que roda antes dele. Vazio ou null remove. */
   | { op: 'setFlowDependsOn'; flowId: string; caseId?: string; dependsOn: string[] | null }
   /**
+   * Campos do topo do fluxo sem reenviar os nós: name, description, version, extends, order, defaults,
+   * hints e requiresAuth. null remove o campo (name não sai). É o que evita editar o JSON à mão.
+   */
+  | {
+      op: 'patchFlow'
+      id: string
+      set: {
+        name?: string
+        description?: string | null
+        version?: string | null
+        extends?: string | null
+        order?: number | null
+        defaults?: Flow['defaults'] | null
+        hints?: Flow['hints'] | null
+        requiresAuth?: boolean | null
+      }
+    }
+  /**
+   * Cria ou troca um nó do fluxo pelo id. Um nó novo entra em `index` (padrão: no fim); com `after`, também
+   * ganha a aresta after → nó (o nó de onde ele sai).
+   */
+  | { op: 'upsertFlowNode'; flowId: string; node: FlowNode; index?: number; after?: string }
+  /** Remove o nó e as arestas que chegam nele ou saem dele. */
+  | { op: 'deleteFlowNode'; flowId: string; nodeId: string }
+  /** Troca as arestas do fluxo inteiras ([] remove todas). */
+  | { op: 'setFlowEdges'; flowId: string; edges: FlowEdge[] }
+  /**
    * Converte um conector do formato antigo em fluxos (docs/flows.md, Herança entre fluxos): um
    * fluxo-base em flows/<id>/<id>.flow.vvpost.json e um fluxo de requisição por endpoint ao lado,
    * com a documentação. Os ids continuam os mesmos, então quem herda ou usa o conector não muda.
@@ -143,6 +170,10 @@ export const OP_NAMES: readonly ProjectOpName[] = [
   'upsertFlowCase',
   'deleteFlowCase',
   'setFlowDependsOn',
+  'patchFlow',
+  'upsertFlowNode',
+  'deleteFlowNode',
+  'setFlowEdges',
   'migrateConnector',
   'writeDoc',
   'storeSecret'

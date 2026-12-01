@@ -124,6 +124,7 @@ import type { WebhookEvent } from '@vvpost/core/types'
 import type { SecretsEngineMode } from '@vvpost/schemas'
 import type { ProjectOp } from './project/ops'
 import { watchWorkspace, type WorkspaceWatcher } from './workspace/watch'
+import type { ExternalEdit } from './workspace/external-edits'
 import { t } from './i18n'
 
 /** OAuth2 authorization_code: o login do provedor abre no navegador do sistema (o motor só aceita http e https). */
@@ -1021,6 +1022,7 @@ async function ensureWatcher(): Promise<void> {
   const root = await currentRootDir()
   if (!root || !fileListeners.size || watcher?.root === root) return
   watcher?.handle.close()
+  knownVersions.clear()
   watcher = {
     root,
     handle: watchWorkspace(root, (files) => {
@@ -1029,7 +1031,34 @@ async function ensureWatcher(): Promise<void> {
       const content = contentDir ?? root
       const change = { files: files.map((f) => relative(content, join(root, f)).split(sep).join('/')) }
       for (const listener of fileListeners) listener(change)
+      void noticeExternalEdits(content, change.files)
     })
+  }
+}
+
+/**
+ * Fluxos e conectores gravados no disco sem passar pelo VVPost (um editor, um script, um agente que escreveu o JSON
+ * em vez de usar o MCP): o app avisa e diz o que o `vvpost validate` reprova neles. O arquivo inválido já fica fora do
+ * catálogo; o aviso diz por quê. O que o VVPost gravou (write-ledger) e o que veio do Git não avisam.
+ */
+const externalEditListeners = new Set<(edits: ExternalEdit[]) => void>()
+const knownVersions = new Map<string, string | null>()
+
+export function onExternalEdits(listener: (edits: ExternalEdit[]) => void): () => void {
+  externalEditListeners.add(listener)
+  return () => void externalEditListeners.delete(listener)
+}
+
+async function noticeExternalEdits(dir: string, files: string[]): Promise<void> {
+  if (!externalEditListeners.size) return
+  try {
+    const { externallyEdited, problemsIn } = await import('./workspace/external-edits')
+    const edited = await externallyEdited(dir, files, knownVersions)
+    if (!edited.length) return
+    const edits = await problemsIn(dir, edited)
+    for (const listener of externalEditListeners) listener(edits)
+  } catch {
+    // aviso de cortesia: sem ele, a aba ainda relê o arquivo
   }
 }
 

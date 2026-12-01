@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, normalize, relative, sep } from 'node:path'
 import { SchemaId, validateFlow, type Connector, type Flow } from '@vvpost/schemas'
 import type { FlowCatalog } from '../types'
+import { recordWrite } from '../write-ledger'
 import { findFiles } from '../connectors/workspace'
 import { isSensitiveName } from '../secrets'
 import { literalSecrets } from '../connectors/literal-secrets'
@@ -69,7 +70,9 @@ export async function saveFlow(dir: string, flow: Flow, file?: string): Promise<
   // "$schema" primeiro, como nos outros arquivos do workspace (autocomplete nos editores).
   const { $schema: _, ...rest } = result.value
   await mkdir(dirname(path), { recursive: true })
-  await writeFile(path, `${JSON.stringify({ $schema: SchemaId.Flow, ...rest }, null, 2)}\n`)
+  const text = `${JSON.stringify({ $schema: SchemaId.Flow, ...rest }, null, 2)}\n`
+  recordWrite(path, text)
+  await writeFile(path, text)
   return { file: rel }
 }
 

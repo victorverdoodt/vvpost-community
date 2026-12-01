@@ -297,6 +297,8 @@ export const IpcChannel = {
   WorkspaceFilesChanged: 'workspace:files-changed',
   /** main → renderer: uma gravação do app deixou problemas que o vvpost validate reprova. */
   WriteProblems: 'workspace:write-problems',
+  /** main → renderer: fluxos ou conectores gravados no disco sem passar pelo VVPost (editor, script, agente fora do MCP). */
+  ExternalEdits: 'workspace:external-edits',
   /** main → renderer: o agente chamou ferramentas do MCP neste workspace (no app ou por stdio). */
   McpActivity: 'mcp:activity'
 } as const
@@ -322,6 +324,13 @@ export interface McpActivityEvent {
 }
 
 /** Arquivos do workspace que mudaram no disco, relativos à pasta do projeto aberto ("../" para o Compartilhado). */
+/** Um fluxo ou conector gravado no disco sem passar pelo VVPost (relativo à pasta do conteúdo). */
+export interface ExternalEditNotice {
+  file: string
+  /** O que o vvpost validate reprova nele agora; vazio: válido, mas fora da validação e da revisão do VVPost. */
+  problems: string[]
+}
+
 export interface WorkspaceFilesChange {
   files: string[]
 }
@@ -1476,6 +1485,8 @@ export interface VvpostApi {
   onMcpActivity(listener: (events: McpActivityEvent[]) => void): () => void
   /** Assina os problemas que uma gravação do app deixou (uma linha por problema). */
   onWriteProblems(listener: (problems: string[]) => void): () => void
+  /** Assina os fluxos e conectores editados fora do VVPost, com o que o vvpost validate reprova em cada um. */
+  onExternalEdits(listener: (edits: ExternalEditNotice[]) => void): () => void
   /** Catálogo com hierarquia e documentação viva, relido do disco. null sem workspace aberto. */
   getConnectorRegistry(): Promise<WorkspaceResult<ConnectorRegistry | null>>
   /** Lint do projeto com o ruleset do time (ou o vvpost:recommended). null sem workspace aberto. */

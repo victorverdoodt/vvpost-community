@@ -195,6 +195,7 @@ conteúdo quando o agente decide usá-la.
 
 | Skill | Para quê |
 | --- | --- |
+| `editar-fluxos-e-conectores` | Mudar fluxos (nós, arestas, casos, dependências), conectores e ambientes pelo `edit_project`, nunca editando o JSON no disco. |
 | `atualizar-docs-com-o-codigo` | Atualizar catálogo, páginas e PDF no mesmo trabalho em que uma API muda (`find_references`, `sync_openapi`, `edit_project`). |
 | `chamar-api` | Chamar uma API do catálogo por `execute_dry_run`, com a credencial do cofre, e não por `curl`. |
 | `documentar-projeto` | Escrever a documentação do projeto inteiro a partir de um modelo; traz o guia em `references/guia.md`. |
@@ -203,7 +204,7 @@ conteúdo quando o agente decide usá-la.
 
 Cada arquivo é um resource `skill://<skill>/<arquivo>`, lido por `resources/read`. `skills/list` e
 `skills/get` devolvem o manifesto (frontmatter, e o SHA-256 e o tamanho de cada arquivo), que o cliente confere
-antes de carregar, e `resources/directory/read` lista uma pasta da skill. As instruções do servidor citam as três
+antes de carregar, e `resources/directory/read` lista uma pasta da skill. As instruções do servidor citam as quatro
 primeiras pelas URIs.
 
 No Claude Code (v2.1.331 ou mais nova, beta público) as skills aparecem como `/vvpost:<skill>` e em `/skills`.
@@ -459,7 +460,10 @@ Uma credencial literal num fluxo (auth, nó OAuth2, mTLS ou header sensível) é
 | `setBodySchema {connectorId, endpointId, schema?, fromBody?}` | Troca o `bodySchema` inteiro (`null` remove) ou, com `fromBody: true`, gera do corpo padrão do endpoint. O schema atual e os campos já vêm em `get_api_catalog` com `connectorId`. |
 | `upsertEnvironment {environment, overwriteValues?}` | Cria o ambiente ou mescla variáveis; sem `overwriteValues`, o valor, o tipo e o `isSecret` das que já existem ficam. |
 | `setVariable {environmentId, name, value?, secret?, description?, placeholder?, overwrite?}`, `deleteVariable`, `deleteEnvironment` | Variáveis e ambientes. `secret: true` grava `__REQUIRED_SECRET__`. |
-| `upsertFlow {flow, file?}`, `deleteFlow {id}` | Fluxos inteiros (`flow.json`). |
+| `upsertFlow {flow, file?}`, `deleteFlow {id}` | Fluxos inteiros (`flow.json`). Para mudar um fluxo que já existe, as ops por partes abaixo evitam reenviar o arquivo inteiro. |
+| `patchFlow {id, set}` | Troca `name`, `description`, `version`, `extends`, `order`, `defaults`, `hints` ou `requiresAuth` sem mexer nos nós; `null` remove (o `name` fica). |
+| `upsertFlowNode {flowId, node, index?, after?}`, `deleteFlowNode {flowId, nodeId}` | Cria ou troca um nó pelo id (o nó novo entra em `index`, ou no fim; com `after`, também ganha a aresta `after → nó`). Apagar o nó leva as arestas dele. |
+| `setFlowEdges {flowId, edges}` | Troca as arestas do fluxo (`[{from, to, branch?}]`; `[]` remove todas); aresta para um nó que não existe é recusada. |
 | `upsertFlowCase {flowId, case, index?}`, `deleteFlowCase {flowId, caseId}` | Um caso do fluxo ([casos do fluxo](flows.pt-BR.md#casos-do-fluxo)): `{id, name, vars?, assertions?, expectError?}`. Vários cenários do mesmo caminho viram um fluxo com um caso cada. |
 | `setFlowDependsOn {flowId, caseId?, dependsOn}` | O que roda antes do fluxo (ou, com `caseId`, do caso): `"<fluxo>"`, `"<fluxo>#<caso>"` ou `"#<caso>"`; vazio ou `null` remove ([ordem entre fluxos](flows.pt-BR.md#ordem-entre-fluxos)). |
 | `migrateConnector {id}` | Converte um conector `.connector.vvpost.json` em [fluxos](flows.pt-BR.md#converter-conectores-em-fluxos) (uma base e um fluxo por endpoint, em `flows/<id>/`), com a mesma herança resolvida; a doc vai junto. Um conector que não cabe no formato de fluxo é recusado com o motivo. |
@@ -506,6 +510,19 @@ logo que não está no projeto (`"logo": "docs/assets/marca.svg"`) vem do Compar
 PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
 
 ### Regras da escrita pela IA
+
+- **Fluxos e conectores só pelas ferramentas, nunca pelo JSON.** A instrução do servidor, a skill
+  `editar-fluxos-e-conectores`, a descrição do `edit_project` e o trecho do `install_agent_rules` dizem ao agente
+  que esses arquivos mudam só pelo `edit_project`: escrito à mão, o JSON pula a validação, a revisão de auth e de
+  código e o histórico. O app e o servidor sabem o que o VVPost gravou (um registro por usuário, fora do projeto,
+  com a versão de cada fluxo e conector gravado pelo app, pelo MCP e pelo CLI). O que muda no disco sem estar
+  nesse registro, e não é igual ao HEAD do Git (checkout, pull), foi editado por fora:
+  - a próxima resposta do MCP traz `externalEdits { files: [{file, problems?}], hint }`, uma vez por versão do
+    arquivo, com o que o `vvpost validate` reprova nele, e manda refazer pelo `edit_project`;
+  - o app mostra um aviso com o arquivo e, se ficou inválido, o motivo (o arquivo inválido já fica fora do catálogo).
+
+  O trecho do `AGENTS.md`/`CLAUDE.md` ganhou essa regra (`<!-- vvpost:edit-by-mcp -->`): num repositório com o
+  trecho antigo, o servidor volta a oferecer o `install_agent_rules`, que só acrescenta a regra.
 
 - **Nenhum valor de segredo passa pela IA.** Variáveis secretas são criadas com
   `__REQUIRED_SECRET__` e o usuário preenche os valores no app (Git › pendências) ou importando o
