@@ -856,7 +856,29 @@ const messages: Catalog = {
   'Sem .vvpost/webhooks.json: todo caminho responde 200. Crie o arquivo para respostas próprias, assinaturas e disparos (veja docs/webhooks.md).': 'No .vvpost/webhooks.json: every path responds 200. Create the file for custom responses, signatures and triggers (see docs/webhooks.md).',
   'Hooks': 'Hooks',
   'assinatura em {signatureHeader}': 'signature in {signatureHeader}',
-  'cenários de': 'scenarios for'
+  'cenários de': 'scenarios for',
+  'Traduzir {name}': 'Translate {name}',
+  'Cria a tradução ao lado, com o texto original para traduzir no lugar. O código do idioma vai no nome (guia.en.md); a página original continua sendo a do idioma nativo ({native}).': 'Creates the translation next to it, starting from the original text so you can translate it in place. The language code goes in the name (guide.en.md); the original page stays in the native language ({native}).',
+  'Idioma (código: en, pt-BR, es...)': 'Language (code: en, pt-BR, es...)',
+  'Criar tradução': 'Create translation',
+  'Use um código de idioma: en, pt-BR, es...': 'Use a language code: en, pt-BR, es...',
+  '{lang} é o idioma nativo do projeto.': '{lang} is the project\'s native language.',
+  'Essa tradução já existe.': 'That translation already exists.',
+  'Tradução criada em {file}. Traduza o texto e marque como em dia.': 'Translation created at {file}. Translate the text, then mark it as up to date.',
+  '{file}: tradução sem a página original': '{file}: translation without the original page',
+  '{file} · traduções: {langs}': '{file} · translations: {langs}',
+  'desatualizada': 'out of date',
+  '{file}: a página original mudou depois desta tradução': '{file}: the original page changed after this translation',
+  'Não foi possível marcar: {message}': 'Couldn\'t mark it: {message}',
+  '{file} está em dia com a página original.': '{file} is up to date with the original page.',
+  'A mesma página em outro idioma (abre em outra aba)': 'The same page in another language (opens in another tab)',
+  'Idioma da página': 'Page language',
+  'A página original ({file}) mudou depois desta tradução, ou a tradução ainda não foi conferida.': 'The original page ({file}) changed after this translation, or the translation hasn\'t been checked yet.',
+  'Abrir a original': 'Open the original',
+  'Salve antes de marcar': 'Save before marking',
+  'A tradução fica em dia com a página original de agora': 'Marks the translation as up to date with the current original page',
+  'Marcar como em dia': 'Mark as up to date',
+  'Traduzir para…': 'Translate to…'
 }
 
 export default messages

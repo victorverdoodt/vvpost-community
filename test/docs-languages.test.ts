@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -6,7 +6,9 @@ import { loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/wor
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import {
   composeDocumentation,
+  createTranslation,
   isStaleTranslation,
+  markTranslationCurrent,
   languageName,
   listDocsFiles,
   normalizeLanguage,
@@ -43,6 +45,10 @@ describe('documentação em vários idiomas: a convenção dos arquivos', () => 
     expect(isStaleTranslation('# Guide\n', '# Guia\n')).toBe(true)
     // Carimbar de novo troca a marca, sem empilhar.
     expect(stampTranslation(translated, '# Guia novo\n').match(/vvpost:translation-of/g)).toHaveLength(1)
+    // No diagrama, a marca é um comentário do Mermaid.
+    const diagram = stampTranslation('flowchart LR\n', 'flowchart TB\n', 'docs/d.en.mmd')
+    expect(diagram).toMatch(/^%% vvpost:translation-of [0-9a-f]{12}\n/)
+    expect(isStaleTranslation(diagram, 'flowchart TB\n')).toBe(false)
   })
 
   it('o vvpost.docs.json aceita o idioma nativo', () => {
@@ -132,11 +138,32 @@ describe('documentação em vários idiomas: montagem e lint', () => {
     expect(markdown.find((m) => m.file === 'docs/guia.md')?.translationOf).toBeUndefined()
   })
 
+  it('criar a tradução copia o texto nativo (velha até marcar); com o texto pronto, nasce em dia', async () => {
+    const created = await createTranslation(ws, { file: 'docs/erros.md', lang: 'ES', nativeLanguage: 'pt-BR' })
+    expect(created).toEqual({ file: 'docs/erros.es.md', lang: 'es', stale: true })
+    expect(readFileSync(join(dir, 'docs/erros.es.md'), 'utf8')).toBe('# Erros\n\nTabela de erros.\n')
+    await expect(createTranslation(ws, { file: 'docs/erros.md', lang: 'es' })).rejects.toThrow(/já existe/)
+    await expect(createTranslation(ws, { file: 'docs/erros.md', lang: 'pt-br', nativeLanguage: 'pt-BR' })).rejects.toThrow(/idioma nativo/)
+    await expect(createTranslation(ws, { file: 'docs/guia.en.md', lang: 'es' })).rejects.toThrow(/já é uma tradução/)
+    let listed = (await listDocsFiles(dir)).markdown.find((m) => m.file === 'docs/erros.es.md')
+    expect(listed?.translationOf).toEqual({ native: 'docs/erros.md', lang: 'es', stale: true })
+    await markTranslationCurrent(ws, 'docs/erros.es.md')
+    listed = (await listDocsFiles(dir)).markdown.find((m) => m.file === 'docs/erros.es.md')
+    expect(listed?.translationOf).toEqual({ native: 'docs/erros.md', lang: 'es' })
+
+    const ready = await createTranslation(ws, { file: 'docs/diagramas/fluxo.mmd', lang: 'fr', text: 'flowchart LR\n  A[Client] --> B[API]\n' })
+    expect(ready.stale).toBe(false)
+    expect(readFileSync(join(dir, ready.file), 'utf8')).toMatch(/^%% vvpost:translation-of /)
+    rmSync(join(dir, 'docs/erros.es.md'))
+    rmSync(join(dir, ready.file))
+    expect(existsSync(join(dir, 'docs/erros.es.md'))).toBe(false)
+  })
+
   it('o lint avisa a tradução que ficou para trás e a que não tem página nativa', async () => {
     const codes = async () => ((await buildLintDocument(ws, flows)).data as { drift: { code: string; file: string }[] }).drift.filter((d) => d.code.startsWith('doc-translation')).map((d) => `${d.code} ${d.file}`)
     // O diagrama traduzido nunca foi marcado: fica velho.
     expect(await codes()).toEqual(['doc-translation-stale docs/diagramas/fluxo.en.mmd'])
-    put('docs/diagramas/fluxo.en.mmd', stampTranslation('flowchart LR\n  A[Client] --> B[API]\n', 'flowchart LR\n  A[Cliente] --> B[API]\n'))
+    put('docs/diagramas/fluxo.en.mmd', stampTranslation('flowchart LR\n  A[Client] --> B[API]\n', 'flowchart LR\n  A[Cliente] --> B[API]\n', 'docs/diagramas/fluxo.en.mmd'))
     put('docs/guia.md', '# Guia\n\nComo integrar, passo a passo.\n')
     put('docs/sobra.en.md', '# Leftover\n')
     await reload()

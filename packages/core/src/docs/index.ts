@@ -28,6 +28,7 @@ export {
 } from './compose'
 export type * from './model'
 export { contentHash, isStaleTranslation, stampTranslation } from './translation-mark'
+export { createTranslation, markTranslationCurrent, type CreateTranslationInput } from './translations'
 export {
   DEFAULT_DOCS_LANGUAGE,
   languageName,

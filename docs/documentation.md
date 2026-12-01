@@ -263,8 +263,24 @@ changes: the project has a single language.
 Assembling in another language swaps every included page and diagram for its translation when it
 exists; what has no translation comes in the native language, and the assembly lists it. A
 translation keeps, on its first line, a `<!-- vvpost:translation-of <hash> -->` mark with the hash of
-the native page it was translated from (Markdown doesn't show it), and the `doc-translation-stale`
-lint warns when the native page changes afterwards.
+the native page it was translated from (Markdown doesn't show it; in a diagram it's a
+`%% vvpost:translation-of <hash>` Mermaid comment), and the `doc-translation-stale` lint warns when
+the native page changes afterwards.
+
+In the app:
+
+- **Explorer.** Translations sit inside the native page, like file nesting in VS Code: `guide.md`
+  shows the codes of its translations, and the arrow lists `guide.en.md` and the others. Clicking the
+  page opens the translation in the interface language when there is one, otherwise the original.
+  An out-of-date translation shows **out of date**. **Translate to…** in the context menu asks for
+  the language code and creates the translation next to the page, starting from the original text.
+- **Page tab.** A page with translations shows a language switch that opens the same page in the
+  other language. In an out-of-date translation, a banner offers **Open the original** and, once
+  you've checked the text, **Mark as up to date** (it saves the hash of the current original page).
+- **View.** When some page has a translation, a language switch picks the language of the whole
+  document. It opens in the interface language when there is a translation; the badge counts the
+  pages that came in the original language. **Save PDF** and **Save .md** suggest the name with the
+  language (`documentation.en.pdf`).
 
 ## Documentation templates
 

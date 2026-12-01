@@ -20,6 +20,7 @@ const deps = (): ExplorerMenuDeps => ({
   remove: vi.fn(),
   renameFile: vi.fn(),
   removeFile: vi.fn(),
+  translateFile: vi.fn(),
   create: vi.fn()
 })
 const items = (entries: ContextMenuEntries) => cleanEntries(entries).filter(isItem)
@@ -35,9 +36,13 @@ describe('menus de contexto do explorador', () => {
     const d = deps()
     const open = vi.fn()
     const menu = fileMenu('docs/c4/04-componentes.md', open, d)
-    expect(ids(menu)).toEqual(['open', 'rename', 'copy-path', 'reveal', 'delete'])
+    expect(ids(menu)).toEqual(['open', 'rename', 'translate', 'copy-path', 'reveal', 'delete'])
     item(menu, 'open').run!()
     item(menu, 'rename').run!()
+    item(menu, 'translate').run!()
+    expect(d.translateFile).toHaveBeenCalledWith('docs/c4/04-componentes.md')
+    // A tradução não se traduz de novo: o menu é o da página nativa.
+    expect(ids(fileMenu('docs/c4/04-componentes.en.md', open, d))).not.toContain('translate')
     item(menu, 'copy-path').run!()
     item(menu, 'reveal').run!()
     item(menu, 'delete').run!()

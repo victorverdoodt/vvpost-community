@@ -363,7 +363,7 @@ try {
   await doc.click({ button: 'right' })
   assert.deepEqual(
     (await items('Documento docs/guia.md')).map((t) => t.split('\n')[0]),
-    ['Abrir', 'Renomear…', 'Copiar o caminho', 'Revelar o arquivo', 'Excluir…']
+    ['Abrir', 'Renomear…', 'Traduzir para…', 'Copiar o caminho', 'Revelar o arquivo', 'Excluir…']
   )
   await pick('Documento docs/guia.md', /^Copiar o caminho/)
   assert.equal(await clipboard.until((t) => t === 'docs/guia.md'), 'docs/guia.md')

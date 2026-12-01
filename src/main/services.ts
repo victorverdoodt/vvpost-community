@@ -1579,46 +1579,60 @@ async function docsTemplate(dir: string, config?: DocsConfig) {
   return { project, config: use, logo, issues, ...(brand && { brand }) }
 }
 
-async function generateDocsFor(scope: DocScope, generated = false, diagramOrigins = false): Promise<GeneratedDocs & { ws: LoadedWorkspace }> {
+async function generateDocsFor(scope: DocScope, generated = false, diagramOrigins = false, lang?: string): Promise<GeneratedDocs & { ws: LoadedWorkspace }> {
   const dir = await currentWorkspaceDir()
   if (!dir) throw new Error(t('Nenhum workspace aberto.'))
   const [docs, flows] = await Promise.all([getDocs(), getFlows()])
   const ws = await loadCatalog({ fresh: true })
   const flowCatalog = await flows.loadFlows(dir)
+  const [{ project, logo, brand }, files] = await Promise.all([docsTemplate(dir), docs.listDocsFiles(dir)])
+  // O idioma pedido vale quando alguma página tem a tradução; senão, sai o nativo.
+  const native = docs.normalizeLanguage(project.config.language ?? '') ?? docs.DEFAULT_DOCS_LANGUAGE
+  const available = [native, ...docs.translatedLanguages([...files.markdown.map((f) => f.file), ...files.diagrams], native)]
+  const asked = lang ? docs.normalizeLanguage(lang) : null
+  const current = asked && available.includes(asked) ? asked : native
+  const translated = current !== native ? { lang: current } : {}
   const options = { generator: `VVPost ${app.getVersion()}` }
-  const result = await docs.generateDocumentation(ws, flowCatalog, scope, options)
-  const { project, logo, brand } = await docsTemplate(dir)
+  const result = await docs.generateDocumentation(ws, flowCatalog, scope, { ...options, ...translated })
   // O documento do projeto (docs/projeto.md) é a documentação do projeto quando existe.
   const composed =
     scope.kind === 'project' && project.source !== null && !generated
       ? await docs.composeDocumentation(ws, flowCatalog, {
           ...options,
+          ...translated,
           source: project.source,
           sourceFile: project.sourceFile,
           config: project.config,
           diagramOrigins
         })
       : undefined
-  return { ...result, template: { config: project.config, ...(logo && { logo }), ...(brand && { brand }) }, ...(composed && { composed }), ws }
+  return {
+    ...result,
+    template: { config: project.config, ...(logo && { logo }), ...(brand && { brand }) },
+    ...(composed && { composed }),
+    languages: { native, available, current },
+    ws
+  }
 }
 
 /** Documentação de um nível da hierarquia: o modelo para a visualização e o Markdown. */
-export function generateDocs(scope: DocScope): Promise<WorkspaceResult<GeneratedDocs>> {
+export function generateDocs(scope: DocScope, lang?: string): Promise<WorkspaceResult<GeneratedDocs>> {
   return attempt(async () => {
     // Na tela, cada diagrama escrito sai com a origem, para o botão Editar gravar no lugar certo.
-    const { ws: _ws, ...docs } = await generateDocsFor(scope, false, true)
+    const { ws: _ws, ...docs } = await generateDocsFor(scope, false, true, lang)
     return docs
   })
 }
 
-const docsFileName = (title: string, ext: string) =>
-  `${title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'documentacao'}.${ext}`
+/** Nome sugerido: o título sem acento; numa tradução, com o idioma antes da extensão (guia.en.pdf). */
+const docsFileName = (title: string, ext: string, lang?: string) =>
+  `${title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'documentacao'}${lang ? `.${lang}` : ''}.${ext}`
 
-async function askDocsPath(win: BrowserWindow | null, title: string, ext: 'md' | 'pdf'): Promise<string | null> {
+async function askDocsPath(win: BrowserWindow | null, title: string, ext: 'md' | 'pdf', lang?: string): Promise<string | null> {
   const options: SaveDialogOptions = {
     title: ext === 'md' ? t('Salvar documentação em Markdown') : t('Salvar documentação em PDF'),
     buttonLabel: 'Salvar',
-    defaultPath: join(app.getPath('documents'), docsFileName(title, ext)),
+    defaultPath: join(app.getPath('documents'), docsFileName(title, ext, lang)),
     filters: [ext === 'md' ? { name: 'Markdown', extensions: ['md'] } : { name: 'PDF', extensions: ['pdf'] }]
   }
   const picked = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
@@ -1626,10 +1640,11 @@ async function askDocsPath(win: BrowserWindow | null, title: string, ext: 'md' |
 }
 
 /** Grava o .md gerado de novo no main (o conteúdo não vem do renderer). */
-export async function saveDocsMarkdown(win: BrowserWindow | null, scope: DocScope, generated = false): Promise<DocsSaveResult> {
+export async function saveDocsMarkdown(win: BrowserWindow | null, scope: DocScope, generated = false, lang?: string): Promise<DocsSaveResult> {
   try {
-    const { document, markdown, composed } = await generateDocsFor(scope, generated)
-    const path = await askDocsPath(win, composed?.title ?? document.title, 'md')
+    const { document, markdown, composed, languages } = await generateDocsFor(scope, generated, false, lang)
+    const suffix = languages.current !== languages.native ? languages.current : undefined
+    const path = await askDocsPath(win, composed?.title ?? document.title, 'md', suffix)
     if (!path) return { ok: false, reason: 'canceled' }
     await writeFile(path, composed?.markdown ?? markdown)
     return { ok: true, path }
@@ -1673,10 +1688,10 @@ async function printableDocs(title: string, html: string, cover: boolean, config
  * (Markdown sanitizado e os diagramas já em SVG), conferido aqui contra os segredos do workspace
  * antes de imprimir. `cover`: o documento do projeto, com a capa do modelo.
  */
-export async function saveDocsPdf(win: BrowserWindow | null, title: string, html: string, cover = false): Promise<DocsSaveResult> {
+export async function saveDocsPdf(win: BrowserWindow | null, title: string, html: string, cover = false, lang?: string): Promise<DocsSaveResult> {
   try {
     const { page, layout, pdf } = await printableDocs(title, html, cover)
-    const path = await askDocsPath(win, title, 'pdf')
+    const path = await askDocsPath(win, title, 'pdf', lang ? ((await getDocs()).normalizeLanguage(lang) ?? undefined) : undefined)
     if (!path) return { ok: false, reason: 'canceled' }
     await writeFile(path, await pdf.htmlToPdf(page, layout))
     return { ok: true, path }
@@ -1819,7 +1834,14 @@ export function docsFiles(): Promise<WorkspaceResult<DocsFileList>> {
       docs.loadDocsProject(dir),
       import('@vvpost/core/brand').then((b) => b.listBrandFiles(dir)).catch(() => [] as string[])
     ])
-    return { markdown: files.markdown.map((f) => f.file), diagrams: files.diagrams, sourceFile: project.sourceFile, brand }
+    return {
+      markdown: files.markdown.map((f) => f.file),
+      diagrams: files.diagrams,
+      sourceFile: project.sourceFile,
+      language: docs.normalizeLanguage(project.config.language ?? '') ?? docs.DEFAULT_DOCS_LANGUAGE,
+      staleTranslations: files.markdown.filter((f) => f.translationOf?.stale).map((f) => f.file),
+      brand
+    }
   })
 }
 
@@ -1950,6 +1972,28 @@ export function deleteDocsFile(file: unknown): Promise<WorkspaceResult<{ file: s
     if (typeof file !== 'string') throw new Error(t('arquivo inválido'))
     const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
     return docs.deleteDocsFile(ws, file)
+  })
+}
+
+/** Cria a tradução de uma página ou diagrama pelo explorador ou pela aba, com o texto nativo. */
+export function translateDocsFile(file: unknown, lang: unknown): Promise<WorkspaceResult<{ file: string }>> {
+  return attempt(async () => {
+    if (typeof file !== 'string' || typeof lang !== 'string') throw new Error(t('arquivo inválido'))
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
+    const project = await docs.loadDocsProject(dir)
+    const created = await docs.createTranslation(ws, { file, lang, nativeLanguage: project.config.language ?? docs.DEFAULT_DOCS_LANGUAGE })
+    return { file: created.file }
+  })
+}
+
+/** A pessoa conferiu a tradução: ela fica em dia com a página nativa de agora. */
+export function markTranslationCurrent(file: unknown): Promise<WorkspaceResult<{ file: string }>> {
+  return attempt(async () => {
+    if (typeof file !== 'string') throw new Error(t('arquivo inválido'))
+    const [docs, ws] = await Promise.all([getDocs(), loadCatalog({ fresh: true })])
+    return { file: (await docs.markTranslationCurrent(ws, file)).file }
   })
 }
 

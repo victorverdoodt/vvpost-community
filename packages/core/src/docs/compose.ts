@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { SchemaId, validateDocsConfig, type DocsConfig } from '@vvpost/schemas'
 import { findFiles, type LoadedWorkspace } from '../connectors/workspace'
 import { isProjectDir } from '../projects'
@@ -10,6 +10,7 @@ import { DocsError, generateDocumentation, type GenerateDocsOptions } from './bu
 import { renderDocFragment, slugBase, type DocFragment } from './markdown'
 import { DIAGRAM_ORIGIN } from './diagram-origin'
 import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
+import { isStaleTranslation } from './translation-mark'
 import type { ApiDocument } from './model'
 
 /** Modelo da documentação do projeto, na raiz do workspace (schema docs.json). */
@@ -241,8 +242,11 @@ export interface DocsMarkdownFile {
   file: string
   /** Seções que dá para incluir com {{> include arquivo#id}}. */
   sections: { id: string; title: string; level: number }[]
-  /** Tradução de outra página (`pagina.en.md`): o idioma e a página nativa. */
-  translationOf?: { native: string; lang: string }
+  /**
+   * Tradução de outra página (`pagina.en.md`): o idioma, a página nativa e se ficou para trás (a
+   * nativa mudou depois dela, ou ela nunca foi marcada). `missing`: a página nativa não existe.
+   */
+  translationOf?: { native: string; lang: string; stale?: boolean; missing?: boolean }
 }
 
 /**
@@ -265,6 +269,22 @@ export async function listDocsFiles(dir: string): Promise<{ markdown: DocsMarkdo
     }
     const tr = parseTranslation(rel(path))
     markdown.push({ file: rel(path), sections, ...(tr && { translationOf: tr }) })
+  }
+  // Cada tradução contra a página nativa de agora: velha, em dia ou sem nativa.
+  const listed = new Set(markdown.map((m) => m.file))
+  for (const m of markdown) {
+    const tr = m.translationOf
+    if (!tr) continue
+    if (!listed.has(tr.native)) {
+      tr.missing = true
+      continue
+    }
+    try {
+      const [own, native] = await Promise.all([readFile(join(root, m.file), 'utf8'), readFile(join(root, tr.native), 'utf8')])
+      if (isStaleTranslation(own, native)) tr.stale = true
+    } catch {
+      // sumiu entre a lista e a leitura: fica sem a marca
+    }
   }
   return { markdown, images: all.filter((f) => IMAGE.test(f)).map(rel), diagrams: all.filter((f) => /\.mmd$/i.test(f)).map(rel) }
 }

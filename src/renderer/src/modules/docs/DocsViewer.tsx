@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, Check, Copy, FileDown, Lock, Play, RefreshCw, TriangleAlert, Workflow, X } from 'lucide-react'
+import { BookOpen, Check, Copy, FileDown, Languages, Lock, Play, RefreshCw, TriangleAlert, Workflow, X } from 'lucide-react'
+import { languageName } from '@vvpost/core/docs/languages'
 import type {
   ApiDocument,
   DocConnector,
@@ -52,6 +53,8 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
   const [busy, setBusy] = useState<'md' | 'pdf' | null>(null)
   // No projeto com documento escrito (editor), ele é a documentação; a referência gerada fica a um clique.
   const [variant, setVariant] = useState<'composed' | 'generated'>('composed')
+  // Abre no idioma da interface quando há tradução; senão o main devolve o nativo.
+  const [lang, setLang] = useState<string>(locale)
   const notify = useToast()
   const scroller = useRef<HTMLDivElement>(null)
   const article = useRef<HTMLElement>(null)
@@ -60,8 +63,8 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
   const sequence = useRef(0)
   const generate = useCallback(() => {
     const id = ++sequence.current
-    void window.vvpost.generateDocs(scope).then((r) => id === sequence.current && setResult(r))
-  }, [scope])
+    void window.vvpost.generateDocs(scope, lang).then((r) => id === sequence.current && setResult(r))
+  }, [scope, lang])
   const load = useCallback(() => {
     setResult(null)
     generate()
@@ -74,6 +77,9 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
   const doc = result?.ok ? result.value.document : null
   const composed = result?.ok && variant === 'composed' ? result.value.composed : undefined
   const title = composed?.title ?? doc?.title
+  const languages = result?.ok ? result.value.languages : undefined
+  // Só a tradução leva o sufixo no nome sugerido (guia.en.pdf).
+  const suffix = languages && languages.current !== languages.native ? languages.current : undefined
   const saved = (r: DocsSaveResult, what: string) => {
     if (r.ok) notify(t('{what} salva em {path}', { what, path: r.path }), 'success')
     else if (r.reason === 'error') notify(t('Não foi possível salvar: {message}', { message: r.message }), 'danger')
@@ -81,7 +87,7 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
   const saveMarkdown = () => {
     setBusy('md')
     void window.vvpost
-      .saveDocsMarkdown(scope, variant === 'generated')
+      .saveDocsMarkdown(scope, variant === 'generated', languages?.current)
       .then((r) => saved(r, t('Documentação em Markdown')))
       .finally(() => setBusy(null))
   }
@@ -89,7 +95,7 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
     if (!result?.ok) return
     setBusy('pdf')
     void markdownToPrintHtml(composed?.printMarkdown ?? result.value.markdown)
-      .then((html) => window.vvpost.saveDocsPdf(composed?.title ?? result.value.document.title, html, !!composed))
+      .then((html) => window.vvpost.saveDocsPdf(composed?.title ?? result.value.document.title, html, !!composed, suffix))
       .then((r) => saved(r, t('Documentação em PDF')))
       .catch((err: Error) => notify(t('Não foi possível gerar o PDF: {message}', { message: err.message }), 'danger'))
       .finally(() => setBusy(null))
@@ -120,6 +126,23 @@ export default function DocsViewer({ scope, onClose }: { scope: DocScope; /** Se
           {title ?? t('Gerando documentação…')}
         </h2>
         <span className="flex-1" />
+        {languages && languages.available.length > 1 && (
+          <span className="flex items-center gap-1.5" title={t('Idioma da documentação: as páginas sem tradução entram no idioma original')}>
+            <Languages size={14} className="text-muted" aria-hidden />
+            <SegmentedControl
+              label={t('Idioma da documentação')}
+              size="xs"
+              value={languages.current}
+              onChange={setLang}
+              options={languages.available.map((l) => ({ value: l, label: languageName(l) }))}
+            />
+          </span>
+        )}
+        {composed?.untranslated && composed.untranslated.length > 0 && (
+          <Badge tone="warning" title={composed.untranslated.join('\n')}>
+            {t('{n} página sem tradução', { n: composed.untranslated.length, plural: '{n} páginas sem tradução' })}
+          </Badge>
+        )}
         {result?.ok && result.value.composed && (
           <SegmentedControl
             label={t('Qual documentação')}

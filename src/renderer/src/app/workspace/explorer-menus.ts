@@ -9,6 +9,7 @@ import {
   FlaskConical,
   FolderOpen,
   KeyRound,
+  Languages,
   Network,
   Pencil,
   Play,
@@ -27,6 +28,7 @@ import { Shortcut } from '../../design-system/navigation/shortcuts'
 import type { NavigateTarget } from '../../lib/navigate'
 import type { OpenRequest } from '../../lib/open-request'
 import { docsMenuItems } from '../../modules/docs/open'
+import { parseTranslation } from '@vvpost/core/docs/languages'
 import { t } from '../../i18n'
 
 // Menus de contexto (botão direito, Shift+F10) das linhas do explorador. Sem estado: o
@@ -48,6 +50,8 @@ export interface ExplorerMenuDeps {
   renameFile: (file: string) => void
   /** Confirma e exclui o .md/.mmd. */
   removeFile: (file: string) => void
+  /** Pede o idioma e cria a tradução do .md/.mmd (pagina.en.md). */
+  translateFile: (file: string) => void
   /** Criar um item novo do tipo (direto no editor, ou no passo do modal Novo que pede o nome). */
   create: (kind: NewKind) => void
 }
@@ -218,6 +222,7 @@ export function fileMenu(file: string, onOpen: () => void, d: ExplorerMenuDeps):
     open(onOpen),
     separator,
     { id: 'rename', label: t('Renomear…'), icon: ic(Pencil), shortcut: Shortcut.rename, run: () => d.renameFile(file) },
+    !parseTranslation(file) && { id: 'translate', label: t('Traduzir para…'), icon: ic(Languages), run: () => d.translateFile(file) },
     copyItem('copy-path', t('Copiar o caminho'), file, t('Caminho copiado'), d, Shortcut.copy),
     revealItem(file, d),
     separator,

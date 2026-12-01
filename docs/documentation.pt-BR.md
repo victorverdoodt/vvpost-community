@@ -260,7 +260,23 @@ nada muda: o projeto é de um idioma só.
 Montar noutro idioma troca cada página incluída e cada diagrama pela tradução, quando ela existe; o
 que não tem tradução entra no idioma nativo, e a montagem lista o que ficou. A tradução guarda na
 primeira linha a marca `<!-- vvpost:translation-of <hash> -->`, com o hash da página nativa de onde
-ela saiu (o Markdown não mostra), e o lint `doc-translation-stale` avisa quando a nativa muda depois.
+ela saiu (o Markdown não mostra; no diagrama é o comentário do Mermaid
+`%% vvpost:translation-of <hash>`), e o lint `doc-translation-stale` avisa quando a nativa muda depois.
+
+No app:
+
+- **Explorador.** As traduções ficam dentro da página nativa, como o aninhamento de arquivos do VS
+  Code: `guia.md` mostra os códigos das traduções, e a seta lista `guia.en.md` e as outras. O clique
+  na página abre a tradução no idioma da interface, quando existe; senão, a original. A tradução que
+  ficou para trás mostra **desatualizada**. **Traduzir para…**, no menu de contexto, pede o código do
+  idioma e cria a tradução ao lado, com o texto original para traduzir no lugar.
+- **Aba da página.** Uma página com traduções mostra a troca de idioma, que abre a mesma página no
+  outro idioma. Na tradução desatualizada, uma faixa oferece **Abrir a original** e, depois de
+  conferir o texto, **Marcar como em dia** (grava o hash da original de agora).
+- **Visualizar.** Quando alguma página tem tradução, a troca de idioma escolhe o idioma do documento
+  inteiro. Abre no idioma da interface quando há tradução; o selo conta as páginas que entraram no
+  idioma original. **Salvar PDF** e **Salvar .md** sugerem o nome com o idioma
+  (`documentacao.en.pdf`).
 
 ## Modelos de documentação
 

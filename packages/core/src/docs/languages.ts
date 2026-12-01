@@ -75,14 +75,16 @@ export function translatedLanguages(files: readonly string[], native: string): s
 }
 
 /**
- * A marca que a tradução guarda: o hash da página nativa de quando foi traduzida. É um comentário
- * HTML na primeira linha, que o Markdown não mostra (nem o GitHub).
+ * A marca que a tradução guarda: o hash da página nativa de quando foi traduzida, na primeira
+ * linha. No Markdown é um comentário HTML, que nem o GitHub mostra; no diagrama (.mmd), um
+ * comentário do Mermaid (`%%`).
  */
-export const TRANSLATION_MARK = /^<!--\s*vvpost:translation-of\s+([0-9a-f]{12})\s*-->\r?\n?/
+export const TRANSLATION_MARK = /^(?:<!--\s*vvpost:translation-of\s+([0-9a-f]{12})\s*-->|%%\s*vvpost:translation-of\s+([0-9a-f]{12})[ \t]*)\r?\n?/
 
 /** O hash que a tradução guarda, ou null quando ela não tem a marca. */
 export function translationSource(translated: string): string | null {
-  return TRANSLATION_MARK.exec(translated)?.[1] ?? null
+  const m = TRANSLATION_MARK.exec(translated)
+  return m?.[1] ?? m?.[2] ?? null
 }
 
 /** A tradução sem a marca (para mostrar ou comparar). */
