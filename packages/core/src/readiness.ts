@@ -1,7 +1,8 @@
 import { connect } from 'node:net'
 import { resolveUrl } from './connectors/auth'
 import { resolveConnector, type ResolvedConnector } from './connectors/resolve'
-import { environmentValues, type LoadedWorkspace } from './connectors/workspace'
+import { environmentValues, variableEnvironments, type LoadedWorkspace } from './connectors/workspace'
+import { missingVariableMessage } from './connectors/template'
 import { proxyFor, type ProxyConfig } from './http/proxy'
 import { namesInScripts, referencedVariables } from './connectors/references'
 import { connectorVariables } from './connectors/used-variables'
@@ -171,7 +172,8 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
   const testRefs = only?.references === undefined ? new Set<string>() : referencedVariables(only.references)
   const testText = only?.references === undefined ? '' : JSON.stringify(only.references)
 
-  const envNames = new Set([...ws.environments.values()].flatMap((e) => Object.keys(e.variables)))
+  const definedIn = variableEnvironments(ws)
+  const envNames = new Set(definedIn.keys())
   const envIds = options.environmentIds?.length ? [...options.environmentIds] : ws.environments.size ? [...ws.environments.keys()] : ['']
   const probe = options.probe !== false
   const timeoutMs = options.probeTimeoutMs ?? DEFAULT_TIMEOUT_MS
@@ -235,15 +237,19 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
             hint: t('vvpost secrets set {x1} {name}, ou VVPOST_SECRET_{name3} no CI (o valor nunca passa pela IA)', { x1: envId || t('<ambiente>'), name, name3: name })
           })
         } else {
+          // A mesma mensagem do envio (missingVariableMessage): o aviso e o erro não divergem.
+          const elsewhere = definedIn.get(name) ?? []
           findings.push({
             code: 'undefined-variable',
             severity: 'blocker',
             connector: connector.id,
             variable: name,
-            message: envId
-              ? t('{connector} usa {ref}, que "{env}" não define', { connector: connector.id, ref: `{{${name}}}`, env: envId })
-              : t('{connector} usa {ref}, e o workspace não tem ambiente', { connector: connector.id, ref: `{{${name}}}` }),
-            hint: envId ? t('acrescente {name} ao ambiente (upsertEnvironment no edit_project)', { name }) : t('crie um ambiente com as variáveis do conector')
+            message: `${connector.id}: ${missingVariableMessage(name, envId, elsewhere)}`,
+            hint: envId
+              ? t('acrescente {name} ao ambiente (upsertEnvironment no edit_project)', { name })
+              : elsewhere.length
+                ? t('escolha o ambiente (--env, environmentIds)')
+                : t('crie um ambiente com as variáveis do conector')
           })
         }
       }

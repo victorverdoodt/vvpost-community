@@ -280,7 +280,7 @@ describe('workspace', () => {
       headers: [{ name: 'X-Tenant', value: '{{TENANT}}' }],
       auth: { type: 'oauth2', from: 'corp.base', summary: 'OAuth2 client credentials em /oauth/token' }
     })
-    expect(summary.environments).toEqual([{ id: 'env.dev', name: 'Dev', missingSecrets: [], protected: false }])
+    expect(summary.environments).toEqual([expect.objectContaining({ id: 'env.dev', name: 'Dev', missingSecrets: [], protected: false })])
   })
 })
 

@@ -12,7 +12,7 @@ import type { RequestGuard } from '../policy/request-policy'
 import { AuthError, ConfigError, PolicyError } from './errors'
 import { joinPath, resolveConnector, type ResolvedConnector } from './resolve'
 import { interpolate, type VariableScope } from './template'
-import { environmentValues, type LoadedWorkspace } from './workspace'
+import { environmentScope, type LoadedWorkspace } from './workspace'
 import { t } from '../i18n'
 
 export { authHeaderName } from './auth-contract'
@@ -71,8 +71,7 @@ export async function sendHeadless(
   const elapsed = () => Math.round((performance.now() - start) * 100) / 100
   let usage: AuthUsage | undefined
   try {
-    const { values, missingSecrets } = environmentValues(ctx.workspace, input.environmentId)
-    const scope: VariableScope = { values, missingSecrets, ...(extra && { extra }) }
+    const scope: VariableScope = environmentScope(ctx.workspace, input.environmentId, extra)
     const v = (text: string) => interpolate(text, scope)
 
     const connector = input.connectorId ? resolveConnector(input.connectorId, ctx.workspace.connectors) : undefined
@@ -341,8 +340,7 @@ export async function testConnectorAuth(
 ): Promise<AppliedAuth | null> {
   const connector = resolveConnector(connectorId, ctx.workspace.connectors)
   if (!connector.auth || !AUTH_CONTRACT[connector.auth.config.type].renewable) return null
-  const { values, missingSecrets } = environmentValues(ctx.workspace, environmentId)
-  const scope: VariableScope = { values, missingSecrets }
+  const scope: VariableScope = environmentScope(ctx.workspace, environmentId)
   const baseUrl = connector.baseUrl === undefined ? undefined : interpolate(connector.baseUrl, scope)
   const options: SendOptions = connector.tls ? { tls: await loadTls(connector.tls.config, ctx.workspace.dir, scope) } : {}
   return ctx.auth.apply({
@@ -371,8 +369,7 @@ export interface ConnectorConnection {
 }
 
 export async function resolveConnection(connectorId: string, environmentId: string | undefined, ctx: HeadlessContext): Promise<ConnectorConnection> {
-  const { values, missingSecrets } = environmentValues(ctx.workspace, environmentId)
-  const scope: VariableScope = { values, missingSecrets }
+  const scope: VariableScope = environmentScope(ctx.workspace, environmentId)
   const v = (text: string) => interpolate(text, scope)
   const connector = resolveConnector(connectorId, ctx.workspace.connectors)
   if (connector.baseUrl === undefined) throw new ConfigError(t('o conector "{id}" não define baseUrl', { id: connector.id }))
@@ -445,8 +442,7 @@ export async function resolveHandshake(
   input: Pick<HttpRequestInput, 'url' | 'headers' | 'connectorId' | 'environmentId'> & { method?: HttpRequestInput['method']; body?: string },
   ctx: HeadlessContext
 ): Promise<ResolvedHandshake> {
-  const { values, missingSecrets } = environmentValues(ctx.workspace, input.environmentId)
-  const scope: VariableScope = { values, missingSecrets }
+  const scope: VariableScope = environmentScope(ctx.workspace, input.environmentId)
   const v = (text: string) => interpolate(text, scope)
   const connector = input.connectorId ? resolveConnector(input.connectorId, ctx.workspace.connectors) : undefined
   const baseUrl = connector?.baseUrl === undefined ? undefined : asHttp(v(connector.baseUrl))

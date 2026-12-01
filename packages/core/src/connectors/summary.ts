@@ -67,7 +67,8 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
       id: e.id,
       name: e.name,
       missingSecrets: [...environmentValues(ws, e.id).missingSecrets],
-      protected: isProtectedEnvironment(e)
+      protected: isProtectedEnvironment(e),
+      variables: Object.keys(e.variables).sort()
     })),
     issues: ws.issues,
     ...(flowFiles.length && { flowFiles }),

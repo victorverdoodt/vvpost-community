@@ -188,7 +188,7 @@ export interface MissingVariable {
 }
 
 const MISSING_SECRET = /segredo \{\{\s*([^{}]+?)\s*\}\} (?:sem valor|não tem valor)/
-const MISSING_VARIABLE = /variável \{\{\s*([^{}$]+?)\s*\}\} não definida/
+const MISSING_VARIABLE = /variável \{\{\s*([^{}$]+?)\s*\}\} (?:não definida|sem ambiente ativo)/
 
 /**
  * Lê na mensagem de um erro de configuração qual variável faltou ("segredo {{X}} sem valor no cofre

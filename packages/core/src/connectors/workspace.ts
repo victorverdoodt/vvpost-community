@@ -15,6 +15,7 @@ import { PROJECT_FILE, projectLayout, splitProjectRef, type WorkspaceProject } f
 import { SECRETS_FILE } from '../secrets'
 import { readVault, VAULT_LABEL, VaultError } from '../vault'
 import { ConfigError } from './errors'
+import type { VariableScope } from './template'
 import { literalSecrets } from './literal-secrets'
 import { sharedConnectorsProvider, type SharedConnector } from './shared'
 import { resolveConnectorSchemas, SCHEMA_NAME, SCHEMA_SUFFIX, SCHEMAS_DIR, schemaFile, type SharedSchema } from './shared-schemas'
@@ -340,6 +341,22 @@ export function environmentValues(ws: LoadedWorkspace, envId: string | undefined
     }
   }
   return { values, missingSecrets }
+}
+
+/**
+ * O escopo das variáveis de um ambiente para o envio (app, CLI, fluxos e MCP): os valores, os
+ * segredos sem valor e, para a mensagem do que faltar, o ambiente e onde cada variável existe.
+ */
+export function environmentScope(ws: LoadedWorkspace, envId: string | undefined, extra?: Readonly<Record<string, string>>): VariableScope {
+  const { values, missingSecrets } = environmentValues(ws, envId)
+  return { values, missingSecrets, ...(extra && { extra }), environment: envId ?? '', definedIn: variableEnvironments(ws) }
+}
+
+/** Variável → ids dos ambientes do projeto que a declaram (já com o Compartilhado mesclado). */
+export function variableEnvironments(ws: Pick<LoadedWorkspace, 'environments'>): Map<string, string[]> {
+  const out = new Map<string, string[]>()
+  for (const env of ws.environments.values()) for (const name of Object.keys(env.variables)) out.set(name, [...(out.get(name) ?? []), env.id])
+  return out
 }
 
 export async function findFiles(dir: string, suffix: string, depth = 0): Promise<string[]> {

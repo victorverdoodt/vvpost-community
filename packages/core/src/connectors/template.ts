@@ -16,6 +16,10 @@ export interface VariableScope {
   missingSecrets?: ReadonlySet<string>
   /** Valores extras só deste contexto, ex.: $token na injeção do login. */
   extra?: Readonly<Record<string, string>>
+  /** Id do ambiente ativo ('': sem ambiente; ausente: escopo que não vem de um ambiente), para a mensagem da variável que falta. */
+  environment?: string
+  /** Os ambientes do projeto que definem cada variável: a mensagem diz onde ela existe. */
+  definedIn?: ReadonlyMap<string, readonly string[]>
 }
 
 /**
@@ -54,9 +58,28 @@ export function interpolateDeep(value: unknown, scope: VariableScope): unknown {
 }
 
 function unresolved(name: string, scope: VariableScope): UnresolvedVariableError {
-  return scope.missingSecrets?.has(name)
-    ? new UnresolvedVariableError(name, t('segredo {ref} sem valor no cofre local', { ref: `{{${name}}}` }))
-    : new UnresolvedVariableError(name)
+  const ref = `{{${name}}}`
+  if (scope.missingSecrets?.has(name)) return new UnresolvedVariableError(name, t('segredo {ref} sem valor no cofre local', { ref }))
+  // Escopo montado à mão (sem ambiente conhecido): a mensagem genérica.
+  if (scope.environment === undefined) return new UnresolvedVariableError(name)
+  return new UnresolvedVariableError(name, missingVariableMessage(name, scope.environment, scope.definedIn?.get(name) ?? []))
+}
+
+/**
+ * A mensagem da variável que o ambiente ativo não define, a mesma no envio e na prontidão: diz se
+ * falta escolher o ambiente ou em quais ambientes do projeto a variável existe.
+ */
+export function missingVariableMessage(name: string, environment: string | undefined, definedIn: readonly string[]): string {
+  const ref = `{{${name}}}`
+  const list = definedIn.map((id) => `"${id}"`).join(', ')
+  if (!environment) {
+    return definedIn.length
+      ? t('variável {ref} sem ambiente ativo: escolha um ambiente do projeto que a define ({list})', { ref, list })
+      : t('variável {ref} sem ambiente ativo, e nenhum ambiente do projeto a define', { ref })
+  }
+  return definedIn.length
+    ? t('variável {ref} não definida no ambiente "{env}" (definida em {list})', { ref, env: environment, list })
+    : t('variável {ref} não definida no ambiente "{env}"', { ref, env: environment })
 }
 
 function dynamic(name: string, scope: VariableScope): string {
