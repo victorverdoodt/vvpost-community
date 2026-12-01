@@ -5,8 +5,8 @@
 How the app is organized and how to reach everything with the mouse and the keyboard. The visual
 components live in `src/renderer/src/design-system` ([development](development.md)).
 
-The interface is currently in Portuguese. Labels are quoted as they appear on screen, with an
-English translation alongside.
+The interface comes in English and Brazilian Portuguese: it follows the system language, and
+**Settings** switches it. Labels are quoted as they appear in English.
 
 ## Shell
 
@@ -110,17 +110,17 @@ where something opens or runs a flow.
 | --- | --- | --- |
 | Work | Quick Request ([guide](quick-request.md)) | `Ctrl+1` |
 | Work | Flow Studio ([guide](flows.md)) | `Ctrl+2` |
-| Work | Catálogo, Catalog ([guide](catalog.md)) | `Ctrl+3` |
-| Work | Cenários de teste, Test scenarios ([guide](tests.md)) | `Ctrl+5` |
-| Work | Histórico, History ([guide](quick-request.md#history)) | `Ctrl+9` |
+| Work | Catalog ([guide](catalog.md)) | `Ctrl+3` |
+| Work | Test scenarios ([guide](tests.md)) | `Ctrl+5` |
+| Work | History ([guide](quick-request.md#history)) | `Ctrl+9` |
 | Project | Secrets | `Ctrl+4` |
 | Project | Git Workspace ([guide](git-workspace.md)) | `Ctrl+6` |
-| Project | Documentação, Documentation ([guide](catalog.md)) | sidebar and palette |
-| Project | Importar e exportar, Import and export ([guide](import-export.md)) | `Ctrl+8` |
+| Project | Documentation ([guide](catalog.md)) | sidebar and palette |
+| Project | Import and export ([guide](import-export.md)) | `Ctrl+8` |
 | Integrations | MCP & AI ([guide](mcp.md#the-mcp--ia-module)) | sidebar and palette |
 | Integrations | Extensions Hub ([guide](plugins.md)) | `Ctrl+7` |
 | Integrations | Webhooks ([guide](webhooks.md)) | `Ctrl+0` |
-| Integrations | Configurações, Settings | sidebar and palette |
+| Integrations | Settings | sidebar and palette |
 
 Each module's digit is fixed, regardless of its order in the sidebar. All ten digits are taken, so
 Documentation, MCP & AI and Settings open from the sidebar and the palette. In a short window (150%

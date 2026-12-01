@@ -16,9 +16,9 @@ write the specs. They are written by hand in the app, imported from OpenAPI, Pos
 formats ([Import and export](import-export.md)) or kept up to date by any AI that speaks MCP
 ([MCP server](mcp.md)), and in every case they land in the same files, under the same checks.
 
-The app's interface is currently in Portuguese. These guides quote UI labels exactly as they appear
-on screen, usually with an English translation alongside. Every page has a Portuguese version,
-linked at the top.
+The interface comes in English and Brazilian Portuguese: it follows the system language, and
+**Settings** switches it. These guides quote the English labels and show English screenshots.
+Every page has a Portuguese version, linked at the top.
 
 ## User guides
 

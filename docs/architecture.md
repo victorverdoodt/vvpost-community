@@ -125,7 +125,7 @@ Conflicts and what happens:
 | Situation | Result |
 | --- | --- |
 | An `extends` cycle, a missing parent, more than 16 levels | Error on the connector (`CONFIG_ERROR` on send, flagged in the Catalog); the other connectors stay usable. |
-| A header from a connector in the chain with the same name as the effective auth header | Error: "conflito de herança" (inheritance conflict). Remove the header or turn off the auth. Auth in the query doesn't conflict. |
+| A header from a connector in the chain with the same name as the effective auth header | Error: "inheritance conflict". Remove the header or turn off the auth. Auth in the query doesn't conflict. |
 | A header repeated with different casing in the same object | File validation error. |
 | A request header (layer 4) with the auth header's name | Not a conflict: it explicitly replaces the auth ([authentication contract](#authentication-contract)). |
 | A child changes the `baseUrl` origin and inherits auth defined for another origin | Warning in the Catalog ("as credenciais vão para a nova origem", the credentials go to the new origin); the request proceeds. No warning when the origin has `{{VAR}}`. |

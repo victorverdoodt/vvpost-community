@@ -57,8 +57,9 @@ same step as the code, without ever seeing a credential.
 
 <p align="center"><sub><a href="https://victorverdoodt.github.io/vvpost-community/#tour">Watch the 46-second tour</a>: open the workspace, read a documented endpoint, send it, run the scenarios and flows, and an agent updates the guide over MCP. Filmed from the app, on the demo project.</sub></p>
 
-> The app's interface is currently in Portuguese. This documentation quotes UI labels exactly as
-> they appear on screen, with an English translation where it helps.
+> The interface comes in English and Brazilian Portuguese. It follows the system language, and
+> **Settings** switches it. This documentation quotes the English labels, and the project
+> documentation you write can have translations too (`guide.md` plus `guide.pt-BR.md`).
 
 ## You write the specs, VVPost generates the rest
 

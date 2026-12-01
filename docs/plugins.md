@@ -113,7 +113,7 @@ OAuth2 token, for example), the credentials (`auth.username`/`password` from bas
 `auth.token` from the others) and the connector's mTLS. It's an exception to item 3 above, so it comes with
 a lock: a plugin with `connectorCredentials` can only declare `connector` and `config:<field>`
 in `network`, so the credentials only go to the connector's host or to the hosts the
-user wrote on the node. The Extensions Hub shows "recebe as credenciais do conector do nó" (receives the node connector's credentials) among the
+user wrote on the node. The Extensions Hub shows "receives the credentials of the node's connector" among the
 permissions.
 
 The `javascript.script` node runs the user's script in a `node:vm` context without `require`,
@@ -155,7 +155,7 @@ preview, the app recomputes the hashes and checks the signature:
 
 | Signature | In the preview | Installs? |
 | --- | --- | --- |
-| Valid, trusted key or pinned by the registry | "assinado por Acme (impressão digital)" (signed by Acme, with the fingerprint) | Yes |
+| Valid, trusted key or pinned by the registry | "signed by Acme (fingerprint)" | Yes |
 | Valid, unknown key | Shows the fingerprint and offers **Trust this key** | Yes |
 | Unsigned | Warns that nothing guarantees who wrote it or that the plugin hasn't changed | Yes (from a folder, a file, and a registry without a pinned key) |
 | Invalid (a file changed, added or missing, another id/version, a signature that doesn't match) | The reason | No |
@@ -376,7 +376,7 @@ context's connector and environment. The `{ data, status, headers }` output beco
 as text goes as is and anything else becomes JSON (with `content-type: application/json` if the adapter
 didn't send another), no `status` means 200, and the response says "pelo adapter <protocol>" (through the <protocol> adapter; the plugin's
 logs go in the title). Cancelling is the same button. Picking an endpoint with `plugin` in the context
-switches the tab to its protocol, with the config from the file; "Gerar cenário de teste" (Generate test scenario) saves
+switches the tab to its protocol, with the config from the file; **Generate test scenario** saves
 whatever changed in the fields as `overrides.config`. Plugin calls from Quick Request don't go into
 the history.
 
