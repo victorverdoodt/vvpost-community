@@ -219,6 +219,26 @@ the C4 template, combines those pages with the context diagram, the connector ma
 environments. If someone renames the endpoint, the document shows a warning with the file and line
 instead of describing an API that no longer exists, and `vvpost validate` fails in CI.
 
+The endpoint is just one of the references. A page cites what already exists in the workspace,
+and the rendered text follows the source:
+
+```markdown
+{{> request connector.payments.v1/create_charge/tc_pix_ok}}
+{{> include docs/errors.md#balance}}
+
+| Scenario              | Id   | Response                                |
+| --------------------- | ---- | --------------------------------------- |
+| Campaign out of funds | 1042 | {{> cell docs/messages.md#errors 1042}} |
+```
+
+`request` brings the scenario CI runs, with its assertions; `include`, a section of another page.
+`cell` works inside a table cell: it finds the row for id 1042 in the message table and puts
+its text there, so the scenario table shows the current message without copying it. The same
+message table is the one the endpoint cites in `hints`: when a test gets 1042, the row shows up as a
+[live hint](docs/tests.md#live-hints) in the result, with **Open in docs**. A missing id, section or
+endpoint becomes a warning with file and line, and `vvpost validate` blocks it.
+[Directives](docs/documentation.md#referencing-a-cell)
+
 In the app, the endpoint opens as a regular request, with the inherited auth and headers already
 applied, and the same tab shows the graph on the Canvas. [Flow inheritance](docs/flows.md#flow-inheritance)
 
@@ -424,8 +444,10 @@ ones that follow. Request nodes (with polling), condition, assertion, wait, webh
 plugin nodes, and a request's pre and post scripts run on the same engine. In the document,
 `{{> flows}}` renders each flow as a diagram, drawn from the file that executes. The variations
 of one journey (approved, insufficient balance, invalid CPF) are cases of the same flow, each with
-its inputs and expectations, instead of one copied flow per test. [Guide](docs/flows.md) ·
-[Flow cases](docs/flows.md#flow-cases)
+its inputs and expectations, instead of one copied flow per test. A flow that only makes sense after
+another (log in before charging) says so in `dependsOn`, naming the flow or one of its cases: it runs
+after it, in the same environment, and is skipped if the dependency fails. [Guide](docs/flows.md) ·
+[Flow cases](docs/flows.md#flow-cases) · [Order between flows](docs/flows.md#order-between-flows)
 
 ![Flow Studio with a checkout flow](docs/assets/screenshots/en/flow-studio.png)
 
