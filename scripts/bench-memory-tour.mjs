@@ -34,7 +34,7 @@ writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace 
 const app = await _electron.launch({
   executablePath: electronBin,
   args: [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--js-flags=--expose-gc', '--enable-precise-memory-info', `--user-data-dir=${userData}`, root],
-  env: { ...process.env, VVPOST_MCP_PORT: '0' }
+  env: { ...process.env, VVPOST_MCP_PORT: '0', VVPOST_LOCALE: 'pt-BR' }
 })
 const samples = {}
 const byModule = {}
