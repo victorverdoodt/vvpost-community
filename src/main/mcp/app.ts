@@ -2,6 +2,7 @@ import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import type { CentralAgentPolicy } from './central'
 import { createActivityWriter } from './activity'
+import type { AgentHistory } from './agent-runs'
 import { createMcpServer } from './server'
 import type { McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp } from './transports'
@@ -21,6 +22,8 @@ export interface AppMcpOptions {
   piiPolicy?: () => boolean
   /** Política do agente do Control Plane (com a conta corporativa do app). */
   central?: CentralAgentPolicy
+  /** O histórico do app: as execuções do agente entram nele marcadas como dele. */
+  history?: AgentHistory
   log?: (line: string) => void
 }
 
@@ -44,6 +47,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     surface: 'app',
     // O mesmo arquivo do stdio: o app mostra as chamadas do agente seja qual for o transporte.
     activity: createActivityWriter(workspaceDir),
+    ...(options.history && { history: options.history }),
     ...(options.log && { log: options.log })
   })
   try {

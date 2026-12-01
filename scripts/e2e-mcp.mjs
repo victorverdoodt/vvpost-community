@@ -30,8 +30,11 @@ const ACCESS_TOKEN = fake('e2e-at-')
 const BEARER = fake('b-')
 const SECRETS = [API_TOKEN, CLIENT_SECRET, ACCESS_TOKEN, Buffer.from(`app:${CLIENT_SECRET}`).toString('base64')]
 
-// API que reflete headers, query e corpo, e emite tokens OAuth2.
+// API que reflete headers, query e corpo, e emite tokens OAuth2. `slowMs` segura as respostas, para ver a tela
+// no meio de uma execução.
+let slowMs = 0
 const api = createServer(async (req, res) => {
+  if (slowMs) await new Promise((r) => setTimeout(r, slowMs))
   let body = ''
   for await (const chunk of req) body += chunk
   res.setHeader('content-type', 'application/json')
@@ -42,6 +45,9 @@ await new Promise((r) => api.listen(0, '127.0.0.1', r))
 const origin = `http://127.0.0.1:${api.address().port}`
 
 const workspace = mkdtempSync(join(tmpdir(), 'vvpost-mcp-ws-'))
+// As execuções do agente vão para o histórico do app: aqui, um banco descartável, nunca o vvpost.db da máquina.
+const scratch = mkdtempSync(join(tmpdir(), 'vvpost-mcp-hist-'))
+process.env.VVPOST_HISTORY_DB = join(scratch, 'vvpost.db')
 const write = (path, data) => {
   mkdirSync(dirname(join(workspace, path)), { recursive: true })
   writeFileSync(join(workspace, path), json(data))
@@ -75,6 +81,12 @@ write('connectors/billing.connector.vvpost.json', {
       ]
     }
   ]
+})
+write('flows/cobrar.flow.vvpost.json', {
+  id: 'flow.cobrar',
+  name: 'Cobrar',
+  nodes: [{ id: 'cobrar', name: 'Cobrar', type: 'request', request: { connector: 'billing', endpoint: 'charge' } }],
+  edges: []
 })
 write('environments/dev.env.json', {
   id: 'dev',
@@ -224,8 +236,59 @@ async function appToggle() {
     await toggle.click()
     await win.getByRole('button', { name: 'MCP: Off' }).waitFor({ timeout: 10_000 })
     await assert.rejects(fetch(base), 'o servidor MCP deveria ter parado')
-    assert.deepEqual(errors, [])
     console.log('ok: toggle MCP na barra de status do app')
+
+    // O agente rodou os cenários pelo servidor do app (conversation acima). Um segundo agente, pelo vvpost-mcp por
+    // stdio, roda os cenários com a tela de Testes aberta: o resultado entra na matriz, como uma execução daqui.
+    await win.getByRole('button', { name: 'Cenários de teste' }).click()
+    const tests = win.locator('main > div:not([hidden])')
+    await tests.locator('select[aria-label="Conector"]').selectOption('billing')
+    const envs = tests.getByRole('group', { name: 'Ambientes da matriz' })
+    await envs.getByLabel('Sem ambiente').uncheck()
+    await envs.getByLabel('Dev').check()
+    const stdio = stdioClient(process.execPath, [mcpJs, '--workspace', workspace], { VVPOST_HISTORY_DB: join(userData, 'vvpost.db') })
+    await stdio.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } })
+    // Enquanto o agente roda, as células ficam "rodando", como quando a pessoa aperta o play.
+    slowMs = 1500
+    const pending = stdio.request('tools/call', { name: 'execute_dry_run', arguments: { connectorId: 'billing', environmentIds: ['dev'] } })
+    await tests.getByLabel('Sucesso em Dev: rodando').waitFor({ timeout: 10_000 })
+    await tests.getByRole('region', { name: 'Execução do agente' }).getByText(/O agente de IA está rodando cenários de Billing pelo MCP/).waitFor()
+    const batch = await pending
+    slowMs = 0
+    assert.equal(batch.result.isError, false, batch.result.content[0].text)
+    await tests.getByRole('region', { name: 'Execução do agente' }).getByText(/O agente de IA rodou cenários de Billing pelo MCP \(execute_dry_run\)/).waitFor({ timeout: 10_000 })
+    assert.equal(await tests.getByRole('button', { name: 'Sucesso em Dev' }).textContent(), '200')
+    console.log('ok: cenários do agente na matriz de Testes')
+
+    // Com o fluxo aberto no Flow Studio, o execute_flow do agente acende os nós e deixa o resultado no canvas.
+    await win.getByRole('button', { name: 'Flow Studio', exact: true }).first().click()
+    const studio = win.locator('main > div:not([hidden])')
+    await studio.locator('select[aria-label="Fluxo"]').selectOption('flow.cobrar')
+    await studio.getByTestId('flow-node-Cobrar').waitFor()
+    const flowRun = await stdio.request('tools/call', { name: 'execute_flow', arguments: { flowId: 'flow.cobrar', environmentId: 'dev' } })
+    assert.equal(flowRun.result.isError, false, flowRun.result.content[0].text)
+    await studio.getByText('Execução do agente de IA pelo MCP: passou. Ela está no Histórico.').waitFor({ timeout: 10_000 })
+    assert.match(await studio.getByLabel('Status de Cobrar').textContent(), /^ok · \d+ ms$/)
+    console.log('ok: fluxo do agente ao vivo no Flow Studio')
+
+    // E uma requisição avulsa. Tudo aparece no Histórico do app, marcado como do agente.
+    const single = await stdio.request('tools/call', { name: 'execute_dry_run', arguments: { connectorId: 'billing', environmentIds: ['dev'], request: { endpointId: 'charge' } } })
+    assert.equal(single.result.isError, false, single.result.content[0].text)
+    await stdio.close()
+    await win.keyboard.press('Control+9')
+    const history = win.locator('main > div:not([hidden])')
+    await history.getByRole('radio', { name: 'Agente' }).click()
+    const runs = history.locator('table[aria-label="Execuções"] tbody tr')
+    await runs.filter({ hasText: 'Cenários de Billing' }).nth(1).waitFor({ timeout: 10_000 })
+    await runs.filter({ hasText: 'POST' }).waitFor({ timeout: 10_000 })
+    await runs.filter({ hasText: 'Fluxo flow.cobrar' }).waitFor({ timeout: 10_000 })
+    assert.equal(await runs.count(), 4)
+    await runs.first().getByText('Agente', { exact: true }).waitFor()
+    await runs.filter({ hasText: 'Cenários de Billing' }).last().click()
+    await history.getByText(/O agente de IA, pelo MCP \(execute_dry_run, servidor do app\)/).waitFor()
+    assertNoLeak(await win.content(), 'Histórico')
+    console.log('ok: execuções do agente (app e stdio) no Histórico')
+    assert.deepEqual(errors, [])
   } finally {
     await app.close()
     rmSync(userData, { recursive: true, force: true })
@@ -325,4 +388,5 @@ try {
 } finally {
   api.close()
   rmSync(workspace, { recursive: true, force: true })
+  rmSync(scratch, { recursive: true, force: true })
 }

@@ -369,6 +369,27 @@ stdio server leaves a file named after its process id in a folder next to the ac
 ones still alive. Clicking the toggle still starts the app's HTTP server, which only clients configured by URL need.
 `VVPOST_MCP_ACTIVITY=0` also hides it.
 
+### Agent runs in the app
+
+What the agent runs shows up where the runs you start yourself do, marked as the agent's:
+
+- **History:** every `execute_flow` and `execute_dry_run` (scenario batch or single request) becomes an entry,
+  with an **Agent** badge and the tool in the inspector; the **Agent** filter lists only those. The level is the one
+  set for the source (Flows, Scenarios, Requests), and the masking is the same as the app's, on top of the agent's
+  personal data mask. The status bar server writes to the app's database; the `vvpost-mcp` over stdio opens the same
+  file (`vvpost.db` in the app's data folder, or `VVPOST_HISTORY_DB`), like `vvpost run --history`.
+  `VVPOST_MCP_HISTORY=0` in its environment turns this off.
+- **Flow Studio:** with the flow open (and nothing of yours running), the nodes light up as the agent's run goes
+  and the result stays on the canvas, with a note that it came from the agent.
+- **Tests:** while the agent runs a scenario batch of the selected connector or a flow in the matrix, its cells
+  show as running, as when you press play; they fill in as each one finishes, with a strip saying the agent ran them.
+
+The runs reach the app through the same activity file, after the Secret Sanitizer and the agent's personal data
+mask; large node outputs and logs are cut there (the History keeps them up to its own limit). `plan: true` runs
+nothing and shows nothing. Changes the agent makes to files (connectors, flows, environments, docs) already reach
+the open tabs through the workspace watcher, and so do the AI review marks in `.vvpost/`, so the review notice
+updates when the agent marks a flow without changing its file.
+
 ## Claude Code
 
 ```sh

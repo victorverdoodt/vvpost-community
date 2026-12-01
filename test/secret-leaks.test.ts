@@ -19,7 +19,7 @@ import { SECRETS_FILE } from '../src/main/workspace/vault'
 import { readVault } from '@vvpost/core/vault'
 import { hookInfo, loadWebhooksConfig } from '../src/main/webhooks/config'
 import { startWebhookServer } from '../src/main/webhooks/server'
-import type { HttpRequestInput, HttpResult } from '@shared/ipc'
+import type { HttpRequestInput, HttpResult, McpActivityEvent } from '@shared/ipc'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { protectWorkspace } from '@vvpost/core/protect'
 import { literalFlowSecrets } from '@vvpost/core/flows/workspace'
@@ -674,16 +674,32 @@ describe('MCP: cada caminho de saída', () => {
     // Um servidor novo por chamada: o sanitizer não pode depender de outra ferramenta ter lido o workspace antes.
     // A atividade ao vivo (o arquivo que o app acompanha) também não leva o valor, nem quando o agente o manda.
     const agentCalls: [string, Record<string, unknown>][] = [...calls, ['list_projects', { nota: PASTED }], ['get_brand', { project: PASTED }]]
+    // As execuções do agente vão também para o histórico do app.
+    const history = await openHistoryStore(join(tmp('vvpost-leak-agent-hist-'), 'vvpost.db'))
     for (const [name, args] of agentCalls) {
-      const activity: unknown[] = []
-      const server = createMcpServer({ workspaceDir: seed(), http: api, auth: createAuthEngine(), activity: (e) => activity.push(e) })
+      const activity: McpActivityEvent[] = []
+      const server = createMcpServer({
+        workspaceDir: seed(),
+        http: api,
+        auth: createAuthEngine(),
+        activity: (e) => activity.push(e),
+        history: { save: (run, options) => history.addRun(run, options) }
+      })
       const out = await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })
-      for (let i = 0; i < 100 && activity.length < 2; i++) await new Promise((r) => setTimeout(r, 10))
-      expect(activity, `${name}: início e fim da atividade`).toHaveLength(2)
+      // Início e fim da chamada; as execuções que ela disparou (fase "run": nós, relatórios) vão junto e passam pela mesma conferência.
+      const ends = () => activity.filter((e) => e.phase !== 'run')
+      for (let i = 0; i < 100 && ends().length < 2; i++) await new Promise((r) => setTimeout(r, 10))
+      expect(ends(), `${name}: início e fim da atividade`).toHaveLength(2)
+      if (name.startsWith('execute_')) expect(activity.some((e) => e.phase === 'run'), `${name} ${JSON.stringify(args)}: a execução chega ao app ${JSON.stringify(out).slice(0, 400)}`).toBe(true)
       // A resposta ao próprio agente pode repetir o que ele mandou (projeto desconhecido); a atividade, não.
       if (calls.some(([n, a]) => n === name && a === args)) expectClean(JSON.stringify(out), `${name} ${JSON.stringify(args)}`, [PASTED])
       expectClean(JSON.stringify(activity), `atividade de ${name} ${JSON.stringify(args)}`, [PASTED])
     }
+    const runs = await history.list({ agent: true })
+    // Os lotes, as requisições avulsas que responderam e o fluxo.
+    expect(runs.length).toBeGreaterThanOrEqual(4)
+    for (const r of runs) expectClean(JSON.stringify(await history.get(r.id)), `histórico do agente: ${r.title}`)
+    await history.close()
   })
 })
 

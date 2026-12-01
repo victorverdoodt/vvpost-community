@@ -19,6 +19,8 @@ import { fitPayload } from './budget'
 import { MCP_SEARCH_TERMS } from '@shared/mcp-tools'
 import { isModernVersion, LEGACY_VERSIONS, META, ProtocolError, requestedVersion, SUPPORTED_VERSIONS } from './protocol'
 import { summarizeArgs, summarizeResult } from './activity'
+import { createAgentRunSink, type AgentHistory } from './agent-runs'
+import { createExchangeRecorder } from '@vvpost/core/recorder'
 import type { McpActivityEvent } from '@shared/ipc'
 import { createSkillCatalog, SKILLS_CAPABILITY, SKILLS_EXTENSION, type SkillCatalog } from './skills'
 import { withLocale } from '../i18n'
@@ -143,6 +145,11 @@ export interface McpServerOptions {
   /** O que o agente está fazendo, para o app mostrar ao vivo (activity.ts): início e fim de cada chamada. */
   activity?: (event: McpActivityEvent) => void
   /**
+   * O histórico do app: cada execução do agente (execute_flow, execute_dry_run) entra nele, marcada como
+   * do agente, como entram as que a pessoa dispara. Ausente: nada é gravado (as requisições nem ficam em memória).
+   */
+  history?: AgentHistory
+  /**
    * Política do agente do Control Plane (módulo Enterprise): restringe as flags acima, recebe um
    * evento por chamada e aprova revisões pelo console. Ausente: só as flags locais valem.
    */
@@ -246,7 +253,10 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   }
   // Sem install_agent_rules no perfil, o agente não tem como instalar a regra: não pede.
   const offersRule = tools.some((t) => t.name === 'install_agent_rules')
-  const http = sanitizer.track(options.http)
+  // O gravador fica por fora do sanitizer (como no app): guarda modelo, envio e resposta de cada requisição
+  // para a entrada do histórico, que o store mascara ao gravar.
+  const recorder = options.history ? createExchangeRecorder(sanitizer.track(options.http), () => ({ enabled: true, maxBody: 256 * 1024 })) : null
+  const http = recorder?.http ?? sanitizer.track(options.http)
   const log = options.log ?? (() => {})
   /** O repositório de código a oferecer a regra, ou null quando já a tem (ou não há um). */
   const missingRule = async (): Promise<string | null> => {
@@ -440,7 +450,19 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       ...(policy.protectedEnvironments && { protectedEnvironments: policy.protectedEnvironments }),
       ...(policy.centralReview && { centralReview: true }),
       ...(options.webhooks && { webhooks: options.webhooks }),
-      ...(signal && { signal })
+      ...(signal && { signal }),
+      ...((options.activity || options.history) && {
+        runs: createAgentRunSink({
+          call,
+          tool: tool.name,
+          surface,
+          sanitizer,
+          pii,
+          ...(options.activity && { activity: options.activity }),
+          ...(options.history && { history: options.history }),
+          take: (prefix) => recorder?.take(prefix) ?? []
+        })
+      })
     }
     try {
       const edited = await externalEdits(workspaceDir)

@@ -21,6 +21,7 @@ import type {
   FlowNode,
   FlowNodeResult,
   FlowNodeStatus,
+  FlowRunEvent,
   FlowRunReport,
   PluginCatalog,
   PluginContribution,
@@ -92,6 +93,7 @@ import {
 import { useNavigation } from '../../lib/navigate'
 import { useTabSource } from '../../lib/shell-tabs'
 import { timedRun } from '../../lib/perf'
+import { subscribeAgentRuns } from '../../lib/mcp-activity'
 import { openInQuickRequest } from '../../lib/open-request'
 import { openFlowAsRequest } from '../../lib/flow-view'
 import { flowToRequest } from '@vvpost/core/flows/simple-flow'
@@ -252,18 +254,49 @@ export default function FlowStudioModule() {
   useDiskChange((f) => f.endsWith('.flow.vvpost.json'), reloadFlows)
 
   // Eventos de progresso da execução: cada nó acende no canvas enquanto roda.
+  const lightNode = useCallback((event: FlowRunEvent) => {
+    setStatuses((prev) =>
+      new Map(prev).set(event.nodeId, 'result' in event ? { status: event.status, result: event.result } : { status: event.status })
+    )
+  }, [])
   useEffect(
     () =>
       window.vvpost.onFlowEvent((event) => {
-        if (event.runId !== runIdRef.current) return
-        setStatuses((prev) =>
-          new Map(prev).set(
-            event.nodeId,
-            'result' in event ? { status: event.status, result: event.result } : { status: event.status }
-          )
-        )
+        if (event.runId === runIdRef.current) lightNode(event)
       }),
-    []
+    [lightNode]
+  )
+
+  // O agente rodando pelo MCP (execute_flow) o fluxo aberto: os nós acendem como numa execução daqui,
+  // e o resultado fica no canvas, com o aviso de que veio do agente. Uma execução daqui tem a vez.
+  const currentIdRef = useRef(currentId)
+  currentIdRef.current = currentId
+  const busyRef = useRef(false)
+  busyRef.current = runId !== null
+  const agentRunRef = useRef<string | null>(null)
+  useEffect(
+    () =>
+      subscribeAgentRuns(({ run }) => {
+        if (run.type === 'flowStart') {
+          if (run.flowId !== currentIdRef.current || busyRef.current) return
+          agentRunRef.current = run.runId
+          setStatuses(new Map())
+          setReport(null)
+          setMessage({ kind: 'info', text: t('O agente de IA está rodando este fluxo pelo MCP.') })
+        } else if (run.type === 'flowNode') {
+          if (run.event.runId === agentRunRef.current) lightNode(run.event)
+        } else if (run.type === 'flowEnd' && run.report.runId === agentRunRef.current) {
+          agentRunRef.current = null
+          setReport(run.report)
+          setStatuses(new Map(run.report.results.map((r) => [r.nodeId, { status: r.status, result: r }])))
+          const how = run.report.outcome === 'success' ? t('passou') : run.report.outcome === 'canceled' ? t('cancelada') : t('falhou')
+          setMessage({
+            kind: run.report.outcome === 'failed' ? 'error' : 'info',
+            text: t('Execução do agente de IA pelo MCP: {how}. Ela está no Histórico.', { how })
+          })
+        }
+      }),
+    [lightNode]
   )
 
   // O fluxo que fica ativo (lista, Abrir no Flow Studio, novo fluxo) ganha uma aba.
@@ -466,6 +499,7 @@ export default function FlowStudioModule() {
       return setMessage({ kind: 'info', text: t('Execução cancelada antes de começar.') })
     const id = crypto.randomUUID()
     runIdRef.current = id
+    agentRunRef.current = null
     setRunId(id)
     setStatuses(new Map())
     setReport(null)
@@ -519,6 +553,7 @@ export default function FlowStudioModule() {
 
   const switchFlow = (id: string | null) => {
     if (id === currentId) return
+    agentRunRef.current = null
     setCurrentId(id)
     setSelectedId(null)
     setStatuses(new Map())

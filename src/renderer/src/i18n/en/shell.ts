@@ -853,7 +853,19 @@ const messages: Catalog = {
   'Servidor MCP para Claude Code, Cursor e Copilot, e as alterações da IA para revisar': 'MCP server for Claude Code, Cursor and Copilot, plus AI changes to review',
   'Plugins e extensões': 'Plugins and extensions',
   'Servidor local que recebe, inspeciona e dispara fluxos e cenários': 'Local server that receives, inspects and triggers flows and scenarios',
-  'Conta, serviços locais, interface e estudo de usabilidade': 'Account, local services, interface and usability study'
+  'Conta, serviços locais, interface e estudo de usabilidade': 'Account, local services, interface and usability study',
+  'O agente de IA está rodando este fluxo pelo MCP.': 'The AI agent is running this flow through MCP.',
+  'Execução do agente de IA pelo MCP: {how}. Ela está no Histórico.': 'AI agent run through MCP: {how}. It is in the History.',
+  'Agente': 'Agent',
+  'Disparada pelo agente de IA pelo MCP ({tool})': 'Started by the AI agent through MCP ({tool})',
+  'Quem': 'Who',
+  'O agente de IA, pelo MCP ({span}, {surface}).': 'The AI agent, through MCP ({span}, {surface}).',
+  'vvpost-mcp por stdio': 'vvpost-mcp over stdio',
+  'cenários de {connector}': 'scenarios of {connector}',
+  'fluxo {flowId}': 'flow {flowId}',
+  'Execução do agente': 'Agent run',
+  'O agente de IA está rodando {what} pelo MCP ({tool})…': 'The AI agent is running {what} through MCP ({tool})…',
+  'O agente de IA rodou {what} pelo MCP ({tool}) às {time}: o resultado está na matriz e no Histórico.': 'The AI agent ran {what} through MCP ({tool}) at {time}: the result is in the matrix and in the History.'
 }
 
 export default messages

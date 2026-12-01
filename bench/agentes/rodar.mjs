@@ -100,7 +100,9 @@ function mcpConfig(variante, repo, stats) {
     mcpServers: {
       vvpost: {
         command: process.execPath,
-        args: [join(RAIZ, 'out/main/mcp.js'), '--workspace', join(repo, 'api'), '--repo', repo, '--stats', stats]
+        args: [join(RAIZ, 'out/main/mcp.js'), '--workspace', join(repo, 'api'), '--repo', repo, '--stats', stats],
+        // As rodadas do benchmark não entram no Histórico do app da máquina.
+        env: { VVPOST_MCP_HISTORY: '0' }
       }
     }
   }
