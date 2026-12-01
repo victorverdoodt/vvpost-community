@@ -413,7 +413,12 @@ requisição é um fluxo de um passo visto de forma simples: **Simples | Canvas*
 mesmo documento, `Ctrl+S` grava como fluxo, e os passos de antes (um login, a busca de um cliente)
 rodam em segundo plano antes de cada envio. O corpo pode ser JSON, um formulário gerado do schema,
 form-data ou binário, e a resposta tem visualizações, busca, filtro JSONPath/XPath e cookies.
-[Requisição e fluxo](docs/quick-request.pt-BR.md#requisição-e-fluxo-o-mesmo-documento)
+Um servidor de homologação com certificado autoassinado ou vencido é chamado sem verificar o TLS só
+naquele conector, endpoint, nó de fluxo ou aba, e o resultado avisa que não foi verificado; e o
+token do OAuth2 vai onde a API espera: sem o `Bearer`, em outro header ou na query.
+[Requisição e fluxo](docs/quick-request.pt-BR.md#requisição-e-fluxo-o-mesmo-documento) ·
+[Certificados](docs/quick-request.pt-BR.md#rede-proxy-certificados-e-cookies) ·
+[Auth](docs/quick-request.pt-BR.md#conectores-no-quick-request-headless-auth-binding)
 
 ![A requisição enviada na visão Simples, com o passo anterior rodando antes, e o mesmo documento no Canvas](docs/assets/gifs/requisicao-canvas.gif)
 
@@ -491,6 +496,13 @@ cada chamada e a resposta na hora, seja o cliente falando com o servidor do app,
 `vvpost-mcp` que ele mesmo iniciou por stdio, e a barra de status mostra **MCP: Ativo (CLI)** quando
 há um agente ligado assim. [Atividade do agente ao vivo](docs/mcp.pt-BR.md#atividade-do-agente-ao-vivo)
 
+O que o agente roda também aparece onde você procuraria as suas execuções: o fluxo que ele roda
+acende no Flow Studio, os cenários preenchem a matriz de Testes com uma faixa dizendo que foi o
+agente, e cada execução entra no Histórico com o selo e o filtro **Agente**.
+[Execuções do agente no app](docs/mcp.pt-BR.md#execuções-do-agente-no-app)
+
+![Flow Studio com o fluxo de checkout que o agente rodou pelo MCP: todos os nós passaram e a barra diz que a execução veio do agente e está no Histórico](docs/assets/screenshots/agente-execucao.png)
+
 ### A documentação muda junto com o código
 
 A regra do VVPost no `CLAUDE.md` ou no `AGENTS.md` do repositório de código faz a documentação
@@ -524,6 +536,14 @@ Cada ferramenta segue o mesmo contrato, para que o agente leia e aja sem adivinh
   linha por conector e o sumário do documento sem trazê-lo inteiro para o contexto.
 - **`find_references`.** Onde um nome aparece em páginas, diagramas, fluxos e conectores, para
   apagar ou renomear sem deixar sobras. [Ferramentas](docs/mcp.pt-BR.md#ferramentas)
+- **Fluxos e conectores só pelas ferramentas.** O agente muda um nó, uma aresta ou os campos do
+  topo de um fluxo (`upsertFlowNode`, `deleteFlowNode`, `setFlowEdges`, `patchFlow`) em vez de
+  reescrever o JSON, então toda mudança passa pela validação e pela revisão. Uma edição feita direto
+  no arquivo é apontada na chamada seguinte, com o que o `vvpost validate` reprova, e no app.
+  [Editar o projeto](docs/mcp.pt-BR.md#editar-o-projeto)
+- **Todos os projetos do workspace.** `list_projects { open }` leva a sessão para outro projeto,
+  inclusive o Compartilhado (`"/"`), e o seletor de projeto do app troca junto.
+  [Ferramentas](docs/mcp.pt-BR.md#ferramentas)
 - **`export_docs`.** As exportações saem pelo próprio agente: o PDF com a capa, o logo, as cores e
   os diagramas do modelo, o site estático ou o Markdown. [Documento do projeto](docs/documentation.pt-BR.md#pela-ia-mcp)
 
@@ -554,8 +574,11 @@ que o VVPost aplica por ele.
   produção ficam protegidos sem configurar nada (o agente só monta o plano); há teto de
   requisições por minuto e por chamada; `--allow-env`, `--allow-methods` e `--read-only` restringem
   o resto; e uma mudança de auth ou de destino feita pelo agente, ou um nó de código escrito por
-  ele, só roda depois da sua revisão. [Limites de disparo](docs/security-model.pt-BR.md#limites-de-disparo) ·
-  [Ambientes protegidos](docs/security-model.pt-BR.md#ambientes-protegidos)
+  ele, só roda depois da sua revisão. Essa revisão vem até você: um aviso no canto do app, em
+  qualquer tela, com **Ver detalhes** (o diff do arquivo desde a última revisão) e **Aprovar** ali
+  mesmo. [Limites de disparo](docs/security-model.pt-BR.md#limites-de-disparo) ·
+  [Ambientes protegidos](docs/security-model.pt-BR.md#ambientes-protegidos) ·
+  [Revisão das alterações da IA](docs/mcp.pt-BR.md#regras-da-escrita-pela-ia)
 - **Campos sensíveis: por campo, junto dos segredos.** Um campo marcado com `x-sensitive` no schema
   some de qualquer resposta: `"secret"` marca uma credencial que a API devolve com nome que não
   parece credencial (`chave_acesso`, `codigo`), mascarada como `[REDACTED_SECRET]`, como um segredo
@@ -570,6 +593,8 @@ que o VVPost aplica por ele.
   ambiente que não é de produção, com métodos liberados, aceita escrita de verdade. Para um agente
   que só deve ler, use `--allow-methods GET,HEAD` ou `--read-only`.
   [O que não é garantido](docs/security-model.pt-BR.md#o-que-não-é-garantido)
+
+![O agente apontou o conector de pagamentos para outro host: o aviso no canto e o Ver detalhes com o diff, antes e depois da IA, e o botão Aprovar](docs/assets/screenshots/aprovacao-ia.png)
 
 ## Arquivos seus, no seu Git
 

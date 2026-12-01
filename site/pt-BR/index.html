@@ -195,7 +195,7 @@
             <article class="card">
               <span class="tag">Cliente e protocolos</span>
               <h3>Só se documenta o que se consegue chamar</h3>
-              <p>REST, GraphQL com introspecção, WebSocket, SSE, Socket.IO, SOAP pelo WSDL e, por plugin, gRPC e Kafka. O Testar de cada endpoint confere a documentação contra a API real.</p>
+              <p>REST, GraphQL com introspecção, WebSocket, SSE, Socket.IO, SOAP pelo WSDL e, por plugin, gRPC e Kafka. O Testar de cada endpoint confere a documentação contra a API real, inclusive numa homologação com certificado autoassinado e com o token do OAuth2 em outro header ou na query.</p>
             </article>
             <article class="card">
               <span class="tag">Cenários</span>
@@ -286,6 +286,14 @@
               <img src="img/historico.webp" srcset="img/historico.webp 1440w, img/historico@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Histórico do VVPost: execução dos cenários aberta, com cada requisição, a resposta e o botão Reproduzir." />
               <figcaption><b>Histórico.</b> Cada execução de requisição, fluxo ou cenário, com os segredos mascarados e o botão de reproduzir.</figcaption>
             </figure>
+            <figure class="frame">
+              <img src="img/agente-execucao.webp" srcset="img/agente-execucao.webp 1440w, img/agente-execucao@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Flow Studio do VVPost com o fluxo de checkout que o agente rodou pelo MCP: todos os nós passaram, a barra diz que a execução veio do agente e está no Histórico, e a caixa do agente mostra a chamada execute_flow." />
+              <figcaption><b>As execuções do agente.</b> O fluxo de checkout que o agente rodou pelo MCP acende no Flow Studio e entra no Histórico com o selo <b>Agente</b>, como uma execução sua.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/aprovacao-ia.webp" srcset="img/aprovacao-ia.webp 1440w, img/aprovacao-ia@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="O aviso de uma alteração da IA no Payments Service, com o Ver detalhes aberto: o diff do arquivo antes da IA e agora, e o botão Aprovar." />
+              <figcaption><b>Aprovar o que a IA mudou.</b> O agente apontou o conector para outro host. Até você aprovar, ele só monta as requisições; o diff e o <b>Aprovar</b> estão no próprio aviso.</figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -298,7 +306,7 @@
             <article class="card">
               <span class="tag">Concorrência</span>
               <h3>Você e o agente no mesmo projeto</h3>
-              <p>As leituras trazem a versão de cada arquivo e as escritas a conferem. Se você salvou no app enquanto o agente trabalhava, ele recebe <code>CONFLICT</code> com as duas versões em vez de sobrescrever, e o app faz o mesmo no outro sentido.</p>
+              <p>As leituras trazem a versão de cada arquivo e as escritas a conferem. Se você salvou no app enquanto o agente trabalhava, ele recebe <code>CONFLICT</code> com as duas versões em vez de sobrescrever, e o app faz o mesmo no outro sentido. Ele navega sozinho entre os projetos do workspace, inclusive o Compartilhado, e o app acompanha.</p>
             </article>
             <article class="card">
               <span class="tag">Erros</span>
@@ -313,7 +321,7 @@
             <article class="card">
               <span class="tag">Visibilidade</span>
               <h3>Você vê o que ele faz</h3>
-              <p>Uma caixa no app mostra cada chamada do agente e a resposta na hora, seja o cliente usando o servidor do app, seja o <code>vvpost-mcp</code> que ele iniciou por stdio, e a barra de status mostra <code>MCP: Ativo (CLI)</code> enquanto ele está ligado.</p>
+              <p>Uma caixa no app mostra cada chamada do agente e a resposta na hora, seja o cliente usando o servidor do app, seja o <code>vvpost-mcp</code> que ele iniciou por stdio, e a barra de status mostra <code>MCP: Ativo (CLI)</code> enquanto ele está ligado. O que ele roda aparece no Flow Studio, na matriz de Testes e no Histórico, marcado como do agente.</p>
             </article>
           </div>
           <p class="fine">O contrato torna o trabalho do agente previsível e conferível. Num benchmark público, ainda pequeno (cinco tarefas, um projeto, um agente), o custo e a qualidade empataram com e sem o VVPost, e com ele o agente nunca viu a chave da API. A metodologia, os dados brutos e os limites estão no repositório do core, em <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.pt-BR.md"><code>docs/benchmark-agentes.md</code></a>.</p>
@@ -339,7 +347,7 @@
             <article class="card">
               <span class="tag">Produção</span>
               <h3>Produção protegida por padrão</h3>
-              <p>Ambientes de produção ficam protegidos sem configurar nada: o agente só monta o plano, os webhooks não disparam e o app confirma cada envio. Mudanças de auth ou de destino feitas pelo agente esperam a sua revisão.</p>
+              <p>Ambientes de produção ficam protegidos sem configurar nada: o agente só monta o plano, os webhooks não disparam e o app confirma cada envio. Mudanças de auth ou de destino feitas pelo agente esperam a sua revisão: um aviso em qualquer tela mostra o diff e aprova ali mesmo.</p>
             </article>
             <article class="card">
               <span class="tag">Cofre</span>
