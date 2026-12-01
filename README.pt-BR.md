@@ -57,6 +57,10 @@ que muda o código, sem nunca ver uma credencial.
 
 <p align="center"><sub><a href="https://victorverdoodt.github.io/vvpost-community/pt-BR/#tour">Veja o tour de 46 segundos</a>: abrir o workspace, ler um endpoint documentado, enviar, rodar cenários e fluxos, e um agente atualizar o guia pelo MCP. Filmado do app, no projeto de demonstração.</sub></p>
 
+> A interface vem em português do Brasil e em inglês. Ela segue o idioma do sistema, e as
+> **Configurações** trocam. A documentação que você escreve no projeto também pode ter traduções
+> (`guia.md` e `guia.en.md` ao lado).
+
 ## Você escreve as especificações, o VVPost gera o resto
 
 O VVPost é um gerador no sentido clássico, sem IA: das especificações do projeto (endpoints,
