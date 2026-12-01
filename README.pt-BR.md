@@ -218,6 +218,26 @@ C4, junta essas páginas com o diagrama de contexto, o mapa dos conectores, os f
 ambientes. Se alguém renomear o endpoint, o documento mostra o aviso com arquivo e linha em vez de
 continuar descrevendo uma API que não existe mais, e o `vvpost validate` falha no CI.
 
+O endpoint é só uma das referências. Uma página cita o que já existe no workspace, e o texto
+montado acompanha a origem:
+
+```markdown
+{{> request connector.payments.v1/create_charge/tc_pix_ok}}
+{{> include docs/erros.md#saldo}}
+
+| Cenário            | Id   | Retorno                                  |
+| ------------------ | ---- | ---------------------------------------- |
+| Campanha sem saldo | 1042 | {{> cell docs/mensagens.md#erros 1042}} |
+```
+
+O `request` traz o cenário que o CI roda, com as asserções; o `include`, uma seção de outra página.
+O `cell` vale dentro de uma célula: acha na tabela de mensagens a linha do id 1042 e põe o
+texto dela, então a tabela de cenários mostra a mensagem de agora sem copiá-la. A mesma tabela de
+mensagens é a que o endpoint cita em `hints`: quando o teste recebe o 1042, a linha aparece como
+[dica viva](docs/tests.pt-BR.md#dicas-vivas) no resultado, com **Abrir na doc**. Id, seção ou
+endpoint que sumiu vira aviso com arquivo e linha, e o `vvpost validate` barra.
+[Diretivas](docs/documentation.pt-BR.md#referência-a-uma-célula)
+
 No app, o endpoint abre como uma requisição comum, com a auth e os headers herdados já no envio, e
 a mesma aba mostra o grafo no Canvas. [Herança entre fluxos](docs/flows.pt-BR.md#herança-entre-fluxos)
 
@@ -423,8 +443,10 @@ seguintes. Nós de requisição (com polling), condição, asserção, espera, w
 e os scripts pre e post de uma requisição rodam no mesmo motor. No documento, `{{> flows}}` mostra
 cada fluxo como diagrama, desenhado a partir do arquivo que executa. As variações de uma jornada
 (aprovado, saldo insuficiente, CPF inválido) são casos do mesmo fluxo, cada um com as entradas e o
-que se espera, em vez de um fluxo copiado por teste. [Guia](docs/flows.pt-BR.md) ·
-[Casos do fluxo](docs/flows.pt-BR.md#casos-do-fluxo)
+que se espera, em vez de um fluxo copiado por teste. Um fluxo que só faz sentido depois de outro
+(logar antes de cobrar) diz isso em `dependsOn`, com o fluxo ou um caso dele: roda depois, no mesmo
+ambiente, e é pulado se a dependência falhar. [Guia](docs/flows.pt-BR.md) ·
+[Casos do fluxo](docs/flows.pt-BR.md#casos-do-fluxo) · [Ordem entre fluxos](docs/flows.pt-BR.md#ordem-entre-fluxos)
 
 ![Flow Studio com um fluxo de checkout](docs/assets/screenshots/flow-studio.png)
 
