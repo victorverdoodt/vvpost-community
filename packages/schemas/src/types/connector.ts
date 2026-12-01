@@ -282,6 +282,10 @@ export interface ConnectorTls {
    * CA em PEM para confiar no servidor, além das do sistema.
    */
   ca?: string
+  /**
+   * true: não verifica o certificado do servidor e aceita um inválido (autoassinado, expirado, de outro host), como o curl -k. Para homologação com certificado próprio; o resultado de cada requisição avisa. Vale para os endpoints do conector e dos filhos (quem redefine tls redefine tudo), e o insecureTls de um endpoint vence.
+   */
+  insecure?: boolean
 }
 /**
  * Scripts JavaScript da requisição. Por trás, a requisição vira um fluxo script → requisição → script no motor do Flow Studio, com o runtime do vvpost-plugin-javascript. Os do conector valem para todos os endpoints dele e dos filhos, e rodam antes dos do endpoint (pre e post, da raiz para o endpoint).
@@ -309,6 +313,10 @@ export interface Endpoint {
    * true: o endpoint exige credencial, e sem ela a API responde 401 ou 403. false: é público e funciona sem credencial. Ausente: não declarado. O vvpost run confere: um endpoint que exige auth é chamado uma vez sem credencial (cenário $sem-credencial) e precisa dar 401 ou 403; os cenários de um endpoint público rodam sem a auth do conector e sem os headers de credencial herdados. A importação da OpenAPI preenche pelo security da operação.
    */
   requiresAuth?: boolean
+  /**
+   * true: as requisições deste endpoint não verificam o certificado do servidor (autoassinado, expirado, de outro host), como o curl -k; false: verificam mesmo com tls.insecure no conector. Ausente: vale o tls.insecure herdado. O resultado avisa quando a verificação ficou desligada.
+   */
+  insecureTls?: boolean
   headers?: HttpHeaders
   query?: QueryParams
   /**

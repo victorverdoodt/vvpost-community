@@ -86,7 +86,11 @@ export async function sendHeadless(
     )
     const body = input.body === undefined ? undefined : v(input.body)
     const payload = input.payload && resolvePayload(input.payload, v, ctx.workspace.dir, !!ctx.guard)
-    const options: SendOptions = connector?.tls ? { tls: await loadTls(connector.tls.config, ctx.workspace.dir, scope) } : {}
+    // A verificação do certificado: a da requisição, a do endpoint e a herdada do conector, nessa ordem.
+    const endpoint = input.endpointId ? connector?.endpoints.find((e) => e.id === input.endpointId) : undefined
+    const tls = await tlsOptions(connector, input.insecureTls ?? endpoint?.insecureTls, ctx.workspace.dir, scope)
+    const options: SendOptions = tls ? { tls } : {}
+    // O fluxo de auth (token, login) vai com o mesmo TLS: costuma ser o mesmo servidor de homologação.
     const send = (req: HttpRequestInput) => ctx.http.send(req, options)
 
     // Um header de auth digitado à mão vence a herança: dá para testar outro token sem editar o conector.
@@ -293,8 +297,27 @@ export function mergeHeaders(base: HttpHeader[], over: HttpHeader[]): HttpHeader
   return [...base.filter((h) => !names.has(h.name.trim().toLowerCase())), ...over]
 }
 
-/** Lê os arquivos do certificado (caminhos relativos ao workspace). A key do pool é o hash do conteúdo. */
-async function loadTls(tls: ConnectorTls, dir: string, scope: VariableScope): Promise<NonNullable<SendOptions['tls']>> {
+/**
+ * O TLS de uma requisição: o mTLS do conector e a verificação do certificado do servidor. `insecure`
+ * (da requisição ou do endpoint) vence o tls.insecure herdado; sem mTLS e sem insecure, nada muda.
+ */
+async function tlsOptions(
+  connector: ResolvedConnector | undefined,
+  insecure: boolean | undefined,
+  dir: string,
+  scope: VariableScope
+): Promise<SendOptions['tls']> {
+  if (connector?.tls) return loadTls(connector.tls.config, dir, scope, insecure)
+  return insecure ? INSECURE_TLS : undefined
+}
+
+const INSECURE_TLS: NonNullable<SendOptions['tls']> = { key: 'insecure', connect: { rejectUnauthorized: false } }
+
+/**
+ * Lê os arquivos do certificado (caminhos relativos ao workspace). A key do pool é o hash do conteúdo.
+ * `insecure` sobrescreve o tls.insecure (o insecureTls do endpoint ou da requisição).
+ */
+async function loadTls(tls: ConnectorTls, dir: string, scope: VariableScope, insecure = tls.insecure): Promise<NonNullable<SendOptions['tls']>> {
   const hash = createHash('sha256')
   const read = async (field: 'cert' | 'key' | 'pfx' | 'ca'): Promise<Buffer | undefined> => {
     const raw = tls[field]
@@ -318,6 +341,10 @@ async function loadTls(tls: ConnectorTls, dir: string, scope: VariableScope): Pr
   if (tls.passphrase !== undefined) {
     connect.passphrase = interpolate(tls.passphrase, scope)
     hash.update('passphrase').update(connect.passphrase)
+  }
+  if (insecure) {
+    connect.rejectUnauthorized = false
+    hash.update('insecure')
   }
   return { key: hash.digest('base64url'), connect }
 }

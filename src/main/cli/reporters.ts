@@ -166,7 +166,12 @@ export function prettyReport(result: CliRunResult, summary: RunSummary, options:
   const out: string[] = []
 
   for (const issue of result.issues) out.push(yellow(t('aviso: {file}: {message} (ignorado)', { file: issue.file, message: issue.message })))
-  if (result.issues.length) out.push('')
+  // Requisições a https sem verificar o certificado do servidor (tls.insecure, insecureTls, --insecure).
+  const insecure =
+    result.scenarios.reduce((n, r) => n + r.results.filter((x) => x.insecureTls).length, 0) +
+    result.flows.reduce((n, f) => n + f.report.results.filter((x) => x.insecureTls).length, 0)
+  if (insecure) out.push(yellow(t('aviso: {n} requisição sem verificar o certificado TLS do servidor (tls.insecure, insecureTls ou --insecure)', { n: insecure, plural: 'aviso: {n} requisições sem verificar o certificado TLS do servidor (tls.insecure, insecureTls ou --insecure)' })))
+  if (result.issues.length || insecure) out.push('')
 
   for (const report of result.scenarios) {
     const { passed, failed, error } = report.totals

@@ -24,6 +24,16 @@ export interface ScriptedContext {
   variables?: Record<string, string>
 }
 
+/** O endpoint de onde a requisição veio, quando o conector resolve. */
+function endpointOf(input: Pick<HttpRequestInput, 'connectorId' | 'endpointId'>, ws: LoadedWorkspace) {
+  if (!input.connectorId || !input.endpointId) return undefined
+  try {
+    return resolveConnector(input.connectorId, ws.connectors).endpoints.find((e) => e.id === input.endpointId)
+  } catch {
+    return undefined
+  }
+}
+
 /** Os scripts que valem para a requisição: do conector, do endpoint e os dela. */
 export function stepsFor(input: Pick<HttpRequestInput, 'connectorId' | 'endpointId' | 'scripts'>, ws: LoadedWorkspace): ScriptStep[] {
   let connector
@@ -39,6 +49,7 @@ export function stepsFor(input: Pick<HttpRequestInput, 'connectorId' | 'endpoint
 
 /** O fluxo que roda por trás de uma requisição com scripts ("Ver como fluxo"), sem valores do ambiente. */
 export function requestScriptFlow(input: HttpRequestInput, ws: LoadedWorkspace, steps = stepsFor(input, ws)): Flow {
+  const insecureTls = input.insecureTls ?? endpointOf(input, ws)?.insecureTls
   return scriptFlow(
     {
       request: {
@@ -47,7 +58,8 @@ export function requestScriptFlow(input: HttpRequestInput, ws: LoadedWorkspace, 
         ...(input.connectorId && { connector: input.connectorId }),
         ...(input.payload && { payload: input.payload }),
         ...(input.timeoutMs && { timeoutMs: input.timeoutMs }),
-        ...(input.followRedirects !== undefined && { followRedirects: input.followRedirects })
+        ...(input.followRedirects !== undefined && { followRedirects: input.followRedirects }),
+        ...(insecureTls !== undefined && { insecureTls })
       },
       template: scriptRequest(input),
       steps

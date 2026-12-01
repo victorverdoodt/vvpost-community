@@ -507,11 +507,23 @@ const executeDryRun: McpTool = {
         `${blockedMethod.endpoint.method} ${blockedMethod.endpoint.id} bloqueado pela configuração do servidor MCP (métodos permitidos: ${[...methods].join(', ')}); use plan: true`
       )
     }
-    if (!plan && (await readReviewMarks(ctx.workspaceDir))[connectorId]) {
+    const marks = plan ? {} : await readReviewMarks(ctx.workspaceDir)
+    if (marks[connectorId]) {
       throw new ToolError(
         `"${connectorId}" teve auth, destino ou credenciais alterados pela IA e ainda não foi revisado` +
           (ctx.centralReview ? `: ${CENTRAL_REVIEW}` : ' pelo usuário: até ele salvar o conector no editor do Catálogo do app, só plan: true é aceito')
       )
+    }
+    // Um endpoint que é um fluxo de requisição segue a marca do fluxo (ex.: insecureTls ligado pela IA).
+    const flowFiles = new Set(jobs.map((j) => ws.flowSources?.get(`${connectorId}/${j.endpoint.id}`)).filter((f): f is string => !!f))
+    if (flowFiles.size && Object.keys(marks).some((k) => k.startsWith('flow:'))) {
+      const pending = (await loadFlows(ws.dir)).flows.find((f) => flowFiles.has(f.file) && marks[flowReviewKey(f.flow.id)])
+      if (pending) {
+        throw new ToolError(
+          `o fluxo "${pending.flow.id}" (${pending.file}), de onde vem o endpoint, foi alterado pela IA e ainda não foi revisado` +
+            (ctx.centralReview ? `: ${CENTRAL_REVIEW}` : ' pelo usuário: até ele revisar no app, só plan: true é aceito')
+        )
+      }
     }
     const runs = jobs.length * Math.max(environmentIds.length, 1)
     const budget = ctx.maxRequests ?? MCP_MAX_REQUESTS
@@ -788,6 +800,7 @@ function planRequest(ws: LoadedWorkspace, connectorId: string, endpoint: Endpoin
     ...(built.payload && { payload: pii.sanitize(built.payload) }),
     auth: authConfig && !authOff ? `${describeAuth(authConfig)} (aplicada pelo VVPost no envio)` : anonymous ? 'nenhuma: o endpoint é público (requiresAuth: false) e vai sem credencial' : 'nenhuma',
     ...(authConfig && !authOff && authTarget(connector, v)),
+    ...((endpoint.insecureTls ?? connector.tls?.config.insecure) && { tls: 'sem verificar o certificado do servidor (insecureTls do endpoint ou tls.insecure do conector)' }),
     ...(scenario.dependsOn?.length && { dependsOn: scenario.dependsOn }),
     ...(scenario.capture && { capture: scenario.capture }),
     ...(scenario.assertions.length && { assertions: scenario.assertions })
@@ -850,6 +863,7 @@ async function runAdhoc(
       request,
       error: { ...result.error, message: ctx.pii.text(result.error.message) },
       ...(result.auth && { auth: result.auth }),
+      ...(result.insecureTls && { insecureTls: INSECURE_TLS_NOTE }),
       ...hintsOf({ code: result.error.code })
     }
   }
@@ -870,12 +884,16 @@ async function runAdhoc(
     status: response.status,
     durationMs: response.timings.totalMs,
     ...(result.auth && { auth: result.auth }),
+    ...(result.insecureTls && { insecureTls: INSECURE_TLS_NOTE }),
     ...(assertions.length && { assertions }),
     ...(select ? selectedBody(response.body, select) : { responseHeaders: response.headers.filter((h) => !TRANSPORT_HEADERS.has(h.name.toLowerCase())), body: cut(response.body) }),
     ...(response.truncated && { bodyTruncatedBytes: response.sizeBytes }),
     ...hintsOf({ status: response.status, response: subject })
   }
 }
+
+/** Aviso à IA de uma requisição que foi a um https sem verificar o certificado do servidor. */
+const INSECURE_TLS_NOTE = 'certificado do servidor não verificado (tls.insecure do conector, insecureTls do endpoint ou --insecure): só para homologação'
 
 /** Headers de transporte, que não dizem nada sobre a API e ficam fora da resposta à IA. */
 const TRANSPORT_HEADERS = new Set(['date', 'connection', 'keep-alive', 'transfer-encoding', 'content-length', 'vary', 'server', 'x-powered-by'])
@@ -1083,6 +1101,7 @@ const executeFlow: McpTool = {
           ...(r.request && { request: { method: r.request.method, url: ctx.pii.text(v(r.request.url)) } }),
           ...(r.attempts !== undefined && { attempts: r.attempts }),
           ...(r.auth && { auth: r.auth }),
+          ...(r.insecureTls && { insecureTls: INSECURE_TLS_NOTE }),
           ...(r.output?.status !== undefined && { httpStatus: r.output.status }),
           ...(r.output && { data: nodePreview(r.output.data, ctx) }),
           ...(r.logs && { logs: nodePreview(r.logs, ctx) }),

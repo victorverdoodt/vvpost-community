@@ -60,6 +60,12 @@ export interface HttpRequestInput {
    * Quick Request chama o público sem credencial, como o `vvpost run` e o MCP.
    */
   withAuth?: boolean
+  /**
+   * true: não verifica o certificado do servidor (autoassinado, expirado, de outro host); false:
+   * verifica mesmo com tls.insecure no conector. Ausente: vale o insecureTls do endpoint e o
+   * tls.insecure herdado do conector.
+   */
+  insecureTls?: boolean
 }
 
 /** Chamada pelo adapter de um plugin no Quick Request, no lugar de uma requisição HTTP. */
@@ -174,9 +180,23 @@ export interface PluginUsage {
   logs?: string
 }
 
+/**
+ * O que acompanha toda resposta. `insecureTls`: a requisição foi a um https sem verificar o
+ * certificado do servidor (tls.insecure do conector, insecureTls do endpoint ou da requisição, ou
+ * a verificação desligada nas configurações / --insecure); quem mostra o resultado avisa.
+ */
+interface HttpResultMeta {
+  auth?: AuthUsage
+  sent?: SentRequest
+  prepare?: PrepareUsage
+  plugin?: PluginUsage
+  scripts?: ScriptUsage
+  insecureTls?: true
+}
+
 export type HttpResult =
-  | { ok: true; response: HttpResponseData; auth?: AuthUsage; sent?: SentRequest; prepare?: PrepareUsage; plugin?: PluginUsage; scripts?: ScriptUsage }
-  | { ok: false; error: HttpError; timings: Pick<HttpTimings, 'totalMs'>; auth?: AuthUsage; sent?: SentRequest; prepare?: PrepareUsage; plugin?: PluginUsage; scripts?: ScriptUsage }
+  | ({ ok: true; response: HttpResponseData } & HttpResultMeta)
+  | ({ ok: false; error: HttpError; timings: Pick<HttpTimings, 'totalMs'> } & HttpResultMeta)
 
 /** Um teste declarado por vv.test num script da requisição. */
 export interface ScriptTestResult {
@@ -220,6 +240,8 @@ export interface CatalogConnector {
   auth?: { type: AuthUsage['type']; from: string; summary: string }
   /** Conector que define o certificado mTLS herdado. */
   tlsFrom?: string
+  /** O tls herdado (de tlsFrom) tem insecure: o certificado do servidor não é verificado. */
+  insecureTls?: true
   /**
    * Variáveis que toda requisição do conector usa: baseUrl, headers herdados, mTLS e as que os
    * scripts da cadeia citam. A auth fica em authVariables, porque endpoint público vai sem ela.
@@ -238,6 +260,8 @@ export interface CatalogConnector {
     path: string
     /** true: exige credencial; false: público; ausente: não declarado (requiresAuth do arquivo). */
     requiresAuth?: boolean
+    /** true: sem verificar o certificado do servidor; false: verifica mesmo com o insecure do conector. */
+    insecureTls?: boolean
     headers: HttpHeader[]
     body?: string
     /** JSON Schema do corpo (o do OpenAPI importado): o Quick Request e o Flow Studio montam o formulário dele. */
@@ -376,6 +400,8 @@ export interface ScenarioResult {
   /** DEPENDENCY_FAILED: um cenário de dependsOn não passou, e este nem foi enviado. */
   error?: { code: HttpErrorCode | 'DEPENDENCY_FAILED'; message: string }
   auth?: AuthUsage
+  /** A requisição foi a um https sem verificar o certificado do servidor (insecureTls, tls.insecure). */
+  insecureTls?: true
   /** Só as asserções que valem no ambiente (as de outros ambientes ficam de fora). */
   assertions: AssertionResult[]
   /** Valores de capture tirados da resposta, para os cenários que dependem deste. */
@@ -459,6 +485,8 @@ export interface FlowNodeResult {
   /** Tentativas feitas por uma requisição com polling. */
   attempts?: number
   auth?: AuthUsage
+  /** A requisição foi a um https sem verificar o certificado do servidor (insecureTls, tls.insecure). */
+  insecureTls?: true
   /** print() e stderr do nó Python; console.* e ctx.log de um nó de plugin. */
   logs?: string
   /** Versão do Python que rodou o nó Python (ex.: "3.12.3"). */

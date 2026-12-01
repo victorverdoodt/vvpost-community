@@ -214,6 +214,10 @@
           "type": "boolean",
           "description": "Padrão: true (até 5 redirecionamentos)."
         },
+        "insecureTls": {
+          "type": "boolean",
+          "description": "true: não verifica o certificado do servidor (autoassinado, expirado, de outro host), como o curl -k; false: verifica mesmo com tls.insecure herdado. Ausente: vale o do endpoint e o tls.insecure da herança. O resultado do nó avisa quando a verificação ficou desligada."
+        },
         "fromScript": {
           "$ref": "#/$defs/nodeName",
           "description": "Nó de script anterior (javascript.request-script, fase pre) cuja saída monta a requisição: method, url, headers, query e body de data.request substituem os do nó, e data.variables resolvem {{nome}}."

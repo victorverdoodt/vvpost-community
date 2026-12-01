@@ -951,7 +951,23 @@ const messages: Catalog = {
   'Marcado em': 'Marked in',
   'credencial': 'credential',
   'dado pessoal': 'personal data',
-  'e mais {n}': 'and {n} more'
+  'e mais {n}': 'and {n} more',
+  'O certificado do servidor não foi verificado (tls.insecure do conector, insecureTls do endpoint ou da aba, ou a verificação desligada em Configurações › Rede).': 'The server certificate was not verified (the connector\'s tls.insecure, the endpoint\'s or the tab\'s insecureTls, or verification turned off in Settings › Network).',
+  'TLS não verificado': 'TLS not verified',
+  'Ignorar erros de certificado do servidor (autoassinado, expirado, de outro host)': 'Ignore server certificate errors (self-signed, expired, other host)',
+  'Inseguro: só para homologação. Vale para os endpoints deste conector e dos filhos, e cada resultado avisa.': 'Insecure: for staging only. Applies to the endpoints of this connector and its children, and every result shows a warning.',
+  'TLS sem verificação': 'TLS not verified',
+  'Certificado do servidor (TLS)': 'Server certificate (TLS)',
+  'Herdado do conector (sem verificar)': 'Inherited from the connector (not verified)',
+  'Herdado do conector': 'Inherited from the connector',
+  'Verificar': 'Verify',
+  'Ignorar erros (inseguro)': 'Ignore errors (insecure)',
+  'esta aba': 'this tab',
+  'o endpoint': 'the endpoint',
+  'Certificado do servidor': 'Server certificate',
+  'Ignorar erros de SSL/TLS (autoassinado, expirado, de outro host)': 'Ignore SSL/TLS errors (self-signed, expired, other host)',
+  'Inseguro: o certificado do servidor não é verificado (definido em {from}).': 'Insecure: the server certificate is not verified (set in {from}).',
+  'Verificado: {from} liga a verificação mesmo com o insecure herdado.': 'Verified: {from} turns verification on despite the inherited insecure.'
 }
 
 export default messages

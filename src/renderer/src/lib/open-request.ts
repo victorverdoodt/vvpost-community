@@ -20,6 +20,8 @@ export interface OpenRequest {
   keepContext?: boolean
   /** Corpo estruturado (form, multipart, binário), no lugar de body. */
   payload?: RequestPayload
+  /** true: não verifica o certificado do servidor; false: verifica mesmo com o insecure herdado. */
+  insecureTls?: boolean
   /** O fluxo de um nó que a requisição é (visão Simples): Ctrl+S grava nele. */
   flow?: FlowRef
 }
