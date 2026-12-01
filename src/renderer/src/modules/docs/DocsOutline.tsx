@@ -142,8 +142,9 @@ export function DocsOutline({ scroller, content, source }: { scroller: RefObject
         )
       }
     >
+      {/* Invisível, a barra só guarda a largura: sem os títulos, que ficariam repetidos (e ocultos) na página. */}
       <ul className="flex flex-col gap-0.5">
-        {items.map((item, i) => (
+        {(show ? items : []).map((item, i) => (
           <li key={i}>
             <button
               type="button"
