@@ -137,8 +137,8 @@ the variable, the build is Community, and `npm run check:installer` fails if a C
 
 - **A `v*` tag** (`git tag v0.1.0-beta && git push origin v0.1.0-beta`): it builds the Windows and
   Linux installers with the tag's version (`0.1.0-beta`, in the file names and in About), checks
-  their size and creates a GitHub Release with the files and `SHA256SUMS.txt`. A tag with a suffix
-  (`-beta`, `-rc.1`) is a pre-release. Without the signing secrets the installers are unsigned, and
+  their size and creates a GitHub Release with the files and `SHA256SUMS.txt`. Every release is a full release marked Latest, even with a
+  suffix (`-beta`, `-rc.1`), so `/releases/latest` always resolves. Without the signing secrets the installers are unsigned, and
   the release notes say so (Windows SmartScreen: **More info** → **Run anyway**).
 - **By hand** (Actions → Release → Run workflow): Windows, macOS and Linux as workflow artifacts,
   with no release, plus the npm package, only published with `publish_npm` checked.

@@ -135,8 +135,8 @@ variável, o build é o Community e `npm run check:installer` falha se um build 
 
 - **Uma tag `v*`** (`git tag v0.1.0-beta && git push origin v0.1.0-beta`): gera os instaladores de
   Windows e Linux com a versão da tag (`0.1.0-beta`, no nome dos arquivos e no Sobre), confere o
-  tamanho e cria uma GitHub Release com os arquivos e o `SHA256SUMS.txt`. Tag com sufixo (`-beta`,
-  `-rc.1`) vira pré-release. Sem os segredos de assinatura, os instaladores saem sem assinatura, e
+  tamanho e cria uma GitHub Release com os arquivos e o `SHA256SUMS.txt`. Toda release sai completa e marcada como Latest,
+  mesmo com sufixo (`-beta`, `-rc.1`), para o `/releases/latest` sempre resolver. Sem os segredos de assinatura, os instaladores saem sem assinatura, e
   as notas da release dizem isso (SmartScreen do Windows: **Mais informações** → **Executar assim mesmo**).
 - **À mão** (Actions → Release → Run workflow): Windows, macOS e Linux como artefatos do workflow,
   sem release, e o pacote npm, publicado só com `publish_npm` marcado.

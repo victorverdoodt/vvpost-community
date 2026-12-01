@@ -118,9 +118,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pre=""
-          [[ "$GITHUB_REF_NAME" == *-* ]] && pre="--prerelease"
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "VVPost ${GITHUB_REF_NAME#v}" --notes-file notes.md $pre
+          # Release completa e marcada como Latest, mesmo com sufixo (-beta): o site e o README apontam
+          # para /releases/latest, que o GitHub não resolve enquanto só existem pré-releases.
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "VVPost ${GITHUB_REF_NAME#v}" --notes-file notes.md --latest
 
   npm:
     name: Pacote npm
