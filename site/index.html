@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>VVPost: living documentation for backends, local-first and built for AI agents</title>
-    <meta name="description" content="VVPost generates your backend's reference, diagrams and PDF from your specs, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source." />
+    <meta name="description" content="VVPost generates your backend's reference and diagrams from your specs and exports them to PDF, a static site, Markdown or any format a plugin adds, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source." />
     <link rel="canonical" href="https://victorverdoodt.github.io/vvpost-community/" />
     <link rel="alternate" hreflang="en" href="https://victorverdoodt.github.io/vvpost-community/" />
     <link rel="alternate" hreflang="pt-BR" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
@@ -16,7 +16,7 @@
     <meta property="og:site_name" content="VVPost" />
     <meta property="og:url" content="https://victorverdoodt.github.io/vvpost-community/" />
     <meta property="og:title" content="VVPost: living documentation for backends, local-first and built for AI agents" />
-    <meta property="og:description" content="VVPost generates your backend's reference, diagrams and PDF from your specs, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source." />
+    <meta property="og:description" content="VVPost generates your backend's reference and diagrams from your specs and exports them to PDF, a static site, Markdown or any format a plugin adds, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source." />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="pt_BR" />
     <meta property="og:image" content="https://victorverdoodt.github.io/vvpost-community/og.jpg" />
@@ -25,9 +25,9 @@
     <meta property="og:image:alt" content="VVPost workspace with the explorer, an endpoint's documentation and the diagram editor" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="VVPost: living documentation for backends, local-first and built for AI agents" />
-    <meta name="twitter:description" content="VVPost generates your backend's reference, diagrams and PDF from your specs, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source." />
+    <meta name="twitter:description" content="VVPost generates your backend's reference and diagrams from your specs and exports them to PDF, a static site, Markdown or any format a plugin adds, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source." />
     <meta name="twitter:image" content="https://victorverdoodt.github.io/vvpost-community/og.jpg" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VVPost","url":"https://victorverdoodt.github.io/vvpost-community/","inLanguage":"en","description":"VVPost generates your backend's reference, diagrams and PDF from your specs, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, Linux","license":"https://www.apache.org/licenses/LICENSE-2.0","softwareVersion":"0.2.0-beta","downloadUrl":"https://github.com/victorverdoodt/vvpost-community/releases/latest","codeRepository":"https://github.com/victorverdoodt/vvpost-community","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VVPost","url":"https://victorverdoodt.github.io/vvpost-community/","inLanguage":"en","description":"VVPost generates your backend's reference and diagrams from your specs and exports them to PDF, a static site, Markdown or any format a plugin adds, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, Linux","license":"https://www.apache.org/licenses/LICENSE-2.0","softwareVersion":"0.2.0-beta","downloadUrl":"https://github.com/victorverdoodt/vvpost-community/releases/latest","codeRepository":"https://github.com/victorverdoodt/vvpost-community","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="preload" href="inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
@@ -96,7 +96,7 @@
       <section id="who-writes">
         <div class="wrap">
           <h2>You write the specs. VVPost generates the rest.</h2>
-          <p class="sub">VVPost is a generator in the classic sense, with no AI: from the specs in the project (endpoints, schemas, connectors, flows and pages) it builds the reference, the diagrams, the C4 context, each flow's sequence and the PDF, in one standard for the whole backend, from each endpoint to the architecture end to end. What it doesn't do is write those specs. They come from three places, mixed freely in the same project.</p>
+          <p class="sub">VVPost is a generator in the classic sense, with no AI: from the specs in the project (endpoints, schemas, connectors, flows and pages) it builds the reference, the diagrams, the C4 context and each flow's sequence, in one standard for the whole backend, from each endpoint to the architecture end to end, and exports it to PDF, a static site, Markdown or any format a plugin adds. What it doesn't do is write those specs. They come from three places, mixed freely in the same project.</p>
           <div class="grid">
             <article class="card">
               <span class="tag">By hand</span>
@@ -190,7 +190,7 @@
             <article class="card">
               <span class="tag">Pages, templates and diagrams</span>
               <h3>What isn't an endpoint</h3>
-              <p>Context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service and PDF output.</p>
+              <p>Context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service.</p>
             </article>
             <article class="card">
               <span class="tag">Client and protocols</span>
@@ -215,7 +215,12 @@
             <article class="card">
               <span class="tag">Vault and sanitizer</span>
               <h3>Documentation that runs uses credentials</h3>
-              <p>Without the vault, they would end up in Git, in the PDF and in the agent's context. The project keeps only each secret's name, a send missing a value takes you to it, and whatever goes to the AI is masked. A field marked <code>x-sensitive</code> in the schema is hidden too: <code>"secret"</code> for a credential the API returns, or the personal data type, all listed in the Secrets module.</p>
+              <p>Without the vault, they would end up in Git, in the exports and in the agent's context. The project keeps only each secret's name, a send missing a value takes you to it, and whatever goes to the AI is masked. A field marked <code>x-sensitive</code> in the schema is hidden too: <code>"secret"</code> for a credential the API returns, or the personal data type, all listed in the Secrets module.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Exporters</span>
+              <h3>Documentation goes where the team reads it</h3>
+              <p>PDF with the template's cover, logo and colors; a static HTML site that needs no server, with search and a Changes page; plain Markdown; and MkDocs for Backstage TechDocs through the official plugin. A new format is a plugin exporter (<code>contributes.exporters</code>), and <code>vvpost docs export</code> produces any of them in CI.</p>
             </article>
             <article class="card">
               <span class="tag">validate, lint and sync</span>
@@ -320,12 +325,12 @@
       <section id="code-and-docs">
         <div class="wrap">
           <h2>Documentation in every change, within limits</h2>
-          <p class="sub">With VVPost's rule in the repository's <code>CLAUDE.md</code> or <code>AGENTS.md</code>, which the agent installs itself with <code>install_agent_rules</code> (or you do, with <code>vvpost docs agents</code>), documentation is part of every change the agent makes: it updates the catalog and the pages and diagrams that cite what changed, checks that no mention was left behind and regenerates the PDF. And there are things it cannot do.</p>
+          <p class="sub">With VVPost's rule in the repository's <code>CLAUDE.md</code> or <code>AGENTS.md</code>, which the agent installs itself with <code>install_agent_rules</code> (or you do, with <code>vvpost docs agents</code>), documentation is part of every change the agent makes: it updates the catalog and the pages and diagrams that cite what changed, checks that no mention was left behind and regenerates the PDF when it went stale. And there are things it cannot do.</p>
           <div class="grid">
             <article class="card">
-              <span class="tag">PDF</span>
-              <h3>The agent ships the PDF</h3>
-              <p><code>export_docs</code> prints the document with the template's cover, logo, colors and diagrams, and every write warns when an exported PDF has gone stale.</p>
+              <span class="tag">Export</span>
+              <h3>The agent ships the exports</h3>
+              <p><code>export_docs</code> produces the PDF with the template's cover, logo, colors and diagrams, the static site or the Markdown, and every write warns when an exported PDF has gone stale.</p>
             </article>
             <article class="card">
               <span class="tag">Diagrams</span>

@@ -64,8 +64,8 @@ same step as the code, without ever seeing a credential.
 ## You write the specs, VVPost generates the rest
 
 VVPost is a generator in the classic sense, with no AI: from the specs in the project (endpoints,
-schemas, connectors, flows and pages) it builds the reference, the diagrams, the C4 context, each
-flow's sequence and the PDF, in one standard for the whole backend, from each endpoint's contract to
+schemas, connectors, flows and pages) it builds the reference, the diagrams, the C4 context and each
+flow's sequence, exported to PDF, a static site, Markdown or any plugin format, in one standard for the whole backend, from each endpoint's contract to
 the architecture end to end. What it doesn't do is write those specs. They come from three places,
 mixed freely in the same project:
 
@@ -110,7 +110,7 @@ could not be documented, verified or handed to an agent safely:
 | Piece | What it does for the documentation |
 | --- | --- |
 | **Catalog with inheritance** | The API reference: every endpoint with its schema, examples, and the auth and headers that actually apply, inherited from the corporate base, with the origin of each value. |
-| **`.md` pages, templates and diagrams** | Document what isn't an endpoint: context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service. Export to PDF. |
+| **`.md` pages, templates and diagrams** | Document what isn't an endpoint: context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service. Export to PDF, a static HTML site, Markdown, MkDocs (plugin) or any format a plugin exporter adds. |
 | **Request client** | You can't document a protocol you can't call. REST, GraphQL with introspection, WebSocket, SSE and Socket.IO, gRPC and Kafka via plugin, SOAP from an imported WSDL. Each endpoint's **Try it** checks the docs against the real API. |
 | **Test scenarios** | Examples that prove themselves: the success and error cases the guide shows run as a matrix per environment, in the app and in CI. |
 | **Flows** | Document the path across calls and services (login, customer, charge) as something that runs, and appear in the document as a sequence diagram instead of a drawing that goes stale. |
@@ -504,8 +504,8 @@ Every tool follows the same contract, so the agent can read and act without gues
   connector, and the document outline without pulling the whole thing into context.
 - **`find_references`.** Where a name appears in pages, diagrams, flows and connectors, so it can be
   deleted or renamed without leftovers. [Tools](docs/mcp.md#tools)
-- **`export_docs`.** The agent produces the PDF itself, with the template's cover, logo, colors and
-  diagrams. [Project document](docs/documentation.md#from-ai-mcp)
+- **`export_docs`.** The agent produces the exports itself: the PDF with the template's cover, logo,
+  colors and diagrams, the static site or the Markdown. [Project document](docs/documentation.md#from-ai-mcp)
 
 In a [public benchmark](docs/benchmark-agentes.md), the same agent did five maintenance tasks on a
 small project, with and without VVPost, six runs each. Quality was the same (30 out of 30 correct
