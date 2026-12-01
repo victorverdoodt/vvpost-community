@@ -5,8 +5,8 @@ import { isSensitiveName, REDACTED } from '@vvpost/core/sanitizer'
 import { SENSITIVE_HEADERS } from '@vvpost/core/secrets'
 import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
 import type { Draft, DraftSnapshot } from './apply'
-import { ProjectOpError, type ProjectApplyResult, type ProjectOp } from './ops'
-import { codeFingerprint, flowReviewKey, insecureNodes } from './review'
+import { ProjectOpError, type ProjectApplyResult, type ProjectChange, type ProjectOp } from './ops'
+import { codeFingerprint, flowReviewKey, insecureNodes, type ReviewOrigin } from './review'
 import { t } from '../i18n'
 
 /**
@@ -42,6 +42,26 @@ export function reviewReasons(draft: Draft, keys: readonly string[]): Record<str
     }
   }
   return reasons
+}
+
+/**
+ * O arquivo de cada marca e o texto dele antes do lote, para o aviso do app mostrar o diff do que a IA
+ * mudou. Conector que mudou de arquivo compara com o arquivo de onde veio; sem mudança no arquivo (a
+ * marca veio da herança ou de um ambiente), o "antes" é o texto de agora.
+ */
+export function reviewOrigins(draft: Draft, keys: readonly string[], changes: readonly ProjectChange[]): Record<string, ReviewOrigin> {
+  const byPath = new Map(changes.map((c) => [c.path, c]))
+  const origins: Record<string, ReviewOrigin> = {}
+  for (const key of keys) {
+    // Um conector que é fluxo-base volta aos fluxos no fim do lote, com o mesmo id.
+    const entry = key.startsWith('flow:') ? draft.flows.get(key.slice('flow:'.length)) : (draft.connectors.get(key) ?? draft.flows.get(key))
+    if (!entry) continue
+    const from = entry.from ?? entry.file
+    const change = byPath.get(from)
+    const before = change ? (change.action === 'create' ? null : (change.before ?? null)) : (draft.originals.get(from) ?? null)
+    origins[key] = { file: entry.file, before }
+  }
+  return origins
 }
 
 /**

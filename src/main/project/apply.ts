@@ -37,7 +37,7 @@ import { endpointHash } from '../importers/spec-hash'
 import { diskText, versionOf } from '../workspace/file-version'
 import { describeLeaks, findSecretLeaks } from '../workspace/leak-guard'
 import { mergeSecrets, readSecretsStore, type SecretValue, type SecretsStore } from '../workspace/vault'
-import { aiGuard, connectorFingerprints, reviewReasons } from './guard'
+import { aiGuard, connectorFingerprints, reviewOrigins, reviewReasons } from './guard'
 import { ProjectOpError, type ProjectApplyResult, type ProjectChange, type ProjectOp, type ProjectOpIssue } from './ops'
 import { addReviewMarks } from './review'
 import { t } from '../i18n'
@@ -293,7 +293,9 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     })
   }
   if (toStore.length) await mergeSecrets(dir, toStore)
-  if (result.review.length) await addReviewMarks(dir, result.review, new Date(), reviewReasons(draft, result.review))
+  if (result.review.length) {
+    await addReviewMarks(dir, result.review, new Date(), reviewReasons(draft, result.review), reviewOrigins(draft, result.review, changes))
+  }
   return result
 }
 

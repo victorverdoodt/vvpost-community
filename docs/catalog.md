@@ -142,7 +142,8 @@ Connectors from the Enterprise module's shared catalog appear read-only; to cust
 connector with `extends` pointing to it.
 
 When the AI changes a connector's auth, destination or credentials over MCP, or a flow's code, the
-Catalog shows the **AI changes to review** panel, with **Approve** and **Approve all** ([mcp.md](mcp.md#rules-for-ai-writes)).
+app shows a notice in the corner with **View details** (the diff since the last review) and **Approve**, and the
+Catalog shows the **AI changes to review** panel, with **View details**, **Approve** and **Approve all** ([mcp.md](mcp.md#rules-for-ai-writes)).
 
 ## Rich documentation
 

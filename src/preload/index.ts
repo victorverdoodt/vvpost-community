@@ -119,6 +119,7 @@ const api: VvpostApi = {
   getProjectBases: () => ipcRenderer.invoke(IpcChannel.ProjectBases),
   listAiReview: () => ipcRenderer.invoke(IpcChannel.AiReviewList),
   approveAiReview: (keys) => ipcRenderer.invoke(IpcChannel.AiReviewApprove, keys),
+  diffAiReview: (key) => ipcRenderer.invoke(IpcChannel.AiReviewDiff, key),
   readConnector: (connectorId) => ipcRenderer.invoke(IpcChannel.ConnectorRead, connectorId),
   saveConnector: (connector, file, expected) => ipcRenderer.invoke(IpcChannel.ConnectorSave, connector, file, expected),
   readSharedSchema: (name) => ipcRenderer.invoke(IpcChannel.SchemaRead, name),

@@ -581,7 +581,10 @@ PDFs of every project follow the same standard, with the brand in a single place
   server certificate verification (`tls.insecure` on the connector, `insecureTls` on an endpoint or a
   request node) also requires review, with or without a credential: the AI can turn the option on,
   but only fires with it after the user confirms.
-- **Reviewing in the app.** The Catalog shows the "AI changes to review" panel, with what's being
+- **Reviewing in the app.** As soon as the AI makes one of these changes, a notice shows up in the corner of
+  the app, on any screen, with **View details** (what's being confirmed and the file's diff since the last
+  review, with a button to open the connector in the Catalog or the flow in Flow Studio) and **Approve** right
+  there; the X hides it until the AI changes something again. The Catalog shows the "AI changes to review" panel, with what's being
   confirmed for each item (the connector's effective auth and destination, with inheritance, or the flow's code
   nodes) and the **Approve** and **Approve all** buttons. Saving the connector in the editor also counts as
   a review, and `node out/main/mcp.js --workspace <folder> --approve-review` approves everything from the terminal (when the

@@ -2,6 +2,7 @@ import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo,
 import { listenDiskChanges } from '../lib/disk-changes'
 import { WriteProblems } from './shell/WriteProblems'
 import { ExternalEdits } from './shell/ExternalEdits'
+import { AiReviewNotice } from './shell/AiReviewNotice'
 import { AgentActivity } from './shell/AgentActivity'
 import {
   ArrowLeftRight,
@@ -848,6 +849,8 @@ export function App() {
           <WriteProblems />
           <ExternalEdits />
           <AgentActivity />
+          {/* No Catálogo e no MCP & IA, o painel de revisão da tela já mostra o mesmo, com os mesmos botões. */}
+          <AiReviewNotice hidden={visiblePanel === 'catalog' || visiblePanel === 'mcp'} />
           <div className="flex h-full flex-col">
             <TopBar
               workspace={services.workspace}

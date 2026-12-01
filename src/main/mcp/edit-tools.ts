@@ -1872,7 +1872,14 @@ async function markImportedForReview(dir: string): Promise<string[]> {
   const prints = connectorFingerprints(ws.connectors, [...ws.environments.values()])
   const connectors = own.filter((id) => prints.get(id) != null)
   const reasons = Object.fromEntries(connectors.map((id) => [id, 'importado pela IA de um .vvpost.zip: auth, destino e credenciais']))
-  if (connectors.length) await addReviewMarks(dir, connectors, new Date(), reasons)
+  // O arquivo de cada um (o do fluxo, num fluxo-base) para o aviso do app; o "antes" não existe: veio tudo do pacote.
+  const origins = Object.fromEntries(
+    connectors.flatMap((id) => {
+      const file = ws.flowSources?.get(id) ?? ws.connectorFiles.get(id)
+      return file && !file.startsWith('shared:') ? [[id, { file, before: null }]] : []
+    })
+  )
+  if (connectors.length) await addReviewMarks(dir, connectors, new Date(), reasons, origins)
   return [...connectors, ...(await markUnreviewedFlows(dir))]
 }
 

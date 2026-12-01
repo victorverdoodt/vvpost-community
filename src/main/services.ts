@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { readFile, stat, writeFile } from 'node:fs/promises'
-import { basename, join, relative, resolve, sep } from 'node:path'
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { app, clipboard, dialog, net, shell, type BrowserWindow, type OpenDialogOptions, type SaveDialogOptions } from 'electron'
 import { featureDenial } from '@vvpost/core/policy/features'
 import { enterprisePolicy, refreshIdentity } from './identity'
@@ -14,6 +14,7 @@ import {
   type ConnectorCatalog,
   type ConnectorSource,
   type SharedSchemaSource,
+  type AiReviewDiff,
   type AiReviewItem,
   type ConnectorRegistry,
   type DiagramFixReport,
@@ -1471,10 +1472,38 @@ export function listAiReview(): Promise<WorkspaceResult<AiReviewItem[]>> {
           at: mark.at,
           ...(mark.reason && { reason: mark.reason }),
           ...(central && { central: true }),
-          ...(mark.request !== undefined && { request: mark.request })
+          ...(mark.request !== undefined && { request: mark.request }),
+          ...(mark.file && { file: mark.file }),
+          ...(mark.unreviewed && { unreviewed: true })
         }
       })
       .sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id))
+  })
+}
+
+/** Teto do diff do aviso de revisão: acima disso, o app só abre o recurso. */
+const MAX_REVIEW_DIFF_BYTES = 512 * 1024
+
+/**
+ * O arquivo de uma alteração da IA antes dela (guardado na marca) e agora, para o aviso de revisão
+ * mostrar o diff. null quando a marca não existe mais ou não sabe o arquivo.
+ */
+export function diffAiReview(key: string): Promise<WorkspaceResult<AiReviewDiff | null>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) return null
+    const mark = (await (await import('./project/review')).readReviewMarks(dir))[key]
+    if (!mark?.file) return null
+    const path = resolve(dir, mark.file)
+    // A marca é um arquivo local que outro processo grava: o caminho não sai da raiz do workspace.
+    const root = (await currentRootDir()) ?? dir
+    const rel = relative(root, path)
+    if (!rel || rel.startsWith('..') || isAbsolute(rel)) return null
+    const hasBefore = mark.before !== undefined
+    const size = await stat(path).then((s) => s.size, () => null)
+    if (size !== null && size > MAX_REVIEW_DIFF_BYTES) return { key, path: mark.file, before: null, after: null, hasBefore, tooLarge: true }
+    const after = size === null ? null : await readFile(path, 'utf8')
+    return { key, path: mark.file, before: mark.before ?? null, after, hasBefore }
   })
 }
 
