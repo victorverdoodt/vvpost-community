@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Capturas da documentação a partir do app real (build de produção em out/): abre o projeto de
-// demonstração (examples/demo-workspace) contra a API de mentira, passa pelas telas que as docs
+// demonstração (examples/demo-workspace, ou o -en em inglês) contra a API de mentira, passa pelas telas que as docs
 // mostram e grava cada uma em docs/assets/screenshots, em 1280x800. Só dados fictícios do projeto
 // de demonstração; o único segredo é o demo-secret de Development, que nunca aparece na tela.
 // Uso: npm run build && node scripts/docs-screenshots.mjs [nome...]   (Linux sem display: xvfb-run -a)
@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
 import { demoServer } from './demo-server.mjs'
-import { setExplorer, uiText } from './e2e-helpers.mjs'
+import { demoWorkspace, setExplorer, uiText } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -23,6 +23,7 @@ const locale = process.env.VVPOST_LOCALE === 'en' ? 'en' : 'pt-BR'
 const L = await uiText(locale)
 /** Um padrão por idioma, para os textos com número ou nome no meio. */
 const R = (pt, en) => (locale === 'en' ? en : pt)
+const D = demoWorkspace(locale)
 const out = process.env.VVPOST_SHOTS_DIR ?? join(root, 'docs/assets/screenshots', locale === 'en' ? 'en' : '')
 const [width, height] = (process.env.VVPOST_SHOTS_SIZE ?? '1280x800').split('x').map(Number)
 const scale = process.env.VVPOST_SHOTS_SCALE ?? '1'
@@ -35,7 +36,7 @@ await new Promise((r) => server.once('error', () => server.listen(0, '127.0.0.1'
 const origin = `http://127.0.0.1:${server.address().port}`
 
 const workspace = join(mkdtempSync(join(tmpdir(), 'vvpost-shots-')), 'acme-payments')
-cpSync(join(root, 'examples/demo-workspace'), workspace, { recursive: true })
+cpSync(D.dir, workspace, { recursive: true })
 for (const env of ['dev', 'staging']) {
   const file = join(workspace, `environments/${env}.env.json`)
   writeFileSync(file, readFileSync(file, 'utf8').replace('http://127.0.0.1:4010', origin))
@@ -85,14 +86,14 @@ try {
 
   // Workspace: explorador, abas por tipo e um .md como documentação viva, lado a lado.
   await shot('workspace', async () => {
-    await openFile('guia-de-integracao.md')
+    await openFile(D.guide)
     await panel.getByText(L('Lado a lado')).click()
     await panel.locator('.monaco-editor').waitFor()
     await panel.getByRole('heading', { name: /POST \/charges/ }).first().waitFor()
   })
 
   await shot('documento-md', async () => {
-    await openFile('projeto.md')
+    await openFile(D.project)
     await panel.getByText(L('Prévia viva')).click()
     await panel.locator('svg[id^="mermaid"], .mermaid svg, svg[aria-roledescription]').first().waitFor({ timeout: 30_000 })
   })
@@ -104,14 +105,14 @@ try {
   await win.keyboard.press('Escape')
 
   await shot('diagrama', async () => {
-    await openFile('cobranca.mmd')
+    await openFile(D.diagram)
     await panel.getByText(R(/^Prévia ao vivo/, /^Live preview/)).waitFor()
     await panel.locator('svg').first().waitFor()
   })
 
   // Vista Visual do mesmo diagrama: colunas e mensagens para arrastar; volta à Prévia depois.
   await shot('diagrama-visual', async () => {
-    await openFile('cobranca.mmd')
+    await openFile(D.diagram)
     await panel.getByRole('radio', { name: L('Visual'), exact: true }).click()
     await panel.getByTestId('visual-message-0').waitFor()
     await panel.getByTestId('visual-message-2').click()
@@ -121,8 +122,8 @@ try {
   await shot('endpoint', async () => {
     await explorer()
     await expand('Payments Service v1')
-    await tree.getByRole('button', { name: /Criar cobrança/ }).click()
-    await bar.getByRole('tab', { name: 'Criar cobrança', exact: true }).waitFor()
+    await tree.getByRole('button', { name: new RegExp(D.createCharge) }).click()
+    await bar.getByRole('tab', { name: D.createCharge, exact: true }).waitFor()
     await panel.getByRole('button', { name: R(/^Enviar/, /^Send/) }).first().click()
     await panel.locator('text=201 Created >> visible=true').first().waitFor()
   })
@@ -166,8 +167,8 @@ try {
 
   await shot('requisicao-fluxo', async () => {
     await explorer()
-    await tree.getByRole('button', { name: 'Cobrança PIX' }).click()
-    await panel.getByText(R(/Antes: Cliente/, /Before: Cliente/)).first().waitFor()
+    await tree.getByRole('button', { name: D.pixFlow }).click()
+    await panel.getByText(R(`Antes: ${D.pixCustomer}`, `Before: ${D.pixCustomer}`)).first().waitFor()
     await noExplorer()
     await panel.getByRole('button', { name: L('Enviar') }).first().click()
     // A aba da requisição anterior continua montada (escondida): espera o 201 visível.
@@ -176,7 +177,7 @@ try {
 
   await shot('requisicao-canvas', async () => {
     await panel.getByRole('radiogroup', { name: L('Visão do documento') }).getByRole('radio', { name: 'Canvas' }).click()
-    await panel.getByTestId('flow-node-Cobranca').waitFor()
+    await panel.getByTestId(`flow-node-${D.pixCharge}`).waitFor()
   })
 
   await shot('cenarios', async () => {
@@ -185,7 +186,7 @@ try {
     await panel.getByRole('button', { name: R(/^Rodar \d+ cenários/, /^Run \d+ scenarios/) }).click()
     await settle(1500)
     // A célula da falha: o inspector mostra o esperado, o recebido e o corpo da resposta.
-    await panel.getByRole('button', { name: R('Cartão recusado (falha de propósito) em Development', 'Cartão recusado (falha de propósito) in Development') }).click()
+    await panel.getByRole('button', { name: R(`${D.failingScenario} em Development`, `${D.failingScenario} in Development`) }).click()
   })
 
   await shot('flow-studio', async () => {

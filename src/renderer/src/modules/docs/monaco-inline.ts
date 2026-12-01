@@ -135,7 +135,7 @@ export function inlinePreviewZones(
     head.className = 'doc-inline-head'
     const title = document.createElement('span')
     const lines = p.markdown ? p.markdown.split('\n').length : 0
-    title.textContent = t('↳ {x1} · {x2} na prévia', { x1: KIND_LABEL[p.kind] ?? p.kind, x2: lines === 1 ? '1 linha' : `${lines} linhas` })
+    title.textContent = t('↳ {x1} · {x2} na prévia', { x1: KIND_LABEL[p.kind] ?? p.kind, x2: lines === 1 ? t('1 linha') : t('{lines} linhas', { lines }) })
     head.append(title)
     const body = document.createElement('div')
     body.className = 'doc-inline-body markdown'
@@ -160,10 +160,10 @@ export function inlinePreviewZones(
       head.append(b)
       return b
     }
-    const toggle = button('Mostrar tudo', t('Mostra o trecho inteiro aqui no texto'), () => {
+    const toggle = button(t('Mostrar tudo'), t('Mostra o trecho inteiro aqui no texto'), () => {
       z.expanded = !z.expanded
       z.card.dataset.collapsed = String(!z.expanded)
-      toggle.textContent = z.expanded ? 'Recolher' : 'Mostrar tudo'
+      toggle.textContent = z.expanded ? t('Recolher') : t('Mostrar tudo')
       relayout([z])
     })
     const line = () => model.getDecorationRange(z.decoration)?.startLineNumber ?? z.zone.afterLineNumber

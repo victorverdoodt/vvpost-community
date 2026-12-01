@@ -283,12 +283,12 @@ export function RequestEditor(props: {
               aria-label="URL"
               placeholder={
                 draft.realtime === 'websocket'
-                  ? connector ? '/ws' : 'wss://api.exemplo.com/ws'
+                  ? connector ? '/ws' : 'wss://api.example.com/ws'
                   : draft.realtime === 'socketio'
-                    ? connector ? t('/ (ou /namespace)') : 'https://api.exemplo.com/namespace'
+                    ? connector ? t('/ (ou /namespace)') : 'https://api.example.com/namespace'
                     : draft.realtime === 'sse'
-                      ? connector ? '/eventos' : 'https://api.exemplo.com/eventos'
-                      : connector ? '/recurso' : 'https://api.exemplo.com/recurso'
+                      ? `${connector ? '' : 'https://api.example.com'}${t('/eventos')}`
+                      : `${connector ? '' : 'https://api.example.com'}${t('/recurso')}`
               }
               readOnly={!!draft.realtime && connected}
               value={draft.url}

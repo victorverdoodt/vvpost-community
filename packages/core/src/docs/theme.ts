@@ -1,4 +1,5 @@
 import type { DocsBand, DocsConfig } from '@vvpost/schemas'
+import { docLocale, docText } from './output-text'
 
 /** O que preenche os {{...}} do cabeçalho, do rodapé e da capa. */
 export interface PrintContext {
@@ -8,6 +9,13 @@ export interface PrintContext {
   date: string
   /** Logo do modelo como data: URL (readDocsLogo). */
   logo?: string
+  /** Idioma do documento (o `language` do modelo ou o da tradução): o texto da capa segue ele. */
+  lang?: string
+}
+
+/** A data de hoje no formato do idioma do documento, para o `date` do PrintContext. */
+export function printDate(lang?: string, now = new Date()): string {
+  return now.toLocaleDateString(docLocale(lang))
 }
 
 /**
@@ -205,7 +213,7 @@ figure.mermaid-diagram.mermaid-tall svg { max-height: none; }
 
   let cover = ''
   if (options.cover) {
-    const meta = [config.organization, config.version && `Versão ${config.version}`, ctx.date].filter(Boolean) as string[]
+    const meta = [config.organization, config.version && `${docText(ctx.lang)('Versão')} ${config.version}`, ctx.date].filter(Boolean) as string[]
     cover = [
       '<section class="doc-cover">',
       ctx.logo ? `<img src="${escapeHtml(ctx.logo)}" alt="Logo">` : '',

@@ -1289,7 +1289,7 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
     let logo = false
     if (format === 'md') await writeFile(path, markdown)
     else {
-      const { printLayout } = await import('@vvpost/core/docs/theme')
+      const { printDate, printLayout } = await import('@vvpost/core/docs/theme')
       let logoUrl: string | undefined
       if (project.config.logo) logoUrl = await docs.readDocsLogo(ctx.workspaceDir, project.config.logo).catch(() => undefined)
       logo = !!logoUrl
@@ -1299,7 +1299,7 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
         : undefined
       const layout = printLayout(
         project.config,
-        { title, project: name, date: new Date().toLocaleDateString('pt-BR'), ...(logoUrl && { logo: logoUrl }) },
+        { title, project: name, date: printDate(lang ?? project.config.language), lang: lang ?? project.config.language, ...(logoUrl && { logo: logoUrl }) },
         { cover: useProject && project.config.cover !== false, ...(brand && { brand }) }
       )
       const { printInSubprocess } = await import('../docs/print-spawn')

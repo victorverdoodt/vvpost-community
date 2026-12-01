@@ -157,18 +157,18 @@ npm ci && npm run build
 node scripts/demo-server.mjs &      # the demo project's fake API, on port 4010
 
 # the demo project's scenarios and flows, as in CI (one scenario fails on purpose)
-VVPOST_SECRET_CLIENT_SECRET=demo-secret node out/main/cli.js run --workspace examples/demo-workspace --env env.dev
+VVPOST_SECRET_CLIENT_SECRET=demo-secret node out/main/cli.js run --workspace examples/demo-workspace-en --env env.dev
 
 npm run dev                          # opens the app
 ```
 
-In the app, open a copy of `examples/demo-workspace` with **Open workspace** and
+In the app, open a copy of `examples/demo-workspace-en` with **Open workspace** and
 follow the [quick start](#quick-start): open the project's C4 documentation, try an endpoint from
 it, run the scenario matrix and the checkout flow, and watch the document come out as a PDF.
 
 ## In practice
 
-The [demo project](examples/demo-workspace) documents the payments backend of a fictional company.
+The [demo project](examples/demo-workspace-en) documents the payments backend of a fictional company.
 Each API is a base flow with the URL, auth and headers, and each endpoint is a request flow that
 inherits from it. The payments base inherits from the corporate base, which holds the OAuth2 setup:
 
@@ -187,7 +187,7 @@ The charge endpoint is a single-node flow, with the body schema and the test sce
 ```json
 {
   "id": "connector.payments.v1.create_charge",
-  "name": "Criar cobrança",
+  "name": "Create charge",
   "extends": "connector.payments.v1",
   "nodes": [{
     "id": "request",
@@ -564,12 +564,12 @@ subscribe to, and all of it is in this repository, under Apache 2.0.
 After the [5-minute demo](#5-minute-demo), with `npm run dev` open:
 
 1. Keep the demo API running: `node scripts/demo-server.mjs` (port 4010).
-2. Copy `examples/demo-workspace` somewhere outside the repository and open the copy with
+2. Copy `examples/demo-workspace-en` somewhere outside the repository and open the copy with
    **Open workspace** on the top bar.
 3. In the **Secrets** module, fill in Development's `CLIENT_SECRET` with `demo-secret`.
-4. In the explorer, open `docs/projeto.md`: the project documentation, using the C4 template,
+4. In the explorer, open `docs/project.md`: the project documentation, using the C4 template,
    assembles the connectors, the map, the flows and the environments from the same files.
-5. Open the *Criar cobrança* (Create charge) endpoint of the *Payments Service v1* connector, use
+5. Open the *Create charge* endpoint of the *Payments Service v1* connector, use
    **Try it** and send with `Ctrl+Enter`. The OAuth2 token is fetched in the background and
    the response shows up below. If you skipped step 3, the error names the missing secret and
    **Open in vault** takes you straight to it.

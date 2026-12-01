@@ -239,7 +239,7 @@ function ComposedDocument({ source, doc }: { source: string; doc: ApiDocument })
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'doc-test-button'
-      button.textContent = 'Testar'
+      button.textContent = t('Testar')
       button.setAttribute('aria-label', t('Testar {name} no Quick Request', { name: hit.e.name }))
       button.dataset['connector'] = hit.c.id
       button.dataset['endpoint'] = hit.e.id

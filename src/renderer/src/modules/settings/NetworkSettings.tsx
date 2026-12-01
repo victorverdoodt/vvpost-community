@@ -264,7 +264,7 @@ export function NetworkSettings() {
               .catch(() => toast(t('Cookie inválido: confira nome, domínio e caminho.'), 'danger'))
           }}
         >
-          <input aria-label={t('Domínio do novo cookie')} className={`w-40 font-mono ${controlClass}`} placeholder="api.exemplo.com" value={draft.domain} onChange={(e) => setDraft({ ...draft, domain: e.target.value })} />
+          <input aria-label={t('Domínio do novo cookie')} className={`w-40 font-mono ${controlClass}`} placeholder="api.example.com" value={draft.domain} onChange={(e) => setDraft({ ...draft, domain: e.target.value })} />
           <input aria-label={t('Nome do novo cookie')} className={`w-28 font-mono ${controlClass}`} placeholder={t('nome')} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           <input aria-label={t('Valor do novo cookie')} className={`w-40 font-mono ${controlClass}`} placeholder={t('valor')} value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} />
           <input aria-label={t('Caminho do novo cookie')} className={`w-20 font-mono ${controlClass}`} value={draft.path} onChange={(e) => setDraft({ ...draft, path: e.target.value })} />
