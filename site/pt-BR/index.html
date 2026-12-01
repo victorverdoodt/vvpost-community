@@ -145,9 +145,9 @@
             <h3>Liga as três, para pessoas e agentes manterem tudo em sincronia</h3>
             <p>No VVPost elas são os mesmos arquivos. O endpoint documentado é a requisição que você envia, o exemplo do guia é o cenário que o CI roda, e uma falha aponta para a seção da doc que a explica. Pessoas trabalham no app, o CI roda o CLI e agentes usam o MCP, todos no mesmo motor e com as mesmas regras.</p>
             <ul class="chips">
-              <li><b>Pessoas</b> o app</li>
-              <li><b>CI</b> <code>vvpost run</code>, <code>validate</code>, <code>sync --check</code></li>
-              <li><b>Agentes</b> o servidor MCP, sem credenciais</li>
+              <li><b>Pessoas</b> usam o app</li>
+              <li><b>O CI</b> roda o CLI: <code>vvpost run</code>, <code>validate</code>, <code>sync --check</code></li>
+              <li><b>Agentes</b> usam o MCP, sem credenciais</li>
             </ul>
           </article>
         </div>
@@ -230,7 +230,7 @@
       <section id="workspace">
         <div class="wrap">
           <h2>O que a documentação cobre</h2>
-          <p class="sub">Um workspace guarda a documentação de vários serviços, com um Compartilhado de bases e ambientes de que todos herdam, e o app abre cada um como um editor de código abre um repositório. Cada item do explorador abre numa aba, com o editor do tipo dele: um <code>.md</code> abre com a prévia montada do projeto, um endpoint mostra a própria documentação com <b>Testar</b>, um diagrama abre no editor Mermaid ao vivo. O botão <b>Novo</b> cria requisição, fluxo, conector, cenário, documento ou diagrama do mesmo lugar.</p>
+          <p class="sub">É aqui que a documentação é escrita. Um workspace guarda a documentação de vários serviços, com um Compartilhado de bases e ambientes de que todos herdam, e o app abre cada um como um editor de código abre um repositório. Cada item do explorador abre numa aba, com o editor do tipo dele: um <code>.md</code> abre com a prévia montada do projeto, um endpoint mostra a própria documentação com <b>Testar</b>, um diagrama abre no editor Mermaid ao vivo. O botão <b>Novo</b> cria requisição, fluxo, conector, cenário, documento ou diagrama do mesmo lugar.</p>
           <div class="gallery">
             <figure class="frame">
               <img src="img/novo.webp" srcset="img/novo.webp 1440w, img/novo@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Modal Novo do VVPost com as opções requisição, fluxo, conector, endpoint, cenário de teste, ambiente, documento, diagrama e projeto a partir de um modelo." />
@@ -255,7 +255,7 @@
       <section id="produto">
         <div class="wrap">
           <h2>Veja no projeto de demonstração</h2>
-          <p class="sub">As peças de cima, em capturas do VVPost rodando o projeto de demonstração que vem no repositório: a documentação do backend de pagamentos de uma empresa fictícia, com uma base corporativa com OAuth2, dois conectores que herdam dela, um fluxo de checkout, cenários de teste e as páginas no modelo C4. Para que serve cada peça está na seção de cima; aqui está como ela aparece.</p>
+          <p class="sub">A documentação trabalhando: capturas do VVPost enviando, testando, encadeando e registrando o projeto de demonstração que vem no repositório, a documentação do backend de pagamentos de uma empresa fictícia, com uma base corporativa com OAuth2, dois conectores que herdam dela, um fluxo de checkout, cenários de teste e as páginas no modelo C4. Por que cada peça existe está duas seções acima, e onde você a escreve está logo acima; esta mostra tudo rodando.</p>
           <div class="gallery">
             <figure class="frame">
               <img src="img/requisicao-canvas.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Requisição POST /charges do fluxo Cobrança PIX enviada na visão Simples, com o passo Cliente rodando antes e a auth OAuth2 do conector, e o mesmo documento aberto no Canvas." />

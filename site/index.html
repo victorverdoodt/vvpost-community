@@ -145,9 +145,9 @@
             <h3>Connects the three, so people and agents keep them in sync</h3>
             <p>In VVPost they are the same files. The documented endpoint is the request you send, the guide's example is the scenario CI runs, and a failure points to the section of the doc that explains it. People work in the app, CI runs the CLI and agents use MCP, all on the same engine and the same rules.</p>
             <ul class="chips">
-              <li><b>People</b> the app</li>
-              <li><b>CI</b> <code>vvpost run</code>, <code>validate</code>, <code>sync --check</code></li>
-              <li><b>Agents</b> the MCP server, without credentials</li>
+              <li><b>People</b> use the app</li>
+              <li><b>CI</b> runs the CLI: <code>vvpost run</code>, <code>validate</code>, <code>sync --check</code></li>
+              <li><b>Agents</b> use MCP, without credentials</li>
             </ul>
           </article>
         </div>
@@ -230,7 +230,7 @@
       <section id="workspace">
         <div class="wrap">
           <h2>What the documentation covers</h2>
-          <p class="sub">A workspace holds the documentation of several services, with a Shared area of bases and environments they all inherit from, and the app opens each one the way a code editor opens a repository. Each item in the explorer opens in a tab, with the editor for its type: a <code>.md</code> opens with the preview built from the project, an endpoint shows its own documentation with <b>Try it</b>, a diagram opens in the live Mermaid editor. The <b>New</b> button creates a request, flow, connector, scenario, document or diagram from the same place.</p>
+          <p class="sub">This is where the documentation is written. A workspace holds the documentation of several services, with a Shared area of bases and environments they all inherit from, and the app opens each one the way a code editor opens a repository. Each item in the explorer opens in a tab, with the editor for its type: a <code>.md</code> opens with the preview built from the project, an endpoint shows its own documentation with <b>Try it</b>, a diagram opens in the live Mermaid editor. The <b>New</b> button creates a request, flow, connector, scenario, document or diagram from the same place.</p>
           <p class="fine">The interface comes in English and Portuguese and follows the system language.</p>
           <div class="gallery">
             <figure class="frame">
@@ -256,7 +256,7 @@
       <section id="product">
         <div class="wrap">
           <h2>See it on the demo project</h2>
-          <p class="sub">The pieces above, in screenshots of VVPost running the demo project that ships in the repository: the documentation of a fictional company's payments backend, with a shared base with OAuth2, two connectors that inherit from it, a checkout flow, test scenarios and pages in the C4 model. What each piece is for is in the section above; here is what it looks like.</p>
+          <p class="sub">The documentation at work: screenshots of VVPost sending, testing, tracing and recording the demo project that ships in the repository, the documentation of a fictional company's payments backend, with a shared base with OAuth2, two connectors that inherit from it, a checkout flow, test scenarios and pages in the C4 model. Why each piece exists is two sections up, and where you write it is the section just above; this one shows it running.</p>
           <div class="gallery">
             <figure class="frame">
               <img src="img/requisicao-canvas.webp" width="1280" height="800" loading="lazy" decoding="async" alt="The POST /charges request from the PIX charge flow sent in the Simple view, with the Customer step running first and the connector's OAuth2 auth, and the same document open in the Canvas." />
