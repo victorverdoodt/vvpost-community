@@ -43,7 +43,7 @@
           <a href="#features">Living docs</a>
           <a href="#pieces">Why it has all this</a>
           <a href="#workspace">What it covers</a>
-          <a href="#product">How it proves itself</a>
+          <a href="#product">Demo</a>
           <a href="#agents">Agents</a>
           <a href="#get-started">Get started</a>
           <a href="#open-source">Open source</a>
@@ -65,7 +65,7 @@
           <a class="btn primary" href="#get-started">Get started in 5 minutes</a>
           <a class="btn" href="#who-writes">Where the specs come from</a>
         </div>
-        <p class="note">Windows, macOS and Linux · open source, Apache 2.0</p>
+        <p class="note">Installers for Windows and Linux, macOS from source · open source, Apache 2.0</p>
         <figure id="tour" class="tour">
           <video controls autoplay muted loop playsinline preload="metadata" poster="img/tour.webp" width="1280" height="800" aria-label="A 46-second tour filmed from the VVPost app on the demo project.">
             <source src="img/tour.webm" type="video/webm" />
@@ -82,6 +82,15 @@
             <span class="fine">Filmed from the app on the demo project, 46 seconds, no sound.</span>
           </figcaption>
         </figure>
+        <div class="download" id="download">
+          <p class="download-title"><b>Seen enough? Try it now.</b> <code>v0.2.0-beta</code>, the latest release (pre-release).</p>
+          <div class="cta">
+            <a class="btn primary" href="https://github.com/victorverdoodt/vvpost-community/releases/download/v0.2.0-beta/VVPost-0.2.0-beta-win-x64.exe">Download for Windows (.exe)</a>
+            <a class="btn" href="https://github.com/victorverdoodt/vvpost-community/releases/download/v0.2.0-beta/VVPost-0.2.0-beta-linux-amd64.deb">Linux (.deb)</a>
+            <a class="btn" href="https://github.com/victorverdoodt/vvpost-community/releases/tag/v0.2.0-beta">All downloads (.zip, .7z, .tar.xz)</a>
+          </div>
+          <p class="note">Beta, not code-signed yet: Windows SmartScreen asks for <em>More info</em> → <em>Run anyway</em>. On macOS, or to build it yourself, see <a href="#get-started">Get started</a>.</p>
+        </div>
       </div>
 
       <section id="who-writes">
@@ -162,7 +171,7 @@
             <article class="card">
               <span class="tag">Keeps up</span>
               <h3>It changes with the code</h3>
-              <p>Through MCP, the AI agent that changes the backend, whichever one you use, updates the catalog, the pages and the diagrams that cite what changed, checks that no mention was left behind and regenerates the PDF, with structured operations and credentials it cannot read.</p>
+              <p>The AI agent that changes the backend, whichever one you use, updates the documentation in the same change, over MCP, with structured operations and credentials it cannot read. What it does in each change is under <a href="#code-and-docs">Documentation in every change</a>.</p>
             </article>
           </div>
         </div>
@@ -206,7 +215,7 @@
             <article class="card">
               <span class="tag">Vault and sanitizer</span>
               <h3>Documentation that runs uses credentials</h3>
-              <p>Without the vault, they would end up in Git, in the PDF and in the agent's context. The values stay outside the project, a send missing one takes you to it, and whatever goes to the AI is masked. A field marked <code>x-sensitive</code> in the schema is hidden too: <code>"secret"</code> for a credential the API returns, or the personal data type, all listed in the Secrets module.</p>
+              <p>Without the vault, they would end up in Git, in the PDF and in the agent's context. The project keeps only each secret's name, a send missing a value takes you to it, and whatever goes to the AI is masked. A field marked <code>x-sensitive</code> in the schema is hidden too: <code>"secret"</code> for a credential the API returns, or the personal data type, all listed in the Secrets module.</p>
             </article>
             <article class="card">
               <span class="tag">validate, lint and sync</span>
@@ -246,24 +255,24 @@
 
       <section id="product">
         <div class="wrap">
-          <h2>How it proves itself</h2>
-          <p class="sub">Screenshots of VVPost running the demo project, the documentation of a fictional company's payments backend: a shared base with OAuth2, two connectors that inherit from it, a checkout flow, test scenarios and pages in the C4 model. The same engine runs in the app, the CLI, MCP and plugins.</p>
+          <h2>See it on the demo project</h2>
+          <p class="sub">The pieces above, in screenshots of VVPost running the demo project that ships in the repository: the documentation of a fictional company's payments backend, with a shared base with OAuth2, two connectors that inherit from it, a checkout flow, test scenarios and pages in the C4 model. What each piece is for is in the section above; here is what it looks like.</p>
           <div class="gallery">
             <figure class="frame">
               <img src="img/requisicao-canvas.webp" width="1280" height="800" loading="lazy" decoding="async" alt="The POST /charges request from the PIX charge flow sent in the Simple view, with the Customer step running first and the connector's OAuth2 auth, and the same document open in the Canvas." />
-              <figcaption><b>Try it.</b> The documented endpoint becomes a ready request: the auth comes from the connector, and the same request opens as a flow, with the earlier steps running on every send.</figcaption>
+              <figcaption><b>Try it.</b> <code>POST /charges</code> from the PIX charge flow, sent with the connector's OAuth2 and the Customer step running first; next to it, the same request open as a flow in the Canvas.</figcaption>
             </figure>
             <figure class="frame">
               <img src="img/mcp.webp" srcset="img/mcp.webp 1440w, img/mcp@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost's MCP and AI module: the MCP server, how to connect Claude Code, Cursor and Copilot, and the list of tools." />
-              <figcaption><b>MCP &amp; AI.</b> Tools, prompts and resources for the AI to read, test and document the project without seeing credentials.</figcaption>
+              <figcaption><b>MCP &amp; AI.</b> The module where you start the server, copy the setup for Claude Code, Cursor or Copilot and see the tools. How the agent uses them is in <a href="#agents">Agents</a>.</figcaption>
             </figure>
             <figure class="frame">
               <img src="img/catalogo-heranca.webp" srcset="img/catalogo-heranca.webp 1440w, img/catalogo-heranca@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost catalog: inheritance diagram from the Corporate Base to the Payments Service and a table of effective values with the origin of each one." />
-              <figcaption><b>Catalog with inheritance.</b> Each field shows its effective value and where it came from: inherited, overridden or set on the connector.</figcaption>
+              <figcaption><b>Catalog with inheritance.</b> The Corporate Base and the Payments Service that inherits from it, with each field's effective value marked inherited, overridden or set on the connector.</figcaption>
             </figure>
             <figure class="frame">
               <img src="img/testes.webp" srcset="img/testes.webp 1440w, img/testes@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Tests: three POST /charges scenarios and the Checkout and PIX charge flows, with the FLOW badge, in Development; the intentional failure is open in the inspector with expected 201 and received 402." />
-              <figcaption><b>Tests.</b> The documentation's examples and the connector's flows in one matrix per environment, flows in parallel. A failure shows expected and received and, when the doc explains that error, the hint with a link to the section.</figcaption>
+              <figcaption><b>Tests.</b> Three <code>POST /charges</code> scenarios and the Checkout and PIX charge flows in Development. The intentional failure is open: expected 201, received 402, and the hint that links to the section of the doc explaining that error.</figcaption>
             </figure>
             <figure class="frame">
               <img src="img/flow-studio.webp" srcset="img/flow-studio.webp 1440w, img/flow-studio@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Flow Studio: checkout flow with the completed nodes and the inspector for the Charge node." />
@@ -279,8 +288,8 @@
 
       <section id="agents">
         <div class="wrap">
-          <h2>AI agents keep the documentation up to date</h2>
-          <p class="sub">VVPost doesn't bring a model: the agent you already use reads the documentation before touching the backend and updates it afterwards, through VVPost's MCP server, which is not a thin layer over files. Every tool follows the same contract, designed for a reader that acts without guessing: it states the version of what it read, refuses to write over something that changed, explains the error and points to the next call.</p>
+          <h2>An MCP server built for agents</h2>
+          <p class="sub">The agent you already use reaches the project through VVPost's MCP server, which is not a thin layer over files. Every tool follows the same contract, designed for a reader that acts without guessing: it states the version of what it read, refuses to write over something that changed, explains the error and points to the next call.</p>
           <div class="grid">
             <article class="card">
               <span class="tag">Concurrency</span>
@@ -298,11 +307,6 @@
               <p>Batch reads, summarized views of the catalog and <code>find_references</code>, which shows where a name appears in pages, diagrams, flows and connectors before deleting or renaming it, and confirms afterwards that nothing was left behind.</p>
             </article>
             <article class="card">
-              <span class="tag">PDF</span>
-              <h3>The agent ships the PDF</h3>
-              <p><code>export_docs</code> prints the document with the template's cover, logo, colors and diagrams, and every write warns when an exported PDF has gone stale.</p>
-            </article>
-            <article class="card">
               <span class="tag">Visibility</span>
               <h3>You watch what it does</h3>
               <p>A box in the app shows each call the agent makes and its answer as it happens, whether the client uses the app's server or started <code>vvpost-mcp</code> over stdio, and the status bar reads <code>MCP: Ativo (CLI)</code> while it is connected.</p>
@@ -315,9 +319,14 @@
 
       <section id="code-and-docs">
         <div class="wrap">
-          <h2>The documentation changes with the code</h2>
-          <p class="sub">With VVPost's rule in the repository's <code>CLAUDE.md</code> or <code>AGENTS.md</code>, which the agent installs itself with <code>install_agent_rules</code> (or you do, with <code>vvpost docs agents</code>), documentation is part of every change the agent makes: it updates the catalog and the pages and diagrams that cite what changed, checks that no mention was left behind and regenerates the PDF in the template the project uses.</p>
+          <h2>Documentation in every change, within limits</h2>
+          <p class="sub">With VVPost's rule in the repository's <code>CLAUDE.md</code> or <code>AGENTS.md</code>, which the agent installs itself with <code>install_agent_rules</code> (or you do, with <code>vvpost docs agents</code>), documentation is part of every change the agent makes: it updates the catalog and the pages and diagrams that cite what changed, checks that no mention was left behind and regenerates the PDF. And there are things it cannot do.</p>
           <div class="grid">
+            <article class="card">
+              <span class="tag">PDF</span>
+              <h3>The agent ships the PDF</h3>
+              <p><code>export_docs</code> prints the document with the template's cover, logo, colors and diagrams, and every write warns when an exported PDF has gone stale.</p>
+            </article>
             <article class="card">
               <span class="tag">Diagrams</span>
               <h3>Large diagrams, split by stage</h3>
@@ -331,7 +340,7 @@
             <article class="card">
               <span class="tag">Vault</span>
               <h3>No secrets in the project folder</h3>
-              <p>Values live in an encrypted local vault outside the project, with the key in the Keychain, DPAPI or Secret Service. An agent with access to the folder finds no credentials at all, and the pre-commit hook refuses a commit that would carry one.</p>
+              <p>An agent with access to the folder finds no credentials at all: the values are in an encrypted local vault outside the project, with the key in the Keychain, DPAPI or Secret Service, and the pre-commit hook refuses a commit that would carry one.</p>
             </article>
           </div>
         </div>

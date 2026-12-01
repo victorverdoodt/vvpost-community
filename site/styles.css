@@ -205,3 +205,9 @@ pre.cmd { margin: 0; padding: 16px 20px; overflow-x: auto; background: var(--pan
   .joint { height: 24px; margin: 0 auto; width: 0; border: 0; border-left: 2px solid var(--accent); border-radius: 0; }
   .joint::after { display: none; }
 }
+
+/* Segundo convite para baixar, logo depois do vídeo: quem já entendeu experimenta sem rolar até o fim. */
+.download { margin: 40px auto 0; max-width: 760px; padding: 24px; background: linear-gradient(180deg, rgb(139 124 255 / 0.12), var(--panel)); border: 1px solid var(--accent); border-radius: var(--radius-card); }
+.download-title { margin: 0 0 16px; color: var(--muted); }
+.download-title b { color: var(--fg); font-size: 18px; display: block; margin-bottom: 4px; }
+.download .note a { color: var(--muted); text-decoration: underline; }
