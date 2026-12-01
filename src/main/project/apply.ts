@@ -30,7 +30,8 @@ import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { chainBasePath, compileFlows, connectorToFlows, isBaseFlow, requestFlowToEndpoint } from '@vvpost/core/flows/inherit'
 import { literalFlowSecrets, loadFlows, FLOW_SUFFIX } from '@vvpost/core/flows/workspace'
 import { isProjectDir } from '@vvpost/core/projects'
-import { sensitiveFields, type PiiType } from '@vvpost/core/pii'
+import { visitMarks } from '@vvpost/core/schema-marks'
+import { normalizeName } from '@vvpost/core/secrets'
 import { endpointHash } from '../importers/spec-hash'
 import { diskText, versionOf } from '../workspace/file-version'
 import { describeLeaks, findSecretLeaks } from '../workspace/leak-guard'
@@ -213,13 +214,14 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     }
   }
   if (options.actor === 'ai') {
-    // Tirar a marca de dado pessoal é decisão do usuário: com ela, o valor não chega à IA.
+    // Tirar a marca x-sensitive (dado pessoal ou credencial) é decisão do usuário: com ela, o valor
+    // não chega à IA.
     const marked = (texts: (string | null | undefined)[]) => {
-      const fields = new Map<string, PiiType>()
+      const fields = new Map<string, string>()
       for (const tt of texts) {
         if (!tt) continue
         try {
-          sensitiveFields(JSON.parse(tt), fields)
+          visitMarks(JSON.parse(tt), (name) => fields.set(normalizeName(name), name))
         } catch {
           // não é JSON (página .md): sem schema
         }
@@ -227,11 +229,11 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
       return fields
     }
     const after = marked(changes.map((c) => c.after))
-    const lost = [...marked(changes.map((c) => c.before)).keys()].filter((name) => !after.has(name))
+    const lost = [...marked(changes.map((c) => c.before))].filter(([key]) => !after.has(key)).map(([, name]) => name)
     if (lost.length) {
       result.errors.push({
         op: -1,
-        message: t('a IA não tira a marca x-sensitive (dado pessoal) de {x1}: quem tira é o usuário, no app ou no arquivo', { x1: lost.join(', ') })
+        message: t('a IA não tira a marca x-sensitive (dado pessoal ou credencial) de {x1}: quem tira é o usuário, no app ou no arquivo', { x1: lost.join(', ') })
       })
     }
   }

@@ -27,7 +27,7 @@
     <meta name="twitter:title" content="VVPost: documentação viva para backend, local-first e pronta para agentes" />
     <meta name="twitter:description" content="O VVPost gera a referência, os diagramas e o PDF do seu backend a partir das specs, no Git, conferidos no CI e mantidos por IA via MCP. Local-first e open source." />
     <meta name="twitter:image" content="https://victorverdoodt.github.io/vvpost-community/pt-BR/og.jpg" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VVPost","url":"https://victorverdoodt.github.io/vvpost-community/pt-BR/","inLanguage":"pt-BR","description":"O VVPost gera a referência, os diagramas e o PDF do seu backend a partir das specs, no Git, conferidos no CI e mantidos por IA via MCP. Local-first e open source.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, Linux","license":"https://www.apache.org/licenses/LICENSE-2.0","softwareVersion":"0.1.0-beta","downloadUrl":"https://github.com/victorverdoodt/vvpost-community/releases","codeRepository":"https://github.com/victorverdoodt/vvpost-community","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VVPost","url":"https://victorverdoodt.github.io/vvpost-community/pt-BR/","inLanguage":"pt-BR","description":"O VVPost gera a referência, os diagramas e o PDF do seu backend a partir das specs, no Git, conferidos no CI e mantidos por IA via MCP. Local-first e open source.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, Linux","license":"https://www.apache.org/licenses/LICENSE-2.0","softwareVersion":"0.2.0-beta","downloadUrl":"https://github.com/victorverdoodt/vvpost-community/releases","codeRepository":"https://github.com/victorverdoodt/vvpost-community","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
     <link rel="icon" type="image/svg+xml" href="../icon.svg" />
     <link rel="preload" href="../inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="../styles.css" />
@@ -206,7 +206,7 @@
             <article class="card">
               <span class="tag">Cofre e sanitizer</span>
               <h3>Documentação que executa usa credenciais</h3>
-              <p>Sem o cofre, elas iriam para o Git, para o PDF e para o contexto do agente. Os valores ficam fora do projeto, um envio sem valor leva até ele, e o que sai para a IA vem mascarado.</p>
+              <p>Sem o cofre, elas iriam para o Git, para o PDF e para o contexto do agente. Os valores ficam fora do projeto, um envio sem valor leva até ele, e o que sai para a IA vem mascarado. Um campo marcado com <code>x-sensitive</code> no schema também some: <code>"secret"</code> para uma credencial que a API devolve, ou o tipo do dado pessoal, todos listados no módulo Secrets.</p>
             </article>
             <article class="card">
               <span class="tag">validate, lint e sync</span>
@@ -339,7 +339,7 @@
       <section id="comecar">
         <div class="wrap">
           <h2>Começar</h2>
-          <p class="sub"><strong>Beta:</strong> os primeiros instaladores, para Windows e Linux, estão na <a href="https://github.com/victorverdoodt/vvpost-community/releases">página de Releases</a> como pré-release (<code>v0.1.0-beta</code>). Eles ainda não são assinados, então o SmartScreen do Windows avisa antes de abrir: clique em <em>Mais informações</em> → <em>Executar assim mesmo</em>. O macOS ainda não está lá.</p>
+          <p class="sub"><strong>Beta:</strong> os primeiros instaladores, para Windows e Linux, estão na <a href="https://github.com/victorverdoodt/vvpost-community/releases">página de Releases</a> como pré-release (<code>v0.2.0-beta</code>). Eles ainda não são assinados, então o SmartScreen do Windows avisa antes de abrir: clique em <em>Mais informações</em> → <em>Executar assim mesmo</em>. O macOS ainda não está lá.</p>
           <p class="sub">Para rodar a partir do código-fonte, com Node 22.19 ou mais novo, a demonstração abaixo sobe a API fictícia do projeto de exemplo, roda os cenários como o CI roda e abre o app.</p>
 <pre class="cmd"><code>git clone https://github.com/victorverdoodt/vvpost-community.git
 cd vvpost-community

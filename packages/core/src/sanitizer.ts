@@ -4,6 +4,7 @@ import { authHeaderName } from './connectors/headless'
 import type { LoadedWorkspace } from './connectors/workspace'
 import type { HttpDispatcher } from './http/dispatcher'
 import { isSensitiveName, normalizeName as normalize } from './secrets'
+import { secretFields, workspaceSchemas } from './schema-marks'
 
 export { isSensitiveName } from './secrets'
 
@@ -91,7 +92,7 @@ export interface SanitizerOptions {
 export interface SecretSanitizer {
   /** Registra um valor real de credencial (e as formas codificadas dele). */
   add(value: string | undefined): void
-  /** Todo segredo do workspace: valores locais, variáveis isSecret ou de nome sensível, literais na auth. */
+  /** Todo segredo do workspace: valores locais, variáveis isSecret ou de nome sensível, literais na auth e campos marcados com x-sensitive: "secret". */
   addWorkspace(ws: LoadedWorkspace): void
   /** Nome extra de header ou parâmetro que carrega credencial (ex.: o inject de um login). */
   addSensitiveName(name: string): void
@@ -231,6 +232,9 @@ export function createSecretSanitizer({ prose = false }: SanitizerOptions = {}):
   }
 
   function addWorkspace(ws: LoadedWorkspace): void {
+    // Campos que o projeto marca como credencial nos schemas (x-sensitive: "secret"), antes dos
+    // ambientes: uma variável com o mesmo nome também é credencial.
+    for (const { schema } of workspaceSchemas(ws)) for (const name of secretFields(schema)) extraNames.add(name)
     for (const vars of Object.values(ws.secrets)) for (const value of Object.values(vars)) add(value)
     for (const env of ws.environments.values()) {
       for (const [name, variable] of Object.entries(env.variables)) {

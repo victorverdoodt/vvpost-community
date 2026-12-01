@@ -41,6 +41,12 @@ O módulo **Secrets** edita os ambientes sem abrir os arquivos:
   tokens em cache são descartados). O valor antigo não aparece.
 - Um arquivo de ambiente que não passa no schema (por exemplo, um segredo em texto puro) aparece
   com o motivo, e o app não o edita até o arquivo ser corrigido.
+- **Campos sensíveis nas respostas** lista os campos que os schemas do projeto marcam com
+  `x-sensitive`: `"secret"` é uma credencial que a API devolve (o Secret Sanitizer mascara como
+  `[REDACTED_SECRET]`, como um segredo do cofre) e os outros valores são dado pessoal
+  (`[REDACTED_PII:<tipo>]`). Dois interruptores gravam o `.vvpost/privacy.json`: a detecção por padrão
+  para o agente e a máscara para pessoas no app e no CLI
+  ([modelo de segurança](security-model.pt-BR.md#dados-pessoais-para-o-agente)).
 
 ```json
 {

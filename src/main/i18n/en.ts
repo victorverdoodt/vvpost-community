@@ -326,7 +326,7 @@ const messages: Catalog = {
   '{length} operações no lote; o limite é {MAX_OPS}': '{length} operations in the batch; the limit is {MAX_OPS}',
   'expect: caminho fora do projeto: {path}': 'expect: path outside the project: {path}',
   'Gravação bloqueada': 'Save blocked',
-  'a IA não tira a marca x-sensitive (dado pessoal) de {x1}: quem tira é o usuário, no app ou no arquivo': 'the AI doesn\'t remove the x-sensitive (personal data) mark from {x1}: only the user can, in the app or in the file',
+  'a IA não tira a marca x-sensitive (dado pessoal ou credencial) de {x1}: quem tira é o usuário, no app ou no arquivo': 'the AI doesn\'t remove the x-sensitive (personal data or credential) mark from {x1}: only the user can, in the app or in the file',
   '{file} não passa no schema ({issues}); corrija o arquivo antes de editar o ambiente': '{file} doesn\'t match the schema ({issues}); fix the file before editing the environment',
   'o schema "{name}" é de {shared} ({file}) e aqui é só leitura: edite onde ele está, ou crie um "{name4}" no projeto com upsertSchema': 'schema "{name}" belongs to {shared} ({file}) and is read-only here: edit it where it lives, or create a "{name4}" in the project with upsertSchema',
   'o schema "{name}" não existe (schemas do projeto: {x2})': 'schema "{name}" doesn\'t exist (project schemas: {x2})',
@@ -897,7 +897,10 @@ const messages: Catalog = {
   'Webhooks em {url} (workspace {dir}, ambiente {env})': 'Webhooks at {url} (workspace {dir}, environment {env})',
   'Webhooks em {url} (workspace {dir})': 'Webhooks at {url} (workspace {dir})',
   'sem .vvpost/webhooks.json: aceita qualquer caminho e responde 200': 'no .vvpost/webhooks.json: accepts any path and answers 200',
-  'Ctrl+C para sair.': 'Ctrl+C to quit.'
+  'Ctrl+C para sair.': 'Ctrl+C to quit.',
+  '{file} não é JSON válido: {message}': '{file} is not valid JSON: {message}',
+  '{file} inválido: {issues}': 'invalid {file}: {issues}',
+  'Nada a mudar no {file}.': 'Nothing to change in {file}.'
 }
 
 export default messages

@@ -78,6 +78,7 @@ import {
   type ScenarioRunReport,
   type SecretEngineState,
   type SecretInventory,
+  type SensitiveInventory,
   type ProjectEdit,
   type ProjectMigration,
   type ProjectTemplate,
@@ -1187,6 +1188,34 @@ async function readBranch(dir: string): Promise<string | null> {
   } catch {
     return null
   }
+}
+
+/** Campos marcados com x-sensitive e o .vvpost/privacy.json, para o módulo Secrets. */
+export function getSensitiveInventory(): Promise<WorkspaceResult<SensitiveInventory | null>> {
+  return attempt(async () => {
+    if (!(await currentWorkspaceDir())) return null
+    const [ws, { sensitiveInventory }] = await Promise.all([loadCatalog(), import('./workspace/sensitive')])
+    return sensitiveInventory(ws, {
+      agentDetect: enterprisePolicy()?.agentPiiDetection === true,
+      peopleMask: featureDenial('piiVisible') !== null
+    })
+  })
+}
+
+/** Liga ou desliga a detecção para o agente e a máscara para pessoas no .vvpost/privacy.json da pasta aberta. */
+export function setPrivacy(input: unknown): Promise<WorkspaceResult<SensitiveInventory | null>> {
+  return attempt(async () => {
+    if (!(await currentWorkspaceDir())) return null
+    const { parsePrivacyChange, writePrivacy } = await import('./workspace/sensitive')
+    const change = parsePrivacyChange(input)
+    const ws = await loadCatalog()
+    await writePrivacy(ws.dir, change)
+    // A máscara para pessoas e o MCP relêem o arquivo: a próxima resposta já sai com o estado novo.
+    people = null
+    const result = await getSensitiveInventory()
+    if (!result.ok) throw new Error(result.message)
+    return result.value
+  })
 }
 
 export function getSecretInventory(): Promise<WorkspaceResult<SecretInventory | null>> {

@@ -1,7 +1,7 @@
 import type { Connector, ConnectorAuth, ConnectorConfig, Endpoint, HttpMethod, PayloadFormField, RequestPayload, ResponseExample } from '@vvpost/schemas'
 import { checkExample } from '@vvpost/core/connectors/registry'
 import { schemaRef } from '@vvpost/core/connectors/shared-schemas'
-import { SENSITIVE_KEYWORD, sensitiveType } from '@vvpost/core/pii'
+import { isMark, SENSITIVE_KEYWORD } from '@vvpost/core/schema-marks'
 import type { ImportSourceResult } from './bundle'
 import { isSecretName, looksLikeSecretValue, slug, UniqueIds, type ImportWarning } from './postman'
 
@@ -628,9 +628,9 @@ class Converter {
       }
       const out: Obj = {}
       for (const [k, v] of Object.entries(s)) {
-        // A marca de dado pessoal (x-sensitive) fica: o MCP mascara o campo no que vai ao agente.
+        // A marca x-sensitive (dado pessoal ou credencial) fica: o campo sai mascarado no que vai ao agente.
         if (k === SENSITIVE_KEYWORD) {
-          if (sensitiveType(v)) out[k] = v
+          if (isMark(v)) out[k] = v
           continue
         }
         if (k.startsWith('x-') || k === 'discriminator' || k === 'xml' || k === 'externalDocs' || k === 'nullable') continue

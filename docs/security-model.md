@@ -41,6 +41,14 @@ auth is applied by VVPost itself ([MCP](mcp.md)). What this guarantee covers, an
 is in [reading a secret and using a secret](#reading-a-secret-and-using-a-secret) and in
 [what isn't guaranteed](#what-isnt-guaranteed).
 
+**A credential the API returns under another name.** Credential fields are recognized by name
+(`token`, `password`, `client_secret`, `apiKey`...). When the API returns a credential in a field
+whose name doesn't look like one (`chave_acesso`, `code`, `hash`), mark the field in the schema with
+`"x-sensitive": "secret"`: the Secret Sanitizer then treats it like the other credential fields, in
+any response, and the value comes out as `[REDACTED_SECRET]`. It's the same mark used for
+[personal data](#personal-data-and-the-agent), with the value `secret`; the AI can't remove it, and the
+**Secrets** module shows the marked fields ([Secret Engine](secret-engine.md#environments-variables-and-secrets-in-the-app)).
+
 ## Reading a secret and using a secret
 
 These are two different protections, and VVPost gives different guarantees for each.
@@ -91,7 +99,8 @@ from getting there, mark the fields in the project's schemas with `x-sensitive`:
 ```
 
 The value is `true` or the type: `cpf`, `cnpj`, `email`, `phone`, `card`, `rg`, `name`, `address`,
-`birthDate` or `document` (`true` and unknown types become `pii`). The mark works in any
+`birthDate` or `document` (`true` and unknown types become `pii`). `secret` is not personal data:
+it marks a credential, which the [Secret Sanitizer](#secret-sanitizer) masks as `[REDACTED_SECRET]`. The mark works in any
 schema in the project: [shared schemas](catalog.md#shared-schemas), `bodySchema` and the
 schema of a response example. OpenAPI import keeps it, and OpenAPI export writes it back.
 
@@ -130,7 +139,12 @@ what something else turned on, and nothing turns off masking of marked fields. A
 makes the tools refuse with `INVALID_CONFIG` rather than carry on without detection.
 
 **The AI can't remove the mark.** `edit_project` (and every AI write to the project) refuses a batch that removes
-`x-sensitive` from a field; adding it is fine. Removing it is up to you, in the app or in the file.
+`x-sensitive` from a field (personal data or `secret`); adding it is fine. Removing it is up to you, in the app or in the file.
+
+**In the app.** The **Secrets** module shows, under "Sensitive fields in responses", each marked
+field, its mark and where it is (shared schema, body or response example), and turns on or off, in
+the open folder's `.vvpost/privacy.json`, pattern detection for the agent and masking for people.
+Whatever the workspace root or the organization turned on shows as on and can't be turned off there.
 
 **Enterprise policy.** With the Enterprise module, the `agentPiiDetection` field of the Control
 Plane policy (organization or project) turns on detection in the app's MCP server and in `mcp.js`, as part

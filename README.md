@@ -143,7 +143,7 @@ Also in this README: [What the documentation covers](#what-the-documentation-cov
 > [!WARNING]
 > **Beta.** The first installers (Windows and Linux) are on the
 > [Releases](https://github.com/victorverdoodt/vvpost-community/releases) page as a pre-release
-> (`v0.1.0-beta`). They are **not code-signed** yet: Windows SmartScreen shows "Windows protected
+> (`v0.2.0-beta`). They are **not code-signed** yet: Windows SmartScreen shows "Windows protected
 > your PC", and you open it with **More info** → **Run anyway**. Expect rough edges; macOS isn't
 > there yet.
 
@@ -536,10 +536,13 @@ its behalf.
   the rest; and an auth or destination change made by the agent, or a code node it wrote, only runs
   after your review. [Dispatch limits](docs/security-model.md#dispatch-limits) ·
   [Protected environments](docs/security-model.md#protected-environments)
-- **Personal data: per field.** A field marked `x-sensitive` in the schema (`cpf`, `email`,
-  `phone`, `card`...) reaches the agent as `[REDACTED_PII:<type>]` in responses, assertions, flows
-  and webhooks, while the app keeps showing the value. Format-based detection, for unmarked fields,
-  is opt-in (`.vvpost/privacy.json`, `--pii-detect` or the Enterprise policy).
+- **Sensitive fields: per field, next to the secrets.** A field marked `x-sensitive` in the schema
+  is hidden in any response: `"secret"` marks a credential the API returns under a name that doesn't
+  look like one (`chave_acesso`, `code`), masked as `[REDACTED_SECRET]` like a vault secret; a
+  personal data type (`cpf`, `email`, `phone`, `card`...) reaches the agent as `[REDACTED_PII:<type>]`
+  in responses, assertions, flows and webhooks, while the app keeps showing the value unless you turn
+  on masking for people. The **Secrets** module lists the marked fields and switches format-based
+  detection and masking for people (`.vvpost/privacy.json`; also `--pii-detect` or the Enterprise policy).
   [Personal data and the agent](docs/security-model.md#personal-data-and-the-agent)
 - **What isn't guaranteed.** Business data the API returns does reach the agent (credentials are
   always masked, personal data only when marked or detected); a secret the API returns transformed

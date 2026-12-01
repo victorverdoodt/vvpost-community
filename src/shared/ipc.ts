@@ -166,6 +166,8 @@ export const IpcChannel = {
   ProjectCreate: 'project:create',
   ProjectMigrate: 'project:migrate',
   SecretsInventory: 'secrets:inventory',
+  SecretsSensitive: 'secrets:sensitive',
+  SecretsSetPrivacy: 'secrets:set-privacy',
   WorkspaceOpen: 'workspace:open',
   WorkspaceClone: 'workspace:clone',
   WorkspaceInit: 'workspace:init',
@@ -1069,6 +1071,50 @@ export interface UnredactedSecrets {
  */
 export type SecretState = 'configured' | 'missing' | 'plaintext' | 'unmarked'
 
+/**
+ * Campos que os schemas do projeto marcam com `x-sensitive` (módulo Secrets, "Campos sensíveis nas
+ * respostas"): `secret` é credencial, do Secret Sanitizer; o resto é um tipo de dado pessoal.
+ */
+export interface SensitiveInventory {
+  fields: {
+    /** Nome como está no schema (o primeiro achado). */
+    name: string
+    /** `secret` ou o tipo de dado pessoal (`cpf`, `email`, `pii`...). */
+    mark: string
+    /** Onde a marca está: schema compartilhado, corpo de um endpoint ou exemplo de resposta. */
+    sources: SensitiveSource[]
+  }[]
+  /** `.vvpost/privacy.json` da pasta aberta e, num projeto, o da raiz (o que vale é a união). */
+  privacy: {
+    /** Caminho do arquivo que o app grava, relativo à pasta aberta. */
+    file: string
+    /** Detecção por padrão para o agente: os tipos ligados aqui e na raiz. */
+    agentDetect: string[]
+    /** Mascarar para pessoas, ligado aqui ou na raiz. */
+    peopleMask: boolean
+    peopleDetect: string[]
+    /** O que já vem ligado do privacy.json da raiz: o projeto não desliga. */
+    fromRoot: { agentDetect: boolean; peopleMask: boolean }
+    /** Algum privacy.json inválido: o app não grava até corrigir. */
+    problem?: string
+  }
+  /** O que a organização manda (módulo Enterprise): só liga, nada aqui desliga. */
+  policy: { agentDetect: boolean; peopleMask: boolean }
+}
+
+export type SensitiveSource =
+  | { kind: 'shared'; file: string; name: string }
+  | { kind: 'body'; connector: string; endpoint: string }
+  | { kind: 'example'; connector: string; endpoint: string; example: string; status: number }
+
+/** O que o módulo Secrets muda no `.vvpost/privacy.json` da pasta aberta. */
+export interface PrivacyChange {
+  /** true liga a detecção de todos os tipos para o agente; false tira `agent.detect`. */
+  agentDetect?: boolean
+  /** `people.mask`. */
+  peopleMask?: boolean
+}
+
 /** Segredos do workspace por ambiente, sem valores (módulo Secrets). */
 export interface SecretInventory {
   dir: string
@@ -1359,6 +1405,10 @@ export interface VvpostApi {
   migrateProject(dryRun: boolean): Promise<WorkspaceResult<ProjectMigration | null>>
   /** Estado dos segredos por ambiente, sem valores. null sem workspace. */
   getSecretInventory(): Promise<WorkspaceResult<SecretInventory | null>>
+  /** Campos marcados com x-sensitive e o .vvpost/privacy.json. null sem workspace. */
+  getSensitiveInventory(): Promise<WorkspaceResult<SensitiveInventory | null>>
+  /** Grava no .vvpost/privacy.json da pasta aberta e devolve o estado novo. */
+  setPrivacy(change: PrivacyChange): Promise<WorkspaceResult<SensitiveInventory | null>>
   /** Abre o seletor de pasta. Resultado null se o usuário cancelar. */
   openWorkspace(): Promise<WorkspaceResult<WorkspaceState | null>>
   /** Pergunta a pasta onde clonar e clona `url` numa subpasta com o nome do repositório. */

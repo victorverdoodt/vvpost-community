@@ -41,6 +41,11 @@ The **Secrets** module edits environments without opening the files:
   using the new value, and cached tokens are discarded). The old value isn't shown.
 - An environment file that fails the schema (for example, a plain-text secret) shows up with the
   reason, and the app won't edit it until the file is fixed.
+- **Sensitive fields in responses** lists the fields the project schemas mark with `x-sensitive`:
+  `"secret"` is a credential the API returns (masked as `[REDACTED_SECRET]` by the Secret Sanitizer,
+  like a vault secret) and the other values are personal data (`[REDACTED_PII:<type>]`). Two switches
+  write `.vvpost/privacy.json`: pattern detection for the agent and masking for people in the app and
+  the CLI ([security model](security-model.md#personal-data-and-the-agent)).
 
 ```json
 {

@@ -109,7 +109,9 @@ citado que não existe aparece nos avisos do catálogo e aceita qualquer corpo a
 
 Um campo com dado pessoal leva `"x-sensitive": "<tipo>"` (`cpf`, `email`, `phone`, `card`... ou
 `true`): o valor dele não chega à IA pelo MCP, e o app segue mostrando
-([dados pessoais para o agente](security-model.pt-BR.md#dados-pessoais-para-o-agente)). Vale em qualquer
+([dados pessoais para o agente](security-model.pt-BR.md#dados-pessoais-para-o-agente)). Um campo com uma
+credencial de nome que não parece credencial leva `"x-sensitive": "secret"`: o Secret Sanitizer o
+mascara como um token ([Secret Sanitizer](security-model.pt-BR.md#secret-sanitizer)). Vale em qualquer
 schema do projeto e passa pelo import e pelo export de OpenAPI.
 
 O import do OpenAPI cria um schema por componente ([import-export.md](import-export.pt-BR.md#importar-openapi-e-swagger)).
