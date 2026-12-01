@@ -8,6 +8,7 @@
 // VVPOST_SHOTS_SIZE o tamanho lógico (padrão 1280x800) e VVPOST_SHOTS_SCALE a densidade (padrão 1);
 // o site usa 1440x900 em 2x. VVPOST_LOCALE=en tira as capturas com a interface em inglês, em
 // docs/assets/screenshots/en (as dos docs em inglês); sem ela, em português, na pasta de sempre.
+import { spawn } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -45,6 +46,45 @@ mkdirSync(join(workspace, '.vvpost'))
 writeFileSync(join(workspace, '.vvpost/secrets.local.json'), JSON.stringify({ 'env.dev': { CLIENT_SECRET: 'demo-secret' } }))
 const userData = mkdtempSync(join(tmpdir(), 'vvpost-shots-data-'))
 writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
+
+
+/** O agente: o vvpost-mcp do build por stdio, gravando as execuções no histórico da janela das capturas. */
+function mcpAgent() {
+  const child = spawn(process.execPath, [join(root, 'out/main/mcp.js'), '--workspace', workspace], {
+    env: { ...process.env, VVPOST_HISTORY_DB: join(userData, 'vvpost.db'), VVPOST_VAULT_DIR: join(userData, 'vault'), VVPOST_LOCALE: locale },
+    stdio: ['pipe', 'pipe', 'pipe']
+  })
+  let buf = ''
+  let err = ''
+  let id = 0
+  const waiting = new Map()
+  child.stdout.setEncoding('utf8')
+  child.stdout.on('data', (chunk) => {
+    buf += chunk
+    let i
+    while ((i = buf.indexOf('\n')) !== -1) {
+      const msg = JSON.parse(buf.slice(0, i))
+      buf = buf.slice(i + 1)
+      waiting.get(msg.id)?.(msg)
+      waiting.delete(msg.id)
+    }
+  })
+  child.stderr.on('data', (c) => (err += c))
+  return {
+    request(method, params) {
+      const msgId = ++id
+      child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: msgId, method, params })}\n`)
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`MCP sem resposta para ${method}: ${err}`)), 30_000)
+        waiting.set(msgId, (msg) => (clearTimeout(timer), resolve(msg)))
+      })
+    },
+    close() {
+      child.stdin.end()
+      return new Promise((resolve) => child.once('exit', resolve))
+    }
+  }
+}
 
 const app = await _electron.launch({
   executablePath: electronBin,
@@ -219,6 +259,39 @@ try {
     await module(L('Histórico'))
     await panel.getByText(R('Cenários de Payments Service v1', 'Payments Service v1 scenarios')).first().click()
   })
+
+  // O agente pelo MCP (o vvpost-mcp por stdio, no mesmo workspace e no histórico desta janela): a execução dele
+  // aparece no app e a mudança de destino que ele faz espera a sua aprovação.
+  if (!only.size || only.has('agente-execucao') || only.has('aprovacao-ia')) {
+    const agent = mcpAgent()
+    try {
+      await agent.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'docs', version: '1' } })
+      await shot('agente-execucao', async () => {
+        await noExplorer()
+        await module('Flow Studio')
+        await panel.locator(`select[aria-label="${L('Fluxo')}"]`).selectOption('flow.checkout')
+        await settle(300)
+        await panel.locator('.react-flow__controls-fitview').click().catch(() => {})
+        const run = await agent.request('tools/call', { name: 'execute_flow', arguments: { flowId: 'flow.checkout', environmentId: 'env.dev' } })
+        if (run.result?.isError) throw new Error(run.result.content[0].text)
+        await panel.getByText(R(/Execução do agente de IA pelo MCP/, /AI agent run through MCP/)).first().waitFor({ timeout: 15_000 })
+      })
+      await shot('aprovacao-ia', async () => {
+        const edit = await agent.request('tools/call', {
+          name: 'edit_project',
+          arguments: { ops: [{ op: 'patchConnector', id: 'connector.payments.v1', set: { config: { baseUrl: 'https://sandbox.acme-payments.example' } } }] }
+        })
+        if (edit.result?.isError) throw new Error(edit.result.content[0].text)
+        const notice = win.getByRole('region', { name: L('Alterações da IA para revisar') })
+        await notice.waitFor({ timeout: 15_000 })
+        await notice.getByRole('button', { name: L('Ver detalhes') }).click()
+        await win.getByRole('dialog', { name: R(/^Alteração da IA/, /^AI change/) }).waitFor()
+        await settle(800)
+      })
+    } finally {
+      await agent.close()
+    }
+  }
 } finally {
   await app.close()
   server.close()
