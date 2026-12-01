@@ -177,7 +177,7 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
       case 'login': {
         const key = cacheKey(req, from, config)
         const { token, source } = await obtain(key, req, config)
-        if (config.type === 'oauth2') return done([{ name: 'Authorization', value: token.value }], [], source, token)
+        // OAuth2 e login: o inject diz onde o token entra (padrão: Authorization).
         const inject = config.inject ?? {}
         const name = inject.name ?? 'Authorization'
         return inject.in === 'query'
@@ -364,10 +364,13 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
     if (!isRecord(body) || typeof body['access_token'] !== 'string' || !body['access_token']) {
       throw new AuthError(t('resposta do token endpoint sem access_token'))
     }
-    const type = typeof body['token_type'] === 'string' ? body['token_type'] : 'Bearer'
+    const raw = typeof body['token_type'] === 'string' && body['token_type'] ? body['token_type'] : 'Bearer'
+    // "bearer" minúsculo é comum nas respostas; vários servidores só aceitam "Bearer".
+    const type = raw.toLowerCase() === 'bearer' ? 'Bearer' : raw
+    const access = body['access_token']
     return {
-      // "bearer" minúsculo é comum nas respostas; vários servidores só aceitam "Bearer".
-      value: `${type.toLowerCase() === 'bearer' ? 'Bearer' : type} ${body['access_token']}`,
+      // O inject.value muda o formato: sem o prefixo ({{$token}}), outro esquema, um texto em volta.
+      value: config.inject?.value === undefined ? `${type} ${access}` : interpolate(config.inject.value, { ...req.scope, extra: { $token: access, $tokenType: type } }),
       expiresAt: expiry(body['expires_in']),
       refreshToken:
         typeof body['refresh_token'] === 'string' ? body['refresh_token'] : refreshToken

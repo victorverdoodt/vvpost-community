@@ -477,7 +477,11 @@ export function authDiagram(
       lines.push(`  V->>T: POST ${message(auth.tokenUrl)} (grant_type=${auth.grantType})`)
       lines.push('  T-->>V: access_token, expires_in')
       lines.push('  Note over V: token em memória até expirar') // i18n-ignore
-      lines.push('  V->>API: requisição + Authorization com o access_token') // i18n-ignore
+      lines.push(
+        auth.inject
+          ? `  V->>API: requisição + ${auth.inject.in === 'query' ? 'query' : 'header'} ${message(auth.inject.name ?? 'Authorization')} com o access_token` // i18n-ignore
+          : '  V->>API: requisição + Authorization com o access_token' // i18n-ignore
+      )
       break
     }
     case 'login': {

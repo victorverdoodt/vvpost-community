@@ -243,6 +243,21 @@
           "enum": ["form", "json"],
           "default": "form",
           "description": "Corpo do pedido de token: form (application/x-www-form-urlencoded, o padrão do OAuth2) ou json (application/json, os mesmos campos num objeto)."
+        },
+        "inject": {
+          "title": "AuthOAuth2Inject",
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Onde o access_token entra nas requisições. Padrão: o cabeçalho Authorization recebe \"{{$tokenType}} {{$token}}\" (o token_type da resposta, Bearer quando ausente). Ex.: só o token, sem prefixo: {\"value\": \"{{$token}}\"}; outro header: {\"name\": \"X-Access-Token\", \"value\": \"{{$token}}\"}; na query: {\"in\": \"query\", \"name\": \"access_token\", \"value\": \"{{$token}}\"}.",
+          "properties": {
+            "in": { "enum": ["header", "query"], "default": "header" },
+            "name": { "type": "string", "minLength": 1, "default": "Authorization" },
+            "value": {
+              "type": "string",
+              "default": "{{$tokenType}} {{$token}}",
+              "description": "Modelo do valor: {{$token}} é o access_token, {{$tokenType}} o token_type (Bearer quando ausente); aceita {{VAR}} do ambiente."
+            }
+          }
         }
       },
       "allOf": [

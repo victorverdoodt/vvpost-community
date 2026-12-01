@@ -157,6 +157,18 @@ export interface AuthOAuth2 {
    * Corpo do pedido de token: form (application/x-www-form-urlencoded, o padrão do OAuth2) ou json (application/json, os mesmos campos num objeto).
    */
   tokenRequestFormat?: 'form' | 'json'
+  inject?: AuthOAuth2Inject
+}
+/**
+ * Onde o access_token entra nas requisições. Padrão: o cabeçalho Authorization recebe "{{$tokenType}} {{$token}}" (o token_type da resposta, Bearer quando ausente). Ex.: só o token, sem prefixo: {"value": "{{$token}}"}; outro header: {"name": "X-Access-Token", "value": "{{$token}}"}; na query: {"in": "query", "name": "access_token", "value": "{{$token}}"}.
+ */
+export interface AuthOAuth2Inject {
+  in?: 'header' | 'query'
+  name?: string
+  /**
+   * Modelo do valor: {{$token}} é o access_token, {{$tokenType}} o token_type (Bearer quando ausente); aceita {{VAR}} do ambiente.
+   */
+  value?: string
 }
 /**
  * Endpoint de login próprio da API: o VVPost chama o endpoint, extrai o token da resposta e injeta nas requisições.

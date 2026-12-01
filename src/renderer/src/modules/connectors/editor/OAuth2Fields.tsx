@@ -11,6 +11,11 @@ type OAuth2 = Extract<NonNullable<NonNullable<Connector['config']>['auth']>, { t
 export function OAuth2Fields(props: { auth: OAuth2; onChange: (auth: OAuth2) => void; /** Painel estreito (Inspector do Flow Studio): um campo por linha. */ narrow?: boolean }) {
   const { auth } = props
   const patch = (p: Record<string, unknown>) => props.onChange({ ...auth, ...p } as OAuth2)
+  // inject vazio sai do arquivo: o padrão é Authorization com "{{$tokenType}} {{$token}}".
+  const setInject = (p: NonNullable<OAuth2['inject']>) => {
+    const next = Object.fromEntries(Object.entries({ ...auth.inject, ...p }).filter(([, v]) => v !== undefined && v !== ''))
+    patch({ inject: Object.keys(next).length ? next : undefined })
+  }
   const field = (key: string, label: string, placeholder?: string) => (
     <TextField
       label={label}
@@ -69,6 +74,30 @@ export function OAuth2Fields(props: { auth: OAuth2; onChange: (auth: OAuth2) => 
           { value: 'json', label: 'JSON' }
         ]}
         onChange={(v) => patch({ tokenRequestFormat: v })}
+      />
+      <SelectField
+        label={t('Token vai em')}
+        value={auth.inject?.in ?? 'header'}
+        options={[
+          { value: 'header', label: t('Header') },
+          { value: 'query', label: t('Query') }
+        ]}
+        onChange={(v) => setInject({ in: v === 'header' ? undefined : v })}
+      />
+      <TextField
+        label={auth.inject?.in === 'query' ? t('Parâmetro do token') : t('Header do token')}
+        mono
+        value={auth.inject?.name}
+        onChange={(v) => setInject({ name: v })}
+        placeholder={auth.inject?.in === 'query' ? 'access_token' : 'Authorization'} // i18n-ignore
+      />
+      <TextField
+        label={t('Valor do token')}
+        mono
+        value={auth.inject?.value}
+        onChange={(v) => setInject({ value: v })}
+        placeholder="{{$tokenType}} {{$token}}" // i18n-ignore
+        hint={t('{{$token}} sozinho tira o prefixo Bearer; {{$tokenType}} é o token_type da resposta.')}
       />
     </div>
   )
