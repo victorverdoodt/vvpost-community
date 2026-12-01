@@ -170,15 +170,19 @@ function Canvas(props: FlowchartCanvasProps) {
     if (!model) return
     const [target, source] = SIDES[model.direction]
     const groups = new Map(model.groups.map((g) => [g.id, g.label]))
-    setNodes(
-      model.nodes.map((n) => ({
+    // Mantém a medida que o React Flow já fez do nó: um objeto novo sem `measured` some até ser
+    // medido de novo, e as ligações dele piscavam (escondidas) a cada clique que muda a seleção.
+    setNodes((prev) => {
+      const before = new Map(prev.map((p) => [p.id, p]))
+      return model.nodes.map((n) => ({
+        ...(before.get(n.id)?.measured && { measured: before.get(n.id)!.measured }),
         id: n.id,
         type: 'mermaid',
         position: manual.current.get(n.id) ?? auto.get(n.id) ?? { x: 0, y: 0 },
         selected: selection?.kind === 'node' && selection.id === n.id,
         data: { node: n, ...(n.group && { group: groups.get(n.group) ?? n.group }), source, target }
       }))
-    )
+    })
   }, [model, auto, selection])
 
   const edges = useMemo<Edge[]>(
