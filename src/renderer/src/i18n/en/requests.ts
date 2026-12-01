@@ -926,7 +926,29 @@ const messages: Catalog = {
   '/eventos': '/events',
   '/recurso': '/resource',
   'AAAA-MM-DD': 'YYYY-MM-DD',
-  'nome@exemplo.com': 'name@example.com'
+  'nome@exemplo.com': 'name@example.com',
+  'schema {name}': 'schema {name}',
+  '{connector} › {endpoint} · corpo': '{connector} › {endpoint} · body',
+  '{connector} › {endpoint} · resposta {status}': '{connector} › {endpoint} · response {status}',
+  'Não foi possível gravar o privacy.json: {message}': 'Couldn\'t save privacy.json: {message}',
+  '{file} atualizado.': '{file} updated.',
+  'Ligado pela política da organização.': 'Turned on by the organization policy.',
+  'Ligado no privacy.json da raiz do workspace.': 'Turned on in the workspace root privacy.json.',
+  'Campos sensíveis nas respostas': 'Sensitive fields in responses',
+  '{n} campo marcado': { one: '{n} marked field', other: '{n} marked fields' },
+  '{n} credencial': { one: '{n} credential', other: '{n} credentials' },
+  'A marca {code} nos schemas do projeto esconde o valor do campo em qualquer resposta: {secret} é credencial e sai como {redacted}, como um segredo do cofre; um tipo de dado pessoal ({types}) sai como {pii}. Vale sempre para o agente (MCP) e para relatórios do CLI; para pessoas no app, com a máscara ligada.': 'The {code} mark in the project schemas hides the field value in any response: {secret} is a credential and comes out as {redacted}, like a vault secret; a personal data type ({types}) comes out as {pii}. It always applies to the agent (MCP) and CLI reports; to people in the app, when the mask is on.',
+  'privacy.json inválido': 'Invalid privacy.json',
+  'O app não grava até o arquivo ser corrigido; enquanto isso, os campos marcados continuam mascarados.': 'The app won\'t save until the file is fixed; meanwhile, marked fields stay masked.',
+  'Para o agente, mascarar também campos sem marca reconhecidos pelo formato (CPF, CNPJ, e-mail, telefone, cartão)': 'For the agent, also mask unmarked fields recognized by format (CPF, CNPJ, email, phone, card)',
+  'Mascarar dados pessoais também para pessoas (Quick Request, cenários, fluxos, histórico e CLI)': 'Mask personal data for people too (Quick Request, scenarios, flows, history and CLI)',
+  'Gravado em {file}, versionado: vale para o time.': 'Saved in {file}, versioned: applies to the whole team.',
+  'Nenhum campo marcado. No schema do campo, use {secret} para uma credencial que a API devolve (um token com nome que não parece token) ou o tipo do dado pessoal, como {cpf}.': 'No marked fields. In the field schema, use {secret} for a credential the API returns (a token whose name doesn\'t look like one) or the personal data type, such as {cpf}.',
+  'Campos marcados com x-sensitive': 'Fields marked with x-sensitive',
+  'Marcado em': 'Marked in',
+  'credencial': 'credential',
+  'dado pessoal': 'personal data',
+  'e mais {n}': 'and {n} more'
 }
 
 export default messages

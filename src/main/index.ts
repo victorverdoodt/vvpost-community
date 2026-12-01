@@ -283,6 +283,8 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.ProjectCreate, (_e, input: unknown) => services.createWorkspaceProject(input))
   ipcMain.handle(IpcChannel.ProjectMigrate, (_e, dryRun: unknown) => services.migrateProject(dryRun === true))
   ipcMain.handle(IpcChannel.SecretsInventory, () => services.getSecretInventory())
+  ipcMain.handle(IpcChannel.SecretsSensitive, () => services.getSensitiveInventory())
+  ipcMain.handle(IpcChannel.SecretsSetPrivacy, (_e, change: unknown) => services.setPrivacy(change))
   ipcMain.handle(IpcChannel.WorkspaceOpen, async (e) => {
     const result = await services.openWorkspace(BrowserWindow.fromWebContents(e.sender))
     trackUx('workspace', { ok: result.ok, opened: result.ok && result.value !== null })

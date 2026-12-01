@@ -38,6 +38,7 @@ import { copyText } from '../../lib/clipboard'
 import { useNavigation } from '../../lib/navigate'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { VariableForm } from './VariableForm'
+import { SensitiveFields } from './SensitiveFields'
 import { t } from '../../i18n'
 
 const STATE: Record<SecretState, { label: string; tone: Tone; hint: string }> = {
@@ -597,6 +598,7 @@ export default function SecretsModule() {
                 </tbody>
               </table>
             )}
+            <SensitiveFields />
           </div>
         )}
       </div>

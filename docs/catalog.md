@@ -110,7 +110,9 @@ schema that doesn't exist shows up in the catalog warnings and accepts any body 
 
 A field holding personal data gets `"x-sensitive": "<type>"` (`cpf`, `email`, `phone`, `card`... or
 `true`): its value doesn't reach the AI over MCP, and the app keeps showing it
-([personal data and the agent](security-model.md#personal-data-and-the-agent)). It works in any
+([personal data and the agent](security-model.md#personal-data-and-the-agent)). A field holding a
+credential whose name doesn't look like one gets `"x-sensitive": "secret"`: the Secret Sanitizer masks
+it like a token ([Secret Sanitizer](security-model.md#secret-sanitizer)). It works in any
 schema in the project and survives OpenAPI import and export.
 
 The OpenAPI import creates one schema per component

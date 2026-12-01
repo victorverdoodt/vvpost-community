@@ -41,6 +41,14 @@ auth é aplicada pelo próprio VVPost ([MCP](mcp.pt-BR.md)). O que essa garantia
 está em [ler um segredo e usar um segredo](#ler-um-segredo-e-usar-um-segredo) e em
 [o que não é garantido](#o-que-não-é-garantido).
 
+**Credencial que a API devolve com outro nome.** Campo de credencial é reconhecido pelo nome
+(`token`, `password`, `client_secret`, `apiKey`...). Quando a API devolve uma credencial num campo
+com nome que não parece credencial (`chave_acesso`, `codigo`, `hash`), marque o campo no schema com
+`"x-sensitive": "secret"`: o Secret Sanitizer passa a tratá-lo como os outros campos de credencial,
+em qualquer resposta, e o valor sai como `[REDACTED_SECRET]`. É a mesma marca dos
+[dados pessoais](#dados-pessoais-para-o-agente), com o valor `secret`; a IA não a tira, e o módulo
+**Secrets** mostra os campos marcados ([Secret Engine](secret-engine.pt-BR.md#ambientes-variáveis-e-segredos-no-app)).
+
 ## Ler um segredo e usar um segredo
 
 São duas proteções diferentes, e o VVPost dá garantias diferentes para cada uma.
@@ -91,7 +99,8 @@ cheguem, marque os campos nos schemas do projeto com `x-sensitive`:
 ```
 
 O valor é `true` ou o tipo: `cpf`, `cnpj`, `email`, `phone`, `card`, `rg`, `name`, `address`,
-`birthDate` ou `document` (`true` e um tipo desconhecido viram `pii`). A marca vale em qualquer
+`birthDate` ou `document` (`true` e um tipo desconhecido viram `pii`). `secret` não é dado
+pessoal: marca uma credencial, que o [Secret Sanitizer](#secret-sanitizer) mascara como `[REDACTED_SECRET]`. A marca vale em qualquer
 schema do projeto: [schemas compartilhados](catalog.pt-BR.md#schemas-compartilhados), `bodySchema` e o
 schema de um exemplo de resposta. O import do OpenAPI a mantém, e o export para OpenAPI a devolve.
 
@@ -130,7 +139,12 @@ o que outro ligou, e nada desliga o mascaramento dos campos marcados. Um `privac
 faz as ferramentas recusarem com `INVALID_CONFIG`, em vez de seguirem sem detecção.
 
 **A IA não tira a marca.** `edit_project` (e toda escrita da IA no projeto) recusa um lote que tira
-`x-sensitive` de um campo; acrescentar pode. Quem tira é você, no app ou no arquivo.
+`x-sensitive` de um campo (dado pessoal ou `secret`); acrescentar pode. Quem tira é você, no app ou no arquivo.
+
+**No app.** O módulo **Secrets** mostra, em "Campos sensíveis nas respostas", cada campo marcado, a
+marca e onde ela está (schema compartilhado, corpo ou exemplo de resposta), e liga ou desliga no
+`.vvpost/privacy.json` da pasta aberta a detecção por padrão para o agente e a máscara para pessoas.
+O que a raiz do workspace ou a organização ligou aparece ligado e não se desliga dali.
 
 **Política Enterprise.** Com o módulo Enterprise, o campo `agentPiiDetection` da política do Control
 Plane (da organização ou do projeto) liga a detecção no servidor MCP do app e no `mcp.js`, como parte

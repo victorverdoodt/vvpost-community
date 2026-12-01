@@ -3,7 +3,10 @@ import { join } from 'node:path'
 import { validatePrivacyConfig } from '@vvpost/schemas'
 import type { LoadedWorkspace } from './connectors/workspace'
 import { normalizeName as normalize } from './secrets'
+import { isSecretMark, visitMarks, workspaceSchemas } from './schema-marks'
 import { t } from './i18n'
+
+export { SENSITIVE_KEYWORD } from './schema-marks'
 
 /**
  * Tipos de dado pessoal de `x-sensitive`. `pii` é o genérico (`"x-sensitive": true`). Os cinco
@@ -15,8 +18,6 @@ export type PiiType = (typeof PII_TYPES)[number]
 export const DETECTABLE = ['cpf', 'cnpj', 'email', 'phone', 'card'] as const satisfies readonly PiiType[]
 export type DetectablePii = (typeof DETECTABLE)[number]
 
-/** Palavra do JSON Schema que marca um campo como dado pessoal. */
-export const SENSITIVE_KEYWORD = 'x-sensitive'
 /** O que a IA vê no lugar de um dado pessoal: o tipo fica, o valor não. */
 export const piiPlaceholder = (type: PiiType): string => `[REDACTED_PII:${type}]`
 const PLACEHOLDER = /^\[REDACTED_PII:[A-Za-z]+\]$/
@@ -24,31 +25,23 @@ const PLACEHOLDER = /^\[REDACTED_PII:[A-Za-z]+\]$/
 const MAX_DEPTH = 64
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
-/** O tipo de um valor de `x-sensitive`: true é o genérico, texto desconhecido também; false e ausente, nada. */
+/**
+ * O tipo de dado pessoal de um valor de `x-sensitive`: true é o genérico, texto desconhecido também;
+ * false e ausente, nada. `"secret"` também não: é credencial, do Secret Sanitizer (schema-marks.ts).
+ */
 export function sensitiveType(value: unknown): PiiType | undefined {
   if (value === true) return 'pii'
-  if (typeof value !== 'string' || !value.trim()) return undefined
+  if (typeof value !== 'string' || !value.trim() || isSecretMark(value)) return undefined
   const v = value.trim().toLowerCase()
   return PII_TYPES.find((t) => t.toLowerCase() === v) ?? 'pii'
 }
 
-/** Os campos marcados com `x-sensitive` num JSON Schema, em qualquer profundidade: nome → tipo. */
-export function sensitiveFields(schema: unknown, out = new Map<string, PiiType>(), depth = 0): Map<string, PiiType> {
-  if (depth > MAX_DEPTH) return out
-  if (Array.isArray(schema)) {
-    for (const s of schema) sensitiveFields(s, out, depth + 1)
-    return out
-  }
-  if (!isObject(schema)) return out
-  const properties = schema['properties']
-  if (isObject(properties)) {
-    for (const [name, sub] of Object.entries(properties)) {
-      // A marca vale na propriedade ou nos itens dela (uma lista de e-mails).
-      const type = isObject(sub) ? (sensitiveType(sub[SENSITIVE_KEYWORD]) ?? (isObject(sub['items']) ? sensitiveType(sub['items'][SENSITIVE_KEYWORD]) : undefined)) : undefined
-      if (type && !out.has(normalize(name))) out.set(normalize(name), type)
-    }
-  }
-  for (const [k, v] of Object.entries(schema)) if (k !== SENSITIVE_KEYWORD && typeof v === 'object') sensitiveFields(v, out, depth + 1)
+/** Os campos marcados com `x-sensitive` como dado pessoal num JSON Schema, em qualquer profundidade: nome → tipo. */
+export function sensitiveFields(schema: unknown, out = new Map<string, PiiType>()): Map<string, PiiType> {
+  visitMarks(schema, (name, mark) => {
+    const type = sensitiveType(mark)
+    if (type && !out.has(normalize(name))) out.set(normalize(name), type)
+  })
   return out
 }
 
@@ -217,13 +210,7 @@ export function createPiiMasker(options: PiiOptions = {}): PiiMasker {
       sensitiveFields(schema, fields)
     },
     addWorkspace(ws) {
-      for (const s of ws.schemas?.values() ?? []) sensitiveFields(s.schema, fields)
-      for (const c of ws.connectors.values()) {
-        for (const e of c.endpoints ?? []) {
-          sensitiveFields(e.bodySchema, fields)
-          for (const x of e.examples ?? []) sensitiveFields(x.schema, fields)
-        }
-      }
+      for (const { schema } of workspaceSchemas(ws)) sensitiveFields(schema, fields)
     },
     addDetect,
     fields,
