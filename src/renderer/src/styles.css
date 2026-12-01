@@ -136,9 +136,17 @@ input[type='radio'] {
 .mermaid-diagram {
   overflow: auto;
 }
-/* Lugar de um diagrama ainda não desenhado ou solto longe da tela (lazy-diagrams.ts). */
+/*
+ * Lugar de um diagrama ainda não desenhado ou solto longe da tela (lazy-diagrams.ts). A altura vem
+ * inline (a do último desenho, ou estimada). Ele não serve de âncora da rolagem: quando o SVG chega
+ * e a altura muda acima da tela, o navegador segura o texto que está sendo lido (scroll anchoring).
+ */
+.mermaid-waiting {
+  overflow-anchor: none;
+}
 .mermaid-pending {
   min-height: 8rem;
+  overflow-anchor: none;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--color-border) 25%, transparent);
 }
@@ -150,6 +158,11 @@ input[type='radio'] {
   overflow-x: auto;
   content-visibility: auto;
   contain-intrinsic-size: auto 12rem;
+}
+/* Imagem da documentação: cabe na coluna; com width/height conhecidos, a proporção fica reservada. */
+.markdown img {
+  max-width: 100%;
+  height: auto;
 }
 .mermaid-diagram svg {
   max-width: 100%;

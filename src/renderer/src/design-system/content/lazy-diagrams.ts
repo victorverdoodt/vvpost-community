@@ -84,5 +84,5 @@ export function watchDiagram(el: HTMLElement, slot: DiagramSlot): () => void {
 /** Guarda a altura atual antes de soltar o conteúdo, para a rolagem não pular. */
 export function keepHeight(el: HTMLElement): void {
   const h = el.getBoundingClientRect().height
-  if (h > 0) el.style.minHeight = `${Math.round(h)}px`
+  if (h > 0) el.style.minHeight = `${h}px`
 }

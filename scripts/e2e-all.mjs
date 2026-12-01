@@ -28,6 +28,7 @@ const SCRIPTS = [
   'e2e-secret-engine.mjs',
   'e2e-catalog.mjs',
   'e2e-docs.mjs',
+  'e2e-docs-scroll.mjs',
   'e2e-docs-editor.mjs',
   'e2e-docs-publish.mjs',
   'e2e-docs-publish-plugin.mjs',
