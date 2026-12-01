@@ -23,6 +23,7 @@ export interface AgentRunSink {
   flowStarted(run: { runId: string; flowId: string; environmentId: string; caseId?: string }): void
   flowEvent(flowId: string, event: FlowRunEvent): void
   flowFinished(report: FlowRunReport, environmentId: string, caseId?: string): Promise<void>
+  scenariosStarted(run: { runId: string; connectorId: string; environmentIds: string[]; scenarioKeys: string[] }): void
   scenariosFinished(report: ScenarioRunReport): Promise<void>
   requestFinished(input: HttpRequestInput, result: HttpResult | undefined, run: { connectorId: string; endpointId: string; environmentId: string; outcome: HistoryOutcome }): Promise<void>
 }
@@ -98,6 +99,7 @@ export function createAgentRunSink(o: AgentRunOptions): AgentRunSink {
       const historyId = await save(() => flowRun(report, recorded, environmentId, title))
       emit({ type: 'flowEnd', flowId: report.flowId, environmentId, ...(caseId !== undefined && { caseId }), report, historyId })
     },
+    scenariosStarted: (run) => emit({ type: 'scenariosStart', ...run }),
     async scenariosFinished(report) {
       const recorded = o.take(report.runId)
       const historyId = await save(() => scenarioRun(report, recorded))

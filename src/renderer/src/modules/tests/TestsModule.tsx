@@ -64,7 +64,7 @@ import { FlowBadge, FlowChecks, FlowDetail, flowCellText, flowCellTitle } from '
 import { HintList } from './Hints'
 import { planFlowRows, flowRowId, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { flowCellKey, flowKey, flowOutcome, flowRows, flowsForConnector, reportRowId, rowId, rowName, type TestFlow } from './flows'
-import { subscribeAgentRuns } from '../../lib/mcp-activity'
+import { subscribeAgentCalls, subscribeAgentRuns } from '../../lib/mcp-activity'
 import { locale, t, tr } from '../../i18n'
 
 type CatalogEndpoint = CatalogConnector['endpoints'][number]
@@ -397,20 +397,67 @@ export default function TestsModule() {
   const toast = useToast()
   const dialog = usePromptDialog()
 
-  // O agente de IA rodando pelo MCP (execute_dry_run, execute_flow): os resultados entram na matriz pelas
-  // mesmas chaves das execuções daqui, cada fluxo ou caso quando termina, com o aviso de que vieram dele.
+  // O agente de IA rodando pelo MCP (execute_dry_run, execute_flow): as células ficam "rodando" como no play
+  // enquanto a execução anda, e o resultado entra pelas mesmas chaves das execuções daqui (cada fluxo ou caso
+  // quando termina), com o aviso de que veio dele.
   const [agentRun, setAgentRun] = useState<{ at: number; tool: string; what: string } | null>(null)
+  /** Células que o agente está rodando agora, por execução (runId), com a chamada que a disparou. */
+  const [agentPending, setAgentPending] = useState<ReadonlyMap<string, { call: string; keys: ReadonlySet<string> }>>(new Map())
+  const agentKeys = useMemo(() => new Set([...agentPending.values()].flatMap((p) => [...p.keys])), [agentPending])
+  const agentCall = useRef('')
+  const pendingFor = (runId: string, keys?: Iterable<string>) =>
+    setAgentPending((prev) => {
+      const next = new Map(prev)
+      if (keys) next.set(runId, { call: agentCall.current, keys: new Set(keys) })
+      else next.delete(runId)
+      return next
+    })
+  // A chamada respondeu (ou o processo do agente caiu e ela terminou com erro): nada dela fica "rodando".
+  useEffect(
+    () =>
+      subscribeAgentCalls((calls) => {
+        const done = new Set(calls.filter((c) => c.done).map((c) => c.call))
+        setAgentPending((prev) => {
+          const next = new Map([...prev].filter(([, p]) => !done.has(p.call)))
+          return next.size === prev.size ? prev : next
+        })
+      }),
+    []
+  )
   const agentApply = useRef<(run: AgentRunEvent, tool: string) => void>(() => undefined)
   agentApply.current = (run, tool) => {
-    if (run.type === 'scenarios' && run.report.connectorId === connector?.id) {
+    if (run.type === 'scenariosStart' && run.connectorId === connector?.id) {
+      pendingFor(
+        run.runId,
+        run.scenarioKeys.flatMap((k) => {
+          const at = k.indexOf('/')
+          return run.environmentIds.map((env) => cellKey(k.slice(0, at), k.slice(at + 1), env))
+        })
+      )
+      setAgentRun({ at: Date.now(), tool, what: t('cenários de {connector}', { connector: connector.name }) })
+    } else if (run.type === 'scenarios') {
+      pendingFor(run.report.runId)
+      if (run.report.connectorId !== connector?.id) return
       applyReport(run.report)
       setAgentRun({ at: Date.now(), tool, what: t('cenários de {connector}', { connector: connector.name }) })
-    } else if (run.type === 'flowEnd' && allFlows.some((f) => f.flow.id === run.flowId)) {
+    } else if (run.type === 'flowStart' && allFlows.some((f) => f.flow.id === run.flowId)) {
+      pendingFor(run.runId, [flowCellKey(flowRowId(run.flowId, run.caseId), run.environmentId)])
+      setAgentRun({ at: Date.now(), tool, what: t('fluxo {flowId}', { flowId: run.flowId }) })
+    } else if (run.type === 'flowEnd') {
+      pendingFor(run.report.runId)
+      if (!allFlows.some((f) => f.flow.id === run.flowId)) return
       setFlowRuns((prev) => new Map(prev).set(flowCellKey(reportRowId(run.report), run.environmentId), run.report))
       setAgentRun({ at: Date.now(), tool, what: t('fluxo {flowId}', { flowId: run.flowId }) })
     }
   }
-  useEffect(() => subscribeAgentRuns(({ run, tool }) => agentApply.current(run, tool)), [])
+  useEffect(
+    () =>
+      subscribeAgentRuns(({ run, tool, call }) => {
+        agentCall.current = call
+        agentApply.current(run, tool)
+      }),
+    []
+  )
   const copy = (text: string, what: string) =>
     void copyText(text, what).then((m) => toast(m, 'success'), () => toast(t('Não deu para copiar.'), 'danger'))
   const apply = async (ops: Parameters<typeof window.vvpost.editProject>[0], done: string) => {
@@ -666,11 +713,13 @@ export default function TestsModule() {
           <section aria-label={t('Execução do agente')} className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-4 py-2 text-xs">
             <Bot size={13} className="text-info" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-muted" title={agentRun.tool}>
-              {t('O agente de IA rodou {what} pelo MCP ({tool}) às {time}: o resultado está na matriz e no Histórico.', {
-                what: agentRun.what,
-                tool: agentRun.tool,
-                time: new Date(agentRun.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-              })}
+              {agentKeys.size
+                ? t('O agente de IA está rodando {what} pelo MCP ({tool})…', { what: agentRun.what, tool: agentRun.tool })
+                : t('O agente de IA rodou {what} pelo MCP ({tool}) às {time}: o resultado está na matriz e no Histórico.', {
+                    what: agentRun.what,
+                    tool: agentRun.tool,
+                    time: new Date(agentRun.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                  })}
             </span>
             <Button size="sm" variant="ghost" onClick={() => setAgentRun(null)} aria-label={t('Dispensar')}>
               <X size={12} aria-hidden />
@@ -913,7 +962,7 @@ export default function TestsModule() {
                                   >
                                     <OutcomeCell
                                       outcome={r?.outcome}
-                                      pending={!!running?.keys.has(key)}
+                                      pending={!!running?.keys.has(key) || agentKeys.has(key)}
                                       text={r && (list ? iterationsText(list) : cellText(r))}
                                       kind={r && r.outcome === 'error' ? failureKind(r.error?.code) : undefined}
                                       label={t('{scenario} em {connector}', { scenario: s.name, connector: c.name })}
@@ -1040,7 +1089,7 @@ export default function TestsModule() {
                                   <td key={c.id} className="px-2 py-2 text-center">
                                     <OutcomeCell
                                       outcome={outcome}
-                                      pending={!!flowRunning?.keys.has(key)}
+                                      pending={!!flowRunning?.keys.has(key) || agentKeys.has(key)}
                                       text={r && outcome ? flowCellText(r) : undefined}
                                       kind={r && outcome === 'error' ? failureKind(r.error ? 'CONFIG_ERROR' : r.results.find((n) => n.status === 'error')?.error?.code) : undefined}
                                       label={t('{scenario} em {connector}', { scenario: rowName(f), connector: c.name })}

@@ -543,12 +543,14 @@ const executeDryRun: McpTool = {
 
     const runId = `mcp:${crypto.randomUUID()}`
     const seenHints = new Set<string>()
+    const scenarioKeys = jobs.map((j) => `${j.endpoint.id}/${j.scenario.id}`)
+    ctx.runs?.scenariosStarted({ runId, connectorId, environmentIds: environmentIds.length ? environmentIds : [''], scenarioKeys })
     const report = await runScenarios(
       {
         runId,
         connectorId,
         environmentIds,
-        scenarioKeys: jobs.map((j) => `${j.endpoint.id}/${j.scenario.id}`)
+        scenarioKeys
       },
       { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: withBudget(ctx.guard, budget) }) }
     )

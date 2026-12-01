@@ -381,8 +381,8 @@ What the agent runs shows up where the runs you start yourself do, marked as the
   `VVPOST_MCP_HISTORY=0` in its environment turns this off.
 - **Flow Studio:** with the flow open (and nothing of yours running), the nodes light up as the agent's run goes
   and the result stays on the canvas, with a note that it came from the agent.
-- **Tests:** a scenario batch for the selected connector and every flow in the matrix fill their cells as they
-  finish, with a strip saying the agent ran them.
+- **Tests:** while the agent runs a scenario batch of the selected connector or a flow in the matrix, its cells
+  show as running, as when you press play; they fill in as each one finishes, with a strip saying the agent ran them.
 
 The runs reach the app through the same activity file, after the Secret Sanitizer and the agent's personal data
 mask; large node outputs and logs are cut there (the History keeps them up to its own limit). `plan: true` runs

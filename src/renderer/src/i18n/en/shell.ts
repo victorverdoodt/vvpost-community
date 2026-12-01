@@ -864,6 +864,7 @@ const messages: Catalog = {
   'cenários de {connector}': 'scenarios of {connector}',
   'fluxo {flowId}': 'flow {flowId}',
   'Execução do agente': 'Agent run',
+  'O agente de IA está rodando {what} pelo MCP ({tool})…': 'The AI agent is running {what} through MCP ({tool})…',
   'O agente de IA rodou {what} pelo MCP ({tool}) às {time}: o resultado está na matriz e no Histórico.': 'The AI agent ran {what} through MCP ({tool}) at {time}: the result is in the matrix and in the History.'
 }
 

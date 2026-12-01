@@ -30,8 +30,11 @@ const ACCESS_TOKEN = fake('e2e-at-')
 const BEARER = fake('b-')
 const SECRETS = [API_TOKEN, CLIENT_SECRET, ACCESS_TOKEN, Buffer.from(`app:${CLIENT_SECRET}`).toString('base64')]
 
-// API que reflete headers, query e corpo, e emite tokens OAuth2.
+// API que reflete headers, query e corpo, e emite tokens OAuth2. `slowMs` segura as respostas, para ver a tela
+// no meio de uma execução.
+let slowMs = 0
 const api = createServer(async (req, res) => {
+  if (slowMs) await new Promise((r) => setTimeout(r, slowMs))
   let body = ''
   for await (const chunk of req) body += chunk
   res.setHeader('content-type', 'application/json')
@@ -245,7 +248,13 @@ async function appToggle() {
     await envs.getByLabel('Dev').check()
     const stdio = stdioClient(process.execPath, [mcpJs, '--workspace', workspace], { VVPOST_HISTORY_DB: join(userData, 'vvpost.db') })
     await stdio.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } })
-    const batch = await stdio.request('tools/call', { name: 'execute_dry_run', arguments: { connectorId: 'billing', environmentIds: ['dev'] } })
+    // Enquanto o agente roda, as células ficam "rodando", como quando a pessoa aperta o play.
+    slowMs = 1500
+    const pending = stdio.request('tools/call', { name: 'execute_dry_run', arguments: { connectorId: 'billing', environmentIds: ['dev'] } })
+    await tests.getByLabel('Sucesso em Dev: rodando').waitFor({ timeout: 10_000 })
+    await tests.getByRole('region', { name: 'Execução do agente' }).getByText(/O agente de IA está rodando cenários de Billing pelo MCP/).waitFor()
+    const batch = await pending
+    slowMs = 0
     assert.equal(batch.result.isError, false, batch.result.content[0].text)
     await tests.getByRole('region', { name: 'Execução do agente' }).getByText(/O agente de IA rodou cenários de Billing pelo MCP \(execute_dry_run\)/).waitFor({ timeout: 10_000 })
     assert.equal(await tests.getByRole('button', { name: 'Sucesso em Dev' }).textContent(), '200')

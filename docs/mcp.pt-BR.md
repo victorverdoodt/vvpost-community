@@ -382,8 +382,9 @@ O que o agente roda aparece onde aparecem as execuções que você dispara, marc
   dele desliga.
 - **Flow Studio:** com o fluxo aberto (e nada seu rodando), os nós acendem enquanto a execução do agente anda, e o
   resultado fica no canvas, com o aviso de que veio do agente.
-- **Testes:** um lote de cenários do conector escolhido e cada fluxo da matriz preenchem as células quando
-  terminam, com uma faixa dizendo que foi o agente.
+- **Testes:** enquanto o agente roda um lote de cenários do conector escolhido ou um fluxo da matriz, as células
+  ficam "rodando", como quando você aperta o play; o resultado entra quando cada um termina, com uma faixa dizendo
+  que foi o agente.
 
 As execuções chegam ao app pelo mesmo arquivo de atividade, depois do Secret Sanitizer e da máscara de dados
 pessoais do agente; saídas e logs grandes de nó vão cortados (o Histórico guarda até o limite dele). `plan: true`

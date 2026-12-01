@@ -1034,7 +1034,13 @@ describe('execuções do agente no app: Histórico, Flow Studio e Testes', () =>
   it('execute_dry_run: o lote vai para a matriz de Testes e para o histórico; a requisição avulsa, para o histórico', async () => {
     await call('execute_dry_run', { connectorId: 'billing', environmentIds: ['dev'], endpointId: 'echo' }, agent)
     await call('execute_dry_run', { connectorId: 'billing', environmentIds: ['dev'], request: { endpointId: 'echo' } }, agent)
+    // Antes de rodar, a matriz sabe quais células ficam "rodando", como no play da tela.
+    const started = runs().find((r) => r.type === 'scenariosStart') as Extract<AgentRunEvent, { type: 'scenariosStart' }>
+    expect(started).toMatchObject({ connectorId: 'billing', environmentIds: ['dev'] })
+    expect(started.scenarioKeys).toContain('echo/reflect')
     const batch = runs().find((r) => r.type === 'scenarios') as Extract<AgentRunEvent, { type: 'scenarios' }>
+    expect(batch.report.runId).toBe(started.runId)
+    expect(runs().indexOf(started)).toBeLessThan(runs().indexOf(batch))
     expect(batch.report.connectorId).toBe('billing')
     expect(batch.report.results.map((r) => `${r.endpointId}/${r.scenarioId}:${r.outcome}`)).toContain('echo/reflect:passed')
     const single = runs().find((r) => r.type === 'request')
@@ -1065,7 +1071,7 @@ describe('execuções do agente no app: Histórico, Flow Studio e Testes', () =>
     const executes = list.tools.filter((t) => t.annotations?.['openWorldHint'] && t.annotations['destructiveHint'] && !t.annotations['idempotentHint']).map((t) => t.name)
     // As que mostram execução: cobertas pelos testes acima.
     expect(executes.sort()).toEqual(['execute_dry_run', 'execute_flow'])
-    expect(new Set(runs().map((r) => r.type))).toEqual(new Set(['flowStart', 'flowNode', 'flowEnd', 'scenarios', 'request']))
+    expect(new Set(runs().map((r) => r.type))).toEqual(new Set(['flowStart', 'flowNode', 'flowEnd', 'scenariosStart', 'scenarios', 'request']))
   })
 })
 
