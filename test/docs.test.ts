@@ -196,6 +196,15 @@ describe('documentação rica por nível da hierarquia', () => {
     expect(publico.markdown).not.toContain('entra em cada chamada')
   })
 
+  it('o documento é do projeto: fluxos, conectores e schemas pelo nome, sem caminho de arquivo do workspace', async () => {
+    const { markdown } = await generate({ kind: 'project' })
+    // Nenhum caminho interno do VVPost: nem do fluxo, nem do conector, nem da doc escrita.
+    expect(markdown).not.toMatch(/\.(flow|connector)\.vvpost\.(json|md)/)
+    expect(markdown).not.toMatch(/\bflows\/|\bconnectors\//)
+    expect(markdown).toContain('| Checkout | 2 | Billing Service v2 |')
+    expect(markdown).toContain('**Checkout**, nós `Charge`.')
+  })
+
   it('documenta uma request (cenário) só com ela', async () => {
     const { document, markdown } = await generate({
       kind: 'request',

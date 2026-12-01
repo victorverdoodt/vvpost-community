@@ -8,6 +8,7 @@ import { readConnectorSource } from '@vvpost/core/connectors/edit'
 import { buildRegistry } from '@vvpost/core/connectors/registry'
 import { extractSharedSchemas, resolveSchemaRefs } from '@vvpost/core/connectors/shared-schemas'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
+import { generateDocumentation } from '@vvpost/core/docs'
 import { prepareImport, prepareSources, previewImport, writeImport } from '../src/main/importers'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createMcpServer } from '../src/main/mcp/server'
@@ -424,6 +425,14 @@ describe('schemas compartilhados pelo MCP', () => {
     }
     return { isError: res.result.isError, data: JSON.parse(res.result.content[0]!.text) }
   }
+
+  it('a documentação cita o schema compartilhado pelo nome, sem o caminho do arquivo', async () => {
+    const dir = seeded()
+    const ws = await loadWorkspace(dir)
+    const { markdown } = await generateDocumentation(ws, { dir, flows: [], issues: [] }, { kind: 'project' }, { projectName: 'Loja' })
+    expect(markdown).toContain('Schema compartilhado `Pedido`, o mesmo em todos os endpoints que o citam.')
+    expect(markdown).not.toContain('schemas/Pedido.schema.json')
+  })
 
   it('o catálogo lista os schemas e diz qual o corpo cita; get_source traz o arquivo e a escrita muda todos os usos', async () => {
     const dir = seeded()

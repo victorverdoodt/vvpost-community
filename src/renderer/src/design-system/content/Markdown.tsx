@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
+import { isWorkspaceLink } from '@vvpost/core/docs/publish/blocks'
 import { splitFlowchart } from '@vvpost/core/docs/mermaid-split'
 import { markdownWithLines } from './markdown-lines'
 import { DIAGRAM_CACHE_LIMIT, LruCache, wrapTables } from './lazy-content'
@@ -201,6 +202,12 @@ export async function markdownToPrintHtml(source: string, mermaidInit = '%%{init
   }
   // No papel não dá para abrir um <details>: tudo sai aberto.
   for (const details of root.querySelectorAll('details')) details.open = true
+  // Link para um arquivo do workspace (decisoes/0001.md, flows/x.flow.vvpost.json) não abre no
+  // papel e expõe o caminho interno: fica só o texto. Links da web e âncoras do sumário seguem.
+  for (const a of root.querySelectorAll('a[href]')) {
+    if (!isWorkspaceLink(a.getAttribute('href') ?? '')) continue
+    a.replaceWith(...a.childNodes)
+  }
   // Ids nos títulos: os links do sumário funcionam no PDF.
   for (const [h, id] of headingAnchors(root)) h.id = id
   return root.innerHTML

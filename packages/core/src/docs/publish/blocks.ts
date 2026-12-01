@@ -4,12 +4,23 @@ import type { AlertKind, PublishBlock, PublishInline, PublishListItem } from './
 
 /** O que um link ou imagem do Markdown vira no pacote. */
 export interface BlockResolvers {
-  /** Link relativo: outra página do pacote, uma âncora desta página ou um link comum. */
-  link(href: string): { page: string; anchor?: string } | { anchor: string } | { href: string }
+  /**
+   * Link relativo: outra página do pacote, uma âncora desta página ou um link comum. null: um
+   * arquivo do workspace que não virou página; fica só o texto do link, sem o caminho interno.
+   */
+  link(href: string): { page: string; anchor?: string } | { anchor: string } | { href: string } | null
   /** Imagem: um anexo do pacote, uma URL externa ou nada (a imagem vira o texto alternativo). */
   image(src: string): { asset: string } | { url: string } | null
   /** Diagrama Mermaid: o id do anexo que terá a imagem. */
   diagram(source: string): string
+}
+
+/**
+ * Link relativo (sem esquema, sem # no começo): um arquivo do workspace (docs/guia.md,
+ * flows/x.flow.vvpost.json), não um endereço que o leitor do documento exportado consiga abrir.
+ */
+export function isWorkspaceLink(href: string): boolean {
+  return !!href.trim() && !href.startsWith('#') && !href.startsWith('//') && !/^[a-z][a-z0-9+.-]*:/i.test(href)
 }
 
 const ANCHOR = /\s*\{#([A-Za-z0-9_][A-Za-z0-9_.-]*)\}\s*$/
@@ -58,7 +69,8 @@ export function markdownToBlocks(markdown: string, resolvers: BlockResolvers): P
           const tk = t as Tokens.Link
           const children = inline(tk.tokens)
           const target = resolvers.link(tk.href)
-          if ('page' in target) out.push({ type: 'pageLink', page: target.page, ...(target.anchor && { anchor: target.anchor }), children })
+          if (!target) out.push(...children)
+          else if ('page' in target) out.push({ type: 'pageLink', page: target.page, ...(target.anchor && { anchor: target.anchor }), children })
           else if ('anchor' in target) out.push({ type: 'anchorLink', anchor: target.anchor, children })
           else out.push({ type: 'link', href: target.href, children })
           break

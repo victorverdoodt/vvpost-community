@@ -8,6 +8,7 @@ import {
   applyResult,
   blocksToText,
   buildPublishBundle,
+  isWorkspaceLink,
   loadPublishConfig,
   markdownToBlocks,
   pendingDiagrams,
@@ -94,6 +95,19 @@ describe('Markdown para a árvore neutra do "Enviar para…"', () => {
     const p = blocks[0] as Extract<PublishBlock, { type: 'paragraph' }>
     expect(p.children.map((c) => c.type)).toEqual(['text', 'pageLink', 'text', 'anchorLink', 'text', 'link', 'text'])
     expect(p.children[1]).toMatchObject({ page: 'file:docs/guia.md', anchor: 'passo' })
+  })
+
+  it('link para arquivo do workspace que não é página vira só o texto, sem o caminho interno', () => {
+    const blocks = markdownToBlocks('Veja [o fluxo de login](flows/login.flow.vvpost.json) e [fora](https://x.dev).', {
+      ...none,
+      link: (href) => (href.startsWith('https:') ? { href } : null)
+    })
+    const p = blocks[0] as Extract<PublishBlock, { type: 'paragraph' }>
+    expect(p.children.filter((c) => c.type === 'link')).toHaveLength(1)
+    expect(JSON.stringify(p)).not.toContain('flows/')
+    expect(JSON.stringify(p)).toContain('o fluxo de login')
+    expect(['flows/a.flow.vvpost.json', '../decisoes/0001.md', 'docs/guia.md#passo'].every(isWorkspaceLink)).toBe(true)
+    expect(['https://x.dev', 'mailto:a@b.c', '#topo', '//cdn.x/y', ''].some(isWorkspaceLink)).toBe(false)
   })
 })
 
