@@ -195,7 +195,7 @@
             <article class="card">
               <span class="tag">Client and protocols</span>
               <h3>You can only document what you can call</h3>
-              <p>REST, GraphQL with introspection, WebSocket, SSE, Socket.IO, SOAP from the WSDL and, via plugins, gRPC and Kafka. Each endpoint's Try it checks the documentation against the real API.</p>
+              <p>REST, GraphQL with introspection, WebSocket, SSE, Socket.IO, SOAP from the WSDL and, via plugins, gRPC and Kafka. Each endpoint's Try it checks the documentation against the real API, including a staging server with a self-signed certificate and an OAuth2 token that goes in another header or in the query.</p>
             </article>
             <article class="card">
               <span class="tag">Scenarios</span>
@@ -287,6 +287,14 @@
               <img src="img/historico.webp" srcset="img/historico.webp 1440w, img/historico@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost history: a scenario run open, with each request, the response and the Replay button." />
               <figcaption><b>History.</b> Every run of a request, flow or scenario, with secrets masked and a replay button.</figcaption>
             </figure>
+            <figure class="frame">
+              <img src="img/agente-execucao.webp" srcset="img/agente-execucao.webp 1440w, img/agente-execucao@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Flow Studio with the checkout flow the agent ran over MCP: every node passed, the bar says the run came from the agent and is in the History, and the agent box shows the execute_flow call." />
+              <figcaption><b>The agent's runs.</b> The checkout flow run by the agent over MCP lights up in Flow Studio and goes into the History with the <b>Agent</b> badge, like a run of yours.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/aprovacao-ia.webp" srcset="img/aprovacao-ia.webp 1440w, img/aprovacao-ia@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="The notice of a change made by the AI to the Payments Service, with View details open: the diff of the file before the AI and now, and the Approve button." />
+              <figcaption><b>Approving the AI's changes.</b> The agent pointed the connector at another host. Until you approve, it only builds the requests; the diff and <b>Approve</b> are in the notice itself.</figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -299,7 +307,7 @@
             <article class="card">
               <span class="tag">Concurrency</span>
               <h3>You and the agent in the same project</h3>
-              <p>Reads carry each file's version and writes check it. If you saved in the app while the agent was working, it gets <code>CONFLICT</code> with both versions instead of overwriting, and the app does the same the other way around.</p>
+              <p>Reads carry each file's version and writes check it. If you saved in the app while the agent was working, it gets <code>CONFLICT</code> with both versions instead of overwriting, and the app does the same the other way around. It moves between the workspace's projects on its own, the Shared area included, and the app follows.</p>
             </article>
             <article class="card">
               <span class="tag">Errors</span>
@@ -314,7 +322,7 @@
             <article class="card">
               <span class="tag">Visibility</span>
               <h3>You watch what it does</h3>
-              <p>A box in the app shows each call the agent makes and its answer as it happens, whether the client uses the app's server or started <code>vvpost-mcp</code> over stdio, and the status bar reads <code>MCP: Ativo (CLI)</code> while it is connected.</p>
+              <p>A box in the app shows each call the agent makes and its answer as it happens, whether the client uses the app's server or started <code>vvpost-mcp</code> over stdio, and the status bar reads <code>MCP: Ativo (CLI)</code> while it is connected. What it runs shows up in Flow Studio, in the Tests matrix and in the History, marked as the agent's.</p>
             </article>
           </div>
           <p class="fine">The contract makes the agent's work predictable and checkable. In a public benchmark, still small (five tasks, one project, one agent), cost and quality were even with and without VVPost, and with it the agent never saw the API key. The methodology, raw data and limits are in the core repository, in <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.md"><code>docs/benchmark-agentes.md</code></a>.</p>
@@ -340,7 +348,7 @@
             <article class="card">
               <span class="tag">Production</span>
               <h3>Production protected by default</h3>
-              <p>Production environments are protected with no setup: the agent only builds the plan, webhooks don't fire and the app confirms every send. Auth or destination changes made by the agent wait for your review.</p>
+              <p>Production environments are protected with no setup: the agent only builds the plan, webhooks don't fire and the app confirms every send. Auth or destination changes made by the agent wait for your review: a notice on any screen shows the diff and approves it in place.</p>
             </article>
             <article class="card">
               <span class="tag">Vault</span>

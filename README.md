@@ -414,7 +414,12 @@ request is a one-step flow shown in a simple view: **Simple | Canvas** switches 
 same document, `Ctrl+S` saves it as a flow, and the preceding steps (a login, a customer lookup) run
 in the background before each send. The body can be JSON, a form generated from the schema,
 form-data or binary, and the response has viewers, search, JSONPath/XPath filtering and cookies.
-[Request and flow](docs/quick-request.md#request-and-flow-the-same-document)
+A staging server with a self-signed or expired certificate is called with TLS verification off on
+that connector, endpoint, flow node or tab only, and the result says it wasn't verified; and the
+OAuth2 token goes where the API expects it: without `Bearer`, in another header or in the query.
+[Request and flow](docs/quick-request.md#request-and-flow-the-same-document) ·
+[Certificates](docs/quick-request.md#network-proxy-certificates-and-cookies) ·
+[Auth](docs/quick-request.md#connectors-in-quick-request-headless-auth-binding)
 
 ![The request sent in the Simple view, with the previous step running first, and the same document on the Canvas](docs/assets/gifs/en/requisicao-canvas.gif)
 
@@ -492,6 +497,13 @@ shows each call and its answer as they happen, whether the client talks to the a
 started `vvpost-mcp` over stdio, and the status bar reads **MCP: Ativo (CLI)** (Active) when an agent
 is connected that way. [Live agent activity](docs/mcp.md#live-agent-activity)
 
+What the agent runs also shows up where you would look for your own runs: the flow it runs lights up
+in Flow Studio, the scenarios fill the Tests matrix with a band saying the agent ran them, and each
+run goes into the History with an **Agent** badge and filter.
+[Agent runs in the app](docs/mcp.md#agent-runs-in-the-app)
+
+![Flow Studio with the checkout flow the agent ran over MCP: every node passed and the bar says the run came from the agent and is in the History](docs/assets/screenshots/en/agente-execucao.png)
+
 ### The docs change with the code
 
 The VVPost rule in the code repository's `CLAUDE.md` or `AGENTS.md` makes documentation part of
@@ -526,6 +538,14 @@ Every tool follows the same contract, so the agent can read and act without gues
   connector, and the document outline without pulling the whole thing into context.
 - **`find_references`.** Where a name appears in pages, diagrams, flows and connectors, so it can be
   deleted or renamed without leftovers. [Tools](docs/mcp.md#tools)
+- **Flows and connectors only through the tools.** The agent changes one node, one edge or a flow's
+  top fields (`upsertFlowNode`, `deleteFlowNode`, `setFlowEdges`, `patchFlow`) instead of rewriting
+  the JSON, so every change goes through validation and review. An edit made straight to the file is
+  flagged on the next call, with what `vvpost validate` rejects, and in the app.
+  [Editing the project](docs/mcp.md#editing-the-project)
+- **Every project in the workspace.** `list_projects { open }` moves the session to another
+  project, the Shared area included (`"/"`), and the app's project switcher follows.
+  [Tools](docs/mcp.md#tools)
 - **`export_docs`.** The agent produces the exports itself: the PDF with the template's cover, logo,
   colors and diagrams, the static site or the Markdown. [Project document](docs/documentation.md#from-ai-mcp)
 
@@ -556,8 +576,11 @@ its behalf.
   environments are protected with no configuration (the agent only builds the plan); there are
   per-minute and per-call request caps; `--allow-env`, `--allow-methods` and `--read-only` restrict
   the rest; and an auth or destination change made by the agent, or a code node it wrote, only runs
-  after your review. [Dispatch limits](docs/security-model.md#dispatch-limits) ·
-  [Protected environments](docs/security-model.md#protected-environments)
+  after your review. That review comes to you: a notice in the corner of the app, on any screen,
+  with **View details** (the file's diff since the last review) and **Approve** right there.
+  [Dispatch limits](docs/security-model.md#dispatch-limits) ·
+  [Protected environments](docs/security-model.md#protected-environments) ·
+  [Reviewing AI changes](docs/mcp.md#rules-for-ai-writes)
 - **Sensitive fields: per field, next to the secrets.** A field marked `x-sensitive` in the schema
   is hidden in any response: `"secret"` marks a credential the API returns under a name that doesn't
   look like one (`chave_acesso`, `code`), masked as `[REDACTED_SECRET]` like a vault secret; a
@@ -571,6 +594,8 @@ its behalf.
   (hashed, encrypted, reversed) isn't recognized; and a non-production environment with methods
   allowed accepts real writes. For an agent that should only read, use `--allow-methods GET,HEAD` or
   `--read-only`. [What isn't guaranteed](docs/security-model.md#what-isnt-guaranteed)
+
+![The agent pointed the payments connector at another host: the notice in the corner and View details with the diff, before and after the AI, and the Approve button](docs/assets/screenshots/en/aprovacao-ia.png)
 
 ## Your files, in your Git
 
