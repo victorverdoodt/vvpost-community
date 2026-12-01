@@ -4,7 +4,8 @@
 
 How to build the app installers, the CLI's npm package (`npx vvpost`) and the build with the
 Enterprise module, and what's still missing to publish each one. Nothing here publishes anything
-on its own: app stores, npm and GitHub Releases are manual steps for the maintainer.
+on its own: app stores and npm are manual steps for the maintainer, and a GitHub Release comes from
+pushing a `v*` tag.
 
 ## App installers
 
@@ -132,11 +133,17 @@ the variable, the build is Community, and `npm run check:installer` fails if a C
 
 ## Release workflow
 
-[`.github/workflows/release.yml`](../.github/workflows/release.yml) only runs when triggered by
-hand (Actions → Release → Run workflow). It builds the Windows, macOS and Linux installers, checks
-their size and keeps the files as workflow artifacts, and builds and tests the npm package. Nothing
-goes to GitHub Releases; npm is only published with `publish_npm` checked. The repository secrets
-and variables it uses are those in the signing table, plus `NPM_TOKEN`.
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) has two triggers:
+
+- **A `v*` tag** (`git tag v0.1.0-beta && git push origin v0.1.0-beta`): it builds the Windows and
+  Linux installers with the tag's version (`0.1.0-beta`, in the file names and in About), checks
+  their size and creates a GitHub Release with the files and `SHA256SUMS.txt`. A tag with a suffix
+  (`-beta`, `-rc.1`) is a pre-release. Without the signing secrets the installers are unsigned, and
+  the release notes say so (Windows SmartScreen: **More info** → **Run anyway**).
+- **By hand** (Actions → Release → Run workflow): Windows, macOS and Linux as workflow artifacts,
+  with no release, plus the npm package, only published with `publish_npm` checked.
+
+The repository secrets and variables it uses are those in the signing table, plus `NPM_TOKEN`.
 
 ## What the maintainer needs to provide
 

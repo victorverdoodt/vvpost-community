@@ -139,9 +139,15 @@ Also in this README: [What the documentation covers](#what-the-documentation-cov
 
 ## 5-minute demo
 
-Requirements: [Node.js](https://nodejs.org) 22.19 or newer and [Git](https://git-scm.com). The
-installers haven't been published yet, so VVPost runs from source
-([packaging](docs/packaging.md)).
+> [!WARNING]
+> **Beta.** The first installers (Windows and Linux) are on the
+> [Releases](https://github.com/victorverdoodt/vvpost-community/releases) page as a pre-release
+> (`v0.1.0-beta`). They are **not code-signed** yet: Windows SmartScreen shows "Windows protected
+> your PC", and you open it with **More info** → **Run anyway**. Expect rough edges; macOS isn't
+> there yet.
+
+To run from source instead, you need [Node.js](https://nodejs.org) 22.19 or newer and
+[Git](https://git-scm.com) ([packaging](docs/packaging.md)).
 
 ```bash
 git clone https://github.com/victorverdoodt/vvpost-community.git
