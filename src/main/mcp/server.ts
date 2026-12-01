@@ -41,7 +41,7 @@ const INSTRUCTIONS_DETAIL =
   'Conector que segue uma spec OpenAPI gerada pelo código (source): depois de regerar a spec, sync_openapi { apply: true } em vez de editar os endpoints. ' +
   'Com documentErrors na resposta, corrija as diretivas; com stalePdf, rode export_docs. Sem stalePdf, não exporte. ' +
   'Traduções: docs/pagina.<idioma>.md; grave com write_docs_page { file: <nativa>, lang }, e com staleTranslations na resposta atualize-as na mesma mudança. ' +
-  'Para chamar uma API do catálogo use execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides, select } }, não curl nem script: a auth sai do cofre. Antes do primeiro disparo, ou quando ele falhar sem motivo claro, check_readiness diz o que impede de rodar. ' +
+  'Para chamar uma API do catálogo use execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides, select } }, não curl nem script: a auth sai do cofre. Antes do primeiro disparo, ou quando ele falhar sem motivo claro, check_readiness { flowId } ou { connectorId, endpointId } diz o que impede aquele teste de rodar; o que falta em outros conectores não o impede. ' +
   'Sem o trecho do VVPost (<!-- vvpost:docs -->) no CLAUDE.md ou AGENTS.md do repositório, ofereça install_agent_rules { repo }. ' +
   'Credenciais: nunca peça nem escreva; use {{VAR}} de variável secreta. Vários projetos: list_projects e project nas ferramentas (com um só, não precisa). ' +
   'Documente pelo documento do projeto (save_docs_project, páginas em docs/ com {{> include}}); não crie arquivos .md soltos; guia em vvpost://docs/guia. ' +

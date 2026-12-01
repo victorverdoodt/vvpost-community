@@ -87,7 +87,8 @@ o VVPost a aplica sem que ela passe pela conversa.
 
 1. Ache o endpoint: \`get_api_catalog { view: "summary" }\` (ids de conectores, endpoints e ambientes).
 2. Antes do primeiro disparo, ou quando um disparo falhar sem motivo claro, \`check_readiness\` diz o que impede de rodar
-   (variável sem valor, ambiente sem URL, auth incompleta), por ambiente e de uma vez.
+   (variável sem valor, ambiente sem URL, auth incompleta), por ambiente e de uma vez. Para um teste, passe
+   \`{ connectorId, endpointId }\` ou \`{ flowId }\`: só o que ele usa conta, como quando a pessoa roda no app.
 3. Dispare com \`execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides, select } }\`.
    Use \`select\` para trazer só os campos da resposta que interessam.
 4. Cenário salvo: \`execute_flow\`.

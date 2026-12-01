@@ -649,6 +649,8 @@ const messages: Catalog = {
   'confira a variável do ambiente que monta a URL': 'check the environment variable that builds the URL',
   'o segredo {ref} não tem valor em "{env}"; nenhum conector o usa na auth, nos headers ou na baseUrl, mas um cenário ou fluxo pode usar': 'secret {ref} has no value in "{env}"; no connector uses it in auth, headers or baseUrl, but a scenario or flow might',
   'o segredo {ref} não tem valor; nenhum conector o usa na auth, nos headers ou na baseUrl, mas um cenário ou fluxo pode usar': 'secret {ref} has no value; no connector uses it in auth, headers or baseUrl, but a scenario or flow might',
+  'o segredo {ref} não tem valor em "{env}"; o teste usa': 'secret {ref} has no value in "{env}"; the test uses it',
+  'o segredo {ref} não tem valor; o teste usa': 'secret {ref} has no value; the test uses it',
   'vvpost secrets set {x1} {name}': 'vvpost secrets set {x1} {name}',
   '{origin} não responde: {x2} (usado por {used})': '{origin} isn\'t responding: {x2} (used by {used})',
   'suba a API local antes de rodar os cenários': 'start the local API before running the scenarios',

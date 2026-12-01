@@ -17,12 +17,21 @@ com o próximo passo. A ideia veio do `check_readiness` do Auto-Ontology da NVID
 | Onde | Como |
 | --- | --- |
 | Terminal e CI | `vvpost doctor` (`--env dev`, `--no-probe`, `--json -`). Sai com 0 quando está pronto e 2 com bloqueio. Os segredos do CI (`VVPOST_SECRET_*`, `--secrets`, `--var`) entram antes da conferência, como no `vvpost run`. |
-| Agente (MCP) | `check_readiness` (`environmentIds`, `probe`). As instruções do servidor pedem para chamar antes do primeiro `execute_dry_run` e quando um disparo falhar sem motivo claro. Fica no perfil `contrato` e no `tudo`. |
+| Agente (MCP) | `check_readiness` (`environmentIds`, `probe` e, para um teste só, `flowId` ou `connectorId`/`endpointId`). As instruções do servidor pedem para chamar antes do primeiro `execute_dry_run` e quando um disparo falhar sem motivo claro. Fica no perfil `contrato` e no `tudo`. |
+
+## Um teste só
+
+Com `flowId` (ou `connectorId` e `endpointId`), o `check_readiness` confere só o que aquele teste usa,
+a mesma regra do app quando a pessoa roda: os conectores dos nós do fluxo (com o `extends` aplicado) e
+as variáveis citadas nos nós e nos endpoints. Variável ou segredo que só outro conector ou endpoint usa
+não o bloqueia. Segredo sem valor que o teste cita é bloqueio; nome que o ambiente não declara pode vir de
+um caso ou de um nó anterior, então não é. Endpoint público (`requiresAuth: false`) vai sem a auth do
+conector, e as variáveis da auth não contam. O relatório traz `scope.connectors`.
 
 ## O que é conferido
 
 Para cada ambiente (ou "sem ambiente", quando o workspace não tem nenhum), olhando o que todo
-request de cada conector usa: `baseUrl`, `basePath`, headers e auth, com a herança aplicada.
+request de cada conector usa: `baseUrl`, `basePath`, headers, mTLS, os nomes citados nos scripts e a auth, com a herança aplicada (a mesma função do aviso do Quick Request no app).
 
 | Código | Nível | Quando |
 | --- | --- | --- |

@@ -17,12 +17,22 @@ catalog loads" from "something can actually run".
 | Where | How |
 | --- | --- |
 | Terminal and CI | `vvpost doctor` (`--env dev`, `--no-probe`, `--json -`). Exits with 0 when ready and 2 when something blocks. CI secrets (`VVPOST_SECRET_*`, `--secrets`, `--var`) are loaded before the check, as in `vvpost run`. |
-| Agent (MCP) | `check_readiness` (`environmentIds`, `probe`). The server instructions ask the agent to call it before the first `execute_dry_run` and whenever a dispatch fails for no clear reason. It's in the `contrato` and `tudo` profiles. |
+| Agent (MCP) | `check_readiness` (`environmentIds`, `probe`, and `flowId` or `connectorId`/`endpointId` for a single test). The server instructions ask the agent to call it before the first `execute_dry_run` and whenever a dispatch fails for no clear reason. It's in the `contrato` and `tudo` profiles. |
+
+## One test only
+
+With `flowId` (or `connectorId` and `endpointId`), `check_readiness` checks only what that test uses,
+the same rule the app follows when the person runs it: the connectors of the flow's nodes (with
+`extends` applied) and the variables cited by the nodes and endpoints. A variable or secret that only
+another connector or endpoint uses doesn't block it. A secret without a value that the test cites is a
+blocker; a name the environment doesn't declare may come from a case or an earlier node, so it isn't. A
+public endpoint (`requiresAuth: false`) goes without the connector's auth, so the auth's variables don't
+count. The report brings `scope.connectors`.
 
 ## What gets checked
 
 For each environment (or "no environment", when the workspace has none), looking at what every
-request of each connector uses: `baseUrl`, `basePath`, headers and auth, with inheritance applied.
+request of each connector uses: `baseUrl`, `basePath`, headers, mTLS, the names cited in its scripts and auth, with inheritance applied (the same function as the app's Quick Request warning).
 
 | Code | Level | When |
 | --- | --- | --- |
