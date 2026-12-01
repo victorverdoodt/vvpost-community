@@ -64,8 +64,8 @@ que muda o código, sem nunca ver uma credencial.
 ## Você escreve as especificações, o VVPost gera o resto
 
 O VVPost é um gerador no sentido clássico, sem IA: das especificações do projeto (endpoints,
-schemas, conectores, fluxos e páginas) ele monta a referência, os diagramas, o contexto C4, a
-sequência de cada fluxo e o PDF, num padrão só para o backend inteiro, do contrato de cada endpoint
+schemas, conectores, fluxos e páginas) ele monta a referência, os diagramas, o contexto C4 e a
+sequência de cada fluxo, exportados para PDF, site estático, Markdown ou o formato de um plugin, num padrão só para o backend inteiro, do contrato de cada endpoint
 à arquitetura de ponta a ponta. O que ele não faz é escrever essas especificações. Elas vêm de três
 lugares, misturados à vontade no mesmo projeto:
 
@@ -108,7 +108,7 @@ parte do backend não poderia ser documentada, conferida ou entregue a um agente
 | Peça | O que ela faz pela documentação |
 | --- | --- |
 | **Catálogo com herança** | É a referência das APIs: cada endpoint com schema, exemplos e a auth e os headers que realmente valem, herdados da base corporativa e com a origem de cada valor. |
-| **Páginas `.md`, modelos e diagramas** | Documentam o que não é endpoint: contexto e containers (C4), arc42, decisões (ADR), guias (Diátaxis) e diagramas Mermaid, com a mesma cara em todos os serviços. Saem em PDF. |
+| **Páginas `.md`, modelos e diagramas** | Documentam o que não é endpoint: contexto e containers (C4), arc42, decisões (ADR), guias (Diátaxis) e diagramas Mermaid, com a mesma cara em todos os serviços. Saem em PDF, site HTML estático, Markdown, MkDocs (plugin) ou o formato que um exportador de plugin trouxer. |
 | **Cliente de requisições** | Não dá para documentar um protocolo que você não consegue chamar. REST, GraphQL com introspecção, WebSocket, SSE e Socket.IO, gRPC e Kafka por plugin, SOAP pelo WSDL importado. O **Testar** de cada endpoint confere a documentação contra a API real. |
 | **Cenários de teste** | São os exemplos que se provam: o caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, no app e no CI. |
 | **Fluxos** | Documentam o caminho entre chamadas e serviços (login, cliente, cobrança) como algo que executa, e saem no documento como diagrama de sequência em vez de um desenho que envelhece. |
@@ -502,8 +502,8 @@ Cada ferramenta segue o mesmo contrato, para que o agente leia e aja sem adivinh
   linha por conector e o sumário do documento sem trazê-lo inteiro para o contexto.
 - **`find_references`.** Onde um nome aparece em páginas, diagramas, fluxos e conectores, para
   apagar ou renomear sem deixar sobras. [Ferramentas](docs/mcp.pt-BR.md#ferramentas)
-- **`export_docs`.** O PDF sai pelo próprio agente, com a capa, o logo, as cores e os diagramas
-  do modelo. [Documento do projeto](docs/documentation.pt-BR.md#pela-ia-mcp)
+- **`export_docs`.** As exportações saem pelo próprio agente: o PDF com a capa, o logo, as cores e
+  os diagramas do modelo, o site estático ou o Markdown. [Documento do projeto](docs/documentation.pt-BR.md#pela-ia-mcp)
 
 Num [benchmark público](docs/benchmark-agentes.pt-BR.md), o mesmo agente fez cinco tarefas de manutenção
 num projeto pequeno, com e sem o VVPost, seis rodadas de cada. A qualidade foi a mesma (30 de 30
