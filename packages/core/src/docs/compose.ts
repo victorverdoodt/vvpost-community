@@ -8,6 +8,7 @@ import { createSecretSanitizer } from '../sanitizer'
 import type { FlowCatalog } from '../types'
 import { DocsError, generateDocumentation, type GenerateDocsOptions } from './build'
 import { renderDocFragment, slugBase, type DocFragment } from './markdown'
+import { CELL_USAGE, codeSpans, INLINE_CELL, inlineCellText, lookupCell, parseCellRef } from './cell'
 import { DIAGRAM_ORIGIN } from './diagram-origin'
 import { docText, type DocText } from './output-text'
 import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
@@ -419,6 +420,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'endpoint', usage: '{{> endpoint <conector>/<endpoint>}}', description: 'Um endpoint com headers, corpo, cenários e fluxos' },
   { kind: 'request', usage: '{{> request <conector>/<endpoint>/<cenário>}}', description: 'Uma request (cenário) com overrides e asserções' },
   { kind: 'include', usage: '{{> include <arquivo.md>#<seção>}}', description: 'Trecho de outro Markdown do workspace (a seção pelo título ou {#id})' },
+  { kind: 'cell', usage: CELL_USAGE, description: 'O texto de uma linha de tabela pela chave (o id da mensagem, o código), também no meio da linha e dentro de outra tabela' },
   { kind: 'tokens', usage: '{{> tokens <grupo>}}', description: 'Tokens da marca de brand/*.tokens.json (todos ou só o grupo, ex.: color), com os valores por modo' },
   { kind: 'contrast', usage: '{{> contrast}}', description: 'Pares de contraste da marca em cada modo, com a razão WCAG e se passam' },
   { kind: 'codemap', usage: '{{> codemap <pasta>}}', description: 'Mapa do código: uma linha por área (cada pasta dentro da pasta do repositório) com os arquivos de código dela' },
@@ -523,11 +525,13 @@ export async function composeDocumentation(
         continue
       }
       const d = DIRECTIVE.exec(line)
-      if (!d) {
-        if (LOOSE_DIRECTIVE.test(line) && !/`[^`]*\{\{>/.test(line)) {
+      if (!d || d[1]!.toLowerCase() === 'cell') {
+        // {{> cell ...}} vale no meio da linha (numa célula de tabela); fora do código inline.
+        const filled = /\{\{>\s*cell\b/.test(line) ? await fillCells(line, file, i + 1) : line
+        if (LOOSE_DIRECTIVE.test(filled.replace(/(`+)[\s\S]*?\1/g, ''))) {
           problem(file, i + 1, 'warning', 'diretiva {{> ...}} precisa ficar sozinha na linha; o texto ficou como está', out, false)
         }
-        out.push(line)
+        out.push(filled)
         continue
       }
       const kind = d[1]!.toLowerCase()
@@ -594,6 +598,55 @@ export async function composeDocumentation(
   const problem = (file: string, line: number, severity: DocDiagnostic['severity'], message: string, out: string[], inline: boolean) => {
     diagnostics.push({ file, line, severity, message })
     if (inline) out.push('', `> ⚠️ **${escapeText(file)}:${line}** ${escapeText(message)}`, '')
+  }
+
+  /** Troca cada {{> cell ...}} da linha (fora do código inline) pelo texto da célula citada. */
+  const fillCells = async (line: string, file: string, lineNo: number): Promise<string> => {
+    const code = codeSpans(line)
+    let out = ''
+    let last = 0
+    for (const m of line.matchAll(INLINE_CELL)) {
+      const at = m.index ?? 0
+      if (code.some(([a, b]) => at >= a && at < b)) continue
+      let text: string
+      try {
+        text = inlineCellText(await cellValue(m[1] ?? '', file))
+      } catch (err) {
+        if (!(err instanceof DocsError)) throw err
+        diagnostics.push({ file, line: lineNo, severity: 'error', message: err.message })
+        text = inlineCellText(`⚠️ ${escapeText(err.message)}`)
+      }
+      out += line.slice(last, at) + text
+      last = at + m[0].length
+    }
+    return out + line.slice(last)
+  }
+
+  const cellValue = async (arg: string, from: string): Promise<string> => {
+    const ref = parseCellRef(arg)
+    if (typeof ref === 'string') throw new DocsError(ref)
+    const path = ref.file || from
+    const rel = path.startsWith('./') || path.startsWith('../') ? normalizeRel(`${from.split('/').slice(0, -1).join('/')}/${path}`) : normalizeRel(path)
+    if (rel.startsWith('../') || rel === '..') throw new DocsError(`"${path}" fica fora do workspace`)
+    const read = async () => {
+      try {
+        return await readLocalized(rel)
+      } catch (err) {
+        throw new DocsError(`não deu para ler "${rel}": ${(err as Error).message}`)
+      }
+    }
+    let text = rel === sourceFile ? source : await read()
+    let body = ref.section ? sectionOf(text, ref.section) : { text, start: 0 }
+    // A prévia de uma diretiva só (o hover do editor) monta sem o resto da página: vale o arquivo gravado.
+    if (body === null && rel === sourceFile) {
+      text = await read().catch(() => '')
+      body = sectionOf(text, ref.section)
+    }
+    if (body === null) throw new DocsError(`seção "${ref.section}" não existe em "${rel}"`)
+    if (rel !== sourceFile) includes.add(rel)
+    const found = lookupCell(body.text, ref.key, ref.column)
+    if ('error' in found) throw new DocsError(`cell ${ref.file}${ref.section ? `#${ref.section}` : ''} ${ref.key}: ${found.error}`)
+    return found.value
   }
 
   const include = async (arg: string, from: string, stack: string[]) => {

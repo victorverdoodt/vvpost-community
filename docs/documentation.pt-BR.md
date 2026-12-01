@@ -43,6 +43,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> endpoint <conector>/<endpoint>}}` | Um endpoint. |
 | `{{> request <conector>/<endpoint>/<cenário>}}` | Uma request (cenário). |
 | `{{> include <arquivo.md>#<seção>}}` | Outro Markdown do workspace, inteiro ou uma seção (pelo título ou `{#id}`). Inclusões aninham até 8 níveis; ciclos viram erro. |
+| `{{> cell <arquivo.md>#<seção> <chave> [coluna]}}` | O texto de uma linha de tabela pela chave, no meio da linha e dentro de outra tabela (veja [Referência a uma célula](#referência-a-uma-célula)). |
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
 | `{{> tokens <grupo>}}` | Os tokens da [marca](brand.pt-BR.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
@@ -50,6 +51,26 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 
 Os títulos do trecho entram um nível abaixo do título em que a diretiva está. Uma diretiva com
 erro aparece no documento como aviso com arquivo e linha, e o editor lista os diagnósticos.
+
+### Referência a uma célula
+
+Para citar, numa tabela de cenários, o texto de uma mensagem que mora noutra tabela (a de erros,
+a mesma que as [dicas](tests.pt-BR.md) usam), sem copiar o texto:
+
+```markdown
+| Cenário | Id | Retorno |
+| --- | --- | --- |
+| Valor acima do teto | 1042 | {{> cell docs/mensagens.md#erros 1042}} |
+```
+
+A linha é a que tem uma célula igual à chave, ou começando por ela e um separador
+(`1042 - Saldo insuficiente`); o texto é o da coluna logo depois da chave, ou o da coluna pedida
+pelo cabeçalho no fim (`{{> cell docs/mensagens.md#erros 1042 Quando}}`). Chave com espaço vai
+entre aspas. `#seção` sozinho busca na própria página. Diferente das outras diretivas, o `cell`
+vale no meio da linha; dentro de código inline fica como está. A prévia, o PDF e o site mostram o
+texto de agora: mudou a tabela de origem, a prévia remonta sozinha. Chave, coluna ou seção que
+não existe vira erro com a linha e um aviso dentro da própria célula. No editor, a dica do mouse
+mostra o texto e o `Ctrl+clique` abre a tabela de origem.
 
 ## No app
 

@@ -43,6 +43,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> endpoint <connector>/<endpoint>}}` | An endpoint. |
 | `{{> request <connector>/<endpoint>/<scenario>}}` | A request (scenario). |
 | `{{> include <file.md>#<section>}}` | Another Markdown file in the workspace, whole or one section (by heading or `{#id}`). Includes nest up to 8 levels; cycles are errors. |
+| `{{> cell <file.md>#<section> <key> [column]}}` | The text of a table row by its key, mid-line and inside another table (see [Referencing a cell](#referencing-a-cell)). |
 | `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |
 | `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
 | `{{> tokens <group>}}` | The [brand](brand.md) tokens (all of them, or just a group such as `color`), with the value in each mode and the description. |
@@ -51,6 +52,26 @@ A line on its own, outside a code block, becomes an excerpt:
 The excerpt's headings come in one level below the heading the directive sits under. A directive
 with an error shows up in the document as a warning with file and line, and the editor lists the
 diagnostics.
+
+### Referencing a cell
+
+To cite, in a scenario table, the text of a message that lives in another table (the error table,
+the same one [hints](tests.md) use) without copying it:
+
+```markdown
+| Scenario | Id | Response |
+| --- | --- | --- |
+| Value above the cap | 1042 | {{> cell docs/messages.md#errors 1042}} |
+```
+
+The row is the one with a cell equal to the key, or starting with it and a separator
+(`1042 - Insufficient balance`); the text is the column right after the key, or the column named
+at the end (`{{> cell docs/messages.md#errors 1042 When}}`). Quote keys with spaces. `#section`
+alone looks in the same page. Unlike the other directives, `cell` works mid-line; inside inline
+code it is left as is. Preview, PDF and site show the current text: when the source table
+changes, the preview rebuilds. A missing key, column or section is an error with the line and a
+warning inside the cell itself. In the editor, hovering shows the text and `Ctrl+click` opens the
+source table.
 
 ## In the app
 

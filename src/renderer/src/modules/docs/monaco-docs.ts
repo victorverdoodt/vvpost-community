@@ -2,7 +2,7 @@
 import { monaco } from './monaco-core'
 import { directiveCompletions, type DirectiveContext } from './directives'
 import { formatMarkdown, type MarkdownAction } from './markdown-format'
-import { directiveAt, directiveTarget, targetLabel, type DirectiveSpan, type DocTarget } from './references'
+import { directiveAt, directiveAtColumn, directivesIn, directiveTarget, targetLabel, type DirectiveSpan, type DocTarget } from './references'
 import { inlinePreviewZones } from './monaco-inline'
 import type { InlinePreview } from './source-sync'
 import { t } from '../../i18n'
@@ -37,14 +37,15 @@ monaco.languages.registerLinkProvider('markdown', {
     let fence = false
     model.getLinesContent().forEach((line, i) => {
       if (/^\s{0,3}(`{3,}|~{3,})/.test(line)) fence = !fence
-      const span = !fence && line.includes('{{>') ? directiveAt(line) : null
-      const target = span && directiveTarget(span, ctx)
-      if (!span || !target) return
-      links.push({
-        range: new monaco.Range(i + 1, span.startColumn, i + 1, span.endColumn),
-        url: monaco.Uri.from({ scheme: SCHEME, path: '/ref', query: JSON.stringify(target) }),
-        tooltip: t('Abrir {x1} (Ctrl+clique)', { x1: targetLabel(target, ctx) })
-      })
+      for (const span of !fence && line.includes('{{>') ? directivesIn(line) : []) {
+        const target = directiveTarget(span, ctx)
+        if (!target) continue
+        links.push({
+          range: new monaco.Range(i + 1, span.startColumn, i + 1, span.endColumn),
+          url: monaco.Uri.from({ scheme: SCHEME, path: '/ref', query: JSON.stringify(target) }),
+          tooltip: t('Abrir {x1} (Ctrl+clique)', { x1: targetLabel(target, ctx) })
+        })
+      }
     })
     return { links }
   }
@@ -66,7 +67,7 @@ const previews = new WeakMap<monaco.editor.ITextModel, Map<string, { at: number;
 monaco.languages.registerHoverProvider('markdown', {
   async provideHover(model, position) {
     const refs = references.get(model)
-    const span = refs ? directiveAt(model.getLineContent(position.lineNumber)) : null
+    const span = refs ? directiveAtColumn(model.getLineContent(position.lineNumber), position.column) : null
     if (!refs || !span || position.column < span.startColumn || position.column > span.endColumn) return null
     let cache = previews.get(model)
     if (!cache) previews.set(model, (cache = new Map()))

@@ -1390,7 +1390,7 @@ const getDocsProject: McpTool = {
   name: 'get_docs_project',
   title: 'Ler o documento do projeto',
   description:
-    'O documento do projeto: o modelo vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}} (summary, map, connector <id>, endpoint <c>/<e>, include <arquivo.md>#<seção>...), as páginas em docs/ com seções e versão, as imagens, os modelos (builtin:c4, arc42, diataxis, adr e os do projeto) e os diagnósticos por linha. Sem documento, source vem null e starter traz um começo.',
+    'O documento do projeto: o modelo vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}} (summary, map, connector <id>, endpoint <c>/<e>, include <arquivo.md>#<seção>, cell <arquivo.md>#<seção> <chave> no meio da linha...), as páginas em docs/ com seções e versão, as imagens, os modelos (builtin:c4, arc42, diataxis, adr e os do projeto) e os diagnósticos por linha. Sem documento, source vem null e starter traz um começo.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,

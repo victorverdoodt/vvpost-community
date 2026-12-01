@@ -36,6 +36,28 @@ export function directiveAt(line: string): DirectiveSpan | null {
   return { kind: m[3]!, arg: (m[4] ?? '').trim(), text: m[2]!, startColumn: start, endColumn: start + m[2]!.length }
 }
 
+// {{> cell ...}} vale também no meio da linha (numa célula de tabela), fora do código inline.
+const INLINE_CELL = /\{\{>\s*cell(?:\s+([^}]*?))?\s*\}\}/g
+
+/** As diretivas da linha: a que ocupa a linha toda ou cada {{> cell ...}} no meio dela. */
+export function directivesIn(line: string): DirectiveSpan[] {
+  const whole = directiveAt(line)
+  if (whole && whole.kind !== 'cell') return [whole]
+  const code = [...line.matchAll(/(`+)[\s\S]*?\1/g)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length] as const)
+  const out: DirectiveSpan[] = []
+  for (const m of line.matchAll(INLINE_CELL)) {
+    const at = m.index ?? 0
+    if (code.some(([a, b]) => at >= a && at < b)) continue
+    out.push({ kind: 'cell', arg: (m[1] ?? '').trim(), text: m[0], startColumn: at + 1, endColumn: at + 1 + m[0].length })
+  }
+  return out
+}
+
+/** A diretiva sob a coluna (de 1, como no Monaco). */
+export function directiveAtColumn(line: string, column: number): DirectiveSpan | null {
+  return directivesIn(line).find((d) => column >= d.startColumn && column <= d.endColumn) ?? null
+}
+
 /**
  * O arquivo de onde vem o trecho de uma diretiva, para o Ctrl+clique abrir e editar: o Markdown
  * do include (na seção), o conector (ou o Markdown do fluxo-base que o define), o endpoint, o
@@ -66,6 +88,15 @@ export function directiveTarget(d: Pick<DirectiveSpan, 'kind' | 'arg'>, ctx: Tar
         : null
     case 'diagram':
       return d.arg ? { kind: 'diagram', file: d.arg } : null
+    case 'cell': {
+      // A tabela de onde vem o texto; "#seção" sozinho é a página aberta (sem arquivo para abrir).
+      const ref = d.arg.split(/\s+/)[0] ?? ''
+      const hash = ref.indexOf('#')
+      const file = hash < 0 ? ref : ref.slice(0, hash)
+      if (!file || !/\.md$/i.test(file)) return null
+      const section = hash < 0 ? '' : ref.slice(hash + 1)
+      return section ? { kind: 'markdown', file, section } : { kind: 'markdown', file }
+    }
     default:
       return null
   }
