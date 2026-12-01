@@ -3,7 +3,7 @@ import type { CatalogConnector, ConnectorCatalog, HttpMethod } from '../types'
 import { joinPath, resolveConnector } from './resolve'
 import { isProtectedEnvironment } from '../policy/protected'
 import { environmentValues, type LoadedWorkspace } from './workspace'
-import { namesInScripts, referencedVariables } from './references'
+import { connectorVariables } from './used-variables'
 import { t } from '../i18n'
 
 /** O que o renderer vê do workspace: modelos com {{VAR}}, nunca valores de segredo. */
@@ -77,9 +77,7 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
 
 /** O que o conector usa do ambiente, para o Quick Request avisar só dos segredos que a requisição precisa. */
 function usedVariables(c: ReturnType<typeof resolveConnector>, names: ReadonlySet<string>): Pick<CatalogConnector, 'variables' | 'authVariables'> {
-  const variables = referencedVariables([c.baseUrl ?? '', c.basePath, c.headers, c.tls?.config ?? {}])
-  namesInScripts(c.scripts.flatMap((s) => [s.pre, s.post]), names, variables)
-  const auth = c.auth ? referencedVariables(c.auth.config) : new Set<string>()
+  const { variables, auth } = connectorVariables(c, names)
   return {
     ...(variables.size && { variables: [...variables].sort() }),
     ...(auth.size && { authVariables: [...auth].sort() })

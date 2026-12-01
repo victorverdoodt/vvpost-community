@@ -3,7 +3,8 @@ import { resolveUrl } from './connectors/auth'
 import { resolveConnector, type ResolvedConnector } from './connectors/resolve'
 import { environmentValues, type LoadedWorkspace } from './connectors/workspace'
 import { proxyFor, type ProxyConfig } from './http/proxy'
-import { referencedVariables } from './connectors/references'
+import { namesInScripts, referencedVariables } from './connectors/references'
+import { connectorVariables } from './connectors/used-variables'
 import { t } from './i18n'
 
 /**
@@ -55,6 +56,22 @@ export interface ReadinessReport {
   workspace: ReadinessFinding[]
   /** O que esta verificação não confere, para ninguém ler "pronto" como mais do que é. */
   unverified: string[]
+  /** Com `only`: os conectores conferidos (o resto do workspace ficou de fora). */
+  scope?: { connectors: string[] }
+}
+
+/**
+ * Só o que um teste usa (um fluxo, um endpoint): os conectores dele e as variáveis que ele cita.
+ * Variável ou segredo que só outro conector ou endpoint usa não bloqueia este teste.
+ */
+export interface ReadinessScope {
+  connectors: readonly string[]
+  /** Nós, endpoints e cenários do teste, como escritos: os {{VAR}} deles também contam. */
+  references?: unknown
+  /** Nomes que o próprio teste define (vars dos casos): não vêm do ambiente. */
+  defined?: Iterable<string>
+  /** Conectores que o teste chama sem a auth (endpoint público): o que só a auth usa não conta. */
+  anonymous?: readonly string[]
 }
 
 export interface ReadinessOptions {
@@ -63,6 +80,8 @@ export interface ReadinessOptions {
   /** Abre a conexão TCP com cada origem (baseUrl e URL do token ou do login). Padrão: true. */
   probe?: boolean
   probeTimeoutMs?: number
+  /** Só o que este teste usa; padrão: o workspace inteiro. */
+  only?: ReadinessScope
   /** Proxy do cliente HTTP: origem que passa por ele fica como não verificada. */
   proxy?: ProxyConfig
   /** Troca a sondagem (testes). */
@@ -132,8 +151,10 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
     message: `${i.file}: ${i.message}`,
     hint: t('o arquivo ficou de fora do catálogo; vvpost validate mostra o problema')
   }))
+  const only = options.only
+  const scopeIds = only ? [...new Set(only.connectors)].sort() : undefined
   const resolved: ResolvedConnector[] = []
-  for (const id of [...ws.connectors.keys()].sort()) {
+  for (const id of scopeIds ?? [...ws.connectors.keys()].sort()) {
     try {
       resolved.push(resolveConnector(id, ws.connectors))
     } catch (err) {
@@ -144,6 +165,13 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
     workspace.push({ code: 'empty-catalog', severity: 'blocker', message: t('o projeto não tem conectores: não há o que rodar'), hint: t('importe a spec (import_openapi) ou crie um conector') })
   }
 
+  // Variáveis que o teste cita fora do conector (path, body, nós). Nome que o ambiente não declara
+  // pode vir de um caso ou de um nó anterior: só o segredo declarado e sem valor é certeza de falha.
+  const defined = new Set(only?.defined ?? [])
+  const testRefs = only?.references === undefined ? new Set<string>() : referencedVariables(only.references)
+  const testText = only?.references === undefined ? '' : JSON.stringify(only.references)
+
+  const envNames = new Set([...ws.environments.values()].flatMap((e) => Object.keys(e.variables)))
   const envIds = options.environmentIds?.length ? [...options.environmentIds] : ws.environments.size ? [...ws.environments.keys()] : ['']
   const probe = options.probe !== false
   const timeoutMs = options.probeTimeoutMs ?? DEFAULT_TIMEOUT_MS
@@ -185,8 +213,10 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
     const urls = new Map<string, { url: URL; connectors: string[] }>()
     const reportedSecret = new Set<string>()
     for (const connector of resolved) {
-      // O que todo request do conector usa: baseUrl, headers e auth. Variável de endpoint ou cenário depende do teste.
-      const refs = referencedVariables([connector.baseUrl ?? '', connector.basePath, connector.headers, connector.auth?.config ?? {}])
+      // O que todo request do conector usa (a mesma regra do aviso do Quick Request): baseUrl, headers,
+      // mTLS, scripts e auth. Variável de endpoint ou cenário depende do teste.
+      const used = connectorVariables(connector, envNames)
+      const refs = only?.anonymous?.includes(connector.id) ? used.variables : new Set([...used.variables, ...used.auth])
       for (const name of refs) {
         if (values.has(name)) continue
         if (missingSecrets.has(name)) {
@@ -238,8 +268,23 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
         urls.set(url.origin, entry)
       }
     }
+    for (const name of testRefs) {
+      if (defined.has(name) || values.has(name) || !missingSecrets.has(name) || reportedSecret.has(name)) continue
+      reportedSecret.add(name)
+      findings.push({
+        code: 'missing-secret',
+        severity: 'blocker',
+        variable: name,
+        message: envId
+          ? t('o segredo {ref} não tem valor em "{env}"; o teste usa', { ref: `{{${name}}}`, env: envId })
+          : t('o segredo {ref} não tem valor; o teste usa', { ref: `{{${name}}}` }),
+        hint: t('vvpost secrets set {x1} {name}, ou VVPOST_SECRET_{name3} no CI (o valor nunca passa pela IA)', { x1: envId || t('<ambiente>'), name, name3: name })
+      })
+    }
     for (const name of missingSecrets) {
       if (reportedSecret.has(name)) continue
+      // Com escopo, o segredo que o teste nem cita pelo nome (num script) é de outro teste: fica de fora.
+      if (only && (defined.has(name) || !namesInScripts([testText], [name]).size)) continue
       findings.push({
         code: 'missing-secret',
         severity: 'warning',
@@ -280,5 +325,5 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
   ]
   if (environments.some((e) => e.probes?.some((p) => p.ok === null))) unverified.push(t('as origens que passam pelo proxy'))
   const ready = !workspace.some((f) => f.severity === 'blocker') && environments.every((e) => e.canExecute)
-  return { ready, connectors: ws.connectors.size, environments, workspace, unverified }
+  return { ready, connectors: ws.connectors.size, environments, workspace, unverified, ...(scopeIds && { scope: { connectors: scopeIds } }) }
 }

@@ -18,6 +18,7 @@ import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
 import { evaluateAssertion, toSubject } from '@vvpost/core/scenarios/assert'
 import { loadHintDocs, matchHints, type HintSubject } from '@vvpost/core/hints'
 import { buildScenarioRequest } from '@vvpost/core/scenarios/request'
+import { sendWithScripts } from '@vvpost/core/flows/scripted-send'
 import { accessCheckScenario } from '@vvpost/core/scenarios/access'
 import { runScenarios } from '@vvpost/core/scenarios/run'
 import { flowReviewKey, markUnreviewedFlows, readReviewMarks } from '../project/review'
@@ -817,20 +818,21 @@ async function runAdhoc(
     if (err instanceof ConfigError) return { environmentId, outcome: 'error', error: { code: 'CONFIG_ERROR', message: err.message } }
     throw err
   }
-  const result = await sendHeadless(
-    {
-      id: `mcp:${crypto.randomUUID()}`,
-      method: built.method,
-      url: built.url,
-      headers: built.headers,
-      ...(built.body !== undefined && { body: built.body }),
-      ...(built.payload && { payload: built.payload }),
-      connectorId,
-      ...(environmentId && { environmentId })
-    },
-    { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: ctx.guard }) },
-    built.options
-  )
+  const input = {
+    id: `mcp:${crypto.randomUUID()}`,
+    method: built.method,
+    url: built.url,
+    headers: built.headers,
+    ...(built.body !== undefined && { body: built.body }),
+    ...(built.payload && { payload: built.payload }),
+    connectorId,
+    endpointId: endpoint.id,
+    ...(environmentId && { environmentId })
+  }
+  const headless = { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: ctx.guard }) }
+  // Com scripts do endpoint ou do conector, a requisição passa por eles, como no app e nos cenários:
+  // mandar sem o pre (que pode montar a auth ou assinar) daria uma resposta que o app não daria.
+  const result = (await sendWithScripts(input, headless, built.options)) ?? (await sendHeadless(input, headless, built.options))
   const request = { method: built.method, url: ctx.pii.text(built.url) }
   if (!result.ok) {
     return {

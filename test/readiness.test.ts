@@ -132,6 +132,104 @@ describe('motor de prontidão', () => {
   })
 })
 
+describe('prontidão de um teste só (o que o app exige para rodar)', () => {
+  // O app roda o fluxo e só falha pela variável que ele usa; a prontidão com escopo segue a mesma regra.
+  const extras = () => {
+    put('connectors/crm.connector.vvpost.json', {
+      id: 'crm',
+      name: 'CRM',
+      version: '1.0.0',
+      config: { baseUrl: '{{CRM_URL}}', auth: { type: 'bearer', token: '{{CRM_KEY}}' } },
+      endpoints: [{ id: 'contatos', name: 'Contatos', method: 'GET', path: '/contatos' }]
+    })
+    put('environments/dev.env.json', {
+      id: 'dev',
+      name: 'DEV',
+      variables: {
+        BASE_URL: { type: 'string', value: open },
+        TENANT: { type: 'string', value: 't1' },
+        API_TOKEN: { type: 'string', value: 'publico-de-teste' },
+        CRM_KEY: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true },
+        BODY_KEY: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true }
+      }
+    })
+    put('flows/eco.flow.vvpost.json', {
+      id: 'flow.eco',
+      name: 'Eco',
+      nodes: [{ id: 'a', name: 'Eco', type: 'request', request: { connector: 'billing', endpoint: 'echo', body: { tenant: '{{TENANT}}' } } }],
+      edges: []
+    })
+    put('flows/segredo.flow.vvpost.json', {
+      id: 'flow.segredo',
+      name: 'Segredo no corpo',
+      nodes: [{ id: 'a', name: 'Eco', type: 'request', request: { connector: 'billing', endpoint: 'echo', body: { key: '{{BODY_KEY}}' } } }],
+      edges: []
+    })
+  }
+  const http = createHttpDispatcher()
+  afterAll(() => http.close())
+  const readiness = async (args: Record<string, unknown>) => {
+    const server = createMcpServer({ workspaceDir: workspace, http, auth: createAuthEngine() })
+    const res = (await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'check_readiness', arguments: { probe: false, environmentIds: ['dev'], ...args } } })) as JsonRpcResponse
+    const result = res.result as { isError: boolean; content: { text: string }[] }
+    return { isError: result.isError, text: result.content[0]!.text }
+  }
+  const findings = (text: string) =>
+    (JSON.parse(text) as { environments: { findings: { code: string; severity: string; variable?: string }[] }[] }).environments[0]!.findings.map(
+      (f) => `${f.severity}:${f.code}:${f.variable ?? ''}`
+    )
+
+  it('variável e segredo de outro conector não bloqueiam o fluxo que não os usa', async () => {
+    extras()
+    const ws = await loaded()
+    // O workspace inteiro tem bloqueio (o CRM), mas o fluxo do billing roda.
+    const all = await checkReadiness(ws, { environmentIds: ['dev'], probe: false })
+    expect(all.environments[0]!.canExecute).toBe(false)
+    expect(all.environments[0]!.findings.map((f) => f.variable)).toEqual(expect.arrayContaining(['CRM_URL', 'CRM_KEY']))
+
+    const eco = await readiness({ flowId: 'flow.eco' })
+    expect(eco.isError).toBe(false)
+    const report = JSON.parse(eco.text) as { ready: boolean; scope: { connectors: string[] }; environments: { agentCanExecute: boolean }[]; hint: string }
+    expect(report.ready).toBe(true)
+    expect(report.scope).toEqual({ connectors: ['billing'] })
+    expect(report.environments[0]!.agentCanExecute).toBe(true)
+    expect(report.hint).toContain('execute_flow')
+    expect(findings(eco.text)).toEqual([])
+
+    // O mesmo vale para um endpoint só.
+    expect(findings((await readiness({ connectorId: 'billing', endpointId: 'echo' })).text)).toEqual([])
+    expect(findings((await readiness({ connectorId: 'crm' })).text)).toEqual(expect.arrayContaining(['blocker:undefined-variable:CRM_URL', 'blocker:missing-secret:CRM_KEY']))
+  })
+
+  it('segredo sem valor que o próprio fluxo cita bloqueia, como bloquearia ao rodar', async () => {
+    extras()
+    expect(findings((await readiness({ flowId: 'flow.segredo' })).text)).toEqual(['blocker:missing-secret:BODY_KEY'])
+  })
+
+  it('endpoint público não precisa do segredo da auth, como no Quick Request e no vvpost run', async () => {
+    extras()
+    put('connectors/aberto.connector.vvpost.json', {
+      id: 'aberto',
+      name: 'Aberto',
+      version: '1.0.0',
+      config: { baseUrl: '{{BASE_URL}}', auth: { type: 'bearer', token: '{{CRM_KEY}}' } },
+      endpoints: [
+        { id: 'publico', name: 'Público', method: 'GET', path: '/saude', requiresAuth: false },
+        { id: 'privado', name: 'Privado', method: 'GET', path: '/conta' }
+      ]
+    })
+    expect(findings((await readiness({ connectorId: 'aberto', endpointId: 'publico' })).text)).toEqual([])
+    expect(findings((await readiness({ connectorId: 'aberto', endpointId: 'privado' })).text)).toEqual(['blocker:missing-secret:CRM_KEY'])
+  })
+
+  it('fluxo, conector ou endpoint inexistente é erro com a lista', async () => {
+    extras()
+    expect((await readiness({ flowId: 'nao-existe' })).text).toContain('flow.eco')
+    expect((await readiness({ connectorId: 'nao-existe' })).text).toContain('billing')
+    expect((await readiness({ endpointId: 'echo' })).isError).toBe(true)
+  })
+})
+
 describe('check_readiness no MCP', () => {
   const http = createHttpDispatcher()
   afterAll(() => http.close())

@@ -691,6 +691,29 @@ describe('execute_dry_run sem vazar segredos', () => {
   })
 })
 
+describe('execute_dry_run com scripts do endpoint', () => {
+  // A requisição avulsa da IA passa pelos scripts como o app e os cenários; antes saía sem eles.
+  beforeAll(() =>
+    write('connectors/scripted.connector.vvpost.json', {
+      id: 'scripted',
+      name: 'Com script',
+      version: '1.0.0',
+      config: { baseUrl: '{{BASE_URL}}' },
+      endpoints: echoEndpoints.map((e: { id: string }) => (e.id === 'echo' ? { ...e, scripts: { pre: "vv.request.headers['X-Assinatura'] = 'ok'" } } : e))
+    })
+  )
+
+  it('request e cenário do mesmo endpoint passam pelo mesmo caminho', async () => {
+    const adhoc = await call('execute_dry_run', { connectorId: 'scripted', environmentIds: ['dev'], request: { endpointId: 'echo', select: ['headers.x-assinatura'] } })
+    const scenarios = await call('execute_dry_run', { connectorId: 'scripted', environmentIds: ['dev'], endpointId: 'echo' })
+    // O MCP não carrega plugins (o runner de scripts é um): os dois caminhos recusam igual, em vez de a
+    // requisição avulsa sair sem o header que o pre monta.
+    expect(adhoc.data.results[0]).toMatchObject({ outcome: 'error', error: { code: 'SCRIPT_ERROR' } })
+    expect(scenarios.data.results[0]).toMatchObject({ outcome: 'error', error: { code: 'SCRIPT_ERROR' } })
+    expect(adhoc.data.results[0].error.message).toBe(scenarios.data.results[0].error.message)
+  })
+})
+
 describe('execute_flow', () => {
   const flow = {
     id: 'flow.cobranca',
