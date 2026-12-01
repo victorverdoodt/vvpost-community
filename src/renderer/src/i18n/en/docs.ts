@@ -283,7 +283,10 @@ const messages: Catalog = {
   '{file}, na seção {section}': '{file}, in section {section}',
   'o conector {x1}': 'connector {x1}',
   'o endpoint {x1}': 'endpoint {x1}',
-  'o cenário {connectorId}/{endpointId}/{scenarioId}': 'scenario {connectorId}/{endpointId}/{scenarioId}'
+  'o cenário {connectorId}/{endpointId}/{scenarioId}': 'scenario {connectorId}/{endpointId}/{scenarioId}',
+  'Idioma da documentação: as páginas sem tradução entram no idioma original': 'Documentation language: pages without a translation come in the original language',
+  'Idioma da documentação': 'Documentation language',
+  '{n} página sem tradução': { one: '{n} page not translated', other: '{n} pages not translated' }
 }
 
 export default messages

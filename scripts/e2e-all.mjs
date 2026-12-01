@@ -32,6 +32,7 @@ const SCRIPTS = [
   'e2e-docs-publish.mjs',
   'e2e-docs-publish-plugin.mjs',
   'e2e-docs-export.mjs',
+  'e2e-docs-languages.mjs',
   'e2e-diagram-editor.mjs',
   'e2e-diagram-visual.mjs',
   'e2e-flows.mjs',

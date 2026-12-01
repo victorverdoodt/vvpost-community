@@ -10,6 +10,8 @@ import { resolveConnector } from '../connectors/resolve'
 import { SENSITIVE_HEADERS } from '../secrets'
 import { loadBrand } from '../brand/load'
 import { agentFilesCodeMapDrift, codeMapDrift, repoRoot } from '../docs/codemap'
+import { parseTranslation } from '../docs/languages'
+import { isStaleTranslation } from '../docs/translation-mark'
 import { loadHintDocs } from '../hints'
 import { formatTokenValue, type BrandItem } from '../brand/tokens'
 import type { LintDocument, LintLocation } from './engine'
@@ -106,7 +108,8 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...architectureDrift(diagrams, catalog),
     ...docs.flatMap((p) => staleReferences(p.file, p.text, catalog)),
     ...codeMaps,
-    ...(await hintDrift(ws.dir, connectors, flowEntries, connectorFile))
+    ...(await hintDrift(ws.dir, connectors, flowEntries, connectorFile)),
+    ...translationDrift([...docs, ...diagramFiles])
   ]
   const auth = connectorAuth(connectors, ws.connectors)
   const brandLoad = await loadBrand(ws.dir, { ...(ws.root && { root: ws.root }), scan: true })
@@ -254,6 +257,40 @@ function requestFlowPointer(inner: JsonPathSegment[]): JsonPathSegment[] {
   if (key === 'path') return ['nodes', 0, 'request', 'url']
   if (typeof key === 'string' && ['method', 'headers', 'query', 'body', 'bodySchema', 'payload'].includes(key)) return ['nodes', 0, 'request', key, ...rest]
   return []
+}
+
+/**
+ * Traduções em docs/ (`pagina.<idioma>.md`, `diagrama.<idioma>.mmd`) que ficaram para trás: a página
+ * nativa mudou depois da tradução (o hash da marca não bate), ou a tradução não tem página nativa.
+ */
+function translationDrift(files: { file: string; text: string }[]): DriftItem[] {
+  const byFile = new Map(files.map((f) => [f.file, f.text]))
+  const items: DriftItem[] = []
+  for (const { file, text } of files) {
+    const tr = parseTranslation(file)
+    if (!tr) continue
+    const native = byFile.get(tr.native)
+    if (native === undefined) {
+      items.push({
+        code: 'doc-translation-orphan',
+        message: t('{file} é a tradução ({lang}) de {native}, que não existe', { file, lang: tr.lang, native: tr.native }),
+        hint: t('Crie a página nativa ou renomeie a tradução.'),
+        file,
+        line: 1,
+        label: tr.lang
+      })
+    } else if (isStaleTranslation(text, native)) {
+      items.push({
+        code: 'doc-translation-stale',
+        message: t('a tradução ({lang}) ficou para trás: {native} mudou depois dela', { lang: tr.lang, native: tr.native }),
+        hint: t('Atualize a tradução com o que mudou em {native}; gravar pelo MCP com lang (ou pelo app) renova a marca.', { native: tr.native }),
+        file,
+        line: 1,
+        label: tr.lang
+      })
+    }
+  }
+  return items
 }
 
 async function readDocPages(dir: string, connectors: Connector[]): Promise<{ pages: LintDocPage[]; diagramFiles: { file: string; text: string }[] }> {

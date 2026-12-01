@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, ListPlus, Save, Shapes, TriangleAlert } from 'lucide-react'
+import { BookOpen, CheckCheck, Languages, ListPlus, Save, Shapes, TriangleAlert } from 'lucide-react'
 import type { DocDiagnostic, DocsProjectState } from '@shared/ipc'
 import { splitDiagramOrigin } from '@vvpost/core/docs/diagram-origin'
-import { Badge, Button, EmptyState, SplitHandle, useContextMenu, useSplit, useToast } from '../../../design-system'
+import { Badge, Button, EmptyState, SegmentedControl, SplitHandle, useContextMenu, useSplit, useToast } from '../../../design-system'
+import { DEFAULT_DOCS_LANGUAGE, languageName, normalizeLanguage } from '@vvpost/core/docs/languages'
 import { MarkdownViewSwitch, useMarkdownView } from '../../../modules/docs/MarkdownView'
 import { DiagramEditContext, Markdown } from '../../../design-system/content/Markdown'
 import { directiveMenu, previewDirective, type DirectiveContext } from '../../../modules/docs/directives'
@@ -87,17 +88,22 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
       if (r.ok) setSaved(r.value)
       setOutside(false)
     })
-  useDiskChange(
-    () => true,
-    () => setDiskTick((prev) => prev + 1)
-  )
   const [projectRead, setProjectRead] = useState(false)
-  useEffect(() => {
+  const loadProject = useCallback(() => {
     void window.vvpost.docsProject().then((r) => {
       if (r.ok) setProject(r.value)
       setProjectRead(true)
     })
   }, [])
+  useEffect(loadProject, [loadProject])
+  useDiskChange(
+    () => true,
+    () => {
+      setDiskTick((prev) => prev + 1)
+      // As traduções da página (e se ficaram para trás) vêm da lista do projeto.
+      loadProject()
+    }
+  )
 
   const dirty = text !== null && text !== saved
   const { setDirty } = props.tab
@@ -110,7 +116,8 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
     if (text === null || (view === 'raw' && !inline)) return
     const id = ++sequence.current
     const timer = setTimeout(() => {
-      void window.vvpost.compileDocs({ config: { source: props.file, toc: false }, source: text }).then((r) => {
+      const language = project?.config.language
+      void window.vvpost.compileDocs({ config: { source: props.file, toc: false, ...(language && { language }) }, source: text }).then((r) => {
         if (id !== sequence.current) return
         if (!r.ok) return setCompiled({ markdown: '', from: text, diagnostics: [{ file: props.file, line: 1, severity: 'error', message: r.message }] })
         setCompiled({ markdown: r.value.printMarkdown, from: text, diagnostics: r.value.diagnostics, ...(r.value.sourceLines && { sourceLines: r.value.sourceLines }) })
@@ -118,7 +125,7 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
     }, compiled ? PREVIEW_MS : 0)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, view, inline, props.file, diskTick])
+  }, [text, view, inline, props.file, diskTick, project?.config.language])
 
   const save = useCallback(async () => {
     const { text: current, saved: before } = latest.current
@@ -251,6 +258,24 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
   if (text === null) return <EmptyState icon={<BookOpen size={20} aria-hidden />} title={t('Abrindo {file}…', { file: props.file })} />
 
   const errors = diagnostics.filter((d) => d.severity === 'error').length
+  // A página nas outras línguas: a nativa e as traduções dela (pagina.en.md), para trocar de uma
+  // para outra; a tradução que ficou para trás avisa.
+  const listed = project?.markdownFiles ?? []
+  const own = listed.find((f) => f.file === props.file)?.translationOf
+  const nativeFile = own?.native ?? props.file
+  const nativeLang = normalizeLanguage(project?.config.language ?? '') ?? DEFAULT_DOCS_LANGUAGE
+  const versions = [
+    { file: nativeFile, lang: nativeLang },
+    ...listed.filter((f) => f.translationOf?.native === nativeFile).map((f) => ({ file: f.file, lang: f.translationOf!.lang }))
+  ]
+  const markCurrent = () =>
+    void window.vvpost.markTranslationCurrent(props.file).then((r) => {
+      if (!r.ok) return notify(t('Não foi possível marcar: {message}', { message: r.message }), 'danger')
+      notify(t('{file} está em dia com a página original.', { file: props.file }), 'success')
+      filesChanged()
+      loadProject()
+      if (!dirty) load()
+    })
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label={t('Documento {file}', { file: props.file })}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-xs">
@@ -264,6 +289,18 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
           </Badge>
         )}
         <span className="flex-1" />
+        {versions.length > 1 && !own?.missing && (
+          <span className="flex items-center gap-1.5" title={t('A mesma página em outro idioma (abre em outra aba)')}>
+            <Languages size={14} className="text-muted" aria-hidden />
+            <SegmentedControl
+              label={t('Idioma da página')}
+              size="xs"
+              value={props.file}
+              onChange={(file) => openDoc({ kind: 'markdown', file })}
+              options={versions.map((v) => ({ value: v.file, label: languageName(v.lang) }))}
+            />
+          </span>
+        )}
         <MarkdownViewSwitch value={view} onChange={setView} previewLabel={t('Prévia viva')} />
         <span className="h-4 w-px bg-border" aria-hidden />
         <Button size="sm" icon={<ListPlus size={14} aria-hidden />} onClick={(e) => menu.open(e.currentTarget, t('Inserir no documento'), directiveMenu(context, props.file, insert))}>
@@ -282,6 +319,20 @@ export default function MarkdownTab(props: { file: string; tab: DocTab }) {
         </Button>
       </div>
       {menu.menu}
+      {own?.stale && (
+        <div role="status" className="flex shrink-0 items-center gap-2 border-b border-border bg-warning/10 px-4 py-1.5 text-xs">
+          <Languages size={14} className="shrink-0 text-warning" aria-hidden />
+          <span className="min-w-0 flex-1">
+            {t('A página original ({file}) mudou depois desta tradução, ou a tradução ainda não foi conferida.', { file: own.native })}
+          </span>
+          <Button size="sm" onClick={() => openDoc({ kind: 'markdown', file: own.native })}>
+            {t('Abrir a original')}
+          </Button>
+          <Button size="sm" variant="ghost" icon={<CheckCheck size={14} aria-hidden />} disabled={dirty} title={dirty ? t('Salve antes de marcar') : t('A tradução fica em dia com a página original de agora')} onClick={markCurrent}>
+            {t('Marcar como em dia')}
+          </Button>
+        </div>
+      )}
       {outside && (
         <div role="alert" className="flex shrink-0 items-center gap-2 border-b border-border bg-warning/10 px-4 py-1.5 text-xs">
           <TriangleAlert size={14} className="shrink-0 text-warning" aria-hidden />

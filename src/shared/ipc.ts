@@ -224,6 +224,8 @@ export const IpcChannel = {
   DocsSaveMarkdownFile: 'docs:save-markdown-file',
   DocsRenameFile: 'docs:rename-file',
   DocsDeleteFile: 'docs:delete-file',
+  DocsTranslateFile: 'docs:translate-file',
+  DocsMarkTranslated: 'docs:mark-translated',
   PublishTargets: 'publish:targets',
   PublishInit: 'publish:init',
   PublishSignIn: 'publish:sign-in',
@@ -332,6 +334,18 @@ export interface GeneratedDocs {
   template?: DocsTemplate
   /** No escopo do projeto, o documento do projeto (docs/projeto.md), quando existe. */
   composed?: DocsCompileResult
+  /**
+   * Idiomas da documentação (docs/documentation.md, "Documentação em mais de um idioma"): o nativo,
+   * os que têm alguma página traduzida e o desta geração. Sem tradução, `available` só tem o nativo.
+   */
+  languages: DocsLanguages
+}
+
+export interface DocsLanguages {
+  native: string
+  /** O nativo primeiro, depois os traduzidos em ordem. */
+  available: string[]
+  current: string
 }
 
 /** Modelo da documentação para a visualização: o vvpost.docs.json e o logo como data: URL. */
@@ -373,6 +387,10 @@ export interface DocsFileList {
   diagrams: string[]
   /** O documento do projeto (vvpost.docs.json), que também abre no editor com o PDF. */
   sourceFile: string
+  /** O idioma nativo da documentação (`language` do vvpost.docs.json). */
+  language: string
+  /** Traduções que ficaram para trás da página nativa (o lint doc-translation-stale). */
+  staleTranslations: string[]
   /** Os arquivos de tokens da marca (brand/*.tokens.json), relativos ao projeto; podem vir da raiz do workspace (../brand/...). */
   brand?: string[]
 }
@@ -439,6 +457,10 @@ export interface DocsCompileResult {
   includes: string[]
   /** A linha do documento-fonte de cada linha do printMarkdown (0: criada pela montagem). */
   sourceLines?: number[]
+  /** Idioma em que o documento foi montado (o nativo, sem tradução). */
+  lang?: string
+  /** Páginas e diagramas incluídos que não têm tradução no idioma: entraram no nativo. */
+  untranslated?: string[]
 }
 
 export type {
@@ -1431,17 +1453,19 @@ export interface VvpostApi {
   /** Confere um corpo JSON com o bodySchema do endpoint (variáveis {{VAR}} inteiras são aceitas). */
   validateEndpointBody(connectorId: string, endpointId: string, body: string): Promise<BodyValidation>
   /** Documentação rica de um nível da hierarquia (projeto, conector, endpoint ou request), sem valores de segredo. */
-  generateDocs(scope: DocScope): Promise<WorkspaceResult<GeneratedDocs>>
+  generateDocs(scope: DocScope, lang?: string): Promise<WorkspaceResult<GeneratedDocs>>
   /**
    * Gera de novo no main e grava o .md onde o usuário escolher. No escopo do projeto, `generated`
-   * grava a referência gerada mesmo quando há documento do projeto.
+   * grava a referência gerada mesmo quando há documento do projeto. `lang`: o idioma (as traduções
+   * de cada página; o nome sugerido ganha o sufixo).
    */
-  saveDocsMarkdown(scope: DocScope, generated?: boolean): Promise<DocsSaveResult>
+  saveDocsMarkdown(scope: DocScope, generated?: boolean, lang?: string): Promise<DocsSaveResult>
   /**
    * Imprime o HTML da visualização em PDF (conferido contra os segredos do workspace), no formato
-   * do modelo do projeto; `cover`: com a capa do modelo (o documento do projeto).
+   * do modelo do projeto; `cover`: com a capa do modelo (o documento do projeto). `lang`: o idioma
+   * do HTML, que dá o sufixo do nome sugerido (documentacao.en.pdf).
    */
-  saveDocsPdf(title: string, html: string, cover?: boolean): Promise<DocsSaveResult>
+  saveDocsPdf(title: string, html: string, cover?: boolean, lang?: string): Promise<DocsSaveResult>
   /** Modelo e documento-fonte do projeto, para o editor de documentação. */
   docsProject(): Promise<WorkspaceResult<DocsProjectState>>
   /** Grava o vvpost.docs.json e o documento-fonte (recusa valor de segredo e caminho fora do workspace). */
@@ -1474,6 +1498,10 @@ export interface VvpostApi {
   renameDocsFile(input: { from: string; to: string }): Promise<WorkspaceResult<{ file: string }>>
   /** Exclui um documento .md ou diagrama .mmd do workspace (explorador). */
   deleteDocsFile(file: string): Promise<WorkspaceResult<{ file: string }>>
+  /** Cria a tradução de uma página ou diagrama (`pagina.en.md`) com o texto nativo, para traduzir no lugar. */
+  translateDocsFile(file: string, lang: string): Promise<WorkspaceResult<{ file: string }>>
+  /** Marca a tradução como em dia com a página nativa de agora. */
+  markTranslationCurrent(file: string): Promise<WorkspaceResult<{ file: string }>>
   /** Destinos do "Enviar para…" (vvpost.publish.json) e os publicadores disponíveis. */
   publishTargets(): Promise<WorkspaceResult<PublishTargetsState>>
   /** Cria o vvpost.publish.json com um destino de partida. */

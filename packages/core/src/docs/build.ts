@@ -34,6 +34,8 @@ export interface GenerateDocsOptions {
   /** Quem gerou (app, CLI ou MCP), no rodapé. */
   generator?: string
   now?: Date
+  /** Idioma da documentação escrita dos conectores: a tradução ao lado, quando existe. */
+  lang?: string
 }
 
 export interface GeneratedDocs {
@@ -59,7 +61,7 @@ export async function generateDocumentation(
 ): Promise<GeneratedDocs> {
   // Fluxos-base e de requisição se documentam como os conectores e endpoints que são.
   flows = { ...flows, flows: plainFlows(flows, ws.flowSources) }
-  const registry = await buildRegistry(ws)
+  const registry = await buildRegistry(ws, options.lang ? { lang: options.lang } : {})
   const byId = new Map(registry.connectors.map((c) => [c.id, c]))
   const name = (id: string) => byId.get(id)?.name ?? id
 

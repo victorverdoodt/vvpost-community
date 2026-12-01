@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { ArrowRightLeft, BookOpen, Boxes, ChevronDown, ChevronRight, FlaskConical, FolderOpen, KeyRound, Network, Palette, Plus, RefreshCw, Search, Shapes, Workflow } from 'lucide-react'
-import type { CatalogConnector, FlowCatalog } from '@shared/ipc'
+import type { CatalogConnector, DocsFileList, FlowCatalog } from '@shared/ipc'
+import { languageName, normalizeLanguage, sameLanguage } from '@vvpost/core/docs/languages'
+import { groupTranslations, preferredFile, type TranslatedFile } from './explorer-translations'
 import { byInheritance, unusedShared } from './explorer-tree'
 import { Button, cx, IconButton, MethodBadge, useContextMenu, usePromptDialog, useToast } from '../../design-system'
 import { navigate } from '../../lib/navigate'
@@ -23,7 +25,7 @@ import {
   type ExplorerSection,
   type SectionMenuContext
 } from './explorer-menus'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 
 const icon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -160,7 +162,7 @@ export default function Explorer(props: {
 }) {
   const ws = props.ws
   const [flows, setFlows] = useState<FlowCatalog['flows']>([])
-  const [files, setFiles] = useState<{ markdown: string[]; diagrams: string[]; brand?: string[] }>({ markdown: [], diagrams: [] })
+  const [files, setFiles] = useState<Partial<DocsFileList> & { markdown: string[]; diagrams: string[] }>({ markdown: [], diagrams: [] })
   const [collapsed, setCollapsed] = useState(rememberedCollapsed)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   // Bases com conectores que herdam delas começam abertas; aqui ficam as que a pessoa fechou.
@@ -279,8 +281,10 @@ export default function Explorer(props: {
     )
   }
 
-  const md = files.markdown.filter((f) => hit(f))
-  const mmd = files.diagrams.filter((f) => hit(f))
+  // As traduções (guia.en.md) ficam dentro da página nativa; o filtro acha pela tradução também.
+  const hitGroup = (g: TranslatedFile) => hit(g.file, ...g.translations.map((tr) => tr.file))
+  const md = groupTranslations(files.markdown).filter(hitGroup)
+  const mmd = groupTranslations(files.diagrams).filter(hitGroup)
   const tokens = (files.brand ?? []).filter((f) => hit(f))
   // Fluxos-base e de requisição aparecem em Conectores, pela herança.
   const compiled = new Set(ws.workspace.flowFiles ?? [])
@@ -359,6 +363,32 @@ export default function Explorer(props: {
       notify(t('Renomeado para {file}.', { file: r.value.file }), 'success')
       afterFileChange()
     },
+    translateFile: async (file) => {
+      const native = files.language ?? 'pt-BR'
+      const existing = [...files.markdown, ...files.diagrams]
+      const name = file.slice(file.lastIndexOf('/') + 1)
+      const lang = await dialog.prompt({
+        title: t('Traduzir {name}', { name }),
+        message: t('Cria a tradução ao lado, com o texto original para traduzir no lugar. O código do idioma vai no nome (guia.en.md); a página original continua sendo a do idioma nativo ({native}).', { native: languageName(native) }),
+        label: t('Idioma (código: en, pt-BR, es...)'),
+        initial: sameLanguage(locale(), native) ? (sameLanguage(native, 'en') ? 'pt-BR' : 'en') : locale(),
+        confirmLabel: t('Criar tradução'),
+        validate: (v) => {
+          const code = normalizeLanguage(v)
+          if (!code) return t('Use um código de idioma: en, pt-BR, es...')
+          if (sameLanguage(code, native)) return t('{lang} é o idioma nativo do projeto.', { lang: languageName(code) })
+          const dot = file.lastIndexOf('.')
+          if (existing.includes(`${file.slice(0, dot)}.${code}${file.slice(dot)}`)) return t('Essa tradução já existe.')
+          return undefined
+        }
+      })
+      if (!lang) return
+      const r = await window.vvpost.translateDocsFile(file, lang)
+      if (!r.ok) return notify(r.message, 'danger')
+      notify(t('Tradução criada em {file}. Traduza o texto e marque como em dia.', { file: r.value.file }), 'success')
+      afterFileChange()
+      openDoc(fileRef(r.value.file))
+    },
     removeFile: async (file) => {
       const ok = await dialog.confirm({
         title: t('Excluir {x1}?', { x1: file.slice(file.lastIndexOf('/') + 1) }),
@@ -387,6 +417,76 @@ export default function Explorer(props: {
           return showNewItemStep(kind)
       }
     }
+  }
+
+  /**
+   * Páginas e diagramas com as traduções dentro (como o aninhamento de arquivos do VS Code). O
+   * clique na página abre a tradução no idioma da interface, quando existe; a seta mostra todas.
+   */
+  const translatedRows = (groups: TranslatedFile[], kind: 'markdown' | 'diagram'): ReactNode[] => {
+    const Icon = kind === 'markdown' ? BookOpen : Shapes
+    const strip = kind === 'markdown' ? /^docs\// : /^docs\/diagramas\//
+    const what = (f: string) => (kind === 'markdown' ? t('Documento {f}', { f }) : t('Diagrama {f}', { f }))
+    const isActive = (f: string) => doc?.kind === kind && doc.file === f
+    const stale = new Set(files.staleTranslations ?? [])
+    const native = files.language ?? 'pt-BR'
+    return groups.flatMap((g) => {
+      const id = `lang:${g.file}`
+      const nested = g.translations.length > 0
+      const open = nested && isOpen(id)
+      const target = preferredFile(g, locale(), native)
+      const openTarget = () => openDoc(fileRef(target))
+      const rows: ReactNode[] = [
+        <Row
+          key={g.file}
+          depth={0}
+          icon={<Icon {...icon} />}
+          label={
+            <>
+              {g.file.replace(strip, '')}
+              {g.orphanLang && <span className="ml-1.5 text-[10px] uppercase text-warning">{g.orphanLang}</span>}
+              {nested && !open && <span className="ml-1.5 text-[10px] uppercase text-faint">{g.translations.map((tr) => tr.lang).join(' ')}</span>}
+            </>
+          }
+          title={
+            g.orphanLang
+              ? t('{file}: tradução sem a página original', { file: g.file })
+              : nested
+                ? t('{file} · traduções: {langs}', { file: target, langs: g.translations.map((tr) => languageName(tr.lang)).join(', ') })
+                : g.file
+          }
+          active={isActive(g.file) || (!open && g.translations.some((tr) => isActive(tr.file)))}
+          {...(nested && { expanded: open, onToggle: () => toggle(id) })}
+          onOpen={openTarget}
+          menu={ctx.bind(what(g.file), () => fileMenu(g.file, () => openDoc(fileRef(g.file)), deps))}
+        />
+      ]
+      if (open) {
+        for (const tr of g.translations) {
+          rows.push(
+            <Row
+              key={tr.file}
+              depth={1}
+              icon={<Icon {...icon} />}
+              label={
+                <>
+                  {tr.file.slice(tr.file.lastIndexOf('/') + 1)}
+                  <span className="ml-1.5 text-faint">{languageName(tr.lang)}</span>
+                  {stale.has(tr.file) && (
+                    <span className="ml-1.5 text-[10px] text-warning">{t('desatualizada')}</span>
+                  )}
+                </>
+              }
+              title={stale.has(tr.file) ? t('{file}: a página original mudou depois desta tradução', { file: tr.file }) : tr.file}
+              active={isActive(tr.file)}
+              onOpen={() => openDoc(fileRef(tr.file))}
+              menu={ctx.bind(what(tr.file), () => fileMenu(tr.file, () => openDoc(fileRef(tr.file)), deps))}
+            />
+          )
+        }
+      }
+      return rows
+    })
   }
 
   const connectorRow = (c: CatalogConnector, depth: number): ReactNode => {
@@ -568,40 +668,8 @@ export default function Explorer(props: {
             />
           ))
         )}
-        {section(
-          'docs',
-          t('Documentos'),
-          md.length,
-          md.map((f) => (
-            <Row
-              key={f}
-              depth={0}
-              icon={<BookOpen {...icon} />}
-              label={f.replace(/^docs\//, '')}
-              title={f}
-              active={doc?.kind === 'markdown' && doc.file === f}
-              onOpen={() => openDoc({ kind: 'markdown', file: f })}
-              menu={ctx.bind(t('Documento {f}', { f }), () => fileMenu(f, () => openDoc({ kind: 'markdown', file: f }), deps))}
-            />
-          ))
-        )}
-        {section(
-          'diagrams',
-          t('Diagramas'),
-          mmd.length,
-          mmd.map((f) => (
-            <Row
-              key={f}
-              depth={0}
-              icon={<Shapes {...icon} />}
-              label={f.replace(/^docs\/diagramas\//, '')}
-              title={f}
-              active={doc?.kind === 'diagram' && doc.file === f}
-              onOpen={() => openDoc({ kind: 'diagram', file: f })}
-              menu={ctx.bind(t('Diagrama {f}', { f }), () => fileMenu(f, () => openDoc({ kind: 'diagram', file: f }), deps))}
-            />
-          ))
-        )}
+        {section('docs', t('Documentos'), md.length, translatedRows(md, 'markdown'))}
+        {section('diagrams', t('Diagramas'), mmd.length, translatedRows(mmd, 'diagram'))}
         {tokens.length > 0 &&
           section(
             'brand',

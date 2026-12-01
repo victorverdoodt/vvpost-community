@@ -730,6 +730,12 @@ const messages: Catalog = {
   '{LEGACY_SECRETS_FILE} não é um JSON válido ({message}); corrija para ele migrar para o cofre local.': '{LEGACY_SECRETS_FILE} isn\'t valid JSON ({message}); fix it so it can migrate to the local vault.',
   'deve ser um objeto { "<id do ambiente>": { "VAR": "valor" } }.': 'must be an object { "<environment id>": { "VAR": "value" } }.',
   'O cofre local não confirmou a migração; {LEGACY_SECRETS_FILE} foi mantido.': 'The local vault didn\'t confirm the migration; {LEGACY_SECRETS_FILE} was kept.',
+  '{file} é a tradução ({lang}) de {native}, que não existe': '{file} is the {lang} translation of {native}, which doesn\'t exist',
+  'Crie a página nativa ou renomeie a tradução.': 'Create the native page or rename the translation.',
+  'a tradução ({lang}) ficou para trás: {native} mudou depois dela': 'the {lang} translation is out of date: {native} changed after it',
+  'Atualize a tradução com o que mudou em {native}; gravar pelo MCP com lang (ou pelo app) renova a marca.': 'Bring the translation up to date with what changed in {native}; saving through MCP with lang (or from the app) renews the mark.',
+  'Tradução (pagina.<idioma>.md) em dia com a página nativa': 'Translation (page.<language>.md) up to date with the native page',
+  'Tradução com a página nativa ao lado': 'Translation has its native page next to it'
 }
 
 export default messages

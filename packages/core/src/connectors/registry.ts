@@ -17,6 +17,7 @@ import { rootSchemaName, schemaFile } from './shared-schemas'
 import { describeAuth } from './summary'
 import type { LoadedWorkspace } from './workspace'
 import { FLOW_SUFFIX } from '../flows/workspace'
+import { stripTranslationMark, translationPath } from '../docs/languages'
 import { t } from '../i18n'
 
 const CONNECTOR_SUFFIX = '.connector.vvpost.json'
@@ -29,7 +30,7 @@ const MAX_DOCS_BYTES = 512 * 1024
  * resultado da herança (com a origem de cada valor), a documentação viva do arquivo
  * *.connector.vvpost.md ao lado e os corpos do conector conferidos com o bodySchema.
  */
-export async function buildRegistry(ws: LoadedWorkspace): Promise<ConnectorRegistry> {
+export async function buildRegistry(ws: LoadedWorkspace, options: { lang?: string } = {}): Promise<ConnectorRegistry> {
   const issues = [...ws.issues]
   const children = new Map<string, Connector[]>()
   for (const c of ws.connectors.values()) {
@@ -55,7 +56,10 @@ export async function buildRegistry(ws: LoadedWorkspace): Promise<ConnectorRegis
         : file.endsWith(FLOW_SUFFIX)
           ? file.slice(0, -'.json'.length) + '.md'
           : ''
-      const docsText = docsFile ? await readDocs(join(ws.dir, docsFile), docsFile, issues) : undefined
+      // Noutro idioma, a tradução ao lado (x.connector.vvpost.en.md) quando existe.
+      const translated = docsFile && options.lang ? translationPath(docsFile, options.lang) : ''
+      const translatedText = translated ? await readDocs(join(ws.dir, translated), translated, issues) : undefined
+      const docsText = translatedText !== undefined ? stripTranslationMark(translatedText) : docsFile ? await readDocs(join(ws.dir, docsFile), docsFile, issues) : undefined
       const endpoints = raw.endpoints ?? []
       const docs = docsText === undefined ? undefined : splitDocs(docsText)
       for (const id of docs?.sections.keys() ?? []) {

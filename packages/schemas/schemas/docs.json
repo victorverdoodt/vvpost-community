@@ -13,6 +13,12 @@
       "pattern": "^(?![/\\\\]|[A-Za-z]:)(?!.*(^|[/\\\\])\\.\\.([/\\\\]|$))[^\\u0000]+\\.md$",
       "maxLength": 260
     },
+    "language": {
+      "type": "string",
+      "description": "Idioma nativo da documentação (BCP 47: pt-BR, en, es). As traduções ficam ao lado, em pagina.<idioma>.md. Padrão: pt-BR.",
+      "pattern": "^[A-Za-z]{2,3}(-([A-Za-z]{2}|[0-9]{3}))?$",
+      "maxLength": 12
+    },
     "title": { "type": "string", "description": "Título do documento do projeto. Padrão: \"Documentação de <projeto>\".", "maxLength": 200 },
     "subtitle": { "type": "string", "maxLength": 300 },
     "version": { "type": "string", "description": "Versão do documento, na capa e em {{version}}.", "maxLength": 60 },

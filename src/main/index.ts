@@ -348,19 +348,20 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.AiReviewApprove, (_e, keys?: unknown) =>
     services.approveAiReview(Array.isArray(keys) ? keys.filter((k): k is string => typeof k === 'string') : undefined)
   )
-  ipcMain.handle(IpcChannel.DocsGenerate, (_e, scope: unknown) => {
+  const langArg = (lang: unknown) => (typeof lang === 'string' && lang.length <= 12 ? lang : undefined)
+  ipcMain.handle(IpcChannel.DocsGenerate, (_e, scope: unknown, lang: unknown) => {
     const s = docScope(scope)
-    return s ? services.generateDocs(s) : { ok: false, message: t('escopo de documentação inválido') }
+    return s ? services.generateDocs(s, langArg(lang)) : { ok: false, message: t('escopo de documentação inválido') }
   })
-  ipcMain.handle(IpcChannel.DocsSaveMarkdown, (e, scope: unknown, generated: unknown) => {
+  ipcMain.handle(IpcChannel.DocsSaveMarkdown, (e, scope: unknown, generated: unknown, lang: unknown) => {
     const s = docScope(scope)
     return s
-      ? services.saveDocsMarkdown(BrowserWindow.fromWebContents(e.sender), s, generated === true)
+      ? services.saveDocsMarkdown(BrowserWindow.fromWebContents(e.sender), s, generated === true, langArg(lang))
       : { ok: false, reason: 'error', message: t('escopo de documentação inválido') }
   })
-  ipcMain.handle(IpcChannel.DocsSavePdf, (e, title: unknown, html: unknown, cover: unknown) =>
+  ipcMain.handle(IpcChannel.DocsSavePdf, (e, title: unknown, html: unknown, cover: unknown, lang: unknown) =>
     typeof title === 'string' && typeof html === 'string'
-      ? services.saveDocsPdf(BrowserWindow.fromWebContents(e.sender), title.slice(0, 200), html, cover === true)
+      ? services.saveDocsPdf(BrowserWindow.fromWebContents(e.sender), title.slice(0, 200), html, cover === true, langArg(lang))
       : { ok: false, reason: 'error', message: t('documento inválido') }
   )
   ipcMain.handle(IpcChannel.DocsProject, () => services.docsProject())
@@ -385,6 +386,8 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.DocsSaveMarkdownFile, (_e, input: unknown) => services.saveMarkdownFile(input))
   ipcMain.handle(IpcChannel.DocsRenameFile, (_e, input: unknown) => services.renameDocsFile(input))
   ipcMain.handle(IpcChannel.DocsDeleteFile, (_e, file: unknown) => services.deleteDocsFile(file))
+  ipcMain.handle(IpcChannel.DocsTranslateFile, (_e, file: unknown, lang: unknown) => services.translateDocsFile(file, lang))
+  ipcMain.handle(IpcChannel.DocsMarkTranslated, (_e, file: unknown) => services.markTranslationCurrent(file))
   ipcMain.handle(IpcChannel.DocsSaveTemplate, (_e, input: unknown) => services.saveDocsTemplate(input))
   ipcMain.handle(IpcChannel.DocsPreviewPdf, (_e, config: unknown, title: unknown, html: unknown) =>
     typeof title === 'string' && typeof html === 'string'
