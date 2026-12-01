@@ -148,6 +148,8 @@ export interface ApiDocument {
   scopeLabel: string
   generatedAt: string
   generator: string
+  /** Idioma do texto que o VVPost escreve no documento (títulos, rótulos): o da tradução pedida ou o nativo do projeto. */
+  lang?: string
   project: {
     name: string
     connectors: number

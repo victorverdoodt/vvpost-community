@@ -255,7 +255,9 @@ Uma página pode ter traduções ao lado: `docs/pagina.md` é a página no idiom
 maiúsculas). Vale também para o documento do projeto (`docs/projeto.en.md`), os diagramas
 (`contexto.en.mmd`) e a documentação escrita do conector (`x.connector.vvpost.en.md`). O idioma
 nativo é o `language` do `vvpost.docs.json` (`pt-BR` quando não tem). Sem nenhum arquivo traduzido,
-nada muda: o projeto é de um idioma só.
+nada muda: o projeto é de um idioma só. O texto que o VVPost escreve no documento (títulos como
+Sumário e Parâmetros de rota, rótulos das tabelas, notas dos diagramas e a moldura do site exportado)
+segue o idioma do documento: português para `pt-BR` e inglês para `en` e qualquer outro idioma.
 
 Montar noutro idioma troca cada página incluída e cada diagrama pela tradução, quando ela existe; o
 que não tem tradução entra no idioma nativo, e a montagem lista o que ficou. A tradução guarda na

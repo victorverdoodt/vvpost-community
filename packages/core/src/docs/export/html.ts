@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { escapeHtml } from '../theme'
+import { docLocale, docText, type DocText } from '../output-text'
 import { plain } from '../publish/blocks'
 import type { AlertKind, PublishBlock, PublishBundle, PublishInline, PublishTreeNode } from '../publish/types'
 import { SITE_CSS, SITE_JS } from './html-assets'
@@ -9,6 +10,10 @@ const esc = escapeHtml
 /** Teto do texto de cada página no índice da busca. */
 const SEARCH_TEXT = 4000
 const ALERT_TITLE: Record<AlertKind, string> = { note: 'Nota', tip: 'Dica', important: 'Importante', warning: 'Atenção', caution: 'Cuidado' }
+
+/** Texto da moldura do site no idioma do pacote (renderHtmlSite troca antes de montar; tudo síncrono). */
+let T: DocText = docText()
+let locale = docLocale(undefined)
 /** Nomes que o site usa; uma página com o mesmo slug ganha um sufixo. */
 const RESERVED = new Set(['index', 'mudancas', '404'])
 export const CHANGELOG_FILE = 'mudancas.html'
@@ -75,6 +80,9 @@ export function slugify(text: string): string {
 }
 
 export function renderHtmlSite(bundle: PublishBundle, ctx: Pick<ExportContext, 'changelog' | 'mermaidScript'>): ExportFile[] {
+  const lang = bundle.languages?.current ?? bundle.meta?.lang
+  T = docText(lang)
+  locale = docLocale(lang)
   const files = siteFiles(bundle.nodes)
   const pages: SitePage[] = []
   const walk = (list: PublishTreeNode[], path: string[]) => {
@@ -107,10 +115,10 @@ export function renderHtmlSite(bundle: PublishBundle, ctx: Pick<ExportContext, '
     const body = blocks.length
       ? renderBlocks(blocks, r)
       : `<ul class="vv-children">${p.node.children.map((c) => childLink(c, files)).join('')}</ul>`
-    const crumbs = p.path.length ? `<nav class="vv-crumbs" aria-label="Caminho">${p.path.map((t) => `<span>${esc(t)}</span>`).join('<span aria-hidden="true">/</span>')}</nav>` : ''
+    const crumbs = p.path.length ? `<nav class="vv-crumbs" aria-label="${T('Caminho')}">${p.path.map((t) => `<span>${esc(t)}</span>`).join('<span aria-hidden="true">/</span>')}</nav>` : ''
     const prev = pages[i - 1]
     const next = pages[i + 1]
-    const pager = `<nav class="vv-pager" aria-label="Páginas">${prev ? `<a class="vv-prev" href="${prev.file}"><small>Anterior</small>${esc(prev.node.title)}</a>` : '<span></span>'}${next ? `<a class="vv-next" href="${next.file}"><small>Próxima</small>${esc(next.node.title)}</a>` : ''}</nav>`
+    const pager = `<nav class="vv-pager" aria-label="${T('Páginas')}">${prev ? `<a class="vv-prev" href="${prev.file}"><small>${T('Anterior')}</small>${esc(prev.node.title)}</a>` : '<span></span>'}${next ? `<a class="vv-next" href="${next.file}"><small>${T('Próxima')}</small>${esc(next.node.title)}</a>` : ''}</nav>`
     const main = `${crumbs}<h1 id="vv-titulo">${esc(p.node.title)}</h1>${body}${pager}`
     const mermaid = live && body.includes('class="vv-mermaid"')
     drawsLive ||= mermaid
@@ -125,12 +133,12 @@ export function renderHtmlSite(bundle: PublishBundle, ctx: Pick<ExportContext, '
   })
 
   if (!pages.length) {
-    out.push({ path: 'index.html', data: shell('index.html', title, `<h1 id="vv-titulo">${esc(title)}</h1><p>A estrutura não tem páginas.</p>`, []) })
+    out.push({ path: 'index.html', data: shell('index.html', title, `<h1 id="vv-titulo">${esc(title)}</h1><p>${T('A estrutura não tem páginas.')}</p>`, []) })
   }
   if (changelog) {
-    out.push({ path: CHANGELOG_FILE, data: shell(CHANGELOG_FILE, 'Mudanças', renderChangelog(ctx.changelog, files), []) })
+    out.push({ path: CHANGELOG_FILE, data: shell(CHANGELOG_FILE, T('Mudanças'), renderChangelog(ctx.changelog, files), []) })
   }
-  out.push({ path: '404.html', data: shell('404.html', 'Página não encontrada', '<h1 id="vv-titulo">Página não encontrada</h1><p><a href="index.html">Voltar para o início</a></p>', []) })
+  out.push({ path: '404.html', data: shell('404.html', T('Página não encontrada'), `<h1 id="vv-titulo">${T('Página não encontrada')}</h1><p><a href="index.html">${T('Voltar para o início')}</a></p>`, []) })
 
   out.push({ path: 'assets/vvpost-site.css', data: siteCss(bundle.meta?.primary) })
   out.push({ path: 'assets/vvpost-site.js', data: SITE_JS })
@@ -163,7 +171,7 @@ export function renderHtmlSite(bundle: PublishBundle, ctx: Pick<ExportContext, '
       data: `${JSON.stringify(
         {
           site_name: title,
-          site_description: bundle.meta?.subtitle ?? `Documentação de ${bundle.project}`,
+          site_description: bundle.meta?.subtitle ?? T('Documentação de {name}', { name: bundle.project }),
           etag,
           build_timestamp: Math.floor(Date.parse(bundle.generatedAt) / 1000),
           files: names
@@ -221,13 +229,13 @@ function layout(o: {
   const logo = bundle.meta?.logo ? `<img class="vv-logo" src="assets/${esc(bundle.meta.logo)}" alt="">` : ''
   const version = bundle.meta?.version ? `<span class="vv-version">${esc(bundle.meta.version)}</span>` : ''
   const toc = o.toc.length
-    ? `<aside class="vv-toc" aria-label="Nesta página"><p>Nesta página</p><ul>${o.toc.map(([l, a, t]) => `<li class="vv-l${l}"><a href="#${esc(a)}">${esc(t)}</a></li>`).join('')}</ul></aside>`
+    ? `<aside class="vv-toc" aria-label="${T('Nesta página')}"><p>${T('Nesta página')}</p><ul>${o.toc.map(([l, a, t]) => `<li class="vv-l${l}"><a href="#${esc(a)}">${esc(t)}</a></li>`).join('')}</ul></aside>`
     : '<aside class="vv-toc"></aside>'
   const date = new Date(bundle.generatedAt)
-  const when = Number.isNaN(date.getTime()) ? bundle.generatedAt : date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })
+  const when = Number.isNaN(date.getTime()) ? bundle.generatedAt : date.toLocaleDateString(locale, { timeZone: 'UTC' })
   return [
     '<!doctype html>',
-    `<html lang="${esc(langs?.current ?? 'pt-BR')}"><head><meta charset="utf-8">`,
+    `<html lang="${esc(langs?.current ?? bundle.meta?.lang ?? 'pt-BR')}"><head><meta charset="utf-8">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="generator" content="VVPost">',
     `<title>${esc(o.pageTitle === o.title ? o.title : `${o.pageTitle} · ${o.title}`)}</title>`,
@@ -239,15 +247,15 @@ function layout(o: {
     o.mermaid ? `<script src="${MERMAID_FILE}" defer></script>` : '',
     '<script src="assets/vvpost-site.js" defer></script>',
     '</head><body>',
-    '<a class="vv-skip" href="#vv-titulo">Ir para o conteúdo</a>',
-    `<header class="vv-top"><button class="vv-menu" type="button" aria-label="Navegação" aria-expanded="false">☰</button><a class="vv-brand" href="index.html">${logo}<span>${esc(o.title)}</span></a>${version}`,
-    '<div class="vv-search" role="search"><input type="search" placeholder="Buscar na documentação" aria-label="Buscar na documentação" autocomplete="off"><ul class="vv-results" hidden></ul></div>',
-    o.changelog ? `<a class="vv-changes${o.current === CHANGELOG_FILE ? ' vv-current' : ''}" href="${CHANGELOG_FILE}">Mudanças</a>` : '',
+    `<a class="vv-skip" href="#vv-titulo">${T('Ir para o conteúdo')}</a>`,
+    `<header class="vv-top"><button class="vv-menu" type="button" aria-label="${T('Navegação')}" aria-expanded="false">☰</button><a class="vv-brand" href="index.html">${logo}<span>${esc(o.title)}</span></a>${version}`,
+    `<div class="vv-search" role="search"><input type="search" placeholder="${T('Buscar na documentação')}" aria-label="${T('Buscar na documentação')}" autocomplete="off"><ul class="vv-results" hidden></ul></div>`,
+    o.changelog ? `<a class="vv-changes${o.current === CHANGELOG_FILE ? ' vv-current' : ''}" href="${CHANGELOG_FILE}">${T('Mudanças')}</a>` : '',
     switcher,
     '</header>',
-    `<div class="vv-layout"><nav class="vv-nav" aria-label="Documentação">${o.nav}</nav>`,
+    `<div class="vv-layout"><nav class="vv-nav" aria-label="${T('Documentação')}">${o.nav}</nav>`,
     `<main class="vv-main">${o.main}</main>${toc}</div>`,
-    `<footer class="vv-footer">${bundle.meta?.organization ? `${esc(bundle.meta.organization)} · ` : ''}Gerado pelo VVPost em ${esc(when)}</footer>`,
+    `<footer class="vv-footer">${bundle.meta?.organization ? `${esc(bundle.meta.organization)} · ` : ''}${T('Gerado pelo VVPost em {when}', { when: esc(when) })}</footer>`,
     '</body></html>',
     ''
   ].join('')
@@ -285,20 +293,20 @@ function renderChangelog(entries: ChangelogEntry[], files: Map<string, string>):
     list.length ? `<h3 class="vv-${kind}">${label}</h3><ul>${list.map((r) => ref(r, link)).join('')}</ul>` : ''
   const body = entries.map((e) => {
     const date = new Date(e.at)
-    const when = Number.isNaN(date.getTime()) ? e.at : date.toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'
+    const when = Number.isNaN(date.getTime()) ? e.at : date.toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'
     const head = `<h2 id="${esc(slugify(e.label ?? e.at) || 'versao')}">${e.label ? `${esc(e.label)} <small>${esc(when)}</small>` : esc(when)}</h2>`
-    if (e.initial) return `${head}<p>Primeira publicação da documentação.</p>`
+    if (e.initial) return `${head}<p>${T('Primeira publicação da documentação.')}</p>`
     const parts = [
-      group('Endpoints novos', e.endpoints.added, 'endpoint', 'added'),
-      group('Endpoints alterados', e.endpoints.changed, 'endpoint', 'changed'),
-      group('Endpoints removidos', e.endpoints.removed, null, 'removed'),
-      group('Páginas novas', e.pages.added, 'page', 'added'),
-      group('Páginas alteradas', e.pages.changed, 'page', 'changed'),
-      group('Páginas removidas', e.pages.removed, null, 'removed')
+      group(T('Endpoints novos'), e.endpoints.added, 'endpoint', 'added'),
+      group(T('Endpoints alterados'), e.endpoints.changed, 'endpoint', 'changed'),
+      group(T('Endpoints removidos'), e.endpoints.removed, null, 'removed'),
+      group(T('Páginas novas'), e.pages.added, 'page', 'added'),
+      group(T('Páginas alteradas'), e.pages.changed, 'page', 'changed'),
+      group(T('Páginas removidas'), e.pages.removed, null, 'removed')
     ].join('')
-    return `${head}${parts || '<p>Sem mudanças no conteúdo.</p>'}`
+    return `${head}${parts || `<p>${T('Sem mudanças no conteúdo.')}</p>`}`
   })
-  return `<h1 id="vv-titulo">Mudanças</h1><div class="vv-changelog">${body.join('') || '<p>Nenhuma exportação registrada.</p>'}</div>`
+  return `<h1 id="vv-titulo">${T('Mudanças')}</h1><div class="vv-changelog">${body.join('') || `<p>${T('Nenhuma exportação registrada.')}</p>`}</div>`
 }
 
 /** Títulos de nível 2 a 4 da página, para o "Nesta página" e a busca. */
@@ -391,7 +399,7 @@ function renderBlocks(blocks: PublishBlock[], r: RenderCtx): string {
       switch (b.type) {
         case 'heading': {
           const level = Math.min(6, Math.max(2, b.level))
-          return `<h${level} id="${esc(b.anchor)}">${renderInline(b.children, r)}<a class="vv-anchor" href="#${esc(b.anchor)}" aria-label="Link para esta seção">#</a></h${level}>`
+          return `<h${level} id="${esc(b.anchor)}">${renderInline(b.children, r)}<a class="vv-anchor" href="#${esc(b.anchor)}" aria-label="${T('Link para esta seção')}">#</a></h${level}>`
         }
         case 'paragraph':
           return `<p>${renderInline(b.children, r)}</p>`
@@ -419,16 +427,16 @@ function renderBlocks(blocks: PublishBlock[], r: RenderCtx): string {
         case 'diagram': {
           const code = `<pre class="vv-code"><code class="language-mermaid">${esc(b.source)}</code></pre>`
           if (b.asset && r.assets.has(b.asset)) {
-            return `<figure class="vv-diagram"><img src="assets/${esc(b.asset)}" alt="Diagrama" loading="lazy"><details><summary>Código do diagrama</summary>${code}</details></figure>`
+            return `<figure class="vv-diagram"><img src="assets/${esc(b.asset)}" alt="${T('Diagrama')}" loading="lazy"><details><summary>${T('Código do diagrama')}</summary>${code}</details></figure>`
           }
           if (r.live) {
             // O texto fica no <pre> até o Mermaid desenhar; se ele falhar, o código continua legível.
-            return `<figure class="vv-diagram vv-diagram-live"><pre class="vv-mermaid" role="img" aria-label="Diagrama">${esc(b.source)}</pre><details><summary>Código do diagrama</summary>${code}</details></figure>`
+            return `<figure class="vv-diagram vv-diagram-live"><pre class="vv-mermaid" role="img" aria-label="${T('Diagrama')}">${esc(b.source)}</pre><details><summary>${T('Código do diagrama')}</summary>${code}</details></figure>`
           }
-          return `<figure class="vv-diagram vv-diagram-code"><figcaption>Diagrama (código Mermaid)</figcaption>${code}</figure>`
+          return `<figure class="vv-diagram vv-diagram-code"><figcaption>${T('Diagrama (código Mermaid)')}</figcaption>${code}</figure>`
         }
         case 'alert':
-          return `<div class="vv-alert vv-alert-${b.kind}"><p class="vv-alert-title">${ALERT_TITLE[b.kind]}</p>${renderBlocks(b.blocks, r)}</div>`
+          return `<div class="vv-alert vv-alert-${b.kind}"><p class="vv-alert-title">${T(ALERT_TITLE[b.kind])}</p>${renderBlocks(b.blocks, r)}</div>`
         case 'quote':
           return `<blockquote>${renderBlocks(b.blocks, r)}</blockquote>`
         case 'rule':

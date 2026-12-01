@@ -8,6 +8,8 @@ import { isSensitiveName } from '../secrets'
 import type { FlowCatalog, RegistryConnector, RegistryEndpoint } from '../types'
 import { plainFlows } from '../flows/workspace'
 import { c4Context, endpointSequence, flowDiagram, projectMap } from './diagrams'
+import { docText, type DocText } from './output-text'
+import { projectDocsLanguage } from './project-language'
 import { renderDocMarkdown } from './markdown'
 import type {
   ApiDocument,
@@ -36,6 +38,8 @@ export interface GenerateDocsOptions {
   now?: Date
   /** Idioma da documentação escrita dos conectores: a tradução ao lado, quando existe. */
   lang?: string
+  /** Idioma do texto que o VVPost escreve (títulos, rótulos); padrão: lang ou o nativo do vvpost.docs.json. */
+  textLang?: string
 }
 
 export interface GeneratedDocs {
@@ -61,7 +65,10 @@ export async function generateDocumentation(
 ): Promise<GeneratedDocs> {
   // Fluxos-base e de requisição se documentam como os conectores e endpoints que são.
   flows = { ...flows, flows: plainFlows(flows, ws.flowSources) }
-  const registry = await buildRegistry(ws, options.lang ? { lang: options.lang } : {})
+  const [registry, nativeLang] = await Promise.all([buildRegistry(ws, options.lang ? { lang: options.lang } : {}), projectDocsLanguage(ws.dir)])
+  // Daqui até o fim é síncrono: o texto do documento sai no idioma pedido ou no nativo.
+  const lang = options.lang ?? options.textLang ?? nativeLang
+  T = docText(lang)
   const byId = new Map(registry.connectors.map((c) => [c.id, c]))
   const name = (id: string) => byId.get(id)?.name ?? id
 
@@ -126,16 +133,16 @@ export async function generateDocumentation(
     }
   })
 
-  const projectName = options.projectName ?? (basename(ws.dir) || 'Projeto')
+  const projectName = options.projectName ?? (basename(ws.dir) || T('Projeto'))
   const endpoint = scope.kind === 'endpoint' || scope.kind === 'request' ? connectors[0]!.endpoints[0]! : null
   const title =
     scope.kind === 'project'
-      ? `Documentação de ${projectName}`
+      ? T('Documentação de {name}', { name: projectName })
       : scope.kind === 'connector'
-        ? `Conector ${target!.name}`
+        ? T('Conector {name}', { name: target!.name })
         : scope.kind === 'endpoint'
           ? `${endpoint!.method} ${endpoint!.path} · ${endpoint!.name}`
-          : `Request ${endpoint!.scenarios[0]!.name} · ${endpoint!.method} ${endpoint!.path}`
+          : T('Request {name} · {method} {path}', { name: endpoint!.scenarios[0]!.name, method: endpoint!.method, path: endpoint!.path })
 
   const issues = registry.issues.filter(
     (i) => scope.kind === 'project' || connectors.some((c) => i.file === c.file || i.file === c.docsFile)
@@ -145,9 +152,10 @@ export async function generateDocumentation(
   const document: ApiDocument = {
     title,
     scope,
-    scopeLabel: { project: 'Projeto', connector: 'Conector', endpoint: 'Endpoint', request: 'Request' }[scope.kind],
+    scopeLabel: T({ project: 'Projeto', connector: 'Conector', endpoint: 'Endpoint', request: 'Request' }[scope.kind]),
     generatedAt: (options.now ?? new Date()).toISOString(),
     generator: options.generator ?? 'VVPost',
+    lang,
     project: {
       name: projectName,
       connectors: all.length,
@@ -167,7 +175,7 @@ export async function generateDocumentation(
             endpoints: c.endpoints
           })),
           flows: flowList
-        }),
+        }, T),
         c4: c4Context({
           projectName,
           connectors: registry.connectors.map((c) => {
@@ -181,7 +189,7 @@ export async function generateDocumentation(
             }
           }),
           flows: flowList
-        })
+        }, T)
       }),
       flowList: relevantFlows
     },
@@ -201,6 +209,9 @@ export async function generateDocumentation(
   }
   return { document: safe, markdown }
 }
+
+/** Texto do documento em montagem (generateDocumentation troca depois do último await). */
+let T: DocText = docText()
 
 function describeConnector(
   c: RegistryConnector,
@@ -286,7 +297,7 @@ function describeEndpoint(
       file,
       ...(flow.description !== undefined && { description: flow.description }),
       nodes: nodes.map((n) => n.name),
-      diagram: flowDiagram(flow, new Set(nodes.map((n) => n.id)))
+      diagram: flowDiagram(flow, new Set(nodes.map((n) => n.id)), T)
     })
   }
 
@@ -319,7 +330,7 @@ function describeEndpoint(
         path: prefix.startsWith('/') ? prefix : e.path,
         ...(resolved?.auth && { auth: { config: resolved.auth.config, fromName: name(resolved.auth.from) } }),
         scenarios
-      })
+      }, T)
     }
   }
 }

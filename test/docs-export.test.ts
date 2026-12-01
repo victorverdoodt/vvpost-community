@@ -116,6 +116,19 @@ describe('exportar a documentação como site HTML', () => {
     expect(code.some((f) => f.path === 'assets/mermaid.min.js')).toBe(false)
   })
 
+  it('a moldura do site segue o idioma do documento', async () => {
+    const { bundle } = await buildPublishBundle(await loadWorkspace(dir), await loadFlows(dir), target(), { projectName: 'Pagamentos', now: new Date('2026-10-26T12:00:00Z') })
+    const html = (b: PublishBundle) => htmlExporter.render(b, { changelog: [], previous: null }).then((files) => String(files.find((f) => f.path === 'index.html')!.data))
+    const pt = await html(bundle)
+    expect(pt).toContain('<html lang="pt-BR">')
+    expect(pt).toContain('placeholder="Buscar na documentação"')
+    const en = await html({ ...bundle, meta: { ...bundle.meta!, lang: 'en' } })
+    expect(en).toContain('<html lang="en">')
+    expect(en).toContain('placeholder="Search the documentation"')
+    expect(en).toContain('Skip to content')
+    expect(en).not.toContain('Buscar na documentação')
+  })
+
   it('grava o site: páginas, navegação, busca, diagramas, imagens e o vvpost-site.json, sem segredo', async () => {
     const result = await exportToFolder(await bundleAt('2026-10-26T12:00:00Z'), htmlExporter, folder())
     expect(result.items.every((i) => i.outcome === 'created')).toBe(true)

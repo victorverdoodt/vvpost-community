@@ -258,7 +258,10 @@ language and `docs/page.<language>.md` is a translation (`guide.en.md`, `guide.p
 code, case doesn't matter). The same goes for the project document (`docs/projeto.en.md`), diagrams
 (`context.en.mmd`) and a connector's written docs (`x.connector.vvpost.en.md`). The native language
 is `language` in `vvpost.docs.json` (`pt-BR` when it's missing). With no translation file, nothing
-changes: the project has a single language.
+changes: the project has a single language. The text VVPost writes into the document (headings such
+as Contents and Path parameters, table labels, diagram notes and the exported site's frame) follows
+the document's language: English for `en` and any language other than Portuguese, Portuguese for
+`pt-BR`.
 
 Assembling in another language swaps every included page and diagram for its translation when it
 exists; what has no translation comes in the native language, and the assembly lists it. A

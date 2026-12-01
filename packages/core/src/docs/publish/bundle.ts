@@ -303,6 +303,7 @@ export async function buildPublishBundle(
   }
   const cfg = project.config
   const meta: PublishMeta = { title: sanitizer.text(target.site?.title ?? cfg.title ?? doc.project.name) }
+  if (doc.lang) meta.lang = doc.lang
   if (cfg.subtitle) meta.subtitle = sanitizer.text(cfg.subtitle)
   if (cfg.version) meta.version = sanitizer.text(cfg.version)
   if (cfg.organization) meta.organization = sanitizer.text(cfg.organization)

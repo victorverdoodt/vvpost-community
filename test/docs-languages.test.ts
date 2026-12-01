@@ -170,3 +170,59 @@ describe('documentação em vários idiomas: montagem e lint', () => {
     expect((await codes()).sort()).toEqual(['doc-translation-orphan docs/sobra.en.md', 'doc-translation-stale docs/guia.en.md'])
   })
 })
+
+describe('documentação gerada no idioma do documento', () => {
+  let dir: string
+  const put = (path: string, text: string) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    writeFileSync(join(dir, path), text)
+  }
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'vvpost-docs-text-'))
+    put(
+      'connectors/loja.connector.vvpost.json',
+      JSON.stringify({
+        id: 'loja',
+        name: 'Store',
+        version: '1.0.0',
+        config: { baseUrl: 'https://store.example.com' },
+        endpoints: [{ id: 'get_order', name: 'Get order', method: 'GET', path: '/orders/{id}', scenarios: [{ id: 'ok', name: 'Found', assertions: [{ target: 'status', operator: 'equals', expected: 200 }] }] }]
+      })
+    )
+  })
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  const compose = async (extra: Record<string, unknown> = {}) =>
+    composeDocumentation(await loadWorkspace(dir), await loadFlows(dir), {
+      projectName: 'Store',
+      now: new Date('2026-12-01T12:00:00Z'),
+      source: '## Overview\n\n{{> connector loja}}\n\n{{> summary}}\n',
+      sourceFile: 'docs/projeto.md',
+      ...extra
+    })
+
+  it('projeto em português: títulos e rótulos em português', async () => {
+    const pt = await compose()
+    expect(pt.markdown).toContain('# Documentação de Store')
+    expect(pt.markdown).toContain('## Sumário')
+    expect(pt.markdown).toContain('Parâmetros de rota')
+    expect(pt.markdown).toContain('| Conectores | Endpoints |')
+  })
+
+  it('projeto em inglês (ou a tradução para inglês): o texto do VVPost sai em inglês', async () => {
+    put('vvpost.docs.json', JSON.stringify({ language: 'en' }))
+    try {
+      // Projeto nativo em inglês (o config que o app passa) ou a montagem em inglês de um projeto em português.
+      for (const en of [await compose({ config: { language: 'en' } }), await compose({ lang: 'en' })]) {
+        expect(en.markdown).toContain('# Store documentation')
+        expect(en.markdown).toContain('## Contents')
+        expect(en.markdown).toContain('#### Path parameters')
+        expect(en.markdown).toContain('| Connectors | Endpoints | Requests (scenarios) | Flows | Environments |')
+        expect(en.markdown).toContain('Inheritance chain')
+        for (const pt of ['Parâmetros', 'Sumário', 'Documentação de', 'Cadeia de herança', 'herança', 'resposta']) expect(en.markdown).not.toContain(pt)
+      }
+    } finally {
+      rmSync(join(dir, 'vvpost.docs.json'))
+    }
+  })
+})

@@ -1,4 +1,8 @@
 import type { ApiDocument, DocConnector, DocEndpoint, DocHeader, DocScenario } from './model'
+import { docText, type DocText } from './output-text'
+
+/** Texto do documento no idioma dele: as funções de entrada trocam antes de montar (tudo síncrono). */
+let T: DocText = docText()
 
 /** Origem dos headers do próprio endpoint (igual a ENDPOINT_ORIGIN do build). */
 const ENDPOINT_ORIGIN = '(endpoint)'
@@ -9,25 +13,26 @@ const ENDPOINT_ORIGIN = '(endpoint)'
  * do PDF do app.
  */
 export function renderDocMarkdown(doc: ApiDocument): string {
+  T = docText(doc.lang)
   const out: string[] = []
   const names = new Map(doc.connectors.flatMap((c) => c.chain.map((x) => [x.id, x.name] as const)))
   const name = (id: string) => names.get(id) ?? id
 
   out.push(`# ${doc.title}`, '')
   out.push(
-    `> ${doc.scope.kind === 'project' ? 'Projeto' : `${doc.scopeLabel} do projeto`} **${escapeInline(doc.project.name)}** · gerado em ${formatDate(doc.generatedAt)} por ${escapeInline(doc.generator)}.`,
-    '> Variáveis secretas aparecem só pelo nome: nenhum valor de segredo entra neste documento.',
+    `> ${doc.scope.kind === 'project' ? T('Projeto') : T('{scope} do projeto', { scope: doc.scopeLabel })} **${escapeInline(doc.project.name)}** · ${T('gerado em {when} por {generator}', { when: formatDate(doc.generatedAt), generator: escapeInline(doc.generator) })}.`,
+    `> ${T('Variáveis secretas aparecem só pelo nome: nenhum valor de segredo entra neste documento.')}`,
     ''
   )
 
   // Sumário, com as âncoras no formato do GitHub (minúsculas, sem pontuação, repetidas ganham -1, -2...).
   const toc: string[] = []
-  const headings: { level: number; text: string }[] = [{ level: 2, text: 'Projeto' }]
+  const headings: { level: number; text: string }[] = [{ level: 2, text: T('Projeto') }]
   for (const c of doc.connectors) {
     headings.push({ level: 2, text: connectorHeading(c) })
     for (const e of c.endpoints) headings.push({ level: 3, text: endpointHeading(e) })
   }
-  if (doc.issues.length) headings.push({ level: 2, text: 'Avisos' })
+  if (doc.issues.length) headings.push({ level: 2, text: T('Avisos') })
   const tocSlugs = new Map<string, number>()
   for (const h of headings) {
     const base = slugBase(h.text)
@@ -35,15 +40,15 @@ export function renderDocMarkdown(doc: ApiDocument): string {
     tocSlugs.set(base, n + 1)
     toc.push(`${'  '.repeat(h.level - 2)}- [${escapeInline(h.text)}](#${n ? `${base}-${n}` : base})`)
   }
-  out.push('## Sumário', '', ...toc, '')
+  out.push(`## ${T('Sumário')}`, '', ...toc, '')
 
-  out.push(`## Projeto`, '')
+  out.push(`## ${T('Projeto')}`, '')
   renderProject(doc, out, ['summary', 'map', 'environments', 'variables', 'flows'])
 
   for (const c of doc.connectors) renderConnector(c, out, name)
 
   if (doc.issues.length) {
-    out.push('## Avisos', '')
+    out.push(`## ${T('Avisos')}`, '')
     for (const i of doc.issues) out.push(`- ${code(i.file)}: ${escapeInline(i.message)}`)
     out.push('')
   }
@@ -58,18 +63,18 @@ function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[]) {
   for (const part of parts) {
     if (part === 'summary') {
       out.push(
-        '| Conectores | Endpoints | Requests (cenários) | Fluxos | Ambientes |',
+        `| ${T('Conectores')} | ${T('Endpoints')} | ${T('Requests (cenários)')} | ${T('Fluxos')} | ${T('Ambientes')} |`,
         '| ---: | ---: | ---: | ---: | ---: |',
         `| ${p.connectors} | ${p.endpoints} | ${p.scenarios} | ${p.flows} | ${p.environments.length} |`,
         ''
       )
     } else if (part === 'map') {
-      if (p.map) out.push('### Mapa do projeto', '', mermaid(p.map), '')
+      if (p.map) out.push(`### ${T('Mapa do projeto')}`, '', mermaid(p.map), '')
     } else if (part === 'c4') {
       if (p.c4) out.push(mermaid(p.c4), '')
     } else if (part === 'environments') {
       if (!p.environments.length) continue
-      out.push('### Ambientes', '', '| Ambiente | Id | Variáveis | Segredos |', '| --- | --- | ---: | ---: |')
+      out.push(`### ${T('Ambientes')}`, '', `| ${T('Ambiente')} | ${T('Id')} | ${T('Variáveis')} | ${T('Segredos')} |`, '| --- | --- | ---: | ---: |')
       for (const env of p.environments) {
         out.push(`| ${cell(env.name)} | ${code(env.id)} | ${env.variables} | ${env.secrets} |`)
       }
@@ -77,24 +82,24 @@ function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[]) {
     } else if (part === 'variables') {
       if (!doc.variables.length) continue
       out.push(
-        '### Variáveis usadas',
+        `### ${T('Variáveis usadas')}`,
         '',
-        '| Variável | Tipo | Valor por ambiente | Ausente em |',
+        `| ${T('Variável')} | ${T('Tipo')} | ${T('Valor por ambiente')} | ${T('Ausente em')} |`,
         '| --- | --- | --- | --- |'
       )
       for (const v of doc.variables) {
         const values = v.secret
-          ? 'valor guardado no vault, nunca exportado'
+          ? T('valor guardado no vault, nunca exportado')
           : Object.entries(v.values)
               .map(([env, value]) => `${code(env)}: ${code(value)}`)
               .join('<br>') || '—'
         out.push(
-          `| ${code(`{{${v.name}}}`)}${v.description ? `<br>${cell(v.description)}` : ''} | ${v.secret ? '🔒 Segredo' : 'Valor'} | ${values} | ${v.missingIn.map(code).join(', ') || '—'} |`
+          `| ${code(`{{${v.name}}}`)}${v.description ? `<br>${cell(v.description)}` : ''} | ${v.secret ? T('🔒 Segredo') : T('Valor')} | ${values} | ${v.missingIn.map(code).join(', ') || '—'} |`
         )
       }
       out.push('')
     } else if (p.flowList.length) {
-      out.push('### Fluxos', '', '| Fluxo | Arquivo | Nós | Conectores |', '| --- | --- | ---: | --- |')
+      out.push(`### ${T('Fluxos')}`, '', `| ${T('Fluxo')} | ${T('Arquivo')} | ${T('Nós')} | ${T('Conectores')} |`, '| --- | --- | ---: | --- |')
       for (const f of p.flowList) {
         out.push(
           `| ${cell(f.name)}${f.description ? `<br>${cell(f.description)}` : ''} | ${code(f.file)} | ${f.nodes} | ${f.connectors.map((c) => code(c)).join(', ') || '—'} |`
@@ -118,6 +123,7 @@ export type DocFragment =
   | { kind: 'request'; connectorId: string; endpointId: string; scenarioId: string }
 
 export function renderDocFragment(doc: ApiDocument, fragment: DocFragment): string | null {
+  T = docText(doc.lang)
   const out: string[] = []
   const names = new Map(doc.connectors.flatMap((c) => c.chain.map((x) => [x.id, x.name] as const)))
   const name = (id: string) => names.get(id) ?? id
@@ -167,7 +173,7 @@ export function slugBase(text: string): string {
 }
 
 export function connectorHeading(c: DocConnector): string {
-  return `Conector ${c.name}`
+  return T('Conector {name}', { name: c.name })
 }
 
 export function endpointHeading(e: DocEndpoint): string {
@@ -177,56 +183,56 @@ export function endpointHeading(e: DocEndpoint): string {
 function renderConnector(c: DocConnector, out: string[], name: (id: string) => string) {
   out.push(`## ${escapeHeading(connectorHeading(c))}`, '')
   const meta: [string, string][] = [
-    ['Id', code(c.id)],
-    ['Versão', code(`v${c.version}`)],
-    ['Arquivo', code(c.file)],
-    ['Herda de', c.extends ? `${cell(name(c.extends))} (${code(c.extends)})` : 'nenhum (raiz)'],
-    ['Cadeia de herança', c.chain.map((x) => cell(x.name)).join(' → ')]
+    [T('Id'), code(c.id)],
+    [T('Versão'), code(`v${c.version}`)],
+    [T('Arquivo'), code(c.file)],
+    [T('Herda de'), c.extends ? `${cell(name(c.extends))} (${code(c.extends)})` : T('nenhum (raiz)')],
+    [T('Cadeia de herança'), c.chain.map((x) => cell(x.name)).join(' → ')]
   ]
-  if (c.children.length) meta.push(['Filhos', c.children.map(cell).join(', ')])
-  if (c.shared) meta.push(['Origem', `catálogo compartilhado ${code(c.shared)} (somente leitura)`])
-  if (c.docsFile) meta.push(['Documentação escrita', code(c.docsFile)])
+  if (c.children.length) meta.push([T('Filhos'), c.children.map(cell).join(', ')])
+  if (c.shared) meta.push([T('Origem'), T('catálogo compartilhado {name} (somente leitura)', { name: code(c.shared) })])
+  if (c.docsFile) meta.push([T('Documentação escrita'), code(c.docsFile)])
   out.push('| | |', '| --- | --- |', ...meta.map(([k, v]) => `| ${k} | ${v} |`), '')
-  if (c.error) out.push(`> **Herança quebrada:** ${escapeInline(c.error)}`, '')
+  if (c.error) out.push(`> **${T('Herança quebrada:')}** ${escapeInline(c.error)}`, '')
   if (c.description || c.overview) {
-    out.push('### Documentação escrita', '')
+    out.push(`### ${T('Documentação escrita')}`, '')
     if (c.description) out.push(demote(c.description, 4), '')
     if (c.overview) out.push(demote(c.overview, 4), '')
   }
 
-  out.push('### Hierarquia e herança', '')
+  out.push(`### ${T('Hierarquia e herança')}`, '')
   out.push(mermaid(c.diagrams.hierarchy), '')
   const r = c.effective
   if (r) {
-    const origin = (from: string) => (from === c.id ? 'local' : `herdado de ${cell(name(from))}`)
-    out.push('| Campo | Valor efetivo | Origem |', '| --- | --- | --- |')
-    out.push(`| URL base | ${r.baseUrl ? code(r.baseUrl.value) : '—'} | ${r.baseUrl ? origin(r.baseUrl.from) : 'nenhum conector da cadeia define'} |`)
-    out.push(`| basePath | ${r.basePath ? code(r.basePath) : '—'} | acumulado na cadeia |`)
-    for (const h of r.headers) out.push(`| Header ${code(h.name)} | ${code(h.value)} | ${headerOrigin(h, c.id, name)} |`)
+    const origin = (from: string) => (from === c.id ? T('local') : T('herdado de {name}', { name: cell(name(from)) }))
+    out.push(`| ${T('Campo')} | ${T('Valor efetivo')} | ${T('Origem')} |`, '| --- | --- | --- |')
+    out.push(`| ${T('URL base')} | ${r.baseUrl ? code(r.baseUrl.value) : '—'} | ${r.baseUrl ? origin(r.baseUrl.from) : T('nenhum conector da cadeia define')} |`)
+    out.push(`| basePath | ${r.basePath ? code(r.basePath) : '—'} | ${T('acumulado na cadeia')} |`)
+    for (const h of r.headers) out.push(`| ${T('Header')} ${code(h.name)} | ${code(h.value)} | ${headerOrigin(h, c.id, name)} |`)
     out.push(
-      `| Auth | ${r.auth ? cell(r.auth.summary) : r.authDisabledBy ? 'desligada' : 'nenhuma'} | ${r.auth ? origin(r.auth.from) : r.authDisabledBy ? origin(r.authDisabledBy) : '—'} |`
+      `| Auth | ${r.auth ? cell(r.auth.summary) : r.authDisabledBy ? T('desligada') : T('nenhuma')} | ${r.auth ? origin(r.auth.from) : r.authDisabledBy ? origin(r.authDisabledBy) : '—'} |`
     )
-    out.push(`| mTLS | ${r.tlsFrom ? 'certificado de cliente' : 'nenhum'} | ${r.tlsFrom ? origin(r.tlsFrom) : '—'} |`)
-    out.push('', 'O filho sobrescreve headers pelo nome e troca auth e mTLS inteiros; o basePath acumula.', '')
+    out.push(`| mTLS | ${r.tlsFrom ? T('certificado de cliente') : T('nenhum')} | ${r.tlsFrom ? origin(r.tlsFrom) : '—'} |`)
+    out.push('', T('O filho sobrescreve headers pelo nome e troca auth e mTLS inteiros; o basePath acumula.'), '')
   }
 
   if (r?.auth) {
-    out.push('### Autenticação', '')
-    out.push(`${cell(r.auth.summary)}, ${r.auth.from === c.id ? 'definida neste conector' : `herdada de ${cell(name(r.auth.from))}`}.`, '')
+    out.push(`### ${T('Autenticação')}`, '')
+    out.push(`${cell(r.auth.summary)}, ${r.auth.from === c.id ? T('definida neste conector') : T('herdada de {name}', { name: cell(name(r.auth.from)) })}.`, '')
     if (r.auth.details.length) {
-      out.push('| Campo | Valor |', '| --- | --- |', ...r.auth.details.map((d) => `| ${code(d.name)} | ${code(d.value)} |`), '')
+      out.push(`| ${T('Campo')} | ${T('Valor')} |`, '| --- | --- |', ...r.auth.details.map((d) => `| ${code(d.name)} | ${code(d.value)} |`), '')
     }
     if (c.diagrams.auth) out.push(mermaid(c.diagrams.auth), '')
   }
 
-  out.push('### Endpoints', '')
-  if (c.endpoints.length === 0) out.push('Este conector não declara endpoints.', '')
+  out.push(`### ${T('Endpoints')}`, '')
+  if (c.endpoints.length === 0) out.push(T('Este conector não declara endpoints.'), '')
   else {
-    out.push('| Método | Caminho | Nome | Requests |', '| --- | --- | --- | ---: |')
+    out.push(`| ${T('Método')} | ${T('Caminho')} | ${T('Nome')} | ${T('Requests')} |`, '| --- | --- | --- | ---: |')
     for (const e of c.endpoints) out.push(`| ${code(e.method)} | ${code(e.path)} | ${cell(e.name)} | ${e.scenarios.length} |`)
     out.push('')
   }
-  if (c.omittedEndpoints > 0) out.push(`_Mais ${c.omittedEndpoints} endpoint(s) do conector fora deste documento._`, '')
+  if (c.omittedEndpoints > 0) out.push(`_${T('Mais {n} endpoint(s) do conector fora deste documento.', { n: c.omittedEndpoints })}_`, '')
   for (const e of c.endpoints) renderEndpoint(e, c, out, name)
 }
 
@@ -238,44 +244,44 @@ function renderEndpoint(
 ) {
   out.push(`### ${escapeHeading(endpointHeading(e))}`, '')
   out.push(`${code(e.method)} ${code(e.url ?? e.path)}`, '')
-  if (e.requiresAuth === true) out.push('**Exige autenticação.** Sem credencial, a API responde 401 ou 403.', '')
-  if (e.requiresAuth === false) out.push('**Público.** Funciona sem credencial.', '')
+  if (e.requiresAuth === true) out.push(`**${T('Exige autenticação.')}** ${T('Sem credencial, a API responde 401 ou 403.')}`, '')
+  if (e.requiresAuth === false) out.push(`**${T('Público.')}** ${T('Funciona sem credencial.')}`, '')
   if (e.description) out.push(demote(e.description, 5), '')
   if (e.docs) out.push(demote(e.docs, 5), '')
 
-  out.push('#### Sequência', '', mermaid(e.diagrams.sequence), '')
+  out.push(`#### ${T('Sequência')}`, '', mermaid(e.diagrams.sequence), '')
 
   if (e.pathParams.length) {
-    out.push('#### Parâmetros de rota', '', ...e.pathParams.map((p) => `- ${code(`{${p}}`)}`), '')
+    out.push(`#### ${T('Parâmetros de rota')}`, '', ...e.pathParams.map((p) => `- ${code(`{${p}}`)}`), '')
   }
-  out.push('#### Headers efetivos', '')
-  if (e.headers.length === 0) out.push('Nenhum header além dos da auth.', '')
+  out.push(`#### ${T('Headers efetivos')}`, '')
+  if (e.headers.length === 0) out.push(T('Nenhum header além dos da auth.'), '')
   else {
-    out.push('| Header | Valor | Origem |', '| --- | --- | --- |')
+    out.push(`| ${T('Header')} | ${T('Valor')} | ${T('Origem')} |`, '| --- | --- | --- |')
     for (const h of e.headers) out.push(`| ${code(h.name)} | ${code(h.value)} | ${headerOrigin(h, c.id, name)} |`)
     out.push('')
   }
-  if (c.effective?.auth && e.requiresAuth !== false) out.push(`A auth (${cell(c.effective.auth.summary)}) entra em cada chamada, depois dos headers.`, '')
+  if (c.effective?.auth && e.requiresAuth !== false) out.push(T('A auth ({auth}) entra em cada chamada, depois dos headers.', { auth: cell(c.effective.auth.summary) }), '')
   if (e.query.length) {
-    out.push('#### Query', '', '| Parâmetro | Valor |', '| --- | --- |')
+    out.push(`#### ${T('Query')}`, '', `| ${T('Parâmetro')} | ${T('Valor')} |`, '| --- | --- |')
     for (const q of e.query) out.push(`| ${code(q.name)} | ${code(q.value)} |`)
     out.push('')
   }
   if (e.fields.length || e.bodySchema || e.body !== undefined) {
-    out.push('#### Corpo', '')
-    if (e.sharedSchema) out.push(`Schema compartilhado ${code(e.sharedSchema.name)} (${code(e.sharedSchema.file)}), o mesmo em todos os endpoints que o citam.`, '')
+    out.push(`#### ${T('Corpo')}`, '')
+    if (e.sharedSchema) out.push(T('Schema compartilhado {name} ({file}), o mesmo em todos os endpoints que o citam.', { name: code(e.sharedSchema.name), file: code(e.sharedSchema.file) }), '')
     if (e.fields.length) {
-      out.push('| Campo | Tipo | Obrigatório | Descrição |', '| --- | --- | --- | --- |')
+      out.push(`| ${T('Campo')} | ${T('Tipo')} | ${T('Obrigatório')} | ${T('Descrição')} |`, '| --- | --- | --- | --- |')
       for (const f of e.fields) {
-        out.push(`| ${code(f.path)} | ${code(f.values ? f.values.join(' | ') : f.type)} | ${f.required ? 'sim' : ''} | ${cell(f.description ?? '')} |`)
+        out.push(`| ${code(f.path)} | ${code(f.values ? f.values.join(' | ') : f.type)} | ${f.required ? T('sim') : ''} | ${cell(f.description ?? '')} |`)
       }
       out.push('')
     }
-    if (e.bodySchema) out.push('<details><summary>JSON Schema do corpo</summary>', '', fence(e.bodySchema, 'json'), '', '</details>', '')
-    if (e.body !== undefined) out.push('Exemplo (corpo padrão):', '', fence(e.body, guessLanguage(e.body)), '')
+    if (e.bodySchema) out.push(`<details><summary>${T('JSON Schema do corpo')}</summary>`, '', fence(e.bodySchema, 'json'), '', '</details>', '')
+    if (e.body !== undefined) out.push(T('Exemplo (corpo padrão):'), '', fence(e.body, guessLanguage(e.body)), '')
   }
   if (e.checks.length) {
-    out.push('#### Validação dos corpos com o schema', '')
+    out.push(`#### ${T('Validação dos corpos com o schema')}`, '')
     for (const k of e.checks) {
       out.push(`- ${k.issues.length ? '✗' : '✓'} ${escapeInline(k.label)}${k.issues.length ? ':' : ''}`)
       for (const i of k.issues) out.push(`  - ${code(i.path || '/')} ${escapeInline(i.message)}`)
@@ -283,13 +289,13 @@ function renderEndpoint(
     out.push('')
   }
   if (e.scenarios.length) {
-    out.push('#### Requests (cenários de teste)', '')
+    out.push(`#### ${T('Requests (cenários de teste)')}`, '')
     for (const s of e.scenarios) renderScenario(s, out)
   }
   if (e.flows.length) {
-    out.push('#### Fluxos que usam este endpoint', '')
+    out.push(`#### ${T('Fluxos que usam este endpoint')}`, '')
     for (const f of e.flows) {
-      out.push(`**${escapeInline(f.name)}** (${code(f.file)}), nós ${f.nodes.map(code).join(', ')}.`, '')
+      out.push(`**${escapeInline(f.name)}** (${code(f.file)}), ${T('nós {nodes}', { nodes: f.nodes.map(code).join(', ') })}.`, '')
       if (f.description) out.push(escapeInline(f.description), '')
       out.push(mermaid(f.diagram), '')
     }
@@ -298,28 +304,28 @@ function renderEndpoint(
 
 function renderScenario(s: DocScenario, out: string[]) {
   out.push(`##### ${escapeHeading(s.name)}`, '')
-  out.push(`Id ${code(s.id)}${s.expectedStatus !== undefined ? ` · espera HTTP ${s.expectedStatus}` : ''}`, '')
+  out.push(`Id ${code(s.id)}${s.expectedStatus !== undefined ? ` · ${T('espera HTTP {status}', { status: s.expectedStatus })}` : ''}`, '')
   if (s.description) out.push(demote(s.description, 6), '')
   const o = s.overrides
   const rows: string[] = []
-  if (o.headers === null) rows.push('| Headers | todos os herdados removidos |')
-  for (const h of o.headers ?? []) rows.push(`| Header ${code(h.name)} | ${h.value === null ? 'removido' : code(h.value)} |`)
-  for (const q of o.query ?? []) rows.push(`| Query ${code(q.name)} | ${q.value === null ? 'removido' : code(q.value)} |`)
-  for (const p of o.pathParams ?? []) rows.push(`| Rota ${code(`{${p.name}}`)} | ${code(p.value)} |`)
-  if (rows.length) out.push('| Override | Valor |', '| --- | --- |', ...rows, '')
-  if (o.body !== undefined) out.push('Corpo:', '', fence(o.body, guessLanguage(o.body)), '')
+  if (o.headers === null) rows.push(`| ${T('Headers')} | ${T('todos os herdados removidos')} |`)
+  for (const h of o.headers ?? []) rows.push(`| ${T('Header')} ${code(h.name)} | ${h.value === null ? T('removido') : code(h.value)} |`)
+  for (const q of o.query ?? []) rows.push(`| ${T('Query')} ${code(q.name)} | ${q.value === null ? T('removido') : code(q.value)} |`)
+  for (const p of o.pathParams ?? []) rows.push(`| ${T('Rota')} ${code(`{${p.name}}`)} | ${code(p.value)} |`)
+  if (rows.length) out.push(`| ${T('Override')} | ${T('Valor')} |`, '| --- | --- |', ...rows, '')
+  if (o.body !== undefined) out.push(T('Corpo:'), '', fence(o.body, guessLanguage(o.body)), '')
   if (s.check?.issues.length) {
-    out.push(`Corpo fora do schema (${s.check.issues.length}):`, ...s.check.issues.map((i) => `- ${code(i.path || '/')} ${escapeInline(i.message)}`), '')
+    out.push(T('Corpo fora do schema ({n}):', { n: s.check.issues.length }), ...s.check.issues.map((i) => `- ${code(i.path || '/')} ${escapeInline(i.message)}`), '')
   }
-  out.push('| Asserção | Operador | Esperado |', '| --- | --- | --- |')
+  out.push(`| ${T('Asserção')} | ${T('Operador')} | ${T('Esperado')} |`, '| --- | --- | --- |')
   for (const a of s.assertions) out.push(`| ${code(a.target)} | ${code(a.operator)} | ${a.expected === undefined ? '—' : code(a.expected)} |`)
   out.push('')
 }
 
 function headerOrigin(h: DocHeader, self: string, name: (id: string) => string): string {
-  const from = h.from === ENDPOINT_ORIGIN ? 'endpoint' : h.from === self ? 'local' : `herdado de ${cell(name(h.from))}`
+  const from = h.from === ENDPOINT_ORIGIN ? T('endpoint') : h.from === self ? T('local') : T('herdado de {name}', { name: cell(name(h.from)) })
   return h.overrides.length
-    ? `${from}, substitui ${h.overrides.map((o) => (o === ENDPOINT_ORIGIN ? 'endpoint' : cell(name(o)))).join(', ')}`
+    ? `${from}, ${T('substitui {names}', { names: h.overrides.map((o) => (o === ENDPOINT_ORIGIN ? T('endpoint') : cell(name(o)))).join(', ') })}`
     : from
 }
 
