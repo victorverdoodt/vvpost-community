@@ -58,6 +58,9 @@ const app = await _electron.launch({
 
 try {
   const win = await app.firstWindow()
+  // Altura de notebook (1366x768 com a barra de tarefas, ou 1920x1080 em 150%): o Inspector fica
+  // curto e o botão de salvar cai no canto dos avisos. Com 800 px a sobreposição não aparecia.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1280, 650))
   const errors = []
   win.on('pageerror', (e) => errors.push(e.message))
 
@@ -85,7 +88,8 @@ try {
   await inspector.getByRole('button', { name: 'Definir valor' }).click()
   await inspector.getByLabel('Novo valor de CLIENT_SECRET').fill(TYPED)
   await inspector.getByRole('button', { name: 'Salvar no vault local' }).click()
-  await win.getByText('CLIENT_SECRET gravado no vault local de Development.').waitFor()
+  const saved = win.getByText('CLIENT_SECRET gravado no vault local de Development.')
+  await saved.waitFor()
   await rows
     .locator('tr', { has: win.getByRole('button', { name: 'CLIENT_SECRET', exact: true }) })
     .getByText('Configurado')
@@ -136,6 +140,16 @@ try {
   await row('TIMEOUT_MS').waitFor()
   assert.deepEqual(envFile().variables.TIMEOUT_MS, { type: 'number', value: 3000 })
 
+  // O aviso acabou de aparecer no canto do Inspector: não tranca o botão que fica embaixo dele
+  // (o clique atravessa) e quase some com o ponteiro em cima.
+  const toast = win.locator('[data-toasts]').filter({ hasText: 'TIMEOUT_MS criada em Homologação.' })
+  await toast.waitFor()
+  const box = await toast.boundingBox()
+  await win.mouse.move(box.x + 20, box.y + box.height / 2)
+  await win.locator('[data-toasts][data-peek]').waitFor()
+  const under = await win.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-toasts]') === null, [box.x + 20, box.y + box.height / 2])
+  assert.ok(under, 'o aviso não pode receber o clique de quem está embaixo')
+
   // Variável nova marcada como segredo: o valor vai para o vault, o arquivo fica com o marcador.
   await panel.getByRole('button', { name: 'Nova variável' }).click()
   form = inspector.getByRole('form', { name: 'Nova variável' })
@@ -153,6 +167,9 @@ try {
   form = inspector.getByRole('form', { name: 'Editar a variável BASE_URL' })
   await form.getByLabel('Valor da variável').fill('http://127.0.0.1:9')
   await form.getByLabel('Descrição da variável').fill('Origem da API')
+  // Os avisos dos passos anteriores somem sozinhos: antes o timer recomeçava a cada render e
+  // eles ficavam empilhados sobre o Inspector.
+  await saved.waitFor({ state: 'detached', timeout: 10_000 })
   await form.getByRole('button', { name: 'Salvar variável' }).click()
   await row('BASE_URL').getByText('http://127.0.0.1:9').waitFor()
   assert.deepEqual(envFile().variables.BASE_URL, { type: 'string', value: 'http://127.0.0.1:9', description: 'Origem da API' })
