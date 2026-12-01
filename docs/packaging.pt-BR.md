@@ -3,8 +3,8 @@
 # Empacotamento e distribuição
 
 Como gerar os instaladores do app, o pacote npm do CLI (`npx vvpost`) e o build com o módulo
-Enterprise, e o que falta para publicar cada um. Nada aqui publica nada sozinho: lojas, npm e
-GitHub Releases são passos manuais do mantenedor.
+Enterprise, e o que falta para publicar cada um. Nada aqui publica nada sozinho: lojas e npm são
+passos manuais do mantenedor, e uma GitHub Release sai do push de uma tag `v*`.
 
 ## Instaladores do app
 
@@ -131,11 +131,17 @@ variável, o build é o Community e `npm run check:installer` falha se um build 
 
 ## Workflow de release
 
-[`.github/workflows/release.yml`](../.github/workflows/release.yml) roda só quando disparado à
-mão (Actions → Release → Run workflow). Ele gera os instaladores de Windows, macOS e Linux,
-confere o tamanho e guarda os arquivos como artefatos do workflow, e monta e testa o pacote npm.
-Nada vai para GitHub Releases; o npm só é publicado com `publish_npm` marcado. Os segredos e
-variáveis do repositório que ele usa são os da tabela de assinatura, mais `NPM_TOKEN`.
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) tem dois gatilhos:
+
+- **Uma tag `v*`** (`git tag v0.1.0-beta && git push origin v0.1.0-beta`): gera os instaladores de
+  Windows e Linux com a versão da tag (`0.1.0-beta`, no nome dos arquivos e no Sobre), confere o
+  tamanho e cria uma GitHub Release com os arquivos e o `SHA256SUMS.txt`. Tag com sufixo (`-beta`,
+  `-rc.1`) vira pré-release. Sem os segredos de assinatura, os instaladores saem sem assinatura, e
+  as notas da release dizem isso (SmartScreen do Windows: **Mais informações** → **Executar assim mesmo**).
+- **À mão** (Actions → Release → Run workflow): Windows, macOS e Linux como artefatos do workflow,
+  sem release, e o pacote npm, publicado só com `publish_npm` marcado.
+
+Os segredos e variáveis do repositório que ele usa são os da tabela de assinatura, mais `NPM_TOKEN`.
 
 ## O que o mantenedor precisa fornecer
 

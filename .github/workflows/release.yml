@@ -1,10 +1,15 @@
 name: Release
 
-# Gera os instaladores (Windows, macOS e Linux) e o pacote npm `vvpost` sob demanda. Só roda
-# quando o mantenedor dispara em Actions > Release > Run workflow. Os instaladores ficam como
-# artefatos do workflow; nada vai para GitHub Releases. O npm só é publicado com publish_npm
-# marcado e o segredo NPM_TOKEN configurado. Guia em docs/packaging.md.
+# Gera os instaladores e o pacote npm `vvpost`. Dois gatilhos:
+# - Push de uma tag vX.Y.Z (ou vX.Y.Z-beta...): instaladores de Windows e Linux, com a versão da tag,
+#   numa GitHub Release; uma tag com sufixo (-beta, -rc.1) vira pré-release. Sem os segredos de
+#   assinatura, os instaladores saem sem assinatura (o Windows mostra o SmartScreen).
+# - Actions > Release > Run workflow: Windows, macOS e Linux como artefatos do workflow, sem
+#   Release. O npm só é publicado com publish_npm marcado e o segredo NPM_TOKEN configurado.
+# Guia em docs/packaging.md.
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       publish_npm:
@@ -22,13 +27,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            target: --win
-          - os: macos-latest
-            target: --mac
-          - os: ubuntu-latest
-            target: --linux
+        # Pela tag, Windows e Linux (o macOS precisa da conta da Apple para assinar e notarizar).
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"windows-latest","target":"--win"},{"os":"ubuntu-latest","target":"--linux"}]' || '[{"os":"windows-latest","target":"--win"},{"os":"macos-latest","target":"--mac"},{"os":"ubuntu-latest","target":"--linux"}]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,6 +36,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Pela tag, a versão do app é a da tag (v0.1.0-beta → 0.1.0-beta), no nome dos arquivos e no Sobre.
+      - if: github.ref_type == 'tag'
+        shell: bash
+        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -70,8 +74,58 @@ jobs:
             dist/*.tar.xz
           if-no-files-found: error
 
+  release:
+    name: GitHub Release
+    # Só pela tag: os instaladores de Windows e Linux viram uma Release (pré-release com -beta, -rc...).
+    if: github.ref_type == 'tag'
+    needs: installers
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: instaladores-*
+          merge-multiple: true
+      - name: Somas SHA-256
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Notas da release
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cat > notes.md <<EOF
+          > [!WARNING]
+          > **Beta, unsigned.** This is an early build for testing. The installers are not code-signed yet, so Windows SmartScreen shows "Windows protected your PC": click **More info** → **Run anyway**. Check the file against \`SHA256SUMS.txt\` if you want to be sure it's this build.
+          >
+          > **Beta, sem assinatura.** Versão de teste. Os instaladores ainda não são assinados, então o SmartScreen do Windows mostra "O Windows protegeu o computador": clique em **Mais informações** → **Executar assim mesmo**.
+
+          ## Downloads
+
+          | System | File |
+          | --- | --- |
+          | Windows (installer) | \`.exe\` |
+          | Windows (portable, no install) | \`.zip\` or \`.7z\`: extract and open \`VVPost.exe\` |
+          | Linux (Debian, Ubuntu) | \`.deb\`: \`sudo apt install ./VVPost-${version}-*.deb\` |
+          | Linux (any distro) | \`.tar.xz\`: extract and run \`vvpost-desktop\` |
+
+          macOS isn't in this beta yet. The interface is in English and Portuguese (Settings → Language).
+          Documentation: [README](https://github.com/victorverdoodt/vvpost-community#readme) · [Português](https://github.com/victorverdoodt/vvpost-community/blob/main/README.pt-BR.md)
+          EOF
+      - name: Criar a release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          [[ "$GITHUB_REF_NAME" == *-* ]] && pre="--prerelease"
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "VVPost ${GITHUB_REF_NAME#v}" --notes-file notes.md $pre
+
   npm:
     name: Pacote npm
+    # O pacote npm sai só pelo disparo manual (com publish_npm), não pela tag.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read

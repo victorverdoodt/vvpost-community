@@ -59,7 +59,9 @@ export default defineConfig({
       }
     },
     // print.html é a página do PDF impresso fora da janela do app (src/main/docs/print-worker.ts).
+    // Minificado: o Monaco, o Mermaid e o pdf.js iam com comentários e espaços para o instalador.
     build: {
+      minify: true,
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),

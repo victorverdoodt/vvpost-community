@@ -134,9 +134,15 @@ Também neste README: [O que a documentação cobre](#o-que-a-documentação-cob
 
 ## Demonstração em 5 minutos
 
-Requisitos: [Node.js](https://nodejs.org) 22.19 ou mais novo e [Git](https://git-scm.com). Os
-instaladores ainda não foram publicados, então o VVPost roda a partir do código-fonte
-([empacotamento](docs/packaging.pt-BR.md)).
+> [!WARNING]
+> **Beta.** Os primeiros instaladores (Windows e Linux) estão na página de
+> [Releases](https://github.com/victorverdoodt/vvpost-community/releases) como pré-release
+> (`v0.1.0-beta`). Eles **ainda não são assinados**: o SmartScreen do Windows mostra "O Windows
+> protegeu o computador", e você abre em **Mais informações** → **Executar assim mesmo**. Conte com
+> arestas; o macOS ainda não está lá.
+
+Para rodar a partir do código-fonte, você precisa do [Node.js](https://nodejs.org) 22.19 ou mais
+novo e do [Git](https://git-scm.com) ([empacotamento](docs/packaging.pt-BR.md)).
 
 ```bash
 git clone https://github.com/victorverdoodt/vvpost-community.git
