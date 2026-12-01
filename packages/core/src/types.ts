@@ -487,6 +487,11 @@ export interface FlowRunReport {
    * não valeu (asserções, erro esperado que não veio); `expectedError` é o nó que devia falhar.
    */
   case?: { id: string; name: string; failures: string[]; expectedError?: string }
+  /**
+   * O fluxo (ou o caso) nem rodou porque um fluxo do dependsOn não passou: outcome 'failed',
+   * results vazio. `dependency` é a linha que falhou ("<fluxo>" ou "<fluxo>#<caso>").
+   */
+  skipped?: { code: 'DEPENDENCY_FAILED'; dependency: string; message: string }
 }
 
 /** Problema de validação: JSON Pointer do campo ("" é a raiz) e a mensagem. */

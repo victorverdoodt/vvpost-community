@@ -96,7 +96,7 @@ const BY_CODE: Record<string, ErrorDescription> = {
   DEPENDENCY_FAILED: {
     category: t('Resposta'),
     tone: 'danger',
-    hint: t('Um cenário de dependsOn não passou; corrija-o primeiro.')
+    hint: t('Um cenário ou fluxo do dependsOn não passou; corrija-o primeiro.')
   },
   POLL_TIMEOUT: {
     category: t('Resposta'),

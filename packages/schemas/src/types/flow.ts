@@ -21,6 +21,10 @@ export type FlowHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD
  * Nome do nó em $nodes.<nome>: único no fluxo, sem espaços, começando por letra ou _.
  */
 export type FlowNodeName1 = string
+/**
+ * Um fluxo comum do workspace ("<fluxo>"), um caso dele ("<fluxo>#<caso>") ou um caso deste fluxo ("#<caso>").
+ */
+export type FlowRef = string
 
 /**
  * Fluxo do Flow Studio, gravado em *.flow.vvpost.json. Os nós formam um grafo acíclico: cada nó roda quando todos os anteriores terminam, nós independentes rodam em paralelo e a saída de cada um fica imutável em $nodes.<nome>, referenciada pelos seguintes com {{ $nodes.Nome.data.campo }}. Com `extends`, o fluxo herda de um fluxo-base: os nós da base rodam antes e os `defaults` da cadeia (URL base, basePath, headers, auth, mTLS, scripts) valem para as requisições dele. A base faz o papel de conector, e um fluxo que termina numa requisição e herda dela, o de endpoint (docs/flows.md, Herança entre fluxos).
@@ -55,6 +59,10 @@ export interface Flow {
    * Dicas vivas do fluxo: quando o resultado de um nó casa com o when (when.node diz o nó), a execução mostra a dica com a prévia da seção da documentação. Num fluxo de requisição, valem como as dicas do endpoint.
    */
   hints?: import('./connector').Hint[]
+  /**
+   * Fluxos que rodam antes deste, no mesmo ambiente, quando os dois rodam juntos (vvpost run, a tela de Testes, o execute_flow do MCP e o Executar do Flow Studio): "<fluxo>" espera todos os casos do fluxo, "<fluxo>#<caso>" só aquele caso. Uma dependência fora da seleção entra na execução. Se uma delas não passar, este fluxo não roda (DEPENDENCY_FAILED). Ciclo é erro de configuração (docs/flows.md, Ordem entre fluxos).
+   */
+  dependsOn?: FlowRef[]
   /**
    * Casos de teste do fluxo inteiro (table-driven): o fluxo roda uma vez por caso, com as variáveis do caso trocadas nos nós, e o caso passa quando nenhum nó falha (fora o erro esperado) e as asserções dele valem. É como os cenários de um endpoint, para um fluxo de vários nós (docs/flows.md, Casos do fluxo).
    */
@@ -418,6 +426,10 @@ export interface FlowCase {
    * Conferidas depois de o fluxo rodar, sobre a saída de qualquer nó (também de um nó que falhou com status HTTP de erro).
    */
   assertions?: FlowCondition[]
+  /**
+   * Além do dependsOn do fluxo, o que roda antes deste caso: "<fluxo>", "<fluxo>#<caso>" ou "#<caso>" para outro caso deste fluxo.
+   */
+  dependsOn?: FlowRef[]
   /**
    * O caso espera que este nó falhe (ex.: CPF inválido devolve 400). O caso passa se ele falhar, com o código pedido; os nós depois dele ficam pulados.
    */

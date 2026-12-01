@@ -61,6 +61,7 @@ import { accessCheckScenario, ACCESS_CHECK_ID } from '@vvpost/core/scenarios/acc
 import { describeAssertion, Overrides, ScenarioDetail } from './ScenarioDetail'
 import { FlowBadge, FlowChecks, FlowDetail, flowCellText, flowCellTitle } from './FlowDetail'
 import { HintList } from './Hints'
+import { planFlowRows, flowRowId, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { flowCellKey, flowKey, flowOutcome, flowRows, flowsForConnector, reportRowId, rowId, rowName, type TestFlow } from './flows'
 import { t, tr } from '../../i18n'
 
@@ -288,38 +289,56 @@ export default function TestsModule() {
   }
 
   /**
-   * Roda cada fluxo em cada ambiente pelo mesmo motor do Flow Studio e do vvpost run, até N ao mesmo
-   * tempo (o controle de paralelismo). Fluxo com nó webhook roda sozinho no fim: o receptor é um só.
+   * Roda cada fluxo em cada ambiente pelo mesmo motor e pelo mesmo agendador do vvpost run e do MCP,
+   * até N ao mesmo tempo (o controle de paralelismo): cada fluxo depois dos do dependsOn dele, que
+   * entram mesmo fora da seleção, e pulado se um deles não passar. Fluxo com nó webhook roda sozinho
+   * no fim: o receptor é um só.
    */
   const runFlows = async (list: TestFlow[], envs = columns, confirmed = false) => {
     if (running || flowRunning || envs.length === 0 || list.length === 0) return
     if (!confirmed && !(await confirmProtected(dialog.confirm, envs, t('Rodar os fluxos')))) return
     stopFlows.current = false
-    const jobs = list.flatMap((f) => envs.map((c) => ({ flow: f.flow, caseId: f.case?.id, environmentId: c.id, key: flowCellKey(rowId(f), c.id) })))
-    const pending = new Set(jobs.map((j) => j.key))
-    setFlowRunning({ keys: new Set(pending) })
-    const runJob = async (job: (typeof jobs)[number]) => {
-      if (stopFlows.current) return
-      const runId = crypto.randomUUID()
-      flowRunIds.current.add(runId)
-      try {
-        const report = await timedRun('flows', () => window.vvpost.runFlow({ runId, flow: job.flow, environmentId: job.environmentId, ...(job.caseId !== undefined && { caseId: job.caseId }) }))
-        setFlowRuns((prev) => new Map(prev).set(job.key, report))
-      } finally {
-        flowRunIds.current.delete(runId)
-        pending.delete(job.key)
-        setFlowRunning({ keys: new Set(pending) })
+    const compiled = new Set(workspace?.flowFiles ?? [])
+    const plan = planFlowRows(
+      list.map((f) => ({ flow: f.flow, ...(f.case && { case: f.case }) })),
+      allFlows.filter((f) => !compiled.has(f.file)).map((f) => f.flow)
+    )
+    const cell = (flowId: string, caseId: string | undefined, environmentId: string) => flowCellKey(flowRowId(flowId, caseId), environmentId)
+    const failed = new Map<string, FlowRunReport>()
+    for (const { row, error } of plan.errors) {
+      for (const c of envs) {
+        failed.set(cell(row.flow.id, row.case?.id, c.id), {
+          runId: '', flowId: row.flow.id, startedAt: Date.now(), durationMs: 0, results: [], outcome: 'failed', error,
+          ...(row.case && { case: { id: row.case.id, name: row.case.name, failures: [] } })
+        })
       }
     }
-    const hasWebhook = (j: (typeof jobs)[number]) => j.flow.nodes.some((n) => n.type === 'webhook')
-    const parallel = jobs.filter((j) => !hasWebhook(j))
-    let next = 0
-    const worker = async () => {
-      while (next < parallel.length) await runJob(parallel[next++]!)
-    }
+    if (failed.size) setFlowRuns((prev) => new Map([...prev, ...failed]))
+    const pending = new Set(plan.rows.flatMap((row) => envs.map((c) => cell(row.flow.id, row.case?.id, c.id))))
+    setFlowRunning({ keys: new Set(pending) })
     try {
-      await Promise.all(Array.from({ length: Math.max(1, Math.min(flowConcurrency, parallel.length)) }, worker))
-      for (const j of jobs) if (hasWebhook(j)) await runJob(j)
+      await runFlowPlan({
+        plan,
+        environmentIds: envs.map((c) => c.id),
+        concurrency: flowConcurrency,
+        stopped: () => stopFlows.current,
+        onReport: (job, report) => setFlowRuns((prev) => new Map(prev).set(cell(job.row.flow.id, job.row.case?.id, job.environmentId), report)),
+        run: async ({ row, environmentId }) => {
+          const key = cell(row.flow.id, row.case?.id, environmentId)
+          if (stopFlows.current) return undefined
+          const runId = crypto.randomUUID()
+          flowRunIds.current.add(runId)
+          try {
+            return await timedRun('flows', () =>
+              window.vvpost.runFlow({ runId, flow: row.flow, environmentId, ...(row.case && { caseId: row.case.id }) })
+            )
+          } finally {
+            flowRunIds.current.delete(runId)
+            pending.delete(key)
+            setFlowRunning({ keys: new Set(pending) })
+          }
+        }
+      })
     } finally {
       setFlowRunning(null)
     }

@@ -300,6 +300,41 @@ cada caso é uma linha da matriz; o `vvpost run` roda cada caso em cada ambiente
 `flow.<id>.<caso>`); pelo MCP, `execute_flow` roda todos ou o `caseId`, e o `edit_project` cria e
 apaga casos com `upsertFlowCase` e `deleteFlowCase`. Rodar o fluxo no Flow Studio roda sem caso.
 
+## Ordem entre fluxos
+
+Um fluxo que só faz sentido depois de outro (criar o cadastro antes de consultá-lo, logar antes de
+cobrar) diz isso em `dependsOn`. Um caso também pode ter o seu, que soma ao do fluxo:
+
+```json
+"dependsOn": ["flow.cadastro", "flow.cobranca#aprovado"],
+"cases": [
+  { "id": "estorno", "name": "Estorno", "dependsOn": ["#compra"] },
+  { "id": "compra", "name": "Compra" }
+]
+```
+
+- **`"<fluxo>"`** espera todos os casos daquele fluxo; **`"<fluxo>#<caso>"`**, só aquele caso;
+  **`"#<caso>"`**, outro caso deste fluxo (só no `dependsOn` de um caso). Vale para os fluxos comuns
+  do workspace; um fluxo-base ou de requisição não entra.
+- **Mesmo ambiente:** em cada ambiente, o fluxo roda depois das dependências naquele ambiente.
+  Fluxos sem dependência entre si continuam em paralelo, até o limite de paralelismo.
+- **Fora da seleção:** uma dependência que não foi escolhida entra na execução mesmo assim, como o
+  `dependsOn` dos [cenários](tests.pt-BR.md).
+- **Falhou, pula:** se uma dependência não passar (falhou, deu erro, foi pulada ou cancelada), o
+  fluxo nem roda: volta com `outcome: failed`, sem nós, e `skipped` com o código
+  `DEPENDENCY_FAILED` e a dependência. O pulo se propaga para quem depende dele.
+- **Ciclo** (A depende de B, que depende de A) e referência a fluxo ou caso que não existe são erro
+  de configuração só dos fluxos que os alcançam; os outros rodam. O `vvpost validate` acusa os dois.
+- O `dependsOn` dá a ordem, não passa dados: um fluxo não lê o `$nodes` de outro.
+
+A mesma regra vale nos quatro caminhos, pelo mesmo código (`@vvpost/core/flows/dependencies`):
+o `vvpost run` (no texto, `-` e `DEPENDENCY_FAILED: ...`; no JUnit, `<skipped>`; no resumo,
+"pulado por dependência", que sai com código 1), a área de testes (a célula do fluxo pulado mostra a
+dependência que falhou), o **Executar** do Flow Studio (roda as dependências antes e diz o que rodou)
+e o `execute_flow` do MCP (devolve as dependências resumidas em `dependencies`; `plan: true` mostra
+`runsFirst`). No Flow Studio, com nenhum nó selecionado, **Roda depois de** edita o `dependsOn`
+do fluxo; pelo MCP, o `edit_project` tem `setFlowDependsOn {flowId, caseId?, dependsOn}`.
+
 ## Dicas do fluxo
 
 `hints` no fluxo liga um erro de um nó a uma seção da documentação, com a prévia no resultado do nó;

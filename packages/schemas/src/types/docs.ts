@@ -12,7 +12,9 @@ export interface DocsConfig {
    * Documento-fonte em Markdown, relativo ao workspace. Padrão: docs/projeto.md.
    */
   source?: string
-  /** Idioma nativo da documentação (BCP 47). As traduções ficam ao lado, em pagina.<idioma>.md. Padrão: pt-BR. */
+  /**
+   * Idioma nativo da documentação (BCP 47: pt-BR, en, es). As traduções ficam ao lado, em pagina.<idioma>.md. Padrão: pt-BR.
+   */
   language?: string
   /**
    * Título do documento do projeto. Padrão: "Documentação de <projeto>".

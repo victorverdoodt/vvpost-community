@@ -69,7 +69,8 @@ export const failingNode = (report: FlowRunReport): FlowNodeResult | undefined =
 export function flowOutcome(report: FlowRunReport): FlowOutcome | undefined {
   if (report.outcome === 'success') return 'passed'
   if (report.outcome === 'canceled') return undefined
-  if (report.error) return 'error'
+  // Pulado porque um fluxo do dependsOn não passou: como o DEPENDENCY_FAILED de um cenário.
+  if (report.error || report.skipped) return 'error'
   const node = failingNode(report)
   // Num caso, o que o caso confere e não valeu (asserção, erro esperado que não veio) é falha.
   if (!node && report.case?.failures.length) return 'failed'

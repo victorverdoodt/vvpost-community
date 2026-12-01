@@ -47,9 +47,9 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo; o validate reprova o exemplo fora dele)}} · deleteExample {connectorId, endpointId, exampleId}
 - upsertEnvironment {environment: {id, name, description?, variables?}, overwriteValues?} · deleteEnvironment {id}
 - setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name}
-- upsertFlow {flow, file?} · deleteFlow {id} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · migrateConnector {id} (formato antigo para fluxos)
+- upsertFlow {flow, file?} · deleteFlow {id} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · setFlowDependsOn {flowId, caseId?, dependsOn} · migrateConnector {id} (formato antigo para fluxos)
 - writeDoc {connectorId, markdown} (seção de endpoint: título terminado em {#endpointId}; "" apaga)
-- replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops do lote, em qualquer posição; find_references.exact mostra onde troca) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
+- replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops do lote) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
   Uma mudança de API numa chamada: replaceReferences para o nome que mudou, setSchemaField {fillExamples: true} para o campo novo e writePage para o texto do guia, tudo ou nada.
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
 
@@ -1390,7 +1390,7 @@ const getDocsProject: McpTool = {
   name: 'get_docs_project',
   title: 'Ler o documento do projeto',
   description:
-    'O documento do projeto: o modelo vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}} (summary, map, connector <id>, endpoint <c>/<e>, include <arquivo.md>#<seção>, cell <arquivo.md>#<seção> <chave> no meio da linha...), as páginas em docs/ com seções e versão, as imagens, os modelos (builtin:c4, arc42, diataxis, adr e os do projeto) e os diagnósticos por linha. Sem documento, source vem null e starter traz um começo.',
+    'O documento do projeto: o modelo vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}} (summary, map, connector <id>, endpoint <c>/<e>, include <md>#<seção>, cell <md>#<seção> <chave> numa célula...), as páginas em docs/ com seções e versão, as imagens, os modelos (builtin:c4, arc42, diataxis, adr e os do projeto) e diagnósticos por linha. Sem documento, source vem null e starter traz um começo.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -1996,7 +1996,7 @@ const syncOpenApi: McpTool = {
   name: 'sync_openapi',
   title: 'Sincronizar com a spec OpenAPI do código',
   description:
-    'A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync, como corpo de cenário fora do schema novo). A spec ganha nos campos de contrato (nome, descrição, método, caminho, se exige auth, headers, query, bodySchema, corpo de exemplo); um endpoint público que passa a exigir auth é quebra; cenários, exemplos, scripts, docs, fluxos, ambientes e a config do conector ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto) e adota os endpoints com o mesmo método e caminho. prune apaga o que saiu da spec; keepEdits mantém o que foi editado no projeto. Depois de mudar a API no código e regerar a spec, rode este e depois os cenários.',
+    'A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync, como corpo de cenário fora do schema novo). A spec ganha nos campos de contrato (nome, descrição, método, caminho, se exige auth, headers, query, bodySchema, corpo de exemplo); um endpoint público que passa a exigir auth é quebra; cenários, exemplos, scripts, docs, fluxos, ambientes e a config do conector ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto) e adota os endpoints com o mesmo método e caminho. Depois de mudar a API no código e regerar a spec, rode este e depois os cenários.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,

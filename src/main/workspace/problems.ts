@@ -1,6 +1,8 @@
 import type { LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { resolveConnector } from '@vvpost/core/connectors/resolve'
 import type { FlowCatalog } from '@vvpost/core/types'
+import { plainFlows } from '@vvpost/core/flows/workspace'
+import { planFlowRows, rowsOfFlow } from '@vvpost/core/flows/dependencies'
 import { t } from '../i18n'
 
 export interface WorkspaceProblem {
@@ -68,6 +70,16 @@ export async function workspaceProblems(
         ;(strict ? problems : warnings).push(issue)
       }
     }
+  }
+  // dependsOn entre fluxos: o mesmo plano da execução acusa ciclo e fluxo ou caso que não existe.
+  const plain = plainFlows(flows, ws.flowSources)
+  const plan = planFlowRows(plain.flatMap((f) => rowsOfFlow(f.flow)), plain.map((f) => f.flow))
+  const reported = new Set<string>()
+  for (const { row, error } of plan.errors) {
+    const file = plain.find((f) => f.flow.id === row.flow.id)!.file
+    if (reported.has(`${file}\0${error}`)) continue
+    reported.add(`${file}\0${error}`)
+    problems.push({ file, message: error })
   }
   const project = await docs.loadDocsProject(ws.dir)
   problems.push(...project.configIssues)

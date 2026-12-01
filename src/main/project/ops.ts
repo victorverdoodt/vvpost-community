@@ -101,6 +101,8 @@ export type ProjectOp =
   /** Cria ou substitui um caso de teste (flow.cases) de um fluxo, pelo id; `index` escolhe a posição de um caso novo. */
   | { op: 'upsertFlowCase'; flowId: string; case: FlowCase; index?: number }
   | { op: 'deleteFlowCase'; flowId: string; caseId: string }
+  /** O dependsOn do fluxo (ou, com `caseId`, o do caso): o que roda antes dele. Vazio ou null remove. */
+  | { op: 'setFlowDependsOn'; flowId: string; caseId?: string; dependsOn: string[] | null }
   /**
    * Converte um conector do formato antigo em fluxos (docs/flows.md, Herança entre fluxos): um
    * fluxo-base em flows/<id>/<id>.flow.vvpost.json e um fluxo de requisição por endpoint ao lado,
@@ -140,6 +142,7 @@ export const OP_NAMES: readonly ProjectOpName[] = [
   'deleteFlow',
   'upsertFlowCase',
   'deleteFlowCase',
+  'setFlowDependsOn',
   'migrateConnector',
   'writeDoc',
   'storeSecret'

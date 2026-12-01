@@ -1125,6 +1125,25 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       touch(entry, i)
       return
     }
+    case 'setFlowDependsOn': {
+      const entry = draft.flows.get(op.flowId)
+      if (!entry) throw new OpError(t('fluxo "{flowId}" não existe', { flowId: op.flowId }))
+      const refs = op.dependsOn ?? []
+      if (!Array.isArray(refs) || refs.some((r) => typeof r !== 'string')) throw new OpError(t('dependsOn precisa ser uma lista de "<fluxo>", "<fluxo>#<caso>" ou "#<caso>"'))
+      if (op.caseId === undefined) {
+        const { dependsOn: _old, ...rest } = entry.doc
+        entry.doc = refs.length ? { ...rest, dependsOn: [...new Set(refs)] } : rest
+      } else {
+        const cases = [...(entry.doc.cases ?? [])]
+        const at = cases.findIndex((c) => c.id === op.caseId)
+        if (at < 0) throw new OpError(t('caso "{caseId}" não existe em "{flowId}"', { caseId: op.caseId, flowId: op.flowId }))
+        const { dependsOn: _old, ...rest } = cases[at]!
+        cases[at] = refs.length ? { ...rest, dependsOn: [...new Set(refs)] } : rest
+        entry.doc = { ...entry.doc, cases }
+      }
+      touch(entry, i)
+      return
+    }
     case 'migrateConnector': {
       if (draft.flowSources.has(op.id) || draft.connectors.get(op.id)?.asFlows) throw new OpError(t('"{id}" já é um fluxo-base', { id: op.id }))
       const entry = connectorEntry(draft, op.id)
