@@ -141,7 +141,7 @@ Também neste README: [O que a documentação cobre](#o-que-a-documentação-cob
 > [!WARNING]
 > **Beta.** Os primeiros instaladores (Windows e Linux) estão na página de
 > [Releases](https://github.com/victorverdoodt/vvpost-community/releases) como pré-release
-> (`v0.1.0-beta`). Eles **ainda não são assinados**: o SmartScreen do Windows mostra "O Windows
+> (`v0.2.0-beta`). Eles **ainda não são assinados**: o SmartScreen do Windows mostra "O Windows
 > protegeu o computador", e você abre em **Mais informações** → **Executar assim mesmo**. Conte com
 > arestas; o macOS ainda não está lá.
 
@@ -534,11 +534,14 @@ que o VVPost aplica por ele.
   o resto; e uma mudança de auth ou de destino feita pelo agente, ou um nó de código escrito por
   ele, só roda depois da sua revisão. [Limites de disparo](docs/security-model.pt-BR.md#limites-de-disparo) ·
   [Ambientes protegidos](docs/security-model.pt-BR.md#ambientes-protegidos)
-- **Dados pessoais: por campo.** Um campo marcado com `x-sensitive` no schema (`cpf`, `email`,
-  `phone`, `card`...) chega ao agente como `[REDACTED_PII:<tipo>]` em respostas, asserções, fluxos e
-  webhooks, e o app segue mostrando o valor. A detecção pelo formato, para campos sem marca, é
-  opcional (`.vvpost/privacy.json`, `--pii-detect` ou a política Enterprise).
-  [Dados pessoais para o agente](docs/security-model.pt-BR.md#dados-pessoais-para-o-agente)
+- **Campos sensíveis: por campo, junto dos segredos.** Um campo marcado com `x-sensitive` no schema
+  some de qualquer resposta: `"secret"` marca uma credencial que a API devolve com nome que não
+  parece credencial (`chave_acesso`, `codigo`), mascarada como `[REDACTED_SECRET]`, como um segredo
+  do cofre; um tipo de dado pessoal (`cpf`, `email`, `phone`, `card`...) chega ao agente como
+  `[REDACTED_PII:<tipo>]` em respostas, asserções, fluxos e webhooks, e o app segue mostrando o valor,
+  a menos que você ligue a máscara para pessoas. O módulo **Secrets** lista os campos marcados e liga a
+  detecção pelo formato e a máscara para pessoas (`.vvpost/privacy.json`; também `--pii-detect` ou a
+  política Enterprise). [Dados pessoais para o agente](docs/security-model.pt-BR.md#dados-pessoais-para-o-agente)
 - **O que não é garantido.** Os dados de negócio que a API devolve chegam ao agente (as
   credenciais são mascaradas sempre, os dados pessoais só quando marcados ou detectados); um
   segredo que a API devolve transformado (com hash, cifrado, invertido) não é reconhecido; e um
