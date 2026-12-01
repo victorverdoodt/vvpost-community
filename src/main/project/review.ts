@@ -27,6 +27,11 @@ export interface ReviewMark {
    * Uma alteração nova da IA sobre a marca não troca: o diff mostra tudo o que espera a revisão.
    */
   before?: string | null
+  /**
+   * Marca do código que chegou sem passar pela IA (do Git, de antes da marca existir): espera a revisão
+   * como as outras, mas o app não avisa como se a IA tivesse acabado de mudar.
+   */
+  unreviewed?: true
 }
 
 /** Origem de uma marca: o arquivo e o texto que ele tinha antes do lote. */
@@ -113,7 +118,7 @@ export async function markUnreviewedFlows(dir: string, now = new Date()): Promis
     const key = flowReviewKey(flow.id)
     if (!fp || marks[key] || reviewed[flow.id] === hash(fp)) continue
     const code = flow.nodes.filter((n) => n.type === 'python' || n.type === 'plugin').map((n) => n.name)
-    marks[key] = { at: now.toISOString(), reason: t('nós de código: {x1} (ainda não revisados nesta máquina)', { x1: code.join(', ') }), file }
+    marks[key] = { at: now.toISOString(), reason: t('nós de código: {x1} (ainda não revisados nesta máquina)', { x1: code.join(', ') }), file, unreviewed: true }
     added.push(key)
   }
   if (added.length) await writeMarks(dir, marks)

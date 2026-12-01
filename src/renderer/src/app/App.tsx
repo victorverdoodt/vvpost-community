@@ -848,7 +848,8 @@ export function App() {
           <WriteProblems />
           <ExternalEdits />
           <AgentActivity />
-          <AiReviewNotice />
+          {/* No Catálogo e no MCP & IA, o painel de revisão da tela já mostra o mesmo, com os mesmos botões. */}
+          <AiReviewNotice hidden={visiblePanel === 'catalog' || visiblePanel === 'mcp'} />
           <div className="flex h-full flex-col">
             <TopBar
               workspace={services.workspace}

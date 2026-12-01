@@ -20,13 +20,12 @@ const signature = (i: AiReviewItem) => `${i.key}@${i.at}`
  * desde a última revisão) e "Aprovar" ali mesmo, sem procurar o recurso para salvar. O X esconde as
  * alterações de agora até a IA mexer de novo; o Catálogo e o painel MCP & IA continuam listando.
  */
-export function AiReviewNotice() {
+export function AiReviewNotice({ hidden = false }: { hidden?: boolean }) {
   const [items, setItems] = useState<AiReviewItem[]>([])
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set())
   const [details, setDetails] = useState<AiReviewItem | null>(null)
   const [error, setError] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
   const load = useCallback(() => {
     void window.vvpost.listAiReview().then((r) => {
       if (r.ok) setItems(r.value)
@@ -62,7 +61,8 @@ export function AiReviewNotice() {
       load()
     })
 
-  const visible = items.filter((i) => !dismissed.has(signature(i)))
+  // Marca sem o arquivo é de antes deste aviso (não se sabe se veio da IA) e fica só no Catálogo.
+  const visible = items.filter((i) => i.file && !i.unreviewed && !dismissed.has(signature(i)))
   const central = visible.some((i) => i.central)
   const dialog = details && (
     <AiReviewDetails
@@ -71,7 +71,7 @@ export function AiReviewNotice() {
       onClose={() => setDetails(null)}
     />
   )
-  if (!visible.length) return dialog || null
+  if (!visible.length || hidden) return dialog || null
   const single = visible.length === 1 ? visible[0] : null
   return (
     <>

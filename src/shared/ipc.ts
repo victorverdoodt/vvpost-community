@@ -2035,6 +2035,8 @@ export interface AiReviewItem {
   request?: number
   /** Arquivo do conector ou do fluxo, relativo ao projeto (marcas antigas não têm). */
   file?: string
+  /** Código que chegou sem a IA (do Git, de antes da marca): o aviso do app não aparece para ele. */
+  unreviewed?: boolean
 }
 
 /** O arquivo de uma alteração da IA antes dela e agora. */

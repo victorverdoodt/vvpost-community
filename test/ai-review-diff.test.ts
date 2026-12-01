@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { HttpResult } from '@shared/ipc'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createMcpServer, type McpServer } from '../src/main/mcp/server'
-import { addReviewMarks, clearReviewMarks, readReviewMarks } from '../src/main/project/review'
+import { addReviewMarks, clearReviewMarks, markUnreviewedFlows, readReviewMarks } from '../src/main/project/review'
 
 /**
  * O aviso de revisão do app (AiReviewNotice) mostra o diff do que a IA mudou: a marca guarda o
@@ -122,6 +122,27 @@ describe('revisão da IA: o diff do aviso', () => {
     const mark = (await readReviewMarks(dir))['flow:flow.calc']!
     expect(mark.file).toMatch(/\.flow\.vvpost\.json$/)
     expect(mark.before).toBeNull()
+  })
+
+  it('código que chegou sem a IA (do Git) é marcado como não revisado, e a IA mexer depois tira isso', async () => {
+    const dir = workspace()
+    const file = 'flows/calc.flow.vvpost.json'
+    const flow = {
+      id: 'flow.calc',
+      name: 'Fluxo',
+      nodes: [{ id: 'py', name: 'Calc', type: 'python', python: { code: 'output = 1' } }],
+      edges: []
+    }
+    mkdirSync(dirname(join(dir, file)), { recursive: true })
+    writeFileSync(join(dir, file), `${JSON.stringify(flow, null, 2)}\n`)
+    expect(await markUnreviewedFlows(dir)).toEqual(['flow:flow.calc'])
+    expect((await readReviewMarks(dir))['flow:flow.calc']).toMatchObject({ file, unreviewed: true })
+
+    await addReviewMarks(dir, ['flow:flow.calc'], new Date(), {}, { 'flow:flow.calc': { file, before: '{}' } })
+    const mark = (await readReviewMarks(dir))['flow:flow.calc']!
+    expect(mark.unreviewed).toBeUndefined()
+    // O "antes" de agora seria só o desta alteração: o código anterior também nunca foi revisado.
+    expect('before' in mark).toBe(false)
   })
 
   it('marca sem origem (importação, marca antiga) segue sem "antes"', async () => {

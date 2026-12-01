@@ -1473,7 +1473,8 @@ export function listAiReview(): Promise<WorkspaceResult<AiReviewItem[]>> {
           ...(mark.reason && { reason: mark.reason }),
           ...(central && { central: true }),
           ...(mark.request !== undefined && { request: mark.request }),
-          ...(mark.file && { file: mark.file })
+          ...(mark.file && { file: mark.file }),
+          ...(mark.unreviewed && { unreviewed: true })
         }
       })
       .sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id))
