@@ -119,10 +119,15 @@ separate chunk, loaded before the first render only when the language is English
   (`node scripts/i18n-scan.mjs --files` lists what is left). Text that isn't for people (generated HTML,
   code, units) gets `// i18n-ignore` on the line.
 - The language is resolved by the main process: Settings → Language, then `VVPOST_LOCALE`, then the
-  system language. It reaches the renderer as a window argument; changing it reopens the window.
-  Until every module is translated, the system language doesn't switch to English on its own.
-- `npm run test:e2e` pins `VVPOST_LOCALE=pt-BR`, because the E2E tests look for the Portuguese text;
-  `scripts/e2e-locale.mjs` covers English and switching languages.
+  system language (Portuguese for `pt*`, English for anything else). It reaches the renderer as a
+  window argument; changing it reopens the window. The CLI follows `VVPOST_LOCALE`, then `LC_ALL`,
+  `LC_MESSAGES` and `LANG`, then the system language. The core (`@vvpost/core`) has its own English
+  catalog in `packages/core/src/i18n-en.ts`.
+- `npm run test:e2e` and `npm test` pin `VVPOST_LOCALE=pt-BR`, because the tests look for the
+  Portuguese text; `scripts/e2e-locale.mjs` covers English and switching languages.
+- `docs:screenshots` and `docs:gifs` take the English captures with `VVPOST_LOCALE=en` (into
+  `docs/assets/screenshots/en` and `docs/assets/gifs/en`, used by the English docs) and the
+  Portuguese ones without it.
 
 ## Performance budgets
 

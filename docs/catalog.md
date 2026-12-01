@@ -2,19 +2,19 @@
 
 # Connector catalog and living documentation
 
-![Catalog with a connector's effective inheritance](assets/screenshots/catalogo.png)
+![Catalog with a connector's effective inheritance](assets/screenshots/en/catalogo.png)
 
-The **Catálogo** (Catalog) panel shows the workspace's connectors as a tree following `extends`.
+The **Catalog** panel shows the workspace's connectors as a tree following `extends`.
 Each connector has two tabs:
 
-- **Herança** (Inheritance): the lineage diagram (from the root connector to the direct children)
+- **Inheritance**: the lineage diagram (from the root connector to the direct children)
   and the effective configuration with the origin of each value: the base URL, the accumulated
   `basePath`, each header with the connector that defines it and what it overrides, the auth (or
   who turns it off with `{ "type": "none" }`) and mTLS. A missing parent or circular inheritance
   flags the connector with the error without taking down the rest of the catalog. Next to each
-  inherited value, **Ir à definição** (Go to definition) opens the Edit tab of the connector that
+  inherited value, **Go to definition** opens the Edit tab of the connector that
   defines the value, with the field (base URL, the header by name, auth or mTLS) focused.
-- **Documentação** (Documentation): the connector's and endpoints' `description`, the
+- **Documentation**: the connector's and endpoints' `description`, the
   `<name>.connector.vvpost.md` file next to the connector, the headless auth flow diagram and, per
   endpoint, the assembled URL, the `bodySchema` field table, and the default body and each
   scenario's body checked against the schema. A text field validates any pasted body.
@@ -27,8 +27,7 @@ connector, endpoint, scenario, environment or flow.
 
 ![Reimporting an OpenAPI spec](assets/screenshots/reimportar-spec.png)
 
-A connector imported from an OpenAPI spec (it or its root has `source`) gets **Reimportar a spec**
-(Reimport the spec) in the header and the context menu: the spec is read again from where it came
+A connector imported from an OpenAPI spec (it or its root has `source`) gets **Reimport spec** in the header and the context menu: the spec is read again from where it came
 from, and the review shows what changed in each endpoint before writing
 ([Reimporting the spec](import-export.md#reimporting-the-spec)).
 
@@ -58,19 +57,17 @@ panel) only loads when the first diagram appears.
 
 An endpoint that is a request flow opens from the explorer as its request (the Simple view), with
 the base's auth and headers already applied and the inheritance in the Inspector. An endpoint
-defined inside a `.connector.vvpost.json` opens its living documentation, with **Testar** (Try it),
-**Schema do corpo** (Body schema), **Novo cenário** (New scenario) and **Rodar cenários** (Run
-scenarios) at the top.
+defined inside a `.connector.vvpost.json` opens its living documentation, with **Try it**,
+**Body schema**, **New scenario** and **Run scenarios** at the top.
 
-![The Create charge endpoint opened from the explorer, with the response and the base's inheritance](assets/screenshots/endpoint.png)
+![The Create charge endpoint opened from the explorer, with the response and the base's inheritance](assets/screenshots/en/endpoint.png)
 
 ## Creating and editing connectors
 
-The **Editar** (Edit) tab and the **Novo conector** (New connector) button edit what the connector
+The **Edit** tab and the **New connector** button edit what the connector
 file defines: id, name, version, `extends`, description, base URL, `basePath`, headers, auth by
 type, mTLS, pre and post scripts ([quick-request.md](quick-request.md#pre-and-post-scripts)) and the
-endpoints (headers, query, default body, `bodySchema`, scripts and **Autenticação**
-(Authentication): requires a credential, public or undeclared, the `requiresAuth` that the
+endpoints (headers, query, default body, `bodySchema`, scripts and **Authentication**: requires a credential, public or undeclared, the `requiresAuth` that the
 [access gate](tests.md#access-gate-requiresauth) checks); scenarios are preserved and are edited in
 the [scenarios](tests.md) module. The app validates against the schema and rejects a duplicate id,
 changing the id of a connector that has children, and literal credentials: auth, passphrases and
@@ -82,16 +79,14 @@ cached token. The `.connector.vvpost.md` is still edited outside the app.
 `bodySchema` is part of the connector format (the body's JSON Schema), so a hand-written endpoint
 gets the same typed form as one imported from OpenAPI. To avoid writing JSON Schema:
 
-- In the **Documentação** tab, every endpoint with a body has **Definir os campos do corpo** (Define
-  the body fields, or **Editar os campos do corpo**, Edit the body fields): one row per field with
+- In the **Documentation** tab, every endpoint with a body has **Define body fields** (or **Edit body fields**): one row per field with
   name, type (text, integer, number, boolean, object, list), required and description; the arrow
   opens accepted values (enum), format (date, date-time, email, UUID, URI), minimum and maximum.
-  Objects and lists of objects open their own fields. **Gerar do corpo padrão** (Generate from the
-  default body) creates the fields from the values in the endpoint's body (none come out required).
-  **Salvar os campos** (Save fields) writes only that endpoint's `bodySchema`.
-- In the **Editar** tab, the endpoint has the same editor in the **Campos** (Fields) view and the raw
+  Objects and lists of objects open their own fields. **Generate from default body** creates the fields from the values in the endpoint's body (none come out required).
+  **Save fields** writes only that endpoint's `bodySchema`.
+- In the **Edit** tab, the endpoint has the same editor in the **Fields** view and the raw
   JSON Schema in **JSON Schema**, for what the visual editor doesn't cover (`$ref`, `oneOf`,
-  `allOf`; those fields show up as "avançado", advanced, and the rest of the schema doesn't change).
+  `allOf`; those fields show up as "advanced", and the rest of the schema doesn't change).
 - From the AI, the `setBodyField` and `setBodySchema` operations of `edit_project`
   ([mcp.md](mcp.md#editing-the-project)); in the terminal, `vvpost schema <connector>/<endpoint>`
   ([cli.md](cli.md#vvpost-schema)).
@@ -125,7 +120,7 @@ From the AI, `upsertSchema`, `setSchemaField` and `deleteSchema` of `edit_projec
 `setBodyField` on a body that references a schema changes the schema.
 
 A project imported earlier, with the same schema copied into each endpoint, can switch to sharing
-with **Converter para fluxos** (Convert to flows) in the Explorer or `vvpost migrate`: every `$defs`
+with **Convert to flows** in the Explorer or `vvpost migrate`: every `$defs`
 entry identical across two or more endpoints becomes a shared schema, referenced in place of the
 copies (the `extractSchemas` operation). The endpoints' spec hash follows along, so a reimport
 doesn't see an edit.
@@ -145,17 +140,14 @@ Connectors from the Enterprise module's shared catalog appear read-only; to cust
 connector with `extends` pointing to it.
 
 When the AI changes a connector's auth, destination or credentials over MCP, or a flow's code, the
-Catalog shows the **Alterações da IA para revisar** (AI changes to review) panel, with **Aprovar**
-(Approve) and **Aprovar todas** (Approve all) ([mcp.md](mcp.md#rules-for-ai-writes)).
+Catalog shows the **AI changes to review** panel, with **Approve** and **Approve all** ([mcp.md](mcp.md#rules-for-ai-writes)).
 
 ## Rich documentation
 
-![Assembled project documentation, with the template's table of contents](assets/screenshots/documentacao.png)
+![Assembled project documentation, with the template's table of contents](assets/screenshots/en/documentacao.png)
 
 Right-click (or `Shift+F10`) on the project, a connector, an endpoint or a request in the Catalog
-tree, and on endpoints and scenarios in Test scenarios, opens **Gerar documentação** (Generate
-documentation) for that level. The Catalog also has the **Documentação do projeto** (Project
-documentation) and **Gerar documentação** buttons, and the Command Palette has "Gerar documentação
+tree, and on endpoints and scenarios in Test scenarios, opens **Generate documentation** for that level. The Catalog also has the **Project documentation** and **Generate documentation** buttons, and the Command Palette has "Gerar documentação
 do projeto" (Generate project documentation).
 
 The document opens on top of the active module, with a table of contents, and includes the project
@@ -166,8 +158,7 @@ endpoint, the call sequence, headers, parameters, body fields and JSON Schema, e
 requests with overrides and assertions, the written documentation and the flows that use the
 endpoint.
 
-**Salvar .md** (Save .md) writes the Markdown with the Mermaid diagrams, and **Salvar PDF** (Save
-PDF) prints the same document (diagrams as SVG, light theme) in a hidden window with no JavaScript
+**Save .md** writes the Markdown with the Mermaid diagrams, and **Save PDF** prints the same document (diagrams as SVG, light theme) in a hidden window with no JavaScript
 and no network. Everything goes through the Secret Sanitizer, and the file is rejected if it still
 contains the value of a workspace credential. The same document comes out of the CLI
 (`vvpost docs`, [cli.md](cli.md#docs-options)) and MCP (`generate_docs`).

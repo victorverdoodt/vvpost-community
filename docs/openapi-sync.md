@@ -121,7 +121,7 @@ pagamentos ← openapi.yaml (2.4.0)
 | `--dry-run` | Shows what would change, without writing and without failing. |
 | `--json -` | Report as JSON. |
 
-In the app, **Reimportar a spec** (Reimport the spec) in the Catalog uses the same plan, but leaves
+In the app, **Reimport spec** in the Catalog uses the same plan, but leaves
 each choice to the review (a conflict keeps the project's version by default), and shows the linked
 endpoints and those edited there ([Reimporting the spec](import-export.md#reimporting-the-spec)).
 Over MCP, `sync_openapi` reports without `apply` and writes with `apply: true`, with `link`,

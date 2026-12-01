@@ -37,7 +37,7 @@ function repo(): { root: string; ws: string } {
 async function cli(cwd: string, args: string[], self?: string[]) {
   let stdout = ''
   let stderr = ''
-  const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: {}, cwd, isTTY: false, appDir: cwd, ...(self && { self }) }
+  const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd, isTTY: false, appDir: cwd, ...(self && { self }) }
   const code = await main(args, io)
   return { code, stdout, stderr }
 }

@@ -87,7 +87,7 @@ are checked by the same `validate`, `lint` and scenarios.
    `{{> endpoint pagamentos/criar_cobranca}}` and shows the endpoint as it is now; if someone
    renames it, the page points to the file and line, and `vvpost validate` blocks the PR.
 2. **It runs.** The same engine executes in the app, the CLI, CI and the agent. Every documented
-   endpoint has **Testar** (Try it), every example can be a scenario with assertions, and every
+   endpoint has **Try it**, every example can be a scenario with assertions, and every
    described flow is a flow that executes. Documentation you can't run has no way to prove it is
    right.
 3. **It changes with the code.** Through MCP, the AI agent that changes the backend, whichever one
@@ -110,7 +110,7 @@ could not be documented, verified or handed to an agent safely:
 | --- | --- |
 | **Catalog with inheritance** | The API reference: every endpoint with its schema, examples, and the auth and headers that actually apply, inherited from the corporate base, with the origin of each value. |
 | **`.md` pages, templates and diagrams** | Document what isn't an endpoint: context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service. Export to PDF. |
-| **Request client** | You can't document a protocol you can't call. REST, GraphQL with introspection, WebSocket, SSE and Socket.IO, gRPC and Kafka via plugin, SOAP from an imported WSDL. Each endpoint's **Testar** checks the docs against the real API. |
+| **Request client** | You can't document a protocol you can't call. REST, GraphQL with introspection, WebSocket, SSE and Socket.IO, gRPC and Kafka via plugin, SOAP from an imported WSDL. Each endpoint's **Try it** checks the docs against the real API. |
 | **Test scenarios** | Examples that prove themselves: the success and error cases the guide shows run as a matrix per environment, in the app and in CI. |
 | **Flows** | Document the path across calls and services (login, customer, charge) as something that runs, and appear in the document as a sequence diagram instead of a drawing that goes stale. |
 | **Mock server and local webhooks** | The docs answer before the backend exists: integrators use the documented examples, and the events the API sends back can be received and checked. |
@@ -119,7 +119,7 @@ could not be documented, verified or handed to an agent safely:
 | **Import, `sync` and export** | Start the docs from what you already have (OpenAPI, Postman, Insomnia, Bruno, HAR, WSDL), let the code-generated spec own the contract, and hand everything back in open formats if the team moves on. |
 | **`validate`, `lint` and the CLI** | Make the docs break the build when they lie: a broken reference, a schema that doesn't match, a failing scenario, a team rule violated. |
 | **MCP server** | Gives the same documentation to the agent, so it looks up the backend before touching it and updates the docs in the same PR as the code. |
-| **Git, Enviar para… and plugins** | Keep the docs where the code lives, publish them where they're read (static HTML site, MkDocs for Backstage, Confluence Cloud in Enterprise) and add protocols, steps and formats the core doesn't cover. |
+| **Git, Send to… and plugins** | Keep the docs where the code lives, publish them where they're read (static HTML site, MkDocs for Backstage, Confluence Cloud in Enterprise) and add protocols, steps and formats the core doesn't cover. |
 
 If a piece doesn't help describe the backend, prove that the description is right or keep it safely
 up to date, it doesn't get in.
@@ -155,7 +155,7 @@ VVPOST_SECRET_CLIENT_SECRET=demo-secret node out/main/cli.js run --workspace exa
 npm run dev                          # opens the app
 ```
 
-In the app, open a copy of `examples/demo-workspace` with **Abrir workspace** (Open workspace) and
+In the app, open a copy of `examples/demo-workspace` with **Open workspace** and
 follow the [quick start](#quick-start): open the project's C4 documentation, try an endpoint from
 it, run the scenario matrix and the checkout flow, and watch the document come out as a PDF.
 
@@ -309,30 +309,28 @@ endpoints and scenarios, flows, environments, `.md` pages and `.mmd` diagrams. E
 tab on the same bar, with the editor for its type:
 
 - a `.md` opens with the preview built from the project, the raw text, or both side by side;
-- an endpoint opens on its documentation, with **Testar** (Try it), **Schema do corpo** (Body
-  schema) and **Rodar cenários** (Run scenarios);
+- an endpoint opens on its documentation, with **Try it**, **Body schema** and **Run scenarios**;
 - a request opens in the client, and a connector, scenario, flow or diagram in its own editor.
 
-![A .md in preview, raw text and side by side, with the preview following the typing](docs/assets/gifs/previa-raw.gif)
+![A .md in preview, raw text and side by side, with the preview following the typing](docs/assets/gifs/en/previa-raw.gif)
 
-**Novo** (New, `Ctrl+Shift+N`) creates any piece from one place: page, diagram, connector,
+**New** (`Ctrl+Shift+N`) creates any piece from one place: page, diagram, connector,
 endpoint, scenario, flow, environment, request, or a whole project from a template.
 [Interface](docs/interface.md)
 
-![The New dialog to create a request, flow, connector, document or diagram](docs/assets/screenshots/novo.png)
+![The New dialog to create a request, flow, connector, document or diagram](docs/assets/screenshots/en/novo.png)
 
 ### The project document
 
-In **Documentação → Editor**, the Markdown sits on one side and the PDF on the other, rebuilt as you
-type. **Inserir** (Insert) adds directives for endpoints, connectors, the project map, flows,
-environments and excerpts from other documents; the **Estilo da documentação** (Documentation
-style) button opens the methodology (C4, arc42, Diátaxis, ADR), logo, cover, table of contents,
-header, footer, colors and page setup. **Visualizar** (View) shows the assembled document with
-**Testar** on every endpoint, which opens the request ready to send. It exports to PDF and `.md`, as
+In **Documentation → Editor**, the Markdown sits on one side and the PDF on the other, rebuilt as you
+type. **Insert** adds directives for endpoints, connectors, the project map, flows,
+environments and excerpts from other documents; the **Documentation style** button opens the methodology (C4, arc42, Diátaxis, ADR), logo, cover, table of contents,
+header, footer, colors and page setup. **View** shows the assembled document with
+**Try it** on every endpoint, which opens the request ready to send. It exports to PDF and `.md`, as
 a static HTML site (with search and a Changes page, also from CI with `vvpost docs export`), and
-**Enviar para…** (Send to…) publishes it where the team reads. [Guide](docs/documentation.md)
+**Send to…** publishes it where the team reads. [Guide](docs/documentation.md)
 
-![Project document editor: text typed in the Markdown shows up in the PDF alongside](docs/assets/gifs/documentacao-pdf.gif)
+![Project document editor: text typed in the Markdown shows up in the PDF alongside](docs/assets/gifs/en/documentacao-pdf.gif)
 
 ### Architecture and decisions, not just endpoints
 
@@ -342,7 +340,7 @@ template swaps the structure and format and keeps the title, organization, versi
 every service's documentation comes out with the same structure and the same look.
 [Templates](docs/documentation.md#documentation-templates)
 
-![The demo project's C4 document with the context diagram](docs/assets/screenshots/documento-md.png)
+![The demo project's C4 document with the context diagram](docs/assets/screenshots/en/documento-md.png)
 
 ### Mermaid diagrams
 
@@ -354,7 +352,7 @@ changed on disk. In the PDF, diagrams use the template's colors and fit on the p
 flowchart written in stages becomes one diagram per stage, with connectors linking each stage to the
 next. [Diagrams](docs/documentation.md#diagrams)
 
-![Mermaid diagram editor with a block palette and live preview](docs/assets/screenshots/diagrama.png)
+![Mermaid diagram editor with a block palette and live preview](docs/assets/screenshots/en/diagrama.png)
 
 ### Catalog with inheritance
 
@@ -366,7 +364,7 @@ JSON Schema body validation and a generated reference with auth, schemas, exampl
 sequence diagrams. An imported OpenAPI spec can be reimported, and the review shows what changed in
 each endpoint before anything is written. [Catalog](docs/catalog.md)
 
-![Catalog with a connector's effective inheritance](docs/assets/screenshots/catalogo.png)
+![Catalog with a connector's effective inheritance](docs/assets/screenshots/en/catalogo.png)
 
 ### The backend's protocols
 
@@ -378,20 +376,20 @@ and a type explorer, WebSocket, SSE and Socket.IO connections with a messages vi
 imported WSDL and, via plugin, gRPC and Kafka. All of them inherit the URL, headers and auth from the
 connector. [Guide](docs/quick-request.md) · [Plugins](docs/plugins.md)
 
-![A request with auth inherited from the connector, and its response](docs/assets/screenshots/quick-request.png)
+![A request with auth inherited from the connector, and its response](docs/assets/screenshots/en/quick-request.png)
 
 ## How it proves itself
 
 ### Trying it from the docs
 
 Every documented endpoint opens as a ready-to-send request, with inherited auth and headers. A
-request is a one-step flow shown in a simple view: **Simples | Canvas** switches the view of the
+request is a one-step flow shown in a simple view: **Simple | Canvas** switches the view of the
 same document, `Ctrl+S` saves it as a flow, and the preceding steps (a login, a customer lookup) run
 in the background before each send. The body can be JSON, a form generated from the schema,
 form-data or binary, and the response has viewers, search, JSONPath/XPath filtering and cookies.
 [Request and flow](docs/quick-request.md#request-and-flow-the-same-document)
 
-![The request sent in the Simple view, with the previous step running first, and the same document on the Canvas](docs/assets/gifs/requisicao-canvas.gif)
+![The request sent in the Simple view, with the previous step running first, and the same document on the Canvas](docs/assets/gifs/en/requisicao-canvas.gif)
 
 ### Scenarios: examples that run
 
@@ -400,17 +398,17 @@ assertions, and the matrix runs scenario × environment with expected and actual
 cell. Scenarios are part of the endpoint's reference and can be cited in a page with
 `{{> request …}}`, so the example the guide shows is the one CI runs. Chained scenarios,
 per-environment expectations and iterations from CSV or JSON. The connector's flows sit in the same
-list and matrix, with a **FLUXO** (FLOW) badge, and run in parallel up to the limit you set, in the app
+list and matrix, with a **FLOW** badge, and run in parallel up to the limit you set, in the app
 and in `vvpost run`. [Guide](docs/tests.md) · [Flows in the matrix](docs/tests.md#flows-in-the-matrix)
 
 When a result fails, the documentation explains it. The section that lists the known errors (a
 `422 SALDO_INSUFICIENTE` row in a table: the campaign has no balance, top it up) is cited by the
 endpoint or the flow in `hints`, and the matching row shows up live in the cell's detail, on the flow
-node, in `vvpost run` and over MCP, with a preview of the section and **Abrir na doc** (Open in doc),
+node, in `vvpost run` and over MCP, with a preview of the section and **Open in docs**,
 which opens the page at its anchor. A hint can also watch a body field, so an API that answers 200
 with an internal status (`statusCode: 8 · Sem saldo`) still points to the right section. [Live hints](docs/tests.md#live-hints)
 
-![Scenario matrix per environment](docs/assets/screenshots/cenarios.png)
+![Scenario matrix per environment](docs/assets/screenshots/en/cenarios.png)
 
 ### Flows: the path across services
 
@@ -422,7 +420,7 @@ of one journey (approved, insufficient balance, invalid CPF) are cases of the sa
 its inputs and expectations, instead of one copied flow per test. [Guide](docs/flows.md) ·
 [Flow cases](docs/flows.md#flow-cases)
 
-![Flow Studio with a checkout flow](docs/assets/screenshots/flow-studio.png)
+![Flow Studio with a checkout flow](docs/assets/screenshots/en/flow-studio.png)
 
 ### And also
 
@@ -458,9 +456,9 @@ VVPost ever handing it a credential.
 claude mcp add vvpost -- node /path/to/vvpost/out/main/mcp.js --workspace /path/to/workspace
 ```
 
-![An agent over MCP finds where the endpoint appears, adds the lookup to the integration guide and exports the PDF, and the guide open in the app shows the new section](docs/assets/gifs/mcp-agente.gif)
+![An agent over MCP finds where the endpoint appears, adds the lookup to the integration guide and exports the PDF, and the guide open in the app shows the new section](docs/assets/gifs/en/mcp-agente.gif)
 
-You see what the agent does while it works. The **Agente · MCP do VVPost** (Agent) box in the app
+You see what the agent does while it works. The **Agent · VVPost MCP** box in the app
 shows each call and its answer as they happen, whether the client talks to the app's server or
 started `vvpost-mcp` over stdio, and the status bar reads **MCP: Ativo (CLI)** (Active) when an agent
 is connected that way. [Live agent activity](docs/mcp.md#live-agent-activity)
@@ -471,8 +469,8 @@ The VVPost rule in the code repository's `CLAUDE.md` or `AGENTS.md` makes docume
 every change the agent makes. When it changes the code, it also updates the catalog in VVPost and
 the pages and diagrams that mention what changed, uses `find_references` to check that no mention
 was left behind, and regenerates the PDF with the project's documentation template.
-`vvpost connect <repository>` (or **Escolher repositório e ligar**, "Choose repository and connect",
-in the MCP & IA module) registers the server in Claude Code, Cursor, Copilot or Codex and writes the
+`vvpost connect <repository>` (or **Choose repository and connect**, "Choose repository and connect",
+in the MCP & AI module) registers the server in Claude Code, Cursor, Copilot or Codex and writes the
 rule in one step; in a repository that doesn't have it yet, the server tells the agent, which offers
 `install_agent_rules`. [Code and docs together](docs/mcp.md#code-and-documentation-together)
 
@@ -560,17 +558,17 @@ After the [5-minute demo](#5-minute-demo), with `npm run dev` open:
 
 1. Keep the demo API running: `node scripts/demo-server.mjs` (port 4010).
 2. Copy `examples/demo-workspace` somewhere outside the repository and open the copy with
-   **Abrir workspace** (Open workspace) on the top bar.
+   **Open workspace** on the top bar.
 3. In the **Secrets** module, fill in Development's `CLIENT_SECRET` with `demo-secret`.
 4. In the explorer, open `docs/projeto.md`: the project documentation, using the C4 template,
    assembles the connectors, the map, the flows and the environments from the same files.
 5. Open the *Criar cobrança* (Create charge) endpoint of the *Payments Service v1* connector, use
-   **Testar** (Try it) and send with `Ctrl+Enter`. The OAuth2 token is fetched in the background and
+   **Try it** and send with `Ctrl+Enter`. The OAuth2 token is fetched in the background and
    the response shows up below. If you skipped step 3, the error names the missing secret and
-   **Abrir no cofre** (Open in vault) takes you straight to it.
-6. In **Cenários de teste** (Test scenarios), run the three scenarios and the two flows (one
+   **Open in vault** takes you straight to it.
+6. In **Test scenarios**, run the three scenarios and the two flows (one
    scenario fails on purpose; click its cell to see expected and received); in **Flow Studio**, run
-   the *Checkout* flow. In **Documentação → Editor**, the document comes out as
+   the *Checkout* flow. In **Documentation → Editor**, the document comes out as
    a PDF.
 
 Already have collections or specs? See [Try it without migrating](#try-it-without-migrating). To

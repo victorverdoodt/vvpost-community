@@ -7,7 +7,7 @@ following nodes reference it with `{{ $nodes.Name.data.field }}`, with no assign
 canvas (React Flow) only loads when the **Flow Studio** tab opens; the engine and the Python
 executor are another main-process chunk, loaded on the first run.
 
-![Flow Studio with the checkout flow run and the node inspector](assets/screenshots/flow-studio.png)
+![Flow Studio with the checkout flow run and the node inspector](assets/screenshots/en/flow-studio.png)
 
 ## The flow file
 
@@ -195,9 +195,8 @@ a workspace with `.connector.vvpost.json` files, it writes connectors; in the ot
 empty workspace, it writes flows. Reimporting a spec works the same in both formats.
 
 In the app, the explorer warns when the project has `.connector.vvpost.json` files and offers
-**Converter para fluxos** (Convert to flows; also in the palette, "Converter conectores para
-fluxos…"). The conversion first shows which connectors change and which stay as they are, and only
-writes after confirmation, all at once. "Agora não" (Not now) hides the warning for that folder.
+**Convert to flows** (also in the palette, "Convert connectors to flows…"). The conversion first shows which connectors change and which stay as they are, and only
+writes after confirmation, all at once. "Not now" hides the warning for that folder.
 
 `--dry-run` shows the files that would be created, changed and deleted without writing anything.
 Connectors in a project's Shared area (they're converted at the root) and those using something a
@@ -244,11 +243,10 @@ the request node and `"fromScript": "<pre node>"` on it: the request goes out as
 
 `"requestScripts": { "pre": "...", "post": "..." }` on the node are the request's own scripts, like
 those in a Quick Request tab: they run after the connector's and the endpoint's (and also with
-`"scripts": false`). On the canvas, the node inspector edits them under **Scripts do nó** (Node
-scripts). A flow ending in a request node also opens in the Simple view, in Quick Request
+`"scripts": false`). On the canvas, the node inspector edits them under **Node scripts**. A flow ending in a request node also opens in the Simple view, in Quick Request
 ([quick-request.md](quick-request.md#request-and-flow-the-same-document)).
 
-![The same Cobrança PIX flow in the Canvas view](assets/screenshots/requisicao-canvas.png)
+![The same Cobrança PIX flow in the Canvas view](assets/screenshots/en/requisicao-canvas.png)
 
 ### Polling: repeat until a condition holds
 
@@ -348,7 +346,7 @@ output = {'count': len(items), 'amount': sum(i['price'] for i in items)}
 
 - **Interpreter:** the first Python 3.8+ on PATH (`python3` or `python`; on Windows `python`,
   `py -3` or `python3`). The `VVPOST_PYTHON` variable points to another executable.
-- **Version:** `"version": "3.11"` (the inspector's **Python mínimo**, Minimum Python, field)
+- **Version:** `"version": "3.11"` (the inspector's **Minimal Python**, Minimum Python, field)
   declares the minimum version the script needs. With an older Python, the node fails with
   `PYTHON_NOT_FOUND` without running the script, and the message says which version it found and in
   which executable. The version that ran each node appears in the `vvpost run` report
@@ -362,7 +360,7 @@ output = {'count': len(items), 'amount': sum(i['price'] for i in items)}
 - **Network:** without `network`, the script has no network: a Python audit hook (PEP 578) refuses
   DNS and connections, and on Linux with user namespaces the process also runs in an empty network
   namespace, where not even a raw socket gets out. With
-  `"network": ["api.example.com", "*.acme.com:443"]` (the inspector's **Rede**, Network, field),
+  `"network": ["api.example.com", "*.acme.com:443"]` (the inspector's **Network** field),
   only those hosts; `"*"` gives back the user's network access. With the network restricted, the
   script also can't start subprocesses, load `ctypes`/`cffi` or walk objects through `gc`, which
   are the ways around the hook. The error names the rejected host:
@@ -380,7 +378,7 @@ and the trust model are in [plugins.md](plugins.md).
 
 ## On the canvas
 
-- **+ Requisição / + Condição / + Espera / + Python** (+ Request / + Condition / + Wait / + Python)
+- **+ Request / + Condition / + Wait / + Python**
   and the **+ Plugin…** picker create the node; with a node selected, the new one comes out already
   connected to it. Drag from a node's right handle to another's left handle to connect them;
   `Delete` removes the selected node or edge.
@@ -403,26 +401,26 @@ and the trust model are in [plugins.md](plugins.md).
 - Each node's state (running, ok, error, skipped and the time) shows on the node itself, and the
   inspector shows the assembled request (with environment `{{VAR}}`s still without a value), the
   logs and the output.
-- **Tabs:** each open flow (from the list, from an "Abrir no Flow Studio" or created with **+**)
+- **Tabs:** each open flow (from the list, from an "Open in Flow Studio" or created with **+**)
   gets a tab, as in Quick Request. Closing the tab doesn't discard the draft: the flow stays in the
   list with its unsaved changes.
 - **Python script editor:** Monaco (Python highlighting, indentation, multiple cursors and
   autocomplete for `nodes['Name']` and the keys from the last run) only loads when a Python node is
   opened in the inspector. While it loads, the text field with the same autocomplete takes its
   place.
-- **Abrir no Quick Request** (Open in Quick Request): in a request node's context menu, or at the
+- **Open in Quick Request**: in a request node's context menu, or at the
   top of the inspector, opens the node in a Quick Request tab with connector, endpoint and
   environment, and the `{{ $nodes... }}` replaced by the values from the last run. A reference with
   no value stays as it is and the warning says which one: run the flow up to the node to fill it.
 - **Error on the property:** when a node fails, the inspector marks the field that caused the error
   (the URL with the invalid reference, the header with the missing variable, the Python script, the
-  inheritance's connector) and the error notice has **Ir para a propriedade** (Go to property). The
+  inheritance's connector) and the error notice has **Go to property**. The
   run report carries the path in `error.property` (`request.url`,
   `request.headers.Authorization`, `python.code`).
 
 ### Confirmation before high-impact operations
 
-Before running, Flow Studio asks when the flow (or the stretch in **Executar até aqui**, Run up to
+Before running, Flow Studio asks when the flow (or the stretch in **Run up to here**, Run up to
 here) has:
 
 - a `DELETE` request node, in any environment;

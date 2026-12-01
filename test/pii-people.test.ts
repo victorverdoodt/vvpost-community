@@ -205,7 +205,7 @@ describe('CLI e histórico', () => {
   async function cli(args: string[], cwd: string) {
     let stdout = ''
     let stderr = ''
-    const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: {}, cwd, isTTY: false, appDir: cwd }
+    const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd, isTTY: false, appDir: cwd }
     const code = await main(args, io)
     return { code, stdout, stderr }
   }

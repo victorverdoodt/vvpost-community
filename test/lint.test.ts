@@ -392,7 +392,7 @@ interface Captured {
 async function cli(dir: string, args: string[]): Promise<Captured> {
   let stdout = ''
   let stderr = ''
-  const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: {}, cwd: dir, isTTY: false, appDir: dir }
+  const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: dir, isTTY: false, appDir: dir }
   const code = await main(['--workspace', dir, ...args], io)
   return { code, stdout, stderr }
 }

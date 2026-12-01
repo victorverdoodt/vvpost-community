@@ -34,12 +34,11 @@ They live in `endpoints[].examples` in the connector file:
 
 Three ways to create them:
 
-- In **Quick Request**, with the request linked to an endpoint, **Salvar a resposta como exemplo do
-  endpoint** (Save the response as an endpoint example; request menu or `Ctrl+K`) stores the last
+- In **Quick Request**, with the request linked to an endpoint, **Save response as endpoint example** (request menu or `Ctrl+K`) stores the last
   response: status, `Content-Type` and body. Other headers are left out, because `Set-Cookie` and
   the like carry session data. A response truncated by the size limit, or a binary one, can't
   become an example.
-- In the **Catálogo** (Catalog), the connector editor has **Exemplos de resposta (mock server)**
+- In the **Catalog**, the connector editor has **Response examples (mock server)**
   (Response examples) on each endpoint, in JSON.
 - The [OpenAPI importer](import-export.md) brings in the documented responses: each named example
   of the JSON response, or one generated from the schema, with its status and schema (up to 8 per

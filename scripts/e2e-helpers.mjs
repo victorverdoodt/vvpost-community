@@ -3,9 +3,9 @@
 // (out/main/cli.js), que exporta cada conector com endpoints e cenários, sem segredo.
 import { execFileSync } from 'node:child_process'
 import { createDecipheriv, createHash } from 'node:crypto'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const cliJs = join(dirname(fileURLToPath(import.meta.url)), '..', 'out/main/cli.js')
 
@@ -50,10 +50,30 @@ export function readVault(workspace) {
  * abrir). Aqui: espera o workspace carregado (a barra de status mostra o Git), lê o estado no botão
  * da barra lateral (aria-pressed) e só clica se precisar; o clique grava a escolha, e nada mais muda.
  */
-export async function setExplorer(win, open = true) {
-  await win.getByText(/^Git: (?!sem workspace)/).waitFor()
-  const button = win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Explorador', exact: true })
+export async function setExplorer(win, open = true, L = (pt) => pt) {
+  await win.getByText(new RegExp(`^Git: (?!${L('sem workspace')})`)).waitFor()
+  const modules = L('Módulos')
+  const explorer = L('Explorador')
+  const button = win.getByRole('navigation', { name: modules }).getByRole('button', { name: explorer, exact: true })
   if ((await button.getAttribute('aria-pressed')) !== String(open)) await button.click()
-  await win.locator(`nav[aria-label="Módulos"] button[aria-label="Explorador"][aria-pressed="${open}"]`).waitFor()
-  await win.getByRole('tree', { name: 'Arquivos do projeto' }).waitFor({ state: open ? 'visible' : 'hidden' })
+  await win.locator(`nav[aria-label="${modules}"] button[aria-label="${explorer}"][aria-pressed="${open}"]`).waitFor()
+  await win.getByRole('tree', { name: L('Arquivos do projeto') }).waitFor({ state: open ? 'visible' : 'hidden' })
+}
+
+/**
+ * Os textos da interface no idioma de um script que dirige o app (capturas e GIFs dos docs): em
+ * português devolve o próprio texto; em inglês, o do catálogo do build (out/renderer, o chunk en-*.js),
+ * e falha se o texto não tiver inglês, para o script não procurar um botão que não existe.
+ */
+export async function uiText(locale) {
+  if (locale !== 'en') return (pt) => pt
+  const assets = join(dirname(fileURLToPath(import.meta.url)), '..', 'out/renderer/assets')
+  const chunk = readdirSync(assets).find((f) => /^en-[\w-]+\.js$/.test(f))
+  if (!chunk) throw new Error('sem o catálogo inglês em out/renderer: rode npm run build antes')
+  const catalog = (await import(pathToFileURL(join(assets, chunk)).href)).default
+  return (pt) => {
+    const en = catalog[pt]
+    if (typeof en !== 'string') throw new Error(`"${pt}" não tem inglês no catálogo`)
+    return en
+  }
 }

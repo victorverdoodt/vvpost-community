@@ -103,17 +103,17 @@ rules:
 
 ## In the app
 
-Token files appear in the explorer, under **Marca** (Brand), and each one opens in its own tab:
+Token files appear in the explorer, under **Brand**, and each one opens in its own tab:
 
 - **Tokens**: one block per group, with the color swatch, name, type, resolved value (and the alias
   it came from), description and where the token lives in the code (`code`). With modes, the picker
   at the top switches values and swatches.
-- **Contraste** (Contrast): the `contrast` pairs in the chosen mode, with a sample of the text on the
+- **Contrast**: the `contrast` pairs in the chosen mode, with a sample of the text on the
   background, the WCAG ratio, the minimum and whether it passes.
-- **Código do frontend** (Frontend code): **Conferir o código** (Check the code) reads the files in
+- **Frontend code**: **Check code** reads the files in
   `sources` and lists the `brand-*` findings with file, line and `hint`. It's on demand because it
   can read thousands of files.
-- **JSON**: the raw file, with syntax checking. **Salvar** (Save, or `Ctrl+S`) only writes valid
+- **JSON**: the raw file, with syntax checking. **Save** (or `Ctrl+S`) only writes valid
   JSON, without the value of a workspace secret and without overwriting what changed on disk since
   it was opened (an agent over MCP, another editor); with no changes in the tab, it reloads on its
   own.
@@ -155,12 +155,11 @@ For another name, write the token: `{ "tokens": { "primary": "color.rose", "mode
 `mode` picks a mode from the file; PDF paper is white, so use the light mode when the brand's
 default is dark. A color with transparency is laid over white. The font comes with the usual
 fallbacks behind it, for machines that don't have it installed. A token that doesn't exist or isn't
-the right type shows up in the template's problems (**Estilo**, Style, tab), and the rest still
+the right type shows up in the template's problems (**Style**, Style, tab), and the rest still
 applies.
 
 A color or font written in `theme` itself wins over the token: useful when the PDF needs a different
-color. In the documentation editor's **Estilo** tab, **Cores e fontes dos tokens da marca** (Colors
-and fonts from the brand tokens) turns on `theme.tokens`, and the fields show the value coming from
+color. In the documentation editor's **Style** tab, **Colors and fonts from the brand tokens** turns on `theme.tokens`, and the fields show the value coming from
 the tokens.
 
 ## For the agent

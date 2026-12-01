@@ -118,7 +118,7 @@ describe('vvpost connect pelo CLI', () => {
     const io = {
       stdout: (t: string) => void (stdout += t),
       stderr: (t: string) => void (stderr += t),
-      env: {},
+      env: { VVPOST_LOCALE: 'pt-BR' },
       cwd: ws,
       isTTY: false,
       appDir: ws,

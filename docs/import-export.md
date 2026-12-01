@@ -5,10 +5,10 @@
 The VVPost bundle, importers for Postman, OpenAPI, Insomnia, Bruno, HAR and WSDL, and
 export to Postman and OpenAPI.
 
-The **Importar e exportar** (Import and export) panel has two tabs. **Importar** (Import) takes VVPost bundles, Postman collections and
+The **Import and export** panel has two tabs. **Import** takes VVPost bundles, Postman collections and
 environments, OpenAPI 3.x and Swagger 2.0 specs (file or URL), Insomnia exports,
 Bruno collections, HAR files and WSDL, all through the same review and the same write layer;
-**Exportar** (Export) produces the VVPost bundle of the open project, a Postman collection or an OpenAPI spec
+**Export** produces the VVPost bundle of the open project, a Postman collection or an OpenAPI spec
 ([Exporting to Postman and OpenAPI](#exporting-to-postman-and-openapi)), or packs the project or the whole
 workspace into a [.zip](#workspace-or-project-as-zip-vvpostzip).
 
@@ -29,7 +29,7 @@ documentation. Use it to take a project, or part of one, to another repository o
   refused, saying where, without showing the value.
 - **Importing** a bundle goes through the review described below: hierarchy, merging into scenarios,
   connectors, environments and flows from outside, and the mode for ids that already exist. Flows that already exist
-  stay as they are by default (**manter o do projeto**, keep the project's); with **importar como novo** (import as new), the flow
+  stay as they are by default (**keep the project's**, keep the project's); with **import as new**, the flow
   gets a different id and its nodes follow the renamed connectors. Each document is validated against its
   own schema, and a real value in a secret variable goes to the vault, never to the file.
 
@@ -50,10 +50,10 @@ project document (`docs/projeto.md` and `vvpost.docs.json`), diagrams, shared
 schemas, test data and webhook configuration. The root of the zip holds the manifest
 `vvpost.archive.json`, which says whether it's a workspace or a project.
 
-**Exporting.** In the **Exportar** (Export) tab, pick **.zip** in the format picker. With a project open, the
-second picker chooses between **Este projeto** (This project) and **Workspace inteiro** (Whole workspace); in the Shared area (root) or in a
+**Exporting.** In the **Export** tab, pick **.zip** in the format picker. With a project open, the
+second picker chooses between **This project** and **Whole workspace**; in the Shared area (root) or in a
 workspace without projects, the zip is the workspace. The preview counts projects, connectors, flows, environments,
-Markdown files and secrets without values, and **Exportar .zip…** (Export .zip…) asks where to save.
+Markdown files and secrets without values, and **Export .zip…** asks where to save.
 
 - In a Git repository, it includes what Git would: tracked files and new ones, minus whatever
   `.gitignore` ignores. Outside Git, the whole folder. In no case does it include `.git`, `node_modules`, hidden
@@ -66,12 +66,12 @@ Markdown files and secrets without values, and **Exportar .zip…** (Export .zip
 - A project zip warns when a connector inherits from a base in the Shared area or in another
   project, which doesn't come along. To take everything, export the whole workspace.
 
-**Importing.** In the **Importar** (Import) tab, **Workspace ou projeto em .zip…** (Workspace or project as .zip…) opens the zip and shows what's
+**Importing.** In the **Import** tab, **Workspace or project in .zip…** opens the zip and shows what's
 in it. From there:
 
-- **Abrir como workspace novo** (Open as a new workspace) asks for an empty folder, extracts the zip there and opens the workspace, with the
+- **Open as new workspace** asks for an empty folder, extracts the zip there and opens the workspace, with the
   same projects. A project zip becomes a single-project workspace.
-- **Acrescentar como projeto deste workspace** (Add as a project of this workspace) creates the project's subfolder in the open workspace, with
+- **Add as a project in this workspace** creates the project's subfolder in the open workspace, with
   `vvpost.project.json`. The id (the folder name) and the name come from the zip and can be changed; an id that
   already exists asks for another. A workspace zip without projects also comes in as a project. A
   workspace zip with projects can only be opened as a new workspace.
@@ -95,7 +95,7 @@ The code lives in `src/main/bundle/archive.ts`.
 
 ## Exporting to Postman and OpenAPI
 
-In the **Exportar** (Export) tab, the picker next to the title switches the format: **Pacote do VVPost** (VVPost bundle), **Postman**
+In the **Export** tab, the picker next to the title switches the format: **VVPost bundle**, **Postman**
 or **OpenAPI**. The selection of connectors, endpoints, environments and flows is the same (a flow brings the
 connectors it uses), and the file starts from the same bundle: parents (`extends`) come in through inheritance
 (with their configuration, without the endpoints you didn't tick) and the same secret refusal applies,
@@ -111,7 +111,7 @@ per chosen environment (`<name>.<environment>.postman_environment.json`):
 | Connector | Folder, following the `extends` hierarchy (with a single root connector, it's the collection itself). The description carries the connector's Markdown documentation. |
 | Connector auth | Folder auth, with the values as they are in the project (`{{VAR}}`): bearer, API key, basic, Digest, NTLM, AWS SigV4, OAuth 1.0 and OAuth2 (client credentials, password and authorization code with or without PKCE). `{ "type": "none" }` becomes "No Auth". The API's own login becomes a **Login** request at the start of the folder, which stores the token in `{{<CONNECTOR>_TOKEN}}`, and the folder uses that variable. |
 | Endpoint | Request with the inherited base URL and `basePath`, `{id}` as `:id`, the connector's headers together with the endpoint's, the query and the body (JSON, text, form-data with files, urlencoded and binary). |
-| `bodySchema` | A **Schema do corpo** (Body schema) section in the request description (Postman has no schema field). |
+| `bodySchema` | A **Body schema** section in the request description (Postman has no schema field). |
 | Response examples | The request's saved responses (examples). |
 | Pre and post scripts | Pre-request and test events, with the `vv` API swapped for `pm` (`vv.test`, `vv.expect`, `vv.response.*`, `vv.request.*`, `vv.variables.*`); anything without an equivalent stays as is, with a warning. |
 | Variables | `{{VAR}}` unchanged; `{{$uuid}}` becomes `{{$randomUUID}}`. Variables used without an environment in the file come in empty in the collection variables. |
@@ -135,10 +135,10 @@ The CLI exports with `vvpost export --format postman` or `--format openapi`, and
 
 ## Importing OpenAPI and Swagger
 
-![Reviewing an OpenAPI spec import before writing](assets/screenshots/importar.png)
+![Reviewing an OpenAPI spec import before writing](assets/screenshots/en/importar.png)
 
-The **Importar** (Import) tab also reads OpenAPI 3.0/3.1 and Swagger 2.0 specs, in JSON or YAML, picked as a
-file or downloaded from a URL (the field next to **Escolher arquivos…** (Choose files…)). The spec goes through the same
+The **Import** tab also reads OpenAPI 3.0/3.1 and Swagger 2.0 specs, in JSON or YAML, picked as a
+file or downloaded from a URL (the field next to **Choose files…**). The spec goes through the same
 review as Postman and becomes catalog connectors:
 
 | OpenAPI | VVPost |
@@ -165,19 +165,19 @@ of what came from the spec (`source.operation` and `source.hash`).
 
 ### Reimporting the spec
 
-**Reimportar a spec** (Reimport the spec), in the header of a connector imported from OpenAPI in the Catalog (or in its context
+**Reimport spec**, in the header of a connector imported from OpenAPI in the Catalog (or in its context
 menu), reads the spec again from `source.location` and opens the review. Importing the same spec
-(or the same URL) from the **Importar** (Import) tab does the same, even if the title changed. Each operation is
+(or the same URL) from the **Import** tab does the same, even if the title changed. Each operation is
 matched by `operationId` and then by method and path, in any connector of the root's
 family; the hash says what changed on each side:
 
 | Situation | In the review | Default |
 | --- | --- | --- |
-| New operation | **novo** (new) | Goes into the tag's connector (created if it doesn't exist). |
-| Changed only in the spec | **mudou na spec** (changed in the spec) | Applies the spec: name, description, method, path, headers, query, `bodySchema` and body (`body` or `payload`). |
-| Changed in the spec and edited in the project | **conflito** (conflict) | Keeps the project's version. |
-| Removed from the spec | **saiu da spec** (removed from the spec) | Keeps the endpoint. |
-| Endpoint made in the project with the method and path of an operation | **vinculado à spec** (linked to the spec) | Starts following the operation, without duplicating; if it differs, keeps the project's version. |
+| New operation | **new** | Goes into the tag's connector (created if it doesn't exist). |
+| Changed only in the spec | **changed in spec** | Applies the spec: name, description, method, path, headers, query, `bodySchema` and body (`body` or `payload`). |
+| Changed in the spec and edited in the project | **conflict** | Keeps the project's version. |
+| Removed from the spec | **removed from spec** | Keeps the endpoint. |
+| Endpoint made in the project with the method and path of an operation | **linked to spec** | Starts following the operation, without duplicating; if it differs, keeps the project's version. |
 
 Shared schemas follow the same rule: each file records which spec it came from and the hash of
 what came from it (`"x-vvpost": {"source", "hash"}`). On reimport, a schema nobody edited is
@@ -200,7 +200,7 @@ The CLI does the same with `vvpost import <spec | URL>` or `vvpost import --reim
 
 ## Importing from Postman
 
-The **Importar** (Import) tab reads v2.0/v2.1 collections and environments exported from Postman (several
+The **Import** tab reads v2.0/v2.1 collections and environments exported from Postman (several
 files at once) and imports them straight into the open project (or into a chosen folder). Nothing is written
 before the review, which shows the resulting tree and the files that will be created or changed, and
 lets you adjust the import:
@@ -257,14 +257,14 @@ HTTP(S) also show up as warnings in the preview.
   to a connector with a different base URL produces a warning.
 - **Requests as scenarios:** requests that are variations of another endpoint (same method and
   path, or a concrete path like `/users/999` for `/users/{id}`) show up as suggestions, and
-  **Mesclar em cenários** (Merge into scenarios) turns each one into a test scenario for the endpoint: a different body, headers and
+  **Merge into scenarios** turns each one into a test scenario for the endpoint: a different body, headers and
   query become `overrides` (a header or parameter that disappears becomes `null`), the concrete part
   of the path becomes `pathParams` and the Postman status test becomes the assertion (without a
   test, `status < 500`, with a warning). You can also pick the target endpoint by hand,
   including an endpoint in the project.
 - **Ids that already exist in the project:** the default is **mesclar** (merge: keeps the project's connector or
   environment and adds only new endpoints, scenarios and variables, without changing values or
-  secrets already saved); **importar como novo** (import as new) uses a different id and **substituir** (replace) rewrites it. Reimporting
+  secrets already saved); **import as new** uses a different id and **replace** rewrites it. Reimporting
   the same unchanged collection doesn't touch any file.
 
 Each adjustment goes into a list with undo, and the review is recomputed in the main process on every
@@ -277,9 +277,8 @@ error, nothing changes and the preview shows why. The conversion and adjustments
 
 ![Reviewing the import of a Bruno folder](assets/screenshots/importar-bruno.png)
 
-**Escolher arquivos…** (Choose files…) also accepts Insomnia exports, loose `.bru` files and Bruno's JSON
-export, `.har` and `.wsdl` files (several at once, mixed with Postman ones), and **Pasta do
-Bruno…** (Bruno folder…) reads a Bruno collection folder. Each format is translated into an in-memory Postman v2.1
+**Choose files…** also accepts Insomnia exports, loose `.bru` files and Bruno's JSON
+export, `.har` and `.wsdl` files (several at once, mixed with Postman ones), and **Bruno folder…** reads a Bruno collection folder. Each format is translated into an in-memory Postman v2.1
 collection and goes through the same converter and the same review: the hierarchy becomes connectors
 with `extends`, credential values go to the vault, scripts are translated to the `vv` API,
 and adjustments, merging into scenarios and the modes for existing ids work the same way.

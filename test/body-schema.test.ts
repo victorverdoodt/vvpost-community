@@ -137,7 +137,7 @@ describe('vvpost schema', () => {
   const run = async (dir: string, args: string[]) => {
     let out = ''
     let err = ''
-    const io: Io = { stdout: (t) => (out += t), stderr: (t) => (err += t), env: {}, cwd: dir, isTTY: false, appDir: dir }
+    const io: Io = { stdout: (t) => (out += t), stderr: (t) => (err += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: dir, isTTY: false, appDir: dir }
     const code = await main(['schema', ...args, '--workspace', dir], io)
     return { code, out, err }
   }

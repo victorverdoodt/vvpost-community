@@ -24,11 +24,11 @@ export function isLocalePreference(v: unknown): v is LocalePreference {
 }
 
 /**
- * O inglês ainda não cobre todos os módulos (a localização entra por etapas): até a última, o
- * idioma do sistema não leva ao inglês, para ninguém abrir o app meio traduzido. Escolher English
- * nas Configurações ou VVPOST_LOCALE=en já mostra o que está pronto.
+ * O idioma do sistema leva ao inglês desde a etapa 7 da localização, quando a interface, o main, o
+ * CLI e o motor ficaram todos em inglês. Com false, só a escolha nas Configurações ou
+ * VVPOST_LOCALE=en abrem em inglês.
  */
-export const ENGLISH_FROM_SYSTEM = false
+export const ENGLISH_FROM_SYSTEM = true
 
 /** Resolve o idioma: escolha gravada → variável de ambiente → idiomas do sistema (em ordem) → inglês. */
 export function resolveLocale(

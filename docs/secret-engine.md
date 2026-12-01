@@ -28,16 +28,15 @@ of app startup and, when on, adds about 17 MB to the main process. The server on
 
 The **Secrets** module edits environments without opening the files:
 
-- **Novo ambiente** (New environment), **Renomear** (Rename) and **Excluir ambiente** (Delete
-  environment) write and delete `environments/<name>.env.json` (the id becomes `env.<name>`).
+- **New environment**, **Rename** and **Delete environment** write and delete `environments/<name>.env.json` (the id becomes `env.<name>`).
   Deleting an environment doesn't touch its values in the local vault.
-- **Variáveis de <ambiente>** (Variables of <environment>) lists every variable with its type and
+- **<environment> variables** lists every variable with its type and
   value. The value is only shown for variables that aren't secrets and don't have a credential-like
   name (`TOKEN`, `PASSWORD`, `API_KEY`...): those are masked and never leave the main process.
-  **Nova variável** (New variable), the pencil and the trash can create, edit (type, value,
+  **New variable**, the pencil and the trash can create, edit (type, value,
   `isSecret`, description) and delete. A variable marked as secret writes `__REQUIRED_SECRET__` to
   the versioned file and the value to the local vault.
-- **Substituir valor** (Replace value), in a configured secret's inspector, replaces the local vault
+- **Replace value**, in a configured secret's inspector, replaces the local vault
   value after a confirmation showing the environment and the impact (whatever uses `{{VAR}}` starts
   using the new value, and cached tokens are discarded). The old value isn't shown.
 - An environment file that fails the schema (for example, a plain-text secret) shows up with the

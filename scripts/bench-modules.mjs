@@ -49,7 +49,7 @@ const sandbox = process.getuid?.() === 0 ? ['--no-sandbox'] : []
 const app = await _electron.launch({
   executablePath: appExe ?? electronBin,
   args: [...sandbox, `--user-data-dir=${userData}`, ...(appExe ? [] : [root])],
-  env: { ...process.env, VVPOST_MCP_PORT: '0' }
+  env: { ...process.env, VVPOST_MCP_PORT: '0', VVPOST_LOCALE: 'pt-BR' }
 })
 let measures
 try {

@@ -5,7 +5,7 @@
 VVPost is a living documentation workspace for backends. Connectors, endpoints, test scenarios,
 flows, diagrams and Markdown pages are project files that reference each other instead of copying,
 and the app, the CLI and the MCP server read and write those files under the same rules. That's
-why the documentation can be run (every endpoint has **Testar**, "Try it"; every example can be a
+why the documentation can be run (every endpoint has **Try it**, "Try it"; every example can be a
 scenario), checked in CI (`validate`, `lint`, `sync --check`) and maintained by an AI agent without
 it ever seeing the credentials. In the app, the project opens as a workspace, with an explorer and
 tabs whose editor changes with the file type. Start with the [Project document](documentation.md)

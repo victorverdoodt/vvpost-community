@@ -206,7 +206,7 @@ describe('vvpost mock', () => {
     const controller = new AbortController()
     let stdout = ''
     let stderr = ''
-    const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: {}, cwd: dir, isTTY: false, appDir: dir, signal: controller.signal }
+    const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: dir, isTTY: false, appDir: dir, signal: controller.signal }
     const done = main(['mock', '--workspace', dir, '--port', '0', '--connector', 'users'], io)
     for (let i = 0; i < 100 && !stderr.includes('Mock em'); i++) await new Promise((r) => setTimeout(r, 20))
     const url = /Mock em (http:\/\/[^ ]+)/.exec(stderr)![1]!

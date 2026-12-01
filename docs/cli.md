@@ -39,7 +39,7 @@ How it's built and published is in [packaging.md](packaging.md#cli-npm-package-n
 | `vvpost guard` | The app's commit leak guard, for commits made outside the app: checks what's in the Git index (the next commit) against the vaults of every project in the workspace, in any encoding, and refuses a literal credential in a connector or flow, a PEM private key and the old-format `.vvpost/secrets.local.json`. Exits with 1 if it finds anything, naming the file and variable, never the value. `--all` checks every tracked file (for CI or the first run), `--json -` returns JSON and `--install` installs the pre-commit hook in the repository (the same one as the app's Git menu), which uses the `vvpost` on the PATH or, without one, the CLI of whoever installed it. A pre-commit hook that isn't VVPost's isn't overwritten: the message shows the line to add. |
 | `vvpost plugin <subcommand>` | For plugin authors: `keygen --out <file.key>` creates the Ed25519 key, `sign <folder> --key <file.key>` writes `vvpost-plugin.sig.json`, `pack <folder> [--key] [--out]` builds the `.zip` (signing first) and shows the SHA-256 and the registry entry, and `verify <folder\|package>` checks the signature (0 valid, 1 unsigned or invalid). No workspace needed. See [Publishing a plugin](plugins.md#publishing-a-plugin). |
 | `vvpost schema <connector>/<endpoint>` | Shows and edits the endpoint's body fields (the `bodySchema` behind the typed form) without writing JSON Schema ([below](#vvpost-schema)). |
-| `vvpost docs` | Generates rich Markdown documentation, with Mermaid diagrams, for the project, a connector, an endpoint or a request (the same as the app's "Gerar documentação" (Generate documentation)). With `vvpost.docs.json`, the project comes out as the [project document](documentation.md), following the template. No secret value goes in. |
+| `vvpost docs` | Generates rich Markdown documentation, with Mermaid diagrams, for the project, a connector, an endpoint or a request (the same as the app's "Generate documentation"). With `vvpost.docs.json`, the project comes out as the [project document](documentation.md), following the template. No secret value goes in. |
 | `vvpost docs init` | Creates the template (`vvpost.docs.json`) and the source document (`docs/projeto.md`); `--template` (`api-guide`, `c4`, `arc42`, `diataxis`, `adr` or one from the project) and `--title`. |
 | `vvpost docs templates` | Lists the documentation templates. |
 | `vvpost docs export` | Writes the documentation as a static HTML site (or in a plugin exporter's format, such as MkDocs) to the target folder from `vvpost.publish.json`, with the Changes page; `--target`, `--out`, `--label`, `--force`. Guide in [publish.md](publish.md#in-ci-vvpost-docs-export). |
@@ -227,7 +227,7 @@ Without `--client`, it uses whatever the repository and the machine already use 
 uses the app's server, and with `$VVPOST_MCP_TOKEN` set, the client's file reads the token from the
 environment, never the value. If the client's CLI isn't installed, the output gives the command to run by hand and
 `connect` exits with 1. `--dry-run` only says what it would do, and running it again doesn't duplicate anything. The app's
-**MCP & IA** module does the same through the **Escolher repositório e ligar** (Choose repository and connect) button.
+**MCP & AI** module does the same through the **Choose repository and connect** button.
 
 ```bash
 vvpost connect ../estoque-api --project estoque
@@ -421,7 +421,7 @@ organization's network receives the workspace without secrets and runs `out/main
 folder> --json <report> --env ... --connector ... --scenario ... --flow ...`. The exit
 codes above become the run's result (0 passed, 1 failed, 2 error, 130 cancelled), and
 secrets come in through the same paths described on this page (`VVPOST_SECRET_<VAR>` or `--secrets`). In the app,
-the test module's **Rodar no runner** (Run on runner) button, which only appears with the module, sends the open
+the test module's **Run on runner** button, which only appears with the module, sends the open
 workspace, shows the output live and fills in the matrix with the report. With a [project](git-workspace.md#projects)
 open, it sends the project along with the root's Shared area: the root's connectors and flows in
 `compartilhado/` and the environments already merged (the project's variables win), so the runner sees the

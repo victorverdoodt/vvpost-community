@@ -16,7 +16,7 @@ provider ──HTTPS──▶ https://<id>-4480.<region>.devtunnels.ms ──rel
 
 | Where | How |
 | --- | --- |
-| App | **Expor na internet** in the **Webhooks** panel toolbar. It starts the webhook server if needed and shows the public URL (click to copy). The inspector has the tunnel state, the login code and the **URL fixa** option. |
+| App | **Expose to the internet** in the **Webhooks** panel toolbar. It starts the webhook server if needed and shows the public URL (click to copy). The inspector has the tunnel state, the login code and the **URL fixa** option. |
 | Terminal | `vvpost webhooks --tunnel` (temporary) or `vvpost webhooks --tunnel-id auto` (the workspace's persistent tunnel, the same one the app uses). `--tunnel-id <id>` uses a tunnel of your choice. |
 
 The first time, VVPost needs the `devtunnel` CLI and a login. Both are one-time steps.
@@ -31,7 +31,7 @@ looks for the executable in this order:
 2. the copy VVPost downloaded, in `<userData>/bin` (shared by the app and the CLI);
 3. the `PATH`, and on Windows the winget links folder (`%LOCALAPPDATA%\Microsoft\WinGet\Links`).
 
-Without it, the app offers **Baixar o devtunnel**: it downloads the official build from
+Without it, the app offers **Download devtunnel**: it downloads the official build from
 `https://aka.ms/TunnelsCliDownload/<platform>` over HTTPS, through the system proxy, checks that
 the file is an executable for the platform, and saves it in `<userData>/bin`. No installer and no
 admin rights. You can also install it yourself:
