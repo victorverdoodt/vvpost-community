@@ -9,6 +9,7 @@ import type { FlowCatalog } from '../types'
 import { DocsError, generateDocumentation, type GenerateDocsOptions } from './build'
 import { renderDocFragment, slugBase, type DocFragment } from './markdown'
 import { DIAGRAM_ORIGIN } from './diagram-origin'
+import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
 import type { ApiDocument } from './model'
 
 /** Modelo da documentação do projeto, na raiz do workspace (schema docs.json). */
@@ -240,6 +241,8 @@ export interface DocsMarkdownFile {
   file: string
   /** Seções que dá para incluir com {{> include arquivo#id}}. */
   sections: { id: string; title: string; level: number }[]
+  /** Tradução de outra página (`pagina.en.md`): o idioma e a página nativa. */
+  translationOf?: { native: string; lang: string }
 }
 
 /**
@@ -260,7 +263,8 @@ export async function listDocsFiles(dir: string): Promise<{ markdown: DocsMarkdo
         // arquivo sumiu ou sem permissão: entra sem seções
       }
     }
-    markdown.push({ file: rel(path), sections })
+    const tr = parseTranslation(rel(path))
+    markdown.push({ file: rel(path), sections, ...(tr && { translationOf: tr }) })
   }
   return { markdown, images: all.filter((f) => IMAGE.test(f)).map(rel), diagrams: all.filter((f) => /\.mmd$/i.test(f)).map(rel) }
 }
@@ -293,6 +297,10 @@ export interface ComposedDocs {
   diagnostics: DocDiagnostic[]
   /** Arquivos incluídos com {{> include}}. */
   includes: string[]
+  /** Idioma em que o documento foi montado (o nativo, sem lang). */
+  lang: string
+  /** Montando noutro idioma: os arquivos que entraram no idioma nativo, por não terem tradução. */
+  untranslated: string[]
   /**
    * Com a opção sourceMap: para cada linha do printMarkdown, a linha (a partir de 1) do
    * documento-fonte de onde ela veio; 0 nas linhas que a montagem cria (título, sumário). Um trecho
@@ -315,6 +323,12 @@ export interface ComposeOptions extends GenerateDocsOptions {
   diagramOrigins?: boolean
   /** Devolve o sourceLines (a linha do documento-fonte de cada linha do printMarkdown), para o editor. */
   sourceMap?: boolean
+  /**
+   * Monta noutro idioma: cada página incluída e cada diagrama entram pela tradução
+   * (`pagina.<idioma>.md`) quando ela existe, e pelo nativo quando não existe (o que fica em
+   * `untranslated`). Um sourceFile que já é tradução (`docs/projeto.en.md`) dá o idioma sozinho.
+   */
+  lang?: string
 }
 
 /**
@@ -368,9 +382,37 @@ export async function composeDocumentation(
   options: ComposeOptions
 ): Promise<ComposedDocs> {
   const config = options.config ?? {}
-  const sourceFile = normalizeRel(options.sourceFile ?? config.source ?? DEFAULT_DOCS_SOURCE)
+  let sourceFile = normalizeRel(options.sourceFile ?? config.source ?? DEFAULT_DOCS_SOURCE)
+  let source = options.source
+  const nativeLang = normalizeLanguage(config.language ?? '') ?? DEFAULT_DOCS_LANGUAGE
+  const asked = options.lang ?? parseTranslation(sourceFile)?.lang
+  const lang = asked && !sameLanguage(asked, nativeLang) ? (normalizeLanguage(asked) ?? nativeLang) : null
+  const untranslated = new Set<string>()
+  /** O texto no idioma da montagem: a tradução quando existe, o nativo quando não. */
+  const readLocalized = async (rel: string): Promise<string> => {
+    if (lang && !parseTranslation(rel)) {
+      try {
+        return stripTranslationMark(await readWorkspaceText(ws.dir, translationPath(rel, lang)))
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+        untranslated.add(rel)
+      }
+    }
+    return stripTranslationMark(await readWorkspaceText(ws.dir, rel))
+  }
+  // O documento-fonte também: noutro idioma, a tradução dele (o texto do editor é o do nativo).
+  if (lang && !parseTranslation(sourceFile)) {
+    const translated = translationPath(sourceFile, lang)
+    try {
+      source = stripTranslationMark(await readWorkspaceText(ws.dir, translated))
+      sourceFile = translated
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+      untranslated.add(sourceFile)
+    }
+  } else source = stripTranslationMark(source)
   // O documento gerado do projeto inteiro: todo trecho sai dele.
-  const generated = await generateDocumentation(ws, flows, { kind: 'project' }, options)
+  const generated = await generateDocumentation(ws, flows, { kind: 'project' }, { ...options, ...(lang ? { lang } : { lang: undefined }) })
   const doc = generated.document
   const diagnostics: DocDiagnostic[] = []
   const includes = new Set<string>()
@@ -509,7 +551,7 @@ export async function composeDocumentation(
     if (stack.length >= MAX_INCLUDE_DEPTH) throw new DocsError(`mais de ${MAX_INCLUDE_DEPTH} inclusões aninhadas`)
     let text: string
     try {
-      text = rel === sourceFile ? options.source : await readWorkspaceText(ws.dir, rel)
+      text = rel === sourceFile ? source : await readLocalized(rel)
     } catch (err) {
       if (err instanceof DocsError) throw err
       throw new DocsError(`não deu para ler "${rel}": ${(err as Error).message}`)
@@ -529,7 +571,7 @@ export async function composeDocumentation(
   }
   const readDiagramText = async (rel: string) => {
     try {
-      return await readWorkspaceText(ws.dir, rel)
+      return await readLocalized(rel)
     } catch (err) {
       if (err instanceof DocsError) throw err
       throw new DocsError(`não deu para ler "${rel}": ${(err as Error).message}`)
@@ -537,7 +579,7 @@ export async function composeDocumentation(
   }
 
   const marks: [number, number][] = []
-  const pieces = await expand(options.source, sourceFile, [`${sourceFile}#`], 0, 0, options.sourceMap ? (index, line) => marks.push([index, line]) : undefined)
+  const pieces = await expand(source, sourceFile, [`${sourceFile}#`], 0, 0, options.sourceMap ? (index, line) => marks.push([index, line]) : undefined)
   const body = pieces.join('\n')
   const numbered = config.numberHeadings ? numberHeadings(body) : body
   const title = config.title || `Documentação de ${doc.project.name}`
@@ -564,7 +606,7 @@ export async function composeDocumentation(
     diagnostics.push({ file: sourceFile, line: 1, severity: 'warning', message: 'o texto tinha valores com cara de segredo; saíram mascarados no documento' })
   }
   const sourceLines = options.sourceMap ? mapSourceLines(pieces, marks, printMarkdown) : undefined
-  return { title, markdown, printMarkdown, diagnostics, includes: [...includes], ...(sourceLines && { sourceLines }) }
+  return { title, markdown, printMarkdown, diagnostics, includes: [...includes], lang: lang ?? nativeLang, untranslated: [...untranslated], ...(sourceLines && { sourceLines }) }
 }
 
 /**

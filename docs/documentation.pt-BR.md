@@ -225,6 +225,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-stale-since-change` | info | Num repositório Git, página com diagrama ligado ao catálogo, ou ADR, cujo conector ou fluxo mudou de estrutura (endpoint novo ou removido, `baseUrl`, `basePath`, auth, herança, o que o fluxo chama) depois do último commit da página. A mensagem diz o que mudou. Página com mudança ainda não commitada conta como revista; depois de revisar, qualquer mudança commitada na página (por exemplo `<!-- vvpost:revisado 2026-10-26 -->`) tira o aviso. |
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
 | `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
+| `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
+| `doc-translation-orphan` | aviso | Tradução (`pagina.<idioma>.md`) sem a página nativa ao lado. |
 | `doc-unknown-reference` | aviso | Em qualquer página (ADRs também), uma citação em código inline que não existe mais: `` `conector/endpoint` `` ou `` `conector/endpoint/cenário` `` de um conector que existe, ou um id com o prefixo dos ids do projeto (`connector.x`) que nenhum conector ou fluxo tem. As diretivas `{{> ...}}` o `vvpost validate` já confere. |
 
 O achado aponta para a linha do diagrama ou da página: no app, o painel **Lint** abre o arquivo;
@@ -245,6 +247,20 @@ sobrou. Rótulos, descrições e o texto em volta ficam para quem revisa.
 | App | Botão **Corrigir os diagramas** no painel **Lint** (aparece quando há o que corrigir): mostra as linhas que saem e entram e grava ao confirmar. |
 | CLI | `vvpost lint --fix`: corrige, lista os arquivos em `corrigido: ...` e roda o lint. |
 | MCP | `fix_diagrams`: sem `apply`, o plano; com `apply: true`, grava (filtros `codes` e `file`). |
+
+## Documentação em mais de um idioma
+
+Uma página pode ter traduções ao lado: `docs/pagina.md` é a página no idioma nativo do projeto e
+`docs/pagina.<idioma>.md` é a tradução (`guia.en.md`, `guia.pt-BR.md`; código BCP 47, sem diferenciar
+maiúsculas). Vale também para o documento do projeto (`docs/projeto.en.md`), os diagramas
+(`contexto.en.mmd`) e a documentação escrita do conector (`x.connector.vvpost.en.md`). O idioma
+nativo é o `language` do `vvpost.docs.json` (`pt-BR` quando não tem). Sem nenhum arquivo traduzido,
+nada muda: o projeto é de um idioma só.
+
+Montar noutro idioma troca cada página incluída e cada diagrama pela tradução, quando ela existe; o
+que não tem tradução entra no idioma nativo, e a montagem lista o que ficou. A tradução guarda na
+primeira linha a marca `<!-- vvpost:translation-of <hash> -->`, com o hash da página nativa de onde
+ela saiu (o Markdown não mostra), e o lint `doc-translation-stale` avisa quando a nativa muda depois.
 
 ## Modelos de documentação
 

@@ -27,6 +27,18 @@ export {
   type DocsProject
 } from './compose'
 export type * from './model'
+export { contentHash, isStaleTranslation, stampTranslation } from './translation-mark'
+export {
+  DEFAULT_DOCS_LANGUAGE,
+  languageName,
+  normalizeLanguage,
+  parseTranslation,
+  sameLanguage,
+  stripTranslationMark,
+  translatedLanguages,
+  translationPath,
+  translationSource
+} from './languages'
 export { escapeHtml, fillPlaceholders, printLayout, type PrintBrand, type PrintContext, type PrintLayout } from './theme'
 export {
   applyDocTemplate,

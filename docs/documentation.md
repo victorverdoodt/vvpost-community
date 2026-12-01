@@ -227,6 +227,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-stale-since-change` | info | In a Git repository, a page with a diagram bound to the catalog, or an ADR, whose connector or flow changed structure (new or removed endpoint, `baseUrl`, `basePath`, auth, inheritance, what the flow calls) after the page's last commit. The message says what changed. A page with uncommitted changes counts as reviewed; after reviewing, any committed change to the page (for example `<!-- vvpost:revisado 2026-10-26 -->`) clears the warning. |
 | `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |
 | `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
+| `doc-translation-stale` | warning | A translation whose native page changed after it was translated (the hash in its `vvpost:translation-of` mark no longer matches). |
+| `doc-translation-orphan` | warning | A translation (`page.<language>.md`) with no native page next to it. |
 | `doc-unknown-reference` | warning | In any page (ADRs included), an inline-code reference that no longer exists: `` `connector/endpoint` `` or `` `connector/endpoint/scenario` `` of a connector that exists, or an id with the project's id prefix (`connector.x`) that no connector or flow has. `vvpost validate` already checks `{{> ...}}` directives. |
 
 The finding points to the line in the diagram or page: in the app, the **Lint** panel opens the
@@ -248,6 +250,21 @@ whoever reviews.
 | App | The **Fix diagrams** button in the **Lint** panel (appears when there's something to fix): shows the lines going out and coming in and saves on confirmation. |
 | CLI | `vvpost lint --fix`: fixes, lists the files under `corrigido: ...` (fixed) and runs lint. |
 | MCP | `fix_diagrams`: without `apply`, the plan; with `apply: true`, it writes (`codes` and `file` filters). |
+
+## Documentation in more than one language
+
+A page can have translations next to it: `docs/page.md` is the page in the project's native
+language and `docs/page.<language>.md` is a translation (`guide.en.md`, `guide.pt-BR.md`; a BCP 47
+code, case doesn't matter). The same goes for the project document (`docs/projeto.en.md`), diagrams
+(`context.en.mmd`) and a connector's written docs (`x.connector.vvpost.en.md`). The native language
+is `language` in `vvpost.docs.json` (`pt-BR` when it's missing). With no translation file, nothing
+changes: the project has a single language.
+
+Assembling in another language swaps every included page and diagram for its translation when it
+exists; what has no translation comes in the native language, and the assembly lists it. A
+translation keeps, on its first line, a `<!-- vvpost:translation-of <hash> -->` mark with the hash of
+the native page it was translated from (Markdown doesn't show it), and the `doc-translation-stale`
+lint warns when the native page changes afterwards.
 
 ## Documentation templates
 
