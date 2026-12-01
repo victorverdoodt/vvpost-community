@@ -229,7 +229,7 @@ function baseToConnector(flow: Flow): { connector: Connector; login?: FlowReques
 /** O nó de login com cache, e o header de `defaults` que lê a saída dele, viram a auth `login`. */
 function loginNodeToAuth(node: FlowRequestNode, headers: Record<string, string>): { auth: AuthLogin; header: string } | string {
   const r = node.request
-  const extra = (['connector', 'endpoint', 'query', 'pathParams', 'rawPathParams', 'timeoutMs', 'ignoreHttpErrors', 'followRedirects', 'fromScript', 'scripts', 'requestScripts', 'poll', 'bodySchema'] as const).filter(
+  const extra = (['connector', 'endpoint', 'query', 'pathParams', 'rawPathParams', 'timeoutMs', 'ignoreHttpErrors', 'followRedirects', 'insecureTls', 'fromScript', 'scripts', 'requestScripts', 'poll', 'bodySchema'] as const).filter(
     (k) => r[k] !== undefined
   )
   if (extra.length) return t('o nó de login "{name}" não aceita {x2} por enquanto', { name: node.name, x2: extra.join(', ') })
@@ -307,6 +307,7 @@ export function requestFlowToEndpoint(flow: Flow): Endpoint | string {
     method: r.method,
     path: r.url,
     ...(flow.requiresAuth !== undefined && { requiresAuth: flow.requiresAuth }),
+    ...(r.insecureTls !== undefined && { insecureTls: r.insecureTls }),
     ...(r.headers && { headers: r.headers as Record<string, string> }),
     ...(r.query && { query: r.query as Record<string, string> }),
     ...(r.bodySchema && { bodySchema: r.bodySchema }),
@@ -434,6 +435,7 @@ export function connectorToFlows(connector: Connector, basePath = ''): Connector
             ...(e.body !== undefined && { body: e.body }),
             ...(e.payload && { payload: e.payload }),
             ...(e.bodySchema && { bodySchema: e.bodySchema }),
+            ...(e.insecureTls !== undefined && { insecureTls: e.insecureTls }),
             ...(e.scripts && { requestScripts: e.scripts })
           }
         }

@@ -38,13 +38,24 @@ export const flowReviewKey = (flowId: string): string => `flow:${flowId}`
  */
 export const REVIEWED_FILE = '.vvpost/mcp-reviewed.local.json'
 
-/** O código dos nós Python e de plugin de um fluxo, pelo id do nó; "" sem nós com código. */
+/**
+ * O que o usuário revisa num fluxo: o código dos nós Python e de plugin, pelo id do nó, e os nós de
+ * requisição que não verificam o certificado do servidor (insecureTls); "" sem nenhum dos dois.
+ */
 export function codeFingerprint(flow: Flow): string {
   const code = flow.nodes
     .filter((n) => n.type === 'python' || n.type === 'plugin')
     .map((n) => [n.id, n.type === 'python' ? n.python : n.plugin] as const)
     .sort(([a], [b]) => a.localeCompare(b))
+  const insecure = insecureNodes(flow).map((n) => n.id).sort()
+  // Sem insecureTls, o texto é o de antes: as revisões já gravadas continuam valendo.
+  if (insecure.length) return JSON.stringify({ code, insecureTls: insecure })
   return code.length ? JSON.stringify(code) : ''
+}
+
+/** Nós de requisição com insecureTls: true (sem verificar o certificado do servidor). */
+export function insecureNodes(flow: Flow): Flow['nodes'] {
+  return flow.nodes.filter((n) => n.type === 'request' && n.request.insecureTls === true)
 }
 
 const hash = (fingerprint: string) => createHash('sha256').update(fingerprint).digest('base64url')

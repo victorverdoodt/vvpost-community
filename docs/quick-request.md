@@ -169,7 +169,11 @@ app's MCP, and are stored in `userData`, outside the project:
   one, it lasts only until the app closes.
 - **Certificates**: turn off TLS verification (accepts self-signed, expired or
   wrong-host certificates, on every request) and extra PEM CAs, added to the system's and to the connector's
-  `tls.ca`.
+  `tls.ca`. To skip verification only for one API or request (a staging server with its own
+  certificate), use `tls.insecure` on the connector, `insecureTls` on the endpoint or the
+  **Server certificate** box in the tab's Inspector
+  ([packages/schemas](../packages/schemas/README.md#ignoring-server-certificate-errors)); the response
+  shows **TLS not verified**.
 - **Cookies**: the cookie jar stores the `Set-Cookie`s it receives (redirects included) by
   domain and path, honors `Secure`, `Max-Age` and `Expires`, and sends them again on later requests
   to the same domain. A `Cookie` typed in the tab wins over a jar cookie with the same name. The list shows

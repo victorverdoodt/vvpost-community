@@ -908,7 +908,10 @@ const messages: Catalog = {
   'Ctrl+C para sair.': 'Ctrl+C to quit.',
   '{file} não é JSON válido: {message}': '{file} is not valid JSON: {message}',
   '{file} inválido: {issues}': 'invalid {file}: {issues}',
-  'Nada a mudar no {file}.': 'Nothing to change in {file}.'
+  'Nada a mudar no {file}.': 'Nothing to change in {file}.',
+  'sem verificar o certificado TLS: {x1}': 'without verifying the TLS certificate: {x1}',
+  'sem verificar o certificado TLS (de {from})': 'without verifying the TLS certificate (from {from})',
+  'aviso: {n} requisição sem verificar o certificado TLS do servidor (tls.insecure, insecureTls ou --insecure)': { one: 'warning: {n} request without verifying the server TLS certificate (tls.insecure, insecureTls or --insecure)', other: 'warning: {n} requests without verifying the server TLS certificate (tls.insecure, insecureTls or --insecure)' }
 }
 
 export default messages

@@ -35,6 +35,8 @@ export function QuickInspector(props: {
   onClearHistory: () => void
   /** Endpoint público: manda (true) ou não a auth do conector. */
   onWithAuth?: (withAuth: boolean) => void
+  /** Liga (true) ou desliga a verificação do certificado nesta aba; undefined volta ao herdado. */
+  onInsecureTls?: (insecureTls: boolean | undefined) => void
 }) {
   const { draft, connector } = props
   const ctx = useContextMenu()
@@ -47,6 +49,17 @@ export function QuickInspector(props: {
   const local = draft.headers.filter((h) => h.enabled && h.name.trim())
   const localNames = new Set(local.map((h) => h.name.trim().toLowerCase()))
   const inheritedNames = new Set(connector?.headers.map((h) => h.name.toLowerCase()))
+  // Certificado do servidor: a aba vence o endpoint, que vence o tls.insecure herdado do conector.
+  const inheritedInsecure = endpoint?.insecureTls ?? !!connector?.insecureTls
+  const insecure = draft.insecureTls ?? inheritedInsecure
+  const insecureFrom =
+    draft.insecureTls !== undefined
+      ? t('esta aba')
+      : endpoint?.insecureTls !== undefined
+        ? t('o endpoint')
+        : connector?.insecureTls
+          ? (connector.tlsFrom ?? connector.id)
+          : null
 
   return (
     <InspectorPanel id="quick-request" title={t('Inspector')}>
@@ -117,6 +130,31 @@ export function QuickInspector(props: {
             </div>
           </InspectorSection>
         </>
+      )}
+
+      {!draft.realtime && !draft.adapter && (
+        <InspectorSection title={t('Certificado do servidor')}>
+          <label className="flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={insecure}
+              onChange={(e) => props.onInsecureTls?.(e.target.checked === inheritedInsecure ? undefined : e.target.checked)}
+            />
+            {t('Ignorar erros de SSL/TLS (autoassinado, expirado, de outro host)')}
+          </label>
+          {insecure ? (
+            <p className="mt-1 text-xs text-warning" role="note">
+              {t('Inseguro: o certificado do servidor não é verificado (definido em {from}).', { from: insecureFrom ?? '' })}
+            </p>
+          ) : (
+            insecureFrom &&
+            (connector?.insecureTls || endpoint?.insecureTls) && (
+              <p className="mt-1 text-xs text-muted" role="note">
+                {t('Verificado: {from} liga a verificação mesmo com o insecure herdado.', { from: insecureFrom })}
+              </p>
+            )
+          )}
+        </InspectorSection>
       )}
 
       <InspectorSection title={t('Headers no envio')} count={local.length + (connector?.headers.length ?? 0)}>

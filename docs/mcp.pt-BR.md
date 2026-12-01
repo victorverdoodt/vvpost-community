@@ -557,7 +557,10 @@ PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
   a auth, o mTLS, os headers de credencial, as referências a segredos ou a origem da `baseUrl` ou
   da URL de token/login (inclusive pela variável de ambiente que ela usa), o conector fica
   "aguardando revisão" em `.vvpost/mcp-review.local.json` (fora do Git). Até o usuário revisar,
-  `execute_dry_run` só aceita `plan: true` nele e o catálogo do MCP marca `review`.
+  `execute_dry_run` só aceita `plan: true` nele e o catálogo do MCP marca `review`. Desligar a
+  verificação do certificado do servidor (`tls.insecure` no conector, `insecureTls` num endpoint ou
+  num nó de requisição) também pede revisão, com ou sem credencial: a IA pode ligar a opção, mas só
+  dispara com ela depois que o usuário confirmar.
 - **Revisar no app.** O Catálogo mostra o painel "Alterações da IA para revisar", com o que se
   confirma em cada item (a auth e o destino efetivos do conector, com a herança, ou os nós de código
   do fluxo) e os botões **Aprovar** e **Aprovar todas**. Salvar o conector no editor também conta como

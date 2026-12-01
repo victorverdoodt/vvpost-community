@@ -137,6 +137,23 @@ Todos os textos aceitam `{{VAR}}` do ambiente ativo, e segredos devem vir de var
 Caminhos de `tls` são relativos à pasta do workspace (ou absolutos). Chaves privadas não
 devem ser commitadas: aponte `key` para uma variável com o caminho local.
 
+### Ignorar erros de certificado do servidor
+
+Para homologação com certificado autoassinado (ou expirado, ou de outro host), a requisição pode
+não verificar o certificado do servidor, como o `curl -k`. São três níveis, e o mais específico vence:
+
+```jsonc
+"config": { "tls": { "insecure": true } }         // conector (e defaults.tls de um fluxo-base): todos os endpoints dele e dos filhos
+{ "id": "saude", "insecureTls": true, ... }       // endpoint: true não verifica, false verifica mesmo com tls.insecure herdado
+"request": { "url": "/saude", "insecureTls": true } // nó de requisição de um fluxo (e a aba do Quick Request, no Inspector)
+```
+
+`tls.insecure` segue a regra do `tls` (o filho que redefine `tls` redefine tudo). O fluxo de auth do
+conector (token, login) vai com a mesma configuração da requisição. Todo resultado em https sem
+verificação traz `insecureTls` e mostra o aviso "TLS não verificado" (app, `vvpost run`, MCP). Quando a
+IA liga pelo MCP, o conector ou o fluxo fica marcado para revisão, como numa mudança de auth. A chave
+global (Configurações › Rede, `vvpost --insecure`) continua valendo para todas as requisições.
+
 ## Scripts pre e post
 
 `config.scripts` (no conector, herdado pela cadeia) e `scripts` (no endpoint) têm `pre` e `post`,

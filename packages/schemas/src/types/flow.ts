@@ -190,6 +190,10 @@ export interface FlowRequest {
    * Padrão: true (até 5 redirecionamentos).
    */
   followRedirects?: boolean
+  /**
+   * true: não verifica o certificado do servidor (autoassinado, expirado, de outro host), como o curl -k; false: verifica mesmo com tls.insecure herdado. Ausente: vale o do endpoint e o tls.insecure da herança. O resultado do nó avisa quando a verificação ficou desligada.
+   */
+  insecureTls?: boolean
   fromScript?: FlowNodeName1
   /**
    * Padrão: true, e os scripts do endpoint e do conector rodam em volta do nó (pre, requisição, post). false: só a requisição, como quando os scripts já são nós do fluxo.

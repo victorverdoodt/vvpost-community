@@ -18,6 +18,15 @@ const ResponseBody = /* @__PURE__ */ lazy(() => import('./ResponseBody'))
 
 type ResponseTab = 'body' | 'cookies' | 'headers' | 'timeline' | 'tests'
 
+/** A requisição foi a um https sem verificar o certificado do servidor (tls.insecure, insecureTls ou --insecure). */
+export function InsecureTlsBadge() {
+  return (
+    <span title={t('O certificado do servidor não foi verificado (tls.insecure do conector, insecureTls do endpoint ou da aba, ou a verificação desligada em Configurações › Rede).')}>
+      <Badge tone="warning">{t('TLS não verificado')}</Badge>
+    </span>
+  )
+}
+
 /**
  * Resposta de uma execução HTTP (Quick Request, cenários): status, duração e tamanho no topo, abas
  * de body, cookies, headers e timeline. O body tem os modos do Postman (Pretty com seleção de
@@ -113,6 +122,7 @@ export function ResponseViewer(props: {
         {ctx.menu}
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-muted">{formatMs(result.timings.totalMs)}</span>
+          {result.insecureTls && <InsecureTlsBadge />}
           {props.meta}
         </div>
         <ErrorNotice
@@ -172,6 +182,7 @@ export function ResponseViewer(props: {
               {formatMs(timing.totalMs)}
             </span>
             <span className="whitespace-nowrap font-mono text-xs text-muted">{formatBytes(response.sizeBytes)}</span>
+            {result.insecureTls && <InsecureTlsBadge />}
             {props.meta && <span className="truncate text-xs">{props.meta}</span>}
           </>
         }

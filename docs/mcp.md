@@ -556,7 +556,10 @@ PDFs of every project follow the same standard, with the brand in a single place
   the auth, mTLS, credential headers, secret references or the origin of the `baseUrl` or
   of the token/login URL (including through the environment variable it uses), the connector is
   "awaiting review" in `.vvpost/mcp-review.local.json` (out of Git). Until the user reviews it,
-  `execute_dry_run` only accepts `plan: true` on it and MCP's catalog marks it `review`.
+  `execute_dry_run` only accepts `plan: true` on it and MCP's catalog marks it `review`. Turning off
+  server certificate verification (`tls.insecure` on the connector, `insecureTls` on an endpoint or a
+  request node) also requires review, with or without a credential: the AI can turn the option on,
+  but only fires with it after the user confirms.
 - **Reviewing in the app.** The Catalog shows the "AI changes to review" panel, with what's being
   confirmed for each item (the connector's effective auth and destination, with inheritance, or the flow's code
   nodes) and the **Approve** and **Approve all** buttons. Saving the connector in the editor also counts as

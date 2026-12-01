@@ -331,6 +331,19 @@ export function ConnectorEditor(props: {
                 />
               ))}
             </div>
+            <label className="mt-3 flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={!!config.tls?.insecure}
+                onChange={(ev) => setConfig({ tls: { ...config.tls, insecure: ev.target.checked || undefined } })}
+              />
+              {t('Ignorar erros de certificado do servidor (autoassinado, expirado, de outro host)')}
+            </label>
+            {config.tls?.insecure && (
+              <p className="mt-1 text-warning" role="note">
+                {t('Inseguro: só para homologação. Vale para os endpoints deste conector e dos filhos, e cada resultado avisa.')}
+              </p>
+            )}
           </details>
           <ScriptsField scope={t('do conector')} value={config.scripts} onChange={(scripts) => setConfig({ scripts })} />
         </Section>
@@ -370,6 +383,7 @@ export function ConnectorEditor(props: {
                     <span className="font-mono">{e.path}</span>
                     <span className="text-muted">{e.name}</span>
                     {e.requiresAuth !== undefined && <span className="text-muted">· {e.requiresAuth ? t('exige auth') : t('público')}</span>}
+                    {e.insecureTls && <span className="text-warning">· {t('TLS sem verificação')}</span>}
                     {!!e.scenarios?.length && <span className="text-muted">{t('· {n} cenário', { n: e.scenarios.length, plural: '· {n} cenários' })}</span>}
                     {!!e.examples?.length && <span className="text-muted">{t('· {n} exemplo', { n: e.examples.length, plural: '· {n} exemplos' })}</span>}
                   </button>
@@ -415,7 +429,7 @@ export function ConnectorEditor(props: {
                         hint={t('Parâmetros de rota como {id}.')}
                       />
                     </div>
-                    <div className="max-w-sm">
+                    <div className="grid max-w-2xl grid-cols-2 gap-3">
                       <SelectField<'' | 'true' | 'false'>
                         label={t('Autenticação (o vvpost run confere sem credencial)')}
                         value={e.requiresAuth === undefined ? '' : e.requiresAuth ? 'true' : 'false'}
@@ -425,6 +439,16 @@ export function ConnectorEditor(props: {
                           { value: 'false', label: t('Pública (funciona sem credencial)') }
                         ]}
                         onChange={(v) => setEndpoint(i, { requiresAuth: v === '' ? undefined : v === 'true' })}
+                      />
+                      <SelectField<'' | 'true' | 'false'>
+                        label={t('Certificado do servidor (TLS)')}
+                        value={e.insecureTls === undefined ? '' : e.insecureTls ? 'true' : 'false'}
+                        options={[
+                          { value: '', label: config.tls?.insecure ? t('Herdado do conector (sem verificar)') : t('Herdado do conector') },
+                          { value: 'false', label: t('Verificar') },
+                          { value: 'true', label: t('Ignorar erros (inseguro)') }
+                        ]}
+                        onChange={(v) => setEndpoint(i, { insecureTls: v === '' ? undefined : v === 'true' })}
                       />
                     </div>
                     <TextField

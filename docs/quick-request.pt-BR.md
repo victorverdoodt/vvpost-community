@@ -169,7 +169,11 @@ do app, e ficam em `userData`, fora do projeto):
   cofre, vale só até o app fechar.
 - **Certificados**: desligar a verificação TLS (aceita certificado autoassinado, expirado ou de
   outro host, em todas as requisições) e CAs extras em PEM, somadas às do sistema e à `tls.ca` do
-  conector.
+  conector. Para não verificar só numa API ou numa requisição (uma homologação com certificado
+  próprio), use `tls.insecure` no conector, `insecureTls` no endpoint ou a caixa **Certificado do
+  servidor** no Inspector da aba
+  ([packages/schemas](../packages/schemas/README.pt-BR.md#ignorar-erros-de-certificado-do-servidor)); a
+  resposta mostra **TLS não verificado**.
 - **Cookies**: o cookie jar guarda os `Set-Cookie` recebidos (inclusive nos redirecionamentos) por
   domínio e caminho, respeita `Secure`, `Max-Age` e `Expires`, e reenvia nas próximas requisições
   para o mesmo domínio. Um `Cookie` digitado na aba vence o do jar com o mesmo nome. A lista mostra

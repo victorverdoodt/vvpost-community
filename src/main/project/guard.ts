@@ -6,7 +6,7 @@ import { SENSITIVE_HEADERS } from '@vvpost/core/secrets'
 import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
 import type { Draft, DraftSnapshot } from './apply'
 import { ProjectOpError, type ProjectApplyResult, type ProjectOp } from './ops'
-import { codeFingerprint, flowReviewKey } from './review'
+import { codeFingerprint, flowReviewKey, insecureNodes } from './review'
 import { t } from '../i18n'
 
 /**
@@ -20,7 +20,12 @@ export function reviewReasons(draft: Draft, keys: readonly string[]): Record<str
     if (key.startsWith('flow:')) {
       const flow = draft.flows.get(key.slice('flow:'.length))?.doc
       const code = flow?.nodes.filter((n) => n.type === 'python' || n.type === 'plugin').map((n) => n.name) ?? []
-      if (code.length) reasons[key] = t('nós de código: {x1}', { x1: code.join(', ') })
+      const insecure = flow ? insecureNodes(flow).map((n) => n.name) : []
+      const parts = [
+        ...(code.length ? [t('nós de código: {x1}', { x1: code.join(', ') })] : []),
+        ...(insecure.length ? [t('sem verificar o certificado TLS: {x1}', { x1: insecure.join(', ') })] : [])
+      ]
+      if (parts.length) reasons[key] = parts.join(' · ')
       continue
     }
     try {
@@ -28,6 +33,9 @@ export function reviewReasons(draft: Draft, keys: readonly string[]): Record<str
       const parts = [`auth: ${c.auth ? `${describeAuth(c.auth.config)} (de ${c.auth.from})` : 'nenhuma'}`]
       if (c.baseUrl) parts.push(`destino: ${c.baseUrl}${c.basePath}`)
       if (c.tls) parts.push(t('mTLS de {from}', { from: c.tls.from }))
+      if (c.tls?.config.insecure) parts.push(t('sem verificar o certificado TLS (de {from})', { from: c.tls.from }))
+      const insecure = c.endpoints.filter((e) => e.insecureTls === true).map((e) => e.id)
+      if (insecure.length) parts.push(t('sem verificar o certificado TLS: {x1}', { x1: insecure.join(', ') }))
       reasons[key] = parts.join(' · ')
     } catch {
       // Herança quebrada: a validação do lote já recusou.
@@ -259,7 +267,9 @@ export function connectorFingerprints(
       secrets,
       'conector'
     ).sort()
-    if (!r.auth && !r.tls && !Object.keys(sensitive).length && !refs.length) {
+    // Endpoints que não verificam o certificado do servidor: ligar isso também pede revisão.
+    const insecure = r.endpoints.filter((e) => e.insecureTls === true).map((e) => e.id).sort()
+    if (!r.auth && !r.tls && !Object.keys(sensitive).length && !refs.length && !insecure.length) {
       out.set(id, null)
       continue
     }
@@ -270,7 +280,7 @@ export function connectorFingerprints(
       const base = r.baseUrl === undefined ? undefined : fill(r.baseUrl)
       return [origin(base), authUrl === undefined ? null : origin(fill(authUrl), base)]
     })
-    out.set(id, JSON.stringify({ auth: auth ?? null, tls: r.tls?.config ?? null, sensitive, refs, targets }))
+    out.set(id, JSON.stringify({ auth: auth ?? null, tls: r.tls?.config ?? null, sensitive, refs, targets, ...(insecure.length && { insecureTls: insecure }) }))
   }
   return out
 }

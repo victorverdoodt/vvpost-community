@@ -45,6 +45,11 @@ export interface RequestDraft {
   endpointId: string | null
   /** Endpoint público (requiresAuth: false): manda a auth do conector mesmo assim (padrão: sem credencial). */
   withAuth?: boolean
+  /**
+   * true: não verifica o certificado do servidor (autoassinado, expirado); false: verifica mesmo com
+   * o insecure do endpoint ou do conector. Ausente: vale o do endpoint e o herdado.
+   */
+  insecureTls?: boolean
   result: HttpResult | null
   /** Resposta do envio anterior, para "Comparar com a resposta anterior". */
   previous: HttpResult | null
@@ -269,7 +274,8 @@ export function draftRequest(d: RequestDraft, connectorId: string | undefined): 
     ...(connectorId && d.endpointId && { endpoint: d.endpointId }),
     ...(scripts && { scripts }),
     ...(d.flow?.keep?.timeoutMs !== undefined && { timeoutMs: d.flow.keep.timeoutMs }),
-    ...(d.flow?.keep?.followRedirects !== undefined && { followRedirects: d.flow.keep.followRedirects })
+    ...(d.flow?.keep?.followRedirects !== undefined && { followRedirects: d.flow.keep.followRedirects }),
+    ...(d.insecureTls !== undefined && { insecureTls: d.insecureTls })
   }
 }
 

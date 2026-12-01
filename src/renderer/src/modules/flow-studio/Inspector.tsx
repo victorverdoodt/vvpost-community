@@ -12,7 +12,7 @@ import {
   type FlowWebhook,
   type PluginContribution
 } from '@shared/ipc'
-import { Button, CodeEditor, ErrorNotice, hasFormFields, SchemaForm, SegmentedControl } from '../../design-system'
+import { Button, CodeEditor, ErrorNotice, hasFormFields, InsecureTlsBadge, SchemaForm, SegmentedControl } from '../../design-system'
 import { AppServicesContext } from '../../app/shell/useAppServices'
 import { nameProblem, NODE_LABELS, pluginKeyOf, type KnownOutputs } from './model'
 import { OAuth2Fields } from '../connectors/editor/OAuth2Fields'
@@ -1163,6 +1163,11 @@ function ResultView({ result }: { result: FlowNodeResult }) {
         <p className="text-[11px] text-muted">
           {t('auth {type} de {from} ({source})', { type: result.auth.type, from: result.auth.from, source: result.auth.source })}
         </p>
+      )}
+      {result.insecureTls && (
+        <div>
+          <InsecureTlsBadge />
+        </div>
       )}
       {result.logs && (
         <>

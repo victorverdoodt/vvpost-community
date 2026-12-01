@@ -226,6 +226,7 @@ export default function QuickRequestModule() {
               // O endpoint leva os scripts dele e os do conector para o envio.
               ...(connector && draft.endpointId && { endpointId: draft.endpointId }),
               ...(connector && draft.endpointId && draft.withAuth && { withAuth: true }),
+              ...(draft.insecureTls !== undefined && { insecureTls: draft.insecureTls }),
               ...(draftScripts(draft) && { scripts: draftScripts(draft) })
             })
       )
@@ -369,6 +370,7 @@ export default function QuickRequestModule() {
         binaryType: src.binaryType ?? '',
         endpointId: src.endpointId,
         ...(src.withAuth && { withAuth: true }),
+        ...(src.insecureTls !== undefined && { insecureTls: src.insecureTls }),
         prepareFlowId: src.prepareFlowId ?? null,
         ...(src.scripts && { scripts: { ...src.scripts } }),
         adapter: src.adapter ?? null,
@@ -580,6 +582,7 @@ export default function QuickRequestModule() {
         endpointId: r.endpointId ?? null,
         prepareFlowId: r.prepareFlowId ?? null,
         ...(r.scripts && { scripts: r.scripts }),
+        ...(r.insecureTls !== undefined && { insecureTls: r.insecureTls }),
         ...(r.flow && { flow: r.flow })
       }
       setDrafts((all) => [...all, d])
@@ -644,6 +647,7 @@ export default function QuickRequestModule() {
               ...(!endpoint.payload && graphqlDraft(endpoint.body)),
               endpointId: endpoint.id,
               withAuth: false,
+              insecureTls: undefined,
               disabledParams: [],
               // Endpoint de plugin (gRPC, Kafka...): a aba passa ao adapter com a config do arquivo.
               adapter: endpoint.plugin?.adapter ?? null,
@@ -721,6 +725,7 @@ export default function QuickRequestModule() {
         }}
         onClearHistory={() => void window.vvpost.clearHistory().then(refreshHistory)}
         onWithAuth={(withAuth) => update(active.id, { withAuth })}
+        onInsecureTls={(insecureTls) => update(active.id, { insecureTls })}
       />
       {dialog.element}
     </div>
