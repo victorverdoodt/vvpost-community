@@ -587,7 +587,7 @@ export default function Explorer(props: {
         )}
         {section(
           'diagrams',
-          'Diagramas',
+          t('Diagramas'),
           mmd.length,
           mmd.map((f) => (
             <Row
@@ -605,7 +605,7 @@ export default function Explorer(props: {
         {tokens.length > 0 &&
           section(
             'brand',
-            'Marca',
+            t('Marca'),
             tokens.length,
             tokens.map((f) => (
               <Row

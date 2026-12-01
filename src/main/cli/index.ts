@@ -329,12 +329,13 @@ const splitList = (values: string[] | undefined) =>
   (values ?? []).flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean)
 
 /**
- * O idioma da saída para pessoas: VVPOST_LOCALE, depois LC_ALL, LC_MESSAGES e LANG. O `--json` e os
- * códigos de saída não mudam com ele.
+ * O idioma da saída para pessoas: VVPOST_LOCALE, depois LC_ALL, LC_MESSAGES e LANG, e sem nenhuma
+ * delas (o Windows não as define) o idioma do sistema pelo Intl. O `--json` e os códigos de saída
+ * não mudam com ele.
  */
 export function cliLocale(env: NodeJS.ProcessEnv): Locale {
-  const system = [env['LC_ALL'], env['LC_MESSAGES'], env['LANG']].filter((v): v is string => !!v)
-  return resolveLocale(undefined, env['VVPOST_LOCALE'], system)
+  const vars = [env['LC_ALL'], env['LC_MESSAGES'], env['LANG']].filter((v): v is string => !!v)
+  return resolveLocale(undefined, env['VVPOST_LOCALE'], vars.length ? vars : [Intl.DateTimeFormat().resolvedOptions().locale])
 }
 
 /** Roda o CLI e devolve o código de saída. Separado do processo para os testes. */

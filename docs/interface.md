@@ -10,17 +10,17 @@ English translation alongside.
 
 ## Shell
 
-![Workspace with the explorer, the tab bar and a .md side by side](assets/screenshots/workspace.png)
+![Workspace with the explorer, the tab bar and a .md side by side](assets/screenshots/en/workspace.png)
 
-- **Top bar**: the open workspace (**Abrir workspace**, Open workspace, when there's no folder; with
+- **Top bar**: the open workspace (**Open workspace**, Open workspace, when there's no folder; with
   a folder, click its name to switch), quick shortcuts to the modules, the Command Palette
   (`Ctrl+K`) and the account menu, on the right. The bar is the window's title bar itself: drag it
   to move the window.
-- **Sidebar**: the **Explorador** (Explorer) button and the modules grouped by intent. It expands to
+- **Sidebar**: the **Explorer** button and the modules grouped by intent. It expands to
   show labels, and the choice is remembered.
 - **Explorer** (`Ctrl+Shift+E`): the project tree, with connectors (and each one's endpoints and
   scenarios), flows, environments, `.md` documents, `.mmd` diagrams and brand tokens
-  (`brand/*.tokens.json`), a filter and the **Novo** (New) button. Each item opens in a tab. It opens
+  (`brand/*.tokens.json`), a filter and the **New** button. Each item opens in a tab. It opens
   on its own in a wide window; at 150% it stays closed until you open it, and the choice is
   remembered.
 - **Workspace tabs**: a single bar for everything that's open, as in a code editor. Each tab's
@@ -30,9 +30,9 @@ English translation alongside.
   under the cursor.
 - **Status bar**: the request engine, the workspace folder, the webhook server (turns it on and off
   and shows how many events arrived, [webhooks.md](webhooks.md)), the MCP server (on, off and
-  **Copiar URL**, Copy URL, [mcp.md](mcp.md#from-the-apps-status-bar)), the Secret Engine (with the
+  **Copy URL**, Copy URL, [mcp.md](mcp.md#from-the-apps-status-bar)), the Secret Engine (with the
   Mock/Proxy picker when the Enterprise module is present, [secret-engine.md](secret-engine.md)),
-  memory in use (yellow above 180 MB) and **Primeiros passos** (First steps).
+  memory in use (yellow above 180 MB) and **First steps**.
 
 The environment chosen in one module applies to all of them.
 
@@ -59,49 +59,48 @@ left or right half picks the side. `Esc` cancels the drag.
 
 The Catalog, Tests and Flow Studio inspector can also become a tab in the module's side list, like
 two views in the same VS Code container: drag the inspector's grip onto the list (the highlight
-covers the whole list) and the **Conectores \| Inspector** (or **Endpoints \| Inspector**) tabs
-share the same spot. The inspector's selection and state stay; only its place changes. **Separar o
-inspector** (Detach the inspector), in the list's move menu, puts the inspector back on the chosen
+covers the whole list) and the **Connectors \| Inspector** (or **Endpoints \| Inspector**) tabs
+share the same spot. The inspector's selection and state stay; only its place changes. **Undock the inspector**, in the list's move menu, puts the inspector back on the chosen
 side.
 
 From the keyboard, the header menu (`Shift+F10`), the move button on the inspector and the editor,
 and the Command Palette (**Mover o explorador para baixo**, "Move the explorer down"; **Mover o
 inspector para a esquerda**, "Move the inspector to the left"; **Mover a edição da requisição para
 a direita**, "Move request editing to the right"; **Mover a lista lateral para a direita**, "Move
-the side list to the right"; **Juntar o inspector à lista lateral (como aba)**, "Join the inspector
+the side list to the right"; **Dock the inspector into the side list (as a tab)**, "Join the inspector
 to the side list (as a tab)"...) do the same. In the palette, only the visible module's panel moves.
 
 Sizes, collapsed panels and positions are remembered per workspace (and per project, in a
 workspace with projects), outside the repository. A workspace opened for the first time starts
-with the last layout used. **Restaurar o layout dos painéis** (Restore panel layout), in the
+with the last layout used. **Reset panel layout**, in the
 palette, puts everything back to the default in the open workspace.
 
-An arrangement worth keeping gets a name: **Salvar o layout como…** (Save layout as…) stores the
+An arrangement worth keeping gets a name: **Save layout as…** stores the
 sizes, sides, collapsed panels and tabs of the open workspace under the chosen name (up to 60
-characters), and **Usar o layout <nome>** (Use layout <name>) applies it again in any workspace.
-**Apagar o layout <nome>** (Delete layout <name>) removes it from the palette. Named layouts live in
+characters), and **Use layout <name>** applies it again in any workspace.
+**Delete layout <name>** removes it from the palette. Named layouts live in
 the app's preferences, outside repositories.
 
 | File or item | Tab editor |
 | --- | --- |
 | Request (Quick Request) | The HTTP client, with the connector's inheritance. A new request is a tab with no file yet; `Ctrl+S` saves it as a flow |
-| Flow (`*.flow.vvpost.json`) | The Flow Studio canvas. A flow ending in a request node opens in the **Simples** (Simple) view (Quick Request, with the preceding nodes running in the background); **Simples \| Canvas** switches the view ([quick-request.md](quick-request.md#request-and-flow-the-same-document)) |
+| Flow (`*.flow.vvpost.json`) | The Flow Studio canvas. A flow ending in a request node opens in the **Simple** view (Quick Request, with the preceding nodes running in the background); **Simple \| Canvas** switches the view ([quick-request.md](quick-request.md#request-and-flow-the-same-document)) |
 | Connector (`*.connector.vvpost.json`) | The connector editor: base URL, auth, headers, mTLS, scripts and endpoints |
-| Endpoint | The endpoint's living documentation, with **Testar** (Try it), **Schema do corpo** (Body schema), **Novo cenário** (New scenario), **Rodar cenários** (Run scenarios) and the connector |
+| Endpoint | The endpoint's living documentation, with **Try it**, **Body schema**, **New scenario**, **Run scenarios** and the connector |
 | Test scenario | The scenario editor, with per-environment assertions |
-| Document (`.md`) | A **Prévia viva \| Raw \| Lado a lado** (Live preview \| Raw \| Side by side) picker on the right of the header: the preview renders the `{{> ...}}` directives and diagrams with the project as it is now, and Raw is the editor with directive autocomplete. `Ctrl+S` saves; the project document also opens in the **Editor com PDF** (Editor with PDF) ([documentation.md](documentation.md)) |
+| Document (`.md`) | A **Live preview \| Raw \| Side by side** picker on the right of the header: the preview renders the `{{> ...}}` directives and diagrams with the project as it is now, and Raw is the editor with directive autocomplete. `Ctrl+S` saves; the project document also opens in the **Editor with PDF** ([documentation.md](documentation.md)) |
 | Diagram (`.mmd`) | The live Mermaid editor, with blocks and icons |
 | Brand tokens (`brand/*.tokens.json`) | The tokens by group with the color swatch, the mode, contrast and on-demand code checking; the **JSON** view edits the file ([brand.md](brand.md#in-the-app)) |
 | Environment (`*.env.json`) | Opens in the Secrets module, on the chosen environment |
 
-**Novo** (New: `Ctrl+Shift+N`, the `+` on the tab bar or the explorer's button) opens a dialog to
+**New** (`Ctrl+Shift+N`, the `+` on the tab bar or the explorer's button) opens a dialog to
 choose what to create: request, flow, connector, endpoint, test scenario, environment, document,
 diagram or a project from a template. Whatever needs a name (flow, document) or a connector
 (endpoint, scenario) asks right there; the rest opens straight into the editor tab.
 
-![The New dialog](assets/screenshots/novo.png)
+![The New dialog](assets/screenshots/en/novo.png)
 
-Each item type has a single icon, the same in the sidebar, the explorer, tabs, the **Novo** dialog,
+Each item type has a single icon, the same in the sidebar, the explorer, tabs, the **New** dialog,
 the palette and buttons: a lightning bolt for requests, a node graph for flows, a network for
 connectors, a route for endpoints, a flask for scenarios, a key for environments and Secrets, an
 open book for documents and documentation, and shapes for diagrams. The node graph only appears
@@ -118,21 +117,21 @@ where something opens or runs a flow.
 | Project | Git Workspace ([guide](git-workspace.md)) | `Ctrl+6` |
 | Project | Documentação, Documentation ([guide](catalog.md)) | sidebar and palette |
 | Project | Importar e exportar, Import and export ([guide](import-export.md)) | `Ctrl+8` |
-| Integrations | MCP & IA ([guide](mcp.md#the-mcp--ia-module)) | sidebar and palette |
+| Integrations | MCP & AI ([guide](mcp.md#the-mcp--ia-module)) | sidebar and palette |
 | Integrations | Extensions Hub ([guide](plugins.md)) | `Ctrl+7` |
 | Integrations | Webhooks ([guide](webhooks.md)) | `Ctrl+0` |
 | Integrations | Configurações, Settings | sidebar and palette |
 
 Each module's digit is fixed, regardless of its order in the sidebar. All ten digits are taken, so
-Documentation, MCP & IA and Settings open from the sidebar and the palette. In a short window (150%
+Documentation, MCP & AI and Settings open from the sidebar and the palette. In a short window (150%
 zoom) the module list scrolls, and the palette and the collapse button stay visible.
 
-- **Documentação** (Documentation): pick the connector and, optionally, an endpoint; the same view
-  as the "Gerar documentação" (Generate documentation) menu, with diagrams and PDF and `.md` export,
+- **Documentation**: pick the connector and, optionally, an endpoint; the same view
+  as the "Generate documentation" menu, with diagrams and PDF and `.md` export,
   stays pinned in the module.
-- **MCP & IA**: turns the MCP server on and off, copies the URL, shows ready-made configuration for
+- **MCP & AI**: turns the MCP server on and off, copies the URL, shows ready-made configuration for
   Claude Code, Cursor and GitHub Copilot, the server's tools and AI edits awaiting review.
-- **Configurações** (Settings): account and profile (name, sign in and out), local services (Secret
+- **Settings**: account and profile (name, sign in and out), local services (Secret
   Engine, MCP, webhooks), the interface language (Português (Brasil) or English, or the same as the
   system), expanded or collapsed sidebar, the module shortcut table and the user-testing status. On macOS, `⌘` replaces `Ctrl` in every shortcut on this page.
 
@@ -200,28 +199,26 @@ for the JSON value menu are in [quick-request.md](quick-request.md#the-response)
 
 ## First steps
 
-The **Primeiros passos** (First steps) button on the status bar lists the tasks to get started
+The **First steps** button on the status bar lists the tasks to get started
 (create, open or import a project, fill in pending secrets, the first request, scenarios, a flow and
 Git) and checks off the ones that are done. It doesn't open on its own, can be hidden, and comes back
-from the palette ("Mostrar os primeiros passos", Show first steps). To explore the app with a
+from the palette ("Show first steps", Show first steps). To explore the app with a
 ready-made project, use the [demo project](../examples/demo-workspace/README.md).
 
 ### New project from a template
 
-**Novo projeto…** (New project…) in First steps, or "Novo projeto a partir de um modelo…" (New
-project from a template…) in the palette, shows the templates and the files each one creates before
+**New project…** in First steps, or "New project from template…" in the palette, shows the templates and the files each one creates before
 asking for the folder:
 
 | Template | What it creates |
 | --- | --- |
-| Projeto vazio (Empty project) | `environments/dev.env.json` (Development, with `BASE_URL`), `.gitignore` and `README.md` |
-| API REST com token (REST API with a token) | `connectors/api.connector.vvpost.json` (inherited base URL and Bearer auth `{{API_TOKEN}}`, List, Get and Create item endpoints, with scenarios), the Development and Staging environments, `.gitignore` and `README.md` |
+| Empty project | `environments/dev.env.json` (Development, with `BASE_URL`), `.gitignore` and `README.md` |
+| REST API with token | `connectors/api.connector.vvpost.json` (inherited base URL and Bearer auth `{{API_TOKEN}}`, List, Get and Create item endpoints, with scenarios), the Development and Staging environments, `.gitignore` and `README.md` |
 
 The folder must be empty (a freshly created `.git` may be there): a new project never overwrites
 hand-written files, and a folder with files is rejected without writing anything. Files go through
 the schema before reaching the disk, secrets come in as `__REQUIRED_SECRET__` (pending in Secrets,
-with no value) and `.gitignore` already keeps the local vault out of Git. With **Iniciar um
-repositório Git** (Initialize a Git repository) checked, the folder becomes a repository, with no
+with no value) and `.gitignore` already keeps the local vault out of Git. With **Initialize repository** checked, the folder becomes a repository, with no
 commit; inside an existing repository, the project joins it. The project opens as a workspace and
 Quick Request already shows the connector. MCP, plugins and the secrets proxy stay off.
 
@@ -229,8 +226,7 @@ Quick Request already shows the connector. MCP, plugins and the secrets proxy st
 
 VVPost doesn't require an account. The account menu (the avatar on the right of the top bar) shows
 the **local profile**, with the display name and the workstation's preferences, stored in
-`<userData>/profile.json`, and the status "Usuário local · Sem sessão autenticada" (Local user · No
-authenticated session).
+`<userData>/profile.json`, and the status "Local user · Not signed in".
 
 With the Enterprise module installed, the same menu offers sign-in with the corporate account (SSO
 in the system browser; tokens stay in the main process only) and, once signed in, shows the

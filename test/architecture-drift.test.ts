@@ -221,7 +221,7 @@ describe('drift no lint, no CLI e no MCP', () => {
   it('vvpost lint reprova o C4 que liga a um conector removido', async () => {
     const dir = seeded()
     let stdout = ''
-    const io: Io = { stdout: (t) => (stdout += t), stderr: () => {}, env: {}, cwd: dir, isTTY: false, appDir: dir }
+    const io: Io = { stdout: (t) => (stdout += t), stderr: () => {}, env: { VVPOST_LOCALE: 'pt-BR' }, cwd: dir, isTTY: false, appDir: dir }
     expect(await main(['--workspace', dir, 'lint'], io)).toBe(2)
     expect(stdout).toMatch(/15 +erro +c4-binding-unknown +estoque: .*svc\.estoque/)
   })
@@ -328,7 +328,7 @@ describe('correção automática', () => {
     const dir = seeded()
     let stdout = ''
     let stderr = ''
-    const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: {}, cwd: dir, isTTY: false, appDir: dir }
+    const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: dir, isTTY: false, appDir: dir }
     expect(await main(['--workspace', dir, 'lint', '--fix'], io)).toBe(0)
     expect(stderr).toContain('corrigido: docs/arquitetura.md (')
     expect(stdout).not.toContain('c4-binding-unknown')

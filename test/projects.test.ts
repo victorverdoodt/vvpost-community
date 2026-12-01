@@ -317,7 +317,7 @@ async function cli(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}) {
   const io: Io = {
     stdout: (t) => (stdout += t),
     stderr: (t) => (stderr += t),
-    env: { VVPOST_USER_DATA: join(cwd, '.user-data'), ...env },
+    env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(cwd, '.user-data'), ...env },
     cwd,
     isTTY: false,
     appDir: join(cwd, '.app')

@@ -44,8 +44,8 @@ speaks MCP works. The server gives it the project's structure, rules and checks.
 | `write_docs_page` | Writes a page in `docs/` (overview, architecture, guides) to include in the document with `{{> include}}`, or a diagram `docs/diagramas/*.mmd` for `{{> diagram}}`; `markdown: ""` deletes it. |
 | `fix_diagrams` | Fixes architecture diagrams that diverge from the catalog ([C4 that doesn't go stale](documentation.md#automatic-fixes)): adds the missing connector or flow and a flow's relationship, removes the element for something deleted and the relationship a flow no longer has. Without `apply`, it returns the plan; `codes` and `file` filter. |
 | `save_docs_template` | Saves the current template and document (or the ones sent) as a project template in `docs/templates/`. At the root of a workspace with projects, the template belongs to the Shared area and shows up in every project with `origin: "shared"`. |
-| `export_docs` | Writes the documentation to a file inside the project (default `docs/export/<project>.pdf`): `format: "pdf"` prints it like the app's "Exportar PDF" (Export PDF), with the template's cover, logo, colors, header and footer and the diagrams rendered; `format: "md"` writes the Markdown; `format: "site"` writes the static HTML site from `vvpost docs export` to a folder (default `dist/site`), with the Changes page (`label`, `target`, `force`; [Send to…](publish.md#from-the-agent-mcp)). It returns only the path, size and pages. The PDF launches the VVPost executable in print mode (from source, the Electron in `node_modules` with the build's `out/`; `VVPOST_ELECTRON` swaps the executable; if the Electron binary hasn't been downloaded, `export_docs` fails right away asking for `npx install-electron`, without trying to download it). |
-| `create_project` | Creates a [project in the workspace](git-workspace.md#projects), like the app's "Novo projeto…" (New project…). Repeating it with the same name returns `existed: true` without changing anything. |
+| `export_docs` | Writes the documentation to a file inside the project (default `docs/export/<project>.pdf`): `format: "pdf"` prints it like the app's "Exportar PDF", with the template's cover, logo, colors, header and footer and the diagrams rendered; `format: "md"` writes the Markdown; `format: "site"` writes the static HTML site from `vvpost docs export` to a folder (default `dist/site`), with the Changes page (`label`, `target`, `force`; [Send to…](publish.md#from-the-agent-mcp)). It returns only the path, size and pages. The PDF launches the VVPost executable in print mode (from source, the Electron in `node_modules` with the build's `out/`; `VVPOST_ELECTRON` swaps the executable; if the Electron binary hasn't been downloaded, `export_docs` fails right away asking for `npx install-electron`, without trying to download it). |
+| `create_project` | Creates a [project in the workspace](git-workspace.md#projects), like the app's "New project…". Repeating it with the same name returns `existed: true` without changing anything. |
 | `find_references` | Where one or more terms appear in the project: documentation pages and diagrams, the project document, connector docs and the fields (ids, names, descriptions, URLs) of flows and connectors, with the file, line or field path and the snippet. Case- and accent-insensitive. Use it before deleting or renaming something, and afterwards to check nothing was left behind. |
 | `replace_references` | Renames something across the whole project in one all-or-nothing batch: keys and text in flows and connectors (schemas, examples, `required`, descriptions, URLs), shared schemas in `schemas/`, pages and diagrams in `docs/` and connector docs. It replaces whole words, matching case (`cep` doesn't match `cepDestino` or `CEP`), and returns in `nearMisses` whatever only looks like the term. `in` limits it to connectors, schemas (`schema:<Name>`) or files, and the shared schemas that an in-scope connector references come along; ids don't change (for that, `moveConnector` and `moveEndpoint`). It validates like `edit_project` and accepts `dryRun`. Renaming a field that appears in the body, responses and examples of several endpoints becomes one call. |
 | `check_readiness` | The project's [readiness](readiness.md): per environment and all at once, what keeps it from running (a secret without a value, a variable the environment doesn't define, an invalid URL, an API that won't accept a TCP connection) and what limits only the AI (a protected environment, `--allow-env`, `--read-only`, a pending review), with `canExecute`, `agentCanExecute`, a hint for each finding and `unverified`. `probe: false` opens no connections. Nothing is sent to the APIs. |
@@ -60,10 +60,10 @@ the documentation: the agent updates the catalog and the pages and diagrams that
 checks with `find_references` that no mention was left behind and regenerates the PDF with
 `export_docs`, in the documentation template the project uses.
 
-![An agent over MCP finds where the endpoint appears, adds the query to the integration guide and exports the PDF, and the guide open in the app shows the new section](assets/gifs/mcp-agente.gif)
+![An agent over MCP finds where the endpoint appears, adds the query to the integration guide and exports the PDF, and the guide open in the app shows the new section](assets/gifs/en/mcp-agente.gif)
 
 The simplest way is to connect the repository in one go: `vvpost connect <repository>` (or
-**Escolher repositório e ligar** (Choose repository and connect), in the MCP & IA module) registers the server with the AI clients and writes
+**Choose repository and connect**, in the MCP & AI module) registers the server with the AI clients and writes
 the rule into `CLAUDE.md` and/or `AGENTS.md` ([vvpost connect](cli.md#vvpost-connect)). In a
 repository that doesn't have the rule yet, the server started there tells the agent, which offers
 `install_agent_rules`; and `vvpost docs agents --out CLAUDE.md` writes just the rule. The rule lives in the
@@ -129,7 +129,7 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   MCP or `mcp.js`), the CLI, an editor or Git shows up without the window losing focus. The
   explorer and the catalog reload; a tab for a `.md`, a diagram, a connector or a flow
   without changes reloads on its own, and one with unsaved changes warns and lets you choose between
-  **Recarregar do disco** (Reload from disk) and **Manter o meu** (Keep mine) (Save overwrites). An
+  **Reload from disk** and **Keep mine** (Save overwrites). An
   endpoint's documentation, a `.md` preview and the Documentation module (View, in place, without
   losing the scroll; the Editor, which reloads the document without changes and warns with them)
   re-render on every change. Build folders, dependencies and `.git` are excluded.
@@ -229,8 +229,7 @@ The server is "dual-era": it serves clients that open the session with `initiali
 ### From the app's status bar
 
 With VVPost open, the **MCP** button in the footer starts the HTTP server for the open workspace at
-`http://127.0.0.1:4470` (Streamable HTTP at `/mcp`, SSE at `/sse`). With the server running, **Copiar
-URL** (Copy URL) copies the `/mcp` address to paste into the client's configuration. Switching workspaces in the
+`http://127.0.0.1:4470` (Streamable HTTP at `/mcp`, SSE at `/sse`). With the server running, **Copy URL** copies the `/mcp` address to paste into the client's configuration. Switching workspaces in the
 Git panel restarts the server on the new folder. It has its own dispatcher and token cache: a
 token Quick Request already obtained isn't reused by the AI. The port changes with
 `VVPOST_MCP_PORT` and the token with `VVPOST_MCP_TOKEN` (the app's environment variables). For the
@@ -336,24 +335,24 @@ other people use the machine.
 In the examples below, replace `/caminho/vvpost` with the VVPost folder and `/caminho/do/workspace`
 with the workspace folder (the one with `connectors/` and `environments/`).
 
-## The MCP & IA module
+## The MCP & AI module
 
-![The MCP & IA module](assets/screenshots/mcp.png)
+![The MCP & AI module](assets/screenshots/en/mcp.png)
 
-In the app, the **MCP & IA** module (in the sidebar's Integrações (Integrations) group, or "MCP & IA" in the palette) brings together what's
-on this page: it starts and stops the server, has **Copiar URL** (Copy URL), each client's configuration
-(Claude Code, Cursor, GitHub Copilot) ready to copy, **Ligar um repositório de código** (Connect a code repository; the
+In the app, the **MCP & AI** module (in the sidebar's Integrations group, or "MCP & AI" in the palette) brings together what's
+on this page: it starts and stops the server, has **Copy URL**, each client's configuration
+(Claude Code, Cursor, GitHub Copilot) ready to copy, **Connect a code repository** (the
 `vvpost connect` in one click: the app's server in the selected clients and the rule in the repository), the
-table of the server's tools, the **Atividade do agente** (Agent activity) and the AI edits that
+table of the server's tools, the **Agent activity** and the AI edits that
 are waiting for review.
 
 ### Live agent activity
 
-While an agent is using MCP on the open workspace, an **Agente · MCP do VVPost** (Agent · VVPost MCP) box shows up in the
+While an agent is using MCP on the open workspace, an **Agent · VVPost MCP** box shows up in the
 corner of the window with each tool called and its response, as the agent sees them: `→ write_docs_page
 { file: "docs/guia.md", edits }` and, once it responds, `✓ documentErrors: 0` or `✗ BLOCKED: ...`. It
 disappears a few seconds after the last call (hovering keeps it open) and the X hides it until the next one. The
-MCP & IA module keeps the session's list.
+MCP & AI module keeps the session's list.
 
 This works for both ways of connecting the agent: the status bar server and the `vvpost-mcp` the
 client starts over stdio. Both write the start and end of each call to a per-workspace file
@@ -363,7 +362,7 @@ Secret Sanitizer and the personal data mask. That's why the arguments show up wh
 responds: before that, the line shows only its name. `VVPOST_MCP_ACTIVITY=0` in `vvpost-mcp`'s environment
 turns the recording off.
 
-The status bar and the MCP & IA module also show when the client started `vvpost-mcp` over stdio on the open
+The status bar and the MCP & AI module also show when the client started `vvpost-mcp` over stdio on the open
 workspace: **MCP: Ativo (CLI)** (Active, CLI) with the dot lit, even with the app's server off. While it runs, each
 stdio server leaves a file named after its process id in a folder next to the activity file, and the app counts the
 ones still alive. Clicking the toggle still starts the app's HTTP server, which only clients configured by URL need.
@@ -540,9 +539,9 @@ PDFs of every project follow the same standard, with the brand in a single place
   of the token/login URL (including through the environment variable it uses), the connector is
   "awaiting review" in `.vvpost/mcp-review.local.json` (out of Git). Until the user reviews it,
   `execute_dry_run` only accepts `plan: true` on it and MCP's catalog marks it `review`.
-- **Reviewing in the app.** The Catalog shows the "Alterações da IA para revisar" (AI changes to review) panel, with what's being
+- **Reviewing in the app.** The Catalog shows the "AI changes to review" panel, with what's being
   confirmed for each item (the connector's effective auth and destination, with inheritance, or the flow's code
-  nodes) and the **Aprovar** (Approve) and **Aprovar todas** (Approve all) buttons. Saving the connector in the editor also counts as
+  nodes) and the **Approve** and **Approve all** buttons. Saving the connector in the editor also counts as
   a review, and `node out/main/mcp.js --workspace <folder> --approve-review` approves everything from the terminal (when the
   [central policy](#central-policy-enterprise-module) requires approval in the console, only the console approves). Without this, an AI could
   switch the `baseUrl` to another host and fire with the real token. Renaming and reorganizing don't require

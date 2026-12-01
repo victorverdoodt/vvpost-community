@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { cliLocale, main, type Io } from '../src/main/cli'
-import { ENGLISH_FROM_SYSTEM } from '../src/shared/locale'
+import { ENGLISH_FROM_SYSTEM, localeOf } from '../src/shared/locale'
 import { junitReport } from '../src/main/cli/reporters'
 import { applyCiValues, secretsFromProcessEnv } from '../src/main/cli/secrets'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
@@ -142,7 +142,7 @@ async function cli(args: string[], env: NodeJS.ProcessEnv = {}): Promise<Capture
     openExternal: async (url) => void opened.push(url),
     stdout: (t) => (stdout += t),
     stderr: (t) => (stderr += t),
-    env: { VVPOST_USER_DATA: join(root, 'user-data'), ...env },
+    env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(root, 'user-data'), ...env },
     cwd: root,
     isTTY: false,
     appDir: join(root, 'app')
@@ -375,7 +375,7 @@ describe('vvpost run', () => {
     const missing = await main(['run', '--workspace', join(root, 'nao-existe')], {
       stdout: () => {},
       stderr: () => {},
-      env: {},
+      env: { VVPOST_LOCALE: 'pt-BR' },
       cwd: root,
       isTTY: false,
       appDir: root
@@ -443,7 +443,8 @@ describe('vvpost run', () => {
 
 describe('idioma do CLI', () => {
   it('VVPOST_LOCALE vence; LC_ALL, LC_MESSAGES e LANG valem quando o inglês segue o sistema', () => {
-    expect(cliLocale({})).toBe('pt-BR')
+    // Sem nenhuma variável (o Windows não define LANG), vale o idioma do sistema pelo Intl.
+    expect(cliLocale({})).toBe(localeOf(Intl.DateTimeFormat().resolvedOptions().locale) ?? 'en')
     expect(cliLocale({ VVPOST_LOCALE: 'en', LANG: 'pt_BR.UTF-8' })).toBe('en')
     expect(cliLocale({ VVPOST_LOCALE: 'pt-BR', LANG: 'en_US.UTF-8' })).toBe('pt-BR')
     expect(cliLocale({ LANG: 'en_US.UTF-8' })).toBe(ENGLISH_FROM_SYSTEM ? 'en' : 'pt-BR')
@@ -779,7 +780,7 @@ describe('vvpost secrets', () => {
     const io: Io = {
       stdout: (t) => (stdout += t),
       stderr: (t) => (stderr += t),
-      env: { VVPOST_USER_DATA: join(root, 'user-data') },
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(root, 'user-data') },
       cwd: root,
       isTTY: false,
       appDir: join(root, 'app'),

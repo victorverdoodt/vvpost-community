@@ -410,7 +410,7 @@ describe('exports', () => {
     }
     const out = tmp('vvpost-leak-foreign-export-out-')
     let terminal = ''
-    const io = { stdout: (t: string) => void (terminal += t), stderr: (t: string) => void (terminal += t), env: {}, cwd: out, isTTY: false, appDir: out }
+    const io = { stdout: (t: string) => void (terminal += t), stderr: (t: string) => void (terminal += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: out, isTTY: false, appDir: out }
     expect(await vvpostCli(['export', '--workspace', dir, '--format', 'postman', '--out', 'api.postman_collection.json'], io)).toBe(0)
     expect(await vvpostCli(['export', '--workspace', dir, '--format', 'openapi', '--out', 'api.openapi.yaml'], io)).toBe(0)
     // O ambiente com segredo digitado no arquivo é inválido e fica de fora, com aviso; o do vault vai, sem valor.
@@ -484,7 +484,7 @@ describe('exports', () => {
     const io = {
       stdout: (t: string) => void (terminal += t),
       stderr: (t: string) => void (terminal += t),
-      env: { VVPOST_SECRET_CLIENT_SECRET: CLIENT_SECRET, VVPOST_SECRET_API_TOKEN: API_TOKEN, VVPOST_USER_DATA: join(dir, 'user-data') },
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_SECRET_CLIENT_SECRET: CLIENT_SECRET, VVPOST_SECRET_API_TOKEN: API_TOKEN, VVPOST_USER_DATA: join(dir, 'user-data') },
       cwd: dir,
       isTTY: false,
       appDir: dir,
@@ -560,7 +560,7 @@ describe('webhooks', () => {
     const running = vvpostCli(['webhooks', '--workspace', dir, '--port', '0'], {
       stdout: (t: string) => void (terminal += t),
       stderr: (t: string) => void (terminal += t),
-      env: { VVPOST_USER_DATA: join(dir, 'user-data') },
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(dir, 'user-data') },
       cwd: dir,
       isTTY: false,
       appDir: dir,
@@ -713,7 +713,7 @@ describe('prontidão', () => {
     const io = {
       stdout: (t: string) => void (out += t),
       stderr: (t: string) => void (out += t),
-      env: { VVPOST_USER_DATA: join(dir, 'user-data'), VVPOST_SECRET_CHAVE: SEGREDO },
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(dir, 'user-data'), VVPOST_SECRET_CHAVE: SEGREDO },
       cwd: dir,
       isTTY: false,
       appDir: dir
@@ -855,7 +855,7 @@ describe('enviar para (publicação da documentação)', () => {
       ]
     })
     let terminal = ''
-    const io = { stdout: (t: string) => void (terminal += t), stderr: (t: string) => void (terminal += t), env: {}, cwd: dir, isTTY: false, appDir: dir }
+    const io = { stdout: (t: string) => void (terminal += t), stderr: (t: string) => void (terminal += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: dir, isTTY: false, appDir: dir }
     expect(await vvpostCli(['docs', 'export', '--workspace', dir, '--no-plugins', '--json', '-'], io)).toBe(0)
     expectClean(terminal, 'saída do vvpost docs export')
     expect(readdirSync(join(dir, 'dist/site')).filter((n) => n.endsWith('.html')).length).toBeGreaterThan(3)

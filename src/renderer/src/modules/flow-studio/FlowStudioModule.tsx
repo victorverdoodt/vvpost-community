@@ -937,7 +937,7 @@ export default function FlowStudioModule() {
           </select>
           <ExecutionToolbar
             state={runId ? 'running' : 'idle'}
-            runLabel="Rodar fluxo"
+            runLabel={t('Rodar fluxo')}
             canRun={!!flow && flow.nodes.length > 0}
             onRun={() => void run()}
             {...(runId && { onCancel: () => void window.vvpost.cancelFlow(runId) })}

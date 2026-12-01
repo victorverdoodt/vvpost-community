@@ -258,6 +258,7 @@ const messages: Catalog = {
   'Rodar mesmo assim': 'Run anyway',
   'Execução cancelada antes de começar.': 'Run canceled before it started.',
   'Rodar o fluxo': 'Run flow',
+  'Rodar fluxo': 'Run flow',
   'Executado até {name}: {length} de {length3} nós.': 'Ran up to {name}: {length} of {length3} nodes.',
   'Nome do nó': 'Node name',
   'Sem valor da última execução para {x1}: rode o fluxo até este nó para preencher.': 'No value from the last run for {x1}: run the flow up to this node to fill it in.',

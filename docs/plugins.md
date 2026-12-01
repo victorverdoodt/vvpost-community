@@ -10,9 +10,9 @@ Plugins add two kinds of contributions to Flow Studio, and two more to the docum
   Kafka). The output has `data`, `status` and `headers` like a request node's, and the adapter
   inherits the baseUrl, headers, auth and mTLS of the node's connector. An adapter is also a protocol in
   [Quick Request and test scenarios](#protocols-in-quick-request-and-scenarios).
-- **Documentation exporters**: one more format in **Enviar para…** (Send to…) and in `vvpost docs
+- **Documentation exporters**: one more format in **Send to…** and in `vvpost docs
   export` ([below](#documentation-exporters)).
-- **Documentation publishers**: one more remote destination in **Enviar para…** (Send to…) (a wiki, a
+- **Documentation publishers**: one more remote destination in **Send to…** (a wiki, a
   portal), using the person's own account ([below](#documentation-publishers)).
 
 Each plugin runs in its **own process**, with the permissions it declares. VVPost ships five
@@ -134,13 +134,13 @@ process's last failure. From there you can:
   inside a single folder (like `npm pack`'s `package/`) uses that folder as the root. The package is
   refused entirely if it has links, absolute paths or paths with `..`, duplicate names, a password-protected
   or zip64 `.zip`, or more than 5000 files or 100 MB;
-- **install from a registry** (the **Registros** (Registries) section): you add the index URL, the panel lists
-  its plugins with the installed version, and **Instalar** (Install) or **Atualizar para X** (Update to X) downloads the package,
+- **install from a registry** (the **Registries** section): you add the index URL, the panel lists
+  its plugins with the installed version, and **Install** or **Update to X** downloads the package,
   checks the SHA-256 and shows the preview;
 - **install from a folder**: the app reads `vvpost-plugin.json`, shows the preview and, if you
   confirm, copies the folder (without `.git`) to `<userData>/plugins/<id>`;
 - **remove** an installed plugin (official ones can only be disabled), and **stop trusting**
-  a key (the **Chaves confiáveis** (Trusted keys) section).
+  a key (the **Trusted keys** section).
 
 Installing the same id again replaces the previous version. Only what the preview showed can be
 installed: if the folder or the package changes between the preview and the click (another id, another version, another
@@ -156,7 +156,7 @@ preview, the app recomputes the hashes and checks the signature:
 | Signature | In the preview | Installs? |
 | --- | --- | --- |
 | Valid, trusted key or pinned by the registry | "assinado por Acme (impressão digital)" (signed by Acme, with the fingerprint) | Yes |
-| Valid, unknown key | Shows the fingerprint and offers **Confiar nesta chave** (Trust this key) | Yes |
+| Valid, unknown key | Shows the fingerprint and offers **Trust this key** | Yes |
 | Unsigned | Warns that nothing guarantees who wrote it or that the plugin hasn't changed | Yes (from a folder, a file, and a registry without a pinned key) |
 | Invalid (a file changed, added or missing, another id/version, a signature that doesn't match) | The reason | No |
 
@@ -300,7 +300,7 @@ The `javascript.request-script` node is a request's pre or post script
 response (`response`, in post), the environment's variables and those from earlier scripts, and exposes the
 `vv` API (`vv.request`, `vv.response`, `vv.variables`, `vv.test`, `vv.expect`). It returns
 `{ request, variables, tests }`; the next request node reads the modified request with
-`fromScript`. It's the node Quick Request builds under the hood and that **Ver como fluxo** (View as flow) shows.
+`fromScript`. It's the node Quick Request builds under the hood and that **View as flow** shows.
 
 ### vvpost-plugin-graphql
 
@@ -334,13 +334,13 @@ than OK becomes the equivalent HTTP status (`NOT_FOUND` → 404, `UNAUTHENTICATE
 
 The documentation's `mkdocs` exporter: an `mkdocs.yml` with the navigation from `vvpost.publish.json` and one
 Markdown file per page, in the format Backstage TechDocs builds. It doesn't run in flows; it shows up
-in **Enviar para…** (Send to…) and in `vvpost docs export`. Guide in [publish.md](publish.md#mkdocs-and-backstage-techdocs).
+in **Send to…** and in `vvpost docs export`. Guide in [publish.md](publish.md#mkdocs-and-backstage-techdocs).
 
 ### vvpost-plugin-kafka
 
 The node's connector provides the bootstrap broker: `kafka://host:9092` or `kafkas://host:9093` (TLS,
 with the connector's mTLS). Basic auth on the connector becomes SASL PLAIN or SCRAM-SHA-256/512, and
-bearer or OAuth2 becomes OAUTHBEARER (the **Mecanismo SASL** (SASL mechanism) field chooses; on automatic, basic uses
+bearer or OAuth2 becomes OAUTHBEARER (the **SASL mechanism** field chooses; on automatic, basic uses
 PLAIN if the broker accepts it). It works with Kafka 1.0 or newer, with no dependencies.
 
 | Operation | Fields | `data` |
@@ -368,7 +368,7 @@ The adapters of enabled plugins also run outside Flow Studio, along the same pat
 node: the same sandboxed process, the same network rules, the connector's inheritance and, with
 `permissions.connectorCredentials`, the resolved connection in `ctx.connection`.
 
-**Quick Request.** The **Protocolo** (Protocol) picker, before the method, offers HTTP and the adapters of enabled
+**Quick Request.** The **Protocol** picker, before the method, offers HTTP and the adapters of enabled
 plugins (GraphQL, gRPC, Kafka...). The list is read when the picker is about to be used (or
 a plugin tab appears), so opening the app doesn't load the plugin manager. In a plugin protocol, the method, URL,
 params, headers and body give way to the fields the adapter declares in its manifest, and sending uses the
@@ -452,7 +452,7 @@ Validated by the [`plugin.json`](../packages/schemas/schemas/plugin.json) schema
       {
         "protocol": "acme",
         "title": "Acme RPC",
-        "fields": [{ "key": "method", "label": "Método", "type": "text", "required": true }]
+        "fields": [{ "key": "method", "label": "Method", "type": "text", "required": true }]
       }
     ]
   }
@@ -571,7 +571,7 @@ files and 100 MB per plugin).
 
 ### Documentation exporters
 
-A plugin adds a format to **Enviar para…** (Send to…) and to `vvpost docs export` with
+A plugin adds a format to **Send to…** and to `vvpost docs export` with
 `contributes.exporters`:
 
 ```json
@@ -638,7 +638,7 @@ it talks to and how the credential comes in:
 | --- | --- |
 | `hosts` | The only hosts the publisher's `ctx.http` can reach (`api.x.com`, `*.x.com`, with the port if it isn't the default), HTTPS only; HTTP only for `127.0.0.1`, `localhost` and `[::1]`. The Extensions Hub shows the list before installing |
 | `auth.type` | `bearer` (`Authorization: Bearer`), `basic` (the person pastes `user:token`) or `header` (the token in the `auth.header` header) |
-| `auth.label`, `auth.help` | What the person pastes into **Enviar para…** (Send to…) and where to learn how to generate it (HTTPS) |
+| `auth.label`, `auth.help` | What the person pastes into **Send to…** and where to learn how to generate it (HTTPS) |
 
 The code exports `publishers[id]` with `plan(ctx)` and `publish(ctx)`, and an optional `session(ctx)`:
 
@@ -673,7 +673,7 @@ module.exports = {
 | `plan`, `approval` | In `publish`: the plan the person saw and what they confirmed (`update`, `conflicts`, `archive`) |
 | `timeoutMs`, `signal`, `log(...)` | As in nodes (30 s for the session, 3 min for the plan, 10 min for publishing; up to 5,000 requests per call) |
 
-If `session` throws, the credential doesn't work: on **Entrar** (Sign in), it isn't even stored. VVPost checks
+If `session` throws, the credential doesn't work: on **Sign in**, it isn't even stored. VVPost checks
 the plan and the result field by field; a page the plugin says it changed without confirmation becomes a
 failure and doesn't go into `vvpost.publish.json` ([Plugin publishers](publish.md#plugin-publishers)).
 

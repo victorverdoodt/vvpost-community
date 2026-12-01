@@ -16,7 +16,7 @@ the payment callback.
 | Terminal | `vvpost webhooks` (until `Ctrl+C`), or `vvpost run`, which starts the server only if a flow in the batch has a webhook node. |
 | MCP | `node out/main/mcp.js --webhooks`: the AI reads the events, and flows with a webhook node wait for them. |
 
-To receive from a service on the internet, **Expor na internet** (Expose to the internet) in the panel (or `vvpost webhooks
+To receive from a service on the internet, **Expose to the internet** in the panel (or `vvpost webhooks
 --tunnel`) opens a Microsoft Dev Tunnel to the server, without touching `allowHosts`; in flows,
 `{{$webhookUrl}}` holds the public URL. Guide in [Dev Tunnels for webhooks](dev-tunnels.md).
 
@@ -75,7 +75,7 @@ the rest of the workspace. No secret value goes in it.
 The **Webhooks** panel lists events live, with a filter by hook and search. Each event shows the
 body with the Response Viewer's viewers, the headers and query as they arrived, the signature, the
 response given and the trigger, with a link to the run in History. From the context menu or the
-inspector you can copy the event's URL or a cURL and **Reenviar** (Replay) the event to the server
+inspector you can copy the event's URL or a cURL and **Resend** the event to the server
 (handy after fixing the flow); the replay arrives with the `x-vvpost-replay-of` header.
 
 In the terminal, `vvpost webhooks` prints one line per event and per trigger; `--json -` prints one

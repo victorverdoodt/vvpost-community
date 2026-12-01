@@ -31,7 +31,7 @@ async function cli(args: string[]): Promise<{ code: number; stdout: string; stde
   const io: Io = {
     stdout: (t) => (stdout += t),
     stderr: (t) => (stderr += t),
-    env: { VVPOST_USER_DATA: join(root, 'user-data') },
+    env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(root, 'user-data') },
     cwd: root,
     isTTY: false,
     // Os plugins oficiais do repositório: javascript 1.1.0, graphql 1.0.0...
@@ -119,7 +119,7 @@ describe('vvpost.plugins.json', () => {
     const code = await main(['validate', '--workspace', join(workspace, 'vendas')], {
       stdout: () => {},
       stderr: (t) => (stderr += t),
-      env: { VVPOST_USER_DATA: join(root, 'user-data') },
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(root, 'user-data') },
       cwd: root,
       isTTY: false,
       appDir: repo

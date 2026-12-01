@@ -2,7 +2,7 @@
 
 # Send to… (publishing and exporting the documentation)
 
-The Documentation's **Enviar para…** (Send to…) button takes the project documentation out of
+The Documentation's **Send to…** button takes the project documentation out of
 VVPost: as a **static HTML site** in a folder (for a partner portal, GitHub Pages or Backstage), in
 the format of a **plugin exporter** (such as MkDocs for Backstage TechDocs), or to a remote
 destination, such as Confluence Cloud or a **plugin publisher**'s, with the person's own account.
@@ -31,7 +31,7 @@ app: see [In CI](#in-ci-vvpost-docs-export).
       "diagrams": "png",
       "structure": [
         {
-          "page": "Documentação do projeto",
+          "page": "Project documentation",
           "source": "document",
           "children": [
             { "folder": "Guias", "children": [{ "pages": "docs/**/*.md" }] },
@@ -71,11 +71,11 @@ already published, so it doesn't become a new page.
 
 ## In the app
 
-1. **Documentação → Enviar para…** (Documentation → Send to…). Without a `vvpost.publish.json`, the
+1. **Documentation → Send to…**. Without a `vvpost.publish.json`, the
    app creates one with the starter structure above.
 2. Pick the destination and sign in with your account. The publisher uses your permissions: you can
    only publish where you can already write.
-3. **Ver o que vai mudar** (See what will change) builds the pages, draws the diagrams and compares
+3. **Preview changes** builds the pages, draws the diagrams and compares
    with the destination, without changing anything there. Each page shows up as new, changed,
    unchanged, edited at the destination (someone changed the page after the last publish) or
    outside the structure.
@@ -118,20 +118,19 @@ it opens straight from disk and works on any static hosting.
 ### Changes page
 
 The folder keeps the export state in `vvpost-site.json`: the hash of every page and endpoint and
-what changed in each export. The next export compares against it and adds to the **Mudanças**
-(Changes) page (`mudancas.html`) the new, changed and removed endpoints and pages, with the version
+what changed in each export. The next export compares against it and adds to the **Changes** page (`mudancas.html`) the new, changed and removed endpoints and pages, with the version
 name when there is one (`vvpost docs export --label v2.3.0`). An export with no change creates no
 entry. In CI, keep the folder between runs (the last deploy's artifact, the `gh-pages` branch) so
 the history continues; `"site": { "changelog": false }` removes the page.
 
 ### Exporting from the app
 
-The same **Enviar para…**: without a `vvpost.publish.json`, choose **Site HTML** and the folder
-(default `dist/site`). There's no account. **Ver o que vai mudar** compares against the previous
+The same **Send to…**: without a `vvpost.publish.json`, choose **Site HTML** and the folder
+(default `dist/site`). There's no account. **Preview changes** compares against the previous
 export in the folder: a new page, one that changes (with the diff), unchanged, edited by hand in the
 folder after the last export, or outside the structure. As with a remote destination, a page that
 already exists only changes with confirmation, and whatever left the structure is only deleted if
-you check it. At the end, **Abrir a pasta** (Open the folder). `vvpost.publish.json` doesn't change:
+you check it. At the end, **Open folder**. `vvpost.publish.json` doesn't change:
 the state lives in the folder's `vvpost-site.json`.
 
 The folder must be empty on the first export (hidden files, like `.git`, don't count): VVPost won't
@@ -205,9 +204,9 @@ A plugin can also publish to a remote destination (a wiki, a documentation porta
 `publish(ctx)` and an optional `session(ctx)` ([plugins.md](plugins.md#documentation-publishers)).
 The plugin builds the plan and publishes; VVPost takes care of what belongs to the person:
 
-- **The credential.** In **Enviar para…**, the person pastes the token the manifest asks for (the
+- **The credential.** In **Send to…**, the person pastes the token the manifest asks for (the
   `auth.label`, with the `auth.help` link). It goes straight to the local vault, encrypted and
-  outside any project, and works for that publisher in any workspace. **Sair** (Sign out) deletes
+  outside any project, and works for that publisher in any workspace. **Sign out** deletes
   it. A token the plugin's `session` rejects isn't kept.
 - **The network.** The plugin only talks to the destination through `ctx.http`, and only with the
   manifest's `hosts`, over HTTPS (HTTP only on loopback). VVPost adds the auth to each request,

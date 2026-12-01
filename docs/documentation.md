@@ -12,7 +12,7 @@ The document is generated, without AI: VVPost doesn't write pages or invent cont
 what you, an import or your AI agent wrote; VVPost generates the rest from the project (reference,
 diagrams, map, flows), applies the template and checks that every reference still exists.
 
-![The C4 project document, opened as .md in preview, raw text and side by side](assets/gifs/previa-raw.gif)
+![The C4 project document, opened as .md in preview, raw text and side by side](assets/gifs/en/previa-raw.gif)
 
 ## Files
 
@@ -54,9 +54,9 @@ diagnostics.
 
 ## In the app
 
-![Editor with the Markdown source and the PDF preview, rebuilt while typing](assets/gifs/documentacao-pdf.gif)
+![Editor with the Markdown source and the PDF preview, rebuilt while typing](assets/gifs/en/documentacao-pdf.gif)
 
-In **Documentação** (Documentation), **Editor** opens the source (Monaco, with directive
+In **Documentation**, **Editor** opens the source (Monaco, with directive
 autocomplete) next to the preview, which rebuilds on its own as you type (`Ctrl+Enter` rebuilds
 right away, `Ctrl+S` saves). Above the text, the simplified editor bar formats the selection without
 you having to remember the syntax: headings 1 to 3, bold (`Ctrl+B`), italic (`Ctrl+I`),
@@ -74,8 +74,8 @@ editor. This works in the project document editor and in `.md` tabs.
 Without hovering, the text itself shows what each directive builds: below each
 `{{> include ...}}`, `{{> connector ...}}`, `{{> endpoint ...}}` and the like, a collapsed preview
 of the excerpt appears (the included text, the connector with its inheritance, the endpoint, a
-directive error), like VS Code's peek definition. **Mostrar tudo** (Show all) opens the whole
-excerpt right there, **Abrir** (Open) opens its file. The preview isn't part of the file and doesn't
+directive error), like VS Code's peek definition. **Show all** opens the whole
+excerpt right there, **Open** opens its file. The preview isn't part of the file and doesn't
 move the cursor: the text you're typing stays put when a new excerpt appears above it. The eye icon
 at the end of the formatting bar turns the previews on and off (the choice is remembered); they come
 from the same build as the side preview, so they also show up with only the text open.
@@ -86,26 +86,24 @@ proportionally while the text passes the directive's line), clicking an excerpt 
 shows and highlights the lines it came from (the directive, for a built excerpt), double-clicking
 puts the cursor there, and the excerpt on the cursor's line is marked with a bar in the preview.
 
-The preview has two formats, in the **Página | PDF** (Page | PDF) picker above it: **Página** shows
-the document as in **Visualizar** (View) and updates quickly as you type (it's the one where clicking
+The preview has two formats, in the **Page | PDF** picker above it: **Page** shows
+the document as in **View** and updates quickly as you type (it's the one where clicking
 and scrolling link the preview to the text); **PDF** is the real file, with cover, header, footer and
-page breaks. The choice is remembered. In **Visualizar** and **Página**, each diagram is only drawn
+page breaks. The choice is remembered. In **View** and **Page**, each diagram is only drawn
 when it nears the visible area and is released when it moves away (its space stays reserved), and
 off-screen tables skip layout: the whole project document, with hundreds of diagrams and tables,
 opens without pushing the app to gigabytes of memory.
-The **Prévia | Raw | Lado a lado** (Preview | Raw | Side by side) picker in the header shows only the
+The **Preview | Raw | Side by side** picker in the header shows only the
 preview, only the text or both; the choice also applies to `.md` tabs and is remembered.
-The **Estilo** (Style) tab edits the format and shows the methodology in use (C4, arc42, Diátaxis,
-ADR or a team template), with **Trocar…** (Change…) to pick another; the **Estilo da documentação**
-(Documentation style) button, at the top of any Documentation tab, opens it directly. **Inserir**
-(Insert) adds directives, and **Modelos** (Templates) applies a template or saves the current one as
-a project template or a personal one. **Visualizar** shows the assembled document in the template's
-standard, with **Testar** (Try it) on each endpoint (opens Quick Request) and each flow (opens Flow
+The **Style** tab edits the format and shows the methodology in use (C4, arc42, Diátaxis,
+ADR or a team template), with **Change…** to pick another; the **Documentation style** button, at the top of any Documentation tab, opens it directly. **Insert** adds directives, and **Templates** applies a template or saves the current one as
+a project template or a personal one. **View** shows the assembled document in the template's
+standard, with **Try it** on each endpoint (opens Quick Request) and each flow (opens Flow
 Studio). In a large document, when the text's table of contents scrolls off screen, a **pinned
 table of contents** appears alongside, with the sections and the one being read highlighted; the
 arrow button returns to the text's table of contents, and the pinned one disappears when that
 reappears. It takes the same place and width as the generated reference's table of contents (you
-can move it to the other side and resize it). **Exportar PDF** (Export PDF) and **.md** come out in
+can move it to the other side and resize it). **Export PDF** and **.md** come out in
 the same standard.
 
 In the PDF, diagrams use the template's colors and fit on one page. A flowchart that's too tall,
@@ -116,20 +114,19 @@ on its line, suggesting it be split.
 
 ## Diagrams
 
-![Live Mermaid diagram editor](assets/screenshots/diagrama.png)
+![Live Mermaid diagram editor](assets/screenshots/en/diagrama.png)
 
-Each Mermaid diagram in the view has an **Editar** (Edit) button (it appears on hover). It opens the
-**Diagramas** (Diagrams) tab, a live editor: the code on the left (Monaco, `Ctrl+S` saves) and the
+Each Mermaid diagram in the view has an **Edit** button (it appears on hover). It opens the
+**Diagrams** tab, a live editor: the code on the left (Monaco, `Ctrl+S` saves) and the
 preview on the right, redrawn on every keystroke, with zoom and syntax errors shown immediately.
 Clicking a node in the preview selects its id in the code. In the document's **Editor**, the
-**Diagrama** button opens the ` ```mermaid ` block the cursor is in (or a new one), and **Aplicar no
-documento** (Apply to document) puts the code back into the text.
+**Diagram** button opens the ` ```mermaid ` block the cursor is in (or a new one), and **Apply to document** puts the code back into the text.
 
 ### Visual editing (drag and drop)
 
-![Visual view of a sequence diagram, with columns and messages to drag](assets/screenshots/diagrama-visual.png)
+![Visual view of a sequence diagram, with columns and messages to drag](assets/screenshots/en/diagrama-visual.png)
 
-Above the preview, **Prévia | Visual** (Preview | Visual) switches the right side to a visual editor
+Above the preview, **Preview | Visual** switches the right side to a visual editor
 of the same code, in the spirit of the Mermaid Live Editor and draw.io. There is no second file and
 no conversion step: every gesture becomes a small edit in the code (undone with `Ctrl+Z` in the
 code), and whatever you type in the code shows up in the visual. Only the touched line is rewritten,
@@ -143,11 +140,11 @@ were (a warning names the lines that stay code-only). The choice of view is reme
   (solid, dotted, thick). `Delete` removes the selection (with its links, `style` and `click`, and
   `linkStyle` indices are renumbered), double-click renames, and the direction selector rewrites the
   header (`flowchart LR`, `TB`...). Positions you drag are only for arranging during the session;
-  the final drawing is Mermaid's (**Reorganizar** goes back to the automatic layout).
+  the final drawing is Mermaid's (**Re-layout** goes back to the automatic layout).
 - **Sequence diagrams**: one column per participant and one row per message. Drag the dot of a
   column onto another column to create a message, drag a column to reorder the participants (their
   declarations move to the top, in the new order), and drag a message to change its position. With a
-  message selected, the bar edits sender, arrow, receiver and text; **Participante** adds one.
+  message selected, the bar edits sender, arrow, receiver and text; **Participant** adds one.
   Blocks (`loop`, `alt`, `opt`...) and notes stay in the code.
 
 Other diagram types (C4, architecture, class, state, ER, Gantt...) keep the code, the palette and
@@ -155,15 +152,15 @@ the preview.
 
 The palette has two tabs:
 
-- **Blocos** (Blocks): nodes, links and groups for flowcharts, sequence, C4, architecture, class,
+- **Blocks**: nodes, links and groups for flowcharts, sequence, C4, architecture, class,
   state and ER diagrams. A click inserts at the cursor; dragging into the code inserts where the
   block lands. Groups for the open diagram's type come first.
-- **Ícones** (Icons): the `vv` pack (server, database, queue, gateway, user, cloud and others, drawn
+- **Icons**: the `vv` pack (server, database, queue, gateway, user, cloud and others, drawn
   from Lucide) and the plugins' packs. A click inserts the `prefix:name` name, which works in
   `architecture-beta` (`service api(vv:servidor)[API]`) and in flowchart nodes
   (`api@{ icon: "vv:servidor", label: "API" }`).
 
-**Modelo…** (Template…) starts a whole diagram (flowchart, sequence, C4 context and container,
+**Template…** starts a whole diagram (flowchart, sequence, C4 context and container,
 architecture with icons, class, state, ER, Gantt, mind map and timeline).
 
 Where the diagram is saved:
@@ -172,11 +169,11 @@ Where the diagram is saved:
 | --- | --- |
 | A ` ```mermaid ` block in a workspace `.md` | Replaces only the block's body, at the same line. |
 | `{{> diagram docs/diagramas/x.mmd}}` | Rewrites the `.mmd`. |
-| A diagram generated from the project (map, flows, endpoint sequence) | Has no file: **Salvar como .mmd…** (Save as .mmd…) creates one in `docs/diagramas/` and copies the `{{> diagram ...}}` directive to paste into the document. |
+| A diagram generated from the project (map, flows, endpoint sequence) | Has no file: **Save as .mmd…** creates one in `docs/diagramas/` and copies the `{{> diagram ...}}` directive to paste into the document. |
 
 If the file changed since the diagram was opened (another person, Git, the AI), the editor refuses
-to save and asks you to reopen it, instead of overwriting. **Abrir .mmd…** (Open .mmd…) lists the
-project's diagrams; **Copiar Markdown** and **Copiar SVG** (Copy Markdown, Copy SVG) take the diagram
+to save and asks you to reopen it, instead of overwriting. **Open .mmd…** lists the
+project's diagrams; **Copy Markdown** and **Copy SVG** (Copy SVG) take the diagram
 elsewhere.
 
 ## C4 diagrams that don't go stale
@@ -248,7 +245,7 @@ whoever reviews.
 
 | Where | How |
 | --- | --- |
-| App | The **Corrigir os diagramas** (Fix diagrams) button in the **Lint** panel (appears when there's something to fix): shows the lines going out and coming in and saves on confirmation. |
+| App | The **Fix diagrams** button in the **Lint** panel (appears when there's something to fix): shows the lines going out and coming in and saves on confirmation. |
 | CLI | `vvpost lint --fix`: fixes, lists the files under `corrigido: ...` (fixed) and runs lint. |
 | MCP | `fix_diagrams`: without `apply`, the plan; with `apply: true`, it writes (`codes` and `file` filters). |
 

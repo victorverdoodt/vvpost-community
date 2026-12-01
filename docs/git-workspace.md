@@ -21,7 +21,7 @@ credential, push fails with Git's message instead of hanging on a password promp
   shows the redacted version. The secrets file goes into `.gitignore` (which is committed along
   with it when it changes) and can never be committed; if it's already versioned, the panel warns
   you.
-- Commits outside the app: "Conferir segredos também nos commits fora do app" (Check secrets in
+- Commits outside the app: "Also check for secrets in commits made outside the app" (Check secrets in
   commits outside the app too), in the Git menu, installs a pre-commit hook (the same as
   `vvpost guard --install`, [CLI](cli.md)). A commit from the terminal or the IDE goes through the
   same check as a commit from the app and is rejected if it carries a vault value, a literal
@@ -71,7 +71,7 @@ workspace/
   the same id adds variables or changes their values, and the project wins. Local secrets at the
   root apply in projects, and the project's own (in the [local vault](security-model.md#local-vault),
   one per folder) add to the root's. A project's Secrets module also shows the inherited
-  environments, variables and secrets, marked "Compartilhado" (Shared): they're edited at the root,
+  environments, variables and secrets, marked "Compartilhado": they're edited at the root,
   and the value of an inherited secret filled in from the project goes to the root's vault, where
   it's declared.
 - **Workspace without projects.** A workspace with no `vvpost.project.json` at all is a single
@@ -85,11 +85,9 @@ them ([cli.md](cli.md)). Over MCP, `list_projects` lists the projects and every 
 In the app, opening a project's folder opens the whole workspace with that project selected: Git
 and the repository state stay at the root, while the explorer, tabs, Quick Request and Flow Studio
 show the project. In a workspace with projects, the top bar gets a project picker next to the
-folder. It switches between projects, opens **Compartilhado (raiz)** (Shared, root) to edit what
-everyone inherits, and creates a new project with **Novo projeto…** (New project…; the subfolder
-and the `vvpost.project.json`, opened right away). The palette (`Ctrl+K`) has the same commands:
-"Trocar de projeto do workspace…" (Switch workspace project…) and "Novo projeto no workspace…" (New
-project in workspace…). The selected project is remembered for next time. When you switch
+folder. It switches between projects, opens **Shared (root)** (root) to edit what
+everyone inherits, and creates a new project with **New project…** (the subfolder and the `vvpost.project.json`, opened right away). The palette (`Ctrl+K`) has the same commands:
+"Switch workspace project…" and "New project in workspace…". The selected project is remembered for next time. When you switch
 projects, an open Documentation module shows the new project, and the previous project's file tabs
 (documents, diagrams, connectors) close, except those with unsaved changes. In the explorer,
 whatever comes from Shared or from another project is marked as shared and opens read-only. Only

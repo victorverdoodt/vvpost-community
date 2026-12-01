@@ -306,7 +306,7 @@ describe('vvpost plugin (CLI)', () => {
   const io = () => {
     const out: string[] = []
     const err: string[] = []
-    const value: Io = { stdout: (t) => void out.push(t), stderr: (t) => void err.push(t), env: {}, cwd: tmp, isTTY: false, appDir: join(OFFICIAL, '..') }
+    const value: Io = { stdout: (t) => void out.push(t), stderr: (t) => void err.push(t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: tmp, isTTY: false, appDir: join(OFFICIAL, '..') }
     return { value, out, err }
   }
 

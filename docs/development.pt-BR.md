@@ -115,11 +115,15 @@ parte, carregado antes do primeiro render só quando o idioma é inglês.
   variáveis não batem e quando um arquivo já traduzido volta a ter texto de interface fora do `t()`
   (`node scripts/i18n-scan.mjs --files` lista o que falta). Texto que não é para pessoas (HTML gerado,
   código, unidade) leva `// i18n-ignore` na linha.
-- O main resolve o idioma: Configurações → Idioma, depois `VVPOST_LOCALE`, depois o idioma do sistema.
-  Ele chega ao renderer como argumento da janela; trocar reabre a janela. Até todos os módulos estarem
-  traduzidos, o idioma do sistema não muda para inglês sozinho.
-- O `npm run test:e2e` fixa `VVPOST_LOCALE=pt-BR`, porque os E2E procuram o texto em português; o
-  `scripts/e2e-locale.mjs` cobre o inglês e a troca de idioma.
+- O main resolve o idioma: Configurações → Idioma, depois `VVPOST_LOCALE`, depois o idioma do sistema
+  (português para `pt*`, inglês para os outros). Ele chega ao renderer como argumento da janela; trocar
+  reabre a janela. O CLI segue `VVPOST_LOCALE`, depois `LC_ALL`, `LC_MESSAGES` e `LANG`, depois o idioma
+  do sistema. O motor (`@vvpost/core`) tem o catálogo inglês dele em `packages/core/src/i18n-en.ts`.
+- O `npm run test:e2e` e o `npm test` fixam `VVPOST_LOCALE=pt-BR`, porque os testes procuram o texto em
+  português; o `scripts/e2e-locale.mjs` cobre o inglês e a troca de idioma.
+- O `docs:screenshots` e o `docs:gifs` tiram as capturas em inglês com `VVPOST_LOCALE=en` (em
+  `docs/assets/screenshots/en` e `docs/assets/gifs/en`, usadas pelos docs em inglês) e as em português
+  sem ela.
 
 ## Metas de desempenho
 

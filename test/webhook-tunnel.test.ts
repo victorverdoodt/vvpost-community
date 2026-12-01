@@ -340,7 +340,7 @@ describe('vvpost webhooks --tunnel', () => {
     const io = (controller: AbortController): Io => ({
       stdout: (t) => (out.stdout += t),
       stderr: (t) => (out.stderr += t),
-      env: { ...env, VVPOST_DEVTUNNEL: exe, VVPOST_USER_DATA: join(root, 'ud') },
+      env: { ...env, VVPOST_LOCALE: 'pt-BR', VVPOST_DEVTUNNEL: exe, VVPOST_USER_DATA: join(root, 'ud') },
       cwd: root,
       isTTY: false,
       appDir: join(root, 'app'),

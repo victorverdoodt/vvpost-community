@@ -173,7 +173,7 @@ describe('vvpost migrate', () => {
     const dir = demo()
     const listJson = async () => {
       let stdout = ''
-      const io: Io = { stdout: (t) => (stdout += t), stderr: () => {}, env: { VVPOST_USER_DATA: join(dir, '.ud') }, cwd: dir, isTTY: false, appDir: join(dir, '.app') }
+      const io: Io = { stdout: (t) => (stdout += t), stderr: () => {}, env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(dir, '.ud') }, cwd: dir, isTTY: false, appDir: join(dir, '.app') }
       expect(await main(['list', '--json', '-'], io)).toBe(0)
       const { connectors, flows } = JSON.parse(stdout)
       return { connectors: connectors.map((c: { id: string; scenarios: string[] }) => [c.id, c.scenarios]), flows }
@@ -195,7 +195,7 @@ describe('vvpost migrate', () => {
     const dir = demo()
     let stdout = ''
     let stderr = ''
-    const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: { VVPOST_USER_DATA: join(dir, '.ud') }, cwd: dir, isTTY: false, appDir: join(dir, '.app') }
+    const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(dir, '.ud') }, cwd: dir, isTTY: false, appDir: join(dir, '.app') }
     const ws = await loadWorkspace(dir)
     const [first] = [...ws.connectors.keys()].sort()
     expect(await main(['migrate', '--dry-run', '--connector', first!, '--json', '-'], io)).toBe(0)

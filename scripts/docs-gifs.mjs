@@ -17,11 +17,16 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
 import { demoServer } from './demo-server.mjs'
-import { setExplorer } from './e2e-helpers.mjs'
+import { setExplorer, uiText } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
-const out = process.env.VVPOST_GIFS_DIR ?? join(root, 'docs/assets/gifs')
+// VVPOST_LOCALE=en grava os GIFs com a interface em inglês, em docs/assets/gifs/en (os dos docs em inglês).
+const locale = process.env.VVPOST_LOCALE === 'en' ? 'en' : 'pt-BR'
+const L = await uiText(locale)
+/** Um texto ou padrão por idioma, para o que tem nome no meio ou é digitado na cena. */
+const R = (pt, en) => (locale === 'en' ? en : pt)
+const out = process.env.VVPOST_GIFS_DIR ?? join(root, 'docs/assets/gifs', locale === 'en' ? 'en' : '')
 const gifWidth = Number(process.env.VVPOST_GIFS_WIDTH ?? 960)
 const format = process.env.VVPOST_GIFS_FORMAT ?? 'gif'
 const [width, height] = [1280, 800]
@@ -88,22 +93,22 @@ const mcp = () => {
 const app = await _electron.launch({
   executablePath: electronBin,
   args: [...(rootUser ? ['--no-sandbox'] : []), `--user-data-dir=${userData}`, root],
-  env: { ...process.env, VVPOST_MCP_PORT: '0' }
+  env: { ...process.env, VVPOST_MCP_PORT: '0', VVPOST_LOCALE: locale }
 })
 const agent = mcp()
 try {
   await agent.init()
   const win = await app.firstWindow()
   await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [width, height])
-  const nav = win.getByRole('navigation', { name: 'Módulos', exact: true })
+  const nav = win.getByRole('navigation', { name: L('Módulos'), exact: true })
   await nav.waitFor()
   const panel = win.locator('main > div:not([hidden])')
-  const bar = win.getByRole('tablist', { name: 'Abas do workspace' })
-  const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
+  const bar = win.getByRole('tablist', { name: L('Abas do workspace') })
+  const tree = win.getByRole('tree', { name: L('Arquivos do projeto') })
   const module = (name) => nav.getByRole('button', { name, exact: true }).click()
   const wait = (ms) => win.waitForTimeout(ms)
-  const explorer = () => setExplorer(win, true)
-  const noExplorer = () => setExplorer(win, false)
+  const explorer = () => setExplorer(win, true, L)
+  const noExplorer = () => setExplorer(win, false, L)
   const openFile = async (name) => {
     await explorer()
     await tree.getByRole('button', { name, exact: true }).click()
@@ -164,14 +169,14 @@ try {
 
   // A caixa "Agente · MCP do VVPost" é a do próprio app (AgentActivity): o mcp.js deste script grava a
   // atividade no arquivo do workspace e a janela mostra cada chamada e a resposta.
-  const activity = win.getByRole('status', { name: 'Atividade do agente pelo MCP' })
+  const activity = win.getByRole('status', { name: L('Atividade do agente pelo MCP') })
 
   // O agente documenta um endpoint pelo MCP e o guia aberto no app se atualiza sozinho.
   await record(
     'mcp-agente',
     async () => {
       await openFile('guia-de-integracao.md')
-      await panel.getByText('Lado a lado').click()
+      await panel.getByText(L('Lado a lado')).click()
       await panel.getByRole('heading', { name: /POST \/charges/ }).first().waitFor()
       await noExplorer()
     },
@@ -200,14 +205,14 @@ try {
     'previa-raw',
     async () => {
       await openFile('projeto.md')
-      await panel.getByText('Prévia viva').click()
+      await panel.getByText(L('Prévia viva')).click()
       await noExplorer()
     },
     async () => {
       await wait(1200)
       await panel.getByText('Raw', { exact: true }).click()
       await wait(1500)
-      await panel.getByText('Lado a lado', { exact: true }).click()
+      await panel.getByText(L('Lado a lado'), { exact: true }).click()
       await panel.locator('.monaco-editor').waitFor()
       await wait(1200)
       await panel.locator('.monaco-editor .view-lines').first().click()
@@ -215,7 +220,7 @@ try {
       await win.keyboard.press('End')
       await win.keyboard.press('Enter')
       await win.keyboard.press('Enter')
-      await win.keyboard.type('Documentação mantida junto com o código, no mesmo repositório.', { delay: 35 })
+      await win.keyboard.type(R('Documentação mantida junto com o código, no mesmo repositório.', 'Documentation kept next to the code, in the same repository.'), { delay: 35 })
       await wait(1500)
       await win.keyboard.press('Control+Z')
     }
@@ -225,22 +230,22 @@ try {
   await record(
     'documentacao-pdf',
     async () => {
-      await module('Documentação')
-      await panel.getByRole('radio', { name: 'Editor' }).click()
-      const editor = panel.getByRole('region', { name: 'Editor da documentação do projeto' })
-      await editor.getByText('Lado a lado', { exact: true }).click()
+      await module(L('Documentação'))
+      await panel.getByRole('radio', { name: L('Editor'), exact: true }).click()
+      const editor = panel.getByRole('region', { name: L('Editor da documentação do projeto') })
+      await editor.getByText(L('Lado a lado'), { exact: true }).click()
       await editor.locator('[data-testid="pdf-pages"] canvas').nth(2).waitFor({ timeout: 60_000 })
       // A página do contexto do sistema, onde o texto digitado aparece.
       await editor.locator('[data-testid="pdf-pages"] canvas').nth(1).evaluate((c) => c.scrollIntoView({ block: 'start' }))
     },
     async () => {
-      const editor = panel.getByRole('region', { name: 'Editor da documentação do projeto' })
+      const editor = panel.getByRole('region', { name: L('Editor da documentação do projeto') })
       await editor.locator('.monaco-editor .view-lines').first().click()
       await win.keyboard.press('Control+Home')
       await win.keyboard.press('End')
       await win.keyboard.press('Enter')
       await win.keyboard.press('Enter')
-      await win.keyboard.type('Versão revisada pelo time de pagamentos.', { delay: 35 })
+      await win.keyboard.type(R('Versão revisada pelo time de pagamentos.', 'Version reviewed by the payments team.'), { delay: 35 })
       await wait(800)
       await win.keyboard.press('Control+Enter')
       await wait(3000)
@@ -255,14 +260,14 @@ try {
     async () => {
       await explorer()
       await tree.getByRole('button', { name: 'Cobrança PIX' }).click()
-      await panel.getByText(/Antes: Cliente/).first().waitFor()
+      await panel.getByText(R(/Antes: Cliente/, /Before: Cliente/)).first().waitFor()
       await noExplorer()
     },
     async () => {
-      await panel.getByRole('button', { name: 'Enviar' }).first().click()
+      await panel.getByRole('button', { name: L('Enviar') }).first().click()
       await panel.locator('text=201 Created >> visible=true').first().waitFor()
       await wait(1800)
-      await panel.getByRole('radiogroup', { name: 'Visão do documento' }).getByRole('radio', { name: 'Canvas' }).click()
+      await panel.getByRole('radiogroup', { name: L('Visão do documento') }).getByRole('radio', { name: 'Canvas' }).click()
       await panel.getByTestId('flow-node-Cobranca').waitFor()
       await wait(1500)
       await panel.getByTestId('flow-node-Cobranca').click()

@@ -2,11 +2,11 @@
 
 # Test scenarios: the scenario × environment matrix
 
-![Scenario matrix per environment](assets/screenshots/cenarios.png)
+![Scenario matrix per environment](assets/screenshots/en/cenarios.png)
 
 Scenarios are *table-driven* tests for an endpoint: the endpoint defines the request once, and each
 scenario only says what changes (body, headers, query, route parameters) and what it expects from
-the response. The **Cenários de teste** (Test scenarios) module (`Ctrl+5`) runs the batch in one or
+the response. The **Test scenarios** module (`Ctrl+5`) runs the batch in one or
 more environments and shows the matrix, with one row per scenario and one column per environment.
 The same engine runs scenarios in the CLI (`vvpost run`, [cli.md](cli.md)) and over MCP
 (`execute_dry_run`, [mcp.md](mcp.md)).
@@ -169,10 +169,9 @@ valor,status
   text.
 - `dependsOn` and `capture` stay inside the iteration: the dependency runs on the same row, and what
   it captured doesn't carry over to the next row.
-- In the app, **Arquivo de dados…** (Data file…), next to the environments, picks the file. The
+- In the app, **Data file…**, next to the environments, picks the file. The
   matrix cell shows how many iterations passed (`2/3`), and the detail has iteration buttons (`#1`,
-  `#2`…) to see each one. The **x** goes back to running without the file. **Rodar no runner** (Run
-  on the runner) is disabled with a data file.
+  `#2`…) to see each one. The **x** goes back to running without the file. **Run on runner** is disabled with a data file.
 - In the CLI, `vvpost run --data casos.csv` (or `.json`). Text and JUnit mark the iteration (`#2`),
   and JSON carries `iteration` on each result and `data` on the batch
   ([cli.md](cli.md#run-options)).
@@ -185,38 +184,37 @@ A multi-node flow ([flows.md](flows.md)) is also a test: it runs in full, and wh
 track the status until it leaves In progress" is a flow, not a scenario.
 
 In the module's endpoint list, the regular flows that use the connector (one of its request nodes
-or `extends`) come along, with a **FLUXO** (FLOW) badge in place of the method. A flow that uses
+or `extends`) come along, with a **FLOW** badge in place of the method. A flow that uses
 three connectors appears under all three; base flows and request flows aren't included, because
-they already are the connector and the endpoints. In the matrix, flows sit in the **Fluxos** (Flows)
+they already are the connector and the endpoints. In the matrix, flows sit in the **Flows**
 group, one row per flow and one column per environment, with what each one checks in the assertions
 column:
 
-- **Rodar** (Run) executes the selected scenarios and flows (`Rodar 2 cenários e 2 fluxos`, "Run 2
+- **Run** executes the selected scenarios and flows (`Rodar 2 cenários e 2 fluxos`, "Run 2
   scenarios and 2 flows"). Each flow runs once per environment on the same engine as
-  Flow Studio and `vvpost run --flow`, with up to **Fluxos em paralelo** (Flows in parallel) at the same time
+  Flow Studio and `vvpost run --flow`, with up to **Parallel flows** at the same time
   (default 4, from 1 to 16, remembered on the machine; in the CLI, `--concurrency`). A flow with a webhook
-  node runs alone at the end. **Cancelar** (Cancel) stops them all. The data file doesn't change flows, as in the CLI. **Rodar no
+  node runs alone at the end. **Cancel** stops them all. The data file doesn't change flows, as in the CLI. **Rodar no
   runner** takes the scenarios and flows on screen (`--connector` and `--flow` on the runner), and
   the report fills in the cells for both.
 - A flow with cases ([flows.md](flows.md#flow-cases)) has one row per case (`Desconto ·
   Sem saldo`), with the case's assertions and expected error in the assertions column; the inspector shows
-  the case's variables and, after a run, the node with the expected error as **esperado** (expected) and what the case
+  the case's variables and, after a run, the node with the expected error as **expected** and what the case
   checked that didn't hold.
-- The cell says **passou** (passed, with the duration), **falhou** (failed: the node's name, an
-  assertion, exhausted polling or an HTTP error status) or the error type (`rede`, network;
+- The cell says **passed** (with the duration), **failed** (the node's name, an assertion, exhausted polling or an HTTP error status) or the error type (`rede`, network;
   `config`), with the same colors as scenarios.
 - Clicking the flow or a cell shows in the inspector the file, what it checks, the result in each
   environment and, for the chosen run, the failed node highlighted and every node with its status,
-  request, HTTP status and polling attempts. **Abrir no Flow Studio** (Open in Flow Studio) opens the
+  request, HTTP status and polling attempts. **Open in Flow Studio** opens the
   flow on the canvas.
-- **Só falhas** (Failures only) keeps the flows that didn't pass in some environment.
+- **Failures only** keeps the flows that didn't pass in some environment.
 
 ## Live hints
 
 The cause of a known error (balance, registration, a limit in another system) lives in a section of
 the documentation, and the endpoint or the flow points to it with `hints`. When a result matches,
 the hint shows up live in the cell detail, on the flow node (Tests and Flow Studio), in `vvpost run`
-and over MCP, with a preview of the section and **Abrir na doc**, which opens the page at the anchor.
+and over MCP, with a preview of the section and **Open in docs**, which opens the page at the anchor.
 
 ```json
 "hints": [
@@ -252,7 +250,7 @@ and over MCP, with a preview of the section and **Abrir na doc**, which opens th
 - A cell cites the value when it equals it or starts with it and a separator (`8 - Sem saldo`,
   `422 Unprocessable`).
 - In a flow, the run detail shows a single hint, the result's: the one from the last node that finished
-  with a hint (the final polling status, for example), under **Resultado de <nó> na doc**. The cell's
+  with a hint (the final polling status, for example), under **<node> result in the docs**. The cell's
   hover mentions that same hint.
 - **With `when`**, it decides: `status` (one or a list), `code` (the error code, such as `TIMEOUT`
   or `HTTP_STATUS`) and `assertions` (the same as scenarios', over the response), all together. The
@@ -264,20 +262,19 @@ and over MCP, with a preview of the section and **Abrir na doc**, which opens th
 
 ## In the app
 
-- **Rodar N cenários** (Run N scenarios) executes the selected scenarios in every selected
+- **Run N scenarios** executes the selected scenarios in every selected
   environment, 4 requests at a time, through the same dispatcher and the same auth as Quick
   Request (the cached token is shared). `Ctrl+Enter` runs and `Esc` cancels. Each row has a checkbox
   to add or remove it from the batch, each endpoint checks its own, and the header's checks or
-  unchecks all of them. **Rodar no runner** sends the whole batch, so it's disabled when any
+  unchecks all of them. **Run on runner** sends the whole batch, so it's disabled when any
   scenario or flow is unchecked.
 - Clicking a scenario shows in the inspector what it sends and checks, even before running: the
   endpoint, the overrides, the assertions and the result in each environment, which opens the
-  cell's detail. From there you can **Rodar este cenário** (Run this scenario), **Editar cenário**
-  (Edit scenario) and **Abrir endpoint** (Open endpoint).
+  cell's detail. From there you can **Run this scenario**, **Edit scenario**
+  (Edit scenario) and **Open endpoint**.
 - Each cell opens the detail. The first failed assertion is highlighted, with expected and actual
-  side by side; the others are under **Ver todas as N asserções** (See all N assertions). The
-  detail has **Abrir endpoint** (in the Catalog), **Abrir no Quick Request**, **Inspecionar
-  resposta** (Inspect response) and **Editar cenário**.
+  side by side; the others are under **View all N assertions**. The
+  detail has **Open endpoint** (in the Catalog), **Open in Quick Request**, **Inspect response** and **Edit scenario**.
 - The failure type changes the cell's look and shows in the detail: **assertion failure** (solid
   red, with how many failed), **transport failure** (network, timeout, TLS: dashed red, `rede`),
   **configuration error** (secret with no value, connector, auth, dependency: yellow, `config`) and
@@ -285,20 +282,19 @@ and over MCP, with a preview of the section and **Abrir na doc**, which opens th
 - Right-clicking a cell lets you run just that cell again, copy the failed assertions, or open the
   scenario in Quick Request (`Ctrl+Shift+Enter`) with the assembled URL, headers and body of the
   scenario, in the same connector and environment.
-- **Editar cenários** (Edit scenarios), the pencil on each row and the **+** on each endpoint open
+- **Edit scenarios**, the pencil on each row and the **+** on each endpoint open
   the editor for overrides (body, headers with "remove inherited", no inherited headers, query and
-  route parameters), chaining and assertions, which writes the connector file. In **Encadeamento**
-  (Chaining), **Depende de** (Depends on) lists the connector's other scenarios and **Captura**
+  route parameters), chaining and assertions, which writes the connector file. In **Chaining**
+  (Chaining), **Depends on** lists the connector's other scenarios and **Capture**
   (Capture) stores response values under a name (the source is checked before saving); changing a
   scenario's id updates the `dependsOn` of whatever depended on it. Below each assertion, the
   workspace's environments: none checked means all, and checking some writes `environments`. In
-  Quick Request, the request menu has **Gerar cenário de teste a partir da request** (Generate a
-  test scenario from the request): whatever differs from the endpoint becomes an override.
+  Quick Request, the request menu has **Generate test scenario from request**: whatever differs from the endpoint becomes an override.
 - Right-clicking an endpoint or scenario also generates the documentation for that level
   ([catalog.md](catalog.md#rich-documentation)).
-- Each batch goes to **Histórico** (History, `Ctrl+9`) with each scenario's requests, at the
+- Each batch goes to **History** (`Ctrl+9`) with each scenario's requests, at the
   configured level ([quick-request.md](quick-request.md#history)).
-- With the Enterprise module and a configured Control Plane, **Rodar no runner** sends the workspace
+- With the Enterprise module and a configured Control Plane, **Run on runner** sends the workspace
   without secrets to an organization runner, with the scenarios and flows on screen, shows the
   output live and fills in the same matrix ([cli.md](cli.md#remote-execution)). Before sending, a
   confirmation shows the destination (the Control Plane and the project), the folder with its file

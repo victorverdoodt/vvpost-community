@@ -137,7 +137,7 @@ export const panels: PanelDefinition[] = [
   {
     id: 'import-export',
     label: t('Importar e exportar'),
-    short: 'Importar',
+    short: t('Importar'),
     description: t('Pacotes do VVPost e coleções do Postman'),
     icon: FileDown,
     group: 'project',
@@ -147,7 +147,7 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'mcp',
-    label: 'MCP & IA',
+    label: t('MCP & IA'),
     short: 'MCP',
     description: t('Servidor MCP para Claude Code, Cursor e Copilot, e as alterações da IA para revisar'),
     icon: Bot,
@@ -180,7 +180,7 @@ export const panels: PanelDefinition[] = [
   {
     id: 'settings',
     label: t('Configurações'),
-    short: 'Config.',
+    short: t('Config.'),
     description: t('Conta, serviços locais, interface e estudo de usabilidade'),
     icon: Settings,
     group: 'integrations',

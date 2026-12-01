@@ -489,7 +489,7 @@ describe('MCP e CLI', () => {
   const io = (controller: AbortController, out: { stdout: string; stderr: string }): Io => ({
     stdout: (t) => (out.stdout += t),
     stderr: (t) => (out.stderr += t),
-    env: { VVPOST_USER_DATA: join(root, 'user-data') },
+    env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(root, 'user-data') },
     cwd: root,
     isTTY: false,
     appDir: join(root, 'app'),

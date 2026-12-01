@@ -168,7 +168,7 @@ describe('vvpost doctor', () => {
       openExternal: async () => {},
       stdout: (t) => (stdout += t),
       stderr: (t) => (stderr += t),
-      env: { VVPOST_USER_DATA: join(root, 'user-data'), ...env },
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(root, 'user-data'), ...env },
       cwd: root,
       isTTY: false,
       appDir: join(root, 'app')
