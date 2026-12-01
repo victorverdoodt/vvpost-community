@@ -42,6 +42,32 @@ async function drag(win, handle, dx, dy = 0) {
   for (let i = 1; i <= 8; i++) await win.mouse.move(x + (dx * i) / 8, y + (dy * i) / 8)
   await win.mouse.up()
 }
+/**
+ * A borda mostra a seta de redimensionar nativa (ew/ns-resize: o col/row-resize do Chromium não
+ * aparece no Electron do Windows) e é uma borda com esse nome que está sob o mouse nos 8 px em volta da borda: nada a
+ * cobre. Durante o arraste, o cursor vale na tela toda (html[data-resizing]).
+ */
+async function assertResizeCursor(win, handle, cursor) {
+  const r = await handle.evaluate((h) => {
+    const b = h.getBoundingClientRect()
+    const v = h.getAttribute('aria-orientation') === 'vertical'
+    // A um quarto do comprimento, longe do cruzamento com outra borda (explorador × edição).
+    const at = (d) => (v ? document.elementFromPoint(b.left + d, b.top + b.height / 4) : document.elementFromPoint(b.left + b.width / 4, b.top + d))
+    return { cursor: getComputedStyle(h).cursor, thick: v ? b.width : b.height, covered: [0.5, 2, 4, 6, 7.5].filter((d) => at(d)?.getAttribute('aria-label') !== h.getAttribute('aria-label')) }
+  })
+  assert.equal(r.cursor, cursor, 'o cursor da borda é o de redimensionar')
+  assert.ok(r.thick >= 8, `a borda tem ao menos 8 px para pegar (${r.thick})`)
+  assert.deepEqual(r.covered, [], 'nada cobre a borda')
+  const box = await handle.boundingBox()
+  await win.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await win.mouse.down()
+  const during = await win.evaluate(() => ({ flag: document.documentElement.dataset.resizing, main: getComputedStyle(document.querySelector('main') ?? document.body).cursor }))
+  await win.mouse.up()
+  assert.equal(during.flag, cursor, 'o arraste marca o cursor na tela toda')
+  assert.equal(during.main, cursor, 'durante o arraste o resto da tela também mostra o cursor de redimensionar')
+  assert.equal(await win.evaluate(() => document.documentElement.dataset.resizing), undefined, 'soltar devolve o cursor')
+}
+
 const widthOf = async (loc) => Math.round((await loc.boundingBox()).width)
 const heightOf = async (loc) => Math.round((await loc.boundingBox()).height)
 
@@ -63,6 +89,7 @@ try {
   // O invólucro leva a largura (com a borda); o explorador fica dentro dele.
   const explorer = win.locator('[data-explorer-side]')
   const explorerHandle = win.getByRole('separator', { name: 'Largura do explorador' })
+  await assertResizeCursor(win, explorerHandle, 'ew-resize')
   const before = await widthOf(explorer)
   await drag(win, explorerHandle, 140)
   const wider = await widthOf(explorer)
@@ -71,6 +98,7 @@ try {
   // Quick Request: a divisão entre a edição e a resposta ajusta a altura da edição.
   const splitHandle = win.getByRole('separator', { name: 'Altura da edição da requisição' })
   const editing = win.locator('main > div:not([hidden]) section').filter({ has: win.getByRole('tablist', { name: 'Requisição' }) }).first()
+  await assertResizeCursor(win, splitHandle, 'ns-resize')
   const editBefore = await heightOf(editing)
   await drag(win, splitHandle, 0, 120)
   const editAfter = await heightOf(editing)
@@ -80,6 +108,7 @@ try {
   const inspector = win.locator('main > div:not([hidden]) aside[data-inspector-mode="inline"]').first()
   await inspector.waitFor()
   const inspectorHandle = inspector.getByRole('separator', { name: 'Largura do inspector' })
+  await assertResizeCursor(win, inspectorHandle, 'ew-resize')
   const inspBefore = await widthOf(inspector)
   await drag(win, inspectorHandle, -200)
   const inspAfter = await widthOf(inspector)

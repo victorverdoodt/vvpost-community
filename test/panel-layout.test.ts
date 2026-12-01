@@ -108,3 +108,13 @@ describe('layout dos painéis por workspace', () => {
     expect(namedLayouts()).toEqual([])
   })
 })
+
+describe('cursor das bordas dos painéis', () => {
+  it('usa as setas nativas (ew/ns-resize), que o Electron no Windows mostra', async () => {
+    const { resizeCursor } = await import('../src/renderer/src/design-system/layout/ResizeHandle')
+    expect(resizeCursor('left')).toBe('ew-resize')
+    expect(resizeCursor('right')).toBe('ew-resize')
+    expect(resizeCursor('top')).toBe('ns-resize')
+    expect(resizeCursor('bottom')).toBe('ns-resize')
+  })
+})
