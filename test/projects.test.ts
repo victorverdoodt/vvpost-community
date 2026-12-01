@@ -17,6 +17,7 @@ import { applyProjectOps } from '../src/main/project/apply'
 import { createProject } from '../src/main/workspace/projects'
 import { main, type Io } from '../src/main/cli'
 import { createMcpServer } from '../src/main/mcp/server'
+import type { McpActivityEvent } from '../src/shared/ipc'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -392,5 +393,42 @@ describe('MCP com projetos', () => {
     expect(edit.data.changes).toEqual([{ path: 'flows/veiculos.placa.flow.vvpost.json', action: 'create', version: expect.any(String) }])
     expect(existsSync(join(root, 'estoque/flows/veiculos.placa.flow.vvpost.json'))).toBe(true)
     expect((await call(mcp, 'get_api_catalog', { project: 'nada' })).data.error).toContain('projeto "nada" não existe')
+  })
+
+  it('list_projects { open } troca o projeto da sessão, "/" abre o Compartilhado, e o app recebe a troca', async () => {
+    const root = workspace(files())
+    const events: McpActivityEvent[] = []
+    // O servidor abriu dentro de um projeto, como o stdio iniciado na pasta dele.
+    const mcp = createMcpServer({ workspaceDir: join(root, 'estoque'), http: fakeHttp, auth: createAuthEngine(), activity: (e) => events.push(e) })
+    const ids = async (args: Record<string, unknown> = {}) => (await call(mcp, 'get_api_catalog', args)).data.connectors.map((c: { id: string }) => c.id)
+    expect(await ids()).toEqual(['auth', 'cnpj', 'veiculos'])
+
+    const opened = (await call(mcp, 'list_projects', { open: 'cobranca' })).data
+    expect(opened).toMatchObject({ current: 'cobranca', opened: true, shared: { project: '/' } })
+    expect((await call(mcp, 'get_api_catalog', {})).data.project).toBe('cobranca')
+    // project numa chamada ainda vale só para ela.
+    expect((await call(mcp, 'get_api_catalog', { project: 'estoque' })).data.project).toBe('estoque')
+    expect((await call(mcp, 'list_projects', {})).data.current).toBe('cobranca')
+
+    // O Compartilhado, mesmo com o servidor aberto num projeto.
+    expect((await call(mcp, 'list_projects', { open: '/' })).data).toMatchObject({ current: null, note: expect.stringContaining('Compartilhado') })
+    expect(await ids()).toEqual(['auth'])
+    expect(await ids({ project: '/' })).toEqual(['auth'])
+    const edit = await call(mcp, 'edit_project', { ops: [{ op: 'upsertFlow', flow: request('auth.ping', 'auth', '/ping') }] })
+    expect(edit.isError).toBe(false)
+    expect(existsSync(join(root, 'flows/auth.ping.flow.vvpost.json'))).toBe(true)
+
+    const missing = await call(mcp, 'list_projects', { open: 'nada' })
+    expect(missing).toMatchObject({ isError: true, data: { code: 'UNKNOWN_PROJECT' } })
+    expect(await ids()).toEqual(['auth'])
+
+    // O app acompanha pela atividade: o fim do list_projects { open } diz o projeto (null: o Compartilhado).
+    await new Promise((r) => setTimeout(r, 50))
+    expect(events.filter((e) => e.phase === 'end' && 'open' in e).map((e) => e.open)).toEqual(['cobranca', null])
+
+    // O app trocou de projeto na janela: o servidor segue a janela e esquece o aberto pelo agente.
+    mcp.setWorkspaceDir(join(root, 'cobranca'))
+    expect((await call(mcp, 'get_api_catalog', {})).data.project).toBe('cobranca')
+    expect((await call(mcp, 'list_projects', {})).data).not.toHaveProperty('opened')
   })
 })

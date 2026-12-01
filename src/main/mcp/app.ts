@@ -10,6 +10,8 @@ import { DEFAULT_MCP_PORT, serveHttp } from './transports'
 export interface RunningAppMcp {
   url: string
   port: number
+  /** O app trocou de projeto no mesmo workspace: o servidor segue, e o agente conectado não perde a sessão. */
+  setWorkspaceDir(dir: string): void
   close(): Promise<void>
 }
 
@@ -59,6 +61,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     return {
       url: running.url,
       port: running.port,
+      setWorkspaceDir: (dir) => server.setWorkspaceDir(dir),
       close: () => running.close().then(() => http.close())
     }
   } catch (err) {

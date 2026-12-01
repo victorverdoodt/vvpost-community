@@ -13,10 +13,13 @@ export interface AgentRun {
   run: AgentRunEvent
 }
 type RunListener = (run: AgentRun) => void
+/** O agente abriu um projeto (list_projects { open }); null: o Compartilhado. */
+type OpenListener = (project: string | null) => void
 
 let calls: readonly AgentCall[] = []
 const listeners = new Set<Listener>()
 const runListeners = new Set<RunListener>()
+const openListeners = new Set<OpenListener>()
 let unsubscribe: (() => void) | null = null
 
 /** Um canal só com o processo principal, ligado enquanto alguém acompanha chamadas ou execuções. */
@@ -25,6 +28,7 @@ function connect(): void {
     calls = applyActivity(calls, events)
     for (const l of listeners) l(calls)
     for (const e of events) {
+      if (e.phase === 'end' && e.open !== undefined && !e.error) for (const l of openListeners) l(e.open)
       if (e.phase !== 'run' || !e.run) continue
       const run: AgentRun = { call: e.call, tool: e.tool, at: e.at, ...(e.surface && { surface: e.surface }), run: e.run }
       for (const l of runListeners) l(run)
@@ -33,7 +37,7 @@ function connect(): void {
 }
 
 function disconnect(): void {
-  if (!listeners.size && !runListeners.size && unsubscribe) {
+  if (!listeners.size && !runListeners.size && !openListeners.size && unsubscribe) {
     unsubscribe()
     unsubscribe = null
   }
@@ -59,6 +63,16 @@ export function subscribeAgentRuns(listener: RunListener): () => void {
   connect()
   return () => {
     runListeners.delete(listener)
+    disconnect()
+  }
+}
+
+/** Acompanha os projetos que o agente abre, para o seletor de projeto trocar junto. */
+export function subscribeAgentOpens(listener: OpenListener): () => void {
+  openListeners.add(listener)
+  connect()
+  return () => {
+    openListeners.delete(listener)
     disconnect()
   }
 }

@@ -951,13 +951,21 @@ const workspaceFile = () => join(app.getPath('userData'), 'workspace.json')
 async function setWorkspaceDir(dir: string, content: string | null = null): Promise<void> {
   invalidateCatalog()
   const nextContent = content && content !== dir ? content : null
-  const changed = workspaceDir !== dir || contentDir !== nextContent
+  const rootChanged = workspaceDir !== dir
+  const changed = rootChanged || contentDir !== nextContent
   workspaceDir = dir
   contentDir = nextContent
   workspaceLoading = Promise.resolve(dir)
   // O mock serve o workspace aberto: trocar de pasta reinicia o engine na nova.
   if (changed && engine) void setSecretEngine(false).then(() => setSecretEngine(true))
-  if (changed && mcp) void setMcpServer(false).then(() => setMcpServer(true))
+  // Trocar de projeto no mesmo workspace não reinicia o MCP: o agente conectado segue, agora no projeto da janela
+  // (e é o que acontece quando ele mesmo abre um projeto e o app acompanha).
+  if (changed && mcp && rootChanged) void setMcpServer(false).then(() => setMcpServer(true))
+  else if (changed && mcp) {
+    const now = contentDir ?? dir
+    void mcp.then((running) => running.setWorkspaceDir(now)).catch(() => undefined)
+    if (mcpState.workspace) mcpState = { ...mcpState, workspace: now }
+  }
   if (changed && webhooks) void setWebhookServer(false).then(() => setWebhookServer(true))
   if (changed && mock) void setMockServer(false).then(() => setMockServer(true))
   // As conexões abertas usam o conector e os segredos da pasta anterior.

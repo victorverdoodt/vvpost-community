@@ -29,9 +29,16 @@ export interface ProjectTarget {
 const CACHE_FORMAT = '1'
 const converted = new Map<string, string>()
 
+/**
+ * O Compartilhado (a raiz do workspace) no argumento project do MCP. Um id de projeto não pode ser
+ * "/" (o schema só aceita letras minúsculas, números, - e _), então ele não colide com nenhum.
+ */
+export const SHARED_PROJECT = '/'
+
 /** A pasta do projeto `id` no workspace de `dir`, seguindo a referência quando ele é uma. */
 export async function resolveProject(dir: string, id: string): Promise<ProjectTarget> {
   const layout = projectLayout(dir)
+  if (id === SHARED_PROJECT) return { dir: layout.root }
   const project = layout.projects.find((p) => p.id === id)
   if (!project?.reference) return { dir: projectDir(dir, id) }
   const folder = join(layout.root, project.folder)

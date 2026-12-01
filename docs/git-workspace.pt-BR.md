@@ -73,8 +73,9 @@ workspace/
 
 No CLI, uma pasta de dentro de um projeto vale o projeto, como o Git acha o repositório. Ali,
 `--project <id>` ou `$VVPOST_PROJECT` escolhem outro projeto, e `vvpost projects` lista os
-projetos ([cli.md](cli.pt-BR.md)). No MCP, `list_projects` lista os projetos e toda ferramenta aceita
-`project` ([mcp.md](mcp.pt-BR.md)).
+projetos ([cli.md](cli.pt-BR.md)). No MCP, `list_projects` lista os projetos, `list_projects { open: "<id>" }`
+leva a sessão do agente para outro projeto (`"/"`: o Compartilhado), com o app trocando junto, e toda
+ferramenta aceita `project` para uma chamada só ([mcp.md](mcp.pt-BR.md)).
 
 No app, abrir a pasta de um projeto abre o workspace inteiro com aquele projeto escolhido: o Git e
 o estado do repositório continuam os da raiz, e o explorador, as abas, o Quick Request e o Flow

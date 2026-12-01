@@ -79,8 +79,9 @@ workspace/
 
 In the CLI, a folder inside a project selects that project, the way Git finds the repository.
 There, `--project <id>` or `$VVPOST_PROJECT` picks another project, and `vvpost projects` lists
-them ([cli.md](cli.md)). Over MCP, `list_projects` lists the projects and every tool accepts
-`project` ([mcp.md](mcp.md)).
+them ([cli.md](cli.md)). Over MCP, `list_projects` lists the projects, `list_projects { open: "<id>" }`
+moves the agent's session to another project (`"/"`: the Shared area) with the app following, and every
+tool accepts `project` for a single call ([mcp.md](mcp.md)).
 
 In the app, opening a project's folder opens the whole workspace with that project selected: Git
 and the repository state stay at the root, while the explorer, tabs, Quick Request and Flow Studio
