@@ -78,7 +78,14 @@ export function createHttpDispatcher(options: Agent.Options = {}, initial: HttpC
   }
   const inFlight = new Map<string, AbortController>()
 
-  async function send(input: HttpRequestInput, { tls, secretHeaders, affinity, encoded: preEncoded }: SendOptions = {}): Promise<HttpResult> {
+  async function send(input: HttpRequestInput, options: SendOptions = {}): Promise<HttpResult> {
+    const result = await dispatch(input, options)
+    // Um https sem verificar o certificado (do conector, do endpoint ou da configuração global) volta marcado.
+    const unverified = options.tls?.connect.rejectUnauthorized === false || config.verifyTls === false
+    return unverified && /^(https|wss):/i.test(input.url.trim()) ? { ...result, insecureTls: true } : result
+  }
+
+  async function dispatch(input: HttpRequestInput, { tls, secretHeaders, affinity, encoded: preEncoded }: SendOptions): Promise<HttpResult> {
     const start = performance.now()
     const elapsed = () => round(performance.now() - start)
 
@@ -217,7 +224,7 @@ export type HttpDispatcher = ReturnType<typeof createHttpDispatcher>
 /** Opções de TLS do undici (certificado de cliente, CA extra) para um pool. */
 export type TlsConnectOptions = Pick<
   import('node:tls').ConnectionOptions,
-  'cert' | 'key' | 'pfx' | 'passphrase' | 'ca'
+  'cert' | 'key' | 'pfx' | 'passphrase' | 'ca' | 'rejectUnauthorized'
 >
 
 export interface SendOptions {

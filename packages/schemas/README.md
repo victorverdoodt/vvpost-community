@@ -139,6 +139,24 @@ with `isSecret: true`. Quick Request runs auth in the main process.
 `tls` paths are relative to the workspace folder (or absolute). Private keys shouldn't be
 committed: point `key` to a variable holding the local path.
 
+### Ignoring server certificate errors
+
+For staging with a self-signed (or expired, or other-host) certificate, a request can skip
+verifying the server certificate, like `curl -k`. Three levels, the most specific wins:
+
+```jsonc
+"config": { "tls": { "insecure": true } }         // connector (and flow-base defaults.tls): every endpoint of it and of its children
+{ "id": "health", "insecureTls": true, ... }      // endpoint: true skips, false verifies even with tls.insecure inherited
+"request": { "url": "/health", "insecureTls": true } // flow request node (and the Quick Request tab, in the Inspector)
+```
+
+`tls.insecure` follows the `tls` rule (a child that redefines `tls` redefines all of it). The
+connector's auth flow (token, login) goes with the same setting as the request. Every result over
+https without verification carries `insecureTls` and shows a "TLS not verified" warning (app,
+`vvpost run`, MCP). When the AI turns it on through MCP, the connector or flow is marked for review,
+as with auth changes. The global switch (Settings > Network, `vvpost --insecure`) still applies to
+every request.
+
 ## Pre and post scripts
 
 `config.scripts` (on the connector, inherited along the chain) and `scripts` (on the endpoint) have

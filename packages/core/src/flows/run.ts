@@ -496,6 +496,8 @@ async function runRequest(
     method: final.method,
     url: connector?.baseUrl !== undefined && !/^[a-z][a-z0-9+.-]*:\/\//i.test(shown) ? withBase(shown, connector.baseUrl, connector.basePath) : shown
   }
+  // A verificação do certificado: a do nó, a do endpoint; sem as duas, o tls.insecure herdado (no envio).
+  const insecureTls = r.insecureTls ?? endpoint?.insecureTls
   const webhookUrl = ctx.webhooks?.baseUrl?.()
   const extra = { ...(webhookUrl && { [WEBHOOK_URL_VARIABLE]: webhookUrl }), ...ctx.variables, ...scripted?.variables, ...subs.extra }
   const send = async () => {
@@ -509,6 +511,7 @@ async function runRequest(
         ...(built.payload && { payload: built.payload }),
         ...(r.timeoutMs && { timeoutMs: r.timeoutMs }),
         ...(r.followRedirects !== undefined && { followRedirects: r.followRedirects }),
+        ...(insecureTls !== undefined && { insecureTls }),
         ...(connector && { connectorId: connector.id }),
         ...(environmentId && { environmentId })
       },
@@ -528,7 +531,7 @@ async function runRequest(
   const visible = new Set([...ancestors, node.name])
   for (let attempt = 1; ; attempt++) {
     const result = await send()
-    const extra = { request, ...(result.auth && { auth: result.auth }), ...(poll && { attempts: attempt }) }
+    const extra = { request, ...(result.auth && { auth: result.auth }), ...(result.insecureTls && { insecureTls: true as const }), ...(poll && { attempts: attempt }) }
     if (!result.ok) return fail(result.error.code, result.error.message, extra)
 
     const subject = toSubject(result.response)
@@ -653,6 +656,7 @@ async function runWithScripts(
   const extra: Partial<FlowNodeResult> = {
     ...(inner?.request && { request: inner.request }),
     ...(inner?.auth && { auth: inner.auth }),
+    ...(inner?.insecureTls && { insecureTls: inner.insecureTls }),
     ...(usage.logs && { logs: usage.logs }),
     ...(usage.tests.length && { tests: usage.tests })
   }

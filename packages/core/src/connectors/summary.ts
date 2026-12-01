@@ -26,6 +26,7 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
         headers: Object.entries(c.headers).map(([name, value]) => ({ name, value })),
         auth: c.auth && { type: c.auth.config.type, from: c.auth.from, summary: describeAuth(c.auth.config) },
         tlsFrom: c.tls?.from,
+        ...(c.tls?.config.insecure && { insecureTls: true as const }),
         ...usedVariables(c, names),
         ...(c.scripts.length && { scripts: c.scripts }),
         endpoints: c.endpoints.map((e) => ({
@@ -35,6 +36,7 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
           method: e.method as HttpMethod,
           path: e.path,
           ...(e.requiresAuth !== undefined && { requiresAuth: e.requiresAuth }),
+          ...(e.insecureTls !== undefined && { insecureTls: e.insecureTls }),
           headers: Object.entries(e.headers ?? {}).map(([name, value]) => ({ name, value })),
           body: e.body === undefined ? undefined : typeof e.body === 'string' ? e.body : JSON.stringify(e.body, null, 2),
           ...(e.bodySchema && { bodySchema: e.bodySchema }),

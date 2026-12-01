@@ -25,6 +25,7 @@ export function openFlowAsRequest(flow: Flow, options: { file?: string; version?
       environmentId: null,
       endpointId: req.endpoint ?? null,
       ...(req.scripts && { scripts: req.scripts }),
+      ...(req.insecureTls !== undefined && { insecureTls: req.insecureTls }),
       flow: {
         id: flow.id,
         name: flow.name,

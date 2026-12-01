@@ -21,6 +21,8 @@ export interface SimpleRequest {
   scripts?: RequestScripts
   timeoutMs?: number
   followRedirects?: boolean
+  /** true: não verifica o certificado do servidor; false: verifica mesmo com tls.insecure herdado. */
+  insecureTls?: boolean
 }
 
 /** O nó da requisição no fluxo: id, nome e posição voltam iguais ao salvar. */
@@ -96,6 +98,7 @@ export function requestToFlow(
     ...(req.payload ? { payload: req.payload } : has(req.body) && { body: req.body }),
     ...(req.timeoutMs !== undefined && { timeoutMs: req.timeoutMs }),
     ...(req.followRedirects !== undefined && { followRedirects: req.followRedirects }),
+    ...(req.insecureTls !== undefined && { insecureTls: req.insecureTls }),
     ignoreHttpErrors: true,
     ...(scripts && { requestScripts: scripts }),
     ...meta.keep?.request
@@ -184,7 +187,8 @@ export function splitFlow(flow: Flow): SimpleFlow | null {
       ...(r.connector && r.endpoint && { endpoint: r.endpoint }),
       ...(scripts && { scripts }),
       ...(r.timeoutMs !== undefined && { timeoutMs: r.timeoutMs }),
-      ...(r.followRedirects !== undefined && { followRedirects: r.followRedirects })
+      ...(r.followRedirects !== undefined && { followRedirects: r.followRedirects }),
+      ...(r.insecureTls !== undefined && { insecureTls: r.insecureTls })
     },
     node: { id: node.id, name: node.name, ...(node.position && { position: node.position }) },
     before: before.size
@@ -219,6 +223,7 @@ export function simpleSignature(req: SimpleRequest | null): string {
     scripts?.pre ?? '',
     scripts?.post ?? '',
     req.timeoutMs ?? null,
-    req.followRedirects ?? null
+    req.followRedirects ?? null,
+    req.insecureTls ?? null
   ])
 }

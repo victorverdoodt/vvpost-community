@@ -359,6 +359,7 @@ function evaluate(
       durationMs: result.timings.totalMs,
       error: result.error,
       ...(result.auth && { auth: result.auth }),
+      ...(result.insecureTls && { insecureTls: true as const }),
       assertions: [],
       ...(hints.length && { hints })
     }
@@ -390,6 +391,7 @@ function evaluate(
     status: response.status,
     durationMs: response.timings.totalMs,
     ...(result.auth && { auth: result.auth }),
+    ...(result.insecureTls && { insecureTls: true as const }),
     assertions,
     ...(Object.keys(captures).length && { captures }),
     bodyPreview: response.body.length > BODY_PREVIEW_CHARS ? `${response.body.slice(0, BODY_PREVIEW_CHARS)}…` : response.body,

@@ -58,7 +58,7 @@ export { DOCK_LABEL, DOCK_REQUEST, dockEntries, DockGrip, dropSide, moveLabel, r
 export { DockablePane } from './layout/DockablePane'
 export { ExecutionToolbar, type ExecutionState } from './execution/ExecutionToolbar'
 export { ContextSelector, type ContextField } from './context/ContextSelector'
-export { ResponseViewer } from './response/ResponseViewer'
+export { InsecureTlsBadge, ResponseViewer } from './response/ResponseViewer'
 export {
   jsonValueEntries,
   useJsonCommand,

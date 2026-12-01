@@ -1291,6 +1291,17 @@ function mergeConfig(current: unknown, patch: Record<string, unknown>, op: numbe
       delete out[key]
       continue
     }
+    // tls mescla por campo, como headers: {"tls": {"insecure": true}} não apaga o certificado (null remove um campo).
+    if (key === 'tls' && typeof value === 'object' && !Array.isArray(value)) {
+      const merged: Record<string, unknown> = { ...((out['tls'] as Record<string, unknown> | undefined) ?? {}) }
+      for (const [field, v] of Object.entries(value as Record<string, unknown>)) {
+        if (v === null) delete merged[field]
+        else merged[field] = clone(v)
+      }
+      if (Object.keys(merged).length) out['tls'] = merged
+      else delete out['tls']
+      continue
+    }
     if (key !== 'headers') {
       out[key] = clone(value)
       continue
