@@ -95,6 +95,8 @@ import { timedRun } from '../../lib/perf'
 import { openInQuickRequest } from '../../lib/open-request'
 import { openFlowAsRequest } from '../../lib/flow-view'
 import { flowToRequest } from '@vvpost/core/flows/simple-flow'
+import { planFlowRows, runFlowPlan } from '@vvpost/core/flows/dependencies'
+import { FlowDependencies } from './Dependencies'
 import { confirmProtected } from '../../lib/protected'
 import { t, tr } from '../../i18n'
 
@@ -169,6 +171,8 @@ export default function FlowStudioModule() {
   const [creating, setCreating] = useState<string | null>(null)
   const [target, setTarget] = useState<PickTarget | null>(null)
   const runIdRef = useRef<string | null>(null)
+  /** Cancelar também deixa de rodar o que falta do dependsOn. */
+  const stopRef = useRef(false)
   const [plugins, setPlugins] = useState<PluginCatalog | null>(null)
   const ctx = useContextMenu()
   const dialog = usePromptDialog()
@@ -212,6 +216,12 @@ export default function FlowStudioModule() {
     }
     return map
   }, [plugins])
+
+  /** Os fluxos comuns gravados (sem bases e fluxos de requisição): os que o dependsOn pode citar. */
+  const plainSaved = useMemo(() => {
+    const compiled = new Set(ws.workspace?.flowFiles ?? [])
+    return catalog?.ok && catalog.value ? catalog.value.flows.filter((f) => !compiled.has(f.file)).map((f) => f.flow) : []
+  }, [catalog, ws.workspace?.flowFiles])
 
   const reloadFlows = useCallback(() => {
     void window.vvpost.listFlows().then((result) => {
@@ -462,22 +472,46 @@ export default function FlowStudioModule() {
     setMessage(null)
     // Um plugin ligado ou desligado no Extensions Hub aparece no canvas a cada execução.
     loadPlugins()
+    stopRef.current = false
     try {
-      const outcome = await timedRun('flows', () =>
-        window.vvpost.runFlow({
-          runId: id,
-          flow: target,
-          environmentId: ws.selection.environmentId
-        })
-      )
+      // Os fluxos do dependsOn rodam antes, no mesmo ambiente, como na tela de Testes e no vvpost run.
+      const plan = planFlowRows([{ flow: target }], plainSaved)
+      const broken = plan.errors[0]
+      if (broken) return setMessage({ kind: 'error', text: broken.error })
+      const environmentId = ws.selection.environmentId
+      const before: string[] = []
+      let outcome: FlowRunReport | undefined
+      await runFlowPlan({
+        plan,
+        environmentIds: [environmentId ?? ''],
+        concurrency: 1,
+        stopped: () => stopRef.current,
+        run: async ({ row, rowId }) => {
+          if (rowId === target.id) return timedRun('flows', () => window.vvpost.runFlow({ runId: id, flow: target, environmentId }))
+          const depId = crypto.randomUUID()
+          setRunId(depId)
+          try {
+            return await window.vvpost.runFlow({ runId: depId, flow: row.flow, environmentId, ...(row.case && { caseId: row.case.id }) })
+          } finally {
+            setRunId(id)
+          }
+        },
+        onReport: (job, report) => {
+          if (job.rowId === target.id) outcome = report
+          else before.push(`${job.rowId} ${report.outcome === 'success' ? '✓' : '✗'}`)
+        }
+      })
+      if (!outcome) return setMessage({ kind: 'info', text: t('Execução cancelada.') })
       setReport(outcome)
       // O relatório é a palavra final (eventos podem chegar depois do retorno).
       setStatuses(new Map(outcome.results.map((r) => [r.nodeId, { status: r.status, result: r }])))
+      const deps = before.length ? `${t('Antes rodou: {list}.', { list: before.join(', ') })} ` : ''
       if (outcome.error) setMessage({ kind: 'error', text: outcome.error })
+      else if (outcome.skipped) setMessage({ kind: 'error', text: `${deps}${outcome.skipped.message}` })
       else if (until) {
         const name = flow.nodes.find((n) => n.id === until)?.name
-        setMessage({ kind: 'info', text: t('Executado até {name}: {length} de {length3} nós.', { name, length: target.nodes.length, length3: flow.nodes.length }) })
-      }
+        setMessage({ kind: 'info', text: `${deps}${t('Executado até {name}: {length} de {length3} nós.', { name, length: target.nodes.length, length3: flow.nodes.length })}` })
+      } else if (deps) setMessage({ kind: 'info', text: deps.trim() })
     } finally {
       setRunId(null)
     }
@@ -940,7 +974,12 @@ export default function FlowStudioModule() {
             runLabel={t('Rodar fluxo')}
             canRun={!!flow && flow.nodes.length > 0}
             onRun={() => void run()}
-            {...(runId && { onCancel: () => void window.vvpost.cancelFlow(runId) })}
+            {...(runId && {
+              onCancel: () => {
+                stopRef.current = true
+                void window.vvpost.cancelFlow(runId)
+              }
+            })}
           />
         </header>
         {(message || counts || (catalog?.ok && !!catalog.value?.issues.length)) && (
@@ -1092,6 +1131,9 @@ export default function FlowStudioModule() {
                 <div className="text-xs text-muted">
                   {flow ? (
                     <>
+                      {!(draft?.file && ws.workspace?.flowFiles?.includes(draft.file)) && (
+                        <FlowDependencies flow={flow} flows={plainSaved} onChange={(next) => updateFlow(() => next)} />
+                      )}
                       <BaseSettings flow={flow} connectors={connectors} onChange={(next) => updateFlow(() => next)} />
                       <p className="mt-4">{t('Selecione um nó para editar.')}</p>
                       <p className="mt-2">

@@ -7,6 +7,7 @@ import { accessCheckScenario } from '@vvpost/core/scenarios/access'
 import type { LoadedWorkspace, WorkspaceIssue } from '@vvpost/core/connectors/workspace'
 import type { CoreSession } from '@vvpost/core/session'
 import { plainFlows } from '@vvpost/core/flows/workspace'
+import { planFlowRows, rowsOfFlow, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { t } from '../i18n'
 
 /** Erro de uso ou de configuração antes de qualquer disparo: o CLI sai com código 2. */
@@ -53,7 +54,8 @@ export type RunOutcome = 'passed' | 'failed' | 'error' | 'canceled'
 export interface RunSummary {
   outcome: RunOutcome
   scenarios: { passed: number; failed: number; error: number }
-  flows: { success: number; failed: number }
+  /** skipped: não rodou porque um fluxo do dependsOn não passou (conta como falha no código de saída). */
+  flows: { success: number; failed: number; skipped: number }
   /** Lotes ou fluxos que nem rodaram (conector com herança quebrada, fluxo inválido...). */
   configErrors: number
 }
@@ -67,17 +69,18 @@ export function summarize(result: CliRunResult): RunSummary {
     scenarios.error += r.totals.error
     if (r.error !== undefined) configErrors++
   }
-  const flows = { success: 0, failed: 0 }
+  const flows = { success: 0, failed: 0, skipped: 0 }
   for (const f of result.flows) {
     if (f.report.error !== undefined) configErrors++
     if (f.report.outcome === 'success') flows.success++
+    else if (f.report.skipped) flows.skipped++
     else flows.failed++
   }
   const outcome: RunOutcome = result.canceled
     ? 'canceled'
     : configErrors
       ? 'error'
-      : scenarios.failed || scenarios.error || flows.failed
+      : scenarios.failed || scenarios.error || flows.failed || flows.skipped
         ? 'failed'
         : 'passed'
   return { outcome, scenarios, flows, configErrors }
@@ -191,31 +194,37 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
     throw new UsageError(t('nenhum cenário corresponde a --scenario {filters}', { filters: filters.join(', ') }))
   }
 
-  // Cada fluxo em cada ambiente é um trabalho; N rodam ao mesmo tempo e o relatório sai na ordem de
-  // fluxo e ambiente. Fluxos com nó webhook rodam um de cada vez no fim: dois esperando ao mesmo
-  // tempo pegariam o mesmo evento.
-  // Um fluxo com casos (flow.cases) roda uma vez por caso, em cada ambiente.
-  const jobs = flows.flatMap(({ file, flow }) =>
-    (flow.cases?.length ? flow.cases.map((c) => c.id) : [undefined]).flatMap((caseId) => envIds.map((environmentId) => ({ file, flow, environmentId, caseId })))
+  // Cada fluxo (um por caso, num fluxo com casos) em cada ambiente é um trabalho; N rodam ao mesmo
+  // tempo, cada um depois dos fluxos do dependsOn dele (que entram mesmo fora do filtro), e o
+  // relatório sai na ordem de dependência. Fluxos com nó webhook rodam um de cada vez, no fim:
+  // dois esperando ao mesmo tempo pegariam o mesmo evento (docs/flows.md, Ordem entre fluxos).
+  const plan = planFlowRows(
+    flows.flatMap(({ flow }) => rowsOfFlow(flow)),
+    plainFlows(catalog, ws.flowSources).map((f) => f.flow)
   )
-  const reports: (FlowRun | undefined)[] = new Array(jobs.length)
-  const runJob = async (i: number) => {
-    const { file, flow, environmentId, caseId } = jobs[i]!
-    if (signal?.aborted) return
-    const runId = `cli:${flow.id}${caseId ? `#${caseId}` : ''}:${environmentId}`
-    const report = await core.runFlow({ runId, flow, environmentId, ...(caseId !== undefined && { caseId }) }, ws, { ...(signal && { signal }) })
-    reports[i] = { file, environmentId, report }
+  const fileOf = new Map(catalog.flows.map((f) => [f.flow.id, f.file]))
+  for (const { row, error } of plan.errors) {
+    for (const environmentId of envIds) {
+      result.flows.push({
+        file: fileOf.get(row.flow.id) ?? '',
+        environmentId,
+        report: { runId: '', flowId: row.flow.id, startedAt: Date.now(), durationMs: 0, results: [], outcome: 'failed', error, ...(row.case && { case: { id: row.case.id, name: row.case.name, failures: [] } }) }
+      })
+    }
   }
-  const hasWebhook = (flow: Flow) => flow.nodes.some((n) => n.type === 'webhook')
-  const parallel = jobs.flatMap((j, i) => (hasWebhook(j.flow) ? [] : [i]))
-  let next = 0
-  const worker = async () => {
-    while (next < parallel.length) await runJob(parallel[next++]!)
-  }
-  const width = Math.max(1, Math.min(selection.concurrency ?? FLOW_CONCURRENCY, parallel.length))
-  await Promise.all(Array.from({ length: width }, worker))
-  for (const [i, j] of jobs.entries()) if (hasWebhook(j.flow)) await runJob(i)
-  for (const r of reports) if (r) result.flows.push(r)
+  const runs = await runFlowPlan({
+    plan,
+    environmentIds: envIds,
+    concurrency: selection.concurrency ?? FLOW_CONCURRENCY,
+    stopped: () => !!signal?.aborted,
+    run: async ({ row, environmentId }) => {
+      if (signal?.aborted) return undefined
+      const caseId = row.case?.id
+      const runId = `cli:${row.flow.id}${caseId ? `#${caseId}` : ''}:${environmentId}`
+      return core.runFlow({ runId, flow: row.flow, environmentId, ...(caseId !== undefined && { caseId }) }, ws, { ...(signal && { signal }) })
+    }
+  })
+  for (const { job, report } of runs) result.flows.push({ file: fileOf.get(job.row.flow.id) ?? '', environmentId: job.environmentId, report })
 
   result.canceled = !!signal?.aborted
   result.durationMs = Math.round(performance.now() - start)

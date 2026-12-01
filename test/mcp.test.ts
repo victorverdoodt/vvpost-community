@@ -882,6 +882,51 @@ describe('execute_flow', () => {
     }
   })
 
+  it('dependsOn: setFlowDependsOn grava, execute_flow roda as dependências antes e pula o fluxo se uma falhar', async () => {
+    const eco = (id: string, expected: number) => ({
+      id,
+      name: id,
+      nodes: [
+        { id: 'a', name: 'Eco', type: 'request', request: { connector: 'billing', endpoint: 'echo' } },
+        { id: 'b', name: 'Confere', type: 'condition', failWhenFalse: true, condition: { target: '$nodes.Eco.status', operator: 'equals', expected } }
+      ],
+      edges: [{ from: 'a', to: 'b' }]
+    })
+    write('flows/antes.flow.vvpost.json', eco('flow.antes', 200))
+    write('flows/quebra.flow.vvpost.json', eco('flow.quebra', 999))
+    write('flows/depois.flow.vvpost.json', eco('flow.depois', 200))
+    try {
+      const set = await call('edit_project', { ops: [{ op: 'setFlowDependsOn', flowId: 'flow.depois', dependsOn: ['flow.antes'] }] })
+      expect(set.data).toMatchObject({ ok: true })
+      expect(JSON.parse(readFileSync(join(dir, 'flows/depois.flow.vvpost.json'), 'utf8')).dependsOn).toEqual(['flow.antes'])
+
+      const plan = await call('execute_flow', { flowId: 'flow.depois', environmentId: 'dev', plan: true })
+      expect(plan.data).toMatchObject({ dependsOn: ['flow.antes'], runsFirst: ['flow.antes'] })
+
+      const ok = await call('execute_flow', { flowId: 'flow.depois', environmentId: 'dev' })
+      expect(ok.data).toMatchObject({ outcome: 'success', dependencies: [{ flowId: 'flow.antes', outcome: 'success' }] })
+
+      await call('edit_project', { ops: [{ op: 'setFlowDependsOn', flowId: 'flow.depois', dependsOn: ['flow.antes', 'flow.quebra'] }] })
+      const skipped = await call('execute_flow', { flowId: 'flow.depois', environmentId: 'dev' })
+      expect(skipped.data).toMatchObject({
+        outcome: 'failed',
+        nodes: [],
+        skipped: { code: 'DEPENDENCY_FAILED', dependency: 'flow.quebra' },
+        dependencies: [
+          { flowId: 'flow.antes', outcome: 'success' },
+          { flowId: 'flow.quebra', outcome: 'failed', failedNode: { name: 'Confere', code: 'ASSERTION_FAILED' } }
+        ]
+      })
+
+      await call('edit_project', { ops: [{ op: 'setFlowDependsOn', flowId: 'flow.antes', dependsOn: ['flow.depois'] }] })
+      expect((await call('execute_flow', { flowId: 'flow.depois', environmentId: 'dev' })).data.error).toBe('dependsOn em ciclo: flow.depois → flow.antes → flow.depois')
+      await call('edit_project', { ops: [{ op: 'setFlowDependsOn', flowId: 'flow.depois', dependsOn: null }] })
+      expect(JSON.parse(readFileSync(join(dir, 'flows/depois.flow.vvpost.json'), 'utf8')).dependsOn).toBeUndefined()
+    } finally {
+      for (const f of ['antes', 'quebra', 'depois']) rmSync(join(dir, `flows/${f}.flow.vvpost.json`))
+    }
+  })
+
   it('dica viva: a prévia vem uma vez por chamada, as repetições trazem só o título e a seção', async () => {
     mkdirSync(join(dir, 'docs'), { recursive: true })
     writeFileSync(join(dir, 'docs/erros.md'), '# Erros {#erros}\n\n| Status | Causa |\n|---|---|\n| 400 | Pedido inválido: confira o corpo |\n')

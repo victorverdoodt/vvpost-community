@@ -304,6 +304,41 @@ each case is a row in the matrix; `vvpost run` runs each case in each environmen
 `flow.<id>.<case>`); over MCP, `execute_flow` runs all of them or the `caseId`, and `edit_project` creates and
 deletes cases with `upsertFlowCase` and `deleteFlowCase`. Running the flow in Flow Studio runs it without a case.
 
+## Order between flows
+
+A flow that only makes sense after another one (create the record before querying it, log in before
+charging) says so in `dependsOn`. A case can also have its own, which adds to the flow's:
+
+```json
+"dependsOn": ["flow.cadastro", "flow.cobranca#aprovado"],
+"cases": [
+  { "id": "estorno", "name": "Estorno", "dependsOn": ["#compra"] },
+  { "id": "compra", "name": "Compra" }
+]
+```
+
+- **`"<flow>"`** waits for every case of that flow; **`"<flow>#<case>"`**, only that case;
+  **`"#<case>"`**, another case of this flow (only in a case's `dependsOn`). It applies to the plain
+  flows in the workspace; a base flow or a request flow doesn't count.
+- **Same environment:** in each environment, the flow runs after its dependencies in that environment.
+  Flows with no dependency between them still run in parallel, up to the concurrency limit.
+- **Outside the selection:** a dependency that wasn't picked joins the run anyway, like the
+  `dependsOn` of [scenarios](tests.md).
+- **Failed, skipped:** if a dependency doesn't pass (it failed, errored, was skipped or canceled), the
+  flow doesn't run at all: it comes back with `outcome: failed`, no nodes, and `skipped` with the code
+  `DEPENDENCY_FAILED` and the dependency. The skip propagates to whatever depends on it.
+- **A cycle** (A depends on B, which depends on A) and a reference to a flow or case that doesn't exist are
+  a configuration error only for the flows that reach them; the others run. `vvpost validate` reports both.
+- `dependsOn` gives the order, it doesn't pass data: a flow doesn't read another flow's `$nodes`.
+
+The same rule applies on all four paths, through the same code (`@vvpost/core/flows/dependencies`):
+`vvpost run` (in the text output, `-` and `DEPENDENCY_FAILED: ...`; in JUnit, `<skipped>`; in the summary,
+"skipped (dependency)", which exits with code 1), the test area (the skipped flow's cell shows the
+dependency that failed), Flow Studio's **Run** (runs the dependencies first and says what ran)
+and the MCP `execute_flow` (returns the dependencies summarized in `dependencies`; `plan: true` shows
+`runsFirst`). In Flow Studio, with no node selected, **Runs after** edits the flow's `dependsOn`;
+over MCP, `edit_project` has `setFlowDependsOn {flowId, caseId?, dependsOn}`.
+
 ## Flow hints
 
 `hints` on the flow links a node's error to a section of the documentation, with the preview in the

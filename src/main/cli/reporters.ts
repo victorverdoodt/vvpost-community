@@ -95,6 +95,7 @@ function suites(result: CliRunResult): Suite[] {
   for (const { report, environmentId } of result.flows) {
     const label = flowLabel(report)
     const cases = report.results.map((n) => nodeCase(label, environmentId, n, report.case?.expectedError))
+    if (report.skipped) cases.push({ classname: `${label}${envLabel(environmentId)}`, name: 'dependsOn', timeMs: 0, skipped: `${report.skipped.code}: ${report.skipped.message}` })
     if (report.case?.failures.length) {
       const message = report.case.failures.join('\n')
       cases.push({ classname: `${label}${envLabel(environmentId)}`, name: t('caso {name}', { name: report.case.name }), timeMs: 0, failure: { message: report.case.failures[0]!, detail: message } })
@@ -194,12 +195,13 @@ export function prettyReport(result: CliRunResult, summary: RunSummary, options:
   }
 
   for (const { report, environmentId, file } of result.flows) {
-    const mark = report.outcome === 'success' ? green('✓') : red('✗')
+    const mark = report.outcome === 'success' ? green('✓') : report.skipped ? dim('-') : red('✗')
     const env = environmentId ? ` [${environmentId}]` : ''
     const caseName = report.case ? ` · ${t('caso {name}', { name: report.case.name })}` : ''
     const nodes = t('{n} nó', { n: report.results.length, plural: '{n} nós' })
     out.push(`${bold(`${t('Fluxo · {id}', { id: report.flowId || file })}${caseName}${env}`)} ${mark}${dim(` (${nodes}, ${ms(report.durationMs)})`)}`)
     if (report.error !== undefined) out.push(`  ${red(report.error)}`)
+    if (report.skipped) out.push(`  ${dim(`${report.skipped.code}: ${report.skipped.message}`)}`)
     const expected = report.case?.expectedError
     for (const n of report.results) {
       const unexpected = n.status === 'error' && n.name !== expected
@@ -233,7 +235,8 @@ export function prettyReport(result: CliRunResult, summary: RunSummary, options:
     parts.push(
       [
         t('{n} fluxo ok', { n: summary.flows.success, plural: '{n} fluxos ok' }),
-        summary.flows.failed && red(t('{n} falhou', { n: summary.flows.failed, plural: '{n} falharam' }))
+        summary.flows.failed && red(t('{n} falhou', { n: summary.flows.failed, plural: '{n} falharam' })),
+        summary.flows.skipped && t('{n} pulado por dependência', { n: summary.flows.skipped, plural: '{n} pulados por dependência' })
       ]
         .filter(Boolean)
         .join(', ')

@@ -406,7 +406,7 @@ const messages: Catalog = {
   'O plugin caiu; rode de novo ou desligue-o no Extensions Hub.': 'The plugin crashed; run again or disable it in the Extensions Hub.',
   'Um script pre-request falhou e a requisição não saiu; veja a mensagem e os logs na aba Scripts.': 'A pre-request script failed and the request wasn\'t sent; check the message and the logs in the Scripts tab.',
   'A asserção do fluxo não valeu; veja o valor recebido no nó.': 'The flow assertion didn\'t hold; check the value received on the node.',
-  'Um cenário de dependsOn não passou; corrija-o primeiro.': 'A dependsOn scenario didn\'t pass; fix it first.',
+  'Um cenário ou fluxo do dependsOn não passou; corrija-o primeiro.': 'A dependsOn scenario or flow didn\'t pass; fix it first.',
   'A condição do polling não valeu a tempo; veja a última resposta ou aumente o tempo limite.': 'The polling condition wasn\'t met in time; check the last response or raise the time limit.',
   'O evento não chegou a tempo; veja no módulo Webhooks o que chegou e confira o caminho, o hook e a condição do nó.': 'The event didn\'t arrive in time; check what arrived in the Webhooks module and verify the node\'s path, hook and condition.',
   'Confira o remoto, as credenciais do Git e se há merge em andamento; a causa acima vem do próprio git.': 'Check the remote, your Git credentials and whether a merge is in progress; the cause above comes from git itself.',

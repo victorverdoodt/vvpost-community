@@ -352,6 +352,19 @@ function flowRules(flow: Flow): ValidationIssue[] {
       if (node && !flow.extends && !names.has(node)) issues.push({ path: `/cases/${i}/assertions/${j}/target`, message: `nó "${node}" não existe no fluxo` })
     })
   })
+  // dependsOn: o que dá para conferir sem o workspace (o próprio fluxo e os casos dele); o resto, a execução.
+  flow.dependsOn?.forEach((ref, i) => {
+    if (ref === flow.id || ref.startsWith('#')) {
+      issues.push({ path: `/dependsOn/${i}`, message: `"${ref}": o dependsOn do fluxo aponta para outro fluxo; a ordem entre casos deste fluxo vai no dependsOn do caso` })
+    }
+  })
+  flow.cases?.forEach((c, i) => {
+    c.dependsOn?.forEach((ref, j) => {
+      const own = ref.startsWith('#') ? ref.slice(1) : ref.startsWith(`${flow.id}#`) ? ref.slice(flow.id.length + 1) : undefined
+      if (ref === flow.id || own === c.id) issues.push({ path: `/cases/${i}/dependsOn/${j}`, message: `"${ref}": um caso não pode depender de si mesmo` })
+      else if (own !== undefined && !caseIds.has(own)) issues.push({ path: `/cases/${i}/dependsOn/${j}`, message: `caso "${own}" não existe no fluxo` })
+    })
+  })
   const scenarioIds = new Map<string, number>()
   flow.scenarios?.forEach((scenario, i) => {
     const first = scenarioIds.get(scenario.id)

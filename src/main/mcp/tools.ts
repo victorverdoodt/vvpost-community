@@ -1,4 +1,4 @@
-import { REQUIRED_SECRET, type Assertion, type Endpoint, type Scenario } from '@vvpost/schemas'
+import { REQUIRED_SECRET, type Assertion, type Endpoint, type Flow, type Scenario } from '@vvpost/schemas'
 import type { HintMatch, HttpHeader, HttpResponseData, HttpResult, ScenarioResult } from '@shared/ipc'
 import type { AuthEngine } from '@vvpost/core/connectors/auth'
 import { ConfigError } from '@vvpost/core/connectors/errors'
@@ -25,6 +25,7 @@ import { flowReviewKey, markUnreviewedFlows, readReviewMarks } from '../project/
 import { inheritConnector, isBaseFlow, runFlow } from '@vvpost/core/flows/run'
 import { projectLayout } from '@vvpost/core/projects'
 import { loadFlows, plainFlows } from '@vvpost/core/flows/workspace'
+import { planFlowRows, rowsOfFlow, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { REDACTED, isSensitiveName, type SecretSanitizer } from '@vvpost/core/sanitizer'
 import { loadPrivacyDetect, type PiiMasker } from '@vvpost/core/pii'
 import type { WebhookInbox } from '../webhooks/inbox'
@@ -900,7 +901,7 @@ const executeFlow: McpTool = {
   name: 'execute_flow',
   title: 'Executar um fluxo pelo motor do VVPost',
   description:
-    'Roda um fluxo do workspace pelo Context Engine (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída cortada, logs do Python). Com cases, roda cada caso (ou caseId). plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
+    'Roda um fluxo do workspace pelo Context Engine (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída cortada, logs do Python). Com cases, roda cada caso (ou caseId); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['flowId'],
@@ -917,7 +918,8 @@ const executeFlow: McpTool = {
     const ws = await load(ctx)
     const flowId = String(args['flowId'])
     const caseArg = typeof args['caseId'] === 'string' ? args['caseId'] : undefined
-    const { flows } = await loadFlows(ctx.workspaceDir)
+    const catalog = await loadFlows(ctx.workspaceDir)
+    const { flows } = catalog
     const found = flows.find((f) => f.flow.id === flowId)
     if (!found) throw new ToolError(`fluxo "${flowId}" não existe (${flows.map((f) => f.flow.id).join(', ') || 'nenhum fluxo no workspace'})`)
     // Um fluxo com extends usa o conector-pai nos nós sem conector, também para a revisão abaixo.
@@ -928,43 +930,24 @@ const executeFlow: McpTool = {
     if (caseArg !== undefined && !cases.some((c) => c.id === caseArg)) {
       throw new ToolError(`o caso "${caseArg}" não existe no fluxo (${cases.map((c) => c.id).join(', ') || 'o fluxo não tem casos'})`)
     }
-    const caseIds: (string | undefined)[] = caseArg !== undefined ? [caseArg] : cases.length ? cases.map((c) => c.id) : [undefined]
-
-    const requests = flow.nodes.flatMap((n) => {
-      if (n.type !== 'request') return []
-      let method = n.request.method
-      let path = n.request.url
-      if (n.request.endpoint && n.request.connector) {
-        try {
-          const endpoint = resolveConnector(n.request.connector, ws.connectors).endpoints.find((e) => e.id === n.request.endpoint)
-          method ??= endpoint?.method
-          path ??= endpoint?.path
-        } catch {
-          // Conector inválido: o motor devolve o erro no nó.
-        }
-      }
-      const poll = n.request.poll
-      // Com polling, o nó pode mandar várias requisições: o máximo que cabe no tempo, para o plano.
-      const attempts = poll ? (poll.maxAttempts ?? Math.floor((poll.timeoutMs ?? 30_000) / (poll.intervalMs ?? 1000)) + 1) : 1
-      return [
-        {
-          node: n.name,
-          ...(n.request.connector && { connector: n.request.connector }),
-          ...(n.request.endpoint && { endpoint: n.request.endpoint }),
-          method,
-          path,
-          ...(poll && { poll: { until: poll.until, maxAttempts: attempts } }),
-          attempts
-        }
-      ]
-    })
-    const plan = args['plan'] === true || !!ctx.readOnly
-    if (plan) {
+    // Os fluxos do dependsOn rodam antes, no mesmo ambiente, pelo mesmo plano do vvpost run e da tela de Testes.
+    const chosen = caseArg !== undefined ? [{ flow, case: cases.find((c) => c.id === caseArg)! }] : rowsOfFlow(flow)
+    const plan = planFlowRows(chosen, plainFlows(catalog, ws.flowSources).map((f) => inheritConnector(f.flow)))
+    if (plan.errors.length) throw new ToolError(plan.errors[0]!.error)
+    const involved = [...new Map(plan.rows.map((r) => [r.flow.id, r.flow])).values()]
+    const rowsOf = (id: string) => plan.rows.filter((r) => r.flow.id === id).length
+    const requestsOf = new Map(involved.map((f) => [f.id, flowRequests(f, ws)]))
+    const requests = requestsOf.get(flowId) ?? []
+    const before = [...plan.added]
+    const planOnly = args['plan'] === true || !!ctx.readOnly
+    if (planOnly) {
       return {
         mode: 'plan',
         flowId,
         file: found.file,
         ...(ctx.readOnly && { note: 'servidor MCP em modo somente leitura: nada é enviado' }),
+        ...(flow.dependsOn?.length && { dependsOn: flow.dependsOn }),
+        ...(before.length && { runsFirst: before }),
         nodes: flow.nodes.map((n) => ({
           id: n.id,
           name: n.name,
@@ -980,6 +963,7 @@ const executeFlow: McpTool = {
             id: c.id,
             name: c.name,
             ...(c.vars && { vars: Object.keys(c.vars) }),
+            ...(c.dependsOn && { dependsOn: c.dependsOn }),
             ...(c.expectError && { expectError: c.expectError }),
             ...(c.assertions && { assertions: c.assertions })
           }))
@@ -994,31 +978,39 @@ const executeFlow: McpTool = {
     }
     refuseProtected(ws, [environmentId], ctx)
     const methods = ctx.guard?.policy.allowMethods
-    const blocked = methods && requests.find((r) => r.method && !methods.has(r.method))
-    if (blocked) {
-      throw new ToolError(
-        `o nó ${blocked.node} faz ${blocked.method}, bloqueado pela configuração do servidor MCP (métodos permitidos: ${[...methods!].join(', ')}); use plan: true`
-      )
+    for (const f of involved) {
+      const blocked = methods && requestsOf.get(f.id)!.find((r) => r.method && !methods.has(r.method))
+      if (blocked) {
+        throw new ToolError(
+          `o nó ${blocked.node}${f.id === flowId ? '' : ` do fluxo ${f.id} (dependsOn)`} faz ${blocked.method}, bloqueado pela configuração do servidor MCP (métodos permitidos: ${[...methods!].join(', ')}); use plan: true`
+        )
+      }
     }
     // O polling conta como uma requisição aqui: quantas tentativas ele faz depende da API. As
     // tentativas de verdade contam no orçamento durante a execução (withBudget), e a taxa por
     // minuto as espaça; passar do orçamento falha o nó com POLICY_DENIED.
     const budget = ctx.maxRequests ?? MCP_MAX_REQUESTS
-    if (requests.length * caseIds.length > budget) {
-      const what = caseIds.length > 1 ? `${requests.length} nós de requisição × ${caseIds.length} casos` : `${requests.length} nós de requisição`
-      throw new ToolError(`o fluxo tem ${what}; o limite por chamada é ${budget} requisições (--max-requests no servidor MCP)${caseIds.length > 1 ? '; rode um caso por vez com caseId' : ''}`)
+    const total = involved.reduce((n, f) => n + requestsOf.get(f.id)!.length * rowsOf(f.id), 0)
+    if (total > budget) {
+      const runs = rowsOf(flowId)
+      const what = before.length
+        ? `${total} requisições somando os fluxos do dependsOn (${before.join(', ')})`
+        : runs > 1 ? `${requests.length} nós de requisição × ${runs} casos` : `${requests.length} nós de requisição`
+      throw new ToolError(`o fluxo tem ${what}; o limite por chamada é ${budget} requisições (--max-requests no servidor MCP)${runs > 1 ? '; rode um caso por vez com caseId' : ''}`)
     }
     // Fluxos com código de antes da revisão (ou vindos do Git) também passam pela revisão do usuário.
     await markUnreviewedFlows(ctx.workspaceDir)
     const marks = await readReviewMarks(ctx.workspaceDir)
-    if (marks[flowReviewKey(flowId)]) {
-      throw new ToolError(
-        `"${flowId}" tem nós de código escritos ou mudados pela IA e ainda não foi revisado` +
-          (ctx.centralReview ? `: ${CENTRAL_REVIEW}` : ' pelo usuário: até ele salvar o fluxo no Flow Studio do app, só plan: true é aceito')
-      )
+    for (const f of involved) {
+      if (marks[flowReviewKey(f.id)]) {
+        throw new ToolError(
+          `"${f.id}"${f.id === flowId ? '' : ' (do dependsOn)'} tem nós de código escritos ou mudados pela IA e ainda não foi revisado` +
+            (ctx.centralReview ? `: ${CENTRAL_REVIEW}` : ' pelo usuário: até ele salvar o fluxo no Flow Studio do app, só plan: true é aceito')
+        )
+      }
     }
     // Rodar uma base é rodar o login dela: a revisão da auth vale para a própria base.
-    const connectors = [...requests.map((r) => r.connector), ...(isBaseFlow(flow) ? [flow.id] : [])]
+    const connectors = involved.flatMap((f) => [...requestsOf.get(f.id)!.map((r) => r.connector), ...(isBaseFlow(f) ? [f.id] : [])])
     const pending = [...new Set(connectors.filter((id): id is string => !!id && !!marks[id]))]
     if (pending.length) {
       throw new ToolError(
@@ -1027,11 +1019,11 @@ const executeFlow: McpTool = {
       )
     }
 
-    const webhooks = flow.nodes.some((n) => n.type === 'webhook') ? ctx.webhooks?.() : undefined
-    // Um orçamento para a chamada inteira: os casos somam.
+    const webhooks = involved.some((f) => f.nodes.some((n) => n.type === 'webhook')) ? ctx.webhooks?.() : undefined
+    // Um orçamento para a chamada inteira: os casos e as dependências somam.
     const guard = ctx.guard && withBudget(ctx.guard, budget)
-    const runOne = (caseId: string | undefined) => runFlow(
-      { runId: `mcp:${crypto.randomUUID()}`, flow, ...(environmentId && { environmentId }), ...(caseId !== undefined && { caseId }) },
+    const runOne = (target: Flow, caseId: string | undefined) => runFlow(
+      { runId: `mcp:${crypto.randomUUID()}`, flow: target, ...(environmentId && { environmentId }), ...(caseId !== undefined && { caseId }) },
       {
         workspace: ws,
         auth: ctx.auth,
@@ -1057,6 +1049,7 @@ const executeFlow: McpTool = {
       outcome: report.outcome,
       durationMs: report.durationMs,
       ...(report.error !== undefined && { error: ctx.pii.text(report.error) }),
+      ...(report.skipped && { skipped: { ...report.skipped, message: ctx.pii.text(report.skipped.message) } }),
       ...(report.case && {
         case: { id: report.case.id, name: report.case.name, ...(report.case.expectedError && { expectedError: report.case.expectedError }), failures: report.case.failures.map((f) => ctx.pii.text(f)) }
       }),
@@ -1078,21 +1071,75 @@ const executeFlow: McpTool = {
           ...(r.hints && { hints: aiHints(r.hints, seenHints, ctx) })
         }))
     })
-    const reports = []
-    for (const caseId of caseIds) {
-      if (ctx.signal?.aborted) break
-      reports.push(await runOne(caseId))
-    }
-    if (caseArg !== undefined || !cases.length) return { mode: 'flow', flowId, environmentId, ...shape(reports[0]!) }
+    // Um de cada vez, na ordem do plano: as dependências primeiro.
+    const runs = await runFlowPlan({
+      plan,
+      environmentIds: [environmentId],
+      concurrency: 1,
+      stopped: () => !!ctx.signal?.aborted,
+      run: async ({ row }) => (ctx.signal?.aborted ? undefined : runOne(row.flow, row.case?.id))
+    })
+    const reports = runs.filter((r) => !plan.added.has(r.job.rowId)).map((r) => r.report)
+    // As dependências vêm resumidas: o resultado e, se falhou, onde. Para ver os nós, rode o fluxo delas.
+    const dependencies = runs
+      .filter((r) => plan.added.has(r.job.rowId))
+      .map(({ job, report }) => {
+        const node = report.results.find((n) => n.status === 'error' && n.name !== report.case?.expectedError)
+        return {
+          flowId: job.row.flow.id,
+          ...(job.row.case && { caseId: job.row.case.id }),
+          outcome: report.outcome,
+          ...(report.error !== undefined && { error: ctx.pii.text(report.error) }),
+          ...(report.skipped && { skipped: ctx.pii.text(report.skipped.message) }),
+          ...(node?.error && { failedNode: { name: node.name, code: node.error.code, message: ctx.pii.text(node.error.message) } }),
+          ...(report.case?.failures.length && { failures: report.case.failures.map((f) => ctx.pii.text(f)) })
+        }
+      })
+    const deps = dependencies.length ? { dependencies } : {}
+    if (!reports.length) return { mode: 'flow', flowId, environmentId, outcome: 'canceled', ...deps, nodes: [] }
+    if (caseArg !== undefined || !cases.length) return { mode: 'flow', flowId, environmentId, ...deps, ...shape(reports[0]!) }
     return {
       mode: 'flow',
       flowId,
       environmentId,
+      ...deps,
       outcome: reports.every((r) => r.outcome === 'success') ? 'success' : 'failed',
       totals: { passed: reports.filter((r) => r.outcome === 'success').length, failed: reports.filter((r) => r.outcome !== 'success').length },
       cases: reports.map(shape)
     }
   }
+}
+
+/** Os nós de requisição do fluxo, com o método e o caminho do endpoint, para o plano e as checagens. */
+function flowRequests(flow: Flow, ws: LoadedWorkspace) {
+  return flow.nodes.flatMap((n) => {
+    if (n.type !== 'request') return []
+    let method = n.request.method
+    let path = n.request.url
+    if (n.request.endpoint && n.request.connector) {
+      try {
+        const endpoint = resolveConnector(n.request.connector, ws.connectors).endpoints.find((e) => e.id === n.request.endpoint)
+        method ??= endpoint?.method
+        path ??= endpoint?.path
+      } catch {
+        // Conector inválido: o motor devolve o erro no nó.
+      }
+    }
+    const poll = n.request.poll
+    // Com polling, o nó pode mandar várias requisições: o máximo que cabe no tempo, para o plano.
+    const attempts = poll ? (poll.maxAttempts ?? Math.floor((poll.timeoutMs ?? 30_000) / (poll.intervalMs ?? 1000)) + 1) : 1
+    return [
+      {
+        node: n.name,
+        ...(n.request.connector && { connector: n.request.connector }),
+        ...(n.request.endpoint && { endpoint: n.request.endpoint }),
+        method,
+        path,
+        ...(poll && { poll: { until: poll.until, maxAttempts: attempts } }),
+        attempts
+      }
+    ]
+  })
 }
 
 const listProjects: McpTool = {

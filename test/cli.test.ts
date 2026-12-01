@@ -337,6 +337,65 @@ describe('vvpost run', () => {
     expect(junit).toMatch(/name="caso Pago"[^>]*>\s*<failure/)
   })
 
+  it('dependsOn entre fluxos: a dependência roda antes (mesmo fora do --flow), e quem depende de uma que falhou é pulado', async () => {
+    put('flows/casos.flow.vvpost.json', {
+      id: 'flow.casos',
+      name: 'Casos',
+      nodes: [{ id: 'charge', name: 'Charge', type: 'request', request: { connector: 'billing', endpoint: 'charge' } }],
+      edges: [],
+      cases: [
+        { id: 'pendente', name: 'Pendente', vars: { status: 'PENDING' }, assertions: [{ target: '$nodes.Charge.data.status', operator: 'equals', expected: '{{status}}' }] },
+        { id: 'pago', name: 'Pago', vars: { status: 'PAID' }, assertions: [{ target: '$nodes.Charge.data.status', operator: 'equals', expected: '{{status}}' }] }
+      ]
+    })
+    const depois = (id: string, dependsOn: string[]) => ({
+      id,
+      name: id,
+      dependsOn,
+      nodes: [{ id: 'echo', name: 'Echo', type: 'request', request: { connector: 'billing', endpoint: 'echo' } }]
+    })
+    put('flows/depois-ok.flow.vvpost.json', depois('flow.depois_ok', ['flow.casos#pendente', 'flow.charge']))
+    put('flows/depois-falha.flow.vvpost.json', depois('flow.depois_falha', ['flow.casos']))
+
+    const r = await cli(['run', '--env', 'dev', '--flow', 'flow.depois_ok', '--flow', 'flow.depois_falha', '--concurrency', '4', '--junit', 'out/dep.xml', '--json', '-'])
+    expect(r.code).toBe(1)
+    const report = JSON.parse(r.stdout)
+    const rows = report.flows.map((f: { report: { flowId: string; case?: { id: string }; outcome: string; skipped?: unknown } }) => [
+      f.report.flowId + (f.report.case ? `#${f.report.case.id}` : ''),
+      f.report.skipped ? 'skipped' : f.report.outcome
+    ])
+    // Na ordem de dependência: as dependências (que nem foram pedidas) antes de quem depende delas.
+    expect(rows).toEqual([
+      ['flow.casos#pendente', 'success'],
+      ['flow.charge', 'success'],
+      ['flow.depois_ok', 'success'],
+      ['flow.casos#pago', 'failed'],
+      ['flow.depois_falha', 'skipped']
+    ])
+    expect(report.flows[4].report.skipped).toMatchObject({ code: 'DEPENDENCY_FAILED', dependency: 'flow.casos#pago' })
+    expect(report.flows[4].report.results).toEqual([])
+    expect(report.flows).toMatchObject({ length: 5 })
+    expect(report.outcome).toBe('failed')
+    expect(readFileSync(join(root, 'out/dep.xml'), 'utf8')).toMatch(/name="dependsOn"[^>]*>\s*<skipped message="DEPENDENCY_FAILED: depende de flow.casos#pago/)
+
+    const text = await cli(['run', '--env', 'dev', '--flow', 'flow.depois_falha'])
+    expect(text.stdout).toMatch(/Fluxo · flow\.depois_falha \[dev\] -/)
+    expect(text.stdout).toContain('DEPENDENCY_FAILED: depende de flow.casos#pago, que não passou; não rodou')
+    expect(text.stdout).toContain('1 pulado por dependência')
+  })
+
+  it('dependsOn em ciclo ou para um fluxo que não existe é erro de configuração daquele fluxo; os outros rodam', async () => {
+    put('flows/a.flow.vvpost.json', { id: 'flow.a', name: 'A', dependsOn: ['flow.b'], nodes: [] })
+    put('flows/b.flow.vvpost.json', { id: 'flow.b', name: 'B', dependsOn: ['flow.a'], nodes: [] })
+    put('flows/c.flow.vvpost.json', { id: 'flow.c', name: 'C', dependsOn: ['flow.sumiu'], nodes: [] })
+    const r = await cli(['run', '--env', 'dev', '--flow', 'flow.a', '--flow', 'flow.c', '--flow', 'flow.charge', '--json', '-'])
+    expect(r.code).toBe(2)
+    const flows = JSON.parse(r.stdout).flows as { report: { flowId: string; error?: string; outcome: string } }[]
+    expect(flows.find((f) => f.report.flowId === 'flow.a')!.report.error).toBe('dependsOn em ciclo: flow.a → flow.b → flow.a')
+    expect(flows.find((f) => f.report.flowId === 'flow.c')!.report.error).toBe('flow.c depende de flow.sumiu, que não é um fluxo comum do workspace')
+    expect(flows.find((f) => f.report.flowId === 'flow.charge')!.report.outcome).toBe('success')
+  })
+
   it('dica viva: o erro que cai numa linha da tabela da doc mostra a dica no cenário e no nó do fluxo', async () => {
     put('docs/cobranca.md', '# Cobrança\n\n## Erros {#erros}\n\n| Código | Causa | O que fazer |\n|---|---|---|\n| `INVALID_AMOUNT` | Valor zerado ou negativo | Mande amount > 0 |\n| SALDO | Sem saldo | Ponha saldo no cotawebs |\n')
     const connector = JSON.parse(readFileSync(join(workspace, 'connectors/billing.connector.vvpost.json'), 'utf8'))

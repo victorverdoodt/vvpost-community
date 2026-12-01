@@ -4,6 +4,7 @@ import { Badge, Button, ErrorNotice, Field, InspectorSection, OutcomeCell, cx, f
 import { describeAssertion } from './ScenarioDetail'
 import { failingNode, flowChecks, flowOutcome, rowName, type TestFlow } from './flows'
 import { HintList } from './Hints'
+import { rowDependsOn } from '@vvpost/core/flows/dependencies'
 import { t } from '../../i18n'
 
 /** Marca de fluxo na lista e na matriz, no lugar do método de um endpoint: vários nós, roda inteiro. */
@@ -43,12 +44,13 @@ export function flowCellText(report: FlowRunReport): string {
   if (outcome === 'passed') return formatMs(report.durationMs)
   const node = failingNode(report)
   if (outcome === 'failed') return node?.name ?? (report.case?.failures.length ? t('asserção') : t('falhou'))
-  return FAILURE_SHORT[report.error ? 'config' : failureKind(node?.error?.code)]
+  return FAILURE_SHORT[report.error ? 'config' : failureKind(report.skipped?.code ?? node?.error?.code)]
 }
 
 export function flowCellTitle(report: FlowRunReport): string {
   if (report.error) return t('Fluxo não rodou: {error}', { error: report.error })
   if (report.outcome === 'canceled') return t('Cancelado')
+  if (report.skipped) return `${report.skipped.code}: ${report.skipped.message}`
   const node = failingNode(report)
   if (!node && report.case?.failures.length) return t('Caso {name}: {x2}', { name: report.case.name, x2: report.case.failures.join('; ') })
   const hint = finalHint(report)?.hints[0]
@@ -75,6 +77,7 @@ export function FlowDetail(props: {
   const { flow, file, case: flowCase } = props.flow
   const picked = props.picked
   const pickedEnv = picked && props.environments.find((e) => e.id === picked.environmentId)
+  const after = rowDependsOn({ flow, ...(flowCase && { case: flowCase }) })
   return (
     <section aria-label={t('Fluxo selecionado')}>
       <InspectorSection title={rowName(props.flow)}>
@@ -96,6 +99,13 @@ export function FlowDetail(props: {
         <Field label={t('Nós')}>
           <span>{flow.nodes.length}</span>
         </Field>
+        {after.length > 0 && (
+          <Field label={t('Roda depois de')}>
+            <span className="truncate font-mono" title={after.join(', ')}>
+              {after.join(', ')}
+            </span>
+          </Field>
+        )}
       </InspectorSection>
       {flowCase && Object.keys(flowCase.vars ?? {}).length > 0 && (
         <InspectorSection title={t('Variáveis do caso')} count={Object.keys(flowCase.vars ?? {}).length}>
@@ -182,6 +192,8 @@ function FlowRun(props: { report: FlowRunReport; environment: string; environmen
       </div>
       {report.error ? (
         <ErrorNotice compact title={t('O fluxo não rodou')} code="CONFIG_ERROR" message={report.error} environmentId={props.environmentId} />
+      ) : report.skipped ? (
+        <ErrorNotice compact title={t('O fluxo não rodou')} code={report.skipped.code} message={report.skipped.message} environmentId={props.environmentId} />
       ) : !node && report.case?.failures.length ? (
         <ErrorNotice
           compact
