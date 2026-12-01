@@ -203,7 +203,7 @@ The **First steps** button on the status bar lists the tasks to get started
 (create, open or import a project, fill in pending secrets, the first request, scenarios, a flow and
 Git) and checks off the ones that are done. It doesn't open on its own, can be hidden, and comes back
 from the palette ("Show first steps", Show first steps). To explore the app with a
-ready-made project, use the [demo project](../examples/demo-workspace/README.md).
+ready-made project, use the [demo project](../examples/demo-workspace-en/README.md).
 
 ### New project from a template
 

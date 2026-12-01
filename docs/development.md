@@ -47,7 +47,8 @@ packages/
   plugin-sdk/   plugin API types (@vvpost/plugin-sdk)
 plugins/        official plugins: vvpost-plugin-javascript, -graphql, -grpc and -kafka
 examples/
-  demo-workspace/ demo project (with scripts/demo-server.mjs)
+  demo-workspace/ demo project in Portuguese (with scripts/demo-server.mjs)
+  demo-workspace-en/ the same demo project in English
 bench/
   agentes/      agent benchmark with and without VVPost (docs/benchmark-agentes.md), with the raw data
 scripts/

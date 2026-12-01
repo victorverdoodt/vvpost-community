@@ -246,7 +246,7 @@ those in a Quick Request tab: they run after the connector's and the endpoint's 
 `"scripts": false`). On the canvas, the node inspector edits them under **Node scripts**. A flow ending in a request node also opens in the Simple view, in Quick Request
 ([quick-request.md](quick-request.md#request-and-flow-the-same-document)).
 
-![The same Cobrança PIX flow in the Canvas view](assets/screenshots/en/requisicao-canvas.png)
+![The same PIX charge flow in the Canvas view](assets/screenshots/en/requisicao-canvas.png)
 
 ### Polling: repeat until a condition holds
 

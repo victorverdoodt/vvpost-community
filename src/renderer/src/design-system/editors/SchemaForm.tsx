@@ -317,7 +317,7 @@ function placeholder(s: Schema): string | undefined {
   if ('default' in s) return t('padrão: {x1}', { x1: JSON.stringify(s['default']) })
   if (Array.isArray(s['examples']) && s['examples'].length) return t('ex.: {x1}', { x1: typeof s['examples'][0] === 'string' ? s['examples'][0] : JSON.stringify(s['examples'][0]) })
   if (typeof s['format'] === 'string')
-    return { 'date-time': '2026-01-31T12:00:00Z', date: 'AAAA-MM-DD', uuid: '00000000-0000-0000-0000-000000000000', email: 'nome@exemplo.com', uri: 'https://' }[s['format']]
+    return { 'date-time': '2026-01-31T12:00:00Z', date: t('AAAA-MM-DD'), uuid: '00000000-0000-0000-0000-000000000000', email: t('nome@exemplo.com'), uri: 'https://' }[s['format']]
   if (typeof s['pattern'] === 'string') return s['pattern']
   return undefined
 }

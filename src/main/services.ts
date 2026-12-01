@@ -1663,7 +1663,7 @@ async function printableDocs(title: string, html: string, cover: boolean, config
   if (Buffer.byteLength(html) > pdf.MAX_PDF_HTML_BYTES) throw new Error(t('documento grande demais para o PDF'))
   const dir = await currentWorkspaceDir()
   if (!dir) throw new Error(t('Nenhum workspace aberto.'))
-  const [{ createSecretSanitizer }, { printLayout }, ws, template] = await Promise.all([
+  const [{ createSecretSanitizer }, { printDate, printLayout }, ws, template] = await Promise.all([
     import('@vvpost/core/sanitizer'),
     import('@vvpost/core/docs/theme'),
     loadCatalog({ fresh: true }),
@@ -1673,7 +1673,7 @@ async function printableDocs(title: string, html: string, cover: boolean, config
   sanitizer.addWorkspace(ws)
   const layout = printLayout(
     template.config,
-    { title, project: basename(dir), date: new Date().toLocaleDateString('pt-BR'), ...(template.logo && { logo: template.logo }) },
+    { title, project: basename(dir), date: printDate(template.config.language), lang: template.config.language, ...(template.logo && { logo: template.logo }) },
     { cover: cover && template.config.cover !== false, ...(template.config.theme?.tokens && template.brand && { brand: template.brand }) }
   )
   const page = pdf.printDocument(title, html, layout)
@@ -2284,7 +2284,11 @@ export async function runFlow(input: FlowRunInput, onEvent: (event: FlowRunEvent
     })
     const recorded = tt.recorder.take(input.runId)
     if (ws instanceof Error) return report
-    const title = input.flow?.name ? `Fluxo ${input.flow.name}${report.case ? ` · caso ${report.case.name}` : ''}` : undefined
+    const title = input.flow?.name
+      ? report.case
+        ? t('Fluxo {name} · caso {case}', { name: input.flow.name, case: report.case.name })
+        : t('Fluxo {name}', { name: input.flow.name })
+      : undefined
     await saveRun((await getRecord()).flowRun(report, recorded, input.environmentId ?? '', title), tt.sanitizer)
     recordActivity({ at: new Date().toISOString(), kind: 'flowRun', flowId: report.flowId, outcome: report.outcome, durationMs: report.durationMs })
     return report
@@ -2882,7 +2886,7 @@ async function startAppWebhooks(dir: string, port?: number) {
       const label = `(webhook #${job.event.id})`
       const historyRunId =
         run.report.kind === 'flow'
-          ? await saveRun(record.flowRun(run.report.report, recorded, job.environmentId, `Fluxo ${run.report.name} ${label}`), tt.sanitizer)
+          ? await saveRun(record.flowRun(run.report.report, recorded, job.environmentId, t('Fluxo {name} {label}', { name: run.report.name, label })), tt.sanitizer)
           : await saveRun(record.scenarioRun(run.report.report, recorded, t('Cenários de {name} {label}', { name: run.report.name, label })), tt.sanitizer)
       if (run.report.kind === 'flow') {
         const r = run.report.report

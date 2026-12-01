@@ -17,7 +17,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
 import { demoServer } from './demo-server.mjs'
-import { setExplorer, uiText } from './e2e-helpers.mjs'
+import { demoWorkspace, setExplorer, uiText } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
@@ -26,6 +26,7 @@ const locale = process.env.VVPOST_LOCALE === 'en' ? 'en' : 'pt-BR'
 const L = await uiText(locale)
 /** Um texto ou padrão por idioma, para o que tem nome no meio ou é digitado na cena. */
 const R = (pt, en) => (locale === 'en' ? en : pt)
+const D = demoWorkspace(locale)
 const out = process.env.VVPOST_GIFS_DIR ?? join(root, 'docs/assets/gifs', locale === 'en' ? 'en' : '')
 const gifWidth = Number(process.env.VVPOST_GIFS_WIDTH ?? 960)
 const format = process.env.VVPOST_GIFS_FORMAT ?? 'gif'
@@ -38,7 +39,7 @@ await new Promise((r) => server.once('error', () => server.listen(0, '127.0.0.1'
 const origin = `http://127.0.0.1:${server.address().port}`
 
 const workspace = join(mkdtempSync(join(tmpdir(), 'vvpost-gifs-')), 'acme-payments')
-cpSync(join(root, 'examples/demo-workspace'), workspace, { recursive: true })
+cpSync(D.dir, workspace, { recursive: true })
 for (const env of ['dev', 'staging']) {
   const file = join(workspace, `environments/${env}.env.json`)
   writeFileSync(file, readFileSync(file, 'utf8').replace('http://127.0.0.1:4010', origin))
@@ -175,7 +176,7 @@ try {
   await record(
     'mcp-agente',
     async () => {
-      await openFile('guia-de-integracao.md')
+      await openFile(D.guide)
       await panel.getByText(L('Lado a lado')).click()
       await panel.getByRole('heading', { name: /POST \/charges/ }).first().waitFor()
       await noExplorer()
@@ -189,8 +190,8 @@ try {
       await step(() => agent.call('find_references', { terms: ['get_charge'] }))
       await step(() =>
         agent.call('write_docs_page', {
-          file: 'docs/guia-de-integracao.md',
-          edits: [{ find: '## Erros comuns', replace: '## Consultar uma cobrança\n\n{{> endpoint connector.payments.v1/get_charge}}\n\n## Erros comuns' }]
+          file: `docs/${D.guide}`,
+          edits: [{ find: D.errorsHeading, replace: `${D.getChargeHeading}\n\n{{> endpoint connector.payments.v1/get_charge}}\n\n${D.errorsHeading}` }]
         })
       )
       // A aba aberta relê o arquivo que o agente gravou.
@@ -204,7 +205,7 @@ try {
   await record(
     'previa-raw',
     async () => {
-      await openFile('projeto.md')
+      await openFile(D.project)
       await panel.getByText(L('Prévia viva')).click()
       await noExplorer()
     },
@@ -259,8 +260,8 @@ try {
     'requisicao-canvas',
     async () => {
       await explorer()
-      await tree.getByRole('button', { name: 'Cobrança PIX' }).click()
-      await panel.getByText(R(/Antes: Cliente/, /Before: Cliente/)).first().waitFor()
+      await tree.getByRole('button', { name: D.pixFlow }).click()
+      await panel.getByText(R(`Antes: ${D.pixCustomer}`, `Before: ${D.pixCustomer}`)).first().waitFor()
       await noExplorer()
     },
     async () => {
@@ -268,9 +269,9 @@ try {
       await panel.locator('text=201 Created >> visible=true').first().waitFor()
       await wait(1800)
       await panel.getByRole('radiogroup', { name: L('Visão do documento') }).getByRole('radio', { name: 'Canvas' }).click()
-      await panel.getByTestId('flow-node-Cobranca').waitFor()
+      await panel.getByTestId(`flow-node-${D.pixCharge}`).waitFor()
       await wait(1500)
-      await panel.getByTestId('flow-node-Cobranca').click()
+      await panel.getByTestId(`flow-node-${D.pixCharge}`).click()
     }
   )
 } finally {

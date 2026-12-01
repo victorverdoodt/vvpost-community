@@ -922,7 +922,11 @@ const messages: Catalog = {
   'Não importar {endpointId}': 'Don\'t import {endpointId}',
   '{endpointId} vira cenário de {endpointId2}': '{endpointId} becomes a scenario of {endpointId2}',
   'Não importar o ambiente {id}': 'Don\'t import environment {id}',
-  'Não importar o fluxo {name}': 'Don\'t import flow {name}'
+  'Não importar o fluxo {name}': 'Don\'t import flow {name}',
+  '/eventos': '/events',
+  '/recurso': '/resource',
+  'AAAA-MM-DD': 'YYYY-MM-DD',
+  'nome@exemplo.com': 'name@example.com'
 }
 
 export default messages

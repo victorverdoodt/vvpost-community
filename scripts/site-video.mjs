@@ -6,7 +6,8 @@
 // único acréscimo é um cursor desenhado sobre a janela, para quem assiste saber onde foi o clique.
 // Uso: npm run build && node scripts/site-video.mjs   (Linux sem display: xvfb-run -a)
 // Precisa do ffmpeg no PATH. Grava site/img/tour.mp4 (H.264), site/img/tour.webm (VP9) e o
-// pôster site/img/tour.webp. VVPOST_VIDEO_DIR troca a pasta de saída e VVPOST_VIDEO_DEBUG=1 grava
+// pôster site/img/tour.webp, com a interface e o projeto de demonstração em inglês; VVPOST_LOCALE=pt-BR
+// filma em português, para site/pt-BR/img. VVPOST_VIDEO_DIR troca a pasta de saída e VVPOST_VIDEO_DEBUG=1 grava
 // uma captura em cada passo. Só dados fictícios; nenhum segredo aparece.
 import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -17,10 +18,15 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { _electron } from 'playwright-core'
 import { demoServer } from './demo-server.mjs'
+import { demoWorkspace, uiText } from './e2e-helpers.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const electronBin = createRequire(import.meta.url)('electron')
-const out = process.env.VVPOST_VIDEO_DIR ?? join(root, 'site/img')
+const locale = process.env.VVPOST_LOCALE === 'pt-BR' ? 'pt-BR' : 'en'
+const L = await uiText(locale)
+const R = (pt, en) => (locale === 'en' ? en : pt)
+const D = demoWorkspace(locale)
+const out = process.env.VVPOST_VIDEO_DIR ?? join(root, locale === 'en' ? 'site/img' : 'site/pt-BR/img')
 const debug = !!process.env.VVPOST_VIDEO_DEBUG
 const [width, height] = [1280, 800]
 mkdirSync(out, { recursive: true })
@@ -30,7 +36,7 @@ await new Promise((r) => server.once('error', () => server.listen(0, '127.0.0.1'
 const origin = `http://127.0.0.1:${server.address().port}`
 
 const workspace = join(mkdtempSync(join(tmpdir(), 'vvpost-video-')), 'acme-payments')
-cpSync(join(root, 'examples/demo-workspace'), workspace, { recursive: true })
+cpSync(D.dir, workspace, { recursive: true })
 for (const env of ['dev', 'staging']) {
   const file = join(workspace, `environments/${env}.env.json`)
   writeFileSync(file, readFileSync(file, 'utf8').replace('http://127.0.0.1:4010', origin))
@@ -84,7 +90,7 @@ const mcp = () => {
 const app = await _electron.launch({
   executablePath: electronBin,
   args: [...(rootUser ? ['--no-sandbox'] : []), `--user-data-dir=${userData}`, root],
-  env: { ...process.env, VVPOST_MCP_PORT: '0' },
+  env: { ...process.env, VVPOST_MCP_PORT: '0', VVPOST_LOCALE: locale },
   recordVideo: { dir: videos, size: { width, height } }
 })
 let agent
@@ -100,11 +106,11 @@ try {
   await app.evaluate(({ dialog }, dir) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
   }, workspace)
-  const nav = win.getByRole('navigation', { name: 'Módulos', exact: true })
+  const nav = win.getByRole('navigation', { name: L('Módulos'), exact: true })
   await nav.waitFor()
   const panel = win.locator('main > div:not([hidden])')
-  const bar = win.getByRole('tablist', { name: 'Abas do workspace' })
-  const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
+  const bar = win.getByRole('tablist', { name: L('Abas do workspace') })
+  const tree = win.getByRole('tree', { name: L('Arquivos do projeto') })
   const wait = (ms) => win.waitForTimeout(ms)
   let n = 0
   const snap = async (label) => {
@@ -151,7 +157,7 @@ try {
   }
   const expand = async (name) => {
     const item = tree.getByRole('treeitem').filter({ hasText: name })
-    const btn = item.getByRole('button', { name: 'Expandir' })
+    const btn = item.getByRole('button', { name: L('Expandir') })
     if (await btn.count()) await click(btn.first())
   }
 
@@ -163,16 +169,16 @@ try {
   // 1. Abrir o workspace: a pasta do projeto, com conectores, fluxos, ambientes e documentos.
   await wait(1200)
   await snap('vazio')
-  await click(win.getByRole('button', { name: 'Abrir workspace…' }).first())
+  await click(win.getByRole('button', { name: L('Abrir workspace…') }).first())
   await explorer()
   await wait(1800)
   await snap('workspace')
 
   // 2. Um endpoint documentado: a documentação montada do projeto, com o Testar de cada endpoint.
   await noExplorer()
-  await click(nav.getByRole('button', { name: 'Documentação', exact: true }))
-  await click(panel.getByRole('radio', { name: 'Visualizar' }))
-  const test = panel.getByRole('button', { name: 'Testar Criar cobrança no Quick Request' }).first()
+  await click(nav.getByRole('button', { name: L('Documentação'), exact: true }))
+  await click(panel.getByRole('radio', { name: L('Visualizar') }))
+  const test = panel.getByRole('button', { name: L('Testar {name} no Quick Request').replace('{name}', D.createCharge) }).first()
   await test.waitFor({ timeout: 30_000 })
   await test.evaluate((b) => b.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   await wait(3000)
@@ -181,36 +187,36 @@ try {
   // 3. Executar: o Testar abre a requisição com a auth herdada do conector, e ela sai.
   await click(test)
   await wait(1500)
-  const env = panel.locator('select[aria-label="Ambiente"]').first()
+  const env = panel.locator(`select[aria-label="${L('Ambiente')}"]`).first()
   await point(env)
   await env.selectOption('env.dev')
   await wait(1200)
   await snap('quick')
-  await click(panel.getByRole('button', { name: /^Enviar/ }).first())
+  await click(panel.getByRole('button', { name: R(/^Enviar/, /^Send/) }).first())
   await panel.locator('text=201 Created >> visible=true').first().waitFor()
   await wait(2800)
   await snap('enviado')
 
   // 4. Rodar os cenários: a matriz por ambiente, com a falha de propósito e a dica dela.
-  await click(nav.getByRole('button', { name: 'Cenários de teste', exact: true }))
-  await panel.locator('select[aria-label="Conector"]').selectOption('connector.payments.v1')
+  await click(nav.getByRole('button', { name: L('Cenários de teste'), exact: true }))
+  await panel.locator(`select[aria-label="${L('Conector')}"]`).selectOption('connector.payments.v1')
   await wait(1000)
-  await click(panel.getByRole('button', { name: /^Rodar \d+/ }).first())
+  await click(panel.getByRole('button', { name: R(/^Rodar \d+/, /^Run \d+/) }).first())
   await wait(2500)
-  await click(panel.getByRole('button', { name: 'Cartão recusado (falha de propósito) em Development' }))
+  await click(panel.getByRole('button', { name: R(`${D.failingScenario} em Development`, `${D.failingScenario} in Development`) }))
   await wait(3200)
   await snap('cenarios')
 
   // 5. O agente documenta pelo MCP: acha onde o endpoint aparece, escreve no guia aberto e
   // exporta o PDF. A caixa "Agente · MCP do VVPost" é a do app.
   await explorer()
-  await click(tree.getByRole('button', { name: 'guia-de-integracao.md', exact: true }))
-  await bar.getByRole('tab', { name: 'guia-de-integracao.md', exact: true }).waitFor()
-  await click(panel.getByText('Lado a lado').first())
+  await click(tree.getByRole('button', { name: D.guide, exact: true }))
+  await bar.getByRole('tab', { name: D.guide, exact: true }).waitFor()
+  await click(panel.getByText(L('Lado a lado')).first())
   await panel.getByRole('heading', { name: /POST \/charges/ }).first().waitFor()
   await noExplorer()
   await wait(1200)
-  const activity = win.getByRole('status', { name: 'Atividade do agente pelo MCP' })
+  const activity = win.getByRole('status', { name: L('Atividade do agente pelo MCP') })
   const step = async (fn) => {
     await fn()
     await activity.waitFor()
@@ -219,8 +225,8 @@ try {
   await step(() => agent.call('find_references', { terms: ['get_charge'] }))
   await step(() =>
     agent.call('write_docs_page', {
-      file: 'docs/guia-de-integracao.md',
-      edits: [{ find: '## Erros comuns', replace: '## Consultar uma cobrança\n\n{{> endpoint connector.payments.v1/get_charge}}\n\n## Erros comuns' }]
+      file: `docs/${D.guide}`,
+      edits: [{ find: D.errorsHeading, replace: `${D.getChargeHeading}\n\n{{> endpoint connector.payments.v1/get_charge}}\n\n${D.errorsHeading}` }]
     })
   )
   await panel.getByRole('heading', { name: /GET \/charges/ }).first().waitFor({ timeout: 15_000 })

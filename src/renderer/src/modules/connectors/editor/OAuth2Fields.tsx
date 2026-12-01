@@ -32,7 +32,7 @@ export function OAuth2Fields(props: { auth: OAuth2; onChange: (auth: OAuth2) => 
         ]}
         onChange={(v) => patch({ grantType: v })}
       />
-      {auth.grantType === 'authorization_code' && field('authUrl', 'Authorization URL', 'https://login.exemplo.com/authorize')}
+      {auth.grantType === 'authorization_code' && field('authUrl', 'Authorization URL', 'https://login.example.com/authorize')}
       {auth.grantType === 'authorization_code' && field('redirectUri', 'Redirect URI', 'http://127.0.0.1:<porta livre>/callback')}
       {auth.grantType === 'authorization_code' && (
         <SelectField

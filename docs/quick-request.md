@@ -285,7 +285,7 @@ A Quick Request request is a Flow Studio flow seen in a simplified form. The
 **Simple | Canvas** toggle, at the end of the context strip (and in the Flow Studio header), switches the view of the
 same document, in the same spot on the tab bar; unsaved changes come along.
 
-![The Cobrança PIX flow sent from the Simple view, with the Cliente step running first, then opened on the Canvas](assets/gifs/en/requisicao-canvas.gif)
+![The PIX charge flow sent from the Simple view, with the Customer step running first, then opened on the Canvas](assets/gifs/en/requisicao-canvas.gif)
 
 - **`Ctrl+S`** saves the tab as a `flows/*.flow.vvpost.json`. The first time it asks for a name; after that
   it rewrites the same file, and the tab shows the unsaved-change dot while it differs from

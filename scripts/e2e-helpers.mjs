@@ -77,3 +77,40 @@ export async function uiText(locale) {
     return en
   }
 }
+
+/**
+ * O projeto de demonstração no idioma das capturas: examples/demo-workspace (português) ou
+ * examples/demo-workspace-en (o mesmo projeto em inglês, com os mesmos ids). Devolve a pasta e os
+ * nomes de arquivo, endpoint, fluxo e cenário que os scripts de captura procuram na tela.
+ */
+export function demoWorkspace(locale) {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+  if (locale === 'en') {
+    return {
+      dir: join(root, 'examples/demo-workspace-en'),
+      guide: 'integration-guide.md',
+      project: 'project.md',
+      diagram: 'charge.mmd',
+      createCharge: 'Create charge',
+      pixFlow: 'PIX charge',
+      pixCustomer: 'Customer',
+      pixCharge: 'Charge',
+      failingScenario: 'Card declined (fails on purpose)',
+      errorsHeading: '## Common errors',
+      getChargeHeading: '## Get a charge'
+    }
+  }
+  return {
+    dir: join(root, 'examples/demo-workspace'),
+    guide: 'guia-de-integracao.md',
+    project: 'projeto.md',
+    diagram: 'cobranca.mmd',
+    createCharge: 'Criar cobrança',
+    pixFlow: 'Cobrança PIX',
+    pixCustomer: 'Cliente',
+    pixCharge: 'Cobranca',
+    failingScenario: 'Cartão recusado (falha de propósito)',
+    errorsHeading: '## Erros comuns',
+    getChargeHeading: '## Consultar uma cobrança'
+  }
+}

@@ -6,10 +6,28 @@
     <meta name="color-scheme" content="dark" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>VVPost: living documentation for backends, local-first and built for AI agents</title>
-    <meta name="description" content="VVPost: a living documentation workspace for backends. It generates the reference, diagrams and PDF from your specs, without AI: endpoints, contracts, architecture, service-to-service flows and decisions as files in your Git, written by hand, imported from OpenAPI or Postman, or kept up to date by any MCP-compatible AI that never sees the credentials, and checked in CI. Local-first and open source (Apache 2.0)." />
+    <meta name="description" content="VVPost generates your backend's reference, diagrams and PDF from your specs, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source." />
     <link rel="canonical" href="https://victorverdoodt.github.io/vvpost-community/" />
     <link rel="alternate" hreflang="en" href="https://victorverdoodt.github.io/vvpost-community/" />
     <link rel="alternate" hreflang="pt-BR" href="https://victorverdoodt.github.io/vvpost-community/pt-BR/" />
+    <link rel="alternate" hreflang="x-default" href="https://victorverdoodt.github.io/vvpost-community/" />
+    <meta name="theme-color" content="#0b0d12" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="VVPost" />
+    <meta property="og:url" content="https://victorverdoodt.github.io/vvpost-community/" />
+    <meta property="og:title" content="VVPost: living documentation for backends, local-first and built for AI agents" />
+    <meta property="og:description" content="VVPost generates your backend's reference, diagrams and PDF from your specs, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="pt_BR" />
+    <meta property="og:image" content="https://victorverdoodt.github.io/vvpost-community/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="VVPost workspace with the explorer, an endpoint's documentation and the diagram editor" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="VVPost: living documentation for backends, local-first and built for AI agents" />
+    <meta name="twitter:description" content="VVPost generates your backend's reference, diagrams and PDF from your specs, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source." />
+    <meta name="twitter:image" content="https://victorverdoodt.github.io/vvpost-community/og.jpg" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VVPost","url":"https://victorverdoodt.github.io/vvpost-community/","inLanguage":"en","description":"VVPost generates your backend's reference, diagrams and PDF from your specs, kept in Git, checked in CI and updated by AI over MCP. Local-first and open source.","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, Linux","license":"https://www.apache.org/licenses/LICENSE-2.0","softwareVersion":"0.1.0-beta","downloadUrl":"https://github.com/victorverdoodt/vvpost-community/releases","codeRepository":"https://github.com/victorverdoodt/vvpost-community","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
     <link rel="preload" href="inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
@@ -61,7 +79,7 @@
               <li><b>Run scenarios and flows</b> in the matrix, with the failure explained</li>
               <li><b>An agent updates the guide</b> over MCP, and you watch each call</li>
             </ol>
-            <span class="fine">Filmed from the app on the demo project, 46 seconds, no sound, with the interface in Portuguese. It also comes in English.</span>
+            <span class="fine">Filmed from the app on the demo project, 46 seconds, no sound.</span>
           </figcaption>
         </figure>
       </div>
@@ -204,7 +222,7 @@
         <div class="wrap">
           <h2>What the documentation covers</h2>
           <p class="sub">A workspace holds the documentation of several services, with a Shared area of bases and environments they all inherit from, and the app opens each one the way a code editor opens a repository. Each item in the explorer opens in a tab, with the editor for its type: a <code>.md</code> opens with the preview built from the project, an endpoint shows its own documentation with <b>Try it</b>, a diagram opens in the live Mermaid editor. The <b>New</b> button creates a request, flow, connector, scenario, document or diagram from the same place.</p>
-          <p class="fine">The interface comes in English and Portuguese and follows the system language. These screenshots were taken in Portuguese.</p>
+          <p class="fine">The interface comes in English and Portuguese and follows the system language.</p>
           <div class="gallery">
             <figure class="frame">
               <img src="img/novo.webp" srcset="img/novo.webp 1440w, img/novo@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost's New dialog with the options request, flow, connector, endpoint, test scenario, environment, document, diagram and project from a template." />
@@ -232,7 +250,7 @@
           <p class="sub">Screenshots of VVPost running the demo project, the documentation of a fictional company's payments backend: a shared base with OAuth2, two connectors that inherit from it, a checkout flow, test scenarios and pages in the C4 model. The same engine runs in the app, the CLI, MCP and plugins.</p>
           <div class="gallery">
             <figure class="frame">
-              <img src="img/requisicao-canvas.webp" width="1280" height="800" loading="lazy" decoding="async" alt="The POST /charges request from the PIX Charge flow sent in the Simple view, with the Customer step running first and the connector's OAuth2 auth, and the same document open in the Canvas." />
+              <img src="img/requisicao-canvas.webp" width="1280" height="800" loading="lazy" decoding="async" alt="The POST /charges request from the PIX charge flow sent in the Simple view, with the Customer step running first and the connector's OAuth2 auth, and the same document open in the Canvas." />
               <figcaption><b>Try it.</b> The documented endpoint becomes a ready request: the auth comes from the connector, and the same request opens as a flow, with the earlier steps running on every send.</figcaption>
             </figure>
             <figure class="frame">
@@ -244,7 +262,7 @@
               <figcaption><b>Catalog with inheritance.</b> Each field shows its effective value and where it came from: inherited, overridden or set on the connector.</figcaption>
             </figure>
             <figure class="frame">
-              <img src="img/testes.webp" srcset="img/testes.webp 1440w, img/testes@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Tests: three POST /charges scenarios and the Checkout and PIX Charge flows, with the FLOW badge, in Development; the intentional failure is open in the inspector with expected 201 and received 402." />
+              <img src="img/testes.webp" srcset="img/testes.webp 1440w, img/testes@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Tests: three POST /charges scenarios and the Checkout and PIX charge flows, with the FLOW badge, in Development; the intentional failure is open in the inspector with expected 201 and received 402." />
               <figcaption><b>Tests.</b> The documentation's examples and the connector's flows in one matrix per environment, flows in parallel. A failure shows expected and received and, when the doc explains that error, the hint with a link to the section.</figcaption>
             </figure>
             <figure class="frame">
