@@ -29,6 +29,7 @@ import { planFlowRows, rowsOfFlow, runFlowPlan } from '@vvpost/core/flows/depend
 import { REDACTED, isSensitiveName, type SecretSanitizer } from '@vvpost/core/sanitizer'
 import { loadPrivacyDetect, type PiiMasker } from '@vvpost/core/pii'
 import type { WebhookInbox } from '../webhooks/inbox'
+import type { AgentRunSink } from './agent-runs'
 
 /** Corpo de resposta devolvido à IA: sanitizado inteiro e só depois cortado. */
 const BODY_PREVIEW_CHARS = 4000
@@ -64,6 +65,8 @@ export interface ToolContext {
   /** Servidor local de webhooks ligado (no app, ou com --webhooks): eventos e nós webhook. */
   webhooks?: () => McpWebhooks | null
   signal?: AbortSignal
+  /** As execuções vão para o app como as dele: Histórico, Flow Studio e Testes (agent-runs.ts). */
+  runs?: AgentRunSink
 }
 
 export interface McpWebhooks {
@@ -540,15 +543,18 @@ const executeDryRun: McpTool = {
 
     const runId = `mcp:${crypto.randomUUID()}`
     const seenHints = new Set<string>()
+    const scenarioKeys = jobs.map((j) => `${j.endpoint.id}/${j.scenario.id}`)
+    ctx.runs?.scenariosStarted({ runId, connectorId, environmentIds: environmentIds.length ? environmentIds : [''], scenarioKeys })
     const report = await runScenarios(
       {
         runId,
         connectorId,
         environmentIds,
-        scenarioKeys: jobs.map((j) => `${j.endpoint.id}/${j.scenario.id}`)
+        scenarioKeys
       },
       { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: withBudget(ctx.guard, budget) }) }
     )
+    await ctx.runs?.scenariosFinished(report)
     return {
       mode: 'scenarios',
       connectorId,
@@ -835,7 +841,9 @@ async function runAdhoc(
   // mandar sem o pre (que pode montar a auth ou assinar) daria uma resposta que o app não daria.
   const result = (await sendWithScripts(input, headless, built.options)) ?? (await sendHeadless(input, headless, built.options))
   const request = { method: built.method, url: ctx.pii.text(built.url) }
+  const shown = { connectorId, endpointId: endpoint.id, environmentId }
   if (!result.ok) {
+    await ctx.runs?.requestFinished(input, result, { ...shown, outcome: 'error' })
     return {
       environmentId,
       outcome: 'error',
@@ -853,9 +861,11 @@ async function runAdhoc(
   })
   const subject = toSubject(response)
   const assertions = scenario.assertions.map((a) => maskAssertion(evaluateAssertion(a, subject, endpoint.examples), ctx.pii))
+  const outcome = assertions.every((a) => a.passed) ? 'passed' : 'failed'
+  await ctx.runs?.requestFinished(input, result, { ...shown, outcome })
   return {
     environmentId,
-    outcome: assertions.every((a) => a.passed) ? 'passed' : 'failed',
+    outcome,
     request,
     status: response.status,
     durationMs: response.timings.totalMs,
@@ -1022,25 +1032,33 @@ const executeFlow: McpTool = {
     const webhooks = involved.some((f) => f.nodes.some((n) => n.type === 'webhook')) ? ctx.webhooks?.() : undefined
     // Um orçamento para a chamada inteira: os casos e as dependências somam.
     const guard = ctx.guard && withBudget(ctx.guard, budget)
-    const runOne = (target: Flow, caseId: string | undefined) => runFlow(
-      { runId: `mcp:${crypto.randomUUID()}`, flow: target, ...(environmentId && { environmentId }), ...(caseId !== undefined && { caseId }) },
-      {
-        workspace: ws,
-        auth: ctx.auth,
-        http: ctx.http,
-        ...(ctx.signal && { signal: ctx.signal }),
-        ...(guard && { guard }),
-        ...(webhooks
-          ? {
-              // A chamada da IA não fica presa a um nó que espera uma hora: no máximo MCP_WEBHOOK_WAIT_MS.
-              webhooks: {
-                cursor: () => webhooks.inbox.cursor(),
-                wait: (accept, o) => webhooks.inbox.wait(accept, { ...o, timeoutMs: Math.min(o.timeoutMs, MCP_WEBHOOK_WAIT_MS) })
+    const runOne = async (target: Flow, caseId: string | undefined) => {
+      const runId = `mcp:${crypto.randomUUID()}`
+      const runs = ctx.runs
+      runs?.flowStarted({ runId, flowId: target.id, environmentId, ...(caseId !== undefined && { caseId }) })
+      const report = await runFlow(
+        { runId, flow: target, ...(environmentId && { environmentId }), ...(caseId !== undefined && { caseId }) },
+        {
+          ...(runs && { onEvent: (event) => runs.flowEvent(target.id, event) }),
+          workspace: ws,
+          auth: ctx.auth,
+          http: ctx.http,
+          ...(ctx.signal && { signal: ctx.signal }),
+          ...(guard && { guard }),
+          ...(webhooks
+            ? {
+                // A chamada da IA não fica presa a um nó que espera uma hora: no máximo MCP_WEBHOOK_WAIT_MS.
+                webhooks: {
+                  cursor: () => webhooks.inbox.cursor(),
+                  wait: (accept, o) => webhooks.inbox.wait(accept, { ...o, timeoutMs: Math.min(o.timeoutMs, MCP_WEBHOOK_WAIT_MS) })
+                }
               }
-            }
-          : { webhooksError: 'o servidor de webhooks está desligado: ligue-o na barra de status do app (Webhooks) ou rode o MCP com --webhooks' })
-      }
-    )
+            : { webhooksError: 'o servidor de webhooks está desligado: ligue-o na barra de status do app (Webhooks) ou rode o MCP com --webhooks' })
+        }
+      )
+      await runs?.flowFinished(report, environmentId, caseId)
+      return report
+    }
     // Na ordem do fluxo, não na ordem em que os nós terminaram.
     const order = new Map(flow.nodes.map((n, i) => [n.id, i]))
     const v = shownValues(ws, environmentId)

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Copy, ExternalLink, FlaskConical, History, RefreshCw, RotateCcw, Server, Settings2, Terminal, Trash2, Workflow } from 'lucide-react'
+import { Bot, Copy, ExternalLink, FlaskConical, History, RefreshCw, RotateCcw, Server, Settings2, Terminal, Trash2, Workflow } from 'lucide-react'
 import type {
   FlowNodeResult,
   HistoryExchange,
@@ -47,6 +47,7 @@ import {
   ResizablePane
 } from '../../design-system'
 import { copyText } from '../../lib/clipboard'
+import { subscribeAgentRuns } from '../../lib/mcp-activity'
 import { navigate, useNavigation } from '../../lib/navigate'
 import { openInQuickRequest } from '../../lib/open-request'
 import { toCode } from '../../lib/request-code'
@@ -55,8 +56,8 @@ import { confirmProtected } from '../../lib/protected'
 import { useWorkspace } from '../../panels/useWorkspace'
 import { t, tr } from '../../i18n'
 
-/** remote: as execuções de um Execution Runner, de qualquer origem. */
-type SourceFilter = HistorySource | 'all' | 'remote'
+/** remote: as execuções de um Execution Runner, de qualquer origem; agent: as do agente pelo MCP. */
+type SourceFilter = HistorySource | 'all' | 'remote' | 'agent'
 
 export const SOURCE_LABEL: Record<HistorySource, string> = {
   request: 'Quick Request',
@@ -106,7 +107,7 @@ export default function HistoryModule() {
 
   const query = useMemo<HistoryQuery>(
     () => ({
-      ...(source === 'remote' ? { remote: true } : source !== 'all' && { source }),
+      ...(source === 'remote' ? { remote: true } : source === 'agent' ? { agent: true } : source !== 'all' && { source }),
       ...(outcome && { outcome }),
       ...(search.trim() && { search: search.trim() }),
       limit: PAGE
@@ -139,6 +140,15 @@ export default function HistoryModule() {
       window.removeEventListener('focus', tick)
     }
   }, [refresh])
+
+  // Uma execução do agente pelo MCP entrou no histórico: aparece na hora, como as do app.
+  useEffect(
+    () =>
+      subscribeAgentRuns(({ run }) => {
+        if ('historyId' in run && run.historyId !== null && root.current?.offsetParent) refresh()
+      }),
+    [refresh]
+  )
 
   useEffect(() => {
     if (selectedId === null) {
@@ -275,7 +285,8 @@ export default function HistoryModule() {
               { value: 'scenarios', label: t('Cenários') },
               { value: 'flow', label: t('Fluxos') },
               { value: 'cli', label: 'CLI' },
-              { value: 'remote', label: t('Remotas') }
+              { value: 'remote', label: t('Remotas') },
+              { value: 'agent', label: t('Agente') }
             ]}
           />
           <select
@@ -416,6 +427,11 @@ function RunsTable(props: {
                   {r.remote && (
                     <Badge tone="warning" title={t('Execution Runner de {source}, execução #{runId}', { source: r.remote.source, runId: r.remote.runId })}>
                       <Server size={11} aria-hidden />{' '}{t('Remota')}
+                    </Badge>
+                  )}
+                  {r.agent && (
+                    <Badge tone="info" title={t('Disparada pelo agente de IA pelo MCP ({tool})', { tool: r.agent.tool })}>
+                      <Bot size={11} aria-hidden />{' '}{t('Agente')}
                     </Badge>
                   )}
                 </span>
@@ -700,6 +716,14 @@ function RunInspector(props: {
     <>
       <InspectorSection title={t('Execução')}>
         <Field label={t('Origem')}>{SOURCE_LABEL[run.source]}</Field>
+        {run.agent && (
+          <Field label={t('Quem')}>
+            {tr('O agente de IA, pelo MCP ({span}, {surface}).', {
+              span: <span className="font-mono">{run.agent.tool}</span>,
+              surface: run.agent.surface === 'app' ? t('servidor do app') : t('vvpost-mcp por stdio')
+            })}
+          </Field>
+        )}
         {run.remote && (
           <Field label={t('Onde')}>
             {tr('Execution Runner de {span}, execução #{runId}. As requisições rodaram no runner: nenhuma reproduz daqui.', { span: <span className="font-mono">{run.remote.source}</span>, runId: run.remote.runId })}

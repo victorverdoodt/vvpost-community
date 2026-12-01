@@ -20,6 +20,11 @@ describe('watcher do workspace', () => {
     expect(isWatchedPath('node_modules/x/package.json')).toBe(false)
     expect(isWatchedPath('.git/config.json')).toBe(false)
     expect(isWatchedPath('.vvpost/history.json')).toBe(false)
+    expect(isWatchedPath('.vvpost/secrets.local.json')).toBe(false)
+    // As marcas da revisão da IA: o agente marca sem mudar o fluxo, e o aviso de revisão do app precisa saber.
+    expect(isWatchedPath('.vvpost/mcp-review.local.json')).toBe(true)
+    expect(isWatchedPath('estoque/.vvpost/mcp-reviewed.local.json')).toBe(true)
+    expect(isWatchedPath('node_modules/.vvpost/mcp-review.local.json')).toBe(false)
     expect(isWatchedPath('estoque/out/app.json')).toBe(false)
   })
 
@@ -55,5 +60,17 @@ describe('watcher do workspace', () => {
     renameSync(tmp, join(dir, 'docs/guia.md'))
     await expect.poll(() => batches.flat(), { timeout: 2000 }).toContain('docs/guia.md')
     expect(batches.flat().every((f) => f === 'docs/guia.md')).toBe(true)
+  })
+
+  it('avisa a marca de revisão que o agente grava em .vvpost/, e nada mais de lá', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'vvpost-watch-'))
+    mkdirSync(join(dir, '.vvpost'))
+    const batches: string[][] = []
+    watcher = watchWorkspace(dir, (files) => batches.push(files))
+    await new Promise((r) => setTimeout(r, 100))
+    writeFileSync(join(dir, '.vvpost/privacy.json'), '{}')
+    writeFileSync(join(dir, '.vvpost/mcp-review.local.json'), '{"flow:pedido":{"at":"2026-12-01T00:00:00Z"}}')
+    await expect.poll(() => batches.flat(), { timeout: 2000 }).toContain('.vvpost/mcp-review.local.json')
+    expect(batches.flat()).not.toContain('.vvpost/privacy.json')
   })
 })

@@ -1,6 +1,6 @@
 import { watch, type FSWatcher } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
-import { basename, join, relative, sep } from 'node:path'
+import { basename, dirname, join, relative, sep } from 'node:path'
 
 /** Pastas que nunca têm arquivos do VVPost: Git, dependências, saídas de build e estado local. */
 const IGNORED_DIRS = new Set(['.git', 'node_modules', 'out', 'dist', 'build', 'coverage', '.vvpost', 'target', 'bin', 'obj'])
@@ -16,9 +16,18 @@ export interface WorkspaceWatcher {
   close(): void
 }
 
+/**
+ * Do estado local em .vvpost/, só as marcas da revisão da IA: o agente pode marcar um fluxo ou conector
+ * sem mudar o arquivo dele (execute_flow marca código não revisado), e o aviso de revisão do app precisa saber.
+ */
+const WATCHED_LOCAL = new Set(['mcp-review.local.json', 'mcp-reviewed.local.json'])
+
 /** O caminho (com "/") é de um arquivo que o VVPost lê? Pastas ignoradas e ocultas ficam de fora. */
 export function isWatchedPath(rel: string): boolean {
   const parts = rel.split(/[\\/]/)
+  if (parts.length >= 2 && parts.at(-2) === '.vvpost' && WATCHED_LOCAL.has(parts.at(-1)!)) {
+    return !parts.slice(0, -2).some((p) => IGNORED_DIRS.has(p) || (p.startsWith('.') && p !== '..'))
+  }
   if (parts.slice(0, -1).some((p) => IGNORED_DIRS.has(p) || (p.startsWith('.') && p !== '..'))) return false
   return WATCHED_FILE.test(parts.at(-1) ?? '')
 }
@@ -69,7 +78,8 @@ export function watchWorkspace(root: string, onChange: (files: string[]) => void
   const add = async (dir: string, depth: number): Promise<void> => {
     if (closed || watchers.has(dir) || watchers.size >= MAX_DIRS || depth > MAX_DEPTH) return
     const name = basename(dir)
-    if (depth > 0 && (IGNORED_DIRS.has(name) || name.startsWith('.'))) return
+    // .vvpost/ entra só pelas marcas de revisão (WATCHED_LOCAL): as pastas dentro dela, não.
+    if (depth > 0 && (name === '.vvpost' ? false : IGNORED_DIRS.has(name) || name.startsWith('.') || basename(dirname(dir)) === '.vvpost')) return
     if (!(await stat(dir).then((s) => s.isDirectory(), () => false)) || closed || watchers.has(dir)) return
     let watcher: FSWatcher
     try {

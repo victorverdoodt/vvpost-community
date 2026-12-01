@@ -73,6 +73,8 @@ interface HistoryRunTable {
   bytes: number
   /** JSON de HistoryRunSummary['remote']: a execução rodou num Execution Runner. */
   remote: string | null
+  /** JSON de HistoryRunSummary['agent']: a execução veio do agente pelo MCP. */
+  agent: string | null
 }
 
 interface HistoryExchangeTable {
@@ -216,6 +218,12 @@ const migrations: Record<string, Migration> = {
     async up(db) {
       await db.schema.alterTable('history_run').addColumn('remote', 'text').execute()
     }
+  },
+  // Execuções do agente pelo MCP: entram como as do app, marcadas com a ferramenta que as disparou.
+  '0005_history_agent': {
+    async up(db) {
+      await db.schema.alterTable('history_run').addColumn('agent', 'text').execute()
+    }
   }
 }
 
@@ -283,6 +291,7 @@ export interface NewHistoryRun {
   report?: { meta?: unknown; headers?: unknown; full?: unknown }
   replayOf?: number | null
   remote?: HistoryRunSummary['remote']
+  agent?: HistoryRunSummary['agent']
   exchanges: NewHistoryExchange[]
 }
 
@@ -402,7 +411,8 @@ export async function openHistoryStore(path: string) {
             report,
             replay_of: run.replayOf ?? null,
             bytes,
-            remote: run.remote ? JSON.stringify(run.remote) : null
+            remote: run.remote ? JSON.stringify(run.remote) : null,
+            agent: run.agent ? JSON.stringify(run.agent) : null
           })
           .returning('id')
           .executeTakeFirstOrThrow()
@@ -423,6 +433,7 @@ export async function openHistoryStore(path: string) {
       let q = db.selectFrom('history_run').selectAll()
       if (query.source) q = q.where('source', '=', query.source)
       if (query.remote !== undefined) q = q.where('remote', query.remote ? 'is not' : 'is', null)
+      if (query.agent !== undefined) q = q.where('agent', query.agent ? 'is not' : 'is', null)
       if (query.outcome) q = q.where('outcome', '=', query.outcome)
       if (query.beforeId) q = q.where('id', '<', query.beforeId)
       const search = query.search?.trim()
@@ -647,7 +658,8 @@ function toSummary(r: Selectable<HistoryRunTable>): HistoryRunSummary {
     url: r.url,
     replayOf: r.replay_of,
     bytes: r.bytes,
-    remote: r.remote ? JSON.parse(r.remote) : null
+    remote: r.remote ? JSON.parse(r.remote) : null,
+    agent: r.agent ? JSON.parse(r.agent) : null
   }
 }
 

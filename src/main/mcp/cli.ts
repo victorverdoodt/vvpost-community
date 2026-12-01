@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, statSync } from 'node:fs'
-import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import type { HttpMethod } from '@shared/ipc'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
@@ -24,6 +24,8 @@ import { DEFAULT_MCP_PORT, serveHttp, serveStdio } from './transports'
 import { MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection } from '@shared/mcp-tools'
 import { readStats, usageReport } from './usage'
 import { createActivityWriter, registerPresence } from './activity'
+import { historyFile } from './agent-runs'
+import { defaultUserDataDir } from '@vvpost/core/paths'
 
 const HTTP_METHODS: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 
@@ -308,6 +310,10 @@ async function main(): Promise<void> {
     ...(codeRepo && { codeRepo }),
     // O app aberto neste workspace mostra as chamadas ao vivo, mesmo com o cliente iniciando o servidor (VVPOST_MCP_ACTIVITY=0 desliga).
     ...(process.env['VVPOST_MCP_ACTIVITY'] !== '0' && { activity: createActivityWriter(workspaceDir) }),
+    // As execuções do agente entram no Histórico do app, como as do vvpost run --history (VVPOST_MCP_HISTORY=0 desliga).
+    ...(process.env['VVPOST_MCP_HISTORY'] !== '0' && {
+      history: historyFile(process.env['VVPOST_HISTORY_DB'] ?? join(defaultUserDataDir(process.env), 'vvpost.db'))
+    }),
     ...(statsFile && { stats: (entry) => appendFileSync(statsFile, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`) }),
     ...(central && { central }),
     ...(toolNames && { toolNames }),
