@@ -1,29 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, FlaskConical, FolderPlus, KeyRound, Network, Plus, Route, Shapes, Workflow, Zap } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { markdownFileName } from '@vvpost/core/docs/markdown-name'
-import { Button, controlClass, cx, ErrorNotice, Kbd, formatShortcut, Shortcut } from '../../design-system'
+import { Button, controlClass, cx, ErrorNotice, Kbd, formatShortcut } from '../../design-system'
 import { navigate } from '../../lib/navigate'
 import { useWorkspace } from '../../panels/useWorkspace'
-import { showNewProject } from '../shell/NewProject'
 import { filesChanged, openDoc } from './docs'
 import type { NewItemKind } from './NewItem'
+import { createDirect, isStep, needsWorkspace, NEW_ITEM_OPTIONS as OPTIONS } from './new-items'
 import { t } from '../../i18n'
 
 type Kind = NewItemKind
-
-const icon = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const
-
-const OPTIONS: { kind: Kind; label: string; description: string; icon: ReactNode; hint?: string }[] = [
-  { kind: 'request', label: t('Requisição'), description: t('Quick Request: HTTP, GraphQL, WebSocket ou plugin, com a herança do conector'), icon: <Zap {...icon} />, hint: Shortcut.newRequest },
-  { kind: 'flow', label: t('Fluxo'), description: t('Requisições, condições, Python e webhooks em sequência no canvas'), icon: <Workflow {...icon} /> },
-  { kind: 'connector', label: t('Fluxo-base (conector)'), description: t('URL base, auth, headers e mTLS que as requisições herdam'), icon: <Network {...icon} /> },
-  { kind: 'endpoint', label: t('Requisição de uma base (endpoint)'), description: t('Uma operação que herda URL e auth da base, no editor dela'), icon: <Route {...icon} /> },
-  { kind: 'scenario', label: t('Cenário de teste'), description: t('Overrides e asserções de um endpoint, por ambiente'), icon: <FlaskConical {...icon} /> },
-  { kind: 'environment', label: t('Ambiente'), description: t('Variáveis e segredos de dev, staging, produção…'), icon: <KeyRound {...icon} /> },
-  { kind: 'markdown', label: t('Documento'), description: t('Markdown com as diretivas {{> ...}}: documentação viva, com prévia ou raw'), icon: <BookOpen {...icon} /> },
-  { kind: 'diagram', label: t('Diagrama'), description: t('Mermaid (.mmd) com prévia ao vivo, ícones e blocos'), icon: <Shapes {...icon} /> },
-  { kind: 'project', label: t('Projeto a partir de um modelo'), description: t('Uma pasta nova com conectores, ambientes e fluxos de exemplo'), icon: <FolderPlus {...icon} /> }
-]
 
 /** O modal Novo: a lista do que criar e, quando precisa, o nome ou o conector. */
 export default function NewItemDialog(props: { onClose: () => void; onNewRequest: () => void; initial?: Kind }) {
@@ -52,26 +38,12 @@ export default function NewItemDialog(props: { onClose: () => void; onNewRequest
   const done = () => props.onClose()
   const choose = (kind: Kind) => {
     setError(null)
-    switch (kind) {
-      case 'request':
-        done()
-        return props.onNewRequest()
-      case 'connector':
-        done()
-        return openDoc({ kind: 'connector', connectorId: null })
-      case 'diagram':
-        done()
-        return openDoc({ kind: 'diagram', file: null })
-      case 'environment':
-        done()
-        return navigate({ module: 'secrets' })
-      case 'project':
-        done()
-        return showNewProject()
-      default:
-        setName('')
-        setStep(kind)
+    if (isStep(kind)) {
+      setName('')
+      return setStep(kind)
     }
+    done()
+    createDirect(kind, props.onNewRequest)
   }
 
   const submit = async () => {
@@ -149,7 +121,7 @@ export default function NewItemDialog(props: { onClose: () => void; onNewRequest
         {!step ? (
           <div ref={list} role="listbox" aria-label={t('O que criar')} onKeyDown={onListKey} className="grid gap-1 sm:grid-cols-2">
             {OPTIONS.map((o, i) => {
-              const disabled = noWorkspace && o.kind !== 'request' && o.kind !== 'project'
+              const disabled = noWorkspace && needsWorkspace(o.kind)
               return (
                 <button
                   key={o.kind}

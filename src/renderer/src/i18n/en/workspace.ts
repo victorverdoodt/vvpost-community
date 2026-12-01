@@ -886,7 +886,9 @@ const messages: Catalog = {
   'Salve antes de marcar': 'Save before marking',
   'A tradução fica em dia com a página original de agora': 'Marks the translation as up to date with the current original page',
   'Marcar como em dia': 'Mark as up to date',
-  'Traduzir para…': 'Translate to…'
+  'Traduzir para…': 'Translate to…',
+  'Nada aberto': 'Nothing open',
+  'Crie algo novo ou abra um item pelo explorador.': 'Create something new or open an item from the explorer.'
 }
 
 export default messages
