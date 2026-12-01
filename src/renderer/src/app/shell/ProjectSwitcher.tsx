@@ -3,6 +3,7 @@ import { Boxes, ChevronDown, FolderPlus, Layers } from 'lucide-react'
 import type { WorkspaceInfo } from '@shared/ipc'
 import { menuHeader, separator, useContextMenu, usePromptDialog, useToast } from '../../design-system'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
+import { subscribeAgentOpens } from '../../lib/mcp-activity'
 import { t } from '../../i18n'
 
 const SHOW_MENU = 'vvpost:project-menu'
@@ -69,6 +70,17 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
       { id: 'project:new', label: t('Novo projeto…'), icon: <FolderPlus {...icon} />, run: () => void create() }
     ])
   }
+
+  // O agente abriu um projeto pelo MCP (list_projects { open }): a janela troca junto, como se a pessoa escolhesse.
+  const agentOpen = (id: string | null) => {
+    // Sem projetos ainda (o agente acabou de criar o primeiro), a raiz já é o Compartilhado.
+    if (!props.workspace || (projects ? projects.current === id : id === null)) return
+    const name = id === null ? t('Compartilhado') : (projects?.list.find((p) => p.id === id)?.name ?? id)
+    void window.vvpost.switchProject(id).then((result) => done(result, t('O agente abriu: {name}.', { name })))
+  }
+  const agentOpenRef = useRef(agentOpen)
+  agentOpenRef.current = agentOpen
+  useEffect(() => subscribeAgentOpens((id) => agentOpenRef.current(id)), [])
 
   const openRef = useRef(openMenu)
   openRef.current = openMenu

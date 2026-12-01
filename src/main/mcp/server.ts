@@ -8,7 +8,7 @@ import { effectiveAgentPolicy, toolCallEvent, type CentralAgentPolicy } from './
 import type { AgentPolicyState } from '../enterprise/control-plane'
 import { EDIT_TOOLS } from './edit-tools'
 import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harness'
-import { resolveProject, type ProjectTarget } from '../workspace/references'
+import { resolveProject, SHARED_PROJECT, type ProjectTarget } from '../workspace/references'
 import { load, TOOLS, ToolError, type McpTool, type McpWebhooks, type ToolContext } from './tools'
 import { WEBHOOK_TOOLS } from './webhook-tools'
 import { BRAND_TOOLS } from './brand-tools'
@@ -47,7 +47,7 @@ const INSTRUCTIONS_DETAIL =
   'Traduções: docs/pagina.<idioma>.md; grave com write_docs_page { file: <nativa>, lang }, e com staleTranslations na resposta atualize-as na mesma mudança. ' +
   'Para chamar uma API do catálogo use execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides, select } }, não curl nem script: a auth sai do cofre. Antes do primeiro disparo, ou quando ele falhar sem motivo claro, check_readiness { flowId } ou { connectorId, endpointId } diz o que impede aquele teste de rodar; o que falta em outros conectores não o impede. ' +
   'Sem o trecho do VVPost (<!-- vvpost:docs -->) no CLAUDE.md ou AGENTS.md do repositório, ofereça install_agent_rules { repo }. ' +
-  'Credenciais: nunca peça nem escreva; use {{VAR}} de variável secreta. Vários projetos: list_projects e project nas ferramentas (com um só, não precisa). ' +
+  'Credenciais: nunca peça nem escreva; use {{VAR}} de variável secreta. Vários projetos: list_projects { open } troca o projeto da sessão ("/": o Compartilhado); project vale para uma chamada. ' +
   'Documente pelo documento do projeto (save_docs_project, páginas em docs/ com {{> include}}); não crie arquivos .md soltos; guia em vvpost://docs/guia. ' +
   'Passo a passos (skills): skill://editar-fluxos-e-conectores/SKILL.md, skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md e skill://documentar-projeto/SKILL.md. ' +
   'Com a pessoa editando no app, mande expect {caminho: versão}; com CONFLICT nada foi gravado. Erros trazem code e hint.'
@@ -178,6 +178,11 @@ export interface McpCallStats {
 export interface McpServer {
   /** Trata uma mensagem JSON-RPC (ou um lote) já parseada. null: nada a responder (notificação). */
   handle(message: unknown, signal?: AbortSignal): Promise<JsonRpcResponse | JsonRpcResponse[] | null>
+  /**
+   * Muda a pasta em que o servidor abriu, sem reiniciá-lo: o app troca de projeto e o agente conectado
+   * segue na mesma sessão. Esquece o projeto aberto por list_projects { open } (a janela passa a valer).
+   */
+  setWorkspaceDir(dir: string): void
   sanitizer: SecretSanitizer
   pii: PiiMasker
 }
@@ -189,7 +194,7 @@ export interface McpServer {
  */
 const PROJECT_ARG = {
   type: 'string',
-  description: 'Projeto do workspace (veja list_projects). Ausente: a pasta em que o servidor abriu.'
+  description: 'Projeto do workspace (list_projects; /: o Compartilhado). Ausente: o aberto na sessão.'
 }
 
 /** Toda ferramenta aceita project: o schema publicado e o validado ganham a propriedade. */
@@ -255,6 +260,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const offersRule = tools.some((t) => t.name === 'install_agent_rules')
   // O gravador fica por fora do sanitizer (como no app): guarda modelo, envio e resposta de cada requisição
   // para a entrada do histórico, que o store mascara ao gravar.
+  /** A pasta em que o servidor abriu (o app troca com setWorkspaceDir) e o projeto que o agente abriu nela. */
+  let home = options.workspaceDir
+  let opened: string | null = null
   const recorder = options.history ? createExchangeRecorder(sanitizer.track(options.http), () => ({ enabled: true, maxBody: 256 * 1024 })) : null
   const http = recorder?.http ?? sanitizer.track(options.http)
   const log = options.log ?? (() => {})
@@ -347,7 +355,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const call = `${started.toString(36)}-${(++callSeq).toString(36)}`
     const surface = options.surface ?? 'stdio'
     options.activity?.({ call, phase: 'start', at: new Date(started).toISOString(), tool: tool.name, surface })
-    let activityDir = options.workspaceDir
+    let activityDir = home
+    /** O projeto que esta chamada abriu (list_projects { open }), para o app acompanhar. */
+    let openedNow: string | undefined
     async function reportEnd(code: string | undefined, payload: unknown): Promise<void> {
       // Ferramenta que não lê o workspace (ou recusada antes): os segredos dele entram uma vez por pasta.
       let primed = primedDirs.get(activityDir)
@@ -370,7 +380,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         result: shown(summarizeResult(payload, code)),
         ...(code !== undefined && { error: code }),
         ms: Date.now() - started,
-        surface
+        surface,
+        ...(openedNow !== undefined && code === undefined && { open: openedNow === SHARED_PROJECT ? null : openedNow })
       })
     }
     const centralState = options.central?.state() ?? { status: 'none' as const }
@@ -420,12 +431,15 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       )
     }
     // project escolhe a pasta do projeto no workspace; a ferramenta não vê o argumento.
+    // Sem project, vale o projeto que o agente abriu (list_projects { open }), ou a pasta do servidor.
     const { project, ...toolArgs } = args
-    let workspaceDir = options.workspaceDir
+    const base = home
+    const wanted = typeof project === 'string' ? project : opened
+    let workspaceDir = base
     let reference: ProjectTarget['reference']
-    if (typeof project === 'string') {
+    if (wanted !== null) {
       try {
-        ;({ dir: workspaceDir, reference } = await resolveProject(options.workspaceDir, project))
+        ;({ dir: workspaceDir, reference } = await resolveProject(base, wanted))
         activityDir = workspaceDir
       } catch (err) {
         return toolResult({ error: (err as Error).message, code: 'UNKNOWN_PROJECT', hint: 'list_projects mostra os ids dos projetos' }, true)
@@ -437,6 +451,14 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     if (policy.centralReview) await options.central?.syncReviews(workspaceDir)
     const ctx: ToolContext = {
       workspaceDir,
+      home: base,
+      ...(opened !== null && { opened }),
+      async openProject(id) {
+        const target = await resolveProject(base, id)
+        opened = id
+        openedNow = id
+        return target
+      },
       sanitizer,
       pii,
       auth: options.auth,
@@ -608,7 +630,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         const resource = DOC_RESOURCES.find((r) => r.uri === params['uri'])
         if (!resource) return fail(id, RpcError.InvalidParams, `resource desconhecido: ${String(params['uri'])}`)
         try {
-          const text = sanitizer.text(await resource.read(options.workspaceDir))
+          const text = sanitizer.text(await resource.read(home))
           return ok(id, { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text }] })
         } catch (err) {
           log(`erro em ${resource.uri}: ${sanitizer.text((err as Error).stack ?? String(err))}`)
@@ -638,6 +660,10 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   return {
     sanitizer,
     pii,
+    setWorkspaceDir(dir) {
+      home = dir
+      opened = null
+    },
     // O MCP responde em português, qualquer que seja o idioma da interface.
     handle: (message, signal) => withLocale('pt-BR', async () => {
       if (Array.isArray(message)) {

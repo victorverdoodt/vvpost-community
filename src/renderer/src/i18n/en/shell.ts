@@ -165,6 +165,7 @@ const messages: Catalog = {
   'Criar': 'Create',
   'Projeto "{name}" criado e aberto.': 'Project "{name}" created and opened.',
   'Aberto: {name}.': 'Opened: {name}.',
+  'O agente abriu: {name}.': 'The agent opened: {name}.',
   'Projetos do workspace': 'Workspace projects',
   'Projetos': 'Projects',
   'Compartilhado (raiz)': 'Shared (root)',

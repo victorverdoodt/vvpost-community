@@ -40,6 +40,12 @@ const MCP_WEBHOOK_WAIT_MS = 120_000
 
 export interface ToolContext {
   workspaceDir: string
+  /** A pasta em que o servidor abriu (a que vale sem project nem projeto aberto); ausente: workspaceDir. */
+  home?: string
+  /** O projeto que o agente abriu na sessão (list_projects { open }); "/" é o Compartilhado. */
+  opened?: string
+  /** Abre um projeto na sessão: as chamadas seguintes sem project vão para ele. Projeto que não existe lança. */
+  openProject?(id: string): Promise<{ dir: string; reference?: ToolContext['reference'] }>
   sanitizer: SecretSanitizer
   /** Dados pessoais (x-sensitive e detecção por padrão): mascarados antes do sanitizer em todo dado de execução. */
   pii: PiiMasker
@@ -1183,20 +1189,47 @@ const listProjects: McpTool = {
   name: 'list_projects',
   title: 'Projetos do workspace',
   description:
-    'Lista os projetos do workspace (subpastas com vvpost.project.json) e diz em qual a chamada está. ' +
-    'Toda outra ferramenta aceita project: "<id>" para ler, editar ou rodar naquele projeto; sem project, vale a pasta em que o servidor abriu ' +
-    '(a raiz é o Compartilhado, visível em todos os projetos e só leitura dentro deles). Um projeto herda a base de outro com "extends": "<projeto>:<id>". ' +
-    'Um projeto com reference é o catálogo de outro repositório (a API que o front ou o app consome), só para leitura: project: "<id>" lê as rotas e os schemas de lá.',
-  inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+    'Os projetos do workspace e o aberto (current). open: <id> abre um na sessão (as ferramentas sem project vão para ele, e o app troca junto); ' +
+    '/ é o Compartilhado, a raiz que todos herdam. project: <id> vale para uma chamada. Projeto com reference: catálogo de outro repositório, só leitura.',
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    properties: { open: { type: 'string', minLength: 1, description: 'Projeto a abrir na sessão; /: o Compartilhado.' } }
+  },
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  async call(_args, ctx) {
-    const layout = projectLayout(ctx.workspaceDir)
+  async call(args, ctx) {
+    const home = ctx.home ?? ctx.workspaceDir
+    let opened = ctx.opened
+    let reference = ctx.reference
+    if (typeof args['open'] === 'string') {
+      if (!ctx.openProject) throw new ToolError('este servidor não troca de projeto', { code: 'BLOCKED' })
+      const id = args['open']
+      try {
+        ;({ reference } = await ctx.openProject(id))
+      } catch (err) {
+        throw new ToolError((err as Error).message, { code: 'UNKNOWN_PROJECT', hint: 'os ids estão em projects; "/" é o Compartilhado' })
+      }
+      opened = id
+    }
+    const layout = projectLayout(home)
+    const shared = 'Compartilhado (a raiz do workspace): o que todos os projetos herdam, só leitura dentro deles'
+    // A pasta da chamada diz o projeto (project, o aberto ou a do servidor); a referência lê outro repositório.
+    const here = reference?.project ?? projectLayout(ctx.workspaceDir).current?.id ?? null
+    const current = typeof args['open'] === 'string' ? (args['open'] === '/' ? null : args['open']) : here
+    if (!layout.projects.length) {
+      return {
+        workspace: layout.root,
+        current: 'o workspace inteiro é um projeto só (sem subpastas de projeto): use as ferramentas sem project; get_api_catalog mostra o que ele documenta'
+      }
+    }
     return {
       workspace: layout.root,
-      current: layout.current ? layout.current.id : layout.projects.length ? null : 'o workspace inteiro é um projeto só (sem subpastas de projeto): use as ferramentas sem project; get_api_catalog mostra o que ele documenta',
-      ...(layout.projects.length && !layout.current && { note: 'esta chamada está no Compartilhado (a raiz do workspace)' }),
+      current,
+      ...(current === null && { note: `a sessão está no ${shared}` }),
+      ...(opened !== undefined && { opened: true }),
+      shared: { project: '/', note: shared },
       projects: layout.projects,
-      ...(ctx.reference && { reference: ctx.reference }),
+      ...(reference && { reference }),
       ...(layout.issues.length && { issues: layout.issues })
     }
   }
