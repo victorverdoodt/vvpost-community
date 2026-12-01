@@ -20,6 +20,8 @@ const MAX_CALLS = 200
 export function applyActivity(calls: readonly AgentCall[], events: readonly McpActivityEvent[]): AgentCall[] {
   const next = [...calls]
   for (const e of events) {
+    // As execuções que a chamada disparou vão para as telas delas (agent-runs), não para a lista de chamadas.
+    if (e.phase === 'run') continue
     const at = next.findIndex((c) => c.call === e.call)
     const base: AgentCall = at >= 0 ? next[at]! : { call: e.call, tool: e.tool, at: e.at, done: false, ...(e.surface && { surface: e.surface }) }
     // O fim traz os argumentos (já sanitizados), além do resultado.

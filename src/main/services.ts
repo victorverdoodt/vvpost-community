@@ -2640,6 +2640,8 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
       ...(port !== undefined && Number.isInteger(port) && { port }),
       webhooks: () => (runningWebhooks ? { url: runningWebhooks.server.url, inbox: runningWebhooks.server.inbox } : null),
       piiPolicy: () => enterprisePolicy()?.agentPiiDetection === true,
+      // O banco que o app já tem aberto: a execução do agente aparece no Histórico como as do app.
+      history: { save: async (run, opts) => (await getHistory()).addRun(run, opts) },
       ...(token && { token }),
       log: (line) => console.error(`[vvpost-mcp] ${line}`)
     })

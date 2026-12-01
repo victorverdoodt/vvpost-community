@@ -310,7 +310,8 @@ export const IpcChannel = {
 export interface McpActivityEvent {
   /** Liga o início ao fim da mesma chamada. */
   call: string
-  phase: 'start' | 'end'
+  /** "run": uma execução que a chamada disparou (fluxo, lote de cenários, requisição), em `run`. */
+  phase: 'start' | 'end' | 'run'
   at: string
   tool: string
   /** `{ file: "docs/guia.md", edits }`: valores curtos aparecem, o resto só pelo nome. */
@@ -321,7 +322,22 @@ export interface McpActivityEvent {
   ms?: number
   /** Por onde o agente chegou: o servidor do app (HTTP) ou o vvpost-mcp iniciado pelo cliente (stdio). */
   surface?: 'app' | 'stdio'
+  /** Só na fase "run": o que a execução fez, para o app mostrar como mostra as que ele mesmo dispara. */
+  run?: AgentRunEvent
 }
+
+/**
+ * Uma execução do agente pelo MCP, como as telas do app a conhecem: os nós do fluxo acendem no
+ * Flow Studio, o relatório entra na matriz de Testes e a entrada do histórico aparece no Histórico.
+ * Tudo já passou pelo Secret Sanitizer e pela máscara de dados pessoais do agente; saídas grandes
+ * vêm cortadas (a entrada do histórico guarda o resto, no nível configurado).
+ */
+export type AgentRunEvent =
+  | { type: 'flowStart'; runId: string; flowId: string; environmentId: string; caseId?: string }
+  | { type: 'flowNode'; flowId: string; event: FlowRunEvent }
+  | { type: 'flowEnd'; flowId: string; environmentId: string; caseId?: string; report: FlowRunReport; historyId: number | null }
+  | { type: 'scenarios'; report: ScenarioRunReport; historyId: number | null }
+  | { type: 'request'; connectorId: string; endpointId: string; environmentId: string; outcome: HistoryOutcome; historyId: number | null }
 
 /** Arquivos do workspace que mudaram no disco, relativos à pasta do projeto aberto ("../" para o Compartilhado). */
 /** Um fluxo ou conector gravado no disco sem passar pelo VVPost (relativo à pasta do conteúdo). */
@@ -645,6 +661,13 @@ export interface HistoryRunSummary {
   bytes: number
   /** Rodou num Execution Runner da organização: o id da execução e o Control Plane/projeto. */
   remote: { runId: number; source: string } | null
+  /** Disparada pelo agente de IA pelo MCP (execute_flow, execute_dry_run): a ferramenta e por onde ele chegou. */
+  agent: HistoryAgent | null
+}
+
+export interface HistoryAgent {
+  tool: string
+  surface: 'app' | 'stdio'
 }
 
 export interface HistoryExchange {
@@ -720,6 +743,8 @@ export interface HistoryQuery {
   search?: string
   /** true: só execuções remotas (Execution Runner); false: só locais. */
   remote?: boolean
+  /** true: só as do agente pelo MCP; false: só as do app e do CLI. */
+  agent?: boolean
   limit?: number
   /** Paginação: só entradas com id menor. */
   beforeId?: number

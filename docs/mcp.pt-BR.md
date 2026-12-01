@@ -370,6 +370,27 @@ por stdio deixa um arquivo com o id do processo numa pasta ao lado do arquivo de
 ainda estão vivos. O clique no toggle continua ligando o servidor HTTP do app, que só os clientes configurados pela
 URL precisam. `VVPOST_MCP_ACTIVITY=0` também esconde essa presença.
 
+### Execuções do agente no app
+
+O que o agente roda aparece onde aparecem as execuções que você dispara, marcado como dele:
+
+- **Histórico:** cada `execute_flow` e `execute_dry_run` (lote de cenários ou requisição avulsa) vira uma entrada,
+  com a marca **Agente** e a ferramenta no inspector; o filtro **Agente** lista só essas. O nível é o configurado
+  para a origem (Fluxos, Cenários, Requisições), e a máscara é a mesma do app, somada à de dados pessoais do agente.
+  O servidor da barra de status grava no banco do app; o `vvpost-mcp` por stdio abre o mesmo arquivo (`vvpost.db` na
+  pasta de dados do app, ou `VVPOST_HISTORY_DB`), como o `vvpost run --history`. `VVPOST_MCP_HISTORY=0` no ambiente
+  dele desliga.
+- **Flow Studio:** com o fluxo aberto (e nada seu rodando), os nós acendem enquanto a execução do agente anda, e o
+  resultado fica no canvas, com o aviso de que veio do agente.
+- **Testes:** um lote de cenários do conector escolhido e cada fluxo da matriz preenchem as células quando
+  terminam, com uma faixa dizendo que foi o agente.
+
+As execuções chegam ao app pelo mesmo arquivo de atividade, depois do Secret Sanitizer e da máscara de dados
+pessoais do agente; saídas e logs grandes de nó vão cortados (o Histórico guarda até o limite dele). `plan: true`
+não roda nem mostra nada. O que o agente muda em arquivos (conectores, fluxos, ambientes, docs) já chega às abas
+abertas pelo observador do workspace, e as marcas de revisão da IA em `.vvpost/` também: o aviso de revisão se
+atualiza quando o agente marca um fluxo sem mudar o arquivo dele.
+
 ## Claude Code
 
 ```sh

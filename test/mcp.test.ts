@@ -13,6 +13,10 @@ import { clearReviewMarks, readReviewMarks } from '../src/main/project/review'
 import { createMcpServer, type JsonRpcResponse, type McpServer } from '../src/main/mcp/server'
 import { serveHttp, serveStdio } from '../src/main/mcp/transports'
 import { MCP_TOOL_SUMMARIES } from '../src/shared/mcp-tools'
+import type { AgentRunEvent, McpActivityEvent } from '../src/shared/ipc'
+import { applyActivity } from '../src/shared/mcp-activity'
+import { openHistoryStore, type HistoryStore } from '../src/main/history/store'
+import { flowRun } from '../src/main/history/record'
 
 // --- Segredos do workspace de teste e os que a API devolve nos fluxos de auth ---
 // Gerados a cada execução: nenhum valor com cara de credencial fica commitado.
@@ -962,6 +966,106 @@ describe('execute_flow', () => {
     const { data, isError } = await call('execute_flow', { flowId: 'flow.cobranca', environmentId: 'dev' }, onlyGet)
     expect(isError).toBe(true)
     expect(data.error).toMatch(/o nó Eco faz POST/)
+  })
+})
+
+describe('execuções do agente no app: Histórico, Flow Studio e Testes', () => {
+  const flow = {
+    id: 'flow.agente',
+    name: 'Agente',
+    nodes: [
+      { id: 'a', name: 'Eco', type: 'request', request: { connector: 'billing', endpoint: 'echo', body: { step: 1 } } },
+      { id: 'b', name: 'Segundo', type: 'request', request: { connector: 'keyed', endpoint: 'echo', body: { from: '{{ $nodes.Eco.data.body }}' } } }
+    ],
+    edges: [{ from: 'a', to: 'b' }]
+  }
+  let base: string
+  let store: HistoryStore
+  let events: McpActivityEvent[]
+  let agent: McpServer
+  beforeAll(async () => {
+    write('flows/agente.flow.vvpost.json', flow)
+    base = mkdtempSync(join(tmpdir(), 'vvpost-agent-runs-'))
+    store = await openHistoryStore(join(base, 'vvpost.db'))
+    events = []
+    agent = createMcpServer({
+      workspaceDir: dir,
+      http,
+      auth: createAuthEngine(),
+      allowEnvironments: new Set(['dev']),
+      activity: (e) => events.push(e),
+      history: { save: (run, options) => store.addRun(run, options) }
+    })
+  })
+  afterAll(async () => {
+    await store.close()
+    rmSync(base, { recursive: true, force: true })
+  })
+  const runs = () => events.filter((e) => e.phase === 'run').map((e) => e.run!)
+
+  it('execute_flow: os nós acendem ao vivo e o fluxo entra no histórico como um do app, marcado como do agente', async () => {
+    const { data } = await call('execute_flow', { flowId: 'flow.agente', environmentId: 'dev' }, agent)
+    expect(data).toMatchObject({ mode: 'flow', outcome: 'success' })
+    const live = runs()
+    const start = live.find((r) => r.type === 'flowStart')
+    expect(start).toMatchObject({ type: 'flowStart', flowId: 'flow.agente', environmentId: 'dev' })
+    const runId = (start as { runId: string }).runId
+    // O mesmo formato do onFlowEvent do app: running e depois o resultado de cada nó, com o runId.
+    const nodes = live.filter((r) => r.type === 'flowNode').map((r) => (r as { event: { runId: string; nodeId: string; status: string } }).event)
+    expect(nodes.every((n) => n.runId === runId)).toBe(true)
+    expect(nodes.map((n) => `${n.nodeId}:${n.status}`)).toEqual(expect.arrayContaining(['a:running', 'a:success', 'b:running', 'b:success']))
+    const end = live.find((r) => r.type === 'flowEnd') as Extract<AgentRunEvent, { type: 'flowEnd' }>
+    expect(end.report).toMatchObject({ runId, flowId: 'flow.agente', outcome: 'success' })
+
+    const [entry] = await store.list({ agent: true, source: 'flow' })
+    expect(entry).toMatchObject({ source: 'flow', flowId: 'flow.agente', outcome: 'passed', environmentId: 'dev', agent: { tool: 'execute_flow', surface: 'stdio' } })
+    expect(end.historyId).toBe(entry!.id)
+    // Paridade com a execução do app: a entrada do app sai do mesmo relatório pelo mesmo formato.
+    const app = flowRun(end.report, [], 'dev')
+    expect({ title: entry!.title, outcome: entry!.outcome, totals: entry!.totals }).toEqual({ title: app.title, outcome: app.outcome, totals: app.totals })
+    const detail = await store.get(entry!.id)
+    expect(detail!.exchanges.map((x) => [x.label, x.status])).toEqual([
+      ['Eco', 200],
+      ['Segundo', 200]
+    ])
+    expectNoLeak(JSON.stringify(detail))
+  })
+
+  it('execute_dry_run: o lote vai para a matriz de Testes e para o histórico; a requisição avulsa, para o histórico', async () => {
+    await call('execute_dry_run', { connectorId: 'billing', environmentIds: ['dev'], endpointId: 'echo' }, agent)
+    await call('execute_dry_run', { connectorId: 'billing', environmentIds: ['dev'], request: { endpointId: 'echo' } }, agent)
+    const batch = runs().find((r) => r.type === 'scenarios') as Extract<AgentRunEvent, { type: 'scenarios' }>
+    expect(batch.report.connectorId).toBe('billing')
+    expect(batch.report.results.map((r) => `${r.endpointId}/${r.scenarioId}:${r.outcome}`)).toContain('echo/reflect:passed')
+    const single = runs().find((r) => r.type === 'request')
+    expect(single).toMatchObject({ type: 'request', connectorId: 'billing', endpointId: 'echo', environmentId: 'dev', outcome: 'passed' })
+
+    const [request, scenarios] = await store.list({ agent: true })
+    expect(scenarios).toMatchObject({ source: 'scenarios', connectorId: 'billing', agent: { tool: 'execute_dry_run' } })
+    expect(request).toMatchObject({ source: 'request', status: 200, agent: { tool: 'execute_dry_run' } })
+    expect(batch.historyId).toBe(scenarios!.id)
+    expect((single as { historyId: number }).historyId).toBe(request!.id)
+    // As do agente não se misturam com as do app no filtro.
+    expect(await store.list({ agent: false })).toEqual([])
+    for (const r of await store.list()) expectNoLeak(JSON.stringify(await store.get(r.id)))
+  })
+
+  it('nada do que chega à tela leva segredo, e plan não vira execução', async () => {
+    const before = runs().length
+    await call('execute_flow', { flowId: 'flow.agente', environmentId: 'dev', plan: true }, agent)
+    await call('execute_dry_run', { connectorId: 'billing', environmentIds: ['dev'], endpointId: 'echo', plan: true }, agent)
+    expect(runs().length).toBe(before)
+    expectNoLeak(JSON.stringify(events))
+    // A lista de chamadas do agente ignora as execuções: elas vão para as telas delas.
+    expect(applyActivity([], events).every((c) => c.tool === 'execute_flow' || c.tool === 'execute_dry_run')).toBe(true)
+  })
+
+  it('toda ferramenta que dispara requisições para as APIs avisa o app (nova ferramenta de execução entra aqui)', async () => {
+    const list = (await rpc('tools/list', undefined, agent)).result as { tools: { name: string; annotations?: Record<string, boolean> }[] }
+    const executes = list.tools.filter((t) => t.annotations?.['openWorldHint'] && t.annotations['destructiveHint'] && !t.annotations['idempotentHint']).map((t) => t.name)
+    // As que mostram execução: cobertas pelos testes acima.
+    expect(executes.sort()).toEqual(['execute_dry_run', 'execute_flow'])
+    expect(new Set(runs().map((r) => r.type))).toEqual(new Set(['flowStart', 'flowNode', 'flowEnd', 'scenarios', 'request']))
   })
 })
 

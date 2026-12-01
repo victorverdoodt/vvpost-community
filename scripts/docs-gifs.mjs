@@ -61,7 +61,8 @@ if (rootUser) {
 const mcp = () => {
   const proc = spawn(process.execPath, [join(root, 'out/main/mcp.js'), '--workspace', workspace], {
     stdio: ['pipe', 'pipe', 'inherit'],
-    env: printElectron ? { ...process.env, VVPOST_ELECTRON: printElectron } : process.env
+    // As execuções do agente entram no Histórico do app filmado, não no da máquina.
+    env: { ...process.env, VVPOST_HISTORY_DB: join(userData, 'vvpost.db'), ...(printElectron && { VVPOST_ELECTRON: printElectron }) }
   })
   const pending = new Map()
   let id = 0

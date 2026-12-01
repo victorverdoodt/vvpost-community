@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Copy, FileSearch, FileSpreadsheet, FlaskConical, FolderOpen, Network, Pencil, Play, Plus, RotateCw, Terminal, Workflow, X, Zap } from 'lucide-react'
+import { Bot, Copy, FileSearch, FileSpreadsheet, FlaskConical, FolderOpen, Network, Pencil, Play, Plus, RotateCw, Terminal, Workflow, X, Zap } from 'lucide-react'
 import type {
+  AgentRunEvent,
   CatalogConnector,
   CatalogScenario,
   DataFile,
@@ -63,7 +64,8 @@ import { FlowBadge, FlowChecks, FlowDetail, flowCellText, flowCellTitle } from '
 import { HintList } from './Hints'
 import { planFlowRows, flowRowId, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { flowCellKey, flowKey, flowOutcome, flowRows, flowsForConnector, reportRowId, rowId, rowName, type TestFlow } from './flows'
-import { t, tr } from '../../i18n'
+import { subscribeAgentRuns } from '../../lib/mcp-activity'
+import { locale, t, tr } from '../../i18n'
 
 type CatalogEndpoint = CatalogConnector['endpoints'][number]
 
@@ -394,6 +396,21 @@ export default function TestsModule() {
   const ctx = useContextMenu()
   const toast = useToast()
   const dialog = usePromptDialog()
+
+  // O agente de IA rodando pelo MCP (execute_dry_run, execute_flow): os resultados entram na matriz pelas
+  // mesmas chaves das execuções daqui, cada fluxo ou caso quando termina, com o aviso de que vieram dele.
+  const [agentRun, setAgentRun] = useState<{ at: number; tool: string; what: string } | null>(null)
+  const agentApply = useRef<(run: AgentRunEvent, tool: string) => void>(() => undefined)
+  agentApply.current = (run, tool) => {
+    if (run.type === 'scenarios' && run.report.connectorId === connector?.id) {
+      applyReport(run.report)
+      setAgentRun({ at: Date.now(), tool, what: t('cenários de {connector}', { connector: connector.name }) })
+    } else if (run.type === 'flowEnd' && allFlows.some((f) => f.flow.id === run.flowId)) {
+      setFlowRuns((prev) => new Map(prev).set(flowCellKey(reportRowId(run.report), run.environmentId), run.report))
+      setAgentRun({ at: Date.now(), tool, what: t('fluxo {flowId}', { flowId: run.flowId }) })
+    }
+  }
+  useEffect(() => subscribeAgentRuns(({ run, tool }) => agentApply.current(run, tool)), [])
   const copy = (text: string, what: string) =>
     void copyText(text, what).then((m) => toast(m, 'success'), () => toast(t('Não deu para copiar.'), 'danger'))
   const apply = async (ops: Parameters<typeof window.vvpost.editProject>[0], done: string) => {
@@ -643,6 +660,22 @@ export default function TestsModule() {
             onCancel={() => void remote.cancel()}
             onDismiss={remote.dismiss}
           />
+        )}
+
+        {agentRun && (
+          <section aria-label={t('Execução do agente')} className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-4 py-2 text-xs">
+            <Bot size={13} className="text-info" aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-muted" title={agentRun.tool}>
+              {t('O agente de IA rodou {what} pelo MCP ({tool}) às {time}: o resultado está na matriz e no Histórico.', {
+                what: agentRun.what,
+                tool: agentRun.tool,
+                time: new Date(agentRun.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+              })}
+            </span>
+            <Button size="sm" variant="ghost" onClick={() => setAgentRun(null)} aria-label={t('Dispensar')}>
+              <X size={12} aria-hidden />
+            </Button>
+          </section>
         )}
 
         {report ? (
