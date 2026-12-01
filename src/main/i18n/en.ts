@@ -636,6 +636,7 @@ const messages: Catalog = {
   'aviso:': 'warning:',
   '{title} gravado em {dir}: {pages}, {created} nova(s), {updated} atualizada(s), {unchanged} igual(is), {archived} removida(s)': '{title} written to {dir}: {pages}, {created} new, {updated} updated, {unchanged} unchanged, {archived} removed',
   '{n} página': { one: '{n} page', other: '{n} pages' },
+  '{lang} em {dir}: {pages}': '{lang} in {dir}: {pages}',
   '{n} conector': { one: '{n} connector', other: '{n} connectors' },
   '(sem ambiente)': '(no environment)',
   'Pronto para rodar.': 'Ready to run.',

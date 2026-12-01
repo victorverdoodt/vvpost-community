@@ -70,6 +70,7 @@ ${TOOLS_FIRST}
 4. Rota ou regra nova ganha cenário no fluxo do endpoint.
 5. Com \`documentErrors\` ou \`lint\` na resposta, corrija na mesma mudança (diretiva quebrada, C4 ou ADR velho).
    Com \`stalePdf\`, rode \`export_docs\`; sem ele, não exporte.
+   Com \`staleTranslations\`, atualize cada tradução: \`write_docs_page { file: <página nativa>, lang, edits }\`.
 6. Com a pessoa editando no app, mande \`expect {caminho: versão}\`; com \`CONFLICT\` nada foi gravado: releia e repita.
 
 Não crie arquivos .md soltos: a documentação mora no documento do projeto (veja a skill documentar-projeto).

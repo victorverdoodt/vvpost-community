@@ -75,6 +75,20 @@ O projeto e o usuário podem ter modelos próprios (\`*.doc-template.vvpost.json
 Credenciais nunca entram na documentação: variáveis secretas aparecem só pelo nome, e o VVPost
 recusa gravar texto com o valor de um segredo do workspace.
 
+## Vários idiomas
+
+\`docs/pagina.md\` é a página no idioma nativo (\`language\` do \`vvpost.docs.json\`, \`pt-BR\` sem ele) e
+\`docs/pagina.<idioma>.md\` é a tradução (\`guia.en.md\`); vale para o documento do projeto, os diagramas
+(\`contexto.en.mmd\`) e a doc dos conectores. A tradução entra pelo mesmo \`{{> include docs/pagina.md}}\`
+da nativa: não inclua a tradução.
+
+1. \`get_docs_project\` lista \`languages\` e \`translations\`, com \`stale\` (a nativa mudou depois).
+2. Traduza com \`write_docs_page { file: "docs/guia.md", lang: "en", markdown }\` (ou \`edits\` sobre a
+   tradução): a página vai para \`docs/guia.en.md\` com o hash da nativa de agora, e fica em dia.
+3. Mudou a nativa: a resposta traz \`staleTranslations\`; atualize cada uma na mesma mudança.
+4. \`generate_docs { lang }\` monta no idioma (o que não tem tradução entra no nativo, em \`untranslated\`);
+   \`export_docs\` grava um arquivo por idioma (\`docs.en.pdf\`) e o site com cada idioma em \`/<idioma>/\`.
+
 ## Pelo terminal
 
 - \`vvpost docs init --template c4\`: cria o modelo e o documento de partida.

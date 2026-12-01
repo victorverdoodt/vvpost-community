@@ -24,6 +24,8 @@ export {
   type ComposeOptions,
   type DocDiagnostic,
   type DocsMarkdownFile,
+  listTranslations,
+  type TranslationStatus,
   type DocsProject
 } from './compose'
 export type * from './model'

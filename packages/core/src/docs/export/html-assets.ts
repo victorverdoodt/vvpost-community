@@ -20,6 +20,7 @@ a{color:var(--vv-accent)}
 .vv-results a:hover,.vv-results a:focus{background:var(--vv-panel);outline:none}
 .vv-results small{display:block;color:var(--vv-muted)}
 .vv-changes{font-size:.875rem;color:var(--vv-muted);text-decoration:none}.vv-changes.vv-current,.vv-changes:hover{color:var(--vv-accent)}
+.vv-langs{display:flex;gap:.5rem;font-size:.8125rem}.vv-langs a{color:var(--vv-muted);text-decoration:none}.vv-langs a:hover{color:var(--vv-accent)}.vv-langs .vv-current{color:var(--vv-fg,inherit);font-weight:600}
 .vv-menu{display:none;font:inherit;background:none;border:0;color:var(--vv-fg);font-size:1.25rem;cursor:pointer}
 .vv-layout{display:grid;grid-template-columns:17rem minmax(0,1fr) 14rem;max-width:90rem;margin:0 auto}
 .vv-nav{position:sticky;top:3.5rem;align-self:start;max-height:calc(100vh - 3.5rem);overflow:auto;padding:1.25rem 1rem;border-right:1px solid var(--vv-border);font-size:.875rem}
