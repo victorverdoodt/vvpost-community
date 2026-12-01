@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+// Teste ponta a ponta da rolagem da documentação no app real (build de produção em out/): com
+// dezenas de diagramas Mermaid, tabelas e imagens, o texto que está na tela não pula quando um
+// diagrama acima ou abaixo termina de desenhar, a página quase não muda de altura enquanto os
+// diagramas chegam (a barra de rolagem não "foge") e, numa segunda passada, não muda nada.
+// Uso: npm run build && node scripts/e2e-docs-scroll.mjs   (Linux sem display: xvfb-run -a)
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { _electron } from 'playwright-core'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const electronBin = createRequire(import.meta.url)('electron')
+
+const workspace = mkdtempSync(join(tmpdir(), 'vvpost-docs-scroll-'))
+const put = (path, data) => {
+  mkdirSync(dirname(join(workspace, path)), { recursive: true })
+  writeFileSync(join(workspace, path), typeof data === 'string' ? data : JSON.stringify(data, null, 2))
+}
+put('connectors/loja.connector.vvpost.json', {
+  id: 'connector.loja',
+  name: 'Loja',
+  version: '1.0.0',
+  config: { baseUrl: 'https://loja.example' },
+  endpoints: [{ id: 'listar', name: 'Listar', method: 'GET', path: '/itens' }]
+})
+
+// Diagramas de alturas bem diferentes (um passo, cadeias longas, sequências), tabelas e imagens.
+const chain = (dir, n) => [`flowchart ${dir}`, ...Array.from({ length: n }, (_, i) => `  N${i}[Passo ${i}] --> N${i + 1}[Passo ${i + 1}]`)].join('\n')
+const sequence = (n) => ['sequenceDiagram', '  participant A as App', '  participant B as API', ...Array.from({ length: n }, (_, i) => `  A->>B: chamada ${i}`)].join('\n')
+const image = (w, h) =>
+  `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#888"/></svg>`).toString('base64')}`
+const sections = []
+for (let i = 1; i <= 30; i++) {
+  const diagram = [chain('TD', 1 + (i % 7)), chain('LR', 3 + (i % 5)), sequence(2 + (i % 9))][i % 3]
+  const rows = Array.from({ length: 4 + (i % 12) }, (_, r) => `| ${r} | valor ${r} | descrição da linha ${r} |`)
+  sections.push(
+    `## Seção ${i}`,
+    '',
+    `Parágrafo da seção ${i}. `.repeat(12),
+    '',
+    '```mermaid',
+    diagram,
+    '```',
+    '',
+    '| # | Valor | Descrição |',
+    '| - | - | - |',
+    ...rows,
+    '',
+    i % 4 === 0 ? `![Imagem ${i}](${image(800, 200 + 40 * (i % 6))})` : '',
+    '',
+    `Fim da seção ${i}. `.repeat(8),
+    ''
+  )
+}
+put('docs/projeto.md', ['# Rolagem estável', '', ...sections].join('\n'))
+
+const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
+writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
+const app = await _electron.launch({
+  executablePath: electronBin,
+  args: [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), `--user-data-dir=${userData}`, root],
+  env: { ...process.env, VVPOST_MCP_PORT: '0' }
+})
+try {
+  const win = await app.firstWindow()
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1280, 800))
+  const errors = []
+  win.on('pageerror', (e) => errors.push(e.message))
+
+  await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Documentação' }).click()
+  const panel = win.locator('main > div:not([hidden])')
+  await panel.getByRole('radio', { name: 'Visualizar' }).click()
+  const viewer = panel.getByRole('region', { name: 'Documentação gerada' })
+  await viewer.getByText('Fim da seção 30.').first().waitFor()
+  const scroll = viewer.locator('#doc-scroll')
+
+  /**
+   * Rola a página de cima a baixo em passos de meia tela, esperando os diagramas perto da tela
+   * desenharem a cada passo. Devolve quanto a altura da página mudou somada (a barra que "foge") e
+   * o maior pulo do texto que estava no alto da tela (scroll anchoring).
+   */
+  const pass = () =>
+    scroll.evaluate(async (el) => {
+      const settle = async () => {
+        // Os diagramas perto da tela desenham em alguns quadros; espera a altura ficar parada.
+        let last = -1
+        for (let i = 0; i < 40; i++) {
+          await new Promise((r) => setTimeout(r, 50))
+          const pending = el.querySelectorAll('.mermaid-pending').length
+          const h = el.scrollHeight
+          if (h === last && i > 3) return pending
+          last = h
+        }
+      }
+      const reading = () => {
+        const top = el.getBoundingClientRect().top + 40
+        const blocks = [...el.querySelectorAll('.markdown > p, .markdown > h2')]
+        return blocks.find((b) => b.getBoundingClientRect().top >= top) ?? null
+      }
+      let grew = 0
+      let jump = 0
+      el.scrollTop = 0
+      await settle()
+      let height = el.scrollHeight
+      while (el.scrollTop + el.clientHeight < el.scrollHeight - 2) {
+        el.scrollTop += Math.round(el.clientHeight / 2)
+        const block = reading()
+        const before = block?.getBoundingClientRect().top ?? 0
+        await settle()
+        if (block) jump = Math.max(jump, Math.abs(block.getBoundingClientRect().top - before))
+        grew += Math.abs(el.scrollHeight - height)
+        height = el.scrollHeight
+      }
+      return { grew: Math.round(grew), jump: Math.round(jump), height }
+    })
+
+  const first = await pass()
+  console.log('primeira passada', first)
+  // Sem a reserva (lugar fixo de 8rem e o sumário fixo entrando no meio), a página crescia ~10 mil px.
+  assert.ok(first.grew < 0.12 * first.height, `a página cresceu ${first.grew}px enquanto rolava (${first.height}px)`)
+  assert.ok(first.jump <= 2, `o texto na tela pulou ${first.jump}px`)
+  const second = await pass()
+  console.log('segunda passada', second)
+  // Na volta, cada diagrama e imagem já tem a altura que vai ter.
+  assert.ok(second.grew <= 4, `a página mudou ${second.grew}px na segunda passada`)
+  assert.ok(second.jump <= 2, `o texto na tela pulou ${second.jump}px na segunda passada`)
+
+  // Subindo: os diagramas soltos acima desenham de novo sem empurrar o texto.
+  const up = await scroll.evaluate(async (el) => {
+    el.scrollTop = el.scrollHeight
+    await new Promise((r) => setTimeout(r, 600))
+    let jump = 0
+    while (el.scrollTop > 0) {
+      el.scrollTop -= Math.round(el.clientHeight / 2)
+      const top = el.getBoundingClientRect().top + 40
+      const block = [...el.querySelectorAll('.markdown > p, .markdown > h2')].find((b) => b.getBoundingClientRect().top >= top)
+      const before = block?.getBoundingClientRect().top ?? 0
+      await new Promise((r) => setTimeout(r, 250))
+      if (block) jump = Math.max(jump, Math.abs(block.getBoundingClientRect().top - before))
+    }
+    return jump
+  })
+  console.log('subindo, maior pulo', up)
+  assert.ok(up <= 2, `o texto pulou ${up}px subindo`)
+  assert.deepEqual(errors, [])
+  console.log('OK: rolagem da documentação estável')
+} finally {
+  await app.close()
+  rmSync(workspace, { recursive: true, force: true })
+  rmSync(userData, { recursive: true, force: true })
+}

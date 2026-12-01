@@ -6,7 +6,16 @@ import { marked } from 'marked'
 import { isWorkspaceLink } from '@vvpost/core/docs/publish/blocks'
 import { splitFlowchart } from '@vvpost/core/docs/mermaid-split'
 import { markdownWithLines } from './markdown-lines'
-import { DIAGRAM_CACHE_LIMIT, LruCache, wrapTables } from './lazy-content'
+import {
+  DIAGRAM_CACHE_LIMIT,
+  estimateDiagramHeight,
+  LruCache,
+  predictHeight,
+  svgBox,
+  tableReserve,
+  wrapTables,
+  type MeasuredSize
+} from './lazy-content'
 import { keepHeight, watchDiagram } from './lazy-diagrams'
 import { t } from '../../i18n'
 
@@ -111,6 +120,54 @@ function drawDiagram(source: string): Promise<{ svg: string } | { error: string 
   // Erro não fica no cache: um ícone de plugin que faltava pode chegar depois.
   void promise.then((r) => 'error' in r && drawn.delete(source))
   return promise
+}
+
+/*
+ * Alturas já vistas, por fonte (só números: bem mais que os SVGs do cache). Um diagrama ou imagem que
+ * volta à tela, ou aparece de novo em outro documento, nasce com a altura que vai ter.
+ */
+const SIZE_MEMORY_LIMIT = 2000
+const diagramSizes = new LruCache<string, MeasuredSize>(SIZE_MEMORY_LIMIT)
+const imageSizes = new LruCache<string, { width: number; height: number }>(SIZE_MEMORY_LIMIT)
+
+/** Altura a reservar para um diagrama numa caixa desta largura, antes de desenhá-lo. */
+function diagramReserve(source: string, width: number): number {
+  const seen = diagramSizes.get(source)
+  // Sem arredondar: meio pixel por diagrama, em centenas deles, vira uma página que muda de altura.
+  return seen ? predictHeight(seen, width) : estimateDiagramHeight(source, width)
+}
+
+/** Guarda a altura com que o diagrama acabou de aparecer (o min-height do lugar já saiu). */
+function rememberDiagram(source: string, el: HTMLElement, svg: string): void {
+  const { width, height } = el.getBoundingClientRect()
+  if (width > 0 && height > 0) diagramSizes.set(source, { width, height, box: svgBox(svg) ?? undefined })
+}
+
+/**
+ * Imagens do Markdown: a de tamanho já conhecido ganha width/height (o navegador reserva a proporção
+ * antes de carregar); as outras ensinam o tamanho ao carregar. Tabelas fora da tela reservam a
+ * altura pelas linhas, não 12rem fixos.
+ */
+function reserveMedia(root: HTMLElement): void {
+  for (const img of root.querySelectorAll<HTMLImageElement>('img')) {
+    img.decoding = 'async'
+    const src = img.currentSrc || img.src
+    const known = src ? imageSizes.get(src) : undefined
+    if (known && !img.hasAttribute('width') && !img.hasAttribute('height')) {
+      img.width = known.width
+      img.height = known.height
+    }
+    const learn = () => {
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        imageSizes.set(img.currentSrc || img.src, { width: img.naturalWidth, height: img.naturalHeight })
+      }
+    }
+    if (img.complete) learn()
+    else img.addEventListener('load', learn, { once: true })
+  }
+  for (const table of root.querySelectorAll<HTMLElement>('.md-table')) {
+    table.style.setProperty('contain-intrinsic-height', `auto ${tableReserve(table.querySelectorAll('tr').length)}`)
+  }
 }
 
 /**
@@ -237,6 +294,9 @@ export function Markdown({ source, className = '', lines = false }: { source: st
     if (!root) return
     const stops: (() => void)[] = []
     let n = 0
+    // Uma leitura de layout só: os diagramas ocupam a largura do texto.
+    const width = root.clientWidth
+    reserveMedia(root)
     for (const code of root.querySelectorAll<HTMLElement>('pre > code.language-mermaid')) {
       const pre = code.parentElement!
       const text = code.textContent ?? ''
@@ -258,6 +318,7 @@ export function Markdown({ source, className = '', lines = false }: { source: st
       const body = document.createElement('div')
       body.className = 'mermaid-body'
       figure.append(body)
+      figure.style.minHeight = `${diagramReserve(text, width)}px`
       pre.replaceWith(figure)
       let visible = false
       stops.push(
@@ -276,6 +337,7 @@ export function Markdown({ source, className = '', lines = false }: { source: st
               }
               figure.classList.remove('mermaid-pending')
               figure.style.minHeight = ''
+              if ('svg' in result) rememberDiagram(text, figure, result.svg)
             })
           },
           hide() {
@@ -315,6 +377,7 @@ export function MermaidDiagram({ source, label }: { source: string; label: strin
     if (!el) return
     let visible = false
     setResult(null)
+    el.style.minHeight = `${diagramReserve(source, el.clientWidth)}px`
     return watchDiagram(el, {
       show() {
         if (visible) return
@@ -332,11 +395,14 @@ export function MermaidDiagram({ source, label }: { source: string; label: strin
     })
   }, [source])
   useLayoutEffect(() => {
-    if (result && slot.current) slot.current.style.minHeight = ''
-  }, [result])
+    const el = slot.current
+    if (!result || !el) return
+    el.style.minHeight = ''
+    if ('svg' in result) rememberDiagram(source, el, result.svg)
+  }, [result, source])
 
   return (
-    <div ref={slot} className="mermaid-slot" data-diagram={label}>
+    <div ref={slot} className={result ? 'mermaid-slot' : 'mermaid-slot mermaid-waiting'} data-diagram={label}>
       <MermaidDiagramBody result={result} source={source} label={label} edit={edit} />
     </div>
   )

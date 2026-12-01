@@ -116,9 +116,14 @@ export function DocsOutline({ scroller, content, source }: { scroller: RefObject
   const go = useCallback((el: Element) => el.scrollIntoView({ block: 'start' }), [])
 
   const show = items.length >= 2 && (summary ? !summaryVisible : long)
-  if (!show) return null
+  // Documento longo com sumário no texto: a largura da barra fica reservada desde o início e ela só
+  // fica invisível enquanto o sumário do texto está na tela. Se a barra entrasse no meio da rolagem,
+  // a coluna do texto estreitaria, a página inteira se refaria e a rolagem pularia.
+  const reserved = items.length >= 2 && !!summary && long
+  if (!show && !reserved) return null
   return (
     <DockablePane
+      outerClassName={show ? undefined : 'invisible'}
       as="nav"
       id="docs.toc"
       title={t('Sumário')}
@@ -137,8 +142,9 @@ export function DocsOutline({ scroller, content, source }: { scroller: RefObject
         )
       }
     >
+      {/* Invisível, a barra só guarda a largura: sem os títulos, que ficariam repetidos (e ocultos) na página. */}
       <ul className="flex flex-col gap-0.5">
-        {items.map((item, i) => (
+        {(show ? items : []).map((item, i) => (
           <li key={i}>
             <button
               type="button"
