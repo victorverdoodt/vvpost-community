@@ -356,6 +356,28 @@ describe('Quick Request com conector (headless auth)', () => {
     expect(JSON.parse(calls.filter((c) => c.path === '/oauth/token')[1]!.body)).toMatchObject({ grant_type: 'refresh_token', refresh_token: 'r1' })
   })
 
+  it('inject do OAuth2: sem o prefixo Bearer, em outro header ou na query', async () => {
+    const last = () => calls.filter((c) => c.path.startsWith('/billing')).at(-1)!
+    // Só o token, sem "Bearer ": o servidor aceita o Authorization cru.
+    const bare = await send(await oauthWorkspace({ inject: { value: '{{$token}}' } }))
+    expect(body(bare).token).toMatch(/^tok-/)
+    expect(last().headers.authorization).toBe(body(bare).token)
+
+    engine = createAuthEngine(() => clock)
+    const header = await send(await oauthWorkspace({ inject: { name: 'X-Session', value: '{{$token}}' } }))
+    expect(body(header).token).toMatch(/^tok-/)
+    expect(last().headers.authorization).toBeUndefined()
+
+    engine = createAuthEngine(() => clock)
+    const query = await send(await oauthWorkspace({ inject: { in: 'query', name: 'session', value: '{{$token}}' } }))
+    expect(last().path).toBe(`/billing/v2/charges?session=${body(query).token}`)
+
+    // O padrão continua "{{$tokenType}} {{$token}}", com o token_type normalizado.
+    engine = createAuthEngine(() => clock)
+    const custom = await send(await oauthWorkspace({ inject: { value: '{{$tokenType}} {{$token}}' } }))
+    expect(last().headers.authorization).toBe(`Bearer ${body(custom).token}`)
+  })
+
   it('credencial recusada vira AUTH_FAILED com o erro do token endpoint', async () => {
     const ws = await oauthWorkspace()
     ws.secrets['env.dev']!.CLIENT_SECRET = 'errado'

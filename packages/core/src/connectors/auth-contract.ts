@@ -51,7 +51,7 @@ export const AUTH_CONTRACT: { readonly [T in AuthType]: AuthTypeContract<T> } = 
   oauth2: {
     renewable: true,
     runsFlow: true,
-    placement: () => ({ in: 'header', name: 'Authorization' }),
+    placement: (c) => ({ in: c.inject?.in === 'query' ? 'query' : 'header', name: c.inject?.name ?? 'Authorization' }),
     secretFields: ['clientSecret', 'password']
   },
   login: {

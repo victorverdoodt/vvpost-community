@@ -97,7 +97,10 @@ with `isSecret: true`. Quick Request runs auth in the main process.
   "clientId": "{{CLIENT_ID}}",
   "clientSecret": "{{CLIENT_SECRET}}",
   "scope": "billing.read",
-  "clientAuthentication": "basic"             // or "body"
+  "clientAuthentication": "basic",            // or "body"
+  // optional: where the access_token goes. Default: Authorization with "{{$tokenType}} {{$token}}".
+  // "{{$token}}" alone drops the Bearer prefix; "in": "query" sends it as a query parameter.
+  "inject": { "in": "header", "name": "X-Access-Token", "value": "{{$token}}" }
 }
 "auth": {
   "type": "login",

@@ -95,7 +95,10 @@ Todos os textos aceitam `{{VAR}}` do ambiente ativo, e segredos devem vir de var
   "clientId": "{{CLIENT_ID}}",
   "clientSecret": "{{CLIENT_SECRET}}",
   "scope": "billing.read",
-  "clientAuthentication": "basic"             // ou "body"
+  "clientAuthentication": "basic",            // ou "body"
+  // opcional: onde o access_token entra. Padrão: Authorization com "{{$tokenType}} {{$token}}".
+  // "{{$token}}" sozinho tira o prefixo Bearer; "in": "query" manda como parâmetro de query.
+  "inject": { "in": "header", "name": "X-Access-Token", "value": "{{$token}}" }
 }
 "auth": {
   "type": "login",
