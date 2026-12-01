@@ -92,18 +92,16 @@ describe('vvpost migrate', () => {
     expect(await all()).toEqual(before)
   })
 
-  it('a documentação gerada sai igual depois de converter, só com o arquivo de cada conector', async () => {
+  it('a documentação gerada sai igual depois de converter: ela não cita o arquivo de cada conector', async () => {
     const dir = demo()
     const docs = async () =>
       (await generateDocumentation(await loadWorkspace(dir), await loadFlows(dir), { kind: 'project' }, { now: new Date('2026-01-01T00:00:00Z') })).markdown
     const before = await docs()
     await migrateWorkspace(dir)
     const after = await docs()
-    const files = /\| Arquivo \| `[^`]+` \|/g
-    expect(after.replace(files, '| Arquivo |')).toBe(before.replace(files, '| Arquivo |'))
-    expect(after).toContain('| Arquivo | `flows/connector.payments.v1/connector.payments.v1.flow.vvpost.json` |')
-    // Fluxos-base e de requisição não aparecem de novo como fluxos.
-    expect(after).not.toContain('create_charge.flow.vvpost.json')
+    expect(after).toBe(before)
+    // Nem o arquivo do conector nem os fluxos-base e de requisição aparecem no documento.
+    expect(after).not.toContain('.flow.vvpost.json')
   })
 
   it('um endpoint novo vai para o fim sem renumerar; inserir no meio renumera só o que muda', async () => {

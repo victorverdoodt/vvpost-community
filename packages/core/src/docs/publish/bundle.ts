@@ -20,7 +20,7 @@ import {
 import { renderDocFragment, slugBase } from '../markdown'
 import type { ApiDocument } from '../model'
 import { PUBLISH_CONFIG_FILE } from './config'
-import { markdownToBlocks } from './blocks'
+import { isWorkspaceLink, markdownToBlocks } from './blocks'
 import type { PublishApiEndpoint, PublishAsset, PublishBlock, PublishBundle, PublishInline, PublishMeta, PublishTreeNode } from './types'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -229,12 +229,13 @@ export async function buildPublishBundle(
     const images: Promise<void>[] = []
     const blocks = markdownToBlocks(content.markdown, {
       link: (href) => {
-        if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return { href }
+        if (!isWorkspaceLink(href) && !href.startsWith('#')) return { href }
         if (href.startsWith('#')) return { anchor: href.slice(1) }
         const [path = '', anchor] = href.split('#')
         // Como no GitHub, relativo ao arquivo; como nas diretivas, relativo à raiz do workspace.
         const page = fileKeys.get(fromFile(content!.file, path)) ?? fileKeys.get(normalizeRel(path))
-        return page ? { page, ...(anchor && { anchor }) } : { href }
+        // Arquivo do workspace que não é página do destino: o leitor não tem como abrir; fica o texto.
+        return page ? { page, ...(anchor && { anchor }) } : null
       },
       image: (src) => {
         if (/^https?:\/\//i.test(src)) return { url: src }

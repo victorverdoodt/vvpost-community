@@ -60,7 +60,6 @@ const EN: Record<string, string> = {
   '🔒 Segredo': '🔒 Secret',
   Valor: 'Value',
   Fluxo: 'Flow',
-  Arquivo: 'File',
   Nós: 'Nodes',
   Versão: 'Version',
   'Herda de': 'Inherits from',
@@ -106,8 +105,7 @@ const EN: Record<string, string> = {
   'A auth ({auth}) entra em cada chamada, depois dos headers.': 'The auth ({auth}) goes into every call, after the headers.',
   Parâmetro: 'Parameter',
   Corpo: 'Body',
-  'Schema compartilhado {name} ({file}), o mesmo em todos os endpoints que o citam.':
-    'Shared schema {name} ({file}), the same in every endpoint that cites it.',
+  'Schema compartilhado {name}, o mesmo em todos os endpoints que o citam.': 'Shared schema {name}, the same in every endpoint that cites it.',
   Obrigatório: 'Required',
   Descrição: 'Description',
   sim: 'yes',

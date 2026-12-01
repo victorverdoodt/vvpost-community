@@ -43,7 +43,7 @@ export function renderDocMarkdown(doc: ApiDocument): string {
   out.push(`## ${T('Sumário')}`, '', ...toc, '')
 
   out.push(`## ${T('Projeto')}`, '')
-  renderProject(doc, out, ['summary', 'map', 'environments', 'variables', 'flows'])
+  renderProject(doc, out, ['summary', 'map', 'environments', 'variables', 'flows'], name)
 
   for (const c of doc.connectors) renderConnector(c, out, name)
 
@@ -58,7 +58,7 @@ export function renderDocMarkdown(doc: ApiDocument): string {
 /** Partes da seção "Projeto" do documento, também usadas como trechos no documento do projeto. */
 type ProjectPart = 'summary' | 'map' | 'c4' | 'environments' | 'variables' | 'flows'
 
-function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[]) {
+function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[], name: (id: string) => string) {
   const p = doc.project
   for (const part of parts) {
     if (part === 'summary') {
@@ -99,10 +99,11 @@ function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[]) {
       }
       out.push('')
     } else if (p.flowList.length) {
-      out.push(`### ${T('Fluxos')}`, '', `| ${T('Fluxo')} | ${T('Arquivo')} | ${T('Nós')} | ${T('Conectores')} |`, '| --- | --- | ---: | --- |')
+      // O documento é do projeto: o fluxo e os conectores pelo nome, nunca pelo arquivo do workspace.
+      out.push(`### ${T('Fluxos')}`, '', `| ${T('Fluxo')} | ${T('Nós')} | ${T('Conectores')} |`, '| --- | ---: | --- |')
       for (const f of p.flowList) {
         out.push(
-          `| ${cell(f.name)}${f.description ? `<br>${cell(f.description)}` : ''} | ${code(f.file)} | ${f.nodes} | ${f.connectors.map((c) => code(c)).join(', ') || '—'} |`
+          `| ${cell(f.name)}${f.description ? `<br>${cell(f.description)}` : ''} | ${f.nodes} | ${f.connectors.map((c) => cell(name(c))).join(', ') || '—'} |`
         )
       }
       out.push('')
@@ -134,7 +135,7 @@ export function renderDocFragment(doc: ApiDocument, fragment: DocFragment): stri
     case 'environments':
     case 'variables':
     case 'flows':
-      renderProject(doc, out, [fragment.kind])
+      renderProject(doc, out, [fragment.kind], name)
       break
     case 'reference':
       for (const c of doc.connectors) renderConnector(c, out, name)
@@ -185,13 +186,11 @@ function renderConnector(c: DocConnector, out: string[], name: (id: string) => s
   const meta: [string, string][] = [
     [T('Id'), code(c.id)],
     [T('Versão'), code(`v${c.version}`)],
-    [T('Arquivo'), code(c.file)],
     [T('Herda de'), c.extends ? `${cell(name(c.extends))} (${code(c.extends)})` : T('nenhum (raiz)')],
     [T('Cadeia de herança'), c.chain.map((x) => cell(x.name)).join(' → ')]
   ]
   if (c.children.length) meta.push([T('Filhos'), c.children.map(cell).join(', ')])
   if (c.shared) meta.push([T('Origem'), T('catálogo compartilhado {name} (somente leitura)', { name: code(c.shared) })])
-  if (c.docsFile) meta.push([T('Documentação escrita'), code(c.docsFile)])
   out.push('| | |', '| --- | --- |', ...meta.map(([k, v]) => `| ${k} | ${v} |`), '')
   if (c.error) out.push(`> **${T('Herança quebrada:')}** ${escapeInline(c.error)}`, '')
   if (c.description || c.overview) {
@@ -269,7 +268,7 @@ function renderEndpoint(
   }
   if (e.fields.length || e.bodySchema || e.body !== undefined) {
     out.push(`#### ${T('Corpo')}`, '')
-    if (e.sharedSchema) out.push(T('Schema compartilhado {name} ({file}), o mesmo em todos os endpoints que o citam.', { name: code(e.sharedSchema.name), file: code(e.sharedSchema.file) }), '')
+    if (e.sharedSchema) out.push(T('Schema compartilhado {name}, o mesmo em todos os endpoints que o citam.', { name: code(e.sharedSchema.name) }), '')
     if (e.fields.length) {
       out.push(`| ${T('Campo')} | ${T('Tipo')} | ${T('Obrigatório')} | ${T('Descrição')} |`, '| --- | --- | --- | --- |')
       for (const f of e.fields) {
@@ -295,7 +294,7 @@ function renderEndpoint(
   if (e.flows.length) {
     out.push(`#### ${T('Fluxos que usam este endpoint')}`, '')
     for (const f of e.flows) {
-      out.push(`**${escapeInline(f.name)}** (${code(f.file)}), ${T('nós {nodes}', { nodes: f.nodes.map(code).join(', ') })}.`, '')
+      out.push(`**${escapeInline(f.name)}**, ${T('nós {nodes}', { nodes: f.nodes.map(code).join(', ') })}.`, '')
       if (f.description) out.push(escapeInline(f.description), '')
       out.push(mermaid(f.diagram), '')
     }
