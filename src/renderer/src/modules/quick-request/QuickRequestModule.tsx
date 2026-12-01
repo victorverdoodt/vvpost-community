@@ -3,13 +3,14 @@ import { History, Plus, Save, Workflow, X } from 'lucide-react'
 import { SegmentedControl, separator, Shortcut, useMenuCommands, usePromptDialog, useToast, type ContextMenuEntries, type JsonValueActions } from '../../design-system'
 import { requestToFlow } from '@vvpost/core/flows/simple-flow'
 import { filesChanged } from '../../app/workspace/docs'
+import { StartScreen } from '../../app/workspace/StartScreen'
 import { flowIdFor } from '../flow-studio/model'
 import { useTabSource } from '../../lib/shell-tabs'
 import { HTTP_METHODS, type HistoryRunSummary, type HttpMethod, type PluginCatalog } from '@shared/ipc'
 import { copyText } from '../../lib/clipboard'
 import { navigate } from '../../lib/navigate'
 import { timedRun } from '../../lib/perf'
-import { FOCUS_URL, OPEN_REQUEST, takePendingRequest, takeUrlFocus, type OpenRequest } from '../../lib/open-request'
+import { FOCUS_URL, focusQuickRequestUrl, OPEN_REQUEST, takePendingRequest, takeUrlFocus, type OpenRequest } from '../../lib/open-request'
 import { parseCurl, toCode } from '../../lib/request-code'
 import { useWorkspace } from '../../panels/useWorkspace'
 import { activeHeaders, applyRealtime, draftPayload, draftRequest, draftScripts, draftSignature, flowSignature, draftTitle, emptyFormRow, graphqlDraft, idleLive, newDraft, payloadDraft, toRows, type RequestDraft } from './draft'
@@ -86,12 +87,13 @@ const icon = { size: 14, 'aria-hidden': true } as const
  */
 export default function QuickRequestModule() {
   const [drafts, setDrafts] = useState<RequestDraft[]>(() => [newDraft()])
-  const [activeId, setActiveId] = useState(drafts[0]!.id)
+  const [activeId, setActiveId] = useState<string>(() => drafts[0]!.id)
   const [history, setHistory] = useState<HistoryRunSummary[]>([])
   const ws = useWorkspace()
   const flows = usePrepareFlows(ws.workspace?.dir ?? null)
   const { connector, environmentId } = ws.selection
-  const active = drafts.find((d) => d.id === activeId) ?? drafts[0]!
+  // Sem nenhuma aba (todas fechadas), a área mostra a tela inicial com o que criar.
+  const active: RequestDraft | null = drafts.find((d) => d.id === activeId) ?? drafts[0] ?? null
   const { adapters, load: loadAdapters } = useAdapters(drafts.some((d) => d.adapter))
   const closed = useRef<RequestDraft[]>([])
   const toast = useToast()
@@ -117,7 +119,7 @@ export default function QuickRequestModule() {
       // A próxima requisição é uma aba nova, logo depois da atual, com o valor no body.
       const d = { ...newDraft(), method: 'POST' as const, body: JSON.stringify(value, null, 2) ?? '' }
       setDrafts((all) => {
-        const i = all.findIndex((x) => x.id === active.id)
+        const i = active ? all.findIndex((x) => x.id === active.id) : all.length - 1
         return [...all.slice(0, i + 1), d, ...all.slice(i + 1)]
       })
       setActiveId(d.id)
@@ -340,10 +342,10 @@ export default function QuickRequestModule() {
       // Fechar a aba fecha a conexão dela.
       for (const d of removed) disconnect(d)
       closed.current = [...closed.current, ...removed.map((d) => ({ ...d, pendingId: null, live: idleLive() }))].slice(-MAX_CLOSED)
+      // A última aba também fecha: a área fica com a tela inicial (StartScreen).
       const rest = all.filter((d) => !gone.has(d.id))
-      const next = rest.length ? rest : [newDraft()]
-      if (gone.has(activeId) || !rest.length) setActiveId(next[Math.min(Math.max(i, 0), next.length - 1)]!.id)
-      return next
+      if (gone.has(activeId) && rest.length) setActiveId(rest[Math.min(Math.max(i, 0), rest.length - 1)]!.id)
+      return rest
     })
   }
   const closeTab = (id: string) => closeTabs([id])
@@ -486,8 +488,14 @@ export default function QuickRequestModule() {
     ]
   }
 
+  // Sem aba aberta: Ctrl+T e Ctrl+Shift+T continuam valendo.
+  const emptyEntries: ContextMenuEntries = [
+    { id: 'new', label: t('Nova requisição'), icon: <Plus {...icon} />, shortcut: Shortcut.newTab, run: addTab },
+    { id: 'reopen', label: t('Reabrir aba fechada'), icon: <History {...icon} />, shortcut: Shortcut.reopenTab, disabled: closed.current.length === 0, run: reopenTab }
+  ]
+
   // As mesmas ações na Command Palette, sobre a aba ativa; Ctrl+T, Ctrl+W e Ctrl+Shift+T valem no módulo.
-  useMenuCommands('Quick Request', tabEntries(active), { shortcuts: true })
+  useMenuCommands('Quick Request', active ? tabEntries(active) : emptyEntries, { shortcuts: true })
 
   // As requisições abertas são abas da barra única do workspace (lib/shell-tabs).
   useTabSource('quick-request', {
@@ -497,7 +505,7 @@ export default function QuickRequestModule() {
       dirty: isDirty(d),
       busy: !!d.pendingId || d.live?.status === 'open' || d.live?.status === 'connecting'
     })),
-    activeId: active.id,
+    activeId: active?.id ?? null,
     select: setActiveId,
     close: closeTab,
     menu: (id) => {
@@ -516,6 +524,7 @@ export default function QuickRequestModule() {
 
   // A lista guarda o resumo; o modelo (headers e corpo, já mascarados) vem do detalhe.
   const loadFromHistory = (entry: HistoryRunSummary) => {
+    if (!active) return openHistory(entry, false)
     void window.vvpost.getHistoryRun(entry.id).then((run) => {
       const x = run?.exchanges[0]
       if (!x) return
@@ -611,6 +620,20 @@ export default function QuickRequestModule() {
     input?.focus()
     input?.select()
   }, [focusTick])
+
+  if (!active)
+    return (
+      <>
+        <StartScreen
+          onNewRequest={() => {
+            addTab()
+            focusQuickRequestUrl()
+          }}
+          {...(closed.current.length > 0 && { onReopen: reopenTab })}
+        />
+        {dialog.element}
+      </>
+    )
 
   return (
     <div className="flex h-full">

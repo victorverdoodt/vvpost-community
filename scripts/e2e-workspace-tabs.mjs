@@ -98,6 +98,18 @@ try {
   await win.keyboard.press('Control+6')
   await tab('Git Workspace').waitFor()
 
+  // Todas as abas fecham, inclusive a última requisição: no meio fica o que criar, e Requisição
+  // abre uma aba nova com o foco na URL.
+  for (let left = 20; (await bar.getByRole('tab').count()) > 0; left--) {
+    assert.ok(left > 0, 'as abas não fecharam')
+    await bar.getByRole('button', { name: 'Fechar aba' }).first().click()
+  }
+  const start = win.locator('[data-start-screen]')
+  await start.getByRole('heading', { name: 'Nada aberto' }).waitFor()
+  await start.locator('[data-new-item="request"]').click()
+  await tab('Nova requisição').waitFor()
+  assert.equal(await start.count(), 0)
+
   if (screenshot) await win.screenshot({ path: screenshot })
   assert.deepEqual(errors, [])
   console.log('E2E do workspace de abas: ok')

@@ -264,7 +264,8 @@ export function App() {
       }
       if (src) {
         tabSource(src.owner)?.close(src.id)
-        if (neighbor && parseSourceKey(neighbor)?.owner !== src.owner) focusNeighbor()
+        // Sem vizinha, era a última aba: a tela inicial (Quick Request sem abas) fica no meio.
+        if (wasShown && (!neighbor || parseSourceKey(neighbor)?.owner !== src.owner)) focusNeighbor()
         return
       }
       if (key.startsWith('doc:') && dirtyRef.current.has(key)) {
