@@ -107,6 +107,8 @@ export interface PublishMeta {
   primary?: string
   /** Logo do modelo, como anexo do pacote. */
   logo?: string
+  /** Idioma do texto do documento (o nativo do projeto ou a tradução montada). */
+  lang?: string
 }
 
 /** Tudo o que vai para o destino, montado do workspace sem nenhum valor de segredo. */

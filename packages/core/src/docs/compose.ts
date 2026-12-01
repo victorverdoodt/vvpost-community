@@ -9,6 +9,7 @@ import type { FlowCatalog } from '../types'
 import { DocsError, generateDocumentation, type GenerateDocsOptions } from './build'
 import { renderDocFragment, slugBase, type DocFragment } from './markdown'
 import { DIAGRAM_ORIGIN } from './diagram-origin'
+import { docText, type DocText } from './output-text'
 import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
 import { isStaleTranslation } from './translation-mark'
 import type { ApiDocument } from './model'
@@ -470,7 +471,7 @@ export async function composeDocumentation(
     }
   } else source = stripTranslationMark(source)
   // O documento gerado do projeto inteiro: todo trecho sai dele.
-  const generated = await generateDocumentation(ws, flows, { kind: 'project' }, { ...options, ...(lang ? { lang } : { lang: undefined }) })
+  const generated = await generateDocumentation(ws, flows, { kind: 'project' }, { ...options, ...(lang ? { lang } : { lang: undefined }), textLang: lang ?? nativeLang })
   const doc = generated.document
   const diagnostics: DocDiagnostic[] = []
   const includes = new Set<string>()
@@ -640,11 +641,12 @@ export async function composeDocumentation(
   const pieces = await expand(source, sourceFile, [`${sourceFile}#`], 0, 0, options.sourceMap ? (index, line) => marks.push([index, line]) : undefined)
   const body = pieces.join('\n')
   const numbered = config.numberHeadings ? numberHeadings(body) : body
-  const title = config.title || `Documentação de ${doc.project.name}`
-  const titleBlock = renderTitleBlock(title, config, doc)
+  const T = docText(lang ?? nativeLang)
+  const title = config.title || T('Documentação de {name}', { name: doc.project.name })
+  const titleBlock = renderTitleBlock(title, config, doc, T)
   const withToc = (prefix: string[]) => {
     if (config.toc === false) return numbered
-    const toc = renderToc(numbered, prefix)
+    const toc = renderToc(numbered, prefix, T)
     return toc ? `${toc}\n\n${numbered}` : numbered
   }
   const finish = (text: string) => `${text.replace(/\n{3,}/g, '\n\n').trim()}\n`
@@ -908,7 +910,7 @@ function numberHeadings(markdown: string): string {
  * Sumário com os dois primeiros níveis de títulos e as âncoras do GitHub (as mesmas ids que a
  * prévia e o PDF dão aos títulos). `before`: títulos que vêm antes no arquivo (o do documento).
  */
-function renderToc(markdown: string, before: string[]): string {
+function renderToc(markdown: string, before: string[], T: DocText): string {
   const headings = headingsOf(markdown).filter((h) => h.level >= 2)
   if (headings.length < 2) return ''
   const base = Math.min(...headings.map((h) => h.level))
@@ -920,20 +922,20 @@ function renderToc(markdown: string, before: string[]): string {
     return n ? `${b}-${n}` : b
   }
   for (const t of before) slug(t)
-  slug('Sumário')
+  slug(T('Sumário'))
   const items: string[] = []
   for (const h of headings) {
     const anchor = slug(h.text)
     if (h.level - base > 1) continue
     items.push(`${'  '.repeat(h.level - base)}- [${plainHeading(h.text).replace(/[[\]]/g, '\\$&')}](#${anchor})`)
   }
-  return ['## Sumário', '', ...items].join('\n')
+  return [`## ${T('Sumário')}`, '', ...items].join('\n')
 }
 
-function renderTitleBlock(title: string, config: DocsConfig, doc: ApiDocument): string {
+function renderTitleBlock(title: string, config: DocsConfig, doc: ApiDocument, T: DocText): string {
   const out = [`# ${escapeText(title)}`, '']
   if (config.subtitle) out.push(`_${escapeText(config.subtitle)}_`, '')
-  const meta = [config.organization, config.version && `versão ${config.version}`, doc.generatedAt.slice(0, 10)].filter(Boolean)
+  const meta = [config.organization, config.version && T('versão {version}', { version: config.version }), doc.generatedAt.slice(0, 10)].filter(Boolean)
   out.push(`> ${meta.map((m) => escapeText(m as string)).join(' · ')}`)
   return out.join('\n')
 }
