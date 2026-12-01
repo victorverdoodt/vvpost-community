@@ -92,7 +92,11 @@ try {
 
   // Ligação escolhida: texto pela barra, e Delete tira do código.
   await pane.click({ position: { x: 5, y: 5 } })
-  await visual.locator('.react-flow__edge').first().click({ force: true })
+  // O fluxo redesenha as ligações depois de cada mudança no código: com force o clique não espera, então
+  // a ligação precisa estar visível antes (no CI ela às vezes ainda estava sem tamanho).
+  const edge = visual.locator('.react-flow__edge').first()
+  await edge.waitFor({ state: 'visible' })
+  await edge.click({ force: true })
   const edgeText = visual.getByLabel('Texto da ligação')
   await edgeText.fill('grava')
   await edgeText.press('Enter')
