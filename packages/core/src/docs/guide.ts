@@ -75,6 +75,10 @@ O projeto e o usuário podem ter modelos próprios (\`*.doc-template.vvpost.json
 Credenciais nunca entram na documentação: variáveis secretas aparecem só pelo nome, e o VVPost
 recusa gravar texto com o valor de um segredo do workspace.
 
+Os arquivos do catálogo (fluxos, conectores, ambientes e \`schemas/\`) mudam só pelo \`edit_project\`, nunca
+editando o JSON no disco: \`patchFlow\`, \`upsertFlowNode\`, \`deleteFlowNode\` e \`setFlowEdges\` mexem num fluxo sem
+reenviar o arquivo inteiro. O app acusa o arquivo editado por fora.
+
 ## Vários idiomas
 
 \`docs/pagina.md\` é a página no idioma nativo (\`language\` do \`vvpost.docs.json\`, \`pt-BR\` sem ele) e
@@ -100,6 +104,21 @@ da nativa: não inclua a tradução.
 /** Marca do trecho no CLAUDE.md / AGENTS.md, para não repetir ao rodar de novo. */
 export const AGENT_SNIPPET_MARK = '<!-- vvpost:docs -->'
 
+/**
+ * Marca da regra de editar os arquivos do VVPost só pelo MCP. Veio depois do trecho: um repositório com o trecho e
+ * sem esta marca está desatualizado, e o installAgentSnippet só acrescenta a regra (o resto pode ter sido editado à mão).
+ */
+export const AGENT_EDIT_MARK = '<!-- vvpost:edit-by-mcp -->'
+
+/** A regra: fluxos, conectores, ambientes e schemas mudam só pelas ferramentas, nunca no JSON. */
+export const AGENT_EDIT_RULE = `${AGENT_EDIT_MARK}
+**Fluxos, conectores, ambientes e schemas do VVPost** (\`*.flow.vvpost.json\`, \`*.connector.vvpost.json\`, os ambientes e
+\`schemas/\`) **só mudam pelas ferramentas do MCP**: \`edit_project\` (\`patchFlow\`, \`upsertFlowNode\`, \`setFlowEdges\`,
+\`setFlowDependsOn\`, \`upsertFlowCase\`, \`patchConnector\`, \`setVariable\`...). Nunca edite esses arquivos no disco (editor,
+\`sed\`, script ou a ferramenta de escrever arquivo): a edição à mão pula a validação, a revisão de auth e de código e o
+histórico, e o app a acusa. Se nenhuma operação fizer o que precisa, avise a pessoa em vez de editar o JSON.
+`
+
 /** Onde este repositório é documentado no VVPost, para a IA achar o projeto sem perguntar. */
 export interface AgentSnippetContext {
   workspace: string
@@ -114,6 +133,7 @@ export function docsAgentSnippet(context?: AgentSnippetContext): string {
   return `${AGENT_SNIPPET_MARK}
 ## Documentação (VVPost)
 ${where}
+${AGENT_EDIT_RULE}
 A documentação deste projeto é escrita no VVPost, não em arquivos .md soltos:
 
 - **Código e documentação andam juntos.** Ao mudar o código (APIs, integrações, regras, arquitetura),
@@ -199,16 +219,41 @@ export async function codeRepoRoot(dir: string): Promise<string> {
   }
 }
 
-/** Qual arquivo de instruções do repositório já tem o trecho do VVPost, se algum. */
-export async function agentSnippetFile(repo: string): Promise<(typeof AGENT_RULE_FILES)[number] | null> {
+/**
+ * Qual arquivo de instruções do repositório já tem o trecho do VVPost, se algum. Com `current`, só o que também tem a
+ * regra de editar pelo MCP (AGENT_EDIT_MARK): um trecho antigo conta como sem regra, e o install_agent_rules o atualiza.
+ */
+export async function agentSnippetFile(repo: string, options: { current?: boolean } = {}): Promise<(typeof AGENT_RULE_FILES)[number] | null> {
   const { existsSync } = await import('node:fs')
   const { readFile } = await import('node:fs/promises')
   const { join } = await import('node:path')
   for (const name of AGENT_RULE_FILES) {
     const file = join(repo, name)
-    if (existsSync(file) && (await readFile(file, 'utf8').catch(() => '')).includes(AGENT_SNIPPET_MARK)) return name
+    if (!existsSync(file)) continue
+    const text = await readFile(file, 'utf8').catch(() => '')
+    if (text.includes(AGENT_SNIPPET_MARK) && (!options.current || text.includes(AGENT_EDIT_MARK))) return name
   }
   return null
+}
+
+/**
+ * O trecho antigo ganha a regra de editar pelo MCP logo depois do título dele (ou da marca, sem título), sem mexer no
+ * resto, que a pessoa pode ter ajustado.
+ */
+function withEditRule(text: string): string {
+  const lines = text.split('\n')
+  const mark = lines.findIndex((l) => l.includes(AGENT_SNIPPET_MARK))
+  let at = mark + 1
+  for (let i = mark + 1; i < Math.min(lines.length, mark + 4); i++) {
+    if (/^#{1,6}\s/.test(lines[i]!)) {
+      at = i + 1
+      break
+    }
+  }
+  const block = ['', ...AGENT_EDIT_RULE.trimEnd().split('\n')]
+  if (lines[at] !== undefined && lines[at] !== '') block.push('')
+  lines.splice(at, 0, ...block)
+  return lines.join('\n')
 }
 
 /**
@@ -219,12 +264,16 @@ export async function installAgentSnippet(
   target: string,
   context?: AgentSnippetContext,
   options: { dryRun?: boolean } = {}
-): Promise<{ file: string; action: 'created' | 'appended' | 'unchanged' }> {
+): Promise<{ file: string; action: 'created' | 'appended' | 'updated' | 'unchanged' }> {
   const { existsSync } = await import('node:fs')
   const { mkdir, readFile, writeFile } = await import('node:fs/promises')
   const { dirname } = await import('node:path')
   const current = existsSync(target) ? await readFile(target, 'utf8') : ''
-  if (current.includes(AGENT_SNIPPET_MARK)) return { file: target, action: 'unchanged' }
+  if (current.includes(AGENT_SNIPPET_MARK)) {
+    if (current.includes(AGENT_EDIT_MARK)) return { file: target, action: 'unchanged' }
+    if (!options.dryRun) await writeFile(target, withEditRule(current))
+    return { file: target, action: 'updated' }
+  }
   const action = current ? 'appended' : 'created'
   if (options.dryRun) return { file: target, action }
   await mkdir(dirname(target), { recursive: true })

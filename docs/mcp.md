@@ -195,6 +195,7 @@ content when the agent decides to use it.
 
 | Skill | What for |
 | --- | --- |
+| `editar-fluxos-e-conectores` | Change flows (nodes, edges, cases, dependencies), connectors and environments through `edit_project`, never by editing the JSON on disk. |
 | `atualizar-docs-com-o-codigo` | Update the catalog, pages and PDF in the same piece of work where an API changes (`find_references`, `sync_openapi`, `edit_project`). |
 | `chamar-api` | Call a catalog API through `execute_dry_run`, with the credential from the vault, and not through `curl`. |
 | `documentar-projeto` | Write the whole project's documentation from a template; includes the guide in `references/guia.md`. |
@@ -203,7 +204,7 @@ content when the agent decides to use it.
 
 Each file is a `skill://<skill>/<file>` resource, read through `resources/read`. `skills/list` and
 `skills/get` return the manifest (frontmatter, plus each file's SHA-256 and size), which the client checks
-before loading, and `resources/directory/read` lists a skill folder. The server instructions mention the first three
+before loading, and `resources/directory/read` lists a skill folder. The server instructions mention the first four
 by their URIs.
 
 In Claude Code (v2.1.331 or newer, public beta) the skills show up as `/vvpost:<skill>` and in `/skills`.
@@ -458,7 +459,10 @@ A literal credential in a flow (auth, OAuth2 node, mTLS or a sensitive header) i
 | `setBodySchema {connectorId, endpointId, schema?, fromBody?}` | Replaces the whole `bodySchema` (`null` removes) or, with `fromBody: true`, generates it from the endpoint's default body. The current schema and fields already come in `get_api_catalog` with `connectorId`. |
 | `upsertEnvironment {environment, overwriteValues?}` | Creates the environment or merges variables; without `overwriteValues`, the value, type and `isSecret` of existing ones stay. |
 | `setVariable {environmentId, name, value?, secret?, description?, placeholder?, overwrite?}`, `deleteVariable`, `deleteEnvironment` | Variables and environments. `secret: true` writes `__REQUIRED_SECRET__`. |
-| `upsertFlow {flow, file?}`, `deleteFlow {id}` | Whole flows (`flow.json`). |
+| `upsertFlow {flow, file?}`, `deleteFlow {id}` | Whole flows (`flow.json`). To change an existing flow, the piecewise ops below avoid resending the whole file. |
+| `patchFlow {id, set}` | Changes `name`, `description`, `version`, `extends`, `order`, `defaults`, `hints` or `requiresAuth` without touching the nodes; `null` removes (the `name` stays). |
+| `upsertFlowNode {flowId, node, index?, after?}`, `deleteFlowNode {flowId, nodeId}` | Creates or replaces a node by id (a new node goes at `index`, or at the end; with `after`, it also gets the `after → node` edge). Deleting a node takes its edges with it. |
+| `setFlowEdges {flowId, edges}` | Replaces the flow's edges (`[{from, to, branch?}]`; `[]` removes all); an edge to a node that doesn't exist is refused. |
 | `upsertFlowCase {flowId, case, index?}`, `deleteFlowCase {flowId, caseId}` | A flow case ([flow cases](flows.md#flow-cases)): `{id, name, vars?, assertions?, expectError?}`. Several scenarios on the same path become one flow with one case each. |
 | `setFlowDependsOn {flowId, caseId?, dependsOn}` | What runs before the flow (or, with `caseId`, the case): `"<flow>"`, `"<flow>#<case>"` or `"#<case>"`; empty or `null` removes it ([order between flows](flows.md#order-between-flows)). |
 | `migrateConnector {id}` | Converts a `.connector.vvpost.json` connector into [flows](flows.md#converting-connectors-into-flows) (a base and one flow per endpoint, in `flows/<id>/`), with the same inheritance resolved; the docs come along. A connector that doesn't fit the flow format is refused with the reason. |
@@ -505,6 +509,19 @@ logo that isn't in the project (`"logo": "docs/assets/marca.svg"`) comes from th
 PDFs of every project follow the same standard, with the brand in a single place.
 
 ### Rules for AI writes
+
+- **Flows and connectors only through the tools, never through the JSON.** The server instructions, the
+  `editar-fluxos-e-conectores` skill, the `edit_project` description and the `install_agent_rules` snippet tell the
+  agent that these files change only through `edit_project`: hand-written JSON skips validation, the auth and code
+  review and the history. The app and the server know what VVPost wrote (a per-user log, outside the project, with
+  the version of each flow and connector written by the app, the MCP and the CLI). Whatever changes on disk without
+  being in that log, and isn't equal to Git's HEAD (checkout, pull), was edited outside:
+  - the next MCP response carries `externalEdits { files: [{file, problems?}], hint }`, once per file version, with
+    what `vvpost validate` rejects in it, and asks to redo it through `edit_project`;
+  - the app shows a notice with the file and, if it became invalid, why (an invalid file already stays out of the catalog).
+
+  The `AGENTS.md`/`CLAUDE.md` snippet gained this rule (`<!-- vvpost:edit-by-mcp -->`): in a repository with the old
+  snippet, the server offers `install_agent_rules` again, which only adds the rule.
 
 - **No secret value goes through the AI.** Secret variables are created with
   `__REQUIRED_SECRET__` and the user fills in the values in the app (Git › pending items) or by importing the

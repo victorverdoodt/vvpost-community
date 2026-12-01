@@ -22,6 +22,7 @@ import { summarizeArgs, summarizeResult } from './activity'
 import type { McpActivityEvent } from '@shared/ipc'
 import { createSkillCatalog, SKILLS_CAPABILITY, SKILLS_EXTENSION, type SkillCatalog } from './skills'
 import { withLocale } from '../i18n'
+import { createExternalEditTracker } from '../workspace/external-edits'
 
 /** Versões do protocolo MCP que o servidor fala, da mais nova para a mais antiga (modernas e com initialize). */
 export const PROTOCOL_VERSIONS = SUPPORTED_VERSIONS
@@ -31,11 +32,12 @@ const SERVER_INFO = { name: 'vvpost', title: 'VVPost', version: '0.1.0' }
 // A primeira linha é tudo o que o Codex mostra do servidor antes de carregar uma ferramenta (a primeira linha das
 // instruções, cortada em 250 caracteres): ela diz quando usar o VVPost e a regra da credencial.
 export const INSTRUCTIONS_SUMMARY =
-  'VVPost: catálogo, testes e docs das APIs deste código. Ao mudar uma API, atualize-o junto (edit_project, sync_openapi). ' +
+  'VVPost: catálogo, testes e docs das APIs deste código. Ao mudar uma API, atualize-o junto (edit_project, sync_openapi); fluxos e conectores só assim, nunca no JSON. ' +
   'Chamar uma API: execute_dry_run, nunca curl: a credencial sai do cofre.'
 export const INSTRUCTIONS_FIRST_LINE_MAX = 250
 
 const INSTRUCTIONS_DETAIL =
+  'Fluxos, conectores, ambientes, variáveis e schemas (*.vvpost.json, schemas/) mudam só pelas ferramentas (edit_project: patchFlow, upsertFlowNode, setFlowEdges, setFlowDependsOn, upsertFlowCase...), nunca editando o arquivo no disco: a edição à mão pula a validação, a revisão de auth e de código e o histórico, e o app a acusa. Segredo só pelo app (cofre). Se faltar uma operação, diga à pessoa em vez de editar o JSON. ' +
   'Leia junto (get_api_catalog { view: "summary" }, get_source { ids }) e grave direto, sem dryRun: edit_project e write_docs_page validam, gravam tudo ou nada e devolvem o resultado conferido; não reconsulte depois. ' +
   'Ao mudar o código de um sistema daqui, atualize no mesmo trabalho o catálogo e as páginas que descrevem a mudança. Uma mudança de API é um edit_project só: replaceReferences (find_references { terms } diz em exact onde ela troca; escolha o in por ele), setSchemaField { fillExamples: true } e writePage { file, edits }. ' +
   'Conector que segue uma spec OpenAPI gerada pelo código (source): depois de regerar a spec, sync_openapi { apply: true } em vez de editar os endpoints. ' +
@@ -45,7 +47,7 @@ const INSTRUCTIONS_DETAIL =
   'Sem o trecho do VVPost (<!-- vvpost:docs -->) no CLAUDE.md ou AGENTS.md do repositório, ofereça install_agent_rules { repo }. ' +
   'Credenciais: nunca peça nem escreva; use {{VAR}} de variável secreta. Vários projetos: list_projects e project nas ferramentas (com um só, não precisa). ' +
   'Documente pelo documento do projeto (save_docs_project, páginas em docs/ com {{> include}}); não crie arquivos .md soltos; guia em vvpost://docs/guia. ' +
-  'Passo a passos (skills): skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md e skill://documentar-projeto/SKILL.md. ' +
+  'Passo a passos (skills): skill://editar-fluxos-e-conectores/SKILL.md, skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md e skill://documentar-projeto/SKILL.md. ' +
   'Com a pessoa editando no app, mande expect {caminho: versão}; com CONFLICT nada foi gravado. Erros trazem code e hint.'
 
 /** As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois. */
@@ -59,13 +61,18 @@ export const serverInstructions = (repoWithoutRule?: string) =>
 const CENTRAL_DOWN_HINT =
   'restrição temporária: a sessão com o Control Plane caiu e o servidor tenta voltar sozinho (a cada 30 s, na próxima chamada). Não contorne editando os arquivos do projeto à mão: tente esta ferramenta de novo em instantes; se continuar bloqueado, pare e avise quem opera o ambiente'
 
+/** Vai na resposta quando um fluxo ou conector mudou no disco sem passar pelo VVPost. */
+export const EXTERNAL_EDIT_HINT =
+  'estes arquivos mudaram fora do VVPost (o JSON editado no disco): a edição à mão pula a validação, a revisão e o histórico. ' +
+  'Não edite fluxos e conectores no arquivo: refaça a mudança pelo edit_project (patchFlow, upsertFlowNode, deleteFlowNode, setFlowEdges, setFlowDependsOn, patchConnector...) e corrija os problems. Se foi a pessoa no editor, siga.'
+
 /** Vai nas respostas com marca de revisão quando a política manda aprovar no console. */
 const CENTRAL_REVIEW_NOTE =
   'a política da organização manda aprovar no console do Control Plane: o VVPost abre o pedido de revisão sozinho; até a aprovação, execute_dry_run e execute_flow só montam o plano'
 
 /** Vai na frente das instruções quando o repositório de código da sessão ainda não tem a regra. */
 const ruleNotice = (repo: string) =>
-  `O repositório de código desta sessão (${repo}) ainda não tem a regra do VVPost no CLAUDE.md ou AGENTS.md. ` +
+  `O repositório de código desta sessão (${repo}) ainda não tem a regra do VVPost no CLAUDE.md ou AGENTS.md (ou tem a versão antiga, sem a de editar fluxos só pelo MCP). ` +
   `Além de fazer o pedido e atualizar a documentação como dito abaixo, ofereça à pessoa install_agent_rules { repo: ${JSON.stringify(repo)} }, mesmo que o pedido seja só sobre o código: ` +
   'com a regra, as próximas sessões atualizam a documentação junto com o código sem depender destas instruções.'
 
@@ -147,6 +154,8 @@ export interface McpServerOptions {
    * regra do VVPost nele, as instruções e a primeira resposta de ferramenta pedem para oferecer install_agent_rules.
    */
   codeRepo?: string
+  /** false: não confere, a cada chamada, os fluxos e conectores editados fora do VVPost (externalEdits). */
+  trackExternalEdits?: boolean
 }
 
 export interface McpCallStats {
@@ -243,9 +252,25 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const missingRule = async (): Promise<string | null> => {
     if (!options.codeRepo || !offersRule) return null
     const { agentSnippetFile } = await import('@vvpost/core/docs')
-    return (await agentSnippetFile(options.codeRepo)) ? null : options.codeRepo
+    return (await agentSnippetFile(options.codeRepo, { current: true })) ? null : options.codeRepo
   }
   let ruleHintSent = false
+  // Fluxos e conectores editados fora do VVPost entre uma chamada e outra (o agente escreveu o JSON no disco): a
+  // resposta seguinte diz quais e o que ficou inválido, uma vez por versão do arquivo.
+  const editTrackers = new Map<string, ReturnType<typeof createExternalEditTracker>>()
+  const externalEdits = async (dir: string): Promise<Record<string, unknown> | null> => {
+    if (options.trackExternalEdits === false) return null
+    let tracker = editTrackers.get(dir)
+    if (!tracker) editTrackers.set(dir, (tracker = createExternalEditTracker(dir)))
+    const edits = await tracker.check().catch(() => [])
+    if (!edits.length) return null
+    return {
+      externalEdits: {
+        files: edits.map((e) => (e.problems.length ? { file: e.file, problems: e.problems } : { file: e.file })),
+        hint: EXTERNAL_EDIT_HINT
+      }
+    }
+  }
   // A política central que cai (ou volta) no meio da sessão vai para o log do processo, uma vez
   // por mudança: no worker o operador vê no log do contêiner, não só o agente na resposta.
   let centralStatus: string | null = null
@@ -418,19 +443,22 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       ...(signal && { signal })
     }
     try {
+      const edited = await externalEdits(workspaceDir)
       const result = await tool.call(toolArgs, ctx)
+      const isObject = result && typeof result === 'object' && !Array.isArray(result)
       // Um lembrete, na primeira resposta, para o agente que não leu as instruções até o fim.
-      if (!ruleHintSent && tool.name !== 'install_agent_rules' && result && typeof result === 'object' && !Array.isArray(result)) {
+      if (!ruleHintSent && tool.name !== 'install_agent_rules' && isObject) {
         ruleHintSent = true
         const repo = await missingRule()
         if (repo) {
           return toolResult({
             ...result,
+            ...edited,
             agentRules: { repo, installed: false, hint: `ofereça à pessoa install_agent_rules { repo: ${JSON.stringify(repo)} }: sem a regra no CLAUDE.md ou AGENTS.md, a próxima sessão pode mudar o código e esquecer a documentação` }
           })
         }
       }
-      return toolResult(result)
+      return toolResult(edited && isObject ? { ...result, ...edited } : result)
     } catch (err) {
       if (!(err instanceof ToolError)) {
         log(`erro em ${tool.name}: ${sanitizer.text((err as Error).stack ?? String(err))}`)

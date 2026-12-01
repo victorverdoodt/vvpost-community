@@ -1,4 +1,5 @@
 import { readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { recordWrite } from '@vvpost/core/write-ledger'
 import { isAbsolute, join } from 'node:path'
 import { hasConflictMarkers } from '@shared/conflicts'
 import type {
@@ -350,6 +351,7 @@ export async function resolveConflict(dir: string, path: string, resolution: Con
   if (content === null) {
     await rm(target, { force: true })
   } else {
+    recordWrite(target, content)
     await writeFile(target, content)
     await redactFiles(dir, [path])
     // A redação pode ter criado o arquivo local de segredos: ele precisa estar no .gitignore.

@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, normalize, sep } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { recordWrites } from '@vvpost/core/write-ledger'
 import {
   REQUIRED_SECRET,
   SchemaId,
@@ -275,6 +276,8 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     return result
   }
 
+  // Antes de gravar: quem vê o arquivo mudar (o app, o MCP) reconhece a gravação como do VVPost.
+  recordWrites(changes.map((c) => ({ path: join(dir, c.path), text: c.after ?? null })))
   for (const c of changes) {
     const path = join(dir, c.path)
     if (c.after === undefined) continue
@@ -522,6 +525,12 @@ const clone = <T>(v: T): T => structuredClone(v)
 function readOnlyRefused(draft: Draft, id: string): void {
   const from = draft.readOnly.get(id)
   if (from) throw new OpError(t('"{id}" é de {from} e aqui é só leitura: edite onde ele está, ou crie outro id com "extends": "{id3}"', { id, from, id3: id }))
+}
+
+function flowEntry(draft: Draft, id: string): Entry<Flow> {
+  const entry = draft.flows.get(id)
+  if (!entry) throw new OpError(t('fluxo "{flowId}" não existe', { flowId: id }))
+  return entry
 }
 
 function connectorEntry(draft: Draft, id: string): Entry<Connector> {
@@ -1141,6 +1150,63 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         cases[at] = refs.length ? { ...rest, dependsOn: [...new Set(refs)] } : rest
         entry.doc = { ...entry.doc, cases }
       }
+      touch(entry, i)
+      return
+    }
+    case 'patchFlow': {
+      const entry = flowEntry(draft, op.id)
+      const set = (op.set ?? {}) as Record<string, unknown>
+      const allowed = ['name', 'description', 'version', 'extends', 'order', 'defaults', 'hints', 'requiresAuth']
+      const unknown = Object.keys(set).filter((k) => !allowed.includes(k))
+      if (unknown.length) throw new OpError(t('patchFlow não muda {fields}: os nós vão por upsertFlowNode, as arestas por setFlowEdges e os casos por upsertFlowCase', { fields: unknown.join(', ') }))
+      if (set['name'] === null) throw new OpError(t('o fluxo precisa de um name'))
+      if (set['defaults']) readOnlyRefused(draft, op.id)
+      const doc = { ...entry.doc } as Record<string, unknown>
+      for (const [k, v] of Object.entries(set)) {
+        if (v === null) delete doc[k]
+        else if (v !== undefined) doc[k] = clone(v)
+      }
+      entry.doc = doc as unknown as Flow
+      touch(entry, i)
+      return
+    }
+    case 'upsertFlowNode': {
+      const entry = flowEntry(draft, op.flowId)
+      const node = clone(op.node)
+      if (!node || typeof node.id !== 'string') throw new OpError(t('node precisa de um id'))
+      if (node.type === 'request' && node.cache) readOnlyRefused(draft, op.flowId)
+      const nodes = [...entry.doc.nodes]
+      const at = nodes.findIndex((n) => n.id === node.id)
+      if (at >= 0) nodes[at] = node
+      else {
+        if (op.after !== undefined && !nodes.some((n) => n.id === op.after)) throw new OpError(t('nó "{nodeId}" não existe em "{flowId}"', { nodeId: op.after, flowId: op.flowId }))
+        nodes.splice(op.index ?? nodes.length, 0, node)
+      }
+      let edges = entry.doc.edges
+      if (op.after !== undefined && !(edges ?? []).some((e) => e.from === op.after && e.to === node.id)) edges = [...(edges ?? []), { from: op.after, to: node.id }]
+      entry.doc = { ...entry.doc, nodes, ...(edges && { edges }) }
+      touch(entry, i)
+      return
+    }
+    case 'deleteFlowNode': {
+      const entry = flowEntry(draft, op.flowId)
+      if (!entry.doc.nodes.some((n) => n.id === op.nodeId)) throw new OpError(t('nó "{nodeId}" não existe em "{flowId}"', { nodeId: op.nodeId, flowId: op.flowId }))
+      const nodes = entry.doc.nodes.filter((n) => n.id !== op.nodeId)
+      const edges = (entry.doc.edges ?? []).filter((e) => e.from !== op.nodeId && e.to !== op.nodeId)
+      const { edges: _old, ...rest } = entry.doc
+      entry.doc = { ...rest, nodes, ...(edges.length && { edges }) }
+      touch(entry, i)
+      return
+    }
+    case 'setFlowEdges': {
+      const entry = flowEntry(draft, op.flowId)
+      if (!Array.isArray(op.edges)) throw new OpError(t('edges precisa ser uma lista de arestas (from, to e branch)'))
+      const ids = new Set(entry.doc.nodes.map((n) => n.id))
+      for (const e of op.edges) {
+        for (const end of [e?.from, e?.to]) if (!ids.has(end)) throw new OpError(t('nó "{nodeId}" não existe em "{flowId}"', { nodeId: String(end), flowId: op.flowId }))
+      }
+      const { edges: _old, ...rest } = entry.doc
+      entry.doc = { ...rest, ...(op.edges.length && { edges: clone(op.edges) }) }
       touch(entry, i)
       return
     }

@@ -458,6 +458,9 @@ function registerIpc(): void {
   services.onWriteProblems((problems) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.WriteProblems, problems)
   })
+  services.onExternalEdits((edits) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.ExternalEdits, edits)
+  })
   services.onWorkspaceFilesChanged((change) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.WorkspaceFilesChanged, change)
   })

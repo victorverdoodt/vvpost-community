@@ -1,6 +1,7 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { listenDiskChanges } from '../lib/disk-changes'
 import { WriteProblems } from './shell/WriteProblems'
+import { ExternalEdits } from './shell/ExternalEdits'
 import { AgentActivity } from './shell/AgentActivity'
 import {
   ArrowLeftRight,
@@ -844,6 +845,7 @@ export function App() {
       <registry.Provider value={registry.registry}>
         <ToastProvider>
           <WriteProblems />
+          <ExternalEdits />
           <AgentActivity />
           <div className="flex h-full flex-col">
             <TopBar

@@ -1195,6 +1195,8 @@ async function docsAgentsCommand(io: Io, values: Values): Promise<number> {
           ? t('{target} já tem o trecho de documentação do VVPost', { target })
           : action === 'appended'
             ? t('Trecho de documentação do VVPost acrescentado a {target}', { target })
+            : action === 'updated'
+              ? t('Trecho de documentação do VVPost atualizado em {target} (regra de editar fluxos e conectores só pelo MCP)', { target })
             : t('Trecho de documentação do VVPost gravado em {target}', { target })
       }\n`
     )

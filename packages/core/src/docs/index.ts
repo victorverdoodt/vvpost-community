@@ -54,7 +54,7 @@ export {
   type DocTemplate,
   type DocTemplateOrigin
 } from './templates'
-export { AGENT_RULE_FILES, AGENT_SNIPPET_MARK, CLAUDE_IMPORTS_AGENTS, agentRuleTarget, agentSnippetFile, ensureClaudeImportsAgents, codeRepoRoot, docsAgentGuide, docsAgentSnippet, installAgentSnippet, type AgentSnippetContext } from './guide'
+export { AGENT_EDIT_MARK, AGENT_EDIT_RULE, AGENT_RULE_FILES, AGENT_SNIPPET_MARK, CLAUDE_IMPORTS_AGENTS, agentRuleTarget, agentSnippetFile, ensureClaudeImportsAgents, codeRepoRoot, docsAgentGuide, docsAgentSnippet, installAgentSnippet, type AgentSnippetContext } from './guide'
 export {
   DIAGRAM_ORIGIN,
   DIAGRAMS_DIR,

@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, normalize, sep } from 'node:path'
 import { SchemaId, validateConnector, type Connector } from '@vvpost/schemas'
 import type { ConnectorSource } from '../types'
+import { recordWrite } from '../write-ledger'
 import { literalSecrets } from './literal-secrets'
 import { loadWorkspace } from './workspace'
 import { t } from '../i18n'
@@ -67,6 +68,8 @@ export async function saveConnector(dir: string, connector: Connector, file?: st
   // "$schema" primeiro, como nos outros arquivos do workspace (autocomplete nos editores).
   const { $schema: _, ...rest } = result.value
   await mkdir(dirname(path), { recursive: true })
-  await writeFile(path, `${JSON.stringify({ $schema: SchemaId.Connector, ...rest }, null, 2)}\n`)
+  const text = `${JSON.stringify({ $schema: SchemaId.Connector, ...rest }, null, 2)}\n`
+  recordWrite(path, text)
+  await writeFile(path, text)
   return { file: rel }
 }

@@ -35,22 +35,23 @@ const MAX_DOC_PAGES = 50
 const PAGE_OPS = ['replaceReferences', 'writePage'] as const
 
 // Vai na descrição do edit_project: só as assinaturas. Os formatos inteiros ficam no get_schema.
-const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cenário valem num fluxo-base e gravam nos fluxos dele.
+const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cenário valem num fluxo-base (gravam nos fluxos dele).
 - upsertConnector {connector, file?} · patchConnector {id, set: {name?, description?, version?, extends?, config?}} (null remove; config mescla por chave e headers por nome: {"Nome": "valor"})
 - moveConnector {id, newId?, extends?, file?} (filhos e fluxos acompanham; extends null: raiz) · deleteConnector {id}
-- upsertEndpoint {connectorId, endpoint (requiresAuth?: true exige credencial, false é público; o vvpost run confere), keepScenarios?=true, index?} · moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?} · deleteEndpoint {connectorId, endpointId}
+- upsertEndpoint {connectorId, endpoint (requiresAuth?: true exige credencial, false é público), keepScenarios?=true, index?} · moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?} · deleteEndpoint {connectorId, endpointId}
 - upsertScenario {connectorId, endpointId, scenario: {id, name, overrides?: {body?, headers?, query?, pathParams?, rawPathParams?}, assertions: [{target, operator, expected?}]}} · deleteScenario {connectorId, endpointId, scenarioId}
-  target: status | responseTimeMs | body | body.<caminho> | headers.<nome>; operator: equals, notEquals, lessThan(OrEqual), greaterThan(OrEqual), contains, matches, exists, notExists, matchesSchema, matchesExample (body, sem expected: o schema do exemplo de resposta do mesmo status)
+  target: status | responseTimeMs | body | body.<caminho> | headers.<nome>; operator: equals, notEquals, lessThan(OrEqual), greaterThan(OrEqual), contains, matches, exists, notExists, matchesSchema, matchesExample (body: o schema do exemplo do mesmo status)
 - setBodyField {connectorId, endpointId, path ("a.b", "itens[].sku"), field: {type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?} | null}
-- upsertSchema {name, schema} · setSchemaField {name, path, field, fillExamples? (põe o campo, com field.example, nos exemplos que citam o schema)} · deleteSchema {name} · extractSchemas {minUses?=2} (migração: $defs repetidos viram compartilhados)
-  Schema compartilhado (schemas/<name>.schema.json): cite com {"$ref": "schema:<name>"} no bodySchema, no schema de um exemplo ou dentro de outro schema; editar o schema muda todos os usos. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
-- setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo; o validate reprova o exemplo fora dele)}} · deleteExample {connectorId, endpointId, exampleId}
+- upsertSchema {name, schema} · setSchemaField {name, path, field, fillExamples? (põe o campo nos exemplos que citam o schema)} · deleteSchema {name} · extractSchemas {minUses?=2} (migração: $defs repetidos viram schemas)
+  Schema compartilhado (schemas/<name>.schema.json): cite com {"$ref": "schema:<name>"} no bodySchema, no schema de um exemplo ou dentro de outro schema. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
+- setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo)}} · deleteExample {connectorId, endpointId, exampleId}
 - upsertEnvironment {environment: {id, name, description?, variables?}, overwriteValues?} · deleteEnvironment {id}
 - setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name}
-- upsertFlow {flow, file?} · deleteFlow {id} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · setFlowDependsOn {flowId, caseId?, dependsOn} · migrateConnector {id} (formato antigo para fluxos)
-- writeDoc {connectorId, markdown} (seção de endpoint: título terminado em {#endpointId}; "" apaga)
+- upsertFlow {flow, file?} · deleteFlow {id} · patchFlow {id, set} (topo do fluxo; null remove) · migrateConnector {id} (conector vira fluxos)
+- upsertFlowNode {flowId, node, after?} · deleteFlowNode {flowId, nodeId} · setFlowEdges {flowId, edges} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · setFlowDependsOn {flowId, caseId?, dependsOn}
+- writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
 - replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops do lote) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
-  Uma mudança de API numa chamada: replaceReferences para o nome que mudou, setSchemaField {fillExamples: true} para o campo novo e writePage para o texto do guia, tudo ou nada.
+  Mudança de API num lote só: replaceReferences, setSchemaField {fillExamples: true} e writePage.
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
 
 const getSchema: McpTool = {
@@ -308,6 +309,7 @@ const editProject: McpTool = {
   title: 'Editar o projeto do VVPost',
   description:
     'Lote atômico e em ordem de mudanças em conectores, endpoints, cenários, ambientes, variáveis, fluxos e docs: valida schema, herança e credenciais antes de gravar; com erro nada muda. ' +
+    'Nunca edite esses JSON no disco: faltou uma op, diga à pessoa. ' +
     'Sem dryRun valida e grava num passo só e devolve o catálogo conferido (catalog); dryRun é opcional e devolve planId. Credencial só como {{VAR}} de variável secreta, e só na auth, no mTLS e em headers de credencial; mudar auth ou destino pede revisão da pessoa.\n\n' +
     OPS_HELP,
   inputSchema: {
