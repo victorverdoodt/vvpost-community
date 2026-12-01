@@ -277,6 +277,12 @@ No app:
   inteiro. Abre no idioma da interface quando há tradução; o selo conta as páginas que entraram no
   idioma original. **Salvar PDF** e **Salvar .md** sugerem o nome com o idioma
   (`documentacao.en.pdf`).
+- **Exportar e site.** O `export_docs` e o PDF exportado gravam um arquivo por idioma
+  (`docs.en.pdf`), e o site (`vvpost docs export`) sai com o nativo na raiz e cada tradução em
+  `/<idioma>/`, com o seletor de idioma no cabeçalho e o `hreflang` em cada página.
+- **MCP.** `write_docs_page { file: "docs/guia.md", lang: "en" }` grava a tradução já em dia;
+  `get_docs_project` lista as traduções e as desatualizadas, e gravar a página nativa devolve
+  `staleTranslations` ([MCP](mcp.pt-BR.md)).
 
 ## Modelos de documentação
 

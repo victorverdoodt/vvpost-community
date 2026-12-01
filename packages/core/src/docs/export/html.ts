@@ -96,8 +96,9 @@ export function renderHtmlSite(bundle: PublishBundle, ctx: Pick<ExportContext, '
   const live = ctx.mermaidScript !== undefined
   let drawsLive = false
   const ctxFor = (current: string) => ({ bundle, files, assets, current, live })
+  const keyOf = new Map([...files].map(([key, file]) => [file, key]))
   const shell = (current: string, pageTitle: string, main: string, toc: [number, string, string][], mermaid = false) =>
-    layout({ bundle, title, pageTitle, current, nav: renderNav(bundle.nodes, files, current), main, toc, changelog, baseUrl, mermaid })
+    layout({ bundle, title, pageTitle, current, nav: renderNav(bundle.nodes, files, current), main, toc, changelog, baseUrl, mermaid, key: keyOf.get(current) })
 
   pages.forEach((p, i) => {
     const r = ctxFor(p.file)
@@ -195,8 +196,28 @@ function layout(o: {
   baseUrl?: string
   /** A página tem diagrama para desenhar no navegador. */
   mermaid?: boolean
+  /** A chave do nó da página, para achar a mesma página nos outros idiomas. */
+  key?: string | undefined
 }): string {
   const { bundle } = o
+  // Vários idiomas: a mesma página em cada um (ou a capa dele), com hreflang e o seletor no cabeçalho.
+  const langs = bundle.languages
+  const alternates = (langs?.alternates ?? []).map((a) => {
+    const file = (o.key !== undefined && a.files[o.key]) || (o.current === CHANGELOG_FILE || o.current === '404.html' ? o.current : 'index.html')
+    return { ...a, href: `${a.prefix}${file}` }
+  })
+  const absolute = (href: string) => (o.baseUrl ? new URL(href, `${o.baseUrl}/${o.current}`).href : href)
+  const hreflang = langs
+    ? [
+        `<link rel="alternate" hreflang="${esc(langs.current)}" href="${esc(absolute(o.current))}">`,
+        ...alternates.map((a) => `<link rel="alternate" hreflang="${esc(a.lang)}" href="${esc(absolute(a.href))}">`)
+      ].join('')
+    : ''
+  const switcher = langs
+    ? `<nav class="vv-langs" aria-label="Idioma · Language"><span class="vv-current" lang="${esc(langs.current)}" aria-current="true">${esc(langs.name)}</span>${alternates
+        .map((a) => `<a href="${esc(a.href)}" hreflang="${esc(a.lang)}" lang="${esc(a.lang)}">${esc(a.name)}</a>`)
+        .join('')}</nav>`
+    : ''
   const logo = bundle.meta?.logo ? `<img class="vv-logo" src="assets/${esc(bundle.meta.logo)}" alt="">` : ''
   const version = bundle.meta?.version ? `<span class="vv-version">${esc(bundle.meta.version)}</span>` : ''
   const toc = o.toc.length
@@ -206,11 +227,12 @@ function layout(o: {
   const when = Number.isNaN(date.getTime()) ? bundle.generatedAt : date.toLocaleDateString('pt-BR', { timeZone: 'UTC' })
   return [
     '<!doctype html>',
-    '<html lang="pt-BR"><head><meta charset="utf-8">',
+    `<html lang="${esc(langs?.current ?? 'pt-BR')}"><head><meta charset="utf-8">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="generator" content="VVPost">',
     `<title>${esc(o.pageTitle === o.title ? o.title : `${o.pageTitle} · ${o.title}`)}</title>`,
     o.baseUrl ? `<link rel="canonical" href="${esc(`${o.baseUrl}/${o.current}`)}">` : '',
+    hreflang,
     '<link rel="stylesheet" href="assets/vvpost-site.css">',
     '<script src="assets/vvpost-search.js" defer></script>',
     // Antes do script do site: os dois são defer e rodam na ordem, e o do site desenha os diagramas.
@@ -221,6 +243,7 @@ function layout(o: {
     `<header class="vv-top"><button class="vv-menu" type="button" aria-label="Navegação" aria-expanded="false">☰</button><a class="vv-brand" href="index.html">${logo}<span>${esc(o.title)}</span></a>${version}`,
     '<div class="vv-search" role="search"><input type="search" placeholder="Buscar na documentação" aria-label="Buscar na documentação" autocomplete="off"><ul class="vv-results" hidden></ul></div>',
     o.changelog ? `<a class="vv-changes${o.current === CHANGELOG_FILE ? ' vv-current' : ''}" href="${CHANGELOG_FILE}">Mudanças</a>` : '',
+    switcher,
     '</header>',
     `<div class="vv-layout"><nav class="vv-nav" aria-label="Documentação">${o.nav}</nav>`,
     `<main class="vv-main">${o.main}</main>${toc}</div>`,

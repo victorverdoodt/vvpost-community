@@ -125,6 +125,16 @@ export interface PublishBundle {
   api?: { endpoints: PublishApiEndpoint[] }
   /** Opções dos exportadores para pasta (site do vvpost.publish.json). */
   site?: PublishSiteOptions
+  /** Site em vários idiomas: o idioma deste pacote e onde ficam os outros (o nativo na raiz, cada tradução em /<idioma>/). */
+  languages?: BundleLanguages
+}
+
+export interface BundleLanguages {
+  current: string
+  /** Os outros idiomas: o caminho até a raiz de cada um, a partir da raiz deste, e o arquivo de cada página pela chave. */
+  alternates: { lang: string; name: string; prefix: string; files: Record<string, string> }[]
+  /** Nome do idioma deste pacote, no próprio idioma. */
+  name: string
 }
 
 /** Conta do destino para o diálogo: quem está publicando e onde. */

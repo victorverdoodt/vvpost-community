@@ -754,11 +754,34 @@ async function exportZip(args: Record<string, unknown>, ctx: ToolContext) {
   }
 }
 
+const LANG_SCHEMA = {
+  type: 'string',
+  description: 'Idioma das traduções (en, pt-BR).'
+}
+
+/** O `lang` do agente, conferido; undefined quando não veio. */
+async function langOf(args: Record<string, unknown>): Promise<string | undefined> {
+  const raw = args['lang']
+  if (raw === undefined || raw === null || raw === '') return undefined
+  const lang = typeof raw === 'string' ? (await import('@vvpost/core/docs')).normalizeLanguage(raw) : null
+  if (!lang) throw new ToolError(`lang "${String(raw)}" não é um código de idioma (use en, pt-BR, es...)`, { code: 'INVALID_ARGS' })
+  return lang
+}
+
+/** O `lang` pedido quando não é o idioma nativo do projeto (o nativo não tem sufixo). */
+async function foreignLang(args: Record<string, unknown>, ctx: ToolContext): Promise<string | undefined> {
+  const lang = await langOf(args)
+  if (!lang) return undefined
+  const docs = await import('@vvpost/core/docs')
+  const native = (await docs.loadDocsProject(ctx.workspaceDir)).config.language ?? docs.DEFAULT_DOCS_LANGUAGE
+  return docs.sameLanguage(lang, native) ? undefined : lang
+}
+
 const generateDocs: McpTool = {
   name: 'generate_docs',
   title: 'Gerar a documentação rica',
   description:
-    'A documentação rica em Markdown de um nível: sem argumentos o projeto (o documento do projeto montado, com diagnósticos; generated: true traz a referência gerada), com connector, endpoint e scenario o nível pedido. outline: true devolve só os títulos, quantos diagramas e o tamanho, para conferir sem gastar contexto. Segredos só pelo nome.',
+    'A documentação rica em Markdown de um nível: sem argumentos o projeto (o documento do projeto montado, com diagnósticos; generated: true traz a referência gerada), com connector, endpoint e scenario o nível pedido. outline: true devolve só os títulos, quantos diagramas e o tamanho. Segredos só pelo nome.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -767,6 +790,7 @@ const generateDocs: McpTool = {
       connector: { type: 'string', description: 'Id do conector.' },
       endpoint: { type: 'string', description: 'Id do endpoint (precisa de connector).' },
       scenario: { type: 'string', description: 'Id do cenário (precisa de connector e endpoint).' },
+      lang: LANG_SCHEMA,
       outline: {
         type: 'boolean',
         description: 'Só a estrutura (títulos, diagramas, tamanho e diagnósticos), sem o Markdown: para conferir o documento sem gastar contexto.'
@@ -790,9 +814,10 @@ const generateDocs: McpTool = {
           : { kind: 'project' }
     const ws = await load(ctx)
     const docs = await import('@vvpost/core/docs')
+    const lang = await foreignLang(args, ctx)
     try {
       const flows = await loadFlows(ctx.workspaceDir)
-      const options = { projectName: basename(ctx.workspaceDir), generator: 'VVPost MCP' }
+      const options = { projectName: basename(ctx.workspaceDir), generator: 'VVPost MCP', ...(lang && { lang }) }
       if (scope.kind === 'project' && args['generated'] !== true) {
         const project = await docs.loadDocsProject(ctx.workspaceDir)
         if (project.source !== null) {
@@ -806,6 +831,8 @@ const generateDocs: McpTool = {
             title: composed.title,
             scope: 'Documento do projeto',
             source: project.sourceFile,
+            lang: composed.lang,
+            ...(composed.untranslated.length && { untranslated: composed.untranslated }),
             ...shape(composed.markdown),
             ...(composed.diagnostics.length && { diagnostics: composed.diagnostics }),
             ...(project.configIssues.length && { configIssues: project.configIssues })
@@ -1201,9 +1228,27 @@ const exportDocs: McpTool = {
   async call(args, ctx) {
     writesBlocked(ctx)
     if (args['format'] === 'site') return exportSite(args, ctx)
+    const native = await exportFile(args, ctx)
+    // Com traduções (pagina.<idioma>.md), um arquivo por idioma: docs.pdf, docs.en.pdf...
+    const docs = await import('@vvpost/core/docs')
+    const project = await docs.loadDocsProject(ctx.workspaceDir)
+    const nativeLang = docs.normalizeLanguage(project.config.language ?? '') ?? docs.DEFAULT_DOCS_LANGUAGE
+    const listed = await docs.listDocsFiles(ctx.workspaceDir)
+    const langs = docs.translatedLanguages([...listed.markdown.map((f) => f.file), ...listed.diagrams], nativeLang)
+    if (!langs.length) return native
+    const translations = []
+    for (const lang of langs) translations.push(await exportFile(args, ctx, lang))
+    return { ...native, lang: nativeLang, translations }
+  }
+}
+
+/** Um arquivo do export_docs (pdf ou md), no idioma nativo ou numa tradução. */
+async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?: string) {
     const format = args['format'] === 'md' ? 'md' : 'pdf'
     const name = basename(ctx.workspaceDir)
-    const out = typeof args['out'] === 'string' && args['out'] ? args['out'] : `docs/export/${name}.${format}`
+    const given = typeof args['out'] === 'string' && args['out'] ? args['out'] : `docs/export/${name}.${format}`
+    // Cada tradução ao lado da nativa, com o idioma antes da extensão (docs.en.pdf).
+    const out = lang ? given.replace(/(\.[^./]+)$/, `.${lang}$1`) : given
     if (!out.toLowerCase().endsWith(`.${format}`)) throw new ToolError(`out precisa terminar em .${format}`, { code: 'INVALID_ARGS' })
     let rel: string
     try {
@@ -1215,8 +1260,9 @@ const exportDocs: McpTool = {
     const docs = await import('@vvpost/core/docs')
     const flows = await loadFlows(ctx.workspaceDir)
     const project = await docs.loadDocsProject(ctx.workspaceDir)
-    const options = { projectName: name, generator: 'VVPost MCP' }
+    const options = { projectName: name, generator: 'VVPost MCP', ...(lang && { lang }) }
     const useProject = project.source !== null && args['generated'] !== true
+    let untranslated: string[] = []
     let title: string
     let markdown: string
     let printMarkdown: string
@@ -1224,7 +1270,7 @@ const exportDocs: McpTool = {
     try {
       if (useProject) {
         const composed = await docs.composeDocumentation(ws, flows, { ...options, source: project.source!, sourceFile: project.sourceFile, config: project.config })
-        ;({ title, markdown, printMarkdown } = composed)
+        ;({ title, markdown, printMarkdown, untranslated } = composed)
         diagnostics = composed.diagnostics
       } else {
         const generated = await docs.generateDocumentation(ws, flows, { kind: 'project' }, options)
@@ -1276,9 +1322,10 @@ const exportDocs: McpTool = {
       bytes: bytes.length,
       ...(format === 'pdf' && { pages: (bytes.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length, logo }),
       source: useProject ? project.sourceFile : 'referência gerada',
+      ...(lang && { lang }),
+      ...(untranslated.length && { untranslated }),
       ...(errors && { diagnostics: errors, hint: 'há diretivas com erro no documento: get_docs_project mostra onde' })
     }
-  }
 }
 
 /**
@@ -1292,7 +1339,7 @@ async function exportSite(args: Record<string, unknown>, ctx: ToolContext) {
   const out = text('out')
   try {
     const folder = out ? await exp.workspaceExportFolder(ctx.workspaceDir, out) : undefined
-    const { target, folder: written, result, diagnostics, warnings } = await site.exportDocsSite(ctx.workspaceDir, {
+    const { target, folder: written, result, diagnostics, warnings, languages } = await site.exportDocsSite(ctx.workspaceDir, {
       exporters: [exp.htmlExporter],
       generator: 'VVPost MCP',
       target: text('target'),
@@ -1310,6 +1357,7 @@ async function exportSite(args: Record<string, unknown>, ctx: ToolContext) {
       target: target.id,
       dir: written.label,
       ...site.siteTally(result),
+      ...(languages && { languages: languages.map((l) => ({ lang: l.lang, dir: l.folder.label, pages: site.siteTally(l.result).pages })) }),
       ...(all.length && { warnings: all }),
       ...(errors && { diagnostics: errors, hint: 'há diretivas com erro no documento: get_docs_project mostra onde' })
     }
@@ -1357,8 +1405,20 @@ const getDocsProject: McpTool = {
       docs.listDocTemplates(ctx.workspaceDir)
     ])
     const compiled = project.source === null ? null : await compileProjectDocs(ctx, project.config, project.source).catch((err: Error) => err)
+    // Idiomas: o nativo e as traduções (pagina.<idioma>.md), com as que ficaram para trás.
+    const native = docs.normalizeLanguage(project.config.language ?? '') ?? docs.DEFAULT_DOCS_LANGUAGE
+    const translations = await docs.listTranslations(ctx.workspaceDir, files)
+    const translated = docs.translatedLanguages(translations.map((tr) => tr.file), native)
     return {
       configFile: docs.DOCS_CONFIG_FILE,
+      language: native,
+      ...(translated.length && {
+        languages: [native, ...translated],
+        translations,
+        ...(translations.some((tr) => tr.stale || tr.missing) && {
+          translationHint: 'stale: a página nativa mudou depois da tradução; atualize com write_docs_page { file: <nativa>, lang, edits } (gravar com lang marca a tradução em dia). missing: a tradução não tem página nativa'
+        })
+      }),
       versions: await fileVersions(ctx.workspaceDir, [docs.DOCS_CONFIG_FILE, project.sourceFile]),
       configExists: project.configExists,
       config: project.config,
@@ -1380,6 +1440,28 @@ const getDocsProject: McpTool = {
         : compiled && { title: compiled.composed.title, diagnostics: compiled.composed.diagnostics })
     }
   }
+}
+
+/**
+ * write_docs_page com `lang`: a página que vai para o disco é a tradução (`docs/guia.md` + en →
+ * `docs/guia.en.md`), e gravar uma tradução marca nela o hash da nativa de agora (fica em dia).
+ */
+async function translationTarget(file: string, lang: string | undefined, ctx: ToolContext): Promise<{ file: string; native?: string }> {
+  const docs = await import('@vvpost/core/docs')
+  const rel = docs.normalizeRel(file)
+  if (lang) {
+    const project = await docs.loadDocsProject(ctx.workspaceDir)
+    const nativeLang = project.config.language ?? docs.DEFAULT_DOCS_LANGUAGE
+    const own = docs.parseTranslation(rel)
+    if (own) {
+      if (!docs.sameLanguage(own.lang, lang)) throw new ToolError(`"${rel}" já é a tradução ${own.lang}; mande a página nativa (${own.native}) com lang`, { code: 'INVALID_ARGS' })
+      return { file: rel, native: own.native }
+    }
+    if (docs.sameLanguage(lang, nativeLang)) return { file: rel }
+    return { file: docs.translationPath(rel, lang), native: rel }
+  }
+  const own = docs.parseTranslation(rel)
+  return own ? { file: rel, native: own.native } : { file: rel }
 }
 
 const saveDocsProject: McpTool = {
@@ -1493,6 +1575,7 @@ const writeDocsPage: McpTool = {
         }
       },
       edits: EDITS_SCHEMA,
+      lang: { type: 'string' },
       expect: expectSchema
     }
   },
@@ -1513,16 +1596,22 @@ const writeDocsPage: McpTool = {
     const ws = await load(ctx)
     // Tudo ou nada: guarda o texto de antes de cada página e devolve se uma falhar.
     const done: { path: string; before: string | null }[] = []
-    const results: { file: string; deleted: boolean; changed: boolean }[] = []
+    const results: { file: string; deleted: boolean; changed: boolean; translationOf?: string }[] = []
     try {
       for (const page of pages) {
-        const path = join(ctx.workspaceDir, docs.normalizeRel(page.file))
+        const target = await translationTarget(page.file, await langOf({ lang: args['lang'] }), ctx)
+        const path = join(ctx.workspaceDir, target.file)
         const before = await readFile(path, 'utf8').catch(() => null)
-        const markdown = page.edits ? applyEdits(page.file, before, page.edits) : page.markdown!
+        let markdown = page.edits ? applyEdits(target.file, before, page.edits) : page.markdown!
+        if (target.native && markdown !== '') {
+          const native = await readFile(join(ctx.workspaceDir, target.native), 'utf8').catch(() => null)
+          if (native === null) throw new EditMismatch(`a página nativa ${target.native} não existe; crie ela antes da tradução`)
+          markdown = docs.stampTranslation(markdown, native, target.file)
+        }
         const after = markdown === '' ? null : markdown.endsWith('\n') ? markdown : `${markdown}\n`
-        const result = await docs.writeDocsPage(ws, page.file, markdown)
+        const result = await docs.writeDocsPage(ws, target.file, markdown)
         done.push({ path, before })
-        results.push({ ...result, changed: before !== after })
+        results.push({ ...result, changed: before !== after, ...(target.native && { translationOf: target.native }) })
       }
     } catch (err) {
       for (const { path, before } of done.reverse()) {
@@ -1538,9 +1627,21 @@ const writeDocsPage: McpTool = {
       throw err
     }
     const project = await docs.loadDocsProject(ctx.workspaceDir)
-    const missing = results.filter((r) => !r.deleted && !r.file.endsWith('.mmd') && !(project.source?.includes(`{{> include ${r.file}`) ?? false))
+    // A tradução entra pelo include da página nativa: não precisa de include próprio.
+    const missing = results.filter((r) => !r.deleted && !r.translationOf && !r.file.endsWith('.mmd') && !(project.source?.includes(`{{> include ${r.file}`) ?? false))
     const versions = await fileVersions(ctx.workspaceDir, results.map((r) => r.file))
-    const written = results.map((r) => ({ file: r.file, ...(r.deleted && { deleted: true }), ...(!r.changed && { unchanged: true }), version: versions[r.file] }))
+    const written = results.map((r) => ({
+      file: r.file,
+      ...(r.translationOf && { translationOf: r.translationOf }),
+      ...(r.deleted && { deleted: true }),
+      ...(!r.changed && { unchanged: true }),
+      version: versions[r.file]
+    }))
+    // Mudou a página nativa: as traduções dela ficaram para trás.
+    const nativesChanged = new Set(results.filter((r) => r.changed && !r.translationOf).map((r) => r.file))
+    const staleTranslations = nativesChanged.size
+      ? (await docs.listTranslations(ctx.workspaceDir)).filter((tr) => tr.stale && nativesChanged.has(tr.native)).map((tr) => tr.file)
+      : []
     const note = missing.length
       ? `a página ainda não está no documento do projeto: inclua ${missing.map((r) => `{{> include ${r.file}}}`).join(', ')} no source (save_docs_project)`
       : undefined
@@ -1554,7 +1655,17 @@ const writeDocsPage: McpTool = {
       warnings: diagnostics.filter((d) => d.severity !== 'error').length,
       ...(diagnostics.length && { firstDiagnostics: diagnostics.slice(0, 3) })
     }
-    return { ok: true, ...(Array.isArray(args['pages']) ? { pages: written } : written[0]), ...(note && { note }), ...(docsCheck && { document: docsCheck }), ...(await afterWrite(ctx, false)) }
+    return {
+      ok: true,
+      ...(Array.isArray(args['pages']) ? { pages: written } : written[0]),
+      ...(note && { note }),
+      ...(staleTranslations.length && {
+        staleTranslations,
+        translationHint: 'a página nativa mudou e estas traduções ficaram para trás: atualize cada uma com write_docs_page { file: <nativa>, lang, edits }'
+      }),
+      ...(docsCheck && { document: docsCheck }),
+      ...(await afterWrite(ctx, false))
+    }
   }
 }
 

@@ -1,4 +1,4 @@
-import { basename } from 'node:path'
+import { basename, join } from 'node:path'
 import type { DocDiagnostic } from '@vvpost/core/docs'
 import type { DocsExporter, ExportFolder, exportToFolder } from '@vvpost/core/docs/export'
 import type { PublishTarget } from '@vvpost/schemas'
@@ -34,6 +34,15 @@ export interface SiteExportResult {
   diagnostics: DocDiagnostic[]
   /** Diagramas que foram como código Mermaid (sem imagem nem o mermaid.min.js), e por quê. */
   warnings: string[]
+  /** Com traduções, cada idioma além do nativo, na subpasta /<idioma>/. */
+  languages?: SiteLanguage[]
+  nativeLanguage?: string
+}
+
+export interface SiteLanguage {
+  lang: string
+  folder: ExportFolder
+  result: FolderExportResult
 }
 
 export async function exportDocsSite(dir: string, options: SiteExportOptions): Promise<SiteExportResult> {
@@ -72,8 +81,62 @@ export async function exportDocsSite(dir: string, options: SiteExportOptions): P
   const exporter = exporters.find((e) => e.id === target.provider)!
 
   const [ws, flows] = await Promise.all([loadWorkspace(dir), loadFlows(dir)])
-  const { bundle, diagnostics } = await publish.buildPublishBundle(ws, flows, target, { projectName: basename(dir), generator: options.generator })
+  const base = { projectName: basename(dir), generator: options.generator }
+  const { bundle, diagnostics } = await publish.buildPublishBundle(ws, flows, target, base)
   const warnings: string[] = []
+  const mermaidScript = await drawDiagrams(bundle, exporter, warnings)
+
+  const folder = options.folder ?? (await exp.workspaceExportFolder(dir, target.destination))
+  const exportOptions = {
+    ...(options.label && { release: options.label.trim() }),
+    ...(options.force && { force: true }),
+    ...(mermaidScript && { mermaidScript })
+  }
+
+  // Vários idiomas (pagina.<idioma>.md): o site html sai com o nativo na raiz e cada tradução em
+  // /<idioma>/, com o seletor e o hreflang em cada página. Os exportadores de plugin ficam no nativo.
+  const project = await docs.loadDocsProject(dir)
+  const native = docs.normalizeLanguage(project.config.language ?? '') ?? docs.DEFAULT_DOCS_LANGUAGE
+  const listed = await docs.listDocsFiles(dir)
+  const translated = exporter.id === 'html' ? docs.translatedLanguages([...listed.markdown.map((f) => f.file), ...listed.diagrams], native) : []
+  const languages: SiteLanguage[] = []
+  const bundles = [{ lang: native, bundle, prefix: '' }]
+  if (translated.length) {
+    for (const lang of translated) {
+      const built = await publish.buildPublishBundle(ws, flows, target, { ...base, lang })
+      diagnostics.push(...built.diagnostics.filter((d) => !diagnostics.some((x) => x.file === d.file && x.line === d.line && x.message === d.message)))
+      await drawDiagrams(built.bundle, exporter, warnings)
+      bundles.push({ lang, bundle: built.bundle, prefix: `${lang}/` })
+    }
+    const files = bundles.map((b) => Object.fromEntries(exp.siteFiles(b.bundle.nodes)))
+    bundles.forEach((b, i) => {
+      // Da raiz de um idioma até a de outro: o nativo está em ../ e cada tradução em ../<idioma>/.
+      const up = b.prefix ? '../' : ''
+      b.bundle.languages = {
+        current: b.lang,
+        name: docs.languageName(b.lang),
+        alternates: bundles.flatMap((o, j) => (j === i ? [] : [{ lang: o.lang, name: docs.languageName(o.lang), prefix: `${up}${o.prefix}`, files: files[j]! }]))
+      }
+    })
+  }
+  // O nativo primeiro: a pasta precisa ser uma exportação do VVPost antes de ganhar as subpastas.
+  const result = await exp.exportToFolder(bundle, exporter, folder, exportOptions)
+  if (translated.length) {
+    for (const b of bundles.slice(1)) {
+      const sub = { dir: join(folder.dir, b.lang), label: `${folder.label}/${b.lang}`, ...(folder.path && { path: `${folder.path}/${b.lang}` }) }
+      const r = await exp.exportToFolder(b.bundle, exporter, sub, exportOptions)
+      languages.push({ lang: b.lang, folder: sub, result: r })
+    }
+  }
+  return { target, exporter, folder, result, diagnostics, warnings, ...(languages.length && { languages, nativeLanguage: native }) }
+}
+
+/**
+ * Desenha os diagramas do pacote quando há o executável do VVPost; o que ficou sem imagem o site
+ * html desenha no navegador, com o mermaid.min.js que esta função devolve.
+ */
+async function drawDiagrams(bundle: import('@vvpost/core/docs/publish').PublishBundle, exporter: DocsExporter, warnings: string[]): Promise<string | undefined> {
+  const publish = await import('@vvpost/core/docs/publish')
   const pending = publish.pendingDiagrams(bundle)
   if (pending.length && bundle.target.diagrams !== 'code') {
     const { renderDiagramsInSubprocess } = await import('./print-spawn')
@@ -86,20 +149,13 @@ export async function exportDocsSite(dir: string, options: SiteExportOptions): P
       if (asset) asset.data = d.data
     }
   }
-  // O que ficou sem imagem o site html desenha no navegador, com o mermaid.min.js dele.
   let mermaidScript: string | undefined
   if (publish.pendingDiagrams(bundle).length && bundle.target.diagrams !== 'code') {
     mermaidScript = exporter.id === 'html' ? ((await (await import('./mermaid-script')).loadMermaidScript()) ?? undefined) : undefined
-    if (!mermaidScript) warnings.push(t('sem o executável do VVPost (o app ou VVPOST_ELECTRON) nem o mermaid.min.js, os diagramas vão como código Mermaid'))
+    const message = t('sem o executável do VVPost (o app ou VVPOST_ELECTRON) nem o mermaid.min.js, os diagramas vão como código Mermaid')
+    if (!mermaidScript && !warnings.includes(message)) warnings.push(message)
   }
-
-  const folder = options.folder ?? (await exp.workspaceExportFolder(dir, target.destination))
-  const result = await exp.exportToFolder(bundle, exporter, folder, {
-    ...(options.label && { release: options.label.trim() }),
-    ...(options.force && { force: true }),
-    ...(mermaidScript && { mermaidScript })
-  })
-  return { target, exporter, folder, result, diagnostics, warnings }
+  return mermaidScript
 }
 
 /** Configuração que impede a exportação (destino, vvpost.publish.json): o CLI sai com 2. */

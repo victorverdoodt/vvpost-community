@@ -281,6 +281,12 @@ In the app:
   document. It opens in the interface language when there is a translation; the badge counts the
   pages that came in the original language. **Save PDF** and **Save .md** suggest the name with the
   language (`documentation.en.pdf`).
+- **Export and site.** `export_docs` and the exported PDF write one file per language
+  (`docs.en.pdf`), and the site (`vvpost docs export`) has the native language at the root and each
+  translation in `/<language>/`, with a language switch in the header and `hreflang` on every page.
+- **MCP.** `write_docs_page { file: "docs/guide.md", lang: "en" }` writes the translation already
+  up to date; `get_docs_project` lists translations and the out-of-date ones, and writing the native
+  page returns `staleTranslations` ([MCP](mcp.md)).
 
 ## Documentation templates
 

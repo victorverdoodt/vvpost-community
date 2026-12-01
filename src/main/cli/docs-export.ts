@@ -51,7 +51,7 @@ export async function docsExportCommand(dir: string, io: Io, values: DocsExportV
       manager = new PluginManager(options.plugins)
       for (const e of await manager.exporters()) exporters.push(exp.pluginExporter(e, (input, signal) => e.invoke(input, signal)))
     }
-    const { target, exporter, folder, result, diagnostics, warnings } = await site.exportDocsSite(dir, {
+    const { target, exporter, folder, result, diagnostics, warnings, languages } = await site.exportDocsSite(dir, {
       exporters,
       generator: options.generator,
       target: values.target,
@@ -65,7 +65,20 @@ export async function docsExportCommand(dir: string, io: Io, values: DocsExportV
     for (const w of warnings) io.stderr(`${t('aviso:')} ${w}\n`)
     const tally = site.siteTally(result)
     if (quiet) {
-      io.stdout(`${JSON.stringify({ target: target.id, exporter: exporter.id, dir: folder.dir, items: result.items, warnings: result.plan.warnings }, null, 2)}\n`)
+      io.stdout(
+        `${JSON.stringify(
+          {
+            target: target.id,
+            exporter: exporter.id,
+            dir: folder.dir,
+            items: result.items,
+            warnings: result.plan.warnings,
+            ...(languages && { languages: languages.map((l) => ({ lang: l.lang, dir: l.folder.dir, items: l.result.items })) })
+          },
+          null,
+          2
+        )}\n`
+      )
     }
     for (const w of result.plan.warnings) io.stderr(`${t('aviso:')} ${w}\n`)
     say(
@@ -79,6 +92,10 @@ export async function docsExportCommand(dir: string, io: Io, values: DocsExportV
         archived: tally.archived
       })}\n`
     )
+    for (const l of languages ?? []) {
+      const n = site.siteTally(l.result)
+      say(`${t('{lang} em {dir}: {pages}', { lang: l.lang, dir: l.folder.dir, pages: t('{n} página', { n: n.pages, plural: '{n} páginas' }) })}\n`)
+    }
     return 0
   } catch (err) {
     const message = (err as Error).message

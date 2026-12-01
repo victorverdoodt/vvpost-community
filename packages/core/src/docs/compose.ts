@@ -289,6 +289,44 @@ export async function listDocsFiles(dir: string): Promise<{ markdown: DocsMarkdo
   return { markdown, images: all.filter((f) => IMAGE.test(f)).map(rel), diagrams: all.filter((f) => /\.mmd$/i.test(f)).map(rel) }
 }
 
+/** Uma tradução do projeto (página, documento do projeto, diagrama ou doc de conector) e o estado dela. */
+export interface TranslationStatus {
+  file: string
+  native: string
+  lang: string
+  /** A página nativa mudou depois da tradução (ou ela nunca foi marcada). */
+  stale?: boolean
+  /** A página nativa não existe. */
+  missing?: boolean
+}
+
+/**
+ * As traduções do projeto contra as páginas nativas de agora: o mesmo que o lint confere
+ * (doc-translation-stale e doc-translation-orphan), para o MCP e o app dizerem o que ficou para trás.
+ */
+export async function listTranslations(dir: string, listed?: { markdown: DocsMarkdownFile[]; diagrams: string[] }): Promise<TranslationStatus[]> {
+  const files = listed ?? (await listDocsFiles(dir))
+  const root = resolve(dir)
+  const out: TranslationStatus[] = files.markdown.flatMap((m) => (m.translationOf ? [{ file: m.file, ...m.translationOf }] : []))
+  const all = new Set(files.diagrams)
+  for (const file of files.diagrams) {
+    const tr = parseTranslation(file)
+    if (!tr) continue
+    const status: TranslationStatus = { file, ...tr }
+    if (!all.has(tr.native)) status.missing = true
+    else {
+      try {
+        const [own, native] = await Promise.all([readFile(join(root, file), 'utf8'), readFile(join(root, tr.native), 'utf8')])
+        if (isStaleTranslation(own, native)) status.stale = true
+      } catch {
+        // sumiu entre a lista e a leitura
+      }
+    }
+    out.push(status)
+  }
+  return out.sort((a, b) => a.file.localeCompare(b.file))
+}
+
 /** Títulos de um Markdown com a âncora que o {{> include arquivo#âncora}} aceita. */
 export function markdownSections(markdown: string): { id: string; title: string; level: number }[] {
   const slugs = new Map<string, number>()
