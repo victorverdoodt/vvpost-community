@@ -506,11 +506,12 @@ export default function QuickRequestModule() {
     }
   })
 
+  // O conector vem da requisição; o ambiente só muda quando ela traz um (o histórico). Abrir um
+  // endpoint do catálogo herda o ambiente ativo do projeto: trocar para "Nenhum" fazia o GET falhar
+  // com a {{BASE_URL}} indefinida, embora o ambiente do projeto a definisse.
   const applyContext = (r: Pick<OpenRequest, 'connectorId' | 'environmentId'>) => {
-    if (r.connectorId !== null || r.environmentId !== null || connector || environmentId) {
-      ws.selectConnector(r.connectorId ?? '')
-      ws.selectEnvironment(r.environmentId ?? '')
-    }
+    if (r.connectorId !== null || connector) ws.selectConnector(r.connectorId ?? '')
+    if (r.environmentId) ws.selectEnvironment(r.environmentId)
   }
 
   // A lista guarda o resumo; o modelo (headers e corpo, já mascarados) vem do detalhe.

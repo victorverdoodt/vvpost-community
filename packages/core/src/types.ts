@@ -286,8 +286,11 @@ export interface CatalogConnector {
 export interface ConnectorCatalog {
   dir: string
   connectors: CatalogConnector[]
-  /** `protected`: ambiente protegido (policy/protected.ts), em que o app pede confirmação antes de disparar. */
-  environments: { id: string; name: string; missingSecrets: string[]; protected: boolean }[]
+  /**
+   * `protected`: ambiente protegido (policy/protected.ts), em que o app pede confirmação antes de disparar.
+   * `variables`: os nomes que o ambiente declara (com o Compartilhado mesclado), para o aviso do que falta.
+   */
+  environments: { id: string; name: string; missingSecrets: string[]; protected: boolean; variables?: string[] }[]
   /** Arquivos ignorados por JSON ou schema inválido. */
   issues: { file: string; message: string }[]
   /** Arquivos de fluxo que viraram conectores e endpoints: o explorador mostra pela herança, não na lista de fluxos. */

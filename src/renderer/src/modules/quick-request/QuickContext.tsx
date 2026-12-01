@@ -5,7 +5,7 @@ import type { useWorkspace } from '../../panels/useWorkspace'
 import { useShortWindow } from '../../lib/short-window'
 import { navigate } from '../../lib/navigate'
 import type { Endpoint, RequestDraft } from './draft'
-import { pendingSecrets } from './pending-secrets'
+import { pendingSecrets, pendingVariables } from './pending-secrets'
 import { t } from '../../i18n'
 
 /**
@@ -47,6 +47,7 @@ export function QuickContext(props: {
 
   const dynamicAuth = connector?.auth?.type === 'oauth2' || connector?.auth?.type === 'login'
   const missing = pendingSecrets(environment?.missingSecrets ?? [], props.draft, connector)
+  const undefinedVars = connector || props.draft ? pendingVariables(environment, workspace.environments, props.draft, connector) : []
   const via = (from: string) => (connector && from !== connector.id ? t(' · de {from}', { from }) : '')
 
   return (
@@ -80,7 +81,7 @@ export function QuickContext(props: {
           {
             label: t('Ambiente'),
             ariaLabel: t('Ambiente'),
-            status: environment ? (missing.length ? 'warn' : 'ok') : undefined,
+            status: undefinedVars.length ? 'warn' : environment ? (missing.length ? 'warn' : 'ok') : undefined,
             value: selection.environmentId,
             onFocus: ws.reload,
             onChange: ws.selectEnvironment,
@@ -176,8 +177,20 @@ export function QuickContext(props: {
 
       {props.trailing && <div className="ml-auto flex shrink-0 items-center self-center">{props.trailing}</div>}
 
-      {(missing.length > 0 || workspace.issues.length > 0 || connector?.error) && (
+      {(missing.length > 0 || undefinedVars.length > 0 || workspace.issues.length > 0 || connector?.error) && (
         <div className="flex w-full flex-wrap gap-x-4 gap-y-1 text-xs">
+          {undefinedVars.length > 0 && (
+            // A mesma regra do erro no envio: sem ambiente, diz qual ambiente do projeto define a variável.
+            <span
+              className="flex items-center gap-1.5 text-warning"
+              title={undefinedVars.map((v) => (v.definedIn.length ? t('{name}: definida em {list}', { name: v.name, list: v.definedIn.join(', ') }) : v.name)).join('\n')}
+            >
+              <TriangleAlert size={13} className="shrink-0" aria-hidden />
+              {environment
+                ? t('Variáveis que "{env}" não define: {join}', { env: environment.name, join: undefinedVars.map((v) => v.name).join(', ') })
+                : t('Sem ambiente: a requisição usa {join}; escolha o ambiente', { join: undefinedVars.map((v) => v.name).join(', ') })}
+            </span>
+          )}
           {missing.length > 0 && environment && (
             // Leva ao Secrets, no ambiente da requisição e no primeiro segredo pendente, para preencher.
             <button

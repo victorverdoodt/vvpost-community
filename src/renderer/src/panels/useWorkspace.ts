@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { CatalogConnector, ConnectorCatalog, WorkspaceResult } from '@shared/ipc'
+import { activeEnvironmentId } from '@vvpost/core/connectors/active-environment'
 import { track } from '../lib/ux-study'
 
 /** Lembra a última escolha entre sessões. localStorage pode faltar (ex.: modo bench): só perde a conveniência. */
@@ -65,12 +66,11 @@ export function useWorkspace() {
 
   const workspace = result?.ok ? result.value : null
   const connector = workspace?.connectors.find((c) => c.id === connectorId) ?? null
-  // Sem escolha lembrada, começa no primeiro ambiente do projeto: começar vazio fazia a primeira
-  // execução falhar com {{VAR}} indefinida. "Sem ambiente" continua possível.
-  const environment =
-    environmentId === null
-      ? (workspace?.environments[0] ?? null)
-      : (workspace?.environments.find((e) => e.id === environmentId) ?? null)
+  // Sem escolha lembrada, ou com a de outro projeto, vale o primeiro ambiente do projeto (a regra do
+  // motor, activeEnvironmentId): começar vazio fazia a execução falhar com {{VAR}} indefinida.
+  // "Nenhum" escolhido de propósito continua valendo.
+  const activeId = workspace ? activeEnvironmentId(workspace.environments.map((e) => e.id), environmentId) : ''
+  const environment = workspace?.environments.find((e) => e.id === activeId) ?? null
 
   return {
     result,
