@@ -465,7 +465,8 @@ describe('exports', () => {
       await call('get_api_catalog', { connectorId: 'api' }),
       await call('execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'], plan: true }),
       await call('execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'] }),
-      await call('execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'], request: { endpointId: 'me', overrides: { query: { q: '1' } } } })
+      await call('execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'], request: { endpointId: 'me', overrides: { query: { q: '1' } } } }),
+      await call('execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'], request: { endpointId: 'me' }, data: [{ q: '1' }, { q: '2' }], where: [{ target: 'status', operator: 'exists' }] })
     ]
     const text = JSON.stringify(outputs)
     expect(text).toContain('"passed"')
@@ -665,6 +666,9 @@ describe('MCP: cada caminho de saída', () => {
       ['execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'], request: { endpointId: 'eco' } }],
       ['execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'], request: { endpointId: 'falha' } }],
       ['execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'], request: { endpointId: 'eco', select: ['recebido', 'eco', 'hex'] } }],
+      // Lote: o resumo, as falhas com o começo do corpo e as linhas do where com o select.
+      ['execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'], requests: [{ endpointId: 'eco' }, { endpointId: 'falha', assertions: [{ target: 'status', operator: 'equals', expected: 200 }] }] }],
+      ['execute_dry_run', { connectorId: 'api', environmentIds: ['env.dev'], request: { endpointId: 'eco', select: ['recebido', 'eco', 'hex'], assertions: [{ target: 'status', operator: 'equals', expected: 500 }] }, data: [{ n: '1' }, { n: '2' }], where: [{ target: 'status', operator: 'exists' }] }],
       ['replace_references', { from: 'chave', to: 'senha', dryRun: true }],
       ['replace_references', { from: 'chave', to: 'senha' }],
       ['replace_references', { from: 'Chave', to: 'Senha' }],
