@@ -1,0 +1,8 @@
+{"at":"2026-12-02T21:55:51.815Z","tool":"list_projects","ms":44,"inChars":2,"outChars":477}
+{"at":"2026-12-02T21:55:51.903Z","tool":"get_api_catalog","ms":4,"inChars":18,"outChars":133}
+{"at":"2026-12-02T21:55:57.059Z","tool":"check_readiness","ms":9,"inChars":30,"outChars":649}
+{"at":"2026-12-02T21:55:57.222Z","tool":"import_openapi","ms":4,"inChars":35,"outChars":114,"error":"INVALID_REQUEST"}
+{"at":"2026-12-02T21:56:07.989Z","tool":"import_openapi","ms":132,"inChars":6695,"outChars":8997}
+{"at":"2026-12-02T21:56:22.925Z","tool":"import_openapi","ms":32,"inChars":6688,"outChars":1314}
+{"at":"2026-12-02T21:56:24.541Z","tool":"edit_project","ms":66,"inChars":196,"outChars":2054}
+{"at":"2026-12-02T21:56:26.287Z","tool":"execute_dry_run","ms":27,"inChars":262,"outChars":224,"error":"INVALID_REQUEST"}
