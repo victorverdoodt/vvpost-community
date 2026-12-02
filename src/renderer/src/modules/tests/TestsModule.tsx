@@ -447,7 +447,10 @@ export default function TestsModule() {
   )
   const agentApply = useRef<(run: AgentRunEvent, tool: string) => void>(() => undefined)
   agentApply.current = (run, tool) => {
-    if (run.type === 'scenariosStart' && run.connectorId === connector?.id) {
+    // O lote avulso do agente (requests, massa) vai para o Histórico, não para a matriz dos cenários salvos.
+    if (run.type === 'scenarios' && run.batch) pendingFor(run.report.runId)
+    else if (run.type === 'scenariosStart' && run.batch) return
+    else if (run.type === 'scenariosStart' && run.connectorId === connector?.id) {
       pendingFor(
         run.runId,
         run.scenarioKeys.flatMap((k) => {

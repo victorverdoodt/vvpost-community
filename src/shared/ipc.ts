@@ -339,8 +339,8 @@ export type AgentRunEvent =
   | { type: 'flowStart'; runId: string; flowId: string; environmentId: string; caseId?: string }
   | { type: 'flowNode'; flowId: string; event: FlowRunEvent }
   | { type: 'flowEnd'; flowId: string; environmentId: string; caseId?: string; report: FlowRunReport; historyId: number | null }
-  | { type: 'scenariosStart'; runId: string; connectorId: string; environmentIds: string[]; scenarioKeys: string[] }
-  | { type: 'scenarios'; report: ScenarioRunReport; historyId: number | null }
+  | { type: 'scenariosStart'; runId: string; connectorId: string; environmentIds: string[]; scenarioKeys: string[]; batch?: boolean }
+  | { type: 'scenarios'; report: ScenarioRunReport; historyId: number | null; batch?: boolean }
   | { type: 'request'; connectorId: string; endpointId: string; environmentId: string; outcome: HistoryOutcome; historyId: number | null }
 
 /** Arquivos do workspace que mudaram no disco, relativos à pasta do projeto aberto ("../" para o Compartilhado). */

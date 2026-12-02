@@ -23,8 +23,9 @@ export interface AgentRunSink {
   flowStarted(run: { runId: string; flowId: string; environmentId: string; caseId?: string }): void
   flowEvent(flowId: string, event: FlowRunEvent): void
   flowFinished(report: FlowRunReport, environmentId: string, caseId?: string): Promise<void>
-  scenariosStarted(run: { runId: string; connectorId: string; environmentIds: string[]; scenarioKeys: string[] }): void
-  scenariosFinished(report: ScenarioRunReport): Promise<void>
+  /** batch: o lote avulso do execute_dry_run (requests, massa), que não é a matriz de cenários do conector. */
+  scenariosStarted(run: { runId: string; connectorId: string; environmentIds: string[]; scenarioKeys: string[]; batch?: boolean }): void
+  scenariosFinished(report: ScenarioRunReport, run?: { batch?: boolean; title?: string }): Promise<void>
   requestFinished(input: HttpRequestInput, result: HttpResult | undefined, run: { connectorId: string; endpointId: string; environmentId: string; outcome: HistoryOutcome }): Promise<void>
 }
 
@@ -100,10 +101,10 @@ export function createAgentRunSink(o: AgentRunOptions): AgentRunSink {
       emit({ type: 'flowEnd', flowId: report.flowId, environmentId, ...(caseId !== undefined && { caseId }), report, historyId })
     },
     scenariosStarted: (run) => emit({ type: 'scenariosStart', ...run }),
-    async scenariosFinished(report) {
+    async scenariosFinished(report, run) {
       const recorded = o.take(report.runId)
-      const historyId = await save(() => scenarioRun(report, recorded))
-      emit({ type: 'scenarios', report, historyId })
+      const historyId = await save(() => scenarioRun(report, recorded, run?.title))
+      emit({ type: 'scenarios', report, historyId, ...(run?.batch && { batch: true }) })
     },
     async requestFinished(input, result, run) {
       const recorded = o.take(input.id)[0]

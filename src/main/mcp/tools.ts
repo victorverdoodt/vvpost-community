@@ -31,6 +31,7 @@ import { REDACTED, isSensitiveName, type SecretSanitizer } from '@vvpost/core/sa
 import { loadPrivacyDetect, type PiiMasker } from '@vvpost/core/pii'
 import type { WebhookInbox } from '../webhooks/inbox'
 import type { AgentRunSink } from './agent-runs'
+import { BATCH_MAX_CONCURRENCY, batchData, checkAssertions, batchObserver, batchScenarios, maskedForAssertions, summarizeBatch, type BatchItem } from './batch'
 
 /** Corpo de resposta devolvido à IA: sanitizado inteiro e só depois cortado. */
 const BODY_PREVIEW_CHARS = 4000
@@ -148,7 +149,7 @@ const assertionSchema = {
     operator: { type: 'string', enum: ASSERTION_OPERATORS },
     expected: {
       description:
-        'Valor esperado. Ausente em exists/notExists/matchesExample; número nas comparações; JSON Schema em matchesSchema. matchesExample (só com target body) confere o corpo com o schema do exemplo de resposta do mesmo status.'
+        'Ausente em exists/notExists/matchesExample; número nas comparações; JSON Schema em matchesSchema. matchesExample (target body) confere o corpo com o exemplo de resposta do mesmo status.'
     }
   }
 }
@@ -444,11 +445,34 @@ function toolFilter(value: unknown): CompiledFilter | undefined {
   }
 }
 
+const overridesSchema = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    body: { description: 'null tira o corpo.' },
+    headers: {
+      oneOf: [{ type: 'null' }, { type: 'object', additionalProperties: { type: ['string', 'null'] } }],
+      description: 'Mescla; null tira os herdados e a auth (testar 401).'
+    },
+    query: { type: 'object', additionalProperties: { type: ['string', 'null'] } },
+    pathParams: { type: 'object', additionalProperties: { type: 'string' } },
+    rawPathParams: { type: 'array', items: { type: 'string' } }
+  }
+} as const
+
+const selectSchema = {
+  type: 'array',
+  minItems: 1,
+  maxItems: 20,
+  items: { type: 'string' },
+  description: `Só estes campos do corpo JSON ("pedidos[].id", "total"; [] percorre a lista): até ${SELECTED_BODY_CHARS / 1000} mil caracteres em vez de ${BODY_PREVIEW_CHARS / 1000} mil.`
+} as const
+
 const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   title: 'Executar testes pelo motor do VVPost',
   description:
-    'Roda requisições pelo motor do VVPost (herança e auth headless) sem gravar nada. Sem request: os cenários do conector (filtros endpointId, scenarioIds, filter) nos environmentIds, como a matriz do app. Com request: um endpoint com overrides (body, headers, query, pathParams) e assertions. plan: true só monta, sem enviar. A IA nunca vê credenciais, e overrides não referenciam variáveis secretas. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>], e as asserções rodam sobre a resposta já mascarada.',
+    'Roda requisições pelo motor do VVPost (herança e auth) sem gravar nada. Sem request: os cenários do conector (endpointId, scenarioIds, filter). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): volta um resumo (totais, status, tempos, falhas), sem as respostas. plan: true só monta. A IA nunca vê credenciais e overrides não citam variáveis secretas. Dado pessoal marcado vem como [REDACTED_PII:<tipo>], e as asserções veem a resposta mascarada.',
   inputSchema: {
     type: 'object',
     required: ['connectorId'],
@@ -458,43 +482,29 @@ const executeDryRun: McpTool = {
       environmentIds: {
         type: 'array',
         items: { type: 'string' },
-        description: 'Ambientes em que rodar (uma coluna da matriz por ambiente). Vazio: sem ambiente.'
+        description: 'Vazio: sem ambiente.'
       },
       endpointId: { type: 'string', description: 'Só os cenários deste endpoint.' },
       filter: testFilterSchema,
-      scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários (ids do endpoint escolhido). $sem-credencial é o gate de acesso de um endpoint com requiresAuth: chamado sem credencial, dá 401/403 se exige auth.' },
+      scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários do endpoint. $sem-credencial é o gate de acesso: sem credencial, 401/403 se exige auth.' },
       request: {
         type: 'object',
         required: ['endpointId'],
         additionalProperties: false,
-        description: 'Requisição avulsa a partir de um endpoint do conector.',
+        description: 'Requisição avulsa de um endpoint.',
         properties: {
           endpointId: { type: 'string' },
-          overrides: {
-            type: 'object',
-            additionalProperties: false,
-            properties: {
-              body: { description: 'Substitui o corpo padrão (null tira o corpo).' },
-              headers: {
-                oneOf: [{ type: 'null' }, { type: 'object', additionalProperties: { type: ['string', 'null'] } }],
-                description: 'Mescla com os headers; null remove todos os herdados e a auth (ex.: testar 401).'
-              },
-              query: { type: 'object', additionalProperties: { type: ['string', 'null'] } },
-              pathParams: { type: 'object', additionalProperties: { type: 'string' } },
-              rawPathParams: { type: 'array', items: { type: 'string' } }
-            }
-          },
+          overrides: overridesSchema,
           assertions: { type: 'array', items: assertionSchema },
-          select: {
-            type: 'array',
-            minItems: 1,
-            maxItems: 20,
-            items: { type: 'string' },
-            description: `Só estes campos do corpo JSON da resposta ("pedidos[].id", "pedidos[].status", "total"; [] percorre uma lista): vem até ${SELECTED_BODY_CHARS / 1000} mil caracteres em vez de ${BODY_PREVIEW_CHARS / 1000} mil.`
-          }
+          select: selectSchema
         }
       },
-      plan: { type: 'boolean', description: 'true: só mostra as requisições montadas, sem enviar.' }
+      requests: { type: 'array', description: 'Vários request (+id, capture, dependsOn).' },
+      data: { type: ['array', 'string'], description: 'Massa (objetos ou CSV/JSON do projeto): roda por linha, com {{coluna}}.' },
+      where: { type: 'array', description: 'Asserções: volta só o que bate, com o select.' },
+      concurrency: { type: 'integer', description: `Padrão 4, até ${BATCH_MAX_CONCURRENCY}.` },
+      stopOnFailure: { type: 'boolean' },
+      plan: { type: 'boolean' }
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
@@ -527,9 +537,31 @@ const executeDryRun: McpTool = {
     const request = args['request'] as
       | { endpointId: string; overrides?: Scenario['overrides']; assertions?: Assertion[]; select?: string[] }
       | undefined
+    const requests = args['requests'] as BatchItem[] | undefined
+    if (request && requests) throw new ToolError('use request ou requests, não os dois', { code: 'INVALID_ARGUMENT' })
+    if (requests !== undefined && (!Array.isArray(requests) || !requests.length)) throw new ToolError('requests precisa ser uma lista com ao menos um item', { code: 'INVALID_ARGUMENT' })
+    const where = args['where'] as Assertion[] | undefined
+    const secrets = secretVariables(ws)
+    const data = await batchData(args, ws, secrets)
+    if (data) assertNoSecretRefs(data.rows, secrets, 'data')
+    if (where !== undefined) checkAssertions(where, 'where')
+    if (where) assertNoSecretRefs(where, secrets, 'where')
+    // Lote: o resumo no lugar das respostas inteiras.
+    const batch = !!requests || !!data || !!where
+    const items = requests ?? (batch && request ? [{ ...request, id: request.endpointId }] : undefined)
+    const adhoc = items && batchScenarios(items)
     const jobs: { endpoint: Endpoint; scenario: Scenario; adhoc: boolean }[] = []
     let excluded: { id: string; reason: string }[] | undefined
-    if (request) {
+    if (adhoc) {
+      items!.forEach((item, i) => {
+        if (!connector.endpoints.some((e) => e.id === item.endpointId)) {
+          throw new ToolError(`requests[${i}]: endpoint "${item.endpointId}" não existe em "${connectorId}"`, { code: 'NOT_FOUND', hint: endpointIds })
+        }
+        assertNoSecretRefs(item.overrides ?? {}, secrets, `requests[${i}].overrides`)
+        assertNoSecretRefs(item.assertions ?? [], secrets, `requests[${i}].assertions`)
+      })
+      for (const { endpointId, scenario } of adhoc) jobs.push({ endpoint: connector.endpoints.find((e) => e.id === endpointId)!, scenario, adhoc: true })
+    } else if (request) {
       const endpoint = connector.endpoints.find((e) => e.id === request.endpointId)
       if (!endpoint) throw new ToolError(`endpoint "${request.endpointId}" não existe em "${connectorId}"`, { code: 'NOT_FOUND', hint: endpointIds })
       assertNoSecretRefs(request.overrides ?? {}, secretVariables(ws), 'request.overrides')
@@ -602,7 +634,7 @@ const executeDryRun: McpTool = {
         )
       }
     }
-    const runs = jobs.length * Math.max(environmentIds.length, 1)
+    const runs = jobs.length * Math.max(environmentIds.length, 1) * (data?.rows.length ?? 1)
     const budget = ctx.maxRequests ?? MCP_MAX_REQUESTS
     if (runs > budget) throw new ToolError(`${runs} execuções pedidas; o limite por chamada é ${budget} (--max-requests no servidor MCP)`)
 
@@ -610,19 +642,20 @@ const executeDryRun: McpTool = {
       return {
         mode: 'plan',
         ...(ctx.readOnly && { note: 'servidor MCP em modo somente leitura: nada é enviado' }),
+        ...(batch && { executions: runs, ...(data && { iterations: data.rows.length }) }),
         ...(excluded?.length && { excluded }),
         requests: (environmentIds.length ? environmentIds : ['']).flatMap((environmentId) =>
           jobs.map(({ endpoint, scenario, adhoc }) => ({
             environmentId,
             endpointId: endpoint.id,
-            ...(!adhoc && { scenarioId: scenario.id }),
+            ...((!adhoc || items) && { scenarioId: scenario.id }),
             ...planRequest(ws, connectorId, endpoint, scenario, environmentId, ctx.pii)
           }))
         )
       }
     }
 
-    if (request) {
+    if (request && !batch) {
       const results = []
       const seen = new Set<string>()
       for (const environmentId of environmentIds.length ? environmentIds : ['']) {
@@ -634,17 +667,44 @@ const executeDryRun: McpTool = {
     const runId = `mcp:${crypto.randomUUID()}`
     const seenHints = new Set<string>()
     const scenarioKeys = jobs.map((j) => `${j.endpoint.id}/${j.scenario.id}`)
-    ctx.runs?.scenariosStarted({ runId, connectorId, environmentIds: environmentIds.length ? environmentIds : [''], scenarioKeys })
+    const concurrency = typeof args['concurrency'] === 'number' ? Math.min(Math.max(Math.floor(args['concurrency']), 1), BATCH_MAX_CONCURRENCY) : undefined
+    // O select de cada execução vem do item (o id do cenário).
+    const selectByScenario = new Map((adhoc ?? []).filter((a) => a.select).map((a) => [a.scenario.id, a.select!]))
+    const observer = batch ? batchObserver(ctx, (id) => selectByScenario.get(id), where) : undefined
+    ctx.runs?.scenariosStarted({ runId, connectorId, environmentIds: environmentIds.length ? environmentIds : [''], scenarioKeys, ...(batch && { batch: true }) })
     const report = await runScenarios(
       {
         runId,
         connectorId,
         environmentIds,
-        scenarioKeys
+        scenarioKeys,
+        ...(data && { data }),
+        ...(adhoc && { accessCheck: false })
       },
-      { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: withBudget(ctx.guard, budget) }) }
+      {
+        workspace: ws,
+        auth: ctx.auth,
+        http: ctx.http,
+        signal: ctx.signal,
+        ...(ctx.guard && { guard: withBudget(ctx.guard, budget) }),
+        ...(concurrency && { concurrency }),
+        ...(args['stopOnFailure'] === true && { stopOnFailure: true }),
+        ...(adhoc && { adhoc, assertOn: maskedForAssertions(ctx) }),
+        ...(observer && { observe: observer.observe })
+      }
     )
-    await ctx.runs?.scenariosFinished(report)
+    await ctx.runs?.scenariosFinished(report, batch ? { batch: true, title: `Lote do agente em ${connectorId} (${report.results.length} execuções)` } : undefined)
+    if (observer) {
+      return summarizeBatch({
+        connectorId,
+        report,
+        seen: observer.seen,
+        ...(where?.length && { where: true }),
+        ...(data && { data }),
+        ...(excluded?.length && { excluded }),
+        text: (v) => ctx.sanitizer.text(ctx.pii.text(v))
+      })
+    }
     return {
       mode: 'scenarios',
       connectorId,
@@ -681,7 +741,7 @@ function aiHints(hints: readonly HintMatch[], seen: Set<string>, ctx: Pick<ToolC
 const HINT_PREVIEW_CHARS = 600
 
 /** Corta o texto já sanitizado sem deixar um [REDACTED_SECRET] pela metade. */
-function cut(text: string, max = BODY_PREVIEW_CHARS): string {
+export function cut(text: string, max = BODY_PREVIEW_CHARS): string {
   if (text.length <= max) return text
   let head = text.slice(0, max)
   const open = head.lastIndexOf('[')
@@ -693,7 +753,7 @@ function cut(text: string, max = BODY_PREVIEW_CHARS): string {
  * Só os campos pedidos do corpo já sanitizado, como um grep na resposta: o agente lê a lista
  * inteira de pedidos sem o corte do preview e sem escrever um script para filtrar.
  */
-function selectedBody(body: string, paths: string[]): { body?: unknown; selectError?: string } {
+export function selectedBody(body: string, paths: string[]): { body?: unknown; selectError?: string } {
   let parsed: unknown
   try {
     parsed = JSON.parse(body)
