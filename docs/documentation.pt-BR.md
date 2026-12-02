@@ -221,7 +221,14 @@ Onde o diagrama é gravado:
 
 Se o arquivo mudou desde que o diagrama foi aberto (outra pessoa, o Git, a IA), o editor recusa a
 gravação e pede para abrir de novo, em vez de sobrescrever. **Abrir .mmd…** lista os diagramas do
-projeto; **Copiar Markdown** e **Copiar SVG** levam o diagrama para fora. **Exportar** grava o
+projeto; **Copiar Markdown** e **Copiar SVG** levam o diagrama para fora.
+
+A **caneta** na barra da prévia transforma a prévia numa camada de desenho por cima do diagrama,
+como riscar um quadro numa reunião: caneta, marca-texto, seis cores, duas espessuras, borracha
+(clique num traço), desfazer e limpar. Os traços entram no código do diagrama numa linha de
+comentário que o Mermaid ignora (`%% vvpost-desenho [...]`), nas coordenadas do diagrama: salvar o
+diagrama salva o desenho, `Ctrl+Z` no código desfaz, e ele aparece onde o app desenha o diagrama
+(prévia, PDF, imagens exportadas). **Exportar** grava o
 diagrama em PNG (1×, 2× ou 3×) ou SVG, no tema claro ou escuro, com a cor de fundo escolhida ou
 fundo transparente.
 

@@ -356,3 +356,8 @@ html[data-resizing='ns-resize'] * {
   background-color: var(--color-warning);
   color: var(--color-surface);
 }
+/* Caneta do editor de diagramas (Pen.tsx): a prévia vira uma camada de desenho. */
+.vv-pen,
+.vv-pen * {
+  cursor: crosshair;
+}
