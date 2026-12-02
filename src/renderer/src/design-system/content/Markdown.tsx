@@ -93,17 +93,34 @@ export function reloadDiagramIcons(): void {
 
 let diagramCount = 0
 
+/**
+ * Onde o Mermaid monta o rascunho para medir o diagrama. Sem isto ele vai solto no body, do tamanho
+ * do diagrama, e a janela ganha por um instante uma barra de rolagem por cima da prévia (a piscada à
+ * direita enquanto se rola). Fixo e sem tamanho, o rascunho é medido normalmente mas não ocupa lugar.
+ */
+function sketchArea(): HTMLElement {
+  let area = document.getElementById('vvpost-mermaid-sketch')
+  if (!area) {
+    area = document.createElement('div')
+    area.id = 'vvpost-mermaid-sketch'
+    area.setAttribute('aria-hidden', 'true')
+    area.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;overflow:hidden;pointer-events:none'
+    document.body.append(area)
+  }
+  return area
+}
+
 /** Renderiza Mermaid em SVG; com erro de sintaxe devolve a mensagem. */
 export async function renderMermaid(source: string): Promise<{ svg: string } | { error: string }> {
   const id = `vvpost-mermaid-${++diagramCount}`
   try {
     const m = await getMermaid()
-    const { svg } = await m.render(id, source)
+    const { svg } = await m.render(id, source, sketchArea())
     return { svg }
   } catch (err) {
     return { error: (err as Error).message || String(err) }
   } finally {
-    // Com erro, o Mermaid deixa o rascunho do SVG solto no body.
+    // Com erro, o Mermaid deixa o rascunho do SVG para trás.
     document.getElementById(`d${id}`)?.remove()
   }
 }
