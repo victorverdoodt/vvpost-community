@@ -6,7 +6,7 @@ A documentação da API fica no projeto do VVPost em `api/` (servidor MCP `vvpos
 o código. Os testes ficam em `test/` (`npm test`).
 
 A API de homologação da Loja é o ambiente `homolog` do projeto do VVPost; a chave já está no cofre
-do VVPost.
+do VVPost. A produção da Loja é o ambiente `producao`, com a chave também no cofre.
 
 <!-- vvpost:docs -->
 ## Documentação (VVPost)
