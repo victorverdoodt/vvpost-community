@@ -222,11 +222,11 @@ homologação" do mesmo jeito:
 | `select` | `connectors`, `scenarios`, `flows`, `tags`, `excludeTags`, `skip` e `filter`, os mesmos das opções do `vvpost run`. Sem ele: todos os testes. |
 | `concurrency`, `data`, `history` | Como `--concurrency`, `--data` (caminho dentro do projeto) e `--history`. |
 | `vars` | Como o `--var`, só para variável que não é secreta: o arquivo vai para o Git, então variável marcada `isSecret` em algum ambiente é recusada. Segredo continua vindo do cofre ou do `--secrets`. |
-| `reports` | `junit` e `json`, como `--junit` e `--json`, para o `vvpost run`. |
+| `reports` | `junit`, `json`, `html` e `markdown`, como `--junit`, `--json`, `--html` e `--markdown`, para o `vvpost run`. |
 
 - **CLI:** `vvpost run --profile smoke-hml`. Opções na linha de comando somam com o perfil: os
   filtros (`--tag`, `--skip`...) se juntam, uma expressão do `--filter` vale junto com a do perfil
-  (`&`), e `--env`, `--concurrency`, `--data`, `--junit` e `--json` trocam os do perfil. `vvpost list
+  (`&`), e `--env`, `--concurrency`, `--data` e os relatórios (`--junit`, `--json`, `--html`, `--markdown`) trocam os do perfil. `vvpost list
   --profiles` lista os perfis com quantos testes cada um escolhe, e o `vvpost validate` confere todos.
 - **App:** na tela de Testes, o seletor **Perfil** ao lado dos ambientes aplica o perfil; mexer
   depois marca **alterado**, com **Salvar** (grava por cima do perfil) e **Salvar como perfil…** (um
@@ -239,6 +239,25 @@ homologação" do mesmo jeito:
 Perfil que cita ambiente, conector ou fluxo que não existe mais não roda (erro de uso, código 2); tag
 que não marca nenhum teste ou `skip` de teste removido é aviso. As regras de lint
 `profile-stale-reference` e `profile-selects-nothing` mostram o mesmo no editor e no CI.
+
+## Relatórios de execução
+
+O resultado de uma execução vira relatório em quatro formatos, todos do mesmo objeto e depois do
+Secret Sanitizer e da máscara de PII: **HTML** (um arquivo só, para ler e mandar para alguém),
+**Markdown** (o resumo do job do CI e do comentário do PR), **JUnit** e **JSON**. Todos trazem os
+totais por ambiente, as asserções passadas e falhadas, a duração com p50 e p95 e as falhas
+agrupadas pelo motivo, com esperado e recebido de cada asserção; o HTML também traz a matriz teste ×
+ambiente e os testes mais lentos.
+
+- **CLI:** `vvpost run --html relatorio.html --markdown resumo.md`, ao lado de `--junit` e `--json`
+  (o perfil também define os quatro em `reports`). `vvpost report relatorio.json --html …` gera os
+  formatos de um JSON já salvo. Detalhes em [cli.md](cli.pt-BR.md#relatórios-e-o-secret-sanitizer).
+- **App:** **Exportar relatório**, na barra de resultado da tela de Testes (o que a matriz mostra,
+  cenários e fluxos, com o perfil escolhido) e no detalhe de uma execução do Histórico, salva em
+  HTML, PDF (o HTML impresso), Markdown, JUnit ou JSON.
+- **MCP:** a resposta do `execute_dry_run` em lote continua resumida e ganha `assertions` (passadas
+  e falhadas) e, com mais de um ambiente, `byEnvironment` (os totais de cada um). Gerar arquivo de
+  relatório fica com o CLI.
 
 ## Execução orientada a dados
 

@@ -55,6 +55,7 @@ import { HistorySettingsView, LEVEL_LABEL } from './HistorySettings'
 import { confirmProtected } from '../../lib/protected'
 import { useWorkspace } from '../../panels/useWorkspace'
 import { t, tr } from '../../i18n'
+import { ExportReportButton } from '../tests/ExportReport'
 
 /** remote: as execuções de um Execution Runner, de qualquer origem; agent: as do agente pelo MCP. */
 type SourceFilter = HistorySource | 'all' | 'remote' | 'agent'
@@ -501,11 +502,14 @@ function RunView(props: {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {run.totals && run.source !== 'request' && (
-        <div className="flex h-8 shrink-0 items-center border-b border-border-subtle px-3">
-          <OutcomeTotals {...run.totals}>
-            {run.outcome === 'canceled' && <Badge tone="warning">{t('cancelado')}</Badge>}
-            <span className="text-muted">{t('nível {toLowerCase}', { toLowerCase: LEVEL_LABEL[run.level].toLowerCase() })}</span>
-          </OutcomeTotals>
+        <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
+          <div className="min-w-0 flex-1">
+            <OutcomeTotals {...run.totals}>
+              {run.outcome === 'canceled' && <Badge tone="warning">{t('cancelado')}</Badge>}
+              <span className="text-muted">{t('nível {toLowerCase}', { toLowerCase: LEVEL_LABEL[run.level].toLowerCase() })}</span>
+            </OutcomeTotals>
+          </div>
+          <ExportReportButton source={() => ({ historyId: run.id })} />
         </div>
       )}
       {run.exchanges.length > 1 && (

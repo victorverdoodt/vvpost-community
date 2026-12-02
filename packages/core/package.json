@@ -18,6 +18,7 @@
     "./plugins": "./src/plugins/index.ts",
     "./realtime": "./src/realtime/index.ts",
     "./scenarios": "./src/scenarios/index.ts",
+    "./report": "./src/report/index.ts",
     "./*": "./src/*.ts"
   },
   "files": [

@@ -1,12 +1,29 @@
 import type { FlowNodeResult, FlowRunReport, HintMatch, ScenarioResult } from '@shared/ipc'
+import type { ReportSummary, RunReportMeta } from '@vvpost/core/report'
 import type { CliRunResult, RunSummary } from './run'
 import { locale, t } from '../i18n'
 
 /** Versão do formato do relatório JSON (`--json`). Muda só com quebra de compatibilidade. */
 export const JSON_REPORT_VERSION = 1
 
-export function jsonReport(result: CliRunResult, summary: RunSummary): string {
-  return `${JSON.stringify({ version: JSON_REPORT_VERSION, ...summary, ...result }, null, 2)}\n`
+/**
+ * O JSON do `vvpost run`: o resumo, o resultado inteiro e, desde os relatórios de execução, `meta`
+ * (perfil, filtro, Git, versão) e `report` (totais por ambiente, asserções, durações, mais lentos e
+ * falhas por motivo). Só campos novos: continua `version: 1`, e o `vvpost report` lê de volta.
+ */
+export function jsonReport(result: CliRunResult, summary: RunSummary, meta?: RunReportMeta, report?: ReportSummary): string {
+  const extra = report && {
+    report: {
+      totals: report.totals,
+      assertions: report.assertions,
+      durations: report.durations,
+      environments: report.environments,
+      slowest: report.slowest,
+      failures: report.failureGroups.map((g) => ({ reason: g.reason, count: g.failures.length, tests: g.failures.map((f) => f.key) }))
+    }
+  }
+  const metaPart = meta && Object.keys(meta).length ? { meta } : undefined
+  return `${JSON.stringify({ version: JSON_REPORT_VERSION, ...summary, ...metaPart, ...extra, ...result }, null, 2)}\n`
 }
 
 // --- JUnit XML (o formato que GitHub Actions, GitLab, Azure DevOps e Jenkins leem) ---
@@ -40,6 +57,8 @@ interface Suite {
   timeMs: number
   timestamp: number
   cases: Case[]
+  /** Ambiente da suíte (fluxo × ambiente, ou o único ambiente do lote de cenários). */
+  environment?: string
 }
 
 function scenarioCase(connectorId: string, r: ScenarioResult): Case {
@@ -90,7 +109,8 @@ function suites(result: CliRunResult): Suite[] {
     if (report.error !== undefined) {
       cases.push({ classname: report.connectorId, name: t('configuração'), timeMs: 0, error: { message: report.error, detail: report.error } })
     }
-    out.push({ name: `scenarios.${report.connectorId}`, timeMs: report.durationMs, timestamp: report.startedAt, cases })
+    const envs = [...new Set(report.results.map((r) => r.environmentId))]
+    out.push({ name: `scenarios.${report.connectorId}`, timeMs: report.durationMs, timestamp: report.startedAt, cases, ...(envs.length === 1 && envs[0] && { environment: envs[0] }) })
   }
   for (const { report, environmentId } of result.flows) {
     const label = flowLabel(report)
@@ -108,7 +128,7 @@ function suites(result: CliRunResult): Suite[] {
         error: { message: report.error, detail: report.error }
       })
     }
-    out.push({ name: `${label}${envLabel(environmentId)}`, timeMs: report.durationMs, timestamp: report.startedAt, cases })
+    out.push({ name: `${label}${envLabel(environmentId)}`, timeMs: report.durationMs, timestamp: report.startedAt, cases, ...(environmentId && { environment: environmentId }) })
   }
   // Tirados pelo filtro (--exclude-tag, --skip, ou dependência de um tirado): skipped, para o CI mostrar que não rodaram.
   if (result.excluded?.length) {
@@ -127,7 +147,19 @@ function suites(result: CliRunResult): Suite[] {
   return out
 }
 
-export function junitReport(result: CliRunResult): string {
+/** As properties de uma suíte: ambiente, perfil, commit e branch, para o CI filtrar e agrupar. */
+function properties(suite: Suite, meta: RunReportMeta | undefined): string[] {
+  const props: [string, string][] = []
+  if (suite.environment) props.push(['vvpost.environment', suite.environment])
+  if (meta?.profile) props.push(['vvpost.profile', meta.profile.id])
+  if (meta?.git?.commit) props.push(['vvpost.commit', meta.git.commit])
+  if (meta?.git?.branch) props.push(['vvpost.branch', meta.git.branch])
+  if (meta?.version) props.push(['vvpost.version', meta.version])
+  if (!props.length) return []
+  return ['    <properties>', ...props.map(([name, value]) => `      <property name="${xml(name)}" value="${xml(value)}"/>`), '    </properties>']
+}
+
+export function junitReport(result: CliRunResult, meta?: RunReportMeta): string {
   const all = suites(result)
   const count = (s: Suite[], pick: (c: Case) => unknown) => s.reduce((n, x) => n + x.cases.filter(pick).length, 0)
   const lines = [
@@ -144,7 +176,7 @@ export function junitReport(result: CliRunResult): string {
       `time="${seconds(suite.timeMs)}"`,
       `timestamp="${new Date(suite.timestamp).toISOString().slice(0, 19)}"`
     ]
-    lines.push(`  <testsuite ${attrs.join(' ')}>`)
+    lines.push(`  <testsuite ${attrs.join(' ')}>`, ...properties(suite, meta))
     for (const c of suite.cases) {
       const open = `    <testcase classname="${xml(c.classname)}" name="${xml(c.name)}" time="${seconds(c.timeMs)}"`
       const body: string[] = []

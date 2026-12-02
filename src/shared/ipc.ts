@@ -138,6 +138,7 @@ export const IpcChannel = {
   HistorySettingsGet: 'history:settings-get',
   HistorySettingsSet: 'history:settings-set',
   HistoryStats: 'history:stats',
+  RunReportExport: 'run-report:export',
   PostmanPreview: 'import:postman-preview',
   PostmanPlan: 'import:postman-plan',
   PostmanTarget: 'import:postman-target',
@@ -554,6 +555,24 @@ export type PublishApplied = import('@vvpost/core/docs/publish').PublishResult &
   recorded: boolean
   warning?: string
 }
+
+export type RunReportExportFormat = 'html' | 'markdown' | 'junit' | 'json' | 'pdf'
+
+/** O que vira relatório no app: o que a tela de Testes rodou, ou uma execução do Histórico. */
+export type RunReportSource =
+  | {
+      run: {
+        title?: string
+        profile?: { id: string; name?: string }
+        startedAt: number
+        durationMs: number
+        environments: string[]
+        scenarios: ScenarioRunReport[]
+        flows: { file: string; environmentId: string; report: FlowRunReport }[]
+        canceled: boolean
+      }
+    }
+  | { historyId: number }
 
 export type DocsSaveResult =
   | { ok: true; path: string }
@@ -1395,6 +1414,12 @@ export interface VvpostApi {
   getHistorySettings(): Promise<HistorySettings>
   setHistorySettings(settings: HistorySettings): Promise<HistorySettings>
   getHistoryStats(): Promise<HistoryStats>
+  /**
+   * Exportar relatório: o resultado da tela de Testes (`run`) ou uma execução do Histórico
+   * (`historyId`) em HTML, Markdown, JUnit, JSON ou PDF, pelo mesmo motor do vvpost run. O main
+   * passa tudo pelo Secret Sanitizer e pela máscara de PII e pergunta onde salvar.
+   */
+  exportRunReport(source: RunReportSource, format: RunReportExportFormat): Promise<DocsSaveResult>
   /**
    * Escolhe arquivos (Postman, pacotes do VVPost, OpenAPI, Insomnia, Bruno, HAR, WSDL) ou, com
    * `folder`, a pasta de uma coleção do Bruno, e converte, sem gravar. O destino padrão é o

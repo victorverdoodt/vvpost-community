@@ -140,6 +140,9 @@ describe('execute_dry_run em lote', () => {
       requests: [5, 9, 10, 2].map((id) => ({ id: `c${id}`, endpointId: 'cliente', overrides: { query: { id: String(id) } }, assertions: [{ target: 'status', operator: 'equals', expected: 200 }] }))
     })
     expect(data.totals).toEqual({ passed: 2, failed: 2, error: 0 })
+    // Relatórios de execução: as asserções contadas (o resumo por ambiente só com mais de um).
+    expect(data.assertions).toEqual({ passed: 2, failed: 2 })
+    expect(data.byEnvironment).toBeUndefined()
     expect(data.status).toEqual({ '200': 2, '422': 2 })
     // Um grupo por item (c9 e c10), cada um com o motivo e o corpo de exemplo sem o segredo.
     expect(data.failures.map((f: { item: string }) => f.item)).toEqual(['c9', 'c10'])
@@ -153,6 +156,18 @@ describe('execute_dry_run em lote', () => {
     expect(failed.data.failures).toHaveLength(1)
     expect(failed.data.failures[0]).toMatchObject({ count: 2, iterations: [9, 10] })
     expect(failed.data.rows.map((r: { iteration: number; outcome: string }) => `${r.iteration}:${r.outcome}`)).toEqual(['9:failed', '10:failed'])
+  })
+
+  it('com mais de um ambiente, os totais de cada um (byEnvironment) e as asserções', async () => {
+    const hml = { id: 'hml', name: 'Hml', variables: { BASE_URL: { type: 'string', value: 'https://hml.exemplo.com' }, API_KEY: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true } } }
+    const server = createMcpServer({ workspaceDir: workspace({ 'environments/hml.env.json': hml, '.vvpost/secrets.local.json': { dev: { API_KEY: SECRET }, hml: { API_KEY: SECRET } } }), http: fakeApi(), auth: createAuthEngine() })
+    const { data } = await call(server, {
+      connectorId: 'crm',
+      environmentIds: ['dev', 'hml'],
+      requests: [2, 9].map((id) => ({ id: `c${id}`, endpointId: 'cliente', overrides: { query: { id: String(id) } }, assertions: [{ target: 'status', operator: 'equals', expected: 200 }] }))
+    })
+    expect(data.byEnvironment).toEqual({ dev: { passed: 1, failed: 1, error: 0 }, hml: { passed: 1, failed: 1, error: 0 } })
+    expect(data.assertions).toEqual({ passed: 2, failed: 2 })
   })
 
   it('concurrency limita as requisições em voo; stopOnFailure para no primeiro que não passa', async () => {

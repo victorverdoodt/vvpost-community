@@ -19,7 +19,9 @@ import type { ArchiveSummary, DocScope, ImportConflictMode } from '@shared/ipc'
 import { exportAs, ExportError, type ExportFormat } from '../bundle/export'
 import { prepareSources, prepareSpecReimport, previewImport, writeImport, type ImportSource } from '../importers'
 import { fetchImportUrl, isUrl, readImportFile } from '../importers/source'
-import { jsonReport, junitReport, prettyReport } from './reporters'
+import { prettyReport } from './reporters'
+import { describeFilter, gitInfo, reportCommand, writeReports } from './report'
+import type { RunReportMeta } from '@vvpost/core/report'
 import { exitCode, runWorkspace, summarize, UsageError } from './run'
 import { lazyWebhookServer, serveWebhooks } from './webhooks'
 import { pluginCommand } from './plugin'
@@ -57,6 +59,8 @@ Uso: vvpost <comando> [opções]
 
 Comandos:
   run        Roda cenários e fluxos e sai com 0 (passou), 1 (falhou), 2 (configuração) ou 130 (interrompido)
+  report     Gera HTML, Markdown e JUnit de um relatório JSON já salvo, sem rodar nada:
+             vvpost report <relatorio.json> --html <arquivo> --markdown <arquivo> --junit <arquivo>
   list       Lista conectores com cenários, ambientes e fluxos do workspace; --profiles lista os perfis de
              execução (.vvpost/profiles.json) com quantos testes cada um escolhe
   projects   Lista os projetos do workspace (subpastas com vvpost.project.json) e o Compartilhado
@@ -131,6 +135,10 @@ Opções de run:
                         webhook rodam um de cada vez. Os cenários já rodam 4 requisições por vez
   --junit <arquivo>     Grava o relatório JUnit XML
   --json <arquivo>      Grava o relatório JSON ("-" escreve no stdout no lugar da saída de texto)
+  --html <arquivo>      Grava o relatório HTML: um arquivo só, sem script, com o resumo por ambiente, as falhas
+                        asserção por asserção e a matriz teste × ambiente
+  --markdown <arquivo>  Grava o resumo em Markdown (até 64 KB) para o $GITHUB_STEP_SUMMARY e o comentário do PR
+  --report-url <url>    Endereço do HTML publicado (artefato do job), para o link do Markdown
   --quiet               Mostra só falhas e o resumo
   --no-color            Saída sem cores (também com $NO_COLOR)
   --strict              Arquivo inválido no workspace também é erro de configuração (código 2)
@@ -284,6 +292,9 @@ const OPTIONS = {
   data: { type: 'string' },
   concurrency: { type: 'string' },
   junit: { type: 'string' },
+  html: { type: 'string' },
+  markdown: { type: 'string' },
+  'report-url': { type: 'string' },
   sarif: { type: 'string' },
   ruleset: { type: 'string' },
   lint: { type: 'boolean' },
@@ -398,12 +409,22 @@ async function cli(argv: string[], io: Io): Promise<number> {
   if (command === 'plugin') return pluginCommand(io, positionals.slice(1), values)
   // --project e --env aqui são do Control Plane, não do workspace.
   if (command === 'login') return loginCommand(io, positionals.slice(1), values, io.openExternal)
+  // Gera relatórios de um JSON salvo, sem workspace e sem rodar nada.
+  if (command === 'report') {
+    return reportCommand(io, positionals.slice(1), {
+      ...(values.json !== undefined && { json: values.json }),
+      ...(values.junit !== undefined && { junit: values.junit }),
+      ...(values.html !== undefined && { html: values.html }),
+      ...(values.markdown !== undefined && { markdown: values.markdown }),
+      ...(values['report-url'] !== undefined && { url: values['report-url'] })
+    })
+  }
   if (positionals.length > (command === 'schema' || command === 'connect' ? 2 : 1) && command !== 'import' && command !== 'secrets' && !(command === 'docs' && ['init', 'templates', 'agents', 'export'].includes(positionals[1] ?? '') && positionals.length === 2)) {
     io.stderr(`vvpost: ${t('argumento inesperado "{arg}" (filtros vão em --connector, --scenario e --flow)', { arg: positionals[1] })}\n`)
     return 2
   }
   if (!['run', 'list', 'projects', 'migrate', 'validate', 'doctor', 'lint', 'export', 'import', 'sync', 'docs', 'schema', 'webhooks', 'mock', 'guard', 'connect', 'secrets'].includes(command)) {
-    io.stderr(`vvpost: ${t('comando desconhecido "{command}" (use run, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login ou plugin)', { command })}\n`)
+    io.stderr(`vvpost: ${t('comando desconhecido "{command}" (use run, report, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login ou plugin)', { command })}\n`)
     return 2
   }
   const portText = values.port ?? io.env[command === 'mock' ? 'VVPOST_MOCK_PORT' : 'VVPOST_WEBHOOK_PORT']
@@ -667,6 +688,8 @@ export function withProfile(values: Values, profile: ExecutionProfile, projectDi
   set('history', values.history ?? profile.history)
   set('junit', values.junit ?? profile.reports?.junit)
   set('json', values.json ?? profile.reports?.json)
+  set('html', values.html ?? profile.reports?.html)
+  set('markdown', values.markdown ?? profile.reports?.markdown)
   return out
 }
 
@@ -771,14 +794,23 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
 
   const color = io.isTTY && !values['no-color'] && io.env['NO_COLOR'] === undefined
   if (values.json !== '-') io.stdout(sanitizer.text(prettyReport(safe, summary, { color, quiet: !!values.quiet })))
-  const write = async (path: string, text: string) => {
-    const target = resolve(io.cwd, path)
-    await mkdir(dirname(target), { recursive: true })
-    await writeFile(target, sanitizer.text(text))
+  const targets = {
+    ...(values.json !== undefined && { json: values.json }),
+    ...(values.junit !== undefined && { junit: values.junit }),
+    ...(values.html !== undefined && { html: values.html }),
+    ...(values.markdown !== undefined && { markdown: values.markdown }),
+    ...(values['report-url'] !== undefined && { url: values['report-url'] })
   }
-  if (values.json === '-') io.stdout(sanitizer.text(jsonReport(safe, summary)))
-  else if (values.json !== undefined) await write(values.json, jsonReport(safe, summary))
-  if (values.junit !== undefined) await write(values.junit, junitReport(safe))
+  if (Object.keys(targets).length) {
+    const git = await gitInfo(core.workspaceDir, io.env)
+    const meta: RunReportMeta = {
+      version: CLI_VERSION,
+      ...(profile && { profile: { id: profile.id, ...(profile.name && { name: profile.name }) } }),
+      ...(describeFilter(values) && { filter: describeFilter(values) }),
+      ...(git && { git })
+    }
+    await writeReports(io, safe, meta, targets, (text) => sanitizer.text(text), summary)
+  }
   if (values.history !== undefined || values['history-db'] !== undefined) await saveHistory(core, sanitizer, io, values, result, summary, pii, profile)
   return exitCode(summary)
 }

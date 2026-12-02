@@ -912,7 +912,14 @@ const messages: Catalog = {
   "Salvar como perfil": "Save as profile",
   "Ambientes, filtro, concorrência e massa desta tela, em .vvpost/profiles.json (vai para o Git; nenhum segredo entra). O vvpost run --profile e o MCP usam o mesmo perfil.": "This screen's environments, filter, concurrency and data, in .vvpost/profiles.json (it goes to Git; no secret goes in). vvpost run --profile and MCP use the same profile.",
   "Nome do perfil": "Profile name",
-  "Já existe um perfil com esse nome.": "A profile with this name already exists."
+  "Já existe um perfil com esse nome.": "A profile with this name already exists.",
+  "HTML (para ler e mandar)": "HTML (to read and share)",
+  "PDF (o HTML impresso)": "PDF (the printed HTML)",
+  "Markdown (resumo do CI e do PR)": "Markdown (CI and PR summary)",
+  "Relatório salvo em {path}": "Report saved to {path}",
+  "Exportar relatório em HTML, PDF, Markdown, JUnit ou JSON": "Export the report as HTML, PDF, Markdown, JUnit or JSON",
+  "Exportar relatório": "Export report",
+  "Testes de {name}": "{name} tests"
 }
 
 export default messages

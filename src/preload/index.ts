@@ -23,6 +23,7 @@ const api: VvpostApi = {
   getHistorySettings: () => ipcRenderer.invoke(IpcChannel.HistorySettingsGet),
   setHistorySettings: (settings) => ipcRenderer.invoke(IpcChannel.HistorySettingsSet, settings),
   getHistoryStats: () => ipcRenderer.invoke(IpcChannel.HistoryStats),
+  exportRunReport: (source, format) => ipcRenderer.invoke(IpcChannel.RunReportExport, source, format),
   previewPostmanImport: (options) => ipcRenderer.invoke(IpcChannel.PostmanPreview, options),
   planPostmanImport: (previewId, input) => ipcRenderer.invoke(IpcChannel.PostmanPlan, previewId, input),
   choosePostmanImportTarget: (previewId, input) => ipcRenderer.invoke(IpcChannel.PostmanTarget, previewId, input),

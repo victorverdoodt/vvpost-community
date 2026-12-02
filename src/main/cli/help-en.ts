@@ -36,6 +36,8 @@ Usage: vvpost <command> [options]
 
 Commands:
   run        Run scenarios and flows; exits with 0 (passed), 1 (failed), 2 (configuration) or 130 (interrupted)
+  report     Build HTML, Markdown and JUnit from a saved JSON report, without running anything:
+             vvpost report <report.json> --html <file> --markdown <file> --junit <file>
   list       List connectors with scenarios, environments and flows in the workspace; --profiles lists the
              run profiles (.vvpost/profiles.json) with how many tests each one picks
   projects   List the workspace's projects (subfolders with vvpost.project.json) and Shared
@@ -110,6 +112,10 @@ run options:
                         webhook node run one at a time. Scenarios already run 4 requests at a time
   --junit <file>        Write the JUnit XML report
   --json <file>         Write the JSON report ("-" writes it to stdout instead of the text output)
+  --html <file>         Write the HTML report: a single file, no scripts, with the per-environment summary,
+                        failures assertion by assertion and the test × environment matrix
+  --markdown <file>     Write the Markdown summary (up to 64 KB) for $GITHUB_STEP_SUMMARY and PR comments
+  --report-url <url>    Where the HTML is published (job artifact), for the link in the Markdown
   --quiet               Show only failures and the summary
   --no-color            Plain output, no colors (also with $NO_COLOR)
   --strict              An invalid file in the workspace is also a configuration error (code 2)

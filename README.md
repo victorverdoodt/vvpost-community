@@ -654,8 +654,8 @@ build the installer for your OS into `dist/`: `npm run dist`.
 ## CLI for CI/CD
 
 `vvpost` checks the docs without opening the app: it validates references, applies lint, runs
-scenarios and flows and generates the document, with text, JUnit and JSON reports and exit codes for
-pipelines. CI secrets stay in memory only.
+scenarios and flows and generates the document, with text, JUnit, JSON, HTML and Markdown reports (the Markdown goes straight to the job summary) and
+exit codes for pipelines. CI secrets stay in memory only.
 
 ```bash
 npm run build

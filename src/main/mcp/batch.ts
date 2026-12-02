@@ -302,12 +302,20 @@ export function summarizeBatch(o: BatchSummaryOptions) {
         }
       })
 
+  // Relatórios de execução: as asserções e, com mais de um ambiente, os totais de cada um.
+  const assertions = { passed: 0, failed: 0 }
+  for (const r of results) for (const a of r.assertions) assertions[a.passed ? 'passed' : 'failed']++
+  const byEnvironment: Record<string, ScenarioRunReport['totals']> = {}
+  if (multiEnv) for (const r of results) (byEnvironment[r.environmentId || '-'] ??= { passed: 0, failed: 0, error: 0 })[r.outcome]++
+
   return {
     mode: 'batch',
     connectorId: o.connectorId,
     executions: results.length,
     durationMs: report.durationMs,
     totals: report.totals,
+    ...((assertions.passed || assertions.failed) && { assertions }),
+    ...(multiEnv && { byEnvironment }),
     // Parar por falha deixa terminar o que estava em voo; prazo e cancelamento cortam (ABORTED). O que nem começou é skipped.
     ...(report.skipped && { skipped: report.skipped, stoppedOnFailure: true }),
     ...(report.timedOut ? { timedOut: true, skipped: notRun } : report.canceled && { canceled: true, skipped: notRun }),
