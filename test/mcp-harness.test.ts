@@ -250,6 +250,23 @@ describe('MCP: harness para agentes', () => {
     expect((await call(fresh, 'list_projects', {})).data.agentRules).toBeUndefined()
   })
 
+  it('respostas curtas: find_references traz o trecho das 20 primeiras e o resto por arquivo; edit_project com muitas mudanças resume por pasta', async () => {
+    const dir = workspace()
+    mkdirSync(join(dir, 'docs'), { recursive: true })
+    for (let i = 1; i <= 6; i++) writeFileSync(join(dir, `docs/p${i}.md`), Array.from({ length: 5 }, (_, n) => `TransNorte linha ${n}`).join('\n'))
+    const s = server(dir)
+    const refs = await call(s, 'find_references', { terms: ['transnorte'] })
+    expect(refs.data.count).toBe(30)
+    expect(refs.data.matches).toHaveLength(20)
+    expect(refs.data.more.flatMap((m: { at: unknown[] }) => m.at)).toHaveLength(10)
+    const many = await call(s, 'edit_project', {
+      ops: Array.from({ length: 13 }, (_, i) => ({ op: 'upsertEnvironment', environment: { id: `amb${i}`, name: `Ambiente ${i}`, variables: {} } }))
+    })
+    expect(many.data.ok, many.text).toBe(true)
+    expect(many.data.changedFiles).toBe(13)
+    expect(many.data.changes).toEqual({ environments: { create: 13 } })
+  })
+
   it('find_references acha um nome nas páginas e nos campos dos conectores, sem acento nem caixa', async () => {
     const dir = workspace()
     const s = server(dir)

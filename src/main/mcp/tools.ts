@@ -88,6 +88,8 @@ export interface ToolContext {
   runs?: AgentRunSink
   /** true só na primeira vez que a sessão pergunta por esta chave: uma dica que já foi não volta em toda resposta. */
   once?(key: string): boolean
+  /** Memória da sessão (some com ela): o resultado anterior, para a resposta seguinte trazer só o que mudou. */
+  memo?: Map<string, unknown>
 }
 
 export interface McpWebhooks {
@@ -544,7 +546,7 @@ const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   title: 'Executar testes pelo motor do VVPost',
   description:
-    'Roda requisições (herança e auth), sem gravar. Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile, baseline). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): um resumo (status, tempos, falhas) e os campos do select de cada item. Cenários: detalhe só das falhas. plan: true só monta. Overrides não citam segredos. Dado pessoal marcado vem como [REDACTED_PII:<tipo>], também nas asserções.',
+    'Roda requisições (herança e auth). Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile, baseline). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): um resumo (status, tempos, falhas) e os campos do select de cada item. Cenários: só falhas e mudanças. plan: true só monta. Overrides não citam segredos. PII vem como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['connectorId'],
@@ -567,7 +569,7 @@ const executeDryRun: McpTool = {
       where: { type: 'array', items: { $ref: '#/$defs/assert' }, description: 'Condição na resposta mascarada: só o que bate volta, com o select.' },
       concurrency: { type: 'integer', description: `Padrão 4, até ${BATCH_MAX_CONCURRENCY}.` },
       stopOnFailure: { type: 'boolean' },
-      detail: { type: 'boolean', description: 'Detalhe do que passou.' },
+      detail: { type: ['boolean', 'array'], items: { type: 'string' }, description: 'true ou ["<endpoint>/<cenário>"].' },
       plan: { type: 'boolean' }
     },
     // Uma definição por formato, citada por request, requests e where: o schema inteiro sem repetir no tools/list.
@@ -829,6 +831,51 @@ const executeDryRun: McpTool = {
       })
     }
     const compared = await toolComparison(ctx, base, { startedAt: report.startedAt, durationMs: report.durationMs, environments: environmentIds, scenarios: [report], flows: [], canceled: report.canceled })
+    // detail: true (tudo) ou as chaves "<endpoint>/<cenário>" (ou só "<endpoint>") que vêm inteiras.
+    const detailKeys = Array.isArray(args['detail']) ? new Set((args['detail'] as unknown[]).map(String)) : null
+    const detailed = (r: ScenarioResult) => args['detail'] === true || !!detailKeys?.has(`${r.endpointId}/${r.scenarioId}`) || !!detailKeys?.has(r.endpointId)
+    // A rodada anterior dos mesmos cenários na sessão: o que continuou passando não volta linha por linha.
+    const keyOf = (r: ScenarioResult) => `${r.endpointId}/${r.scenarioId}${r.environmentId ? `@${r.environmentId}` : ''}`
+    const memoKey = `scenarios:${connectorId}`
+    const before = ctx.memo?.get(memoKey) as Map<string, ScenarioResult['outcome']> | undefined
+    const now = new Map(report.results.map((r) => [keyOf(r), r.outcome]))
+    ctx.memo?.set(memoKey, new Map([...(before ?? []), ...now]))
+    let unchanged = 0
+    const fixed: string[] = []
+    const results = report.results.flatMap((r): Record<string, unknown>[] => {
+      const was = before?.get(keyOf(r))
+      if (r.outcome === 'passed' && !detailed(r)) {
+        if (was === 'passed') {
+          unchanged++
+          return []
+        }
+        if (was) fixed.push(keyOf(r))
+        return [
+          {
+            endpointId: r.endpointId,
+            scenarioId: r.scenarioId,
+            ...(environmentIds.length > 1 && { environmentId: r.environmentId }),
+            outcome: r.outcome,
+            ...(r.status !== undefined && { status: r.status }),
+            ...(r.captures && { captured: Object.keys(r.captures) })
+          }
+        ]
+      }
+      const last = r.requestId ? ctx.http.lastResponse?.(r.requestId) : undefined
+      const scenario = connector.endpoints.find((e) => e.id === r.endpointId)?.scenarios?.find((x) => x.id === r.scenarioId)
+      const full: ReturnType<typeof withPreview> & { body?: string } = withPreview(maskResult(r, ctx.pii, scenario?.capture), last?.ok ? last.response : undefined, ctx.sanitizer, ctx.pii)
+      const cutActual = (a: (typeof full.assertions)[number]) => (typeof a.actual === 'string' && a.actual.length > ACTUAL_CHARS ? { ...a, actual: `${a.actual.slice(0, ACTUAL_CHARS)}…` } : a)
+      // Falha sem detail: as asserções que falharam, o status e o corpo cortado; headers e auth só a pedido.
+      const { requestId: _id, responseHeaders: _h, auth: _a, ...lean } = full
+      const shown = detailed(r)
+        ? { ...omitRequestId(full), ...(full.body !== undefined && { body: cut(full.body, SCENARIO_BODY_CHARS) }), assertions: full.assertions.map(cutActual) }
+        : {
+            ...lean,
+            ...(full.body !== undefined && { body: cut(full.body, SCENARIO_BODY_CHARS) }),
+            assertions: full.assertions.filter((a) => !a.passed).map(cutActual)
+          }
+      return [r.hints ? { ...shown, hints: aiHints(r.hints, seenHints, ctx) } : shown]
+    })
     return {
       mode: 'scenarios',
       connectorId,
@@ -838,33 +885,15 @@ const executeDryRun: McpTool = {
       ...(excluded?.length && { excluded }),
       ...(report.error !== undefined && { error: ctx.pii.text(report.error) }),
       ...(report.canceled && { canceled: true }),
-      // Passou: uma linha. O detalhe (asserções, headers, corpo) só das falhas, ou de tudo com detail: true;
-      // o resultado inteiro de 20 cenários aprovados ocupava 20 mil caracteres no contexto do agente.
-      results: report.results.map((r) => {
-        if (r.outcome === 'passed' && args['detail'] !== true) {
-          return {
-            endpointId: r.endpointId,
-            scenarioId: r.scenarioId,
-            ...(environmentIds.length > 1 && { environmentId: r.environmentId }),
-            outcome: r.outcome,
-            ...(r.status !== undefined && { status: r.status }),
-            ...(r.captures && { captured: Object.keys(r.captures) })
-          }
-        }
-        const last = r.requestId ? ctx.http.lastResponse?.(r.requestId) : undefined
-        const scenario = connector.endpoints.find((e) => e.id === r.endpointId)?.scenarios?.find((s) => s.id === r.scenarioId)
-        const full: ReturnType<typeof withPreview> & { body?: string } = withPreview(maskResult(r, ctx.pii, scenario?.capture), last?.ok ? last.response : undefined, ctx.sanitizer, ctx.pii)
-        // O corpo já vem em body: o actual de uma asserção sobre ele (matchesSchema, exists) não o repete inteiro.
-        const { requestId: _id, ...shown } = {
-          ...full,
-          ...(full.body !== undefined && { body: cut(full.body, SCENARIO_BODY_CHARS) }),
-          assertions: full.assertions.map((a) => (typeof a.actual === 'string' && a.actual.length > ACTUAL_CHARS ? { ...a, actual: `${a.actual.slice(0, ACTUAL_CHARS)}…` } : a))
-        }
-        return r.hints ? { ...shown, hints: aiHints(r.hints, seenHints, ctx) } : shown
-      })
+      ...(unchanged && { unchangedPassed: unchanged, note: `${unchanged} cenário(s) seguem passando como na rodada anterior e não foram listados` }),
+      ...(fixed.length && { fixed }),
+      // Passou: uma linha. O detalhe (headers, corpo, todas as asserções) só com detail; a falha traz o que falhou.
+      results
     }
   }
 }
+
+const omitRequestId = <T extends { requestId?: unknown }>({ requestId: _id, ...rest }: T) => rest
 
 /**
  * Dicas vivas devolvidas à IA: a prévia (sanitizada e curta) só na primeira vez que a mesma

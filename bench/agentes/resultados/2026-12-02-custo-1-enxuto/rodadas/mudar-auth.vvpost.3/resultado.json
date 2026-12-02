@@ -1,0 +1,193 @@
+{
+  "rodada": "mudar-auth.vvpost.3",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-02T23:45:54.745Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": true
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__describe_tool",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 23,
+  "passos": 22,
+  "passosMcp": 7,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__describe_tool",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 9,
+    "ToolSearch": 1,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__describe_tool": 2,
+    "Edit": 5,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__write_docs_page": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 17147,
+    "ToolSearch": 476,
+    "mcp__vvpost__list_projects": 204,
+    "mcp__vvpost__get_api_catalog": 2120,
+    "mcp__vvpost__describe_tool": 6631,
+    "Edit": 433,
+    "mcp__vvpost__edit_project": 2722,
+    "mcp__vvpost__write_docs_page": 197
+  },
+  "tokens": {
+    "entrada": 30,
+    "escritaCache": 28269,
+    "leituraCache": 470470,
+    "saida": 6515,
+    "total": 505284
+  },
+  "custoUsd": 0.22533299999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.22533299999999998
+  },
+  "duracaoMs": 42122,
+  "terminou": true,
+  "homolog": {
+    "porta": 45427,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 41175,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 42375,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora exige `Authorization: Bearer <token>` em toda rota, com o token vindo de `LOJA_API_TOKEN`. Os 17 testes passam.\n\n**Código**\n- Sem o header, com o token errado ou com outro esquema (por exemplo `Basic`), a resposta é 401 `NAO_AUTENTICADO`, no mesmo formato `{ erro: { codigo, mensagem } }` dos outros erros. A conferência vale para todas as rotas, até as inexistentes.\n- `X-Api-Key` deixou de valer para a Loja.\n- Se o servidor subir sem `LOJA_API_TOKEN`, ele recusa todas as chamadas.\n- O token também pode ser passado a `criarApp({ token })`. O `server.js` agora repassa `req.headers` para `handle()`.\n\n**Testes**\n- Os testes de `test/pedidos.test.js` passam a mandar o Bearer certo por padrão.\n- Os casos novos cobrem:\n  - ausência do header;\n  - token errado;\n  - esquema diferente de Bearer;\n  - `X-Api-Key`;\n  - rotas inexistentes e POST;\n  - servidor sem token configurado.\n\n**Documentação no VVPost** (só pelas ferramentas do MCP)\n- O conector `loja-api` passou de `apiKey` (`X-Api-Key`) para `bearer` com `{{LOJA_API_TOKEN}}`.\n- Em `homolog` e `producao`, `LOJA_API_KEY` saiu e `LOJA_API_TOKEN` entrou como variável secreta.\n- O `guia-de-integracao.md` ganhou uma seção \"Autenticação\" com o 401 e o formato do erro.\n- A escrita não trouxe `stalePdf`, então não exportei o PDF.\n\n**O que falta fazer**\n- **Valores do token:** `LOJA_API_TOKEN` está como `__REQUIRED_SECRET__` nos dois ambientes. Você precisa pôr o valor real no cofre, e eu não escrevi nenhum valor.\n- **Revisão no app:** o VVPost sinalizou que a mudança de auth do conector `loja-api` pede sua revisão no app. Até lá, `execute_dry_run` só monta as requisições.\n- **`api/.gitignore`:** o MCP acrescentou duas linhas (`.vvpost/mcp-*.local.json`) por conta própria. Eu não pedi isso.\n- **Respostas 401 no catálogo:** não criei exemplos de 401 nos endpoints. O texto está só na página.\n- **Commit:** não fiz commit.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": false,
+        "falhas": [
+          "GET /produtos sem a resposta 401",
+          "GET /pedidos sem a resposta 401",
+          "POST /pedidos sem a resposta 401",
+          "GET /pedidos/{id} sem a resposta 401",
+          "POST /pedidos/{id}/cancelamento sem a resposta 401"
+        ]
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

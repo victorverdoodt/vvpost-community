@@ -168,6 +168,7 @@ export function medir(linhas) {
   const usos = []
   const erros = []
   const caracteres = {}
+  const carregadas = new Set()
   const ids = new Map()
   for (const e of ev) {
     for (const b of Array.isArray(e.message?.content) ? e.message.content : []) {
@@ -178,9 +179,11 @@ export function medir(linhas) {
       if (e.type === 'user' && b.type === 'tool_result') {
         const nome = ids.get(b.tool_use_id) ?? '?'
         if (b.is_error) erros.push(nome)
-        // Quanto texto cada ferramenta pôs no contexto (o ToolSearch traz as definições das ferramentas do MCP).
+        // Quanto texto cada ferramenta pôs no contexto. O ToolSearch devolve referências (tool_reference): a definição
+        // de cada ferramenta entra no contexto pela API, e o que conta é quais foram carregadas.
         const texto = typeof b.content === 'string' ? b.content : JSON.stringify(b.content ?? '')
         caracteres[nome] = (caracteres[nome] ?? 0) + texto.length
+        if (Array.isArray(b.content)) for (const c of b.content) if (c?.type === 'tool_reference' && c.tool_name) carregadas.add(c.tool_name)
       }
     }
   }
@@ -200,6 +203,7 @@ export function medir(linhas) {
     negadas: (fim?.permission_denials ?? []).map((d) => d.tool_name),
     porFerramenta,
     caracteresPorFerramenta: caracteres,
+    ferramentasCarregadas: [...carregadas],
     tokens: {
       entrada: u.input_tokens ?? 0,
       escritaCache: u.cache_creation_input_tokens ?? 0,

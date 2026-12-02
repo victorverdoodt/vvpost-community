@@ -1,0 +1,5 @@
+{"at":"2026-12-02T23:46:48.648Z","tool":"get_api_catalog","ms":52,"inChars":26,"outChars":2120}
+{"at":"2026-12-02T23:46:48.678Z","tool":"find_references","ms":287,"inChars":40,"outChars":457}
+{"at":"2026-12-02T23:47:02.990Z","tool":"describe_tool","ms":3,"inChars":23,"outChars":242,"error":"INVALID_ARGS"}
+{"at":"2026-12-02T23:47:03.924Z","tool":"describe_tool","ms":4,"inChars":26,"outChars":5692}
+{"at":"2026-12-02T23:47:10.729Z","tool":"edit_project","ms":229,"inChars":2209,"outChars":1842}

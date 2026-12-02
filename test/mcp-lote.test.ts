@@ -264,6 +264,52 @@ describe('execute_dry_run em lote', () => {
     expect(full.text).not.toContain(SECRET)
   })
 
+  it('cenários: a falha traz só as asserções que falharam; detail por chave; de novo, o que seguiu passando não volta', async () => {
+    const http = fakeApi()
+    const dir = workspace({
+      'connectors/crm.connector.vvpost.json': {
+        id: 'crm',
+        name: 'CRM',
+        version: '1.0.0',
+        config: { baseUrl: '{{BASE_URL}}', headers: { 'x-api-key': '{{API_KEY}}' } },
+        endpoints: [
+          {
+            id: 'cliente',
+            name: 'Cliente',
+            method: 'GET',
+            path: '/clientes',
+            scenarios: [
+              { id: 'ok', name: 'ok', overrides: { query: { id: '1' } }, assertions: [{ target: 'status', operator: 'equals', expected: 200 }] },
+              {
+                id: 'errado',
+                name: 'errado',
+                overrides: { query: { id: '9' } },
+                assertions: [
+                  { target: 'status', operator: 'exists' },
+                  { target: 'status', operator: 'equals', expected: 200 }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    })
+    const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine() })
+    const first = await call(server, { connectorId: 'crm', environmentIds: ['dev'] })
+    const errado = first.data.results.find((r: { scenarioId: string }) => r.scenarioId === 'errado')
+    expect(errado.assertions, first.text).toEqual([expect.objectContaining({ operator: 'equals', passed: false })])
+    expect(errado).not.toHaveProperty('responseHeaders')
+    expect(errado).not.toHaveProperty('auth')
+    // Pedido por chave: a falha vem inteira, com a asserção que passou.
+    const one = await call(server, { connectorId: 'crm', environmentIds: ['dev'], detail: ['cliente/errado'] })
+    expect(one.data.results.find((r: { scenarioId: string }) => r.scenarioId === 'errado').assertions).toHaveLength(2)
+    // Rodando de novo: o "ok" seguiu passando e não é listado, só contado.
+    const again = await call(server, { connectorId: 'crm', environmentIds: ['dev'] })
+    expect(again.data.unchangedPassed).toBe(1)
+    expect(again.data.results.map((r: { scenarioId: string }) => r.scenarioId)).toEqual(['errado'])
+    expect(again.text).not.toContain(SECRET)
+  })
+
   it('a massa num arquivo do projeto: cada linha que bate volta com os valores dela', async () => {
     const http = fakeApi()
     const dir = workspace({ 'massa/clientes.csv': 'cid;apelido\n3;tres\n4;quatro\n6;seis\n' })

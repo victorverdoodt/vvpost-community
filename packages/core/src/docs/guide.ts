@@ -67,7 +67,7 @@ O projeto e o usuário podem ter modelos próprios (\`*.doc-template.vvpost.json
 
 ## Como trabalhar (MCP)
 
-1. \`get_docs_project\`: o modelo, a fonte, as páginas, os modelos disponíveis e os diagnósticos.
+1. \`get_docs_project\`: o modelo, a fonte, as páginas e os diagnósticos (com \`reference: true\`, o uso das diretivas e os modelos).
 2. Sem documento ainda, comece de um modelo: \`save_docs_project\` com \`template\` (ex.: \`builtin:c4\`).
 3. Escreva as páginas de nível de projeto com \`write_docs_page\` (\`docs/visao-geral.md\`,
    \`docs/arquitetura.md\`...) e junte no documento com \`{{> include docs/pagina.md}}\`.

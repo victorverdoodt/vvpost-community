@@ -290,6 +290,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   }
   let ruleHintSent = false
   const shownOnce = new Set<string>()
+  const memo = new Map<string, unknown>()
   // Fluxos e conectores editados fora do VVPost entre uma chamada e outra (o agente escreveu o JSON no disco): a
   // resposta seguinte diz quais e o que ficou inválido, uma vez por versão do arquivo.
   const editTrackers = new Map<string, ReturnType<typeof createExternalEditTracker>>()
@@ -492,6 +493,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       auth: options.auth,
       http,
       once: (key) => !shownOnce.has(key) && !!shownOnce.add(key),
+      memo,
       guard: guardFor(policy),
       ...(options.maxRequests !== undefined && { maxRequests: options.maxRequests }),
       ...(policy.readOnly && { readOnly: true }),

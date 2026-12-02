@@ -72,7 +72,8 @@ const SOURCES: readonly SkillSource[] = [
    numa chamada só (\`detach\`: o projeto não depende da pasta de entrada). Postman: \`import_postman { collection: "../entrada/x.json", apply: true }\`.
 2. O ambiente já existe: deixe a base \`{{VAR}}\` e a auth do ambiente; não escreva host nem chave.
 3. Testes: **um** \`edit_project\` com um \`upsertScenario\` por caso (formato na resposta do import; não chame \`get_schema\`).
-   O endpoint com auth já tem o \`$sem-credencial\`.
+   Caso de sucesso: status e \`{ target: "body", operator: "matchesExample" }\` (pega campo renomeado e formato de item de lista).
+   Caso de erro: status e o código do erro. O endpoint com auth já tem o \`$sem-credencial\`.
 4. Rode todos de uma vez: \`execute_dry_run { connectorId, environmentIds }\`. Só as falhas vêm detalhadas; corrija só elas.
 5. Página: \`write_docs_page\` com \`{{> endpoint <conector>/<endpoint>}}\` no lugar de copiar a API. Leia o código só para regra de negócio.
 6. Não chame \`export_docs\` (só com \`stalePdf\`) nem \`list_projects\`.

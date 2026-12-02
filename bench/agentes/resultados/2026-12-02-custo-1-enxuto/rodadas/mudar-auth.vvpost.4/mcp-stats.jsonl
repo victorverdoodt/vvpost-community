@@ -1,0 +1,5 @@
+{"at":"2026-12-02T23:46:37.081Z","tool":"describe_tool","ms":36,"inChars":23,"outChars":242,"error":"INVALID_ARGS"}
+{"at":"2026-12-02T23:46:42.334Z","tool":"describe_tool","ms":10,"inChars":26,"outChars":5692}
+{"at":"2026-12-02T23:46:53.616Z","tool":"edit_project","ms":54,"inChars":583,"outChars":552}
+{"at":"2026-12-02T23:46:54.968Z","tool":"edit_project","ms":224,"inChars":25,"outChars":2170}
+{"at":"2026-12-02T23:47:00.186Z","tool":"edit_project","ms":135,"inChars":2079,"outChars":696}

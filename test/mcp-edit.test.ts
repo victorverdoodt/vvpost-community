@@ -315,7 +315,9 @@ describe('MCP: documento do projeto (editor estilo Overleaf)', () => {
     expect((await call(readOnly, 'save_docs_template', { name: 'X' })).isError).toBe(true)
 
     // Modelos: metodologia pronta e um modelo próprio do time.
-    const project = await call(server, 'get_docs_project', {})
+    // Com o documento já escrito, o uso das diretivas e os modelos só vêm com reference.
+    expect((await call(server, 'get_docs_project', {})).data.templates).toBeUndefined()
+    const project = await call(server, 'get_docs_project', { reference: true })
     expect(project.data.templates.map((t: { id: string }) => t.id)).toEqual(
       expect.arrayContaining(['builtin:c4', 'builtin:arc42', 'builtin:diataxis', 'builtin:adr', 'builtin:api-guide'])
     )
@@ -326,7 +328,7 @@ describe('MCP: documento do projeto (editor estilo Overleaf)', () => {
     expect(JSON.parse(readFileSync(join(dir, 'vvpost.docs.json'), 'utf8'))).toMatchObject({ title: 'Outro', numberHeadings: true })
     const own = await call(server, 'save_docs_template', { name: 'Padrão do Time', description: 'Nosso jeito' })
     expect(own.data).toMatchObject({ ok: true, id: 'project:docs/templates/padrao-do-time.doc-template.vvpost.json' })
-    expect((await call(server, 'get_docs_project', {})).data.templates).toEqual(
+    expect((await call(server, 'get_docs_project', { reference: true })).data.templates).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: 'Padrão do Time', origin: 'project' })])
     )
     expect((await call(server, 'save_docs_template', { name: 'Vazou', source: `x ${VAULT_TOKEN}` })).isError).toBe(true)

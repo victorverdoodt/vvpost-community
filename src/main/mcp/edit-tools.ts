@@ -289,8 +289,11 @@ function report(result: ProjectApplyResult, ops: ProjectOp[]) {
     ...(result.dryRun && { dryRun: true, note: 'nada foi gravado; mande de novo sem dryRun para aplicar' }),
     ...(!result.ok && { code: 'VALIDATION', note: 'nada foi gravado: corrija os erros e mande o lote inteiro de novo' }),
     ...(result.ok && !result.changes.length && { unchanged: true, note: 'o projeto já estava assim: nada a gravar' }),
-    // Gravado, cada mudança traz a versão nova do arquivo: o próximo lote manda em expect sem reler.
-    changes: result.changes.map((c) => ({ path: c.path, action: c.action, ...(written && c.after !== undefined && { version: versionOf(c.after) }) })),
+    // Gravado, cada mudança traz a versão nova do arquivo: o próximo lote manda em expect sem reler. Muitas (um renomear
+    // mexe em dezenas de arquivos): a contagem por pasta e ação, e a versão de um arquivo vem no get_source.
+    ...(result.changes.length > MAX_CHANGES_LISTED
+      ? { changes: changesByFolder(result.changes), changedFiles: result.changes.length }
+      : { changes: result.changes.map((c) => ({ path: c.path, action: c.action, ...(written && c.after !== undefined && { version: versionOf(c.after) }) })) }),
     ...(result.errors.length && { errors: result.errors.map((e) => ({ at: where(e.op), message: e.message })) }),
     ...(result.warnings.length && { warnings: result.warnings.map((e) => ({ at: where(e.op), message: e.message })) }),
     ...(result.review.length && { review: reviewReport(result.review) }),
@@ -299,6 +302,16 @@ function report(result: ProjectApplyResult, ops: ProjectOp[]) {
       reviewClearedNote: 'destino e credencial agora vêm só de ambientes que a pessoa configurou: esses conectores já rodam sem revisão'
     })
   }
+}
+
+function changesByFolder(changes: ProjectApplyResult['changes']): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {}
+  for (const c of changes) {
+    const folder = c.path.includes('/') ? c.path.slice(0, c.path.lastIndexOf('/')) : '.'
+    const at = (out[folder] ??= {})
+    at[c.action] = (at[c.action] ?? 0) + 1
+  }
+  return out
 }
 
 function reviewReport(keys: string[]) {
@@ -904,6 +917,10 @@ function outlineOf(markdown: string) {
 
 /** Ocorrências devolvidas por find_references (o agente refina os termos se passar disto). */
 const MAX_REFERENCES = 100
+/** Destas, as que vêm com o trecho; as outras vêm só com o arquivo e a linha (ou o campo). */
+const REFERENCES_WITH_TEXT = 20
+/** Mudanças listadas uma a uma, com a versão; passou disto, o resumo por pasta. */
+const MAX_CHANGES_LISTED = 12
 
 const findReferences: McpTool = {
   name: 'find_references',
@@ -962,11 +979,17 @@ const findReferences: McpTool = {
       for (const c of scan.changes) perFile.set(c.file, (perFile.get(c.file) ?? 0) + 1)
       exact[term] = { count: scan.count, files: [...perFile].map(([file, count]) => ({ file, count })) }
     }
+    // Muitas ocorrências: o trecho só das primeiras; das outras, o arquivo e onde (a linha ou o campo).
+    const shown = matches.slice(0, MAX_REFERENCES)
+    const rest = shown.slice(REFERENCES_WITH_TEXT)
+    const byFile = new Map<string, (number | string)[]>()
+    for (const m of rest) byFile.set(m.file, [...(byFile.get(m.file) ?? []), m.line ?? m.field!])
     return {
       count: matches.length,
       ...(matches.length > MAX_REFERENCES && { note: `mostrando ${MAX_REFERENCES} de ${matches.length}: use termos mais específicos` }),
       ...(Object.keys(exact).length && { exact }),
-      matches: matches.slice(0, MAX_REFERENCES)
+      matches: shown.slice(0, REFERENCES_WITH_TEXT),
+      ...(byFile.size && { more: [...byFile].map(([file, at]) => ({ file, at })) })
     }
   }
 }
@@ -1433,15 +1456,21 @@ const getDocsProject: McpTool = {
   name: 'get_docs_project',
   title: 'Ler o documento do projeto',
   description:
-    'O documento do projeto: o modelo vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}} (summary, map, connector <id>, endpoint <c>/<e>, include <md>#<seção>, cell <md>#<seção> <chave> numa célula...), as páginas em docs/ com seções e versão, as imagens, os modelos (builtin:c4, arc42, diataxis, adr e os do projeto) e diagnósticos por linha. Sem documento, source vem null e starter traz um começo.',
+    'O documento do projeto: o modelo vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}} (connector <id>, endpoint <c>/<e>, include <md>#<seção>...), as páginas em docs/ com versão, as imagens e diagnósticos por linha. Sem documento, source vem null e starter traz um começo.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
-    properties: { offset: { type: 'integer', minimum: 0, description: 'De que caractere continuar o source longo (o sourceTruncated.next.offset da resposta anterior).' } }
+    properties: {
+      offset: { type: 'integer', minimum: 0, description: 'De que caractere continuar o source longo (o sourceTruncated.next.offset da resposta anterior).' },
+      reference: { type: 'boolean', description: 'Uso das diretivas e modelos.' }
+    }
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async call(args, ctx) {
     const docs = await import('@vvpost/core/docs')
+    // O uso de cada diretiva e os modelos são iguais em toda chamada (4,5 mil caracteres): vêm com reference, ou
+    // quando ainda não há documento (é quando o agente monta um).
+    const loadReference = args['reference'] === true
     const [project, files, templates] = await Promise.all([
       docs.loadDocsProject(ctx.workspaceDir),
       docs.listDocsFiles(ctx.workspaceDir),
@@ -1471,14 +1500,18 @@ const getDocsProject: McpTool = {
         ? { source: null }
         : (({ text, truncated }) => ({ source: text, ...(truncated && { sourceTruncated: truncated }) }))(sliceText(project.source, Number(args['offset'] ?? 0)))),
       ...(project.source === null && { starter: docs.DOCS_STARTER_SOURCE }),
-      directives: docs.DOC_DIRECTIVES,
-      // hide= no fim de um trecho do catálogo esconde partes: {{> endpoint c/e hide=description,scenarios}}.
-      hideParts: docs.DOC_HIDE_PARTS,
+      ...(loadReference || project.source === null
+        ? {
+            directives: docs.DOC_DIRECTIVES,
+            // hide= no fim de um trecho do catálogo esconde partes: {{> endpoint c/e hide=description,scenarios}}.
+            hideParts: docs.DOC_HIDE_PARTS
+          }
+        : { directives: docs.DOC_DIRECTIVES.map((d) => d.usage), reference: 'o que cada diretiva faz e os modelos: get_docs_project { reference: true }' }),
       // As páginas em docs/ com a versão, para editar com write_docs_page { edits, expect } sem reler o texto.
       markdownFiles: await withPageVersions(ctx, files.markdown),
       images: files.images,
       diagrams: files.diagrams,
-      templates: templates.templates.map((t) => ({ id: t.id, name: t.name, description: t.description, origin: t.origin })),
+      ...((loadReference || project.source === null) && { templates: templates.templates.map((t) => ({ id: t.id, name: t.name, description: t.description, origin: t.origin })) }),
       ...(templates.issues.length && { templateIssues: templates.issues }),
       ...(compiled instanceof Error
         ? { compileError: compiled.message }

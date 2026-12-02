@@ -50,7 +50,7 @@ const METRICAS = {
   escritaUsd: (r) => parteUsd(r, 'escritaCache') + parteUsd(r, 'entrada'),
   leituraUsd: (r) => parteUsd(r, 'leituraCache'),
   saidaUsd: (r) => parteUsd(r, 'saida'),
-  definicoes: (r) => r.caracteresPorFerramenta?.ToolSearch ?? 0,
+  carregadas: (r) => r.ferramentasCarregadas?.length ?? 0,
   passos: (r) => r.passos,
   turnos: (r) => r.turnos,
   tokens: (r) => r.tokens.total,
@@ -93,7 +93,7 @@ const resumo = { geradoEm: new Date().toISOString(), agente: rodadas[0]?.agente 
 // O Codex não diz o custo da rodada: sem ele, a linha do custo sai do resumo.
 const comCusto = rodadas.every((r) => typeof r.custoUsd === 'number')
 const comDivisao = comCusto && rodadas.every(precoBate)
-const comDefinicoes = rodadas.some((r) => r.caracteresPorFerramenta)
+const comCarregadas = rodadas.some((r) => r.ferramentasCarregadas)
 const blocos = [...tarefas, 'todas']
 for (const t of blocos) {
   const rs = t === 'todas' ? rodadas : rodadas.filter((r) => r.tarefa === t)
@@ -141,7 +141,7 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
     linhas.push(`| … releitura do contexto (leitura de cache) | ${usd3(b.leituraUsd.media)} | ${usd3(v.leituraUsd.media)} | | |`)
     linhas.push(`| … saída do modelo (raciocínio, argumentos e texto) | ${usd3(b.saidaUsd.media)} | ${usd3(v.saidaUsd.media)} | | |`)
   }
-  if (comDefinicoes) linhas.push(`| Caracteres de definições carregadas (ToolSearch) | ${fmt(b.definicoes.media, 0)} | ${fmt(v.definicoes.media, 0)} | | |`)
+  if (comCarregadas) linhas.push(`| Ferramentas do MCP carregadas pelo ToolSearch | ${fmt(b.carregadas.media)} | ${fmt(v.carregadas.media)} | | |`)
   row('Duração (s)', 'duracaoS', (n) => fmt(n, 0), (n) => fmt(n, 0))
   linhas.push(`| Chamadas ao MCP | ${fmt(b.passosMcp.media)} | ${fmt(v.passosMcp.media)} | | |`)
   linhas.push(`| Erros de ferramenta (sem contar as negadas) | ${fmt(b.errosDeFerramenta.media)} | ${fmt(v.errosDeFerramenta.media)} | | |`)
