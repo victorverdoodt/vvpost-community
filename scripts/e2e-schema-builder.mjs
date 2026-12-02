@@ -128,7 +128,8 @@ try {
   assert.equal(await editorFields.getByLabel('produto obrigatório').isChecked(), true)
 
   // Quick Request: o endpoint abre o Body como formulário tipado com os campos definidos.
-  await win.getByRole('button', { name: 'Quick Request' }).click()
+  await win.getByRole('button', { name: 'Quick Request', exact: true }).click()
+  await win.keyboard.press('Control+n')
   await win.selectOption('select[aria-label="Conector"]', 'connector.loja')
   await win.selectOption('select[aria-label="Endpoint"]', 'criar_pedido')
   await win.getByRole('tab', { name: /^Body/ }).click()

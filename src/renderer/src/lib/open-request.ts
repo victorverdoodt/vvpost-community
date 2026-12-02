@@ -50,7 +50,7 @@ export const OPEN_REQUEST = 'vvpost:open-request'
 let pending: OpenRequest | null = null
 
 /** `from` diz de onde veio, para o teste com usuários (continuidade entre módulos). */
-export function openInQuickRequest(request: OpenRequest, from: 'history' | 'scenario' | 'flow' | 'docs' | 'explorer' = 'history'): void {
+export function openInQuickRequest(request: OpenRequest, from: 'history' | 'scenario' | 'flow' | 'docs' | 'explorer' | 'onboarding' = 'history'): void {
   track('open-in-quick', { from })
   pending = request
   window.dispatchEvent(new Event(OPEN_REQUEST))

@@ -40,8 +40,10 @@ try {
   const tab = (name) => bar.getByRole('tab', { name, exact: true })
   const panel = win.locator('main > div:not([hidden])')
 
-  // A requisição de partida já é uma aba da barra única; o explorador abre com Ctrl+Shift+E.
-  await tab('Nova requisição').waitFor()
+  // O app abre sem aba nenhuma: no meio fica o que criar, não uma requisição em branco.
+  await win.locator('[data-start-screen]').getByRole('heading', { name: 'Nada aberto' }).waitFor()
+  assert.equal(await bar.getByRole('tab').count(), 0)
+  // O explorador abre com Ctrl+Shift+E.
   await win.keyboard.press('Control+Shift+E')
   const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
   await tree.getByRole('button', { name: 'Payments Service v1' }).waitFor()

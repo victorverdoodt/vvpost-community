@@ -75,6 +75,8 @@ try {
   }
 
   // Primeira execução: uma requisição em loopback pelo Quick Request.
+  // O app abre na tela inicial, sem aba: Ctrl+N abre a requisição.
+  await win.keyboard.press('Control+n')
   const quick = win.locator('main > div:not([hidden])')
   await quick.locator('input[aria-label="URL"]').fill(target)
   await quick.getByRole('button', { name: 'Enviar' }).click()

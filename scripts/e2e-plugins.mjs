@@ -193,7 +193,7 @@ try {
     { canceled: false, filePaths: [join(signedDir, 'acme-signed-1.0.0.zip')] },
     { canceled: false, filePaths: [workspace] }
   ])
-  await win.getByRole('button', { name: 'Quick Request' }).waitFor()
+  await win.getByRole('button', { name: 'Quick Request', exact: true }).waitFor()
 
   // Extensions Hub: os dois oficiais, ligados e com o processo parado.
   await win.getByRole('button', { name: 'Extensions Hub' }).click()
@@ -302,7 +302,8 @@ try {
   assert.deepEqual(saved.nodes.find((n) => n.name === 'JavaScript1').plugin, { node: 'javascript.script', config: { code: 'return nodes.Greet1.data' } })
 
   // Quick Request: o endpoint de plugin troca a aba para o protocolo GraphQL, com os campos do adapter.
-  await win.getByRole('button', { name: 'Quick Request' }).click()
+  await win.getByRole('button', { name: 'Quick Request', exact: true }).click()
+  await win.keyboard.press('Control+n')
   const quick = win.locator('main > div:not([hidden])')
   await quick.locator('select[aria-label="Conector"]').selectOption('connector.api')
   await quick.locator('select[aria-label="Ambiente"]').selectOption('env.dev')

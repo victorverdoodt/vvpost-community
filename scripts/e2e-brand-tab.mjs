@@ -57,7 +57,7 @@ try {
   const bar = win.getByRole('tablist', { name: 'Abas do workspace' })
   const panel = win.locator('main > div:not([hidden])')
 
-  await bar.getByRole('tab', { name: 'Nova requisição', exact: true }).waitFor()
+  await win.locator('[data-start-screen]').waitFor()
   await win.keyboard.press('Control+Shift+E')
   const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
   await tree.getByRole('group', { name: 'Marca' }).waitFor()

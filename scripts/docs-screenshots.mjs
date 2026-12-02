@@ -192,6 +192,8 @@ try {
   // mesma requisição como fluxo (Simples | Canvas).
   await shot('quick-request', async () => {
     await module('Quick Request')
+    // O app abre sem aba: a requisição nasce do Ctrl+N.
+    await win.keyboard.press('Control+n')
     await bar.getByRole('tab', { name: L('Nova requisição'), exact: true }).click()
     await panel.locator(`select[aria-label="${L('Conector')}"]`).selectOption('connector.payments.v1')
     await panel.locator('select[aria-label="Endpoint"]').selectOption('create_charge')

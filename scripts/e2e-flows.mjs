@@ -127,7 +127,7 @@ try {
   await app.evaluate(({ dialog }, dir) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
   }, workspace)
-  await win.getByRole('button', { name: 'Quick Request' }).waitFor()
+  await win.getByRole('button', { name: 'Quick Request', exact: true }).waitFor()
   // O canvas (React Flow) só carrega quando a aba abre: o CSS dele chega junto com o chunk. O chunk
   // do CSS é dividido com o editor visual de diagramas, então a conferência é pelas regras do React Flow.
   const loaded = () =>
@@ -288,10 +288,11 @@ try {
   await panel.getByRole('button', { name: 'Ir para a propriedade' }).click()
   assert.equal(await panel.getByLabel('URL do nó').evaluate((el) => el === document.activeElement), true)
 
-  // Fechar a aba volta para o Checkout.
+  // Fechar a aba deixa só o Checkout entre os fluxos (a ativa passa para a vizinha da barra).
   await flowTabs.filter({ hasText: 'Limpeza' }).click({ button: 'middle' })
   await flowTabs.filter({ hasText: 'Checkout' }).waitFor()
   assert.equal(await flowTabs.count(), 1)
+  await flowTabs.filter({ hasText: 'Checkout' }).click()
   assert.equal(await panel.locator('select[aria-label="Fluxo"]').inputValue(), 'flow.checkout')
 
   const html = await win.content()

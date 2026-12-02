@@ -114,6 +114,9 @@ try {
   const win = await app.firstWindow()
   const errors = []
   win.on('pageerror', (e) => errors.push(e.message))
+  // O app abre na tela inicial, sem aba: Ctrl+N abre a requisição.
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
   const panel = win.locator('main > div:not([hidden])')
   const visible = (selector) => panel.locator(`[role=tabpanel]:not([hidden]) ${selector}`)
   const menu = (name) => win.getByRole('menu', { name })

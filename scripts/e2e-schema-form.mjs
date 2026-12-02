@@ -100,6 +100,9 @@ try {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
   }, workspace)
 
+  // O app abre na tela inicial, sem aba: Ctrl+N abre a requisição.
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
   // Quick Request: o endpoint com bodySchema abre o corpo como formulário.
   await win.getByRole('button', { name: 'Abrir workspace…' }).click()
   await win.selectOption('select[aria-label="Conector"]', 'connector.billing')
