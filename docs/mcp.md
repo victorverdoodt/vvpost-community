@@ -349,11 +349,15 @@ are waiting for review.
 
 ### Live agent activity
 
-While an agent is using MCP on the open workspace, an **Agent · VVPost MCP** box shows up in the
-corner of the window with each tool called and its response, as the agent sees them: `→ write_docs_page
-{ file: "docs/guia.md", edits }` and, once it responds, `✓ documentErrors: 0` or `✗ BLOCKED: ...`. It
-disappears a few seconds after the last call (hovering keeps it open) and the X hides it until the next one. The
-MCP & AI module keeps the session's list.
+While an agent is using MCP on the open workspace, the **Agent · VVPost MCP** panel opens in the corner of
+the window with the session's log: each tool called and its response, as the agent sees them (`→ write_docs_page
+{ file: "docs/guia.md", edits }` and, once it responds, `✓ documentErrors: 0` or `✗ BLOCKED: ...`), and the
+AI change notices that need review. The panel has a maximum height and the log scrolls (it sticks to the last
+line unless you scroll up to read). The grip left of the title drags it and anchors it to the nearest corner (a
+click on the grip switches corners; the corner is saved). The arrow collapses the panel into an **Agent**
+button that shows what's running and how many changes are waiting for review; it never disappears. A few
+seconds after the last call, with nothing to review, it collapses on its own and opens again on the next one.
+The MCP & AI module also keeps the session's list.
 
 This works for both ways of connecting the agent: the status bar server and the `vvpost-mcp` the
 client starts over stdio. Both write the start and end of each call to a per-workspace file
@@ -581,10 +585,12 @@ PDFs of every project follow the same standard, with the brand in a single place
   server certificate verification (`tls.insecure` on the connector, `insecureTls` on an endpoint or a
   request node) also requires review, with or without a credential: the AI can turn the option on,
   but only fires with it after the user confirms.
-- **Reviewing in the app.** As soon as the AI makes one of these changes, a notice shows up in the corner of
-  the app, on any screen, with **View details** (what's being confirmed and the file's diff since the last
+- **Reviewing in the app.** As soon as the AI makes one of these changes, the notice shows up at the top of the
+  agent log, on any screen, with **View details** (what's being confirmed and the file's diff since the last
   review, with a button to open the connector in the Catalog or the flow in Flow Studio) and **Approve** right
-  there; the X hides it until the AI changes something again. The Catalog shows the "AI changes to review" panel, with what's being
+  there. It stays until it's resolved: time doesn't remove it, and collapsing the panel only sums it up on the
+  button (**1 to review**). Once resolved, the log keeps how it left: approved there, or resolved elsewhere
+  (saved in the editor, approved in the Catalog or from the command line). The Catalog shows the "AI changes to review" panel, with what's being
   confirmed for each item (the connector's effective auth and destination, with inheritance, or the flow's code
   nodes) and the **Approve** and **Approve all** buttons. Saving the connector in the editor also counts as
   a review, and `node out/main/mcp.js --workspace <folder> --approve-review` approves everything from the terminal (when the
