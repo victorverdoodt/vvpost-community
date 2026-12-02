@@ -11,6 +11,7 @@ import { SENSITIVE_HEADERS } from '../secrets'
 import { loadBrand } from '../brand/load'
 import { agentFilesCodeMapDrift, codeMapDrift, repoRoot } from '../docs/codemap'
 import { parseTranslation } from '../docs/languages'
+import { splitDirectiveOptions } from '../docs/directive-options'
 import { isStaleTranslation } from '../docs/translation-mark'
 import { loadHintDocs } from '../hints'
 import { formatTokenValue, type BrandItem } from '../brand/tokens'
@@ -333,7 +334,7 @@ async function readDocPages(dir: string, connectors: Connector[]): Promise<{ pag
     const refEndpoints = new Set<string>()
     for (const m of text.matchAll(DIRECTIVE)) {
       const kind = m[1]!
-      const arg = m[2]!.trim()
+      const arg = splitDirectiveOptions(m[2]!.trim()).arg
       directives.push(kind)
       if (kind === 'reference' || kind === 'map' || kind === 'c4') for (const e of endpointKeys) refEndpoints.add(e.key)
       else if (kind === 'connector') {

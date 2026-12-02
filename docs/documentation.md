@@ -53,6 +53,32 @@ The excerpt's headings come in one level below the heading the directive sits un
 with an error shows up in the document as a warning with file and line, and the editor lists the
 diagnostics.
 
+### Hiding parts of an excerpt
+
+The catalog excerpts (`summary`, `map`, `c4`, `environments`, `variables`, `flows`, `reference`,
+`issues`, `connector`, `endpoint` and `request`) take `hide=` at the end to leave parts out, several
+separated by commas. It's for when the excerpt carries something that doesn't belong in this
+document, such as a flow description written for the business team in a technical guide:
+
+```markdown
+{{> flows hide=description}}
+{{> endpoint billing/charge hide=description,scenarios}}
+```
+
+| Part | What it hides |
+| --- | --- |
+| `description` | Descriptions of the connector, the endpoint, the scenarios, the flows and the variables. |
+| `docs` | The documentation written in the connector's Markdown (overview and `{#endpointId}` sections). |
+| `diagrams` | Generated diagrams (inheritance, auth, sequence, map, C4, flows). |
+| `endpoints` | The endpoints inside a connector (the table and their sections). |
+| `scenarios` | The endpoint's requests (test scenarios). |
+| `flows` | The flows that use the endpoint. |
+
+It holds in the preview and in every export (PDF, `.md`, site), since they all come from the same
+assembled document. Without `hide=` the excerpt is whole, as before. An unknown part, or `hide=` on
+a directive that isn't a catalog excerpt (`include`, `diagram`...), is an error on that line. The
+editor's autocomplete offers `hide=` after the argument and the parts after the `=`.
+
 ### Referencing a cell
 
 To cite, in a scenario table, the text of a message that lives in another table (the error table,

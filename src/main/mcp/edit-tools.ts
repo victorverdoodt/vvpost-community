@@ -1440,6 +1440,8 @@ const getDocsProject: McpTool = {
         : (({ text, truncated }) => ({ source: text, ...(truncated && { sourceTruncated: truncated }) }))(sliceText(project.source, Number(args['offset'] ?? 0)))),
       ...(project.source === null && { starter: docs.DOCS_STARTER_SOURCE }),
       directives: docs.DOC_DIRECTIVES,
+      // hide= no fim de um trecho do catálogo esconde partes: {{> endpoint c/e hide=description,scenarios}}.
+      hideParts: docs.DOC_HIDE_PARTS,
       // As páginas em docs/ com a versão, para editar com write_docs_page { edits, expect } sem reler o texto.
       markdownFiles: await withPageVersions(ctx, files.markdown),
       images: files.images,

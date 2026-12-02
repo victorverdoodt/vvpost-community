@@ -4,6 +4,10 @@ import { docText, type DocText } from './output-text'
 /** Texto do documento no idioma dele: as funções de entrada trocam antes de montar (tudo síncrono). */
 let T: DocText = docText()
 
+/** Partes escondidas pelo hide= da diretiva (DOC_HIDE_PARTS); o documento inteiro mostra tudo. */
+let hidden: ReadonlySet<string> = new Set()
+const shows = (part: string) => !hidden.has(part)
+
 /** Origem dos headers do próprio endpoint (igual a ENDPOINT_ORIGIN do build). */
 const ENDPOINT_ORIGIN = '(endpoint)'
 
@@ -14,6 +18,7 @@ const ENDPOINT_ORIGIN = '(endpoint)'
  */
 export function renderDocMarkdown(doc: ApiDocument): string {
   T = docText(doc.lang)
+  hidden = new Set()
   const out: string[] = []
   const names = new Map(doc.connectors.flatMap((c) => c.chain.map((x) => [x.id, x.name] as const)))
   const name = (id: string) => names.get(id) ?? id
@@ -69,9 +74,9 @@ function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[], na
         ''
       )
     } else if (part === 'map') {
-      if (p.map) out.push(`### ${T('Mapa do projeto')}`, '', mermaid(p.map), '')
+      if (p.map && shows('diagrams')) out.push(`### ${T('Mapa do projeto')}`, '', mermaid(p.map), '')
     } else if (part === 'c4') {
-      if (p.c4) out.push(mermaid(p.c4), '')
+      if (p.c4 && shows('diagrams')) out.push(mermaid(p.c4), '')
     } else if (part === 'environments') {
       if (!p.environments.length) continue
       out.push(`### ${T('Ambientes')}`, '', `| ${T('Ambiente')} | ${T('Id')} | ${T('Variáveis')} | ${T('Segredos')} |`, '| --- | --- | ---: | ---: |')
@@ -94,7 +99,7 @@ function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[], na
               .map(([env, value]) => `${code(env)}: ${code(value)}`)
               .join('<br>') || '—'
         out.push(
-          `| ${code(`{{${v.name}}}`)}${v.description ? `<br>${cell(v.description)}` : ''} | ${v.secret ? T('🔒 Segredo') : T('Valor')} | ${values} | ${v.missingIn.map(code).join(', ') || '—'} |`
+          `| ${code(`{{${v.name}}}`)}${v.description && shows('description') ? `<br>${cell(v.description)}` : ''} | ${v.secret ? T('🔒 Segredo') : T('Valor')} | ${values} | ${v.missingIn.map(code).join(', ') || '—'} |`
         )
       }
       out.push('')
@@ -103,7 +108,7 @@ function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[], na
       out.push(`### ${T('Fluxos')}`, '', `| ${T('Fluxo')} | ${T('Nós')} | ${T('Conectores')} |`, '| --- | ---: | --- |')
       for (const f of p.flowList) {
         out.push(
-          `| ${cell(f.name)}${f.description ? `<br>${cell(f.description)}` : ''} | ${f.nodes} | ${f.connectors.map((c) => cell(name(c))).join(', ') || '—'} |`
+          `| ${cell(f.name)}${f.description && shows('description') ? `<br>${cell(f.description)}` : ''} | ${f.nodes} | ${f.connectors.map((c) => cell(name(c))).join(', ') || '—'} |`
         )
       }
       out.push('')
@@ -123,8 +128,9 @@ export type DocFragment =
   | { kind: 'endpoint'; connectorId: string; endpointId: string }
   | { kind: 'request'; connectorId: string; endpointId: string; scenarioId: string }
 
-export function renderDocFragment(doc: ApiDocument, fragment: DocFragment): string | null {
+export function renderDocFragment(doc: ApiDocument, fragment: DocFragment, hide: readonly string[] = []): string | null {
   T = docText(doc.lang)
+  hidden = new Set(hide)
   const out: string[] = []
   const names = new Map(doc.connectors.flatMap((c) => c.chain.map((x) => [x.id, x.name] as const)))
   const name = (id: string) => names.get(id) ?? id
@@ -193,14 +199,16 @@ function renderConnector(c: DocConnector, out: string[], name: (id: string) => s
   if (c.shared) meta.push([T('Origem'), T('catálogo compartilhado {name} (somente leitura)', { name: code(c.shared) })])
   out.push('| | |', '| --- | --- |', ...meta.map(([k, v]) => `| ${k} | ${v} |`), '')
   if (c.error) out.push(`> **${T('Herança quebrada:')}** ${escapeInline(c.error)}`, '')
-  if (c.description || c.overview) {
+  const description = shows('description') ? c.description : undefined
+  const overview = shows('docs') ? c.overview : undefined
+  if (description || overview) {
     out.push(`### ${T('Documentação escrita')}`, '')
-    if (c.description) out.push(demote(c.description, 4), '')
-    if (c.overview) out.push(demote(c.overview, 4), '')
+    if (description) out.push(demote(description, 4), '')
+    if (overview) out.push(demote(overview, 4), '')
   }
 
   out.push(`### ${T('Hierarquia e herança')}`, '')
-  out.push(mermaid(c.diagrams.hierarchy), '')
+  if (shows('diagrams')) out.push(mermaid(c.diagrams.hierarchy), '')
   const r = c.effective
   if (r) {
     const origin = (from: string) => (from === c.id ? T('local') : T('herdado de {name}', { name: cell(name(from)) }))
@@ -221,9 +229,10 @@ function renderConnector(c: DocConnector, out: string[], name: (id: string) => s
     if (r.auth.details.length) {
       out.push(`| ${T('Campo')} | ${T('Valor')} |`, '| --- | --- |', ...r.auth.details.map((d) => `| ${code(d.name)} | ${code(d.value)} |`), '')
     }
-    if (c.diagrams.auth) out.push(mermaid(c.diagrams.auth), '')
+    if (c.diagrams.auth && shows('diagrams')) out.push(mermaid(c.diagrams.auth), '')
   }
 
+  if (!shows('endpoints')) return
   out.push(`### ${T('Endpoints')}`, '')
   if (c.endpoints.length === 0) out.push(T('Este conector não declara endpoints.'), '')
   else {
@@ -245,10 +254,10 @@ function renderEndpoint(
   out.push(`${code(e.method)} ${code(e.url ?? e.path)}`, '')
   if (e.requiresAuth === true) out.push(`**${T('Exige autenticação.')}** ${T('Sem credencial, a API responde 401 ou 403.')}`, '')
   if (e.requiresAuth === false) out.push(`**${T('Público.')}** ${T('Funciona sem credencial.')}`, '')
-  if (e.description) out.push(demote(e.description, 5), '')
-  if (e.docs) out.push(demote(e.docs, 5), '')
+  if (e.description && shows('description')) out.push(demote(e.description, 5), '')
+  if (e.docs && shows('docs')) out.push(demote(e.docs, 5), '')
 
-  out.push(`#### ${T('Sequência')}`, '', mermaid(e.diagrams.sequence), '')
+  if (shows('diagrams')) out.push(`#### ${T('Sequência')}`, '', mermaid(e.diagrams.sequence), '')
 
   if (e.pathParams.length) {
     out.push(`#### ${T('Parâmetros de rota')}`, '', ...e.pathParams.map((p) => `- ${code(`{${p}}`)}`), '')
@@ -287,16 +296,16 @@ function renderEndpoint(
     }
     out.push('')
   }
-  if (e.scenarios.length) {
+  if (e.scenarios.length && shows('scenarios')) {
     out.push(`#### ${T('Requests (cenários de teste)')}`, '')
     for (const s of e.scenarios) renderScenario(s, out)
   }
-  if (e.flows.length) {
+  if (e.flows.length && shows('flows')) {
     out.push(`#### ${T('Fluxos que usam este endpoint')}`, '')
     for (const f of e.flows) {
       out.push(`**${escapeInline(f.name)}**, ${T('nós {nodes}', { nodes: f.nodes.map(code).join(', ') })}.`, '')
-      if (f.description) out.push(escapeInline(f.description), '')
-      out.push(mermaid(f.diagram), '')
+      if (f.description && shows('description')) out.push(escapeInline(f.description), '')
+      if (shows('diagrams')) out.push(mermaid(f.diagram), '')
     }
   }
 }
@@ -304,7 +313,7 @@ function renderEndpoint(
 function renderScenario(s: DocScenario, out: string[]) {
   out.push(`##### ${escapeHeading(s.name)}`, '')
   out.push(`Id ${code(s.id)}${s.expectedStatus !== undefined ? ` · ${T('espera HTTP {status}', { status: s.expectedStatus })}` : ''}`, '')
-  if (s.description) out.push(demote(s.description, 6), '')
+  if (s.description && shows('description')) out.push(demote(s.description, 6), '')
   const o = s.overrides
   const rows: string[] = []
   if (o.headers === null) rows.push(`| ${T('Headers')} | ${T('todos os herdados removidos')} |`)
