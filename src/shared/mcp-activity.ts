@@ -11,6 +11,8 @@ export interface AgentCall {
   error?: string
   ms?: number
   surface?: 'app' | 'stdio'
+  /** Só lê (ferramenta com readOnlyHint, resource, skill ou prompt): o log agrupa as seguidas. */
+  readOnly?: boolean
 }
 
 /** Chamadas guardadas na sessão do app (o painel MCP & IA mostra todas; a caixa ao vivo, as últimas). */
@@ -23,7 +25,7 @@ export function applyActivity(calls: readonly AgentCall[], events: readonly McpA
     // As execuções que a chamada disparou vão para as telas delas (agent-runs), não para a lista de chamadas.
     if (e.phase === 'run') continue
     const at = next.findIndex((c) => c.call === e.call)
-    const base: AgentCall = at >= 0 ? next[at]! : { call: e.call, tool: e.tool, at: e.at, done: false, ...(e.surface && { surface: e.surface }) }
+    const base: AgentCall = at >= 0 ? next[at]! : { call: e.call, tool: e.tool, at: e.at, done: false, ...(e.surface && { surface: e.surface }), ...(e.readOnly && { readOnly: true }) }
     // O fim traz os argumentos (já sanitizados), além do resultado.
     const withArgs = e.args !== undefined ? { ...base, args: e.args } : base
     const merged: AgentCall =

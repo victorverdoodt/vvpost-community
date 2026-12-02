@@ -352,7 +352,10 @@ are waiting for review.
 While an agent is using MCP on the open workspace, the **Agent · VVPost MCP** panel opens in the corner of
 the window with the session's log: each tool called and its response, as the agent sees them (`→ write_docs_page
 { file: "docs/guia.md", edits }` and, once it responds, `✓ documentErrors: 0` or `✗ BLOCKED: ...`), and the
-AI change notices that need review. The panel has a maximum height and the log scrolls (it sticks to the last
+AI change notices that need review. Every request the agent makes to MCP shows up: read, search, run and
+edit tools, plus reads of resources, skills and prompts. Consecutive reads from the same tool collapse into one
+line (`→ get_source ×4 · reads`) that expands to each one. What the agent reads straight from disk with the
+client's own tools doesn't go through MCP and doesn't show up. The panel has a maximum height and the log scrolls (it sticks to the last
 line unless you scroll up to read). The grip left of the title drags it and anchors it to the nearest corner (a
 click on the grip switches corners; the corner is saved). The arrow collapses the panel into an **Agent**
 button that shows what's running and how many changes are waiting for review; it never disappears. A few
