@@ -200,6 +200,7 @@ function registerIpc(): void {
       run && { ...run, title: m.text(run.title), url: run.url === null ? null : m.text(run.url), exchanges: run.exchanges.map((x) => ({ ...v.peopleExchange(x, m), url: m.text(x.url) })), report: m.sanitize(run.report) }
     )
   )
+  ipcMain.handle(IpcChannel.RunReportExport, (e, source: unknown, format: unknown) => services.exportRunReport(BrowserWindow.fromWebContents(e.sender), source, format))
   ipcMain.handle(IpcChannel.HistoryDelete, (_e, id: number) => services.deleteHistoryRun(id))
   ipcMain.handle(IpcChannel.HistoryClear, () => services.clearHistory())
   ipcMain.handle(IpcChannel.HistoryReplay, async (_e, exchangeId: number) =>

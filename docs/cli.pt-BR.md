@@ -25,6 +25,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | Comando | O que faz |
 | --- | --- |
 | `vvpost run` | Roda cenários e fluxos e escreve o relatório. Sem filtros, roda os cenários de todo conector que tem cenários e todo fluxo do workspace (os fluxos-base e de requisição contam como os conectores e endpoints que são, sem rodar duas vezes). |
+| `vvpost report` | Gera os formatos de um relatório JSON já salvo, sem rodar nada: `vvpost report relatorio.json --html relatorio.html --markdown resumo.md --junit junit.xml`. Serve para montar o HTML de um artefato de um job antigo. Sai com 2 se o arquivo não for um JSON do `vvpost run`. |
 | `vvpost projects` | Lista os [projetos do workspace](git-workspace.pt-BR.md#projetos) e marca o atual. `--json -` devolve em JSON. |
 | `vvpost list` | Lista conectores (com os cenários de cada um, já com a herança, e o arquivo, que num fluxo-base é o da base), ambientes e fluxos. `--json -` devolve em JSON. `--profiles` lista os [perfis de execução](tests.pt-BR.md#perfis-de-execução) com quantos testes cada um escolhe. |
 | `vvpost migrate` | Converte conectores `.connector.vvpost.json` (com os endpoints dentro) para [fluxos](flows.pt-BR.md#converter-conectores-em-fluxos): uma base por conector e um fluxo de requisição por endpoint, um por arquivo, com a doc movida para o lado da base. O schema copiado em vários endpoints (import antigo do OpenAPI) vira [schema compartilhado](catalog.pt-BR.md#schemas-compartilhados) em `schemas/`. `--dry-run` só mostra o que mudaria, `--connector <id>` (repetível) limita a conversão e `--json -` devolve o plano em JSON. Conectores compartilhados e os que não cabem no formato de fluxo ficam como estão, com o motivo. Sai com 2 se a conversão for recusada (nada é gravado). |
@@ -65,13 +66,16 @@ uma pasta de dentro de um projeto vale o projeto, e `--project` escolhe outro.
 | `--exclude-tag <tags>` | Testes com estas tags não rodam, nem quem depende deles (`dependsOn`); saem no relatório como excluídos, sem falhar. |
 | `--skip <teste>` | Não roda este teste nem quem depende dele (repetível): `<endpoint>/<cenário>`, `<conector>/<endpoint>/<cenário>`, `<fluxo>` ou `<fluxo>#<caso>`; `*` casa qualquer trecho (`pedidos/*`). |
 | `--filter <expressão>` | Expressão como a do `dotnet test --filter`: `"tag=smoke & !(tag=lento \| id~pagamento)"`. Erro na expressão é erro de uso (código 2). |
-| `--profile <id>` | Roda com um [perfil de execução](tests.pt-BR.md#perfis-de-execução) de `.vvpost/profiles.json`: os ambientes, a seleção, a concorrência, a massa e as vars dele. Filtros na linha de comando somam com os do perfil; `--env`, `--concurrency`, `--data`, `--junit` e `--json` trocam os dele. Perfil que não existe, ou que cita ambiente, conector ou fluxo que não existe, é erro de uso (código 2). |
+| `--profile <id>` | Roda com um [perfil de execução](tests.pt-BR.md#perfis-de-execução) de `.vvpost/profiles.json`: os ambientes, a seleção, a concorrência, a massa e as vars dele. Filtros na linha de comando somam com os do perfil; `--env`, `--concurrency`, `--data`, `--junit`, `--json`, `--html` e `--markdown` trocam os dele. Perfil que não existe, ou que cita ambiente, conector ou fluxo que não existe, é erro de uso (código 2). |
 | `--secrets <arquivo>` | Segredos num JSON `{ "<ambiente>": { "VAR": "valor" } }`, somados aos do [cofre local](security-model.pt-BR.md#cofre-local) da máquina. |
 | `--catalog <arquivo>` | Conectores compartilhados, somente leitura (repetível). Aceita a resposta de `GET /api/v1/catalog?project=<id>` do Control Plane, uma lista de conectores ou um conector só. Veja [Catálogo centralizado no CI](#catálogo-centralizado-no-ci). |
 | `--var NOME=valor` | Troca o valor de uma variável em todo ambiente que a declara, por exemplo a URL de um deploy de preview (repetível). |
 | `--data <arquivo>` | CSV com cabeçalho ou JSON (lista de objetos): os cenários rodam uma vez por linha, com as colunas em `{{coluna}}` e `{{$data.coluna}}` e o número da linha em `{{$iteration}}`. Os fluxos rodam uma vez, como sem a opção. Veja [execução orientada a dados](tests.pt-BR.md#execução-orientada-a-dados). |
 | `--junit <arquivo>` | Grava o relatório JUnit XML. |
 | `--json <arquivo>` | Grava o relatório JSON; `-` escreve no stdout no lugar da saída de texto. |
+| `--html <arquivo>` | Grava o [relatório HTML](#relatórios-e-o-secret-sanitizer): um arquivo só, sem script nem recurso de fora, para ler e mandar para alguém. |
+| `--markdown <arquivo>` | Grava o resumo em Markdown (até 64 KB) para o `$GITHUB_STEP_SUMMARY` e o comentário do PR. |
+| `--report-url <url>` | Onde o HTML vai estar publicado (o artefato do job): o Markdown aponta para ele. Sem a opção, o link é o nome do arquivo de `--html`. |
 | `--quiet` | Mostra só as falhas e o resumo. Cada cenário que falhou, e cada nó de fluxo com erro, mostra embaixo o método e a URL como foram montados (com os `pathParams` já codificados e os `{{VAR}}` ainda por resolver). |
 | `--no-color` | Sem cores (também com `NO_COLOR`, ou quando a saída não é um terminal). |
 | `--strict` | Arquivo inválido no workspace também conta como erro de configuração. Sem ele, o arquivo é ignorado com um aviso. |
@@ -358,7 +362,7 @@ extenso fica de fora.
 
 ## Relatórios e o Secret Sanitizer
 
-Toda saída do CLI (terminal, JUnit, JSON) passa pelo mesmo Secret Sanitizer do MCP ([modelo de segurança](security-model.pt-BR.md)), já
+Toda saída do CLI (terminal, JUnit, JSON, HTML e Markdown) passa pelo mesmo Secret Sanitizer do MCP ([modelo de segurança](security-model.pt-BR.md)), já
 que logs e artefatos de CI costumam ser visíveis para mais gente que o workspace. Os segredos do
 workspace e os do CI, os tokens obtidos pela auth headless, cookies de sessão e valores de headers
 e campos de nome sensível saem como `[REDACTED_SECRET]`, também codificados em URL, form, JSON e
@@ -368,12 +372,27 @@ base64. O teste de superfície fica em `test/secret-leaks.test.ts` ([garantias](
   (`flow.<id> [<ambiente>]`). Cada cenário é um `testcase` com `classname` `<conector>.<endpoint>`
   e nome `<cenário> [<ambiente>]`; asserção falha vira `<failure>` com esperado e recebido, e erro
   de requisição vira `<error>`. Nos fluxos, cada nó é um `testcase`: erro vira `<failure>`, nó
-  pulado vira `<skipped>`, e os logs do nó vão em `<system-out>`.
+  pulado vira `<skipped>`, e os logs do nó vão em `<system-out>`. Cada suíte traz `<properties>`
+  com `vvpost.environment`, `vvpost.profile`, `vvpost.commit`, `vvpost.branch` e `vvpost.version`,
+  quando houver.
 - **Texto**: o cenário ou o nó com erro que casa uma [dica viva](tests.pt-BR.md#dicas-vivas) ganha a linha
   `dica: <título> (<página>#<âncora>)`; no JSON, a dica vai em `hints`, com a prévia.
 - **JSON** (`version: 1`): `outcome` (`passed`, `failed`, `error` ou `canceled`), os totais, os
   ambientes, os relatórios de cenários e de fluxos no mesmo formato que o app mostra
-  (`ScenarioRunReport` e `FlowRunReport` de `src/shared/ipc.ts`) e os arquivos ignorados.
+  (`ScenarioRunReport` e `FlowRunReport` de `src/shared/ipc.ts`) e os arquivos ignorados. Com os
+  relatórios de execução, ganhou `meta` (perfil, filtro efetivo, commit e branch do Git, versão do
+  VVPost) e `report`: totais por ambiente, asserções passadas e falhadas, duração total com p50 e p95
+  (também por ambiente), os 10 testes mais lentos e as falhas agrupadas pelo motivo. Só campos novos:
+  continua `version: 1`, e o `vvpost report` gera os outros formatos dele.
+- **HTML** (`--html`): um arquivo só, sem script, fonte ou imagem de fora, no tema claro ou escuro
+  do sistema. No topo, o veredito, os totais, as asserções, a duração e a tabela por ambiente; depois
+  as falhas, agrupadas pelo motivo, cada uma abrindo a requisição, a mensagem, a tabela de asserções
+  (alvo, operador, esperado, recebido) e o começo do corpo; depois a matriz teste × ambiente (falhas
+  primeiro) e os mais lentos. Tudo que veio da resposta é escapado.
+- **Markdown** (`--markdown`): curto, até 64 KB, para o resumo do job e o comentário do PR: o
+  veredito, os totais por ambiente, as 20 primeiras falhas com esperado e recebido e o link para o HTML.
+- **Commit e branch** vêm do CI (`GITHUB_SHA`, `CI_COMMIT_SHA`, `BUILD_SOURCEVERSION`, `GIT_COMMIT` e
+  as variáveis de branch de cada um) ou, fora dele, do `git` da pasta do projeto. Sem Git, ficam de fora.
 - **Histórico** (`--history`): a execução aparece no módulo Histórico do app como origem CLI, com
   o mesmo mascaramento (modelo com `__REQUIRED_SECRET__`, o resto pelo sanitizer). Num runner de
   CI o banco vai em `--history-db`, por exemplo para guardar como artefato.
@@ -405,6 +424,18 @@ GitHub Actions, com o resultado na aba de testes por qualquer ação que leia JU
 - uses: actions/upload-artifact@v4
   if: always()
   with: { name: vvpost-junit, path: reports/vvpost.xml }
+```
+
+O resumo no job e o HTML como artefato:
+
+```yaml
+- name: Testes de API
+  run: node vvpost/out/main/cli.js run --env staging --junit reports/vvpost.xml --html reports/vvpost.html --markdown reports/resumo.md
+- if: always()
+  run: cat reports/resumo.md >> "$GITHUB_STEP_SUMMARY"
+- uses: actions/upload-artifact@v4
+  if: always()
+  with: { name: vvpost-relatorio, path: reports/ }
 ```
 
 GitLab CI:

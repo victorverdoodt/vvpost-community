@@ -653,7 +653,7 @@ const messages: Catalog = {
   'Não conferido: {list}.': 'Not checked: {list}.',
   'Use vvpost --help para ver as opções.': 'Run vvpost --help to see the options.',
   'argumento inesperado "{arg}" (filtros vão em --connector, --scenario e --flow)': 'unexpected argument "{arg}" (filters go in --connector, --scenario and --flow)',
-  'comando desconhecido "{command}" (use run, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login ou plugin)': 'unknown command "{command}" (use run, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login or plugin)',
+  'comando desconhecido "{command}" (use run, report, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login ou plugin)': 'unknown command "{command}" (use run, report, list, projects, migrate, validate, lint, export, import, sync, docs, schema, webhooks, mock, guard, connect, secrets, login or plugin)',
   'porta inválida: {port}': 'invalid port: {port}',
   'workspace não encontrado: {folder}': 'workspace not found: {folder}',
   '--history {level}: use metadata, headers, full ou off': '--history {level}: use metadata, headers, full or off',
@@ -945,7 +945,18 @@ const messages: Catalog = {
   "profile precisa de um id": "profile needs an id",
   "perfil \"{id}\": vars não aceita variável secreta ({names}); o arquivo vai para o Git": "profile \"{id}\": vars doesn't accept secret variables ({names}); the file goes to Git",
   "perfil \"{profile}\": ambiente \"{id}\" não existe no projeto": "profile \"{profile}\": environment \"{id}\" doesn't exist in the project",
-  "perfil \"{profile}\": fluxo \"{id}\" não existe no projeto": "profile \"{profile}\": flow \"{id}\" doesn't exist in the project"
+  "perfil \"{profile}\": fluxo \"{id}\" não existe no projeto": "profile \"{profile}\": flow \"{id}\" doesn't exist in the project",
+  'use vvpost report <relatorio.json> --html <arquivo> --markdown <arquivo> --junit <arquivo>': 'use vvpost report <report.json> --html <file> --markdown <file> --junit <file>',
+  'vvpost report: diga o formato com --html, --markdown, --junit ou --json': 'vvpost report: choose the format with --html, --markdown, --junit or --json',
+  'não deu para ler {file}: {message}': "couldn't read {file}: {message}",
+  '{file} não é um relatório JSON do vvpost run (version 1)': "{file} isn't a vvpost run JSON report (version 1)",
+  'formato de relatório inválido': 'invalid report format',
+  'execução não encontrada no histórico': 'run not found in the history',
+  'relatório inválido': 'invalid report',
+  'requisição avulsa não tem relatório de testes; exporte uma execução de cenários, de fluxo ou do vvpost run': "a single request has no test report; export a scenario, flow or vvpost run",
+  'Exportar relatório': 'Export report',
+  'Exportar': 'Export',
+  'Relatório de execução': 'Run report',
 }
 
 export default messages

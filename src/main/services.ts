@@ -27,6 +27,8 @@ import {
   type DocsDraft,
   type DocsProjectState,
   type DocsSaveResult,
+  type RunReportExportFormat,
+  type RunReportSource,
   type DocsTemplateInput,
   type DiagramCatalog,
   type DiagramSaveInput,
@@ -3200,4 +3202,74 @@ export function revealSecret(environmentId: unknown, variable: unknown, copy: bo
     }, 30_000)
     return {}
   })
+}
+
+/**
+ * Exportar relatório (tela de Testes e Histórico): o mesmo relatório do vvpost run, em HTML,
+ * Markdown, JUnit, JSON ou PDF. O que vem do renderer é conferido aqui e passa pelo Secret
+ * Sanitizer (os segredos do workspace e os tokens vistos nesta sessão) e pela máscara de PII.
+ */
+export async function exportRunReport(win: BrowserWindow | null, source: unknown, format: unknown): Promise<DocsSaveResult> {
+  try {
+    const rr = await import('./run-report')
+    if (typeof format !== 'string' || !(rr.RUN_REPORT_FORMATS as readonly string[]).includes(format)) throw new Error(t('formato de relatório inválido'))
+    const fmt = format as RunReportExportFormat
+    const src = (source ?? {}) as Partial<{ run: Extract<RunReportSource, { run: unknown }>['run']; historyId: unknown }>
+    let input: import('@vvpost/core/report').RunReportInput
+    let meta: import('@vvpost/core/report').RunReportMeta
+    if (typeof src.historyId === 'number') {
+      const detail = await (await getHistory()).get(src.historyId)
+      if (!detail) throw new Error(t('execução não encontrada no histórico'))
+      ;({ input, meta } = rr.historyRunReport(detail))
+    } else if (src.run && Array.isArray(src.run.scenarios) && Array.isArray(src.run.flows) && Array.isArray(src.run.environments)) {
+      const r = src.run
+      input = { startedAt: Number(r.startedAt) || Date.now(), durationMs: Number(r.durationMs) || 0, environments: r.environments.map(String), scenarios: r.scenarios, flows: r.flows, canceled: r.canceled === true }
+      meta = {
+        ...(typeof r.title === 'string' && { title: r.title.slice(0, 200) }),
+        ...(r.profile && typeof r.profile.id === 'string' && { profile: { id: r.profile.id, ...(typeof r.profile.name === 'string' && { name: r.profile.name }) } })
+      }
+    } else throw new Error(t('relatório inválido'))
+    const dir = await currentWorkspaceDir()
+    const [{ createSecretSanitizer }, ws, tt, pii, view] = await Promise.all([
+      import('@vvpost/core/sanitizer'),
+      loadCatalog({ fresh: true }),
+      getTraced(),
+      peopleView(),
+      import('@vvpost/core/pii-people')
+    ])
+    const sanitizer = createSecretSanitizer()
+    sanitizer.addWorkspace(ws)
+    let safe = sanitizer.sanitize(tt.sanitizer.sanitize(input))
+    if (pii) safe = { ...safe, scenarios: safe.scenarios.map((x) => view.peopleScenarioReport(x, pii)), flows: safe.flows.map((f) => ({ ...f, report: view.peopleFlowReport(f.report, pii) })) }
+    meta = { ...meta, version: app.getVersion(), ...(dir && { title: meta.title ?? basename(dir) }) }
+    const clean = (text: string) => sanitizer.text(tt.sanitizer.text(text))
+    const options: SaveDialogOptions = {
+      title: t('Exportar relatório'),
+      buttonLabel: t('Exportar'),
+      defaultPath: join(app.getPath('documents'), rr.runReportFileName(meta.title ?? t('Relatório de execução'), input.startedAt, fmt)),
+      filters: [{ name: { html: 'HTML', markdown: 'Markdown', junit: 'JUnit XML', json: 'JSON', pdf: 'PDF' }[fmt], extensions: [rr.RUN_REPORT_EXTENSION[fmt]] }]
+    }
+    if (fmt === 'pdf') {
+      const html = clean(await rr.renderRunReport(safe, meta, 'pdf'))
+      const pdf = await import('./docs/pdf')
+      const path = await askPath(options)
+      if (!path) return { ok: false, reason: 'canceled' }
+      const margins = { top: 0.4, bottom: 0.5, left: 0.4, right: 0.4 }
+      const footer = '<div style="font-size:8px;width:100%;text-align:center;color:#888"><span class="pageNumber"></span>/<span class="totalPages"></span></div>'
+      await writeFile(path, await pdf.htmlToPdf(html, { css: '', cover: '', mermaidInit: '', headerTemplate: '<span></span>', footerTemplate: footer, pdf: { pageSize: 'A4', landscape: false, margins } }))
+      return { ok: true, path }
+    }
+    const text = clean(await rr.renderRunReport(safe, meta, fmt))
+    const path = await askPath(options)
+    if (!path) return { ok: false, reason: 'canceled' }
+    await writeFile(path, text)
+    return { ok: true, path }
+  } catch (err) {
+    return { ok: false, reason: 'error', message: (err as Error).message }
+  }
+
+  async function askPath(options: SaveDialogOptions): Promise<string | null> {
+    const picked = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+    return picked.canceled || !picked.filePath ? null : picked.filePath
+  }
 }

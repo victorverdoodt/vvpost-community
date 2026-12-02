@@ -226,11 +226,11 @@ in staging" the same way:
 | `select` | `connectors`, `scenarios`, `flows`, `tags`, `excludeTags`, `skip` and `filter`, the same as the `vvpost run` options. Without it: every test. |
 | `concurrency`, `data`, `history` | Like `--concurrency`, `--data` (a path inside the project) and `--history`. |
 | `vars` | Like `--var`, only for variables that aren't secret: the file goes to Git, so a variable marked `isSecret` in any environment is refused. Secrets keep coming from the vault or `--secrets`. |
-| `reports` | `junit` and `json`, like `--junit` and `--json`, for `vvpost run`. |
+| `reports` | `junit`, `json`, `html` and `markdown`, like `--junit`, `--json`, `--html` and `--markdown`, for `vvpost run`. |
 
 - **CLI:** `vvpost run --profile smoke-hml`. Options given on the command line add up with the
   profile: filters (`--tag`, `--skip`...) sum, a `--filter` expression is ANDed with the profile's,
-  and `--env`, `--concurrency`, `--data`, `--junit` and `--json` replace the profile's. `vvpost list
+  and `--env`, `--concurrency`, `--data` and the reports (`--junit`, `--json`, `--html`, `--markdown`) replace the profile's. `vvpost list
   --profiles` lists them with how many tests each one picks, and `vvpost validate` checks them.
 - **App:** on the Tests screen, the **Profile** selector next to the environments applies the
   profile; changing anything afterwards marks it as **modified**, with **Save** (overwrites the
@@ -244,6 +244,25 @@ in staging" the same way:
 A profile that cites an environment, connector or flow that no longer exists doesn't run (usage
 error, exit code 2); a tag that marks no test or a `skip` of a removed test is a warning. The lint
 rules `profile-stale-reference` and `profile-selects-nothing` show the same in the editor and in CI.
+
+## Run reports
+
+A run's result becomes a report in four formats, all from the same object and after the Secret
+Sanitizer and the PII mask: **HTML** (a single file to read and send to someone), **Markdown** (the
+CI job summary and PR comment), **JUnit** and **JSON**. All of them carry the totals per environment,
+passed and failed assertions, the duration with p50 and p95, and the failures grouped by reason, with
+expected and actual for each assertion; the HTML also has the test × environment matrix and the
+slowest tests.
+
+- **CLI:** `vvpost run --html report.html --markdown summary.md`, next to `--junit` and `--json` (a
+  profile can set all four in `reports`). `vvpost report report.json --html …` builds the formats
+  from a saved JSON. Details in [cli.md](cli.md#reports-and-the-secret-sanitizer).
+- **App:** **Export report**, on the result bar of the Tests screen (what the matrix shows, scenarios
+  and flows, with the chosen profile) and on a run's detail in History, saves as HTML, PDF (the
+  printed HTML), Markdown, JUnit or JSON.
+- **MCP:** the batch `execute_dry_run` response stays a summary and gains `assertions` (passed and
+  failed) and, with more than one environment, `byEnvironment` (each one's totals). Writing report
+  files is left to the CLI.
 
 ## Data-driven runs
 

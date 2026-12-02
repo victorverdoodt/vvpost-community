@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -221,6 +221,15 @@ describe('CLI e histórico', () => {
     expect(masked.code).toBe(plain.code)
     expect(masked.stdout).not.toContain(CPF)
     expect(masked.stdout).toContain(piiPlaceholder('cpf'))
+    // Os quatro formatos de relatório saem do objeto já mascarado.
+    const files = await cli(['run', '--workspace', dir, '--junit', 'out/r.xml', '--json', 'out/r.json', '--html', 'out/r.html', '--markdown', 'out/r.md'], dir)
+    expect(files.code).toBe(plain.code)
+    for (const f of ['r.xml', 'r.json', 'r.html', 'r.md']) {
+      const text = readFileSync(join(dir, 'out', f), 'utf8')
+      expect(text, f).not.toContain(CPF)
+      expect(text, f).not.toContain(NAME)
+    }
+    expect(readFileSync(join(dir, 'out/r.html'), 'utf8')).toContain(piiPlaceholder('cpf'))
 
     rmSync(join(dir, '.vvpost/privacy.json'))
     process.env[DISABLE_FEATURES_ENV] = 'piiVisible'

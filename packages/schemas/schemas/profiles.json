@@ -59,10 +59,12 @@
         "reports": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Relatórios que o vvpost run grava, relativos à pasta atual, como --junit e --json.",
+          "description": "Relatórios que o vvpost run grava, relativos à pasta atual, como --junit, --json, --html e --markdown.",
           "properties": {
             "junit": { "type": "string", "minLength": 1 },
-            "json": { "type": "string", "minLength": 1 }
+            "json": { "type": "string", "minLength": 1 },
+            "html": { "type": "string", "minLength": 1, "description": "Relatório HTML num arquivo só, como --html." },
+            "markdown": { "type": "string", "minLength": 1, "description": "Resumo em Markdown para o job do CI e o comentário do PR, como --markdown." }
           }
         }
       }

@@ -507,6 +507,42 @@ describe('exports', () => {
     expectClean(filesOf(join(dir, 'out')), 'relatórios do CLI')
     expectClean(filesOf(dir, ['ci-secrets.json']), 'workspace depois do CLI')
   })
+
+  it('relatórios de execução: JSON, JUnit, HTML e Markdown (e o vvpost report) sem segredo no corpo, no header nem na mensagem da asserção', async () => {
+    const dir = tmp('vvpost-leak-reports-')
+    seedWorkspace(dir)
+    const env = JSON.parse(readFileSync(join(dir, 'environments/dev.env.json'), 'utf8'))
+    for (const name of ['CLIENT_SECRET', 'API_TOKEN', 'PASSWORD']) env.variables[name].value = '__REQUIRED_SECRET__'
+    write(dir, 'environments/dev.env.json', env)
+    // A asserção que falha compara o eco dos headers (com o Authorization) e o header de resposta (set-cookie com o token).
+    const connector = JSON.parse(readFileSync(join(dir, 'connectors/api.connector.vvpost.json'), 'utf8'))
+    connector.endpoints[0].scenarios.push({
+      id: 'falha',
+      name: 'Falha',
+      assertions: [
+        { target: 'body.echo', operator: 'equals', expected: { nada: 1 } },
+        { target: 'headers.set-cookie', operator: 'equals', expected: 'outro' }
+      ]
+    })
+    write(dir, 'connectors/api.connector.vvpost.json', connector)
+    let terminal = ''
+    const io = {
+      stdout: (t: string) => void (terminal += t),
+      stderr: (t: string) => void (terminal += t),
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_SECRET_CLIENT_SECRET: CLIENT_SECRET, VVPOST_SECRET_API_TOKEN: API_TOKEN, VVPOST_SECRET_PASSWORD: PASSWORD, VVPOST_USER_DATA: join(dir, 'user-data') },
+      cwd: dir,
+      isTTY: false,
+      appDir: dir,
+      http: fakeApi()
+    }
+    const formats = ['--junit', 'out/junit.xml', '--json', 'out/report.json', '--html', 'out/report.html', '--markdown', 'out/report.md']
+    expect(await vvpostCli(['run', '--workspace', dir, '--env', 'env.dev', ...formats], io)).toBe(1)
+    expect(readFileSync(join(dir, 'out/report.html'), 'utf8')).toContain('body.echo')
+    expect(await vvpostCli(['report', 'out/report.json', '--html', 'again/report.html', '--markdown', 'again/report.md', '--junit', 'again/junit.xml'], io)).toBe(0)
+    expectClean(terminal, 'saída do CLI')
+    expectClean(filesOf(join(dir, 'out')), 'relatórios do vvpost run')
+    expectClean(filesOf(join(dir, 'again')), 'relatórios do vvpost report')
+  })
 })
 
 describe('webhooks', () => {

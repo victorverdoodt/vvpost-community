@@ -6,6 +6,7 @@ import type {
   CatalogScenario,
   DataFile,
   FlowRunReport,
+  RunReportSource,
   ScenarioResult,
   ScenarioRunInput,
   ScenarioRunReport
@@ -56,6 +57,7 @@ import { timedRun } from '../../lib/perf'
 import { toCode } from '../../lib/request-code'
 import { useWorkspace } from '../../panels/useWorkspace'
 import { ScenarioEditor } from '../connectors/editor/ScenarioEditor'
+import { ExportReportButton } from './ExportReport'
 import { describeRemoteRun, RemoteRunButton, RemoteRunStrip, useRemoteRun, useRemoteRunTarget } from './RemoteRun'
 import { confirmProtected } from '../../lib/protected'
 import { accessCheckScenario, ACCESS_CHECK_ID } from '@vvpost/core/scenarios/access'
@@ -241,6 +243,29 @@ export default function TestsModule() {
       return next
     })
     setIterationPick(null)
+  }
+
+  // Exportar relatório: o que a matriz mostra (todas as células com resultado, com as iterações) e os fluxos.
+  const reportSource = (): RunReportSource | null => {
+    const scenarios: ScenarioResult[] = []
+    for (const [key, r] of results) scenarios.push(...(iterations.get(key) ?? [r]))
+    const flows = [...flowRuns].map(([key, r]) => ({ file: r.flowId, environmentId: key.slice(key.lastIndexOf('@') + 1), report: r }))
+    if (!scenarios.length && !flows.length) return null
+    const totals = { passed: 0, failed: 0, error: 0 }
+    for (const r of scenarios) totals[r.outcome]++
+    const startedAt = Math.min(report?.startedAt ?? Date.now(), ...flows.map((f) => f.report.startedAt))
+    return {
+      run: {
+        title: connector ? t('Testes de {name}', { name: connector.name }) : t('Testes'),
+        ...(activeProfile && { profile: { id: activeProfile.id, name: activeProfile.name } }),
+        startedAt,
+        durationMs: (report?.durationMs ?? 0) + flows.reduce((n, f) => n + f.report.durationMs, 0),
+        environments: columns.map((c) => c.id),
+        scenarios: scenarios.length && connector ? [{ runId: report?.runId ?? 'app', connectorId: connector.id, startedAt, durationMs: report?.durationMs ?? 0, results: scenarios, totals, canceled: !!report?.canceled }] : [],
+        flows,
+        canceled: !!report?.canceled
+      }
+    }
   }
 
   const pickData = async () => {
@@ -828,16 +853,13 @@ export default function TestsModule() {
           </section>
         )}
 
-        {report ? (
-          <div className="shrink-0 border-b border-border-subtle px-4 py-2">
-            <RunSummary report={report} totals={matrixTotals} running={!!running || !!flowRunning} />
-          </div>
-        ) : (
-          flowRuns.size > 0 && (
-            <div className="shrink-0 border-b border-border-subtle px-4 py-2">
-              <OutcomeTotals {...matrixTotals} dim={!!flowRunning} />
+        {(report || flowRuns.size > 0) && (
+          <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-4 py-2">
+            <div className="min-w-0 flex-1">
+              {report ? <RunSummary report={report} totals={matrixTotals} running={!!running || !!flowRunning} /> : <OutcomeTotals {...matrixTotals} dim={!!flowRunning} />}
             </div>
-          )
+            <ExportReportButton disabled={!!running || !!flowRunning} source={reportSource} />
+          </div>
         )}
 
         {connector && editing ? (

@@ -44,11 +44,19 @@ export interface ExecutionProfile {
    */
   history?: 'off' | 'metadata' | 'headers' | 'full'
   /**
-   * Relatórios que o vvpost run grava, relativos à pasta atual, como --junit e --json.
+   * Relatórios que o vvpost run grava, relativos à pasta atual, como --junit, --json, --html e --markdown.
    */
   reports?: {
     junit?: string
     json?: string
+    /**
+     * Relatório HTML num arquivo só, como --html.
+     */
+    html?: string
+    /**
+     * Resumo em Markdown para o job do CI e o comentário do PR, como --markdown.
+     */
+    markdown?: string
   }
 }
 /**
