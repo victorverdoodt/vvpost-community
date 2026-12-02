@@ -221,7 +221,9 @@ Onde o diagrama é gravado:
 
 Se o arquivo mudou desde que o diagrama foi aberto (outra pessoa, o Git, a IA), o editor recusa a
 gravação e pede para abrir de novo, em vez de sobrescrever. **Abrir .mmd…** lista os diagramas do
-projeto; **Copiar Markdown** e **Copiar SVG** levam o diagrama para fora.
+projeto; **Copiar Markdown** e **Copiar SVG** levam o diagrama para fora. **Exportar** grava o
+diagrama em PNG (1×, 2× ou 3×) ou SVG, no tema claro ou escuro, com a cor de fundo escolhida ou
+fundo transparente.
 
 ## Diagramas C4 que não envelhecem
 

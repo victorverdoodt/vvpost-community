@@ -263,7 +263,8 @@ function registerIpc(): void {
     return services.saveResponse(BrowserWindow.fromWebContents(e.sender), {
       fileName: typeof v['fileName'] === 'string' ? v['fileName'] : 'resposta',
       data: v['data'],
-      encoding: v['encoding']
+      encoding: v['encoding'],
+      ...(v['purpose'] === 'diagram' && { purpose: 'diagram' as const })
     })
   })
   ipcMain.handle(IpcChannel.PickFile, (e, purpose: unknown) =>

@@ -222,8 +222,9 @@ Where the diagram is saved:
 
 If the file changed since the diagram was opened (another person, Git, the AI), the editor refuses
 to save and asks you to reopen it, instead of overwriting. **Open .mmd…** lists the
-project's diagrams; **Copy Markdown** and **Copy SVG** (Copy SVG) take the diagram
-elsewhere.
+project's diagrams; **Copy Markdown** and **Copy SVG** take the diagram elsewhere. **Export**
+saves the diagram as PNG (1×, 2× or 3×) or SVG, in the light or dark theme, with a background color
+of your choice or a transparent background.
 
 ## C4 diagrams that don't go stale
 
