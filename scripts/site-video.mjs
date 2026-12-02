@@ -170,8 +170,11 @@ try {
   // 1. Abrir o workspace: a pasta do projeto, com conectores, fluxos, ambientes e documentos.
   await wait(1200)
   await snap('vazio')
+  // O app abre na tela do que criar; o explorador vazio traz o "Abrir workspace…".
+  await win.keyboard.press('Control+Shift+E')
+  await wait(600)
   await click(win.getByRole('button', { name: L('Abrir workspace…') }).first())
-  await explorer()
+  await tree.waitFor()
   await wait(1800)
   await snap('workspace')
 
