@@ -56,6 +56,7 @@ import { confirmProtected } from '../../lib/protected'
 import { useWorkspace } from '../../panels/useWorkspace'
 import { t, tr } from '../../i18n'
 import { ExportReportButton } from '../tests/ExportReport'
+import { RunComparison } from './RunComparison'
 
 /** remote: as execuções de um Execution Runner, de qualquer origem; agent: as do agente pelo MCP. */
 type SourceFilter = HistorySource | 'all' | 'remote' | 'agent'
@@ -89,6 +90,8 @@ export default function HistoryModule() {
   const [source, setSource] = useState<SourceFilter>('all')
   const [outcome, setOutcome] = useState<HistoryOutcome | ''>('')
   const [search, setSearch] = useState('')
+  const [profile, setProfile] = useState('')
+  const [profiles, setProfiles] = useState<string[]>([])
   const [runs, setRuns] = useState<HistoryRunSummary[] | null>(null)
   const [more, setMore] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -102,6 +105,7 @@ export default function HistoryModule() {
       setSource('all')
       setOutcome('')
       setSearch('')
+      setProfile('')
       setSelectedId(target.runId)
     }
   })
@@ -111,9 +115,10 @@ export default function HistoryModule() {
       ...(source === 'remote' ? { remote: true } : source === 'agent' ? { agent: true } : source !== 'all' && { source }),
       ...(outcome && { outcome }),
       ...(search.trim() && { search: search.trim() }),
+      ...(profile && { profileId: profile }),
       limit: PAGE
     }),
-    [source, outcome, search]
+    [source, outcome, search, profile]
   )
 
   const refresh = useCallback(() => {
@@ -121,6 +126,7 @@ export default function HistoryModule() {
       setRuns(rows)
       setMore(rows.length === PAGE)
     })
+    void window.vvpost.listHistoryProfiles().then(setProfiles)
   }, [query])
 
   // A busca espera a digitação parar; os filtros recarregam na hora.
@@ -302,6 +308,16 @@ export default function HistoryModule() {
             <option value="error">{t('Erro')}</option>
             <option value="canceled">{t('Cancelado')}</option>
           </select>
+          {(profiles.length > 0 || profile) && (
+            <select aria-label={t('Perfil')} value={profile} onChange={(e) => setProfile(e.target.value)} className={controlClass}>
+              <option value="">{t('Qualquer perfil')}</option>
+              {[...new Set([...profiles, ...(profile ? [profile] : [])])].map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             type="search"
             aria-label={t('Procurar no histórico')}
@@ -330,9 +346,9 @@ export default function HistoryModule() {
         ) : runs === null ? null : runs.length === 0 ? (
           <EmptyState
             icon={<History size={20} aria-hidden />}
-            title={query.source || query.outcome || query.search ? t('Nada encontrado') : t('Histórico vazio')}
+            title={query.source || query.outcome || query.search || query.profileId ? t('Nada encontrado') : t('Histórico vazio')}
             description={
-              query.source || query.outcome || query.search
+              query.source || query.outcome || query.search || query.profileId
                 ? t('Nenhuma execução corresponde aos filtros.')
                 : t('Requisições do Quick Request, lotes de cenários e fluxos aparecem aqui, com request e response no nível escolhido em Configurar.')
             }
@@ -452,6 +468,7 @@ function RunsTable(props: {
                     {r.source === 'request' ? r.url : r.title}
                   </span>
                   {r.replayOf !== null && <Badge tone="cyan">{t('reproduzida')}</Badge>}
+                  {r.profileId && <Badge tone="neutral" title={t('Perfil de execução {id}', { id: r.profileId })}>{r.profileId}</Badge>}
                 </button>
               </td>
               <td className={cx(table.td, 'whitespace-nowrap')}>
@@ -479,7 +496,7 @@ function runCellText(r: HistoryRunSummary): string {
   return OUTCOME_LABEL[r.outcome]
 }
 
-type DetailTab = 'response' | 'request' | 'assertions' | 'logs' | 'nodes'
+type DetailTab = 'response' | 'request' | 'assertions' | 'logs' | 'nodes' | 'compare'
 
 function RunView(props: {
   run: HistoryRunDetail
@@ -495,7 +512,9 @@ function RunView(props: {
     { id: 'request', label: t('Requisição') },
     ...(exchange?.assertions?.length ? [{ id: 'assertions' as const, label: t('Asserções ({length})', { length: exchange.assertions.length }) }] : []),
     ...(exchange?.logs ? [{ id: 'logs' as const, label: t('Logs') }] : []),
-    ...(nodes.length ? [{ id: 'nodes' as const, label: t('Nós ({length})', { length: nodes.length }) }] : [])
+    ...(nodes.length ? [{ id: 'nodes' as const, label: t('Nós ({length})', { length: nodes.length }) }] : []),
+    // Comparar com…: lote de cenários, fluxo e vvpost run (uma requisição avulsa não é teste).
+    ...(run.source !== 'request' ? [{ id: 'compare' as const, label: t('Comparar com…') }] : [])
   ]
   const current = tabs.some((item) => item.id === tab) ? tab : 'response'
 
@@ -548,7 +567,7 @@ function RunView(props: {
           </table>
         </div>
       )}
-      {exchange || nodes.length ? (
+      {exchange || nodes.length || run.source !== 'request' ? (
         <>
           <Tabs label={t('Detalhe')} value={current} onChange={setTab} tabs={tabs} />
           {current === 'response' &&
@@ -579,6 +598,7 @@ function RunView(props: {
             <pre className="min-h-0 flex-1 overflow-auto p-3 font-mono text-xs whitespace-pre-wrap">{exchange.logs}</pre>
           )}
           {current === 'nodes' && <NodesTable nodes={nodes} />}
+          {current === 'compare' && <RunComparison run={run} />}
         </>
       ) : (
         <EmptyState title={t('Sem requisições')} description={t('Esta execução não disparou requisições.')} />

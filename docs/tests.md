@@ -264,6 +264,49 @@ slowest tests.
   failed) and, with more than one environment, `byEnvironment` (each one's totals). Writing report
   files is left to the CLI.
 
+## Run comparison and regressions
+
+Each test has a key that stays the same across runs, the same one `--skip` and the report use:
+`scenario:<connector>/<endpoint>/<scenario>@<environment>` and `flow:<flow>#<case>@<environment>`, with
+`#<iteration>` in data-driven runs. History keeps each test's result per run (outcome, duration,
+reason and the failure message, through the Secret Sanitizer and the PII mask), with the run's
+profile, commit and branch, under the same retention as the runs.
+
+Comparing two runs sorts each test into:
+
+| Section | When |
+| --- | --- |
+| **Regressions** | passed in the baseline and fails now (failure, error or flow skipped by a dependency) |
+| **Fixed** | failed in the baseline and passes now |
+| **Still failing** | failed in both |
+| **New** and **Removed** | only now or only in the baseline (excluded by the filter isn't removed) |
+| **Slower** | passed in both and took more than 1.5× and 200 ms longer than in the baseline |
+| **Flaky** | flipped between passing and failing 3 or more times in the last 10 matching runs (History only) |
+
+The default baseline is the latest finished **matching** run: the same profile or, without one, the
+same selection (the same connector scenario batch in the same environments, the same flow and case in
+the same environment, or the same `vvpost run` command). A profile changes the "slower" thresholds
+with `compare: { "slowerRatio": 2, "slowerMinMs": 500 }`. Comparing doesn't need the database: the
+engine compares two reports, and CI compares with the previous job's JSON without SQLite.
+
+- **CLI:** `vvpost run --baseline previous.json` (the previous job's artifact) or `--baseline last`
+  (the latest matching run in History, recorded with `--history`) puts the comparison in the terminal,
+  the JSON (`comparison`), the HTML (the section and a "regressed" mark in the matrix) and the
+  Markdown. `--fail-on-regression` exits with 1 only if something got worse (a regression or a new
+  test that fails): a legacy suite with known failures stays green until something that passed
+  breaks. `vvpost report compare before.json after.json` compares two reports without running anything
+  ([cli.md](cli.md#comparing-with-the-previous-run)).
+- **App:** in History, the **Compare with…** tab of a scenario, flow or CLI run shows the sections
+  above against the previous matching run (or another one you pick) and, for a scenario regression,
+  both response bodies side by side; **Export report** from History already includes the comparison.
+  The **Profile** filter shows only one profile's runs. On the Tests screen, a scenario's or flow's
+  detail has the **timeline** of the last 20 runs in each environment, and the matrix cell gets
+  "regressed" or "flaky". Running the whole screen with a chosen (unchanged) profile records the
+  profile on the run; a single scenario doesn't count as the profile.
+- **MCP:** `baseline: "last"` on `execute_dry_run` (the connector's scenarios) and on `execute_flow`
+  returns `comparison` with `regressions` (the key and the reason) and `fixed`, so the agent knows
+  whether its change broke something.
+
 ## Data-driven runs
 
 A data file makes the whole batch run once per row, in each selected environment. It accepts CSV

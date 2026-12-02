@@ -26,6 +26,9 @@ import { flowReviewKey, markUnreviewedFlows, readReviewMarks } from '../project/
 import { findProfile, mergeTestFilters, ProfileError, profileTestFilter } from '@vvpost/core/scenarios/profiles'
 import type { FlowCatalog } from '@vvpost/core/types'
 import { loadProfiles, profileSummary, withProfileVars } from '../profiles'
+import { flowSelection, runSelection, scenarioSelection } from '../history/selection'
+import type { HistoryBaseline } from '../history/baseline'
+import type { RunReportInput } from '@vvpost/core/report'
 import { inheritConnector, isBaseFlow, runFlow } from '@vvpost/core/flows/run'
 import { projectLayout } from '@vvpost/core/projects'
 import { loadFlows, plainFlows } from '@vvpost/core/flows/workspace'
@@ -482,6 +485,31 @@ async function catalogProfiles(ws: LoadedWorkspace, flows: FlowCatalog): Promise
 /** O argumento profile de execute_dry_run e execute_flow: um perfil de .vvpost/profiles.json (get_api_catalog lista). */
 const profileSchema = { type: 'string', description: 'Perfil (get_api_catalog).' } as const
 
+/** baseline: "last" compara com a última execução igual (mesmo perfil ou seleção) no Histórico do app. */
+const baselineSchema = { enum: ['last'] } as const
+
+/**
+ * A comparação na resposta da ferramenta, em poucas linhas: o que regrediu (com o motivo) e o que foi
+ * corrigido, para o agente saber se a mudança dele quebrou algo. Sem referência, só o aviso.
+ */
+async function toolComparison(ctx: ToolContext, base: HistoryBaseline | null | undefined, input: RunReportInput) {
+  if (base === undefined) return undefined
+  if (!base) return { comparison: { note: 'sem execução anterior igual no Histórico: nada a comparar (esta entra como referência da próxima)' } }
+  const { compareWithBaseline, summarizeReport, testResults, comparisonCounts } = await import('@vvpost/core/report')
+  const c = compareWithBaseline(base, testResults(summarizeReport(input)))
+  const text = (x: string) => ctx.sanitizer.text(ctx.pii.text(x))
+  const n = comparisonCounts(c)
+  return {
+    comparison: {
+      baseline: `${base.info.label ?? ''}${base.info.startedAt ? ` (${new Date(base.info.startedAt).toISOString().slice(0, 16)}Z)` : ''}`.trim(),
+      regressions: c.regressions.slice(0, 20).map((e) => `${e.key}${e.reason ? `: ${e.reason}` : ''}${e.message ? ` (${text(e.message).slice(0, 160)})` : ''}`),
+      fixed: c.fixed.slice(0, 20).map((e) => e.key),
+      ...(c.flaky.length && { flaky: c.flaky.slice(0, 20).map((e) => e.key) }),
+      ...((n.regressions > 20 || n.fixed > 20 || n.slower || n.added || n.removed || n.stillFailing) && { counts: n })
+    }
+  }
+}
+
 const overridesSchema = {
   type: 'object',
   additionalProperties: false,
@@ -509,7 +537,7 @@ const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   title: 'Executar testes pelo motor do VVPost',
   description:
-    'Roda requisições pelo motor do VVPost (herança e auth) sem gravar nada. Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): volta um resumo (totais, status, tempos, falhas), sem as respostas. plan: true só monta. A IA nunca vê credenciais e overrides não citam variáveis secretas. Dado pessoal marcado vem como [REDACTED_PII:<tipo>], e as asserções veem a resposta mascarada.',
+    'Roda requisições (herança e auth) sem gravar nada. Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile, baseline). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): volta um resumo (totais, status, tempos, falhas), sem as respostas. plan: true só monta. A IA nunca vê credenciais e overrides não citam variáveis secretas. Dado pessoal marcado vem como [REDACTED_PII:<tipo>], e as asserções veem a resposta mascarada.',
   inputSchema: {
     type: 'object',
     required: ['connectorId'],
@@ -524,6 +552,7 @@ const executeDryRun: McpTool = {
       endpointId: { type: 'string', description: 'Só os cenários deste endpoint.' },
       filter: testFilterSchema,
       profile: profileSchema,
+      baseline: baselineSchema,
       scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários do endpoint ($sem-credencial: o gate de acesso, 401/403 sem credencial).' },
       request: { $ref: '#/$defs/req', description: 'Requisição avulsa de um endpoint.' },
       requests: { type: 'array', items: { $ref: '#/$defs/req' }, description: 'Lote de request; id, capture e dependsOn só aqui.' },
@@ -744,6 +773,12 @@ const executeDryRun: McpTool = {
     // O select de cada execução vem do item (o id do cenário).
     const selectByScenario = new Map((adhoc ?? []).filter((a) => a.select).map((a) => [a.scenario.id, a.select!]))
     const observer = batch ? batchObserver(ctx, (id) => selectByScenario.get(id), where) : undefined
+    if (args['baseline'] !== undefined && batch) throw new ToolError('baseline vale para os cenários do conector, sem requests, data e where', { code: 'INVALID_ARGUMENT' })
+    // A referência sai antes de rodar: depois, a execução de agora já estaria no Histórico.
+    const base =
+      args['baseline'] === 'last'
+        ? ((await ctx.runs?.baseline(runSelection({ source: 'scenarios', ...(profile && { profileId: profile.id }), selection: scenarioSelection(connectorId, environmentIds) }))) ?? null)
+        : undefined
     ctx.runs?.scenariosStarted({ runId, connectorId, environmentIds: environmentIds.length ? environmentIds : [''], scenarioKeys, ...(batch && { batch: true }) })
     const report = await runScenarios(
       {
@@ -769,7 +804,10 @@ const executeDryRun: McpTool = {
         onCapture: hideSensitiveCaptures(ctx.sanitizer)
       }
     )
-    await ctx.runs?.scenariosFinished(report, batch ? { batch: true, title: `Lote do agente em ${connectorId} (${report.results.length} execuções)` } : undefined)
+    await ctx.runs?.scenariosFinished(
+      report,
+      batch ? { batch: true, title: `Lote do agente em ${connectorId} (${report.results.length} execuções)` } : profile ? { profileId: profile.id } : undefined
+    )
     if (observer) {
       return summarizeBatch({
         connectorId,
@@ -782,11 +820,13 @@ const executeDryRun: McpTool = {
         text: (v) => ctx.sanitizer.text(ctx.pii.text(v))
       })
     }
+    const compared = await toolComparison(ctx, base, { startedAt: report.startedAt, durationMs: report.durationMs, environments: environmentIds, scenarios: [report], flows: [], canceled: report.canceled })
     return {
       mode: 'scenarios',
       connectorId,
       durationMs: report.durationMs,
       totals: report.totals,
+      ...compared,
       ...(excluded?.length && { excluded }),
       ...(report.error !== undefined && { error: ctx.pii.text(report.error) }),
       ...(report.canceled && { canceled: true }),
@@ -1145,7 +1185,7 @@ const executeFlow: McpTool = {
   name: 'execute_flow',
   title: 'Executar um fluxo pelo motor do VVPost',
   description:
-    'Roda um fluxo pelo Context Engine (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída, logs do Python). Com cases, roda cada caso (ou caseId, filter e profile); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
+    'Roda um fluxo (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída, logs do Python). Com cases, roda cada caso (ou caseId, filter, profile, baseline); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['flowId'],
@@ -1156,7 +1196,8 @@ const executeFlow: McpTool = {
       plan: { type: 'boolean', description: 'true: só mostra os nós e as requisições, sem enviar.' },
       caseId: { type: 'string' },
       filter: { type: 'object', description: 'O filter do execute_dry_run.' },
-      profile: { type: 'string' }
+      profile: { type: 'string' },
+      baseline: baselineSchema
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
@@ -1328,7 +1369,7 @@ const executeFlow: McpTool = {
             : { webhooksError: 'o servidor de webhooks está desligado: ligue-o na barra de status do app (Webhooks) ou rode o MCP com --webhooks' })
         }
       )
-      await runs?.flowFinished(report, environmentId, caseId)
+      await runs?.flowFinished(report, environmentId, caseId, profile?.id)
       return report
     }
     // Na ordem do fluxo, não na ordem em que os nós terminaram.
@@ -1362,6 +1403,19 @@ const executeFlow: McpTool = {
           ...(r.hints && { hints: aiHints(r.hints, seenHints, ctx) })
         }))
     })
+    // baseline: a referência de cada caso pedido (cada caso em cada ambiente é uma execução no Histórico), antes de rodar.
+    const bases =
+      args['baseline'] === 'last'
+        ? await Promise.all(
+            chosen.map(async (row) => ({
+              row,
+              base:
+                (await ctx.runs?.baseline(
+                  runSelection({ source: 'flow', ...(profile && { profileId: profile.id }), selection: flowSelection(row.flow.id, row.case?.id, environmentId) })
+                )) ?? null
+            }))
+          )
+        : undefined
     // Um de cada vez, na ordem do plano: as dependências primeiro.
     const runs = await runFlowPlan({
       plan,
@@ -1386,7 +1440,16 @@ const executeFlow: McpTool = {
           ...(report.case?.failures.length && { failures: report.case.failures.map((f) => ctx.pii.text(f)) })
         }
       })
-    const deps = { ...(dependencies.length && { dependencies }), ...(excluded && { excluded }) }
+    // Com baseline, uma comparação só para a chamada: as referências dos casos somadas contra os relatórios de agora.
+    const compared = bases && (await toolComparison(ctx, mergeBaselines(bases.map((b) => b.base)), {
+      startedAt: Date.now(),
+      durationMs: 0,
+      environments: environmentId ? [environmentId] : [],
+      scenarios: [],
+      flows: reports.map((report) => ({ file: report.flowId, environmentId, report })),
+      canceled: false
+    }))
+    const deps = { ...(dependencies.length && { dependencies }), ...(excluded && { excluded }), ...compared }
     if (!reports.length) return { mode: 'flow', flowId, environmentId, outcome: 'canceled', ...deps, nodes: [] }
     if (caseArg !== undefined || !cases.length) return { mode: 'flow', flowId, environmentId, ...deps, ...shape(reports[0]!) }
     return {
@@ -1398,6 +1461,19 @@ const executeFlow: McpTool = {
       totals: { passed: reports.filter((r) => r.outcome === 'success').length, failed: reports.filter((r) => r.outcome !== 'success').length },
       cases: reports.map(shape)
     }
+  }
+}
+
+/** As referências de vários casos de um fluxo como uma só (cada caso tem a sua execução no Histórico); null se nenhum tem. */
+function mergeBaselines(list: (HistoryBaseline | null)[]): HistoryBaseline | null {
+  const found = list.filter((b): b is HistoryBaseline => !!b)
+  if (!found.length) return null
+  if (found.length === 1) return found[0]!
+  const latest = found.reduce((a, b) => ((a.info.startedAt ?? 0) >= (b.info.startedAt ?? 0) ? a : b))
+  return {
+    rows: found.flatMap((b) => b.rows),
+    info: { label: `${found.length} execuções anteriores no Histórico`, ...(latest.info.startedAt !== undefined && { startedAt: latest.info.startedAt }) },
+    timeline: new Map(found.flatMap((b) => [...b.timeline]))
   }
 }
 

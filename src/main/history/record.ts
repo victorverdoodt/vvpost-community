@@ -9,7 +9,9 @@ import type {
   ScenarioRunReport
 } from '@shared/ipc'
 import type { RecordedExchange } from '@vvpost/core/recorder'
+import { summarizeReport, testResults, type RunReportInput, type TestResultRow } from '@vvpost/core/report'
 import type { NewHistoryExchange, NewHistoryRun } from './store'
+import { flowSelection, scenarioSelection } from './selection'
 import { t } from '../i18n'
 
 /**
@@ -20,6 +22,29 @@ import { t } from '../i18n'
 
 const statusOutcome = (status: number | null): HistoryOutcome =>
   status === null ? 'error' : status >= 400 ? 'failed' : 'passed'
+
+/** O resultado de cada teste em cada ambiente, pela mesma chave do relatório (histórico comparado). */
+export function runResults(input: Omit<RunReportInput, 'startedAt' | 'durationMs' | 'canceled'> & { canceled?: boolean }): TestResultRow[] {
+  try {
+    return testResults(summarizeReport({ startedAt: 0, durationMs: 0, canceled: false, ...input }))
+  } catch {
+    // Um relatório estranho grava a execução sem a comparação.
+    return []
+  }
+}
+
+/** De onde veio a execução para o histórico comparado: o perfil e a seleção que a identifica. */
+export interface RunOrigin {
+  profileId?: string
+  selection?: string
+  git?: { commit?: string; branch?: string }
+}
+
+const originOf = (o: RunOrigin | undefined) => ({
+  ...(o?.profileId && { profileId: o.profileId }),
+  ...(o?.selection && { selection: o.selection }),
+  ...(o?.git && { git: o.git })
+})
 
 /** Requisição do dispatcher: modelo, o que foi para a rede e a resposta. */
 function fromRecorded(
@@ -108,8 +133,10 @@ export function scenarioExchanges(report: ScenarioRunReport, recorded: RecordedE
   })
 }
 
-export function scenarioRun(report: ScenarioRunReport, recorded: RecordedExchange[], title?: string): NewHistoryRun {
+export function scenarioRun(report: ScenarioRunReport, recorded: RecordedExchange[], title?: string, origin?: RunOrigin & { batch?: boolean }): NewHistoryRun {
   const envs = [...new Set(report.results.map((r) => r.environmentId).filter(Boolean))]
+  // O lote avulso do agente (requests, massa) não é a matriz de cenários: fica fora da comparação.
+  const batch = origin?.batch === true
   const outcome: HistoryOutcome = report.canceled
     ? 'canceled'
     : report.error !== undefined || report.totals.error
@@ -128,6 +155,9 @@ export function scenarioRun(report: ScenarioRunReport, recorded: RecordedExchang
     environmentId: envs.length === 1 ? envs[0]! : null,
     totals: report.totals,
     report: { meta: { environments: envs, canceled: report.canceled, ...(report.error !== undefined && { error: report.error }) } },
+    ...originOf(origin),
+    selection: batch ? `batch:${report.connectorId}` : (origin?.selection ?? scenarioSelection(report.connectorId, envs)),
+    results: batch ? [] : runResults({ environments: envs, scenarios: [report], flows: [] }),
     exchanges: scenarioExchanges(report, recorded)
   }
 }
@@ -185,6 +215,8 @@ export function remoteRun(
       }
     },
     remote: { runId: run.id, source },
+    selection: `remote:${source}:${connectors.join(',')}@${[...envs].sort().join(',')}`,
+    results: runResults({ environments: envs, scenarios: reports, flows: [] }),
     exchanges: reports.flatMap((r) => scenarioExchanges(r, []))
   }
 }
@@ -223,7 +255,7 @@ export function flowExchanges(report: FlowRunReport, recorded: RecordedExchange[
   return out
 }
 
-export function flowRun(report: FlowRunReport, recorded: RecordedExchange[], environmentId: string, title?: string): NewHistoryRun {
+export function flowRun(report: FlowRunReport, recorded: RecordedExchange[], environmentId: string, title?: string, origin?: RunOrigin): NewHistoryRun {
   const outcome: HistoryOutcome =
     report.outcome === 'canceled' ? 'canceled' : report.error !== undefined ? 'error' : report.outcome === 'success' ? 'passed' : 'failed'
   return {
@@ -241,6 +273,10 @@ export function flowRun(report: FlowRunReport, recorded: RecordedExchange[], env
       error: 0
     },
     report: flowReportParts(report),
+    ...originOf(origin),
+    // Cada caso e cada ambiente é uma execução do fluxo: a referência é a do mesmo caso no mesmo ambiente.
+    selection: origin?.selection ?? flowSelection(report.flowId, report.case?.id, environmentId),
+    results: runResults({ environments: environmentId ? [environmentId] : [], scenarios: [], flows: [{ file: report.flowId, environmentId, report }] }),
     exchanges: flowExchanges(report, recorded, environmentId)
   }
 }
@@ -257,7 +293,8 @@ export function cliRun(
   },
   summary: { outcome: 'passed' | 'failed' | 'error' | 'canceled'; scenarios: { passed: number; failed: number; error: number }; flows: { success: number; failed: number } },
   recorded: RecordedExchange[],
-  title: string
+  title: string,
+  origin?: RunOrigin & { excluded?: RunReportInput['excluded'] }
 ): NewHistoryRun {
   const claimed = new Set<string>()
   const exchanges: NewHistoryExchange[] = []
@@ -295,6 +332,15 @@ export function cliRun(
       headers: { flows: flows.map((f) => ({ file: f.file, environmentId: f.environmentId, ...f.meta, ...f.headers })) },
       full: { flows: flows.map((f) => ({ file: f.file, environmentId: f.environmentId, ...f.meta, ...f.full })) }
     },
+    ...originOf(origin),
+    // Com perfil, a referência é a última execução do perfil; sem, a do mesmo comando.
+    ...(origin?.selection ? {} : !origin?.profileId && { selection: `cli:${title}` }),
+    results: runResults({
+      environments: result.environments,
+      scenarios: result.scenarios,
+      flows: result.flows,
+      ...(origin?.excluded && { excluded: origin.excluded })
+    }),
     exchanges
   }
 }

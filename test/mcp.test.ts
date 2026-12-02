@@ -1103,6 +1103,28 @@ describe('execuções do agente no app: Histórico, Flow Studio e Testes', () =>
     for (const r of await store.list()) expectNoLeak(JSON.stringify(await store.get(r.id)))
   })
 
+  it('baseline: "last" compara com a execução anterior igual no Histórico (regressions e fixed)', async () => {
+    const { historyBaseline } = await import('../src/main/history/baseline')
+    const compared = createMcpServer({
+      workspaceDir: dir,
+      http,
+      auth: createAuthEngine(),
+      allowEnvironments: new Set(['dev']),
+      history: { save: (run, options) => store.addRun(run, options), baseline: (selection) => historyBaseline(store, selection) }
+    })
+    // A segunda execução do fluxo tem a primeira como referência, e nada regrediu.
+    await call('execute_flow', { flowId: 'flow.agente', environmentId: 'dev' }, compared)
+    const flow = await call('execute_flow', { flowId: 'flow.agente', environmentId: 'dev', baseline: 'last' }, compared)
+    expect(flow.data.comparison).toMatchObject({ baseline: expect.stringMatching(/^Histórico #\d+/), regressions: [], fixed: [] })
+    const first = await call('execute_dry_run', { connectorId: 'keyed', environmentIds: ['dev'], baseline: 'last' }, compared)
+    expect(first.data.comparison).toEqual({ note: expect.stringContaining('sem execução anterior') })
+    const second = await call('execute_dry_run', { connectorId: 'keyed', environmentIds: ['dev'], baseline: 'last' }, compared)
+    expect(second.data.comparison).toMatchObject({ regressions: [], fixed: [] })
+    // Lote avulso não tem referência.
+    const bad = await call('execute_dry_run', { connectorId: 'keyed', environmentIds: ['dev'], requests: [{ endpointId: 'echo' }], baseline: 'last' }, compared)
+    expect(bad.isError).toBe(true)
+  })
+
   it('nada do que chega à tela leva segredo, e plan não vira execução', async () => {
     const before = runs().length
     await call('execute_flow', { flowId: 'flow.agente', environmentId: 'dev', plan: true }, agent)

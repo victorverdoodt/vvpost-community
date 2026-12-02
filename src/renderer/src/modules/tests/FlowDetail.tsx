@@ -73,6 +73,8 @@ export function FlowDetail(props: {
   onRun: () => void
   onOpen: () => void
   onClose: () => void
+  /** A linha do tempo do Histórico (últimas execuções por ambiente). */
+  timeline?: React.ReactNode
 }) {
   const { flow, file, case: flowCase } = props.flow
   const picked = props.picked
@@ -158,6 +160,7 @@ export function FlowDetail(props: {
           {t('Fechar detalhe')}
         </Button>
       </div>
+      {props.timeline}
     </section>
   )
 }

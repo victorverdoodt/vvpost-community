@@ -1,4 +1,5 @@
 import { locale, t } from '../i18n'
+import type { ComparisonEntry } from './compare'
 import { formatDuration, showValue, type ReportSummary, type RunReportInput, type RunReportMeta } from './summary'
 
 /** O limite do $GITHUB_STEP_SUMMARY é 1 MiB e o do comentário de PR, 65.536 caracteres: fica abaixo dos dois. */
@@ -54,6 +55,30 @@ export function markdownReport(input: RunReportInput, summary: ReportSummary, me
   }
   out.push('')
 
+  const c = meta.comparison
+  if (c) {
+    const ref = [c.baseline.label, c.baseline.git?.commit && t('commit {commit}', { commit: code(c.baseline.git.commit.slice(0, 12)) })].filter(Boolean).join(' · ')
+    const counts = [
+      t('{n} regressão', { n: c.regressions.length, plural: '{n} regressões' }),
+      t('{n} corrigido', { n: c.fixed.length, plural: '{n} corrigidos' }),
+      t('{n} mais lento', { n: c.slower.length, plural: '{n} mais lentos' }),
+      ...(c.flaky.length ? [t('{n} instável', { n: c.flaky.length, plural: '{n} instáveis' })] : []),
+      ...(c.added.length ? [t('{n} novo', { n: c.added.length, plural: '{n} novos' })] : []),
+      ...(c.removed.length ? [t('{n} removido', { n: c.removed.length, plural: '{n} removidos' })] : [])
+    ]
+    out.push(`### ${c.regressions.length ? '🔻' : '✅'} ${t('Comparação com a referência')}`, '', `${ref ? `${cell(ref)}: ` : ''}${counts.join(' · ')}`, '')
+    const list = (title: string, entries: ComparisonEntry[], line: (e: ComparisonEntry) => string) => {
+      if (!entries.length) return
+      out.push(`**${title}**`, '')
+      for (const e of entries.slice(0, MAX_FAILURES)) out.push(`- ${code(e.label)} ${t('em')} ${cell(envName(e.environmentId))}${line(e)}`)
+      if (entries.length > MAX_FAILURES) out.push(`- ${t('… e mais {n}', { n: entries.length - MAX_FAILURES })}`)
+      out.push('')
+    }
+    list(t('Regressões'), c.regressions, (e) => (e.reason ? ` · ${code(e.reason, 60)}${e.message ? `: ${cell(e.message)}` : ''}` : ''))
+    list(t('Corrigidos'), c.fixed, () => '')
+    list(t('Instáveis'), c.flaky, (e) => ` · ${t('alternou {n} vezes nas últimas execuções', { n: e.flips ?? 0 })}`)
+    list(t('Ficaram mais lentos'), c.slower, (e) => ` · ${ms(e.beforeMs ?? 0)} → ${ms(e.afterMs ?? 0)}`)
+  }
   if (summary.configErrors.length) {
     out.push(`### ${t('Erros de configuração')}`, '', ...summary.configErrors.slice(0, MAX_FAILURES).map((e) => `- ${cell(e)}`), '')
   }

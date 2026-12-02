@@ -1,5 +1,5 @@
 import type { FlowNodeResult, FlowRunReport, HintMatch, ScenarioResult } from '@shared/ipc'
-import type { ReportSummary, RunReportMeta } from '@vvpost/core/report'
+import { comparisonCounts, type ReportSummary, type RunReportMeta } from '@vvpost/core/report'
 import type { CliRunResult, RunSummary } from './run'
 import { locale, t } from '../i18n'
 
@@ -22,8 +22,11 @@ export function jsonReport(result: CliRunResult, summary: RunSummary, meta?: Run
       failures: report.failureGroups.map((g) => ({ reason: g.reason, count: g.failures.length, tests: g.failures.map((f) => f.key) }))
     }
   }
-  const metaPart = meta && Object.keys(meta).length ? { meta } : undefined
-  return `${JSON.stringify({ version: JSON_REPORT_VERSION, ...summary, ...metaPart, ...extra, ...result }, null, 2)}\n`
+  const { comparison, ...rest } = meta ?? {}
+  const metaPart = Object.keys(rest).length ? { meta: rest } : undefined
+  // A comparação com a referência (--baseline) fica no topo, como o resumo: regressions, fixed, slower...
+  const compared = comparison && { comparison: { counts: comparisonCounts(comparison), ...comparison } }
+  return `${JSON.stringify({ version: JSON_REPORT_VERSION, ...summary, ...metaPart, ...compared, ...extra, ...result }, null, 2)}\n`
 }
 
 // --- JUnit XML (o formato que GitHub Actions, GitLab, Azure DevOps e Jenkins leem) ---

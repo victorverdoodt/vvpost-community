@@ -65,6 +65,7 @@ import { describeAssertion, Overrides, ScenarioDetail } from './ScenarioDetail'
 import { FlowBadge, FlowChecks, FlowDetail, flowCellText, flowCellTitle } from './FlowDetail'
 import { HintList } from './Hints'
 import { ProfileControl, useProfileChoice, useProfiles } from './Profiles'
+import { CellMarks, flowHistoryKey, scenarioHistoryKey, timelineMarks, TimelineSection, useTimelines } from './Timeline'
 import { profileEnvironments, profileFromScreen, profileModified, profileScope, type ScreenState } from './profile-rules'
 import { profileIdFromName } from '@vvpost/core/scenarios/profiles'
 import { planFlowRows, flowRowId, runFlowPlan } from '@vvpost/core/flows/dependencies'
@@ -216,8 +217,8 @@ export default function TestsModule() {
     if (checkedKeys.length === 0 && list.length === 0) return
     if (!(await confirmProtected(dialog.confirm, columns, t('Rodar os testes')))) return
     if (checkedKeys.length > 0)
-      await run(allChecked ? (endpointId ? { endpointIds: [endpointId] } : {}) : { scenarioKeys: checkedKeys }, columns, true)
-    if (list.length > 0 && !stopFlows.current) await runFlows(list, columns, true)
+      await run(allChecked ? (endpointId ? { endpointIds: [endpointId] } : {}) : { scenarioKeys: checkedKeys }, columns, true, true)
+    if (list.length > 0 && !stopFlows.current) await runFlows(list, columns, true, true)
   }
 
   // Resultados de um relatório (local ou do runner) entram na matriz pelas mesmas chaves.
@@ -280,6 +281,10 @@ export default function TestsModule() {
   const allEnvironmentIds = (workspace?.environments ?? []).map((e) => e.id)
   const screen: ScreenState = { environments: [...chosen], allEnvironments: allEnvironmentIds, tag: tagPick, concurrency: flowConcurrency, data }
   const profileChanged = !!activeProfile && profileModified(activeProfile, screen)
+  /** Muda ao fim de cada execução: a linha do tempo e as marcas da matriz releem o Histórico. */
+  const [historyVersion, setHistoryVersion] = useState(0)
+  /** O perfil que vai para o Histórico: só o escolhido e não alterado (a mesma seleção do vvpost run --profile). */
+  const historyProfile = activeProfile && !profileChanged ? activeProfile.id : undefined
   const applyProfile = (id: string) => {
     setProfileId(id)
     const view = profiles.find((p) => p.profile.id === id)
@@ -373,7 +378,8 @@ export default function TestsModule() {
     setPicked(next)
   }
 
-  const run = async (scope: Pick<ScenarioRunInput, 'endpointIds' | 'scenarioKeys'>, envs = columns, confirmed = false) => {
+  // whole: a tela inteira (Rodar os testes), que é o que o perfil escolhe; um cenário avulso não entra no Histórico como o perfil.
+  const run = async (scope: Pick<ScenarioRunInput, 'endpointIds' | 'scenarioKeys'>, envs = columns, confirmed = false, whole = false) => {
     if (!connector || running || flowRunning || envs.length === 0) return
     stopFlows.current = false
     if (!confirmed && !(await confirmProtected(dialog.confirm, envs, t('Rodar os cenários')))) return
@@ -394,12 +400,14 @@ export default function TestsModule() {
           connectorId: connector.id,
           ...scope,
           environmentIds: envs.map((c) => c.id),
-          ...(data && { data: { name: data.name, rows: data.rows } })
+          ...(data && { data: { name: data.name, rows: data.rows } }),
+          ...(whole && historyProfile && { profileId: historyProfile })
         })
       )
       applyReport(outcome)
     } finally {
       setRunning(null)
+      setHistoryVersion((v) => v + 1)
     }
   }
 
@@ -409,7 +417,7 @@ export default function TestsModule() {
    * entram mesmo fora da seleção, e pulado se um deles não passar. Fluxo com nó webhook roda sozinho
    * no fim: o receptor é um só.
    */
-  const runFlows = async (list: TestFlow[], envs = columns, confirmed = false) => {
+  const runFlows = async (list: TestFlow[], envs = columns, confirmed = false, whole = false) => {
     if (running || flowRunning || envs.length === 0 || list.length === 0) return
     if (!confirmed && !(await confirmProtected(dialog.confirm, envs, t('Rodar os fluxos')))) return
     stopFlows.current = false
@@ -445,7 +453,7 @@ export default function TestsModule() {
           flowRunIds.current.add(runId)
           try {
             return await timedRun('flows', () =>
-              window.vvpost.runFlow({ runId, flow: row.flow, environmentId, ...(row.case && { caseId: row.case.id }) })
+              window.vvpost.runFlow({ runId, flow: row.flow, environmentId, ...(row.case && { caseId: row.case.id }), ...(whole && historyProfile && { profileId: historyProfile }) })
             )
           } finally {
             flowRunIds.current.delete(runId)
@@ -456,6 +464,7 @@ export default function TestsModule() {
       })
     } finally {
       setFlowRunning(null)
+      setHistoryVersion((v) => v + 1)
     }
   }
   const cancelRun = () => {
@@ -499,6 +508,15 @@ export default function TestsModule() {
       for (const s of e.scenarios) if (scenarioKey(e.id, s.id) === focused) return { endpoint: e, scenario: s }
     return undefined
   })()
+  // Histórico comparado: as linhas do tempo das células da tela, relidas ao fim de cada execução.
+  const timelineKeys = useMemo(
+    () => [
+      ...(connector ? shown.flatMap((e) => e.scenarios.flatMap((s) => columns.map((c) => scenarioHistoryKey(connector.id, e.id, s.id, c.id)))) : []),
+      ...shownFlows.flatMap((f) => columns.map((c) => flowHistoryKey(f.flow.id, f.case?.id, c.id)))
+    ],
+    [connector, shown, shownFlows, columns]
+  )
+  const timelines = useTimelines(timelineKeys, historyVersion, 10)
   const isFailing = (e: CatalogEndpoint, s: CatalogScenario) =>
     columns.some((c) => {
       const r = results.get(cellKey(e.id, s.id, c.id))
@@ -1111,6 +1129,7 @@ export default function TestsModule() {
                                         setSelected(selected === key ? null : key)
                                       }}
                                     />
+                                    {r && !list && connector && <CellMarks marks={timelineMarks(timelines.get(scenarioHistoryKey(connector.id, e.id, s.id, c.id)))} />}
                                   </td>
                                 )
                               })}
@@ -1233,6 +1252,7 @@ export default function TestsModule() {
                                       active={isFocused && flowFocused?.environmentId === c.id}
                                       onClick={() => (isFocused && flowFocused?.environmentId === c.id ? setFlowFocused(null) : focusFlow(c.id))}
                                     />
+                                    {r && <CellMarks marks={timelineMarks(timelines.get(flowHistoryKey(f.flow.id, f.case?.id, c.id)))} />}
                                   </td>
                                 )
                               })}
@@ -1277,6 +1297,12 @@ export default function TestsModule() {
             onRun={() => void runFlows([focusedFlow])}
             onOpen={() => navigate({ module: 'flows', flowId: focusedFlow.flow.id })}
             onClose={() => setFlowFocused(null)}
+            timeline={
+              <TimelineSection
+                version={historyVersion}
+                rows={columns.map((c) => ({ environmentId: c.id, name: c.name, key: flowHistoryKey(focusedFlow.flow.id, focusedFlow.case?.id, c.id) }))}
+              />
+            }
           />
         )}
         {!focusedFlow && (
@@ -1325,6 +1351,18 @@ export default function TestsModule() {
                   connector ? () => navigate({ module: 'catalog', connectorId: connector.id, endpointId: focusedScenario.endpoint.id }) : undefined
                 }
                 onClose={() => setFocused(null)}
+                timeline={
+                  connector && (
+                    <TimelineSection
+                      version={historyVersion}
+                      rows={columns.map((c) => ({
+                        environmentId: c.id,
+                        name: c.name,
+                        key: scenarioHistoryKey(connector.id, focusedScenario.endpoint.id, focusedScenario.scenario.id, c.id)
+                      }))}
+                    />
+                  )
+                }
               />
             ) : (
               <EmptyState

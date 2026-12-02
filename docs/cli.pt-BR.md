@@ -25,7 +25,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | Comando | O que faz |
 | --- | --- |
 | `vvpost run` | Roda cenários e fluxos e escreve o relatório. Sem filtros, roda os cenários de todo conector que tem cenários e todo fluxo do workspace (os fluxos-base e de requisição contam como os conectores e endpoints que são, sem rodar duas vezes). |
-| `vvpost report` | Gera os formatos de um relatório JSON já salvo, sem rodar nada: `vvpost report relatorio.json --html relatorio.html --markdown resumo.md --junit junit.xml`. Serve para montar o HTML de um artefato de um job antigo. Sai com 2 se o arquivo não for um JSON do `vvpost run`. |
+| `vvpost report` | Gera os formatos de um relatório JSON já salvo, sem rodar nada: `vvpost report relatorio.json --html relatorio.html --markdown resumo.md --junit junit.xml`. Serve para montar o HTML de um artefato de um job antigo. `vvpost report compare antes.json depois.json` compara dois relatórios ([regressões](#comparar-com-a-execução-anterior)). Sai com 2 se o arquivo não for um JSON do `vvpost run`. |
 | `vvpost projects` | Lista os [projetos do workspace](git-workspace.pt-BR.md#projetos) e marca o atual. `--json -` devolve em JSON. |
 | `vvpost list` | Lista conectores (com os cenários de cada um, já com a herança, e o arquivo, que num fluxo-base é o da base), ambientes e fluxos. `--json -` devolve em JSON. `--profiles` lista os [perfis de execução](tests.pt-BR.md#perfis-de-execução) com quantos testes cada um escolhe. |
 | `vvpost migrate` | Converte conectores `.connector.vvpost.json` (com os endpoints dentro) para [fluxos](flows.pt-BR.md#converter-conectores-em-fluxos): uma base por conector e um fluxo de requisição por endpoint, um por arquivo, com a doc movida para o lado da base. O schema copiado em vários endpoints (import antigo do OpenAPI) vira [schema compartilhado](catalog.pt-BR.md#schemas-compartilhados) em `schemas/`. `--dry-run` só mostra o que mudaria, `--connector <id>` (repetível) limita a conversão e `--json -` devolve o plano em JSON. Conectores compartilhados e os que não cabem no formato de fluxo ficam como estão, com o motivo. Sai com 2 se a conversão for recusada (nada é gravado). |
@@ -76,6 +76,8 @@ uma pasta de dentro de um projeto vale o projeto, e `--project` escolhe outro.
 | `--html <arquivo>` | Grava o [relatório HTML](#relatórios-e-o-secret-sanitizer): um arquivo só, sem script nem recurso de fora, para ler e mandar para alguém. |
 | `--markdown <arquivo>` | Grava o resumo em Markdown (até 64 KB) para o `$GITHUB_STEP_SUMMARY` e o comentário do PR. |
 | `--report-url <url>` | Onde o HTML vai estar publicado (o artefato do job): o Markdown aponta para ele. Sem a opção, o link é o nome do arquivo de `--html`. |
+| `--baseline <arquivo\|last>` | Compara com um relatório JSON salvo (o do job anterior) ou, com `last`, com a última execução do mesmo perfil (ou do mesmo comando) no histórico do `--history`. Regressões, corrigidos, mais lentos e instáveis vão para o terminal e para os relatórios ([regressões](#comparar-com-a-execução-anterior)). |
+| `--fail-on-regression` | Com `--baseline`: sai com 1 só se algo piorou (passava e falhou, ou teste novo que falha); falha que já existia na referência não muda o código de saída. Erro de configuração (2) e interrupção (130) continuam. |
 | `--quiet` | Mostra só as falhas e o resumo. Cada cenário que falhou, e cada nó de fluxo com erro, mostra embaixo o método e a URL como foram montados (com os `pathParams` já codificados e os `{{VAR}}` ainda por resolver). |
 | `--no-color` | Sem cores (também com `NO_COLOR`, ou quando a saída não é um terminal). |
 | `--strict` | Arquivo inválido no workspace também conta como erro de configuração. Sem ele, o arquivo é ignorado com um aviso. |
@@ -396,6 +398,28 @@ base64. O teste de superfície fica em `test/secret-leaks.test.ts` ([garantias](
 - **Histórico** (`--history`): a execução aparece no módulo Histórico do app como origem CLI, com
   o mesmo mascaramento (modelo com `__REQUIRED_SECRET__`, o resto pelo sanitizer). Num runner de
   CI o banco vai em `--history-db`, por exemplo para guardar como artefato.
+
+## Comparar com a execução anterior
+
+A comparação usa a chave estável de cada teste e as regras de [Histórico comparado](tests.pt-BR.md#histórico-comparado-e-regressões).
+Num CI sem banco, guarde o JSON como artefato e compare com o do último job da branch principal:
+
+```yaml
+- run: vvpost run --profile smoke-hml --json out/atual.json --html out/relatorio.html --markdown out/resumo.md --baseline out/anterior.json --fail-on-regression
+- run: cat out/resumo.md >> "$GITHUB_STEP_SUMMARY"
+```
+
+- `--fail-on-regression` serve à suíte legada com falhas conhecidas: só o que piorou falha o job.
+  Sem a opção, o código de saída é o de sempre (qualquer falha é 1).
+- `--baseline last` lê o banco do `--history` (ou `--history-db`): a referência é a última execução
+  terminada do mesmo perfil, ou do mesmo comando sem perfil, e os instáveis saem da linha do tempo dela.
+  Sem execução anterior, avisa no stderr e segue sem comparar.
+- `vvpost report compare antes.json depois.json` mostra a comparação de dois JSON salvos; com `--html`
+  e `--markdown`, gera o relatório de depois com a seção de regressões, e `--fail-on-regression`
+  sai com 1 se algo piorou.
+- No JSON, `comparison` traz a referência, `counts` e as listas (`regressions`, `fixed`,
+  `stillFailing`, `added`, `removed`, `slower`, `flaky`), cada item com a chave, o ambiente, o
+  resultado antes e agora, as durações e o motivo.
 
 ## Plugins
 

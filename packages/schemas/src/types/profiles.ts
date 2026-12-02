@@ -44,6 +44,19 @@ export interface ExecutionProfile {
    */
   history?: 'off' | 'metadata' | 'headers' | 'full'
   /**
+   * Limites da comparação com a execução de referência (vvpost run --baseline, Comparar com… do Histórico, baseline do MCP).
+   */
+  compare?: {
+    /**
+     * Mais lento: duração acima disto vezes a da referência (padrão 1.5).
+     */
+    slowerRatio?: number
+    /**
+     * ... e ao menos isto em ms a mais (padrão 200).
+     */
+    slowerMinMs?: number
+  }
+  /**
    * Relatórios que o vvpost run grava, relativos à pasta atual, como --junit, --json, --html e --markdown.
    */
   reports?: {

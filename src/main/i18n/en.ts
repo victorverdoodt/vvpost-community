@@ -957,6 +957,20 @@ const messages: Catalog = {
   'Exportar relatório': 'Export report',
   'Exportar': 'Export',
   'Relatório de execução': 'Run report',
+  "commit {commit}": "commit {commit}",
+  "Comparado com {ref}: {regressions} regressões, {fixed} corrigidos, {slower} mais lentos, {flaky} instáveis, {added} novos, {removed} removidos": "Compared with {ref}: {regressions} regressions, {fixed} fixed, {slower} slower, {flaky} flaky, {added} new, {removed} removed",
+  "a referência": "the baseline",
+  "… e mais {n}": "… and {n} more",
+  "Regressões": "Regressions",
+  "Corrigidos": "Fixed",
+  "Instáveis": "Flaky",
+  "alternou {n} vezes nas últimas execuções": "flipped {n} times in the latest runs",
+  "Mais lentos": "Slower",
+  "--fail-on-regression precisa de --baseline <relatorio.json|last>": "--fail-on-regression needs --baseline <report.json|last>",
+  "--baseline last: não deu para ler o histórico em {path}: {message}": "--baseline last: couldn't read the history at {path}: {message}",
+  "--baseline last: nenhuma execução anterior de \"{title}\" no histórico; nada a comparar (grave com --history)": "--baseline last: no earlier run of \"{title}\" in the history; nothing to compare (record runs with --history)",
+  "use vvpost report compare <antes.json> <depois.json>": "use vvpost report compare <before.json> <after.json>",
+  "Histórico #{id}": "History #{id}"
 }
 
 export default messages

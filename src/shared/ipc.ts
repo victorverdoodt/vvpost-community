@@ -138,6 +138,10 @@ export const IpcChannel = {
   HistorySettingsGet: 'history:settings-get',
   HistorySettingsSet: 'history:settings-set',
   HistoryStats: 'history:stats',
+  HistoryCompare: 'history:compare',
+  HistoryComparable: 'history:comparable',
+  HistoryTimeline: 'history:timeline',
+  HistoryProfiles: 'history:profiles',
   RunReportExport: 'run-report:export',
   PostmanPreview: 'import:postman-preview',
   PostmanPlan: 'import:postman-plan',
@@ -691,6 +695,12 @@ export interface HistoryRunSummary {
   remote: { runId: number; source: string } | null
   /** Disparada pelo agente de IA pelo MCP (execute_flow, execute_dry_run): a ferramenta e por onde ele chegou. */
   agent: HistoryAgent | null
+  /** Perfil de execução (.vvpost/profiles.json) que escolheu os testes. */
+  profileId: string | null
+  gitCommit: string | null
+  gitBranch: string | null
+  /** "A mesma execução" de outro dia (perfil ou seleção): a referência padrão da comparação. */
+  selection: string | null
 }
 
 export interface HistoryAgent {
@@ -764,6 +774,45 @@ export interface HistoryRunDetail extends HistoryRunSummary {
   report: unknown
 }
 
+export type HistoryTestOutcome = 'passed' | 'failed' | 'error' | 'excluded' | 'skipped'
+
+/** Um teste na comparação de duas execuções (a chave com o ambiente, como no relatório). */
+export interface HistoryComparisonEntry {
+  key: string
+  kind: 'scenario' | 'flow'
+  label: string
+  environmentId: string
+  before?: HistoryTestOutcome
+  after?: HistoryTestOutcome
+  beforeMs?: number
+  afterMs?: number
+  reason?: string
+  message?: string
+  flips?: number
+}
+
+export interface HistoryRunComparison {
+  run: HistoryRunSummary
+  baseline: HistoryRunSummary
+  comparison: {
+    baseline: { label?: string; startedAt?: number; runId?: number }
+    regressions: HistoryComparisonEntry[]
+    fixed: HistoryComparisonEntry[]
+    stillFailing: HistoryComparisonEntry[]
+    added: HistoryComparisonEntry[]
+    removed: HistoryComparisonEntry[]
+    slower: HistoryComparisonEntry[]
+    flaky: HistoryComparisonEntry[]
+  }
+}
+
+export interface HistoryTimelinePoint {
+  runId: number
+  createdAt: number
+  outcome: HistoryTestOutcome
+  durationMs: number
+}
+
 export interface HistoryQuery {
   source?: HistorySource
   outcome?: HistoryOutcome
@@ -773,6 +822,8 @@ export interface HistoryQuery {
   remote?: boolean
   /** true: só as do agente pelo MCP; false: só as do app e do CLI. */
   agent?: boolean
+  /** Só as execuções deste perfil. */
+  profileId?: string
   limit?: number
   /** Paginação: só entradas com id menor. */
   beforeId?: number
@@ -1414,6 +1465,17 @@ export interface VvpostApi {
   getHistorySettings(): Promise<HistorySettings>
   setHistorySettings(settings: HistorySettings): Promise<HistorySettings>
   getHistoryStats(): Promise<HistoryStats>
+  /**
+   * Histórico comparado: a execução contra a referência (`baselineId` ou a anterior da mesma seleção),
+   * com regressões, corrigidos, mais lentos, instáveis, novos e removidos. null: sem resultados por teste.
+   */
+  compareHistoryRuns(runId: number, baselineId?: number): Promise<HistoryRunComparison | null>
+  /** As execuções que dá para usar como referência de `runId` (as da mesma seleção primeiro). */
+  listComparableRuns(runId: number): Promise<HistoryRunSummary[]>
+  /** A linha do tempo de cada teste (chave com ambiente): as últimas execuções, a mais antiga primeiro. */
+  getTestTimeline(keys: string[], limit?: number): Promise<Record<string, HistoryTimelinePoint[]>>
+  /** Os perfis que aparecem no histórico (o filtro por perfil). */
+  listHistoryProfiles(): Promise<string[]>
   /**
    * Exportar relatório: o resultado da tela de Testes (`run`) ou uma execução do Histórico
    * (`historyId`) em HTML, Markdown, JUnit, JSON ou PDF, pelo mesmo motor do vvpost run. O main
