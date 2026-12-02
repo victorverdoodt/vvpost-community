@@ -93,6 +93,10 @@ o VVPost a aplica sem que ela passe pela conversa.
    \`{ connectorId, endpointId }\` ou \`{ flowId }\`: só o que ele usa conta, como quando a pessoa roda no app.
 3. Dispare com \`execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides, select } }\`.
    Use \`select\` para trazer só os campos da resposta que interessam.
+   Várias chamadas ou uma massa de dados: **uma** chamada em lote, nunca uma por item. \`requests: [...]\` junta
+   endpoints; \`data\` (lista de objetos ou CSV/JSON do projeto) roda uma vez por linha, com as colunas em \`{{coluna}}\`;
+   \`concurrency\` e \`stopOnFailure\` controlam o ritmo. Volta um resumo (totais, status, falhas agrupadas). Para achar
+   algo na massa, \`where\` (asserções sobre cada resposta) com \`select\`: vêm só as execuções que batem, com esses campos.
 4. Cenário salvo: \`execute_flow\`.
 5. Recusa com \`BLOCKED\` vem da política (ambiente protegido, método não permitido, revisão no console): diga à pessoa
    o motivo da resposta em vez de contornar.

@@ -1,5 +1,5 @@
 import type { Endpoint, Hint, ResponseExample, Scenario } from '@vvpost/schemas'
-import type { HttpResult, ScenarioResult, ScenarioRunInput, ScenarioRunReport } from '../types'
+import type { HttpResponseData, HttpResult, ScenarioResult, ScenarioRunInput, ScenarioRunReport } from '../types'
 import type { AuthEngine } from '../connectors/auth'
 import { ConfigError } from '../connectors/errors'
 import { sendHeadless } from '../connectors/headless'
@@ -32,6 +32,20 @@ export interface ScenarioRunContext {
   plugins?: () => Promise<FlowPluginRunner>
   /** As seções da documentação das dicas dos endpoints, lidas no começo da execução. */
   hintDocs?: HintDocs
+  /**
+   * Lote avulso (o execute_dry_run com requests, da IA): roda só estes cenários, montados pelo
+   * chamador sobre os endpoints do conector, no lugar dos salvos e do gate de acesso.
+   */
+  adhoc?: readonly { endpointId: string; scenario: Scenario }[]
+  /** Para de pegar cenários novos no primeiro que não passa; os que já estavam em voo terminam. */
+  stopOnFailure?: boolean
+  /**
+   * A resposta como as asserções a veem (a da IA: sem segredo nem dado pessoal, para um `matches`
+   * não adivinhar um segredo pelo passou/falhou). O capture continua lendo a resposta original.
+   */
+  assertOn?: (response: HttpResponseData) => HttpResponseData
+  /** Vê cada resposta recebida, com o requestId e o cenário do resultado (a IA tira dela o select e a condição where do lote). */
+  observe?: (result: { requestId: string; endpointId: string; scenarioId: string }, response: HttpResponseData) => void
 }
 
 interface Job {
@@ -102,7 +116,12 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
   const endpointFilter = input.endpointIds && new Set(input.endpointIds)
   const scenarioFilter = input.scenarioKeys && new Set(input.scenarioKeys)
   const all = new Map<string, { endpoint: Endpoint; scenario: Scenario }>()
-  for (const endpoint of endpoints) {
+  for (const { endpointId, scenario } of ctx.adhoc ?? []) {
+    const endpoint = endpoints.find((e) => e.id === endpointId)
+    if (!endpoint) return report([], { error: t('endpoint "{endpointId}" não existe em "{connectorId}"', { endpointId, connectorId: input.connectorId }) })
+    all.set(keyOf(endpoint.id, scenario.id), { endpoint, scenario })
+  }
+  for (const endpoint of ctx.adhoc ? [] : endpoints) {
     // O gate de acesso (requiresAuth) vem depois dos cenários do endpoint; com scenarioKeys, só pedido pelo nome.
     const access = input.accessCheck === false ? undefined : accessCheckScenario(endpoint)
     for (const scenario of [...(endpoint.scenarios ?? []), ...(access ? [access] : [])]) all.set(keyOf(endpoint.id, scenario.id), { endpoint, scenario })
@@ -168,9 +187,10 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
   const onAbort = () => inFlight.forEach((id) => ctx.http.cancel(id))
   ctx.signal?.addEventListener('abort', onAbort)
   let next = 0
+  let stopped = false
   const worker = async () => {
     // A fila está em ordem de dependência: quem um job espera já foi pego por outro worker antes.
-    while (next < queue.length && !ctx.signal?.aborted) {
+    while (next < queue.length && !ctx.signal?.aborted && !stopped) {
       const { job, index } = queue[next++]!
       const id = `${input.runId}:${index}`
       inFlight.add(id)
@@ -193,6 +213,7 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
         inFlight.delete(id)
         job.settle(results[index] ?? abortedResult(job))
       }
+      if (ctx.stopOnFailure && results[index]?.outcome !== 'passed') stopped = true
     }
   }
   try {
@@ -201,7 +222,8 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
     ctx.signal?.removeEventListener('abort', onAbort)
   }
   // Cancelado: o que já estava em voo volta como ABORTED; o que nem começou fica de fora.
-  return report(results.filter((r): r is ScenarioResult => r !== undefined))
+  const ran = results.filter((r): r is ScenarioResult => r !== undefined)
+  return report(ran, stopped && ran.length < jobs.length ? { skipped: jobs.length - ran.length } : {})
 }
 
 function abortedResult(job: Job): ScenarioResult {
@@ -269,7 +291,7 @@ async function runOne(
   }
   if (endpoint.plugin) {
     base.requestId = id
-    return evaluate(base, { method: endpoint.method, url: endpoint.path }, scenario, environmentId, await runPluginScenario(id, connectorId, job, ctx, extra), job.iteration?.values, endpoint.examples, endpoint.hints, ctx.hintDocs)
+    return evaluate(base, { method: endpoint.method, url: endpoint.path }, scenario, environmentId, await runPluginScenario(id, connectorId, job, ctx, extra), job.iteration?.values, endpoint.examples, endpoint.hints, ctx)
   }
   let built
   try {
@@ -306,7 +328,7 @@ async function runOne(
       ? await sendWithScripts(input, { ...headless, ...(ctx.plugins && { plugins: await ctx.plugins() }) }, options)
       : null
   const result = scripted ?? (await sendHeadless(input, headless, options))
-  return evaluate(base, request, scenario, environmentId, result, job.iteration?.values, endpoint.examples, endpoint.hints, ctx.hintDocs)
+  return evaluate(base, request, scenario, environmentId, result, job.iteration?.values, endpoint.examples, endpoint.hints, ctx)
 }
 
 /** Endpoint com plugin: a config do endpoint com overrides.config por cima (null tira o campo), pelo adapter. */
@@ -348,7 +370,7 @@ function evaluate(
   data?: Readonly<Record<string, string>>,
   examples?: readonly ResponseExample[],
   hintList?: readonly Hint[],
-  hintDocs?: HintDocs
+  { hintDocs, assertOn, observe }: Pick<ScenarioRunContext, 'hintDocs' | 'assertOn' | 'observe'> = {}
 ): ScenarioResult {
   if (!result.ok) {
     const hints = matchHints(hintList, { code: result.error.code }, hintDocs)
@@ -365,12 +387,14 @@ function evaluate(
     }
   }
   const { response } = result
+  if (observe && base.requestId) observe({ requestId: base.requestId, endpointId: base.endpointId, scenarioId: base.scenarioId }, response)
   const subject = toSubject(response)
   const hints = matchHints(hintList, { status: response.status, response: subject }, hintDocs)
   // Expectativa por ambiente: uma asserção com environments só vale neles.
+  const asserted = assertOn ? toSubject(assertOn(response)) : subject
   const assertions = scenario.assertions
     .filter((a) => !a.environments || a.environments.includes(environmentId))
-    .map((a) => evaluateAssertion(data ? withData(a, data) : a, subject, examples))
+    .map((a) => evaluateAssertion(data ? withData(a, data) : a, asserted, examples))
   // Os testes dos scripts post (vv.test) entram como asserções do cenário.
   for (const t of result.scripts?.tests ?? []) {
     assertions.push({ target: `test: ${t.name}`, operator: 'equals', expected: true, actual: t.passed, passed: t.passed, message: t.passed ? `${t.name}: passou` : `${t.name}: ${t.message}` })

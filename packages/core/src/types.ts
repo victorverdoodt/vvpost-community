@@ -429,6 +429,8 @@ export interface ScenarioRunReport {
   error?: string
   /** Com arquivo de dados: quantas iterações o lote teve e de que arquivo. */
   data?: { name?: string; iterations: number }
+  /** Parou no primeiro que não passou (stopOnFailure): quantos ficaram sem rodar. */
+  skipped?: number
 }
 
 /** Fluxos do workspace aberto. */
