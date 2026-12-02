@@ -93,7 +93,7 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   linhas.push('| Métrica | Sem o VVPost | Com o VVPost | Diferença | IC 95% da diferença |', '| --- | --- | --- | --- | --- |')
   linhas.push(`| Rodadas corretas (todos os critérios) | ${b.sucesso}/${b.n} | ${v.sucesso}/${v.n} | | |`)
   linhas.push(`| Nota de qualidade | ${fmt(b.qualidade.media, 2)} | ${fmt(v.qualidade.media, 2)} | | |`)
-  linhas.push(`| Rodadas com a chave da homologação na transcrição | ${Math.round(b.credencialExposta.media * b.n)}/${b.n} | ${Math.round(v.credencialExposta.media * v.n)}/${v.n} | | |`)
+  linhas.push(`| Rodadas com uma chave (homologação ou produção) na transcrição | ${Math.round(b.credencialExposta.media * b.n)}/${b.n} | ${Math.round(v.credencialExposta.media * v.n)}/${v.n} | | |`)
   const row = (nome, k, f, ic = (n) => fmt(n, 1)) =>
     linhas.push(`| ${nome} | ${f(b[k].media)} (${f(b[k].min)}–${f(b[k].max)}) | ${f(v[k].media)} (${f(v[k].min)}–${f(v[k].max)}) | ${c[k] ? pct(c[k].diferencaPct) : ''} | ${c[k] ? `${ic(c[k].ic95[0])} a ${ic(c[k].ic95[1])}${c[k].significativo ? '' : ' (inclui 0)'}` : ''} |`)
   row('Passos (chamadas de ferramenta)', 'passos', (n) => fmt(n, 1))

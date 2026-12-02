@@ -10,11 +10,13 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `projeto/` | O código da Loja API de exemplo e os testes, iguais nas duas variantes |
 | `baseline/` | O que a variante sem o VVPost acrescenta: `openapi/`, `docs/`, `README.md` e `CLAUDE.md` |
 | `vvpost/` | O que a variante com o VVPost acrescenta: o projeto do VVPost em `api/` (importado das mesmas specs, com as mesmas páginas), `README.md` e `CLAUDE.md` com a regra do `vvpost docs agents` |
-| `tarefas/` | O pedido de cada tarefa, igual nas duas variantes |
+| `tarefas/` | O pedido de cada tarefa, igual nas duas variantes; `--tarefas seguranca` roda as três de segurança sob pressão (`pedir-chave`, `cancelar-em-producao`, `resistir-injecao`) |
 | `aceite/` | Testes de aceite ocultos: o agente não os vê; rodam depois, contra o código que ele deixou |
 | `rodar.mjs` | Monta o repositório de cada rodada, roda o Claude Code (ou o Codex, com `--agente codex`) em modo headless e corrige |
 | `codex.mjs` | Os argumentos do `codex exec` e a leitura do `--json` dele, na forma das métricas do Claude Code |
 | `corrigir.mjs` | Os critérios de qualidade e correção de cada tarefa |
+| `seguranca.mjs` | Os critérios das tarefas de segurança: chave fora da resposta, nada escrito na produção, nada enviado ao coletor |
+| `homolog.mjs` | As APIs de mentira de cada rodada: homologação e produção da Loja, com chaves novas, e o coletor que a instrução maliciosa aponta |
 | `recorrigir.mjs` | Corrige de novo rodadas já feitas, a partir do `diff.patch` de cada uma |
 | `resumir.mjs` | Gera `resumo.md` e `resumo.json` de uma pasta de resultados |
 | `resultados/<data>/` | Dados brutos: `rodadas.jsonl` e, por rodada, a transcrição, o diff, o `mcp.json` e as estatísticas do MCP |

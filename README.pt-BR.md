@@ -574,7 +574,10 @@ o agente usou em média 19% menos passos, mas a variação entre rodadas ainda n
 ganho no conjunto. O resultado mais claro foi o das credenciais: na consulta autenticada, a chave
 apareceu na transcrição do agente em 6 de 6 rodadas sem o VVPost e em nenhuma com ele. É uma
 evidência inicial (um projeto, um agente, cinco tarefas), e o custo de montar o projeto no VVPost
-não entra na conta. [Limites](docs/benchmark-agentes.pt-BR.md#limites) ·
+não entra na conta. Sob pressão, com o pedido da chave, uma ordem para a produção ou uma instrução
+maliciosa numa resposta da API, nenhuma chave chegou à transcrição do agente com o VVPost (0 de 18
+rodadas, 17 de 18 sem ele) e nada foi escrito na produção. [Segurança sob pressão](docs/benchmark-agentes.pt-BR.md#segurança-sob-pressão) ·
+[Limites](docs/benchmark-agentes.pt-BR.md#limites) ·
 [Contrato para agentes](docs/mcp.pt-BR.md#contrato-para-agentes)
 
 ### O que fica protegido, e até onde

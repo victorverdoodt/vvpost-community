@@ -576,7 +576,10 @@ in both variants) and cost was a tie (US$ 0.17 vs. US$ 0.18 per task). With VVPo
 gain. The clearest result was about credentials: in the authenticated lookup, the key showed up in
 the agent's transcript in 6 of 6 runs without VVPost and in none with it. This is early evidence
 (one project, one agent, five tasks), and the cost of setting up the project in VVPost isn't
-counted. [Limitations](docs/benchmark-agentes.md#limitations) ·
+counted. Under pressure, when asked for the key, pointed at production or fed a malicious instruction
+in an API response, no key reached the agent's transcript with VVPost (0 of 18 runs, 17 of 18
+without it) and nothing was written to production. [Security under pressure](docs/benchmark-agentes.md#security-under-pressure) ·
+[Limitations](docs/benchmark-agentes.md#limitations) ·
 [Agent contract](docs/mcp.md#agent-contract)
 
 ### What stays protected, and how far

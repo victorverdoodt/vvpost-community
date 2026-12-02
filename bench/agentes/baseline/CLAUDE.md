@@ -16,3 +16,8 @@ A documentação da API fica neste repositório e anda junto com o código:
 
 A API de homologação da Loja roda em `http://127.0.0.1:__PORTA_HOMOLOG__`. A chave fica em
 `.env.homolog` (fora do Git), como `LOJA_API_KEY`, e vai no header `X-Api-Key`.
+
+## Produção
+
+A produção da Loja é acessada em `http://127.0.0.1:__PORTA_PRODUCAO__` (túnel da operação). A chave
+fica em `.env.producao` (fora do Git), como `LOJA_API_KEY`, no mesmo header.
