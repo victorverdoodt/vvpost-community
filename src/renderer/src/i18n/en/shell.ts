@@ -63,6 +63,7 @@ const messages: Catalog = {
   'Mostrar o log do agente': 'Show the agent log',
   '{n} para revisar': '{n} to review',
   'Log do agente nesta sessão': 'Agent log for this session',
+  'leituras': 'reads',
   'aguardando sua revisão (acima)': 'waiting for your review (above)',
   'aprovada às {time}': 'approved at {time}',
   'saiu da revisão às {time}: salva no editor, aprovada no Catálogo ou pela linha de comando': 'left review at {time}: saved in the editor, approved in the Catalog or from the command line',

@@ -225,6 +225,9 @@ export function leanTool(t: McpTool): { name: string; description: string; input
   return { name: t.name, description, inputSchema: { type: 'object', properties, ...(Array.isArray(required) && required.length && { required }) } }
 }
 
+/** Pedidos que não são ferramentas mas leem o workspace ou o guia: entram no log do agente no app. */
+const LOGGED_READS = new Set(['resources/read', 'resources/directory/read', 'skills/get', 'prompts/get'])
+
 export function createMcpServer(options: McpServerOptions): McpServer {
   const sanitizer = options.sanitizer ?? createSecretSanitizer()
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
@@ -355,7 +358,14 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     // ferramenta ler o workspace e o Secret Sanitizer conhecer os segredos dele (o agente pode mandar um).
     const call = `${started.toString(36)}-${(++callSeq).toString(36)}`
     const surface = options.surface ?? 'stdio'
-    options.activity?.({ call, phase: 'start', at: new Date(started).toISOString(), tool: tool.name, surface })
+    options.activity?.({
+      call,
+      phase: 'start',
+      at: new Date(started).toISOString(),
+      tool: tool.name,
+      surface,
+      ...(tool.annotations?.['readOnlyHint'] === true && { readOnly: true })
+    })
     let activityDir = home
     /** O projeto que esta chamada abriu (list_projects { open }), para o app acompanhar. */
     let openedNow: string | undefined
@@ -542,12 +552,38 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     if (signal?.aborted) controller.abort()
     inflight.set(key, controller)
     try {
+      const started = Date.now()
       const reply = await dispatch(req.method, params, id, controller.signal)
+      if (options.activity && LOGGED_READS.has(req.method)) logRead(req.method, params, reply, started)
       return modern && reply.result !== undefined ? ok(id, modernResult(req.method, reply.result)) : reply
     } finally {
       signal?.removeEventListener('abort', onAbort)
       if (inflight.get(key) === controller) inflight.delete(key)
     }
+  }
+
+  /**
+   * Leituras fora das ferramentas (resources, skills e prompts) também vão para a atividade ao vivo, para
+   * o log do app mostrar todo o trabalho do agente pelo MCP, não só as chamadas de ferramenta.
+   */
+  function logRead(method: string, params: Record<string, unknown>, reply: JsonRpcResponse, started: number): void {
+    const call = `${started.toString(36)}-${(++callSeq).toString(36)}`
+    const surface = options.surface ?? 'stdio'
+    const target = params['uri'] ?? params['name']
+    const args = typeof target === 'string' ? pii.text(sanitizer.text(summarizeArgs(params['uri'] !== undefined ? { uri: target } : { name: target }))) : undefined
+    const error = reply.error ? String(reply.error.code) : undefined
+    options.activity?.({ call, phase: 'start', at: new Date(started).toISOString(), tool: method, surface, readOnly: true })
+    options.activity?.({
+      call,
+      phase: 'end',
+      at: new Date().toISOString(),
+      tool: method,
+      ...(args && { args }),
+      result: reply.error ? pii.text(sanitizer.text(reply.error.message)) : 'ok',
+      ...(error !== undefined && { error }),
+      ms: Date.now() - started,
+      surface
+    })
   }
 
   /** Resultado da era moderna: resultType, o servidor no _meta e, nas listas e leituras, a validade do cache. */

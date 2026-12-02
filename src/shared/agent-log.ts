@@ -49,17 +49,42 @@ export function applyReviewList(
   return next.filter((e) => e.state === 'pending' || drop-- <= 0)
 }
 
-/** Uma linha do log: uma chamada do agente ou um aviso de revisão, na ordem em que aconteceram. */
-export type LogLine = { kind: 'call'; at: string; call: AgentCall } | { kind: 'review'; at: string; review: ReviewEntry }
+/**
+ * Uma linha do log: uma chamada do agente, um grupo de leituras seguidas da mesma ferramenta (o agente
+ * costuma ler várias vezes antes de mexer) ou um aviso de revisão, na ordem em que aconteceram.
+ */
+export type LogLine =
+  | { kind: 'call'; at: string; call: AgentCall }
+  | { kind: 'reads'; at: string; tool: string; calls: AgentCall[] }
+  | { kind: 'review'; at: string; review: ReviewEntry }
+
+/** Leitura que entra num grupo: terminou sem erro. A em andamento e a com erro ficam à vista sozinhas. */
+const groupable = (c: AgentCall) => c.readOnly === true && c.done && !c.error
 
 /** O log da sessão em ordem de tempo: chamadas pelo início, avisos pelo instante da alteração. */
 export function agentLog(calls: readonly AgentCall[], reviews: readonly ReviewEntry[]): LogLine[] {
-  const lines: LogLine[] = [
+  const ordered: LogLine[] = [
     ...calls.map((call): LogLine => ({ kind: 'call', at: call.at, call })),
     ...reviews.map((review): LogLine => ({ kind: 'review', at: review.item.at, review }))
   ]
   // sort é estável: no mesmo instante, a chamada (que gravou) vem antes do aviso.
-  return lines.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+  ordered.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+  const lines: LogLine[] = []
+  for (const line of ordered) {
+    const last = lines.at(-1)
+    if (line.kind === 'call' && groupable(line.call) && last) {
+      if (last.kind === 'reads' && last.tool === line.call.tool) {
+        last.calls.push(line.call)
+        continue
+      }
+      if (last.kind === 'call' && groupable(last.call) && last.call.tool === line.call.tool) {
+        lines[lines.length - 1] = { kind: 'reads', at: last.at, tool: line.call.tool, calls: [last.call, line.call] }
+        continue
+      }
+    }
+    lines.push(line)
+  }
+  return lines
 }
 
 /** Os quatro cantos onde o painel se ancora. */

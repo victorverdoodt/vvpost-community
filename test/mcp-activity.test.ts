@@ -105,6 +105,36 @@ describe('servidor', () => {
     await until(() => events.length === 4)
     expect(events.at(-1)).toMatchObject({ phase: 'end', error: 'INVALID_ARGS' })
   })
+
+  it('leituras também entram: ferramenta só de leitura, resource e prompt', async () => {
+    const events: McpActivityEvent[] = []
+    const dir = mkdtempSync(join(base, 'srv-'))
+    const read: McpTool = { ...echo, name: 'ler', annotations: { readOnlyHint: true } }
+    const server = createMcpServer({
+      workspaceDir: dir,
+      http: { cancel() {}, send: async () => ({ ok: false as const, error: { code: 'X', message: 'sem rede' } }) } as never,
+      auth: createAuthEngine(),
+      tools: [echo, read],
+      activity: (e) => events.push(e)
+    })
+    await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ler', arguments: {} } })
+    await until(() => events.length === 2)
+    expect(events[0]).toMatchObject({ tool: 'ler', phase: 'start', readOnly: true })
+    await server.handle({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'eco', arguments: {} } })
+    await until(() => events.length === 4)
+    expect(events[2]!.readOnly).toBeUndefined()
+
+    await server.handle({ jsonrpc: '2.0', id: 3, method: 'resources/read', params: { uri: 'vvpost://docs/guia' } })
+    await server.handle({ jsonrpc: '2.0', id: 4, method: 'resources/read', params: { uri: 'vvpost://nada' } })
+    await until(() => events.length === 8)
+    expect(events.slice(4).map((e) => [e.tool, e.phase, e.args, e.error])).toEqual([
+      ['resources/read', 'start', undefined, undefined],
+      ['resources/read', 'end', '{ uri: "vvpost://docs/guia" }', undefined],
+      ['resources/read', 'start', undefined, undefined],
+      ['resources/read', 'end', '{ uri: "vvpost://nada" }', String(-32602)]
+    ])
+    expect(events[4]!.readOnly).toBe(true)
+  })
 })
 
 describe('lista do app', () => {

@@ -71,6 +71,18 @@ try {
   assert.ok(box.height <= Math.min(viewport.height * 0.7, 560) + 1, `o painel passa da altura máxima: ${box.height}`)
   assert.ok(await log.evaluate((el) => el.scrollHeight > el.clientHeight), 'o log rola')
 
+  // Leituras seguidas da mesma ferramenta viram uma linha só, que abre com cada uma.
+  for (let i = 0; i < 3; i++) {
+    emit(
+      { call: `r${i}`, phase: 'start', at: at(40), tool: 'get_source', surface: 'stdio', readOnly: true },
+      { call: `r${i}`, phase: 'end', at: at(40), tool: 'get_source', args: `{ id: "fonte-${i}" }`, result: 'ok', ms: 2, surface: 'stdio' }
+    )
+  }
+  const group = log.getByText('get_source ×3', { exact: false })
+  await group.waitFor()
+  await group.click()
+  await log.getByText('get_source { id: "fonte-1" }').waitFor()
+
   // A IA altera algo que pede revisão: o aviso fica no topo, com Ver detalhes e Aprovar.
   emit({ call: 'w1', phase: 'start', at: at(41), tool: 'edit_project', surface: 'stdio' })
   put(REVIEW, { 'connector.billing': mark(at(41)) })

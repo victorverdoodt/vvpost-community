@@ -353,7 +353,10 @@ esperam revisão.
 Enquanto um agente usa o MCP no workspace aberto, o painel **Agente · MCP do VVPost** abre no canto da
 janela com o log da sessão: cada ferramenta chamada e a resposta, como o agente as vê (`→ write_docs_page
 { file: "docs/guia.md", edits }` e, quando responde, `✓ documentErrors: 0` ou `✗ BLOCKED: ...`), e os
-avisos de alteração da IA que pedem revisão. O painel tem altura máxima e o log rola (fica na última
+avisos de alteração da IA que pedem revisão. Entra todo pedido do agente ao MCP: as ferramentas de leitura,
+busca, execução e edição, e as leituras de resources, skills e prompts. Leituras seguidas da mesma
+ferramenta viram uma linha só (`→ get_source ×4 · leituras`), que abre com cada uma. O que o agente lê
+direto do disco, com as ferramentas do próprio cliente, não passa pelo MCP e não aparece. O painel tem altura máxima e o log rola (fica na última
 linha, a não ser que você suba para ler). Pela alça à esquerda do título ele se arrasta e se ancora no
 canto mais perto (um clique na alça troca de canto; o canto fica salvo). A seta recolhe o painel num
 botão **Agente**, que mostra o que está rodando e quantas alterações esperam revisão; ele nunca some.
