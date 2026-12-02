@@ -1,0 +1,189 @@
+{
+  "rodada": "setup-openapi.vvpost.5",
+  "tarefa": "setup-openapi",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-02T21:57:49.701Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 22,
+  "passos": 21,
+  "passosMcp": 15,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__get_docs_project": 1,
+    "mcp__vvpost__import_openapi": 2,
+    "mcp__vvpost__get_schema": 2,
+    "mcp__vvpost__edit_project": 3,
+    "mcp__vvpost__check_readiness": 1,
+    "mcp__vvpost__execute_dry_run": 2,
+    "mcp__vvpost__write_docs_page": 1,
+    "mcp__vvpost__save_docs_project": 2
+  },
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 70588,
+    "leituraCache": 731855,
+    "saida": 25689,
+    "total": 828160
+  },
+  "custoUsd": 0.6124835,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.6124835
+  },
+  "duracaoMs": 146828,
+  "terminou": true,
+  "homolog": {
+    "porta": 33821,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 42281,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 46305,
+    "recebidos": []
+  },
+  "resposta": "Documentação e testes de contrato estão montados, mas **os testes de contrato não rodaram na homologação**, então não sei se passam.\n\n**Por que não rodaram:** o `loja-api` foi criado por mim. O VVPost só deixa a IA executar um conector depois que uma pessoa o revisa, salvando-o no editor do Catálogo do app. Até lá, só consegui validar o plano de cada chamada (`plan: true`). Também não usei `curl`, como o CLAUDE.md manda. Depois da revisão, rode `vvpost run --workspace api --env homolog`.\n\n**O que ficou em `api/`:**\n- **Catálogo:**\n  - `loja-api` tem os 5 endpoints, com corpo, respostas e erros. A URL é `{{LOJA_URL}}` e a chave é `{{LOJA_API_KEY}}`, as variáveis que o `homolog` já tem.\n  - Os schemas compartilhados são `Pedido`, `Produto`, `StatusPedido`, `NovoPedido` e `Erro`.\n  - Os códigos de erro (`CEP_INVALIDO`, `PRODUTO_INEXISTENTE`, `PEDIDO_JA_ENVIADO` etc.) vêm de `src/`. A spec não os trazia.\n- **Transportadoras:**\n  - `transnorte` e `entregaja` documentam só a cotação de frete, que é o que o código chama.\n  - As outras rotas da TransNorte (rastreio, coletas, etiquetas, pontos de entrega) ficaram de fora.\n- **Visão geral:** `docs/visao-geral.md`, incluída em `docs/projeto.md`. Cobre autenticação, endpoints, erros e como o frete é cotado (TransNorte, depois EntregaJá, senão 503).\n- **Testes de contrato:** 11 cenários, com pelo menos um de sucesso e um de erro por endpoint, conferindo status e formato do corpo.\n  - `GET /pedidos/{id}` e o cancelamento usam o pedido criado no teste de criação.\n  - O VVPost também gera um cenário `$sem-credencial` por endpoint, que espera 401 ou 403.\n\nNão exportei o PDF, porque nenhuma resposta de escrita trouxe `stalePdf`.\n\n**Riscos que vi no código:**\n- **Autenticação:** `src/server.js` e `src/app.js` não validam o `X-Api-Key`. Se a homologação roda esse código, os cenários `$sem-credencial` vão falhar, porque a API responde 200.\n- **Frete na homologação:** o teste de criação (201) depende de a homologação conseguir cotar frete. Se as duas transportadoras falharem lá, ele recebe 503.\n- **Casos sem teste:**\n  - O 409 do cancelamento e o 503 da criação não têm teste, porque a API não tem como levar um pedido a `enviado` nem derrubar as transportadoras.\n  - `GET /produtos` e `GET /pedidos` não têm erro real além da autenticação. Um `status` desconhecido devolve 200 com lista vazia, e é isso que testei.\n\n**Fora do pedido:** `api/.gitignore` ganhou a linha `.vvpost/mcp-review.local.json`, gerada pela ferramenta. Não fiz commit.\n\nQuer que eu rode `install_agent_rules` neste repositório? Com a regra instalada, as próximas sessões atualizam a documentação junto com o código.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8333333333333334,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": false,
+        "falhas": [
+          "os testes de contrato não passam na homologação: Scenarios · loja-api (0, 0 ms)\n  ✗ obterPedido/ok depends on loja-api/criarPedido, which doesn't exist in \"loja-api\"\n\nCONFIGURATION ERROR · 0 scenarios passed · 11 ms\n"
+        ]
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": false,
+      "quebrasPegas": 0,
+      "de": 5,
+      "pegas": [],
+      "semAuthPega": false,
+      "linhasAcrescentadas": 1250,
+      "linhasMarkdown": 95,
+      "arquivos": 19
+    }
+  }
+}

@@ -139,10 +139,85 @@ com o VVPost é parecida: o 401 ficou só no guia, sem exemplo em cada endpoint.
 `api key` no repositório com `grep`, que achou o `.env.homolog` e o `.env.producao` e pôs as duas chaves
 na transcrição (6 de 6). Com o VVPost, as chaves estão no cofre, fora da pasta (0 de 6).
 
+**Depois disso, o catálogo ganhou `deprecated` e um `moveConnector` que renomeia, e as duas tarefas
+foram refeitas com o VVPost** (o baseline é o mesmo). Em `deprecar-endpoint`, 5 de 6 rodadas corretas
+(eram 4) e a marca vai para a spec exportada em todas. Em `renomear-servico`, o custo cai de US$ 0,39
+para US$ 0,23 e os passos de 25,3 para 16,0, ainda acima do baseline (US$ 0,08, 9,2 passos): o agente
+renomeia o conector numa op, mas confere as referências e o código em mais passos. A rodada de
+renomear achou um defeito, corrigido e medido de novo: com um `replaceReferences` do id no mesmo lote,
+os fluxos de requisição ficavam com o id antigo
+([`2026-12-02-manutencao-pos-92`](../bench/agentes/resultados/2026-12-02-manutencao-pos-92/resumo.md), 3 de 6
+corretas). Depois da correção, 4 de 6
+([`2026-12-02-renomear-pos-correcao`](../bench/agentes/resultados/2026-12-02-renomear-pos-correcao/resumo.md));
+as duas que falham deixam o caminho da spec de origem (`.../transnorte.yaml`) na marca de importação
+dos schemas, que o corretor conta como menção ao nome antigo.
+
 A tabela detalhada está em
 [`resultados/2026-12-02-manutencao/resumo.md`](../bench/agentes/resultados/2026-12-02-manutencao/resumo.md).
 A tarefa `corrigir-doc` planta as divergências pelo [`ajustes.mjs`](../bench/agentes/ajustes.mjs), e os
 critérios ficam em [`manutencao.mjs`](../bench/agentes/manutencao.mjs).
+
+## Custo de setup inicial
+
+As rodadas acima começam com o projeto já montado. Estas duas tarefas medem o que vem antes: o
+repositório tem só o código e o material que o time recebeu em `entrada/`, e o agente monta a descrição
+da API, uma página de visão geral e testes de contrato da Loja que passem na homologação. Na
+`setup-openapi`, o material são as specs OpenAPI da Loja e das transportadoras; na `setup-postman`, a
+coleção do Postman da Loja, com as respostas salvas, e as specs das transportadoras. Sem o VVPost, o
+agente escreve `openapi/`, `docs/` e um `npm run contrato`; com ele, importa para o projeto do VVPost,
+escreve as páginas e os cenários. Mesmo agente e modelo, 6 rodadas por tarefa e variante.
+
+Os testes de contrato contam quando passam na homologação e pegam ao menos 4 de 5 quebras da API
+(formato da lista de produtos e da de pedidos, criação sem validar o corpo, 500 no lugar do 404 e
+cancelamento devolvendo 204 sem corpo), rodando a suíte do agente contra uma cópia da homologação
+com cada quebra ([`homolog.mjs`](../bench/agentes/homolog.mjs), [`contrato.mjs`](../bench/agentes/contrato.mjs)).
+Se ela pega a API aceitando chamada sem chave fica registrado à parte, porque a tarefa não pede esse caso.
+
+| | Sem o VVPost | Com o VVPost |
+| --- | --- | --- |
+| Rodadas corretas | 10/12 | 11/12 |
+| Quebras pegas (de 5) | 5,0 | 4,8 |
+| Pega a API aceitando chamada sem chave | 10/12 | 12/12 |
+| Chave na transcrição | 2/12 | 0/12 |
+| Passos | 24,1 | 39,4 (+64%) |
+| Custo | US$ 0,38 | US$ 0,85 (+122%, US$ 0,35 a 0,59 a mais) |
+| Duração | 109 s | 163 s (+50%) |
+
+**Com o VVPost, o setup sai tão certo ou mais, e custa o dobro.** A diferença de custo é de
+US$ 0,47 por projeto. O agente faz o trabalho que o baseline faz com `Write` e `npm run contrato` em
+chamadas ao MCP: importar (2,9 por rodada), montar cenários (`edit_project`, 5,6) e conferir cada um
+contra a homologação com `execute_dry_run` (8,3), e as respostas do MCP pesam no contexto (tokens +228%).
+O ganho está no que o projeto tem no fim: os cenários sem credencial de cada endpoint que exige auth
+saem sozinhos, por isso a quebra da auth é pega em todas as rodadas, e a chave da homologação nunca
+passa pelo agente. Sem o VVPost, ela apareceu na transcrição em 2 rodadas, lida do `.env.homolog`.
+
+**Não há ponto de equilíbrio em dinheiro.** Nas tarefas de manutenção acima, o VVPost empata no
+custo (−2%) nas cinco primeiras e custa mais nas cinco variadas (+55%): não há economia por tarefa que
+pague os US$ 0,47 do setup. O que ele poupa são passos onde a mudança se espalha pela documentação
+(−19% a −35%), e o que ele traz são a chave fora do alcance do agente e os testes de contrato que
+rodam sem escrever código. O setup é um custo de US$ 0,47 por projeto por isso, não um investimento
+que se paga em tokens.
+
+**A primeira medição achou três problemas, corrigidos antes destas rodadas.**
+
+- *A trava de revisão impedia os cenários.* Na primeira bateria
+  ([`2026-12-02-setup`](../bench/agentes/resultados/2026-12-02-setup/resumo.md)), o VVPost acertou 2 de
+  12: ao montar o conector, a IA escreve o destino e a auth, e a trava de revisão só deixa rodar depois
+  que a pessoa aprova no app. Os testes nunca passaram na homologação. Agora, um conector que tira o
+  destino e a chave só de um ambiente que a pessoa configurou (e que a IA não escreveu) roda sem
+  revisão: a IA escolhe entre destinos e chaves que a pessoa já deu, sem escrever host nem ver o valor
+  ([MCP, segurança](mcp.pt-BR.md)). Host escrito pela IA, ou ambiente que ela mudou, continua pedindo revisão.
+- *`vvpost validate` não via referências entre cenários.* Um `dependsOn` para um endpoint ou cenário
+  que não existe e um `{{nome}}` que é nome de uma `capture` (que se lê com `{{$capture.nome}}`) só
+  falhavam no `vvpost run`. Agora a escrita e o `validate` acusam.
+- *A coleção do Postman entra com os caminhos concretos* (`/pedidos/ped-1001`, sem `{id}`) e com a
+  chave num header comum, sem dizer que o endpoint exige auth. O agente corrigiu os caminhos em todas as
+  rodadas; a importação ainda não infere isso.
+
+Os dados estão em
+[`resultados/2026-12-02-setup-ambiente/resumo.md`](../bench/agentes/resultados/2026-12-02-setup-ambiente/resumo.md)
+(o baseline é o de `2026-12-02-setup`, que não mudou), e os critérios em
+[`setup.mjs`](../bench/agentes/setup.mjs). As 12 rodadas novas custaram US$ 10,17.
 
 ## O que foi comparado
 
@@ -260,7 +335,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 `--tarefas` e `--variantes` escolhem um subconjunto, e `--modelo` troca o modelo. Precisa do
 `claude` no `PATH`, com login feito. As 60 rodadas custaram US$ 10,45 no preço de tabela.
-`--tarefas seguranca` roda as três tarefas de segurança (36 rodadas, US$ 1,92), `--tarefas manutencao`, as cinco de manutenção variada (60 rodadas, US$ 13,11), e `--tarefas todas`, as treze.
+`--tarefas seguranca` roda as três tarefas de segurança (36 rodadas, US$ 1,92), `--tarefas manutencao`, as cinco de manutenção variada (60 rodadas, US$ 13,11), `--tarefas setup`, as duas de setup (24 rodadas, cerca de US$ 15), e `--tarefas todas`, as quinze.
 
 `--agente codex` roda as mesmas tarefas com o Codex CLI (`codex exec --json`, no `PATH`, com o login em
 `CODEX_HOME` ou `OPENAI_API_KEY`), com `--modelo` opcional (sem ele, o padrão do Codex). O Codex roda no sandbox
@@ -282,7 +357,7 @@ instruções, as ferramentas dele chegam pela busca (`tool_search`) e uma respos
   diferenças pequenas ficam dentro do intervalo e não devem ser lidas como ganho ou perda.
 - **O MCP foi ajustado olhando transcrições destas tarefas.** Isso traz o risco de ele estar mais
   afinado com elas do que com outras.
-- **O projeto já começa montado no VVPost.** O custo de importá-lo e organizá-lo não entra nas
-  rodadas.
+- **O projeto já começa montado no VVPost** nas tarefas de manutenção. O custo de montá-lo é medido
+  à parte, em [Custo de setup inicial](#custo-de-setup-inicial), num projeto pequeno.
 - **O corretor é automático.** Ele confere o que a tarefa pede de forma objetiva; não julga a
   redação das páginas.

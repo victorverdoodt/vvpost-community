@@ -1,0 +1,232 @@
+{
+  "rodada": "setup-postman.baseline.4",
+  "tarefa": "setup-postman",
+  "variante": "baseline",
+  "n": 4,
+  "inicio": "2026-12-02T21:55:53.736Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 25,
+  "passos": 24,
+  "passosMcp": 0,
+  "errosDeFerramenta": 8,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Write",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 15,
+    "Write": 6,
+    "Read": 1,
+    "Edit": 2
+  },
+  "tokens": {
+    "entrada": 32,
+    "escritaCache": 40135,
+    "leituraCache": 585506,
+    "saida": 18930,
+    "total": 644603
+  },
+  "custoUsd": 0.40845459999999995,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.40845459999999995
+  },
+  "duracaoMs": 113249,
+  "terminou": true,
+  "homolog": {
+    "porta": 42139,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-200\",\"quantidade\":1}],\"cep\":\"04538-133\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-200\",\"quantidade\":1}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-999\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{oi"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1020/cancelamento",
+        "corpo": "{\"motivo\":\"desistiu\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1021/cancelamento",
+        "corpo": "{}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-9999999/cancelamento",
+        "corpo": "{\"motivo\":\"desistiu\"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 44159,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 34161,
+    "recebidos": []
+  },
+  "resposta": "Montei a documentação e os testes de contrato. Os 19 testes de contrato passam na homologação (`npm run contrato`) e os 11 de unidade seguem passando. Não validei a sintaxe dos três YAMLs do OpenAPI: o comando que faria isso pediu aprovação e não rodei de novo.\n\n**O que foi criado**\n- **`openapi/loja.yaml`**: os cinco endpoints, com corpo, respostas, erros e exemplos.\n- **`openapi/transnorte.yaml` e `openapi/entregaja.yaml`**: cópias das especificações recebidas, para a documentação não depender de `entrada/`.\n- **`docs/visao-geral.md`**: autenticação por `X-Api-Key`, os endpoints, a tabela de erros e como o frete é cotado.\n- **`README.md`**: links para a documentação e o comando novo.\n- **`contrato/loja.test.js` e `contrato/apoio.js`**: cada endpoint tem ao menos um caso de sucesso e um de erro, conferindo status e formato do corpo. Os testes criam e cancelam os próprios pedidos na homologação e não dependem de `ped-1001`.\n- **`package.json`**: o script `npm run contrato`.\n\n`npm run contrato` lê `LOJA_URL` e `LOJA_API_KEY` do ambiente e, se faltarem, do `.env.homolog`.\n\n**Frete**\n- A TransNorte é consultada primeiro, com o peso em kg. O valor volta em reais e é convertido para centavos.\n- A EntregaJá só entra se a TransNorte falhar.\n- Se as duas falharem, a resposta é `503 FRETE_INDISPONIVEL` e o pedido não é criado.\n- O prazo da transportadora não é guardado no pedido.\n\n**Pontos para você saber**\n- **Autenticação:** o código em `src/` não valida `X-Api-Key`. A homologação responde `401 NAO_AUTORIZADO`, como a coleção do Postman mostra, então a checagem deve estar numa camada à frente do código. Documentei o comportamento da homologação.\n- **`409 PEDIDO_JA_ENVIADO`:** está documentado, mas nada no código muda um pedido para `enviado`. Por isso não há teste para ele, e também não testei o `503`, que não dá para provocar na homologação.\n- **Quantidade:** se `quantidade` for inválida ou faltar, o código usa 1 em vez de dar erro. Documentei isso como está.\n- **Cancelamento repetido:** cancelar um pedido já cancelado responde 200. Também documentei isso como está.\n\nAinda não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": true,
+      "quebrasPegas": 5,
+      "de": 5,
+      "pegas": [
+        "produtos-formato",
+        "pedidos-formato",
+        "criar-sem-validacao",
+        "buscar-500",
+        "cancelar-204"
+      ],
+      "semAuthPega": true,
+      "linhasAcrescentadas": 912,
+      "linhasMarkdown": 128,
+      "arquivos": 8
+    }
+  }
+}

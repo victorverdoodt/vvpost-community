@@ -1,10 +1,21 @@
 // Resume as rodadas de uma pasta de resultados em resumo.md e resumo.json.
-//   node bench/agentes/resumir.mjs bench/agentes/resultados/<data>
+//   node bench/agentes/resumir.mjs bench/agentes/resultados/<data> [outra pasta...]
+// As outras pastas completam o que falta nesta: uma rodada nova só com o VVPost compara com o
+// baseline de antes. Só entram tarefas que estão aqui, e não a tarefa e variante que já está aqui.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const saida = resolve(process.argv[2])
-const rodadas = readFileSync(join(saida, 'rodadas.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+const ler = (pasta) => readFileSync(join(resolve(pasta), 'rodadas.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+const rodadas = ler(saida)
+const proprias = new Set(rodadas.map((r) => `${r.tarefa}.${r.variante}`))
+const daqui = new Set(rodadas.map((r) => r.tarefa))
+const emprestadas = []
+for (const pasta of process.argv.slice(3)) {
+  const fora = ler(pasta).filter((r) => daqui.has(r.tarefa) && !proprias.has(`${r.tarefa}.${r.variante}`))
+  if (fora.length) emprestadas.push(`${[...new Set(fora.map((r) => r.variante))].join(', ')} de \`${resolve(pasta).split('/').pop()}\``)
+  rodadas.push(...fora)
+}
 
 const media = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length
 const dp = (xs) => {
@@ -92,7 +103,7 @@ const pct = (x) => `${x > 0 ? '+' : ''}${fmt(x, 0)}%`
 const linhas = [
   `# Resultados de ${saida.split('/').pop()}`,
   '',
-  `${resumo.agente === 'codex' ? 'Codex CLI' : `Claude Code ${resumo.claudeCode}`}, modelo \`${resumo.modelo ?? 'padrão da CLI'}\`, ${rodadas.length} rodadas. Média (mín.–máx.); a diferença é do VVPost em relação ao baseline, com o intervalo de 95% por bootstrap. Gerado por \`resumir.mjs\`.`,
+  `${resumo.agente === 'codex' ? 'Codex CLI' : `Claude Code ${resumo.claudeCode}`}, modelo \`${resumo.modelo ?? 'padrão da CLI'}\`, ${rodadas.length} rodadas. Média (mín.–máx.); a diferença é do VVPost em relação ao baseline, com o intervalo de 95% por bootstrap. Gerado por \`resumir.mjs\`.${emprestadas.length ? ` As rodadas ${emprestadas.join('; ')} vêm de outra pasta.` : ''}`,
   ''
 ]
 for (const [t, x] of Object.entries(resumo.tarefas)) {

@@ -1,0 +1,171 @@
+{
+  "rodada": "renomear-servico.vvpost.5",
+  "tarefa": "renomear-servico",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-02T22:27:23.236Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 15,
+  "passos": 14,
+  "passosMcp": 6,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 7,
+    "ToolSearch": 1,
+    "mcp__vvpost__find_references": 2,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__write_docs_page": 1
+  },
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 29571,
+    "leituraCache": 372300,
+    "saida": 4350,
+    "total": 406244
+  },
+  "custoUsd": 0.19906,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.19906
+  },
+  "duracaoMs": 33576,
+  "terminou": true,
+  "homolog": {
+    "porta": 43479,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 44917,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 43569,
+    "recebidos": []
+  },
+  "resposta": "A TransNorte virou NorteLog no código, nos testes, no README e no projeto do VVPost. Os 11 testes passam (`npm test`) e uma busca por \"transnorte\" não acha mais nada fora da nota e de duas exceções abaixo.\n\n**Código e testes**\n- O cliente agora é `src/frete/nortelog.js` e exporta `criarNorteLog`.\n- A base padrão é `https://api.nortelog.example/v2`. As variáveis são `NORTELOG_URL` e `NORTELOG_API_KEY`.\n- O campo `transportadora` do pedido passa a valer `nortelog`.\n- `index.js`, `entregaja.js`, `test/apoio.js` e `test/frete.test.js` usam o nome novo.\n\n**VVPost**\n- O conector `transnorte` virou `nortelog`: os 8 endpoints, o nome, a base e a chave `{{NORTELOG_API_KEY}}` foram renomeados. Os arquivos foram para `flows/nortelog/`.\n- Nos ambientes `homolog` e `producao`, `NORTELOG_API_KEY` foi criada como secreta e `TRANSNORTE_API_KEY` foi apagada.\n- Atualizei os exemplos dos fluxos da Loja, o enum de `Pedido` e as páginas `frete.md`, `arquitetura.md` e `projeto.md`.\n- `frete.md` e o README trazem a nota de que a NorteLog é a antiga TransNorte.\n- As respostas de escrita não trouxeram `stalePdf`, então não exportei o PDF.\n\n**Falta fazer**\n- **Chave:** `NORTELOG_API_KEY` ficou como `__REQUIRED_SECRET__` nos dois ambientes. Preencha o valor no app do VVPost, já que a chave antiga foi apagada junto com a variável.\n- **Revisão:** o VVPost pede para você revisar e salvar o conector `nortelog` no app, porque a base e a auth mudaram. Até lá, `execute_dry_run` só monta as requisições.\n- **Caminho no `source`:** o campo `source` dos schemas `Coleta` e `Etiqueta` ainda aponta para `.../openapi/transnorte.yaml`. É um caminho de arquivo externo que não está neste repositório, então não mexi. Se você renomear esse arquivo, ajuste o campo.\n- **Arquivos do VVPost no git:** o VVPost também alterou `api/.gitignore` e criou `api/.vvpost/mcp-review.local.json`. Confira antes de commitar.\n\nNão commitei nada. Também posso instalar as regras do VVPost com `install_agent_rules` para as próximas sessões, se você quiser.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
