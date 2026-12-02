@@ -28,8 +28,6 @@ export const PANEL_GROUPS: { id: PanelGroup; label: string }[] = [
 export interface PanelDefinition {
   id: string
   label: string
-  /** Rótulo curto da aba do workspace. */
-  short: string
   /** Uma linha sobre o módulo (dica da sidebar e paleta de comandos). */
   description: string
   icon: LucideIcon
@@ -50,7 +48,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'quick-request',
     label: 'Quick Request',
-    short: 'Quick',
     description: t('Cliente HTTP com herança de conectores'),
     icon: Zap,
     group: 'work',
@@ -61,7 +58,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'catalog',
     label: t('Catálogo'),
-    short: t('Conectores'),
     description: t('Conectores com herança e documentação viva'),
     icon: Network,
     group: 'work',
@@ -72,7 +68,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'flows',
     label: 'Flow Studio',
-    short: 'Flow',
     description: t('Orquestração visual de fluxos'),
     icon: Workflow,
     group: 'work',
@@ -83,7 +78,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'scenarios',
     label: t('Cenários de teste'),
-    short: 'Tests',
     description: t('Cenários automatizados por ambiente'),
     icon: FlaskConical,
     group: 'work',
@@ -94,7 +88,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'history',
     label: t('Histórico'),
-    short: t('Histórico'),
     description: t('Requisições e execuções gravadas, para reabrir e reproduzir'),
     icon: History,
     group: 'work',
@@ -105,7 +98,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'git',
     label: t('Git Workspace'),
-    short: 'Git',
     description: t('Controle de versão com segredos redigidos'),
     icon: GitBranch,
     group: 'project',
@@ -116,7 +108,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'secrets',
     label: t('Secrets'),
-    short: 'Secrets',
     description: t('Ambientes, variáveis e segredos, sem expor valores'),
     icon: KeyRound,
     group: 'project',
@@ -127,7 +118,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'docs',
     label: t('Documentação'),
-    short: 'Docs',
     description: t('Documentação viva do projeto, de cada conector e endpoint, em .md e PDF'),
     icon: BookOpen,
     group: 'project',
@@ -137,7 +127,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'import-export',
     label: t('Importar e exportar'),
-    short: t('Importar'),
     description: t('Pacotes do VVPost e coleções do Postman'),
     icon: FileDown,
     group: 'project',
@@ -148,7 +137,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'mcp',
     label: t('MCP & IA'),
-    short: 'MCP',
     description: t('Servidor MCP para Claude Code, Cursor e Copilot, e as alterações da IA para revisar'),
     icon: Bot,
     group: 'integrations',
@@ -158,7 +146,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'extensions',
     label: t('Extensions Hub'),
-    short: 'Plugins',
     description: t('Plugins e extensões'),
     icon: Puzzle,
     group: 'integrations',
@@ -169,7 +156,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'webhooks',
     label: 'Webhooks',
-    short: 'Webhooks',
     description: t('Servidor local que recebe, inspeciona e dispara fluxos e cenários'),
     icon: Webhook,
     group: 'integrations',
@@ -180,7 +166,6 @@ export const panels: PanelDefinition[] = [
   {
     id: 'settings',
     label: t('Configurações'),
-    short: t('Config.'),
     description: t('Conta, serviços locais, interface e estudo de usabilidade'),
     icon: Settings,
     group: 'integrations',
