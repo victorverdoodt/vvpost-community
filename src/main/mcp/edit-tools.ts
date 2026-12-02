@@ -10,6 +10,7 @@ import type { Connector } from '@vvpost/schemas'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { buildRegistry } from '@vvpost/core/connectors/registry'
 import type { DocScope, ImportConflictMode, ImportPlanInput } from '@shared/ipc'
+import type { PdfPagesRequest, PdfPagesResult } from '@shared/pdf-pages'
 import { exportAs, ExportError, type ExportSelection } from '../bundle/export'
 import { isForeignImport, loadProject, prepareSources, type PreparedImport } from '../importers'
 import { isBundle } from '../importers/bundle'
@@ -22,6 +23,7 @@ import { applyProjectOps, OP_NAMES, readReviewMarks, type ProjectApplyResult, ty
 import { docsFileOf } from '../project/apply'
 import { opsInWorkspaceFormat } from '../project/save-connector'
 import { lintAfterWrite } from './lint-tools'
+import { pdfViewRequest, withPdfView } from './pdf-view'
 import { sliceText } from './budget'
 import { load, ToolError, type McpTool, type ToolContext } from './tools'
 import { expectSchema, fileVersions, safeRel, versionConflicts, versionOf, type Expected } from './versions'
@@ -1210,10 +1212,10 @@ const exportDocs: McpTool = {
   name: 'export_docs',
   title: 'Exportar a documentação em PDF, Markdown ou site HTML',
   description:
-    'Grava a documentação do projeto num arquivo, como o "Exportar PDF" do app: o documento do projeto montado (com a capa, o logo, as cores, o cabeçalho e o rodapé do modelo vvpost.docs.json e os diagramas Mermaid desenhados), ou a referência gerada (generated: true). ' +
-    'Devolve só o caminho, o tamanho e as páginas, sem o conteúdo. Para o mesmo padrão em vários projetos, use o mesmo modelo (save_docs_template / template) em cada um. ' +
-    'format: "site" grava o site HTML estático (como o vvpost docs export: o destino html do vvpost.publish.json, ou dist/site com a estrutura de partida), com a página Mudanças; label nomeia a versão. ' +
-    'Nenhum valor de segredo entra; o arquivo fica dentro do projeto (padrão docs/export/<projeto>.pdf).',
+    'Grava a documentação num arquivo, como o "Exportar PDF" do app: o documento do projeto (capa, logo, cores, cabeçalho e rodapé do vvpost.docs.json, diagramas desenhados) ou a referência gerada (generated: true). ' +
+    'Para conferir o PDF use pages, nunca o navegador: cada página volta como imagem no tamanho real, texto ou HTML com a posição das linhas. ' +
+    'format "site": o site HTML estático (destino html do vvpost.publish.json ou dist/site) com a página Mudanças; label nomeia a versão. ' +
+    'Sem segredos; padrão docs/export/<projeto>.pdf.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -1223,14 +1225,18 @@ const exportDocs: McpTool = {
       generated: { type: 'boolean', description: 'A referência gerada em vez do documento do projeto (pdf e md).' },
       target: { type: 'string', description: 'site: o id do destino no vvpost.publish.json, quando há mais de um.' },
       label: { type: 'string', maxLength: 80, description: 'site: nome desta versão na página Mudanças (ex.: v2.3.0).' },
-      force: { type: 'boolean', description: 'site: sobrescreve páginas editadas à mão na pasta desde a última exportação; só se a pessoa pediu.' }
+      force: { type: 'boolean', description: 'site: sobrescreve páginas editadas à mão na pasta desde a última exportação; só se a pessoa pediu.' },
+      pages: { type: 'string', description: 'pdf: "1-3,7", "5-" ou título de seção.' },
+      as: { type: 'array', items: { enum: ['png', 'text', 'html'] }, description: 'Com pages (padrão png).' },
+      dpi: { type: 'integer', minimum: 36, maximum: 200, description: 'png (padrão 96).' }
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
     writesBlocked(ctx)
+    const view = pdfViewRequest(args)
     if (args['format'] === 'site') return exportSite(args, ctx)
-    const native = await exportFile(args, ctx)
+    const native = await exportFile(args, ctx, undefined, view)
     // Com traduções (pagina.<idioma>.md), um arquivo por idioma: docs.pdf, docs.en.pdf...
     const docs = await import('@vvpost/core/docs')
     const project = await docs.loadDocsProject(ctx.workspaceDir)
@@ -1244,8 +1250,8 @@ const exportDocs: McpTool = {
   }
 }
 
-/** Um arquivo do export_docs (pdf ou md), no idioma nativo ou numa tradução. */
-async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?: string) {
+/** Um arquivo do export_docs (pdf ou md), no idioma nativo ou numa tradução; com view, as páginas pedidas do PDF. */
+async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?: string, view?: PdfPagesRequest) {
     const format = args['format'] === 'md' ? 'md' : 'pdf'
     const name = basename(ctx.workspaceDir)
     const given = typeof args['out'] === 'string' && args['out'] ? args['out'] : `docs/export/${name}.${format}`
@@ -1289,6 +1295,7 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
     const path = join(ctx.workspaceDir, rel)
     await mkdir(dirname(path), { recursive: true })
     let logo = false
+    let pagesView: PdfPagesResult | undefined
     if (format === 'md') await writeFile(path, markdown)
     else {
       const { printDate, printLayout } = await import('@vvpost/core/docs/theme')
@@ -1306,7 +1313,7 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
       )
       const { printInSubprocess } = await import('../docs/print-spawn')
       try {
-        await printInSubprocess({ title, markdown: printMarkdown, layout, out: path })
+        pagesView = await printInSubprocess({ title, markdown: printMarkdown, layout, out: path }, view)
       } catch (err) {
         throw new ToolError(`o PDF não foi gerado: ${(err as Error).message}`, {
           code: 'PRINT_FAILED',
@@ -1316,7 +1323,7 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
     }
     const bytes = await readFile(path)
     const errors = (diagnostics as { severity?: string }[]).filter((d) => d.severity === 'error').length
-    return {
+    const result = {
       ok: true,
       file: rel.split(sep).join('/'),
       format,
@@ -1328,6 +1335,7 @@ async function exportFile(args: Record<string, unknown>, ctx: ToolContext, lang?
       ...(untranslated.length && { untranslated }),
       ...(errors && { diagnostics: errors, hint: 'há diretivas com erro no documento: get_docs_project mostra onde' })
     }
+    return view ? withPdfView(result, pagesView) : result
 }
 
 /**

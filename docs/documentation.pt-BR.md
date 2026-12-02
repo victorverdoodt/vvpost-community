@@ -328,7 +328,8 @@ O servidor MCP orienta a IA a documentar no VVPost em vez de criar `.md` soltos:
 `vvpost://docs/modelos` os modelos, e os prompts `documentar_projeto`, `documentar_conector` e
 `aplicar_template` trazem o passo a passo. As ferramentas são `get_docs_project`,
 `save_docs_project`, `write_docs_page`, `save_docs_template`, `generate_docs` e `export_docs`, que
-grava o PDF no padrão do modelo ([mcp.md](mcp.pt-BR.md#documentação-do-projeto)).
+grava o PDF no padrão do modelo e, com `pages`, devolve as páginas que a IA quer conferir como imagem no
+tamanho real da página, texto ou HTML, em vez de um print do navegador ([mcp.md](mcp.pt-BR.md#documentação-do-projeto)).
 
 Cada escrita pela IA devolve o documento montado, com os diagnósticos, as diretivas que a mudança
 quebrou (um `{{> endpoint ...}}` de um conector apagado, por exemplo) e os PDFs exportados que

@@ -99,6 +99,16 @@ export interface ToolErrorDetails {
   [key: string]: unknown
 }
 
+/**
+ * Imagens que vão no resultado ao lado do JSON, como conteúdo image do MCP (export_docs { pages }):
+ * a ferramenta põe a lista nesta chave do objeto que devolve. Símbolo: não entra no JSON nem no corte de tamanho.
+ */
+export const TOOL_IMAGES = Symbol('vvpost.toolImages')
+export interface ToolImage {
+  data: string
+  mimeType: string
+}
+
 /** Erro de uso da ferramenta: vai para a IA como resultado com isError, não como erro do protocolo. */
 export class ToolError extends Error {
   constructor(

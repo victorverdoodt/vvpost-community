@@ -333,7 +333,8 @@ The MCP server steers the AI to document in VVPost instead of creating loose `.m
 `vvpost://docs/modelos` the templates, and the `documentar_projeto`, `documentar_conector` and
 `aplicar_template` prompts walk through the steps. The tools are `get_docs_project`,
 `save_docs_project`, `write_docs_page`, `save_docs_template`, `generate_docs` and `export_docs`,
-which writes the PDF in the template's standard ([mcp.md](mcp.md#project-documentation)).
+which writes the PDF in the template's standard and, with `pages`, returns the pages the AI wants to check as
+images at the page's real size, text or HTML, instead of a browser screenshot ([mcp.md](mcp.md#project-documentation)).
 
 Every AI write returns the assembled document, with the diagnostics, the directives the change broke
 (a `{{> endpoint ...}}` for a deleted connector, for example) and the exported PDFs that went stale.

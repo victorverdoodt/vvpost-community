@@ -545,7 +545,8 @@ Cada ferramenta segue o mesmo contrato, para que o agente leia e aja sem adivinh
   inclusive o Compartilhado (`"/"`), e o seletor de projeto do app troca junto.
   [Ferramentas](docs/mcp.pt-BR.md#ferramentas)
 - **`export_docs`.** As exportações saem pelo próprio agente: o PDF com a capa, o logo, as cores e
-  os diagramas do modelo, o site estático ou o Markdown. [Documento do projeto](docs/documentation.pt-BR.md#pela-ia-mcp)
+  os diagramas do modelo, o site estático ou o Markdown. Para conferir o PDF, `pages` devolve as páginas
+  pedidas como imagem no tamanho real da página, texto ou HTML, sem abrir o navegador. [Documento do projeto](docs/documentation.pt-BR.md#pela-ia-mcp)
 
 Num [benchmark público](docs/benchmark-agentes.pt-BR.md), o mesmo agente fez cinco tarefas de manutenção
 num projeto pequeno, com e sem o VVPost, seis rodadas de cada. A qualidade foi a mesma (30 de 30

@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { BrowserWindow } from 'electron'
 import type { PrintLayout } from '@vvpost/core/docs/theme'
+import type { PdfPagesRequest } from '@shared/pdf-pages'
 import { htmlToPdf, MAX_PDF_HTML_BYTES, printDocument } from './pdf'
 import { t } from '../i18n'
 
@@ -14,6 +15,8 @@ export interface PrintJob {
   markdown: string
   layout: PrintLayout
   out: string
+  /** export_docs { pages }: depois do PDF, as páginas pedidas (imagem, texto, HTML) num JSON em view.out. */
+  view?: { request: PdfPagesRequest; out: string }
 }
 
 /** Diagramas Mermaid → SVG ou PNG para quem roda fora do Electron (vvpost docs export). Grava um JSON em out. */
@@ -52,6 +55,30 @@ export async function runPrintJob(jobFile: string): Promise<void> {
   if (Buffer.byteLength(html) > MAX_PDF_HTML_BYTES) throw new Error(t('documento grande demais para o PDF'))
   const pdf = await htmlToPdf(printDocument(job.title, html, job.layout), job.layout)
   await writeFile(job.out, pdf)
+  if (job.view) await writeFile(job.view.out, JSON.stringify(await renderPages(pdf, job.view.request)))
+}
+
+/** O PDF grande demais para ir à página de impressão inteiro (base64 no executeJavaScript). */
+const MAX_VIEW_PDF_BYTES = 64 * 1024 * 1024
+
+/** As páginas do PDF pelo pdf.js da página de impressão, numa janela que não aparece. */
+async function renderPages(pdf: Buffer, request: PdfPagesRequest): Promise<unknown> {
+  // Vai para a IA na resposta do MCP (export_docs), como o resto dela: sem tradução.
+  if (pdf.length > MAX_VIEW_PDF_BYTES) return { numPages: 0, pages: [], error: 'PDF grande demais para conferir as páginas' } // i18n-ignore
+  const win = new BrowserWindow({
+    show: false,
+    width: 1024,
+    height: 1400,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false }
+  })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  try {
+    await loadPrintPage(win)
+    return await win.webContents.executeJavaScript(`window.vvpostPdfPages(${JSON.stringify(pdf.toString('base64'))}, ${JSON.stringify(request)})`)
+  } finally {
+    win.destroy()
+  }
 }
 
 /** A página print.html desenha os diagramas; o PNG sai da janela sem JavaScript do svgToPng. */

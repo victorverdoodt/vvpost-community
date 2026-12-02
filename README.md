@@ -547,7 +547,8 @@ Every tool follows the same contract, so the agent can read and act without gues
   project, the Shared area included (`"/"`), and the app's project switcher follows.
   [Tools](docs/mcp.md#tools)
 - **`export_docs`.** The agent produces the exports itself: the PDF with the template's cover, logo,
-  colors and diagrams, the static site or the Markdown. [Project document](docs/documentation.md#from-ai-mcp)
+  colors and diagrams, the static site or the Markdown. To check the PDF, `pages` returns the pages it
+  asks for as images at the page's real size, text or HTML, without opening a browser. [Project document](docs/documentation.md#from-ai-mcp)
 
 In a [public benchmark](docs/benchmark-agentes.md), the same agent did five maintenance tasks on a
 small project, with and without VVPost, six runs each. Quality was the same (30 out of 30 correct

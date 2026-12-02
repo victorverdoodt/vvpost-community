@@ -70,7 +70,8 @@ ${TOOLS_FIRST}
    \`setSchemaField { fillExamples: true }\` e \`writePage { file, edits }\` nas páginas de \`docs/\` que descrevem o que mudou.
 4. Rota ou regra nova ganha cenário no fluxo do endpoint.
 5. Com \`documentErrors\` ou \`lint\` na resposta, corrija na mesma mudança (diretiva quebrada, C4 ou ADR velho).
-   Com \`stalePdf\`, rode \`export_docs\`; sem ele, não exporte.
+   Com \`stalePdf\`, rode \`export_docs\`; sem ele, não exporte. Para conferir o PDF, \`export_docs { pages: "1-3" }\`
+   (ou o título da seção) devolve as páginas como imagem no tamanho real; \`as: ["text"]\` só o texto. Nunca abra no navegador.
    Com \`staleTranslations\`, atualize cada tradução: \`write_docs_page { file: <página nativa>, lang, edits }\`.
 6. Com a pessoa editando no app, mande \`expect {caminho: versão}\`; com \`CONFLICT\` nada foi gravado: releia e repita.
 
