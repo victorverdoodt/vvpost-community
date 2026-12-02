@@ -1,6 +1,7 @@
 // Documentação rica por nível da hierarquia (projeto, conector, endpoint, request). Chunk
 // carregado sob demanda pelo app, pelo CLI e pelo MCP: nada daqui pesa no cold start.
 export { DocsError, ENDPOINT_ORIGIN, generateDocumentation, type GenerateDocsOptions, type GeneratedDocs } from './build'
+export { DOC_HIDE_PARTS, HIDE_KINDS, splitDirectiveOptions, type DirectiveOptions } from './directive-options'
 export { renderDocFragment, renderDocMarkdown, slugBase, type DocFragment } from './markdown'
 export {
   composeDocumentation,

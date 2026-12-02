@@ -289,7 +289,14 @@ const messages: Catalog = {
   'o cenário {connectorId}/{endpointId}/{scenarioId}': 'scenario {connectorId}/{endpointId}/{scenarioId}',
   'Idioma da documentação: as páginas sem tradução entram no idioma original': 'Documentation language: pages without a translation come in the original language',
   'Idioma da documentação': 'Documentation language',
-  '{n} página sem tradução': { one: '{n} page not translated', other: '{n} pages not translated' }
+  '{n} página sem tradução': { one: '{n} page not translated', other: '{n} pages not translated' },
+  'Esconde partes do trecho (descrição, diagramas...)': 'Hides parts of the excerpt (description, diagrams...)',
+  'Descrições do conector, do endpoint, dos cenários, dos fluxos e das variáveis': 'Descriptions of the connector, endpoint, scenarios, flows and variables',
+  'Documentação escrita no Markdown do conector': 'Documentation written in the connector\'s Markdown',
+  'Diagramas gerados (herança, auth, sequência, mapa, C4, fluxos)': 'Generated diagrams (inheritance, auth, sequence, map, C4, flows)',
+  'Endpoints dentro do conector': 'Endpoints inside the connector',
+  'Requests (cenários de teste) do endpoint': 'The endpoint\'s requests (test scenarios)',
+  'Fluxos que usam o endpoint': 'Flows that use the endpoint'
 }
 
 export default messages

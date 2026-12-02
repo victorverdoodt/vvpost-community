@@ -390,7 +390,8 @@ async function copyWorkspace(from: string, to: string): Promise<void> {
   await walk('')
 }
 
-const MENTION = /\{\{>\s*(?:endpoint|request)\s+([^\s}]+)\s*\}\}/g
+// O hide= depois do id (partes escondidas) não muda o que a página cita.
+const MENTION = /\{\{>\s*(?:endpoint|request)\s+([^\s}]+)(?:\s+hide=[^}]*)?\s*\}\}/g
 const MAX_DOC_FILES = 2000
 
 /**

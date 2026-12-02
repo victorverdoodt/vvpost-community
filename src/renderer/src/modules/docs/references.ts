@@ -1,3 +1,4 @@
+import { splitDirectiveOptions } from '@vvpost/core/docs/directive-options'
 import { headingLine } from './markdown-format'
 import { t } from '../../i18n'
 
@@ -63,7 +64,9 @@ export function directiveAtColumn(line: string, column: number): DirectiveSpan |
  * do include (na seção), o conector (ou o Markdown do fluxo-base que o define), o endpoint, o
  * cenário e o .mmd do diagrama. null: a diretiva é gerada do projeto inteiro e não tem um arquivo.
  */
-export function directiveTarget(d: Pick<DirectiveSpan, 'kind' | 'arg'>, ctx: TargetContext): DocTarget | null {
+export function directiveTarget(span: Pick<DirectiveSpan, 'kind' | 'arg'>, ctx: TargetContext): DocTarget | null {
+  // O hide= (partes escondidas) não muda o arquivo de onde o trecho vem; o cell não tem opções.
+  const d = span.kind === 'cell' ? span : { kind: span.kind, arg: splitDirectiveOptions(span.arg).arg }
   const parts = d.arg.split('/')
   switch (d.kind) {
     case 'include': {

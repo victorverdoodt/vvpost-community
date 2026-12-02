@@ -52,6 +52,32 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 Os títulos do trecho entram um nível abaixo do título em que a diretiva está. Uma diretiva com
 erro aparece no documento como aviso com arquivo e linha, e o editor lista os diagnósticos.
 
+### Esconder partes de um trecho
+
+Os trechos do catálogo (`summary`, `map`, `c4`, `environments`, `variables`, `flows`, `reference`,
+`issues`, `connector`, `endpoint` e `request`) aceitam `hide=` no fim para deixar partes de fora,
+várias separadas por vírgula. Serve para quando o trecho traz algo que não cabe neste documento, como
+a descrição de um fluxo escrita para o time de negócio num guia técnico:
+
+```markdown
+{{> flows hide=description}}
+{{> endpoint billing/cobrar hide=description,scenarios}}
+```
+
+| Parte | O que esconde |
+| --- | --- |
+| `description` | Descrições do conector, do endpoint, dos cenários, dos fluxos e das variáveis. |
+| `docs` | A documentação escrita no Markdown do conector (visão geral e seções `{#endpointId}`). |
+| `diagrams` | Diagramas gerados (herança, auth, sequência, mapa, C4, fluxos). |
+| `endpoints` | Os endpoints dentro de um conector (a tabela e as seções deles). |
+| `scenarios` | As requests (cenários de teste) do endpoint. |
+| `flows` | Os fluxos que usam o endpoint. |
+
+Vale na prévia e em todas as exportações (PDF, `.md`, site), que saem do mesmo documento montado.
+Sem `hide=`, o trecho sai inteiro, como antes. Parte desconhecida, ou `hide=` numa diretiva que não
+é trecho do catálogo (`include`, `diagram`...), vira erro na linha. O autocomplete do editor oferece
+`hide=` depois do argumento e as partes depois do `=`.
+
 ### Referência a uma célula
 
 Para citar, numa tabela de cenários, o texto de uma mensagem que mora noutra tabela (a de erros,

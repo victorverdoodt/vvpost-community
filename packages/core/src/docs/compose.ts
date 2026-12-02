@@ -10,6 +10,7 @@ import { DocsError, generateDocumentation, type GenerateDocsOptions } from './bu
 import { renderDocFragment, slugBase, type DocFragment } from './markdown'
 import { CELL_USAGE, codeSpans, INLINE_CELL, inlineCellText, lookupCell, parseCellRef } from './cell'
 import { DIAGRAM_ORIGIN } from './diagram-origin'
+import { DOC_HIDE_PARTS, HIDE_KINDS, splitDirectiveOptions } from './directive-options'
 import { docText, type DocText } from './output-text'
 import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
 import { isStaleTranslation } from './translation-mark'
@@ -535,9 +536,18 @@ export async function composeDocumentation(
         continue
       }
       const kind = d[1]!.toLowerCase()
-      const arg = (d[2] ?? '').trim()
+      const extra = splitDirectiveOptions((d[2] ?? '').trim())
+      const arg = extra.arg
       const target = Math.min(6, Math.max(2, context + 1))
       try {
+        if (extra.given) {
+          if (!HIDE_KINDS.has(kind)) throw new DocsError(`${kind} não aceita hide=: só ${[...HIDE_KINDS].join(', ')}`)
+          if (extra.unknown.length || !extra.hide.length) {
+            throw new DocsError(
+              `${extra.unknown.length ? `hide= não conhece ${extra.unknown.map((u) => `"${u}"`).join(', ')}` : 'hide= sem partes'}; use ${DOC_HIDE_PARTS.map((p) => p.part).join(', ')}, separadas por vírgula`
+            )
+          }
+        }
         if (kind === 'include') {
           const piece = await include(arg, file, stack)
           out.push(...(await expand(shiftHeadings(piece.text, target), piece.file, [...stack, piece.key], target - 1, piece.offset)))
@@ -584,7 +594,7 @@ export async function composeDocumentation(
           continue
         }
         const fragment = parseFragment(kind, arg)
-        const md = renderDocFragment(doc, fragment)
+        const md = renderDocFragment(doc, fragment, extra.hide)
         if (md === null) throw new DocsError(missing(fragment))
         if (md) out.push('', shiftHeadings(md, target), '')
       } catch (err) {

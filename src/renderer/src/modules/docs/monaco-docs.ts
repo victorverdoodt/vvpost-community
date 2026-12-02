@@ -92,7 +92,7 @@ monaco.languages.registerHoverProvider('markdown', {
   }
 })
 monaco.languages.registerCompletionItemProvider('markdown', {
-  triggerCharacters: ['>', ' ', '/', '#'],
+  triggerCharacters: ['>', ' ', '/', '#', '=', ','],
   provideCompletionItems(model, position) {
     const context = contexts.get(model)?.()
     if (!context) return { suggestions: [] }
