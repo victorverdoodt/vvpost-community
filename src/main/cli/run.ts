@@ -6,6 +6,7 @@ import { resolveConnector } from '@vvpost/core/connectors/resolve'
 import { accessCheckScenario } from '@vvpost/core/scenarios/access'
 import type { LoadedWorkspace, WorkspaceIssue } from '@vvpost/core/connectors/workspace'
 import type { CoreSession } from '@vvpost/core/session'
+import type { FlowCatalog } from '@vvpost/core/types'
 import { plainFlows } from '@vvpost/core/flows/workspace'
 import { planFlowRows, rowsOfFlow, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { applyFilter, compileFilter, filterFlowRows, scenarioItem, type TestFilter, type TestItem } from '@vvpost/core/scenarios/filter'
@@ -118,17 +119,31 @@ const hasScenarios = (ws: LoadedWorkspace, id: string): boolean => {
   }
 }
 
-/**
- * `vvpost run`: escolhe os lotes de cenários e os fluxos, roda tudo pelo motor e
- * devolve os relatórios como o app os mostra. Sem filtros, roda os cenários de todo
- * conector que tem cenários e todo fluxo do workspace.
- */
-export async function runWorkspace(core: CoreSession, selection: RunSelection, signal?: AbortSignal): Promise<CliRunResult> {
-  const startedAt = Date.now()
-  const start = performance.now()
-  const ws = await core.load()
-  const catalog = await core.loadFlows()
+/** Um lote de cenários do plano: o conector e o recorte (sem recorte, todos os cenários dele). */
+export interface ScenarioJob {
+  connectorId: string
+  endpointIds?: string[]
+  scenarioKeys?: string[]
+  /** Quantos cenários o lote escolhe (com o gate de acesso); undefined: o conector não resolve. */
+  count?: number
+}
 
+/** O que o `vvpost run` vai rodar, sem rodar nada: o mesmo plano conta os testes de um perfil. */
+export interface TestPlan {
+  environments: string[]
+  scenarios: ScenarioJob[]
+  flowPlan: ReturnType<typeof planFlowRows>
+  /** Arquivo de cada fluxo do catálogo, pelo id. */
+  flowFiles: Map<string, string>
+  excluded: ExcludedTest[]
+  issues: WorkspaceIssue[]
+}
+
+/**
+ * Escolhe os lotes de cenários e os fluxos da seleção. Erro de uso (ambiente, conector ou fluxo que
+ * não existe, filtro que não escolhe nada) sai como UsageError, antes de qualquer requisição.
+ */
+export function planTests(ws: LoadedWorkspace, catalog: FlowCatalog, selection: RunSelection): TestPlan {
   const environments = selection.environments.includes('all') ? [...ws.environments.keys()] : selection.environments
   for (const id of environments) {
     if (!ws.environments.has(id)) {
@@ -164,26 +179,15 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
     throw new UsageError(t('nada para rodar: o workspace não tem cenários de teste nem fluxos'))
   }
 
-  const result: CliRunResult = {
-    workspace: ws.dir,
-    startedAt,
-    durationMs: 0,
-    environments,
-    scenarios: [],
-    flows: [],
-    issues: [...ws.issues, ...catalog.issues],
-    canceled: false
-  }
   const excluded: ExcludedTest[] = []
   const filter = compileFilter(selection.filter)
   const filtering = filter.chooses || filter.removes
   // Com filtro, quantos testes ele escolheu (rodando ou tirados): nenhum é erro de uso (tag com erro de digitação no CI).
   let matched = 0
-  const envIds = environments.length ? environments : ['']
   const filters = selection.scenarios
+  const jobs: ScenarioJob[] = []
 
   for (const connectorId of connectorIds) {
-    if (signal?.aborted) break
     let endpointIds: string[] | undefined
     let scenarioKeys: string[] | undefined
     if (filters.length) {
@@ -206,29 +210,15 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
         scenarioKeys = picked.chosen
       }
     }
-    const report = await core.runScenarios(
-      {
-        runId: `cli:${connectorId}`,
-        connectorId,
-        environmentIds: envIds,
-        ...(selection.data && { data: selection.data }),
-        ...(endpointIds && { endpointIds }),
-        ...(scenarioKeys && { scenarioKeys })
-      },
-      ws,
-      signal
-    )
-    // Um conector sem nenhum cenário depois do filtro não entra no relatório.
-    if (report.results.length || report.error !== undefined) result.scenarios.push(report)
+    const count = countScenarios(ws, connectorId, endpointIds, scenarioKeys)
+    jobs.push({ connectorId, ...(endpointIds && { endpointIds }), ...(scenarioKeys && { scenarioKeys }), ...(count !== undefined && { count }) })
   }
-  if (filters.length && connectorIds.length && result.scenarios.length === 0 && !matched && !signal?.aborted) {
+  if (filters.length && connectorIds.length && jobs.every((j) => j.count === 0) && !matched) {
     throw new UsageError(t('nenhum cenário corresponde a --scenario {filters}', { filters: filters.join(', ') }))
   }
 
-  // Cada fluxo (um por caso, num fluxo com casos) em cada ambiente é um trabalho; N rodam ao mesmo
-  // tempo, cada um depois dos fluxos do dependsOn dele (que entram mesmo fora do filtro), e o
-  // relatório sai na ordem de dependência. Fluxos com nó webhook rodam um de cada vez, no fim:
-  // dois esperando ao mesmo tempo pegariam o mesmo evento (docs/flows.md, Ordem entre fluxos).
+  // Cada fluxo (um por caso, num fluxo com casos) em cada ambiente é um trabalho; cada um roda depois
+  // dos fluxos do dependsOn dele (que entram mesmo fora do filtro).
   const flowCatalog = plainFlows(catalog, ws.flowSources).map((f) => f.flow)
   let rows = flows.flatMap(({ flow }) => rowsOfFlow(flow))
   if (filtering) {
@@ -236,13 +226,76 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
     matched += picked.chosen.length + picked.excluded.length
     excluded.push(...picked.excluded.map((e) => ({ kind: 'flow' as const, ...e })))
     rows = picked.chosen
-    if (filter.chooses && !matched && !signal?.aborted) {
+    if (filter.chooses && !matched) {
       throw new UsageError(t('nenhum teste corresponde ao filtro ({filter})', { filter: describeFilter(selection.filter!) }))
     }
   }
-  const plan = planFlowRows(rows, flowCatalog)
-  const fileOf = new Map(catalog.flows.map((f) => [f.flow.id, f.file]))
-  for (const { row, error } of plan.errors) {
+  return {
+    environments,
+    scenarios: jobs,
+    flowPlan: planFlowRows(rows, flowCatalog),
+    flowFiles: new Map(catalog.flows.map((f) => [f.flow.id, f.file])),
+    excluded,
+    issues: [...ws.issues, ...catalog.issues]
+  }
+}
+
+/** Quantos testes o plano roda em cada ambiente: cenários (sem as iterações da massa) e fluxos (um por caso). */
+export function planSize(plan: TestPlan): { scenarios: number; flows: number; excluded: number } {
+  return {
+    scenarios: plan.scenarios.reduce((n, j) => n + (j.count ?? 0), 0),
+    flows: plan.flowPlan.rows.length,
+    excluded: plan.excluded.length
+  }
+}
+
+/**
+ * `vvpost run`: escolhe os lotes de cenários e os fluxos, roda tudo pelo motor e
+ * devolve os relatórios como o app os mostra. Sem filtros, roda os cenários de todo
+ * conector que tem cenários e todo fluxo do workspace.
+ */
+export async function runWorkspace(core: CoreSession, selection: RunSelection, signal?: AbortSignal): Promise<CliRunResult> {
+  const startedAt = Date.now()
+  const start = performance.now()
+  const ws = await core.load()
+  const catalog = await core.loadFlows()
+  const plan = planTests(ws, catalog, selection)
+  const envIds = plan.environments.length ? plan.environments : ['']
+
+  const result: CliRunResult = {
+    workspace: ws.dir,
+    startedAt,
+    durationMs: 0,
+    environments: plan.environments,
+    scenarios: [],
+    flows: [],
+    issues: plan.issues,
+    canceled: false
+  }
+
+  for (const job of plan.scenarios) {
+    if (signal?.aborted) break
+    const report = await core.runScenarios(
+      {
+        runId: `cli:${job.connectorId}`,
+        connectorId: job.connectorId,
+        environmentIds: envIds,
+        ...(selection.data && { data: selection.data }),
+        ...(job.endpointIds && { endpointIds: job.endpointIds }),
+        ...(job.scenarioKeys && { scenarioKeys: job.scenarioKeys })
+      },
+      ws,
+      signal
+    )
+    // Um conector sem nenhum cenário depois do filtro não entra no relatório.
+    if (report.results.length || report.error !== undefined) result.scenarios.push(report)
+  }
+
+  // N fluxos rodam ao mesmo tempo e o relatório sai na ordem de dependência. Fluxos com nó webhook
+  // rodam um de cada vez, no fim: dois esperando ao mesmo tempo pegariam o mesmo evento
+  // (docs/flows.md, Ordem entre fluxos).
+  const fileOf = plan.flowFiles
+  for (const { row, error } of plan.flowPlan.errors) {
     for (const environmentId of envIds) {
       result.flows.push({
         file: fileOf.get(row.flow.id) ?? '',
@@ -252,7 +305,7 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
     }
   }
   const runs = await runFlowPlan({
-    plan,
+    plan: plan.flowPlan,
     environmentIds: envIds,
     concurrency: selection.concurrency ?? FLOW_CONCURRENCY,
     stopped: () => !!signal?.aborted,
@@ -265,10 +318,28 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
   })
   for (const { job, report } of runs) result.flows.push({ file: fileOf.get(job.row.flow.id) ?? '', environmentId: job.environmentId, report })
 
-  if (excluded.length) result.excluded = excluded
+  if (plan.excluded.length) result.excluded = plan.excluded
   result.canceled = !!signal?.aborted
   result.durationMs = Math.round(performance.now() - start)
   return result
+}
+
+/** Quantos cenários (com o gate de acesso) um lote escolhe; undefined se o conector não resolve. */
+function countScenarios(ws: LoadedWorkspace, connectorId: string, endpointIds?: string[], scenarioKeys?: string[]): number | undefined {
+  let endpoints
+  try {
+    endpoints = resolveConnector(connectorId, ws.connectors).endpoints
+  } catch {
+    return undefined
+  }
+  const byEndpoint = endpointIds && new Set(endpointIds)
+  const byKey = scenarioKeys && new Set(scenarioKeys)
+  let n = 0
+  for (const e of endpoints) {
+    if (byEndpoint && !byEndpoint.has(e.id)) continue
+    for (const s of [...(e.scenarios ?? []), accessCheckScenario(e)]) if (s && (!byKey || byKey.has(`${e.id}/${s.id}`))) n++
+  }
+  return n
 }
 
 /**

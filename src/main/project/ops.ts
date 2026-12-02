@@ -1,5 +1,5 @@
 import type { BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
-import type { Connector, ConnectorConfig, ConnectorSource, Endpoint, Environment, EnvironmentVariable, Flow, FlowCase, FlowEdge, FlowNode, ResponseExample, Scenario } from '@vvpost/schemas'
+import type { Connector, ConnectorConfig, ConnectorSource, Endpoint, Environment, EnvironmentVariable, ExecutionProfile, Flow, FlowCase, FlowEdge, FlowNode, ResponseExample, Scenario } from '@vvpost/schemas'
 
 /**
  * Uma alteração no projeto (o workspace VVPost). O app, o importador e a IA pelo
@@ -144,6 +144,8 @@ export type ProjectOp =
   /** Documentação Markdown do conector (<arquivo>.connector.vvpost.md); "" apaga o arquivo. */
   | { op: 'writeDoc'; connectorId: string; markdown: string }
   /** Valor real de um segredo, para o cofre local. Só o app e o importador; a IA nunca. */
+  | { op: 'upsertProfile'; profile: ExecutionProfile }
+  | { op: 'deleteProfile'; id: string }
   | { op: 'storeSecret'; environmentId: string; variable: string; value: string; overwrite?: boolean }
 
 export type ProjectOpName = ProjectOp['op']
@@ -182,6 +184,8 @@ export const OP_NAMES: readonly ProjectOpName[] = [
   'setFlowEdges',
   'migrateConnector',
   'writeDoc',
+  'upsertProfile',
+  'deleteProfile',
   'storeSecret'
 ]
 

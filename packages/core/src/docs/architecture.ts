@@ -85,6 +85,8 @@ export type DriftCode =
   | 'hint-doc-missing'
   | 'doc-translation-stale'
   | 'doc-translation-orphan'
+  | 'profile-stale-reference'
+  | 'profile-selects-nothing'
 
 /** Correção de um item de drift, em linhas do arquivo de antes (a partir de 1). */
 export interface DriftFix {

@@ -191,6 +191,60 @@ To never run a test, even as a dependency, use `--exclude-tag` or `--skip`; a `!
 `--filter` only stops picking it. A filter that picks no test is a usage error (exit code 2), so a
 mistyped tag in CI doesn't pass silently.
 
+## Execution profiles
+
+A profile gives a name to a way of running the tests: the environments, the selection (connectors,
+scenarios, flows, tags and the `--filter` expression), the concurrency and the test data. Profiles live
+in `.vvpost/profiles.json`, versioned with the project, so the team, the CI and the agents run "smoke
+in staging" the same way:
+
+```json
+{
+  "$schema": "https://vvpost.dev/schemas/v1/profiles.json",
+  "profiles": [
+    {
+      "id": "smoke-hml",
+      "name": "Smoke in staging",
+      "environments": ["hml"],
+      "select": { "tags": ["smoke"], "excludeTags": ["slow"] },
+      "concurrency": 4
+    },
+    {
+      "id": "regressao",
+      "name": "Full regression",
+      "environments": ["all"],
+      "data": "massa/clientes.csv",
+      "vars": { "API_VERSION": "v2" }
+    }
+  ]
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `environments` | Like `--env`; `all` runs in every environment. |
+| `select` | `connectors`, `scenarios`, `flows`, `tags`, `excludeTags`, `skip` and `filter`, the same as the `vvpost run` options. Without it: every test. |
+| `concurrency`, `data`, `history` | Like `--concurrency`, `--data` (a path inside the project) and `--history`. |
+| `vars` | Like `--var`, only for variables that aren't secret: the file goes to Git, so a variable marked `isSecret` in any environment is refused. Secrets keep coming from the vault or `--secrets`. |
+| `reports` | `junit` and `json`, like `--junit` and `--json`, for `vvpost run`. |
+
+- **CLI:** `vvpost run --profile smoke-hml`. Options given on the command line add up with the
+  profile: filters (`--tag`, `--skip`...) sum, a `--filter` expression is ANDed with the profile's,
+  and `--env`, `--concurrency`, `--data`, `--junit` and `--json` replace the profile's. `vvpost list
+  --profiles` lists them with how many tests each one picks, and `vvpost validate` checks them.
+- **App:** on the Tests screen, the **Profile** selector next to the environments applies the
+  profile; changing anything afterwards marks it as **modified**, with **Save** (overwrites the
+  profile) and **Save as profile…** (a new one from what's on screen). The last profile chosen is
+  remembered on this machine.
+- **MCP:** `execute_dry_run` and `execute_flow` take `profile` (the scenarios or the flow run with
+  the profile's environments, filter, data and vars; `filter` given in the call is ANDed with it),
+  `get_api_catalog` lists the profiles in `profiles`, and `edit_project` writes them with the
+  `upsertProfile` and `deleteProfile` operations.
+
+A profile that cites an environment, connector or flow that no longer exists doesn't run (usage
+error, exit code 2); a tag that marks no test or a `skip` of a removed test is a warning. The lint
+rules `profile-stale-reference` and `profile-selects-nothing` show the same in the editor and in CI.
+
 ## Data-driven runs
 
 A data file makes the whole batch run once per row, in each selected environment. It accepts CSV

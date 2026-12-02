@@ -1,5 +1,5 @@
 import type { LocalePreference } from './locale'
-import type { Connector, Endpoint, Flow, FlowCase, FlowCondition, FlowEdge, FlowNode, FlowPlugin, FlowRequest, FlowWebhook, PluginField, ResponseExample, Scenario } from '@vvpost/schemas'
+import type { Connector, Endpoint, ExecutionProfile, Flow, FlowCase, FlowCondition, FlowEdge, FlowNode, FlowPlugin, FlowRequest, FlowWebhook, PluginField, ResponseExample, Scenario } from '@vvpost/schemas'
 import type {
   AssertionOperator,
   AssertionResult,
@@ -190,6 +190,9 @@ export const IpcChannel = {
   ScenariosRun: 'scenarios:run',
   ScenariosCancel: 'scenarios:cancel',
   FlowsList: 'flows:list',
+  ProfilesList: 'profiles:list',
+  ProfilesSave: 'profiles:save',
+  ProfilesData: 'profiles:data',
   FlowsSave: 'flows:save',
   FlowsRun: 'flows:run',
   FlowsCancel: 'flows:cancel',
@@ -1285,8 +1288,19 @@ export type ConflictResolution = { use: 'ours' | 'theirs' } | { content: string 
 /** Arquivo de dados lido para a execução orientada a dados (ScenarioRunInput.data). */
 export interface DataFile {
   name: string
+  /** Caminho relativo à pasta do projeto, quando o arquivo está nela: é o que um perfil guarda em data. */
+  path?: string
   columns: string[]
   rows: Record<string, string>[]
+}
+
+/** Um perfil de .vvpost/profiles.json como a tela de Testes mostra: o perfil e o que está errado nele. */
+export interface ProfileView {
+  profile: ExecutionProfile
+  /** Quantos testes ele escolhe em cada ambiente; ausente quando não monta um plano. */
+  tests?: { scenarios: number; flows: number; excluded: number }
+  errors: string[]
+  warnings: string[]
 }
 
 /** Um achado do lint (docs/lint.md), como o painel do Catálogo mostra. */
@@ -1492,6 +1506,12 @@ export interface VvpostApi {
   cancelScenarios(runId: string): Promise<void>
   /** Fluxos (*.flow.vvpost.json) do workspace aberto, relidos do disco. null sem workspace. */
   listFlows(): Promise<WorkspaceResult<FlowCatalog | null>>
+  /** Perfis de execução do projeto (.vvpost/profiles.json); lista vazia sem o arquivo. */
+  listProfiles(): Promise<WorkspaceResult<ProfileView[]>>
+  /** Grava o perfil (troca o de mesmo id ou acrescenta) e devolve a lista nova. */
+  saveProfile(profile: ExecutionProfile): Promise<WorkspaceResult<ProfileView[]>>
+  /** A massa de um perfil: CSV ou JSON pelo caminho relativo à pasta do projeto. */
+  readProfileData(path: string): Promise<WorkspaceResult<DataFile>>
   /**
    * Valida e grava o fluxo. Sem `file`, cria flows/<id>.flow.vvpost.json (recusa se o
    * id já existe em outro arquivo); com `file`, regrava esse arquivo.

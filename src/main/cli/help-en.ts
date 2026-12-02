@@ -36,7 +36,8 @@ Usage: vvpost <command> [options]
 
 Commands:
   run        Run scenarios and flows; exits with 0 (passed), 1 (failed), 2 (configuration) or 130 (interrupted)
-  list       List connectors with scenarios, environments and flows in the workspace
+  list       List connectors with scenarios, environments and flows in the workspace; --profiles lists the
+             run profiles (.vvpost/profiles.json) with how many tests each one picks
   projects   List the workspace's projects (subfolders with vvpost.project.json) and Shared
   migrate    Convert connectors in the old format into flows (a base flow and one flow per endpoint), in a
              single batch; --dry-run shows the files without writing, --connector narrows it, --json - for JSON
@@ -96,6 +97,8 @@ run options:
                         "<connector>/<endpoint>/<scenario>", "<flow>" or "<flow>#<case>"; * matches any text
   --filter <expression> Like dotnet test --filter: "tag=smoke & !(tag=slow | id~payment)". Fields tag,
                         id, name, kind (scenario|flow), connector, endpoint and flow; = (with *), !=, ~ (contains), !~
+  --profile <id>        Profile from .vvpost/profiles.json: saved environments, filters, concurrency, data,
+                        variables and reports. Filters given here add to the profile's; other options replace
   --secrets <file>      Secrets in a JSON { "<environment>": { "VAR": "value" } }, on top of the local vault
   --catalog <file>      Shared connectors, read-only (repeatable): the response of the Control Plane's
                         GET /api/v1/catalog, a list of connectors or a single connector.

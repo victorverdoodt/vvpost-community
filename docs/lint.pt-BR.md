@@ -49,6 +49,8 @@ ruleset do time troca.
 | `doc-translation-stale` | aviso | Tradução (`pagina.<idioma>.md`, `diagrama.<idioma>.mmd`) cuja página nativa mudou depois da tradução. Veja [documentation.pt-BR.md](documentation.pt-BR.md#documentação-em-mais-de-um-idioma). |
 | `doc-translation-orphan` | aviso | Tradução sem a página nativa. |
 | `doc-unknown-reference` | aviso | Página que cita em código inline um endpoint, cenário, conector ou fluxo que não existe mais. |
+| `profile-stale-reference` | aviso | [Perfil de execução](tests.pt-BR.md#perfis-de-execução) que cita ambiente, conector, fluxo, tag ou `skip` que não existe mais, ou que põe variável secreta em `vars`. |
+| `profile-selects-nothing` | aviso | Perfil de execução cuja seleção não escolhe nenhum teste. |
 | `c4-relation-stale` | info | Relação de um fluxo com um conector que ele não chama mais. |
 | `doc-stale-since-change` | info | Página de arquitetura (diagrama ligado ao catálogo, ou ADR) cujo conector ou fluxo mudou de estrutura depois do último commit dela, pelo histórico do Git. |
 | `tokens-invalid` | erro | Arquivo de tokens da [marca](brand.pt-BR.md) fora do formato DTCG: alias que não resolve, ciclo, tipo ou valor inválido, `$extensions.vvpost` malformado. |

@@ -6,6 +6,7 @@ import environmentSchema from '@vvpost/schemas/schemas/environment.json' with { 
 import flowSchema from '@vvpost/schemas/schemas/flow.json' with { type: 'json' }
 import bundleSchema from '@vvpost/schemas/schemas/bundle.json' with { type: 'json' }
 import docsSchema from '@vvpost/schemas/schemas/docs.json' with { type: 'json' }
+import profilesSchema from '@vvpost/schemas/schemas/profiles.json' with { type: 'json' }
 import type { Connector } from '@vvpost/schemas'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { buildRegistry } from '@vvpost/core/connectors/registry'
@@ -52,6 +53,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - upsertFlow {flow, file?} · deleteFlow {id} · patchFlow {id, set} (topo do fluxo; null remove) · migrateConnector {id} (conector vira fluxos)
 - upsertFlowNode {flowId, node, after?} · deleteFlowNode {flowId, nodeId} · setFlowEdges {flowId, edges} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · setFlowDependsOn {flowId, caseId?, dependsOn}
 - setTestTags {tags, connectorId+endpointId+scenarioId | flowId+caseId?}
+- upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
 - replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops do lote) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
   Mudança de API num lote só: replaceReferences, setSchemaField {fillExamples: true} e writePage.
@@ -61,20 +63,20 @@ const getSchema: McpTool = {
   name: 'get_schema',
   title: 'JSON Schema dos arquivos do VVPost',
   description:
-    'O JSON Schema v1 de connector, environment, flow, bundle ou docs (vvpost.docs.json), para montar documentos do edit_project. Vem compacto, sem as descrições (metade do tamanho); full: true traz tudo.',
+    'O JSON Schema v1 de connector, environment, flow, bundle, docs (vvpost.docs.json) ou profiles, para montar documentos do edit_project. Vem compacto, sem as descrições (metade do tamanho); full: true traz tudo.',
   inputSchema: {
     type: 'object',
     required: ['name'],
     additionalProperties: false,
     properties: {
-      name: { enum: ['connector', 'environment', 'flow', 'bundle', 'docs'] },
+      name: { enum: ['connector', 'environment', 'flow', 'bundle', 'docs', 'profiles'] },
       part: { type: 'string', description: 'Só uma definição e as que ela usa (ex.: scenario, endpoint, responseExample, requestNode).' },
       full: { type: 'boolean' }
     }
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async call(args) {
-    const schema = { connector: connectorSchema, environment: environmentSchema, flow: flowSchema, bundle: bundleSchema, docs: docsSchema }[
+    const schema = { connector: connectorSchema, environment: environmentSchema, flow: flowSchema, bundle: bundleSchema, docs: docsSchema, profiles: profilesSchema }[
       args['name'] as 'connector'
     ] as Record<string, unknown>
     const part = typeof args['part'] === 'string' ? args['part'] : undefined
@@ -313,7 +315,7 @@ const editProject: McpTool = {
   description:
     'Lote atômico e em ordem de mudanças em conectores, endpoints, cenários, ambientes, variáveis, fluxos e docs: valida schema, herança e credenciais antes de gravar; com erro nada muda. ' +
     'Nunca edite esses JSON no disco: faltou uma op, diga à pessoa. ' +
-    'Sem dryRun valida e grava num passo só e devolve o catálogo conferido (catalog); dryRun é opcional e devolve planId. Credencial só como {{VAR}} de variável secreta, e só na auth, no mTLS e em headers de credencial; mudar auth ou destino pede revisão da pessoa.\n\n' +
+    'Sem dryRun valida e grava num passo só e devolve o catálogo conferido (catalog); dryRun devolve planId. Credencial só como {{VAR}} de variável secreta, e só na auth, no mTLS e em headers de credencial; mudar auth ou destino pede revisão da pessoa.\n\n' +
     OPS_HELP,
   inputSchema: {
     type: 'object',

@@ -115,6 +115,13 @@ export async function lintWorkspace(dir: string, options: WorkspaceLintOptions =
       issues.push(t('o histórico do Git não foi lido para doc-stale-since-change ({message})', { message: (err as Error).message }))
     }
   }
+  if (mayRun(ruleset, 'profile-stale-reference') || mayRun(ruleset, 'profile-selects-nothing')) {
+    try {
+      data.drift.push(...(await profileDrift(ws, flows)))
+    } catch (err) {
+      issues.push(t('os perfis de execução não foram conferidos ({message})', { message: (err as Error).message }))
+    }
+  }
   const wantsOpenApi = [...ruleset.rules.values()].some(
     (r) => r.formats.includes('oas3') && (ruleset.severity.get(r.name) !== 'off' || ruleset.overrides.some((o) => (o.severity.get(r.name) ?? 'off') !== 'off'))
   )
@@ -132,6 +139,26 @@ export async function lintWorkspace(dir: string, options: WorkspaceLintOptions =
   const reported = new Set(findings.filter((f) => f.path.startsWith('$.drift[')).map((f) => Number(/^\$\.drift\[(\d+)\]/.exec(f.path)?.[1])))
   const fixable = data.drift.filter((d, i) => d.fix && reported.has(i)).length
   return { findings, summary: summarize(findings), ...(file && { ruleset: file }), issues, fixable, drift: data.drift.filter((_, i) => reported.has(i)) }
+}
+
+/** Os perfis de .vvpost/profiles.json que citam o que não existe mais ou não escolhem nenhum teste. */
+async function profileDrift(ws: LoadedWorkspace, flows: FlowCatalog): Promise<DriftItem[]> {
+  const { loadProfiles, checkProfile } = await import('../profiles')
+  const { PROFILES_FILE } = await import('@vvpost/core/scenarios/profiles')
+  const out: DriftItem[] = []
+  for (const profile of (await loadProfiles(ws.dir))?.profiles ?? []) {
+    for (const f of checkProfile(profile, ws, flows).findings) {
+      if (f.kind === 'invalid') continue
+      out.push({
+        code: f.kind === 'empty' ? 'profile-selects-nothing' : 'profile-stale-reference',
+        message: f.message,
+        file: PROFILES_FILE,
+        label: t('perfil {id}', { id: profile.id }),
+        hint: t('Corrija o perfil no arquivo, na tela de Testes ou com edit_project (upsertProfile); vvpost list --profiles mostra o que ele escolhe.')
+      })
+    }
+  }
+  return out
 }
 
 function mayRun(ruleset: ResolvedRuleset, name: string): boolean {

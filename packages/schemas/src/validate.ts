@@ -11,6 +11,7 @@ import projectSchema from '../schemas/project.json' with { type: 'json' }
 import workspacePluginsSchema from '../schemas/workspace-plugins.json' with { type: 'json' }
 import docsSchema from '../schemas/docs.json' with { type: 'json' }
 import publishSchema from '../schemas/publish.json' with { type: 'json' }
+import profilesSchema from '../schemas/profiles.json' with { type: 'json' }
 import type { Connector, Hint } from './types/connector.ts'
 import type { Environment } from './types/environment.ts'
 import type { SecretsEngineConfig } from './types/secrets-engine.ts'
@@ -23,6 +24,7 @@ import type { Project } from './types/project.ts'
 import type { WorkspacePlugins } from './types/workspace-plugins.ts'
 import type { DocsConfig } from './types/docs.ts'
 import type { PublishConfig, PublishNode } from './types/publish.ts'
+import type { ProfilesConfig } from './types/profiles.ts'
 import { checkSchemaVersion, type SchemaKind } from './versioning.ts'
 
 export interface ValidationIssue {
@@ -73,6 +75,7 @@ const docsValidator = lazy<DocsConfig>(docsSchema)
 const publishValidator = lazy<PublishConfig>(publishSchema)
 const projectValidator = lazy<Project>(projectSchema)
 const workspacePluginsValidator = lazy<WorkspacePlugins>(workspacePluginsSchema)
+const profilesValidator = lazy<ProfilesConfig>(profilesSchema)
 
 function toIssues(errors: ErrorObject[] | null | undefined): ValidationIssue[] {
   return (errors ?? [])
@@ -533,6 +536,22 @@ function webhooksRules(config: WebhooksConfig): ValidationIssue[] {
 /** .vvpost/webhooks.json: o servidor local de webhooks. */
 export function validateWebhooksConfig(data: unknown): ValidationResult<WebhooksConfig> {
   return run('webhooks', webhooksValidator, data, webhooksRules)
+}
+
+/** .vvpost/profiles.json: os perfis de execução do projeto, com ids únicos. */
+export function validateProfilesConfig(data: unknown): ValidationResult<ProfilesConfig> {
+  return run('profiles', profilesValidator, data, profilesRules)
+}
+
+function profilesRules(config: ProfilesConfig): ValidationIssue[] {
+  const issues: ValidationIssue[] = []
+  const ids = new Map<string, number>()
+  config.profiles.forEach((profile, i) => {
+    const first = ids.get(profile.id)
+    if (first !== undefined) issues.push({ path: `/profiles/${i}/id`, message: `id de perfil duplicado "${profile.id}" (já usado em /profiles/${first})` })
+    else ids.set(profile.id, i)
+  })
+  return issues
 }
 
 /** .vvpost/privacy.json: dados pessoais no que vai ao agente de IA. */
