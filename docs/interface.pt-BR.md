@@ -10,7 +10,7 @@ visuais ficam em `src/renderer/src/design-system` ([desenvolvimento](development
 ![Workspace com o explorador, a barra de abas e um .md lado a lado](assets/screenshots/workspace.png)
 
 - **Barra superior**: o workspace aberto (**Abrir workspace** sem pasta; com pasta, clique no
-  nome para trocar), atalhos rápidos para os módulos, a Command Palette (`Ctrl+K`) e o menu da
+  nome para trocar), a Command Palette (`Ctrl+K`) e o menu da
   conta, no canto direito. A barra é a própria barra de título da janela: arraste por ela.
 - **Sidebar**: o botão do **Explorador** e os módulos agrupados por intenção. Ela expande para
   mostrar os rótulos, e a escolha fica lembrada.

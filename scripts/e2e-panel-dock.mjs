@@ -116,8 +116,10 @@ try {
   await win.locator('main > div:not([hidden]) [data-edit-side="right"]').waitFor()
 
   // A paleta devolve tudo ao lugar padrão.
+  // Espera a busca da paleta antes de digitar: tecla que chega antes do foco se perde.
   await win.keyboard.press('Control+K')
-  await win.keyboard.type('Restaurar o layout dos painéis')
+  await win.getByRole('combobox', { name: 'Buscar comando' }).fill('Restaurar o layout dos painéis')
+  await win.getByRole('option', { name: /Restaurar o layout dos painéis/ }).waitFor()
   await win.keyboard.press('Enter')
   await win.locator('[data-explorer-side="left"]').waitFor()
   await win.locator('main > div:not([hidden]) aside[data-inspector-side="right"]').waitFor()

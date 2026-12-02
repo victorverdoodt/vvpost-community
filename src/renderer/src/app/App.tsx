@@ -852,9 +852,6 @@ export function App() {
           <div className="flex h-full flex-col">
             <TopBar
               workspace={services.workspace}
-              panels={panels}
-              activeId={visiblePanel ?? ''}
-              onOpen={open}
               onSwitchWorkspace={switchWorkspace}
               onProjectChanged={services.refresh}
               onPalette={() => setPalette('commands')}
