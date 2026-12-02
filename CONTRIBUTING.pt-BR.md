@@ -71,6 +71,13 @@ Algumas regras sustentam as garantias do VVPost; o PR que as quebra não entra:
   duas iguais, e cada uma tem o link para a outra no topo.
 - Preencha o modelo de PR, inclusive o que foi verificado.
 
+## Releases
+
+A versão mora no `package.json` da raiz. Não a troque num PR comum: o merge de uma troca de versão na
+`main` publica uma release. Para lançar, um PR com `npm run version:set X.Y.Z` (que atualiza junto o
+lockfile, o pacote do CLI, os READMEs e o site); no merge, a tag `vX.Y.Z` e a release saem sozinhas.
+Detalhes em [docs/packaging.pt-BR.md](docs/packaging.pt-BR.md#workflow-de-release).
+
 ## Licença das contribuições
 
 O VVPost Community é Apache 2.0. Ao contribuir, você licencia a sua contribuição nos mesmos
