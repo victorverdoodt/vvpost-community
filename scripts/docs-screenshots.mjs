@@ -268,15 +268,30 @@ try {
     const agent = mcpAgent()
     try {
       await agent.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'docs', version: '1' } })
+      const tool = async (name, args = {}) => {
+        const res = await agent.request('tools/call', { name, arguments: args })
+        if (res.result?.isError) throw new Error(`${name}: ${res.result.content[0].text}`)
+        return res
+      }
+      // O log do agente recolhe sozinho uns segundos depois da última chamada: as capturas o abrem de novo.
+      const openLog = async () => {
+        const show = win.getByRole('button', { name: L('Mostrar o log do agente') })
+        if (await show.isVisible().catch(() => false)) await show.click()
+        await win.getByRole('status', { name: L('Atividade do agente pelo MCP') }).waitFor()
+      }
+      // Antes de rodar, o agente lê o que precisa, como numa sessão de verdade: as leituras aparecem no log.
+      await tool('get_api_catalog')
+      await tool('get_source', { kind: 'flow', id: 'flow.checkout' })
+      await tool('find_references', { terms: ['create_charge'] })
       await shot('agente-execucao', async () => {
         await noExplorer()
         await module('Flow Studio')
         await panel.locator(`select[aria-label="${L('Fluxo')}"]`).selectOption('flow.checkout')
         await settle(300)
         await panel.locator('.react-flow__controls-fitview').click().catch(() => {})
-        const run = await agent.request('tools/call', { name: 'execute_flow', arguments: { flowId: 'flow.checkout', environmentId: 'env.dev' } })
-        if (run.result?.isError) throw new Error(run.result.content[0].text)
+        await tool('execute_flow', { flowId: 'flow.checkout', environmentId: 'env.dev' })
         await panel.getByText(R(/Execução do agente de IA pelo MCP/, /AI agent run through MCP/)).first().waitFor({ timeout: 15_000 })
+        await openLog()
       })
       // Lote: uma massa de valores de cobrança numa chamada só, em paralelo; o resumo conta os status e o
       // where devolve só as recusadas, com os campos do select. A execução entra no Histórico como do agente.
@@ -298,9 +313,7 @@ try {
         await panel.getByRole('radio', { name: L('Agente'), exact: true }).click().catch(() => {})
         await settle(800)
         await panel.getByText(/^(Lote do agente|Agent batch)/).first().click()
-        // O log do agente recolhe sozinho depois da última chamada: abre de novo para mostrar o resumo do lote.
-        const log = win.getByRole('button', { name: L('Agente'), exact: true }).last()
-        if (await log.isVisible().catch(() => false)) await log.click()
+        await openLog()
       })
       await shot('aprovacao-ia', async () => {
         const edit = await agent.request('tools/call', {
@@ -308,10 +321,12 @@ try {
           arguments: { ops: [{ op: 'patchConnector', id: 'connector.payments.v1', set: { config: { baseUrl: 'https://sandbox.acme-payments.example' } } }] }
         })
         if (edit.result?.isError) throw new Error(edit.result.content[0].text)
-        const notice = win.getByRole('region', { name: L('Alterações da IA para revisar') })
-        await notice.waitFor({ timeout: 15_000 })
-        await notice.getByRole('button', { name: L('Ver detalhes') }).click()
-        await win.getByRole('dialog', { name: R(/^Alteração da IA/, /^AI change/) }).waitFor()
+        // A mudança de destino espera a revisão: o aviso fica preso no topo do log, com Ver detalhes e Aprovar.
+        // (No Catálogo e no MCP & IA o aviso fica na própria tela; aqui, no Flow Studio, ele vai para o log.)
+        await noExplorer()
+        await module('Flow Studio')
+        await win.getByRole('region', { name: L('Alterações da IA para revisar') }).waitFor({ timeout: 15_000 })
+        await openLog()
         await settle(800)
       })
     } finally {

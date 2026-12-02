@@ -615,7 +615,7 @@ its behalf.
   allowed accepts real writes. For an agent that should only read, use `--allow-methods GET,HEAD` or
   `--read-only`. [What isn't guaranteed](docs/security-model.md#what-isnt-guaranteed)
 
-![The agent pointed the payments connector at another host: the notice in the corner and View details with the diff, before and after the AI, and the Approve button](docs/assets/screenshots/en/aprovacao-ia.png)
+![The agent pointed the payments connector at another host: the change is pinned at the top of the agent log, with View details (the diff) and Approve, above the calls of the session](docs/assets/screenshots/en/aprovacao-ia.png)
 
 ## Your files, in your Git
 

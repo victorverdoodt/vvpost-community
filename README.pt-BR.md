@@ -614,7 +614,7 @@ que o VVPost aplica por ele.
   que só deve ler, use `--allow-methods GET,HEAD` ou `--read-only`.
   [O que não é garantido](docs/security-model.pt-BR.md#o-que-não-é-garantido)
 
-![O agente apontou o conector de pagamentos para outro host: o aviso no canto e o Ver detalhes com o diff, antes e depois da IA, e o botão Aprovar](docs/assets/screenshots/aprovacao-ia.png)
+![O agente apontou o conector de pagamentos para outro host: a alteração fica presa no topo do log do agente, com Ver detalhes (o diff) e Aprovar, acima das chamadas da sessão](docs/assets/screenshots/aprovacao-ia.png)
 
 ## Arquivos seus, no seu Git
 
