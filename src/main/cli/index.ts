@@ -21,8 +21,9 @@ import { prepareSources, prepareSpecReimport, previewImport, writeImport, type I
 import { fetchImportUrl, isUrl, readImportFile } from '../importers/source'
 import { prettyReport } from './reporters'
 import { describeFilter, gitInfo, reportCommand, writeReports } from './report'
+import { BaselineError, baselineFromFile, baselineFromHistory, compareWith, comparisonText, regressionExitCode } from './compare'
 import type { RunReportMeta } from '@vvpost/core/report'
-import { exitCode, runWorkspace, summarize, UsageError } from './run'
+import { exitCode, runWorkspace, summarize, UsageError, type CliRunResult } from './run'
 import { lazyWebhookServer, serveWebhooks } from './webhooks'
 import { pluginCommand } from './plugin'
 import { serveMock } from './mock'
@@ -61,6 +62,7 @@ Comandos:
   run        Roda cenários e fluxos e sai com 0 (passou), 1 (falhou), 2 (configuração) ou 130 (interrompido)
   report     Gera HTML, Markdown e JUnit de um relatório JSON já salvo, sem rodar nada:
              vvpost report <relatorio.json> --html <arquivo> --markdown <arquivo> --junit <arquivo>
+             vvpost report compare <antes.json> <depois.json> mostra regressões, corrigidos e mais lentos
   list       Lista conectores com cenários, ambientes e fluxos do workspace; --profiles lista os perfis de
              execução (.vvpost/profiles.json) com quantos testes cada um escolhe
   projects   Lista os projetos do workspace (subpastas com vvpost.project.json) e o Compartilhado
@@ -139,6 +141,11 @@ Opções de run:
                         asserção por asserção e a matriz teste × ambiente
   --markdown <arquivo>  Grava o resumo em Markdown (até 64 KB) para o $GITHUB_STEP_SUMMARY e o comentário do PR
   --report-url <url>    Endereço do HTML publicado (artefato do job), para o link do Markdown
+  --baseline <arq|last> Compara com um relatório JSON salvo (o do job anterior) ou com a última execução do mesmo
+                        perfil no histórico (last): regressões, corrigidos, mais lentos e instáveis na saída e
+                        nos relatórios
+  --fail-on-regression  Com --baseline, sai com 1 só se algo piorou (passava e falhou, ou teste novo falhando);
+                        falha que já existia na referência não muda o código de saída
   --quiet               Mostra só falhas e o resumo
   --no-color            Saída sem cores (também com $NO_COLOR)
   --strict              Arquivo inválido no workspace também é erro de configuração (código 2)
@@ -295,6 +302,8 @@ const OPTIONS = {
   html: { type: 'string' },
   markdown: { type: 'string' },
   'report-url': { type: 'string' },
+  baseline: { type: 'string' },
+  'fail-on-regression': { type: 'boolean' },
   sarif: { type: 'string' },
   ruleset: { type: 'string' },
   lint: { type: 'boolean' },
@@ -417,7 +426,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
       ...(values.html !== undefined && { html: values.html }),
       ...(values.markdown !== undefined && { markdown: values.markdown }),
       ...(values['report-url'] !== undefined && { url: values['report-url'] })
-    })
+    }, { failOnRegression: !!values['fail-on-regression'], color: io.isTTY && !values['no-color'] && io.env['NO_COLOR'] === undefined })
   }
   if (positionals.length > (command === 'schema' || command === 'connect' ? 2 : 1) && command !== 'import' && command !== 'secrets' && !(command === 'docs' && ['init', 'templates', 'agents', 'export'].includes(positionals[1] ?? '') && positionals.length === 2)) {
     io.stderr(`vvpost: ${t('argumento inesperado "{arg}" (filtros vão em --connector, --scenario e --flow)', { arg: positionals[1] })}\n`)
@@ -742,6 +751,9 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
     const secret = secretProfileVars(await core.load(), profile)
     if (secret.length) throw new UsageError(t('perfil "{id}": vars não aceita variável secreta ({names}); use --secrets ou o cofre', { id: profile.id, names: secret.join(', ') }))
   }
+  if (values['fail-on-regression'] && values.baseline === undefined) {
+    throw new UsageError(t('--fail-on-regression precisa de --baseline <relatorio.json|last>'))
+  }
   const data = values.data === undefined ? undefined : await readDataFile(resolve(io.cwd, values.data))
   const concurrency = values.concurrency === undefined ? undefined : Number(values.concurrency)
   if (concurrency !== undefined && (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 64)) {
@@ -801,18 +813,74 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
     ...(values.markdown !== undefined && { markdown: values.markdown }),
     ...(values['report-url'] !== undefined && { url: values['report-url'] })
   }
+  const git = Object.keys(targets).length || values.baseline !== undefined || record(values) ? await gitInfo(core.workspaceDir, io.env) : undefined
+  const comparison = values.baseline !== undefined ? await compareBaseline(io, values, safe, profile, color) : undefined
   if (Object.keys(targets).length) {
-    const git = await gitInfo(core.workspaceDir, io.env)
     const meta: RunReportMeta = {
       version: CLI_VERSION,
       ...(profile && { profile: { id: profile.id, ...(profile.name && { name: profile.name }) } }),
       ...(describeFilter(values) && { filter: describeFilter(values) }),
-      ...(git && { git })
+      ...(git && { git }),
+      ...(comparison && { comparison })
     }
     await writeReports(io, safe, meta, targets, (text) => sanitizer.text(text), summary)
   }
-  if (values.history !== undefined || values['history-db'] !== undefined) await saveHistory(core, sanitizer, io, values, result, summary, pii, profile)
-  return exitCode(summary)
+  if (record(values)) await saveHistory(core, sanitizer, io, values, result, summary, pii, profile, git)
+  const code = exitCode(summary)
+  return values['fail-on-regression'] && comparison ? regressionExitCode(code, comparison) : code
+}
+
+const record = (values: Values) => values.history !== undefined || values['history-db'] !== undefined
+
+/** O banco do histórico do CLI: --history-db, $VVPOST_HISTORY_DB ou o vvpost.db do app. */
+const historyPath = (io: Io, values: Values) =>
+  values['history-db'] !== undefined ? resolve(io.cwd, values['history-db']) : (io.env['VVPOST_HISTORY_DB'] ?? join(defaultUserDataDir(io.env), 'vvpost.db'))
+
+/** O título da execução no histórico: o perfil ou o recorte, com os ambientes. Também identifica "a mesma execução" sem perfil. */
+function historyTitle(values: Values, environments: string[], profile?: ExecutionProfile): string {
+  return [
+    ...(profile ? ['vvpost run', `--profile ${profile.id}`] : ['vvpost run', ...splitList(values.connector), ...(values.flow ?? []), ...(values.tag ?? []).map((x) => `--tag ${x}`)]),
+    ...(environments.length ? [`--env ${environments.join(',')}`] : [])
+  ].join(' ')
+}
+
+/**
+ * --baseline: a referência é um relatório JSON salvo ou, com `last`, a última execução do mesmo perfil
+ * (ou do mesmo comando) no histórico. Sem referência no histórico, avisa e segue sem comparar.
+ */
+async function compareBaseline(io: Io, values: Values, result: CliRunResult, profile: ExecutionProfile | undefined, color: boolean) {
+  const { summarizeReport, testResults } = await import('@vvpost/core/report')
+  const after = testResults(summarizeReport(result))
+  const options = {
+    ...(profile?.compare?.slowerRatio !== undefined && { slowerRatio: profile.compare.slowerRatio }),
+    ...(profile?.compare?.slowerMinMs !== undefined && { slowerMinMs: profile.compare.slowerMinMs })
+  }
+  let before: Parameters<typeof compareWith>[0] | null
+  if (values.baseline === 'last') {
+    const { runSelection } = await import('../history/selection')
+    const title = historyTitle(values, result.environments, profile)
+    const selection = runSelection({ source: 'cli', title, ...(profile ? { profileId: profile.id } : { selection: `cli:${title}` }) })
+    const path = historyPath(io, values)
+    try {
+      before = existsSync(path) ? await baselineFromHistory(path, selection) : null
+    } catch (err) {
+      throw new UsageError(t('--baseline last: não deu para ler o histórico em {path}: {message}', { path, message: (err as Error).message }))
+    }
+    if (!before) {
+      io.stderr(`vvpost: ${t('--baseline last: nenhuma execução anterior de "{title}" no histórico; nada a comparar (grave com --history)', { title })}\n`)
+      return undefined
+    }
+  } else {
+    try {
+      before = await baselineFromFile(io.cwd, values.baseline!)
+    } catch (err) {
+      if (err instanceof BaselineError) throw new UsageError(`--baseline: ${err.message}`)
+      throw err
+    }
+  }
+  const comparison = compareWith(before, after, options)
+  if (values.json !== '-') io.stdout(comparisonText(comparison, { color }))
+  return comparison
 }
 
 /** --tag, --exclude-tag, --skip e --filter; um erro na expressão é erro de uso (código 2). */
@@ -855,20 +923,20 @@ async function saveHistory(
   result: Awaited<ReturnType<typeof runWorkspace>>,
   summary: ReturnType<typeof summarize>,
   pii: PiiMasker | null,
-  profile?: ExecutionProfile
+  profile?: ExecutionProfile,
+  git?: RunReportMeta['git']
 ): Promise<void> {
   const level = (values.history ?? 'headers') as 'off' | 'metadata' | 'headers' | 'full'
   if (level === 'off') return
-  const path = values['history-db'] !== undefined
-    ? resolve(io.cwd, values['history-db'])
-    : (io.env['VVPOST_HISTORY_DB'] ?? join(defaultUserDataDir(io.env), 'vvpost.db'))
-  const title = [...(profile ? ['vvpost run', `--profile ${profile.id}`] : ['vvpost run', ...splitList(values.connector), ...(values.flow ?? []), ...(values.tag ?? []).map((x) => `--tag ${x}`)]), ...(result.environments.length ? [`--env ${result.environments.join(',')}`] : [])].join(' ')
+  const path = historyPath(io, values)
+  const title = historyTitle(values, result.environments, profile)
   try {
     await mkdir(dirname(path), { recursive: true })
     const [{ openHistoryStore }, { cliRun }] = await Promise.all([import('../history/store'), import('../history/record')])
     const store = await openHistoryStore(path)
     try {
-      await store.addRun(cliRun(result, summary, core.takeRecorded('cli'), title), { sanitizer, level, ...(pii && { pii }) })
+      const origin = { ...(profile && { profileId: profile.id }), ...(git && { git }), ...(result.excluded && { excluded: result.excluded }) }
+      await store.addRun(cliRun(result, summary, core.takeRecorded('cli'), title, origin), { sanitizer, level, ...(pii && { pii }) })
     } finally {
       await store.close()
     }

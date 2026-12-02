@@ -56,6 +56,15 @@
           "enum": ["off", "metadata", "headers", "full"],
           "description": "Grava a execução do vvpost run no histórico do app, como --history."
         },
+        "compare": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Limites da comparação com a execução de referência (vvpost run --baseline, Comparar com… do Histórico, baseline do MCP).",
+          "properties": {
+            "slowerRatio": { "type": "number", "minimum": 1, "maximum": 100, "description": "Mais lento: duração acima disto vezes a da referência (padrão 1.5)." },
+            "slowerMinMs": { "type": "integer", "minimum": 0, "maximum": 600000, "description": "... e ao menos isto em ms a mais (padrão 200)." }
+          }
+        },
         "reports": {
           "type": "object",
           "additionalProperties": false,

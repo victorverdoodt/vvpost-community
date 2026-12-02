@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { htmlReport, markdownReport, summarizeReport, type RunReportMeta } from '@vvpost/core/report'
+import { htmlReport, markdownReport, newFailures, summarizeReport, testResults, type RunReportMeta } from '@vvpost/core/report'
+import { BaselineError, baselineFromFile, compareWith, comparisonText, readRunReport } from './compare'
 import { jsonReport, junitReport } from './reporters'
 import { summarize, type CliRunResult, type RunSummary } from './run'
 import { t } from '../i18n'
@@ -63,7 +64,8 @@ export async function writeReports(
  * vvpost report <relatorio.json>: gera HTML, Markdown e JUnit de um JSON já salvo (o artefato de um
  * job antigo), sem rodar nada. O JSON já saiu sanitizado do `vvpost run`.
  */
-export async function reportCommand(io: Io, files: string[], targets: ReportTargets): Promise<number> {
+export async function reportCommand(io: Io, files: string[], targets: ReportTargets, options: { failOnRegression?: boolean; color?: boolean } = {}): Promise<number> {
+  if (files[0] === 'compare') return compareReportsCommand(io, files.slice(1), targets, options)
   if (files.length !== 1) {
     io.stderr(`vvpost: ${t('use vvpost report <relatorio.json> --html <arquivo> --markdown <arquivo> --junit <arquivo>')}\n`)
     return 2
@@ -72,31 +74,39 @@ export async function reportCommand(io: Io, files: string[], targets: ReportTarg
     io.stderr(`vvpost: ${t('vvpost report: diga o formato com --html, --markdown, --junit ou --json')}\n`)
     return 2
   }
-  let parsed: unknown
   try {
-    parsed = JSON.parse(await readFile(resolve(io.cwd, files[0]!), 'utf8'))
+    const { result, meta } = await readRunReport(io.cwd, files[0]!)
+    await writeReports(io, result, meta, targets)
+    return 0
   } catch (err) {
-    io.stderr(`vvpost: ${t('não deu para ler {file}: {message}', { file: files[0]!, message: (err as Error).message })}\n`)
+    if (!(err instanceof BaselineError)) throw err
+    io.stderr(`vvpost: ${err.message}\n`)
     return 2
   }
-  const data = parsed as Partial<CliRunResult> & { version?: unknown; meta?: RunReportMeta }
-  if (data.version !== 1 || !Array.isArray(data.scenarios) || !Array.isArray(data.flows) || typeof data.startedAt !== 'number') {
-    io.stderr(`vvpost: ${t('{file} não é um relatório JSON do vvpost run (version 1)', { file: files[0]! })}\n`)
+}
+
+/**
+ * vvpost report compare <antes.json> <depois.json>: compara dois relatórios sem rodar nada. A saída de
+ * texto (ou --json -) traz as regressões; --html e --markdown geram o relatório de depois com a seção de
+ * regressões. --fail-on-regression sai com 1 se algo piorou.
+ */
+async function compareReportsCommand(io: Io, files: string[], targets: ReportTargets, options: { failOnRegression?: boolean; color?: boolean }): Promise<number> {
+  if (files.length !== 2) {
+    io.stderr(`vvpost: ${t('use vvpost report compare <antes.json> <depois.json>')}\n`)
     return 2
   }
-  const result: CliRunResult = {
-    workspace: data.workspace ?? '',
-    startedAt: data.startedAt,
-    durationMs: data.durationMs ?? 0,
-    environments: data.environments ?? [],
-    scenarios: data.scenarios,
-    flows: data.flows,
-    issues: data.issues ?? [],
-    ...(data.excluded && { excluded: data.excluded }),
-    canceled: data.canceled ?? false
+  try {
+    const before = await baselineFromFile(io.cwd, files[0]!)
+    const { result, meta } = await readRunReport(io.cwd, files[1]!)
+    const comparison = compareWith(before, testResults(summarizeReport(result)))
+    if (targets.json !== '-') io.stdout(comparisonText(comparison, { color: !!options.color }).replace(/^\n/, ''))
+    await writeReports(io, result, { ...meta, comparison }, targets)
+    return options.failOnRegression && newFailures(comparison).length ? 1 : 0
+  } catch (err) {
+    if (!(err instanceof BaselineError)) throw err
+    io.stderr(`vvpost: ${err.message}\n`)
+    return 2
   }
-  await writeReports(io, result, data.meta ?? {}, targets)
-  return 0
 }
 
 /** O filtro efetivo da execução, como se lê na linha de comando (perfil e opções já somados). */

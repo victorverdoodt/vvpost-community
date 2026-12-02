@@ -3,6 +3,7 @@ import type { RecordedExchange } from '@vvpost/core/recorder'
 import type { SecretSanitizer } from '@vvpost/core/sanitizer'
 import type { PiiMasker } from '@vvpost/core/pii'
 import type { AddRunOptions, NewHistoryRun } from '../history/store'
+import type { HistoryBaseline } from '../history/baseline'
 import { flowRun, requestRun, scenarioRun } from '../history/record'
 import { t } from '../i18n'
 
@@ -16,17 +17,21 @@ import { t } from '../i18n'
 /** Onde a execução é gravada: o banco do app (o servidor do app usa o dele; o stdio abre o mesmo arquivo). */
 export interface AgentHistory {
   save(run: NewHistoryRun, options: AddRunOptions): Promise<number | null>
+  /** A referência do `baseline: "last"`: a última execução da mesma seleção. */
+  baseline?(selection: string): Promise<HistoryBaseline | null>
 }
 
 /** O que as ferramentas de execução avisam enquanto rodam. */
 export interface AgentRunSink {
   flowStarted(run: { runId: string; flowId: string; environmentId: string; caseId?: string }): void
   flowEvent(flowId: string, event: FlowRunEvent): void
-  flowFinished(report: FlowRunReport, environmentId: string, caseId?: string): Promise<void>
+  flowFinished(report: FlowRunReport, environmentId: string, caseId?: string, profileId?: string): Promise<void>
   /** batch: o lote avulso do execute_dry_run (requests, massa), que não é a matriz de cenários do conector. */
   scenariosStarted(run: { runId: string; connectorId: string; environmentIds: string[]; scenarioKeys: string[]; batch?: boolean }): void
-  scenariosFinished(report: ScenarioRunReport, run?: { batch?: boolean; title?: string }): Promise<void>
+  scenariosFinished(report: ScenarioRunReport, run?: { batch?: boolean; title?: string; profileId?: string }): Promise<void>
   requestFinished(input: HttpRequestInput, result: HttpResult | undefined, run: { connectorId: string; endpointId: string; environmentId: string; outcome: HistoryOutcome }): Promise<void>
+  /** A referência do `baseline: "last"` no Histórico; null sem histórico ou sem execução anterior. */
+  baseline(selection: string): Promise<HistoryBaseline | null>
 }
 
 /** Saída de nó, log ou corpo acima disso vai cortado para a tela (o histórico guarda pelo limite dele). */
@@ -94,16 +99,16 @@ export function createAgentRunSink(o: AgentRunOptions): AgentRunSink {
   return {
     flowStarted: (run) => emit({ type: 'flowStart', ...run }),
     flowEvent: (flowId, event) => emit({ type: 'flowNode', flowId, event }),
-    async flowFinished(report, environmentId, caseId) {
+    async flowFinished(report, environmentId, caseId, profileId) {
       const recorded = o.take(report.runId)
       const title = caseId !== undefined ? `${t('Fluxo {flowId}', { flowId: report.flowId })} (${report.case?.name ?? caseId})` : undefined
-      const historyId = await save(() => flowRun(report, recorded, environmentId, title))
+      const historyId = await save(() => flowRun(report, recorded, environmentId, title, profileId ? { profileId } : undefined))
       emit({ type: 'flowEnd', flowId: report.flowId, environmentId, ...(caseId !== undefined && { caseId }), report, historyId })
     },
     scenariosStarted: (run) => emit({ type: 'scenariosStart', ...run }),
     async scenariosFinished(report, run) {
       const recorded = o.take(report.runId)
-      const historyId = await save(() => scenarioRun(report, recorded, run?.title))
+      const historyId = await save(() => scenarioRun(report, recorded, run?.title, { ...(run?.profileId && { profileId: run.profileId }), ...(run?.batch && { batch: true }) }))
       emit({ type: 'scenarios', report, historyId, ...(run?.batch && { batch: true }) })
     },
     async requestFinished(input, result, run) {
@@ -111,6 +116,13 @@ export function createAgentRunSink(o: AgentRunOptions): AgentRunSink {
       const sent = result ?? recorded?.result
       const historyId = sent ? await save(() => requestRun(input, sent, recorded)) : null
       emit({ type: 'request', ...run, historyId })
+    },
+    async baseline(selection) {
+      try {
+        return (await o.history?.baseline?.(selection)) ?? null
+      } catch {
+        return null
+      }
     }
   }
 }
@@ -127,6 +139,16 @@ export function historyFile(path: string): AgentHistory {
       const store = await openHistoryStore(path)
       try {
         return await store.addRun(run, options)
+      } finally {
+        await store.close()
+      }
+    },
+    async baseline(selection) {
+      const [{ existsSync }, { openHistoryStore }, { historyBaseline }] = await Promise.all([import('node:fs'), import('../history/store'), import('../history/baseline')])
+      if (!existsSync(path)) return null
+      const store = await openHistoryStore(path)
+      try {
+        return await historyBaseline(store, selection)
       } finally {
         await store.close()
       }

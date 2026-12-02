@@ -20,6 +20,8 @@ export function ScenarioDetail(props: {
   onEdit?: () => void
   onOpenEndpoint?: () => void
   onClose: () => void
+  /** A linha do tempo do Histórico (últimas execuções por ambiente). */
+  timeline?: React.ReactNode
 }) {
   const { endpoint, scenario } = props
   return (
@@ -99,6 +101,7 @@ export function ScenarioDetail(props: {
           {t('Fechar detalhe')}
         </Button>
       </div>
+      {props.timeline}
     </section>
   )
 }

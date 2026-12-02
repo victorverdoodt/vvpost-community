@@ -38,6 +38,7 @@ Commands:
   run        Run scenarios and flows; exits with 0 (passed), 1 (failed), 2 (configuration) or 130 (interrupted)
   report     Build HTML, Markdown and JUnit from a saved JSON report, without running anything:
              vvpost report <report.json> --html <file> --markdown <file> --junit <file>
+             vvpost report compare <before.json> <after.json> shows regressions, fixes and slowdowns
   list       List connectors with scenarios, environments and flows in the workspace; --profiles lists the
              run profiles (.vvpost/profiles.json) with how many tests each one picks
   projects   List the workspace's projects (subfolders with vvpost.project.json) and Shared
@@ -116,6 +117,11 @@ run options:
                         failures assertion by assertion and the test × environment matrix
   --markdown <file>     Write the Markdown summary (up to 64 KB) for $GITHUB_STEP_SUMMARY and PR comments
   --report-url <url>    Where the HTML is published (job artifact), for the link in the Markdown
+  --baseline <file|last> Compare with a saved JSON report (the previous job's) or with the latest run of the same
+                        profile in the history (last): regressions, fixes, slowdowns and flaky tests in the output
+                        and in the reports
+  --fail-on-regression  With --baseline, exit with 1 only if something got worse (passed and now fails, or a new
+                        test that fails); failures already in the baseline don't change the exit code
   --quiet               Show only failures and the summary
   --no-color            Plain output, no colors (also with $NO_COLOR)
   --strict              An invalid file in the workspace is also a configuration error (code 2)

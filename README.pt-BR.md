@@ -652,7 +652,9 @@ instalador do seu sistema em `dist/`: `npm run dist`.
 
 O `vvpost` confere a documentação sem abrir o app: valida as referências, aplica o lint, roda os
 cenários e os fluxos e gera o documento, com relatórios em texto, JUnit, JSON, HTML e Markdown (o Markdown vai direto para o resumo do job) e
-códigos de saída para pipelines. Segredos do CI entram só em memória.
+códigos de saída para pipelines. Com `--baseline`, compara com a execução anterior (o JSON do último job ou
+o histórico) e mostra regressões, corrigidos e testes mais lentos ou instáveis; `--fail-on-regression` só
+falha o job quando algo piorou. Segredos do CI entram só em memória.
 
 ```bash
 npm run build

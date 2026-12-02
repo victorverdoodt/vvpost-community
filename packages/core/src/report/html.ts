@@ -1,4 +1,5 @@
 import { locale, t } from '../i18n'
+import type { ComparisonEntry, ReportComparison } from './compare'
 import { formatDuration, showValue, type ReportFailure, type ReportOutcome, type ReportSummary, type RunReportInput, type RunReportMeta } from './summary'
 
 /** Escapa o que vai no HTML (texto e atributos): tudo que veio da resposta passa por aqui. */
@@ -25,6 +26,7 @@ main{max-width:1100px;margin:0 auto;padding:24px 16px 48px}h1{font-size:22px;mar
 details{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--soft)}summary{cursor:pointer;padding:8px 12px}details>div{padding:0 12px 12px}
 code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}pre{background:var(--code);padding:8px;border-radius:6px;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}
 .reason{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:999px;border:1px solid currentColor;margin-left:4px}.t-reg{color:var(--bad)}.t-fix{color:var(--ok)}.t-warn{color:var(--warn)}
 @media print{details{break-inside:avoid}}
 `
 
@@ -62,6 +64,50 @@ function failureBlock(f: ReportFailure, open: boolean): string {
 ${f.request ? `<p><code>${h(f.request)}</code></p>` : ''}<p>${h(f.message)}</p>${table}${f.bodyPreview ? `<p class="meta">${h(t('Começo do corpo da resposta'))}</p><pre>${h(f.bodyPreview)}</pre>` : ''}</div></details>`
 }
 
+function entryRow(e: ComparisonEntry, detail: string): string {
+  // i18n-ignore-next-line: marcação HTML; o texto entra pelo t().
+  return `<tr><td><code>${h(e.label)}</code></td><td>${h(envName(e.environmentId))}</td><td>${detail}</td></tr>`
+}
+
+const change = (e: ComparisonEntry) =>
+  `<span class="o-${e.before ?? 'excluded'}">${h(e.before ? outcomeText(e.before) : '—')}</span> → <span class="o-${e.after ?? 'excluded'}">${h(e.after ? outcomeText(e.after) : '—')}</span>`
+
+/** A seção de regressões: o que piorou primeiro, depois o que melhorou e o resto. */
+function comparisonSection(c: ReportComparison): string {
+  const b = c.baseline
+  const ref = [
+    b.label,
+    b.startedAt !== undefined && new Date(b.startedAt).toISOString().replace('T', ' ').slice(0, 19) + ' UTC',
+    b.git?.commit && t('commit {commit}', { commit: b.git.commit.slice(0, 12) })
+  ].filter((x): x is string => !!x)
+  const table = (title: string, cls: string, list: ComparisonEntry[], detail: (e: ComparisonEntry) => string) =>
+    list.length
+      ? `<h3><span class="tag ${cls}">${h(title)}</span> ${list.length}</h3><div class="scroll"><table><thead><tr><th>${h(t('Teste'))}</th><th>${h(t('Ambiente'))}</th><th>${h(t('Detalhe'))}</th></tr></thead><tbody>${list.map((e) => entryRow(e, detail(e))).join('')}</tbody></table></div>`
+      : ''
+  const why = (e: ComparisonEntry) => `${change(e)}${e.reason ? ` <span class="reason">${h(e.reason)}</span>` : ''}${e.message ? `<br><small>${h(e.message)}</small>` : ''}`
+  const counts = [
+    [t('Regressões'), c.regressions.length],
+    [t('Corrigidos'), c.fixed.length],
+    [t('Instáveis'), c.flaky.length],
+    [t('Ficaram mais lentos'), c.slower.length],
+    [t('Novos'), c.added.length],
+    [t('Removidos'), c.removed.length],
+    [t('Continuam falhando'), c.stillFailing.length]
+  ] as const
+  // i18n-ignore-next-line: marcação HTML; o texto entra pelo t().
+  return `<h2>${h(t('Comparação com a referência'))}</h2>
+<p class="meta">${ref.map((x) => `<span>${h(x)}</span>`).join('') || h(t('execução anterior'))}</p>
+<div class="cards">${counts.map(([k, v]) => `<div class="card"><small>${h(k)}</small><b>${v}</b></div>`).join('')}</div>
+${c.regressions.length ? '' : `<p class="o-passed">${h(t('Nenhuma regressão.'))}</p>`}
+${table(t('Regressões'), 't-reg', c.regressions, why)}
+${table(t('Corrigidos'), 't-fix', c.fixed, change)}
+${table(t('Instáveis'), 't-warn', c.flaky, (e) => h(t('alternou {n} vezes nas últimas execuções', { n: e.flips ?? 0 })))}
+${table(t('Ficaram mais lentos'), 't-warn', c.slower, (e) => `${h(ms(e.beforeMs ?? 0))} → <b>${h(ms(e.afterMs ?? 0))}</b>`)}
+${table(t('Novos'), '', c.added, (e) => `<span class="o-${e.after}">${h(outcomeText(e.after!))}</span>`)}
+${table(t('Removidos'), '', c.removed, (e) => `<span class="o-${e.before}">${h(outcomeText(e.before!))}</span>`)}
+${table(t('Continuam falhando'), 't-reg', c.stillFailing, why)}`
+}
+
 /** O relatório em HTML: um arquivo só, sem script nem recurso de fora, para ler e mandar para alguém. `expand` abre as falhas (para o PDF). */
 export function htmlReport(input: RunReportInput, summary: ReportSummary, meta: RunReportMeta = {}, options: { expand?: boolean } = {}): string {
   const title = meta.title ?? t('Relatório de execução')
@@ -80,6 +126,9 @@ export function htmlReport(input: RunReportInput, summary: ReportSummary, meta: 
         `<tr><th>${h(envName(e.environmentId))}</th><td class="n">${e.scenarios.passed}</td><td class="n">${e.scenarios.failed + e.scenarios.error}</td><td class="n">${e.flows.success}</td><td class="n">${e.flows.failed + e.flows.skipped}</td><td class="n">${e.excluded}</td><td class="n">${e.assertions.passed}/${e.assertions.passed + e.assertions.failed}</td><td class="n">${h(ms(e.durationMs))}</td><td class="n">${h(ms(e.p50Ms))}</td><td class="n">${h(ms(e.p95Ms))}</td></tr>`
     )
     .join('')
+  const comparison = meta.comparison
+  const regressed = new Set(comparison?.regressions.map((e) => e.key))
+  const flaky = new Set(comparison?.flaky.map((e) => e.key))
   const matrixHead = envs.map((e) => `<th>${h(envName(e.environmentId))}</th>`).join('')
   // Falhas primeiro na matriz também: quem abre o arquivo vê o que quebrou sem rolar.
   const bad = (r: ReportSummary['tests'][number]) => Object.values(r.results).some((c) => c.outcome !== 'passed' && c.outcome !== 'excluded')
@@ -92,8 +141,10 @@ export function htmlReport(input: RunReportInput, summary: ReportSummary, meta: 
           // i18n-ignore-next-line: marcação HTML; o texto entra pelo t().
           if (!c) return '<td class="o-excluded">·</td>'
           const status = c.status !== undefined ? ` ${c.status}` : ''
+          const key = `${r.key}${e.environmentId ? `@${e.environmentId}` : ''}`
+          const tags = `${regressed.has(key) ? `<span class="tag t-reg">${h(t('regrediu'))}</span>` : ''}${flaky.has(key) ? `<span class="tag t-warn">${h(t('instável'))}</span>` : ''}`
           // i18n-ignore-next-line: marcação HTML; o texto entra pelo t().
-          return `<td class="o-${c.outcome}" title="${h(outcomeText(c.outcome))}">${MARK[c.outcome]}${h(status)} <span class="meta">${c.outcome === 'excluded' ? '' : h(ms(c.durationMs))}</span></td>`
+          return `<td class="o-${c.outcome}" title="${h(outcomeText(c.outcome))}">${MARK[c.outcome]}${h(status)} <span class="meta">${c.outcome === 'excluded' ? '' : h(ms(c.durationMs))}</span>${tags}</td>`
         })
         .join('')
       // i18n-ignore-next-line: marcação HTML; o texto entra pelo t().
@@ -125,6 +176,7 @@ export function htmlReport(input: RunReportInput, summary: ReportSummary, meta: 
 <h2>${h(t('Por ambiente'))}</h2>
 <div class="scroll"><table><thead><tr><th>${h(t('Ambiente'))}</th><th>${h(t('Cenários ok'))}</th><th>${h(t('Cenários com falha'))}</th><th>${h(t('Fluxos ok'))}</th><th>${h(t('Fluxos com falha'))}</th><th>${h(t('Excluídos'))}</th><th>${h(t('Asserções'))}</th><th>${h(t('Duração'))}</th><th>p50</th><th>p95</th></tr></thead><tbody>${envRows}</tbody></table></div>
 ${config}
+${comparison ? comparisonSection(comparison) : ''}
 ${summary.failureGroups.length ? `<h2>${h(t('Falhas'))}</h2>\n${failures}` : `<h2>${h(t('Falhas'))}</h2><p class="o-passed">${h(t('Nenhuma falha.'))}</p>`}
 <h2>${h(t('Testes × ambientes'))}</h2>
 <div class="scroll"><table><thead><tr><th>${h(t('Tipo'))}</th><th>${h(t('Teste'))}</th>${matrixHead}</tr></thead><tbody>${matrixRows}</tbody></table></div>

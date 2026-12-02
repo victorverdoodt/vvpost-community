@@ -25,6 +25,7 @@ import { SECRET_PLACEHOLDER, SENSITIVE_HEADERS, isSensitiveName } from '@vvpost/
 import { REDACTED, createSecretSanitizer, type SecretSanitizer } from '@vvpost/core/sanitizer'
 import type { PiiMasker } from '@vvpost/core/pii'
 import { peopleAssertions, peopleHeaders, peopleText } from '@vvpost/core/pii-people'
+import { compareResults, withFlaky, type ReportComparison, type ReportOutcome, type TestResultRow } from '@vvpost/core/report'
 import { t } from '../i18n'
 
 // O valor de cabeçalhos sensíveis, de parâmetros de query e de campos do corpo com
@@ -75,6 +76,28 @@ interface HistoryRunTable {
   remote: string | null
   /** JSON de HistoryRunSummary['agent']: a execução veio do agente pelo MCP. */
   agent: string | null
+  /** Perfil de .vvpost/profiles.json que escolheu os testes. */
+  profile_id: string | null
+  git_commit: string | null
+  git_branch: string | null
+  /** "A mesma execução" de outro dia: o perfil ou a seleção (conector, fluxo e caso, ambientes); a referência da comparação. */
+  selection: string | null
+}
+
+/** Um teste num ambiente, por execução: a linha do tempo e a comparação leem daqui. */
+interface HistoryResultTable {
+  id: Generated<number>
+  run_id: number
+  /** Chave estável com o ambiente (TestResultRow.key). */
+  key: string
+  kind: string
+  label: string
+  environment_id: string
+  outcome: string
+  duration_ms: number
+  reason: string | null
+  /** A mensagem da falha (asserções que falharam), mascarada como o resto. */
+  message: string | null
 }
 
 interface HistoryExchangeTable {
@@ -109,6 +132,7 @@ interface Schema {
   history_run: HistoryRunTable
   history_exchange: HistoryExchangeTable
   history_settings: HistorySettingsTable
+  history_results: HistoryResultTable
 }
 
 const migrations: Record<string, Migration> = {
@@ -224,6 +248,31 @@ const migrations: Record<string, Migration> = {
     async up(db) {
       await db.schema.alterTable('history_run').addColumn('agent', 'text').execute()
     }
+  },
+  // Histórico comparado: o resultado de cada teste por execução, e o perfil, o commit e a seleção da execução.
+  '0006_history_results': {
+    async up(db) {
+      for (const column of ['profile_id', 'git_commit', 'git_branch', 'selection']) {
+        await db.schema.alterTable('history_run').addColumn(column, 'text').execute()
+      }
+      await db.schema.createIndex('history_run_selection').on('history_run').columns(['selection', 'id']).execute()
+      await db.schema.createIndex('history_run_profile').on('history_run').columns(['profile_id', 'id']).execute()
+      await db.schema
+        .createTable('history_results')
+        .addColumn('id', 'integer', (c) => c.primaryKey().autoIncrement())
+        .addColumn('run_id', 'integer', (c) => c.notNull().references('history_run.id').onDelete('cascade'))
+        .addColumn('key', 'text', (c) => c.notNull())
+        .addColumn('kind', 'text', (c) => c.notNull())
+        .addColumn('label', 'text', (c) => c.notNull())
+        .addColumn('environment_id', 'text', (c) => c.notNull())
+        .addColumn('outcome', 'text', (c) => c.notNull())
+        .addColumn('duration_ms', 'real', (c) => c.notNull())
+        .addColumn('reason', 'text')
+        .addColumn('message', 'text')
+        .execute()
+      await db.schema.createIndex('history_results_run').on('history_results').column('run_id').execute()
+      await db.schema.createIndex('history_results_key').on('history_results').columns(['key', 'run_id']).execute()
+    }
   }
 }
 
@@ -292,7 +341,31 @@ export interface NewHistoryRun {
   replayOf?: number | null
   remote?: HistoryRunSummary['remote']
   agent?: HistoryRunSummary['agent']
+  /** Perfil de execução (.vvpost/profiles.json) que escolheu os testes. */
+  profileId?: string | null
+  git?: { commit?: string; branch?: string } | null
+  /** A seleção que identifica "a mesma execução" (padrão: o perfil, ou a origem com o conector ou o fluxo). */
+  selection?: string | null
+  /** O resultado de cada teste em cada ambiente (comparação e linha do tempo). */
+  results?: TestResultRow[]
   exchanges: NewHistoryExchange[]
+}
+
+export { runSelection } from './selection'
+import { runSelection } from './selection'
+
+/** Um ponto da linha do tempo de um teste: a execução e o resultado nela. */
+export interface TimelinePoint {
+  runId: number
+  createdAt: number
+  outcome: ReportOutcome
+  durationMs: number
+}
+
+export interface HistoryComparison {
+  comparison: ReportComparison
+  run: HistoryRunSummary
+  baseline: HistoryRunSummary
 }
 
 export interface AddRunOptions {
@@ -376,7 +449,7 @@ export async function openHistoryStore(path: string) {
     }
   }
 
-  return {
+  const api = {
     /** Grava a execução no nível da origem; `null` quando o nível é `off`. */
     async addRun(run: NewHistoryRun, options: AddRunOptions = {}): Promise<number | null> {
       const level = options.level ?? (run.source === 'cli' ? 'metadata' : settings.levels[run.source])
@@ -385,9 +458,13 @@ export async function openHistoryStore(path: string) {
       const maxBody = settings.maxBodyKB * 1024
       const shaped = run.exchanges.map((x) => shapeExchange(x, level, sanitizer, maxBody, options.pii))
       const report = shapeReport(run.report, level, sanitizer, options.pii)
+      const results = (run.results ?? []).map((r) => shapeResult(r, sanitizer, options.pii))
       const first = shaped[0]
       const title = options.pii ? options.pii.text(scrub(run.title, sanitizer)) : scrub(run.title, sanitizer)
-      const bytes = shaped.reduce((n, x) => n + x.detail.length + x.url.length, title.length + (report?.length ?? 0))
+      const bytes = shaped.reduce(
+        (n, x) => n + x.detail.length + x.url.length,
+        title.length + (report?.length ?? 0) + results.reduce((n, r) => n + r.key.length + r.label.length + (r.message?.length ?? 0), 0)
+      )
 
       const id = await db.transaction().execute(async (tx) => {
         const row = await tx
@@ -412,7 +489,12 @@ export async function openHistoryStore(path: string) {
             replay_of: run.replayOf ?? null,
             bytes,
             remote: run.remote ? JSON.stringify(run.remote) : null,
-            agent: run.agent ? JSON.stringify(run.agent) : null
+            agent: run.agent ? JSON.stringify(run.agent) : null,
+            profile_id: run.profileId ?? null,
+            git_commit: run.git?.commit ?? null,
+            git_branch: run.git?.branch ?? null,
+            // Requisição avulsa não é teste: sem seleção. O resto passa pelo sanitizer, como o título.
+            selection: run.source === 'request' ? null : scrub(runSelection(run), sanitizer)
           })
           .returning('id')
           .executeTakeFirstOrThrow()
@@ -421,6 +503,12 @@ export async function openHistoryStore(path: string) {
           await tx
             .insertInto('history_exchange')
             .values(shaped.slice(i, i + 50).map((x, j) => ({ ...x, run_id: row.id, seq: i + j })))
+            .execute()
+        }
+        for (let i = 0; i < results.length; i += 50) {
+          await tx
+            .insertInto('history_results')
+            .values(results.slice(i, i + 50).map((r) => ({ ...r, run_id: row.id })))
             .execute()
         }
         return row.id
@@ -435,6 +523,7 @@ export async function openHistoryStore(path: string) {
       if (query.remote !== undefined) q = q.where('remote', query.remote ? 'is not' : 'is', null)
       if (query.agent !== undefined) q = q.where('agent', query.agent ? 'is not' : 'is', null)
       if (query.outcome) q = q.where('outcome', '=', query.outcome)
+      if (query.profileId) q = q.where('profile_id', '=', query.profileId)
       if (query.beforeId) q = q.where('id', '<', query.beforeId)
       const search = query.search?.trim()
       if (search) {
@@ -464,6 +553,112 @@ export async function openHistoryStore(path: string) {
     async getExchange(id: number): Promise<(HistoryExchange & { runId: number }) | null> {
       const row = await db.selectFrom('history_exchange').selectAll().where('id', '=', id).executeTakeFirst()
       return row ? { ...toExchange(row), runId: row.run_id } : null
+    },
+
+    /** O resultado de cada teste da execução (vazio em execução gravada antes do histórico comparado). */
+    async results(runId: number): Promise<TestResultRow[]> {
+      const rows = await db.selectFrom('history_results').selectAll().where('run_id', '=', runId).orderBy('id').execute()
+      return rows.map(toResult)
+    },
+
+    /** Os perfis que aparecem no histórico, para o filtro. */
+    async profiles(): Promise<string[]> {
+      const rows = await db.selectFrom('history_run').select('profile_id').distinct().where('profile_id', 'is not', null).orderBy('profile_id').execute()
+      return rows.map((r) => r.profile_id!)
+    },
+
+    /**
+     * A referência de uma comparação: a última execução terminada (não interrompida) da mesma seleção,
+     * com resultados por teste, antes de `beforeId` (ou a última de todas).
+     */
+    async lastRun(selection: string, beforeId?: number): Promise<HistoryRunSummary | null> {
+      let q = db
+        .selectFrom('history_run')
+        .selectAll()
+        .where('selection', '=', selection)
+        .where('outcome', '!=', 'canceled')
+        .where(sql<boolean>`EXISTS (SELECT 1 FROM history_results r WHERE r.run_id = history_run.id)`)
+      if (beforeId !== undefined) q = q.where('id', '<', beforeId)
+      const row = await q.orderBy('id', 'desc').limit(1).executeTakeFirst()
+      return row ? toSummary(row) : null
+    },
+
+    /** Execuções com resultado por teste, antes de `beforeId`: as opções do "Comparar com…" (as da mesma seleção primeiro). */
+    async comparable(runId: number, limit = 30): Promise<HistoryRunSummary[]> {
+      const run = await db.selectFrom('history_run').select('selection').where('id', '=', runId).executeTakeFirst()
+      const rows = await db
+        .selectFrom('history_run')
+        .selectAll()
+        .where('id', '<', runId)
+        .where(sql<boolean>`EXISTS (SELECT 1 FROM history_results r WHERE r.run_id = history_run.id)`)
+        .orderBy(sql`CASE WHEN selection = ${run?.selection ?? null} THEN 0 ELSE 1 END`)
+        .orderBy('id', 'desc')
+        .limit(Math.min(Math.max(1, limit), 200))
+        .execute()
+      return rows.map(toSummary)
+    },
+
+    /**
+     * A linha do tempo de cada teste (chave com ambiente): os resultados das últimas `limit` execuções,
+     * a mais antiga primeiro. Com `selection`, só as execuções daquela seleção (o mesmo perfil).
+     */
+    async timeline(keys: readonly string[], options: { limit?: number; selection?: string; untilId?: number } = {}): Promise<Map<string, TimelinePoint[]>> {
+      const out = new Map<string, TimelinePoint[]>()
+      const limit = Math.min(Math.max(1, options.limit ?? 20), 100)
+      const unique = [...new Set(keys)]
+      for (let i = 0; i < unique.length; i += 200) {
+        const part = unique.slice(i, i + 200)
+        // i18n-ignore-next-line: SQL, não texto de interface.
+        const { rows } = await sql<{ key: string; run_id: number; created_at: number; outcome: string; duration_ms: number }>`
+          SELECT key, run_id, created_at, outcome, duration_ms FROM (
+            SELECT r.key, r.run_id, run.created_at, r.outcome, r.duration_ms,
+              ROW_NUMBER() OVER (PARTITION BY r.key ORDER BY r.run_id DESC) AS n
+            FROM history_results r JOIN history_run run ON run.id = r.run_id
+            WHERE r.key IN (${sql.join(part)})
+              ${options.selection !== undefined ? sql`AND run.selection = ${options.selection}` : sql``}
+              ${options.untilId !== undefined ? sql`AND r.run_id <= ${options.untilId}` : sql``}
+          ) WHERE n <= ${limit} ORDER BY run_id`.execute(db)
+        for (const r of rows) {
+          const list = out.get(r.key) ?? []
+          list.push({ runId: r.run_id, createdAt: r.created_at, outcome: r.outcome as ReportOutcome, durationMs: r.duration_ms })
+          out.set(r.key, list)
+        }
+      }
+      return out
+    },
+
+    /**
+     * Compara uma execução com a referência (`baselineId` ou a última da mesma seleção antes dela) e
+     * marca os instáveis pela linha do tempo da mesma seleção. null: sem resultados para comparar.
+     */
+    async compare(runId: number, baselineId?: number, options: { slowerRatio?: number; slowerMinMs?: number } = {}): Promise<HistoryComparison | null> {
+      const row = await db.selectFrom('history_run').selectAll().where('id', '=', runId).executeTakeFirst()
+      if (!row) return null
+      const run = toSummary(row)
+      const baseline =
+        baselineId !== undefined
+          ? await db.selectFrom('history_run').selectAll().where('id', '=', baselineId).executeTakeFirst().then((r) => (r ? toSummary(r) : null))
+          : row.selection
+            ? await api.lastRun(row.selection, runId)
+            : null
+      if (!baseline) return null
+      const [after, before] = await Promise.all([api.results(runId), api.results(baseline.id)])
+      if (!after.length || !before.length) return null
+      const comparison = compareResults(
+        before,
+        after,
+        {
+          label: `#${baseline.id} ${baseline.title}`,
+          startedAt: baseline.createdAt,
+          runId: baseline.id,
+          ...((baseline.gitCommit || baseline.gitBranch) && { git: { ...(baseline.gitCommit && { commit: baseline.gitCommit }), ...(baseline.gitBranch && { branch: baseline.gitBranch }) } }),
+          ...(baseline.profileId && { profileId: baseline.profileId })
+        },
+        options
+      )
+      const timeline = row.selection ? await api.timeline(after.map((r) => r.key), { limit: 10, selection: row.selection, untilId: runId }) : new Map()
+      const outcomes = new Map([...timeline].map(([k, points]) => [k, points.map((p: TimelinePoint) => p.outcome)]))
+      return { comparison: withFlaky(comparison, after, outcomes), run, baseline }
     },
 
     async delete(id: number): Promise<void> {
@@ -513,6 +708,7 @@ export async function openHistoryStore(path: string) {
 
     close: () => db.destroy()
   }
+  return api
 }
 
 export type HistoryStore = Awaited<ReturnType<typeof openHistoryStore>>
@@ -659,7 +855,39 @@ function toSummary(r: Selectable<HistoryRunTable>): HistoryRunSummary {
     replayOf: r.replay_of,
     bytes: r.bytes,
     remote: r.remote ? JSON.parse(r.remote) : null,
-    agent: r.agent ? JSON.parse(r.agent) : null
+    agent: r.agent ? JSON.parse(r.agent) : null,
+    profileId: r.profile_id ?? null,
+    gitCommit: r.git_commit ?? null,
+    gitBranch: r.git_branch ?? null,
+    selection: r.selection ?? null
+  }
+}
+
+function toResult(r: Selectable<HistoryResultTable>): TestResultRow {
+  return {
+    key: r.key,
+    kind: r.kind as TestResultRow['kind'],
+    label: r.label,
+    environmentId: r.environment_id,
+    outcome: r.outcome as ReportOutcome,
+    durationMs: r.duration_ms,
+    ...(r.reason && { reason: r.reason }),
+    ...(r.message && { message: r.message })
+  }
+}
+
+/** O resultado de um teste como vai para o disco: rótulo e mensagem pelo sanitizer e pela máscara de PII. */
+function shapeResult(r: TestResultRow, s: SecretSanitizer, pii?: PiiMasker): Omit<HistoryResultTable, 'id' | 'run_id'> {
+  const clean = (x: string) => (pii ? pii.text(s.text(x)) : s.text(x))
+  return {
+    key: scrub(r.key, s),
+    kind: r.kind,
+    label: scrub(r.label, s),
+    environment_id: r.environmentId,
+    outcome: r.outcome,
+    duration_ms: r.durationMs,
+    reason: r.reason ?? null,
+    message: r.message ? clean(r.message).slice(0, 2000) : null
   }
 }
 

@@ -361,6 +361,8 @@ export interface ScenarioRunInput {
    * Padrão: entra; false tira. Com scenarioKeys, entra só se pedido pelo nome.
    */
   accessCheck?: boolean
+  /** Perfil de execução que escolheu o lote: só para o Histórico (filtro e comparação com a execução anterior do perfil). */
+  profileId?: string
 }
 
 export interface AssertionResult extends ScenarioAssertion {
@@ -455,6 +457,8 @@ export interface FlowRunInput {
   environmentId?: string
   /** Roda o fluxo como este caso de `flow.cases`: as variáveis do caso nos nós e o resultado conferido pelo caso. */
   caseId?: string
+  /** Perfil de execução que escolheu o fluxo: só para o Histórico. */
+  profileId?: string
 }
 
 export type FlowNodeStatus = 'running' | 'success' | 'error' | 'skipped'

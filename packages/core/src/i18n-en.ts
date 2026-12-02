@@ -822,7 +822,28 @@ const messages: Catalog = {
   "… e mais {n} falhas no relatório completo.": "… and {n} more failures in the full report.",
   "{n} com erro": "{n} errored",
   "{n} excluído pelo filtro": { one: "{n} excluded by the filter", other: "{n} excluded by the filter" },
-  "{n} falha": { one: "{n} failure", other: "{n} failures" }
+  "{n} falha": { one: "{n} failure", other: "{n} failures" },
+  "Detalhe": "Detail",
+  "Regressões": "Regressions",
+  "Corrigidos": "Fixed",
+  "Instáveis": "Flaky",
+  "Novos": "New",
+  "Removidos": "Removed",
+  "Continuam falhando": "Still failing",
+  "Comparação com a referência": "Comparison with the baseline",
+  "execução anterior": "previous run",
+  "Nenhuma regressão.": "No regressions.",
+  "alternou {n} vezes nas últimas execuções": "flipped {n} times in the latest runs",
+  "regrediu": "regressed",
+  "instável": "flaky",
+  "… e mais {n}": "… and {n} more",
+  "Ficaram mais lentos": "Slower",
+  "{n} regressão": { one: "{n} regression", other: "{n} regressions" },
+  "{n} corrigido": { one: "{n} fixed", other: "{n} fixed" },
+  "{n} mais lento": { one: "{n} slower", other: "{n} slower" },
+  "{n} instável": { one: "{n} flaky", other: "{n} flaky" },
+  "{n} novo": { one: "{n} new", other: "{n} new" },
+  "{n} removido": { one: "{n} removed", other: "{n} removed" }
 }
 
 export default messages

@@ -209,6 +209,10 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.HistorySettingsGet, () => services.getHistorySettings())
   ipcMain.handle(IpcChannel.HistorySettingsSet, (_e, settings: unknown) => services.setHistorySettings(settings))
   ipcMain.handle(IpcChannel.HistoryStats, () => services.getHistoryStats())
+  ipcMain.handle(IpcChannel.HistoryCompare, (_e, runId: unknown, baselineId: unknown) => services.compareHistoryRuns(runId, baselineId))
+  ipcMain.handle(IpcChannel.HistoryComparable, (_e, runId: unknown) => services.listComparableRuns(runId))
+  ipcMain.handle(IpcChannel.HistoryTimeline, (_e, keys: unknown, limit: unknown) => services.getTestTimeline(keys, limit))
+  ipcMain.handle(IpcChannel.HistoryProfiles, () => services.listHistoryProfiles())
   ipcMain.handle(IpcChannel.PostmanPreview, (e, options: unknown) =>
     services.previewPostmanImport(BrowserWindow.fromWebContents(e.sender), (options as { folder?: unknown } | undefined)?.folder === true)
   )

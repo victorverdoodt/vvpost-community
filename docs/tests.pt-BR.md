@@ -259,6 +259,48 @@ ambiente e os testes mais lentos.
   e falhadas) e, com mais de um ambiente, `byEnvironment` (os totais de cada um). Gerar arquivo de
   relatório fica com o CLI.
 
+## Histórico comparado e regressões
+
+Cada teste tem uma chave estável entre execuções, a mesma do `--skip` e do relatório:
+`scenario:<conector>/<endpoint>/<cenário>@<ambiente>` e `flow:<fluxo>#<caso>@<ambiente>`, com `#<iteração>`
+na execução orientada a dados. O Histórico guarda o resultado de cada teste por execução (resultado,
+duração, motivo e a mensagem da falha, pelo Secret Sanitizer e pela máscara de PII), com o perfil, o
+commit e o branch da execução, e a mesma retenção das execuções.
+
+Comparar duas execuções separa, teste a teste:
+
+| Seção | Quando |
+| --- | --- |
+| **Regressões** | passou na referência e falhou agora (falha, erro ou fluxo pulado pela dependência) |
+| **Corrigidos** | falhou na referência e passou agora |
+| **Continuam falhando** | falhou nas duas |
+| **Novos** e **Removidos** | só agora ou só na referência (tirado pelo filtro não é removido) |
+| **Mais lentos** | passou nas duas e levou mais de 1,5× e 200 ms a mais que na referência |
+| **Instáveis** | alternou entre passar e falhar 3 ou mais vezes nas últimas 10 execuções iguais (só com o Histórico) |
+
+A referência padrão é a última execução terminada **igual**: a do mesmo perfil ou, sem perfil, da mesma
+seleção (o mesmo lote de cenários do conector nos mesmos ambientes, o mesmo fluxo e caso no mesmo ambiente
+ou o mesmo comando do `vvpost run`). Os limites de "mais lento" mudam no perfil, em
+`compare: { "slowerRatio": 2, "slowerMinMs": 500 }`. A comparação não depende do banco: o motor compara
+dois relatórios, e o CI compara com o JSON do job anterior sem SQLite.
+
+- **CLI:** `vvpost run --baseline anterior.json` (o artefato do job anterior) ou `--baseline last` (a
+  última execução igual no Histórico, gravada com `--history`) põe a comparação no terminal, no JSON
+  (`comparison`), no HTML (a seção e a marca "regrediu" na matriz) e no Markdown.
+  `--fail-on-regression` sai com 1 só se algo piorou (regressão ou teste novo falhando): a suíte legada
+  com falhas conhecidas fica verde até quebrar algo que passava. `vvpost report compare antes.json
+  depois.json` compara dois relatórios sem rodar nada ([cli.md](cli.pt-BR.md#comparar-com-a-execução-anterior)).
+- **App:** no Histórico, a aba **Comparar com…** de uma execução de cenários, de fluxo ou do CLI
+  mostra as seções acima contra a anterior igual (ou outra que você escolher) e, numa regressão de
+  cenário, o corpo das duas respostas lado a lado; **Exportar relatório** do Histórico já sai com a
+  comparação. O filtro **Perfil** mostra só as execuções de um perfil. Na tela de Testes, o detalhe
+  de um cenário ou fluxo traz a **linha do tempo** das últimas 20 execuções em cada ambiente, e a
+  célula da matriz ganha "regrediu" ou "instável". Rodar a tela inteira com um perfil escolhido (sem
+  mexer nele) grava o perfil na execução; um cenário avulso não conta como o perfil.
+- **MCP:** `baseline: "last"` no `execute_dry_run` (os cenários do conector) e no `execute_flow`
+  devolve `comparison` com `regressions` (a chave e o motivo) e `fixed`, para o agente saber se a
+  mudança dele quebrou algo.
+
 ## Execução orientada a dados
 
 Um arquivo de dados faz o lote inteiro rodar uma vez por linha, em cada ambiente marcado. Serve CSV com cabeçalho (vírgula, ponto e vírgula ou tab, aspas

@@ -655,7 +655,9 @@ build the installer for your OS into `dist/`: `npm run dist`.
 
 `vvpost` checks the docs without opening the app: it validates references, applies lint, runs
 scenarios and flows and generates the document, with text, JUnit, JSON, HTML and Markdown reports (the Markdown goes straight to the job summary) and
-exit codes for pipelines. CI secrets stay in memory only.
+exit codes for pipelines. With `--baseline` it compares with the previous run (the last job's JSON or the
+history) and shows regressions, fixes and slower or flaky tests; `--fail-on-regression` fails the job only
+when something got worse. CI secrets stay in memory only.
 
 ```bash
 npm run build

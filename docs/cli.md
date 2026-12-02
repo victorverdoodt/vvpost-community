@@ -25,7 +25,7 @@ How it's built and published is in [packaging.md](packaging.md#cli-npm-package-n
 | Command | What it does |
 | --- | --- |
 | `vvpost run` | Runs scenarios and flows and writes the report. Without filters, it runs the scenarios of every connector that has scenarios and every flow in the workspace (base flows and request flows count as the connectors and endpoints they are, without running twice). |
-| `vvpost report` | Builds the formats of a saved JSON report without running anything: `vvpost report report.json --html report.html --markdown summary.md --junit junit.xml`. Useful to build the HTML from an old job's artifact. Exits with 2 if the file isn't a `vvpost run` JSON report. |
+| `vvpost report` | Builds the formats of a saved JSON report without running anything: `vvpost report report.json --html report.html --markdown summary.md --junit junit.xml`. Useful to build the HTML from an old job's artifact. `vvpost report compare before.json after.json` compares two reports ([regressions](#comparing-with-the-previous-run)). Exits with 2 if the file isn't a `vvpost run` JSON report. |
 | `vvpost projects` | Lists the [workspace's projects](git-workspace.md#projects) and marks the current one. `--json -` returns JSON. |
 | `vvpost list` | Lists connectors (with each one's scenarios, inheritance already applied, and the file, which for a base flow is the base's), environments and flows. `--json -` returns JSON. `--profiles` lists the [execution profiles](tests.md#execution-profiles) with how many tests each one picks. |
 | `vvpost migrate` | Converts `.connector.vvpost.json` connectors (with their endpoints inside) into [flows](flows.md#converting-connectors-into-flows): one base per connector and one request flow per endpoint, one per file, with the docs moved next to the base. A schema copied across several endpoints (from an old OpenAPI import) becomes a [shared schema](catalog.md#shared-schemas) in `schemas/`. `--dry-run` only shows what would change, `--connector <id>` (repeatable) limits the conversion and `--json -` returns the plan as JSON. Shared connectors and those that don't fit the flow format stay as they are, with the reason. Exits with 2 if the conversion is refused (nothing is written). |
@@ -75,6 +75,8 @@ a folder inside a project means that project, and `--project` picks another one.
 | `--html <file>` | Writes the [HTML report](#reports-and-the-secret-sanitizer): a single file, no scripts or outside resources, to read and send to someone. |
 | `--markdown <file>` | Writes the Markdown summary (up to 64 KB) for `$GITHUB_STEP_SUMMARY` and PR comments. |
 | `--report-url <url>` | Where the HTML will be published (the job artifact): the Markdown links to it. Without it, the link is the `--html` file name. |
+| `--baseline <file\|last>` | Compares with a saved JSON report (the previous job's) or, with `last`, with the latest run of the same profile (or the same command) in the `--history` database. Regressions, fixes, slowdowns and flaky tests go to the terminal and the reports ([regressions](#comparing-with-the-previous-run)). |
+| `--fail-on-regression` | With `--baseline`: exits with 1 only if something got worse (passed and now fails, or a new test that fails); failures already in the baseline don't change the exit code. Configuration errors (2) and interruption (130) stay. |
 | `--json <file>` | Writes the JSON report; `-` writes it to stdout in place of the text output. |
 | `--quiet` | Shows only failures and the summary. Each failed scenario, and each flow node with an error, shows the method and URL below it as they were built (with `pathParams` already encoded and `{{VAR}}`s still unresolved). |
 | `--no-color` | No colors (also with `NO_COLOR`, or when output isn't a terminal). |
@@ -396,6 +398,28 @@ base64. The surface test lives in `test/secret-leaks.test.ts` ([guarantees](secu
 - **History** (`--history`): the run shows up in the app's History module with source CLI, with
   the same masking (template with `__REQUIRED_SECRET__`, the rest through the sanitizer). On a CI
   runner the database goes in `--history-db`, for example to keep it as an artifact.
+
+## Comparing with the previous run
+
+The comparison uses each test's stable key and the rules in [run comparison](tests.md#run-comparison-and-regressions).
+In CI without a database, keep the JSON as an artifact and compare with the main branch's last job:
+
+```yaml
+- run: vvpost run --profile smoke-hml --json out/current.json --html out/report.html --markdown out/summary.md --baseline out/previous.json --fail-on-regression
+- run: cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+```
+
+- `--fail-on-regression` is for a legacy suite with known failures: only what got worse fails the job.
+  Without it, the exit code is the usual one (any failure is 1).
+- `--baseline last` reads the `--history` database (or `--history-db`): the baseline is the latest
+  finished run of the same profile, or of the same command without a profile, and flaky tests come
+  from its timeline. With no earlier run, it warns on stderr and carries on without comparing.
+- `vvpost report compare before.json after.json` shows the comparison of two saved JSON reports; with
+  `--html` and `--markdown` it writes the after report with the regressions section, and
+  `--fail-on-regression` exits with 1 if something got worse.
+- In the JSON, `comparison` has the baseline, `counts` and the lists (`regressions`, `fixed`,
+  `stillFailing`, `added`, `removed`, `slower`, `flaky`), each item with the key, the environment,
+  the outcome before and now, the durations and the reason.
 
 ## Plugins
 

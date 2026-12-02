@@ -1,5 +1,6 @@
 import type { AssertionResult, FlowRunReport, ScenarioRunReport } from '../types'
 import { t } from '../i18n'
+import type { ReportComparison } from './compare'
 
 /**
  * Relatório de execução (plano de perfis, histórico e relatórios, etapa 2): o resultado de um
@@ -29,6 +30,8 @@ export interface RunReportMeta {
   version?: string
   /** Onde o HTML vai estar (artefato do job): o Markdown aponta para ele. */
   htmlLink?: string
+  /** A comparação com a execução de referência (--baseline, Comparar com… do Histórico). */
+  comparison?: ReportComparison
 }
 
 export type ReportOutcome = 'passed' | 'failed' | 'error' | 'excluded' | 'skipped'

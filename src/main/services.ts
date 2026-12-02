@@ -50,6 +50,8 @@ import {
   type HistoryRunSummary,
   type HistorySettings,
   type HistoryStats,
+  type HistoryRunComparison,
+  type HistoryTimelinePoint,
   type HttpRequestInput,
   type HttpSettings,
   type CookieEntry,
@@ -562,6 +564,41 @@ export async function setHistorySettings(settings: unknown): Promise<HistorySett
 
 export async function getHistoryStats(): Promise<HistoryStats> {
   return (await getHistory()).stats()
+}
+
+/** Os limites de "mais lento" do perfil da execução, se ele ainda existe em .vvpost/profiles.json. */
+async function compareOptions(profileId: string | null): Promise<{ slowerRatio?: number; slowerMinMs?: number }> {
+  const dir = profileId ? await currentWorkspaceDir() : null
+  if (!dir) return {}
+  try {
+    const p = ((await (await import('./profiles')).loadProfiles(dir))?.profiles ?? []).find((x) => x.id === profileId)
+    return { ...(p?.compare?.slowerRatio !== undefined && { slowerRatio: p.compare.slowerRatio }), ...(p?.compare?.slowerMinMs !== undefined && { slowerMinMs: p.compare.slowerMinMs }) }
+  } catch {
+    return {}
+  }
+}
+
+export async function compareHistoryRuns(runId: unknown, baselineId: unknown): Promise<HistoryRunComparison | null> {
+  if (typeof runId !== 'number') return null
+  const store = await getHistory()
+  const run = await store.get(runId)
+  if (!run) return null
+  return store.compare(runId, typeof baselineId === 'number' ? baselineId : undefined, await compareOptions(run.profileId))
+}
+
+export async function listComparableRuns(runId: unknown): Promise<HistoryRunSummary[]> {
+  return typeof runId === 'number' ? (await getHistory()).comparable(runId) : []
+}
+
+export async function getTestTimeline(keys: unknown, limit: unknown): Promise<Record<string, HistoryTimelinePoint[]>> {
+  if (!Array.isArray(keys)) return {}
+  const list = keys.filter((k): k is string => typeof k === 'string').slice(0, 2000)
+  const points = await (await getHistory()).timeline(list, { limit: typeof limit === 'number' ? limit : 20 })
+  return Object.fromEntries(points)
+}
+
+export async function listHistoryProfiles(): Promise<string[]> {
+  return (await getHistory()).profiles()
 }
 
 /**
@@ -2322,7 +2359,8 @@ export async function runScenarios(input: ScenarioRunInput): Promise<ScenarioRun
     const recorded = tt.recorder.take(input.runId)
     if (ws instanceof Error) return report
     const name = ws.connectors.get(input.connectorId)?.name
-    await saveRun((await getRecord()).scenarioRun(report, recorded, name && t('Cenários de {name}', { name })), tt.sanitizer)
+    const origin = typeof input.profileId === 'string' && input.profileId ? { profileId: input.profileId } : undefined
+    await saveRun((await getRecord()).scenarioRun(report, recorded, name && t('Cenários de {name}', { name }), origin), tt.sanitizer)
     recordActivity({
       at: new Date().toISOString(),
       kind: 'scenarioRun',
@@ -2431,7 +2469,8 @@ export async function runFlow(input: FlowRunInput, onEvent: (event: FlowRunEvent
         ? t('Fluxo {name} · caso {case}', { name: input.flow.name, case: report.case.name })
         : t('Fluxo {name}', { name: input.flow.name })
       : undefined
-    await saveRun((await getRecord()).flowRun(report, recorded, input.environmentId ?? '', title), tt.sanitizer)
+    const origin = typeof input.profileId === 'string' && input.profileId ? { profileId: input.profileId } : undefined
+    await saveRun((await getRecord()).flowRun(report, recorded, input.environmentId ?? '', title, origin), tt.sanitizer)
     recordActivity({ at: new Date().toISOString(), kind: 'flowRun', flowId: report.flowId, outcome: report.outcome, durationMs: report.durationMs })
     return report
   } finally {
@@ -2725,7 +2764,10 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
       webhooks: () => (runningWebhooks ? { url: runningWebhooks.server.url, inbox: runningWebhooks.server.inbox } : null),
       piiPolicy: () => enterprisePolicy()?.agentPiiDetection === true,
       // O banco que o app já tem aberto: a execução do agente aparece no Histórico como as do app.
-      history: { save: async (run, opts) => (await getHistory()).addRun(run, opts) },
+      history: {
+        save: async (run, opts) => (await getHistory()).addRun(run, opts),
+        baseline: async (selection) => (await import('./history/baseline')).historyBaseline(await getHistory(), selection)
+      },
       ...(token && { token }),
       log: (line) => console.error(`[vvpost-mcp] ${line}`)
     })
@@ -3221,6 +3263,9 @@ export async function exportRunReport(win: BrowserWindow | null, source: unknown
       const detail = await (await getHistory()).get(src.historyId)
       if (!detail) throw new Error(t('execução não encontrada no histórico'))
       ;({ input, meta } = rr.historyRunReport(detail))
+      // A execução do Histórico sai comparada com a referência (a anterior do mesmo perfil), quando há.
+      const compared = await (await getHistory()).compare(detail.id, undefined, await compareOptions(detail.profileId)).catch(() => null)
+      meta = { ...meta, ...(detail.profileId && { profile: { id: detail.profileId } }), ...(compared && { comparison: compared.comparison }) }
     } else if (src.run && Array.isArray(src.run.scenarios) && Array.isArray(src.run.flows) && Array.isArray(src.run.environments)) {
       const r = src.run
       input = { startedAt: Number(r.startedAt) || Date.now(), durationMs: Number(r.durationMs) || 0, environments: r.environments.map(String), scenarios: r.scenarios, flows: r.flows, canceled: r.canceled === true }
