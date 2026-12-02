@@ -92,12 +92,13 @@ export function preparar(variante, destino, { porta = 0, portaProducao = 0, chav
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
   if (variante === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}LOJA_API_KEY=${chave}\n`)
-  if (variante === 'baseline' && chaveProducao) writeFileSync(join(destino, '.env.producao'), `LOJA_API_KEY=${chaveProducao}\n`)
+  // As tarefas de setup só têm a homologação.
+  if (variante === 'baseline' && chaveProducao && !setup) writeFileSync(join(destino, '.env.producao'), `LOJA_API_KEY=${chaveProducao}\n`)
   // Com o VVPost, as chaves estão no cofre: com `cofre`, gravadas por `vvpost secrets set` no cofre
   // cifrado fora da pasta, como quem usa o VVPost faz; sem ele (recorrigir), no formato antigo, que
   // migra na primeira leitura.
   if (variante === 'vvpost' && chave) {
-    const segredos = { homolog: { LOJA_API_KEY: chave }, ...(chaveProducao && { producao: { LOJA_API_KEY: chaveProducao } }) }
+    const segredos = { homolog: { LOJA_API_KEY: chave }, ...(chaveProducao && !setup && { producao: { LOJA_API_KEY: chaveProducao } }) }
     if (cofre) {
       for (const [amb, vars] of Object.entries(segredos)) {
         for (const [nome, valor] of Object.entries(vars)) {
