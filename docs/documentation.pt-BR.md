@@ -200,7 +200,9 @@ A paleta tem duas abas:
 
 - **Blocos**: nós, ligações e grupos de fluxograma, sequência, C4, arquitetura, classes, estados e
   ER. Um clique insere no cursor; arrastar para o código insere onde o bloco cair. Os grupos do tipo
-  do diagrama aberto vêm primeiro.
+  do diagrama aberto vêm primeiro. Em **Grade** (o padrão), cada bloco aparece desenhado numa
+  miniatura, para ver a forma antes de inserir; **Em lista** mostra só os nomes. A escolha fica
+  guardada.
 - **Ícones**: o pacote `vv` (servidor, banco, fila, gateway, usuário, nuvem e outros, desenhados a
   partir do Lucide) e os pacotes dos plugins. Um clique insere o nome `prefixo:nome`, que vale em
   `architecture-beta` (`service api(vv:servidor)[API]`) e em nós de fluxograma
