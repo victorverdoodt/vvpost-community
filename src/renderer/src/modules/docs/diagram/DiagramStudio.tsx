@@ -18,6 +18,8 @@ import { BUILTIN_BLOCKS, categoryForKind, DIAGRAM_TEMPLATES, diagramKind } from 
 import type { MermaidEditorHandle } from './monaco-mermaid'
 import { VisualPane, visualKind } from './visual/VisualPane'
 import { ExportDiagram } from './ExportDiagram'
+import { initialPen, PenToolbar, usePenDrawing, type PenState } from './Pen'
+import { joinInk, splitInk } from '../../../design-system/content/ink'
 import { BlockPalette, clearBlockThumbnails, rememberBlockDisplay, savedBlockDisplay, type BlockDisplay } from './BlockPalette'
 import { t } from '../../../i18n'
 
@@ -200,11 +202,18 @@ export default function DiagramStudio(props: {
       .filter((p) => p.icons.length)
   }, [packs, query])
 
+  /** Caneta: os traços vão para a linha da camada no código, desfazível no Monaco como qualquer edição. */
+  const [pen, setPen] = useState<PenState>(initialPen)
+  const previewBox = useRef<HTMLDivElement>(null)
+  const strokes = useMemo(() => splitInk(code).strokes.length, [code])
+
   /** Mudança vinda do editor visual: entra no Monaco como edição (desfazível) e na prévia. */
   const applyVisual = (next: string) => {
     setCode(next)
     handle.current?.apply(next)
   }
+  usePenDrawing(previewBox, pen, code, applyVisual)
+
 
   const insert = (text: string, at?: { x: number; y: number }) => {
     if (handle.current) handle.current.insertBlock(text, at)
@@ -516,7 +525,7 @@ export default function DiagramStudio(props: {
             insert(text)
           }}
         >
-          <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1 text-xs text-muted">
+          <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border px-2 py-1 text-xs text-muted">
             <SegmentedControl
               label={t('Vista do diagrama')}
               size="xs"
@@ -527,13 +536,23 @@ export default function DiagramStudio(props: {
                 { value: 'visual', label: t('Visual') }
               ]}
             />
-            <span className="flex-1 truncate">
-              {view === 'visual'
+            <span className="min-w-24 flex-1 truncate">
+              {pen.on && view === 'preview'
+                ? t('Caneta ligada · o desenho fica salvo junto com o diagrama')
+                : view === 'visual'
                 ? visualKind(code)
                   ? t('Arraste e solte · o código acompanha cada mudança')
                   : t('Visual só para fluxogramas e sequência')
                 : t('Prévia ao vivo · clique num nó para achar no código')}
             </span>
+            <PenToolbar
+              pen={pen}
+              onPen={setPen}
+              disabled={view !== 'preview' || !preview}
+              strokes={strokes}
+              onUndo={() => applyVisual(joinInk(code, splitInk(code).strokes.slice(0, -1)))}
+              onClear={() => applyVisual(joinInk(code, []))}
+            />
             <IconButton label={t('Diminuir o zoom')} disabled={view === 'visual'} onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))}>
               <Minus size={12} aria-hidden />
             </IconButton>
@@ -561,10 +580,11 @@ export default function DiagramStudio(props: {
           <div className={cx('min-h-0 flex-1 overflow-auto p-3', view === 'visual' && 'hidden')}>
             {preview ? (
               <div
+                ref={previewBox}
                 data-testid="diagram-preview"
-                className={cx('mermaid-diagram origin-top-left transition-opacity', error && 'opacity-40')}
+                className={cx('mermaid-diagram origin-top-left transition-opacity', error && 'opacity-40', pen.on && view === 'preview' && 'vv-pen touch-none select-none')}
                 style={{ transform: `scale(${zoom})`, width: `${100 / zoom}%` }}
-                onClick={(e) => pickNode(e.target as Element)}
+                onClick={(e) => !pen.on && pickNode(e.target as Element)}
                 dangerouslySetInnerHTML={{ __html: preview.svg }}
               />
             ) : (

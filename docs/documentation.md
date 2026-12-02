@@ -222,7 +222,14 @@ Where the diagram is saved:
 
 If the file changed since the diagram was opened (another person, Git, the AI), the editor refuses
 to save and asks you to reopen it, instead of overwriting. **Open .mmd…** lists the
-project's diagrams; **Copy Markdown** and **Copy SVG** take the diagram elsewhere. **Export**
+project's diagrams; **Copy Markdown** and **Copy SVG** take the diagram elsewhere.
+
+The **pen** in the preview bar turns the preview into a drawing layer over the diagram, like marking
+up a whiteboard in a meeting: pen, highlighter, six colors, two thicknesses, an eraser (click a
+stroke), undo and clear. The strokes go into the diagram's code as a comment line that Mermaid
+ignores (`%% vvpost-desenho [...]`), in the diagram's coordinates: saving the diagram saves the
+drawing, `Ctrl+Z` in the code undoes it, and it shows wherever the app draws the diagram (preview,
+PDF, exported images). **Export**
 saves the diagram as PNG (1×, 2× or 3×) or SVG, in the light or dark theme, with a background color
 of your choice or a transparent background.
 

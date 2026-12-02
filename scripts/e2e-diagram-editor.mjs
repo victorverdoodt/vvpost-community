@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Teste ponta a ponta do editor de diagramas Mermaid no app real (build de produção em out/): o
 // botão Editar de um diagrama da documentação abre a aba Diagramas com o código, a paleta e a
-// prévia ao vivo; a paleta em grade (miniaturas) e em lista; exportar em PNG e SVG com o fundo escolhido; um bloco da paleta e um ícone de plugin entram no código e na prévia (o SVG do
+// prévia ao vivo; a paleta em grade (miniaturas) e em lista; exportar em PNG e SVG com o fundo escolhido; a caneta por cima da prévia; um bloco da paleta e um ícone de plugin entram no código e na prévia (o SVG do
 // plugin chega sanitizado); clicar num nó acha o trecho; Salvar grava de volta no bloco do
 // Markdown e no .mmd (recusando segredo e arquivo mudado por fora); um diagrama gerado vira um
 // .mmd novo; e o botão Diagrama do editor do documento devolve o diagrama ao texto em edição.
@@ -219,6 +219,20 @@ try {
   assert.ok(svgFile.includes('Decisão?'))
   if (process.env.E2E_EXPORT_DIR) for (const f of ['transparente.png', 'escuro.svg']) writeFileSync(join(process.env.E2E_EXPORT_DIR, f), readFileSync(join(exported, f)))
   rmSync(exported, { recursive: true, force: true })
+
+  // Caneta: desenha por cima da prévia; o traço vai para a linha da camada no código e aparece no SVG.
+  await studio.getByRole('button', { name: 'Desenhar por cima do diagrama' }).click()
+  const box = await preview.locator('svg').first().boundingBox()
+  await win.mouse.move(box.x + 20, box.y + 20)
+  await win.mouse.down()
+  for (let i = 1; i <= 10; i++) await win.mouse.move(box.x + 20 + i * 12, box.y + 20 + i * 6)
+  await win.mouse.up()
+  if (process.env.E2E_PEN_SCREENSHOT) await win.screenshot({ path: process.env.E2E_PEN_SCREENSHOT })
+  // O traço volta da prévia redesenhada a partir do código: a camada passou pelo código.
+  await preview.locator('g.vv-desenho path').first().waitFor()
+  await studio.getByRole('button', { name: 'Apagar o desenho' }).click()
+  await preview.locator('g.vv-desenho').waitFor({ state: 'detached' })
+  await studio.getByRole('button', { name: 'Desligar a caneta' }).click()
 
   // Arquivo mudado por fora depois de aberto: não sobrescreve.
   await code.click()
