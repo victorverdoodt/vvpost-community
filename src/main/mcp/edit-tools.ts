@@ -1986,8 +1986,46 @@ async function importPrepared(prepared: PreparedImport, args: Record<string, unk
     checkText: (_path, content) => (ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real' : undefined)
   })
   if (result.ok && !result.dryRun) ctx.auth.clear()
-  return { ...summary, ...report(result, ops), ...(!apply && { ops, note: 'nada foi gravado: mande de novo com apply: true (ou ajuste as ops e use edit_project)' }) }
+  // Endpoints novos ainda sem cenários: o formato vai junto, para o agente não buscar o schema inteiro no get_schema.
+  const fresh = result.ok && !result.dryRun && summary.connectors.some((c) => c.newEndpoints.length)
+  return {
+    ...summary,
+    ...report(result, ops),
+    // As ops do plano só quando há o que ajustar à mão (conflito, ajuste recusado): sem isso, eram 8 mil
+    // caracteres que o agente não usa antes do apply.
+    ...(!apply &&
+      (summary.connectors.some((c) => c.conflict) || plan.errors.length || !result.ok
+        ? { ops, note: 'nada foi gravado: mande de novo com apply: true (ou ajuste as ops e use edit_project)' }
+        : { note: 'nada foi gravado: mande de novo com apply: true (adjustments e conflicts mudam o plano)' })),
+    ...(fresh && { scenarios: SCENARIO_FORMAT })
+  }
 }
+
+/**
+ * Caminho de um arquivo para importar: dentro da pasta do projeto ou do repositório de código (--repo),
+ * como "../entrada/loja.yaml". O agente lê a spec do repositório pelo caminho em vez de colar o texto
+ * dela na chamada. Fora dos dois, recusa.
+ */
+function importPath(ctx: ToolContext, location: string, what: string): string {
+  const full = resolve(ctx.workspaceDir, location)
+  const inside = (root: string) => {
+    const rel = relative(root, full)
+    return !!rel && !rel.startsWith('..') && !isAbsolute(rel)
+  }
+  if (!inside(ctx.workspaceDir) && !(ctx.codeRepo && inside(ctx.codeRepo))) {
+    throw new ToolError(`${what}: o caminho precisa estar dentro da pasta do projeto${ctx.codeRepo ? ' ou do repositório' : ''} (ou use uma URL)`, {
+      ...(ctx.codeRepo && { hint: `relativo à pasta do projeto: ${relative(ctx.workspaceDir, ctx.codeRepo).split(sep).join('/') || '.'}/<caminho no repositório>` })
+    })
+  }
+  return full
+}
+
+/** O formato de um cenário, na resposta do import: o próximo passo costuma ser escrever os cenários. */
+const SCENARIO_FORMAT =
+  'edit_project { op: "upsertScenario", connectorId, endpointId, scenario: { id, name, overrides?: { pathParams, query, headers, body }, ' +
+  'assertions: [{ target: "status" | "body" | "body.<caminho>" | "headers.<nome>", operator: equals | notEquals | exists | notExists | contains | matches | lessThan | greaterThan | matchesSchema | matchesExample, expected }], ' +
+  'dependsOn?: ["<endpoint>/<cenário>"], capture?: { nome: "body.<caminho>" } } }; o capturado se lê com {{$capture.nome}}. Vários numa chamada só; ' +
+  'rode com execute_dry_run { connectorId, environmentIds } (sem request). Endpoint com auth ganha sozinho o cenário $sem-credencial (401/403).'
 
 const importOpenApi: McpTool = {
   name: 'import_openapi',
@@ -1999,7 +2037,7 @@ const importOpenApi: McpTool = {
     required: ['location'],
     additionalProperties: false,
     properties: {
-      location: { type: 'string', description: 'URL da spec, ou caminho relativo à pasta do projeto.' },
+      location: { type: 'string', description: 'URL ou caminho (../entrada/x.yaml vale).' },
       spec: { description: 'Opcional: a spec já lida (objeto ou texto JSON/YAML), no lugar de ler de location.' },
       syncDecisions: { type: 'object', additionalProperties: { enum: ['spec', 'keep'] } },
       adjustments: { type: 'array', items: { type: 'object', required: ['op'] } },
@@ -2014,10 +2052,7 @@ const importOpenApi: McpTool = {
     if (!location) throw new ToolError('location: diga a URL ou o caminho da spec')
     let stored = location
     if (!isUrl(location)) {
-      const full = resolve(ctx.workspaceDir, location)
-      const rel = relative(ctx.workspaceDir, full)
-      if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new ToolError('location: o caminho precisa estar dentro da pasta do projeto (ou use uma URL)')
-      stored = rel.split(sep).join('/')
+      stored = relative(ctx.workspaceDir, importPath(ctx, location, 'location')).split(sep).join('/')
     }
     let data = args['spec']
     try {
@@ -2068,8 +2103,7 @@ const syncOpenApi: McpTool = {
       if (!location) throw new ToolError('link: a URL da spec, ou o caminho dela no projeto')
       if (connectors.length !== 1) throw new ToolError('link: diga em connector qual conector vincular')
       if (!isUrl(location)) {
-        const rel = relative(ctx.workspaceDir, resolve(ctx.workspaceDir, location))
-        if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new ToolError('link: o caminho precisa estar dentro da pasta do projeto (ou use uma URL)')
+        importPath(ctx, location, 'link')
       }
       link = { connector: connectors[0]!, location: isUrl(location) ? location : resolve(ctx.workspaceDir, location) }
     }
@@ -2124,10 +2158,7 @@ const importCollection: McpTool = {
         if (!location) throw new ToolError('diga de onde importar: location (URL ou caminho no projeto) ou content')
         if (isUrl(location)) data = await fetchImportUrl(location)
         else {
-          const full = resolve(ctx.workspaceDir, location)
-          const rel = relative(ctx.workspaceDir, full)
-          if (rel.startsWith('..') || isAbsolute(rel)) throw new ToolError('location: o caminho precisa estar dentro da pasta do projeto (ou use uma URL)')
-          data = await readImportFile(full)
+          data = await readImportFile(importPath(ctx, location, 'location'))
         }
         file ||= basename(location.replace(/[?#].*$/, '')) || location
       }

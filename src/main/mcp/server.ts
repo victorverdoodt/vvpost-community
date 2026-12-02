@@ -466,6 +466,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const ctx: ToolContext = {
       workspaceDir,
       home: base,
+      ...(options.codeRepo && { codeRepo: options.codeRepo }),
       ...(opened !== null && { opened }),
       async openProject(id) {
         const target = await resolveProject(base, id)

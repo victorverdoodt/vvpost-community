@@ -285,7 +285,12 @@ export function summarizeBatch(o: BatchSummaryOptions) {
     return row ? { data: JSON.parse(o.text(JSON.stringify(row))) as Record<string, string> } : {}
   }
   const observed = (r: ScenarioResult) => (r.requestId ? o.seen.get(r.requestId) : undefined)
-  const matched = o.where ? results.filter((r) => observed(r)?.match) : undefined
+  // Com where, as execuções que batem; sem where, as dos itens com select (sondar vários endpoints numa chamada).
+  const matched = o.where
+    ? results.filter((r) => observed(r)?.match)
+    : results.some((r) => { const x = observed(r); return !!x && ('values' in x || !!x.selectError) })
+      ? results.filter((r) => { const x = observed(r); return !!x && ('values' in x || !!x.selectError) })
+      : undefined
   const rows =
     matched &&
     matched.slice(0, BATCH_MAX_ROWS).map((r) => {
@@ -324,7 +329,7 @@ export function summarizeBatch(o: BatchSummaryOptions) {
     ...(report.error !== undefined && { error: o.text(report.error) }),
     ...(o.excluded?.length && { excluded: o.excluded }),
     ...(o.data && { iterations: o.data.rows.length }),
-    ...(matched && { matched: matched.length }),
+    ...(matched && o.where && { matched: matched.length }),
     status,
     // Só as execuções com resposta HTTP (também as que falharam nas asserções; a da última tentativa).
     ...(times.length && { latencyMs: { n: times.length, p50: pct(50), p95: pct(95), max: times.at(-1)! } }),

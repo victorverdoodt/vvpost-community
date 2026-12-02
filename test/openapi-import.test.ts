@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -119,6 +119,13 @@ describe('convertOpenApi', () => {
     expect(add.body).toEqual({ name: 'string', age: 0, tags: ['string'] })
     expect(validateJsonSchema(resolveSchemaRefs(add.bodySchema!, (n) => r.schemas?.[n]), add.body)).toMatchObject({ ok: true })
     expect(r.warnings.map((w) => w.message).join('\n')).toMatch(/arquivo do formulário.*POST \/pets\/\{id\}\/photo/)
+  })
+
+  it('servidor que é uma {{VARIÁVEL}} vira a URL base como está, sem {{BASE_URL}} na frente', () => {
+    const spec = { openapi: '3.1.0', info: { title: 'Loja', version: '1' }, servers: [{ url: '{{LOJA_URL}}/v1/' }], paths: { '/itens': { get: { responses: {} } } } }
+    const out = convertOpenApi('loja.yaml', spec, 'loja.yaml')
+    expect(out.connectors[0]!.config?.baseUrl).toBe('{{LOJA_URL}}/v1')
+    expect(JSON.stringify(out.warnings)).not.toContain('BASE_URL')
   })
 
   it('servidor relativo usa a URL da spec ou {{BASE_URL}}; OAuth2 client credentials; esquemas sem equivalente avisam', () => {
@@ -536,5 +543,28 @@ describe('OpenAPI pela URL, pelo CLI e pelo MCP', () => {
 
     expect((await call({ location: '../fora.json' })).isError).toBe(true)
     expect((await call({ location: 'swagger.json', spec: { info: {}, item: [] } })).data.error).toMatch(/OpenAPI/)
+  })
+
+  it('import_openapi lê a spec do repositório de código (--repo), fora da pasta do projeto, pelo caminho', async () => {
+    const repo = temp()
+    const dir = join(repo, 'api')
+    mkdirSync(join(repo, 'entrada'), { recursive: true })
+    mkdirSync(dir)
+    copyFileSync(fixturePath('petstore.swagger.json'), join(repo, 'entrada', 'swagger.json'))
+    const call = async (args: Record<string, unknown>, codeRepo?: string) => {
+      const server = createMcpServer({ workspaceDir: dir, http: { send: async () => ({}) as never, cancel() {} }, auth: createAuthEngine(), ...(codeRepo && { codeRepo }) })
+      const res = (await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'import_openapi', arguments: args } })) as {
+        result: { isError: boolean; content: { text: string }[] }
+      }
+      return { isError: res.result.isError, data: JSON.parse(res.result.content[0]!.text) }
+    }
+    expect((await call({ location: '../entrada/swagger.json' })).isError).toBe(true)
+    const applied = await call({ location: '../entrada/swagger.json', apply: true }, repo)
+    expect(applied.data.ok).toBe(true)
+    // Endpoints novos: o formato do cenário vem junto, para o próximo passo.
+    expect(applied.data.scenarios).toContain('upsertScenario')
+    expect((await read(dir, 'petstore-legado')).source).toMatchObject({ location: '../entrada/swagger.json' })
+    const outside = await call({ location: '../../fora.json' }, repo)
+    expect(outside.data.error).toContain('dentro da pasta do projeto ou do repositório')
   })
 })

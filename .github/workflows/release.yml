@@ -45,8 +45,9 @@ jobs:
         shell: bash
         run: npm run version:check -- "${GITHUB_REF_NAME#v}"
       - run: npm run typecheck
-      - run: npm test
+      # Build antes dos testes: o test/bench-setup.test.ts chama o CLI construído (out/main/cli.js).
       - run: npm run build
+      - run: npm test
       # Sem os segredos o build sai sem assinatura; com eles, assina (e notariza no macOS).
       - run: npx electron-builder --config electron-builder.config.cjs ${{ matrix.target }}
         env:

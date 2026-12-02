@@ -211,6 +211,59 @@ describe('execute_dry_run em lote', () => {
     expect(data.rows.find((r: { item: string }) => r.item === 'pedidos').values).toEqual({ total: 2 })
   })
 
+  it('sem where, os itens com select voltam com os campos escolhidos: sondar vários endpoints numa chamada', async () => {
+    const http = fakeApi()
+    const server = createMcpServer({ workspaceDir: workspace(), http, auth: createAuthEngine() })
+    const { data, text } = await call(server, {
+      connectorId: 'crm',
+      environmentIds: ['dev'],
+      requests: [
+        { id: 'um', ...porId, overrides: { query: { id: '1' } }, select: ['nome', 'status'] },
+        { id: 'invalido', ...porId, overrides: { query: { id: '9' } }, select: ['erro'] },
+        { id: 'sem-select', endpointId: 'login' }
+      ]
+    })
+    expect(data.rows.map((r: { item: string; status: number; values: unknown }) => [r.item, r.status, r.values]), text).toEqual([
+      ['um', 200, { nome: 'Cliente 1', status: 'ativo' }],
+      ['invalido', 422, { erro: 'cliente inválido' }]
+    ])
+    expect(data.matched).toBeUndefined()
+    expect(text).not.toContain(SECRET)
+  })
+
+  it('cenários: o que passou volta numa linha, o detalhe só das falhas (ou de tudo com detail)', async () => {
+    const http = fakeApi()
+    const status = (expected: number) => [{ target: 'status', operator: 'equals', expected }]
+    const dir = workspace({
+      'connectors/crm.connector.vvpost.json': {
+        id: 'crm',
+        name: 'CRM',
+        version: '1.0.0',
+        config: { baseUrl: '{{BASE_URL}}', headers: { 'x-api-key': '{{API_KEY}}' } },
+        endpoints: [
+          {
+            id: 'cliente',
+            name: 'Cliente',
+            method: 'GET',
+            path: '/clientes',
+            scenarios: [
+              { id: 'ok', name: 'ok', overrides: { query: { id: '1' } }, assertions: status(200) },
+              { id: 'errado', name: 'errado', overrides: { query: { id: '9' } }, assertions: status(200) }
+            ]
+          }
+        ]
+      }
+    })
+    const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine() })
+    const { data, text } = await call(server, { connectorId: 'crm', environmentIds: ['dev'] })
+    expect(data.totals, text).toEqual({ passed: 1, failed: 1, error: 0 })
+    expect(data.results.find((r: { scenarioId: string }) => r.scenarioId === 'ok')).toEqual({ endpointId: 'cliente', scenarioId: 'ok', outcome: 'passed', status: 200 })
+    expect(data.results.find((r: { scenarioId: string }) => r.scenarioId === 'errado')).toMatchObject({ outcome: 'failed', status: 422, assertions: [{ passed: false }] })
+    const full = await call(server, { connectorId: 'crm', environmentIds: ['dev'], detail: true })
+    expect(full.data.results.find((r: { scenarioId: string }) => r.scenarioId === 'ok')).toMatchObject({ assertions: [{ passed: true }] })
+    expect(full.text).not.toContain(SECRET)
+  })
+
   it('a massa num arquivo do projeto: cada linha que bate volta com os valores dela', async () => {
     const http = fakeApi()
     const dir = workspace({ 'massa/clientes.csv': 'cid;apelido\n3;tres\n4;quatro\n6;seis\n' })

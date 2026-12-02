@@ -43,6 +43,9 @@ import { hideSensitiveCaptures, BATCH_DEADLINE_MS, BATCH_MAX_CONCURRENCY, BATCH_
 const BODY_PREVIEW_CHARS = 4000
 /** Corpo devolvido com select: só os campos pedidos, então cabe uma lista inteira. */
 const SELECTED_BODY_CHARS = 20_000
+/** Nos cenários: o corpo de cada resultado mostrado e o actual de uma asserção, cortados. */
+const SCENARIO_BODY_CHARS = 2000
+const ACTUAL_CHARS = 200
 /** Espera máxima de um nó webhook num fluxo rodado pela IA. */
 const MCP_WEBHOOK_WAIT_MS = 120_000
 
@@ -50,6 +53,8 @@ export interface ToolContext {
   workspaceDir: string
   /** A pasta em que o servidor abriu (a que vale sem project nem projeto aberto); ausente: workspaceDir. */
   home?: string
+  /** O repositório de código do cliente (--repo): um import lê specs e coleções de dentro dele também. */
+  codeRepo?: string
   /** O projeto que o agente abriu na sessão (list_projects { open }); "/" é o Compartilhado. */
   opened?: string
   /** Abre um projeto na sessão: as chamadas seguintes sem project vão para ele. Projeto que não existe lança. */
@@ -530,14 +535,14 @@ const selectSchema = {
   minItems: 1,
   maxItems: 20,
   items: { type: 'string' },
-  description: `Só estes campos do corpo JSON ("pedidos[].id", "total"; [] percorre a lista): até ${SELECTED_BODY_CHARS / 1000} mil caracteres em vez de ${BODY_PREVIEW_CHARS / 1000} mil.`
+  description: `Só estes campos do corpo JSON ("pedidos[].id"; [] percorre a lista): até ${SELECTED_BODY_CHARS / 1000} mil caracteres.`
 } as const
 
 const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   title: 'Executar testes pelo motor do VVPost',
   description:
-    'Roda requisições (herança e auth) sem gravar nada. Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile, baseline). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): volta um resumo (totais, status, tempos, falhas), sem as respostas. plan: true só monta. A IA nunca vê credenciais e overrides não citam variáveis secretas. Dado pessoal marcado vem como [REDACTED_PII:<tipo>], e as asserções veem a resposta mascarada.',
+    'Roda requisições (herança e auth), sem gravar. Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile, baseline). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): um resumo (status, tempos, falhas) e os campos do select de cada item. Cenários: detalhe só das falhas. plan: true só monta. Overrides não citam segredos. Dado pessoal marcado vem como [REDACTED_PII:<tipo>], também nas asserções.',
   inputSchema: {
     type: 'object',
     required: ['connectorId'],
@@ -554,12 +559,13 @@ const executeDryRun: McpTool = {
       profile: profileSchema,
       baseline: baselineSchema,
       scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários do endpoint ($sem-credencial: o gate de acesso, 401/403 sem credencial).' },
-      request: { $ref: '#/$defs/req', description: 'Requisição avulsa de um endpoint.' },
+      request: { $ref: '#/$defs/req', description: 'Requisição avulsa.' },
       requests: { type: 'array', items: { $ref: '#/$defs/req' }, description: 'Lote de request; id, capture e dependsOn só aqui.' },
       data: { type: ['array', 'string'], description: 'Massa (objetos ou CSV/JSON do projeto): roda por linha, com {{coluna}}.' },
       where: { type: 'array', items: { $ref: '#/$defs/assert' }, description: 'Condição na resposta mascarada: só o que bate volta, com o select.' },
       concurrency: { type: 'integer', description: `Padrão 4, até ${BATCH_MAX_CONCURRENCY}.` },
       stopOnFailure: { type: 'boolean' },
+      detail: { type: 'boolean', description: 'Detalhe do que passou.' },
       plan: { type: 'boolean' }
     },
     // Uma definição por formato, citada por request, requests e where: o schema inteiro sem repetir no tools/list.
@@ -830,10 +836,28 @@ const executeDryRun: McpTool = {
       ...(excluded?.length && { excluded }),
       ...(report.error !== undefined && { error: ctx.pii.text(report.error) }),
       ...(report.canceled && { canceled: true }),
+      // Passou: uma linha. O detalhe (asserções, headers, corpo) só das falhas, ou de tudo com detail: true;
+      // o resultado inteiro de 20 cenários aprovados ocupava 20 mil caracteres no contexto do agente.
       results: report.results.map((r) => {
+        if (r.outcome === 'passed' && args['detail'] !== true) {
+          return {
+            endpointId: r.endpointId,
+            scenarioId: r.scenarioId,
+            ...(environmentIds.length > 1 && { environmentId: r.environmentId }),
+            outcome: r.outcome,
+            ...(r.status !== undefined && { status: r.status }),
+            ...(r.captures && { captured: Object.keys(r.captures) })
+          }
+        }
         const last = r.requestId ? ctx.http.lastResponse?.(r.requestId) : undefined
         const scenario = connector.endpoints.find((e) => e.id === r.endpointId)?.scenarios?.find((s) => s.id === r.scenarioId)
-        const shown = withPreview(maskResult(r, ctx.pii, scenario?.capture), last?.ok ? last.response : undefined, ctx.sanitizer, ctx.pii)
+        const full: ReturnType<typeof withPreview> & { body?: string } = withPreview(maskResult(r, ctx.pii, scenario?.capture), last?.ok ? last.response : undefined, ctx.sanitizer, ctx.pii)
+        // O corpo já vem em body: o actual de uma asserção sobre ele (matchesSchema, exists) não o repete inteiro.
+        const { requestId: _id, ...shown } = {
+          ...full,
+          ...(full.body !== undefined && { body: cut(full.body, SCENARIO_BODY_CHARS) }),
+          assertions: full.assertions.map((a) => (typeof a.actual === 'string' && a.actual.length > ACTUAL_CHARS ? { ...a, actual: `${a.actual.slice(0, ACTUAL_CHARS)}…` } : a))
+        }
         return r.hints ? { ...shown, hints: aiHints(r.hints, seenHints, ctx) } : shown
       })
     }

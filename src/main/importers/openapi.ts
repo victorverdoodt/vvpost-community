@@ -205,6 +205,8 @@ class Converter {
       this.warn(this.title, t('a spec declara {length} servidores; a URL base é o primeiro ({url}). Os outros: {x3}.', { length: servers.length, url, x3: others.join(', ') }))
     }
     if (/^https?:\/\//i.test(url)) return url.replace(/\/+$/, '')
+    // "{{LOJA_URL}}" ou "{{LOJA_URL}}/v1": a spec já diz de que variável do ambiente vem o host.
+    if (/^\{\{\s*[A-Za-z_][\w.-]*\s*\}\}/.test(url)) return url.replace(/\/+$/, '')
     if (/^https?:\/\//.test(this.location)) return new URL(url, this.location).href.replace(/\/+$/, '')
     const path = url.replace(/^\.?\/*/, '/').replace(/\/+$/, '')
     this.warn(this.title, t('o servidor "{url}" é relativo: a URL base ficou {base}; defina BASE_URL no ambiente.', { url, base: `{{BASE_URL}}${path}` }))

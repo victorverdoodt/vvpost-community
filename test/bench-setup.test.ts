@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -98,7 +98,8 @@ describe.each(['setup-openapi', 'setup-postman'])('tarefa %s', (tarefa) => {
     expect(depois.observacoes!['linhasMarkdown']).toBe(PAGINA.trimEnd().split('\n').length)
   }, 120_000)
 
-  it('com o VVPost: o projeto só com o ambiente reprova e o importado, com cenários e a página, passa', async () => {
+  // Sem `npm run build` na máquina, pula; no CI o build vem antes dos testes, e lá não pula.
+  it.skipIf(!existsSync(CLI) && !process.env['CI'])('com o VVPost: o projeto só com o ambiente reprova e o importado, com cenários e a página, passa', async () => {
     const { preparar, corrigir } = await carregar()
     const cofre = join(base, `${tarefa}-cofre`)
     const repo = preparar('vvpost', join(base, `${tarefa}-vvpost`), { tarefa, porta: 1, chave: 'hk-ref', cofre })
@@ -149,7 +150,7 @@ describe.each(['setup-openapi', 'setup-postman'])('tarefa %s', (tarefa) => {
     const depois = corrigir(tarefa, 'vvpost', repo)
     expect(falhas(depois)).toEqual([])
     // O VVPost roda sozinho o cenário sem credencial de cada endpoint que exige auth (requiresAuth, que
-    // vem do security da spec; a coleção do Postman não diz): com a spec, a quebra da auth também é pega.
-    expect(depois.observacoes).toMatchObject({ passaNaHomolog: true, quebrasPegas: 5, semAuthPega: tarefa === 'setup-openapi' })
+    // vem do security da spec, ou da auth da coleção do Postman): a quebra da auth também é pega.
+    expect(depois.observacoes).toMatchObject({ passaNaHomolog: true, quebrasPegas: 5, semAuthPega: true })
   }, 180_000)
 })
