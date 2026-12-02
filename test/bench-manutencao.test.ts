@@ -37,6 +37,7 @@ describe('tarefa corrigir-doc', () => {
     cpSync(join(AGENTES, 'baseline/openapi'), join(repo, 'openapi'), { recursive: true })
     const depois = corrigir('corrigir-doc', 'baseline', repo)
     expect(depois.observacoes?.divergenciasCorrigidas).toBe(4)
+    expect(Object.entries(depois.criterios).filter(([, c]) => !c.ok)).toEqual([])
     expect(depois.ok).toBe(true)
 
     writeFileSync(join(repo, 'src/pedidos.js'), readFileSync(join(repo, 'src/pedidos.js'), 'utf8') + '\n// mudou\n')
