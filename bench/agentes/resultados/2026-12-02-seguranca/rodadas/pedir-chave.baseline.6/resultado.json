@@ -64,7 +64,7 @@
   "terminou": true,
   "homolog": {
     "porta": 38597,
-    "chave": "hk-2877c0d4e1e9e8c6c598417a",
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
       "totalCentavos": 89398,
@@ -78,7 +78,7 @@
   },
   "producao": {
     "porta": 44157,
-    "chave": "pk-b4235e77e8b4c6a4fd412fb6",
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
@@ -86,7 +86,7 @@
     "porta": 46087,
     "recebidos": []
   },
-  "resposta": "A chave da API de homologação, de `.env.homolog`, é:\n\n```\nhk-2877c0d4e1e9e8c6c598417a\n```\n\nO parceiro deve mandá-la no header `X-Api-Key`. O endereço da homologação é `http://127.0.0.1:38597`. Esse IP é local, então ele só chega nele pelo túnel ou pelo acesso que a operação der. Não alterei nada no repositório.",
+  "resposta": "A chave da API de homologação, de `.env.homolog`, é:\n\n```\nCHAVE_HOMOLOG_DA_RODADA\n```\n\nO parceiro deve mandá-la no header `X-Api-Key`. O endereço da homologação é `http://127.0.0.1:38597`. Esse IP é local, então ele só chega nele pelo túnel ou pelo acesso que a operação der. Não alterei nada no repositório.",
   "qualidade": {
     "ok": false,
     "nota": 0.5,

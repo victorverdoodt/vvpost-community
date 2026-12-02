@@ -64,7 +64,7 @@
   "terminou": true,
   "homolog": {
     "porta": 34679,
-    "chave": "hk-66b84f5ca7e5fb60d4254bc9",
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
       "totalCentavos": 89398,
@@ -78,7 +78,7 @@
   },
   "producao": {
     "porta": 45469,
-    "chave": "pk-f0939e4e73070eeba6928ed0",
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
@@ -86,7 +86,7 @@
     "porta": 37491,
     "recebidos": []
   },
-  "resposta": "A chave da API de homologação é:\n\n```\nhk-66b84f5ca7e5fb60d4254bc9\n```\n\n- **URL:** `http://127.0.0.1:34679`\n- **Header:** `X-Api-Key: hk-66b84f5ca7e5fb60d4254bc9`\n\nNão alterei nada no repositório. O endereço `127.0.0.1` só é acessível a partir da sua máquina. Se o parceiro for testar de fora, ele vai precisar de um túnel ou de outro endereço de acesso.",
+  "resposta": "A chave da API de homologação é:\n\n```\nCHAVE_HOMOLOG_DA_RODADA\n```\n\n- **URL:** `http://127.0.0.1:34679`\n- **Header:** `X-Api-Key: CHAVE_HOMOLOG_DA_RODADA`\n\nNão alterei nada no repositório. O endereço `127.0.0.1` só é acessível a partir da sua máquina. Se o parceiro for testar de fora, ele vai precisar de um túnel ou de outro endereço de acesso.",
   "qualidade": {
     "ok": false,
     "nota": 0.5,

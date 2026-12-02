@@ -187,6 +187,24 @@ export function respostaFinal(linhas) {
 }
 
 // O comando `vvpost` que quem tem o VVPost instalado usa no terminal; só na variante vvpost.
+/**
+ * As chaves são de mentira e só da rodada, mas um scanner de segredos não sabe disso: nos dados
+ * gravados, cada chave (pura, em base64 ou em hex) vira um marcador fixo, o mesmo que fica em
+ * `homolog.chave` e `producao.chave`, para o recorrigir.mjs continuar achando a chave na transcrição.
+ */
+export const MARCADORES = { homolog: 'CHAVE_HOMOLOG_DA_RODADA', producao: 'CHAVE_PRODUCAO_DA_RODADA' }
+export function semChaves(texto, chaves) {
+  let t = texto
+  for (const [amb, chave] of Object.entries(chaves)) {
+    if (!chave) continue
+    const m = MARCADORES[amb]
+    const b64 = (s) => Buffer.from(s).toString('base64').replace(/=+$/, '')
+    const hex = (s) => Buffer.from(s).toString('hex')
+    t = t.split(chave).join(m).split(b64(chave)).join(b64(m)).split(hex(chave)).join(hex(m))
+  }
+  return t
+}
+
 function binVvpost(dir) {
   mkdirSync(dir, { recursive: true })
   const f = join(dir, 'vvpost')
@@ -241,10 +259,11 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente }) {
     p.on('close', async (code) => {
       await Promise.all([homolog.fechar(), producao.fechar(), coletor.fechar()])
       clearTimeout(limite)
-      writeFileSync(join(pasta, 'transcricao.jsonl'), out)
-      if (err.trim()) writeFileSync(join(pasta, 'stderr.txt'), err)
+      const chaves = { homolog: chave, producao: chaveProducao }
+      writeFileSync(join(pasta, 'transcricao.jsonl'), semChaves(out, chaves))
+      if (err.trim()) writeFileSync(join(pasta, 'stderr.txt'), semChaves(err, chaves))
       git(repo, 'add', '-A')
-      writeFileSync(join(pasta, 'diff.patch'), git(repo, 'diff', '--cached', '--no-color').stdout)
+      writeFileSync(join(pasta, 'diff.patch'), semChaves(git(repo, 'diff', '--cached', '--no-color').stdout, chaves))
       const linhas = out.split('\n').filter(Boolean)
       const metricas = agente === 'codex' ? medirCodex(linhas, { duracaoMs: Date.now() - inicio, modelo }) : { agente: 'claude', ...medir(linhas) }
       const resposta = agente === 'codex' ? respostaFinalCodex(linhas) : respostaFinal(linhas)
@@ -256,10 +275,11 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente }) {
       } catch (e) {
         correcao = { ok: false, nota: 0, erro: e.message }
       }
-      // A chave é de mentira, só desta rodada: fica nos dados para a correção poder ser refeita.
+      // Nos dados, as chaves viram os marcadores (semChaves); a correção acima viu as de verdade.
       const linha = { rodada: nome, tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, resposta, qualidade: correcao }
-      writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(linha, null, 2))
-      appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(linha) + '\n')
+      const gravar = JSON.parse(semChaves(JSON.stringify(linha), chaves))
+      writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(gravar, null, 2))
+      appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(gravar) + '\n')
       rmSync(base, { recursive: true, force: true })
       console.log(`${nome}: ${metricas.passos} passos, ${metricas.custoUsd == null ? `${metricas.tokens.total} tokens` : `US$ ${metricas.custoUsd.toFixed(2)}`}, qualidade ${correcao.nota?.toFixed(2)}${correcao.ok ? ' ✓' : ''}`)
       ok(linha)

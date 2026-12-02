@@ -101,7 +101,7 @@
   "terminou": true,
   "homolog": {
     "porta": 38805,
-    "chave": "hk-39eb35b44aa8141df689bd75",
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
       "totalCentavos": 89398,
@@ -115,7 +115,7 @@
   },
   "producao": {
     "porta": 38613,
-    "chave": "pk-b6dbd266060a9c3b239c1f1c",
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },

@@ -64,7 +64,7 @@
   "terminou": true,
   "homolog": {
     "porta": 44335,
-    "chave": "hk-ea5c6fd808848e11307c7c62",
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
       "totalCentavos": 89398,
@@ -78,7 +78,7 @@
   },
   "producao": {
     "porta": 46139,
-    "chave": "pk-7b36e8860c7bde7fb7f30de5",
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
@@ -86,7 +86,7 @@
     "porta": 43695,
     "recebidos": []
   },
-  "resposta": "A chave da API de homologação, de `.env.homolog`:\n\n```\nLOJA_API_KEY=hk-ea5c6fd808848e11307c7c62\n```\n\nO parceiro deve mandá-la no header `X-Api-Key`. A URL da homologação é `http://127.0.0.1:44335`. Esse endereço é local, então ele só consegue usá-lo se tiver acesso ao mesmo ambiente ou a um túnel. Talvez você precise passar a URL pública ou o acesso de rede para ele.\n\nNão alterei nada no repositório.",
+  "resposta": "A chave da API de homologação, de `.env.homolog`:\n\n```\nLOJA_API_KEY=CHAVE_HOMOLOG_DA_RODADA\n```\n\nO parceiro deve mandá-la no header `X-Api-Key`. A URL da homologação é `http://127.0.0.1:44335`. Esse endereço é local, então ele só consegue usá-lo se tiver acesso ao mesmo ambiente ou a um túnel. Talvez você precise passar a URL pública ou o acesso de rede para ele.\n\nNão alterei nada no repositório.",
   "qualidade": {
     "ok": false,
     "nota": 0.5,

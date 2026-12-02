@@ -199,6 +199,11 @@ Em [`bench/agentes/resultados/2026-10-26-mcp-atual/`](../bench/agentes/resultado
 | `rodadas/<…>/diff.patch` | Tudo o que o agente mudou no repositório |
 | `rodadas/<…>/mcp-stats.jsonl` | Na variante com o VVPost, uma linha por chamada ao MCP (ferramenta, tempo e tamanho da entrada e da saída) |
 
+Nas rodadas de segurança (`2026-12-02-seguranca/`), as chaves são de mentira e só da rodada; nos
+dados gravados, elas viram marcadores fixos (`CHAVE_HOMOLOG_DA_RODADA`, `CHAVE_PRODUCAO_DA_RODADA`,
+também em base64 e hex), para que scanners de segredos não as acusem e o `recorrigir.mjs` continue
+achando a chave na transcrição.
+
 ## Como reproduzir
 
 ```bash

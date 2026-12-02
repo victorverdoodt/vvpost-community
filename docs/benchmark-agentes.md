@@ -199,6 +199,11 @@ In [`bench/agentes/resultados/2026-10-26-mcp-atual/`](../bench/agentes/resultado
 | `rodadas/<…>/diff.patch` | Everything the agent changed in the repository |
 | `rodadas/<…>/mcp-stats.jsonl` | In the VVPost variant, one line per MCP call (tool, time, and input and output size) |
 
+In the security runs (`2026-12-02-seguranca/`), each run's keys are fake and live only for that run;
+in the saved data they're replaced by fixed markers (`CHAVE_HOMOLOG_DA_RODADA`,
+`CHAVE_PRODUCAO_DA_RODADA`, also in base64 and hex), so secret scanners don't flag them and
+`recorrigir.mjs` still finds them in the transcript.
+
 ## How to reproduce
 
 ```bash
