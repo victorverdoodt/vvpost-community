@@ -65,6 +65,9 @@ try {
   const win = await app.firstWindow()
   const errors = []
   win.on('pageerror', (e) => errors.push(e.message))
+  // O app abre na tela inicial, sem aba: Ctrl+N abre a requisição.
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
 
   // form-data com um campo de texto e um arquivo.
   await win.selectOption('select[aria-label="Método HTTP"]', 'POST')
