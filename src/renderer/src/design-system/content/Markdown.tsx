@@ -19,6 +19,7 @@ import {
 import { keepHeight, watchDiagram } from './lazy-diagrams'
 import { untangleC4 } from './c4-untangle'
 import { diagramTheme } from './c4-geometry'
+import { addInk, splitInk } from './ink'
 import { t } from '../../i18n'
 
 type MermaidApi = (typeof import('mermaid'))['default']
@@ -137,8 +138,10 @@ export async function renderMermaid(source: string): Promise<{ svg: string } | {
   const id = `vvpost-mermaid-${++diagramCount}`
   try {
     const m = await getMermaid()
-    const { svg } = await m.render(id, source, sketchArea())
-    return { svg: svg.includes('aria-roledescription="c4"') ? tidyC4(svg, source) : svg }
+    // A camada da caneta (ink.ts) não passa pelo Mermaid: os traços entram por cima do desenho.
+    const { code, strokes } = splitInk(source)
+    const { svg } = await m.render(id, code, sketchArea())
+    return { svg: addInk(svg.includes('aria-roledescription="c4"') ? tidyC4(svg, code) : svg, strokes) }
   } catch (err) {
     return { error: (err as Error).message || String(err) }
   } finally {
