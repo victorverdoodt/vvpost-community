@@ -15,6 +15,12 @@
 const { existsSync, readFileSync } = require('node:fs')
 const { join, resolve } = require('node:path')
 
+// O fpm comprime o .deb chamando o xz com XZ_OPT=-9. O xz 5.6+ (o do ubuntu-latest) usa várias
+// threads por padrão, o que divide o arquivo em blocos e deixa o .deb ~0,5 MB maior (85,0 MB na
+// v0.5.0-beta, acima da meta). O XZ_DEFAULTS vale junto com o XZ_OPT que o fpm define, então
+// fixar uma thread aqui dá o mesmo .deb em qualquer versão do xz.
+process.env.XZ_DEFAULTS = '-T1'
+
 const enterpriseDir = process.env.VVPOST_ENTERPRISE_DIR ? resolve(process.env.VVPOST_ENTERPRISE_DIR) : null
 if (enterpriseDir) {
   const pkg = join(enterpriseDir, 'package.json')
