@@ -31,8 +31,10 @@ export class LruCache<K, V> {
 }
 
 /**
- * Envolve cada tabela de primeiro nível do HTML num `div.md-table`: o content-visibility (que poupa o
- * estilo e o layout das tabelas fora da tela) não vale numa caixa display: table.
+ * Envolve cada tabela de primeiro nível do HTML num `div.md-table` com um `div.md-table-scroll` dentro:
+ * o content-visibility (que poupa o estilo e o layout das tabelas fora da tela) não vale numa caixa
+ * display: table, e a rolagem lateral da tabela larga fica na caixa de dentro. Na mesma caixa, o
+ * Chromium recortava a tabela no pedaço pintado ao abrir e rolar para o lado não mostrava o resto.
  */
 export function wrapTables(html: string): string {
   let depth = 0
@@ -40,11 +42,11 @@ export function wrapTables(html: string): string {
     if (tag[1] === '/') {
       depth = Math.max(0, depth - 1)
       // i18n-ignore-next-line: HTML/código gerado, não é texto de interface
-      return depth === 0 ? `${tag}</div>` : tag
+      return depth === 0 ? `${tag}</div></div>` : tag
     }
     depth++
     // i18n-ignore-next-line: HTML/código gerado, não é texto de interface
-    return depth === 1 ? `<div class="md-table">${tag}` : tag
+    return depth === 1 ? `<div class="md-table"><div class="md-table-scroll">${tag}` : tag
   })
 }
 

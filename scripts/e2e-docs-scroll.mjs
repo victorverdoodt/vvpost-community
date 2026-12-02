@@ -57,6 +57,10 @@ for (let i = 1; i <= 30; i++) {
   )
 }
 // Sumário escrito no texto: o sumário fixo só entra quando ele sai da tela, sem vão reservado antes.
+// Tabela larga e mais alta que a tela (caminhos de código que não quebram): ela rola para o lado
+// dentro da própria caixa, e o que estava fora da tela ao abrir aparece pintado depois de rolar.
+const wide = Array.from({ length: 10 }, (_, r) => `| \`src/Descontos/Servicos/Processamento/Etapas/ValidacaoOrcamento${r}Servico.cs\` | Duplicidade com outra concessão: o processamento recusa e devolve o motivo. | \`tests/Descontos/Servicos/Processamento/Etapas/ValidacaoOrcamento${r}ServicoTests.cs\` FIM${r} |`)
+sections.push('## Tabela larga', '', '| Arquivo | Regra | Teste |', '| - | - | - |', ...wide, '', 'Depois da tabela larga.', '')
 const summary = ['## Sumário', '', ...Array.from({ length: 30 }, (_, i) => `- Seção ${i + 1}`), '']
 put('docs/projeto.md', ['# Rolagem estável', '', ...summary, ...sections].join('\n'))
 
@@ -188,6 +192,33 @@ try {
   })
   console.log('subindo, maior pulo', up)
   assert.ok(up <= 2, `o texto pulou ${up}px subindo`)
+
+  // A tabela larga rola para o lado (roda do mouse sobre ela) e a última coluna aparece pintada.
+  const wideBox = viewer.locator('.md-table-scroll').filter({ hasText: 'FIM9' })
+  await wideBox.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await win.waitForTimeout(300)
+  const tableScroll = await wideBox.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }))
+  assert.ok(tableScroll.sw > tableScroll.cw + 100, `a tabela larga não transborda (${JSON.stringify(tableScroll)})`)
+  const visible = await wideBox.boundingBox()
+  await win.mouse.move(visible.x + visible.width / 2, visible.y + 60)
+  for (let i = 0; i < 20; i++) await win.mouse.wheel(200, 0)
+  await win.waitForTimeout(400)
+  assert.ok((await wideBox.evaluate((el) => el.scrollLeft)) > 100, 'a roda do mouse não rolou a tabela larga para o lado')
+  // O texto da última coluna é pintado: a captura da célula muda quando o texto some.
+  const cell = wideBox.locator('td').filter({ hasText: 'FIM0' })
+  const cellBox = await cell.boundingBox()
+  const scrollBox = await scroll.boundingBox()
+  assert.ok(cellBox.x + cellBox.width <= visible.x + visible.width + 1, 'a última coluna não ficou à vista depois de rolar')
+  const top = Math.max(cellBox.y, scrollBox.y)
+  const clip = { x: cellBox.x, y: top, width: cellBox.width, height: Math.min(cellBox.y + cellBox.height, scrollBox.y + scrollBox.height) - top }
+  const painted = await win.screenshot({ clip })
+  await cell.evaluate((el) => (el.style.color = 'transparent'))
+  await cell.locator('code').evaluate((el) => (el.style.color = 'transparent'))
+  const empty = await win.screenshot({ clip })
+  await cell.evaluate((el) => (el.style.color = ''))
+  await cell.locator('code').evaluate((el) => (el.style.color = ''))
+  assert.ok(!painted.equals(empty), 'a última coluna da tabela larga ficou sem pintar depois de rolar para o lado')
+
   const overflow = await win.evaluate(() => window.__overflow)
   console.log('janela transbordou', overflow, 'vez(es)')
   assert.equal(overflow, 0, 'a janela ganhou barra de rolagem enquanto os diagramas desenhavam')

@@ -152,12 +152,16 @@ input[type='radio'] {
 }
 /*
  * Tabelas do Markdown: fora da tela, o Blink pula o estilo e o layout delas (um documento de projeto
- * inteiro tem centenas). O content-visibility recorta o que transborda, daí a rolagem horizontal.
+ * inteiro tem centenas). O content-visibility recorta o que transborda, então a tabela larga rola
+ * numa caixa de dentro: com a rolagem na mesma caixa do content-visibility, o Chromium deixava
+ * escondido o pedaço que não estava pintado ao abrir, mesmo rolando para o lado.
  */
 .md-table {
-  overflow-x: auto;
   content-visibility: auto;
   contain-intrinsic-size: auto 12rem;
+}
+.md-table-scroll {
+  overflow-x: auto;
 }
 /* Imagem da documentação: cabe na coluna; com width/height conhecidos, a proporção fica reservada. */
 .markdown img {
