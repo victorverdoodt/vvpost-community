@@ -176,27 +176,57 @@ ask for that case.
 
 | | Without VVPost | With VVPost |
 | --- | --- | --- |
-| Correct runs | 10/12 | 11/12 |
-| Breaks caught (of 5) | 5.0 | 4.8 |
+| Correct runs | 10/12 | 12/12 |
+| Breaks caught (of 5) | 5.0 | 5.0 |
 | Catches the API accepting calls without a key | 10/12 | 12/12 |
 | Key in the transcript | 2/12 | 0/12 |
-| Steps | 24.1 | 39.4 (+64%) |
-| Cost | US$ 0.38 | US$ 0.85 (+122%, US$ 0.35 to 0.59 more) |
-| Duration | 109 s | 163 s (+50%) |
+| Steps | 24.1 | 38.5 (+60%) |
+| Cost | US$ 0.38 | US$ 0.66 (+74%) |
+| Duration | 109 s | 133 s (+22%) |
 
-**With VVPost, setup comes out as correct or better, and costs twice as much.** The cost difference
-is US$ 0.47 per project. The agent does through MCP calls what the baseline does with `Write` and
-`npm run contrato`: importing (2.9 per run), building scenarios (`edit_project`, 5.6) and checking each
-one against staging with `execute_dry_run` (8.3), and the MCP responses weigh on the context (tokens
-+228%). The gain is in what the project has at the end: the no-credential scenario of every endpoint
-that requires auth comes for free, so the auth break is caught in every run, and the staging key never
-passes through the agent. Without VVPost, it showed up in the transcript in 2 runs, read from `.env.homolog`.
+**With VVPost, setup comes out more correct and costs US$ 0.28 more per project.** The agent does
+through MCP calls (about 25 per run) what the baseline does with `Write` and `npm run contrato`:
+importing, building scenarios (`edit_project`) and checking each one against staging with
+`execute_dry_run`. The gain is in what the project has at the end: the no-credential scenario of every
+endpoint that requires auth comes for free, from the spec or from the Postman collection's auth, so the
+auth break is caught in every run, and the staging key never passes through the agent. Without VVPost,
+it showed up in the transcript in 2 runs, read from `.env.homolog`.
+
+**How the cost went from US$ 0.85 down to 0.66.** The first measurement with the gate fixed
+([`2026-12-02-setup-ambiente`](../bench/agentes/resultados/2026-12-02-setup-ambiente/resumo.md)) cost
+US$ 0.85 per run, with 39.4 steps. Per the transcripts, 60% of the extra cost was cache reads: every
+turn rereads the context, which reached 110k tokens, against 49k in the baseline. The changes cut what
+goes into the context without removing information the agent needs:
+
+- *A passing scenario comes back lean.* `execute_dry_run` on scenarios returned the body, headers and
+  assertions of each one; now a pass comes back with the outcome and status (`detail: true` brings the
+  rest), and a failure comes with the body cut at 2,000 characters.
+- *Import reads the file from the repository.* In 22 of 36 imports, the agent pasted the whole spec
+  into the call, because the path only worked inside the project folder. Now a path from `--repo`
+  (`../entrada/loja.yaml`) works.
+- *Import says how to write scenarios.* Instead of reading the project schema (`get_schema`, about 11k
+  tokens), the agent gets the `upsertScenario` format in the import response.
+- *A batch without `where` returns the `select` rows*, to probe endpoints in a single call.
+- *Two import defects that cost extra rounds:* the spec's `{{LOJA_URL}}/v1` server became
+  `{{BASE_URL}}/{{LOJA_URL}}/v1` (5 of 12 runs), and the Postman collection's API key came in as a plain
+  header, without saying the endpoints require auth. Now it becomes the connector's auth, the exported
+  spec has the `securityScheme`, and the no-credential scenarios come out for Postman too.
+
+The intermediate batches are in
+[`2026-12-02-setup-enxuto`](../bench/agentes/resultados/2026-12-02-setup-enxuto/resumo.md) (the first five
+changes: US$ 0.70, 11/12) and
+[`2026-12-02-setup-enxuto-2`](../bench/agentes/resultados/2026-12-02-setup-enxuto-2/resumo.md) (shorter
+failures and plans, no measurable gain: US$ 0.70, 10/12, with two Postman runs missing the auth in the
+description). The table above is from
+[`2026-12-02-setup-enxuto-3`](../bench/agentes/resultados/2026-12-02-setup-enxuto-3/resumo.md), with the
+Postman importer fixed. What still weighs: the agent asks for `detail: true` to see real responses, and
+the Postman collection comes in with concrete paths (`/pedidos/ped-1001`), which it fixes.
 
 **There is no break-even point in money.** In the maintenance tasks above, VVPost ties on cost (−2%)
 in the first five and costs more in the five varied ones (+55%): there's no per-task saving that pays
-back the US$ 0.47 of setup. What it saves is steps where the change spreads through the documentation
+back the US$ 0.28 of setup. What it saves is steps where the change spreads through the documentation
 (−19% to −35%), and what it brings is the key out of the agent's reach and contract tests that run
-without writing code. Setup is a US$ 0.47 per-project cost for that, not an investment that pays back
+without writing code. Setup is a US$ 0.28 per-project cost for that, not an investment that pays back
 in tokens.
 
 **The first measurement found three problems, fixed before these runs.**
@@ -212,14 +242,14 @@ in tokens.
 - *`vvpost validate` didn't see references between scenarios.* A `dependsOn` pointing at an endpoint
   or scenario that doesn't exist, and a `{{name}}` that is the name of a `capture` (read with
   `{{$capture.name}}`), only failed at `vvpost run`. Now writes and `validate` flag them.
-- *The Postman collection comes in with concrete paths* (`/pedidos/ped-1001`, no `{id}`) and the key
-  in a plain header, without saying the endpoint requires auth. The agent fixed the paths in every run;
-  the import doesn't infer this yet.
+- *The Postman collection comes in with concrete paths* (`/pedidos/ped-1001`, no `{id}`). The agent
+  fixed the paths in every run; the import doesn't infer this yet. The key, which came in as a plain
+  header, is now the connector's auth (above).
 
-The data is in
-[`resultados/2026-12-02-setup-ambiente/resumo.md`](../bench/agentes/resultados/2026-12-02-setup-ambiente/resumo.md)
-(the baseline is the one from `2026-12-02-setup`, unchanged), and the criteria in
-[`setup.mjs`](../bench/agentes/setup.mjs). The 12 new runs cost US$ 10.17.
+The baseline of every table is the one from
+[`2026-12-02-setup`](../bench/agentes/resultados/2026-12-02-setup/resumo.md), unchanged, and the
+criteria are in [`setup.mjs`](../bench/agentes/setup.mjs). The four 12-run batches with VVPost cost
+US$ 10.17, 8.36, 8.37 and 7.94.
 
 ## What was compared
 
@@ -337,7 +367,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 `--tarefas` and `--variantes` pick a subset, and `--modelo` changes the model. It needs `claude` on
 `PATH`, signed in. The 60 runs cost US$ 10.45 at list price. `--tarefas seguranca` runs the three
-security tasks (36 runs, US$ 1.92), `--tarefas manutencao` runs the five varied maintenance tasks (60 runs, US$ 13.11), `--tarefas setup` runs the two setup tasks (24 runs, about US$ 15), and `--tarefas todas` runs all fifteen.
+security tasks (36 runs, US$ 1.92), `--tarefas manutencao` runs the five varied maintenance tasks (60 runs, US$ 13.11), `--tarefas setup` runs the two setup tasks (24 runs, about US$ 12.50), and `--tarefas todas` runs all fifteen.
 
 `--agente codex` runs the same tasks with the Codex CLI (`codex exec --json`, on `PATH`, with the
 login in `CODEX_HOME` or `OPENAI_API_KEY`), with an optional `--modelo` (without it, Codex's

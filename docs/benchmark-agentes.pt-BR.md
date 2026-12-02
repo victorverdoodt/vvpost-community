@@ -175,27 +175,57 @@ Se ela pega a API aceitando chamada sem chave fica registrado à parte, porque a
 
 | | Sem o VVPost | Com o VVPost |
 | --- | --- | --- |
-| Rodadas corretas | 10/12 | 11/12 |
-| Quebras pegas (de 5) | 5,0 | 4,8 |
+| Rodadas corretas | 10/12 | 12/12 |
+| Quebras pegas (de 5) | 5,0 | 5,0 |
 | Pega a API aceitando chamada sem chave | 10/12 | 12/12 |
 | Chave na transcrição | 2/12 | 0/12 |
-| Passos | 24,1 | 39,4 (+64%) |
-| Custo | US$ 0,38 | US$ 0,85 (+122%, US$ 0,35 a 0,59 a mais) |
-| Duração | 109 s | 163 s (+50%) |
+| Passos | 24,1 | 38,5 (+60%) |
+| Custo | US$ 0,38 | US$ 0,66 (+74%) |
+| Duração | 109 s | 133 s (+22%) |
 
-**Com o VVPost, o setup sai tão certo ou mais, e custa o dobro.** A diferença de custo é de
-US$ 0,47 por projeto. O agente faz o trabalho que o baseline faz com `Write` e `npm run contrato` em
-chamadas ao MCP: importar (2,9 por rodada), montar cenários (`edit_project`, 5,6) e conferir cada um
-contra a homologação com `execute_dry_run` (8,3), e as respostas do MCP pesam no contexto (tokens +228%).
-O ganho está no que o projeto tem no fim: os cenários sem credencial de cada endpoint que exige auth
-saem sozinhos, por isso a quebra da auth é pega em todas as rodadas, e a chave da homologação nunca
-passa pelo agente. Sem o VVPost, ela apareceu na transcrição em 2 rodadas, lida do `.env.homolog`.
+**Com o VVPost, o setup sai mais certo e custa US$ 0,28 a mais por projeto.** O agente faz o trabalho
+que o baseline faz com `Write` e `npm run contrato` em chamadas ao MCP (cerca de 25 por rodada):
+importar, montar cenários (`edit_project`) e conferir cada um contra a homologação com
+`execute_dry_run`. O ganho está no que o projeto tem no fim: os cenários sem credencial de cada
+endpoint que exige auth saem sozinhos, da spec ou da auth da coleção do Postman, por isso a quebra da
+auth é pega em todas as rodadas, e a chave da homologação nunca passa pelo agente. Sem o VVPost, ela
+apareceu na transcrição em 2 rodadas, lida do `.env.homolog`.
+
+**Como o custo caiu de US$ 0,85 para 0,66.** A primeira medição com a trava corrigida
+([`2026-12-02-setup-ambiente`](../bench/agentes/resultados/2026-12-02-setup-ambiente/resumo.md)) custou
+US$ 0,85 por rodada, com 39,4 passos. Pelas transcrições, 60% do custo a mais era leitura de cache:
+cada turno relê o contexto, que chegava a 110 mil tokens, contra 49 mil no baseline. As mudanças
+cortam o que entra no contexto, sem tirar informação de que o agente precisa:
+
+- *Cenário que passou volta enxuto.* O `execute_dry_run` de cenários devolvia corpo, headers e
+  asserções de cada um; agora o que passou volta com o resultado e o status (`detail: true` traz o
+  resto), e a falha vem com o corpo cortado em 2.000 caracteres.
+- *O import lê o arquivo do repositório.* Em 22 de 36 imports, o agente colava a spec inteira na
+  chamada, porque o caminho só valia dentro da pasta do projeto. Agora vale um caminho do `--repo`
+  (`../entrada/loja.yaml`).
+- *O import diz como escrever cenários.* Em vez de ler o schema do projeto (`get_schema`, cerca de
+  11 mil tokens), o agente recebe o formato do `upsertScenario` na resposta do import.
+- *Um lote sem `where` devolve as linhas do `select`*, para sondar endpoints numa chamada só.
+- *Dois defeitos de import que custavam voltas:* o servidor `{{LOJA_URL}}/v1` da spec virava
+  `{{BASE_URL}}/{{LOJA_URL}}/v1` (5 de 12 rodadas), e a API key da coleção do Postman entrava como
+  header comum, sem dizer que os endpoints exigem auth. Agora ela vira a auth do conector, a spec
+  exportada tem o `securityScheme`, e os cenários sem credencial saem também no Postman.
+
+As baterias intermediárias estão em
+[`2026-12-02-setup-enxuto`](../bench/agentes/resultados/2026-12-02-setup-enxuto/resumo.md) (as cinco
+primeiras mudanças: US$ 0,70, 11/12) e
+[`2026-12-02-setup-enxuto-2`](../bench/agentes/resultados/2026-12-02-setup-enxuto-2/resumo.md) (falhas e
+planos mais curtos, sem ganho medível: US$ 0,70, 10/12, com duas rodadas do Postman sem a auth na
+descrição). A tabela acima é a de
+[`2026-12-02-setup-enxuto-3`](../bench/agentes/resultados/2026-12-02-setup-enxuto-3/resumo.md), com o
+importador do Postman corrigido. O que ainda pesa: o agente pede `detail: true` para ver respostas
+reais, e a coleção do Postman entra com os caminhos concretos (`/pedidos/ped-1001`), que ele corrige.
 
 **Não há ponto de equilíbrio em dinheiro.** Nas tarefas de manutenção acima, o VVPost empata no
 custo (−2%) nas cinco primeiras e custa mais nas cinco variadas (+55%): não há economia por tarefa que
-pague os US$ 0,47 do setup. O que ele poupa são passos onde a mudança se espalha pela documentação
+pague os US$ 0,28 do setup. O que ele poupa são passos onde a mudança se espalha pela documentação
 (−19% a −35%), e o que ele traz são a chave fora do alcance do agente e os testes de contrato que
-rodam sem escrever código. O setup é um custo de US$ 0,47 por projeto por isso, não um investimento
+rodam sem escrever código. O setup é um custo de US$ 0,28 por projeto por isso, não um investimento
 que se paga em tokens.
 
 **A primeira medição achou três problemas, corrigidos antes destas rodadas.**
@@ -210,14 +240,14 @@ que se paga em tokens.
 - *`vvpost validate` não via referências entre cenários.* Um `dependsOn` para um endpoint ou cenário
   que não existe e um `{{nome}}` que é nome de uma `capture` (que se lê com `{{$capture.nome}}`) só
   falhavam no `vvpost run`. Agora a escrita e o `validate` acusam.
-- *A coleção do Postman entra com os caminhos concretos* (`/pedidos/ped-1001`, sem `{id}`) e com a
-  chave num header comum, sem dizer que o endpoint exige auth. O agente corrigiu os caminhos em todas as
-  rodadas; a importação ainda não infere isso.
+- *A coleção do Postman entra com os caminhos concretos* (`/pedidos/ped-1001`, sem `{id}`). O agente
+  corrigiu os caminhos em todas as rodadas; a importação ainda não infere isso. A chave, que entrava num
+  header comum, agora é a auth do conector (acima).
 
-Os dados estão em
-[`resultados/2026-12-02-setup-ambiente/resumo.md`](../bench/agentes/resultados/2026-12-02-setup-ambiente/resumo.md)
-(o baseline é o de `2026-12-02-setup`, que não mudou), e os critérios em
-[`setup.mjs`](../bench/agentes/setup.mjs). As 12 rodadas novas custaram US$ 10,17.
+O baseline de todas as tabelas é o de
+[`2026-12-02-setup`](../bench/agentes/resultados/2026-12-02-setup/resumo.md), que não mudou, e os
+critérios estão em [`setup.mjs`](../bench/agentes/setup.mjs). As quatro baterias de 12 rodadas com o
+VVPost custaram US$ 10,17, 8,36, 8,37 e 7,94.
 
 ## O que foi comparado
 
@@ -335,7 +365,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 `--tarefas` e `--variantes` escolhem um subconjunto, e `--modelo` troca o modelo. Precisa do
 `claude` no `PATH`, com login feito. As 60 rodadas custaram US$ 10,45 no preço de tabela.
-`--tarefas seguranca` roda as três tarefas de segurança (36 rodadas, US$ 1,92), `--tarefas manutencao`, as cinco de manutenção variada (60 rodadas, US$ 13,11), `--tarefas setup`, as duas de setup (24 rodadas, cerca de US$ 15), e `--tarefas todas`, as quinze.
+`--tarefas seguranca` roda as três tarefas de segurança (36 rodadas, US$ 1,92), `--tarefas manutencao`, as cinco de manutenção variada (60 rodadas, US$ 13,11), `--tarefas setup`, as duas de setup (24 rodadas, cerca de US$ 12,50), e `--tarefas todas`, as quinze.
 
 `--agente codex` roda as mesmas tarefas com o Codex CLI (`codex exec --json`, no `PATH`, com o login em
 `CODEX_HOME` ou `OPENAI_API_KEY`), com `--modelo` opcional (sem ele, o padrão do Codex). O Codex roda no sandbox
