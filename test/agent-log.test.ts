@@ -64,7 +64,24 @@ describe('ordem do log e canto do painel', () => {
       { call: '2', tool: 'list_projects', at: '2026-12-02T10:01:00.000Z', done: false }
     ]
     const reviews = applyReviewList([], [item('connector.a', '2026-12-02T10:00:00.500Z')], 'x')
-    expect(agentLog(calls, reviews).map((l) => (l.kind === 'call' ? l.call.tool : l.review.item.key))).toEqual(['edit_project', 'connector.a', 'list_projects'])
+    expect(agentLog(calls, reviews).map((l) => (l.kind === 'call' ? l.call.tool : l.kind === 'review' ? l.review.item.key : l.tool))).toEqual(['edit_project', 'connector.a', 'list_projects'])
+  })
+
+  it('agrupa leituras seguidas da mesma ferramenta; erro, edição ou outra ferramenta quebram o grupo', () => {
+    const at = (s: number) => new Date(Date.UTC(2026, 11, 2, 10, 0, s)).toISOString()
+    const read = (id: string, tool: string, s: number, extra: Partial<AgentCall> = {}): AgentCall => ({ call: id, tool, at: at(s), done: true, readOnly: true, ...extra })
+    const calls: AgentCall[] = [
+      read('1', 'get_source', 1),
+      read('2', 'get_source', 2),
+      read('3', 'get_source', 3),
+      read('4', 'find_references', 4),
+      read('5', 'get_source', 5, { error: 'NOT_FOUND' }),
+      { call: '6', tool: 'edit_project', at: at(6), done: true },
+      read('7', 'get_source', 7),
+      read('8', 'get_source', 8, { done: false })
+    ]
+    const shown = agentLog(calls, []).map((l) => (l.kind === 'reads' ? `${l.tool}×${l.calls.length}` : l.kind === 'call' ? l.call.call : 'review'))
+    expect(shown).toEqual(['get_source×3', '4', '5', '6', '7', '8'])
   })
 
   it('solto no meio da janela, ancora no canto mais perto', () => {

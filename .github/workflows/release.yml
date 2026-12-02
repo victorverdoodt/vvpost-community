@@ -1,11 +1,13 @@
 name: Release
 
 # Gera os instaladores e o pacote npm `vvpost`. Dois gatilhos:
-# - Push de uma tag vX.Y.Z (ou vX.Y.Z-beta...): instaladores de Windows e Linux, com a versão da tag,
-#   numa GitHub Release; uma tag com sufixo (-beta, -rc.1) vira pré-release. Sem os segredos de
-#   assinatura, os instaladores saem sem assinatura (o Windows mostra o SmartScreen).
-# - Actions > Release > Run workflow: Windows, macOS e Linux como artefatos do workflow, sem
-#   Release. O npm só é publicado com publish_npm marcado e o segredo NPM_TOKEN configurado.
+# - Uma tag vX.Y.Z (ou vX.Y.Z-beta...): instaladores de Windows e Linux, com a versão da tag, numa
+#   GitHub Release. Normalmente a tag nem é empurrada à mão: o release-tag.yml a cria quando o merge
+#   do `npm run version:set` chega na main e dispara este workflow nela (workflow_dispatch com a tag
+#   como ref, tratado igual ao push da tag). Sem os segredos de assinatura, os instaladores saem sem
+#   assinatura (o Windows mostra o SmartScreen).
+# - Actions > Release > Run workflow num branch: Windows, macOS e Linux como artefatos do workflow,
+#   sem Release. O npm só é publicado com publish_npm marcado e o segredo NPM_TOKEN configurado.
 # Guia em docs/packaging.md.
 on:
   push:
@@ -28,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         # Pela tag, Windows e Linux (o macOS precisa da conta da Apple para assinar e notarizar).
-        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"windows-latest","target":"--win"},{"os":"ubuntu-latest","target":"--linux"}]' || '[{"os":"windows-latest","target":"--win"},{"os":"macos-latest","target":"--mac"},{"os":"ubuntu-latest","target":"--linux"}]') }}
+        include: ${{ fromJSON(github.ref_type == 'tag' && '[{"os":"windows-latest","target":"--win"},{"os":"ubuntu-latest","target":"--linux"}]' || '[{"os":"windows-latest","target":"--win"},{"os":"macos-latest","target":"--mac"},{"os":"ubuntu-latest","target":"--linux"}]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,8 +38,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Pela tag, a versão já tem de estar no repositório (npm run version:set X.Y.Z antes da tag):
+      # Pela tag, a versão já tem de estar no repositório (o merge do npm run version:set X.Y.Z):
       # package.json (nome dos arquivos, Sobre, CLI e MCP), READMEs e site. Se a tag não bater, para aqui.
+      # Com o release-tag.yml a tag sai do package.json, então só uma tag empurrada à mão pode falhar.
       - if: github.ref_type == 'tag'
         shell: bash
         run: npm run version:check -- "${GITHUB_REF_NAME#v}"
@@ -125,8 +128,8 @@ jobs:
 
   npm:
     name: Pacote npm
-    # O pacote npm sai só pelo disparo manual (com publish_npm), não pela tag.
-    if: github.event_name == 'workflow_dispatch'
+    # O pacote npm sai só pelo disparo manual num branch (com publish_npm), não pela tag.
+    if: github.event_name == 'workflow_dispatch' && github.ref_type != 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: read

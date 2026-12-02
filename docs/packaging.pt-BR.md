@@ -134,17 +134,25 @@ variável, o build é o Community e `npm run check:installer` falha se um build 
 A versão mora no `package.json` da raiz. `npm run version:set 0.4.0-beta` (`scripts/set-version.mjs`)
 grava a mesma versão no lockfile, no pacote npm do CLI, no aviso de beta dos dois READMEs e no site (versão e
 links de download); o Sobre do app, o `vvpost --version` e o servidor MCP leem do `package.json` no build.
-O `npm test` falha se algum desses arquivos citar outra versão, então eles não se desencontram. Para lançar:
-`npm run version:set X.Y.Z`, merge dessa mudança e depois o push da tag `vX.Y.Z`.
+O `npm test` falha se algum desses arquivos citar outra versão, então eles não se desencontram.
+
+Para lançar uma versão, abra um PR com `npm run version:set X.Y.Z` e faça o merge. Só isso: quando o merge
+chega na `main`, o [`.github/workflows/release-tag.yml`](../.github/workflows/release-tag.yml) vê que o
+`package.json` mudou, confere que todos os arquivos estão na versão nova, cria a tag `vX.Y.Z` no commit do merge e
+dispara a release nela. A tag sai do `package.json`, então não tem como divergir dele, e ninguém precisa empurrar
+tag à mão. Se a tag já existe (um merge que mexeu no `package.json` sem mudar a versão), ele não faz nada. O merge
+de uma troca de versão publica uma release, então só troque a versão num PR feito para lançar.
+Tag criada por workflow não dispara o `push: tags` de outro workflow (regra do GitHub contra laços), por isso o
+`release-tag.yml` dispara a release por `workflow_dispatch` na tag, que a release trata como a tag empurrada.
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) tem dois gatilhos:
 
-- **Uma tag `v*`**: primeiro confere que o repositório já está na versão da tag e para se não
+- **Uma tag `v*`** (criada pelo `release-tag.yml` ou empurrada à mão, que continua valendo): primeiro confere que o repositório já está na versão da tag e para se não
   estiver; depois gera os instaladores de Windows e Linux com essa versão (no nome dos arquivos e no Sobre), confere o
   tamanho e cria uma GitHub Release com os arquivos e o `SHA256SUMS.txt`. Toda release sai completa e marcada como Latest,
   mesmo com sufixo (`-beta`, `-rc.1`), para o `/releases/latest` sempre resolver. Sem os segredos de assinatura, os instaladores saem sem assinatura, e
   as notas da release dizem isso (SmartScreen do Windows: **Mais informações** → **Executar assim mesmo**).
-- **À mão** (Actions → Release → Run workflow): Windows, macOS e Linux como artefatos do workflow,
+- **À mão num branch** (Actions → Release → Run workflow): Windows, macOS e Linux como artefatos do workflow,
   sem release, e o pacote npm, publicado só com `publish_npm` marcado.
 
 Os segredos e variáveis do repositório que ele usa são os da tabela de assinatura, mais `NPM_TOKEN`.

@@ -54,6 +54,25 @@ export function AgentCallLines({ call }: { call: AgentCall }) {
   )
 }
 
+/** Leituras seguidas da mesma ferramenta numa linha só, com cada uma ao abrir: o log fica curto. */
+function ReadGroup({ tool, calls }: { tool: string; calls: AgentCall[] }) {
+  return (
+    <li>
+      <details>
+        <summary className="cursor-pointer break-all text-muted marker:text-muted">
+          → {tool} <span className="text-fg">×{calls.length}</span> · {t('leituras')}
+        </summary>
+        <ol className="flex flex-col gap-0.5 pl-3">
+          {calls.map((c) => (
+            <AgentCallLines key={c.call} call={c} />
+          ))}
+        </ol>
+      </details>
+      <span className="block pl-3 break-all text-success">✓ {calls.at(-1)!.result ?? 'ok'}</span>
+    </li>
+  )
+}
+
 /** Um aviso de revisão no log: pendente (os botões ficam no topo do painel) ou como saiu. */
 function ReviewLine({ review }: { review: ReviewEntry }) {
   return (
@@ -201,7 +220,13 @@ export function AgentActivity({ quiet = false }: { quiet?: boolean }) {
         className="flex min-h-0 flex-col gap-0.5 overflow-auto"
       >
         {lines.map((line) =>
-          line.kind === 'call' ? <AgentCallLines key={`c:${line.call.call}`} call={line.call} /> : <ReviewLine key={`r:${line.review.id}`} review={line.review} />
+          line.kind === 'call' ? (
+            <AgentCallLines key={`c:${line.call.call}`} call={line.call} />
+          ) : line.kind === 'reads' ? (
+            <ReadGroup key={`g:${line.calls[0]!.call}`} tool={line.tool} calls={line.calls} />
+          ) : (
+            <ReviewLine key={`r:${line.review.id}`} review={line.review} />
+          )
         )}
       </ol>
     </section>

@@ -1,0 +1,61 @@
+name: Tag da versão
+
+# Lança a versão nova sozinho: quando um merge na main muda a versão do package.json (o PR que rodou
+# `npm run version:set X.Y.Z`) e a tag vX.Y.Z ainda não existe, cria a tag no commit do merge e dispara
+# o Release nela. Assim ninguém precisa lembrar de rodar o version:set antes da tag nem empurrar a tag
+# à mão: a tag sai do package.json, então não tem como divergir dele.
+#
+# A tag criada com o GITHUB_TOKEN não dispara o `push: tags` de outro workflow (regra do GitHub contra
+# laços), por isso o Release é disparado por workflow_dispatch na tag, que ele trata como a tag empurrada.
+# Guia em docs/packaging.md.
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Criar a tag e disparar o Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Versão do package.json
+        id: versao
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: A tag já existe?
+        id: existe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.versao.outputs.version }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --silent 2>/dev/null; then
+            echo "A tag v$VERSION já existe: nada a lançar."
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+          fi
+      # Mesma conferência do Release, antes de criar a tag: READMEs, site, lock e CLI na versão nova.
+      - if: steps.existe.outputs.existe == 'false'
+        run: node scripts/set-version.mjs --check "${{ steps.versao.outputs.version }}"
+      - name: Criar a tag e disparar o Release
+        if: steps.existe.outputs.existe == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.versao.outputs.version }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA" --silent
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "v$VERSION"
+          echo "Tag v$VERSION criada em $GITHUB_SHA e Release disparado." >> "$GITHUB_STEP_SUMMARY"

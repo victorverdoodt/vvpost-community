@@ -325,6 +325,8 @@ export interface McpActivityEvent {
   surface?: 'app' | 'stdio'
   /** Só na fase "run": o que a execução fez, para o app mostrar como mostra as que ele mesmo dispara. */
   run?: AgentRunEvent
+  /** No início: a ferramenta só lê (readOnlyHint), ou é uma leitura de resource, skill ou prompt. O log agrupa as repetidas. */
+  readOnly?: boolean
   /** No fim de um list_projects { open }: o projeto que o agente abriu (null: o Compartilhado). O app troca junto. */
   open?: string | null
 }

@@ -136,17 +136,26 @@ the variable, the build is Community, and `npm run check:installer` fails if a C
 The version lives in the root `package.json`. `npm run version:set 0.4.0-beta` (`scripts/set-version.mjs`)
 writes it to the lockfile, the CLI's npm package, the beta notice in both READMEs and the site (version and
 download links); the app's About, `vvpost --version` and the MCP server read it from `package.json` at build
-time. `npm test` fails if any of those files cites another version, so they can't drift apart. To ship a
-version: `npm run version:set X.Y.Z`, merge that change, then push the `vX.Y.Z` tag.
+time. `npm test` fails if any of those files cites another version, so they can't drift apart.
+
+To ship a version, open a PR with `npm run version:set X.Y.Z` and merge it. That's all: when the merge
+reaches `main`, [`.github/workflows/release-tag.yml`](../.github/workflows/release-tag.yml) sees that
+`package.json` changed, checks every file is at the new version, creates the `vX.Y.Z` tag on the merge commit
+and starts the release on it. The tag comes from `package.json`, so it can't disagree with it, and nobody has to
+push a tag by hand. If the tag already exists (a merge that touched `package.json` without changing the
+version), it does nothing. Merging a version bump publishes a release, so only bump in a PR meant to ship.
+A tag created by a workflow doesn't fire another workflow's `push: tags` (a GitHub rule against loops), so
+`release-tag.yml` starts the release with `workflow_dispatch` on the tag, which the release treats like a
+pushed tag.
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) has two triggers:
 
-- **A `v*` tag**: it first checks that the repository is already at the tag's version and stops if
+- **A `v*` tag** (created by `release-tag.yml`, or pushed by hand, which still works): it first checks that the repository is already at the tag's version and stops if
   not, then builds the Windows and Linux installers with that version (in the file names and in About), checks
   their size and creates a GitHub Release with the files and `SHA256SUMS.txt`. Every release is a full release marked Latest, even with a
   suffix (`-beta`, `-rc.1`), so `/releases/latest` always resolves. Without the signing secrets the installers are unsigned, and
   the release notes say so (Windows SmartScreen: **More info** → **Run anyway**).
-- **By hand** (Actions → Release → Run workflow): Windows, macOS and Linux as workflow artifacts,
+- **By hand on a branch** (Actions → Release → Run workflow): Windows, macOS and Linux as workflow artifacts,
   with no release, plus the npm package, only published with `publish_npm` checked.
 
 The repository secrets and variables it uses are those in the signing table, plus `NPM_TOKEN`.
