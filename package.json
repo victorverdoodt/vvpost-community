@@ -1,6 +1,6 @@
 {
   "name": "vvpost",
-  "version": "0.1.0",
+  "version": "0.3.0-beta",
   "private": true,
   "description": "VVPost: workspace local-first de documentação viva para backend, preparado para agentes de IA.",
   "license": "Apache-2.0",
@@ -22,6 +22,8 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p packages/core/tsconfig.json",
     "bench": "node scripts/bench-startup.mjs",
+    "version:set": "node scripts/set-version.mjs",
+    "version:check": "node scripts/set-version.mjs --check",
     "docs:screenshots": "node scripts/docs-screenshots.mjs",
     "docs:gifs": "node scripts/docs-gifs.mjs",
     "site:video": "node scripts/site-video.mjs",

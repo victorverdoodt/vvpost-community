@@ -131,10 +131,16 @@ variável, o build é o Community e `npm run check:installer` falha se um build 
 
 ## Workflow de release
 
+A versão mora no `package.json` da raiz. `npm run version:set 0.4.0-beta` (`scripts/set-version.mjs`)
+grava a mesma versão no lockfile, no pacote npm do CLI, no aviso de beta dos dois READMEs e no site (versão e
+links de download); o Sobre do app, o `vvpost --version` e o servidor MCP leem do `package.json` no build.
+O `npm test` falha se algum desses arquivos citar outra versão, então eles não se desencontram. Para lançar:
+`npm run version:set X.Y.Z`, merge dessa mudança e depois o push da tag `vX.Y.Z`.
+
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) tem dois gatilhos:
 
-- **Uma tag `v*`** (`git tag v0.1.0-beta && git push origin v0.1.0-beta`): gera os instaladores de
-  Windows e Linux com a versão da tag (`0.1.0-beta`, no nome dos arquivos e no Sobre), confere o
+- **Uma tag `v*`**: primeiro confere que o repositório já está na versão da tag e para se não
+  estiver; depois gera os instaladores de Windows e Linux com essa versão (no nome dos arquivos e no Sobre), confere o
   tamanho e cria uma GitHub Release com os arquivos e o `SHA256SUMS.txt`. Toda release sai completa e marcada como Latest,
   mesmo com sufixo (`-beta`, `-rc.1`), para o `/releases/latest` sempre resolver. Sem os segredos de assinatura, os instaladores saem sem assinatura, e
   as notas da release dizem isso (SmartScreen do Windows: **Mais informações** → **Executar assim mesmo**).

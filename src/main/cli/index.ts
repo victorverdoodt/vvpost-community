@@ -43,8 +43,9 @@ import type { FeaturePolicySession } from '../enterprise/control-plane'
 import { applyFeaturePolicy, openFeaturePolicy } from '../enterprise/features'
 import { readOrganization } from '../enterprise/organization'
 import { loadEnterpriseModule } from '../secret-engine/backend'
+import { VVPOST_VERSION } from '../version'
 
-export const CLI_VERSION = '0.1.0'
+export const CLI_VERSION = VVPOST_VERSION
 
 // i18n-ignore-next-line: a ajuda em inglês fica em help-en.ts.
 const HELP_PT = `VVPost CLI: roda os cenários de teste e os fluxos do workspace, para CI/CD, e importa e exporta pacotes.
