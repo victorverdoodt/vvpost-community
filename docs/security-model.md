@@ -202,13 +202,13 @@ before auth. A refusal becomes `POLICY_DENIED` with the reason; refusals don't c
 | `allowOrigins` | Origins: `https://api.exemplo.com`, `https://*.exemplo.com` (subdomains only) and `http://localhost:*`. |
 | `maxRequests` | Total per execution (one node call). |
 | `rate` | Sliding window: N requests in T ms. |
-| `maxConcurrent` | Concurrent requests; the extra ones wait their turn (and leave the queue if cancelled). |
+| `maxConcurrent` | Concurrent requests; the extra ones wait their turn (and leave the queue if cancelled). With `concurrencyPerEnvironment`, the count is per environment. |
 | `maxTimeoutMs` | Ceiling on the timeout the caller asks for. |
 
 | Who fires | Policy |
 | --- | --- |
 | User (Quick Request, scenarios, Flow Studio) | No guard: a human fired it. The dispatcher timeout and the connector origin rule (below) still apply. |
-| AI over MCP (`execute_dry_run`) | One guard per server: 60 requests per minute, 4 concurrent, timeout up to 60 s. `--allow-methods` restricts methods (blocked before sending, with `plan: true` always allowed), `--allow-env` restricts environments (a [protected environment](#protected-environments) only accepts `plan: true` even when allowed), `--rate` sets the rate (anything over it waits for the window rather than failing) and `--read-only` sends nothing. Up to 200 requests per call, polling attempts included (`--max-requests` changes it). The AI only reaches connector endpoints, not arbitrary URLs, and can't reference secret variables. A connector whose auth, destination or credentials were changed by the AI (`edit_project`) only accepts `plan: true` until the user reviews it. |
+| AI over MCP (`execute_dry_run`) | One guard per server: 60 requests per minute, 4 concurrent per environment (a batch over three environments doesn't make one wait for another), timeout up to 60 s. `--allow-methods` restricts methods (blocked before sending, with `plan: true` always allowed), `--allow-env` restricts environments (a [protected environment](#protected-environments) only accepts `plan: true` even when allowed), `--rate` sets the rate (anything over it waits for the window rather than failing) and `--read-only` sends nothing. Up to 200 requests per call, polling attempts included (`--max-requests` changes it). The AI only reaches connector endpoints, not arbitrary URLs, and can't reference secret variables. A connector whose auth, destination or credentials were changed by the AI (`edit_project`) only accepts `plan: true` until the user reviews it. |
 | AI over MCP (`edit_project`, `import_postman`) | Fires nothing. Up to 2000 operations per batch, atomic; `--no-write` (or `--read-only`) turns editing off. |
 | Plugins (`ctx.http.send`) | One guard per node execution: 100 requests, 6 concurrent, timeout up to 120 s. |
 | Plugins (their own network) | Only the hosts in `permissions.network` in the manifest; without that field, none (on Linux with user namespaces, inside an empty network namespace). The process can read only the plugin folder, with no writes and no subprocesses ([plugins.md](plugins.md#trust-model)). |
