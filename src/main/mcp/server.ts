@@ -1,7 +1,7 @@
 import { validateJsonSchema } from '@vvpost/schemas'
 import type { AuthEngine } from '@vvpost/core/connectors/auth'
 import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
-import { createRequestGuard, type RequestGuard, type RequestPolicy } from '@vvpost/core/policy/request-policy'
+import { createRequestGuard, MCP_POLICY_DEFAULTS, type RequestGuard, type RequestPolicy } from '@vvpost/core/policy/request-policy'
 import { createSecretSanitizer, type SecretSanitizer } from '@vvpost/core/sanitizer'
 import { createPiiMasker, type PiiMasker, type PiiOptions } from '@vvpost/core/pii'
 import { effectiveAgentPolicy, toolCallEvent, type CentralAgentPolicy } from './central'
@@ -316,6 +316,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         key: policy.key,
         guard: createRequestGuard({
           actor: 'a IA (MCP)',
+          // A concorrência é por ambiente (cada um é outra API); a taxa e o orçamento, do servidor.
+          concurrencyPerEnvironment: MCP_POLICY_DEFAULTS.concurrencyPerEnvironment,
           ...policy.limits,
           ...(policy.allowMethods && { allowMethods: policy.allowMethods }),
           ...(policy.allowEnvironments && { allowEnvironments: policy.allowEnvironments })

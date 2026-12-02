@@ -392,6 +392,8 @@ export interface ScenarioResult {
   iteration?: number
   /** Id da requisição no dispatcher (`<runId>:<n>`); ausente quando nem chegou a ser montada. */
   requestId?: string
+  /** Quantas vezes foi repetida depois de um 429 (ou 503 com Retry-After); ausente sem repetição. */
+  retries?: number
   /** passed: todas as asserções passaram; failed: alguma falhou; error: a requisição não chegou a ter resposta. */
   outcome: 'passed' | 'failed' | 'error'
   /** Método e URL como montados a partir do endpoint e dos overrides (ainda com {{VAR}}). */
@@ -431,6 +433,8 @@ export interface ScenarioRunReport {
   data?: { name?: string; iterations: number }
   /** Parou no primeiro que não passou (stopOnFailure): quantos ficaram sem rodar. */
   skipped?: number
+  /** O prazo do lote (deadlineMs) acabou: o que estava em voo voltou ABORTED e o resto não rodou. */
+  timedOut?: boolean
 }
 
 /** Fluxos do workspace aberto. */

@@ -125,7 +125,7 @@ describe('execute_dry_run em lote', () => {
       [3, { id: 3, status: 'bloqueado' }],
       [6, { id: 6, status: 'bloqueado' }]
     ])
-    expect(data.latencyMs).toEqual({ p50: 5, p95: 5, max: 5 })
+    expect(data.latencyMs).toEqual({ n: 8, p50: 5, p95: 5, max: 5 })
     // Nem o corpo inteiro nem o segredo que a API devolveu.
     expect(text).not.toContain('xxxxxxxxxx')
     expect(text).not.toContain(SECRET)
@@ -229,7 +229,9 @@ describe('execute_dry_run em lote', () => {
 
     const wrong = await call(server, { connectorId: 'crm', environmentIds: ['dev'], requests: [{ endpointId: 'cliente', body: {} }] })
     expect(wrong.isError).toBe(true)
-    expect(wrong.text).toContain('requests[0] não tem body')
+    expect(wrong.text).toContain('INVALID_ARGS')
+    const onlyBatch = await call(server, { connectorId: 'crm', environmentIds: ['dev'], request: { ...porId, capture: { x: 'body.id' } }, data: massa(1) })
+    expect(onlyBatch.text).toContain('são dos itens de requests')
     const badWhere = await call(server, { connectorId: 'crm', environmentIds: ['dev'], request: porId, where: [{ status: 200 }] })
     expect(badWhere.isError).toBe(true)
 

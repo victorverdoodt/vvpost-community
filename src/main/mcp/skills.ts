@@ -97,6 +97,7 @@ o VVPost a aplica sem que ela passe pela conversa.
    endpoints; \`data\` (lista de objetos ou CSV/JSON do projeto) roda uma vez por linha, com as colunas em \`{{coluna}}\`;
    \`concurrency\` e \`stopOnFailure\` controlam o ritmo. Volta um resumo (totais, status, falhas agrupadas). Para achar
    algo na massa, \`where\` (asserções sobre cada resposta) com \`select\`: vêm só as execuções que batem, com esses campos.
+   O \`where\` vê a resposta mascarada: campo de segredo ou dado pessoal não filtra pelo valor.
 4. Cenário salvo: \`execute_flow\`.
 5. Recusa com \`BLOCKED\` vem da política (ambiente protegido, método não permitido, revisão no console): diga à pessoa
    o motivo da resposta em vez de contornar.

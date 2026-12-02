@@ -31,7 +31,7 @@ import { REDACTED, isSensitiveName, type SecretSanitizer } from '@vvpost/core/sa
 import { loadPrivacyDetect, type PiiMasker } from '@vvpost/core/pii'
 import type { WebhookInbox } from '../webhooks/inbox'
 import type { AgentRunSink } from './agent-runs'
-import { BATCH_MAX_CONCURRENCY, batchData, checkAssertions, batchObserver, batchScenarios, maskedForAssertions, summarizeBatch, type BatchItem } from './batch'
+import { hideSensitiveCaptures, BATCH_DEADLINE_MS, BATCH_MAX_CONCURRENCY, BATCH_RETRY, batchData, checkAssertions, batchObserver, batchScenarios, maskedForAssertions, summarizeBatch, type BatchItem } from './batch'
 
 /** Corpo de resposta devolvido à IA: sanitizado inteiro e só depois cortado. */
 const BODY_PREVIEW_CHARS = 4000
@@ -487,24 +487,31 @@ const executeDryRun: McpTool = {
       endpointId: { type: 'string', description: 'Só os cenários deste endpoint.' },
       filter: testFilterSchema,
       scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários do endpoint. $sem-credencial é o gate de acesso: sem credencial, 401/403 se exige auth.' },
-      request: {
-        type: 'object',
-        required: ['endpointId'],
-        additionalProperties: false,
-        description: 'Requisição avulsa de um endpoint.',
-        properties: {
-          endpointId: { type: 'string' },
-          overrides: overridesSchema,
-          assertions: { type: 'array', items: assertionSchema },
-          select: selectSchema
-        }
-      },
-      requests: { type: 'array', description: 'Vários request (+id, capture, dependsOn).' },
+      request: { $ref: '#/$defs/req', description: 'Requisição avulsa de um endpoint.' },
+      requests: { type: 'array', items: { $ref: '#/$defs/req' }, description: 'Lote de request; id, capture e dependsOn só aqui.' },
       data: { type: ['array', 'string'], description: 'Massa (objetos ou CSV/JSON do projeto): roda por linha, com {{coluna}}.' },
-      where: { type: 'array', description: 'Asserções: volta só o que bate, com o select.' },
+      where: { type: 'array', items: { $ref: '#/$defs/assert' }, description: 'Condição na resposta mascarada: só o que bate volta, com o select.' },
       concurrency: { type: 'integer', description: `Padrão 4, até ${BATCH_MAX_CONCURRENCY}.` },
       stopOnFailure: { type: 'boolean' },
       plan: { type: 'boolean' }
+    },
+    // Uma definição por formato, citada por request, requests e where: o schema inteiro sem repetir no tools/list.
+    $defs: {
+      req: {
+        type: 'object',
+        required: ['endpointId'],
+        additionalProperties: false,
+        properties: {
+          endpointId: { type: 'string' },
+          overrides: overridesSchema,
+          assertions: { type: 'array', items: { $ref: '#/$defs/assert' } },
+          select: selectSchema,
+          id: { type: 'string' },
+          capture: { type: 'object' },
+          dependsOn: { type: 'array' }
+        }
+      },
+      assert: assertionSchema
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
@@ -539,6 +546,8 @@ const executeDryRun: McpTool = {
       | undefined
     const requests = args['requests'] as BatchItem[] | undefined
     if (request && requests) throw new ToolError('use request ou requests, não os dois', { code: 'INVALID_ARGUMENT' })
+    const onlyInBatch = request && ['id', 'capture', 'dependsOn'].filter((k) => k in request)
+    if (onlyInBatch?.length) throw new ToolError(`request não tem ${onlyInBatch.join(', ')}: são dos itens de requests`, { code: 'INVALID_ARGUMENT' })
     if (requests !== undefined && (!Array.isArray(requests) || !requests.length)) throw new ToolError('requests precisa ser uma lista com ao menos um item', { code: 'INVALID_ARGUMENT' })
     const where = args['where'] as Assertion[] | undefined
     const secrets = secretVariables(ws)
@@ -690,7 +699,10 @@ const executeDryRun: McpTool = {
         ...(concurrency && { concurrency }),
         ...(args['stopOnFailure'] === true && { stopOnFailure: true }),
         ...(adhoc && { adhoc, assertOn: maskedForAssertions(ctx) }),
-        ...(observer && { observe: observer.observe })
+        // Lote: uma fila por ambiente, prazo do lote inteiro e 429 repetido com Retry-After.
+        ...(batch && { concurrencyPerEnvironment: true, deadlineMs: BATCH_DEADLINE_MS, retry: BATCH_RETRY }),
+        ...(observer && { observe: observer.observe }),
+        onCapture: hideSensitiveCaptures(ctx.sanitizer)
       }
     )
     await ctx.runs?.scenariosFinished(report, batch ? { batch: true, title: `Lote do agente em ${connectorId} (${report.results.length} execuções)` } : undefined)
@@ -699,6 +711,7 @@ const executeDryRun: McpTool = {
         connectorId,
         report,
         seen: observer.seen,
+        planned: jobs.length * Math.max(environmentIds.length, 1),
         ...(where?.length && { where: true }),
         ...(data && { data }),
         ...(excluded?.length && { excluded }),
