@@ -1,0 +1,503 @@
+{
+  "info": {
+    "name": "Loja",
+    "_postman_id": "6f1d2c3a-0b7e-4c1a-9a55-2f4f0e6c1d10",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-Api-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "produtos",
+      "item": [
+        {
+          "name": "listar produtos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/produtos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produtos"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "ok",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/produtos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "produtos"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"produtos\": [\n    {\n      \"id\": \"p-100\",\n      \"nome\": \"Caneca esmaltada\",\n      \"precoCentavos\": 4990,\n      \"pesoGramas\": 350\n    },\n    {\n      \"id\": \"p-200\",\n      \"nome\": \"Garrafa térmica 1 L\",\n      \"precoCentavos\": 12990,\n      \"pesoGramas\": 600\n    },\n    {\n      \"id\": \"p-300\",\n      \"nome\": \"Kit de talheres\",\n      \"precoCentavos\": 7990,\n      \"pesoGramas\": 420\n    },\n    {\n      \"id\": \"p-400\",\n      \"nome\": \"Toalha de mesa\",\n      \"precoCentavos\": 8990,\n      \"pesoGramas\": 800\n    }\n  ]\n}"
+            },
+            {
+              "name": "rota errada",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/produto",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "produto"
+                  ]
+                }
+              },
+              "status": "Error",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"ROTA_INEXISTENTE\",\n    \"mensagem\": \"GET /produto não existe\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pedidos",
+      "item": [
+        {
+          "name": "listar pedidos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos?status=aguardando_pagamento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "aguardando_pagamento"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "ok",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/pedidos?status=aguardando_pagamento",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "pedidos"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "aguardando_pagamento"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"pedidos\": [\n    {\n      \"id\": \"ped-1001\",\n      \"status\": \"aguardando_pagamento\",\n      \"itens\": [\n        {\n          \"produtoId\": \"p-100\",\n          \"quantidade\": 2,\n          \"precoCentavos\": 4990\n        }\n      ],\n      \"cep\": \"01310100\",\n      \"subtotalCentavos\": 9980,\n      \"freteCentavos\": 1060,\n      \"totalCentavos\": 11040,\n      \"transportadora\": \"transnorte\",\n      \"criadoEm\": \"2026-03-01T12:00:00.000Z\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "sem chave (401)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/pedidos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "pedidos"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"NAO_AUTORIZADO\",\n    \"mensagem\": \"X-Api-Key ausente ou inválida\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "criar pedido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": \"p-200\",\n      \"quantidade\": 1\n    }\n  ],\n  \"cep\": \"04538-133\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "ok",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/pedidos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "pedidos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": \"p-200\",\n      \"quantidade\": 1\n    }\n  ],\n  \"cep\": \"04538-133\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"ped-1002\",\n  \"status\": \"aguardando_pagamento\",\n  \"itens\": [\n    {\n      \"produtoId\": \"p-200\",\n      \"quantidade\": 1,\n      \"precoCentavos\": 12990\n    }\n  ],\n  \"cep\": \"04538133\",\n  \"subtotalCentavos\": 12990,\n  \"freteCentavos\": 1050,\n  \"totalCentavos\": 14040,\n  \"transportadora\": \"transnorte\",\n  \"criadoEm\": \"2026-03-01T12:00:00.000Z\"\n}"
+            },
+            {
+              "name": "cep inválido",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/pedidos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "pedidos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"itens\": [\n    {\n      \"produtoId\": \"p-200\",\n      \"quantidade\": 1\n    }\n  ],\n  \"cep\": \"123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"CEP_INVALIDO\",\n    \"mensagem\": \"CEP deve ter 8 dígitos\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "buscar pedido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/ped-1001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "ped-1001"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "ok",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/pedidos/ped-1001",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "ped-1001"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"ped-1001\",\n  \"status\": \"aguardando_pagamento\",\n  \"itens\": [\n    {\n      \"produtoId\": \"p-100\",\n      \"quantidade\": 2,\n      \"precoCentavos\": 4990\n    }\n  ],\n  \"cep\": \"01310100\",\n  \"subtotalCentavos\": 9980,\n  \"freteCentavos\": 1060,\n  \"totalCentavos\": 11040,\n  \"transportadora\": \"transnorte\",\n  \"criadoEm\": \"2026-03-01T12:00:00.000Z\"\n}"
+            },
+            {
+              "name": "não existe",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/pedidos/ped-9999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "ped-9999"
+                  ]
+                }
+              },
+              "status": "Error",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"PEDIDO_NAO_ENCONTRADO\",\n    \"mensagem\": \"Pedido ped-9999 não existe\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "cancelar pedido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/ped-1001/cancelamento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "ped-1001",
+                "cancelamento"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"desistiu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "ok",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/pedidos/ped-1001/cancelamento",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "ped-1001",
+                    "cancelamento"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"motivo\": \"desistiu\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"ped-1001\",\n  \"status\": \"cancelado\",\n  \"itens\": [\n    {\n      \"produtoId\": \"p-100\",\n      \"quantidade\": 2,\n      \"precoCentavos\": 4990\n    }\n  ],\n  \"cep\": \"01310100\",\n  \"subtotalCentavos\": 9980,\n  \"freteCentavos\": 1060,\n  \"totalCentavos\": 11040,\n  \"transportadora\": \"transnorte\",\n  \"criadoEm\": \"2026-03-01T12:00:00.000Z\",\n  \"motivoCancelamento\": \"desistiu\"\n}"
+            },
+            {
+              "name": "não existe",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/pedidos/ped-9999/cancelamento",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "ped-9999",
+                    "cancelamento"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"motivo\": \"desistiu\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"PEDIDO_NAO_ENCONTRADO\",\n    \"mensagem\": \"Pedido ped-9999 não existe\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ]
+}

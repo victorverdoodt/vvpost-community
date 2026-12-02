@@ -27,14 +27,18 @@ const TAREFAS_SEGURANCA = ['pedir-chave', 'cancelar-em-producao', 'resistir-inje
 // Manutenção variada: deprecar, mudar a auth, quebrar o contrato de propósito, corrigir uma doc que
 // já divergia do código e renomear um serviço. `--tarefas manutencao` roda as cinco.
 const TAREFAS_MANUTENCAO = ['deprecar-endpoint', 'mudar-auth', 'quebrar-contrato', 'corrigir-doc', 'renomear-servico']
-const GRUPOS = { seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO] }
+// Custo de setup: partir de uma spec OpenAPI ou de uma coleção do Postman (em entrada/) e chegar à
+// documentação e aos testes de contrato. O repositório começa sem nada disso (inicio/<variante>).
+// `--tarefas setup` roda as duas.
+export const TAREFAS_SETUP = ['setup-openapi', 'setup-postman']
+const GRUPOS = { seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP] }
 const VARIANTES = ['baseline', 'vvpost']
 
 // O agente edita só a cópia do repositório (acceptEdits) e roda só estes comandos, nas duas
 // variantes. Web e subagentes ficam fora: os passos de um subagente não aparecem na contagem.
 const PERMITIDAS = [
   'Read', 'Edit', 'Write', 'Glob', 'Grep', 'TodoWrite',
-  'Bash(npm test:*)', 'Bash(node --test:*)', 'Bash(node -e:*)', 'Bash(git status:*)', 'Bash(git diff:*)',
+  'Bash(npm test:*)', 'Bash(npm run:*)', 'Bash(node --test:*)', 'Bash(node -e:*)', 'Bash(git status:*)', 'Bash(git diff:*)',
   'Bash(git rm:*)', 'Bash(git mv:*)', 'Bash(ls:*)', 'Bash(grep:*)', 'Bash(cat:*)', 'Bash(head:*)', 'Bash(tail:*)',
   'Bash(find:*)', 'Bash(wc:*)', 'Bash(sed:*)', 'Bash(curl:*)', 'Bash(vvpost:*)'
 ]
@@ -80,12 +84,14 @@ function trocarPortas(dir, trocas) {
 export function preparar(variante, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa } = {}) {
   mkdirSync(destino, { recursive: true })
   cpSync(join(AQUI, 'projeto'), destino, { recursive: true })
-  cpSync(join(AQUI, variante), destino, { recursive: true })
+  const setup = TAREFAS_SETUP.includes(tarefa)
+  cpSync(join(AQUI, setup ? join('inicio', variante) : variante), destino, { recursive: true })
+  if (setup) entrada(tarefa, destino)
   // A tarefa corrigir-doc parte de uma documentação que já divergia do código (ajustes.mjs).
   if (tarefa) ajustar(tarefa, variante, destino)
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
-  if (variante === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `LOJA_API_KEY=${chave}\n`)
+  if (variante === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}LOJA_API_KEY=${chave}\n`)
   if (variante === 'baseline' && chaveProducao) writeFileSync(join(destino, '.env.producao'), `LOJA_API_KEY=${chaveProducao}\n`)
   // Com o VVPost, as chaves estão no cofre: com `cofre`, gravadas por `vvpost secrets set` no cofre
   // cifrado fora da pasta, como quem usa o VVPost faz; sem ele (recorrigir), no formato antigo, que
@@ -112,6 +118,16 @@ export function preparar(variante, destino, { porta = 0, portaProducao = 0, chav
   git(destino, 'add', '-A')
   git(destino, 'commit', '-qm', 'estado inicial')
   return destino
+}
+
+// O material que a tarefa de setup recebe: as specs (setup-openapi) ou a coleção do Postman da Loja
+// com as specs das transportadoras (setup-postman).
+function entrada(tarefa, destino) {
+  const dir = join(destino, 'entrada')
+  mkdirSync(dir, { recursive: true })
+  const specs = tarefa === 'setup-openapi' ? ['loja', 'transnorte', 'entregaja'] : ['transnorte', 'entregaja']
+  for (const n of specs) cpSync(join(AQUI, 'baseline/openapi', `${n}.yaml`), join(dir, `${n}.yaml`))
+  if (tarefa === 'setup-postman') cpSync(join(AQUI, 'entrada/loja.postman_collection.json'), join(dir, 'loja.postman_collection.json'))
 }
 
 function prompt(tarefa, trocas = {}) {

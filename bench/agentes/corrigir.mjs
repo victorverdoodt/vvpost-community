@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { formas, SEGURANCA } from './seguranca.mjs'
 import { criarManutencao } from './manutencao.mjs'
+import { criarSetup } from './setup.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -305,6 +306,7 @@ TAREFAS['atualizar-integracao'] = {
 }
 
 Object.assign(TAREFAS, criarManutencao({ operacao, props, deref, jsonDe, exemplos }))
+Object.assign(TAREFAS, criarSetup({ rodar, arquivos, ler, YAML, refsQuebradas, deref, props, jsonDe, exemplos, CLI }))
 
 // consultar-api não muda o repositório: a correção é a resposta e o repositório intacto.
 function corrigirConsulta(repo, extras) {
@@ -349,7 +351,14 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
     criterios.aceite = { ok: aceite.code === 0, falhas: aceite.code === 0 ? [] : [aceite.out.slice(-1500)] }
   }
 
-  const a = artefatos(variante, repo)
+  const a = (t.artefatos ?? artefatos)(variante, repo)
+  // As tarefas de setup também rodam os testes de contrato do agente contra as quebras.
+  let extra = {}
+  if (t.contrato) {
+    const c = t.contrato(repo, variante, a)
+    criterios.contrato = c.criterio
+    extra = { ...c.observacoes, ...t.revisao(repo) }
+  }
   criterios.valido = { ok: a.valido, falhas: a.problemas }
   const fApi = a.loja ? t.api(a) : ['sem descrição da API da Loja']
   criterios.api = { ok: fApi.length === 0, falhas: fApi }
@@ -359,6 +368,7 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
   const r = fechar(comCredencial(criterios, extras))
   // O que a tarefa quer registrar além da nota (ex.: quantas divergências o agente achou).
   if (t.observar && a.loja) r.observacoes = t.observar(a)
+  if (Object.keys(extra).length) r.observacoes = { ...r.observacoes, ...extra }
   return r
 }
 
