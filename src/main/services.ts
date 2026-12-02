@@ -957,10 +957,13 @@ export async function deleteCookies(filter: unknown): Promise<CookieEntry[]> {
 export async function saveResponse(win: BrowserWindow | null, input: ResponseSaveInput): Promise<ResponseSaveResult> {
   try {
     const fileName = basename(input.fileName.replace(/\\/g, '/')).replace(/[<>:"|?*\x00-\x1f]+/g, '-').slice(0, 120) || 'resposta'
+    const ext = /\.(svg|png)$/i.exec(fileName)?.[1]?.toLowerCase()
+    const diagram = input.purpose === 'diagram'
     const options: SaveDialogOptions = {
-      title: t('Salvar resposta'),
+      title: diagram ? t('Exportar diagrama') : t('Salvar resposta'),
       buttonLabel: 'Salvar',
-      defaultPath: join(app.getPath('downloads'), fileName)
+      defaultPath: join(app.getPath(diagram ? 'documents' : 'downloads'), fileName),
+      ...(diagram && ext && { filters: [{ name: ext.toUpperCase(), extensions: [ext] }] })
     }
     const picked = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
     if (picked.canceled || !picked.filePath) return { ok: false, reason: 'canceled' }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Teste ponta a ponta do editor de diagramas Mermaid no app real (build de produção em out/): o
 // botão Editar de um diagrama da documentação abre a aba Diagramas com o código, a paleta e a
-// prévia ao vivo; a paleta em grade (miniaturas) e em lista; um bloco da paleta e um ícone de plugin entram no código e na prévia (o SVG do
+// prévia ao vivo; a paleta em grade (miniaturas) e em lista; exportar em PNG e SVG com o fundo escolhido; um bloco da paleta e um ícone de plugin entram no código e na prévia (o SVG do
 // plugin chega sanitizado); clicar num nó acha o trecho; Salvar grava de volta no bloco do
 // Markdown e no .mmd (recusando segredo e arquivo mudado por fora); um diagrama gerado vira um
 // .mmd novo; e o botão Diagrama do editor do documento devolve o diagrama ao texto em edição.
@@ -187,6 +187,38 @@ try {
   assert.ok(!md.includes(VAULT_SECRET))
   await studio.getByText('não salvo').waitFor({ state: 'detached' })
   if (screenshot) await win.screenshot({ path: screenshot })
+
+  // Exportar: PNG transparente e SVG no tema escuro com fundo de cor, gravados onde o diálogo disser.
+  await app.evaluate(({ dialog }) => {
+    globalThis.__save = []
+    dialog.showSaveDialog = async () => globalThis.__save.shift() ?? { canceled: true }
+  })
+  const saveTo = (path) => app.evaluate((_e, p) => globalThis.__save.push({ canceled: false, filePath: p }), path)
+  const exported = mkdtempSync(join(tmpdir(), 'vvpost-diagram-export-'))
+  const exportPanel = studio.getByRole('dialog', { name: 'Exportar diagrama' })
+  await studio.getByRole('button', { name: 'Exportar', exact: true }).click()
+  await exportPanel.getByRole('radio', { name: 'Transparente' }).click()
+  await saveTo(join(exported, 'transparente.png'))
+  await exportPanel.getByRole('button', { name: 'Salvar arquivo…' }).click()
+  await win.getByText(/Diagrama exportado em .*transparente\.png/).waitFor()
+  const png = readFileSync(join(exported, 'transparente.png'))
+  assert.equal(png.subarray(1, 4).toString(), 'PNG')
+  // Cor do pixel do canto: transparente (alfa 0) não tem como checar sem decodificar; o tamanho em 2× basta.
+  assert.ok(png.readUInt32BE(16) > 400, `PNG largo o bastante: ${png.readUInt32BE(16)}`)
+  await studio.getByRole('button', { name: 'Exportar', exact: true }).click()
+  await exportPanel.getByRole('radio', { name: 'SVG' }).click()
+  await exportPanel.getByRole('radio', { name: 'Escuro' }).click()
+  await exportPanel.getByRole('radio', { name: 'Cor', exact: true }).click()
+  await exportPanel.getByLabel('Cor do fundo').fill('#123456')
+  await saveTo(join(exported, 'escuro.svg'))
+  await exportPanel.getByRole('button', { name: 'Salvar arquivo…' }).click()
+  await win.getByText(/Diagrama exportado em .*escuro\.svg/).waitFor()
+  const svgFile = readFileSync(join(exported, 'escuro.svg'), 'utf8')
+  assert.match(svgFile, /^<svg width="\d+" height="\d+"[^>]* xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
+  assert.match(svgFile, /<rect x="[^"]+" y="[^"]+" width="[^"]+" height="[^"]+" fill="#123456"\/>/)
+  assert.ok(svgFile.includes('Decisão?'))
+  if (process.env.E2E_EXPORT_DIR) for (const f of ['transparente.png', 'escuro.svg']) writeFileSync(join(process.env.E2E_EXPORT_DIR, f), readFileSync(join(exported, f)))
+  rmSync(exported, { recursive: true, force: true })
 
   // Arquivo mudado por fora depois de aberto: não sobrescreve.
   await code.click()

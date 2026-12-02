@@ -17,6 +17,7 @@ import { cleanSvgBody, diagramIconPacks, reloadDiagramIcons, renderMermaid } fro
 import { BUILTIN_BLOCKS, categoryForKind, DIAGRAM_TEMPLATES, diagramKind } from './blocks'
 import type { MermaidEditorHandle } from './monaco-mermaid'
 import { VisualPane, visualKind } from './visual/VisualPane'
+import { ExportDiagram } from './ExportDiagram'
 import { BlockPalette, clearBlockThumbnails, rememberBlockDisplay, savedBlockDisplay, type BlockDisplay } from './BlockPalette'
 import { t } from '../../../i18n'
 
@@ -406,6 +407,7 @@ export default function DiagramStudio(props: {
         <Button size="sm" icon={<ClipboardCopy size={14} aria-hidden />} disabled={!preview} onClick={() => void copy('svg')}>
           {t('Copiar SVG')}
         </Button>
+        <ExportDiagram code={code} svg={preview?.svg ?? null} label={target.label} />
         <Button size="sm" icon={<FilePlus2 size={14} aria-hidden />} disabled={busy} onClick={() => void saveAs()}>
           {t('Salvar como .mmd…')}
         </Button>

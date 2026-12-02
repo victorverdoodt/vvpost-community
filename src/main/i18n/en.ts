@@ -482,6 +482,7 @@ const messages: Catalog = {
   'Escolher certificado da CA (PEM)': 'Choose CA certificate (PEM)',
   'Escolher arquivo do corpo': 'Choose body file',
   'Salvar resposta': 'Save response',
+  'Exportar diagrama': 'Export diagram',
   'Dê um nome ao projeto.': 'Give the project a name.',
   'Abrir workspace': 'Open workspace',
   'Clonar {x1} em…': 'Clone {x1} into…',

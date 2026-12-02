@@ -1131,6 +1131,8 @@ export interface ResponseSaveInput {
   fileName: string
   data: string
   encoding: 'utf8' | 'base64'
+  /** Imagem de diagrama (Exportar do editor de diagramas): outro título e o filtro da extensão. */
+  purpose?: 'diagram'
 }
 
 export type ResponseSaveResult =
