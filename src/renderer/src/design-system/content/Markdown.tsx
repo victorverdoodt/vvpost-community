@@ -17,6 +17,8 @@ import {
   type MeasuredSize
 } from './lazy-content'
 import { keepHeight, watchDiagram } from './lazy-diagrams'
+import { untangleC4 } from './c4-untangle'
+import { diagramTheme } from './c4-geometry'
 import { t } from '../../i18n'
 
 type MermaidApi = (typeof import('mermaid'))['default']
@@ -110,13 +112,33 @@ function sketchArea(): HTMLElement {
   return area
 }
 
+/**
+ * C4: as linhas do Mermaid cruzam caixas e rótulos (c4-untangle.ts). O SVG é montado no rascunho só
+ * para medir e arrumar; se algo der errado, fica o desenho original.
+ */
+function tidyC4(svg: string, source: string): string {
+  const holder = document.createElement('div')
+  sketchArea().append(holder)
+  try {
+    holder.innerHTML = svg
+    const el = holder.querySelector('svg')
+    if (!el) return svg
+    untangleC4(el, diagramTheme(source))
+    return el.outerHTML
+  } catch {
+    return svg
+  } finally {
+    holder.remove()
+  }
+}
+
 /** Renderiza Mermaid em SVG; com erro de sintaxe devolve a mensagem. */
 export async function renderMermaid(source: string): Promise<{ svg: string } | { error: string }> {
   const id = `vvpost-mermaid-${++diagramCount}`
   try {
     const m = await getMermaid()
     const { svg } = await m.render(id, source, sketchArea())
-    return { svg }
+    return { svg: svg.includes('aria-roledescription="c4"') ? tidyC4(svg, source) : svg }
   } catch (err) {
     return { error: (err as Error).message || String(err) }
   } finally {
