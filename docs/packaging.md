@@ -41,7 +41,9 @@ the budget:
 - no SwiftShader (software Vulkan and WebGL), which the app doesn't use because it runs with
   software compositing; `installer/after-pack.cjs` removes the files on Linux and Windows (on macOS
   they live inside the Electron Framework, which is signed as a whole);
-- `.deb` with xz level 9 (fpm's default is 3, which left the package at ~100 MB);
+- `.deb` with xz level 9 (fpm's default is 3, which left the package at ~100 MB) on a single
+  thread (`XZ_DEFAULTS=-T1` in `electron-builder.config.cjs`: xz 5.6+ is multithreaded by default,
+  which splits the data into blocks and adds ~0.5 MB);
 - on Windows, no `dxcompiler.dll` and `dxil.dll` (the DirectX 12 shader compiler, only for
   WebGPU), ~7 MB less in the installer;
 - NSIS with `differentialPackage: false`: the 7z comes out solid instead of one file at a time (the
