@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { isLocalePreference, LOCALE_ARG } from '@shared/locale'
 import { EDIT_COMMANDS, EXPORT_FORMATS, IpcChannel, type ExportFormat, type EditCommand, type ConflictResolution, type ExportSelection, type Connector, type Flow, type FlowRunInput, type DocScope, type GitSyncAction, type HistoryQuery, type HttpRequestInput, type PluginRequestInput, type RealtimeOpenInput, type ImportConflictMode, type ImportPlanInput, type ImportSyncDecision, type ScenarioRunInput } from '@shared/ipc'
+import type { ExecutionProfile } from '@vvpost/schemas'
 import { benchEnabled, finishBench } from './bench'
 import { connectEnterpriseIdentity } from './enterprise/identity'
 import * as identity from './identity'
@@ -328,6 +329,9 @@ function registerIpc(): void {
   })
   ipcMain.handle(IpcChannel.ScenariosCancel, (_e, runId: string) => services.cancelScenarios(String(runId)))
   ipcMain.handle(IpcChannel.FlowsList, () => services.listFlows())
+  ipcMain.handle(IpcChannel.ProfilesList, () => services.listProfiles())
+  ipcMain.handle(IpcChannel.ProfilesSave, (_e, profile: ExecutionProfile) => services.saveProfile(profile))
+  ipcMain.handle(IpcChannel.ProfilesData, (_e, path: string) => services.readProfileData(path))
   ipcMain.handle(IpcChannel.FlowsSave, (_e, flow: Flow, file?: string, expected?: unknown) =>
     services.saveFlow(flow, typeof file === 'string' ? file : undefined, typeof expected === 'string' || expected === null ? expected : undefined)
   )

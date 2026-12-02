@@ -19,7 +19,8 @@ const targets = [
   { schema: 'project.json', out: 'project.ts' },
   { schema: 'docs.json', out: 'docs.ts' },
   { schema: 'publish.json', out: 'publish.ts' },
-  { schema: 'workspace-plugins.json', out: 'workspace-plugins.ts' }
+  { schema: 'workspace-plugins.json', out: 'workspace-plugins.ts' },
+  { schema: 'profiles.json', out: 'profiles.ts' }
 ]
 
 const banner = `/* Arquivo gerado por scripts/generate-types.mjs. Não edite à mão: altere o schema e rode npm run generate. */`

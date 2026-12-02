@@ -20,6 +20,7 @@ import {
   type DiagramFixReport,
   type LintReport,
   type DataFile,
+  type ProfileView,
   type DocScope,
   type DocsCompileResult,
   type DocsConfig,
@@ -122,7 +123,7 @@ import { loadEnterpriseModule, type OrganizationRef } from './secret-engine/back
 import type { RunningEngine } from './secret-engine/server'
 import type { RunningWebhookServer } from './webhooks/server'
 import type { WebhookEvent } from '@vvpost/core/types'
-import type { SecretsEngineMode } from '@vvpost/schemas'
+import type { ExecutionProfile, SecretsEngineMode } from '@vvpost/schemas'
 import type { ProjectOp } from './project/ops'
 import { watchWorkspace, type WorkspaceWatcher } from './workspace/watch'
 import type { ExternalEdit } from './workspace/external-edits'
@@ -2242,10 +2243,54 @@ export async function pickDataFile(win: BrowserWindow | null): Promise<Workspace
   try {
     const [{ dataFormatOf, parseDataFile }, text] = await Promise.all([import('@vvpost/core/scenarios/data'), readFile(path, 'utf8')])
     const { columns, rows } = parseDataFile(text, dataFormatOf(path))
-    return { ok: true, value: { name: basename(path), columns, rows } }
+    // Dentro do projeto, o caminho relativo: é o que "Salvar como perfil…" grava em data.
+    const dir = await currentWorkspaceDir()
+    const rel = dir ? relative(dir, path) : ''
+    const inProject = !!rel && !rel.startsWith('..') && !isAbsolute(rel)
+    return { ok: true, value: { name: basename(path), ...(inProject && { path: rel.split(sep).join('/') }), columns, rows } }
   } catch (err) {
     return { ok: false, message: (err as Error).message }
   }
+}
+
+/** Os perfis de execução do projeto aberto, cada um conferido contra o workspace (tela de Testes). */
+export function listProfiles(): Promise<WorkspaceResult<ProfileView[]>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) return []
+    const [{ loadProfiles, checkProfile }, ws, flows] = await Promise.all([import('./profiles'), loadCatalog(), (await getFlows()).loadFlows(dir)])
+    return ((await loadProfiles(dir))?.profiles ?? []).map((profile) => {
+      const { errors, warnings, tests } = checkProfile(profile, ws, flows)
+      return { profile, errors, warnings, ...(tests && { tests }) }
+    })
+  })
+}
+
+/** "Salvar" e "Salvar como perfil…" da tela de Testes: troca o perfil de mesmo id ou acrescenta. */
+export function saveProfile(profile: ExecutionProfile): Promise<WorkspaceResult<ProfileView[]>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const [{ loadProfiles, saveProfiles, secretProfileVars }, { upsertProfile }] = await Promise.all([import('./profiles'), import('@vvpost/core/scenarios/profiles')])
+    const secret = secretProfileVars(await loadCatalog(), profile)
+    if (secret.length) throw new Error(t('vars não aceita variável secreta ({names}): o perfil vai para o Git', { names: secret.join(', ') }))
+    await saveProfiles(dir, upsertProfile(await loadProfiles(dir), profile))
+    const listed = await listProfiles()
+    if (!listed.ok) throw new Error(listed.message)
+    return listed.value
+  })
+}
+
+/** A massa de um perfil (data), lida da pasta do projeto. */
+export function readProfileData(path: string): Promise<WorkspaceResult<DataFile>> {
+  return attempt(async () => {
+    const dir = await currentWorkspaceDir()
+    if (!dir) throw new Error(t('Nenhum workspace aberto.'))
+    const [{ profileDataPath }, { dataFormatOf, parseDataFile }] = await Promise.all([import('./profiles'), import('@vvpost/core/scenarios/data')])
+    const full = profileDataPath(dir, path)
+    const { columns, rows } = parseDataFile(await readFile(full, 'utf8'), dataFormatOf(full))
+    return { name: basename(full), path, columns, rows }
+  })
 }
 
 export async function clearAuthCache(connectorId?: string): Promise<void> {

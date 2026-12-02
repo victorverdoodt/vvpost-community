@@ -170,6 +170,9 @@ const vvpostRules = () => ({
   ...drift('doc-translation-stale', t('Tradução (pagina.<idioma>.md) em dia com a página nativa'), 'warn'),
   ...drift('doc-translation-orphan', t('Tradução com a página nativa ao lado'), 'warn'),
   ...drift('doc-stale-since-change', t('Página de arquitetura revisada depois da última mudança estrutural do que ela mostra'), 'info'),
+  // --- Perfis de execução (.vvpost/profiles.json, docs/tests.md) ---
+  ...drift('profile-stale-reference', t('Perfil de execução citando ambiente, conector, fluxo, tag, teste ou massa que existe'), 'warn'),
+  ...drift('profile-selects-nothing', t('Perfil de execução que escolhe ao menos um teste'), 'warn'),
   // --- Marca e produto: tokens e o código do frontend ($.brand, docs/brand.md) ---
   ...brand('tokens-invalid', t('Arquivo de tokens no formato DTCG, com alias que resolvem e tipos válidos'), 'error'),
   ...brand('tokens-contrast', t('Par de cores de $extensions.vvpost.contrast com o contraste mínimo em cada modo'), 'error'),

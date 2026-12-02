@@ -62,6 +62,9 @@ import { accessCheckScenario, ACCESS_CHECK_ID } from '@vvpost/core/scenarios/acc
 import { describeAssertion, Overrides, ScenarioDetail } from './ScenarioDetail'
 import { FlowBadge, FlowChecks, FlowDetail, flowCellText, flowCellTitle } from './FlowDetail'
 import { HintList } from './Hints'
+import { ProfileControl, useProfileChoice, useProfiles } from './Profiles'
+import { profileEnvironments, profileFromScreen, profileModified, profileScope, type ScreenState } from './profile-rules'
+import { profileIdFromName } from '@vvpost/core/scenarios/profiles'
 import { planFlowRows, flowRowId, runFlowPlan } from '@vvpost/core/flows/dependencies'
 import { flowCellKey, flowKey, flowOutcome, flowRows, flowsForConnector, reportRowId, rowId, rowName, type TestFlow } from './flows'
 import { subscribeAgentCalls, subscribeAgentRuns } from '../../lib/mcp-activity'
@@ -128,13 +131,27 @@ export default function TestsModule() {
   /** Filtro por tag (grupo): só os cenários e fluxos com ela; '' mostra todos. */
   const [tagPick, setTagPick] = useState('')
   const withTag = (tags: readonly (string[] | undefined)[]) => !tagPick || tags.some((list) => list?.some((x) => x.toLowerCase() === tagPick.toLowerCase()))
+  /** Perfis de execução (.vvpost/profiles.json): o escolhido filtra a matriz como o vvpost run --profile. */
+  const [profiles, setProfiles, profilesError] = useProfiles(workspace)
+  const [profileId, setProfileId] = useProfileChoice()
+  const activeProfile = profiles.find((p) => p.profile.id === profileId)?.profile
+  const scope = useMemo(() => profileScope(activeProfile), [activeProfile])
   const endpoints = useMemo(
     () =>
       (connector?.endpoints ?? [])
         .map(withAccessCheck)
-        .map((e) => (tagPick ? { ...e, scenarios: e.scenarios.filter((s) => s.tags?.some((x) => x.toLowerCase() === tagPick.toLowerCase())) } : e))
+        .map((e) =>
+          tagPick || scope
+            ? {
+                ...e,
+                scenarios: e.scenarios.filter(
+                  (s) => (!tagPick || s.tags?.some((x) => x.toLowerCase() === tagPick.toLowerCase())) && (!scope || scope.scenario(connector!.id, e.id, s))
+                )
+              }
+            : e
+        )
         .filter((e) => e.scenarios.length > 0),
-    [connector, tagPick]
+    [connector, tagPick, scope]
   )
   const shown = flowPick ? [] : endpointId ? endpoints.filter((e) => e.id === endpointId) : endpoints
   useEffect(() => {
@@ -151,7 +168,9 @@ export default function TestsModule() {
   )
   // Linhas da matriz: um fluxo com casos vira uma linha por caso.
   const allFlowRows = useMemo(() => flowRows(flows), [flows])
-  const shownFlows = flowRows(flowPick ? flows.filter((f) => f.flow.id === flowPick) : endpointId ? [] : flows).filter((f) => withTag([f.flow.tags, f.case?.tags]))
+  const shownFlows = flowRows(flowPick ? flows.filter((f) => f.flow.id === flowPick) : endpointId ? [] : flows).filter(
+    (f) => withTag([f.flow.tags, f.case?.tags]) && (!scope || scope.flow(f))
+  )
   // As tags em uso no conector e nos fluxos dele, para o filtro.
   const tagOptions = useMemo(() => {
     const seen = new Map<string, string>()
@@ -230,6 +249,54 @@ export default function TestsModule() {
     if (!picked.ok) return toast(t('Arquivo de dados: {message}', { message: picked.message }), 'danger')
     setData(picked.value)
     toast(t('{n} linha de {name}: cada cenário roda uma vez por linha', { n: picked.value.rows.length, name: picked.value.name, plural: '{n} linhas de {name}: cada cenário roda uma vez por linha' }), 'success')
+  }
+
+  // Escolher um perfil aplica ambientes, concorrência e massa; o filtro dele vale enquanto estiver escolhido.
+  const allEnvironmentIds = (workspace?.environments ?? []).map((e) => e.id)
+  const screen: ScreenState = { environments: [...chosen], allEnvironments: allEnvironmentIds, tag: tagPick, concurrency: flowConcurrency, data }
+  const profileChanged = !!activeProfile && profileModified(activeProfile, screen)
+  const applyProfile = (id: string) => {
+    setProfileId(id)
+    const view = profiles.find((p) => p.profile.id === id)
+    if (!view) return
+    const p = view.profile
+    setPicked(new Set(profileEnvironments(p, allEnvironmentIds)))
+    setTagPick('')
+    if (p.concurrency !== undefined) setFlowConcurrency(p.concurrency)
+    if (!p.data) return setData(null)
+    void window.vvpost.readProfileData(p.data).then((r) => {
+      if (r.ok) setData(r.value)
+      else toast(t('Massa do perfil: {message}', { message: r.message }), 'danger')
+    })
+  }
+  // O último perfil escolhido (preferência desta máquina) volta aplicado quando os perfis chegam.
+  const restored = useRef(false)
+  useEffect(() => {
+    if (restored.current || !profiles.length) return
+    restored.current = true
+    if (activeProfile) applyProfile(activeProfile.id)
+  })
+  const storeProfile = async (profile: Parameters<typeof window.vvpost.saveProfile>[0]) => {
+    if (data && !data.path) toast(t('{name} fica fora do projeto: o perfil fica sem a massa', { name: data.name }), 'warning')
+    const r = await window.vvpost.saveProfile(profile)
+    if (!r.ok) return toast(t('Perfil não salvo: {message}', { message: r.message }), 'danger')
+    setProfiles(r.value)
+    setProfileId(profile.id)
+    setTagPick('')
+    toast(t('Perfil {name} salvo em .vvpost/profiles.json', { name: profile.name }), 'success')
+  }
+  const saveProfile = () => activeProfile && void storeProfile(profileFromScreen(activeProfile, activeProfile.id, activeProfile.name, screen))
+  const saveProfileAs = async () => {
+    const name = await dialog.prompt({
+      title: t('Salvar como perfil'),
+      message: t('Ambientes, filtro, concorrência e massa desta tela, em .vvpost/profiles.json (vai para o Git; nenhum segredo entra). O vvpost run --profile e o MCP usam o mesmo perfil.'),
+      label: t('Nome do perfil'),
+      initial: activeProfile ? t('{name} (cópia)', { name: activeProfile.name }) : '',
+      validate: (v) => (profiles.some((p) => p.profile.name.toLowerCase() === v.toLowerCase()) ? t('Já existe um perfil com esse nome.') : undefined)
+    })
+    if (!name) return
+    const id = profileIdFromName(name, profiles.map((p) => p.profile.id))
+    await storeProfile(profileFromScreen(activeProfile, id, name, screen))
   }
 
   const remoteTarget = useRemoteRunTarget()
@@ -695,6 +762,16 @@ export default function TestsModule() {
                   </div>
                 </fieldset>
               </ContextSelector>
+              <ProfileControl
+                profiles={profiles}
+                value={profileId}
+                modified={profileChanged}
+                disabled={!!running || !!flowRunning}
+                error={profilesError}
+                onPick={applyProfile}
+                onSave={saveProfile}
+                onSaveAs={() => void saveProfileAs()}
+              />
               <DataFileControl data={data} disabled={!!running} onPick={() => void pickData()} onClear={() => setData(null)} />
               {flows.length > 0 && <FlowConcurrencyControl value={flowConcurrency} disabled={!!flowRunning} onChange={setFlowConcurrency} />}
               <div className="ml-auto flex items-center gap-2">

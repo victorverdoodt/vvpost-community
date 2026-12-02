@@ -613,6 +613,30 @@ describe('edição pelo MCP', () => {
   })
 })
 
+describe('perfis de execução', () => {
+  it('edit_project e o catálogo: vars com variável secreta ou valor do vault não entram em .vvpost/profiles.json nem voltam', async () => {
+    const dir = tmp('vvpost-leak-profiles-')
+    seedWorkspace(dir)
+    write(dir, SECRETS_FILE, { 'env.dev': { CLIENT_SECRET, API_TOKEN, PASSWORD } })
+    const env = JSON.parse(readFileSync(join(dir, 'environments/dev.env.json'), 'utf8'))
+    for (const name of ['CLIENT_SECRET', 'API_TOKEN', 'PASSWORD']) env.variables[name].value = '__REQUIRED_SECRET__'
+    write(dir, 'environments/dev.env.json', env)
+    const server = createMcpServer({ workspaceDir: dir, http: fakeApi(), auth: createAuthEngine() })
+    const call = (name: string, args: Record<string, unknown>) =>
+      server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })
+    const outputs = [
+      await call('edit_project', { ops: [{ op: 'upsertProfile', profile: { id: 'a', name: 'A', vars: { API_TOKEN } } }] }),
+      await call('edit_project', { ops: [{ op: 'upsertProfile', profile: { id: 'b', name: 'B', vars: { OUTRA: API_TOKEN } } }] }),
+      await call('edit_project', { ops: [{ op: 'upsertProfile', profile: { id: 'c', name: 'C', environments: ['env.dev'] } }] }),
+      await call('get_api_catalog', {}),
+      await call('execute_dry_run', { connectorId: 'api', profile: 'c', plan: true })
+    ]
+    expectClean(JSON.stringify(outputs), 'saída do MCP')
+    expectClean(filesOf(dir), 'arquivos depois de gravar perfis')
+    expect(JSON.parse(readFileSync(join(dir, '.vvpost/profiles.json'), 'utf8')).profiles.map((p: { id: string }) => p.id)).toEqual(['c'])
+  })
+})
+
 describe('MCP: cada caminho de saída', () => {
   it('valor colado em página e fluxo, resposta, erro de rede e hex não saem em nenhuma ferramenta, nem como primeira chamada', async () => {
     const PASTED = canary('cola-')

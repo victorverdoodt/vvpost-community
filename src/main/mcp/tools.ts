@@ -1,4 +1,4 @@
-import { REQUIRED_SECRET, type Assertion, type Endpoint, type Flow, type Scenario } from '@vvpost/schemas'
+import { REQUIRED_SECRET, type Assertion, type Endpoint, type ExecutionProfile, type Flow, type Scenario } from '@vvpost/schemas'
 import type { HintMatch, HttpHeader, HttpResponseData, HttpResult, ScenarioResult } from '@shared/ipc'
 import type { AuthEngine } from '@vvpost/core/connectors/auth'
 import { ConfigError } from '@vvpost/core/connectors/errors'
@@ -23,6 +23,9 @@ import { accessCheckScenario } from '@vvpost/core/scenarios/access'
 import { runScenarios } from '@vvpost/core/scenarios/run'
 import { applyFilter, compileFilter, filterFlowRows, scenarioItem, TestFilterError, type CompiledFilter, type TestFilter, type TestItem } from '@vvpost/core/scenarios/filter'
 import { flowReviewKey, markUnreviewedFlows, readReviewMarks } from '../project/review'
+import { findProfile, mergeTestFilters, ProfileError, profileTestFilter } from '@vvpost/core/scenarios/profiles'
+import type { FlowCatalog } from '@vvpost/core/types'
+import { loadProfiles, profileSummary, withProfileVars } from '../profiles'
 import { inheritConnector, isBaseFlow, runFlow } from '@vvpost/core/flows/run'
 import { projectLayout } from '@vvpost/core/projects'
 import { loadFlows, plainFlows } from '@vvpost/core/flows/workspace'
@@ -268,6 +271,7 @@ const getApiCatalog: McpTool = {
         })),
         environments: [...ws.environments.keys()],
         flows: plainFlows(flows, ws.flowSources).map(({ flow }) => flow.id),
+        ...(await catalogProfiles(ws, flows)),
         ...(ws.schemas?.size && { schemas: sharedSchemas(ws) }),
         ...(issues.length && { issues })
       }
@@ -378,6 +382,7 @@ const getApiCatalog: McpTool = {
         }
       }),
       ...(Object.keys(tagCounts).length && { testTags: tagCounts }),
+      ...(await catalogProfiles(ws, flows)),
       flows: plainFlows(flows, ws.flowSources).map(({ file, flow }) => ({
         id: flow.id,
         name: flow.name,
@@ -420,22 +425,26 @@ function connectorTree(connectors: readonly { id: string; name: string; extends?
 /** O argumento filter de execute_dry_run e execute_flow: o mesmo do vvpost run (--tag, --exclude-tag, --skip, --filter). */
 const testFilterSchema = {
   type: 'object',
-  description: 'Por tags: {tags, excludeTags, skip, expression}, como --tag, --exclude-tag, --skip e --filter do vvpost run.'
+  description: '{tags, excludeTags, skip, expression}, como no vvpost run.'
 } as const
 
-/** O filter da chamada, compilado; erro na expressão vira erro da ferramenta. */
-function toolFilter(value: unknown): CompiledFilter | undefined {
-  if (!value || typeof value !== 'object') return undefined
-  const v = value as Record<string, unknown>
-  const list = (x: unknown) => (Array.isArray(x) ? x.map(String) : typeof x === 'string' ? [x] : undefined)
-  const f: TestFilter = {
-    ...(list(v['tags']) && { tags: list(v['tags'])! }),
-    ...(list(v['excludeTags']) && { excludeTags: list(v['excludeTags'])! }),
-    ...(list(v['skip']) && { skip: list(v['skip'])! }),
-    ...(typeof v['expression'] === 'string' && { expression: v['expression'] })
+/** O filter da chamada (somado ao do perfil), compilado; erro na expressão vira erro da ferramenta. */
+function toolFilter(value: unknown, base?: TestFilter): CompiledFilter | undefined {
+  let f: TestFilter | undefined
+  if (value && typeof value === 'object') {
+    const v = value as Record<string, unknown>
+    const list = (x: unknown) => (Array.isArray(x) ? x.map(String) : typeof x === 'string' ? [x] : undefined)
+    f = {
+      ...(list(v['tags']) && { tags: list(v['tags'])! }),
+      ...(list(v['excludeTags']) && { excludeTags: list(v['excludeTags'])! }),
+      ...(list(v['skip']) && { skip: list(v['skip'])! }),
+      ...(typeof v['expression'] === 'string' && { expression: v['expression'] })
+    }
+    const unknown = Object.keys(v).filter((k) => !['tags', 'excludeTags', 'skip', 'expression'].includes(k))
+    if (unknown.length) throw new ToolError(`filter não tem ${unknown.join(', ')} (use tags, excludeTags, skip e expression)`, { code: 'INVALID_ARGUMENT' })
   }
-  const unknown = Object.keys(v).filter((k) => !['tags', 'excludeTags', 'skip', 'expression'].includes(k))
-  if (unknown.length) throw new ToolError(`filter não tem ${unknown.join(', ')} (use tags, excludeTags, skip e expression)`, { code: 'INVALID_ARGUMENT' })
+  f = mergeTestFilters(base, f)
+  if (!f) return undefined
   try {
     const compiled = compileFilter(f)
     return compiled.chooses || compiled.removes ? compiled : undefined
@@ -444,6 +453,34 @@ function toolFilter(value: unknown): CompiledFilter | undefined {
     throw err
   }
 }
+
+/** O perfil de .vvpost/profiles.json pedido em `profile`, ou undefined; um id que não existe diz os que existem. */
+async function toolProfile(args: Record<string, unknown>, ws: LoadedWorkspace): Promise<ExecutionProfile | undefined> {
+  if (typeof args['profile'] !== 'string') return undefined
+  try {
+    return findProfile(await loadProfiles(ws.dir), args['profile'])
+  } catch (err) {
+    if (err instanceof ProfileError) throw new ToolError(err.message, { code: 'NOT_FOUND' })
+    throw err
+  }
+}
+
+/** Os ambientes do perfil, com "all" expandido. */
+const profileEnvironments = (ws: LoadedWorkspace, p: ExecutionProfile): string[] =>
+  (p.environments ?? []).includes('all') ? [...ws.environments.keys()] : [...(p.environments ?? [])]
+
+/** Os perfis de execução no get_api_catalog: id, nome, ambientes e quantos testes cada um escolhe. */
+async function catalogProfiles(ws: LoadedWorkspace, flows: FlowCatalog): Promise<{ profiles?: unknown[] }> {
+  try {
+    const config = await loadProfiles(ws.dir)
+    return config?.profiles.length ? { profiles: config.profiles.map((p) => profileSummary(p, ws, flows)) } : {}
+  } catch (err) {
+    return { profiles: [{ error: (err as Error).message }] }
+  }
+}
+
+/** O argumento profile de execute_dry_run e execute_flow: um perfil de .vvpost/profiles.json (get_api_catalog lista). */
+const profileSchema = { type: 'string', description: 'Perfil (get_api_catalog).' } as const
 
 const overridesSchema = {
   type: 'object',
@@ -472,7 +509,7 @@ const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   title: 'Executar testes pelo motor do VVPost',
   description:
-    'Roda requisições pelo motor do VVPost (herança e auth) sem gravar nada. Sem request: os cenários do conector (endpointId, scenarioIds, filter). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): volta um resumo (totais, status, tempos, falhas), sem as respostas. plan: true só monta. A IA nunca vê credenciais e overrides não citam variáveis secretas. Dado pessoal marcado vem como [REDACTED_PII:<tipo>], e as asserções veem a resposta mascarada.',
+    'Roda requisições pelo motor do VVPost (herança e auth) sem gravar nada. Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): volta um resumo (totais, status, tempos, falhas), sem as respostas. plan: true só monta. A IA nunca vê credenciais e overrides não citam variáveis secretas. Dado pessoal marcado vem como [REDACTED_PII:<tipo>], e as asserções veem a resposta mascarada.',
   inputSchema: {
     type: 'object',
     required: ['connectorId'],
@@ -486,7 +523,8 @@ const executeDryRun: McpTool = {
       },
       endpointId: { type: 'string', description: 'Só os cenários deste endpoint.' },
       filter: testFilterSchema,
-      scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários do endpoint. $sem-credencial é o gate de acesso: sem credencial, 401/403 se exige auth.' },
+      profile: profileSchema,
+      scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários do endpoint ($sem-credencial: o gate de acesso, 401/403 sem credencial).' },
       request: { $ref: '#/$defs/req', description: 'Requisição avulsa de um endpoint.' },
       requests: { type: 'array', items: { $ref: '#/$defs/req' }, description: 'Lote de request; id, capture e dependsOn só aqui.' },
       data: { type: ['array', 'string'], description: 'Massa (objetos ou CSV/JSON do projeto): roda por linha, com {{coluna}}.' },
@@ -516,8 +554,31 @@ const executeDryRun: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   async call(args, ctx) {
-    const ws = await load(ctx)
+    let ws = await load(ctx)
     const connectorId = String(args['connectorId'])
+    // Um perfil entra como os argumentos que ele resume; os da chamada valem por cima (o filter soma).
+    const profile = await toolProfile(args, ws)
+    if (profile) {
+      const s = profile.select ?? {}
+      if (args['request'] || args['requests']) throw new ToolError('profile vale para os cenários do conector, sem request e requests', { code: 'INVALID_ARGUMENT' })
+      if (s.connectors?.length ? !s.connectors.includes(connectorId) : !!s.flows?.length) {
+        throw new ToolError(`o perfil "${profile.id}" não escolhe cenários de "${connectorId}"`, {
+          code: 'INVALID_ARGUMENT',
+          hint: s.connectors?.length ? `conectores do perfil: ${s.connectors.join(', ')}` : `o perfil escolhe só fluxos (${s.flows!.join(', ')}): use execute_flow`
+        })
+      }
+      try {
+        ws = withProfileVars(ws, profile)
+      } catch (err) {
+        throw new ToolError((err as Error).message, { code: 'INVALID_ARGUMENT' })
+      }
+      args = {
+        ...args,
+        ...(!(args['environmentIds'] as unknown[] | undefined)?.length && { environmentIds: profileEnvironments(ws, profile) }),
+        ...(args['concurrency'] === undefined && profile.concurrency !== undefined && { concurrency: profile.concurrency }),
+        ...(args['data'] === undefined && profile.data !== undefined && { data: profile.data })
+      }
+    }
     let connector
     try {
       connector = resolveConnector(connectorId, ws.connectors)
@@ -592,12 +653,15 @@ const executeDryRun: McpTool = {
       if (endpointId && !connector.endpoints.some((e) => e.id === endpointId)) {
         throw new ToolError(`endpoint "${endpointId}" não existe em "${connectorId}"`, { code: 'NOT_FOUND', hint: endpointIds })
       }
-      const filter = toolFilter(args['filter'])
+      const filter = toolFilter(args['filter'], profileTestFilter(profile))
       const all = connector.endpoints.flatMap((endpoint) => {
         const access = accessCheckScenario(endpoint)
         return [...(endpoint.scenarios ?? []), ...(access ? [access] : [])].map((scenario) => ({ endpoint, scenario, key: `${endpoint.id}/${scenario.id}` }))
       })
-      const inScope = (e: Endpoint, s: Scenario) => (!endpointId || e.id === endpointId) && (!scenarioIds || scenarioIds.has(s.id))
+      // O --scenario do perfil: "<endpoint>" ou "<endpoint>/<cenário>".
+      const only = profile?.select?.scenarios?.length ? new Set(profile.select.scenarios) : undefined
+      const inScope = (e: Endpoint, s: Scenario) =>
+        (!endpointId || e.id === endpointId) && (!scenarioIds || scenarioIds.has(s.id)) && (!only || only.has(e.id) || only.has(`${e.id}/${s.id}`))
       let picked: Set<string> | undefined
       if (filter) {
         const items = new Map<string, TestItem>(all.map((j) => [j.key, scenarioItem(connectorId, j.endpoint.id, j.scenario)]))
@@ -1081,23 +1145,44 @@ const executeFlow: McpTool = {
   name: 'execute_flow',
   title: 'Executar um fluxo pelo motor do VVPost',
   description:
-    'Roda um fluxo do workspace pelo Context Engine (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída cortada, logs do Python). Com cases, roda cada caso (ou caseId e filter); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
+    'Roda um fluxo pelo Context Engine (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída, logs do Python). Com cases, roda cada caso (ou caseId, filter e profile); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['flowId'],
     additionalProperties: false,
     properties: {
-      flowId: { type: 'string', description: 'Id do fluxo (veja get_api_catalog ou get_source com kind flow).' },
+      flowId: { type: 'string', description: 'Id do fluxo (get_api_catalog).' },
       environmentId: { type: 'string', description: 'Ambiente que resolve os {{VAR}}. Ausente: sem ambiente.' },
       plan: { type: 'boolean', description: 'true: só mostra os nós e as requisições, sem enviar.' },
       caseId: { type: 'string' },
-      filter: { type: 'object', description: 'O filter do execute_dry_run.' }
+      filter: { type: 'object', description: 'O filter do execute_dry_run.' },
+      profile: { type: 'string' }
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   async call(args, ctx) {
-    const ws = await load(ctx)
+    let ws = await load(ctx)
     const flowId = String(args['flowId'])
+    const profile = await toolProfile(args, ws)
+    if (profile) {
+      const s = profile.select ?? {}
+      if (s.flows?.length ? !s.flows.includes(flowId) : !!s.connectors?.length) {
+        throw new ToolError(`o perfil "${profile.id}" não escolhe o fluxo "${flowId}"`, {
+          code: 'INVALID_ARGUMENT',
+          hint: s.flows?.length ? `fluxos do perfil: ${s.flows.join(', ')}` : `o perfil escolhe só cenários (${s.connectors!.join(', ')}): use execute_dry_run`
+        })
+      }
+      const envs = profileEnvironments(ws, profile)
+      if (args['environmentId'] === undefined && envs.length > 1) {
+        throw new ToolError(`o perfil "${profile.id}" roda em ${envs.join(', ')}; o execute_flow roda em um: passe environmentId`, { code: 'INVALID_ARGUMENT' })
+      }
+      try {
+        ws = withProfileVars(ws, profile)
+      } catch (err) {
+        throw new ToolError((err as Error).message, { code: 'INVALID_ARGUMENT' })
+      }
+      if (args['environmentId'] === undefined && envs.length) args = { ...args, environmentId: envs[0] }
+    }
     const caseArg = typeof args['caseId'] === 'string' ? args['caseId'] : undefined
     const catalog = await loadFlows(ctx.workspaceDir)
     const { flows } = catalog
@@ -1114,7 +1199,7 @@ const executeFlow: McpTool = {
     // Os fluxos do dependsOn rodam antes, no mesmo ambiente, pelo mesmo plano do vvpost run e da tela de Testes.
     let chosen = caseArg !== undefined ? [{ flow, case: cases.find((c) => c.id === caseArg)! }] : rowsOfFlow(flow)
     const flowCatalog = plainFlows(catalog, ws.flowSources).map((f) => inheritConnector(f.flow))
-    const filter = toolFilter(args['filter'])
+    const filter = toolFilter(args['filter'], profileTestFilter(profile))
     let excluded: { id: string; reason: string }[] | undefined
     if (filter) {
       const picked = filterFlowRows(chosen, flowCatalog, filter)
@@ -1436,7 +1521,7 @@ const installAgentRules: McpTool = {
   title: 'Instalar a regra do VVPost no repositório de código',
   description:
     'Grava no AGENTS.md (ou CLAUDE.md) de um repositório de código o trecho do VVPost: a documentação dele fica no VVPost e, ao mudar o código, o agente atualiza junto o catálogo, as páginas e o PDF. ' +
-    'Sem essa regra no repositório, um agente que mexe só no código esquece a documentação. Idempotente: com o trecho já lá, não muda nada. Proponha à pessoa antes de instalar.',
+    'Idempotente. Proponha à pessoa antes de instalar.',
   inputSchema: {
     type: 'object',
     required: ['repo'],

@@ -187,6 +187,59 @@ Para nunca rodar um teste, mesmo como dependência, use `--exclude-tag` ou `--sk
 no `--filter` só deixa de escolher. Um filtro que não escolhe nenhum teste é erro de uso (código 2),
 para uma tag com erro de digitação no CI não passar em branco.
 
+## Perfis de execução
+
+Um perfil dá nome a um jeito de rodar os testes: os ambientes, a seleção (conectores, cenários,
+fluxos, tags e a expressão do `--filter`), a concorrência e a massa. Os perfis ficam em
+`.vvpost/profiles.json`, versionado com o projeto, para o time, o CI e os agentes rodarem o "smoke em
+homologação" do mesmo jeito:
+
+```json
+{
+  "$schema": "https://vvpost.dev/schemas/v1/profiles.json",
+  "profiles": [
+    {
+      "id": "smoke-hml",
+      "name": "Smoke em homologação",
+      "environments": ["hml"],
+      "select": { "tags": ["smoke"], "excludeTags": ["lento"] },
+      "concurrency": 4
+    },
+    {
+      "id": "regressao",
+      "name": "Regressão completa",
+      "environments": ["all"],
+      "data": "massa/clientes.csv",
+      "vars": { "API_VERSION": "v2" }
+    }
+  ]
+}
+```
+
+| Campo | O que faz |
+| --- | --- |
+| `environments` | Como o `--env`; `all` roda em todos os ambientes. |
+| `select` | `connectors`, `scenarios`, `flows`, `tags`, `excludeTags`, `skip` e `filter`, os mesmos das opções do `vvpost run`. Sem ele: todos os testes. |
+| `concurrency`, `data`, `history` | Como `--concurrency`, `--data` (caminho dentro do projeto) e `--history`. |
+| `vars` | Como o `--var`, só para variável que não é secreta: o arquivo vai para o Git, então variável marcada `isSecret` em algum ambiente é recusada. Segredo continua vindo do cofre ou do `--secrets`. |
+| `reports` | `junit` e `json`, como `--junit` e `--json`, para o `vvpost run`. |
+
+- **CLI:** `vvpost run --profile smoke-hml`. Opções na linha de comando somam com o perfil: os
+  filtros (`--tag`, `--skip`...) se juntam, uma expressão do `--filter` vale junto com a do perfil
+  (`&`), e `--env`, `--concurrency`, `--data`, `--junit` e `--json` trocam os do perfil. `vvpost list
+  --profiles` lista os perfis com quantos testes cada um escolhe, e o `vvpost validate` confere todos.
+- **App:** na tela de Testes, o seletor **Perfil** ao lado dos ambientes aplica o perfil; mexer
+  depois marca **alterado**, com **Salvar** (grava por cima do perfil) e **Salvar como perfil…** (um
+  novo a partir da tela). O último perfil escolhido fica lembrado nesta máquina.
+- **MCP:** `execute_dry_run` e `execute_flow` aceitam `profile` (os cenários ou o fluxo rodam com os
+  ambientes, o filtro, a massa e as vars do perfil; o `filter` da chamada vale junto com o dele), o
+  `get_api_catalog` lista os perfis em `profiles`, e o `edit_project` grava com as operações
+  `upsertProfile` e `deleteProfile`.
+
+Perfil que cita ambiente, conector ou fluxo que não existe mais não roda (erro de uso, código 2); tag
+que não marca nenhum teste ou `skip` de teste removido é aviso. As regras de lint
+`profile-stale-reference` e `profile-selects-nothing` mostram o mesmo no editor e no CI.
+
 ## Execução orientada a dados
 
 Um arquivo de dados faz o lote inteiro rodar uma vez por linha, em cada ambiente marcado. Serve CSV com cabeçalho (vírgula, ponto e vírgula ou tab, aspas

@@ -762,7 +762,12 @@ const messages: Catalog = {
   '"{tag}" não é uma tag válida (letras, números e . _ : -)': '"{tag}" isn\'t a valid tag (letters, digits and . _ : -)',
   'kind "{kind}" não existe (use scenario ou flow)': 'kind "{kind}" doesn\'t exist (use scenario or flow)',
   'expressão vazia': 'empty expression',
-  '"{text}" sobrando; junte as condições com & ou |': '"{text}" left over; join conditions with & or |'
+  '"{text}" sobrando; junte as condições com & ou |': '"{text}" left over; join conditions with & or |',
+  "Perfil de execução citando ambiente, conector, fluxo, tag, teste ou massa que existe": "Run profile citing an environment, connector, flow, tag, test or data file that exists",
+  "Perfil de execução que escolhe ao menos um teste": "Run profile that picks at least one test",
+  "perfil \"{id}\" não existe em {file} ({available})": "profile \"{id}\" doesn't exist in {file} ({available})",
+  "perfil \"{id}\" não existe: o projeto não tem {file}": "profile \"{id}\" doesn't exist: the project has no {file}",
+  "id de perfil inválido \"{id}\": use letras minúsculas, números, \".\", \"-\" e \"_\"": "invalid profile id \"{id}\": use lowercase letters, numbers, \".\", \"-\" and \"_\""
 }
 
 export default messages

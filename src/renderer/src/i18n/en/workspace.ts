@@ -897,7 +897,22 @@ const messages: Catalog = {
   'smoke, pagamentos': 'smoke, payments',
   'Tag inválida: {tags} (use letras, números e . _ : -)': 'Invalid tag: {tags} (use letters, digits and . _ : -)',
   'Grupos do teste, separados por vírgula: vvpost run --tag smoke roda só eles, --exclude-tag tira.': 'The test\'s groups, comma-separated: vvpost run --tag smoke runs only them, --exclude-tag drops them.',
-  'Grupos do fluxo, separados por vírgula: vvpost run --tag smoke roda só eles, --exclude-tag tira. Os casos herdam.': 'The flow\'s groups, comma-separated: vvpost run --tag smoke runs only them, --exclude-tag drops them. Cases inherit them.'
+  'Grupos do fluxo, separados por vírgula: vvpost run --tag smoke roda só eles, --exclude-tag tira. Os casos herdam.': 'The flow\'s groups, comma-separated: vvpost run --tag smoke runs only them, --exclude-tag drops them. Cases inherit them.',
+  "Perfil": "Profile",
+  "Perfil de execução": "Run profile",
+  "Ambientes, filtro, concorrência e massa salvos em .vvpost/profiles.json": "Environments, filter, concurrency and data saved in .vvpost/profiles.json",
+  "alterado": "changed",
+  "{n} aviso": { one: "{n} warning", other: "{n} warnings" },
+  "perfis inválidos": "invalid profiles",
+  "Salvar como perfil…": "Save as profile…",
+  "Massa do perfil: {message}": "Profile data: {message}",
+  "{name} fica fora do projeto: o perfil fica sem a massa": "{name} is outside the project: the profile is saved without the data",
+  "Perfil não salvo: {message}": "Profile not saved: {message}",
+  "Perfil {name} salvo em .vvpost/profiles.json": "Profile {name} saved in .vvpost/profiles.json",
+  "Salvar como perfil": "Save as profile",
+  "Ambientes, filtro, concorrência e massa desta tela, em .vvpost/profiles.json (vai para o Git; nenhum segredo entra). O vvpost run --profile e o MCP usam o mesmo perfil.": "This screen's environments, filter, concurrency and data, in .vvpost/profiles.json (it goes to Git; no secret goes in). vvpost run --profile and MCP use the same profile.",
+  "Nome do perfil": "Profile name",
+  "Já existe um perfil com esse nome.": "A profile with this name already exists."
 }
 
 export default messages

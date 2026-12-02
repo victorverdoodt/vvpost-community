@@ -9,10 +9,12 @@ import {
   validateJsonSchema,
   validateEnvironment,
   validateFlow,
+  validateProfilesConfig,
   type Connector,
   type Endpoint,
   type Environment,
   type Flow,
+  type ProfilesConfig,
   type ResponseExample
 } from '@vvpost/schemas'
 import { BodySchemaError, bodyValue, inferBodySchema, setBodyField, type BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
@@ -42,6 +44,8 @@ import { ProjectOpError, type ProjectApplyResult, type ProjectChange, type Proje
 import { addReviewMarks } from './review'
 import { t } from '../i18n'
 import { TEST_TAG, testTags } from '@vvpost/core/scenarios/filter'
+import { deleteProfile, PROFILES_FILE, ProfileError, upsertProfile } from '@vvpost/core/scenarios/profiles'
+import { loadProfiles } from '../profiles'
 
 export const CONNECTOR_SUFFIX = '.connector.vvpost.json'
 export const DOCS_SUFFIX = '.connector.vvpost.md'
@@ -125,6 +129,8 @@ export interface Draft {
   schemas: Map<string, Entry<JsonSchema>>
   /** Os do Compartilhado da raiz, que um projeto cita mas não edita. */
   readOnlySchemas: Map<string, SharedSchema>
+  /** .vvpost/profiles.json como o lote o deixa; `invalid`: o arquivo no disco não passa no schema. */
+  profiles: { config: ProfilesConfig | null; dirty: boolean; op: number; invalid?: string }
 }
 
 type JsonSchema = Record<string, unknown>
@@ -321,7 +327,17 @@ async function loadDraft(dir: string): Promise<Draft> {
     flowBases: new Map(),
     readOnly: new Map(),
     schemas: new Map(),
-    readOnlySchemas: new Map()
+    readOnlySchemas: new Map(),
+    profiles: { config: null, dirty: false, op: -1 }
+  }
+  const profilesText = await readFile(join(dir, PROFILES_FILE), 'utf8').catch(() => undefined)
+  if (profilesText !== undefined) {
+    draft.originals.set(PROFILES_FILE, profilesText)
+    try {
+      draft.profiles.config = await loadProfiles(dir)
+    } catch (err) {
+      draft.profiles.invalid = (err as Error).message
+    }
   }
   for (const [id, connector] of ws.connectors) {
     const file = ws.connectorFiles.get(id)!
@@ -1299,6 +1315,23 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       draft.docs.set(docsFileOf(entry.file), { text: op.markdown === '' ? null : op.markdown, op: i })
       return
     }
+    case 'upsertProfile':
+    case 'deleteProfile': {
+      if (draft.profiles.invalid) throw new OpError(t('{message}; corrija o arquivo antes de editar os perfis', { message: draft.profiles.invalid }))
+      try {
+        if (op.op === 'deleteProfile') draft.profiles.config = deleteProfile(draft.profiles.config, op.id)
+        else {
+          if (!op.profile || typeof op.profile !== 'object' || typeof op.profile.id !== 'string') throw new OpError(t('profile precisa de um id'))
+          draft.profiles.config = upsertProfile(draft.profiles.config, clone(op.profile))
+        }
+      } catch (err) {
+        if (err instanceof ProfileError) throw new OpError(err.message)
+        throw err
+      }
+      draft.profiles.dirty = true
+      draft.profiles.op = i
+      return
+    }
     case 'storeSecret': {
       const env = environmentEntry(draft, op.environmentId)
       if (!env.doc.variables[op.variable]?.isSecret) {
@@ -1408,6 +1441,31 @@ function moveEndpointInFlow(flow: Flow, fromConnector: string, fromEndpoint: str
   return changed
 }
 
+/**
+ * Os perfis que o lote mudou: o schema, nenhuma variável secreta em vars (o arquivo vai para o Git) e,
+ * como aviso, ambiente ou fluxo que não existe no projeto.
+ */
+function validateProfiles(draft: Draft, result: ProjectApplyResult, fmt: (issues: { path: string; message: string }[]) => string): void {
+  const { config, dirty, op } = draft.profiles
+  if (!dirty || !config) return
+  const r = validateProfilesConfig({ $schema: SchemaId.Profiles, ...config })
+  if (!r.ok) {
+    result.errors.push({ op, message: t('{file} inválido: {issues}', { file: PROFILES_FILE, issues: fmt(r.issues) }) })
+    return
+  }
+  const environments = [...draft.environments.values()].map((e) => e.doc)
+  for (const p of config.profiles) {
+    const secret = Object.keys(p.vars ?? {}).filter((name) => environments.some((env) => env.variables[name]?.isSecret))
+    if (secret.length) result.errors.push({ op, message: t('perfil "{id}": vars não aceita variável secreta ({names}); o arquivo vai para o Git', { id: p.id, names: secret.join(', ') }) })
+    for (const id of p.environments ?? []) {
+      if (id !== 'all' && !draft.environments.has(id)) result.warnings.push({ op, message: t('perfil "{profile}": ambiente "{id}" não existe no projeto', { profile: p.id, id }) })
+    }
+    for (const id of p.select?.flows ?? []) {
+      if (!draft.flows.has(id)) result.warnings.push({ op, message: t('perfil "{profile}": fluxo "{id}" não existe no projeto', { profile: p.id, id }) })
+    }
+  }
+}
+
 function flowsUsing(draft: Draft, connectorId: string, endpointId?: string): string[] {
   return [...draft.flows.values()]
     .filter((f) =>
@@ -1436,6 +1494,7 @@ function basesOutside(draft: Draft, flows: Iterable<Flow>): Map<string, Connecto
 function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyResult): void {
   const fmt = (issues: { path: string; message: string }[]) =>
     issues.slice(0, 5).map((x) => `${x.path || '/'}: ${x.message}`).join('; ')
+  validateProfiles(draft, result, fmt)
   for (const [id, e] of draft.connectors) {
     if (!e.dirty) continue
     const r = validateConnector(e.doc)
@@ -1655,6 +1714,7 @@ async function planChanges(draft: Draft, result: ProjectApplyResult): Promise<Pr
   for (const e of draft.connectors.values()) put(e, SchemaId.Connector)
   for (const e of draft.environments.values()) put(e, SchemaId.Environment)
   for (const e of draft.flows.values()) put(e, SchemaId.Flow)
+  if (draft.profiles.dirty && draft.profiles.config) next.set(PROFILES_FILE, { content: json(SchemaId.Profiles, draft.profiles.config), op: draft.profiles.op })
   // Um schema compartilhado é um JSON Schema comum: grava como veio, com o $schema que ele tiver.
   for (const e of draft.schemas.values()) if (e.dirty) next.set(e.file, { content: `${JSON.stringify(e.doc, null, 2)}\n`, op: e.op })
   for (const [file, d] of draft.docs) {
@@ -1716,5 +1776,6 @@ function touchedBy(draft: Draft, path: string): number {
   for (const map of [draft.connectors, draft.environments, draft.flows, draft.schemas] as Map<string, Entry<unknown>>[]) {
     for (const e of map.values()) if (e.file === path) return e.op
   }
+  if (path === PROFILES_FILE && draft.profiles.dirty) return draft.profiles.op
   return draft.docs.get(path)?.op ?? draft.deleted.get(path) ?? -1
 }

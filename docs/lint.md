@@ -49,6 +49,8 @@ the team's ruleset can change it.
 | `doc-translation-stale` | warning | A translation (`page.<language>.md`, `diagram.<language>.mmd`) whose native page changed after it was translated. See [documentation.md](documentation.md#documentation-in-more-than-one-language). |
 | `doc-translation-orphan` | warning | A translation whose native page doesn't exist. |
 | `doc-unknown-reference` | warning | A page that cites, in inline code, an endpoint, scenario, connector or flow that no longer exists. |
+| `profile-stale-reference` | warning | An [execution profile](tests.md#execution-profiles) that cites an environment, connector, flow, tag or `skip` that no longer exists, or that sets a secret variable in `vars`. |
+| `profile-selects-nothing` | warning | An execution profile whose selection picks no test. |
 | `c4-relation-stale` | info | A flow's relation to a connector it no longer calls. |
 | `doc-stale-since-change` | info | An architecture page (a diagram bound to the catalog, or an ADR) whose connector or flow changed structure after the page's last commit, according to Git history. |
 | `tokens-invalid` | error | A [brand](brand.md) tokens file that isn't valid DTCG: an alias that doesn't resolve, a cycle, an invalid type or value, a malformed `$extensions.vvpost`. |

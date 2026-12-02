@@ -44,6 +44,9 @@ import { applyFeaturePolicy, openFeaturePolicy } from '../enterprise/features'
 import { readOrganization } from '../enterprise/organization'
 import { loadEnterpriseModule } from '../secret-engine/backend'
 import { VVPOST_VERSION } from '../version'
+import type { ExecutionProfile } from '@vvpost/schemas'
+import { findProfile, PROFILES_FILE } from '@vvpost/core/scenarios/profiles'
+import { checkProfile, loadProfiles, profileDataPath, secretProfileVars } from '../profiles'
 
 export const CLI_VERSION = VVPOST_VERSION
 
@@ -54,7 +57,8 @@ Uso: vvpost <comando> [opções]
 
 Comandos:
   run        Roda cenários e fluxos e sai com 0 (passou), 1 (falhou), 2 (configuração) ou 130 (interrompido)
-  list       Lista conectores com cenários, ambientes e fluxos do workspace
+  list       Lista conectores com cenários, ambientes e fluxos do workspace; --profiles lista os perfis de
+             execução (.vvpost/profiles.json) com quantos testes cada um escolhe
   projects   Lista os projetos do workspace (subpastas com vvpost.project.json) e o Compartilhado
   migrate    Converte os conectores do formato antigo em fluxos (fluxo-base e um fluxo por endpoint), num
              lote só; --dry-run mostra os arquivos sem gravar, --connector limita, --json - em JSON
@@ -114,6 +118,8 @@ Opções de run:
                         "<conector>/<endpoint>/<cenário>", "<fluxo>" ou "<fluxo>#<caso>"; * casa qualquer trecho
   --filter <expressão>  Como o dotnet test --filter: "tag=smoke & !(tag=lento | id~pagamento)". Campos tag,
                         id, name, kind (scenario|flow), connector, endpoint e flow; = (com *), !=, ~ (contém), !~
+  --profile <id>        Perfil de .vvpost/profiles.json: ambientes, filtros, concorrência, massa, variáveis e
+                        relatórios salvos. Os filtros daqui somam aos do perfil; as outras opções trocam
   --secrets <arquivo>   Segredos num JSON { "<ambiente>": { "VAR": "valor" } }, além dos do cofre local
   --catalog <arquivo>   Conectores compartilhados, somente leitura (repetível): a resposta de
                         GET /api/v1/catalog do Control Plane, uma lista de conectores ou um conector.
@@ -270,6 +276,8 @@ const OPTIONS = {
   'exclude-tag': { type: 'string', multiple: true },
   skip: { type: 'string', multiple: true },
   filter: { type: 'string' },
+  profile: { type: 'string' },
+  profiles: { type: 'boolean' },
   secrets: { type: 'string' },
   catalog: { type: 'string', multiple: true },
   var: { type: 'string', multiple: true },
@@ -364,7 +372,8 @@ async function cli(argv: string[], io: Io): Promise<number> {
     io.stderr(`vvpost: ${(err as Error).message}\n${t('Use vvpost --help para ver as opções.')}\n`)
     return 2
   }
-  const { values, positionals } = parsed
+  const { positionals } = parsed
+  let values = parsed.values
   if (values.version) {
     io.stdout(`vvpost ${CLI_VERSION}\n`)
     return 0
@@ -419,6 +428,21 @@ async function cli(argv: string[], io: Io): Promise<number> {
   } catch (err) {
     io.stderr(`vvpost: ${(err as Error).message}\n`)
     return 2
+  }
+  // --profile: o perfil de .vvpost/profiles.json entra como as opções que ele resume; as da linha de comando somam (filtros) ou trocam o resto.
+  let profile: ExecutionProfile | undefined
+  if (values.profile !== undefined) {
+    if (command !== 'run') {
+      io.stderr(`vvpost: ${t('--profile vale só para o vvpost run (os perfis: vvpost list --profiles)')}\n`)
+      return 2
+    }
+    try {
+      profile = findProfile(await loadProfiles(workspaceDir), values.profile)
+      values = withProfile(values, profile, workspaceDir)
+    } catch (err) {
+      io.stderr(`vvpost: ${(err as Error).message}\n`)
+      return 2
+    }
   }
   if (command === 'projects') return projectsCommand(workspaceDir, io, values.json === '-')
   if (command === 'secrets') return secretsCommand(workspaceDir, io, positionals.slice(1), values.json === '-')
@@ -529,7 +553,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
       ...(!values['no-plugins'] && { plugins: pluginLocations(io.appDir, defaultUserDataDir(io.env)) })
     })
     try {
-      if (command === 'list') return await list(core, io, values.json === '-')
+      if (command === 'list') return values.profiles ? await listProfiles(core, io, values.json === '-') : await list(core, io, values.json === '-')
       if (command === 'doctor') {
         const { doctor } = await import('./doctor')
         return await doctor(() => core.load(), (text) => sanitizer.text(text), io, {
@@ -553,7 +577,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
           })
         })
       }
-      return await run(core, sanitizer, io, values)
+      return await run(core, sanitizer, io, values, profile)
     } catch (err) {
       if (err instanceof UsageError) {
         io.stderr(`vvpost: ${sanitizer.text(err.message)}\n`)
@@ -611,7 +635,90 @@ function parseVars(values: string[] | undefined): Record<string, string> {
   return out
 }
 
-async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values: Values): Promise<number> {
+/**
+ * As opções do vvpost run com o perfil por baixo: filtros (--connector, --scenario, --flow, --tag,
+ * --exclude-tag, --skip) somam, --filter vale junto com o do perfil, e ambientes, concorrência, massa,
+ * histórico e relatórios da linha de comando trocam os do perfil. --var troca uma variável do perfil.
+ */
+export function withProfile(values: Values, profile: ExecutionProfile, projectDir: string): Values {
+  const s = profile.select ?? {}
+  const sum = (a: readonly string[] | undefined, b: string[] | undefined) => {
+    const all = [...(a ?? []), ...(b ?? [])]
+    return all.length ? all : undefined
+  }
+  const filter = [s.filter?.trim(), values.filter?.trim()].filter((x): x is string => !!x)
+  const out: Values = { ...values }
+  const set = <K extends keyof Values>(key: K, value: Values[K] | undefined) => {
+    if (value === undefined) delete out[key]
+    else out[key] = value
+  }
+  set('connector', sum(s.connectors, values.connector))
+  set('scenario', sum(s.scenarios, values.scenario))
+  set('flow', sum(s.flows, values.flow))
+  set('tag', sum(s.tags, values.tag))
+  set('exclude-tag', sum(s.excludeTags, values['exclude-tag']))
+  set('skip', sum(s.skip, values.skip))
+  set('filter', filter.length > 1 ? filter.map((f) => `(${f})`).join(' & ') : filter[0])
+  set('env', values.env?.length ? values.env : profile.environments?.length ? [...profile.environments] : undefined)
+  set('concurrency', values.concurrency ?? (profile.concurrency !== undefined ? String(profile.concurrency) : undefined))
+  // A massa do perfil é relativa à pasta do projeto, não à pasta atual.
+  set('data', values.data ?? (profile.data !== undefined ? profileDataPath(projectDir, profile.data) : undefined))
+  set('var', sum(Object.entries(profile.vars ?? {}).map(([k, v]) => `${k}=${v}`), values.var))
+  set('history', values.history ?? profile.history)
+  set('junit', values.junit ?? profile.reports?.junit)
+  set('json', values.json ?? profile.reports?.json)
+  return out
+}
+
+/** vvpost list --profiles: os perfis de .vvpost/profiles.json, quantos testes cada um escolhe e o que está errado nele. */
+async function listProfiles(core: CoreSession, io: Io, asJson: boolean): Promise<number> {
+  const ws = await core.load()
+  const flows = await core.loadFlows()
+  const config = await loadProfiles(ws.dir)
+  const profiles = (config?.profiles ?? []).map((p) => ({ profile: p, check: checkProfile(p, ws, flows) }))
+  if (asJson) {
+    io.stdout(
+      `${JSON.stringify(
+        {
+          file: PROFILES_FILE,
+          profiles: profiles.map(({ profile: p, check }) => ({
+            id: p.id,
+            name: p.name,
+            environments: p.environments ?? [],
+            ...(check.tests && { tests: check.tests }),
+            errors: check.errors,
+            warnings: check.warnings
+          }))
+        },
+        null,
+        2
+      )}\n`
+    )
+    return 0
+  }
+  if (!profiles.length) {
+    io.stdout(`${t('Nenhum perfil em {file}.', { file: PROFILES_FILE })}\n`)
+    return 0
+  }
+  const out = [t('Perfis ({file}):', { file: PROFILES_FILE })]
+  for (const { profile: p, check } of profiles) {
+    const envs = p.environments?.length ? p.environments.join(', ') : t('sem ambiente')
+    const tests = check.tests
+      ? `${t('{n} cenário', { n: check.tests.scenarios, plural: '{n} cenários' })}, ${t('{n} fluxo', { n: check.tests.flows, plural: '{n} fluxos' })}${check.tests.excluded ? `, ${t('{n} excluído', { n: check.tests.excluded, plural: '{n} excluídos' })}` : ''}`
+      : '-'
+    out.push(`  ${p.id}  ${p.name}`, `    ${t('ambientes:')} ${envs}  ·  ${t('por ambiente:')} ${tests}`)
+    for (const e of check.errors) out.push(`    ${t('erro:')} ${e}`)
+    for (const w of check.warnings) out.push(`    ${t('aviso:')} ${w}`)
+  }
+  io.stdout(`${out.join('\n')}\n`)
+  return 0
+}
+
+async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values: Values, profile?: ExecutionProfile): Promise<number> {
+  if (profile) {
+    const secret = secretProfileVars(await core.load(), profile)
+    if (secret.length) throw new UsageError(t('perfil "{id}": vars não aceita variável secreta ({names}); use --secrets ou o cofre', { id: profile.id, names: secret.join(', ') }))
+  }
   const data = values.data === undefined ? undefined : await readDataFile(resolve(io.cwd, values.data))
   const concurrency = values.concurrency === undefined ? undefined : Number(values.concurrency)
   if (concurrency !== undefined && (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 64)) {
@@ -672,7 +779,7 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
   if (values.json === '-') io.stdout(sanitizer.text(jsonReport(safe, summary)))
   else if (values.json !== undefined) await write(values.json, jsonReport(safe, summary))
   if (values.junit !== undefined) await write(values.junit, junitReport(safe))
-  if (values.history !== undefined || values['history-db'] !== undefined) await saveHistory(core, sanitizer, io, values, result, summary, pii)
+  if (values.history !== undefined || values['history-db'] !== undefined) await saveHistory(core, sanitizer, io, values, result, summary, pii, profile)
   return exitCode(summary)
 }
 
@@ -715,14 +822,15 @@ async function saveHistory(
   values: Values,
   result: Awaited<ReturnType<typeof runWorkspace>>,
   summary: ReturnType<typeof summarize>,
-  pii: PiiMasker | null
+  pii: PiiMasker | null,
+  profile?: ExecutionProfile
 ): Promise<void> {
   const level = (values.history ?? 'headers') as 'off' | 'metadata' | 'headers' | 'full'
   if (level === 'off') return
   const path = values['history-db'] !== undefined
     ? resolve(io.cwd, values['history-db'])
     : (io.env['VVPOST_HISTORY_DB'] ?? join(defaultUserDataDir(io.env), 'vvpost.db'))
-  const title = ['vvpost run', ...splitList(values.connector), ...(values.flow ?? []), ...(values.tag ?? []).map((x) => `--tag ${x}`), ...(result.environments.length ? [`--env ${result.environments.join(',')}`] : [])].join(' ')
+  const title = [...(profile ? ['vvpost run', `--profile ${profile.id}`] : ['vvpost run', ...splitList(values.connector), ...(values.flow ?? []), ...(values.tag ?? []).map((x) => `--tag ${x}`)]), ...(result.environments.length ? [`--env ${result.environments.join(',')}`] : [])].join(' ')
   try {
     await mkdir(dirname(path), { recursive: true })
     const [{ openHistoryStore }, { cliRun }] = await Promise.all([import('../history/store'), import('../history/record')])
@@ -866,6 +974,16 @@ async function validate(core: CoreSession, io: Io, strict = false, lint?: { rule
   const flows = await core.loadFlows()
   const { problems, warnings } = await workspaceProblems(ws, flows, strict)
   for (const message of await core.pluginProblems(ws, flows)) problems.push({ file: 'plugins', message })
+  // Perfis de execução: arquivo inválido ou perfil que não roda é problema; o que ficou velho, aviso.
+  try {
+    for (const p of (await loadProfiles(ws.dir))?.profiles ?? []) {
+      const check = checkProfile(p, ws, flows)
+      for (const message of check.errors) problems.push({ file: PROFILES_FILE, message: t('perfil "{id}": {message}', { id: p.id, message }) })
+      for (const message of check.warnings) warnings.push({ file: PROFILES_FILE, message: t('perfil "{id}": {message}', { id: p.id, message }) })
+    }
+  } catch (err) {
+    problems.push({ file: PROFILES_FILE, message: (err as Error).message })
+  }
   if (lint) {
     // O lint lê os arquivos como estão (sem os valores do CI), como o vvpost lint.
     const [{ lintWorkspace }, { RulesetError }] = await Promise.all([import('../lint'), import('@vvpost/core/lint')])
