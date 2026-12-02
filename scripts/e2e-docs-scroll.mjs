@@ -56,7 +56,9 @@ for (let i = 1; i <= 30; i++) {
     ''
   )
 }
-put('docs/projeto.md', ['# Rolagem estável', '', ...sections].join('\n'))
+// Sumário escrito no texto: o sumário fixo só entra quando ele sai da tela, sem vão reservado antes.
+const summary = ['## Sumário', '', ...Array.from({ length: 30 }, (_, i) => `- Seção ${i + 1}`), '']
+put('docs/projeto.md', ['# Rolagem estável', '', ...summary, ...sections].join('\n'))
 
 const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
 writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
@@ -78,10 +80,19 @@ try {
   await viewer.getByText('Fim da seção 30.').first().waitFor()
   const scroll = viewer.locator('#doc-scroll')
 
+  // Com o sumário do texto na tela, nada ao lado do documento: nem a barra, nem o lugar dela vazio.
+  const outline = viewer.getByRole('navigation', { name: 'Sumário fixo do documento' })
+  await win.waitForTimeout(300)
+  assert.equal(await outline.count(), 0, 'o sumário fixo (ou o lugar dele) aparece com o sumário do texto na tela')
+  const left = async () => scroll.evaluate((el) => Math.round(el.getBoundingClientRect().left))
+  const columnLeft = await left()
+
   /**
    * Rola a página de cima a baixo em passos de meia tela, esperando os diagramas perto da tela
    * desenharem a cada passo. Devolve quanto a altura da página mudou somada (a barra que "foge") e
-   * o maior pulo do texto que estava no alto da tela (scroll anchoring).
+   * o maior pulo do texto que estava no alto da tela (scroll anchoring). O passo em que o sumário
+   * fixo entra não conta na altura: a coluna estreita e a página fica mais alta uma vez, por largura,
+   * não por diagrama chegando; o que conta ali é o texto não pular.
    */
   const pass = () =>
     scroll.evaluate(async (el) => {
@@ -107,16 +118,31 @@ try {
       await settle()
       let height = el.scrollHeight
       while (el.scrollTop + el.clientHeight < el.scrollHeight - 2) {
+        const outline = () => !!document.querySelector('nav[aria-label="Sumário fixo do documento"]')
+        const had = outline()
         el.scrollTop += Math.round(el.clientHeight / 2)
         const block = reading()
         const before = block?.getBoundingClientRect().top ?? 0
         await settle()
         if (block) jump = Math.max(jump, Math.abs(block.getBoundingClientRect().top - before))
-        grew += Math.abs(el.scrollHeight - height)
+        if (outline() === had) grew += Math.abs(el.scrollHeight - height)
         height = el.scrollHeight
       }
       return { grew: Math.round(grew), jump: Math.round(jump), height }
     })
+
+  // Rolando até o sumário do texto sair da tela, a barra entra e o texto no alto não sai do lugar.
+  const entered = await scroll.evaluate(async (el) => {
+    const list = el.querySelector('.markdown > ul')
+    el.scrollTop = list.offsetTop + list.offsetHeight + 200
+    await new Promise((r) => setTimeout(r, 300))
+    const top = el.getBoundingClientRect().top
+    const block = [...el.querySelectorAll('.markdown > p, .markdown > h2')].find((b) => b.getBoundingClientRect().top >= top + 40)
+    return block?.textContent?.slice(0, 40)
+  })
+  await outline.waitFor()
+  assert.ok((await left()) > columnLeft, 'a coluna do texto não abriu espaço para o sumário fixo')
+  console.log('sumário fixo entrou; bloco no alto:', entered)
 
   const first = await pass()
   console.log('primeira passada', first)
