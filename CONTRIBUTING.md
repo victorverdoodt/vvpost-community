@@ -74,6 +74,13 @@ Some rules hold up VVPost's guarantees; a PR that breaks them won't be merged:
   sync, and each one links to the other at the top.
 - Fill in the PR template, including what you verified.
 
+## Releases
+
+The version lives in the root `package.json`. Don't change it in a regular PR: merging a version bump
+to `main` publishes a release. To ship one, a PR with `npm run version:set X.Y.Z` (which updates the
+lockfile, the CLI package, the READMEs and the site together); on merge, the `vX.Y.Z` tag and the release
+are created automatically. Details in [docs/packaging.md](docs/packaging.md#release-workflow).
+
 ## Contribution license
 
 VVPost Community is Apache 2.0. By contributing, you license your contribution under the same

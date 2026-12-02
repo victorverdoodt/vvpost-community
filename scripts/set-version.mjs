@@ -8,8 +8,9 @@
 //   npm run version:set 0.4.0-beta     grava a versão nova em todos os arquivos
 //   npm run version:check [0.4.0-beta] falha se algum arquivo cita outra versão (o CI e a release usam)
 //
-// Lançar uma versão: version:set, PR com a mudança, merge e só então a tag vX.Y.Z. A release
-// confere que a tag bate com o package.json e para antes de gerar instaladores se não bater.
+// Lançar uma versão: version:set num PR e merge. O merge na main cria a tag vX.Y.Z e dispara a
+// release sozinho (.github/workflows/release-tag.yml). Uma tag empurrada à mão continua valendo:
+// a release confere que ela bate com o package.json e para antes dos instaladores se não bater.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -83,7 +84,7 @@ if (isMain) {
   try {
     const changed = syncVersion(root, version, { write: !check })
     if (check && changed.length) {
-      console.error(`A versão ${version} não está em: ${changed.join(', ')}.\nRode npm run version:set ${version} e comite antes da tag.`)
+      console.error(`A versão ${version} não está em: ${changed.join(', ')}.\nRode npm run version:set ${version} e comite (o merge na main cria a tag).`)
       process.exit(1)
     }
     console.log(check ? `Versão ${version} em dia em todos os arquivos.` : changed.length ? `Versão ${version} gravada em: ${changed.join(', ')}.` : `Tudo já estava em ${version}.`)
