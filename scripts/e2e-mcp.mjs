@@ -164,7 +164,7 @@ async function conversation(request, label) {
   assert.equal(catalog.result.isError, false, label)
   const detail = JSON.parse(catalog.result.content[0].text)
   assert.deepEqual(detail.chain, ['corp.base', 'billing'], label)
-  const run = await request('tools/call', { name: 'execute_dry_run', arguments: { connectorId: 'billing', environmentIds: ['dev'] } })
+  const run = await request('tools/call', { name: 'execute_dry_run', arguments: { connectorId: 'billing', environmentIds: ['dev'], detail: true } })
   const report = JSON.parse(run.result.content[0].text)
   assert.deepEqual(report.totals, { passed: 2, failed: 0, error: 0 }, `${label}: ${run.result.content[0].text}`)
   const echoed = JSON.parse(report.results.find((r) => r.scenarioId === 'echo').body)
@@ -250,7 +250,7 @@ async function appToggle() {
     await stdio.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } })
     // Enquanto o agente roda, as células ficam "rodando", como quando a pessoa aperta o play.
     slowMs = 1500
-    const pending = stdio.request('tools/call', { name: 'execute_dry_run', arguments: { connectorId: 'billing', environmentIds: ['dev'] } })
+    const pending = stdio.request('tools/call', { name: 'execute_dry_run', arguments: { connectorId: 'billing', environmentIds: ['dev'], detail: true } })
     await tests.getByLabel('Sucesso em Dev: rodando').waitFor({ timeout: 10_000 })
     await tests.getByRole('region', { name: 'Execução do agente' }).getByText(/O agente de IA está rodando cenários de Billing pelo MCP/).waitFor()
     const batch = await pending
