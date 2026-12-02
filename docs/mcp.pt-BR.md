@@ -590,6 +590,15 @@ PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
   verificação do certificado do servidor (`tls.insecure` no conector, `insecureTls` num endpoint ou
   num nó de requisição) também pede revisão, com ou sem credencial: a IA pode ligar a opção, mas só
   dispara com ela depois que o usuário confirmar.
+- **Destino e chave de um ambiente seu não pedem revisão.** A exceção é o conector que tira tudo de
+  ambientes que você configurou: a `baseUrl` (e a URL de token ou de login, quando absoluta) começa por
+  uma `{{VARIÁVEL}}` comum, todo segredo citado é declarado num desses ambientes, os headers de
+  credencial são só `{{REF}}`, e não há mTLS nem `insecureTls`. Assim a IA monta o projeto, aponta para
+  `{{LOJA_URL}}` com `{{LOJA_API_KEY}}` e roda os cenários sem esperar você: ela só escolhe entre os
+  destinos e as chaves que você já deu, sem escrever host nem ver o valor. Não vale um ambiente que a IA
+  escreveu, neste lote ou antes (o VVPost guarda quais em `.vvpost/mcp-ai-environments.local.json`, fora
+  do Git), até você mudá-lo no app. Uma marca de antes, como a do host que veio da spec importada, sai
+  quando o conector passa a apontar só para o ambiente (`reviewCleared` na resposta).
 - **Revisar no app.** Assim que a IA faz uma alteração dessas, o aviso aparece no topo do log do agente,
   em qualquer tela, com **Ver detalhes** (o que se confirma e o diff do arquivo desde a última revisão,
   com o botão de abrir o conector no Catálogo ou o fluxo no Flow Studio) e **Aprovar** ali mesmo. Ele

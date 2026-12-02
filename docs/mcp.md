@@ -588,6 +588,16 @@ PDFs of every project follow the same standard, with the brand in a single place
   server certificate verification (`tls.insecure` on the connector, `insecureTls` on an endpoint or a
   request node) also requires review, with or without a credential: the AI can turn the option on,
   but only fires with it after the user confirms.
+- **Destination and key from your own environment don't require review.** The exception is a connector
+  that takes everything from environments you configured: the `baseUrl` (and the token or login URL,
+  when absolute) starts with a plain `{{VARIABLE}}`, every secret it cites is declared in one of those
+  environments, credential headers are only `{{REF}}`, and there is no mTLS or `insecureTls`. So the AI
+  can set up the project, point it at `{{SHOP_URL}}` with `{{SHOP_API_KEY}}` and run the scenarios
+  without waiting for you: it only picks among destinations and keys you already gave, without writing a
+  host or seeing the value. An environment the AI wrote, in this batch or earlier, doesn't count (VVPost
+  keeps which ones in `.vvpost/mcp-ai-environments.local.json`, out of Git) until you change it in the
+  app. An earlier mark, like the one for the host that came from an imported spec, goes away once the
+  connector points only at the environment (`reviewCleared` in the response).
 - **Reviewing in the app.** As soon as the AI makes one of these changes, the notice shows up at the top of the
   agent log, on any screen, with **View details** (what's being confirmed and the file's diff since the last
   review, with a button to open the connector in the Catalog or the flow in Flow Studio) and **Approve** right

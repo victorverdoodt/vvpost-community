@@ -30,6 +30,7 @@ import {
   type SharedSchema
 } from '@vvpost/core/connectors/shared-schemas'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
+import { scenarioRefIssues } from '@vvpost/core/connectors/scenario-refs'
 import { chainBasePath, compileFlows, connectorToFlows, isBaseFlow, requestFlowToEndpoint } from '@vvpost/core/flows/inherit'
 import { literalFlowSecrets, loadFlows, FLOW_SUFFIX } from '@vvpost/core/flows/workspace'
 import { isProjectDir } from '@vvpost/core/projects'
@@ -39,9 +40,9 @@ import { endpointHash } from '../importers/spec-hash'
 import { diskText, versionOf } from '../workspace/file-version'
 import { describeLeaks, findSecretLeaks } from '../workspace/leak-guard'
 import { mergeSecrets, readSecretsStore, type SecretValue, type SecretsStore } from '../workspace/vault'
-import { aiGuard, connectorFingerprints, reviewOrigins, reviewReasons } from './guard'
+import { aiGuard, connectorFingerprints, envSourcedConnectors, reviewOrigins, reviewReasons } from './guard'
 import { ProjectOpError, type ProjectApplyResult, type ProjectChange, type ProjectOp, type ProjectOpIssue } from './ops'
-import { addReviewMarks } from './review'
+import { addReviewMarks, clearReviewMarks, environmentHash, readAiEnvironments, readReviewMarks, recordAiEnvironments } from './review'
 import { t } from '../i18n'
 import { TEST_TAG, testTags } from '@vvpost/core/scenarios/filter'
 import { deleteProfile, PROFILES_FILE, ProfileError, upsertProfile } from '@vvpost/core/scenarios/profiles'
@@ -221,6 +222,7 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
       if (reason) result.errors.push({ op: touchedBy(draft, c.path), message: `${c.path}: ${reason}` })
     }
   }
+  let fromEnv = new Set<string>()
   if (options.actor === 'ai') {
     // Tirar a marca x-sensitive (dado pessoal ou credencial) é decisão do usuário: com ela, o valor
     // não chega à IA.
@@ -260,9 +262,18 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
       withBases(new Map([...draft.connectors].map(([id, e]) => [id, e.doc])), [...draft.flows.values()].map((e) => e.doc)),
       [...draft.environments.values()].map((e) => e.doc)
     )
+    // Destino e credencial que só citam ambientes que a pessoa configurou (que a IA não escreveu, neste
+    // lote nem antes) não pedem revisão: a IA não inventa host nem vê o valor (envSourcedConnectors).
+    const aiEnvs = await readAiEnvironments(dir)
+    const originalEnvs = new Set(original.environments.map((env) => env.id))
+    const trusted = new Set(
+      [...draft.environments].filter(([id, e]) => !e.dirty && originalEnvs.has(id) && aiEnvs[id] !== environmentHash(draft.originals.get(e.file) ?? '')).map(([id]) => id)
+    )
+    const draftConnectors = withBases(new Map([...draft.connectors].map(([id, e]) => [id, e.doc])), [...draft.flows.values()].map((e) => e.doc))
+    fromEnv = envSourcedConnectors(draftConnectors, [...draft.environments.values()].map((e) => e.doc), trusted)
     for (const [id, fp] of after) {
       const was = before.get(draft.renamed.get(id) ?? id)
-      if (fp !== null && fp !== was) result.review.push(id)
+      if (fp !== null && fp !== was && !fromEnv.has(id)) result.review.push(id)
     }
   }
 
@@ -306,6 +317,17 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     if (left && left.length === 0) await rmdir(join(dir, folder)).catch(() => {})
   }
   if (toStore.length) await mergeSecrets(dir, toStore)
+  if (options.actor === 'ai') {
+    const written = new Map(changes.map((c) => [c.path, c.after]))
+    await recordAiEnvironments(dir, [...draft.environments.values()].filter((e) => e.dirty && typeof written.get(e.file) === 'string').map((e) => ({ id: e.doc.id, text: written.get(e.file)! })))
+  }
+  if (fromEnv.size) {
+    // Uma marca de antes (um host que veio da spec importada, por exemplo) perde o motivo quando o conector
+    // passa a tirar destino e credencial só de ambientes da pessoa. Pedido aberto no console fica.
+    const marks = await readReviewMarks(dir)
+    const stale = [...fromEnv].filter((id) => marks[id] && marks[id].request === undefined && !result.review.includes(id))
+    if (stale.length) result.reviewCleared = await clearReviewMarks(dir, stale)
+  }
   if (result.review.length) {
     await addReviewMarks(dir, result.review, new Date(), reviewReasons(draft, result.review), reviewOrigins(draft, result.review, changes))
   }
@@ -1457,6 +1479,23 @@ function renameFlowBase(draft: Draft, entry: Entry<Connector>, from: string, to:
     touch(request, op)
     moveFile(draft, request, target(request.file))
   }
+  // Um fluxo de requisição que já apontava para o id novo antes do rename (um replaceReferences
+  // "transnorte" → "nortelog" no mesmo lote troca o extends) não está entre os requests: vai junto igual.
+  const handled = new Set<Entry<Flow>>(backing.requests.values())
+  for (const [id, flow] of [...draft.flows]) {
+    if (handled.has(flow) || flow.doc.extends !== to || isBaseFlow(flow.doc)) continue
+    const renamed = id.startsWith(`${from}.`) ? `${to}.${id.slice(from.length + 1)}` : id
+    if (renamed !== id && draft.flows.has(renamed)) continue
+    if (renamed !== id) {
+      flow.doc = { ...flow.doc, id: renamed }
+      draft.flows.delete(id)
+      draft.flows.set(renamed, flow)
+    }
+    const file = target(flow.file)
+    if (renamed === id && file === flow.file) continue
+    touch(flow, op)
+    moveFile(draft, flow, file)
+  }
 }
 
 function renameConnectorInFlow(flow: Flow, from: string, to: string): boolean {
@@ -1537,6 +1576,17 @@ function basesOutside(draft: Draft, flows: Iterable<Flow>): Map<string, Connecto
   return new Map([...draft.flowBases].filter(([id]) => !own.has(id)))
 }
 
+/** Os conectores com os endpoints dos fluxos de requisição, como o catálogo os lê. */
+function withEndpoints(connectors: Map<string, Connector>, compiled: ReturnType<typeof compileFlows>): Map<string, Connector> {
+  const out = new Map(connectors)
+  for (const { connector } of compiled.bases) if (!out.has(connector.id)) out.set(connector.id, { ...connector, endpoints: [] })
+  for (const { connectorId, endpoint } of compiled.endpoints) {
+    const parent = out.get(connectorId)
+    if (parent) out.set(connectorId, { ...parent, endpoints: [...(parent.endpoints ?? []), endpoint] })
+  }
+  return out
+}
+
 function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyResult): void {
   const fmt = (issues: { path: string; message: string }[]) =>
     issues.slice(0, 5).map((x) => `${x.path || '/'}: ${x.message}`).join('; ')
@@ -1580,6 +1630,15 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
     if (withFlowBases.has(connector.id)) continue
     const endpoints = compiled.endpoints.filter((x) => x.connectorId === connector.id).map((x) => x.endpoint)
     withFlowBases.set(connector.id, { ...connector, endpoints })
+  }
+  // Referências entre cenários que o run só acharia rodando (dependsOn sem alvo, capture lida como
+  // variável): só as que o lote criou viram erro.
+  const refsBefore = withEndpoints(original.connectors, compileFlows([...original.flows.values()].map((flow) => ({ flow, file: '' })), basesOutside(draft, original.flows.values())))
+  const known = new Set(scenarioRefIssues(refsBefore.values(), original.environments).map((i) => i.message))
+  for (const issue of scenarioRefIssues(withFlowBases.values(), [...draft.environments.values()].map((e) => e.doc))) {
+    if (known.has(issue.message)) continue
+    const flow = draft.flows.get(`${issue.connectorId}.${issue.endpointId}`)
+    result.errors.push({ op: flow?.dirty ? flow.op : (draft.connectors.get(issue.connectorId)?.op ?? draft.flows.get(issue.connectorId)?.op ?? -1), message: issue.message })
   }
   const dirtyByFile = new Map([...draft.flows.values()].filter((e) => e.dirty).map((e) => [e.file, e] as const))
   for (const issue of compiled.issues) {

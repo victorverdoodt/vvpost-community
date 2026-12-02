@@ -251,4 +251,25 @@ describe('MCP: renomear um conector que é fluxo-base', () => {
     const { loadWorkspace } = await import('@vvpost/core/connectors/workspace')
     expect((await loadWorkspace(dir)).issues).toEqual([])
   })
+
+  it('com o replaceReferences do id no mesmo lote, nenhum fluxo de requisição fica para trás', async () => {
+    const dir = project()
+    const s = server(dir)
+    const r = await call(s, 'edit_project', {
+      ops: [
+        { op: 'replaceReferences', from: 'transnorte', to: 'nortelog' },
+        { op: 'replaceReferences', from: 'TransNorte', to: 'NorteLog' },
+        { op: 'moveConnector', id: 'transnorte', newId: 'nortelog' }
+      ]
+    })
+    expect(r.isError).toBe(false)
+    expect(readdirSync(join(dir, 'flows'))).not.toContain('transnorte')
+    for (const f of readdirSync(join(dir, 'flows', 'nortelog'))) {
+      const flow = JSON.parse(read(dir, `flows/nortelog/${f}`))
+      expect(flow.id, f).toMatch(/^nortelog(\.|$)/)
+      if (flow.id !== 'nortelog') expect(flow.extends, f).toBe('nortelog')
+    }
+    const { loadWorkspace } = await import('@vvpost/core/connectors/workspace')
+    expect((await loadWorkspace(dir)).issues).toEqual([])
+  })
 })

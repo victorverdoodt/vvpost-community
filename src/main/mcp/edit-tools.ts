@@ -293,7 +293,11 @@ function report(result: ProjectApplyResult, ops: ProjectOp[]) {
     changes: result.changes.map((c) => ({ path: c.path, action: c.action, ...(written && c.after !== undefined && { version: versionOf(c.after) }) })),
     ...(result.errors.length && { errors: result.errors.map((e) => ({ at: where(e.op), message: e.message })) }),
     ...(result.warnings.length && { warnings: result.warnings.map((e) => ({ at: where(e.op), message: e.message })) }),
-    ...(result.review.length && { review: reviewReport(result.review) })
+    ...(result.review.length && { review: reviewReport(result.review) }),
+    ...(result.reviewCleared?.length && {
+      reviewCleared: result.reviewCleared,
+      reviewClearedNote: 'destino e credencial agora vêm só de ambientes que a pessoa configurou: esses conectores já rodam sem revisão'
+    })
   }
 }
 

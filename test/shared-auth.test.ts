@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { createHttpDispatcher, type HttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { createMcpServer, type McpServer } from '../src/main/mcp/server'
-import { clearReviewMarks } from '../src/main/project'
+import { readReviewMarks } from '../src/main/project/review'
 import { SECRETS_FILE } from '../src/main/workspace/vault'
 
 /*
@@ -166,13 +166,10 @@ describe('duas APIs com a mesma auth', () => {
     })
     expect(renamed.data.changes).toEqual([{ path: 'flows/cnpj.consultar.flow.vvpost.json', action: 'update', version: expect.any(String) }])
 
-    // A auth escrita pela IA espera a revisão do usuário, como qualquer auth.
-    const blocked = await call(mcp, 'execute_flow', { flowId: 'cnpj.consultar', environmentId: 'dev' })
-    expect(edit.data.review.connectors).toEqual(['auth', 'cnpj', 'veiculos'])
-    expect(blocked.data.error).toContain('ainda não foi revisado')
-    expect((await call(mcp, 'execute_flow', { flowId: 'auth', environmentId: 'dev' })).data.error).toContain('ainda não foi revisado')
-    expect(seen).toEqual([])
-    await clearReviewMarks(dir, edit.data.review.connectors)
+    // A auth que a IA escreveu só cita o ambiente que a pessoa configurou (AUTH_URL, CNPJ_URL e o
+    // segredo CLIENT_SECRET): nada espera revisão (docs/mcp.md, auth e destino de um ambiente seu).
+    expect(edit.data.review).toBeUndefined()
+    expect(await readReviewMarks(dir)).toEqual({})
 
     for (const flowId of ['cnpj.consultar', 'veiculos.consultar', 'cnpj.consultar']) {
       const run = await call(mcp, 'execute_flow', { flowId, environmentId: 'dev' })

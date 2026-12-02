@@ -215,6 +215,11 @@ export interface ProjectApplyResult {
   /** Conectores cuja auth, destino ou credenciais mudaram por uma escrita da IA: só disparam depois de revisados no app. */
   review: string[]
   /**
+   * Conectores marcados antes que agora tiram destino e credencial só de ambientes que a pessoa
+   * configurou: a marca saiu, porque o que pedia revisão não está mais lá.
+   */
+  reviewCleared?: string[]
+  /**
    * Arquivos que mudaram no disco por fora do lote (a pessoa gravou no app, outro agente): o
    * conteúdo esperado (`expect`, ou o que o lote leu) não é mais o do disco, e nada foi gravado.
    */
