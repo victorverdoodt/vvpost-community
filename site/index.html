@@ -161,7 +161,7 @@
             <article class="card">
               <span class="tag">References</span>
               <h3>It references what exists instead of copying it</h3>
-              <p>Endpoints, scenarios, flows, environments and pages are related files in your Git. A page writes <code>{{&gt; endpoint …}}</code> and shows the endpoint as it is right now; if someone renames it, the page points to the file and line, and <code>vvpost validate</code> blocks the PR.</p>
+              <p>Endpoints, scenarios, flows, environments and pages are related files in your Git. A page writes <code>{{&gt; endpoint …}}</code> and shows the endpoint as it is right now; if someone renames it, the page points to the file and line, and <code>vvpost validate</code> blocks the PR. And it cites only what fits the reader: <code>hide=description</code> leaves the business description out of a technical guide.</p>
             </article>
             <article class="card">
               <span class="tag">Runs</span>
@@ -200,7 +200,7 @@
             <article class="card">
               <span class="tag">Scenarios</span>
               <h3>Examples that prove themselves</h3>
-              <p>The success case and the error cases the guide shows run as a matrix per environment, next to the connector's flows, in parallel, in the app and in CI. When one fails, the section of the doc that explains that error shows up with it.</p>
+              <p>The success case and the error cases the guide shows run as a matrix per environment, next to the connector's flows, in parallel, in the app and in CI. When one fails, the section of the doc that explains that error shows up with it. Tags make groups: CI runs <code>--tag smoke</code> or drops <code>--exclude-tag slow</code> without breaking dependencies.</p>
             </article>
             <article class="card">
               <span class="tag">Flows</span>
@@ -220,7 +220,7 @@
             <article class="card">
               <span class="tag">Exporters</span>
               <h3>Documentation goes where the team reads it</h3>
-              <p>PDF with the template's cover, logo and colors; a static HTML site that needs no server, with search and a Changes page; plain Markdown; and MkDocs for Backstage TechDocs through the official plugin. A new format is a plugin exporter (<code>contributes.exporters</code>), and <code>vvpost docs export</code> produces any of them in CI.</p>
+              <p>PDF with the template's cover, logo and colors; a static HTML site that needs no server, with search and a Changes page; plain Markdown; and MkDocs for Backstage TechDocs through the official plugin. A new format is a plugin exporter (<code>contributes.exporters</code>), and <code>vvpost docs export</code> produces any of them in CI. The agent checks the PDF it exported page by page, as images or text, without opening a browser.</p>
             </article>
             <article class="card">
               <span class="tag">validate, lint and sync</span>
@@ -292,6 +292,10 @@
               <figcaption><b>The agent's runs.</b> The checkout flow run by the agent over MCP lights up in Flow Studio and goes into the History with the <b>Agent</b> badge, like a run of yours.</figcaption>
             </figure>
             <figure class="frame">
+              <img src="img/agente-lote.webp" srcset="img/agente-lote.webp 1440w, img/agente-lote@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost History with the batch the agent ran over MCP: twelve charges from a set of amounts, with 201, 400 and 402, and the agent log showing the execute_dry_run with where and the 3 rows that matched." />
+              <figcaption><b>A batch in one call.</b> The agent sent twelve charge amounts at once, six in parallel, and asked only for the declined ones: it got the summary and the 3 <code>where</code> rows, and the whole batch stayed in the History.</figcaption>
+            </figure>
+            <figure class="frame">
               <img src="img/aprovacao-ia.webp" srcset="img/aprovacao-ia.webp 1440w, img/aprovacao-ia@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="The notice of a change made by the AI to the Payments Service, with View details open: the diff of the file before the AI and now, and the Approve button." />
               <figcaption><b>Approving the AI's changes.</b> The agent pointed the connector at another host. Until you approve, it only builds the requests; the diff and <b>Approve</b> are in the notice itself.</figcaption>
             </figure>
@@ -317,12 +321,12 @@
             <article class="card">
               <span class="tag">Reading</span>
               <h3>Fewer round trips</h3>
-              <p>Batch reads, summarized views of the catalog and <code>find_references</code>, which shows where a name appears in pages, diagrams, flows and connectors before deleting or renaming it, and confirms afterwards that nothing was left behind.</p>
+              <p>Batch reads, summarized views of the catalog and <code>find_references</code>, which shows where a name appears in pages, diagrams, flows and connectors before deleting or renaming it, and confirms afterwards that nothing was left behind. A whole data set runs in one call, in parallel, and comes back as a summary; <code>where</code> returns only what matters, like only the postal codes in one neighborhood out of a whole list.</p>
             </article>
             <article class="card">
               <span class="tag">Visibility</span>
               <h3>You watch what it does</h3>
-              <p>A box in the app shows each call the agent makes and its answer as it happens, whether the client uses the app's server or started <code>vvpost-mcp</code> over stdio, and the status bar reads <code>MCP: Ativo (CLI)</code> while it is connected. What it runs shows up in Flow Studio, in the Tests matrix and in the History, marked as the agent's.</p>
+              <p>A panel in the app is the session log: each call the agent makes and its answer as it happens, whether the client uses the app's server or started <code>vvpost-mcp</code> over stdio, with what awaits your review pinned at the top, and it collapses into a button instead of disappearing. The status bar reads <code>MCP: Active (CLI)</code> while it is connected. What it runs shows up in Flow Studio, in the Tests matrix and in the History, marked as the agent's.</p>
             </article>
           </div>
           <p class="fine">The contract makes the agent's work predictable and checkable. In a public benchmark, still small (five tasks, one project, one agent), cost and quality were even with and without VVPost, and with it the agent never saw the API key. The methodology, raw data and limits are in the core repository, in <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.md"><code>docs/benchmark-agentes.md</code></a>.</p>

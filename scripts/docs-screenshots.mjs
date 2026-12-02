@@ -198,7 +198,7 @@ try {
     await panel.locator(`select[aria-label="${L('Conector')}"]`).selectOption('connector.payments.v1')
     await panel.locator('select[aria-label="Endpoint"]').selectOption('create_charge')
     await panel.getByRole('button', { name: L('Enviar') }).first().click()
-    await panel.getByText('201').first().waitFor()
+    await panel.locator('text=201 >> visible=true').first().waitFor()
   })
 
   await shot('formulario', async () => {
@@ -264,7 +264,7 @@ try {
 
   // O agente pelo MCP (o vvpost-mcp por stdio, no mesmo workspace e no histórico desta janela): a execução dele
   // aparece no app e a mudança de destino que ele faz espera a sua aprovação.
-  if (!only.size || only.has('agente-execucao') || only.has('aprovacao-ia')) {
+  if (!only.size || ['agente-execucao', 'agente-lote', 'aprovacao-ia'].some((n) => only.has(n))) {
     const agent = mcpAgent()
     try {
       await agent.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'docs', version: '1' } })
@@ -277,6 +277,30 @@ try {
         const run = await agent.request('tools/call', { name: 'execute_flow', arguments: { flowId: 'flow.checkout', environmentId: 'env.dev' } })
         if (run.result?.isError) throw new Error(run.result.content[0].text)
         await panel.getByText(R(/Execução do agente de IA pelo MCP/, /AI agent run through MCP/)).first().waitFor({ timeout: 15_000 })
+      })
+      // Lote: uma massa de valores de cobrança numa chamada só, em paralelo; o resumo conta os status e o
+      // where devolve só as recusadas, com os campos do select. A execução entra no Histórico como do agente.
+      await shot('agente-lote', async () => {
+        const valores = [150, 89.9, 12500, 40, 0, 230, 18000, 75, 990, -10, 310, 11000]
+        const lote = await agent.request('tools/call', {
+          name: 'execute_dry_run',
+          arguments: {
+            connectorId: 'connector.payments.v1',
+            environmentIds: ['env.dev'],
+            request: { endpointId: 'create_charge', overrides: { body: { amount: '{{valor}}', currency: 'BRL' } }, select: ['error', 'status'] },
+            data: valores.map((v) => ({ valor: String(v) })),
+            concurrency: 6,
+            where: [{ target: 'status', operator: 'equals', expected: 402 }]
+          }
+        })
+        if (lote.result?.isError) throw new Error(lote.result.content[0].text)
+        await module(L('Histórico'))
+        await panel.getByRole('radio', { name: L('Agente'), exact: true }).click().catch(() => {})
+        await settle(800)
+        await panel.getByText(/^(Lote do agente|Agent batch)/).first().click()
+        // O log do agente recolhe sozinho depois da última chamada: abre de novo para mostrar o resumo do lote.
+        const log = win.getByRole('button', { name: L('Agente'), exact: true }).last()
+        if (await log.isVisible().catch(() => false)) await log.click()
       })
       await shot('aprovacao-ia', async () => {
         const edit = await agent.request('tools/call', {

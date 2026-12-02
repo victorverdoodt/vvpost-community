@@ -238,6 +238,11 @@ mensagens é a que o endpoint cita em `hints`: quando o teste recebe o 1042, a l
 endpoint que sumiu vira aviso com arquivo e linha, e o `vvpost validate` barra.
 [Diretivas](docs/documentation.pt-BR.md#referência-a-uma-célula)
 
+Um trecho citado também pode vir pela metade, conforme quem lê: `hide=` deixa partes de fora, como
+a descrição de negócio de um fluxo num guia técnico (`{{> flows hide=description}}`) ou os cenários
+de um endpoint (`{{> endpoint … hide=description,scenarios}}`), na prévia e em todas as exportações.
+[Esconder partes de um trecho](docs/documentation.pt-BR.md#esconder-partes-de-um-trecho)
+
 No app, o endpoint abre como uma requisição comum, com a auth e os headers herdados já no envio, e
 a mesma aba mostra o grafo no Canvas. [Herança entre fluxos](docs/flows.pt-BR.md#herança-entre-fluxos)
 
@@ -494,10 +499,12 @@ claude mcp add vvpost -- node /caminho/vvpost/out/main/mcp.js --workspace /camin
 
 ![Um agente pelo MCP procura onde o endpoint aparece, acrescenta a consulta ao guia de integração e exporta o PDF, e o guia aberto no app mostra a seção nova](docs/assets/gifs/mcp-agente.gif)
 
-Você vê o que o agente faz enquanto ele trabalha. A caixa **Agente · MCP do VVPost** no app mostra
-cada chamada e a resposta na hora, seja o cliente falando com o servidor do app, seja com o
-`vvpost-mcp` que ele mesmo iniciou por stdio, e a barra de status mostra **MCP: Ativo (CLI)** quando
-há um agente ligado assim. [Atividade do agente ao vivo](docs/mcp.pt-BR.md#atividade-do-agente-ao-vivo)
+Você vê o que o agente faz enquanto ele trabalha. O painel **Agente · MCP do VVPost** no app é o log
+da sessão: cada chamada e a resposta na hora, seja o cliente falando com o servidor do app, seja com o
+`vvpost-mcp` que ele mesmo iniciou por stdio, com os avisos de alteração que esperam a sua revisão
+presos no topo até serem resolvidos. Ele rola, se arrasta para outro canto e recolhe num botão em vez
+de sumir, e a barra de status mostra **MCP: Ativo (CLI)** quando há um agente ligado assim.
+[Atividade do agente ao vivo](docs/mcp.pt-BR.md#atividade-do-agente-ao-vivo)
 
 O que o agente roda também aparece onde você procuraria as suas execuções: o fluxo que ele roda
 acende no Flow Studio, os cenários preenchem a matriz de Testes com uma faixa dizendo que foi o
@@ -505,6 +512,8 @@ agente, e cada execução entra no Histórico com o selo e o filtro **Agente**.
 [Execuções do agente no app](docs/mcp.pt-BR.md#execuções-do-agente-no-app)
 
 ![Flow Studio com o fluxo de checkout que o agente rodou pelo MCP: todos os nós passaram e a barra diz que a execução veio do agente e está no Histórico](docs/assets/screenshots/agente-execucao.png)
+
+![Histórico com o lote que o agente rodou pelo MCP: doze cobranças de uma massa de valores, com 201, 400 e 402, e o log do agente mostrando o execute_dry_run com where e as 3 linhas que bateram](docs/assets/screenshots/agente-lote.png)
 
 ### A documentação muda junto com o código
 
@@ -537,6 +546,13 @@ Cada ferramenta segue o mesmo contrato, para que o agente leia e aja sem adivinh
   [Editar o projeto](docs/mcp.pt-BR.md#editar-o-projeto)
 - **Leituras em lote e respostas compactas.** Vários conectores numa chamada, o catálogo em uma
   linha por conector e o sumário do documento sem trazê-lo inteiro para o contexto.
+- **Lotes numa chamada só.** `execute_dry_run` recebe várias requisições (com `capture` e
+  `dependsOn` entre elas) ou uma massa, em lista ou num CSV/JSON do projeto, e roda tudo no VVPost com
+  o paralelismo pedido (`concurrency`). O agente recebe um resumo (totais, status, latência e falhas
+  agrupadas pelo motivo) em vez de uma resposta por item, e `where` com `select` devolve só o que
+  interessa: de uma lista de CEPs, só os que são de um bairro; de uma massa de cobranças, só as
+  recusadas. O lote entra no Histórico como execução do agente.
+  [Ferramentas](docs/mcp.pt-BR.md#ferramentas)
 - **`find_references`.** Onde um nome aparece em páginas, diagramas, fluxos e conectores, para
   apagar ou renomear sem deixar sobras. [Ferramentas](docs/mcp.pt-BR.md#ferramentas)
 - **Fluxos e conectores só pelas ferramentas.** O agente muda um nó, uma aresta ou os campos do
