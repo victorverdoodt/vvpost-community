@@ -15,6 +15,8 @@ import { resolveSchemaRefs } from '@vvpost/core/connectors/shared-schemas'
 import { parseImportText, storedLocation } from '../src/main/importers/source'
 import { validateImport } from '../src/main/importers/workspace'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
+import { loadFlows } from '@vvpost/core/flows/workspace'
+import { generateDocumentation } from '@vvpost/core/docs'
 import { applyProjectOps } from '../src/main/project'
 import { exportAs } from '../src/main/bundle/export'
 
@@ -87,7 +89,7 @@ describe('convertOpenApi', () => {
 
     // Exemplo da spec vence o gerado.
     expect(endpoint(r.connectors, 'loja-de-pets.tutores', 'createOwner').body).toEqual({ name: 'Ana', pets: [] })
-    expect(endpoint(r.connectors, 'loja-de-pets.pets', 'deletePet').description).toBe('**Obsoleto.**\n\nUse o arquivamento.')
+    expect(endpoint(r.connectors, 'loja-de-pets.pets', 'deletePet')).toMatchObject({ description: 'Use o arquivamento.', deprecated: true })
 
     const warnings = r.warnings.map((w) => w.message).join('\n')
     expect(warnings).toMatch(/2 servidores.*sandbox\.pets\.example\.com/)
@@ -305,6 +307,25 @@ describe('reimportar uma spec OpenAPI', () => {
     expect(back.connectors.flatMap((c) => c.endpoints ?? []).map((e) => [e.path, e.requiresAuth])).toEqual(
       expect.arrayContaining([['/health', false], ['/pets', true]])
     )
+  })
+
+  it('o deprecated vai e volta: importação, edição pelo patchFlow, exportação e o documento', async () => {
+    const target = project()
+    await writeImport(await prepareImport([join(target.dir, 'petstore.openapi.yaml')]), target)
+    const removal = (s: any) => Object.values(s.paths).flatMap((p: any) => Object.values(p)).find((o: any) => o.operationId === 'deletePet') as any
+    expect(removal((await exportAs(target.dir, { format: 'openapi' })).files[0]!.data).deprecated).toBe(true)
+    const ws = await loadWorkspace(target.dir)
+    const doc = await generateDocumentation(ws, await loadFlows(target.dir), { kind: 'endpoint', connectorId: 'loja-de-pets.pets', endpointId: 'deletePet' }, { projectName: 'Pets' })
+    expect(doc.document.connectors[0]!.endpoints[0]!.deprecated).toBe(true)
+    expect(doc.markdown).toContain('**Obsoleto.** Ainda funciona, mas vai sair.')
+
+    const r = await applyProjectOps(target.dir, [{ op: 'patchFlow', id: 'loja-de-pets.pets.deletePet', set: { deprecated: null } }])
+    expect(r.errors).toEqual([])
+    expect((await read(target.dir, 'loja-de-pets.pets')).endpoints!.find((e) => e.id === 'deletePet')!.deprecated).toBeUndefined()
+    expect(removal((await exportAs(target.dir, { format: 'openapi' })).files[0]!.data)).not.toHaveProperty('deprecated')
+    // O campo é da spec: entra no hash (o sync atualiza; ver openapi-sync).
+    const ep = { id: 'x', name: 'X', method: 'GET', path: '/x' } as const
+    expect(endpointHash({ ...ep, deprecated: true })).not.toBe(endpointHash(ep))
   })
 
   it('grava com o caminho relativo e reimportar sem mudanças não altera nada', async () => {

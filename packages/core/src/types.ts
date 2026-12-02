@@ -260,6 +260,8 @@ export interface CatalogConnector {
     path: string
     /** true: exige credencial; false: público; ausente: não declarado (requiresAuth do arquivo). */
     requiresAuth?: boolean
+    /** true: obsoleto (ainda funciona, mas vai sair). */
+    deprecated?: boolean
     /** true: sem verificar o certificado do servidor; false: verifica mesmo com o insecure do conector. */
     insecureTls?: boolean
     headers: HttpHeader[]
@@ -572,6 +574,8 @@ export interface RegistryEndpoint {
   url?: string
   /** true: exige credencial; false: público (requiresAuth do arquivo). */
   requiresAuth?: boolean
+  /** true: obsoleto (ainda funciona, mas vai sair). */
+  deprecated?: boolean
   headers: HttpHeader[]
   query: HttpHeader[]
   bodySchema?: Record<string, unknown>

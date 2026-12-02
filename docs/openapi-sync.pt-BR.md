@@ -89,7 +89,8 @@ workspace é validado como está e como ficaria depois do sync, e o que só apar
 Por exemplo, um campo obrigatório novo deixa o corpo de um cenário fora do `bodySchema`, um
 parâmetro renomeado deixa o `pathParams` de um cenário sem destino, ou uma diretiva do documento
 do projeto fica sem alvo. Um endpoint público (`requiresAuth: false`) que a spec passou a proteger
-também é quebra: quem chamava sem credencial passa a receber 401/403.
+também é quebra: quem chamava sem credencial passa a receber 401/403. Um endpoint que a spec marca
+`deprecated` é só atualização.
 
 ```text
 $ vvpost sync --check

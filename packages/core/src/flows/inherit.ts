@@ -307,6 +307,7 @@ export function requestFlowToEndpoint(flow: Flow): Endpoint | string {
     method: r.method,
     path: r.url,
     ...(flow.requiresAuth !== undefined && { requiresAuth: flow.requiresAuth }),
+    ...(flow.deprecated !== undefined && { deprecated: flow.deprecated }),
     ...(r.insecureTls !== undefined && { insecureTls: r.insecureTls }),
     ...(r.headers && { headers: r.headers as Record<string, string> }),
     ...(r.query && { query: r.query as Record<string, string> }),
@@ -441,6 +442,7 @@ export function connectorToFlows(connector: Connector, basePath = ''): Connector
         }
       ],
       ...(e.requiresAuth !== undefined && { requiresAuth: e.requiresAuth }),
+      ...(e.deprecated !== undefined && { deprecated: e.deprecated }),
       ...(e.scenarios && { scenarios: e.scenarios }),
       ...(e.examples && { examples: e.examples }),
       ...(e.hints && { hints: e.hints }),

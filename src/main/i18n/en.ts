@@ -345,7 +345,7 @@ const messages: Catalog = {
   ' neste projeto; para complementar um ambiente do Compartilhado, crie antes upsertEnvironment com o mesmo id (as variáveis do projeto se somam às da raiz)': ' in this project; to extend a Shared environment, first create upsertEnvironment with the same id (the project\'s variables are added to the root\'s)',
   'connector precisa de um id': 'connector needs an id',
   '"{id}" é um fluxo-base ({file}): o arquivo é o do fluxo': '"{id}" is a base flow ({file}): the file is the flow\'s',
-  '"{id}" é um fluxo-base ({file}): renomeie ou mova o fluxo com upsertFlow': '"{id}" is a base flow ({file}): rename or move the flow with upsertFlow',
+  '"{id}" é um fluxo-base ({file}): o arquivo acompanha o id; para outro lugar, mova o fluxo com upsertFlow': '"{id}" is a base flow ({file}): its file follows the id; to put it elsewhere, move the flow with upsertFlow',
   'já existe um conector "{newId}"': 'a connector "{newId}" already exists',
   '"{id}" tem filhos ({x2}); mova ou apague os filhos antes': '"{id}" has children ({x2}); move or delete the children first',
   'os fluxos {x1} usam "{id}"': 'flows {x1} use "{id}"',

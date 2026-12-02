@@ -94,6 +94,8 @@ const EN: Record<string, string> = {
   Requests: 'Requests',
   'Mais {n} endpoint(s) do conector fora deste documento.': '{n} more endpoint(s) of the connector are not in this document.',
   'Exige autenticação.': 'Requires authentication.',
+  'Obsoleto.': 'Deprecated.',
+  'Ainda funciona, mas vai sair.': 'It still works, but it will be removed.',
   'Sem credencial, a API responde 401 ou 403.': 'Without a credential, the API responds 401 or 403.',
   'Público.': 'Public.',
   'Funciona sem credencial.': 'Works without a credential.',

@@ -40,8 +40,8 @@ const PAGE_OPS = ['replaceReferences', 'writePage'] as const
 // Vai na descrição do edit_project: só as assinaturas. Os formatos inteiros ficam no get_schema.
 const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cenário valem num fluxo-base (gravam nos fluxos dele).
 - upsertConnector {connector, file?} · patchConnector {id, set: {name?, description?, version?, extends?, config?}} (null remove; config mescla por chave e headers por nome: {"Nome": "valor"})
-- moveConnector {id, newId?, extends?, file?} (filhos e fluxos acompanham; extends null: raiz) · deleteConnector {id}
-- upsertEndpoint {connectorId, endpoint (requiresAuth?: true exige credencial, false é público), keepScenarios?=true, index?} · moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?} · deleteEndpoint {connectorId, endpointId}
+- moveConnector {id, newId?, extends?, file?} (filhos, fluxos, arquivos e páginas acompanham; extends null: raiz) · deleteConnector {id}
+- upsertEndpoint {connectorId, endpoint (requiresAuth?: false = público; deprecated?: true = obsoleto), keepScenarios?=true, index?} · moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?} · deleteEndpoint {connectorId, endpointId}
 - upsertScenario {connectorId, endpointId, scenario: {id, name, tags?, overrides?: {body?, headers?, query?, pathParams?, rawPathParams?}, assertions: [{target, operator, expected?}]}} · deleteScenario {connectorId, endpointId, scenarioId}
   target: status | responseTimeMs | body | body.<caminho> | headers.<nome>; operator: equals, notEquals, lessThan(OrEqual), greaterThan(OrEqual), contains, matches, exists, notExists, matchesSchema, matchesExample (body: o schema do exemplo do mesmo status)
 - setBodyField {connectorId, endpointId, path ("a.b", "itens[].sku"), field: {type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?} | null}
@@ -55,7 +55,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - setTestTags {tags, connectorId+endpointId+scenarioId | flowId+caseId?}
 - upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
-- replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops do lote) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
+- replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
   Mudança de API num lote só: replaceReferences, setSchemaField {fillExamples: true} e writePage.
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
 
@@ -63,7 +63,7 @@ const getSchema: McpTool = {
   name: 'get_schema',
   title: 'JSON Schema dos arquivos do VVPost',
   description:
-    'O JSON Schema v1 de connector, environment, flow, bundle, docs (vvpost.docs.json) ou profiles, para montar documentos do edit_project. Vem compacto, sem as descrições (metade do tamanho); full: true traz tudo.',
+    'O JSON Schema v1 de connector, environment, flow, bundle, docs (vvpost.docs.json) ou profiles, para montar documentos do edit_project. Vem compacto, sem as descrições; full: true traz tudo.',
   inputSchema: {
     type: 'object',
     required: ['name'],
@@ -360,7 +360,9 @@ const editProject: McpTool = {
       checkText: (_path: string, content: string) =>
         ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real; use uma variável {{NOME}} marcada como segredo' : undefined
     }
-    if (ops.some((o) => (PAGE_OPS as readonly string[]).includes(o.op))) {
+    // Renomear um conector também passa pelas páginas: as diretivas que o citam vão junto.
+    const renamesConnector = ops.some((o) => o.op === 'moveConnector' && !!o.newId && o.newId !== o.id)
+    if (ops.some((o) => (PAGE_OPS as readonly string[]).includes(o.op)) || (renamesConnector && !planId)) {
       if (planId) throw new ToolError('lote com replaceReferences ou writePage não vira planId: mande as ops de novo', { code: 'INVALID_ARGS' })
       return editWithPages(ctx, ops as unknown as Record<string, unknown>[], args['dryRun'] === true, expect, options)
     }
@@ -473,6 +475,23 @@ async function editWithPages(
     } else {
       rest.push(op as unknown as ProjectOp)
       restOrigin.push(i)
+    }
+  }
+  // Renomear um conector leva junto as diretivas das páginas que o citam ({{> connector id}},
+  // {{> endpoint id/x}}), para o documento não ficar com a referência quebrada.
+  const moved = rest.filter((o): o is Extract<ProjectOp, { op: 'moveConnector' }> => o.op === 'moveConnector' && !!o.newId && o.newId !== o.id)
+  if (moved.length) {
+    const listed = await docs.listDocsFiles(ctx.workspaceDir)
+    for (const { file } of listed.markdown) {
+      if (!file.startsWith('docs/') || file.startsWith('docs/export/')) continue
+      const current = await text(file)
+      if (current === null) continue
+      let after = current
+      for (const m of moved) {
+        const id = m.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        after = after.replace(new RegExp(`(\\{\\{>\\s*(?!include\\b)[a-z-]+\\s+)${id}(?=[\\s/}])`, 'g'), (_all, head: string) => `${head}${m.newId}`)
+      }
+      if (after !== current) pages.set(file, { before: pages.has(file) ? pages.get(file)!.before : current, after })
     }
   }
   const converted = await opsInWorkspaceFormat(ctx.workspaceDir, rest)

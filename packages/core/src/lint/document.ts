@@ -254,7 +254,7 @@ function connectorAuth(connectors: Connector[], catalog: ReadonlyMap<string, Con
 /** No fluxo de requisição, nome, descrição, cenários e exemplos ficam na raiz; a requisição, no nó. */
 function requestFlowPointer(inner: JsonPathSegment[]): JsonPathSegment[] {
   const [key, ...rest] = inner
-  if (key === 'name' || key === 'description' || key === 'requiresAuth' || key === 'scenarios' || key === 'examples') return inner
+  if (key === 'name' || key === 'description' || key === 'requiresAuth' || key === 'deprecated' || key === 'scenarios' || key === 'examples') return inner
   if (key === 'path') return ['nodes', 0, 'request', 'url']
   if (typeof key === 'string' && ['method', 'headers', 'query', 'body', 'bodySchema', 'payload'].includes(key)) return ['nodes', 0, 'request', key, ...rest]
   return []

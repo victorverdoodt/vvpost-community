@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, normalize, sep } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { recordWrites } from '@vvpost/core/write-ledger'
@@ -298,6 +298,12 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     await unlink(join(dir, c.path)).catch((err: NodeJS.ErrnoException) => {
       if (err.code !== 'ENOENT') throw err
     })
+  }
+  // A pasta de um fluxo-base renomeado (flows/<id>/) fica vazia: sai junto. Só pastas dentro de flows/.
+  const emptied = new Set(changes.filter((c) => c.after === undefined && c.path.startsWith('flows/') && dirname(c.path) !== 'flows').map((c) => dirname(c.path)))
+  for (const folder of emptied) {
+    const left = await readdir(join(dir, folder)).catch(() => null)
+    if (left && left.length === 0) await rmdir(join(dir, folder)).catch(() => {})
   }
   if (toStore.length) await mergeSecrets(dir, toStore)
   if (result.review.length) {
@@ -801,8 +807,8 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'moveConnector': {
       const entry = connectorEntry(draft, op.id)
-      if (entry.asFlows && ((op.newId && op.newId !== op.id) || op.file)) {
-        throw new OpError(t('"{id}" é um fluxo-base ({file}): renomeie ou mova o fluxo com upsertFlow', { id: op.id, file: entry.file }))
+      if (entry.asFlows && op.file) {
+        throw new OpError(t('"{id}" é um fluxo-base ({file}): o arquivo acompanha o id; para outro lugar, mova o fluxo com upsertFlow', { id: op.id, file: entry.file }))
       }
       if (op.extends !== undefined) {
         if (op.extends === null) delete entry.doc.extends
@@ -824,8 +830,9 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         for (const flow of draft.flows.values()) {
           if (renameConnectorInFlow(flow.doc, op.id, op.newId)) touch(flow, i)
         }
+        if (entry.asFlows) renameFlowBase(draft, entry, op.id, op.newId, i)
         // O arquivo acompanha o id quando seguia a convenção connectors/<id>.connector.vvpost.json.
-        if (!op.file && entry.file === `connectors/${op.id}${CONNECTOR_SUFFIX}`) {
+        else if (!op.file && entry.file === `connectors/${op.id}${CONNECTOR_SUFFIX}`) {
           moveFile(draft, entry, `connectors/${op.newId}${CONNECTOR_SUFFIX}`)
         }
       }
@@ -1210,7 +1217,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     case 'patchFlow': {
       const entry = flowEntry(draft, op.id)
       const set = (op.set ?? {}) as Record<string, unknown>
-      const allowed = ['name', 'description', 'version', 'extends', 'order', 'defaults', 'hints', 'requiresAuth', 'tags']
+      const allowed = ['name', 'description', 'version', 'extends', 'order', 'defaults', 'hints', 'requiresAuth', 'deprecated', 'tags']
       const unknown = Object.keys(set).filter((k) => !allowed.includes(k))
       if (unknown.length) throw new OpError(t('patchFlow não muda {fields}: os nós vão por upsertFlowNode, as arestas por setFlowEdges e os casos por upsertFlowCase', { fields: unknown.join(', ') }))
       if (set['name'] === null) throw new OpError(t('o fluxo precisa de um name'))
@@ -1411,6 +1418,45 @@ function moveFile(draft: Draft, entry: Entry<Connector> | Entry<Flow>, file: str
     draft.docs.set(docsFileOf(file), moved ?? { text: null, moveFrom: oldDocs, op: entry.op })
   }
   entry.file = file
+}
+
+/**
+ * Renomeia um fluxo-base aberto como conector: o id da base, o prefixo e o extends dos fluxos de
+ * requisição e os arquivos que seguiam a convenção (flows/<id>/<id>.flow.vvpost.json e a pasta, ou
+ * flows/<id>.flow.vvpost.json e flows/<id>.<endpoint>.flow.vvpost.json), com o .md da base junto.
+ */
+function renameFlowBase(draft: Draft, entry: Entry<Connector>, from: string, to: string, op: number): void {
+  const backing = entry.asFlows!
+  const { base } = backing
+  base.doc = { ...base.doc, id: to }
+  backing.connector = { ...backing.connector, id: to }
+  touch(base, op)
+  const inFolder = base.file === `flows/${from}/${from}${FLOW_SUFFIX}`
+  const flat = base.file === `flows/${from}${FLOW_SUFFIX}`
+  const target = (file: string): string => {
+    if (inFolder && file.startsWith(`flows/${from}/`)) {
+      const name = file.slice(`flows/${from}/`.length)
+      const renamed = name === `${from}${FLOW_SUFFIX}` ? `${to}${FLOW_SUFFIX}` : name
+      return ['flows', to, renamed].join('/')
+    }
+    if (flat && (file === `flows/${from}${FLOW_SUFFIX}` || file.startsWith(`flows/${from}.`))) return `flows/${to}${file.slice(`flows/${from}`.length)}`
+    return file
+  }
+  if (inFolder || flat) {
+    const oldDocs = docsFileOf(base.file)
+    moveFile(draft, base, target(base.file))
+    const moved = draft.docs.get(oldDocs)
+    draft.docs.set(oldDocs, { text: null, op })
+    draft.docs.set(docsFileOf(base.file), moved ?? { text: null, moveFrom: oldDocs, op })
+    entry.file = base.file
+  }
+  for (const [endpointId, request] of backing.requests) {
+    const doc = { ...request.doc, extends: to }
+    if (doc.id === `${from}.${endpointId}`) doc.id = `${to}.${endpointId}`
+    request.doc = doc
+    touch(request, op)
+    moveFile(draft, request, target(request.file))
+  }
 }
 
 function renameConnectorInFlow(flow: Flow, from: string, to: string): boolean {

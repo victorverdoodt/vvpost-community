@@ -130,6 +130,18 @@ describe('sync com a spec do código', () => {
     expect((await syncSpecSources(dir)).results[0]).toMatchObject({ drift: false, changes: [] })
   })
 
+  it('deprecated segue a spec sem ser quebra', async () => {
+    const dir = await imported()
+    expect((await endpointOf(dir, 'loja-de-pets', 'health'))!.deprecated).toBeUndefined()
+    editSpec(dir, (spec) => (spec.paths['/health'].get.deprecated = true))
+    const r = (await syncSpecSources(dir)).results[0]!
+    expect(r.endpoints).toMatchObject([{ key: 'loja-de-pets/health', status: 'updated', fields: ['deprecated'] }])
+    expect(r.breaking).toBe(false)
+    await syncSpecSources(dir, { apply: true })
+    expect((await endpointOf(dir, 'loja-de-pets', 'health'))!.deprecated).toBe(true)
+    expect(JSON.parse(readFileSync(join(dir, 'flows/loja-de-pets/health.flow.vvpost.json'), 'utf8')).deprecated).toBe(true)
+  })
+
   it('requiresAuth segue a spec: o público que passa a exigir auth é quebra, e o fluxo guarda o campo', async () => {
     const dir = await imported()
     expect((await endpointOf(dir, 'loja-de-pets', 'health'))!.requiresAuth).toBe(false)

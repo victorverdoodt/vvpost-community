@@ -174,6 +174,7 @@ class OpenApiWriter {
     out['summary'] = e.name
     if (e.description) out['description'] = e.description
     out['operationId'] = this.operationId(e.source?.operationId ?? e.id, connector)
+    if (e.deprecated === true) out['deprecated'] = true
 
     const parameters: Obj[] = []
     for (const m of path.matchAll(/\{([^{}/]+)\}/g)) {

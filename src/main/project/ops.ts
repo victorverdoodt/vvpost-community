@@ -110,7 +110,7 @@ export type ProjectOp =
   | { op: 'setTestTags'; tags: string[] | null; connectorId?: string; endpointId?: string; scenarioId?: string; flowId?: string; caseId?: string }
   /**
    * Campos do topo do fluxo sem reenviar os nós: name, description, version, extends, order, defaults,
-   * hints e requiresAuth. null remove o campo (name não sai). É o que evita editar o JSON à mão.
+   * hints, requiresAuth e deprecated. null remove o campo (name não sai). É o que evita editar o JSON à mão.
    */
   | {
       op: 'patchFlow'
@@ -124,6 +124,7 @@ export type ProjectOp =
         defaults?: Flow['defaults'] | null
         hints?: Flow['hints'] | null
         requiresAuth?: boolean | null
+        deprecated?: boolean | null
       }
     }
   /**

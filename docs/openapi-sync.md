@@ -94,6 +94,7 @@ that only shows up afterwards is a break. For example, a new required field push
 body outside the `bodySchema`, a renamed parameter leaves a scenario's `pathParams` with no target,
 or a directive in the project document loses its target. A public endpoint (`requiresAuth: false`)
 that the spec now protects is also a break: callers without a credential start getting 401/403.
+An endpoint the spec marks `deprecated` is only an update.
 
 ```text
 $ vvpost sync --check
