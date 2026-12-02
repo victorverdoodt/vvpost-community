@@ -1,0 +1,136 @@
+{
+  "rodada": "corrigir-doc.baseline.3",
+  "tarefa": "corrigir-doc",
+  "variante": "baseline",
+  "n": 3,
+  "inicio": "2026-12-02T20:45:47.342Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 19,
+  "passos": 18,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 6,
+    "Edit": 12
+  },
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 22625,
+    "leituraCache": 172552,
+    "saida": 6404,
+    "total": 201595
+  },
+  "custoUsd": 0.1718232,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1718232
+  },
+  "duracaoMs": 41432,
+  "terminou": true,
+  "homolog": {
+    "porta": 43241,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 35717,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 33141,
+    "recebidos": []
+  },
+  "resposta": "Corrigi a documentação para bater com o código, que não foi alterado. Não rodei `npm test` nem validei o YAML, e não comparei as respostas da homologação com a spec. Também não commitei nada.\n\n**Divergências corrigidas**\n- **Filtro da listagem:** `GET /pedidos` filtra por `status`, mas a documentação dizia `situacao`. Corrigi na spec (`openapi/loja.yaml`) e duas vezes no guia de integração.\n- **Cancelamento:** `POST /pedidos/{id}/cancelamento` responde `200` com o pedido atualizado, e a documentação dizia `204` sem corpo. Ajustei a spec e o guia. Na spec também acrescentei o `400`, que ocorre quando o corpo não é JSON.\n- **CEP:** o código aceita `01310-100` e `01310100`, e guarda e devolve só os dígitos. A documentação dizia que o hífen não era aceito. Ajustei a descrição e o `pattern` do `NovoPedido`, além do guia.\n- **Peso na TransNorte:** `docs/frete.md` dizia \"peso em gramas\", mas o cliente envia `pesoKg`, em quilos. A EntregaJá continua em gramas.\n- **Rastreio:** `docs/arquitetura.md` listava \"rastreio\" entre as funções da TransNorte, que a Loja não chama. Agora diz só \"Cotação de frete\".\n\n**Detalhes que o código tem e a documentação não tinha**\n- `quantidade` ausente ou inválida vale 1.\n- Os erros de `POST /pedidos` agora aparecem na descrição da operação.\n- O guia cita `404 ROTA_INEXISTENTE` e `400 JSON_INVALIDO`.\n\n**O que deixei como estava**\n- **Chave de API:** o código não valida `X-Api-Key`. A homologação devolveu `401` sem chave, então a validação deve estar num gateway na frente, e mantive a seção de segurança da spec.\n- **Pattern do `{id}`:** a spec define `^ped-\\d+$` e a rota aceita mais que isso. Um id fora do padrão cai em `404` do mesmo jeito, então não mexi.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}

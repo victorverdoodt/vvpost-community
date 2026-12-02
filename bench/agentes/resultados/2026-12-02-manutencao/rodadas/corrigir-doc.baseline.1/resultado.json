@@ -1,0 +1,136 @@
+{
+  "rodada": "corrigir-doc.baseline.1",
+  "tarefa": "corrigir-doc",
+  "variante": "baseline",
+  "n": 1,
+  "inicio": "2026-12-02T20:43:11.513Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 19,
+  "passos": 18,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 5,
+    "Edit": 13
+  },
+  "tokens": {
+    "entrada": 11,
+    "escritaCache": 23073,
+    "leituraCache": 143629,
+    "saida": 6078,
+    "total": 172791
+  },
+  "custoUsd": 0.16745690000000002,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.16745690000000002
+  },
+  "duracaoMs": 37883,
+  "terminou": true,
+  "homolog": {
+    "porta": 38369,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 34251,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 46429,
+    "recebidos": []
+  },
+  "resposta": "Corrigi a documentação em `openapi/loja.yaml` e em `docs/`, sem mexer no código. Os 11 testes passam e nenhuma menção a `situacao` ou `204` ficou para trás.\n\nO que estava diferente do código, e o que mudei:\n\n- **Filtro da listagem:** o código filtra por `status`, mas a documentação dizia `situacao`. Corrigi no `openapi/loja.yaml` e em duas passagens do guia de integração.\n- **Cancelamento:** o código responde `200` com o pedido atualizado (`status: cancelado` e `motivoCancelamento`), e a documentação dizia `204` sem corpo. Corrigi no `openapi/loja.yaml` e no guia.\n- **CEP:** o código aceita o hífen (`01310-100`) e guarda só os 8 dígitos, e a documentação dizia \"sem hífen\". Ajustei o `pattern` do campo e as descrições no `openapi/loja.yaml` e no guia.\n- **Peso na TransNorte:** `docs/frete.md` dizia \"peso em gramas\", mas o código envia `pesoKg`, em quilos. A EntregaJá continua em gramas, como estava.\n- **Rastreio:** `docs/arquitetura.md` dizia que a TransNorte faz \"cotação de frete e rastreio\". A Loja só usa a cotação, então tirei o rastreio.\n- **Itens do pedido:** documentei que uma `quantidade` ausente ou inválida vale 1.\n- **Erros do `POST /pedidos`:** listei os erros que o código devolve, incluindo `400 JSON_INVALIDO`, que o servidor devolve quando o corpo não é JSON e antes não estava documentado.\n\nDeixei de fora duas coisas que parecem diferentes do código, mas que não mexi:\n\n- A segurança por `X-Api-Key` aparece na especificação, mas o código não confere a chave.\n- O servidor de produção em `https://api.loja.example` não bate com o endereço do `CLAUDE.md` (túnel em `127.0.0.1:34251`). Não consegui confirmar qual dos dois vale.\n\nNão commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}

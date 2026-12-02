@@ -15,7 +15,7 @@ for (const nome of readdirSync(join(saida, 'rodadas')).sort()) {
   const pasta = join(saida, 'rodadas', nome)
   const r = JSON.parse(readFileSync(join(pasta, 'resultado.json'), 'utf8'))
   const base = mkdtempSync(join(tmpdir(), 'vvpost-recorrigir-'))
-  const repo = preparar(r.variante, join(base, 'loja-api'), { porta: r.homolog?.porta, portaProducao: r.producao?.porta, chave: r.homolog?.chave, chaveProducao: r.producao?.chave })
+  const repo = preparar(r.variante, join(base, 'loja-api'), { porta: r.homolog?.porta, portaProducao: r.producao?.porta, chave: r.homolog?.chave, chaveProducao: r.producao?.chave, tarefa: r.tarefa })
   const diff = join(pasta, 'diff.patch')
   const ap = spawnSync('git', ['apply', '--whitespace=nowarn', diff], { cwd: repo, encoding: 'utf8' })
   if (ap.status !== 0 && readFileSync(diff, 'utf8').trim()) throw new Error(`${nome}: git apply falhou: ${ap.stderr}`)

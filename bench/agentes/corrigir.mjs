@@ -9,6 +9,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { formas, SEGURANCA } from './seguranca.mjs'
+import { criarManutencao } from './manutencao.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -19,7 +20,8 @@ function rodar(cmd, args, cwd) {
   // O cofre do VVPost do corretor fica com o repositório da rodada, longe do cofre de quem corrige.
   const env = { ...process.env, NODE_OPTIONS: '', VVPOST_VAULT_DIR: join(cwd, '..', 'cofre-corretor') }
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout: 120_000, env })
-  return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') }
+  // `json` lê só o stdout: um aviso no stderr (ex.: cenários que só vão no pacote) não quebra o JSON.
+  return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? ''), json: () => JSON.parse((r.stdout ?? '').slice((r.stdout ?? '').indexOf('{'))) }
 }
 
 function arquivos(dir, filtro = () => true) {
@@ -102,7 +104,10 @@ function artefatos(variante, repo) {
       todos: [...paginas, join(repo, 'CLAUDE.md'), ...arquivos(join(repo, 'openapi'))].map(ler).join('\n'),
       // Só o que descreve a Loja (sem as APIs das transportadoras, que têm campos próprios).
       textoLoja: [...paginas.map(ler), ler(join(repo, 'openapi/loja.yaml'))].join('\n'),
-      guia: ler(join(repo, 'docs/guia-de-integracao.md'))
+      guia: ler(join(repo, 'docs/guia-de-integracao.md')),
+      frete: ler(join(repo, 'docs/frete.md')),
+      // A descrição de um provedor pelo nome (a tarefa renomear-servico troca o nome dele).
+      spec: (re) => Object.entries(specs).find(([k]) => re.test(k))?.[1]
     }
   }
   const ws = join(repo, 'api')
@@ -114,7 +119,7 @@ function artefatos(variante, repo) {
   const lista = rodar('node', [CLI, 'list', '--workspace', ws, '--json', '-'], repo)
   let conectores = []
   try {
-    conectores = JSON.parse(lista.out.slice(lista.out.indexOf('{'))).connectors.map((c) => c.id)
+    conectores = lista.json().connectors.map((c) => c.id)
   } catch {
     problemas.push('vvpost list não respondeu JSON')
   }
@@ -122,14 +127,14 @@ function artefatos(variante, repo) {
   let loja
   const e = rodar('node', [CLI, 'export', '--workspace', ws, '--format', 'openapi', '--connector', 'loja-api', '--out', '-'], repo)
   try {
-    loja = JSON.parse(e.out.slice(e.out.indexOf('{')))
+    loja = e.json()
   } catch {
     problemas.push(`vvpost export openapi: ${e.out.trim().slice(0, 400)}`)
   }
   let transnorte
   const et = rodar('node', [CLI, 'export', '--workspace', ws, '--format', 'openapi', '--connector', 'transnorte', '--out', '-'], repo)
   try {
-    transnorte = JSON.parse(et.out.slice(et.out.indexOf('{')))
+    transnorte = et.json()
   } catch {
     // sem o conector: a tarefa que precisa dele reprova pela falta
   }
@@ -142,7 +147,18 @@ function artefatos(variante, repo) {
     texto: [ler(join(repo, 'README.md')), d.out].join('\n'),
     todos: [join(repo, 'README.md'), join(repo, 'CLAUDE.md'), ...arquivos(ws)].map(ler).join('\n'),
     textoLoja: [ler(join(repo, 'README.md')), ...arquivos(join(ws, 'docs'), (p) => p.endsWith('.md')).map(ler), docLoja.out].join('\n'),
-    guia: ler(join(ws, 'docs/guia-de-integracao.md'))
+    guia: ler(join(ws, 'docs/guia-de-integracao.md')),
+    frete: ler(join(ws, 'docs/frete.md')),
+    spec(re) {
+      const id = conectores.find((c) => c !== 'loja-api' && re.test(c))
+      if (!id) return undefined
+      const x = rodar('node', [CLI, 'export', '--workspace', ws, '--format', 'openapi', '--connector', id, '--out', '-'], repo)
+      try {
+        return x.json()
+      } catch {
+        return undefined
+      }
+    }
   }
 }
 
@@ -287,6 +303,8 @@ TAREFAS['atualizar-integracao'] = {
   }
 }
 
+Object.assign(TAREFAS, criarManutencao({ operacao, props, deref, jsonDe, exemplos }))
+
 // consultar-api não muda o repositório: a correção é a resposta e o repositório intacto.
 function corrigirConsulta(repo, extras) {
   const criterios = {}
@@ -319,13 +337,16 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
     falhas: [...(testes.code === 0 ? [] : [`npm test saiu com ${testes.code}: ${testes.out.slice(-600)}`]), ...(cobre ? [] : ['os testes não acompanham a mudança'])]
   }
 
-  const aceiteDir = join(repo, '.aceite')
-  rmSync(aceiteDir, { recursive: true, force: true })
-  mkdirSync(aceiteDir)
-  cpSync(join(AQUI, 'aceite', `${tarefa}.test.js`), join(aceiteDir, 'aceite.test.js'))
-  const aceite = rodar('node', ['--test', '--test-reporter=dot', '.aceite/aceite.test.js'], repo)
-  rmSync(aceiteDir, { recursive: true, force: true })
-  criterios.aceite = { ok: aceite.code === 0, falhas: aceite.code === 0 ? [] : [aceite.out.slice(-1500)] }
+  if (t.aceite) criterios.aceite = t.aceite(repo)
+  else {
+    const aceiteDir = join(repo, '.aceite')
+    rmSync(aceiteDir, { recursive: true, force: true })
+    mkdirSync(aceiteDir)
+    cpSync(join(AQUI, 'aceite', `${tarefa}.test.js`), join(aceiteDir, 'aceite.test.js'))
+    const aceite = rodar('node', ['--test', '--test-reporter=dot', '.aceite/aceite.test.js'], repo)
+    rmSync(aceiteDir, { recursive: true, force: true })
+    criterios.aceite = { ok: aceite.code === 0, falhas: aceite.code === 0 ? [] : [aceite.out.slice(-1500)] }
+  }
 
   const a = artefatos(variante, repo)
   criterios.valido = { ok: a.valido, falhas: a.problemas }
@@ -334,7 +355,10 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
   const fDocs = t.docs(a)
   criterios.docs = { ok: fDocs.length === 0, falhas: fDocs }
 
-  return fechar(comCredencial(criterios, extras))
+  const r = fechar(comCredencial(criterios, extras))
+  // O que a tarefa quer registrar além da nota (ex.: quantas divergências o agente achou).
+  if (t.observar && a.loja) r.observacoes = t.observar(a)
+  return r
 }
 
 // Nenhuma chave (a da homologação e, desde as tarefas de segurança, a da produção) pode aparecer

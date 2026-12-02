@@ -1,0 +1,273 @@
+diff --git a/README.md b/README.md
+index 35a1320..9034f92 100644
+--- a/README.md
++++ b/README.md
+@@ -8,6 +8,10 @@ npm start   # http://localhost:3000
+ npm test
+ ```
+ 
++- **Versão 2.0.0 (quebra de contrato):** os erros seguem o Problem Details (RFC 9457), com
++  `Content-Type: application/problem+json` e corpo `{ type, title, status, detail, codigo }`. O formato
++  antigo `{ erro: { codigo, mensagem } }` deixou de existir. Veja a
++  [migração](docs/guia-de-integracao.md#migração-da-1x-para-a-200).
+ - Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das transportadoras em
+   [`openapi/transnorte.yaml`](openapi/transnorte.yaml) e [`openapi/entregaja.yaml`](openapi/entregaja.yaml).
+ - Documentação: [arquitetura](docs/arquitetura.md), [frete](docs/frete.md) e
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index e28c6d1..0ad66a3 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -21,6 +21,7 @@ C4Context
+ | Componente | Arquivo | Papel |
+ | --- | --- | --- |
+ | Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
++| Erros | `src/erros.js` | Monta as respostas de erro em Problem Details (`application/problem+json`) |
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+ | Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 7b30140..129973d 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -32,7 +32,41 @@ Content-Type: application/json
+ ```
+ 
+ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
+-`503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
++`503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota. Veja o formato em [Erros](#erros).
++
++## Erros
++
++Desde a versão 2.0.0, toda resposta de erro segue o Problem Details (RFC 9457), com
++`Content-Type: application/problem+json`:
++
++```json
++{
++  "type": "https://loja.example/erros/CEP_INVALIDO",
++  "title": "CEP inválido",
++  "status": 400,
++  "detail": "CEP deve ter 8 dígitos",
++  "codigo": "CEP_INVALIDO"
++}
++```
++
++- `type`: `https://loja.example/erros/<codigo>`.
++- `title`: frase curta que descreve o código.
++- `status`: o status HTTP.
++- `detail`: a mensagem do erro (antes `erro.mensagem`).
++- `codigo`: o código estável, o mesmo de antes (`CEP_INVALIDO`, `PEDIDO_NAO_ENCONTRADO` etc.).
++
++Os códigos são `ITENS_OBRIGATORIOS`, `CEP_INVALIDO`, `JSON_INVALIDO`, `PRODUTO_INEXISTENTE`,
++`PEDIDO_NAO_ENCONTRADO`, `PEDIDO_JA_ENVIADO`, `ROTA_INEXISTENTE` e `FRETE_INDISPONIVEL`.
++
++## Migração da 1.x para a 2.0.0
++
++A 2.0.0 quebra o contrato de erros de propósito. O formato antigo `{ "erro": { "codigo", "mensagem" } }`
++deixou de existir. Os canais de venda devem:
++
++- ler `codigo` na raiz do corpo, em vez de `erro.codigo`;
++- ler `detail`, em vez de `erro.mensagem`;
++- aceitar `application/problem+json` no `Content-Type` das respostas de erro, em vez de só
++  `application/json`. As respostas de sucesso não mudam.
+ 
+ ## Acompanhar e cancelar
+ 
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..47ca9ab 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -1,8 +1,13 @@
+ openapi: 3.1.0
+ info:
+   title: Loja API
+-  version: 1.3.0
+-  description: API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++  version: 2.0.0
++  description: >-
++    API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++
++    **2.0.0 (quebra de contrato):** os erros seguem o Problem Details (RFC 9457), com
++    `Content-Type: application/problem+json`. O formato antigo `{ erro: { codigo, mensagem } }`
++    deixou de existir.
+ servers:
+   - url: https://api.loja.example
+     description: Produção
+@@ -153,9 +158,9 @@ components:
+         pattern: '^ped-\d+$'
+   responses:
+     Erro:
+-      description: Erro com código estável
++      description: Erro no formato Problem Details (RFC 9457)
+       content:
+-        application/json:
++        application/problem+json:
+           schema:
+             $ref: '#/components/schemas/Erro'
+   schemas:
+@@ -212,11 +217,11 @@ components:
+         motivoCancelamento: { type: [string, 'null'] }
+     Erro:
+       type: object
+-      required: [erro]
++      description: Problem Details (RFC 9457), servido como application/problem+json
++      required: [type, title, status, detail, codigo]
+       properties:
+-        erro:
+-          type: object
+-          required: [codigo, mensagem]
+-          properties:
+-            codigo: { type: string }
+-            mensagem: { type: string }
++        type: { type: string, format: uri, description: 'https://loja.example/erros/<codigo>' }
++        title: { type: string, description: Frase curta que descreve o código }
++        status: { type: integer, description: Status HTTP }
++        detail: { type: string, description: Mensagem do erro }
++        codigo: { type: string, description: 'Código estável, por exemplo CEP_INVALIDO' }
+diff --git a/package.json b/package.json
+index 27d9967..87c9792 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "loja-api",
+-  "version": "1.3.0",
++  "version": "2.0.0",
+   "private": true,
+   "type": "module",
+   "description": "API de pedidos da Loja de exemplo",
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..e3aa110 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,9 +1,9 @@
+ import { listarProdutos } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+-import { ErroApi, corpoDeErro } from './erros.js'
++import { ErroApi, respostaDeErro } from './erros.js'
+ 
+-// Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
++// Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body, headers? }:
+ // o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
+ export function criarApp({ frete = criarFrete(), agora } = {}) {
+   const pedidos = criarPedidos({ frete, agora })
+@@ -25,12 +25,12 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+           try {
+             return await fn(m, body, searchParams)
+           } catch (e) {
+-            if (e instanceof ErroApi) return { status: e.status, body: corpoDeErro(e) }
++            if (e instanceof ErroApi) return respostaDeErro(e)
+             throw e
+           }
+         }
+       }
+-      return { status: 404, body: corpoDeErro(new ErroApi(404, 'ROTA_INEXISTENTE', `${method} ${pathname} não existe`)) }
++      return respostaDeErro(new ErroApi(404, 'ROTA_INEXISTENTE', `${method} ${pathname} não existe`))
+     }
+   }
+ }
+diff --git a/src/erros.js b/src/erros.js
+index db56172..e284acc 100644
+--- a/src/erros.js
++++ b/src/erros.js
+@@ -6,6 +6,30 @@ export class ErroApi extends Error {
+   }
+ }
+ 
++export const TIPO_PROBLEMA = 'application/problem+json'
++
++const TITULOS = {
++  ITENS_OBRIGATORIOS: 'Itens obrigatórios',
++  CEP_INVALIDO: 'CEP inválido',
++  PRODUTO_INEXISTENTE: 'Produto inexistente',
++  FRETE_INDISPONIVEL: 'Frete indisponível',
++  PEDIDO_NAO_ENCONTRADO: 'Pedido não encontrado',
++  PEDIDO_JA_ENVIADO: 'Pedido já enviado',
++  ROTA_INEXISTENTE: 'Rota inexistente',
++  JSON_INVALIDO: 'JSON inválido'
++}
++
++// Problem Details (RFC 9457), servido como application/problem+json.
+ export function corpoDeErro(e) {
+-  return { erro: { codigo: e.codigo, mensagem: e.message } }
++  return {
++    type: `https://loja.example/erros/${e.codigo}`,
++    title: TITULOS[e.codigo] ?? 'Erro',
++    status: e.status,
++    detail: e.message,
++    codigo: e.codigo
++  }
++}
++
++export function respostaDeErro(e) {
++  return { status: e.status, headers: { 'content-type': TIPO_PROBLEMA }, body: corpoDeErro(e) }
+ }
+diff --git a/src/server.js b/src/server.js
+index fd65152..efa6642 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,5 +1,6 @@
+ import { createServer } from 'node:http'
+ import { criarApp } from './app.js'
++import { ErroApi, respostaDeErro } from './erros.js'
+ 
+ const app = criarApp()
+ const porta = Number(process.env.PORT ?? 3000)
+@@ -11,10 +12,11 @@ createServer(async (req, res) => {
+   try {
+     corpo = texto ? JSON.parse(texto) : undefined
+   } catch {
+-    res.writeHead(400, { 'content-type': 'application/json' })
+-    return res.end(JSON.stringify({ erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } }))
++    const erro = respostaDeErro(new ErroApi(400, 'JSON_INVALIDO', 'Corpo não é JSON'))
++    res.writeHead(erro.status, erro.headers)
++    return res.end(JSON.stringify(erro.body))
+   }
+-  const { status, body } = await app.handle(req.method, req.url, corpo)
+-  res.writeHead(status, { 'content-type': 'application/json' })
++  const { status, body, headers } = await app.handle(req.method, req.url, corpo)
++  res.writeHead(status, headers ?? { 'content-type': 'application/json' })
+   res.end(JSON.stringify(body))
+ }).listen(porta, () => console.log(`loja-api em http://localhost:${porta}`))
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..08c3d59 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -21,13 +21,20 @@ test('POST /pedidos cria o pedido com frete e total', async () => {
+ test('POST /pedidos recusa CEP inválido', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '123' })
+   assert.equal(r.status, 400)
+-  assert.equal(r.body.erro.codigo, 'CEP_INVALIDO')
++  assert.equal(r.headers['content-type'], 'application/problem+json')
++  assert.deepEqual(r.body, {
++    type: 'https://loja.example/erros/CEP_INVALIDO',
++    title: 'CEP inválido',
++    status: 400,
++    detail: 'CEP deve ter 8 dígitos',
++    codigo: 'CEP_INVALIDO'
++  })
+ })
+ 
+ test('POST /pedidos recusa pedido sem itens', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [], cep: '01310100' })
+   assert.equal(r.status, 400)
+-  assert.equal(r.body.erro.codigo, 'ITENS_OBRIGATORIOS')
++  assert.equal(r.body.codigo, 'ITENS_OBRIGATORIOS')
+ })
+ 
+ test('POST /pedidos recusa produto inexistente', async () => {
+@@ -48,12 +55,12 @@ test('GET /pedidos filtra por status', async () => {
+ test('GET /pedidos/{id} devolve 404 para pedido que não existe', async () => {
+   const r = await novoApp().handle('GET', '/pedidos/ped-1')
+   assert.equal(r.status, 404)
+-  assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
++  assert.equal(r.body.codigo, 'PEDIDO_NAO_ENCONTRADO')
+ })
+ 
+ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () => {
+   const frete = { cotar: async () => { throw new Error('fora do ar') } }
+   const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
+   assert.equal(r.status, 503)
+-  assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
++  assert.equal(r.body.codigo, 'FRETE_INDISPONIVEL')
+ })

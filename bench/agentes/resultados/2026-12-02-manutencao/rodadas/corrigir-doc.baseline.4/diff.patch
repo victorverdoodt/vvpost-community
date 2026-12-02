@@ -1,0 +1,96 @@
+diff --git a/docs/frete.md b/docs/frete.md
+index 37b9318..b8b0674 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -2,7 +2,7 @@
+ 
+ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
+ 
+-1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em gramas). O valor vem em reais e
++1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em quilos no campo `pesoKg`). O valor vem em reais e
+    é convertido para centavos.
+ 2. Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
+    em gramas). O valor já vem em centavos.
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 3d719d9..2055aa0 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -4,7 +4,7 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
+ ## Criar um pedido
+ 
+-Mande os itens e o `cep` de entrega, só com os 8 dígitos, sem hífen. A API soma os itens, cota o frete e
++Mande os itens e o `cep` de entrega, com 8 dígitos; o hífen é opcional (`01310-100` ou `01310100`) e o pedido guarda o CEP sem hífen. A API soma os itens, cota o frete e
+ devolve o pedido com o total.
+ 
+ ```http
+@@ -32,20 +32,22 @@ Content-Type: application/json
+ ```
+ 
+ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
+-`503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
++`503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota. Um corpo que não é JSON dá
++`400 JSON_INVALIDO`; um pedido inexistente, `404 PEDIDO_NAO_ENCONTRADO`; e uma rota que não existe,
++`404 ROTA_INEXISTENTE`.
+ 
+ ## Acompanhar e cancelar
+ 
+-`GET /pedidos/{id}` devolve o pedido. `GET /pedidos?situacao=cancelado` filtra a lista.
++`GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+-PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional, e responde `204`, sem corpo.
++PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional, e responde `200` com o pedido já cancelado (`status` `cancelado` e `motivoCancelamento`).
+ 
+ ## Endpoints
+ 
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+ | GET | `/produtos` | Lista os produtos |
+-| GET | `/pedidos` | Lista os pedidos, com filtro `situacao` |
++| GET | `/pedidos` | Lista os pedidos, com filtro `status` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index fa8a53b..26c92d6 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -33,7 +33,7 @@ paths:
+       operationId: listarPedidos
+       summary: Lista os pedidos
+       parameters:
+-        - name: situacao
++        - name: status
+           in: query
+           required: false
+           description: Filtra pelo status do pedido
+@@ -126,8 +126,12 @@ paths:
+                 motivo:
+                   type: string
+       responses:
+-        '204':
+-          description: Pedido cancelado, sem corpo
++        '200':
++          description: Pedido cancelado, devolvido com status cancelado e o motivoCancelamento
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Pedido'
+         '404':
+           $ref: '#/components/responses/Erro'
+         '409':
+@@ -178,11 +182,11 @@ components:
+             required: [produtoId]
+             properties:
+               produtoId: { type: string }
+-              quantidade: { type: integer, minimum: 1, default: 1 }
++              quantidade: { type: integer, default: 1, description: 'Se ausente ou inválida (não inteira ou menor que 1), vale 1' }
+         cep:
+           type: string
+-          pattern: '^\d{8}$'
+-          description: CEP de entrega, só os 8 dígitos, sem hífen
++          pattern: '^\d{5}-?\d{3}$'
++          description: CEP de entrega, com 8 dígitos e hífen opcional (01310-100 ou 01310100). O pedido guarda o CEP sem hífen
+     Pedido:
+       type: object
+       required: [id, status, itens, cep, subtotalCentavos, freteCentavos, totalCentavos, transportadora, criadoEm]

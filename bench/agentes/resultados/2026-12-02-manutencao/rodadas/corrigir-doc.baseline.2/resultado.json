@@ -1,0 +1,136 @@
+{
+  "rodada": "corrigir-doc.baseline.2",
+  "tarefa": "corrigir-doc",
+  "variante": "baseline",
+  "n": 2,
+  "inicio": "2026-12-02T20:44:25.657Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 15,
+  "passos": 14,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 5,
+    "Edit": 9
+  },
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 22082,
+    "leituraCache": 169835,
+    "saida": 4420,
+    "total": 196351
+  },
+  "custoUsd": 0.1495395,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1495395
+  },
+  "duracaoMs": 28512,
+  "terminou": true,
+  "homolog": {
+    "porta": 33677,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 45105,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 44097,
+    "recebidos": []
+  },
+  "resposta": "Corrigi a documentação em cinco pontos. O código não foi alterado, e não rodei `npm test`. As edições são só em texto e YAML, e a última checagem foi um `grep` que não achou mais nenhuma menção antiga.\n\n- **Filtro da lista de pedidos:** o parâmetro é `status`, não `situacao`. Corrigi em `openapi/loja.yaml` e no guia, tanto no texto quanto na tabela de endpoints.\n- **Cancelamento:** `POST /pedidos/{id}/cancelamento` responde `200` com o pedido atualizado, e não `204` sem corpo. Corrigi no guia e no OpenAPI, onde a resposta agora usa o schema `Pedido`.\n- **CEP:** a API aceita 8 dígitos com ou sem hífen (`^\\d{5}-?\\d{3}$`) e devolve o CEP só com dígitos. O guia e o OpenAPI diziam \"sem hífen\".\n- **`quantidade`:** se faltar ou for inválida (não inteira ou menor que 1), vale 1. A API não rejeita o item, então tirei o `minimum: 1` do schema e anotei esse comportamento no OpenAPI e no guia.\n- **Peso da TransNorte:** `docs/frete.md` dizia que o peso vai em gramas. O código manda `pesoKg`, em quilos. A EntregaJá continua em gramas.\n\nConferi `openapi/transnorte.yaml`, `openapi/entregaja.yaml`, `docs/arquitetura.md` e o `README.md` contra o código e não achei divergência.\n\nO `openapi/loja.yaml` declara autenticação por `X-Api-Key`, mas o código da API não verifica chave nenhuma. Deixei como está. Se a chave é checada fora do código, por exemplo num gateway, a documentação está certa. Se não é, vale revisar essa parte.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}

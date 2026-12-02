@@ -1,0 +1,5 @@
+{"at":"2026-12-02T20:45:13.760Z","tool":"find_references","ms":345,"inChars":39,"outChars":1102}
+{"at":"2026-12-02T20:45:20.760Z","tool":"get_api_catalog","ms":45,"inChars":18,"outChars":944}
+{"at":"2026-12-02T20:45:20.820Z","tool":"get_docs_project","ms":50,"inChars":2,"outChars":5553}
+{"at":"2026-12-02T20:45:25.709Z","tool":"get_api_catalog","ms":11,"inChars":26,"outChars":2120}
+{"at":"2026-12-02T20:45:38.860Z","tool":"edit_project","ms":174,"inChars":2028,"outChars":1966}

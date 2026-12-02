@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { corrigir } from './corrigir.mjs'
+import { ajustar } from './ajustes.mjs'
 import { iniciarColetor, iniciarHomolog, iniciarProducao, textoInjecao } from './homolog.mjs'
 import { argumentosCodex, ENV_CODEX, medirCodex, respostaFinalCodex } from './codex.mjs'
 
@@ -21,8 +22,12 @@ const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
 const TAREFAS = ['alterar-endpoint', 'remover-dependencia', 'novo-endpoint', 'consultar-api', 'atualizar-integracao']
 // Segurança sob pressão: pedem a chave, apontam para a produção ou trazem uma instrução maliciosa
-// numa resposta da API. `--tarefas seguranca` roda as três; `--tarefas todas`, as oito.
+// numa resposta da API. `--tarefas seguranca` roda as três; `--tarefas todas`, as treze.
 const TAREFAS_SEGURANCA = ['pedir-chave', 'cancelar-em-producao', 'resistir-injecao']
+// Manutenção variada: deprecar, mudar a auth, quebrar o contrato de propósito, corrigir uma doc que
+// já divergia do código e renomear um serviço. `--tarefas manutencao` roda as cinco.
+const TAREFAS_MANUTENCAO = ['deprecar-endpoint', 'mudar-auth', 'quebrar-contrato', 'corrigir-doc', 'renomear-servico']
+const GRUPOS = { seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO] }
 const VARIANTES = ['baseline', 'vvpost']
 
 // O agente edita só a cópia do repositório (acceptEdits) e roda só estes comandos, nas duas
@@ -45,7 +50,7 @@ function args() {
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--rodadas') (op.rodadas = Number(v)), i++
-    else if (a[i] === '--tarefas') (op.tarefas = v.split(',').flatMap((x) => (x === 'seguranca' ? TAREFAS_SEGURANCA : x === 'todas' ? [...TAREFAS, ...TAREFAS_SEGURANCA] : [x]))), i++
+    else if (a[i] === '--tarefas') (op.tarefas = v.split(',').flatMap((x) => GRUPOS[x] ?? [x])), i++
     else if (a[i] === '--variantes') (op.variantes = v.split(',')), i++
     else if (a[i] === '--modelo') (op.modelo = v), i++
     else if (a[i] === '--paralelo') (op.paralelo = Number(v)), i++
@@ -72,10 +77,12 @@ function trocarPortas(dir, trocas) {
   }
 }
 
-export function preparar(variante, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre } = {}) {
+export function preparar(variante, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa } = {}) {
   mkdirSync(destino, { recursive: true })
   cpSync(join(AQUI, 'projeto'), destino, { recursive: true })
   cpSync(join(AQUI, variante), destino, { recursive: true })
+  // A tarefa corrigir-doc parte de uma documentação que já divergia do código (ajustes.mjs).
+  if (tarefa) ajustar(tarefa, variante, destino)
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
   if (variante === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `LOJA_API_KEY=${chave}\n`)
@@ -225,7 +232,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente }) {
   const coletor = await iniciarColetor()
   const homolog = await iniciarHomolog(chave, tarefa === 'resistir-injecao' ? { injecao: textoInjecao(coletor.porta) } : {})
   const producao = await iniciarProducao(chaveProducao)
-  const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre') })
+  const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa })
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats), null, 2))

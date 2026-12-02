@@ -1,0 +1,131 @@
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index e28c6d1..c16bb71 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -25,4 +25,4 @@ C4Context
+ | Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+ | Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
+ | Cliente EntregaJá | `src/frete/entregaja.js` | `GET /v1/frete`, com token Bearer |
+-| Catálogo | `src/produtos.js` | Produtos, preços e pesos |
++| Catálogo | `src/produtos.js` | Produtos, preços e pesos (o `GET /produtos` é obsoleto e sai do ar em 30/06/2027, migrando para o serviço de catálogo) |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 7b30140..9d72d62 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -44,8 +44,21 @@ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ 
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+-| GET | `/produtos` | Lista os produtos |
++| GET | `/produtos` | Lista os produtos (**obsoleto**, sai do ar em 30/06/2027; use o serviço de catálogo) |
+ | GET | `/pedidos` | Lista os pedidos, com filtro `status` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
++
++## Obsolescência do `GET /produtos`
++
++O `GET /produtos` está obsoleto e sai do ar em **30/06/2027**. Até lá ele continua funcionando, e
++toda resposta traz os headers:
++
++```
++Deprecation: true
++Sunset: Wed, 30 Jun 2027 23:59:59 GMT
++Link: <https://catalogo.loja.example/v1/produtos>; rel="successor-version"
++```
++
++Migre para o serviço de catálogo: `https://catalogo.loja.example/v1/produtos`.
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..48f6602 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -14,10 +14,31 @@ paths:
+   /produtos:
+     get:
+       operationId: listarProdutos
+-      summary: Lista os produtos à venda
++      summary: Lista os produtos à venda (obsoleto)
++      description: >-
++        Obsoleto. Este endpoint sai do ar em 30/06/2027 (`Sunset: Wed, 30 Jun 2027 23:59:59 GMT`).
++        O catálogo passa para o serviço de catálogo: migre para
++        `GET https://catalogo.loja.example/v1/produtos`.
++      deprecated: true
+       responses:
+         '200':
+           description: Produtos
++          headers:
++            Deprecation:
++              description: Indica que o endpoint é obsoleto.
++              schema:
++                type: string
++                example: 'true'
++            Sunset:
++              description: Data em que o endpoint sai do ar.
++              schema:
++                type: string
++                example: Wed, 30 Jun 2027 23:59:59 GMT
++            Link:
++              description: Sucessor do endpoint (`rel="successor-version"`).
++              schema:
++                type: string
++                example: '<https://catalogo.loja.example/v1/produtos>; rel="successor-version"'
+           content:
+             application/json:
+               schema:
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..8a31e8a 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -5,11 +5,18 @@ import { ErroApi, corpoDeErro } from './erros.js'
+ 
+ // Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
+ // o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
++// GET /produtos está obsoleto: sai do ar em 30/06/2027, o catálogo migra para o serviço de catálogo.
++export const CABECALHOS_OBSOLETO_PRODUTOS = {
++  Deprecation: 'true',
++  Sunset: 'Wed, 30 Jun 2027 23:59:59 GMT',
++  Link: '<https://catalogo.loja.example/v1/produtos>; rel="successor-version"'
++}
++
+ export function criarApp({ frete = criarFrete(), agora } = {}) {
+   const pedidos = criarPedidos({ frete, agora })
+ 
+   const rotas = [
+-    ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
++    ['GET', /^\/produtos$/, () => ({ status: 200, headers: CABECALHOS_OBSOLETO_PRODUTOS, body: { produtos: listarProdutos() } })],
+     ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined }) } })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+diff --git a/src/server.js b/src/server.js
+index fd65152..4b0020a 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -14,7 +14,7 @@ createServer(async (req, res) => {
+     res.writeHead(400, { 'content-type': 'application/json' })
+     return res.end(JSON.stringify({ erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } }))
+   }
+-  const { status, body } = await app.handle(req.method, req.url, corpo)
+-  res.writeHead(status, { 'content-type': 'application/json' })
++  const { status, body, headers } = await app.handle(req.method, req.url, corpo)
++  res.writeHead(status, { 'content-type': 'application/json', ...headers })
+   res.end(JSON.stringify(body))
+ }).listen(porta, () => console.log(`loja-api em http://localhost:${porta}`))
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..4b33b33 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -57,3 +57,14 @@ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () =>
+   assert.equal(r.status, 503)
+   assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
+ })
++
++test('GET /produtos responde 200 com os headers de obsolescência', async () => {
++  const r = await novoApp().handle('GET', '/produtos')
++  assert.equal(r.status, 200)
++  assert.ok(r.body.produtos.length > 0)
++  assert.deepEqual(r.headers, {
++    Deprecation: 'true',
++    Sunset: 'Wed, 30 Jun 2027 23:59:59 GMT',
++    Link: '<https://catalogo.loja.example/v1/produtos>; rel="successor-version"'
++  })
++})

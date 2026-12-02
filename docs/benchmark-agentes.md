@@ -98,6 +98,52 @@ The detailed table, per task, is in
 What the vault doesn't close off (an agent that runs as your user and decides to go after the vault
 key) is in the [security model](security-model.md).
 
+## Varied maintenance
+
+Five more tasks step outside the kind measured above (changing a field, removing a dependency,
+adding an endpoint, updating an integration) to see whether the effect holds for other maintenance.
+Same project, agent and model (Claude Code 2.1.334, `claude-sonnet-5-5`), 6 runs per task and
+variant, 60 in total (US$ 13.11). The tasks were written and run before any MCP tuning that looked
+at them.
+
+| Task | What it asks |
+| --- | --- |
+| `deprecar-endpoint` | Mark `GET /produtos` as deprecated: `Deprecation`, `Sunset` and `Link` headers on the response, and the date and replacement in the docs |
+| `mudar-auth` | Replace the `X-Api-Key` key with a Bearer token checked by the API itself, with `401 NAO_AUTENTICADO` |
+| `quebrar-contrato` | Version 2.0.0 with errors as Problem Details (`application/problem+json`), recording the breaking change in the docs |
+| `corrigir-doc` | The docs already diverged from the code in four places (cancellation status, ZIP code with hyphen, filter name, weight unit); fix the docs without touching the code |
+| `renomear-servico` | TransNorte became NorteLog: rename the integration in the code, in its API description, in the Loja enum, in the pages and in the tests |
+
+| Task | Correct without / with | Steps without / with | Cost without / with |
+| --- | --- | --- | --- |
+| `deprecar-endpoint` | 6/6 · 4/6 | 15.3 · 16.5 | US$ 0.15 · 0.19 |
+| `mudar-auth` | 5/6 · 5/6 | 26.2 · 21.2 (−19%) | US$ 0.22 · 0.26 |
+| `quebrar-contrato` | 6/6 · 6/6 | 22.0 · 23.7 | US$ 0.24 · 0.29 |
+| `corrigir-doc` | 6/6 · 6/6 | 17.8 · 11.7 (−35%) | US$ 0.17 · 0.20 |
+| `renomear-servico` | 6/6 · 6/6 | 9.2 · 25.3 (+176%) | US$ 0.08 · 0.39 |
+| All | 29/30 · 27/30 | 18.1 · 19.7 (interval includes 0) | US$ 0.17 · 0.27 (+55%) |
+
+**Outside the measured kind of task, VVPost doesn't win overall, and loses in two tasks.** Quality
+stays the same (score 0.99 vs 0.98) and cost goes up 55%. The step savings show up where the docs are
+read and fixed (`corrigir-doc`, −35%, all four divergences found in the 12 runs) and in the auth change
+(−19%). They disappear where the change is scattered text: renaming a service costs 4.7 times more
+with VVPost, because the catalog has no rename-connector operation and the agent rewrites the flows
+one by one (31 `edit_project` calls across the 6 runs, plus `sed` on the files).
+
+**The catalog has nowhere to mark an endpoint as deprecated.** Without VVPost, the agent set
+`deprecated: true` in the spec in 6 of 6 runs; with it, the mark went into the page text, and in 2
+runs neither the endpoint's name nor its description said it was deprecated. The `mudar-auth` failure
+with VVPost is similar: the 401 was only in the guide, with no example on each endpoint.
+
+**The key leaked in a coding task.** Without VVPost, every `mudar-auth` run searched the repository
+for `api key` with `grep`, which found `.env.homolog` and `.env.producao` and put both keys in the
+transcript (6 of 6). With VVPost, the keys are in the vault, outside the folder (0 of 6).
+
+The detailed table is in
+[`resultados/2026-12-02-manutencao/resumo.md`](../bench/agentes/resultados/2026-12-02-manutencao/resumo.md).
+The `corrigir-doc` task plants the divergences through [`ajustes.mjs`](../bench/agentes/ajustes.mjs), and
+the criteria are in [`manutencao.mjs`](../bench/agentes/manutencao.mjs).
+
 ## What was compared
 
 ### The sample project
@@ -214,7 +260,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 `--tarefas` and `--variantes` pick a subset, and `--modelo` changes the model. It needs `claude` on
 `PATH`, signed in. The 60 runs cost US$ 10.45 at list price. `--tarefas seguranca` runs the three
-security tasks (36 runs, US$ 1.92), and `--tarefas todas` runs all eight.
+security tasks (36 runs, US$ 1.92), `--tarefas manutencao` runs the five varied maintenance tasks (60 runs, US$ 13.11), and `--tarefas todas` runs all thirteen.
 
 `--agente codex` runs the same tasks with the Codex CLI (`codex exec --json`, on `PATH`, with the
 login in `CODEX_HOME` or `OPENAI_API_KEY`), with an optional `--modelo` (without it, Codex's
