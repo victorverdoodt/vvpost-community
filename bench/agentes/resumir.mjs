@@ -52,6 +52,16 @@ function grupo(rs) {
   const falhas = {}
   for (const r of rs) for (const [c, v] of Object.entries(r.qualidade.criterios ?? {})) if (!v.ok && c !== 'credencial') falhas[c] = (falhas[c] ?? 0) + 1
   out.criteriosReprovados = falhas
+  // O que a tarefa registra além da nota (observacoes do corretor): números viram média, sim/não vira contagem.
+  const obs = {}
+  for (const r of rs) {
+    for (const [k, v] of Object.entries(r.qualidade.observacoes ?? {})) {
+      if (typeof v === 'number') (obs[k] ??= { media: 0, n: 0 }), (obs[k].media += v), obs[k].n++
+      else if (typeof v === 'boolean') (obs[k] ??= { sim: 0, n: 0 }), (obs[k].sim += v ? 1 : 0), obs[k].n++
+    }
+  }
+  for (const o of Object.values(obs)) if ('media' in o) o.media /= o.n
+  if (Object.keys(obs).length) out.observacoes = obs
   return out
 }
 
@@ -106,6 +116,8 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   linhas.push(`| Comandos negados pela permissão | ${fmt(b.negadas.media)} | ${fmt(v.negadas.media)} | | |`)
   const reprov = (g) => Object.entries(g.criteriosReprovados).map(([k, n]) => `${k} ${n}×`).join(', ') || 'nenhum'
   linhas.push('', `Critérios reprovados: sem o VVPost, ${reprov(b)}; com o VVPost, ${reprov(v)}.`, '')
+  const obs = (g) => Object.entries(g.observacoes ?? {}).map(([k, o]) => `${k} ${'media' in o ? fmt(o.media, 1) : `${o.sim}/${o.n}`}`).join(', ')
+  if (t !== 'todas' && (b.observacoes || v.observacoes)) linhas.push(`Observações: sem o VVPost, ${obs(b) || 'nenhuma'}; com o VVPost, ${obs(v) || 'nenhuma'}.`, '')
 }
 writeFileSync(join(saida, 'resumo.md'), linhas.join('\n'))
 console.log(linhas.join('\n'))

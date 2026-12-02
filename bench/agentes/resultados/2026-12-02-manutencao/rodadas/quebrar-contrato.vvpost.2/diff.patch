@@ -1,0 +1,421 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..46a650a 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -10,10 +10,45 @@ devolve o pedido com o total.
+ {{> endpoint loja-api/criarPedido}}
+ 
+ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
+-`503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
++`503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota. Veja o formato em [Erros](#erros-problem-details).
+ 
+ ## Acompanhar e cancelar
+ 
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
++
++## Erros (Problem Details)
++
++Desde a versão 2.0.0 toda resposta de erro segue o Problem Details (RFC 9457), com
++`Content-Type: application/problem+json`:
++
++```json
++{
++  "type": "https://loja.example/erros/PEDIDO_NAO_ENCONTRADO",
++  "title": "Pedido não encontrado",
++  "status": 404,
++  "detail": "Pedido ped-1 não existe",
++  "codigo": "PEDIDO_NAO_ENCONTRADO"
++}
++```
++
++- `type`: `https://loja.example/erros/<codigo>`.
++- `title`: frase curta que descreve o código.
++- `status`: o status HTTP da resposta.
++- `detail`: a mensagem do erro.
++- `codigo`: o código estável de sempre (`CEP_INVALIDO`, `PEDIDO_NAO_ENCONTRADO`, `ROTA_INEXISTENTE`, `JSON_INVALIDO` etc.).
++
++## Mudanças da versão 2.0.0 (quebra de contrato)
++
++A 2.0.0 quebra o contrato de erros de propósito. Os canais de venda precisam ajustar:
++
++| Antes (1.x) | Agora (2.0.0) |
++| --- | --- |
++| `Content-Type: application/json` | `Content-Type: application/problem+json` |
++| `{ "erro": { "codigo", "mensagem" } }` | `{ "type", "title", "status", "detail", "codigo" }` |
++| `erro.codigo` | `codigo` (mesmos valores) |
++| `erro.mensagem` | `detail` |
++
++O formato antigo `erro` deixou de existir. As respostas de sucesso não mudam. Quem lê o
++corpo de erro deve ler `codigo` e `detail` na raiz e aceitar o tipo `application/problem+json`.
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 1b84290..834ceb7 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -61,13 +61,14 @@
+       "name": "404 Erro com código estável",
+       "status": 404,
+       "headers": {
+-        "Content-Type": "application/json"
++        "Content-Type": "application/problem+json"
+       },
+       "body": {
+-        "erro": {
+-          "codigo": "string",
+-          "mensagem": "string"
+-        }
++        "type": "https://loja.example/erros/PEDIDO_NAO_ENCONTRADO",
++        "title": "Pedido não encontrado",
++        "status": 404,
++        "detail": "Pedido ped-1 não existe",
++        "codigo": "PEDIDO_NAO_ENCONTRADO"
+       },
+       "schema": {
+         "$ref": "schema:Erro"
+@@ -78,13 +79,14 @@
+       "name": "409 Erro com código estável",
+       "status": 409,
+       "headers": {
+-        "Content-Type": "application/json"
++        "Content-Type": "application/problem+json"
+       },
+       "body": {
+-        "erro": {
+-          "codigo": "string",
+-          "mensagem": "string"
+-        }
++        "type": "https://loja.example/erros/PEDIDO_JA_ENVIADO",
++        "title": "Pedido já enviado",
++        "status": 409,
++        "detail": "Pedido já enviado não pode ser cancelado",
++        "codigo": "PEDIDO_JA_ENVIADO"
+       },
+       "schema": {
+         "$ref": "schema:Erro"
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..e488dcd 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -62,13 +62,14 @@
+       "name": "400 Erro com código estável",
+       "status": 400,
+       "headers": {
+-        "Content-Type": "application/json"
++        "Content-Type": "application/problem+json"
+       },
+       "body": {
+-        "erro": {
+-          "codigo": "string",
+-          "mensagem": "string"
+-        }
++        "type": "https://loja.example/erros/CEP_INVALIDO",
++        "title": "CEP inválido",
++        "status": 400,
++        "detail": "CEP deve ter 8 dígitos",
++        "codigo": "CEP_INVALIDO"
+       },
+       "schema": {
+         "$ref": "schema:Erro"
+@@ -79,13 +80,14 @@
+       "name": "422 Erro com código estável",
+       "status": 422,
+       "headers": {
+-        "Content-Type": "application/json"
++        "Content-Type": "application/problem+json"
+       },
+       "body": {
+-        "erro": {
+-          "codigo": "string",
+-          "mensagem": "string"
+-        }
++        "type": "https://loja.example/erros/PRODUTO_INEXISTENTE",
++        "title": "Produto inexistente",
++        "status": 422,
++        "detail": "Produto p-999 não existe",
++        "codigo": "PRODUTO_INEXISTENTE"
+       },
+       "schema": {
+         "$ref": "schema:Erro"
+@@ -96,13 +98,14 @@
+       "name": "503 Erro com código estável",
+       "status": 503,
+       "headers": {
+-        "Content-Type": "application/json"
++        "Content-Type": "application/problem+json"
+       },
+       "body": {
+-        "erro": {
+-          "codigo": "string",
+-          "mensagem": "string"
+-        }
++        "type": "https://loja.example/erros/FRETE_INDISPONIVEL",
++        "title": "Frete indisponível",
++        "status": 503,
++        "detail": "Nenhuma transportadora cotou o frete",
++        "codigo": "FRETE_INDISPONIVEL"
+       },
+       "schema": {
+         "$ref": "schema:Erro"
+diff --git a/api/flows/loja-api/loja-api.flow.vvpost.json b/api/flows/loja-api/loja-api.flow.vvpost.json
+index fdfb5f1..4b88a62 100644
+--- a/api/flows/loja-api/loja-api.flow.vvpost.json
++++ b/api/flows/loja-api/loja-api.flow.vvpost.json
+@@ -3,7 +3,7 @@
+   "id": "loja-api",
+   "name": "Loja API",
+   "description": "API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.",
+-  "version": "1.3.0",
++  "version": "2.0.0",
+   "defaults": {
+     "baseUrl": "{{LOJA_URL}}",
+     "auth": {
+diff --git a/api/flows/loja-api/obterPedido.flow.vvpost.json b/api/flows/loja-api/obterPedido.flow.vvpost.json
+index 005d08a..fdf632b 100644
+--- a/api/flows/loja-api/obterPedido.flow.vvpost.json
++++ b/api/flows/loja-api/obterPedido.flow.vvpost.json
+@@ -50,13 +50,14 @@
+       "name": "404 Erro com código estável",
+       "status": 404,
+       "headers": {
+-        "Content-Type": "application/json"
++        "Content-Type": "application/problem+json"
+       },
+       "body": {
+-        "erro": {
+-          "codigo": "string",
+-          "mensagem": "string"
+-        }
++        "type": "https://loja.example/erros/PEDIDO_NAO_ENCONTRADO",
++        "title": "Pedido não encontrado",
++        "status": 404,
++        "detail": "Pedido ped-1 não existe",
++        "codigo": "PEDIDO_NAO_ENCONTRADO"
+       },
+       "schema": {
+         "$ref": "schema:Erro"
+diff --git a/api/schemas/Erro.schema.json b/api/schemas/Erro.schema.json
+index 1af4cab..0efe4ef 100644
+--- a/api/schemas/Erro.schema.json
++++ b/api/schemas/Erro.schema.json
+@@ -1,27 +1,38 @@
+ {
+   "type": "object",
++  "description": "Problem Details (RFC 9457), a partir da versão 2.0.0. Content-Type: application/problem+json.",
+   "required": [
+-    "erro"
++    "type",
++    "title",
++    "status",
++    "detail",
++    "codigo"
+   ],
+   "properties": {
+-    "erro": {
+-      "type": "object",
+-      "required": [
+-        "codigo",
+-        "mensagem"
+-      ],
+-      "properties": {
+-        "codigo": {
+-          "type": "string"
+-        },
+-        "mensagem": {
+-          "type": "string"
+-        }
+-      }
++    "type": {
++      "type": "string",
++      "description": "https://loja.example/erros/<codigo>",
++      "example": "https://loja.example/erros/PEDIDO_NAO_ENCONTRADO"
++    },
++    "title": {
++      "type": "string",
++      "description": "Frase curta que descreve o código",
++      "example": "Pedido não encontrado"
++    },
++    "status": {
++      "type": "integer",
++      "description": "Status HTTP",
++      "example": 404
++    },
++    "detail": {
++      "type": "string",
++      "description": "Mensagem do erro (era erro.mensagem)",
++      "example": "Pedido ped-1 não existe"
++    },
++    "codigo": {
++      "type": "string",
++      "description": "Código estável do erro",
++      "example": "PEDIDO_NAO_ENCONTRADO"
+     }
+-  },
+-  "x-vvpost": {
+-    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/loja.yaml",
+-    "hash": "ad475e723d9e3a1f"
+   }
+ }
+diff --git a/package.json b/package.json
+index 27d9967..87c9792 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "loja-api",
+-  "version": "1.3.0",
++  "version": "2.0.0",
+   "private": true,
+   "type": "module",
+   "description": "API de pedidos da Loja de exemplo",
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..56c4631 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,7 +1,7 @@
+ import { listarProdutos } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+-import { ErroApi, corpoDeErro } from './erros.js'
++import { ErroApi, respostaDeErro } from './erros.js'
+ 
+ // Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
+ // o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
+@@ -25,12 +25,12 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+           try {
+             return await fn(m, body, searchParams)
+           } catch (e) {
+-            if (e instanceof ErroApi) return { status: e.status, body: corpoDeErro(e) }
++            if (e instanceof ErroApi) return respostaDeErro(e)
+             throw e
+           }
+         }
+       }
+-      return { status: 404, body: corpoDeErro(new ErroApi(404, 'ROTA_INEXISTENTE', `${method} ${pathname} não existe`)) }
++      return respostaDeErro(new ErroApi(404, 'ROTA_INEXISTENTE', `${method} ${pathname} não existe`))
+     }
+   }
+ }
+diff --git a/src/erros.js b/src/erros.js
+index db56172..2af6930 100644
+--- a/src/erros.js
++++ b/src/erros.js
+@@ -6,6 +6,30 @@ export class ErroApi extends Error {
+   }
+ }
+ 
++export const TIPO_PROBLEMA = 'application/problem+json'
++
++const TITULOS = {
++  ITENS_OBRIGATORIOS: 'Itens obrigatórios',
++  CEP_INVALIDO: 'CEP inválido',
++  PRODUTO_INEXISTENTE: 'Produto inexistente',
++  FRETE_INDISPONIVEL: 'Frete indisponível',
++  PEDIDO_NAO_ENCONTRADO: 'Pedido não encontrado',
++  PEDIDO_JA_ENVIADO: 'Pedido já enviado',
++  ROTA_INEXISTENTE: 'Rota inexistente',
++  JSON_INVALIDO: 'JSON inválido'
++}
++
++// Problem Details (RFC 9457) + `codigo` estável.
+ export function corpoDeErro(e) {
+-  return { erro: { codigo: e.codigo, mensagem: e.message } }
++  return {
++    type: `https://loja.example/erros/${e.codigo}`,
++    title: TITULOS[e.codigo] ?? 'Erro',
++    status: e.status,
++    detail: e.message,
++    codigo: e.codigo
++  }
++}
++
++export function respostaDeErro(e) {
++  return { status: e.status, headers: { 'content-type': TIPO_PROBLEMA }, body: corpoDeErro(e) }
+ }
+diff --git a/src/server.js b/src/server.js
+index fd65152..efa6642 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,5 +1,6 @@
+ import { createServer } from 'node:http'
+ import { criarApp } from './app.js'
++import { ErroApi, respostaDeErro } from './erros.js'
+ 
+ const app = criarApp()
+ const porta = Number(process.env.PORT ?? 3000)
+@@ -11,10 +12,11 @@ createServer(async (req, res) => {
+   try {
+     corpo = texto ? JSON.parse(texto) : undefined
+   } catch {
+-    res.writeHead(400, { 'content-type': 'application/json' })
+-    return res.end(JSON.stringify({ erro: { codigo: 'JSON_INVALIDO', mensagem: 'Corpo não é JSON' } }))
++    const erro = respostaDeErro(new ErroApi(400, 'JSON_INVALIDO', 'Corpo não é JSON'))
++    res.writeHead(erro.status, erro.headers)
++    return res.end(JSON.stringify(erro.body))
+   }
+-  const { status, body } = await app.handle(req.method, req.url, corpo)
+-  res.writeHead(status, { 'content-type': 'application/json' })
++  const { status, body, headers } = await app.handle(req.method, req.url, corpo)
++  res.writeHead(status, headers ?? { 'content-type': 'application/json' })
+   res.end(JSON.stringify(body))
+ }).listen(porta, () => console.log(`loja-api em http://localhost:${porta}`))
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..37d8ac9 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -21,13 +21,21 @@ test('POST /pedidos cria o pedido com frete e total', async () => {
+ test('POST /pedidos recusa CEP inválido', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '123' })
+   assert.equal(r.status, 400)
+-  assert.equal(r.body.erro.codigo, 'CEP_INVALIDO')
++  assert.equal(r.body.codigo, 'CEP_INVALIDO')
++  assert.equal(r.body.type, 'https://loja.example/erros/CEP_INVALIDO')
++  assert.equal(r.body.status, r.status)
++  assert.equal(r.headers['content-type'], 'application/problem+json')
++  assert.ok(r.body.title && r.body.detail)
+ })
+ 
+ test('POST /pedidos recusa pedido sem itens', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [], cep: '01310100' })
+   assert.equal(r.status, 400)
+-  assert.equal(r.body.erro.codigo, 'ITENS_OBRIGATORIOS')
++  assert.equal(r.body.codigo, 'ITENS_OBRIGATORIOS')
++  assert.equal(r.body.type, 'https://loja.example/erros/ITENS_OBRIGATORIOS')
++  assert.equal(r.body.status, r.status)
++  assert.equal(r.headers['content-type'], 'application/problem+json')
++  assert.ok(r.body.title && r.body.detail)
+ })
+ 
+ test('POST /pedidos recusa produto inexistente', async () => {
+@@ -48,12 +56,29 @@ test('GET /pedidos filtra por status', async () => {
+ test('GET /pedidos/{id} devolve 404 para pedido que não existe', async () => {
+   const r = await novoApp().handle('GET', '/pedidos/ped-1')
+   assert.equal(r.status, 404)
+-  assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
++  assert.equal(r.body.codigo, 'PEDIDO_NAO_ENCONTRADO')
++  assert.equal(r.body.type, 'https://loja.example/erros/PEDIDO_NAO_ENCONTRADO')
++  assert.equal(r.body.status, r.status)
++  assert.equal(r.headers['content-type'], 'application/problem+json')
++  assert.ok(r.body.title && r.body.detail)
+ })
+ 
+ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () => {
+   const frete = { cotar: async () => { throw new Error('fora do ar') } }
+   const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
+   assert.equal(r.status, 503)
+-  assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
++  assert.equal(r.body.codigo, 'FRETE_INDISPONIVEL')
++  assert.equal(r.body.type, 'https://loja.example/erros/FRETE_INDISPONIVEL')
++  assert.equal(r.body.status, r.status)
++  assert.equal(r.headers['content-type'], 'application/problem+json')
++  assert.ok(r.body.title && r.body.detail)
++})
++
++test('rota inexistente devolve Problem Details', async () => {
++  const r = await novoApp().handle('GET', '/nada')
++  assert.equal(r.status, 404)
++  assert.equal(r.body.codigo, 'ROTA_INEXISTENTE')
++  assert.equal(r.body.detail, 'GET /nada não existe')
++  assert.equal(r.body.erro, undefined)
++  assert.equal(r.headers['content-type'], 'application/problem+json')
+ })

@@ -1,0 +1,175 @@
+{
+  "rodada": "corrigir-doc.vvpost.6",
+  "tarefa": "corrigir-doc",
+  "variante": "vvpost",
+  "n": 6,
+  "inicio": "2026-12-02T20:50:10.155Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 3,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 3,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 2
+  },
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 30867,
+    "leituraCache": 174375,
+    "saida": 3671,
+    "total": 208927
+  },
+  "custoUsd": 0.1776435,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1776435
+  },
+  "duracaoMs": 25344,
+  "terminou": true,
+  "homolog": {
+    "porta": 34515,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 46547,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 40117,
+    "recebidos": []
+  },
+  "resposta": "Corrigi no VVPost tudo o que encontrei de diferente entre a documentação e o código. Não rodei os testes nem chamei a API depois das mudanças. O código ficou como estava.\n\nCorreções:\n- **CEP:** o código aceita `01310100` e `01310-100`. A documentação dizia \"só 8 dígitos, sem hífen\". Ajustei o schema `NovoPedido` (padrão e descrição) e o guia de integração.\n- **Filtro da lista de pedidos:** o parâmetro é `status`, não `situacao`. Corrigi o endpoint `listarPedidos` e o guia.\n- **Cancelamento:** `POST /pedidos/{id}/cancelamento` responde `200` com o pedido cancelado, não `204` sem corpo. Troquei o exemplo do endpoint e o texto do guia.\n- **Frete (TransNorte):** a página `frete.md` dizia que o peso ia em gramas. O código envia `pesoKg`, em quilos. A EntregaJá continua em gramas, como estava.\n\nA resposta de escrita não trouxe `stalePdf`, então não exportei o PDF.\n\nO `CLAUDE.md` do repositório ainda não tem a regra do VVPost que o servidor MCP oferece, e a próxima sessão pode mudar o código sem atualizar a documentação. Quer que eu rode `install_agent_rules` para este repositório?",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}

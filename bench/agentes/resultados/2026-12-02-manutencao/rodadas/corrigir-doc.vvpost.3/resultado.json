@@ -1,0 +1,180 @@
+{
+  "rodada": "corrigir-doc.vvpost.3",
+  "tarefa": "corrigir-doc",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-02T20:46:06.828Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 13,
+  "passos": 12,
+  "passosMcp": 5,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 6,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 3,
+    "mcp__vvpost__edit_project": 1
+  },
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 31497,
+    "leituraCache": 278916,
+    "saida": 3659,
+    "total": 314091
+  },
+  "custoUsd": 0.19050760000000003,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.19050760000000003
+  },
+  "duracaoMs": 28741,
+  "terminou": true,
+  "homolog": {
+    "porta": 34709,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 34175,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 36341,
+    "recebidos": []
+  },
+  "resposta": "Corrigi a documentação da API (catálogo e páginas) para bater com o código. O código não mudou. Não rodei `npm test` nem chamei a API para conferir, só comparei o código com a documentação. A resposta de escrita não trouxe `documentErrors` nem `stalePdf`, então não exportei o PDF.\n\n| Item | Estava na documentação | O que o código faz | Onde corrigi |\n|---|---|---|---|\n| Filtro da lista de pedidos | `situacao` | O parâmetro é `status` (`?status=cancelado`) | Endpoint `listarPedidos` e `guia-de-integracao.md` |\n| CEP ao criar pedido | Só 8 dígitos, sem hífen (`^\\d{8}$`) | Aceita com ou sem hífen. O pedido devolve o CEP só com dígitos | Schema `NovoPedido` e `guia-de-integracao.md` |\n| Cancelar pedido | `204` sem corpo | `200` com o pedido cancelado, incluindo `motivoCancelamento` | Endpoint `cancelarPedido` (troquei o exemplo `ok-204` por `ok-200`) e `guia-de-integracao.md` |\n| Peso na cotação da TransNorte | \"peso em gramas\" | O campo é `pesoKg`, em quilos | `frete.md` |\n\nO resto bate com o código: os endpoints de produtos e de obter pedido, os códigos de erro, a ordem das transportadoras, as variáveis de ambiente e os conectores `transnorte` e `entregaja`.\n\nO lint do VVPost ainda avisa que alguns endpoints não têm descrição nem cenário de teste. Não mexi nisso porque não é divergência com o código.\n\nO `CLAUDE.md` já traz a regra do VVPost, mas o MCP ainda a marca como não instalada. Se quiser, rodo `install_agent_rules` para o repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}

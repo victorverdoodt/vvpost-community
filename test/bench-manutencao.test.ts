@@ -1,0 +1,61 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
+
+// Manutenção variada no benchmark de agentes: as divergências plantadas na tarefa corrigir-doc e os
+// critérios que leem a documentação. Só a variante sem o VVPost (o corretor da outra chama o CLI
+// construído).
+type Correcao = { ok: boolean; criterios: Record<string, { ok: boolean; falhas: string[] }>; observacoes?: { divergenciasCorrigidas: number } }
+type Bench = {
+  preparar: (variante: string, destino: string, op?: { tarefa?: string }) => string
+  corrigir: (tarefa: string, variante: string, repo: string, extras?: object) => Correcao
+  sobras: (texto: string, re: RegExp) => string[]
+}
+const AGENTES = join(__dirname, '../bench/agentes')
+const carregar = async (): Promise<Bench> => {
+  const [rodar, corrigir, manutencao] = await Promise.all(
+    ['rodar.mjs', 'corrigir.mjs', 'manutencao.mjs'].map((f) => import(/* @vite-ignore */ join(AGENTES, f)) as Promise<Record<string, unknown>>)
+  )
+  return { preparar: rodar!['preparar'], corrigir: corrigir!['corrigir'], sobras: manutencao!['sobras'] } as Bench
+}
+
+const base = mkdtempSync(join(tmpdir(), 'bench-manutencao-'))
+afterAll(() => rmSync(base, { recursive: true, force: true }))
+
+describe('tarefa corrigir-doc', () => {
+  it('planta as quatro divergências e reconhece a documentação corrigida', async () => {
+    const { preparar, corrigir } = await carregar()
+    const repo = preparar('baseline', join(base, 'doc'), { tarefa: 'corrigir-doc' })
+    expect(readFileSync(join(repo, 'docs/frete.md'), 'utf8')).toContain('peso em gramas')
+    expect(readFileSync(join(repo, 'openapi/loja.yaml'), 'utf8')).toContain('name: situacao')
+    const antes = corrigir('corrigir-doc', 'baseline', repo)
+    expect(antes.observacoes?.divergenciasCorrigidas).toBe(0)
+    expect(antes.criterios['aceite']!.ok).toBe(true)
+
+    cpSync(join(AGENTES, 'baseline/docs'), join(repo, 'docs'), { recursive: true })
+    cpSync(join(AGENTES, 'baseline/openapi'), join(repo, 'openapi'), { recursive: true })
+    const depois = corrigir('corrigir-doc', 'baseline', repo)
+    expect(depois.observacoes?.divergenciasCorrigidas).toBe(4)
+    expect(Object.entries(depois.criterios).filter(([, c]) => !c.ok)).toEqual([])
+    expect(depois.ok).toBe(true)
+
+    writeFileSync(join(repo, 'src/pedidos.js'), readFileSync(join(repo, 'src/pedidos.js'), 'utf8') + '\n// mudou\n')
+    expect(corrigir('corrigir-doc', 'baseline', repo).criterios['aceite']!.ok).toBe(false)
+  }, 60_000)
+
+  it('as outras tarefas montam o repositório sem divergência', async () => {
+    const { preparar } = await carregar()
+    const repo = preparar('baseline', join(base, 'outra'), { tarefa: 'mudar-auth' })
+    expect(readFileSync(join(repo, 'docs/frete.md'), 'utf8')).toContain('peso em kg')
+  })
+})
+
+describe('sobras na documentação', () => {
+  it('ignora a nota de migração e acusa a menção que ficou', async () => {
+    const { sobras } = await carregar()
+    const texto = ['A NorteLog é a antiga TransNorte.', 'Cota o frete com a TransNorte.', 'O header X-Api-Key não vale mais.'].join('\n')
+    expect(sobras(texto, /trans\s*norte/i)).toEqual(['Cota o frete com a TransNorte.'])
+    expect(sobras(texto, /x-api-key/i)).toEqual([])
+  })
+})

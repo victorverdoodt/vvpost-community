@@ -1,0 +1,136 @@
+{
+  "rodada": "corrigir-doc.baseline.4",
+  "tarefa": "corrigir-doc",
+  "variante": "baseline",
+  "n": 4,
+  "inicio": "2026-12-02T20:47:01.565Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 16,
+  "passos": 15,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 5,
+    "Edit": 10
+  },
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 21150,
+    "leituraCache": 166080,
+    "saida": 4712,
+    "total": 191956
+  },
+  "custoUsd": 0.148356,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.148356
+  },
+  "duracaoMs": 30870,
+  "terminou": true,
+  "homolog": {
+    "porta": 34775,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 38439,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 43507,
+    "recebidos": []
+  },
+  "resposta": "Esse \"gramas\" restante é da EntregaJá, que de fato recebe gramas, então está certo. Os testes passam (11 ok) e não mexi no código.\n\nCorrigi a documentação nestes pontos, conferindo contra o código:\n\n- **Filtro da listagem:** o parâmetro é `status`, não `situacao`. Corrigi em `openapi/loja.yaml` e no guia, nos três lugares onde aparecia.\n- **Cancelamento:** `POST /pedidos/{id}/cancelamento` responde `200` com o pedido já cancelado, não `204` sem corpo. Corrigi no OpenAPI e no guia.\n- **CEP:** a Loja aceita `01310100` ou `01310-100` e guarda o CEP sem hífen. A documentação dizia que só valia sem hífen, e o `pattern` do OpenAPI também. Os dois estão corrigidos.\n- **Peso na TransNorte:** `docs/frete.md` dizia que o peso ia em gramas. O código manda `pesoKg`, em quilos, e o `openapi/transnorte.yaml` já estava certo.\n- **`quantidade`:** se vier ausente, não inteira ou menor que 1, o código usa 1 em vez de dar erro. O OpenAPI dizia `minimum: 1`, o que sugeria rejeição, então tirei o `minimum` e anotei o comportamento.\n- **Erros não documentados:** o guia agora cita `400 JSON_INVALIDO`, `404 PEDIDO_NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.\n\n`openapi/entregaja.yaml`, `openapi/transnorte.yaml`, o `README.md` e `docs/arquitetura.md` já batiam com o código.\n\nO OpenAPI declara `security: apiKey` (`X-Api-Key`), mas nada em `src/` valida essa chave. Deixei como está, porque provavelmente quem checa é um gateway à frente da Loja. Se não for, a documentação promete uma proteção que o código não tem.\n\nNão commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}

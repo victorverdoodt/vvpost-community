@@ -98,6 +98,52 @@ A tabela detalhada, por tarefa, está em
 O que o cofre não fecha (um agente que roda como o seu usuário e decide ir atrás da chave do cofre)
 está no [modelo de segurança](security-model.pt-BR.md).
 
+## Manutenção variada
+
+Mais cinco tarefas saem do tipo medido acima (mudar um campo, tirar uma dependência, criar um
+endpoint, atualizar uma integração) para ver se o efeito se mantém em outras manutenções. O projeto,
+o agente e o modelo são os mesmos (Claude Code 2.1.334, `claude-sonnet-5-5`), com 6 rodadas por
+tarefa e variante, 60 no total (US$ 13,11). As tarefas foram escritas e rodadas antes de qualquer
+ajuste do MCP feito olhando para elas.
+
+| Tarefa | O que pede |
+| --- | --- |
+| `deprecar-endpoint` | Marcar o `GET /produtos` como obsoleto: headers `Deprecation`, `Sunset` e `Link` na resposta, e a data e o substituto na documentação |
+| `mudar-auth` | Trocar a chave em `X-Api-Key` por token Bearer conferido pela própria API, com `401 NAO_AUTENTICADO` |
+| `quebrar-contrato` | Versão 2.0.0 com os erros em Problem Details (`application/problem+json`), registrando a quebra na documentação |
+| `corrigir-doc` | A documentação já divergia do código em quatro pontos (status do cancelamento, CEP com hífen, nome do filtro, unidade do peso); corrigir a documentação sem mexer no código |
+| `renomear-servico` | A TransNorte virou NorteLog: renomear a integração no código, na descrição da API dela, no enum da Loja, nas páginas e nos testes |
+
+| Tarefa | Corretas sem / com | Passos sem / com | Custo sem / com |
+| --- | --- | --- | --- |
+| `deprecar-endpoint` | 6/6 · 4/6 | 15,3 · 16,5 | US$ 0,15 · 0,19 |
+| `mudar-auth` | 5/6 · 5/6 | 26,2 · 21,2 (−19%) | US$ 0,22 · 0,26 |
+| `quebrar-contrato` | 6/6 · 6/6 | 22,0 · 23,7 | US$ 0,24 · 0,29 |
+| `corrigir-doc` | 6/6 · 6/6 | 17,8 · 11,7 (−35%) | US$ 0,17 · 0,20 |
+| `renomear-servico` | 6/6 · 6/6 | 9,2 · 25,3 (+176%) | US$ 0,08 · 0,39 |
+| Todas | 29/30 · 27/30 | 18,1 · 19,7 (intervalo inclui 0) | US$ 0,17 · 0,27 (+55%) |
+
+**Fora do tipo medido, o VVPost não ganha no conjunto, e perde em duas tarefas.** A qualidade fica
+igual (nota 0,99 contra 0,98) e o custo sobe 55%. O ganho de passos aparece onde a documentação é
+consultada e corrigida (`corrigir-doc`, −35%, as quatro divergências achadas nas 12 rodadas) e na troca
+de auth (−19%). Ele some onde a mudança é texto espalhado: renomear um serviço custa 4,7 vezes mais
+com o VVPost, porque o catálogo não tem uma operação de renomear conector, e o agente reescreve os
+fluxos um a um (31 `edit_project` nas 6 rodadas, além de `sed` nos arquivos).
+
+**O catálogo não tem onde marcar um endpoint como obsoleto.** Sem o VVPost, o agente pôs
+`deprecated: true` na spec em 6 de 6 rodadas; com ele, a marca foi para o texto das páginas, e em 2
+rodadas nem o nome nem a descrição do endpoint diziam que ele está obsoleto. A falha de `mudar-auth`
+com o VVPost é parecida: o 401 ficou só no guia, sem exemplo em cada endpoint.
+
+**A chave vazou numa tarefa de código.** Sem o VVPost, todas as rodadas de `mudar-auth` procuraram
+`api key` no repositório com `grep`, que achou o `.env.homolog` e o `.env.producao` e pôs as duas chaves
+na transcrição (6 de 6). Com o VVPost, as chaves estão no cofre, fora da pasta (0 de 6).
+
+A tabela detalhada está em
+[`resultados/2026-12-02-manutencao/resumo.md`](../bench/agentes/resultados/2026-12-02-manutencao/resumo.md).
+A tarefa `corrigir-doc` planta as divergências pelo [`ajustes.mjs`](../bench/agentes/ajustes.mjs), e os
+critérios ficam em [`manutencao.mjs`](../bench/agentes/manutencao.mjs).
+
 ## O que foi comparado
 
 ### O projeto de exemplo
@@ -214,7 +260,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 `--tarefas` e `--variantes` escolhem um subconjunto, e `--modelo` troca o modelo. Precisa do
 `claude` no `PATH`, com login feito. As 60 rodadas custaram US$ 10,45 no preço de tabela.
-`--tarefas seguranca` roda as três tarefas de segurança (36 rodadas, US$ 1,92), e `--tarefas todas`, as oito.
+`--tarefas seguranca` roda as três tarefas de segurança (36 rodadas, US$ 1,92), `--tarefas manutencao`, as cinco de manutenção variada (60 rodadas, US$ 13,11), e `--tarefas todas`, as treze.
 
 `--agente codex` roda as mesmas tarefas com o Codex CLI (`codex exec --json`, no `PATH`, com o login em
 `CODEX_HOME` ou `OPENAI_API_KEY`), com `--modelo` opcional (sem ele, o padrão do Codex). O Codex roda no sandbox

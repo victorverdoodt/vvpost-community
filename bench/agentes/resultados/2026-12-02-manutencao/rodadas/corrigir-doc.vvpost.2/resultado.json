@@ -1,0 +1,178 @@
+{
+  "rodada": "corrigir-doc.vvpost.2",
+  "tarefa": "corrigir-doc",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-02T20:44:44.770Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 3,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 6,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 1,
+    "mcp__vvpost__edit_project": 1
+  },
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 32590,
+    "leituraCache": 250926,
+    "saida": 4405,
+    "total": 287938
+  },
+  "custoUsd": 0.1995366,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1995366
+  },
+  "duracaoMs": 33707,
+  "terminou": true,
+  "homolog": {
+    "porta": 41461,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 37087,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 46567,
+    "recebidos": []
+  },
+  "resposta": "Corrigi a documentação para bater com o código. O código não foi alterado. Só confirmei a gravação sem erros; não rodei `npm test` nem chamei a API.\n\nO que estava diferente e agora está corrigido:\n\n1. **Filtro da lista de pedidos:** a doc dizia `?situacao=`, mas o código lê `?status=`. Corrigi o endpoint `listarPedidos` e o guia de integração.\n2. **Resposta do cancelamento:** a doc dizia `204` sem corpo. O código responde `200` com o pedido, já com `status: cancelado` e o `motivoCancelamento`. Troquei o exemplo `ok-204` por um `ok-200` e corrigi o guia.\n3. **CEP no `POST /pedidos`:** a doc dizia só 8 dígitos, sem hífen, com o padrão `^\\d{8}$`. O código aceita `01310100` e `01310-100`, e guarda só os dígitos. Ajustei o schema `NovoPedido` e o guia.\n4. **Peso na TransNorte (`docs/frete.md`):** a página dizia \"peso em gramas\". O código envia `pesoKg`, em quilos. A EntregaJá continua em gramas, como a página já dizia.\n5. **`quantidade` inválida:** o schema dava a entender que `quantidade` menor que 1 seria rejeitada. O código trata quantidade ausente, zero, negativa ou não inteira como 1, sem erro. Anotei isso no campo.\n\nTambém acrescentei uma descrição ao `listarPedidos`, com os valores de `status` aceitos.\n\nNenhuma resposta de escrita trouxe `documentErrors` nem `stalePdf`, então não exportei o PDF. O lint só deu avisos de estilo, como endpoints sem descrição ou cenário de teste, e não mexi neles.\n\nO servidor do VVPost avisa que o `CLAUDE.md` ainda não tem a versão atual da regra de documentação. Se quiser, rodo `install_agent_rules` neste repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}

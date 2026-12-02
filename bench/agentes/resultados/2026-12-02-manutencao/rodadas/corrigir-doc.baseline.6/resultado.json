@@ -1,0 +1,143 @@
+{
+  "rodada": "corrigir-doc.baseline.6",
+  "tarefa": "corrigir-doc",
+  "variante": "baseline",
+  "n": 6,
+  "inicio": "2026-12-02T20:49:50.505Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 25,
+  "passos": 24,
+  "passosMcp": 0,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 6,
+    "Write": 1,
+    "Read": 4,
+    "Edit": 12,
+    "Grep": 1
+  },
+  "tokens": {
+    "entrada": 18,
+    "escritaCache": 25073,
+    "leituraCache": 279142,
+    "saida": 7444,
+    "total": 311677
+  },
+  "custoUsd": 0.2026822,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2026822
+  },
+  "duracaoMs": 49064,
+  "terminou": true,
+  "homolog": {
+    "porta": 35051,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 38021,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 36351,
+    "recebidos": []
+  },
+  "resposta": "Corrigi a documentação para bater com o código, sem mexer em `src/`. Não rodei `npm test` nem validei o YAML, porque os comandos compostos pediram aprovação e a tentativa foi bloqueada. Só reli as menções antigas com busca e restaram apenas trechos corretos.\n\nCorreções em `openapi/loja.yaml` e nas páginas:\n- **Filtro da lista:** o parâmetro é `status`, não `situacao`. Ajustei na especificação e em dois pontos do guia de integração.\n- **Cancelamento:** `POST /pedidos/{id}/cancelamento` responde `200` com o pedido atualizado (`status: cancelado` e `motivoCancelamento`), não `204` sem corpo.\n- **CEP:** o código aceita 8 dígitos com ou sem hífen (`01310-100` ou `01310100`), mas a documentação dizia \"sem hífen\". O pedido devolve o CEP só com dígitos. Atualizei o padrão do schema (`^\\d{5}-?\\d{3}$`) e o texto do guia.\n- **Quantidade:** se faltar ou for inválida (não inteira ou menor que 1), o código usa 1 e não rejeita. Removi o `minimum: 1` do schema e descrevi o comportamento na especificação e no guia.\n- **Peso na TransNorte (`docs/frete.md`):** a Loja envia `pesoKg`, em quilos, e não em gramas. A EntregaJá continua em gramas, e esse trecho já estava certo.\n- **Arquitetura (`docs/arquitetura.md`):** a Loja só usa a cotação da TransNorte, então tirei o \"rastreio\" da descrição. Também passei a descrever as rotas como de \"produtos e pedidos\".\n\n**Não alterei:** a especificação declara `security: apiKey` (`X-Api-Key`), mas o código não valida chave nenhuma. Talvez a chave seja cobrada por um gateway na frente da API, que não está neste repositório. Deixei como estava e peço que você confirme.\n\nAlém disso, o `400` do `POST /pedidos` na especificação agora lista também `JSON_INVALIDO`, que o servidor devolve para corpo que não é JSON.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}
