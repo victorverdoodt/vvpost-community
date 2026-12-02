@@ -350,11 +350,15 @@ esperam revisão.
 
 ### Atividade do agente ao vivo
 
-Enquanto um agente usa o MCP no workspace aberto, uma caixa **Agente · MCP do VVPost** aparece no
-canto da janela com cada ferramenta chamada e a resposta, como o agente as vê: `→ write_docs_page
-{ file: "docs/guia.md", edits }` e, quando responde, `✓ documentErrors: 0` ou `✗ BLOCKED: ...`. Ela
-some uns segundos depois da última chamada (passar o mouse segura) e o X esconde até a próxima. O
-módulo MCP & IA guarda a lista da sessão.
+Enquanto um agente usa o MCP no workspace aberto, o painel **Agente · MCP do VVPost** abre no canto da
+janela com o log da sessão: cada ferramenta chamada e a resposta, como o agente as vê (`→ write_docs_page
+{ file: "docs/guia.md", edits }` e, quando responde, `✓ documentErrors: 0` ou `✗ BLOCKED: ...`), e os
+avisos de alteração da IA que pedem revisão. O painel tem altura máxima e o log rola (fica na última
+linha, a não ser que você suba para ler). Pela alça à esquerda do título ele se arrasta e se ancora no
+canto mais perto (um clique na alça troca de canto; o canto fica salvo). A seta recolhe o painel num
+botão **Agente**, que mostra o que está rodando e quantas alterações esperam revisão; ele nunca some.
+Uns segundos depois da última chamada, sem nada para revisar, ele recolhe sozinho e abre de novo na
+próxima. O módulo MCP & IA também guarda a lista da sessão.
 
 Vale para os dois jeitos de ligar o agente: o servidor da barra de status e o `vvpost-mcp` que o
 cliente inicia por stdio. Os dois gravam o início e o fim de cada chamada num arquivo por workspace
@@ -583,10 +587,12 @@ PDFs de todos os projetos saem no mesmo padrão, com a marca num lugar só.
   verificação do certificado do servidor (`tls.insecure` no conector, `insecureTls` num endpoint ou
   num nó de requisição) também pede revisão, com ou sem credencial: a IA pode ligar a opção, mas só
   dispara com ela depois que o usuário confirmar.
-- **Revisar no app.** Assim que a IA faz uma alteração dessas, um aviso aparece no canto do app, em
-  qualquer tela, com **Ver detalhes** (o que se confirma e o diff do arquivo desde a última revisão,
-  com o botão de abrir o conector no Catálogo ou o fluxo no Flow Studio) e **Aprovar** ali mesmo; o X
-  esconde o aviso até a IA mexer de novo. O Catálogo mostra o painel "Alterações da IA para revisar", com o que se
+- **Revisar no app.** Assim que a IA faz uma alteração dessas, o aviso aparece no topo do log do agente,
+  em qualquer tela, com **Ver detalhes** (o que se confirma e o diff do arquivo desde a última revisão,
+  com o botão de abrir o conector no Catálogo ou o fluxo no Flow Studio) e **Aprovar** ali mesmo. Ele
+  fica até ser resolvido: o tempo não o tira e recolher o painel só o resume no botão (**1 para
+  revisar**). Resolvido, o log guarda como saiu: aprovado ali, ou resolvido em outro lugar (salvo no
+  editor, aprovado no Catálogo ou pela linha de comando). O Catálogo mostra o painel "Alterações da IA para revisar", com o que se
   confirma em cada item (a auth e o destino efetivos do conector, com a herança, ou os nós de código
   do fluxo) e os botões **Aprovar** e **Aprovar todas**. Salvar o conector no editor também conta como
   revisão, e `node out/main/mcp.js --workspace <pasta> --approve-review` aprova tudo pelo terminal (com a
