@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { Braces, ChevronDown, ChevronRight, ChevronUp, Copy, CopyPlus, GitCompare, Move, Network, PenLine, Plug, Send, ToggleLeft, Trash2, Unplug, Workflow, X } from 'lucide-react'
 import { HTTP_METHODS, type AuthUsage, type CatalogConnector, type HttpMethod, type HttpResult, type PluginContribution, type PrepareUsage, type SentRequest } from '@shared/ipc'
 import {
@@ -130,6 +130,10 @@ export function RequestEditor(props: {
   const splitArea = useRef<HTMLDivElement>(null)
   const areaPx = (pct: number, wide = false) =>
     (pct / 100) * ((wide ? splitArea.current?.clientWidth : splitArea.current?.clientHeight) || 1)
+  // A área só tem medida depois de montar: um render a mais dá às bordas o tamanho real (uma aba
+  // nova arrastada antes de qualquer outro render recolhia a edição, com o tamanho calculado sobre 1 px).
+  const [, setMeasured] = useState(false)
+  useLayoutEffect(() => setMeasured(true), [])
   const dock = useDock({ label: EDIT_LABEL, area: () => splitArea.current, sides: EDIT_SIDES, current: editSide, move: setEditSide })
   const editMenu = useContextMenu()
   const moveEntries = () => dockEntries(EDIT_LABEL, EDIT_SIDES, editSide, setEditSide)

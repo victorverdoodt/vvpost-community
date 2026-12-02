@@ -67,7 +67,7 @@ try {
   const url = () => req.locator('input[aria-label="URL"]')
 
   // O fluxo de requisição abre na visão Simples, com a URL relativa à base.
-  await tab('Nova requisição').waitFor()
+  await win.locator('[data-start-screen]').waitFor()
   await win.keyboard.press('Control+Shift+E')
   const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
   // A requisição fica debaixo da base, na árvore dos conectores.

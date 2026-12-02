@@ -69,6 +69,9 @@ try {
   const win = await app.firstWindow()
   const errors = []
   win.on('pageerror', (e) => errors.push(e.message))
+  // O app abre na tela inicial, sem aba: Ctrl+N abre a requisição.
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
   const body = win.getByRole('radiogroup', { name: 'Modo de visualização do corpo' })
   const mode = (name) => body.getByRole('radio', { name, exact: true }).click()
   const send = async (path) => {

@@ -109,6 +109,9 @@ try {
   const win = await app.firstWindow()
   const errors = []
   win.on('pageerror', (e) => errors.push(e.message))
+  // O app abre na tela inicial, sem aba: Ctrl+N abre a requisição.
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
 
   await app.evaluate(({ dialog }, dir) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
@@ -155,6 +158,9 @@ try {
 app = await launch()
 try {
   const win = await app.firstWindow()
+  // De novo sem aba: a requisição nova (Ctrl+N) herda o conector e o ambiente guardados.
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
   await win.locator('select[aria-label="Conector"] option[value="connector.billing.v2"]').waitFor({ state: 'attached' })
   assert.equal(await win.inputValue('select[aria-label="Conector"]'), 'connector.billing.v2')
   assert.equal(await win.inputValue('select[aria-label="Ambiente"]'), 'env.dev')

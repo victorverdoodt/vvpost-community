@@ -70,7 +70,8 @@ try {
   const dev = JSON.parse(readFileSync(join(empty, 'environments/dev.env.json'), 'utf8'))
   assert.equal(dev.variables.API_TOKEN.value, '__REQUIRED_SECRET__')
 
-  // O Quick Request abre com o conector do modelo no contexto.
+  // A requisição nova (Ctrl+N) abre com o conector do modelo no contexto.
+  await win.keyboard.press('Control+n')
   const quick = win.locator('main > div:not([hidden])')
   await quick.getByLabel('Conector').locator('option', { hasText: 'Minha API' }).waitFor({ state: 'attached' })
   await win.locator('footer').getByText(/Git: /).waitFor()
