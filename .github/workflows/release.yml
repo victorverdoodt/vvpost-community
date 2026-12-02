@@ -36,10 +36,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Pela tag, a versão do app é a da tag (v0.1.0-beta → 0.1.0-beta), no nome dos arquivos e no Sobre.
+      # Pela tag, a versão já tem de estar no repositório (npm run version:set X.Y.Z antes da tag):
+      # package.json (nome dos arquivos, Sobre, CLI e MCP), READMEs e site. Se a tag não bater, para aqui.
       - if: github.ref_type == 'tag'
         shell: bash
-        run: npm version --no-git-tag-version --allow-same-version "${GITHUB_REF_NAME#v}"
+        run: npm run version:check -- "${GITHUB_REF_NAME#v}"
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

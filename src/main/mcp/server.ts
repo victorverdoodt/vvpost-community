@@ -25,10 +25,11 @@ import type { McpActivityEvent } from '@shared/ipc'
 import { createSkillCatalog, SKILLS_CAPABILITY, SKILLS_EXTENSION, type SkillCatalog } from './skills'
 import { withLocale } from '../i18n'
 import { createExternalEditTracker } from '../workspace/external-edits'
+import { VVPOST_VERSION } from '../version'
 
 /** Versões do protocolo MCP que o servidor fala, da mais nova para a mais antiga (modernas e com initialize). */
 export const PROTOCOL_VERSIONS = SUPPORTED_VERSIONS
-const SERVER_INFO = { name: 'vvpost', title: 'VVPost', version: '0.1.0' }
+const SERVER_INFO = { name: 'vvpost', title: 'VVPost', version: VVPOST_VERSION }
 
 // Vai em toda conversa: curto. O detalhe fica nas descrições das ferramentas e no guia.
 // A primeira linha é tudo o que o Codex mostra do servidor antes de carregar uma ferramenta (a primeira linha das

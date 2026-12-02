@@ -133,10 +133,16 @@ the variable, the build is Community, and `npm run check:installer` fails if a C
 
 ## Release workflow
 
+The version lives in the root `package.json`. `npm run version:set 0.4.0-beta` (`scripts/set-version.mjs`)
+writes it to the lockfile, the CLI's npm package, the beta notice in both READMEs and the site (version and
+download links); the app's About, `vvpost --version` and the MCP server read it from `package.json` at build
+time. `npm test` fails if any of those files cites another version, so they can't drift apart. To ship a
+version: `npm run version:set X.Y.Z`, merge that change, then push the `vX.Y.Z` tag.
+
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) has two triggers:
 
-- **A `v*` tag** (`git tag v0.1.0-beta && git push origin v0.1.0-beta`): it builds the Windows and
-  Linux installers with the tag's version (`0.1.0-beta`, in the file names and in About), checks
+- **A `v*` tag**: it first checks that the repository is already at the tag's version and stops if
+  not, then builds the Windows and Linux installers with that version (in the file names and in About), checks
   their size and creates a GitHub Release with the files and `SHA256SUMS.txt`. Every release is a full release marked Latest, even with a
   suffix (`-beta`, `-rc.1`), so `/releases/latest` always resolves. Without the signing secrets the installers are unsigned, and
   the release notes say so (Windows SmartScreen: **More info** → **Run anyway**).
