@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -12,7 +13,8 @@ import { openHistoryStore } from '../src/main/history/store'
  * recebe um resumo (ou só as execuções que batem com o where), em vez de uma resposta por chamada.
  */
 
-const SECRET = 'sk-lote-9f3a7c1e5b'
+// Gerado a cada execução: nenhum valor com cara de credencial fica commitado.
+const SECRET = `sk-${randomBytes(6).toString('hex')}`
 const dirs: string[] = []
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
