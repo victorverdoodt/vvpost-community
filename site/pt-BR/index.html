@@ -161,7 +161,7 @@
             <article class="card">
               <span class="tag">Cita</span>
               <h3>Ela cita o que existe, em vez de copiar</h3>
-              <p>Endpoints, cenários, fluxos, ambientes e páginas são arquivos relacionados no seu Git. Uma página escreve <code>{{&gt; endpoint …}}</code> e mostra o endpoint como está agora; se alguém o renomeia, a página aponta o arquivo e a linha, e o <code>vvpost validate</code> barra o PR.</p>
+              <p>Endpoints, cenários, fluxos, ambientes e páginas são arquivos relacionados no seu Git. Uma página escreve <code>{{&gt; endpoint …}}</code> e mostra o endpoint como está agora; se alguém o renomeia, a página aponta o arquivo e a linha, e o <code>vvpost validate</code> barra o PR. E cita só o que cabe para quem lê: <code>hide=description</code> tira a descrição de negócio de um guia técnico.</p>
             </article>
             <article class="card">
               <span class="tag">Roda</span>
@@ -200,7 +200,7 @@
             <article class="card">
               <span class="tag">Cenários</span>
               <h3>Exemplos que se provam</h3>
-              <p>O caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, junto com os fluxos do conector, em paralelo, no app e no CI. Quando um falha, a seção da doc que explica aquele erro aparece junto.</p>
+              <p>O caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, junto com os fluxos do conector, em paralelo, no app e no CI. Quando um falha, a seção da doc que explica aquele erro aparece junto. Tags separam os grupos: o CI roda <code>--tag smoke</code> ou tira <code>--exclude-tag lento</code> sem quebrar as dependências.</p>
             </article>
             <article class="card">
               <span class="tag">Fluxos</span>
@@ -220,7 +220,7 @@
             <article class="card">
               <span class="tag">Exportadores</span>
               <h3>A documentação vai para onde o time lê</h3>
-              <p>PDF com a capa, o logo e as cores do modelo; site HTML estático que não precisa de servidor, com busca e página de Mudanças; Markdown puro; e MkDocs para o Backstage TechDocs pelo plugin oficial. Formato novo é um exportador de plugin (<code>contributes.exporters</code>), e o <code>vvpost docs export</code> gera qualquer um deles no CI.</p>
+              <p>PDF com a capa, o logo e as cores do modelo; site HTML estático que não precisa de servidor, com busca e página de Mudanças; Markdown puro; e MkDocs para o Backstage TechDocs pelo plugin oficial. Formato novo é um exportador de plugin (<code>contributes.exporters</code>), e o <code>vvpost docs export</code> gera qualquer um deles no CI. O agente confere o PDF que exportou página a página, como imagem ou texto, sem abrir o navegador.</p>
             </article>
             <article class="card">
               <span class="tag">validate, lint e sync</span>
@@ -291,6 +291,10 @@
               <figcaption><b>As execuções do agente.</b> O fluxo de checkout que o agente rodou pelo MCP acende no Flow Studio e entra no Histórico com o selo <b>Agente</b>, como uma execução sua.</figcaption>
             </figure>
             <figure class="frame">
+              <img src="img/agente-lote.webp" srcset="img/agente-lote.webp 1440w, img/agente-lote@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="Histórico do VVPost com o lote que o agente rodou pelo MCP: doze cobranças de uma massa de valores, com 201, 400 e 402, e o log do agente mostrando o execute_dry_run com where e as 3 linhas que bateram." />
+              <figcaption><b>Um lote numa chamada.</b> O agente mandou doze valores de cobrança de uma vez, seis em paralelo, e pediu só as recusadas: recebeu o resumo e as 3 linhas do <code>where</code>, e o lote inteiro ficou no Histórico.</figcaption>
+            </figure>
+            <figure class="frame">
               <img src="img/aprovacao-ia.webp" srcset="img/aprovacao-ia.webp 1440w, img/aprovacao-ia@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="O aviso de uma alteração da IA no Payments Service, com o Ver detalhes aberto: o diff do arquivo antes da IA e agora, e o botão Aprovar." />
               <figcaption><b>Aprovar o que a IA mudou.</b> O agente apontou o conector para outro host. Até você aprovar, ele só monta as requisições; o diff e o <b>Aprovar</b> estão no próprio aviso.</figcaption>
             </figure>
@@ -316,12 +320,12 @@
             <article class="card">
               <span class="tag">Leitura</span>
               <h3>Menos idas e vindas</h3>
-              <p>Leituras em lote, visões resumidas do catálogo e <code>find_references</code>, que mostra onde um nome aparece em páginas, diagramas, fluxos e conectores antes de apagar ou renomear e confirma depois que nada ficou para trás.</p>
+              <p>Leituras em lote, visões resumidas do catálogo e <code>find_references</code>, que mostra onde um nome aparece em páginas, diagramas, fluxos e conectores antes de apagar ou renomear e confirma depois que nada ficou para trás. Uma massa inteira roda numa chamada, em paralelo, e volta como resumo; o <code>where</code> devolve só o que importa, como só os CEPs de um bairro numa lista inteira.</p>
             </article>
             <article class="card">
               <span class="tag">Visibilidade</span>
               <h3>Você vê o que ele faz</h3>
-              <p>Uma caixa no app mostra cada chamada do agente e a resposta na hora, seja o cliente usando o servidor do app, seja o <code>vvpost-mcp</code> que ele iniciou por stdio, e a barra de status mostra <code>MCP: Ativo (CLI)</code> enquanto ele está ligado. O que ele roda aparece no Flow Studio, na matriz de Testes e no Histórico, marcado como do agente.</p>
+              <p>Um painel no app é o log da sessão: cada chamada do agente e a resposta na hora, seja o cliente usando o servidor do app, seja o <code>vvpost-mcp</code> que ele iniciou por stdio, com o que espera a sua revisão preso no topo, e recolhe num botão sem sumir. A barra de status mostra <code>MCP: Ativo (CLI)</code> enquanto ele está ligado. O que ele roda aparece no Flow Studio, na matriz de Testes e no Histórico, marcado como do agente.</p>
             </article>
           </div>
           <p class="fine">O contrato torna o trabalho do agente previsível e conferível. Num benchmark público, ainda pequeno (cinco tarefas, um projeto, um agente), o custo e a qualidade empataram com e sem o VVPost, e com ele o agente nunca viu a chave da API. A metodologia, os dados brutos e os limites estão no repositório do core, em <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.pt-BR.md"><code>docs/benchmark-agentes.md</code></a>.</p>

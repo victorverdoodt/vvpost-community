@@ -239,6 +239,11 @@ message table is the one the endpoint cites in `hints`: when a test gets 1042, t
 endpoint becomes a warning with file and line, and `vvpost validate` blocks it.
 [Directives](docs/documentation.md#referencing-a-cell)
 
+A cited excerpt can also come in part, depending on who reads it: `hide=` leaves parts out, such as
+a flow's business description in a technical guide (`{{> flows hide=description}}`) or an
+endpoint's scenarios (`{{> endpoint … hide=description,scenarios}}`), in the preview and in every
+export. [Hiding parts of an excerpt](docs/documentation.md#hiding-parts-of-an-excerpt)
+
 In the app, the endpoint opens as a regular request, with the inherited auth and headers already
 applied, and the same tab shows the graph on the Canvas. [Flow inheritance](docs/flows.md#flow-inheritance)
 
@@ -495,10 +500,12 @@ claude mcp add vvpost -- node /path/to/vvpost/out/main/mcp.js --workspace /path/
 
 ![An agent over MCP finds where the endpoint appears, adds the lookup to the integration guide and exports the PDF, and the guide open in the app shows the new section](docs/assets/gifs/en/mcp-agente.gif)
 
-You see what the agent does while it works. The **Agent · VVPost MCP** box in the app
-shows each call and its answer as they happen, whether the client talks to the app's server or
-started `vvpost-mcp` over stdio, and the status bar reads **MCP: Ativo (CLI)** (Active) when an agent
-is connected that way. [Live agent activity](docs/mcp.md#live-agent-activity)
+You see what the agent does while it works. The **Agent · VVPost MCP** panel in the app is the
+session log: each call and its answer as they happen, whether the client talks to the app's server or
+started `vvpost-mcp` over stdio, with the changes waiting for your review pinned at the top until
+they are resolved. It scrolls, can be dragged to another corner and collapses into a button instead
+of disappearing, and the status bar reads **MCP: Active (CLI)** when an agent is connected that way.
+[Live agent activity](docs/mcp.md#live-agent-activity)
 
 What the agent runs also shows up where you would look for your own runs: the flow it runs lights up
 in Flow Studio, the scenarios fill the Tests matrix with a band saying the agent ran them, and each
@@ -506,6 +513,8 @@ run goes into the History with an **Agent** badge and filter.
 [Agent runs in the app](docs/mcp.md#agent-runs-in-the-app)
 
 ![Flow Studio with the checkout flow the agent ran over MCP: every node passed and the bar says the run came from the agent and is in the History](docs/assets/screenshots/en/agente-execucao.png)
+
+![History with the batch the agent ran over MCP: twelve charges from a set of amounts, with 201, 400 and 402, and the agent log showing the execute_dry_run with where and the 3 rows that matched](docs/assets/screenshots/en/agente-lote.png)
 
 ### The docs change with the code
 
@@ -539,6 +548,13 @@ Every tool follows the same contract, so the agent can read and act without gues
   [Editing the project](docs/mcp.md#editing-the-project)
 - **Batch reads and compact responses.** Several connectors in one call, the catalog as one line per
   connector, and the document outline without pulling the whole thing into context.
+- **Batches in a single call.** `execute_dry_run` takes several requests (with `capture` and
+  `dependsOn` between them) or a data set, as a list or a CSV/JSON in the project, and runs it all in
+  VVPost at the requested parallelism (`concurrency`). The agent gets a summary (totals, statuses,
+  latency and failures grouped by reason) instead of one response per item, and `where` with
+  `select` returns only what matters: from a list of postal codes, only those in one neighborhood;
+  from a set of charges, only the declined ones. The batch goes into the History as an agent run.
+  [Tools](docs/mcp.md#tools)
 - **`find_references`.** Where a name appears in pages, diagrams, flows and connectors, so it can be
   deleted or renamed without leftovers. [Tools](docs/mcp.md#tools)
 - **Flows and connectors only through the tools.** The agent changes one node, one edge or a flow's
