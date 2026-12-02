@@ -2,7 +2,8 @@
 // Teste ponta a ponta das exportações pelo MCP no build de produção (out/main/mcp.js), como um
 // agente as usaria: export_docs { format: "site" } grava o site HTML com o diagrama desenhado
 // em SVG pelo executável do VVPost (o Electron do node_modules com o out/), a página Mudanças e nenhum
-// segredo; export_project { format: "zip" } grava o .vvpost.zip; e import_bundle { archive }
+// segredo; export_docs { pages } devolve as páginas do PDF como imagem do MCP no tamanho da
+// página e o texto de uma seção achada pelo sumário; export_project { format: "zip" } grava o .vvpost.zip; e import_bundle { archive }
 // acrescenta esse zip a outro workspace como projeto, com o conector que leva credencial
 // aguardando revisão (execute_dry_run só com plan).
 // Uso: npm run build && node scripts/e2e-mcp-export.mjs   (Linux sem display: xvfb-run -a)
@@ -79,7 +80,7 @@ function client(workspace) {
   return {
     async call(name, args) {
       const res = await request('tools/call', { name, arguments: args })
-      return { isError: res.result.isError, data: JSON.parse(res.result.content[0].text) }
+      return { isError: res.result.isError, data: JSON.parse(res.result.content[0].text), images: res.result.content.slice(1) }
     },
     init: () => request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } }),
     close() {
@@ -108,6 +109,26 @@ try {
   for (const f of readdirSync(siteDir)) if (f.endsWith('.html')) assert.ok(!readFileSync(join(siteDir, f), 'utf8').includes(SECRET), `segredo em ${f}`)
   writeFileSync(join(siteDir, 'index.html'), '<html>editado à mão</html>')
   assert.equal((await a.call('export_docs', { format: 'site' })).data.code, 'CONFLICT')
+
+  // O PDF conferido pelas páginas, sem navegador: a imagem no tamanho da página (A4 a 96 dpi) e o texto da seção.
+  const pdf = await a.call('export_docs', { pages: '1-2' })
+  assert.equal(pdf.isError, false, JSON.stringify(pdf.data))
+  assert.equal(pdf.images.length, 2, JSON.stringify(pdf.data.view))
+  const png = Buffer.from(pdf.images[0].data, 'base64')
+  assert.equal(png.subarray(1, 4).toString(), 'PNG')
+  const page = pdf.data.view.pages[0]
+  assert.equal(png.readUInt32BE(16), page.widthPx)
+  assert.equal(png.readUInt32BE(20), page.heightPx)
+  assert.ok(Math.abs(page.widthPx / page.heightPx - page.widthPt / page.heightPt) < 0.01, JSON.stringify(page))
+  assert.ok(Math.abs(page.widthPx - (page.widthPt * 96) / 72) <= 1, JSON.stringify(page))
+  const section = await a.call('export_docs', { pages: 'Visão geral', as: ['text', 'html'] })
+  assert.equal(section.isError, false, JSON.stringify(section.data))
+  assert.equal(section.images.length, 0)
+  assert.equal(section.data.view.section.title, 'Visão geral')
+  assert.match(section.data.view.pages[0].text, /Visão geral/)
+  assert.match(section.data.view.pages[0].html, /<section data-page=/)
+  const missing = await a.call('export_docs', { pages: 'Não existe', as: ['text'] })
+  assert.ok(missing.data.view.outline.includes('Visão geral'), JSON.stringify(missing.data.view))
 
   // Zip do projeto, sem o segredo nem o site exportado.
   const zip = await a.call('export_project', { format: 'zip', out: 'dist/billing.vvpost.zip', name: 'Billing' })

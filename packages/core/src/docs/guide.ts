@@ -70,6 +70,8 @@ O projeto e o usuário podem ter modelos próprios (\`*.doc-template.vvpost.json
 5. Grave a fonte e o modelo com \`save_docs_project\` (\`dryRun: true\` antes) e corrija os
    diagnósticos por linha.
 6. Confira a estrutura com \`generate_docs { outline: true }\` (sem outline, vem o Markdown inteiro).
+   O PDF impresso se confere com \`export_docs { pages: "1-3" }\` (ou o título da seção): as páginas voltam
+   como imagem no tamanho real (\`dpi\`), texto ou HTML (\`as\`), sem abrir o navegador nem tirar print.
 7. Um padrão que o time vai repetir vira modelo com \`save_docs_template\`.
 
 Credenciais nunca entram na documentação: variáveis secretas aparecem só pelo nome, e o VVPost

@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { DiagramJob, PrintJob } from './print-worker'
+import type { PdfPagesRequest, PdfPagesResult } from '@shared/pdf-pages'
 import { t } from '../i18n'
 
 /** Uma impressão não passa disto (Mermaid de um documento grande leva segundos, não minutos). */
@@ -48,9 +49,20 @@ function installedElectron(from: string): string | null {
   }
 }
 
-/** Imprime o pedido num processo do VVPost em modo de impressão e espera o PDF ficar pronto. */
-export async function printInSubprocess(job: PrintJob): Promise<void> {
-  await runPrintProcess(job)
+/**
+ * Imprime o pedido num processo do VVPost em modo de impressão e espera o PDF ficar pronto. Com
+ * view, o mesmo processo devolve as páginas pedidas do PDF (export_docs { pages }).
+ */
+export async function printInSubprocess(job: PrintJob, view?: PdfPagesRequest): Promise<PdfPagesResult | undefined> {
+  if (!view) return void (await runPrintProcess(job))
+  const dir = await mkdtemp(join(tmpdir(), 'vvpost-pages-'))
+  try {
+    const out = join(dir, 'pages.json')
+    await runPrintProcess({ ...job, view: { request: view, out } })
+    return JSON.parse(await readFile(out, 'utf8')) as PdfPagesResult
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {})
+  }
 }
 
 /**

@@ -2,12 +2,15 @@
 // o mesmo marked + DOMPurify + Mermaid da tela, sem React e sem a ponte do preload. O processo
 // de impressão (src/main/docs/print-worker.ts) chama window.vvpostPrintHtml(markdown).
 import { markdownToPrintHtml, renderMermaid } from './design-system/content/Markdown'
+import type { PdfPagesRequest, PdfPagesResult } from '@shared/pdf-pages'
 
 declare global {
   interface Window {
     vvpostPrintHtml(markdown: string, mermaidInit?: string): Promise<string>
     /** Os diagramas do "Enviar para…" fora do app (vvpost docs export): SVG no tema claro; o que falhar fica de fora. */
     vvpostRenderDiagrams(list: { id: string; source: string }[]): Promise<{ id: string; svg: string }[]>
+    /** Páginas do PDF exportado como imagem, texto ou HTML (export_docs { pages }), pelo pdf.js. */
+    vvpostPdfPages(base64: string, request: PdfPagesRequest): Promise<PdfPagesResult>
   }
 }
 
@@ -24,4 +27,6 @@ window.vvpostRenderDiagrams = async (list) => {
   }
   return out
 }
+// Só quando a IA pede as páginas: o pdf.js não pesa na impressão.
+window.vvpostPdfPages = async (base64, request) => (await import('./print-pages')).renderPdfPages(base64, request)
 document.title = 'ready'

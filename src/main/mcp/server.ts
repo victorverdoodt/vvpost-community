@@ -9,7 +9,7 @@ import type { AgentPolicyState } from '../enterprise/control-plane'
 import { EDIT_TOOLS } from './edit-tools'
 import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harness'
 import { resolveProject, SHARED_PROJECT, type ProjectTarget } from '../workspace/references'
-import { load, TOOLS, ToolError, type McpTool, type McpWebhooks, type ToolContext } from './tools'
+import { load, TOOL_IMAGES, TOOLS, ToolError, type McpTool, type McpWebhooks, type ToolContext, type ToolImage } from './tools'
 import { WEBHOOK_TOOLS } from './webhook-tools'
 import { BRAND_TOOLS } from './brand-tools'
 import { LINT_TOOLS } from './lint-tools'
@@ -43,7 +43,7 @@ const INSTRUCTIONS_DETAIL =
   'Leia junto (get_api_catalog { view: "summary" }, get_source { ids }) e grave direto, sem dryRun: edit_project e write_docs_page validam, gravam tudo ou nada e devolvem o resultado conferido; não reconsulte depois. ' +
   'Ao mudar o código de um sistema daqui, atualize no mesmo trabalho o catálogo e as páginas que descrevem a mudança. Uma mudança de API é um edit_project só: replaceReferences (find_references { terms } diz em exact onde ela troca; escolha o in por ele), setSchemaField { fillExamples: true } e writePage { file, edits }. ' +
   'Conector que segue uma spec OpenAPI gerada pelo código (source): depois de regerar a spec, sync_openapi { apply: true } em vez de editar os endpoints. ' +
-  'Com documentErrors na resposta, corrija as diretivas; com stalePdf, rode export_docs. Sem stalePdf, não exporte. ' +
+  'Com documentErrors na resposta, corrija as diretivas; com stalePdf, rode export_docs. Sem stalePdf, não exporte. Para conferir o PDF, export_docs { pages, as } devolve as páginas (imagem no tamanho real, texto ou HTML); não abra no navegador nem tire print. ' +
   'Traduções: docs/pagina.<idioma>.md; grave com write_docs_page { file: <nativa>, lang }, e com staleTranslations na resposta atualize-as na mesma mudança. ' +
   'Para chamar uma API do catálogo use execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides, select } }, não curl nem script: a auth sai do cofre. Antes do primeiro disparo, ou quando ele falhar sem motivo claro, check_readiness { flowId } ou { connectorId, endpointId } diz o que impede aquele teste de rodar; o que falta em outros conectores não o impede. ' +
   'Sem o trecho do VVPost (<!-- vvpost:docs -->) no CLAUDE.md ou AGENTS.md do repositório, ofereça install_agent_rules { repo }. ' +
@@ -411,8 +411,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       if (options.activity) void reportEnd(code, payload)
       const safeArgs = typeof args === 'object' && args !== null && !Array.isArray(args) ? args : {}
       options.central?.record(toolCallEvent(tool.name, safeArgs, options.surface ?? 'stdio', { ms: Date.now() - started, ...(code !== undefined && { errorCode: code }) }))
+      const images = !isError && payload && typeof payload === 'object' ? (payload as { [TOOL_IMAGES]?: ToolImage[] })[TOOL_IMAGES] : undefined
       return {
-        content: [{ type: 'text', text }],
+        content: [{ type: 'text', text }, ...(images ?? []).map((i) => ({ type: 'image', data: i.data, mimeType: i.mimeType }))],
         ...(!isError && { structuredContent: JSON.parse(text) as unknown }),
         isError
       }
