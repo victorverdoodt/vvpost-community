@@ -35,6 +35,11 @@ export interface AuthRequest {
   send: (input: HttpRequestInput) => Promise<HttpResult>
   /** Ignora o token em cache e busca outro (ex.: depois de um 401). */
   forceRefresh?: boolean
+  /**
+   * Com forceRefresh: o token que a API recusou. Se o cache já tem outro (uma requisição paralela
+   * renovou primeiro), ele serve, em vez de um login por requisição que levou 401.
+   */
+  rejected?: string
   /** false: ninguém do outro lado (hook, MCP com política); o login no navegador nunca abre. */
   interactive?: boolean
   signal?: AbortSignal
@@ -46,6 +51,8 @@ export interface AppliedAuth {
   usage: AuthUsage
   /** O token veio de um fluxo (OAuth2, login) e pode ser buscado de novo após um 401. */
   renewable: boolean
+  /** O valor do token de OAuth2 ou login usado, para o `rejected` da renovação depois de um 401. */
+  token?: string
   /** Assina a requisição final (AWS SigV4, OAuth 1.0): headers que dependem do método, da URL e do corpo. */
   sign?: (req: SignableRequest) => HttpHeader[]
   /** Auth por desafio (Digest, NTLM): `headers` vão na primeira tentativa, e o 401 do servidor é respondido uma vez. */
@@ -95,6 +102,7 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
       headers,
       query,
       renewable: AUTH_CONTRACT[config.type].renewable,
+      ...(token && { token: token.value }),
       usage: {
         type: config.type,
         from,
@@ -189,7 +197,8 @@ export function createAuthEngine(now: () => number = Date.now, hooks: AuthHooks 
 
   async function obtain(key: string, req: AuthRequest, config: AuthOAuth2 | AuthLogin) {
     const cached = cache.get(key)
-    if (cached && !req.forceRefresh && !isExpired(cached)) return { token: cached, source: 'cache' as const }
+    const renewedMeanwhile = req.forceRefresh && req.rejected !== undefined && cached?.value !== req.rejected
+    if (cached && (!req.forceRefresh || renewedMeanwhile) && !isExpired(cached)) return { token: cached, source: 'cache' as const }
     let flow = pending.get(key)
     if (!flow) {
       flow = (async () => {
@@ -446,8 +455,34 @@ function cacheKey(req: Pick<AuthRequest, 'scopeKey' | 'scope'>, from: string, co
     .update(req.scopeKey)
     .update('\0')
     .update(JSON.stringify([...req.scope.values].sort(([a], [b]) => a.localeCompare(b))))
+    .update('\0')
+    .update(JSON.stringify(extrasUsed(config, req.scope)))
     .digest('base64url')
   return `${from}\0${hash}`
+}
+
+const TEMPLATE_REF = /\{\{\s*([^{}]+?)\s*\}\}/g
+
+/**
+ * Os valores do contexto (linha da massa, capture de outro cenário) que a auth cita, direto ou por
+ * uma variável do ambiente: um login com {{usuario}} da massa é um token por usuário, nunca o da
+ * linha que logou primeiro. O que a auth não cita fica fora da chave, e as linhas dividem o token.
+ */
+function extrasUsed(config: unknown, scope: VariableScope): [string, string][] {
+  const extra = scope.extra
+  if (!extra || !Object.keys(extra).length) return []
+  const seen = new Set<string>()
+  const visit = (text: string) => {
+    for (const m of text.matchAll(TEMPLATE_REF)) {
+      const name = m[1]!.trim().replace(/^\$totp:/, '').trim()
+      if (seen.has(name)) continue
+      seen.add(name)
+      const value = scope.values.get(name)
+      if (typeof value === 'string') visit(value)
+    }
+  }
+  visit(JSON.stringify(config))
+  return [...seen].filter((name) => extra[name] !== undefined).sort().map((name) => [name, extra[name]!])
 }
 
 /** URL absoluta, ou caminho relativo à baseUrl do conector. */

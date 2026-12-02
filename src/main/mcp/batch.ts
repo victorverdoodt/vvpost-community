@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
 import type { Assertion, Scenario } from '@vvpost/schemas'
 import type { HttpResponseData, ScenarioResult, ScenarioRunReport } from '@shared/ipc'
@@ -6,6 +6,7 @@ import type { LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { dataFormatOf, MAX_DATA_ROWS, parseDataFile } from '@vvpost/core/scenarios/data'
 import { ConfigError } from '@vvpost/core/connectors/errors'
 import { evaluateAssertion, toSubject } from '@vvpost/core/scenarios/assert'
+import { isSensitiveName } from '@vvpost/core/sanitizer'
 import { cut, selectedBody, ToolError, type ToolContext } from './tools'
 
 /**
@@ -18,10 +19,22 @@ import { cut, selectedBody, ToolError, type ToolContext } from './tools'
 
 /** Paralelismo do lote: o padrão do runScenarios e um teto, para não virar teste de carga. */
 export const BATCH_MAX_CONCURRENCY = 16
+/**
+ * Prazo do lote inteiro: passou, o que está em voo é cancelado e o resto volta em skipped. Folgado
+ * para a taxa do servidor (60 por minuto no padrão), que deixa um lote de 200 com uns 3 minutos.
+ */
+export const BATCH_DEADLINE_MS = 10 * 60_000
+/** 429 (ou 503 com Retry-After) da API: até 3 novas tentativas, esperando no máximo 30 s cada. */
+export const BATCH_RETRY = { attempts: 3, maxWaitMs: 30_000 }
 /** Grupos de falha e exemplos por grupo na resposta. */
 const FAILURE_GROUPS = 20
 const GROUP_EXAMPLES = 10
 const EXAMPLE_BODY_CHARS = 600
+/** Linhas do where na resposta (o resto conta em moreRows) e caracteres do select por linha. */
+export const BATCH_MAX_ROWS = 100
+const ROW_VALUES_CHARS = 2000
+/** Tamanho máximo do arquivo da massa (CSV ou JSON). */
+export const MAX_DATA_FILE_BYTES = 5 * 1024 * 1024
 
 export interface BatchItem {
   id?: string
@@ -113,8 +126,13 @@ export async function batchData(
     if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new ToolError(`data "${file}" fica fora do projeto`, { code: 'INVALID_ARGUMENT' })
     let text: string
     try {
+      const { size } = await stat(path)
+      if (size > MAX_DATA_FILE_BYTES) {
+        throw new ToolError(`data "${file}" tem ${Math.ceil(size / 1024)} KB; o máximo é ${MAX_DATA_FILE_BYTES / 1024 / 1024} MB`, { code: 'INVALID_ARGUMENT' })
+      }
       text = await readFile(path, 'utf8')
-    } catch {
+    } catch (err) {
+      if (err instanceof ToolError) throw err
       throw new ToolError(`data "${file}" não foi encontrado no projeto`, { code: 'NOT_FOUND' })
     }
     try {
@@ -137,9 +155,27 @@ export async function batchData(
   return data
 }
 
+/**
+ * Capture de credencial (pelo nome ou pelo último campo do alvo: token, senha, chave, sessão...)
+ * entra no Secret Sanitizer: o lote encadeia o token, e ele não aparece para a IA, no histórico nem
+ * num erro. Um id capturado continua visível, para o agente ler o que procurou.
+ */
+export function hideSensitiveCaptures(sanitizer: Pick<ToolContext['sanitizer'], 'add'>): (name: string, target: string, value: string) => void {
+  return (name, target, value) => {
+    const field = target.split(/[.[\]]/).filter(Boolean).at(-1) ?? ''
+    if (isSensitiveName(name) || isSensitiveName(field)) sanitizer.add(value)
+  }
+}
+
 /** A resposta como as asserções da IA a veem: sem dado pessoal e sem segredo. */
 export function maskedForAssertions(ctx: Pick<ToolContext, 'sanitizer' | 'pii'>): (response: HttpResponseData) => HttpResponseData {
   return (response) => ctx.sanitizer.sanitize({ ...response, headers: ctx.pii.sanitize(response.headers), body: ctx.pii.text(response.body) })
+}
+
+/** O select de uma linha cabe em ROW_VALUES_CHARS: maior que isso, vem o texto cortado. */
+function capped(value: unknown): unknown {
+  const text = typeof value === 'string' ? value : JSON.stringify(value ?? null)
+  return text.length > ROW_VALUES_CHARS ? cut(text, ROW_VALUES_CHARS) : value
 }
 
 /** O que o lote guarda de cada resposta, já mascarado: o começo do corpo, o select e se a condição where bateu. */
@@ -168,7 +204,7 @@ export function batchObserver(
     const subject = where?.length ? toSubject(response) : undefined
     seen.set(requestId, {
       preview: cut(response.body, EXAMPLE_BODY_CHARS),
-      ...(picked && 'body' in picked && { values: picked.body }),
+      ...(picked && 'body' in picked && { values: capped(picked.body) }),
       ...(picked?.selectError && { selectError: picked.selectError }),
       ...(subject && { match: where!.every((a) => evaluateAssertion(a as Parameters<typeof evaluateAssertion>[0], subject).passed) })
     })
@@ -182,6 +218,8 @@ export interface BatchSummaryOptions {
   /** As linhas da massa, para devolver os valores de cada iteração quando vieram de um arquivo. */
   data?: { name?: string; rows: Record<string, string>[] }
   excluded?: { id: string; reason: string }[]
+  /** Execuções por iteração (itens × ambientes), para dizer quantas o prazo deixou de fora. */
+  planned: number
   /** O que o observer guardou de cada resposta. */
   seen: ReadonlyMap<string, Observed>
   /** Com where: só as execuções em que a condição bateu voltam em rows. */
@@ -200,6 +238,10 @@ export function summarizeBatch(o: BatchSummaryOptions) {
     const key = r.status !== undefined ? String(r.status) : (r.error?.code ?? 'sem resposta')
     status[key] = (status[key] ?? 0) + 1
   }
+  const aborted = results.filter((r) => r.error?.code === 'ABORTED').length
+  const retried = results.reduce((n, r) => n + (r.retries ?? 0), 0)
+  const planned = o.data ? o.data.rows.length * o.planned : o.planned
+  const notRun = Math.max(0, planned - results.length)
   const times = results.filter((r) => r.status !== undefined).map((r) => r.durationMs).sort((a, b) => a - b)
   const pct = (p: number) => times[Math.min(times.length - 1, Math.ceil((p / 100) * times.length) - 1)]!
   const where = (r: ScenarioResult) => ({
@@ -246,7 +288,7 @@ export function summarizeBatch(o: BatchSummaryOptions) {
   const matched = o.where ? results.filter((r) => observed(r)?.match) : undefined
   const rows =
     matched &&
-    matched.map((r) => {
+    matched.slice(0, BATCH_MAX_ROWS).map((r) => {
         const picked = observed(r)
         return {
           ...where(r),
@@ -266,16 +308,21 @@ export function summarizeBatch(o: BatchSummaryOptions) {
     executions: results.length,
     durationMs: report.durationMs,
     totals: report.totals,
+    // Parar por falha deixa terminar o que estava em voo; prazo e cancelamento cortam (ABORTED). O que nem começou é skipped.
     ...(report.skipped && { skipped: report.skipped, stoppedOnFailure: true }),
-    ...(report.canceled && { canceled: true }),
+    ...(report.timedOut ? { timedOut: true, skipped: notRun } : report.canceled && { canceled: true, skipped: notRun }),
+    ...(aborted && { aborted }),
+    ...(retried && { retried }),
     ...(report.error !== undefined && { error: o.text(report.error) }),
     ...(o.excluded?.length && { excluded: o.excluded }),
     ...(o.data && { iterations: o.data.rows.length }),
     ...(matched && { matched: matched.length }),
     status,
-    ...(times.length && { latencyMs: { p50: pct(50), p95: pct(95), max: times.at(-1)! } }),
+    // Só as execuções com resposta HTTP (também as que falharam nas asserções; a da última tentativa).
+    ...(times.length && { latencyMs: { n: times.length, p50: pct(50), p95: pct(95), max: times.at(-1)! } }),
     ...(failures.length && { failures }),
     ...(groups.size > FAILURE_GROUPS && { moreFailureGroups: groups.size - FAILURE_GROUPS }),
-    ...(rows && { rows })
+    ...(rows && { rows }),
+    ...(matched && matched.length > BATCH_MAX_ROWS && { moreRows: matched.length - BATCH_MAX_ROWS })
   }
 }

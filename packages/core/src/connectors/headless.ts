@@ -98,7 +98,7 @@ export async function sendHeadless(
     const authHeader = authConfig && authHeaderName(authConfig)?.toLowerCase()
     const overridden = authHeader !== undefined && headers.some((h) => h.name.toLowerCase() === authHeader)
     const authOff = anonymous || !inheritHeaders || (authHeader !== undefined && dropped.has(authHeader))
-    const authorize = async (forceRefresh = false): Promise<AppliedAuth | null> =>
+    const authorize = async (forceRefresh = false, rejected?: string): Promise<AppliedAuth | null> =>
       connector && !overridden && !authOff
         ? ctx.auth.apply({
             connector,
@@ -107,6 +107,7 @@ export async function sendHeadless(
             baseUrl,
             send,
             forceRefresh,
+            ...(rejected !== undefined && { rejected }),
             ...(ctx.guard && { interactive: false }),
             signal: ctx.signal
           })
@@ -154,7 +155,7 @@ export async function sendHeadless(
       }
     }
     // A política vale para a requisição do chamador (cada tentativa conta), não para o fluxo de auth do conector.
-    const attempt = async (forceRefresh: boolean) => {
+    const attempt = async (forceRefresh: boolean, rejected?: string) => {
       const slot = ctx.guard
         ? await ctx.guard.admit(
             { method: input.method, url, ...(input.environmentId && { environmentId: input.environmentId }), ...(input.timeoutMs && { timeoutMs: input.timeoutMs }) },
@@ -163,7 +164,7 @@ export async function sendHeadless(
         : { ok: true as const, timeoutMs: input.timeoutMs, release: () => {} }
       if (!slot.ok) throw ctx.signal?.aborted ? new Error(slot.message) : new PolicyError(slot.message)
       try {
-        const applied = await authorize(forceRefresh)
+        const applied = await authorize(forceRefresh, rejected)
         const run = async () => {
           const first = await dispatch(applied, slot.timeoutMs)
           // Digest e NTLM: o 401 traz o desafio, e a mesma requisição vai de novo com a resposta.
@@ -181,7 +182,7 @@ export async function sendHeadless(
     let { applied, result } = await attempt(false)
     usage = applied?.usage
     if (result.ok && result.response.status === 401 && applied?.renewable && applied.usage.source === 'cache') {
-      ;({ applied, result } = await attempt(true))
+      ;({ applied, result } = await attempt(true, applied.token))
       usage = applied ? { ...applied.usage, retried: true } : undefined
     }
     return usage ? { ...result, auth: usage } : result

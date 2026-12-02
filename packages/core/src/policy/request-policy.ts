@@ -30,6 +30,11 @@ export interface RequestPolicy {
   throttle?: boolean
   /** Requisições ao mesmo tempo; as outras esperam a vez. */
   maxConcurrent?: number
+  /**
+   * maxConcurrent vale por ambiente: cada ambiente é outra API, e um lote em três ambientes não põe
+   * um na fila do outro. A taxa e o orçamento continuam valendo para o guard inteiro.
+   */
+  concurrencyPerEnvironment?: boolean
   /** Teto do timeout pedido pelo chamador. */
   maxTimeoutMs?: number
 }
@@ -59,6 +64,7 @@ export const MCP_POLICY_DEFAULTS = {
   rate: { requests: 60, perMs: 60_000 },
   throttle: true,
   maxConcurrent: 4,
+  concurrencyPerEnvironment: true,
   maxTimeoutMs: 60_000
 } as const satisfies Partial<RequestPolicy>
 
@@ -82,8 +88,14 @@ export const PLUGIN_POLICY_DEFAULTS = {
 export function createRequestGuard(policy: RequestPolicy, now: () => number = Date.now): RequestGuard {
   const origins = policy.allowOrigins?.map(parseOriginPattern)
   const recent: number[] = []
-  const waiting: (() => void)[] = []
-  let active = 0
+  /** Vagas de concorrência por ambiente (concurrencyPerEnvironment) ou uma só, na chave "". */
+  const lanes = new Map<string, { active: number; waiting: (() => void)[] }>()
+  const laneOf = (req: PolicyRequest) => {
+    const key = policy.concurrencyPerEnvironment ? (req.environmentId ?? '') : ''
+    let lane = lanes.get(key)
+    if (!lane) lanes.set(key, (lane = { active: 0, waiting: [] }))
+    return lane
+  }
   let count = 0
 
   function check(req: PolicyRequest): string | null {
@@ -143,9 +155,10 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
   }
 
   /** Reserva uma vaga de concorrência; a vaga de quem termina passa direto para o próximo da fila. */
-  async function acquire(signal?: AbortSignal): Promise<boolean> {
-    if (policy.maxConcurrent === undefined || active < policy.maxConcurrent) {
-      active++
+  async function acquire(lane: { active: number; waiting: (() => void)[] }, signal?: AbortSignal): Promise<boolean> {
+    const { waiting } = lane
+    if (policy.maxConcurrent === undefined || lane.active < policy.maxConcurrent) {
+      lane.active++
       return true
     }
     return new Promise((resolve) => {
@@ -163,10 +176,10 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
     })
   }
 
-  function releaseSlot(): void {
-    const next = waiting.shift()
+  function releaseSlot(lane: { active: number; waiting: (() => void)[] }): void {
+    const next = lane.waiting.shift()
     if (next) next()
-    else active--
+    else lane.active--
   }
 
   return {
@@ -178,20 +191,21 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
       // Conferido antes e depois da fila: um limite alcançado enquanto esperava também vale.
       const early = check(req)
       if (early) return { ok: false, message: early }
-      if (!(await acquire(signal))) return { ok: false, message: t('Requisição cancelada') }
+      const lane = laneOf(req)
+      if (!(await acquire(lane, signal))) return { ok: false, message: t('Requisição cancelada') }
       // Com throttle, a vaga de concorrência espera a janela da taxa abrir.
       // Da última conferência até reservar a vaga na janela não há await: dois na fila não pegam a mesma vaga.
       if (policy.throttle) {
         do {
           if (!(await waitForRate(signal))) {
-            releaseSlot()
+            releaseSlot(lane)
             return { ok: false, message: t('Requisição cancelada') }
           }
         } while (rateWaitMs() > 0)
       }
       const late = check(req)
       if (late) {
-        releaseSlot()
+        releaseSlot(lane)
         return { ok: false, message: late }
       }
       count++
@@ -205,7 +219,7 @@ export function createRequestGuard(policy: RequestPolicy, now: () => number = Da
         release() {
           if (released) return
           released = true
-          releaseSlot()
+          releaseSlot(lane)
         }
       }
     }

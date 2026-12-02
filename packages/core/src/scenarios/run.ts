@@ -44,6 +44,24 @@ export interface ScenarioRunContext {
    * não adivinhar um segredo pelo passou/falhou). O capture continua lendo a resposta original.
    */
   assertOn?: (response: HttpResponseData) => HttpResponseData
+  /**
+   * `concurrency` vale por ambiente: cada ambiente tem a fila dele, e um ambiente lento não segura
+   * os outros. Sem ele, a concorrência é do lote inteiro (a matriz da tela de Testes).
+   */
+  concurrencyPerEnvironment?: boolean
+  /** Prazo do lote inteiro: passou, o que está em voo é cancelado e o resto não roda (timedOut no relatório). */
+  deadlineMs?: number
+  /**
+   * 429 (e 503 com Retry-After) da API: espera o Retry-After, ou um recuo exponencial, e tenta de novo,
+   * até `attempts` vezes e no máximo `maxWaitMs` por espera. Cada tentativa passa pelo guard e conta.
+   */
+  retry?: { attempts: number; maxWaitMs: number }
+  /**
+   * Cada valor capturado (capture), com o nome e o alvo: a IA põe os de credencial (token, senha,
+   * chave...) no Secret Sanitizer, e eles encadeiam o lote sem aparecer na resposta, no histórico
+   * nem numa mensagem de erro.
+   */
+  onCapture?: (name: string, target: string, value: string) => void
   /** Vê cada resposta recebida, com o requestId e o cenário do resultado (a IA tira dela o select e a condição where do lote). */
   observe?: (result: { requestId: string; endpointId: string; scenarioId: string }, response: HttpResponseData) => void
 }
@@ -77,6 +95,8 @@ const keyOf = (endpointId: string, scenarioId: string) => `${endpointId}/${scena
  * colunas da linha como variáveis; dependsOn e capture ficam dentro da mesma iteração.
  */
 export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunContext): Promise<ScenarioRunReport> {
+  const deadline = ctx.deadlineMs !== undefined ? AbortSignal.timeout(ctx.deadlineMs) : undefined
+  if (deadline) ctx = { ...ctx, signal: ctx.signal ? AbortSignal.any([ctx.signal, deadline]) : deadline }
   const startedAt = Date.now()
   const start = performance.now()
   const report = (results: ScenarioResult[], extra: Partial<ScenarioRunReport> = {}): ScenarioRunReport => ({
@@ -91,6 +111,7 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
       error: results.filter((r) => r.outcome === 'error').length
     },
     canceled: !!ctx.signal?.aborted,
+    ...(deadline?.aborted && { timedOut: true }),
     ...(input.data && { data: { ...(input.data.name && { name: input.data.name }), iterations: input.data.rows.length } }),
     ...extra
   })
@@ -186,12 +207,15 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
   const inFlight = new Set<string>()
   const onAbort = () => inFlight.forEach((id) => ctx.http.cancel(id))
   ctx.signal?.addEventListener('abort', onAbort)
-  let next = 0
   let stopped = false
-  const worker = async () => {
+  // Uma fila por ambiente (concurrencyPerEnvironment) ou uma para o lote; dependsOn fica no mesmo ambiente.
+  const lanes = ctx.concurrencyPerEnvironment
+    ? environmentIds.map((env) => queue.filter((q) => q.job.environmentId === env))
+    : [queue]
+  const worker = async (lane: typeof queue, cursor: { next: number }) => {
     // A fila está em ordem de dependência: quem um job espera já foi pego por outro worker antes.
-    while (next < queue.length && !ctx.signal?.aborted && !stopped) {
-      const { job, index } = queue[next++]!
+    while (cursor.next < lane.length && !ctx.signal?.aborted && !stopped) {
+      const { job, index } = lane[cursor.next++]!
       const id = `${input.runId}:${index}`
       inFlight.add(id)
       try {
@@ -217,7 +241,12 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
     }
   }
   try {
-    await Promise.all(Array.from({ length: Math.min(ctx.concurrency ?? SCENARIO_CONCURRENCY, jobs.length) }, worker))
+    await Promise.all(
+      lanes.flatMap((lane) => {
+        const cursor = { next: 0 }
+        return Array.from({ length: Math.min(ctx.concurrency ?? SCENARIO_CONCURRENCY, lane.length) }, () => worker(lane, cursor))
+      })
+    )
   } finally {
     ctx.signal?.removeEventListener('abort', onAbort)
   }
@@ -283,7 +312,7 @@ async function runOne(
   extra: Record<string, string> = {}
 ): Promise<ScenarioResult> {
   const { endpoint, scenario, environmentId } = job
-  const base: Pick<ScenarioResult, 'endpointId' | 'scenarioId' | 'environmentId' | 'iteration' | 'requestId'> = {
+  const base: Pick<ScenarioResult, 'endpointId' | 'scenarioId' | 'environmentId' | 'iteration' | 'requestId' | 'retries'> = {
     endpointId: endpoint.id,
     scenarioId: scenario.id,
     environmentId,
@@ -323,11 +352,19 @@ async function runOne(
   const headless = { workspace: ctx.workspace, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: ctx.guard }) }
   const options = Object.keys(extra).length ? { ...built.options, extra } : built.options
   // Scripts do endpoint e do conector: a requisição roda como o fluxo script → requisição → script.
-  const scripted =
-    stepsFor(input, ctx.workspace).length > 0
+  const send = async () =>
+    (stepsFor(input, ctx.workspace).length > 0
       ? await sendWithScripts(input, { ...headless, ...(ctx.plugins && { plugins: await ctx.plugins() }) }, options)
-      : null
-  const result = scripted ?? (await sendHeadless(input, headless, options))
+      : null) ?? (await sendHeadless(input, headless, options))
+  let result = await send()
+  let retries = 0
+  for (; ctx.retry && retries < ctx.retry.attempts; retries++) {
+    const wait = retryWaitMs(result, retries, ctx.retry.maxWaitMs)
+    if (wait === undefined || !(await sleep(wait, ctx.signal))) break
+    // Um envio novo: o script pre roda de novo (pode assinar com o horário) e a tentativa passa pelo guard.
+    result = await send()
+  }
+  if (retries) base.retries = retries
   return evaluate(base, request, scenario, environmentId, result, job.iteration?.values, endpoint.examples, endpoint.hints, ctx)
 }
 
@@ -362,7 +399,7 @@ async function runPluginScenario(id: string, connectorId: string, job: Job, ctx:
 
 /** Asserções e capture sobre a resposta (de HTTP ou de um adapter). */
 function evaluate(
-  base: Pick<ScenarioResult, 'endpointId' | 'scenarioId' | 'environmentId' | 'iteration' | 'requestId'>,
+  base: Pick<ScenarioResult, 'endpointId' | 'scenarioId' | 'environmentId' | 'iteration' | 'requestId' | 'retries'>,
   request: ScenarioResult['request'],
   scenario: Scenario,
   environmentId: string,
@@ -370,7 +407,7 @@ function evaluate(
   data?: Readonly<Record<string, string>>,
   examples?: readonly ResponseExample[],
   hintList?: readonly Hint[],
-  { hintDocs, assertOn, observe }: Pick<ScenarioRunContext, 'hintDocs' | 'assertOn' | 'observe'> = {}
+  { hintDocs, assertOn, observe, onCapture }: Pick<ScenarioRunContext, 'hintDocs' | 'assertOn' | 'observe' | 'onCapture'> = {}
 ): ScenarioResult {
   if (!result.ok) {
     const hints = matchHints(hintList, { code: result.error.code }, hintDocs)
@@ -408,6 +445,7 @@ function evaluate(
     const { value } = readTarget(target, subject)
     if (value !== undefined) captures[name] = typeof value === 'string' ? value : JSON.stringify(value)
   }
+  for (const [name, value] of Object.entries(captures)) onCapture?.(name, scenario.capture![name]!, value)
   return {
     ...base,
     outcome: assertions.every((a) => a.passed) ? 'passed' : 'failed',
@@ -444,4 +482,36 @@ function withData<T extends { expected?: unknown }>(assertion: T, data: Readonly
     return { ...assertion, expected: typed }
   }
   return { ...assertion, expected: expected.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (all, name: string) => data[name] ?? all) }
+}
+
+/**
+ * Quanto esperar antes de repetir: 429, ou 503 com Retry-After. Retry-After em segundos ou data HTTP;
+ * sem ele, 500 ms, 1 s, 2 s... com um pouco de variação, para as filas não voltarem juntas.
+ */
+export function retryWaitMs(result: HttpResult, attempt: number, maxWaitMs: number, now = Date.now()): number | undefined {
+  if (!result.ok) return undefined
+  const { status, headers } = result.response
+  const header = headers.find((h) => h.name.toLowerCase() === 'retry-after')?.value.trim()
+  if (status !== 429 && !(status === 503 && header)) return undefined
+  let wait: number | undefined
+  if (header && /^\d+$/.test(header)) wait = Number(header) * 1000
+  else if (header && !Number.isNaN(Date.parse(header))) wait = Math.max(0, Date.parse(header) - now)
+  wait ??= 500 * 2 ** attempt + Math.floor(Math.random() * 250)
+  return Math.min(wait, maxWaitMs)
+}
+
+/** Espera cancelável: false se o lote foi cancelado antes. */
+function sleep(ms: number, signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', cancel)
+      resolve(true)
+    }, ms)
+    const cancel = () => {
+      clearTimeout(timer)
+      resolve(false)
+    }
+    signal?.addEventListener('abort', cancel, { once: true })
+  })
 }
