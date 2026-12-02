@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Teste ponta a ponta do editor de diagramas Mermaid no app real (build de produção em out/): o
 // botão Editar de um diagrama da documentação abre a aba Diagramas com o código, a paleta e a
-// prévia ao vivo; um bloco da paleta e um ícone de plugin entram no código e na prévia (o SVG do
+// prévia ao vivo; a paleta em grade (miniaturas) e em lista; um bloco da paleta e um ícone de plugin entram no código e na prévia (o SVG do
 // plugin chega sanitizado); clicar num nó acha o trecho; Salvar grava de volta no bloco do
 // Markdown e no .mmd (recusando segredo e arquivo mudado por fora); um diagrama gerado vira um
 // .mmd novo; e o botão Diagrama do editor do documento devolve o diagrama ao texto em edição.
@@ -114,6 +114,16 @@ try {
   const preview = studio.getByTestId('diagram-preview')
   await preview.locator('svg').waitFor()
   await preview.getByText('API', { exact: true }).waitFor()
+
+  // A paleta abre em grade, com a miniatura de cada bloco desenhada; Em lista mostra só os nomes.
+  const flowBlocks = studio.getByRole('region', { name: 'Blocos: Fluxograma' })
+  await flowBlocks.getByRole('button', { name: 'Decisão' }).locator('svg').waitFor()
+  await flowBlocks.getByRole('button', { name: 'Banco de dados' }).locator('svg').waitFor()
+  if (process.env.E2E_PALETTE_SCREENSHOT) await win.screenshot({ path: process.env.E2E_PALETTE_SCREENSHOT })
+  await studio.getByRole('radio', { name: 'Em lista' }).click()
+  assert.equal(await flowBlocks.getByRole('button', { name: 'Decisão' }).locator('svg').count(), 0)
+  await studio.getByRole('radio', { name: 'Grade' }).click()
+  await flowBlocks.getByRole('button', { name: 'Decisão' }).locator('svg').waitFor()
 
   // Um bloco da paleta entra no código e a prévia redesenha.
   const code = studio.locator('.monaco-editor').first()

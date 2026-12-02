@@ -201,7 +201,9 @@ The palette has two tabs:
 
 - **Blocks**: nodes, links and groups for flowcharts, sequence, C4, architecture, class,
   state and ER diagrams. A click inserts at the cursor; dragging into the code inserts where the
-  block lands. Groups for the open diagram's type come first.
+  block lands. Groups for the open diagram's type come first. **Grid** (the default) shows each
+  block drawn in a thumbnail, so you can see the shape before inserting it; **List** shows only the
+  names. The choice is remembered.
 - **Icons**: the `vv` pack (server, database, queue, gateway, user, cloud and others, drawn
   from Lucide) and the plugins' packs. A click inserts the `prefix:name` name, which works in
   `architecture-beta` (`service api(vv:servidor)[API]`) and in flowchart nodes

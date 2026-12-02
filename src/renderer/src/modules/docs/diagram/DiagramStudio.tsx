@@ -17,6 +17,7 @@ import { cleanSvgBody, diagramIconPacks, reloadDiagramIcons, renderMermaid } fro
 import { BUILTIN_BLOCKS, categoryForKind, DIAGRAM_TEMPLATES, diagramKind } from './blocks'
 import type { MermaidEditorHandle } from './monaco-mermaid'
 import { VisualPane, visualKind } from './visual/VisualPane'
+import { BlockPalette, clearBlockThumbnails, rememberBlockDisplay, savedBlockDisplay, type BlockDisplay } from './BlockPalette'
 import { t } from '../../../i18n'
 
 let loading: Promise<(typeof import('./monaco-mermaid'))['monacoMermaid']> | null = null
@@ -87,6 +88,11 @@ export default function DiagramStudio(props: {
   const [zoom, setZoom] = useState(1)
   const [busy, setBusy] = useState(false)
   const [tab, setTab] = useState<'blocks' | 'icons'>('blocks')
+  const [display, setDisplay] = useState<BlockDisplay>(savedBlockDisplay)
+  const chooseDisplay = (next: BlockDisplay) => {
+    setDisplay(next)
+    rememberBlockDisplay(next)
+  }
   const [view, setView] = useState<View>(savedView)
   const chooseView = (v: View) => {
     setView(v)
@@ -121,6 +127,7 @@ export default function DiagramStudio(props: {
   useEffect(() => {
     let cancelled = false
     reloadDiagramIcons()
+    clearBlockThumbnails()
     void window.vvpost.diagramCatalog().then((r) => {
       if (cancelled || !r.ok) return
       setPluginBlocks(r.value.blocks)
@@ -408,7 +415,7 @@ export default function DiagramStudio(props: {
           </Button>
         )}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[14rem_minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)_minmax(0,1.2fr)]">
         <aside className="flex min-h-0 flex-col border-r border-border" aria-label={t('Paleta')}>
           <div className="flex flex-col gap-2 border-b border-border p-2">
             <SegmentedControl
@@ -421,6 +428,18 @@ export default function DiagramStudio(props: {
                 { value: 'icons', label: t('Ícones') }
               ]}
             />
+            {tab === 'blocks' && (
+              <SegmentedControl
+                label={t('Exibição dos blocos')}
+                size="xs"
+                value={display}
+                onChange={chooseDisplay}
+                options={[
+                  { value: 'grid', label: t('Grade') },
+                  { value: 'list', label: t('Em lista') }
+                ]}
+              />
+            )}
             <label className="relative">
               <Search size={12} aria-hidden className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted" />
               <input
@@ -434,28 +453,13 @@ export default function DiagramStudio(props: {
           </div>
           <div className="min-h-0 flex-1 overflow-auto p-2 text-xs">
             {tab === 'blocks' ? (
-              blocks.map(([category, items]) => (
-                <section key={category} className="mb-3" aria-label={t('Blocos: {category}', { category })}>
-                  <h3 className="mb-1 font-medium text-muted">{category}</h3>
-                  <ul className="flex flex-col gap-0.5">
-                    {items.map((b) => (
-                      <li key={`${b.pluginId ?? ''}:${b.title}:${b.code}`}>
-                        <button
-                          type="button"
-                          draggable
-                          onDragStart={(e) => dragBlock(e, b.code)}
-                          onClick={() => insert(b.code)}
-                          title={`${b.description ? `${b.description}\n` : ''}${b.code}${b.pluginName ? `\n(${b.pluginName})` : ''}`}
-                          className="flex w-full cursor-grab items-center gap-1.5 rounded px-1.5 py-1 text-left hover:bg-border/50"
-                        >
-                          {b.icon && <PaletteIcon id={b.icon} packs={packs} />}
-                          <span className="truncate">{b.title}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))
+              <BlockPalette
+                groups={blocks}
+                display={display}
+                icon={(id) => <PaletteIcon id={id} packs={packs} />}
+                onInsert={(code) => insert(code)}
+                onDrag={dragBlock}
+              />
             ) : icons.length ? (
               icons.map((p) => (
                 <section key={p.prefix} className="mb-3" aria-label={t('Ícones: {title}', { title: p.title })}>
