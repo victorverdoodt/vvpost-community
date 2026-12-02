@@ -36,6 +36,7 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
           method: e.method as HttpMethod,
           path: e.path,
           ...(e.requiresAuth !== undefined && { requiresAuth: e.requiresAuth }),
+          ...(e.deprecated !== undefined && { deprecated: e.deprecated }),
           ...(e.insecureTls !== undefined && { insecureTls: e.insecureTls }),
           headers: Object.entries(e.headers ?? {}).map(([name, value]) => ({ name, value })),
           body: e.body === undefined ? undefined : typeof e.body === 'string' ? e.body : JSON.stringify(e.body, null, 2),

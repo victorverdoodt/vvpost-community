@@ -232,3 +232,23 @@ describe('MCP: erros que dizem o caminho certo', () => {
     expect(criar.examples).toContain('ok-201 (201)')
   })
 })
+
+describe('MCP: renomear um conector que é fluxo-base', () => {
+  it('um moveConnector leva os fluxos, os arquivos e as diretivas das páginas', async () => {
+    const dir = project()
+    const s = server(dir)
+    const r = await call(s, 'edit_project', { ops: [{ op: 'moveConnector', id: 'transnorte', newId: 'nortelog' }] })
+    expect(r.isError).toBe(false)
+    expect(r.data).toMatchObject({ ok: true })
+    expect(readdirSync(join(dir, 'flows'))).not.toContain('transnorte')
+    expect(readdirSync(join(dir, 'flows', 'nortelog'))).toContain('nortelog.flow.vvpost.json')
+    const rastrear = JSON.parse(read(dir, 'flows/nortelog/rastrear.flow.vvpost.json'))
+    expect(rastrear).toMatchObject({ id: 'nortelog.rastrear', extends: 'nortelog' })
+    expect(read(dir, 'docs/projeto.md')).toContain('{{> connector nortelog}}')
+    expect(read(dir, 'docs/projeto.md')).not.toContain('{{> connector transnorte}}')
+    const catalog = await call(s, 'get_api_catalog', {})
+    expect(JSON.stringify(catalog.data)).toContain('nortelog')
+    const { loadWorkspace } = await import('@vvpost/core/connectors/workspace')
+    expect((await loadWorkspace(dir)).issues).toEqual([])
+  })
+})

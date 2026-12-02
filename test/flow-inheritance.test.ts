@@ -473,8 +473,8 @@ describe('escrita do projeto', () => {
 
     const r2b = await applyProjectOps(dir, [{ op: 'deleteEndpoint', connectorId: 'billing', endpointId: 'charge' }])
     expect(r2b.changes.map((c) => [c.path, c.action])).toEqual([['flows/billing.charge.flow.vvpost.json', 'delete']])
-    const r2c = await applyProjectOps(dir, [{ op: 'moveConnector', id: 'billing', newId: 'billing2' }])
-    expect(r2c.errors[0]!.message).toBe('"billing" é um fluxo-base (flows/billing.flow.vvpost.json): renomeie ou mova o fluxo com upsertFlow')
+    const r2c = await applyProjectOps(dir, [{ op: 'moveConnector', id: 'billing', file: 'connectors/x.connector.vvpost.json' }])
+    expect(r2c.errors[0]!.message).toBe('"billing" é um fluxo-base (flows/billing.flow.vvpost.json): o arquivo acompanha o id; para outro lugar, mova o fluxo com upsertFlow')
     const r2d = await applyProjectOps(dir, [{ op: 'migrateConnector', id: 'billing' }])
     expect(r2d.errors[0]!.message).toBe('"billing" já é um fluxo-base')
     const r2e = await applyProjectOps(dir, [{ op: 'deleteConnector', id: 'billing' }])
@@ -484,6 +484,45 @@ describe('escrita do projeto', () => {
       ['flows/billing.flow.vvpost.md', 'delete'],
       ['flows/billing.refund.flow.vvpost.json', 'delete']
     ])
+  })
+
+  it('renomear um fluxo-base leva o id, os fluxos de requisição, os arquivos e o .md num moveConnector só', async () => {
+    const r0 = await applyProjectOps(dir, [{ op: 'writeDoc', connectorId: 'billing', markdown: '# Cobrança\n' }])
+    expect(r0.errors).toEqual([])
+    write('flows/pagar.flow.vvpost.json', { id: 'pagar', name: 'Pagar', nodes: [{ id: 'c', name: 'C', type: 'request', request: { connector: 'billing', endpoint: 'charge' } }] })
+    const r = await applyProjectOps(dir, [{ op: 'moveConnector', id: 'billing', newId: 'cobranca' }])
+    expect(r.errors).toEqual([])
+    expect(r.changes.map((c) => [c.path, c.action])).toEqual([
+      ['flows/billing.charge.flow.vvpost.json', 'delete'],
+      ['flows/billing.flow.vvpost.json', 'delete'],
+      ['flows/billing.flow.vvpost.md', 'delete'],
+      ['flows/cobranca.charge.flow.vvpost.json', 'create'],
+      ['flows/cobranca.flow.vvpost.json', 'create'],
+      ['flows/cobranca.flow.vvpost.md', 'create'],
+      ['flows/pagar.flow.vvpost.json', 'update']
+    ])
+    const read = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
+    expect(read('flows/cobranca.flow.vvpost.json')).toMatchObject({ id: 'cobranca', extends: 'corp' })
+    expect(read('flows/cobranca.charge.flow.vvpost.json')).toMatchObject({ id: 'cobranca.charge', extends: 'cobranca' })
+    expect(read('flows/pagar.flow.vvpost.json').nodes[0].request.connector).toBe('cobranca')
+    expect(readFileSync(join(dir, 'flows/cobranca.flow.vvpost.md'), 'utf8')).toBe('# Cobrança\n')
+    const ws = await loadWorkspace(dir)
+    expect(ws.issues).toEqual([])
+    expect(ws.connectors.get('cobranca')!.endpoints!.map((e) => e.id)).toEqual(['charge'])
+    expect(ws.connectors.has('billing')).toBe(false)
+  })
+
+  it('renomear um fluxo-base na pasta dele leva a pasta junto', async () => {
+    rmSync(join(dir, 'flows/billing.flow.vvpost.json'))
+    rmSync(join(dir, 'flows/billing.charge.flow.vvpost.json'))
+    write('flows/billing/billing.flow.vvpost.json', base({ extends: 'corp' }))
+    write('flows/billing/charge.flow.vvpost.json', charge)
+    const r = await applyProjectOps(dir, [{ op: 'moveConnector', id: 'billing', newId: 'cobranca' }])
+    expect(r.errors).toEqual([])
+    expect(r.changes.filter((c) => c.action !== 'delete').map((c) => c.path)).toEqual(['flows/cobranca/charge.flow.vvpost.json', 'flows/cobranca/cobranca.flow.vvpost.json'])
+    const ws = await loadWorkspace(dir)
+    expect(ws.issues).toEqual([])
+    expect(ws.connectors.get('cobranca')!.endpoints!.map((e) => e.id)).toEqual(['charge'])
   })
 
   it('num endpoint de fluxo de um conector do formato antigo, as operações pedem para editar o fluxo', async () => {

@@ -383,6 +383,7 @@ export function ConnectorEditor(props: {
                     <span className="font-mono">{e.path}</span>
                     <span className="text-muted">{e.name}</span>
                     {e.requiresAuth !== undefined && <span className="text-muted">· {e.requiresAuth ? t('exige auth') : t('público')}</span>}
+                    {e.deprecated && <span className="text-warning">· {t('obsoleto')}</span>}
                     {e.insecureTls && <span className="text-warning">· {t('TLS sem verificação')}</span>}
                     {!!e.scenarios?.length && <span className="text-muted">{t('· {n} cenário', { n: e.scenarios.length, plural: '· {n} cenários' })}</span>}
                     {!!e.examples?.length && <span className="text-muted">{t('· {n} exemplo', { n: e.examples.length, plural: '· {n} exemplos' })}</span>}
@@ -449,6 +450,15 @@ export function ConnectorEditor(props: {
                           { value: 'true', label: t('Ignorar erros (inseguro)') }
                         ]}
                         onChange={(v) => setEndpoint(i, { insecureTls: v === '' ? undefined : v === 'true' })}
+                      />
+                      <SelectField<'' | 'true'>
+                        label={t('Situação')}
+                        value={e.deprecated ? 'true' : ''}
+                        options={[
+                          { value: '', label: t('Em uso') },
+                          { value: 'true', label: t('Obsoleto (ainda funciona, mas vai sair)') }
+                        ]}
+                        onChange={(v) => setEndpoint(i, { deprecated: v === 'true' ? true : undefined })}
                       />
                     </div>
                     <TextField

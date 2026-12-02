@@ -676,7 +676,7 @@ function withSource(local: Endpoint, spec: Endpoint): Endpoint {
 /** A ordem das chaves segue a do schema, para o arquivo não mudar à toa. */
 function ordered(id: string, next: Record<string, unknown>): Endpoint {
   const out: Record<string, unknown> = { id }
-  for (const k of ['name', 'description', 'method', 'path', 'requiresAuth', 'headers', 'query', 'bodySchema', 'body', 'payload', 'plugin', 'source', 'scenarios']) {
+  for (const k of ['name', 'description', 'method', 'path', 'requiresAuth', 'deprecated', 'headers', 'query', 'bodySchema', 'body', 'payload', 'plugin', 'source', 'scenarios']) {
     if (next[k] !== undefined) out[k] = next[k]
   }
   return { ...out, ...next } as unknown as Endpoint

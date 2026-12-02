@@ -68,7 +68,8 @@ The **Edit** tab and the **New connector** button edit what the connector
 file defines: id, name, version, `extends`, description, base URL, `basePath`, headers, auth by
 type, mTLS, pre and post scripts ([quick-request.md](quick-request.md#pre-and-post-scripts)) and the
 endpoints (headers, query, default body, `bodySchema`, scripts and **Authentication**: requires a credential, public or undeclared, the `requiresAuth` that the
-[access gate](tests.md#access-gate-requiresauth) checks); scenarios are preserved and are edited in
+[access gate](tests.md#access-gate-requiresauth) checks, and **Status**: in use or deprecated, the
+`deprecated` that the import fills from OpenAPI, the export returns and the generated docs mark); scenarios are preserved and are edited in
 the [scenarios](tests.md) module. The app validates against the schema and rejects a duplicate id,
 changing the id of a connector that has children, and literal credentials: auth, passphrases and
 sensitive headers need a `{{VAR}}`, because the file goes to Git. Saving discards the connector's

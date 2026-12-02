@@ -325,8 +325,9 @@ class Converter {
       '_'
     )
     const endpoint: Endpoint = { id, name: str(op['summary']) ?? operationId ?? operation, method: METHOD, path }
-    const description = [op['deprecated'] === true ? '**Obsoleto.**' : undefined, str(op['description'])].filter(Boolean).join('\n\n')
+    const description = str(op['description'])
     if (description) endpoint.description = description
+    if (op['deprecated'] === true) endpoint.deprecated = true
 
     // Parâmetros do caminho valem para todas as operações; os da operação sobrescrevem pelo nome e local.
     const params = new Map<string, Obj>()

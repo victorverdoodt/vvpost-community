@@ -58,6 +58,10 @@
       "type": "boolean",
       "description": "Só num fluxo de requisição: o endpoint exige credencial (true) ou é público (false), como o requiresAuth de um endpoint."
     },
+    "deprecated": {
+      "type": "boolean",
+      "description": "Só num fluxo de requisição: o deprecated do endpoint."
+    },
     "scenarios": {
       "type": "array",
       "description": "Só num fluxo de requisição (um nó de requisição que herda de uma base): casos de teste table-driven sobre esse nó, como os cenários de um endpoint.",

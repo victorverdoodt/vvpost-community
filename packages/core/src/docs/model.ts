@@ -78,6 +78,8 @@ export interface DocEndpoint {
   url?: string
   /** true: exige credencial; false: público. */
   requiresAuth?: boolean
+  /** true: obsoleto (ainda funciona, mas vai sair). */
+  deprecated?: boolean
   description?: string
   /** Seção {#id} do *.connector.vvpost.md. */
   docs?: string

@@ -67,7 +67,8 @@ A aba **Editar** e o botão **Novo conector** editam o que o arquivo do conector
 versão, `extends`, descrição, URL base, `basePath`, headers, auth por tipo, mTLS, scripts pre e post
 ([quick-request.md](quick-request.pt-BR.md#scripts-pre-e-post)) e os endpoints (headers, query, corpo
 padrão, `bodySchema`, scripts e **Autenticação**: exige credencial, pública ou não declarada, o
-`requiresAuth` que o [gate de acesso](tests.pt-BR.md#gate-de-acesso-requiresauth) confere); os cenários são preservados e se editam no módulo
+`requiresAuth` que o [gate de acesso](tests.pt-BR.md#gate-de-acesso-requiresauth) confere, e **Situação**: em uso ou obsoleto, o
+`deprecated` que a importação preenche do OpenAPI, a exportação devolve e a documentação gerada marca); os cenários são preservados e se editam no módulo
 de [cenários](tests.pt-BR.md). O app valida com o schema e recusa id repetido, trocar o id de um conector
 que tem filhos e credencial literal: auth, passphrase e headers sensíveis precisam de uma
 `{{VAR}}`, porque o arquivo vai para o Git. Salvar descarta o token em cache do conector. O

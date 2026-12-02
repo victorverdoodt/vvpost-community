@@ -255,6 +255,7 @@ function describeEndpoint(
     path: e.path,
     ...(resolved?.baseUrl !== undefined && { url: joinPath(resolved.baseUrl, resolved.basePath, e.path) }),
     ...(e.requiresAuth !== undefined && { requiresAuth: e.requiresAuth }),
+    ...(e.deprecated !== undefined && { deprecated: e.deprecated }),
     headers: Object.entries(e.headers ?? {}).map(([name, value]) => ({ name, value })),
     query: Object.entries(e.query ?? {}).map(([name, value]) => ({ name, value })),
     ...(e.bodySchema && { bodySchema: e.bodySchema }),

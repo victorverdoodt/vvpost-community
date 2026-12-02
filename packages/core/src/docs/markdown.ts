@@ -254,6 +254,7 @@ function renderEndpoint(
   out.push(`${code(e.method)} ${code(e.url ?? e.path)}`, '')
   if (e.requiresAuth === true) out.push(`**${T('Exige autenticação.')}** ${T('Sem credencial, a API responde 401 ou 403.')}`, '')
   if (e.requiresAuth === false) out.push(`**${T('Público.')}** ${T('Funciona sem credencial.')}`, '')
+  if (e.deprecated === true) out.push(`**${T('Obsoleto.')}** ${T('Ainda funciona, mas vai sair.')}`, '')
   if (e.description && shows('description')) out.push(demote(e.description, 5), '')
   if (e.docs && shows('docs')) out.push(demote(e.docs, 5), '')
 

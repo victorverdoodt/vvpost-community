@@ -330,6 +330,10 @@ export interface Endpoint {
    */
   requiresAuth?: boolean
   /**
+   * true: obsoleto (ainda funciona, mas vai sair), como o deprecated do OpenAPI. Prazo e substituto vão na description.
+   */
+  deprecated?: boolean
+  /**
    * true: as requisições deste endpoint não verificam o certificado do servidor (autoassinado, expirado, de outro host), como o curl -k; false: verificam mesmo com tls.insecure no conector. Ausente: vale o tls.insecure herdado. O resultado avisa quando a verificação ficou desligada.
    */
   insecureTls?: boolean

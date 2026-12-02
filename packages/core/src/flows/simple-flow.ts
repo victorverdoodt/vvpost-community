@@ -37,7 +37,7 @@ export interface SimpleNode {
  * faz dele um endpoint (cenários, exemplos, a origem na spec, o schema do corpo).
  */
 export interface SimpleKeep {
-  flow?: Pick<Flow, 'extends' | 'version' | 'requiresAuth' | 'scenarios' | 'examples' | 'source'>
+  flow?: Pick<Flow, 'extends' | 'version' | 'requiresAuth' | 'deprecated' | 'scenarios' | 'examples' | 'source'>
   request?: Pick<FlowRequest, 'bodySchema'>
 }
 
@@ -172,7 +172,7 @@ export function splitFlow(flow: Flow): SimpleFlow | null {
   const edges = flow.edges ?? []
   // Num fluxo que herda, a requisição vai pela base: é o conector dela no Quick Request.
   const connector = r.connector ?? flow.extends
-  const keepFlow = Object.fromEntries((['extends', 'version', 'requiresAuth', 'scenarios', 'examples', 'source'] as const).filter((k) => flow[k] !== undefined).map((k) => [k, flow[k]]))
+  const keepFlow = Object.fromEntries((['extends', 'version', 'requiresAuth', 'deprecated', 'scenarios', 'examples', 'source'] as const).filter((k) => flow[k] !== undefined).map((k) => [k, flow[k]]))
   return {
     keep: {
       ...(Object.keys(keepFlow).length && { flow: keepFlow }),
