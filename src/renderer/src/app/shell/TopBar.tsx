@@ -1,32 +1,24 @@
 import { ChevronDown, ChevronRight, FolderOpen, Search } from 'lucide-react'
 import type { WorkspaceInfo } from '@shared/ipc'
-import type { PanelDefinition } from '../../panels/registry'
 import { cx, Kbd, OrganizationSwitcher, PermissionIndicator, UserMenu } from '../../design-system'
 import { Logo } from './Logo'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { useIdentity } from './useIdentity'
 import { t } from '../../i18n'
 
-/** Módulos com atalho na barra superior, como na referência (os demais ficam na sidebar e na paleta). */
-const QUICK_LINKS = ['quick-request', 'flows', 'scenarios', 'git']
-
 /**
- * Barra superior do AppShell, que também é a barra de título da janela: marca, workspace, atalhos
- * dos módulos principais e busca. A barra inteira arrasta a janela (os controles não); os botões
+ * Barra superior do AppShell, que também é a barra de título da janela: marca, workspace (e projeto)
+ * e busca. Os módulos abrem pela sidebar, pela paleta e pelos atalhos Ctrl+N. A barra inteira arrasta a janela (os controles não); os botões
  * nativos da janela ficam sobrepostos à direita (ou à esquerda, no macOS), no espaço que
  * `env(titlebar-area-*)` reserva.
  */
 export function TopBar(props: {
   workspace: WorkspaceInfo | null
-  panels: PanelDefinition[]
-  activeId: string
-  onOpen: (id: string) => void
   onSwitchWorkspace: () => void
   /** Trocou ou criou um projeto do workspace: relê a pasta aberta. */
   onProjectChanged: () => void
   onPalette: () => void
 }) {
-  const links = QUICK_LINKS.flatMap((id) => props.panels.find((p) => p.id === id) ?? [])
   return (
     <header className="app-drag titlebar-inset flex h-11 shrink-0 items-center gap-1 border-b border-border bg-panel">
       <div className="flex h-full shrink-0 items-center gap-2.5 pl-3.5 pr-1">
@@ -52,29 +44,6 @@ export function TopBar(props: {
       </button>
       {props.workspace?.projects && <ChevronRight size={14} className="shrink-0 text-faint" aria-hidden />}
       <ProjectSwitcher workspace={props.workspace} onChanged={props.onProjectChanged} />
-      <span className="mx-2 h-4 w-px shrink-0 bg-border" />
-      <nav aria-label={t('Atalhos rápidos')} className="flex min-w-0 items-center gap-0.5 max-md:hidden">
-        {links.map((p) => {
-          const Icon = p.icon
-          const active = p.id === props.activeId
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => props.onOpen(p.id)}
-              aria-pressed={active}
-              title={p.label}
-              className={cx(
-                'flex h-7 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-xs',
-                active ? 'bg-elevated text-fg' : 'text-muted hover:bg-elevated hover:text-fg'
-              )}
-            >
-              <Icon size={14} className={active ? 'text-accent' : undefined} aria-hidden />
-              {p.short}
-            </button>
-          )
-        })}
-      </nav>
       <span className="min-w-4 flex-1" />
       <button
         type="button"

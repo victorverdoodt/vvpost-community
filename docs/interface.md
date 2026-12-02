@@ -13,7 +13,7 @@ The interface comes in English and Brazilian Portuguese: it follows the system l
 ![Workspace with the explorer, the tab bar and a .md side by side](assets/screenshots/en/workspace.png)
 
 - **Top bar**: the open workspace (**Open workspace**, Open workspace, when there's no folder; with
-  a folder, click its name to switch), quick shortcuts to the modules, the Command Palette
+  a folder, click its name to switch), the Command Palette
   (`Ctrl+K`) and the account menu, on the right. The bar is the window's title bar itself: drag it
   to move the window.
 - **Sidebar**: the **Explorer** button and the modules grouped by intent. It expands to
