@@ -48,6 +48,7 @@ How it's built and published is in [packaging.md](packaging.md#cli-npm-package-n
 | `vvpost secrets list \| set \| rm` | The values of secret variables in the [local vault](security-model.md#local-vault), without the app ([below](#vvpost-secrets)). |
 | `vvpost login <url>` | VVPost Enterprise: registers the organization by its Control Plane address, confirms the host and checks the login ([below](#vvpost-login)). |
 | `vvpost docs agents` | Shows the `CLAUDE.md`/`AGENTS.md` snippet that tells the AI to document in VVPost; with `--out <file>`, appends it to the file once. |
+| `vvpost docs skills --out <repository>` | Writes VVPost's recipes (set up the project, rename an integration, deprecate an endpoint, test with a data set) to the repository's `.claude/skills`; Claude Code lists name and description and loads a recipe when the task matches. `vvpost connect` and `install_agent_rules` write them too. |
 
 Every command accepts `--workspace <folder>` (default: `$VVPOST_WORKSPACE` or the current folder) and
 `--project <id>` (default: `$VVPOST_PROJECT`). In a workspace with [projects](git-workspace.md#projects),

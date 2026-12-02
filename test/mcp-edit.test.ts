@@ -375,6 +375,17 @@ describe('MCP: import_postman', () => {
     expect(existsSync(join(dir, 'connectors'))).toBe(false)
   })
 
+  it('aceita o caminho da coleção no lugar do texto', async () => {
+    const dir = workspace()
+    mkdirSync(join(dir, 'entrada'))
+    writeFileSync(join(dir, 'entrada/billing.json'), fixture('billing.postman_collection.json'))
+    const server = createMcpServer({ workspaceDir: dir, http: fakeHttp(), auth: createAuthEngine() })
+    const res = await call(server, 'import_postman', { collection: 'entrada/billing.json' })
+    expect(res.isError).toBe(false)
+    expect(res.data.ops.length).toBeGreaterThan(1)
+    expect((await call(server, 'import_postman', { collection: '../fora.json' })).data.error).toContain('dentro da pasta do projeto')
+  })
+
   it('a IA ajusta as operações e grava com edit_project; com apply grava direto, sem segredos', async () => {
     const dir = workspace()
     const server = createMcpServer({ workspaceDir: dir, http: fakeHttp(), auth: createAuthEngine() })

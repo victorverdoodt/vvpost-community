@@ -49,8 +49,11 @@ describe('vvpost connect', () => {
       ['vscode', 'created'],
       ['codex', 'created'],
       ['rule', 'created'],
+      ['rule', 'created'],
+      // As receitas em .claude/skills, para o Claude Code.
       ['rule', 'created']
     ])
+    expect(readFileSync(join(dir, '.claude/skills/vvpost-montar-projeto/SKILL.md'), 'utf8')).toMatch(/^---\nname: vvpost-montar-projeto\n/)
     expect(calls).toContain('claude mcp add --scope local vvpost -- /usr/bin/node /app/mcp.js --workspace /ws --project estoque --repo /code')
     expect(calls).toContain('codex mcp add vvpost -- /usr/bin/node /app/mcp.js --workspace /ws --project estoque --repo /code')
     // O servidor que a pessoa já tinha no Cursor fica.

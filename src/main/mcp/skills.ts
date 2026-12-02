@@ -21,6 +21,12 @@ interface SkillSource {
   body: string
   /** Arquivos de apoio, pelo caminho relativo à raiz da skill. */
   files?: () => Promise<Record<string, string>>
+  /**
+   * Receita de uma família de tarefa: vai também para .claude/skills do repositório (install_agent_rules), onde o
+   * Claude Code lista só o nome e a descrição e carrega o corpo quando a tarefa bate. Curta (até 1.500 caracteres):
+   * diz a ordem das chamadas e o que não fazer, para o agente não explorar.
+   */
+  recipe?: true
 }
 
 export interface SkillResource {
@@ -55,6 +61,66 @@ const CREDENTIALS =
   'Credenciais: nunca peça nem escreva valores; use {{VAR}} de variável secreta, e a auth sai do cofre do VVPost.'
 
 const SOURCES: readonly SkillSource[] = [
+  {
+    name: 'montar-projeto',
+    recipe: true,
+    description:
+      'Monta do zero o projeto do VVPost de uma API a partir de specs OpenAPI ou coleção do Postman: importa, escreve os testes de contrato e a página de visão geral. Use quando o projeto ainda não tem a API.',
+    body: `# Montar o projeto a partir das specs
+
+1. **Não leia as specs nem a coleção antes**: o import lê. \`import_openapi { locations: ["../entrada/a.yaml", ...], detach: true, apply: true }\`
+   numa chamada só (\`detach\`: o projeto não depende da pasta de entrada). Postman: \`import_postman { collection: "../entrada/x.json", apply: true }\`.
+2. O ambiente já existe: deixe a base \`{{VAR}}\` e a auth do ambiente; não escreva host nem chave.
+3. Testes: **um** \`edit_project\` com um \`upsertScenario\` por caso (formato na resposta do import; não chame \`get_schema\`).
+   O endpoint com auth já tem o \`$sem-credencial\`.
+4. Rode todos de uma vez: \`execute_dry_run { connectorId, environmentIds }\`. Só as falhas vêm detalhadas; corrija só elas.
+5. Página: \`write_docs_page\` com \`{{> endpoint <conector>/<endpoint>}}\` no lugar de copiar a API. Leia o código só para regra de negócio.
+6. Não chame \`export_docs\` (só com \`stalePdf\`) nem \`list_projects\`.
+`
+  },
+  {
+    name: 'renomear-integracao',
+    recipe: true,
+    description:
+      'Renomeia um serviço ou integração no projeto do VVPost (conector, variáveis, hosts, páginas) e no código. Use quando uma API muda de nome.',
+    body: `# Renomear uma integração
+
+1. \`find_references { terms: [<nome antigo e variações>] }\` uma vez, para saber onde ele aparece.
+2. Um \`edit_project\` só, sem \`dryRun\`: \`moveConnector { id, newId }\` (filhos, fluxos e páginas acompanham),
+   \`replaceReferences { from, to }\` para cada variação de caixa, \`setVariable\`/\`deleteVariable\` para as variáveis.
+   O host novo pede revisão da pessoa: é esperado.
+3. O código: \`sed\` nos arquivos que o \`find_references\` não cobre (\`grep -rl\` no repositório).
+4. Não releia o catálogo depois: a resposta da escrita já diz o que mudou.
+`
+  },
+  {
+    name: 'deprecar-endpoint',
+    recipe: true,
+    description:
+      'Marca um endpoint como obsoleto no VVPost (data de desligamento, substituto, headers) junto com o código. Use quando um endpoint vai sair do ar.',
+    body: `# Deprecar um endpoint
+
+1. Um \`edit_project\` só: \`upsertEndpoint\` com \`deprecated: true\` (e a descrição com a data e o substituto),
+   \`upsertExample\` com os headers \`Deprecation\`, \`Sunset\` e \`Link\` na resposta, e \`writePage { file, edits }\`
+   nas páginas que citam o endpoint (\`find_references\` diz quais).
+2. Um cenário conferindo os headers novos (\`headers.<nome>\`).
+3. Código e testes do repositório no mesmo trabalho.
+`
+  },
+  {
+    name: 'testar-com-massa',
+    recipe: true,
+    description:
+      'Testa um endpoint do VVPost com uma massa de dados (lista de CEPs, CPFs, payloads) numa chamada só e relata o que diverge. Use quando houver muitos casos do mesmo endpoint.',
+    body: `# Testar com uma massa de dados
+
+1. Nunca um cenário ou uma chamada por linha. **Uma** \`execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides }, data }\`:
+   \`data\` é a lista de linhas ou o caminho de um CSV/JSON do projeto, e cada coluna entra em \`{{coluna}}\` nos overrides e nas asserções.
+2. A expectativa por linha vem da regra ou de uma coluna (\`esperado\`), nunca do que a API respondeu.
+3. \`where\` com \`select\` traz só as linhas que divergem; o resumo agrupa as falhas.
+4. Para guardar como teste, um cenário com a massa (\`data\` no cenário) em vez de um cenário por caso.
+`
+  },
   {
     name: 'atualizar-docs-com-o-codigo',
     description:
@@ -194,6 +260,27 @@ específico, use \`builtin:c4\`.
 `
   }
 ]
+
+/** As receitas, como o .claude/skills do repositório as guarda: uma pasta por skill, com o SKILL.md. */
+export function recipeFiles(): Record<string, string> {
+  return Object.fromEntries(SOURCES.filter((s) => s.recipe).map((s) => [`vvpost-${s.name}/SKILL.md`, skillMd({ ...s, name: `vvpost-${s.name}` })]))
+}
+
+/** Grava as receitas em <repo>/.claude/skills (o Claude Code lista nome e descrição e carrega o corpo quando a tarefa bate). */
+export async function installRecipes(repo: string, options: { dryRun?: boolean } = {}): Promise<{ dir: string; written: string[] }> {
+  const [{ mkdir, readFile, writeFile }, { dirname, join }] = await Promise.all([import('node:fs/promises'), import('node:path')])
+  const dir = join(repo, '.claude', 'skills')
+  const written: string[] = []
+  for (const [path, text] of Object.entries(recipeFiles())) {
+    const file = join(dir, path)
+    if ((await readFile(file, 'utf8').catch(() => null)) === text) continue
+    written.push(path)
+    if (options.dryRun) continue
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(file, text)
+  }
+  return { dir, written }
+}
 
 const mimeOf = (path: string) => (path.endsWith('.md') ? 'text/markdown' : path.endsWith('.json') ? 'application/json' : 'text/plain')
 const sha256 = (bytes: Buffer) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`

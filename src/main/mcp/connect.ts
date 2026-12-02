@@ -154,5 +154,11 @@ export async function connectRepo(options: ConnectOptions): Promise<ConnectStep[
     )
     steps.push({ client: 'rule', target: file, action: action === 'appended' ? 'updated' : action })
   }
+  // As receitas por família de tarefa, no .claude/skills que o Claude Code lê.
+  if (options.clients.includes('claude')) {
+    const existed = existsSync(join(options.repo, '.claude', 'skills'))
+    const recipes = await (await import('./skills')).installRecipes(options.repo, { dryRun })
+    steps.push({ client: 'rule', target: recipes.dir, action: !recipes.written.length ? 'unchanged' : existed ? 'updated' : 'created' })
+  }
   return steps
 }

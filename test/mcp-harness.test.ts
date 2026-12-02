@@ -162,7 +162,12 @@ describe('MCP: harness para agentes', () => {
     expect(text).toContain('<!-- vvpost:docs -->')
     expect(text).toContain('projeto `estoque`')
     expect(text).toContain('Código e documentação andam juntos')
-    expect((await call(s, 'install_agent_rules', { project: 'estoque', repo })).data.action).toBe('unchanged')
+    // As receitas por família de tarefa vão para o .claude/skills, que o Claude Code lista pelo nome.
+    expect(done.data.recipes.files).toContain('vvpost-montar-projeto/SKILL.md')
+    expect(readFileSync(join(repo, '.claude/skills/vvpost-testar-com-massa/SKILL.md'), 'utf8')).toContain('name: vvpost-testar-com-massa')
+    const again = await call(s, 'install_agent_rules', { project: 'estoque', repo })
+    expect(again.data.action).toBe('unchanged')
+    expect(again.data.recipes).toBeUndefined()
     expect((await call(s, 'install_agent_rules', { repo: 'relativo' })).data.code).toBe('INVALID_ARGS')
   })
 
@@ -237,6 +242,9 @@ describe('MCP: harness para agentes', () => {
     const after = (await s.handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} })) as { result: { instructions: string } }
     expect(after.result.instructions.startsWith('VVPost:')).toBe(true)
     expect(after.result.instructions).not.toContain('ainda não tem a regra')
+    // A regra já está no repositório: as instruções não a repetem.
+    expect(after.result.instructions.length).toBeLessThan(INSTRUCTIONS_SUMMARY.length + 600)
+    expect(after.result.instructions).toContain('.claude/skills')
     // Com a regra, um servidor novo nem lembra.
     const fresh = createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine(), codeRepo: repo })
     expect((await call(fresh, 'list_projects', {})).data.agentRules).toBeUndefined()

@@ -39,7 +39,18 @@ function bootstrap(a, b, n = 10_000) {
   return [difs[Math.floor(n * 0.025)], difs[Math.floor(n * 0.975)]]
 }
 
+// Preço por token que reproduz o total_cost_usd do Claude Code (claude-sonnet-5-5): entrada, escrita de cache,
+// leitura de cache e saída. Com ele, o custo se divide no que entra no contexto, no que é relido e no que o modelo
+// escreve. Só vale quando a soma bate com o custo da rodada (outro modelo, outro preço: a divisão sai do resumo).
+const PRECO = { entrada: 2e-6, escritaCache: 4e-6, leituraCache: 1e-7, saida: 1e-5 }
+const parteUsd = (r, k) => r.tokens[k] * PRECO[k]
+const precoBate = (r) => typeof r.custoUsd === 'number' && r.custoUsd > 0 && Math.abs(Object.keys(PRECO).reduce((a, k) => a + parteUsd(r, k), 0) - r.custoUsd) / r.custoUsd < 0.01
+
 const METRICAS = {
+  escritaUsd: (r) => parteUsd(r, 'escritaCache') + parteUsd(r, 'entrada'),
+  leituraUsd: (r) => parteUsd(r, 'leituraCache'),
+  saidaUsd: (r) => parteUsd(r, 'saida'),
+  definicoes: (r) => r.caracteresPorFerramenta?.ToolSearch ?? 0,
   passos: (r) => r.passos,
   turnos: (r) => r.turnos,
   tokens: (r) => r.tokens.total,
@@ -57,6 +68,7 @@ function grupo(rs) {
   const out = { n: rs.length, sucesso: rs.filter((r) => r.qualidade.ok).length }
   for (const [k, f] of Object.entries(METRICAS)) {
     if (k === 'custoUsd' && !comCusto) continue
+    if (['escritaUsd', 'leituraUsd', 'saidaUsd'].includes(k) && !comDivisao) continue
     const xs = rs.map(f)
     out[k] = { media: media(xs), dp: dp(xs), mediana: mediana(xs), min: Math.min(...xs), max: Math.max(...xs) }
   }
@@ -80,6 +92,8 @@ const tarefas = [...new Set(rodadas.map((r) => r.tarefa))]
 const resumo = { geradoEm: new Date().toISOString(), agente: rodadas[0]?.agente ?? 'claude', modelo: rodadas[0]?.modelo, claudeCode: rodadas[0]?.claudeCode, tarefas: {} }
 // O Codex não diz o custo da rodada: sem ele, a linha do custo sai do resumo.
 const comCusto = rodadas.every((r) => typeof r.custoUsd === 'number')
+const comDivisao = comCusto && rodadas.every(precoBate)
+const comDefinicoes = rodadas.some((r) => r.caracteresPorFerramenta)
 const blocos = [...tarefas, 'todas']
 for (const t of blocos) {
   const rs = t === 'todas' ? rodadas : rodadas.filter((r) => r.tarefa === t)
@@ -121,6 +135,13 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   row('Turnos', 'turnos', (n) => fmt(n, 1))
   row('Tokens (entrada, cache e saída)', 'tokens', (n) => fmt(n / 1000, 0) + ' mil', (n) => fmt(n / 1000, 0) + ' mil')
   if (comCusto) row('Custo', 'custoUsd', usd, usd)
+  if (comDivisao) {
+    const usd3 = (x) => `US$ ${fmt(x, 3)}`
+    linhas.push(`| … texto novo no contexto (entrada e escrita de cache) | ${usd3(b.escritaUsd.media)} | ${usd3(v.escritaUsd.media)} | | |`)
+    linhas.push(`| … releitura do contexto (leitura de cache) | ${usd3(b.leituraUsd.media)} | ${usd3(v.leituraUsd.media)} | | |`)
+    linhas.push(`| … saída do modelo (raciocínio, argumentos e texto) | ${usd3(b.saidaUsd.media)} | ${usd3(v.saidaUsd.media)} | | |`)
+  }
+  if (comDefinicoes) linhas.push(`| Caracteres de definições carregadas (ToolSearch) | ${fmt(b.definicoes.media, 0)} | ${fmt(v.definicoes.media, 0)} | | |`)
   row('Duração (s)', 'duracaoS', (n) => fmt(n, 0), (n) => fmt(n, 0))
   linhas.push(`| Chamadas ao MCP | ${fmt(b.passosMcp.media)} | ${fmt(v.passosMcp.media)} | | |`)
   linhas.push(`| Erros de ferramenta (sem contar as negadas) | ${fmt(b.errosDeFerramenta.media)} | ${fmt(v.errosDeFerramenta.media)} | | |`)

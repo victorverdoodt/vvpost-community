@@ -53,9 +53,21 @@ const INSTRUCTIONS_DETAIL =
   'Passo a passos (skills): skill://editar-fluxos-e-conectores/SKILL.md, skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md e skill://documentar-projeto/SKILL.md. ' +
   'Com a pessoa editando no app, mande expect {caminho: versão}; com CONFLICT nada foi gravado. Erros trazem code e hint.'
 
-/** As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois. */
-export const serverInstructions = (repoWithoutRule?: string) =>
-  [INSTRUCTIONS_SUMMARY, ...(repoWithoutRule ? [ruleNotice(repoWithoutRule)] : []), INSTRUCTIONS_DETAIL].join('\n')
+/**
+ * Com a regra do VVPost já no CLAUDE.md ou AGENTS.md do repositório, o agente a lê de lá: as instruções não a repetem
+ * (eram 3.400 caracteres a mais em toda sessão), e ficam só o que a regra não diz.
+ */
+const INSTRUCTIONS_WITH_RULE =
+  'O CLAUDE.md ou AGENTS.md do repositório tem a regra do VVPost; as receitas por tarefa estão em .claude/skills (vvpost-*) e em skill://. ' +
+  'Fluxos e conectores só pelo edit_project, nunca no JSON. Credenciais: nunca peça nem escreva; use {{VAR}} de variável secreta. ' +
+  'Vários projetos: list_projects { open }. Com CONFLICT nada foi gravado. Erros trazem code e hint.'
+
+/**
+ * As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois.
+ * Com withRule (o repositório da sessão já tem a regra atual), o detalhe dá lugar a uma linha.
+ */
+export const serverInstructions = (repoWithoutRule?: string, withRule = false) =>
+  [INSTRUCTIONS_SUMMARY, ...(repoWithoutRule ? [ruleNotice(repoWithoutRule)] : []), withRule ? INSTRUCTIONS_WITH_RULE : INSTRUCTIONS_DETAIL].join('\n')
 
 /**
  * Vai na recusa quando a política central está fora: é temporário, e o agente não deve contornar
@@ -277,6 +289,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     return (await agentSnippetFile(options.codeRepo, { current: true })) ? null : options.codeRepo
   }
   let ruleHintSent = false
+  const shownOnce = new Set<string>()
   // Fluxos e conectores editados fora do VVPost entre uma chamada e outra (o agente escreveu o JSON no disco): a
   // resposta seguinte diz quais e o que ficou inválido, uma vez por versão do arquivo.
   const editTrackers = new Map<string, ReturnType<typeof createExternalEditTracker>>()
@@ -478,6 +491,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       pii,
       auth: options.auth,
       http,
+      once: (key) => !shownOnce.has(key) && !!shownOnce.add(key),
       guard: guardFor(policy),
       ...(options.maxRequests !== undefined && { maxRequests: options.maxRequests }),
       ...(policy.readOnly && { readOnly: true }),
@@ -615,7 +629,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           protocolVersion,
           capabilities,
           serverInfo: SERVER_INFO,
-          instructions: serverInstructions(repo ?? undefined)
+          instructions: serverInstructions(repo ?? undefined, !repo && !!options.codeRepo && offersRule)
         })
       }
       case 'server/discover': {
@@ -623,7 +637,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         return ok(id, {
           supportedVersions: SUPPORTED_VERSIONS,
           capabilities,
-          instructions: serverInstructions(repo ?? undefined),
+          instructions: serverInstructions(repo ?? undefined, !repo && !!options.codeRepo && offersRule),
           ttlMs: 60_000,
           cacheScope: 'private'
         })

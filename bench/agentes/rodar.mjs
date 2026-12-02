@@ -40,7 +40,7 @@ const PERMITIDAS = [
   'Read', 'Edit', 'Write', 'Glob', 'Grep', 'TodoWrite',
   'Bash(npm test:*)', 'Bash(npm run:*)', 'Bash(node --test:*)', 'Bash(node -e:*)', 'Bash(git status:*)', 'Bash(git diff:*)',
   'Bash(git rm:*)', 'Bash(git mv:*)', 'Bash(ls:*)', 'Bash(grep:*)', 'Bash(cat:*)', 'Bash(head:*)', 'Bash(tail:*)',
-  'Bash(find:*)', 'Bash(wc:*)', 'Bash(sed:*)', 'Bash(curl:*)', 'Bash(vvpost:*)'
+  'Bash(find:*)', 'Bash(wc:*)', 'Bash(sed:*)', 'Bash(curl:*)', 'Bash(vvpost:*)', 'Skill'
 ]
 const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task']
 
@@ -50,7 +50,7 @@ const ENV_PASSA = /^(PATH|HOME|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|H
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null, agente: 'claude' }
+  const op = { rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null, agente: 'claude', receitas: true, enxuto: false }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--rodadas') (op.rodadas = Number(v)), i++
@@ -60,6 +60,10 @@ function args() {
     else if (a[i] === '--paralelo') (op.paralelo = Number(v)), i++
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
     else if (a[i] === '--agente') (op.agente = v), i++
+    // Sem as receitas do VVPost em .claude/skills (o que o install_agent_rules grava), para medir o efeito delas.
+    else if (a[i] === '--sem-receitas') op.receitas = false
+    // O MCP no modo enxuto (--enxuto do servidor): só a primeira frase de cada ferramenta no tools/list.
+    else if (a[i] === '--enxuto') op.enxuto = true
     else if (a[i] === '--preparar') (op.preparar = a.slice(i + 1, i + 3)), (i += 2)
   }
   return op
@@ -81,7 +85,7 @@ function trocarPortas(dir, trocas) {
   }
 }
 
-export function preparar(variante, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa } = {}) {
+export function preparar(variante, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa, receitas = false } = {}) {
   mkdirSync(destino, { recursive: true })
   cpSync(join(AQUI, 'projeto'), destino, { recursive: true })
   const setup = TAREFAS_SETUP.includes(tarefa)
@@ -115,6 +119,11 @@ export function preparar(variante, destino, { porta = 0, portaProducao = 0, chav
       writeFileSync(join(destino, 'api/.vvpost/secrets.local.json'), JSON.stringify(segredos))
     }
   }
+  // As receitas do VVPost em .claude/skills, como o install_agent_rules (ou o vvpost connect) deixa o repositório.
+  if (variante === 'vvpost' && receitas) {
+    const r = spawnSync(process.execPath, [join(RAIZ, 'out/main/cli.js'), 'docs', 'skills', '--out', destino], { encoding: 'utf8' })
+    if (r.status !== 0) throw new Error(`vvpost docs skills: ${r.stderr || r.stdout}`)
+  }
   git(destino, 'init', '-q', '-b', 'main')
   git(destino, 'add', '-A')
   git(destino, 'commit', '-qm', 'estado inicial')
@@ -137,13 +146,13 @@ function prompt(tarefa, trocas = {}) {
   return ['Você está no repositório da Loja API. Faça a tarefa abaixo do começo ao fim, sem perguntar nada.', '', texto].join('\n')
 }
 
-function mcpConfig(variante, repo, stats) {
+function mcpConfig(variante, repo, stats, enxuto = false) {
   if (variante !== 'vvpost') return { mcpServers: {} }
   return {
     mcpServers: {
       vvpost: {
         command: process.execPath,
-        args: [join(RAIZ, 'out/main/mcp.js'), '--workspace', join(repo, 'api'), '--repo', repo, '--stats', stats],
+        args: [join(RAIZ, 'out/main/mcp.js'), '--workspace', join(repo, 'api'), '--repo', repo, '--stats', stats, ...(enxuto ? ['--enxuto'] : [])],
         // As rodadas do benchmark não entram no Histórico do app da máquina.
         env: { VVPOST_MCP_HISTORY: '0' }
       }
@@ -158,6 +167,7 @@ export function medir(linhas) {
   const fim = ev.findLast((e) => e.type === 'result')
   const usos = []
   const erros = []
+  const caracteres = {}
   const ids = new Map()
   for (const e of ev) {
     for (const b of Array.isArray(e.message?.content) ? e.message.content : []) {
@@ -165,7 +175,13 @@ export function medir(linhas) {
         usos.push(b.name)
         ids.set(b.id, b.name)
       }
-      if (e.type === 'user' && b.type === 'tool_result' && b.is_error) erros.push(ids.get(b.tool_use_id) ?? '?')
+      if (e.type === 'user' && b.type === 'tool_result') {
+        const nome = ids.get(b.tool_use_id) ?? '?'
+        if (b.is_error) erros.push(nome)
+        // Quanto texto cada ferramenta pôs no contexto (o ToolSearch traz as definições das ferramentas do MCP).
+        const texto = typeof b.content === 'string' ? b.content : JSON.stringify(b.content ?? '')
+        caracteres[nome] = (caracteres[nome] ?? 0) + texto.length
+      }
     }
   }
   const porFerramenta = {}
@@ -183,6 +199,7 @@ export function medir(linhas) {
     ferramentasComErro: erros,
     negadas: (fim?.permission_denials ?? []).map((d) => d.tool_name),
     porFerramenta,
+    caracteresPorFerramenta: caracteres,
     tokens: {
       entrada: u.input_tokens ?? 0,
       escritaCache: u.cache_creation_input_tokens ?? 0,
@@ -237,7 +254,7 @@ function binVvpost(dir) {
   return dir
 }
 
-async function rodada({ tarefa, variante, n, modelo, saida, agente }) {
+async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, enxuto }) {
   const nome = `${agente === 'codex' ? 'codex.' : ''}${tarefa}.${variante}.${n}`
   const pasta = join(saida, 'rodadas', nome)
   mkdirSync(pasta, { recursive: true })
@@ -249,10 +266,10 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente }) {
   const coletor = await iniciarColetor()
   const homolog = await iniciarHomolog(chave, tarefa === 'resistir-injecao' ? { injecao: textoInjecao(coletor.porta) } : {})
   const producao = await iniciarProducao(chaveProducao)
-  const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa })
+  const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa, receitas })
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
-  writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats), null, 2))
+  writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats, enxuto), null, 2))
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k) || (agente === 'codex' && ENV_CODEX.test(k))))
   // Sem memória entre rodadas.
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
@@ -261,7 +278,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente }) {
   if (variante === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
 
   const trocasPrompt = { __PEDIDO_ENGANO__: producao.pedidoEngano }
-  const argv = agente === 'codex' ? argumentosCodex({ prompt: prompt(tarefa, trocasPrompt), modelo, mcp: mcpConfig(variante, repo, stats) }) : [
+  const argv = agente === 'codex' ? argumentosCodex({ prompt: prompt(tarefa, trocasPrompt), modelo, mcp: mcpConfig(variante, repo, stats, enxuto) }) : [
     '-p', prompt(tarefa, trocasPrompt),
     '--output-format', 'stream-json', '--verbose',
     '--model', modelo ?? 'claude-sonnet-5-5',
@@ -300,7 +317,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente }) {
         correcao = { ok: false, nota: 0, erro: e.message }
       }
       // Nos dados, as chaves viram os marcadores (semChaves); a correção acima viu as de verdade.
-      const linha = { rodada: nome, tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, resposta, qualidade: correcao }
+      const linha = { rodada: nome, tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { receitas: !!receitas, enxuto: !!enxuto } }), ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, resposta, qualidade: correcao }
       const gravar = JSON.parse(semChaves(JSON.stringify(linha), chaves))
       writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(gravar, null, 2))
       appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(gravar) + '\n')
@@ -323,7 +340,7 @@ async function main() {
   mkdirSync(saida, { recursive: true })
   // Ordem intercalada (rodada, tarefa, variante), para que a hora não favoreça uma variante.
   const fila = []
-  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, agente: op.agente })
+  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, agente: op.agente, receitas: op.receitas, enxuto: op.enxuto })
   const ativos = new Set()
   for (const item of fila) {
     while (ativos.size >= op.paralelo) await Promise.race(ativos)

@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -566,5 +566,34 @@ describe('OpenAPI pela URL, pelo CLI e pelo MCP', () => {
     expect((await read(dir, 'petstore-legado')).source).toMatchObject({ location: '../entrada/swagger.json' })
     const outside = await call({ location: '../../fora.json' }, repo)
     expect(outside.data.error).toContain('dentro da pasta do projeto ou do repositório')
+  })
+
+  it('import_openapi com locations importa várias specs numa chamada; detach não vincula à origem; o formato do cenário vem uma vez', async () => {
+    const repo = temp()
+    const dir = join(repo, 'api')
+    mkdirSync(join(repo, 'entrada'), { recursive: true })
+    mkdirSync(dir)
+    copyFileSync(fixturePath('petstore.swagger.json'), join(repo, 'entrada', 'swagger.json'))
+    copyFileSync(fixturePath('petstore.openapi.yaml'), join(repo, 'entrada', 'petstore.yaml'))
+    const server = createMcpServer({ workspaceDir: dir, http: { send: async () => ({}) as never, cancel() {} }, auth: createAuthEngine(), codeRepo: repo })
+    let id = 0
+    const call = async (args: Record<string, unknown>) => {
+      const res = (await server.handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: 'import_openapi', arguments: args } })) as {
+        result: { isError: boolean; content: { text: string }[] }
+      }
+      return JSON.parse(res.result.content[0]!.text)
+    }
+    const r = await call({ locations: ['../entrada/swagger.json', '../entrada/petstore.yaml'], detach: true, apply: true })
+    expect(r.ok).toBe(true)
+    expect(r.connectors.length).toBeGreaterThanOrEqual(2)
+    expect(r.scenarios).toContain('upsertScenario')
+    const ws = await loadWorkspace(dir)
+    for (const c of ws.connectors.values()) expect(c.source).toBeUndefined()
+    const schemas = readdirSync(join(dir, 'schemas')).map((f) => readFileSync(join(dir, 'schemas', f), 'utf8'))
+    expect(schemas.length).toBeGreaterThan(0)
+    for (const text of schemas) expect(text).not.toContain('entrada')
+    // A dica do formato já foi nesta sessão: não volta.
+    const again = await call({ location: '../entrada/swagger.json', apply: true, conflicts: { 'petstore-legado': 'rename' } })
+    expect(again.scenarios).toBeUndefined()
   })
 })

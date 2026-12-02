@@ -171,6 +171,7 @@ docs options:
   templates             vvpost docs templates: lists the templates (VVPost's and the project's *.doc-template.vvpost.json)
   agents                vvpost docs agents: the CLAUDE.md / AGENTS.md snippet that tells the AI to document in VVPost;
                         with --out <file>, appends it to the file (only once)
+  skills                vvpost docs skills --out <repository>: writes VVPost's recipes to .claude/skills
   --strict              Exit with 1 if the project document has a directive with an error
   --generated           For the project, the generated reference even when there is a project document (vvpost.docs.json)
   --out <file>          Where to write (default: <folder>.docs.md; "-" writes to stdout)

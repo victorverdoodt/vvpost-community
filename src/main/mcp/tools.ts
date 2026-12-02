@@ -86,6 +86,8 @@ export interface ToolContext {
   signal?: AbortSignal
   /** As execuções vão para o app como as dele: Histórico, Flow Studio e Testes (agent-runs.ts). */
   runs?: AgentRunSink
+  /** true só na primeira vez que a sessão pergunta por esta chave: uma dica que já foi não volta em toda resposta. */
+  once?(key: string): boolean
 }
 
 export interface McpWebhooks {
@@ -1620,7 +1622,7 @@ const installAgentRules: McpTool = {
   name: 'install_agent_rules',
   title: 'Instalar a regra do VVPost no repositório de código',
   description:
-    'Grava no AGENTS.md (ou CLAUDE.md) de um repositório de código o trecho do VVPost: a documentação dele fica no VVPost e, ao mudar o código, o agente atualiza junto o catálogo, as páginas e o PDF. ' +
+    'Grava no AGENTS.md (ou CLAUDE.md) de um repositório de código o trecho do VVPost (a documentação fica no VVPost e anda junto com o código) e as receitas por tarefa em .claude/skills. ' +
     'Idempotente. Proponha à pessoa antes de instalar.',
   inputSchema: {
     type: 'object',
@@ -1650,12 +1652,15 @@ const installAgentRules: McpTool = {
     )
     // O CLAUDE.md importa o AGENTS.md: uma regra só, lida pelo Claude Code e pelo Codex.
     const claudeImport = 'claudeImport' in target && target.claudeImport ? await docs.ensureClaudeImportsAgents(repo, { dryRun }) : undefined
+    // As receitas por família de tarefa: o agente segue o caminho curto em vez de explorar.
+    const recipes = await (await import('./skills')).installRecipes(repo, { dryRun })
     return {
       ok: true,
       ...result,
+      ...(recipes.written.length && { recipes: { dir: recipes.dir, files: recipes.written } }),
       ...(claudeImport && claudeImport !== 'unchanged' && { claudeImport: { file: join(repo, 'CLAUDE.md'), action: claudeImport } }),
       ...('note' in target && target.note && { hint: target.note }),
-      ...(dryRun && (result.action !== 'unchanged' || (claudeImport && claudeImport !== 'unchanged')) && { dryRun: true, note: 'nada foi gravado' })
+      ...(dryRun && (result.action !== 'unchanged' || recipes.written.length || (claudeImport && claudeImport !== 'unchanged')) && { dryRun: true, note: 'nada foi gravado' })
     }
   }
 }

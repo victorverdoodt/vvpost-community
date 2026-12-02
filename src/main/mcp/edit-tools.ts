@@ -604,7 +604,7 @@ const importPostman: McpTool = {
     required: ['collection'],
     additionalProperties: false,
     properties: {
-      collection: { description: 'A coleção do Postman: objeto JSON ou o texto do arquivo.' },
+      collection: { description: 'Caminho, objeto ou texto da coleção.' },
       environments: { type: 'array', items: {}, description: 'Ambientes exportados do Postman (objetos ou textos).' },
       apply: { type: 'boolean', description: 'true: aplica as operações (com dryRun, só valida).' },
       dryRun: { type: 'boolean' },
@@ -617,22 +617,29 @@ const importPostman: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
-    const parse = (v: unknown, what: string): unknown => {
+    const parse = async (v: unknown, what: string): Promise<unknown> => {
       if (typeof v !== 'string') return v
       if (v.length > MAX_IMPORT_CHARS) throw new ToolError(`${what} maior que ${MAX_IMPORT_CHARS / 1024 / 1024} MB`)
+      // Um caminho (ou URL), em vez do texto: o agente não cola a coleção na chamada.
+      const text = v.trim()
+      if (text && !/^[{[]/.test(text)) {
+        try {
+          return isUrl(text) ? await fetchImportUrl(text) : await readImportFile(importPath(ctx, text, what))
+        } catch (err) {
+          if (err instanceof ToolError) throw err
+          throw new ToolError(`${what}: ${(err as Error).message}`)
+        }
+      }
       try {
         return JSON.parse(v)
       } catch (err) {
         throw new ToolError(`${what}: JSON inválido (${(err as Error).message})`)
       }
     }
-    const sources: PostmanSource[] = [
-      { file: 'collection.json', data: parse(args['collection'], 'collection') },
-      ...((args['environments'] as unknown[] | undefined) ?? []).map((e, i) => ({
-        file: `environment-${i + 1}.json`,
-        data: parse(e, `environments[${i}]`)
-      }))
-    ]
+    const sources: PostmanSource[] = [{ file: 'collection.json', data: await parse(args['collection'], 'collection') }]
+    for (const [i, e] of ((args['environments'] as unknown[] | undefined) ?? []).entries()) {
+      sources.push({ file: `environment-${i + 1}.json`, data: await parse(e, `environments[${i}]`) })
+    }
     const converted = convertPostman(sources)
     // Os valores tirados da coleção não voltam para a IA nem em mensagens de erro.
     for (const s of converted.secrets) ctx.sanitizer.add(s.value)
@@ -1997,7 +2004,7 @@ async function importPrepared(prepared: PreparedImport, args: Record<string, unk
       (summary.connectors.some((c) => c.conflict) || plan.errors.length || !result.ok
         ? { ops, note: 'nada foi gravado: mande de novo com apply: true (ou ajuste as ops e use edit_project)' }
         : { note: 'nada foi gravado: mande de novo com apply: true (adjustments e conflicts mudam o plano)' })),
-    ...(fresh && { scenarios: SCENARIO_FORMAT })
+    ...(fresh && (ctx.once?.('scenario-format') ?? true) && { scenarios: SCENARIO_FORMAT })
   }
 }
 
@@ -2031,14 +2038,15 @@ const importOpenApi: McpTool = {
   name: 'import_openapi',
   title: 'Importar ou reimportar uma spec OpenAPI',
   description:
-    'Importa ou reimporta uma spec OpenAPI 3.x/Swagger 2.0 (JSON ou YAML) de location (URL ou caminho no projeto) ou de spec: conector raiz com a URL do servidor e a auth em {{VAR}}, um filho por tag, um endpoint por operação. Na reimportação, specSync mostra atualizados, em conflito e removidos, e syncDecisions ("spec" ou "keep" por "<conector>/<endpoint>") decide. conflicts e adjustments como no import_bundle. Sem apply mostra o plano; com apply: true grava.',
+    'Importa ou reimporta specs OpenAPI 3.x/Swagger 2.0 de location(s) (URL ou caminho) ou de spec: conector raiz (URL e auth em {{VAR}}), filho por tag, endpoint por operação. Na reimportação, specSync mostra o que mudou e syncDecisions ("spec"|"keep" por "<conector>/<endpoint>") decide. conflicts e adjustments como no import_bundle. Sem apply mostra o plano; com apply: true grava.',
   inputSchema: {
     type: 'object',
-    required: ['location'],
     additionalProperties: false,
     properties: {
       location: { type: 'string', description: 'URL ou caminho (../entrada/x.yaml vale).' },
+      locations: { type: 'array', items: { type: 'string' }, description: 'Várias.' },
       spec: { description: 'Opcional: a spec já lida (objeto ou texto JSON/YAML), no lugar de ler de location.' },
+      detach: { type: 'boolean', description: 'Sem vínculo com a origem.' },
       syncDecisions: { type: 'object', additionalProperties: { enum: ['spec', 'keep'] } },
       adjustments: { type: 'array', items: { type: 'object', required: ['op'] } },
       conflicts: CONFLICT_ENUM,
@@ -2048,28 +2056,42 @@ const importOpenApi: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   async call(args, ctx) {
-    const location = typeof args['location'] === 'string' ? args['location'].trim() : ''
-    if (!location) throw new ToolError('location: diga a URL ou o caminho da spec')
-    let stored = location
-    if (!isUrl(location)) {
-      stored = relative(ctx.workspaceDir, importPath(ctx, location, 'location')).split(sep).join('/')
-    }
-    let data = args['spec']
-    try {
-      if (typeof data === 'string') {
-        if (data.length > MAX_IMPORT_CHARS) throw new ToolError(`spec maior que ${MAX_IMPORT_CHARS / 1024 / 1024} MB`)
-        data = parseImportText(data, basename(stored))
-      } else if (data === undefined) {
-        data = await readSourceLocation(stored, ctx.workspaceDir)
+    const list = [...(typeof args['location'] === 'string' ? [args['location']] : []), ...((args['locations'] as unknown[] | undefined) ?? [])]
+      .map((l) => (typeof l === 'string' ? l.trim() : ''))
+      .filter(Boolean)
+    if (!list.length) throw new ToolError('location: diga a URL ou o caminho da spec (ou locations, para várias)')
+    if (args['spec'] !== undefined && list.length > 1) throw new ToolError('spec vale com uma location só')
+    const sources = []
+    for (const location of [...new Set(list)]) {
+      const stored = isUrl(location) ? location : relative(ctx.workspaceDir, importPath(ctx, location, 'location')).split(sep).join('/')
+      let data = args['spec']
+      try {
+        if (typeof data === 'string') {
+          if (data.length > MAX_IMPORT_CHARS) throw new ToolError(`spec maior que ${MAX_IMPORT_CHARS / 1024 / 1024} MB`)
+          data = parseImportText(data, basename(stored))
+        } else if (data === undefined) {
+          data = await readSourceLocation(stored, ctx.workspaceDir)
+        }
+      } catch (err) {
+        if (err instanceof ToolError) throw err
+        throw new ToolError(`${location}: ${(err as Error).message}`)
       }
-    } catch (err) {
-      if (err instanceof ToolError) throw err
-      throw new ToolError(`spec: ${(err as Error).message}`)
+      if (!isOpenApi(data)) throw new ToolError(`${location}: não é uma spec OpenAPI 3.x nem Swagger 2.0 (falta "openapi": "3.x" ou "swagger": "2.0")`)
+      sources.push({ file: basename(stored.replace(/[?#].*$/, '')) || stored, data, location: stored })
     }
-    if (!isOpenApi(data)) throw new ToolError('não é uma spec OpenAPI 3.x nem Swagger 2.0 (falta "openapi": "3.x" ou "swagger": "2.0")')
-    const file = basename(stored.replace(/[?#].*$/, '')) || stored
-    return importPrepared(prepareSources([{ file, data, location: stored }]), args, ctx, 'a spec')
+    const prepared = prepareSources(sources)
+    if (args['detach'] === true) detachSources(prepared)
+    return importPrepared(prepared, args, ctx, sources.length > 1 ? 'as specs' : 'a spec')
   }
+}
+
+/**
+ * Import sem vínculo com a origem: o conector não guarda a location (sem sync_openapi) e os schemas não guardam a
+ * marca x-vvpost. Para quando a spec é só o material recebido, e o projeto não deve depender dela.
+ */
+function detachSources(prepared: PreparedImport): void {
+  for (const c of prepared.result.connectors) delete (c as { source?: unknown }).source
+  for (const schema of Object.values(prepared.result.schemas ?? {})) delete (schema as Record<string, unknown>)['x-vvpost']
 }
 
 const syncOpenApi: McpTool = {

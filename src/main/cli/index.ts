@@ -195,6 +195,7 @@ Opções de docs:
   templates             vvpost docs templates: lista os modelos (do VVPost e *.doc-template.vvpost.json do projeto)
   agents                vvpost docs agents: o trecho para CLAUDE.md / AGENTS.md que manda a IA documentar no VVPost;
                         com --out <arquivo>, acrescenta ao arquivo (uma vez só)
+  skills                vvpost docs skills --out <repositório>: grava as receitas do VVPost em .claude/skills
   --strict              Sai com 1 se o documento do projeto tiver diretiva com erro
   --generated           No projeto, a referência gerada mesmo com o documento do projeto (vvpost.docs.json)
   --out <arquivo>       Onde gravar (padrão: <pasta>.docs.md; "-" escreve no stdout)
@@ -428,7 +429,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
       ...(values['report-url'] !== undefined && { url: values['report-url'] })
     }, { failOnRegression: !!values['fail-on-regression'], color: io.isTTY && !values['no-color'] && io.env['NO_COLOR'] === undefined })
   }
-  if (positionals.length > (command === 'schema' || command === 'connect' ? 2 : 1) && command !== 'import' && command !== 'secrets' && !(command === 'docs' && ['init', 'templates', 'agents', 'export'].includes(positionals[1] ?? '') && positionals.length === 2)) {
+  if (positionals.length > (command === 'schema' || command === 'connect' ? 2 : 1) && command !== 'import' && command !== 'secrets' && !(command === 'docs' && ['init', 'templates', 'agents', 'skills', 'export'].includes(positionals[1] ?? '') && positionals.length === 2)) {
     io.stderr(`vvpost: ${t('argumento inesperado "{arg}" (filtros vão em --connector, --scenario e --flow)', { arg: positionals[1] })}\n`)
     return 2
   }
@@ -489,6 +490,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
     if (positionals[1] === 'init') return docsInitCommand(workspaceDir, io, values)
     if (positionals[1] === 'templates') return docsTemplatesCommand(workspaceDir, io)
     if (positionals[1] === 'agents') return docsAgentsCommand(io, values)
+    if (positionals[1] === 'skills') return docsSkillsCommand(io, values)
     if (positionals[1] === 'export') {
       return docsExportCommand(workspaceDir, io, values, {
         generator: `vvpost CLI ${CLI_VERSION}`,
@@ -1427,6 +1429,18 @@ async function connectCommand(dir: string, io: Io, values: Values, repoArg: stri
     io.stderr(`vvpost: ${(err as Error).message}\n`)
     return 2
   }
+}
+
+/** vvpost docs skills --out <repo>: as receitas por família de tarefa em <repo>/.claude/skills. */
+async function docsSkillsCommand(io: Io, values: Values): Promise<number> {
+  if (!values.out) {
+    io.stderr(`vvpost: ${t('diga o repositório com --out <pasta>')}\n`)
+    return 2
+  }
+  const { installRecipes } = await import('../mcp/skills')
+  const { dir, written } = await installRecipes(resolve(io.cwd, values.out))
+  io.stdout(written.length ? `${t('{n} receita(s) gravada(s) em {dir}', { n: written.length, dir })}\n` : `${t('{dir} já tem as receitas', { dir })}\n`)
+  return 0
 }
 
 /** vvpost docs agents: o trecho de CLAUDE.md / AGENTS.md; com --out, acrescenta ao arquivo se ainda não estiver lá. */

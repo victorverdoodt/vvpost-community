@@ -48,6 +48,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | `vvpost secrets list \| set \| rm` | Os valores das variáveis secretas no [cofre local](security-model.pt-BR.md#cofre-local), sem o app ([abaixo](#vvpost-secrets)). |
 | `vvpost login <url>` | VVPost Enterprise: registra a organização pelo endereço do Control Plane, confirma o host e confere o login ([abaixo](#vvpost-login)). |
 | `vvpost docs agents` | Mostra o trecho de `CLAUDE.md`/`AGENTS.md` que manda a IA documentar no VVPost; com `--out <arquivo>`, acrescenta ao arquivo uma vez só. |
+| `vvpost docs skills --out <repositório>` | Grava as receitas do VVPost (montar o projeto, renomear uma integração, deprecar um endpoint, testar com massa) em `.claude/skills` do repositório; o Claude Code lista nome e descrição e carrega a receita quando a tarefa bate. O `vvpost connect` e o `install_agent_rules` também gravam. |
 
 Todos os comandos aceitam `--workspace <pasta>` (padrão: `$VVPOST_WORKSPACE` ou a pasta atual) e
 `--project <id>` (padrão: `$VVPOST_PROJECT`). Num workspace com [projetos](git-workspace.pt-BR.md#projetos),
