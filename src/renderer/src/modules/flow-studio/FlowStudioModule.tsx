@@ -98,7 +98,7 @@ import { openInQuickRequest } from '../../lib/open-request'
 import { openFlowAsRequest } from '../../lib/flow-view'
 import { flowToRequest } from '@vvpost/core/flows/simple-flow'
 import { planFlowRows, runFlowPlan } from '@vvpost/core/flows/dependencies'
-import { FlowDependencies } from './Dependencies'
+import { FlowDependencies, FlowTags } from './Dependencies'
 import { confirmProtected } from '../../lib/protected'
 import { t, tr } from '../../i18n'
 
@@ -1167,7 +1167,10 @@ export default function FlowStudioModule() {
                   {flow ? (
                     <>
                       {!(draft?.file && ws.workspace?.flowFiles?.includes(draft.file)) && (
-                        <FlowDependencies flow={flow} flows={plainSaved} onChange={(next) => updateFlow(() => next)} />
+                        <>
+                          <FlowTags flow={flow} onChange={(next) => updateFlow(() => next)} />
+                          <FlowDependencies flow={flow} flows={plainSaved} onChange={(next) => updateFlow(() => next)} />
+                        </>
                       )}
                       <BaseSettings flow={flow} connectors={connectors} onChange={(next) => updateFlow(() => next)} />
                       <p className="mt-4">{t('Selecione um nó para editar.')}</p>

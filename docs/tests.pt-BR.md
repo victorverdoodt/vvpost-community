@@ -145,6 +145,48 @@ endpoints que ainda não dizem se exigem auth.
 No Quick Request, o endpoint público também vai sem credencial, a não ser que a aba peça a auth
 ([quick-request.md](quick-request.pt-BR.md#conectores-no-quick-request-headless-auth-binding)).
 
+## Grupos e filtros
+
+Cenários, fluxos e casos de fluxo levam `tags` (os grupos, como as categorias do NUnit e os traits
+do xUnit). No CI, o `vvpost run` escolhe ou tira testes por elas, e o MCP faz o mesmo pelo argumento
+`filter` do `execute_dry_run` e do `execute_flow`.
+
+```json
+{ "id": "pix_ok", "name": "PIX aprovado", "tags": ["smoke", "pagamentos"], "assertions": [ ... ] }
+```
+
+Um caso de fluxo herda as tags do fluxo e soma as dele. Tag usa letras, números e `. _ : -`, e a
+comparação ignora maiúsculas. No app, as tags ficam no editor de cenários e no painel do fluxo no
+Flow Studio (com nenhum nó selecionado), e a tela de Testes filtra a matriz por tag. Pelo MCP, a
+operação `setTestTags` do `edit_project` grava as tags sem reenviar o teste.
+
+```bash
+vvpost run --tag smoke                         # só os testes com a tag smoke
+vvpost run --tag smoke,contrato                # smoke ou contrato
+vvpost run --exclude-tag lento                 # tudo, menos os lentos
+vvpost run --skip pedidos/cancelar --skip flow.checkout#cartao-recusado
+vvpost run --filter "tag=smoke & !(tag=lento | id~pagamento)"
+```
+
+O `--filter` segue o `dotnet test --filter`: condições `campo op valor` juntas com `&` (e), `|`
+(ou), `!` (não) e parênteses. Os campos são `tag`, `id`, `name`, `kind` (`scenario` ou `flow`),
+`connector`, `endpoint` e `flow`; os operadores, `=` (com `*` para qualquer trecho), `!=`, `~`
+(contém) e `!~`. Um valor sozinho é uma tag (`--filter smoke` é `tag=smoke`), e um valor com espaço
+vai entre aspas.
+
+**O que acontece com o `dependsOn`.** Escolher e tirar são diferentes:
+
+- Escolher (`--tag`, `--filter`) não quebra as cadeias: a dependência de um teste escolhido roda
+  mesmo sem a tag, antes dele, como já acontece com o `--scenario` e o `--flow`.
+- Tirar (`--exclude-tag`, `--skip`) vale mais: o teste tirado nunca roda, e quem depende dele,
+  direta ou indiretamente, também não, porque rodaria sem o que precisa. Esses testes aparecem no
+  fim da saída como **excluídos pelo filtro**, com o motivo (`depende de pedidos/criar: tag lento
+  excluída`), entram no JUnit como `skipped` e não mudam o código de saída.
+
+Para nunca rodar um teste, mesmo como dependência, use `--exclude-tag` ou `--skip`; um `!tag=lento`
+no `--filter` só deixa de escolher. Um filtro que não escolhe nenhum teste é erro de uso (código 2),
+para uma tag com erro de digitação no CI não passar em branco.
+
 ## Execução orientada a dados
 
 Um arquivo de dados faz o lote inteiro rodar uma vez por linha, em cada ambiente marcado. Serve CSV com cabeçalho (vírgula, ponto e vírgula ou tab, aspas

@@ -326,6 +326,8 @@ export interface CatalogScenario {
   id: string
   name: string
   description?: string
+  /** Grupos do teste (vvpost run --tag, filtro de tag na tela de Testes). */
+  tags?: string[]
   overrides?: {
     body?: unknown
     payload?: RequestPayload | null

@@ -7,6 +7,7 @@ import { resolveConnector } from '@vvpost/core/connectors/resolve'
 import { enclosingProjectDir, projectDir, projectLayout } from '@vvpost/core/projects'
 import { plainFlows } from '@vvpost/core/flows/workspace'
 import { dataFormatOf, parseDataFile } from '@vvpost/core/scenarios/data'
+import { compileFilter, TestFilterError, type TestFilter } from '@vvpost/core/scenarios/filter'
 import { defaultUserDataDir, pluginLocations } from '@vvpost/core/paths'
 import { createCoreSession, type CoreSession, type CoreSessionOptions } from '@vvpost/core/session'
 import type { SharedConnector } from '@vvpost/core/connectors/shared'
@@ -105,6 +106,13 @@ Opções de run:
   --connector <id>      Só os cenários deste conector (repetível)
   --scenario <filtro>   Só "<endpoint>" ou "<endpoint>/<cenário>" (repetível)
   --flow <id|arquivo>   Só este fluxo (repetível). Sem --connector nem --flow, roda tudo
+  --tag <tags>          Só os testes (cenários, fluxos, casos) com alguma destas tags, separadas por vírgula
+                        ou repetindo a opção. A dependência (dependsOn) de um escolhido entra mesmo sem a tag
+  --exclude-tag <tags>  Testes com estas tags não rodam, nem quem depende deles (sai como excluído, sem falhar)
+  --skip <teste>        Não roda este teste nem quem depende dele (repetível): "<endpoint>/<cenário>",
+                        "<conector>/<endpoint>/<cenário>", "<fluxo>" ou "<fluxo>#<caso>"; * casa qualquer trecho
+  --filter <expressão>  Como o dotnet test --filter: "tag=smoke & !(tag=lento | id~pagamento)". Campos tag,
+                        id, name, kind (scenario|flow), connector, endpoint e flow; = (com *), !=, ~ (contém), !~
   --secrets <arquivo>   Segredos num JSON { "<ambiente>": { "VAR": "valor" } }, além dos do cofre local
   --catalog <arquivo>   Conectores compartilhados, somente leitura (repetível): a resposta de
                         GET /api/v1/catalog do Control Plane, uma lista de conectores ou um conector.
@@ -257,6 +265,10 @@ const OPTIONS = {
   connector: { type: 'string', multiple: true },
   scenario: { type: 'string', multiple: true },
   flow: { type: 'string', multiple: true },
+  tag: { type: 'string', multiple: true },
+  'exclude-tag': { type: 'string', multiple: true },
+  skip: { type: 'string', multiple: true },
+  filter: { type: 'string' },
   secrets: { type: 'string' },
   catalog: { type: 'string', multiple: true },
   var: { type: 'string', multiple: true },
@@ -604,6 +616,7 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
   if (concurrency !== undefined && (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 64)) {
     throw new UsageError(t('--concurrency {value}: use um inteiro de 1 a 64', { value: values.concurrency }))
   }
+  const testFilter = runFilter(values)
   // Plugins fora do vvpost.plugins.json (ou que faltam) param antes de qualquer requisição, com o
   // motivo; numa execução filtrada, só os declarados contam.
   const filtered = splitList(values.connector).length > 0 || (values.flow ?? []).length > 0
@@ -629,7 +642,8 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
       scenarios: splitList(values.scenario),
       environments: splitList(values.env),
       ...(data && { data }),
-      ...(concurrency !== undefined && { concurrency })
+      ...(concurrency !== undefined && { concurrency }),
+      ...(testFilter && { filter: testFilter })
     },
     io.signal
   )
@@ -661,6 +675,24 @@ async function run(core: CoreSession, sanitizer: SecretSanitizer, io: Io, values
   return exitCode(summary)
 }
 
+/** --tag, --exclude-tag, --skip e --filter; um erro na expressão é erro de uso (código 2). */
+function runFilter(values: Values): TestFilter | undefined {
+  const filter: TestFilter = {
+    ...(values.tag?.length && { tags: splitList(values.tag) }),
+    ...(values['exclude-tag']?.length && { excludeTags: splitList(values['exclude-tag']) }),
+    ...(values.skip?.length && { skip: splitList(values.skip) }),
+    ...(values.filter?.trim() && { expression: values.filter })
+  }
+  if (!Object.keys(filter).length) return undefined
+  try {
+    compileFilter(filter)
+  } catch (err) {
+    if (err instanceof TestFilterError) throw new UsageError(err.message)
+    throw err
+  }
+  return filter
+}
+
 /** O mascaramento de dados pessoais para pessoas no vvpost run, ou null (docs/security-model.md). */
 async function cliPeopleMasker(core: CoreSession): Promise<PiiMasker | null> {
   const [ws, { peopleMasker }, { featureDenial }] = await Promise.all([core.load(), import('@vvpost/core/pii'), import('@vvpost/core/policy/features')])
@@ -689,7 +721,7 @@ async function saveHistory(
   const path = values['history-db'] !== undefined
     ? resolve(io.cwd, values['history-db'])
     : (io.env['VVPOST_HISTORY_DB'] ?? join(defaultUserDataDir(io.env), 'vvpost.db'))
-  const title = ['vvpost run', ...splitList(values.connector), ...(values.flow ?? []), ...(result.environments.length ? [`--env ${result.environments.join(',')}`] : [])].join(' ')
+  const title = ['vvpost run', ...splitList(values.connector), ...(values.flow ?? []), ...(values.tag ?? []).map((x) => `--tag ${x}`), ...(result.environments.length ? [`--env ${result.environments.join(',')}`] : [])].join(' ')
   try {
     await mkdir(dirname(path), { recursive: true })
     const [{ openHistoryStore }, { cliRun }] = await Promise.all([import('../history/store'), import('../history/record')])

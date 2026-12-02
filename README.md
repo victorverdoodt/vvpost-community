@@ -431,7 +431,10 @@ cell. Scenarios are part of the endpoint's reference and can be cited in a page 
 `{{> request …}}`, so the example the guide shows is the one CI runs. Chained scenarios,
 per-environment expectations and iterations from CSV or JSON. The connector's flows sit in the same
 list and matrix, with a **FLOW** badge, and run in parallel up to the limit you set, in the app
-and in `vvpost run`. [Guide](docs/tests.md) · [Flows in the matrix](docs/tests.md#flows-in-the-matrix)
+and in `vvpost run`. Scenarios, flows and cases take tags, and CI picks groups (`--tag smoke`), drops
+groups or single tests (`--exclude-tag slow`, `--skip orders/cancel`) or uses an expression like
+`dotnet test --filter`, without breaking `dependsOn`; the MCP filters the same way.
+[Guide](docs/tests.md) · [Flows in the matrix](docs/tests.md#flows-in-the-matrix) · [Groups and filters](docs/tests.md#groups-and-filters)
 
 When a result fails, the documentation explains it. The section that lists the known errors (a
 `422 SALDO_INSUFICIENTE` row in a table: the campaign has no balance, top it up) is cited by the
@@ -648,7 +651,7 @@ node out/main/cli.js run --workspace ./apis --env staging --junit reports/vvpost
 - name: API docs and tests
   run: |
     node vvpost/out/main/cli.js validate --lint
-    node vvpost/out/main/cli.js run --env staging --junit reports/vvpost.xml
+    node vvpost/out/main/cli.js run --env staging --exclude-tag slow --junit reports/vvpost.xml
   env:
     VVPOST_SECRET_API_TOKEN: ${{ secrets.STAGING_API_TOKEN }}
 ```

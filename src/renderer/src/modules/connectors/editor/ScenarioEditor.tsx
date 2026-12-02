@@ -5,6 +5,7 @@ import {
   KeyValueEditor,
   Section,
   SelectField,
+  TagsField,
   TextField,
   fieldClass,
   inputClass,
@@ -252,6 +253,12 @@ export function ScenarioEditor(props: {
                 label={t('Descrição')}
                 value={scenario.description}
                 onChange={(v) => setScenario({ description: v })}
+              />
+              <TagsField
+                label={t('Tags')}
+                value={scenario.tags}
+                onChange={(tags) => setScenario({ tags })}
+                hint={t('Grupos do teste, separados por vírgula: vvpost run --tag smoke roda só eles, --exclude-tag tira.')}
               />
             </Section>
 

@@ -110,6 +110,20 @@ function suites(result: CliRunResult): Suite[] {
     }
     out.push({ name: `${label}${envLabel(environmentId)}`, timeMs: report.durationMs, timestamp: report.startedAt, cases })
   }
+  // Tirados pelo filtro (--exclude-tag, --skip, ou dependência de um tirado): skipped, para o CI mostrar que não rodaram.
+  if (result.excluded?.length) {
+    out.push({
+      name: 'excluded',
+      timeMs: 0,
+      timestamp: result.startedAt,
+      cases: result.excluded.map((e) => ({
+        classname: e.kind === 'scenario' ? `${e.connector}.${e.id.slice(0, e.id.indexOf('/'))}` : `flow.${e.id.replace('#', '.')}`,
+        name: e.kind === 'scenario' ? e.id.slice(e.id.indexOf('/') + 1) : e.id,
+        timeMs: 0,
+        skipped: e.reason
+      }))
+    })
+  }
   return out
 }
 
@@ -223,6 +237,12 @@ export function prettyReport(result: CliRunResult, summary: RunSummary, options:
     out.push('')
   }
 
+  if (result.excluded?.length && !options.quiet) {
+    out.push(bold(t('Excluídos pelo filtro')) + dim(` (${result.excluded.length})`))
+    for (const e of result.excluded) out.push(`  ${dim('-')} ${e.kind === 'scenario' ? `${e.connector}/${e.id}` : e.id}${dim(` · ${e.reason}`)}`)
+    out.push('')
+  }
+
   const parts: string[] = []
   const s = summary.scenarios
   if (result.scenarios.length) {
@@ -253,6 +273,7 @@ export function prettyReport(result: CliRunResult, summary: RunSummary, options:
     error: red(t('ERRO DE CONFIGURAÇÃO')),
     canceled: yellow(t('INTERROMPIDO'))
   }[summary.outcome]
+  if (result.excluded?.length) parts.push(dim(t('{n} excluído pelo filtro', { n: result.excluded.length, plural: '{n} excluídos pelo filtro' })))
   out.push(`${bold(verdict)} · ${parts.join(' · ')} · ${ms(result.durationMs)}`)
   return `${out.join('\n')}\n`
 }

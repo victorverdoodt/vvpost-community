@@ -911,7 +911,13 @@ const messages: Catalog = {
   'Nada a mudar no {file}.': 'Nothing to change in {file}.',
   'sem verificar o certificado TLS: {x1}': 'without verifying the TLS certificate: {x1}',
   'sem verificar o certificado TLS (de {from})': 'without verifying the TLS certificate (from {from})',
-  'aviso: {n} requisição sem verificar o certificado TLS do servidor (tls.insecure, insecureTls ou --insecure)': { one: 'warning: {n} request without verifying the server TLS certificate (tls.insecure, insecureTls or --insecure)', other: 'warning: {n} requests without verifying the server TLS certificate (tls.insecure, insecureTls or --insecure)' }
+  'aviso: {n} requisição sem verificar o certificado TLS do servidor (tls.insecure, insecureTls ou --insecure)': { one: 'warning: {n} request without verifying the server TLS certificate (tls.insecure, insecureTls or --insecure)', other: 'warning: {n} requests without verifying the server TLS certificate (tls.insecure, insecureTls or --insecure)' },
+
+  'Excluídos pelo filtro': 'Excluded by the filter',
+  '{n} excluído pelo filtro': { one: '{n} excluded by the filter', other: '{n} excluded by the filter' },
+  'nenhum teste corresponde ao filtro ({filter})': 'no test matches the filter ({filter})',
+  'tags precisa ser uma lista de tags com letras, números e . _ : - (ex.: ["smoke", "pagamentos"])': 'tags must be a list of tags with letters, digits and . _ : - (e.g. ["smoke", "payments"])',
+  'setTestTags precisa de flowId (e caseId) ou de connectorId, endpointId e scenarioId': 'setTestTags needs flowId (and caseId) or connectorId, endpointId and scenarioId'
 }
 
 export default messages

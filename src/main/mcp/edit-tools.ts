@@ -41,7 +41,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - upsertConnector {connector, file?} · patchConnector {id, set: {name?, description?, version?, extends?, config?}} (null remove; config mescla por chave e headers por nome: {"Nome": "valor"})
 - moveConnector {id, newId?, extends?, file?} (filhos e fluxos acompanham; extends null: raiz) · deleteConnector {id}
 - upsertEndpoint {connectorId, endpoint (requiresAuth?: true exige credencial, false é público), keepScenarios?=true, index?} · moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?} · deleteEndpoint {connectorId, endpointId}
-- upsertScenario {connectorId, endpointId, scenario: {id, name, overrides?: {body?, headers?, query?, pathParams?, rawPathParams?}, assertions: [{target, operator, expected?}]}} · deleteScenario {connectorId, endpointId, scenarioId}
+- upsertScenario {connectorId, endpointId, scenario: {id, name, tags?, overrides?: {body?, headers?, query?, pathParams?, rawPathParams?}, assertions: [{target, operator, expected?}]}} · deleteScenario {connectorId, endpointId, scenarioId}
   target: status | responseTimeMs | body | body.<caminho> | headers.<nome>; operator: equals, notEquals, lessThan(OrEqual), greaterThan(OrEqual), contains, matches, exists, notExists, matchesSchema, matchesExample (body: o schema do exemplo do mesmo status)
 - setBodyField {connectorId, endpointId, path ("a.b", "itens[].sku"), field: {type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?} | null}
 - upsertSchema {name, schema} · setSchemaField {name, path, field, fillExamples? (põe o campo nos exemplos que citam o schema)} · deleteSchema {name} · extractSchemas {minUses?=2} (migração: $defs repetidos viram schemas)
@@ -51,6 +51,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name}
 - upsertFlow {flow, file?} · deleteFlow {id} · patchFlow {id, set} (topo do fluxo; null remove) · migrateConnector {id} (conector vira fluxos)
 - upsertFlowNode {flowId, node, after?} · deleteFlowNode {flowId, nodeId} · setFlowEdges {flowId, edges} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · setFlowDependsOn {flowId, caseId?, dependsOn}
+- setTestTags {tags, connectorId+endpointId+scenarioId | flowId+caseId?}
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
 - replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops do lote) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
   Mudança de API num lote só: replaceReferences, setSchemaField {fillExamples: true} e writePage.

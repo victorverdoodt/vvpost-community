@@ -61,6 +61,10 @@ a folder inside a project means that project, and `--project` picks another one.
 | `--connector <id>` | Only this connector's scenarios (repeatable). |
 | `--scenario <filter>` | Only `<endpoint>` or `<endpoint>/<scenario>` (repeatable), in every chosen connector. |
 | `--flow <id or file>` | Only this flow (repeatable). With `--connector` and no `--flow`, no flow runs, and vice versa. |
+| `--tag <tags>` | Only the tests (scenarios, flows and cases) with any of these tags, comma-separated or by repeating the option. Combined with `--connector`, `--scenario` and `--flow`, it applies within what they chose. See [Groups and filters](tests.md#groups-and-filters). |
+| `--exclude-tag <tags>` | Tests with these tags don't run, nor the ones that depend on them (`dependsOn`); they show up in the report as excluded, without failing. |
+| `--skip <test>` | Doesn't run this test nor the ones that depend on it (repeatable): `<endpoint>/<scenario>`, `<connector>/<endpoint>/<scenario>`, `<flow>` or `<flow>#<case>`; `*` matches any text (`orders/*`). |
+| `--filter <expression>` | An expression like `dotnet test --filter`'s: `"tag=smoke & !(tag=slow \| id~payment)"`. An error in the expression is a usage error (exit code 2). |
 | `--secrets <file>` | Secrets in a JSON file `{ "<environment>": { "VAR": "value" } }`, added to those in the machine's [local vault](security-model.md#local-vault). |
 | `--catalog <file>` | Shared connectors, read-only (repeatable). Accepts the response of the Control Plane's `GET /api/v1/catalog?project=<id>`, a list of connectors or a single connector. See [Centralized catalog in CI](#centralized-catalog-in-ci). |
 | `--var NAME=value` | Overrides a variable's value in every environment that declares it, for example a preview deploy's URL (repeatable). |

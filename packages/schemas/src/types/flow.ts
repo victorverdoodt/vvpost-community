@@ -64,6 +64,10 @@ export interface Flow {
    */
   dependsOn?: FlowRef[]
   /**
+   * Grupos (categorias) do fluxo, como os traits do xUnit: o vvpost run e o MCP escolhem ou tiram fluxos por eles (--tag, --exclude-tag, --filter). Cada caso herda as tags do fluxo e soma as dele.
+   */
+  tags?: import('./connector').TestTags
+  /**
    * Casos de teste do fluxo inteiro (table-driven): o fluxo roda uma vez por caso, com as variáveis do caso trocadas nos nós, e o caso passa quando nenhum nó falha (fora o erro esperado) e as asserções dele valem. É como os cenários de um endpoint, para um fluxo de vários nós (docs/flows.md, Casos do fluxo).
    */
   cases?: FlowCase[]
@@ -420,6 +424,10 @@ export interface FlowCase {
   id: string
   name: string
   description?: string
+  /**
+   * Grupos do caso, somados aos do fluxo.
+   */
+  tags?: import('./connector').TestTags
   /**
    * Valores do caso: {{nome}} nos nós de requisição, condição e webhook vira o valor. Um texto que é só {{nome}} recebe o valor com o tipo (número, objeto...); no meio de um texto entra como texto. Valem antes das variáveis do ambiente. Não ponha segredos aqui: use {{VAR}} do ambiente.
    */

@@ -32,6 +32,10 @@ export type HttpMethod1 = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' |
  * Corpo estruturado da requisição, no lugar de body: form urlencoded, multipart/form-data (campos de texto e arquivos) ou um arquivo binário. Caminhos de arquivo relativos são relativos à pasta do workspace; textos e caminhos aceitam {{VAR}}. O content-type é definido pelo VVPost (com o boundary, no multipart), a menos que o endpoint defina um.
  */
 export type RequestPayload = PayloadUrlencoded | PayloadMultipart | PayloadBinary
+/**
+ * Grupos (categorias) do teste, como os traits do xUnit e as categorias do NUnit: o vvpost run e o MCP escolhem ou tiram testes por eles (--tag, --exclude-tag, --filter "tag=smoke"). Letras, números e . _ : -; a comparação ignora maiúsculas.
+ */
+export type TestTags = string[]
 export type AssertionOperator =
   | 'equals'
   | 'notEquals'
@@ -437,6 +441,7 @@ export interface Scenario {
   id: LocalId
   name: string
   description?: string
+  tags?: TestTags
   overrides?: ScenarioOverrides
   /**
    * Cenários que rodam antes deste, no mesmo ambiente, como <endpoint>/<cenário> do mesmo conector. Se um deles não passar, este nem é enviado.

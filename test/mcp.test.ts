@@ -931,6 +931,53 @@ describe('execute_flow', () => {
     }
   })
 
+  it('grupos: setTestTags grava, o catálogo lista as tags, e o filter de execute_dry_run e execute_flow escolhe e tira', async () => {
+    const tag = (scenarioId: string, endpointId: string, tags: string[] | null) => ({ op: 'setTestTags', connectorId: 'billing', endpointId, scenarioId, tags })
+    write('flows/grupos.flow.vvpost.json', {
+      id: 'flow.grupos',
+      name: 'Grupos',
+      nodes: [{ id: 'a', name: 'Eco', type: 'request', request: { connector: 'billing', endpoint: 'echo' } }],
+      cases: [
+        { id: 'rapido', name: 'Rápido' },
+        { id: 'lento', name: 'Lento' }
+      ]
+    })
+    try {
+      const set = await call('edit_project', {
+        ops: [tag('reflect', 'echo', ['smoke']), tag('cut', 'long', ['lento', 'smoke']), { op: 'setTestTags', flowId: 'flow.grupos', tags: ['e2e'] }, { op: 'setTestTags', flowId: 'flow.grupos', caseId: 'lento', tags: ['lento'] }]
+      })
+      expect(set.data).toMatchObject({ ok: true })
+      const file = JSON.parse(readFileSync(join(dir, 'flows/grupos.flow.vvpost.json'), 'utf8'))
+      expect(file.tags).toEqual(['e2e'])
+      expect(file.cases[1].tags).toEqual(['lento'])
+      const bad = await call('edit_project', { ops: [tag('reflect', 'echo', ['com espaço'])] })
+      expect(JSON.stringify(bad.data)).toContain('tags precisa ser uma lista')
+
+      const catalog = await call('get_api_catalog', {})
+      expect(catalog.data.testTags).toMatchObject({ smoke: 2, lento: 2, e2e: 1 })
+      expect(catalog.data.flows.find((f: { id: string }) => f.id === 'flow.grupos').tags).toEqual(['e2e'])
+
+      const smoke = await call('execute_dry_run', { connectorId: 'billing', environmentIds: ['dev'], plan: true, filter: { tags: ['smoke'] } })
+      expect(smoke.data.requests.map((r: { scenarioId: string }) => r.scenarioId)).toEqual(['reflect', 'cut'])
+      const semLento = await call('execute_dry_run', { connectorId: 'billing', environmentIds: ['dev'], plan: true, filter: { expression: 'tag=smoke', excludeTags: ['lento'] } })
+      expect(semLento.data.requests.map((r: { scenarioId: string }) => r.scenarioId)).toEqual(['reflect'])
+      expect(semLento.data.excluded).toEqual([{ id: 'long/cut', reason: 'tag lento excluída' }])
+      const nada = await call('execute_dry_run', { connectorId: 'billing', plan: true, filter: { skip: ['*/*'] } })
+      expect(nada.data.error).toContain('o filtro tirou todos os cenários escolhidos')
+      const sintaxe = await call('execute_dry_run', { connectorId: 'billing', plan: true, filter: { expression: 'tag=(' } })
+      expect(sintaxe.data.error).toContain('--filter: esperava um valor')
+
+      const casos = await call('execute_flow', { flowId: 'flow.grupos', environmentId: 'dev', plan: true, filter: { excludeTags: ['lento'] } })
+      expect(casos.data.cases.map((c: { id: string }) => c.id)).toEqual(['rapido'])
+      expect(casos.data.excluded).toEqual([{ id: 'flow.grupos#lento', reason: 'tag lento excluída' }])
+      const fora = await call('execute_flow', { flowId: 'flow.grupos', plan: true, filter: { tags: ['smoke'] } })
+      expect(fora.data.error).toContain('nenhum caso de "flow.grupos" passa no filtro')
+    } finally {
+      await call('edit_project', { ops: [tag('reflect', 'echo', null), tag('cut', 'long', null)] })
+      rmSync(join(dir, 'flows/grupos.flow.vvpost.json'))
+    }
+  })
+
   it('dica viva: a prévia vem uma vez por chamada, as repetições trazem só o título e a seção', async () => {
     mkdirSync(join(dir, 'docs'), { recursive: true })
     writeFileSync(join(dir, 'docs/erros.md'), '# Erros {#erros}\n\n| Status | Causa |\n|---|---|\n| 400 | Pedido inválido: confira o corpo |\n')

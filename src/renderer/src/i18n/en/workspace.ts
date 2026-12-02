@@ -888,7 +888,16 @@ const messages: Catalog = {
   'Marcar como em dia': 'Mark as up to date',
   'Traduzir para…': 'Translate to…',
   'Nada aberto': 'Nothing open',
-  'Crie algo novo ou abra um item pelo explorador.': 'Create something new or open an item from the explorer.'
+  'Crie algo novo ou abra um item pelo explorador.': 'Create something new or open an item from the explorer.',
+
+  'Tags': 'Tags',
+  'Tag': 'Tag',
+  'Filtrar por tag': 'Filter by tag',
+  'Tags do fluxo': 'Flow tags',
+  'smoke, pagamentos': 'smoke, payments',
+  'Tag inválida: {tags} (use letras, números e . _ : -)': 'Invalid tag: {tags} (use letters, digits and . _ : -)',
+  'Grupos do teste, separados por vírgula: vvpost run --tag smoke roda só eles, --exclude-tag tira.': 'The test\'s groups, comma-separated: vvpost run --tag smoke runs only them, --exclude-tag drops them.',
+  'Grupos do fluxo, separados por vírgula: vvpost run --tag smoke roda só eles, --exclude-tag tira. Os casos herdam.': 'The flow\'s groups, comma-separated: vvpost run --tag smoke runs only them, --exclude-tag drops them. Cases inherit them.'
 }
 
 export default messages

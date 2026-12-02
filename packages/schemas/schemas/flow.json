@@ -44,6 +44,11 @@
       "items": { "$ref": "#/$defs/flowRef" },
       "uniqueItems": true
     },
+    "tags": {
+      "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/testTags",
+      "tsType": "import('./connector').TestTags",
+      "description": "Grupos (categorias) do fluxo, como os traits do xUnit: o vvpost run e o MCP escolhem ou tiram fluxos por eles (--tag, --exclude-tag, --filter). Cada caso herda as tags do fluxo e soma as dele."
+    },
     "cases": {
       "type": "array",
       "description": "Casos de teste do fluxo inteiro (table-driven): o fluxo roda uma vez por caso, com as variáveis do caso trocadas nos nós, e o caso passa quando nenhum nó falha (fora o erro esperado) e as asserções dele valem. É como os cenários de um endpoint, para um fluxo de vários nós (docs/flows.md, Casos do fluxo).",
@@ -496,6 +501,11 @@
         "id": { "type": "string", "description": "Identificador do caso, único no fluxo.", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$", "maxLength": 64 },
         "name": { "type": "string", "minLength": 1 },
         "description": { "type": "string" },
+        "tags": {
+          "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/testTags",
+          "tsType": "import('./connector').TestTags",
+          "description": "Grupos do caso, somados aos do fluxo."
+        },
         "vars": {
           "type": "object",
           "description": "Valores do caso: {{nome}} nos nós de requisição, condição e webhook vira o valor. Um texto que é só {{nome}} recebe o valor com o tipo (número, objeto...); no meio de um texto entra como texto. Valem antes das variáveis do ambiente. Não ponha segredos aqui: use {{VAR}} do ambiente.",

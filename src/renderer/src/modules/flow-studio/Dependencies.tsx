@@ -2,6 +2,7 @@ import { X } from 'lucide-react'
 import type { Flow } from '@shared/ipc'
 import { planFlowRows } from '@vvpost/core/flows/dependencies'
 import { t } from '../../i18n'
+import { TagsField } from '../connectors/editor/fields'
 
 const selectClass = 'w-full min-w-0 border px-2 py-1 text-xs'
 
@@ -57,6 +58,26 @@ export function FlowDependencies({ flow, flows, onChange }: { flow: Flow; flows:
           {problem}
         </p>
       )}
+    </section>
+  )
+}
+
+/**
+ * As tags (grupos) do fluxo, com nenhum nó selecionado: o vvpost run --tag/--exclude-tag e o filter
+ * do MCP escolhem por elas. Cada caso do fluxo herda estas e soma as dele (no arquivo ou pelo MCP).
+ */
+export function FlowTags({ flow, onChange }: { flow: Flow; onChange(flow: Flow): void }) {
+  return (
+    <section aria-label={t('Tags do fluxo')} className="mb-4">
+      <TagsField
+        label={t('Tags')}
+        value={flow.tags}
+        onChange={(tags) => {
+          const { tags: _old, ...rest } = flow
+          onChange(tags ? { ...rest, tags } : rest)
+        }}
+        hint={t('Grupos do fluxo, separados por vírgula: vvpost run --tag smoke roda só eles, --exclude-tag tira. Os casos herdam.')}
+      />
     </section>
   )
 }

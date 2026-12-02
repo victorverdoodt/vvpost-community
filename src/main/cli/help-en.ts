@@ -89,6 +89,13 @@ run options:
   --connector <id>      Only this connector's scenarios (repeatable)
   --scenario <filter>   Only "<endpoint>" or "<endpoint>/<scenario>" (repeatable)
   --flow <id|file>      Only this flow (repeatable). Without --connector or --flow, everything runs
+  --tag <tags>          Only the tests (scenarios, flows, cases) with any of these tags, comma-separated
+                        or repeating the option. A dependency (dependsOn) of a chosen test runs even without the tag
+  --exclude-tag <tags>  Tests with these tags don't run, nor the ones that depend on them (reported as excluded, not failed)
+  --skip <test>         Doesn't run this test nor the ones that depend on it (repeatable): "<endpoint>/<scenario>",
+                        "<connector>/<endpoint>/<scenario>", "<flow>" or "<flow>#<case>"; * matches any text
+  --filter <expression> Like dotnet test --filter: "tag=smoke & !(tag=slow | id~payment)". Fields tag,
+                        id, name, kind (scenario|flow), connector, endpoint and flow; = (with *), !=, ~ (contains), !~
   --secrets <file>      Secrets in a JSON { "<environment>": { "VAR": "value" } }, on top of the local vault
   --catalog <file>      Shared connectors, read-only (repeatable): the response of the Control Plane's
                         GET /api/v1/catalog, a list of connectors or a single connector.

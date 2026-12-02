@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { RequestScripts } from '@shared/ipc'
+import { TEST_TAG, testTags } from '@vvpost/core/scenarios/filter'
 import { buttonClass } from '../../../design-system'
 import { t } from '../../../i18n'
 
@@ -45,6 +46,49 @@ export function TextField(props: {
         />
       )}
       {props.hint && <span className="text-[11px] text-muted">{props.hint}</span>}
+    </div>
+  )
+}
+
+const splitTags = (text: string) => text.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean)
+
+/**
+ * Tags (grupos) de um teste, separadas por vírgula ou espaço: o vvpost run --tag/--exclude-tag e o
+ * filter do MCP escolhem por elas. O texto fica como foi digitado; o valor leva só as tags válidas.
+ */
+export function TagsField(props: { label: string; value: readonly string[] | undefined; onChange: (value: string[] | undefined) => void; hint?: string }) {
+  const id = useId()
+  const joined = (props.value ?? []).join(', ')
+  const [text, setText] = useState(joined)
+  // Trocou de teste (ou o arquivo mudou por fora): o texto acompanha.
+  useEffect(() => {
+    setText((current) => (testTags(splitTags(current).filter((x) => TEST_TAG.test(x))).join(', ') === joined ? current : joined))
+  }, [joined])
+  const invalid = splitTags(text).filter((x) => !TEST_TAG.test(x))
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs text-muted">
+        {props.label}
+      </label>
+      <input
+        id={id}
+        className={`${inputClass} font-mono`}
+        value={text}
+        placeholder={t('smoke, pagamentos')}
+        aria-invalid={invalid.length > 0}
+        onChange={(e) => {
+          setText(e.target.value)
+          const tags = testTags(splitTags(e.target.value).filter((x) => TEST_TAG.test(x)))
+          props.onChange(tags.length ? tags : undefined)
+        }}
+      />
+      {invalid.length > 0 ? (
+        <span role="alert" className="text-[11px] text-danger">
+          {t('Tag inválida: {tags} (use letras, números e . _ : -)', { tags: invalid.join(', ') })}
+        </span>
+      ) : (
+        props.hint && <span className="text-[11px] text-muted">{props.hint}</span>
+      )}
     </div>
   )
 }
