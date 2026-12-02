@@ -1,4 +1,5 @@
 import { DOC_DIRECTIVES, DOCS_CONFIG_FILE, DEFAULT_DOCS_SOURCE } from './compose'
+import { DOC_HIDE_PARTS, HIDE_KINDS } from './directive-options'
 import { BUILTIN_DOC_TEMPLATES } from './templates'
 
 /** Ícones do pacote vv do editor de diagramas (os mesmos de src/renderer/.../vv-icons.json). */
@@ -31,6 +32,11 @@ Uma linha sozinha \`{{> tipo argumento}}\` vira um trecho montado do projeto, se
 ${DOC_DIRECTIVES.map((d) => `- \`${d.usage}\`: ${d.description}.`).join('\n')}
 
 Os títulos do trecho entram um nível abaixo do título em que a diretiva está.
+
+Os trechos do catálogo (${[...HIDE_KINDS].join(', ')}) aceitam \`hide=\` para esconder partes, várias
+separadas por vírgula: \`{{> endpoint pagamentos/criar hide=description,scenarios}}\` (uma descrição de
+negócio que não cabe num documento técnico, por exemplo). Vale na prévia, no PDF, no .md e no site.
+Partes: ${DOC_HIDE_PARTS.map((p) => `\`${p.part}\` (${p.description.toLowerCase()})`).join(', ')}.
 
 ## Diagramas
 

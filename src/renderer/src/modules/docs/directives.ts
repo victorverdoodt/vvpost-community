@@ -1,6 +1,7 @@
 import type { CatalogConnector } from '@shared/ipc'
 import type { ContextMenuEntries } from '../../design-system'
 import { t } from '../../i18n'
+import { hideOptionCompletion, hidePartCompletions } from './hide-completions'
 
 /** O que o autocomplete das diretivas {{> ...}} conhece do workspace. */
 export interface DirectiveContext {
@@ -20,6 +21,8 @@ export interface DirectiveItem {
  * argumento de connector, endpoint, request e include. null: o cursor não está numa diretiva.
  */
 export function directiveCompletions(before: string, ctx: DirectiveContext): { typed: string; items: DirectiveItem[] } | null {
+  const parts = hidePartCompletions(before)
+  if (parts !== undefined) return parts
   const kind = /^\s*\{\{>\s*([A-Za-z0-9-]*)$/.exec(before)
   if (kind) {
     return {
@@ -38,7 +41,8 @@ export function directiveCompletions(before: string, ctx: DirectiveContext): { t
     return { typed: inline[1]!, items: cell ? [{ label: 'cell', insert: 'cell ', detail: cell.description }] : [] }
   }
   const arg = /^\s*\{\{>\s*(connector|endpoint|request|include)\s+(\S*)$/.exec(before) ?? /\{\{>\s*(cell)\s+(\S*)$/.exec(before)
-  if (!arg) return null
+  // Depois do argumento (ou do tipo, nas que não levam): o hide=.
+  if (!arg) return hideOptionCompletion(before)
   const typed = arg[2]!
   // No cell, depois da seção vem a chave (o id da mensagem): nada de fechar ainda.
   const close = arg[1] === 'cell' ? ' ' : '}}'
