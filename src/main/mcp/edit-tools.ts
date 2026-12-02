@@ -46,7 +46,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
   target: status | responseTimeMs | body | body.<caminho> | headers.<nome>; operator: equals, notEquals, lessThan(OrEqual), greaterThan(OrEqual), contains, matches, exists, notExists, matchesSchema, matchesExample (body: o schema do exemplo do mesmo status)
 - setBodyField {connectorId, endpointId, path ("a.b", "itens[].sku"), field: {type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?} | null}
 - upsertSchema {name, schema} · setSchemaField {name, path, field, fillExamples? (põe o campo nos exemplos que citam o schema)} · deleteSchema {name} · extractSchemas {minUses?=2} (migração: $defs repetidos viram schemas)
-  Schema compartilhado (schemas/<name>.schema.json): cite com {"$ref": "schema:<name>"} no bodySchema, no schema de um exemplo ou dentro de outro schema. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
+  Schema compartilhado (schemas/<name>.schema.json): cite com {"$ref": "schema:<name>"} no bodySchema, num exemplo, no expected do matchesSchema ou em outro schema. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
 - setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo)}} · deleteExample {connectorId, endpointId, exampleId}
 - upsertEnvironment {environment: {id, name, description?, variables?}, overwriteValues?} · deleteEnvironment {id}
 - setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name}
@@ -56,7 +56,6 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
 - replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
-  Mudança de API num lote só: replaceReferences, setSchemaField {fillExamples: true} e writePage.
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
 
 const getSchema: McpTool = {
@@ -332,7 +331,7 @@ const editProject: McpTool = {
   description:
     'Lote atômico e em ordem de mudanças em conectores, endpoints, cenários, ambientes, variáveis, fluxos e docs: valida schema, herança e credenciais antes de gravar; com erro nada muda. ' +
     'Nunca edite esses JSON no disco: faltou uma op, diga à pessoa. ' +
-    'Sem dryRun valida e grava num passo só e devolve o catálogo conferido (catalog); dryRun devolve planId. Credencial só como {{VAR}} de variável secreta, e só na auth, no mTLS e em headers de credencial; mudar auth ou destino pede revisão da pessoa.\n\n' +
+    'Sem dryRun valida e grava num passo e devolve o catálogo conferido. Credencial só como {{VAR}} secreta, na auth, no mTLS e em headers de credencial; mudar auth ou destino pede revisão.\n\n' +
     OPS_HELP,
   inputSchema: {
     type: 'object',
@@ -346,7 +345,12 @@ const editProject: McpTool = {
       dryRun: { type: 'boolean', description: 'true: só valida e mostra o que mudaria, e devolve planId.' },
       planId: {
         type: 'string',
-        description: 'Aplica o lote de um dryRun anterior sem mandar ops de novo; recusado com CONFLICT se algum arquivo mudou desde o dryRun.'
+        description: 'Aplica o lote de um dryRun ou recusado sem reenviar ops.'
+      },
+      fix: {
+        type: 'array',
+        description: 'Com planId: [{ at, op }] troca a op do índice (null tira).',
+        items: { type: 'object', required: ['at'], properties: { at: { type: 'integer', minimum: 0 }, op: { type: ['object', 'null'] } } }
       },
       expect: expectSchema
     }
@@ -367,8 +371,10 @@ const editProject: McpTool = {
         })
       }
       if (ops) throw new ToolError('mande ops ou planId, não os dois', { code: 'INVALID_ARGS' })
-      ops = plan.ops
+      ops = applyFix(plan.ops, args['fix'])
       expect = { ...plan.expect, ...expect }
+    } else if (args['fix'] !== undefined) {
+      throw new ToolError('fix vai com o planId do lote a corrigir', { code: 'INVALID_ARGS' })
     }
     if (!ops) throw new ToolError('mande ops (ou o planId de um dryRun)', { code: 'INVALID_ARGS' })
     const options = {
@@ -386,26 +392,25 @@ const editProject: McpTool = {
     // Conector novo num workspace em fluxos nasce como fluxo-base, como no app e no import. Se a
     // conversão não passa nas regras da IA (um {{SEGREDO}} num header do endpoint, por exemplo),
     // o lote grava como veio, no formato antigo.
-    if (!planId) {
+    if (!planId || args['fix'] !== undefined) {
       const inFormat = await opsInWorkspaceFormat(ctx.workspaceDir, ops)
       if (inFormat !== ops && (await applyProjectOps(ctx.workspaceDir, inFormat, { ...options, dryRun: true })).ok) ops = inFormat
     }
     const result = await applyProjectOps(ctx.workspaceDir, ops, { ...options, dryRun: args['dryRun'] === true })
     if (result.ok && !result.dryRun) ctx.auth.clear()
-    if (planId && !result.dryRun) dryRunPlans.delete(planId)
+    if (planId && !result.dryRun && result.ok) dryRunPlans.delete(planId)
     const out = report(result, ops)
+    // Recusado: o lote fica guardado, e o agente manda só o conserto das ops erradas em vez de repetir tudo.
+    if (!result.ok) {
+      const id = savePlan(ctx.workspaceDir, ops, expect ?? {})
+      if (planId && id !== planId) dryRunPlans.delete(planId)
+      return { ...out, planId: id, note: 'nada foi gravado; corrija só as ops dos erros com edit_project { planId, fix: [{ at, op }] }' }
+    }
     // Gravado: o catálogo já conferido vai junto, e o agente não precisa de outro get_api_catalog.
     if (!result.dryRun && result.ok && result.changes.length) return { ...out, catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)) }
     if (!result.dryRun || !result.ok || !result.changes.length) return out
     // O lote validado fica guardado: aplicar é mandar só o planId, sobre os mesmos arquivos.
-    const id = createHash('sha256').update(`${ctx.workspaceDir}\0${JSON.stringify(ops)}`).digest('base64url').slice(0, 12)
-    dryRunPlans.delete(id)
-    dryRunPlans.set(id, {
-      dir: ctx.workspaceDir,
-      ops,
-      expect: { ...expect, ...Object.fromEntries(result.changes.map((c) => [c.path, versionOf(c.before)])) }
-    })
-    while (dryRunPlans.size > MAX_DRY_RUN_PLANS) dryRunPlans.delete(dryRunPlans.keys().next().value!)
+    const id = savePlan(ctx.workspaceDir, ops, { ...expect, ...Object.fromEntries(result.changes.map((c) => [c.path, versionOf(c.before)])) })
     return { ...out, planId: id, note: 'nada foi gravado; para aplicar, mande edit_project { planId } (sem repetir ops)' }
   }
 }
@@ -605,6 +610,34 @@ async function afterWrite(ctx: ToolContext, checkDocs = true) {
 
 /** Lotes validados por dryRun, para aplicar pelo planId sem a IA reenviar as operações. */
 const dryRunPlans = new Map<string, { dir: string; ops: ProjectOp[]; expect: Expected }>()
+
+function savePlan(dir: string, ops: ProjectOp[], expect: Expected): string {
+  const id = createHash('sha256').update(`${dir}\0${JSON.stringify(ops)}`).digest('base64url').slice(0, 12)
+  dryRunPlans.delete(id)
+  dryRunPlans.set(id, { dir, ops, expect })
+  while (dryRunPlans.size > MAX_DRY_RUN_PLANS) dryRunPlans.delete(dryRunPlans.keys().next().value!)
+  return id
+}
+
+/** Troca (ou tira, com op null) as ops apontadas pelo índice do lote guardado; o resto fica como estava. */
+function applyFix(ops: ProjectOp[], fix: unknown): ProjectOp[] {
+  if (fix === undefined) return ops
+  if (!Array.isArray(fix) || !fix.length) throw new ToolError('fix é uma lista de { at, op }', { code: 'INVALID_ARGS' })
+  const out: (ProjectOp | null)[] = [...ops]
+  for (const f of fix as { at?: unknown; op?: unknown }[]) {
+    const at = f?.at
+    if (typeof at !== 'number' || !Number.isInteger(at) || at < 0 || at >= ops.length) {
+      throw new ToolError(`fix: at ${String(at)} fora do lote (0 a ${ops.length - 1})`, { code: 'INVALID_ARGS' })
+    }
+    if (f.op !== null && (typeof f.op !== 'object' || typeof (f.op as { op?: unknown }).op !== 'string')) {
+      throw new ToolError(`fix[at ${at}]: op é a op inteira ({ op: "...", ... }) ou null para tirar`, { code: 'INVALID_ARGS' })
+    }
+    out[at] = f.op as ProjectOp | null
+  }
+  const left = out.filter((o): o is ProjectOp => o !== null)
+  if (!left.length) throw new ToolError('fix tirou todas as ops do lote', { code: 'INVALID_ARGS' })
+  return left
+}
 const MAX_DRY_RUN_PLANS = 20
 
 const importPostman: McpTool = {

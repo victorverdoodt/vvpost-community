@@ -362,6 +362,23 @@ describe('MCP: harness para agentes', () => {
     expect((await call(s, 'edit_project', { planId: dry2.data.planId })).data.code).toBe('CONFLICT')
   })
 
+  it('lote recusado vira plano: o agente manda só o conserto da op errada', async () => {
+    const dir = workspace()
+    const s = server(dir)
+    const ping = { op: 'upsertEndpoint', connectorId: 'api', endpoint: { id: 'ping', name: 'Ping', method: 'GET', path: '/ping' } }
+    const wrong = { op: 'upsertEndpoint', connectorId: 'nao-existe', endpoint: { id: 'x', name: 'X', method: 'GET', path: '/x' } }
+    const refused = await call(s, 'edit_project', { ops: [ping, wrong, health] })
+    expect(refused.data).toMatchObject({ ok: false, code: 'VALIDATION', planId: expect.any(String) })
+    expect(refused.data.errors[0].at).toMatch(/^ops\[1\]/)
+    expect(refused.data.note).toMatch(/fix/)
+    expect((await call(s, 'edit_project', { planId: refused.data.planId, fix: [{ at: 7, op: null }] })).data.code).toBe('INVALID_ARGS')
+    const fixed = await call(s, 'edit_project', { planId: refused.data.planId, fix: [{ at: 1, op: { ...wrong, connectorId: 'api' } }] })
+    expect(fixed.data.ok).toBe(true)
+    const saved = JSON.parse(readFileSync(join(dir, CONNECTOR), 'utf8'))
+    expect(saved.endpoints.map((e: { id: string }) => e.id)).toEqual(expect.arrayContaining(['ping', 'x']))
+    expect((await call(s, 'edit_project', { ops: [ping], fix: [{ at: 0, op: null }] })).data.code).toBe('INVALID_ARGS')
+  })
+
   it('write_docs_page troca trechos com edits, sem reenviar a página', async () => {
     const dir = workspace()
     const s = server(dir)

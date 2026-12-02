@@ -75,7 +75,8 @@ Each assertion has `target`, `operator` and, except for `exists`, `notExists` an
   `headers.<name>`.
 - **`operator`**: `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`,
   `greaterThanOrEqual`, `contains`, `matches` (regular expression), `exists`, `notExists`,
-  `matchesSchema` (`expected` is a JSON Schema, with the same validator as the Catalog) and
+  `matchesSchema` (`expected` is a JSON Schema, with the same validator as the Catalog, or a
+  [shared schema](catalog.md#shared-schemas) cited as `{"$ref": "schema:Pedido"}`) and
   `matchesExample`. `matchesExample` only works with `target` `body` and takes no `expected`: the
   body must follow the `schema` of the [example response](mock.md#schema-checked-examples) with the
   same status as the response. With no example with a schema for that status, the assertion fails

@@ -73,7 +73,8 @@ Cada asserção tem `target`, `operator` e, menos em `exists`, `notExists` e `ma
   `headers.<nome>`.
 - **`operator`**: `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`,
   `greaterThanOrEqual`, `contains`, `matches` (expressão regular), `exists`, `notExists` e
-  `matchesSchema` (o `expected` é um JSON Schema, com o mesmo validador do Catálogo) e
+  `matchesSchema` (o `expected` é um JSON Schema, com o mesmo validador do Catálogo, ou um
+  [schema compartilhado](catalog.pt-BR.md#schemas-compartilhados) citado com `{"$ref": "schema:Pedido"}`) e
   `matchesExample`. `matchesExample` só vale com `target` `body` e não leva `expected`: o corpo
   segue o `schema` do [exemplo de resposta](mock.pt-BR.md#exemplo-conferido-pelo-schema) do mesmo status
   da resposta. Sem exemplo com schema para aquele status, a asserção falha e diz por quê.

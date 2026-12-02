@@ -110,6 +110,8 @@ export interface Draft {
   invalidEnvironments: Map<string, string>
   /** Arquivos que o lote apagou. */
   deleted: Map<string, number>
+  /** Schemas apagados no lote (nome → op): as citações se conferem no fim, não na ordem das ops. */
+  deletedSchemas?: Map<string, number>
   secrets: { value: SecretValue; overwrite: boolean; op: number }[]
   /** Conectores renomeados no lote: id novo → id antigo. */
   renamed: Map<string, string>
@@ -1010,9 +1012,8 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'deleteSchema': {
       const entry = schemaEntry(draft, op.name)
-      const users = schemaUsers(draft, op.name)
-      if (users.length) throw new OpError(t('o schema "{name}" é citado por {x2}; troque as citações antes de apagar', { name: op.name, x2: users.join(', ') }))
       draft.schemas.delete(op.name)
+      ;(draft.deletedSchemas ??= new Map()).set(op.name, i)
       draft.deleted.set(entry.file, i)
       return
     }
@@ -1687,9 +1688,20 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
     const why = broken && (/Maximum call stack/.test(broken.message) ? t('as citações de schema fecham um ciclo sem conteúdo') : broken.message.replace(/^schema inválido: /, ''))
     if (broken) result.errors.push({ op: e.op, message: `schema "${name}" inválido: ${why}` })
   }
+  // Um schema apagado não pode ficar citado por nada do projeto, nem pelo que o lote não tocou; a ordem
+  // das ops não importa (apagar antes de trocar a citação, no mesmo lote, vale).
+  const stillCited = new Set<string>()
+  for (const [name, op] of draft.deletedSchemas ?? []) {
+    if (draft.schemas.has(name)) continue
+    const users = schemaUsers(draft, name)
+    if (users.length) {
+      stillCited.add(name)
+      result.errors.push({ op, message: t('o schema "{name}" é citado por {x2}; troque as citações antes de apagar', { name, x2: users.join(', ') }) })
+    }
+  }
   const cites = (what: string, refs: Set<string>, op: number) => {
     for (const name of refs) {
-      if (!lookup(name)) result.errors.push({ op, message: t('{what} cita o schema "{name}", que não existe (crie com upsertSchema)', { what, name }) })
+      if (!lookup(name) && !stillCited.has(name)) result.errors.push({ op, message: t('{what} cita o schema "{name}", que não existe (crie com upsertSchema)', { what, name }) })
     }
   }
   for (const [id, e] of draft.connectors) if (e.dirty) cites(`o conector "${id}"`, schemaRefs(e.doc.endpoints), e.op)
