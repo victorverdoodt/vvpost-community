@@ -234,6 +234,10 @@ A flowchart (`flowchart`, `graph`) or an `architecture-beta` diagram is included
 some `%% vvpost:` annotation (that's how the team says the diagram is an architecture one): nodes,
 `subgraph`s and `service`/`group`s are the elements, and arrows are the relations.
 
+In the preview, the PDF and the images the app exports, a C4 diagram's lines run behind the boxes and
+go around the ones they don't connect, and each label moves to a free stretch of its own line, on a
+small background plate: no line crosses a text.
+
 Each element of the diagram is bound to a connector or flow by name (the alias or label equal to the
 name or the id, with or without the version) or by an annotation, which Mermaid treats as a comment:
 

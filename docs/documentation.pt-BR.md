@@ -232,6 +232,10 @@ lint compara cada diagrama C4 (`C4Context`, `C4Container`, `C4Component`, `C4Dyn
 `%% vvpost:` (é assim que o time diz que aquele diagrama é de arquitetura): os nós, os `subgraph`
 e os `service`/`group` são os elementos, e as setas, as relações.
 
+Na prévia, no PDF e nas imagens exportadas pelo app, as linhas de um C4 passam por trás das caixas e
+contornam as que não são delas, e cada rótulo vai para um trecho livre da própria linha, sobre uma
+plaquinha de fundo: nenhuma linha cruza um texto.
+
 Cada elemento do diagrama é ligado a um conector ou fluxo pelo nome (o alias ou o rótulo igual ao
 nome ou ao id, com ou sem a versão) ou por uma anotação, que o Mermaid trata como comentário:
 
