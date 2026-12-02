@@ -48,6 +48,7 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
             id: sc.id,
             name: sc.name,
             ...(sc.description !== undefined && { description: sc.description }),
+            ...(sc.tags?.length && { tags: sc.tags }),
             ...(sc.overrides && { overrides: sc.overrides }),
             assertions: sc.assertions
           })),

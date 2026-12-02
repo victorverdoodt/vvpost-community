@@ -430,7 +430,10 @@ entram na referência do endpoint e podem ser citados numa página com `{{> requ
 exemplo que o guia mostra é o mesmo que o CI roda. Cenários encadeados, expectativa por ambiente e
 iterações a partir de CSV ou JSON. Os fluxos do conector ficam na mesma lista e na mesma matriz, com a
 marca **FLUXO**, e rodam em paralelo até o limite que você definir, no app e no `vvpost run`.
-[Guia](docs/tests.pt-BR.md) · [Fluxos na matriz](docs/tests.pt-BR.md#fluxos-na-matriz)
+Cenários, fluxos e casos levam tags, e o CI escolhe grupos (`--tag smoke`), tira grupos ou testes
+(`--exclude-tag lento`, `--skip pedidos/cancelar`) ou usa uma expressão como a do `dotnet test --filter`,
+sem quebrar o `dependsOn`; o MCP filtra do mesmo jeito.
+[Guia](docs/tests.pt-BR.md) · [Fluxos na matriz](docs/tests.pt-BR.md#fluxos-na-matriz) · [Grupos e filtros](docs/tests.pt-BR.md#grupos-e-filtros)
 
 Quando um resultado falha, a documentação explica. A seção que lista os erros conhecidos (uma
 linha `422 SALDO_INSUFICIENTE` numa tabela: campanha sem saldo, ponha saldo) é citada pelo endpoint ou
@@ -645,7 +648,7 @@ node out/main/cli.js run --workspace ./apis --env staging --junit reports/vvpost
 - name: Documentação e testes de API
   run: |
     node vvpost/out/main/cli.js validate --lint
-    node vvpost/out/main/cli.js run --env staging --junit reports/vvpost.xml
+    node vvpost/out/main/cli.js run --env staging --exclude-tag lento --junit reports/vvpost.xml
   env:
     VVPOST_SECRET_API_TOKEN: ${{ secrets.STAGING_API_TOKEN }}
 ```

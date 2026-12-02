@@ -746,7 +746,23 @@ const messages: Catalog = {
   'a tradução ({lang}) ficou para trás: {native} mudou depois dela': 'the {lang} translation is out of date: {native} changed after it',
   'Atualize a tradução com o que mudou em {native}; gravar pelo MCP com lang (ou pelo app) renova a marca.': 'Bring the translation up to date with what changed in {native}; saving through MCP with lang (or from the app) renews the mark.',
   'Tradução (pagina.<idioma>.md) em dia com a página nativa': 'Translation (page.<language>.md) up to date with the native page',
-  'Tradução com a página nativa ao lado': 'Translation has its native page next to it'
+  'Tradução com a página nativa ao lado': 'Translation has its native page next to it',
+
+  '{option} "{tag}": tag usa letras, números e . _ : - (e * para qualquer trecho)': '{option} "{tag}": a tag uses letters, digits and . _ : - (and * for any text)',
+  'tag {tag} excluída': 'tag {tag} excluded',
+  'pulado por {ref}': 'skipped by {ref}',
+  'depende de {dependency}: {reason}': 'depends on {dependency}: {reason}',
+  '--filter: aspas abertas na posição {at} sem fechar': '--filter: quote opened at position {at} is never closed',
+  '--filter: {message} (posição {at})': '--filter: {message} (position {at})',
+  'esperava uma condição no fim da expressão': 'expected a condition at the end of the expression',
+  'esperava ")"': 'expected ")"',
+  'esperava um valor': 'expected a value',
+  'esperava uma condição, como tag=smoke': 'expected a condition, like tag=smoke',
+  'campo "{field}" não existe (use {fields})': 'field "{field}" doesn\'t exist (use {fields})',
+  '"{tag}" não é uma tag válida (letras, números e . _ : -)': '"{tag}" isn\'t a valid tag (letters, digits and . _ : -)',
+  'kind "{kind}" não existe (use scenario ou flow)': 'kind "{kind}" doesn\'t exist (use scenario or flow)',
+  'expressão vazia': 'empty expression',
+  '"{text}" sobrando; junte as condições com & ou |': '"{text}" left over; join conditions with & or |'
 }
 
 export default messages

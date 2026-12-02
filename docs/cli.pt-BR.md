@@ -61,6 +61,10 @@ uma pasta de dentro de um projeto vale o projeto, e `--project` escolhe outro.
 | `--connector <id>` | Só os cenários deste conector (repetível). |
 | `--scenario <filtro>` | Só `<endpoint>` ou `<endpoint>/<cenário>` (repetível), em todo conector escolhido. |
 | `--flow <id ou arquivo>` | Só este fluxo (repetível). Com `--connector` e sem `--flow`, nenhum fluxo roda, e vice-versa. |
+| `--tag <tags>` | Só os testes (cenários, fluxos e casos) com alguma destas tags, separadas por vírgula ou repetindo a opção. Junto com `--connector`, `--scenario` e `--flow`, vale dentro do que eles escolheram. Veja [Grupos e filtros](tests.pt-BR.md#grupos-e-filtros). |
+| `--exclude-tag <tags>` | Testes com estas tags não rodam, nem quem depende deles (`dependsOn`); saem no relatório como excluídos, sem falhar. |
+| `--skip <teste>` | Não roda este teste nem quem depende dele (repetível): `<endpoint>/<cenário>`, `<conector>/<endpoint>/<cenário>`, `<fluxo>` ou `<fluxo>#<caso>`; `*` casa qualquer trecho (`pedidos/*`). |
+| `--filter <expressão>` | Expressão como a do `dotnet test --filter`: `"tag=smoke & !(tag=lento \| id~pagamento)"`. Erro na expressão é erro de uso (código 2). |
 | `--secrets <arquivo>` | Segredos num JSON `{ "<ambiente>": { "VAR": "valor" } }`, somados aos do [cofre local](security-model.pt-BR.md#cofre-local) da máquina. |
 | `--catalog <arquivo>` | Conectores compartilhados, somente leitura (repetível). Aceita a resposta de `GET /api/v1/catalog?project=<id>` do Control Plane, uma lista de conectores ou um conector só. Veja [Catálogo centralizado no CI](#catálogo-centralizado-no-ci). |
 | `--var NOME=valor` | Troca o valor de uma variável em todo ambiente que a declara, por exemplo a URL de um deploy de preview (repetível). |

@@ -104,6 +104,11 @@ export type ProjectOp =
   /** O dependsOn do fluxo (ou, com `caseId`, o do caso): o que roda antes dele. Vazio ou null remove. */
   | { op: 'setFlowDependsOn'; flowId: string; caseId?: string; dependsOn: string[] | null }
   /**
+   * As tags (grupos) de um teste, que o vvpost run e o MCP filtram: de um cenário (connectorId, endpointId,
+   * scenarioId) ou de um fluxo (flowId, e caseId para um caso). Vazio ou null remove.
+   */
+  | { op: 'setTestTags'; tags: string[] | null; connectorId?: string; endpointId?: string; scenarioId?: string; flowId?: string; caseId?: string }
+  /**
    * Campos do topo do fluxo sem reenviar os nós: name, description, version, extends, order, defaults,
    * hints e requiresAuth. null remove o campo (name não sai). É o que evita editar o JSON à mão.
    */
@@ -170,6 +175,7 @@ export const OP_NAMES: readonly ProjectOpName[] = [
   'upsertFlowCase',
   'deleteFlowCase',
   'setFlowDependsOn',
+  'setTestTags',
   'patchFlow',
   'upsertFlowNode',
   'deleteFlowNode',

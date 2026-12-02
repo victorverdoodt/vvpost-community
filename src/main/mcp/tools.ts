@@ -21,6 +21,7 @@ import { buildScenarioRequest } from '@vvpost/core/scenarios/request'
 import { sendWithScripts } from '@vvpost/core/flows/scripted-send'
 import { accessCheckScenario } from '@vvpost/core/scenarios/access'
 import { runScenarios } from '@vvpost/core/scenarios/run'
+import { applyFilter, compileFilter, filterFlowRows, scenarioItem, TestFilterError, type CompiledFilter, type TestFilter, type TestItem } from '@vvpost/core/scenarios/filter'
 import { flowReviewKey, markUnreviewedFlows, readReviewMarks } from '../project/review'
 import { inheritConnector, isBaseFlow, runFlow } from '@vvpost/core/flows/run'
 import { projectLayout } from '@vvpost/core/projects'
@@ -309,6 +310,7 @@ const getApiCatalog: McpTool = {
               id: sc.id,
               name: sc.name,
               ...(sc.description !== undefined && { description: sc.description }),
+              ...(sc.tags?.length && { tags: sc.tags }),
               ...(sc.overrides && { overrides: sc.overrides }),
               assertions: sc.assertions
             })) })
@@ -320,6 +322,17 @@ const getApiCatalog: McpTool = {
     await markUnreviewedFlows(ctx.workspaceDir)
     const marks = await readReviewMarks(ctx.workspaceDir)
     const flows = await loadFlows(ctx.workspaceDir)
+    // As tags em uso (cenários e fluxos, com os casos), com quantos testes cada uma marca: o filter de execute_dry_run e execute_flow escolhe por elas.
+    const tagCounts: Record<string, number> = {}
+    const count = (tags: readonly string[] | undefined) => {
+      for (const tag of tags ?? []) tagCounts[tag] = (tagCounts[tag] ?? 0) + 1
+    }
+    for (const c of ws.connectors.values()) for (const e of c.endpoints ?? []) for (const sc of e.scenarios ?? []) count(sc.tags)
+    for (const { flow } of flows.flows) {
+      count(flow.tags)
+      for (const c of flow.cases ?? []) count(c.tags)
+      for (const sc of flow.scenarios ?? []) count(sc.tags)
+    }
     return {
       workspace: registry.dir,
       ...(ws.projects?.length && { project: ws.project?.id ?? null, projects: ws.projects.map((p) => p.id) }),
@@ -363,10 +376,12 @@ const getApiCatalog: McpTool = {
             : ctx.allowEnvironments && !ctx.allowEnvironments.has(env.id) && { execution: 'bloqueada para a IA' })
         }
       }),
+      ...(Object.keys(tagCounts).length && { testTags: tagCounts }),
       flows: plainFlows(flows, ws.flowSources).map(({ file, flow }) => ({
         id: flow.id,
         name: flow.name,
         file,
+        ...(flow.tags?.length && { tags: flow.tags }),
         ...(marks[flowReviewKey(flow.id)] && { review: 'nós de código escritos pela IA; aguardando revisão do usuário (só plan)' })
       })),
       ...((registry.issues.length || flows.issues.length) && { issues: [...registry.issues, ...flows.issues] })
@@ -401,11 +416,39 @@ function connectorTree(connectors: readonly { id: string; name: string; extends?
   return roots.map(attach)
 }
 
+/** O argumento filter de execute_dry_run e execute_flow: o mesmo do vvpost run (--tag, --exclude-tag, --skip, --filter). */
+const testFilterSchema = {
+  type: 'object',
+  description: 'Por tags: {tags, excludeTags, skip, expression}, como --tag, --exclude-tag, --skip e --filter do vvpost run.'
+} as const
+
+/** O filter da chamada, compilado; erro na expressão vira erro da ferramenta. */
+function toolFilter(value: unknown): CompiledFilter | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const v = value as Record<string, unknown>
+  const list = (x: unknown) => (Array.isArray(x) ? x.map(String) : typeof x === 'string' ? [x] : undefined)
+  const f: TestFilter = {
+    ...(list(v['tags']) && { tags: list(v['tags'])! }),
+    ...(list(v['excludeTags']) && { excludeTags: list(v['excludeTags'])! }),
+    ...(list(v['skip']) && { skip: list(v['skip'])! }),
+    ...(typeof v['expression'] === 'string' && { expression: v['expression'] })
+  }
+  const unknown = Object.keys(v).filter((k) => !['tags', 'excludeTags', 'skip', 'expression'].includes(k))
+  if (unknown.length) throw new ToolError(`filter não tem ${unknown.join(', ')} (use tags, excludeTags, skip e expression)`, { code: 'INVALID_ARGUMENT' })
+  try {
+    const compiled = compileFilter(f)
+    return compiled.chooses || compiled.removes ? compiled : undefined
+  } catch (err) {
+    if (err instanceof TestFilterError) throw new ToolError(err.message, { code: 'INVALID_ARGUMENT' })
+    throw err
+  }
+}
+
 const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   title: 'Executar testes pelo motor do VVPost',
   description:
-    'Roda requisições pelo motor do VVPost (herança e auth headless) sem gravar nada. Sem request: os cenários do conector (filtros endpointId e scenarioIds) nos environmentIds, como a matriz do app. Com request: um endpoint com overrides (body, headers, query, pathParams) e assertions. plan: true só monta, sem enviar. A IA nunca vê credenciais, e overrides não referenciam variáveis secretas. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>], e as asserções rodam sobre a resposta já mascarada.',
+    'Roda requisições pelo motor do VVPost (herança e auth headless) sem gravar nada. Sem request: os cenários do conector (filtros endpointId, scenarioIds, filter) nos environmentIds, como a matriz do app. Com request: um endpoint com overrides (body, headers, query, pathParams) e assertions. plan: true só monta, sem enviar. A IA nunca vê credenciais, e overrides não referenciam variáveis secretas. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>], e as asserções rodam sobre a resposta já mascarada.',
   inputSchema: {
     type: 'object',
     required: ['connectorId'],
@@ -418,6 +461,7 @@ const executeDryRun: McpTool = {
         description: 'Ambientes em que rodar (uma coluna da matriz por ambiente). Vazio: sem ambiente.'
       },
       endpointId: { type: 'string', description: 'Só os cenários deste endpoint.' },
+      filter: testFilterSchema,
       scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários (ids do endpoint escolhido). $sem-credencial é o gate de acesso de um endpoint com requiresAuth: chamado sem credencial, dá 401/403 se exige auth.' },
       request: {
         type: 'object',
@@ -484,6 +528,7 @@ const executeDryRun: McpTool = {
       | { endpointId: string; overrides?: Scenario['overrides']; assertions?: Assertion[]; select?: string[] }
       | undefined
     const jobs: { endpoint: Endpoint; scenario: Scenario; adhoc: boolean }[] = []
+    let excluded: { id: string; reason: string }[] | undefined
     if (request) {
       const endpoint = connector.endpoints.find((e) => e.id === request.endpointId)
       if (!endpoint) throw new ToolError(`endpoint "${request.endpointId}" não existe em "${connectorId}"`, { code: 'NOT_FOUND', hint: endpointIds })
@@ -506,15 +551,31 @@ const executeDryRun: McpTool = {
       if (endpointId && !connector.endpoints.some((e) => e.id === endpointId)) {
         throw new ToolError(`endpoint "${endpointId}" não existe em "${connectorId}"`, { code: 'NOT_FOUND', hint: endpointIds })
       }
-      for (const endpoint of connector.endpoints) {
-        if (endpointId && endpoint.id !== endpointId) continue
+      const filter = toolFilter(args['filter'])
+      const all = connector.endpoints.flatMap((endpoint) => {
         const access = accessCheckScenario(endpoint)
-        for (const scenario of [...(endpoint.scenarios ?? []), ...(access ? [access] : [])]) {
-          if (scenarioIds && !scenarioIds.has(scenario.id)) continue
-          jobs.push({ endpoint, scenario, adhoc: false })
-        }
+        return [...(endpoint.scenarios ?? []), ...(access ? [access] : [])].map((scenario) => ({ endpoint, scenario, key: `${endpoint.id}/${scenario.id}` }))
+      })
+      const inScope = (e: Endpoint, s: Scenario) => (!endpointId || e.id === endpointId) && (!scenarioIds || scenarioIds.has(s.id))
+      let picked: Set<string> | undefined
+      if (filter) {
+        const items = new Map<string, TestItem>(all.map((j) => [j.key, scenarioItem(connectorId, j.endpoint.id, j.scenario)]))
+        const deps = new Map(all.map((j) => [j.key, j.scenario.dependsOn ?? []]))
+        const scope = new Set(all.filter((j) => inScope(j.endpoint, j.scenario)).map((j) => j.key))
+        const result = applyFilter(items, (id) => deps.get(id) ?? [], filter, (id) => scope.has(id))
+        picked = new Set(result.chosen)
+        excluded = result.excluded
       }
-      if (!jobs.length) throw new ToolError('nenhum cenário encontrado com esses filtros; use "request" para uma requisição avulsa')
+      for (const j of all) {
+        if (picked ? picked.has(j.key) : inScope(j.endpoint, j.scenario)) jobs.push({ endpoint: j.endpoint, scenario: j.scenario, adhoc: false })
+      }
+      if (!jobs.length) {
+        throw new ToolError(
+          excluded?.length
+            ? `o filtro tirou todos os cenários escolhidos: ${excluded.map((e) => `${e.id} (${e.reason})`).join(', ')}`
+            : 'nenhum cenário encontrado com esses filtros; use "request" para uma requisição avulsa'
+        )
+      }
     }
     const methods = ctx.guard?.policy.allowMethods
     const blockedMethod = !plan && methods && jobs.find((j) => !methods.has(j.endpoint.method))
@@ -549,6 +610,7 @@ const executeDryRun: McpTool = {
       return {
         mode: 'plan',
         ...(ctx.readOnly && { note: 'servidor MCP em modo somente leitura: nada é enviado' }),
+        ...(excluded?.length && { excluded }),
         requests: (environmentIds.length ? environmentIds : ['']).flatMap((environmentId) =>
           jobs.map(({ endpoint, scenario, adhoc }) => ({
             environmentId,
@@ -588,6 +650,7 @@ const executeDryRun: McpTool = {
       connectorId,
       durationMs: report.durationMs,
       totals: report.totals,
+      ...(excluded?.length && { excluded }),
       ...(report.error !== undefined && { error: ctx.pii.text(report.error) }),
       ...(report.canceled && { canceled: true }),
       results: report.results.map((r) => {
@@ -945,7 +1008,7 @@ const executeFlow: McpTool = {
   name: 'execute_flow',
   title: 'Executar um fluxo pelo motor do VVPost',
   description:
-    'Roda um fluxo do workspace pelo Context Engine (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída cortada, logs do Python). Com cases, roda cada caso (ou caseId); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
+    'Roda um fluxo do workspace pelo Context Engine (herança e auth dos conectores) sem gravar nada e devolve cada nó (status, erro, requisição, HTTP, saída cortada, logs do Python). Com cases, roda cada caso (ou caseId e filter); o dependsOn roda antes. plan: true só lista. Nós de plugin não rodam aqui; código e auth alterados pela IA só rodam depois da revisão no app. Dados pessoais marcados (x-sensitive) vêm como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['flowId'],
@@ -954,7 +1017,8 @@ const executeFlow: McpTool = {
       flowId: { type: 'string', description: 'Id do fluxo (veja get_api_catalog ou get_source com kind flow).' },
       environmentId: { type: 'string', description: 'Ambiente que resolve os {{VAR}}. Ausente: sem ambiente.' },
       plan: { type: 'boolean', description: 'true: só mostra os nós e as requisições, sem enviar.' },
-      caseId: { type: 'string' }
+      caseId: { type: 'string' },
+      filter: { type: 'object', description: 'O filter do execute_dry_run.' }
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
@@ -975,8 +1039,22 @@ const executeFlow: McpTool = {
       throw new ToolError(`o caso "${caseArg}" não existe no fluxo (${cases.map((c) => c.id).join(', ') || 'o fluxo não tem casos'})`)
     }
     // Os fluxos do dependsOn rodam antes, no mesmo ambiente, pelo mesmo plano do vvpost run e da tela de Testes.
-    const chosen = caseArg !== undefined ? [{ flow, case: cases.find((c) => c.id === caseArg)! }] : rowsOfFlow(flow)
-    const plan = planFlowRows(chosen, plainFlows(catalog, ws.flowSources).map((f) => inheritConnector(f.flow)))
+    let chosen = caseArg !== undefined ? [{ flow, case: cases.find((c) => c.id === caseArg)! }] : rowsOfFlow(flow)
+    const flowCatalog = plainFlows(catalog, ws.flowSources).map((f) => inheritConnector(f.flow))
+    const filter = toolFilter(args['filter'])
+    let excluded: { id: string; reason: string }[] | undefined
+    if (filter) {
+      const picked = filterFlowRows(chosen, flowCatalog, filter)
+      chosen = picked.chosen
+      if (picked.excluded.length) excluded = picked.excluded
+      if (!chosen.length) {
+        throw new ToolError(
+          excluded ? `o filtro tirou o fluxo: ${excluded.map((e) => `${e.id} (${e.reason})`).join(', ')}` : `nenhum caso de "${flowId}" passa no filtro`,
+          { code: 'NOT_FOUND' }
+        )
+      }
+    }
+    const plan = planFlowRows(chosen, flowCatalog)
     if (plan.errors.length) throw new ToolError(plan.errors[0]!.error)
     const involved = [...new Map(plan.rows.map((r) => [r.flow.id, r.flow])).values()]
     const rowsOf = (id: string) => plan.rows.filter((r) => r.flow.id === id).length
@@ -992,6 +1070,7 @@ const executeFlow: McpTool = {
         ...(ctx.readOnly && { note: 'servidor MCP em modo somente leitura: nada é enviado' }),
         ...(flow.dependsOn?.length && { dependsOn: flow.dependsOn }),
         ...(before.length && { runsFirst: before }),
+        ...(excluded && { excluded }),
         nodes: flow.nodes.map((n) => ({
           id: n.id,
           name: n.name,
@@ -1003,11 +1082,12 @@ const executeFlow: McpTool = {
         edges: flow.edges ?? [],
         requests: requests.map(({ attempts: _, ...r }) => r),
         ...(cases.length && {
-          cases: cases.map((c) => ({
+          cases: cases.filter((c) => !filter || chosen.some((r) => r.case?.id === c.id)).map((c) => ({
             id: c.id,
             name: c.name,
             ...(c.vars && { vars: Object.keys(c.vars) }),
             ...(c.dependsOn && { dependsOn: c.dependsOn }),
+            ...(c.tags && { tags: c.tags }),
             ...(c.expectError && { expectError: c.expectError }),
             ...(c.assertions && { assertions: c.assertions })
           }))
@@ -1148,7 +1228,7 @@ const executeFlow: McpTool = {
           ...(report.case?.failures.length && { failures: report.case.failures.map((f) => ctx.pii.text(f)) })
         }
       })
-    const deps = dependencies.length ? { dependencies } : {}
+    const deps = { ...(dependencies.length && { dependencies }), ...(excluded && { excluded }) }
     if (!reports.length) return { mode: 'flow', flowId, environmentId, outcome: 'canceled', ...deps, nodes: [] }
     if (caseArg !== undefined || !cases.length) return { mode: 'flow', flowId, environmentId, ...deps, ...shape(reports[0]!) }
     return {

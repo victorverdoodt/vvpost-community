@@ -125,7 +125,17 @@ export default function TestsModule() {
   const chosen = picked ?? new Set([ws.selection.environmentId])
   const columns = envOptions.filter((e) => chosen.has(e.id))
 
-  const endpoints = useMemo(() => (connector?.endpoints ?? []).map(withAccessCheck).filter((e) => e.scenarios.length > 0), [connector])
+  /** Filtro por tag (grupo): só os cenários e fluxos com ela; '' mostra todos. */
+  const [tagPick, setTagPick] = useState('')
+  const withTag = (tags: readonly (string[] | undefined)[]) => !tagPick || tags.some((list) => list?.some((x) => x.toLowerCase() === tagPick.toLowerCase()))
+  const endpoints = useMemo(
+    () =>
+      (connector?.endpoints ?? [])
+        .map(withAccessCheck)
+        .map((e) => (tagPick ? { ...e, scenarios: e.scenarios.filter((s) => s.tags?.some((x) => x.toLowerCase() === tagPick.toLowerCase())) } : e))
+        .filter((e) => e.scenarios.length > 0),
+    [connector, tagPick]
+  )
   const shown = flowPick ? [] : endpointId ? endpoints.filter((e) => e.id === endpointId) : endpoints
   useEffect(() => {
     if (!workspace) return setAllFlows([])
@@ -141,7 +151,18 @@ export default function TestsModule() {
   )
   // Linhas da matriz: um fluxo com casos vira uma linha por caso.
   const allFlowRows = useMemo(() => flowRows(flows), [flows])
-  const shownFlows = flowRows(flowPick ? flows.filter((f) => f.flow.id === flowPick) : endpointId ? [] : flows)
+  const shownFlows = flowRows(flowPick ? flows.filter((f) => f.flow.id === flowPick) : endpointId ? [] : flows).filter((f) => withTag([f.flow.tags, f.case?.tags]))
+  // As tags em uso no conector e nos fluxos dele, para o filtro.
+  const tagOptions = useMemo(() => {
+    const seen = new Map<string, string>()
+    const add = (list?: string[]) => list?.forEach((x) => seen.has(x.toLowerCase()) || seen.set(x.toLowerCase(), x))
+    for (const e of connector?.endpoints ?? []) for (const s of e.scenarios) add(s.tags)
+    for (const f of flows) {
+      add(f.flow.tags)
+      for (const c of f.flow.cases ?? []) add(c.tags)
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b))
+  }, [connector, flows])
   const shownFlowKeys = shownFlows.map((f) => flowKey(rowId(f)))
   const checkedFlows = shownFlows.filter((f) => !unchecked.has(flowKey(rowId(f))))
   const isFlowFailing = (f: TestFlow) =>
@@ -833,6 +854,19 @@ export default function TestsModule() {
                 <input type="checkbox" checked={onlyFailures} onChange={(e) => setOnlyFailures(e.target.checked)} />
                 {t('Só falhas')}
               </label>
+              {(tagOptions.length > 0 || tagPick) && (
+                <label className="mt-2 flex items-center gap-2 px-2 text-muted">
+                  {t('Tag')}
+                  <select aria-label={t('Filtrar por tag')} className="min-w-0 flex-1 border px-1 py-0.5 text-xs" value={tagPick} onChange={(e) => setTagPick(e.target.value)}>
+                    <option value="">{t('Todas')}</option>
+                    {tagOptions.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </DockablePane>
 
             <div className="min-h-0 min-w-0 flex-1 overflow-auto">

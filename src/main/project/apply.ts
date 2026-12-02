@@ -41,6 +41,7 @@ import { aiGuard, connectorFingerprints, reviewOrigins, reviewReasons } from './
 import { ProjectOpError, type ProjectApplyResult, type ProjectChange, type ProjectOp, type ProjectOpIssue } from './ops'
 import { addReviewMarks } from './review'
 import { t } from '../i18n'
+import { TEST_TAG, testTags } from '@vvpost/core/scenarios/filter'
 
 export const CONNECTOR_SUFFIX = '.connector.vvpost.json'
 export const DOCS_SUFFIX = '.connector.vvpost.md'
@@ -1155,10 +1156,45 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       touch(entry, i)
       return
     }
+    case 'setTestTags': {
+      const raw = op.tags ?? []
+      if (!Array.isArray(raw) || raw.some((x) => typeof x !== 'string' || !TEST_TAG.test(x))) {
+        throw new OpError(t('tags precisa ser uma lista de tags com letras, números e . _ : - (ex.: ["smoke", "pagamentos"])'))
+      }
+      const tags = testTags(raw)
+      const withTags = <T extends { tags?: string[] }>(item: T): T => {
+        const { tags: _old, ...rest } = item
+        return (tags.length ? { ...rest, tags } : rest) as T
+      }
+      if (op.flowId !== undefined) {
+        const entry = draft.flows.get(op.flowId)
+        if (!entry) throw new OpError(t('fluxo "{flowId}" não existe', { flowId: op.flowId }))
+        if (op.caseId === undefined) entry.doc = withTags(entry.doc)
+        else {
+          const cases = [...(entry.doc.cases ?? [])]
+          const at = cases.findIndex((c) => c.id === op.caseId)
+          if (at < 0) throw new OpError(t('caso "{caseId}" não existe em "{flowId}"', { caseId: op.caseId, flowId: op.flowId }))
+          cases[at] = withTags(cases[at]!)
+          entry.doc = { ...entry.doc, cases }
+        }
+        touch(entry, i)
+        return
+      }
+      if (op.connectorId === undefined || op.endpointId === undefined || op.scenarioId === undefined) {
+        throw new OpError(t('setTestTags precisa de flowId (e caseId) ou de connectorId, endpointId e scenarioId'))
+      }
+      const entry = connectorEntry(draft, op.connectorId)
+      const endpoint = endpointOf(draft, entry, op.endpointId)
+      const at = (endpoint.scenarios ?? []).findIndex((s) => s.id === op.scenarioId)
+      if (at < 0) throw new OpError(t('cenário "{scenarioId}" não existe em "{endpointId}"', { scenarioId: op.scenarioId, endpointId: op.endpointId }))
+      endpoint.scenarios![at] = withTags(endpoint.scenarios![at]!)
+      touch(entry, i)
+      return
+    }
     case 'patchFlow': {
       const entry = flowEntry(draft, op.id)
       const set = (op.set ?? {}) as Record<string, unknown>
-      const allowed = ['name', 'description', 'version', 'extends', 'order', 'defaults', 'hints', 'requiresAuth']
+      const allowed = ['name', 'description', 'version', 'extends', 'order', 'defaults', 'hints', 'requiresAuth', 'tags']
       const unknown = Object.keys(set).filter((k) => !allowed.includes(k))
       if (unknown.length) throw new OpError(t('patchFlow não muda {fields}: os nós vão por upsertFlowNode, as arestas por setFlowEdges e os casos por upsertFlowCase', { fields: unknown.join(', ') }))
       if (set['name'] === null) throw new OpError(t('o fluxo precisa de um name'))

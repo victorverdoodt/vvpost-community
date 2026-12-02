@@ -149,6 +149,48 @@ endpoints that don't yet say whether they require auth.
 In Quick Request, a public endpoint also goes without a credential, unless the tab asks for the
 auth ([quick-request.md](quick-request.md#connectors-in-quick-request-headless-auth-binding)).
 
+## Groups and filters
+
+Scenarios, flows and flow cases take `tags` (the groups, like NUnit categories and xUnit traits).
+In CI, `vvpost run` picks or drops tests by them, and the MCP does the same through the `filter`
+argument of `execute_dry_run` and `execute_flow`.
+
+```json
+{ "id": "pix_ok", "name": "PIX approved", "tags": ["smoke", "payments"], "assertions": [ ... ] }
+```
+
+A flow case inherits the flow's tags and adds its own. A tag uses letters, digits and `. _ : -`,
+and matching ignores case. In the app, tags are in the scenario editor and in the flow panel of the
+Flow Studio (with no node selected), and the Tests screen filters the matrix by tag. Through the
+MCP, `edit_project`'s `setTestTags` operation writes the tags without resending the test.
+
+```bash
+vvpost run --tag smoke                         # only the tests tagged smoke
+vvpost run --tag smoke,contract                # smoke or contract
+vvpost run --exclude-tag slow                  # everything but the slow ones
+vvpost run --skip orders/cancel --skip flow.checkout#card-declined
+vvpost run --filter "tag=smoke & !(tag=slow | id~payment)"
+```
+
+`--filter` follows `dotnet test --filter`: `field op value` conditions joined with `&` (and), `|`
+(or), `!` (not) and parentheses. The fields are `tag`, `id`, `name`, `kind` (`scenario` or
+`flow`), `connector`, `endpoint` and `flow`; the operators are `=` (with `*` for any text), `!=`,
+`~` (contains) and `!~`. A bare value is a tag (`--filter smoke` is `tag=smoke`), and a value with
+spaces goes in quotes.
+
+**What happens to `dependsOn`.** Picking and dropping are different:
+
+- Picking (`--tag`, `--filter`) doesn't break chains: the dependency of a picked test runs even
+  without the tag, before it, as it already does with `--scenario` and `--flow`.
+- Dropping (`--exclude-tag`, `--skip`) wins: a dropped test never runs, and neither do the tests
+  that depend on it, directly or not, since they would run without what they need. They show up at
+  the end of the output as **excluded by the filter**, with the reason (`depende de orders/create:
+  tag slow excluída`), go into JUnit as `skipped`, and don't change the exit code.
+
+To never run a test, even as a dependency, use `--exclude-tag` or `--skip`; a `!tag=slow` in
+`--filter` only stops picking it. A filter that picks no test is a usage error (exit code 2), so a
+mistyped tag in CI doesn't pass silently.
+
 ## Data-driven runs
 
 A data file makes the whole batch run once per row, in each selected environment. It accepts CSV

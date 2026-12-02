@@ -303,6 +303,57 @@ describe('vvpost run', () => {
     expect(flows.flows[0].report.outcome).toBe('success')
   })
 
+  it('grupos: --tag escolhe, --exclude-tag e --skip tiram (com quem depende), --filter combina; o que saiu não falha', async () => {
+    const file = join(workspace, 'connectors/billing.connector.vvpost.json')
+    const doc = JSON.parse(readFileSync(file, 'utf8'))
+    const [ok, invalid, noAuth] = doc.endpoints[0].scenarios
+    ok.tags = ['smoke']
+    invalid.tags = ['lento']
+    noAuth.tags = ['smoke']
+    // O eco depende do cenário inválido: escolhido pelo smoke, ele leva a dependência junto.
+    doc.endpoints[1].scenarios[0] = { ...doc.endpoints[1].scenarios[0], tags: ['smoke'], dependsOn: ['charge/invalid'] }
+    writeFileSync(file, JSON.stringify(doc))
+    put('flows/charge.flow.vvpost.json', { ...JSON.parse(readFileSync(join(workspace, 'flows/charge.flow.vvpost.json'), 'utf8')), tags: ['e2e'] })
+    const ids = (r: Captured) => {
+      const report = JSON.parse(r.stdout)
+      return [...report.scenarios.flatMap((x: { results: { endpointId: string; scenarioId: string }[] }) => x.results.map((y) => `${y.endpointId}/${y.scenarioId}`)), ...report.flows.map((f: { report: { flowId: string } }) => f.report.flowId)]
+    }
+
+    const smoke = await cli(['run', '--env', 'dev', '--tag', 'smoke', '--json', '-'])
+    expect(smoke.code).toBe(0)
+    expect(ids(smoke)).toEqual(['charge/ok', 'charge/invalid', 'charge/no_auth', 'echo/echo'])
+
+    const both = await cli(['run', '--env', 'dev', '--tag', 'SMOKE,e2e', '--json', '-'])
+    expect(ids(both)).toEqual(['charge/ok', 'charge/invalid', 'charge/no_auth', 'echo/echo', 'flow.charge'])
+
+    const semLento = await cli(['run', '--env', 'dev', '--exclude-tag', 'lento', '--junit', 'out/f.xml', '--json', '-'])
+    expect(semLento.code).toBe(0)
+    expect(ids(semLento)).toEqual(['charge/ok', 'charge/no_auth', 'flow.charge'])
+    expect(JSON.parse(semLento.stdout).excluded).toEqual([
+      { kind: 'scenario', connector: 'billing', id: 'charge/invalid', reason: 'tag lento excluída' },
+      { kind: 'scenario', connector: 'billing', id: 'echo/echo', dependency: 'charge/invalid', reason: 'depende de charge/invalid: tag lento excluída' }
+    ])
+    expect(readFileSync(join(root, 'out/f.xml'), 'utf8')).toMatch(/classname="billing.echo" name="echo"[^>]*>\s*<skipped message="depende de charge\/invalid: tag lento excluída"/)
+
+    const text = await cli(['run', '--env', 'dev', '--skip', 'charge/no_auth', '--skip', 'flow.charge'])
+    expect(text.code).toBe(0)
+    expect(text.stdout).toContain('Excluídos pelo filtro (2)')
+    expect(text.stdout).toContain('billing/charge/no_auth · pulado por charge/no_auth')
+    expect(text.stdout).toContain('flow.charge · pulado por flow.charge')
+    expect(text.stdout).toMatch(/PASSOU · 3 cenários passaram · 2 excluídos pelo filtro/)
+
+    const expr = await cli(['run', '--env', 'dev', '--filter', 'tag=smoke & !endpoint=echo | kind=flow', '--json', '-'])
+    expect(ids(expr)).toEqual(['charge/ok', 'charge/no_auth', 'flow.charge'])
+    // Dentro do --connector: o filtro vale no que ele escolheu.
+    expect(ids(await cli(['run', '--env', 'dev', '--connector', 'billing', '--tag', 'e2e,lento', '--json', '-']))).toEqual(['charge/invalid'])
+
+    for (const args of [['--tag', 'naoexiste'], ['--filter', 'tag=(smoke'], ['--tag', 'a b']]) {
+      const r = await cli(['run', '--env', 'dev', ...args])
+      expect(r.code, args.join(' ')).toBe(2)
+    }
+    expect((await cli(['run', '--env', 'dev', '--tag', 'naoexiste'])).stderr).toContain('nenhum teste corresponde ao filtro (--tag naoexiste)')
+  })
+
   it('--concurrency roda fluxos em paralelo e mantém a ordem do relatório; valor fora de 1..64 é erro de uso', async () => {
     const par = JSON.parse((await cli(['run', '--env', 'all', '--flow', 'flows/charge.flow.vvpost.json', '--concurrency', '2', '--json', '-'])).stdout)
     expect(par.flows.map((f: { environmentId: string }) => f.environmentId)).toEqual(['dev', 'hml'])

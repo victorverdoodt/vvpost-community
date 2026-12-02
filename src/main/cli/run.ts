@@ -8,6 +8,7 @@ import type { LoadedWorkspace, WorkspaceIssue } from '@vvpost/core/connectors/wo
 import type { CoreSession } from '@vvpost/core/session'
 import { plainFlows } from '@vvpost/core/flows/workspace'
 import { planFlowRows, rowsOfFlow, runFlowPlan } from '@vvpost/core/flows/dependencies'
+import { applyFilter, compileFilter, filterFlowRows, scenarioItem, type TestFilter, type TestItem } from '@vvpost/core/scenarios/filter'
 import { t } from '../i18n'
 
 /** Erro de uso ou de configuração antes de qualquer disparo: o CLI sai com código 2. */
@@ -26,6 +27,19 @@ export interface RunSelection {
   data?: ScenarioRunInput['data']
   /** Fluxos × ambientes rodando ao mesmo tempo (`--concurrency`); padrão FLOW_CONCURRENCY. */
   concurrency?: number
+  /** Grupos e testes específicos: --tag, --exclude-tag, --skip e --filter (docs/tests.md, Grupos e filtros). */
+  filter?: TestFilter
+}
+
+/** Um teste que o filtro tirou (--exclude-tag, --skip) ou que depende de um tirado: não roda e não conta como falha. */
+export interface ExcludedTest {
+  kind: 'scenario' | 'flow'
+  /** "<endpoint>/<cenário>" (com connector) ou "<fluxo>" / "<fluxo>#<caso>". */
+  id: string
+  connector?: string
+  reason: string
+  /** Quando saiu por depender de um tirado: o teste tirado. */
+  dependency?: string
 }
 
 /** Fluxos rodando ao mesmo tempo no `vvpost run` sem `--concurrency`, como os cenários (4 por vez). */
@@ -46,6 +60,8 @@ export interface CliRunResult {
   flows: FlowRun[]
   /** Arquivos do workspace (conectores, ambientes, fluxos) ignorados por erro de JSON ou schema. */
   issues: WorkspaceIssue[]
+  /** Testes escolhidos que o filtro tirou, com o motivo (só com --exclude-tag ou --skip). */
+  excluded?: ExcludedTest[]
   canceled: boolean
 }
 
@@ -158,6 +174,11 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
     issues: [...ws.issues, ...catalog.issues],
     canceled: false
   }
+  const excluded: ExcludedTest[] = []
+  const filter = compileFilter(selection.filter)
+  const filtering = filter.chooses || filter.removes
+  // Com filtro, quantos testes ele escolheu (rodando ou tirados): nenhum é erro de uso (tag com erro de digitação no CI).
+  let matched = 0
   const envIds = environments.length ? environments : ['']
   const filters = selection.scenarios
 
@@ -175,6 +196,16 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
       } else if (!endpointIds.length) endpointIds = undefined
       else scenarioKeys = undefined
     }
+    if (filtering) {
+      const picked = filterScenarios(ws, connectorId, filter, endpointIds, scenarioKeys)
+      if (picked) {
+        matched += picked.chosen.length + picked.excluded.length
+        excluded.push(...picked.excluded.map((e) => ({ kind: 'scenario' as const, connector: connectorId, ...e })))
+        if (!picked.chosen.length) continue
+        endpointIds = undefined
+        scenarioKeys = picked.chosen
+      }
+    }
     const report = await core.runScenarios(
       {
         runId: `cli:${connectorId}`,
@@ -190,7 +221,7 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
     // Um conector sem nenhum cenário depois do filtro não entra no relatório.
     if (report.results.length || report.error !== undefined) result.scenarios.push(report)
   }
-  if (filters.length && connectorIds.length && result.scenarios.length === 0 && !signal?.aborted) {
+  if (filters.length && connectorIds.length && result.scenarios.length === 0 && !matched && !signal?.aborted) {
     throw new UsageError(t('nenhum cenário corresponde a --scenario {filters}', { filters: filters.join(', ') }))
   }
 
@@ -198,10 +229,18 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
   // tempo, cada um depois dos fluxos do dependsOn dele (que entram mesmo fora do filtro), e o
   // relatório sai na ordem de dependência. Fluxos com nó webhook rodam um de cada vez, no fim:
   // dois esperando ao mesmo tempo pegariam o mesmo evento (docs/flows.md, Ordem entre fluxos).
-  const plan = planFlowRows(
-    flows.flatMap(({ flow }) => rowsOfFlow(flow)),
-    plainFlows(catalog, ws.flowSources).map((f) => f.flow)
-  )
+  const flowCatalog = plainFlows(catalog, ws.flowSources).map((f) => f.flow)
+  let rows = flows.flatMap(({ flow }) => rowsOfFlow(flow))
+  if (filtering) {
+    const picked = filterFlowRows(rows, flowCatalog, filter)
+    matched += picked.chosen.length + picked.excluded.length
+    excluded.push(...picked.excluded.map((e) => ({ kind: 'flow' as const, ...e })))
+    rows = picked.chosen
+    if (filter.chooses && !matched && !signal?.aborted) {
+      throw new UsageError(t('nenhum teste corresponde ao filtro ({filter})', { filter: describeFilter(selection.filter!) }))
+    }
+  }
+  const plan = planFlowRows(rows, flowCatalog)
   const fileOf = new Map(catalog.flows.map((f) => [f.flow.id, f.file]))
   for (const { row, error } of plan.errors) {
     for (const environmentId of envIds) {
@@ -226,9 +265,46 @@ export async function runWorkspace(core: CoreSession, selection: RunSelection, s
   })
   for (const { job, report } of runs) result.flows.push({ file: fileOf.get(job.row.flow.id) ?? '', environmentId: job.environmentId, report })
 
+  if (excluded.length) result.excluded = excluded
   result.canceled = !!signal?.aborted
   result.durationMs = Math.round(performance.now() - start)
   return result
+}
+
+/**
+ * Os cenários de um conector que o filtro escolhe ("<endpoint>/<cenário>"), dentro do --scenario,
+ * e os tirados com o motivo. undefined: o conector não resolve (o motor mostra o erro).
+ */
+function filterScenarios(ws: LoadedWorkspace, connectorId: string, filter: ReturnType<typeof compileFilter>, endpointIds?: string[], scenarioKeys?: string[]) {
+  let endpoints
+  try {
+    endpoints = resolveConnector(connectorId, ws.connectors).endpoints
+  } catch {
+    return undefined
+  }
+  const items = new Map<string, TestItem>()
+  const deps = new Map<string, readonly string[]>()
+  for (const e of endpoints) {
+    for (const s of [...(e.scenarios ?? []), accessCheckScenario(e)]) {
+      if (!s) continue
+      const key = `${e.id}/${s.id}`
+      items.set(key, scenarioItem(connectorId, e.id, s))
+      deps.set(key, s.dependsOn ?? [])
+    }
+  }
+  const byEndpoint = endpointIds && new Set(endpointIds)
+  const byKey = scenarioKeys && new Set(scenarioKeys)
+  return applyFilter(items, (id) => deps.get(id) ?? [], filter, (id) => (!byEndpoint || byEndpoint.has(id.slice(0, id.indexOf('/')))) && (!byKey || byKey.has(id)))
+}
+
+/** O filtro como foi pedido, para a mensagem de erro. */
+export function describeFilter(f: TestFilter): string {
+  return [
+    ...(f.tags ?? []).map((x) => `--tag ${x}`),
+    ...(f.excludeTags ?? []).map((x) => `--exclude-tag ${x}`),
+    ...(f.skip ?? []).map((x) => `--skip ${x}`),
+    ...(f.expression ? [`--filter "${f.expression}"`] : [])
+  ].join(' ')
 }
 
 function expandEndpoints(ws: LoadedWorkspace, connectorId: string, endpointIds: string[]): string[] {
