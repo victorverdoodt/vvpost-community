@@ -86,8 +86,9 @@ const icon = { size: 14, 'aria-hidden': true } as const
  * dispatcher Undici e pela auth headless do main process, sem depender do Flow Studio.
  */
 export default function QuickRequestModule() {
-  const [drafts, setDrafts] = useState<RequestDraft[]>(() => [newDraft()])
-  const [activeId, setActiveId] = useState<string>(() => drafts[0]!.id)
+  // O app abre sem aba: a área mostra a tela inicial com o que criar (StartScreen), não uma requisição em branco.
+  const [drafts, setDrafts] = useState<RequestDraft[]>([])
+  const [activeId, setActiveId] = useState<string>('')
   const [history, setHistory] = useState<HistoryRunSummary[]>([])
   const ws = useWorkspace()
   const flows = usePrepareFlows(ws.workspace?.dir ?? null)

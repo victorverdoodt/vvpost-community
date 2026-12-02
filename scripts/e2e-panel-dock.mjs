@@ -51,6 +51,9 @@ try {
   win.on('pageerror', (e) => errors.push(e.message))
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
   const shot = async (name) => shots && (await win.waitForTimeout(300), await win.screenshot({ path: join(shots, `${name}.png`) }))
+  // O app abre na tela inicial, sem aba: o inspector é da requisição que o Ctrl+N abre.
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
 
   await setExplorer(win)
   const main = win.locator('main')
@@ -104,6 +107,8 @@ try {
   win = await app.firstWindow()
   win.on('pageerror', (e) => errors.push(e.message))
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
   // O explorador volta aberto (a escolha ficou gravada) e no lado em que ficou.
   await setExplorer(win)
   await win.locator('[data-explorer-side="bottom"]').waitFor()

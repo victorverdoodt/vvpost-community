@@ -57,7 +57,7 @@ async function palette(win, text) {
 }
 
 async function openCatalog(win) {
-  await win.getByRole('tablist', { name: 'Abas do workspace' }).waitFor()
+  await win.locator('[data-start-screen]').waitFor()
   await win.waitForTimeout(800)
   await win.keyboard.press('Control+3')
   // A lista ou, juntado, a aba que ficou à mostra.

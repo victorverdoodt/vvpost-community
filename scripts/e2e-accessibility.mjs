@@ -96,6 +96,9 @@ try {
   win.on('pageerror', (e) => errors.push(e.message))
   const nav = win.getByRole('navigation', { name: 'Módulos' })
   await nav.waitFor()
+  // O app abre na tela inicial, sem aba: o Quick Request é medido com a requisição do Ctrl+N.
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
   const modules = await nav
     .locator('button[data-panel]')
     .evaluateAll((els) => els.map((b) => b.getAttribute('aria-label')))

@@ -63,6 +63,9 @@ try {
   const win = await app.firstWindow()
   const errors = []
   win.on('pageerror', (e) => errors.push(e.message))
+  // O app abre na tela inicial, sem aba: Ctrl+N abre a requisição.
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
   await app.evaluate(({ dialog }, dir) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
   }, workspace)

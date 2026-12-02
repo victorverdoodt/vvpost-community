@@ -4,6 +4,7 @@ import type { HistorySource, SecretInventory, WorkspaceInfo } from '@shared/ipc'
 import { Button, cx } from '../../design-system'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
 import { showNewProject } from './NewProject'
+import { openInQuickRequest } from '../../lib/open-request'
 import { t } from '../../i18n'
 
 const HIDDEN_KEY = 'vvpost.onboarding.hidden'
@@ -162,7 +163,14 @@ export function Onboarding(props: {
       description:
         t('Escolha conector, ambiente e endpoint no Quick Request e envie; a resposta mostra de onde veio a auth.'),
       done: !!progress?.passed.has('request'),
-      action: { label: t('Abrir Quick Request'), run: go('quick-request') }
+      // O Quick Request abre sem aba: o passo já abre a requisição nova, no contexto escolhido.
+      action: {
+        label: t('Abrir Quick Request'),
+        run: () => {
+          setOpen(false)
+          openInQuickRequest({ method: 'GET', url: '', headers: [], body: '', connectorId: null, environmentId: null, keepContext: true }, 'onboarding')
+        }
+      }
     },
     {
       id: 'scenarios',

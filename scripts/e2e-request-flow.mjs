@@ -71,7 +71,7 @@ try {
   const view = () => panel.getByRole('radiogroup', { name: 'Visão do documento' })
 
   // O fluxo Login → Perfil termina numa requisição: o explorador abre na visão Simples.
-  await tab('Nova requisição').waitFor()
+  await win.locator('[data-start-screen]').waitFor()
   await win.keyboard.press('Control+Shift+E')
   const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
   await tree.getByRole('button', { name: 'Perfil' }).click()

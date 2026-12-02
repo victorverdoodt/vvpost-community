@@ -84,7 +84,7 @@ try {
   }
 
   // Explorador: a borda direita ajusta a largura.
-  await win.getByRole('tablist', { name: 'Abas do workspace' }).waitFor()
+  await win.locator('[data-start-screen]').waitFor()
   await setExplorer(win)
   // O invólucro leva a largura (com a borda); o explorador fica dentro dele.
   const explorer = win.locator('[data-explorer-side]')
@@ -95,7 +95,9 @@ try {
   const wider = await widthOf(explorer)
   assert.ok(wider >= before + 120, `o explorador alargou (${before} → ${wider})`)
 
-  // Quick Request: a divisão entre a edição e a resposta ajusta a altura da edição.
+  // Quick Request: a divisão entre a edição e a resposta ajusta a altura da edição (na requisição do Ctrl+N).
+  await win.keyboard.press('Control+n')
+  await win.locator('main > div:not([hidden]) input[aria-label="URL"]').waitFor()
   const splitHandle = win.getByRole('separator', { name: 'Altura da edição da requisição' })
   const editing = win.locator('main > div:not([hidden]) section').filter({ has: win.getByRole('tablist', { name: 'Requisição' }) }).first()
   await assertResizeCursor(win, splitHandle, 'ns-resize')
@@ -121,6 +123,8 @@ try {
   win = await app.firstWindow()
   win.on('pageerror', (e) => errors.push(e.message))
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 900))
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+n')
   const explorer2 = win.locator('[data-explorer-side]')
   await setExplorer(win)
   assert.equal(await widthOf(explorer2), wider, 'a largura do explorador ficou lembrada')
