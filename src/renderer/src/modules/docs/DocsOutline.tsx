@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowUpToLine } from 'lucide-react'
 import { cx, DockablePane, IconButton } from '../../design-system'
 import { t } from '../../i18n'
@@ -21,6 +21,20 @@ const headingText = (h: Element) =>
     .map((n) => n.textContent)
     .join('')
     .trim()
+
+/**
+ * O primeiro bloco do documento que começa na área de leitura e a distância dele até o topo,
+ * medidos antes da barra entrar ou sair, para a rolagem voltar a mostrá-lo no mesmo lugar.
+ */
+function readingBlock(root: HTMLElement | null, content: HTMLElement | null): { el: Element; top: number } | null {
+  if (!root || !content || root.scrollTop === 0) return null
+  const top = root.getBoundingClientRect().top
+  for (const el of content.querySelectorAll('.markdown > *')) {
+    const box = el.getBoundingClientRect()
+    if (box.top >= top) return { el, top: box.top - top }
+  }
+  return null
+}
 
 const isSummary = (h: Element) => /^(\d+(\.\d+)*\.?\s+)?sumário$/i.test(headingText(h))
 
@@ -116,14 +130,28 @@ export function DocsOutline({ scroller, content, source }: { scroller: RefObject
   const go = useCallback((el: Element) => el.scrollIntoView({ block: 'start' }), [])
 
   const show = items.length >= 2 && (summary ? !summaryVisible : long)
-  // Documento longo com sumário no texto: a largura da barra fica reservada desde o início e ela só
-  // fica invisível enquanto o sumário do texto está na tela. Se a barra entrasse no meio da rolagem,
-  // a coluna do texto estreitaria, a página inteira se refaria e a rolagem pularia.
-  const reserved = items.length >= 2 && !!summary && long
-  if (!show && !reserved) return null
+  // A barra entra (ou sai) no meio da rolagem quando o sumário do texto sai (ou volta) da tela: a
+  // coluna do texto muda de largura e a página se refaz. Não há espaço reservado para ela (ficava um
+  // vão vazio ao lado do texto enquanto o sumário estava na tela); em vez disso, o bloco que estava no
+  // alto da tela volta para o mesmo lugar antes do quadro ser pintado, e o texto não pula.
+  const anchor = useRef<{ el: Element; top: number } | null>(null)
+  const shown = useRef(show)
+  if (shown.current !== show) {
+    shown.current = show
+    anchor.current = readingBlock(scroller.current, content.current)
+  }
+  useLayoutEffect(() => {
+    const a = anchor.current
+    const root = scroller.current
+    anchor.current = null
+    if (!a || !root || !a.el.isConnected) return
+    const delta = a.el.getBoundingClientRect().top - root.getBoundingClientRect().top - a.top
+    if (Math.abs(delta) >= 1) root.scrollTop += delta
+  }, [show, scroller])
+
+  if (!show) return null
   return (
     <DockablePane
-      outerClassName={show ? undefined : 'invisible'}
       as="nav"
       id="docs.toc"
       title={t('Sumário')}
@@ -142,9 +170,8 @@ export function DocsOutline({ scroller, content, source }: { scroller: RefObject
         )
       }
     >
-      {/* Invisível, a barra só guarda a largura: sem os títulos, que ficariam repetidos (e ocultos) na página. */}
       <ul className="flex flex-col gap-0.5">
-        {(show ? items : []).map((item, i) => (
+        {items.map((item, i) => (
           <li key={i}>
             <button
               type="button"
