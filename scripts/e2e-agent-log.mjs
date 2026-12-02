@@ -34,7 +34,9 @@ const mark = (at) => ({ at, reason: 'destino: https://billing.example.com', file
 
 // O arquivo de atividade do workspace (src/main/mcp/activity.ts): o mesmo que o vvpost-mcp grava.
 const user = typeof process.getuid === 'function' ? `-${process.getuid()}` : ''
-const activity = join(tmpdir(), `vvpost-mcp${user}`, `${createHash('sha256').update(resolve(workspace)).digest('hex').slice(0, 16)}.jsonl`)
+// No Windows a raiz vai em minúsculas, como o app e o vvpost-mcp a gravam.
+const rootKey = process.platform === 'win32' ? resolve(workspace).toLowerCase() : resolve(workspace)
+const activity = join(tmpdir(), `vvpost-mcp${user}`, `${createHash('sha256').update(rootKey).digest('hex').slice(0, 16)}.jsonl`)
 mkdirSync(dirname(activity), { recursive: true })
 const emit = (...events) => appendFileSync(activity, events.map((e) => `${JSON.stringify(e)}\n`).join(''))
 
