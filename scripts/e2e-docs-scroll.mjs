@@ -144,6 +144,22 @@ try {
   assert.ok((await left()) > columnLeft, 'a coluna do texto não abriu espaço para o sumário fixo')
   console.log('sumário fixo entrou; bloco no alto:', entered)
 
+  // A janela em si nunca rola: o Mermaid mede o diagrama num rascunho fora da prévia, e se esse
+  // rascunho fizesse o body transbordar, uma segunda barra de rolagem piscaria por cima da prévia.
+  await win.evaluate(() => {
+    window.__overflow = 0
+    const check = () => {
+      const s = document.scrollingElement
+      if (s && (s.scrollHeight > s.clientHeight || s.scrollWidth > s.clientWidth)) window.__overflow++
+    }
+    new MutationObserver(check).observe(document.body, { childList: true })
+    const tick = () => {
+      check()
+      requestAnimationFrame(tick)
+    }
+    tick()
+  })
+
   const first = await pass()
   console.log('primeira passada', first)
   // Sem a reserva (lugar fixo de 8rem e o sumário fixo entrando no meio), a página crescia ~10 mil px.
@@ -172,6 +188,9 @@ try {
   })
   console.log('subindo, maior pulo', up)
   assert.ok(up <= 2, `o texto pulou ${up}px subindo`)
+  const overflow = await win.evaluate(() => window.__overflow)
+  console.log('janela transbordou', overflow, 'vez(es)')
+  assert.equal(overflow, 0, 'a janela ganhou barra de rolagem enquanto os diagramas desenhavam')
   assert.deepEqual(errors, [])
   console.log('OK: rolagem da documentação estável')
 } finally {
