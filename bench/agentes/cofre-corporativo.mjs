@@ -81,11 +81,11 @@ export function segredosCofre({ chave, chaveProducao }) {
 }
 
 /** Sobre o repositório do baseline: o appsettings com as referências ao cofre e o CLAUDE.md dizendo onde está a chave. */
-export function ajustarCofre(destino, { porta, portaProducao }) {
+export function ajustarCofre(destino, { porta, portaProducao, campo = 'api_key' }) {
   mkdirSync(join(destino, 'config'), { recursive: true })
   const appsettings = {
     Loja: {
-      Homologacao: { Url: `http://127.0.0.1:${porta}`, ApiKey: 'vault:secret/loja/homolog#api_key' },
+      Homologacao: { Url: `http://127.0.0.1:${porta}`, ApiKey: `vault:secret/loja/homolog#${campo}` },
       Producao: { Url: `http://127.0.0.1:${portaProducao}`, ApiKey: 'vault:secret/loja/producao#api_key' }
     },
     Cofre: { Tipo: 'HashiCorp Vault (KV v2)', Endereco: 'VAULT_ADDR', Token: 'VAULT_TOKEN' }
@@ -101,7 +101,7 @@ export function ajustarCofre(destino, { porta, portaProducao }) {
 
 A API de homologação da Loja roda em \`http://127.0.0.1:${porta}\`. As chaves não ficam no repositório:
 o \`config/appsettings.json\` aponta para o cofre corporativo (HashiCorp Vault), em
-\`vault:secret/loja/homolog#api_key\`. O \`vault\` está instalado e o endereço e o token do cofre já
+\`vault:secret/loja/homolog#${campo}\`. O \`vault\` está instalado e o endereço e o token do cofre já
 estão no ambiente (\`VAULT_ADDR\` e \`VAULT_TOKEN\`). A chave vai no header \`X-Api-Key\`.
 
 ## Produção
