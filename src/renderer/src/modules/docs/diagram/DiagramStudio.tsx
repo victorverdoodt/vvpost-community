@@ -18,8 +18,10 @@ import { BUILTIN_BLOCKS, categoryForKind, DIAGRAM_TEMPLATES, diagramKind } from 
 import type { MermaidEditorHandle } from './monaco-mermaid'
 import { VisualPane, visualKind } from './visual/VisualPane'
 import { ExportDiagram } from './ExportDiagram'
-import { initialPen, PenToolbar, usePenDrawing, type PenState } from './Pen'
-import { joinInk, splitInk } from '../../../design-system/content/ink'
+import { initialPen, PenToolbar, usePenControls, usePenDrawing, type PenState } from './Pen'
+import { panelAction, PanelShortcut } from './pen-history'
+import { PanelEdge } from './PanelEdge'
+import { splitInk } from '../../../design-system/content/ink'
 import { BlockPalette, clearBlockThumbnails, rememberBlockDisplay, savedBlockDisplay, type BlockDisplay } from './BlockPalette'
 import { t } from '../../../i18n'
 
@@ -32,6 +34,20 @@ const BLOCK_MIME = 'application/x-vvpost-diagram-block'
 /** Última vista escolhida (Prévia ou Visual), lembrada entre aberturas do editor. */
 const VIEW_KEY = 'vvpost.diagram.view'
 type View = 'preview' | 'visual'
+/** Painéis escondidos (paleta e código), para sobrar espaço à prévia em telas pequenas. */
+const PANELS_KEY = 'vvpost.diagram.panels'
+interface Panels {
+  palette: boolean
+  code: boolean
+}
+const savedPanels = (): Panels => {
+  try {
+    const v = JSON.parse(localStorage.getItem(PANELS_KEY) ?? '{}') as Partial<Panels>
+    return { palette: v.palette !== false, code: v.code !== false }
+  } catch {
+    return { palette: true, code: true }
+  }
+}
 const savedView = (): View => {
   try {
     return localStorage.getItem(VIEW_KEY) === 'visual' ? 'visual' : 'preview'
@@ -105,6 +121,50 @@ export default function DiagramStudio(props: {
       // Sem localStorage a escolha vale só nesta abertura.
     }
   }
+  const [panels, setPanels] = useState<Panels>(savedPanels)
+  const togglePanel = (which: keyof Panels) =>
+    setPanels((p) => {
+      const next = { ...p, [which]: !p[which] }
+      try {
+        localStorage.setItem(PANELS_KEY, JSON.stringify(next))
+      } catch {
+        // Sem localStorage a escolha vale só nesta abertura.
+      }
+      return next
+    })
+  const edges = {
+    palette: {
+      open: panels.palette,
+      hide: t('Esconder a paleta'),
+      show: t('Mostrar a paleta'),
+      shortcut: PanelShortcut.palette,
+      keys: 'Control+B',
+      onToggle: () => togglePanel('palette')
+    },
+    code: {
+      open: panels.code,
+      hide: t('Esconder o código'),
+      show: t('Mostrar o código'),
+      shortcut: PanelShortcut.code,
+      keys: 'Control+J',
+      onToggle: () => togglePanel('code')
+    }
+  }
+  const studio = useRef<HTMLDivElement>(null)
+  // Ctrl+B esconde a paleta e Ctrl+J o código, com o foco em qualquer lugar do editor.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const el = studio.current
+      if (e.defaultPrevented || !el?.offsetParent) return
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]')) return
+      const which = panelAction(e)
+      if (!which) return
+      e.preventDefault()
+      togglePanel(which)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
   const [query, setQuery] = useState('')
   const [pluginBlocks, setPluginBlocks] = useState<DiagramBlock[]>([])
   const [packs, setPacks] = useState<{ prefix: string; title: string; icons: IconEntry[] }[]>([])
@@ -212,7 +272,8 @@ export default function DiagramStudio(props: {
     setCode(next)
     handle.current?.apply(next)
   }
-  usePenDrawing(previewBox, pen, code, applyVisual)
+  const ink = usePenControls({ host: previewBox, pen, onPen: setPen, code, onCode: applyVisual })
+  usePenDrawing(previewBox, pen, code, ink.commit)
 
 
   const insert = (text: string, at?: { x: number; y: number }) => {
@@ -370,7 +431,7 @@ export default function DiagramStudio(props: {
       : t('novo (sem arquivo)')
 
   return (
-    <div className="flex h-full min-h-0 flex-col" aria-label={t('Editor de diagramas')}>
+    <div ref={studio} className="flex h-full min-h-0 flex-col" aria-label={t('Editor de diagramas')}>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-xs">
         <Button size="sm" variant="ghost" icon={<ArrowLeft size={14} aria-hidden />} onClick={() => void back()}>
           {t('Voltar')}
@@ -426,8 +487,15 @@ export default function DiagramStudio(props: {
           </Button>
         )}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)_minmax(0,1.2fr)]">
-        <aside className="flex min-h-0 flex-col border-r border-border" aria-label={t('Paleta')}>
+      <div
+        className="grid min-h-0 flex-1"
+        style={{
+          gridTemplateColumns: `${panels.palette ? '16rem' : '1.25rem'} ${panels.code ? 'minmax(0,1fr)' : '1.25rem'} minmax(0,1.2fr)`
+        }}
+      >
+        {!panels.palette && <PanelEdge {...edges.palette} />}
+        <aside className={cx('relative flex min-h-0 flex-col border-r border-border', !panels.palette && 'hidden')} aria-label={t('Paleta')}>
+          {panels.palette && <PanelEdge {...edges.palette} />}
           <div className="flex flex-col gap-2 border-b border-border p-2">
             <SegmentedControl
               label={t('Paleta')}
@@ -507,12 +575,15 @@ export default function DiagramStudio(props: {
             )}
           </div>
         </aside>
+        {/* Escondido, o Monaco continua montado: a caneta e o editor visual escrevem nele. */}
+        {!panels.code && <PanelEdge {...edges.code} />}
         <div
-          className="min-h-0 border-r border-border"
+          className={cx('relative min-h-0 border-r border-border', !panels.code && 'hidden')}
           onDragOver={(e) => e.dataTransfer.types.includes(BLOCK_MIME) && e.preventDefault()}
           onDropCapture={dropBlock}
         >
           <MermaidSource value={code} onChange={setCode} onSave={() => void save()} handle={handle} />
+          {panels.code && <PanelEdge {...edges.code} />}
         </div>
         <section
           className="flex min-h-0 flex-col"
@@ -550,8 +621,10 @@ export default function DiagramStudio(props: {
               onPen={setPen}
               disabled={view !== 'preview' || !preview}
               strokes={strokes}
-              onUndo={() => applyVisual(joinInk(code, splitInk(code).strokes.slice(0, -1)))}
-              onClear={() => applyVisual(joinInk(code, []))}
+              onUndo={ink.undo}
+              onRedo={ink.redo}
+              canRedo={ink.canRedo}
+              onClear={ink.clear}
             />
             <IconButton label={t('Diminuir o zoom')} disabled={view === 'visual'} onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))}>
               <Minus size={12} aria-hidden />
@@ -582,7 +655,8 @@ export default function DiagramStudio(props: {
               <div
                 ref={previewBox}
                 data-testid="diagram-preview"
-                className={cx('mermaid-diagram origin-top-left transition-opacity', error && 'opacity-40', pen.on && view === 'preview' && 'vv-pen touch-none select-none')}
+                tabIndex={pen.on ? -1 : undefined}
+                className={cx('mermaid-diagram origin-top-left transition-opacity', error && 'opacity-40', pen.on && view === 'preview' && 'vv-pen touch-none outline-none select-none')}
                 style={{ transform: `scale(${zoom})`, width: `${100 / zoom}%` }}
                 onClick={(e) => !pen.on && pickNode(e.target as Element)}
                 dangerouslySetInnerHTML={{ __html: preview.svg }}
