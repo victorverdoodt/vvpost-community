@@ -40,19 +40,16 @@ export const INSTRUCTIONS_SUMMARY =
   'Chamar uma API: execute_dry_run, nunca curl: a credencial sai do cofre.'
 export const INSTRUCTIONS_FIRST_LINE_MAX = 250
 
+// Sem a regra no repositório: o essencial dela, curto (no OpenCode as instruções vão em todo turno; no Codex contam
+// os primeiros 512 caracteres). O passo a passo de cada tarefa fica nas receitas (skill://) e no formato de cada op.
 const INSTRUCTIONS_DETAIL =
-  'Fluxos, conectores, ambientes, variáveis e schemas (*.vvpost.json, schemas/) mudam só pelas ferramentas (edit_project: patchFlow, upsertFlowNode, setFlowEdges, setFlowDependsOn, upsertFlowCase...), nunca editando o arquivo no disco: a edição à mão pula a validação, a revisão de auth e de código e o histórico, e o app a acusa. Segredo só pelo app (cofre). Se faltar uma operação, diga à pessoa em vez de editar o JSON. ' +
-  'Leia junto (get_api_catalog { view: "summary" }, get_source { ids }) e grave direto, sem dryRun: edit_project e write_docs_page validam, gravam tudo ou nada e devolvem o resultado conferido; não reconsulte depois. ' +
-  'Ao mudar o código de um sistema daqui, atualize no mesmo trabalho o catálogo e as páginas que descrevem a mudança. Uma mudança de API é um edit_project só: replaceReferences (find_references { terms } diz em exact onde ela troca; escolha o in por ele), setSchemaField { fillExamples: true } e writePage { file, edits }. ' +
-  'Conector que segue uma spec OpenAPI gerada pelo código (source): depois de regerar a spec, sync_openapi { apply: true } em vez de editar os endpoints. ' +
-  'Com documentErrors na resposta, corrija as diretivas; com stalePdf, rode export_docs. Sem stalePdf, não exporte. Para conferir o PDF, export_docs { pages, as } devolve as páginas (imagem no tamanho real, texto ou HTML); não abra no navegador nem tire print. ' +
-  'Traduções: docs/pagina.<idioma>.md; grave com write_docs_page { file: <nativa>, lang }, e com staleTranslations na resposta atualize-as na mesma mudança. ' +
-  'Para chamar uma API do catálogo use execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides, select } }, não curl nem script: a auth sai do cofre. Antes do primeiro disparo, ou quando ele falhar sem motivo claro, check_readiness { flowId } ou { connectorId, endpointId } diz o que impede aquele teste de rodar; o que falta em outros conectores não o impede. ' +
-  'Sem o trecho do VVPost (<!-- vvpost:docs -->) no CLAUDE.md ou AGENTS.md do repositório, ofereça install_agent_rules { repo }. ' +
-  'Credenciais: nunca peça nem escreva; use {{VAR}} de variável secreta. Vários projetos: list_projects { open } troca o projeto da sessão ("/": o Compartilhado); project vale para uma chamada. ' +
-  'Documente pelo documento do projeto (save_docs_project, páginas em docs/ com {{> include}}); não crie arquivos .md soltos; guia em vvpost://docs/guia. ' +
-  'Passo a passos (skills): skill://editar-fluxos-e-conectores/SKILL.md, skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md e skill://documentar-projeto/SKILL.md. ' +
-  'Com a pessoa editando no app, mande expect {caminho: versão}; com CONFLICT nada foi gravado. Erros trazem code e hint.'
+  'Fluxos, conectores, ambientes, variáveis e schemas mudam só pelo edit_project, nunca editando o JSON no disco (pula validação, revisão e histórico); faltou uma op, diga à pessoa. ' +
+  'Mudou o código de uma API: no mesmo trabalho, um edit_project só com replaceReferences, setSchemaField { fillExamples: true } e writePage { file, edits }; spec gerada pelo código: sync_openapi { apply: true }. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
+  'Com documentErrors, corrija; com stalePdf, export_docs. ' +
+  'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo"] } }, nunca curl: a auth sai do cofre; check_readiness diz o que falta. ' +
+  'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Formato de uma op: edit_project { help: ["<op>"] }. ' +
+  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. Vários projetos: list_projects { open } troca o da sessão; project vale para uma chamada ("/": o Compartilhado). ' +
+  'Docs no documento do projeto; não crie arquivos .md soltos; guia em vvpost://docs/guia. Receitas: skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md, skill://editar-fluxos-e-conectores/SKILL.md e skill://documentar-projeto/SKILL.md. Sem a regra no CLAUDE.md ou AGENTS.md, ofereça install_agent_rules { repo }. Com CONFLICT nada foi gravado.'
 
 /**
  * Com a regra do VVPost já no CLAUDE.md ou AGENTS.md do repositório, o agente a lê de lá: as instruções não a repetem
@@ -63,7 +60,7 @@ const INSTRUCTIONS_WITH_RULE =
   'Se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez. ' +
   'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }. ' +
   'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] } dá os campos). ' +
-  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. Vários projetos: list_projects { open }. Com CONFLICT nada foi gravado.'
+  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. Vários projetos: list_projects { open } troca o da sessão; o argumento project de qualquer ferramenta vale para uma chamada ("/": o Compartilhado). Com CONFLICT nada foi gravado.'
 
 /**
  * As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois.
@@ -208,10 +205,8 @@ export interface McpServer {
  * entregam mensagens aqui. Toda saída de ferramenta, inclusive mensagens de erro,
  * passa pelo Secret Sanitizer, e o texto final passa de novo como rede de segurança.
  */
-const PROJECT_ARG = {
-  type: 'string',
-  description: 'Projeto do workspace (list_projects; /: o Compartilhado). Ausente: o aberto na sessão.'
-}
+// Igual nas 31 ferramentas: só o tipo; o que ela quer dizer vai uma vez nas instruções (eram 4 mil caracteres no tools/list).
+const PROJECT_ARG = { type: 'string' }
 
 /** Toda ferramenta aceita project: o schema publicado e o validado ganham a propriedade. */
 function withProject(schema: Record<string, unknown>): Record<string, unknown> {

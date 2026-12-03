@@ -56,6 +56,7 @@ const METRICAS = {
   tokens: (r) => r.tokens.total,
   tokensSaida: (r) => r.tokens.saida,
   custoUsd: (r) => r.custoUsd,
+  semCacheUsd: (r) => (r.tokens.entrada + r.tokens.escritaCache + r.tokens.leituraCache) * PRECO.entrada + r.tokens.saida * PRECO.saida,
   duracaoS: (r) => r.duracaoMs / 1000,
   errosDeFerramenta: (r) => r.errosDeFerramenta - r.negadas.length,
   negadas: (r) => r.negadas.length,
@@ -135,6 +136,8 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   row('Turnos', 'turnos', (n) => fmt(n, 1))
   row('Tokens (entrada, cache e saída)', 'tokens', (n) => fmt(n / 1000, 0) + ' mil', (n) => fmt(n / 1000, 0) + ' mil')
   if (comCusto) row('Custo', 'custoUsd', usd, usd)
+  // O custo se o agente não usasse cache: todo token de contexto pelo preço de entrada (agentes e provedores sem cache).
+  if (comCusto) row('Custo sem cache (todo contexto como entrada)', 'semCacheUsd', usd, usd)
   if (comDivisao) {
     const usd3 = (x) => `US$ ${fmt(x, 3)}`
     linhas.push(`| … texto novo no contexto (entrada e escrita de cache) | ${usd3(b.escritaUsd.media)} | ${usd3(v.escritaUsd.media)} | | |`)

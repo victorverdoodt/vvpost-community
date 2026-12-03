@@ -36,3 +36,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 Precisa do `claude` (Claude Code) no `PATH`, com login feito. Cada rodada custa centavos de dólar
 no preço de tabela do modelo; 36 rodadas ficam perto de US$ 10.
+
+`--sem-busca` desliga a busca de ferramentas do Claude Code (`ENABLE_TOOL_SEARCH=false`): as definições do MCP vão
+em todo pedido, como nos agentes que carregam todas as ferramentas. O resumo traz também o custo sem cache (todo
+token de contexto pelo preço de entrada), o caso dos agentes e provedores que não guardam o prefixo.
