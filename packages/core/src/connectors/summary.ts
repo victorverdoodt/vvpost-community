@@ -4,6 +4,7 @@ import { joinPath, resolveConnector } from './resolve'
 import { isProtectedEnvironment } from '../policy/protected'
 import { environmentValues, type LoadedWorkspace } from './workspace'
 import { connectorVariables } from './used-variables'
+import { databaseScheme } from '../database/url'
 import { t } from '../i18n'
 
 /** O que o renderer vê do workspace: modelos com {{VAR}}, nunca valores de segredo. */
@@ -63,7 +64,8 @@ export function summarizeWorkspace(ws: LoadedWorkspace): ConnectorCatalog {
   })
   connectors.sort((a, b) => a.name.localeCompare(b.name))
   const flowFiles = [...new Set(ws.flowSources?.values() ?? [])]
-  const legacy = [...ws.connectors.keys()].filter((id) => !ws.shared?.has(id) && !ws.flowSources?.has(id)).length
+  // Banco (postgres://...) fica no formato do conector: não é conector antigo para converter.
+  const legacy = [...ws.connectors].filter(([id, c]) => !ws.shared?.has(id) && !ws.flowSources?.has(id) && !databaseScheme(c.config?.baseUrl)).length
   return {
     dir: ws.dir,
     connectors,

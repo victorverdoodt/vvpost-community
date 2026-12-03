@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BookOpen, FlaskConical, FolderPlus, KeyRound, Network, Route, Shapes, Workflow, Zap } from 'lucide-react'
+import { BookOpen, Database, FlaskConical, FolderPlus, KeyRound, Network, Route, Shapes, Workflow, Zap } from 'lucide-react'
 import { Shortcut } from '../../design-system'
 import { navigate } from '../../lib/navigate'
 import { showNewProject } from '../shell/NewProject'
@@ -12,6 +12,7 @@ const icon = { size: 18, strokeWidth: 1.75, 'aria-hidden': true } as const
 /** O que dá para criar, na ordem do modal Novo e da tela inicial (sem abas abertas). */
 export const NEW_ITEM_OPTIONS: { kind: NewItemKind; label: string; description: string; icon: ReactNode; hint?: string }[] = [
   { kind: 'request', label: t('Requisição'), description: t('Quick Request: HTTP, GraphQL, WebSocket ou plugin, com a herança do conector'), icon: <Zap {...icon} />, hint: Shortcut.newRequest },
+  { kind: 'query', label: t('Consulta'), description: t('SQL num banco do projeto, com a grade de resultados, os parâmetros e a trava de só leitura'), icon: <Database {...icon} /> },
   { kind: 'flow', label: t('Fluxo'), description: t('Requisições, condições, Python e webhooks em sequência no canvas'), icon: <Workflow {...icon} /> },
   { kind: 'connector', label: t('Fluxo-base (conector)'), description: t('URL base, auth, headers e mTLS que as requisições herdam'), icon: <Network {...icon} /> },
   { kind: 'endpoint', label: t('Requisição de uma base (endpoint)'), description: t('Uma operação que herda URL e auth da base, no editor dela'), icon: <Route {...icon} /> },
@@ -39,6 +40,8 @@ export function createDirect(kind: Exclude<NewItemKind, NewItemStep>, onNewReque
   switch (kind) {
     case 'request':
       return onNewRequest()
+    case 'query':
+      return openDoc({ kind: 'query', connectorId: null })
     case 'connector':
       return openDoc({ kind: 'connector', connectorId: null })
     case 'diagram':

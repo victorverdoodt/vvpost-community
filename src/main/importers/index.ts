@@ -20,6 +20,7 @@ import { convertWsdl, isWsdlText } from './wsdl'
 import { fetchImportUrl, isUrl, readImportFile, readSourceLocation, storedLocation } from './source'
 import { validateImport } from './workspace'
 import { t } from '../i18n'
+import { databaseScheme } from '@vvpost/core/database/url'
 
 /** Um arquivo de import já lido. `location` (caminho absoluto ou URL) fica no conector de uma spec OpenAPI. */
 export interface ImportSource extends PostmanSource {
@@ -231,7 +232,7 @@ export const preparePostmanImport = prepareImport
 
 export async function loadProject(dir: string): Promise<ProjectSnapshot> {
   const [ws, flows] = await Promise.all([loadWorkspace(dir), loadFlows(dir)])
-  const legacy = [...ws.connectorFiles].some(([id, file]) => file.endsWith(CONNECTOR_SUFFIX) && !ws.shared?.has(id))
+  const legacy = [...ws.connectorFiles].some(([id, file]) => file.endsWith(CONNECTOR_SUFFIX) && !ws.shared?.has(id) && !databaseScheme(ws.connectors.get(id)?.config?.baseUrl))
   // Os conectores como estão nos arquivos: com os schemas compartilhados citados, não copiados.
   const connectors = new Map([...ws.connectors].map(([id, c]) => [id, ws.unresolved?.get(id) ?? c]))
   return { connectors, environments: ws.environments, flows: new Map(flows.flows.map((f) => [f.flow.id, f.flow])), legacy, ...(ws.schemas && { schemas: ws.schemas }) }

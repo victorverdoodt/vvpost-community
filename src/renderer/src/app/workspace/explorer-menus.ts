@@ -6,6 +6,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Copy,
+  Database,
   FlaskConical,
   FolderOpen,
   KeyRound,
@@ -15,6 +16,7 @@ import {
   Play,
   RefreshCw,
   Route,
+  ScrollText,
   Shapes,
   SquarePlus,
   Trash2,
@@ -28,6 +30,7 @@ import { Shortcut } from '../../design-system/navigation/shortcuts'
 import type { NavigateTarget } from '../../lib/navigate'
 import type { OpenRequest } from '../../lib/open-request'
 import { docsMenuItems } from '../../modules/docs/open'
+import { openDoc } from './docs'
 import { parseTranslation } from '@vvpost/core/docs/languages'
 import { t } from '../../i18n'
 
@@ -57,7 +60,7 @@ export interface ExplorerMenuDeps {
 }
 
 /** O que dá para criar pelo menu de uma seção. */
-export type NewKind = 'request' | 'connector' | 'endpoint' | 'scenario' | 'flow' | 'environment' | 'markdown' | 'diagram'
+export type NewKind = 'request' | 'query' | 'database' | 'connector' | 'endpoint' | 'scenario' | 'flow' | 'environment' | 'markdown' | 'diagram'
 
 const open = (run: () => void): ContextMenuItem => ({ id: 'open', label: t('Abrir'), run })
 const copyItem = (id: string, label: string, text: string, done: string, d: ExplorerMenuDeps, shortcut?: string): ContextMenuItem => ({
@@ -156,6 +159,56 @@ export function endpointMenu(c: CatalogConnector, e: Endpoint, onOpen: () => voi
   ]
 }
 
+/** Banco de dados (seção Bancos de dados): nova consulta, a conexão no editor do conector, e o de sempre. */
+export function databaseMenu(c: CatalogConnector, d: ExplorerMenuDeps): ContextMenuEntries {
+  const editable = !c.shared && !c.asFlow
+  return [
+    { id: 'new-query', label: t('Nova consulta'), icon: ic(ScrollText), disabled: !!c.error, run: () => openDoc({ kind: 'query', connectorId: c.id }) },
+    { id: 'connection', label: t('Editar a conexão'), icon: ic(Database), run: () => openDoc({ kind: 'connector', connectorId: c.id }) },
+    separator,
+    copyItem('copy-id', t('Copiar o id'), c.id, t('Id copiado'), d, Shortcut.copy),
+    !!c.file && !c.shared && revealItem(c.file, d),
+    separator,
+    editable &&
+      deleteItem(() =>
+        d.remove({
+          title: t('Excluir o banco {name}?', { name: c.name }),
+          message: t('O arquivo {x1} e as consultas salvas nele são apagados do workspace. O banco não muda. Dá para recuperar pelo Git.', { x1: c.file ?? c.id }),
+          ops: [{ op: 'deleteConnector', id: c.id }],
+          done: t('Banco {name} excluído.', { name: c.name })
+        })
+      )
+  ]
+}
+
+/** Consulta com nome de um banco (um endpoint do driver). */
+export function queryMenu(c: CatalogConnector, e: Endpoint, d: ExplorerMenuDeps): ContextMenuEntries {
+  return [
+    open(() => openDoc({ kind: 'query', connectorId: c.id, endpointId: e.id })),
+    {
+      id: 'run',
+      label: t('Executar os cenários'),
+      icon: ic(Play),
+      disabled: !e.scenarios.length,
+      run: () => d.navigate({ module: 'scenarios', connectorId: c.id, endpointId: e.id, action: 'run' })
+    },
+    separator,
+    copyItem('copy-name', t('Copiar o nome para o CLI'), `${c.id}.${e.id}`, t('Nome copiado'), d, Shortcut.copy),
+    copyItem('copy-sql', t('Copiar o SQL'), typeof e.plugin?.config?.sql === 'string' ? e.plugin.config.sql : '', t('SQL copiado'), d),
+    separator,
+    !c.shared &&
+      !c.asFlow &&
+      deleteItem(() =>
+        d.remove({
+          title: t('Excluir a consulta {name}?', { name: e.name }),
+          ...(e.scenarios.length && { message: t('Os {length} cenários dela vão junto.', { length: e.scenarios.length }) }),
+          ops: [{ op: 'deleteEndpoint', connectorId: c.id, endpointId: e.id }],
+          done: t('Consulta {name} excluída.', { name: e.name })
+        })
+      )
+  ]
+}
+
 export function scenarioMenu(c: CatalogConnector, e: Endpoint, s: { id: string; name: string }, onOpen: () => void, d: ExplorerMenuDeps): ContextMenuEntries {
   const at = { module: 'scenarios', connectorId: c.id, endpointId: e.id, scenarioId: s.id } as const
   return [
@@ -230,7 +283,7 @@ export function fileMenu(file: string, onOpen: () => void, d: ExplorerMenuDeps):
   ]
 }
 
-export type ExplorerSection = 'connectors' | 'flows' | 'environments' | 'docs' | 'diagrams' | 'brand'
+export type ExplorerSection = 'databases' | 'connectors' | 'flows' | 'environments' | 'docs' | 'diagrams' | 'brand'
 
 /** O estado e as ações da seção que o menu do cabeçalho usa. */
 export interface SectionMenuContext {
@@ -250,6 +303,7 @@ export interface SectionMenuContext {
 }
 
 const SECTION_FOLDER: Record<ExplorerSection, string> = {
+  databases: 'connectors',
   connectors: 'connectors',
   flows: 'flows',
   environments: 'environments',
@@ -268,6 +322,10 @@ const newItem = (id: string, label: string, icon: LucideIcon, kind: NewKind, d: 
 /** Menu do cabeçalho de uma seção (Conectores, Fluxos, Ambientes, Documentos, Diagramas). */
 export function sectionMenu(section: ExplorerSection, s: SectionMenuContext, d: ExplorerMenuDeps): ContextMenuEntries {
   const own: ContextMenuEntries = {
+    databases: [
+      newItem('new-query', t('Nova consulta'), ScrollText, 'query', d),
+      newItem('new-database', t('Nova conexão de banco'), Database, 'database', d)
+    ],
     connectors: [
       newItem('new-connector', t('Novo fluxo-base (conector)'), Network, 'connector', d),
       newItem('new-endpoint', t('Nova requisição de uma base (endpoint)'), Route, 'endpoint', d),

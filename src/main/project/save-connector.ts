@@ -5,6 +5,7 @@ import type { Connector } from '@vvpost/schemas'
 import { applyProjectOps, CONNECTOR_SUFFIX } from './apply'
 import type { ProjectOp } from './ops'
 import { t } from '../i18n'
+import { databaseScheme } from '@vvpost/core/database/url'
 
 /**
  * O editor de conector grava no formato do workspace (docs/flows.md, Herança): um fluxo-base volta
@@ -22,7 +23,7 @@ export async function saveConnectorInFormat(dir: string, connector: Connector, f
     if (owner !== connector.id) throw new Error(t('"{owner}" é um fluxo-base ({file}): o id se troca pelo fluxo', { owner, file }))
     ops = [{ op: 'upsertConnector', connector }]
   } else {
-    const legacy = [...ws.connectorFiles].some(([id, f]) => f.endsWith(CONNECTOR_SUFFIX) && !ws.shared?.has(id))
+    const legacy = [...ws.connectorFiles].some(([id, f]) => f.endsWith(CONNECTOR_SUFFIX) && !ws.shared?.has(id) && !databaseScheme(ws.connectors.get(id)?.config?.baseUrl))
     if (legacy || ws.connectors.has(connector.id) || connectorToFlows(connector).unsupported.length) return null
     ops = [
       { op: 'upsertConnector', connector },
@@ -43,7 +44,7 @@ export async function saveConnectorInFormat(dir: string, connector: Connector, f
  */
 export async function opsInWorkspaceFormat(dir: string, ops: ProjectOp[]): Promise<ProjectOp[]> {
   const ws = await loadWorkspace(dir)
-  const legacy = [...ws.connectorFiles].some(([id, f]) => f.endsWith(CONNECTOR_SUFFIX) && !ws.shared?.has(id))
+  const legacy = [...ws.connectorFiles].some(([id, f]) => f.endsWith(CONNECTOR_SUFFIX) && !ws.shared?.has(id) && !databaseScheme(ws.connectors.get(id)?.config?.baseUrl))
   if (legacy || !Array.isArray(ops)) return ops
   const keep = new Set<string>()
   for (const op of ops) {

@@ -179,6 +179,7 @@ const api: VvpostApi = {
   untrustPluginKey: (publicKey) => ipcRenderer.invoke(IpcChannel.PluginsUntrustKey, publicKey),
   sendPluginRequest: (input) => ipcRenderer.invoke(IpcChannel.PluginsSendRequest, input),
   removePlugin: (id) => ipcRenderer.invoke(IpcChannel.PluginsRemove, id),
+  installDatabaseDriver: (engine) => ipcRenderer.invoke(IpcChannel.DatabaseInstallDriver, engine),
   openRealtime: (input) => ipcRenderer.invoke(IpcChannel.RealtimeOpen, input),
   sendRealtime: (id, message) => ipcRenderer.invoke(IpcChannel.RealtimeSend, id, message),
   closeRealtime: (id) => ipcRenderer.invoke(IpcChannel.RealtimeClose, id),
