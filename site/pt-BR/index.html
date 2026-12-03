@@ -121,29 +121,29 @@
       <section id="comparar">
         <div class="wrap">
           <h2>Não é mais um cliente de API</h2>
-          <p class="sub">Você provavelmente já tem três destas ferramentas, e cada uma guarda a própria cópia da mesma API. Separadas, elas se afastam: a coleção chama um endpoint que a spec não tem mais, o guia mostra um exemplo que nenhum teste roda, o teste confere um campo que ninguém documentou.</p>
+          <p class="sub">Boas ferramentas já cobrem cada um destes papéis, e muitas importam specs, organizam coleções e rodam asserções. A dor costuma ser outra: cada uma guarda a própria representação da mesma API, e com o tempo elas se afastam. A coleção chama um endpoint que a spec não tem mais, o guia mostra um exemplo que nenhum teste roda, o teste confere um campo que ninguém documentou.</p>
           <div class="converge">
             <article class="tool">
               <span class="tag">Cliente de API</span>
-              <h3>Executa requisições</h3>
-              <p>Envia a chamada e mostra a resposta. Não sabe nada do contrato que ela deveria seguir.</p>
+              <h3>Executa requisições e gerencia coleções</h3>
+              <p>Envia as chamadas, organiza coleções e ambientes e muitas vezes importa uma spec como ponto de partida.</p>
             </article>
             <article class="tool">
               <span class="tag">Documentação de API</span>
-              <h3>Descreve contratos</h3>
-              <p>Explica endpoints, auth e erros. Nada confere se o que ela diz ainda é verdade.</p>
+              <h3>Descreve contratos e comportamentos</h3>
+              <p>Explica endpoints, auth, erros e os fluxos entre serviços, para quem vai integrar.</p>
             </article>
             <article class="tool">
               <span class="tag">Testes de API</span>
-              <h3>Valida comportamentos</h3>
-              <p>Confere as respostas. Os casos dele vivem longe dos exemplos que o guia mostra.</p>
+              <h3>Verifica respostas e regressões</h3>
+              <p>Confere as respostas e pega regressões no CI, a partir da própria suíte de casos.</p>
             </article>
           </div>
           <div class="joint" aria-hidden="true"></div>
           <article class="hub">
             <span class="tag">VVPost</span>
-            <h3>Liga as três, para pessoas e agentes manterem tudo em sincronia</h3>
-            <p>No VVPost elas são os mesmos arquivos. O endpoint documentado é a requisição que você envia, o exemplo do guia é o cenário que o CI roda, e uma falha aponta para a seção da doc que a explica. Pessoas trabalham no app, o CI roda o CLI e agentes usam o MCP, todos no mesmo motor e com as mesmas regras.</p>
+            <h3>Conecta contratos, documentação, execução e testes num modelo versionado</h3>
+            <p>No VVPost eles são arquivos relacionados no seu Git, compartilhados entre o app, o CI e os agentes, conferidos pela mesma validação e executados pelo mesmo motor. O endpoint documentado é a requisição que você envia, o exemplo do guia é o cenário que o CI roda, e uma falha aponta para a seção da doc que a explica.</p>
             <ul class="chips">
               <li><b>Pessoas</b> usam o app</li>
               <li><b>O CI</b> roda o CLI: <code>vvpost run</code>, <code>validate</code>, <code>sync --check</code></li>

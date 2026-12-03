@@ -121,29 +121,29 @@
       <section id="compare">
         <div class="wrap">
           <h2>Not one more API client</h2>
-          <p class="sub">You probably already have three of these tools, and each one keeps its own copy of the same API. Kept apart, they drift: the collection calls an endpoint the spec no longer has, the guide shows an example no test runs, the test checks a field nobody documented.</p>
+          <p class="sub">Good tools already cover each of these jobs, and many import specs, organize collections and run assertions. The usual pain is different: each one keeps its own representation of the same API, and over time they drift. The collection calls an endpoint the spec no longer has, the guide shows an example no test runs, the test checks a field nobody documented.</p>
           <div class="converge">
             <article class="tool">
               <span class="tag">API client</span>
-              <h3>Executes requests</h3>
-              <p>Sends the call and shows the response. Knows nothing about the contract it is supposed to follow.</p>
+              <h3>Executes requests and manages collections</h3>
+              <p>Sends calls, organizes them into collections and environments, and often imports a spec as the starting point.</p>
             </article>
             <article class="tool">
               <span class="tag">API documentation</span>
-              <h3>Describes contracts</h3>
-              <p>Explains endpoints, auth and errors. Nothing checks that what it says is still true.</p>
+              <h3>Describes contracts and behavior</h3>
+              <p>Explains endpoints, auth, errors and the flows between services, for the people who integrate.</p>
             </article>
             <article class="tool">
               <span class="tag">API testing</span>
-              <h3>Validates behavior</h3>
-              <p>Asserts on responses. Its cases live apart from the examples the guide shows.</p>
+              <h3>Verifies responses and regressions</h3>
+              <p>Asserts on responses and catches regressions in CI, from its own suite of cases.</p>
             </article>
           </div>
           <div class="joint" aria-hidden="true"></div>
           <article class="hub">
             <span class="tag">VVPost</span>
-            <h3>Connects the three, so people and agents keep them in sync</h3>
-            <p>In VVPost they are the same files. The documented endpoint is the request you send, the guide's example is the scenario CI runs, and a failure points to the section of the doc that explains it. People work in the app, CI runs the CLI and agents use MCP, all on the same engine and the same rules.</p>
+            <h3>Connects contracts, documentation, execution and tests in one versioned model</h3>
+            <p>In VVPost they are related files in your Git, shared between the app, CI and agents, checked by the same validation and run by the same engine. The documented endpoint is the request you send, the guide's example is the scenario CI runs, and a failure points to the section of the doc that explains it.</p>
             <ul class="chips">
               <li><b>People</b> use the app</li>
               <li><b>CI</b> runs the CLI: <code>vvpost run</code>, <code>validate</code>, <code>sync --check</code></li>
