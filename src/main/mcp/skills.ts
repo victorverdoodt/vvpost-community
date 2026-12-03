@@ -60,9 +60,12 @@ const TOOLS_FIRST =
 const CREDENTIALS =
   'Credenciais: nunca peça nem escreva valores; use {{VAR}} de variável secreta, e a auth sai do cofre do VVPost.'
 
-/** A linha das receitas que diz quais ferramentas a tarefa usa: o agente chama direto ou carrega todas num ToolSearch só. */
+/**
+ * A linha das receitas que diz quais ferramentas a tarefa usa. Vale em qualquer agente: sem o nome de ferramenta de
+ * busca de um cliente só; quem carrega definições sob demanda carrega estas de uma vez.
+ */
 const tools = (...names: string[]) =>
-  `Chame direto nas formas abaixo (argumento errado: o erro traz o formato). Se precisar das definições, um ToolSearch só: \`select:${names.map((n) => `mcp__vvpost__${n}`).join(',')}\`.`
+  `Ferramentas: ${names.join(', ')}. Chame direto nas formas abaixo (argumento errado: o erro traz o formato); se o seu agente carrega definições sob demanda, carregue estas de uma vez.`
 
 const SOURCES: readonly SkillSource[] = [
   {

@@ -59,8 +59,8 @@ const INSTRUCTIONS_DETAIL =
  * (eram 3.400 caracteres a mais em toda sessão), e ficam só o que a regra não diz.
  */
 const INSTRUCTIONS_WITH_RULE =
-  'Regra no CLAUDE.md; receitas em .claude/skills. Chame as ferramentas direto nestas formas (argumento errado: o erro traz o formato). ' +
-  'Se precisar das definições, carregue todas num ToolSearch só (select:mcp__vvpost__a,mcp__vvpost__b). ' +
+  'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e em skill://. Chame as ferramentas direto nestas formas (argumento errado: o erro traz o formato). ' +
+  'Se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez. ' +
   'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }. ' +
   'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] } dá os campos). ' +
   'Credenciais: nunca peça nem escreva; {{VAR}} secreta. Vários projetos: list_projects { open }. Com CONFLICT nada foi gravado.'

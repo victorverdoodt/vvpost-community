@@ -193,3 +193,12 @@ describe('Streamable HTTP da era moderna', () => {
     }
   })
 })
+
+describe('qualquer agente', () => {
+  it('as receitas e as instruções não citam ferramentas de um cliente só (ToolSearch, mcp__vvpost__)', async () => {
+    const { recipeFiles } = await import('../src/main/mcp/skills')
+    const { serverInstructions } = await import('../src/main/mcp/server')
+    const textos = [...Object.values(recipeFiles()), serverInstructions(undefined, true), serverInstructions(undefined, false), serverInstructions('/repo', false)]
+    for (const t of textos) expect(t).not.toMatch(/ToolSearch|mcp__\w+__/)
+  })
+})
