@@ -315,6 +315,20 @@ describe('MCP', () => {
     expect(added.content[0]!.text).toContain('"ok":true')
   })
 
+  it('aggregate: conta sobre a resposta mascarada e recusa agrupar por campo marcado', async () => {
+    const dir = tmp()
+    seed(dir)
+    const { call } = await run(dir)
+    const ok = await call('execute_dry_run', { connectorId: 'crm', request: { endpointId: 'clientes', aggregate: { from: 'clientes[]', groupBy: 'cidade', distinct: ['id'] } } })
+    expect(ok.content[0]!.text).toContain('"São Paulo":{"count":60,"distinct":{"id":60}}')
+    const refused = await call('execute_dry_run', { connectorId: 'crm', request: { endpointId: 'clientes', aggregate: { from: 'clientes[]', groupBy: 'cpf' } } })
+    expect(refused.content[0]!.text).toContain('\\"cpf\\" vem mascarado ([REDACTED_PII:cpf])')
+    // Filtrar pelo CPF verdadeiro não vira oráculo: a conta é sobre o marcador, e o campo marcado é recusado.
+    const guess = await call('execute_dry_run', { connectorId: 'crm', request: { endpointId: 'clientes', aggregate: { from: 'clientes[]', filter: { cpf: CPF } } } })
+    expect(guess.content[0]!.text).toContain('aggregateError')
+    for (const v of [CPF, CPF_RAW, EMAIL, NAME]) expect(JSON.stringify([ok, refused, guess])).not.toContain(v)
+  })
+
   it('o que a IA lê do próprio projeto não muda', async () => {
     const dir = tmp()
     seed(dir)

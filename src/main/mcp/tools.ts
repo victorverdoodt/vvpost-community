@@ -38,6 +38,7 @@ import { loadPrivacyDetect, type PiiMasker } from '@vvpost/core/pii'
 import type { WebhookInbox } from '../webhooks/inbox'
 import type { AgentRunSink } from './agent-runs'
 import { hideSensitiveCaptures, BATCH_DEADLINE_MS, BATCH_MAX_CONCURRENCY, BATCH_RETRY, batchData, checkAssertions, batchObserver, batchScenarios, maskedForAssertions, summarizeBatch, type BatchItem } from './batch'
+import { aggregateBody, normalizeAggregate, type AggregateSpec } from './aggregate'
 
 /** Corpo de resposta devolvido à IA: sanitizado inteiro e só depois cortado. */
 const BODY_PREVIEW_CHARS = 4000
@@ -553,6 +554,11 @@ const selectSchema = {
   description: `Só estes campos do corpo JSON ("pedidos[].id"; [] percorre a lista): até ${SELECTED_BODY_CHARS / 1000} mil caracteres.`
 } as const
 
+const aggregateSchema = {
+  type: 'object',
+  description: 'Conta feita pelo VVPost: {from:"pedidos[]", filter?, groupBy?, sum?, min?, max?, avg?, distinct?}. Lote: soma tudo.'
+} as const
+
 /**
  * baseUrl do execute_dry_run: os cenários contra a API que o agente subiu na máquina, para conferir o
  * código antes de ele chegar a um ambiente. Só endereço local: a credencial do ambiente vai junto, e
@@ -682,6 +688,7 @@ const executeDryRun: McpTool = {
           overrides: overridesSchema,
           assertions: { type: 'array', items: { $ref: '#/$defs/assert' } },
           select: selectSchema,
+          aggregate: aggregateSchema,
           id: { type: 'string' },
           capture: { type: 'object' },
           dependsOn: { type: 'array' }
@@ -743,12 +750,17 @@ const executeDryRun: McpTool = {
     if (!plan) refuseProtected(ws, environmentIds, ctx)
 
     const request = args['request'] as
-      | { endpointId: string; overrides?: Scenario['overrides']; assertions?: Assertion[]; select?: string[] }
+      | { endpointId: string; overrides?: Scenario['overrides']; assertions?: Assertion[]; select?: string[]; aggregate?: AggregateSpec }
       | undefined
     const requests = args['requests'] as BatchItem[] | undefined
     if (request && requests) throw new ToolError('use request ou requests, não os dois', { code: 'INVALID_ARGUMENT' })
     const onlyInBatch = request && ['id', 'capture', 'dependsOn'].filter((k) => k in request)
     if (onlyInBatch?.length) throw new ToolError(`request não tem ${onlyInBatch.join(', ')}: são dos itens de requests`, { code: 'INVALID_ARGUMENT' })
+    if (request?.aggregate !== undefined) {
+      const spec = normalizeAggregate(request.aggregate)
+      if (typeof spec === 'string') throw new ToolError(`request.${spec}`, { code: 'INVALID_ARGUMENT' })
+      request.aggregate = spec
+    }
     if (requests !== undefined && (!Array.isArray(requests) || !requests.length)) throw new ToolError('requests precisa ser uma lista com ao menos um item', { code: 'INVALID_ARGUMENT' })
     const where = args['where'] as Assertion[] | undefined
     const secrets = secretVariables(ws)
@@ -872,7 +884,7 @@ const executeDryRun: McpTool = {
       const results = []
       const seen = new Set<string>()
       for (const environmentId of environmentIds.length ? environmentIds : ['']) {
-        results.push(await runAdhoc(ws, connectorId, jobs[0]!.endpoint, jobs[0]!.scenario, environmentId, ctx, request.select, seen))
+        results.push(await runAdhoc(ws, connectorId, jobs[0]!.endpoint, jobs[0]!.scenario, environmentId, ctx, request.select, seen, request.aggregate))
       }
       return { mode: 'request', results }
     }
@@ -883,7 +895,8 @@ const executeDryRun: McpTool = {
     const concurrency = typeof args['concurrency'] === 'number' ? Math.min(Math.max(Math.floor(args['concurrency']), 1), BATCH_MAX_CONCURRENCY) : undefined
     // O select de cada execução vem do item (o id do cenário).
     const selectByScenario = new Map((adhoc ?? []).filter((a) => a.select).map((a) => [a.scenario.id, a.select!]))
-    const observer = batch ? batchObserver(ctx, (id) => selectByScenario.get(id), where) : undefined
+    const aggregateByScenario = new Map((adhoc ?? []).filter((a) => a.aggregate).map((a) => [a.scenario.id, a.aggregate!]))
+    const observer = batch ? batchObserver(ctx, (id) => selectByScenario.get(id), where, (id) => aggregateByScenario.get(id)) : undefined
     if (args['baseline'] !== undefined && batch) throw new ToolError('baseline vale para os cenários do conector, sem requests, data e where', { code: 'INVALID_ARGUMENT' })
     // A referência sai antes de rodar: depois, a execução de agora já estaria no Histórico.
     const base =
@@ -924,6 +937,7 @@ const executeDryRun: McpTool = {
         connectorId,
         report,
         seen: observer.seen,
+        aggregates: observer.aggregates,
         planned: jobs.length * Math.max(environmentIds.length, 1),
         ...(where?.length && { where: true }),
         ...(data && { data }),
@@ -1273,7 +1287,8 @@ async function runAdhoc(
   environmentId: string,
   ctx: ToolContext,
   select?: string[],
-  seenHints = new Set<string>()
+  seenHints = new Set<string>(),
+  aggregate?: AggregateSpec
 ) {
   const hintDocs = endpoint.hints?.length ? await loadHintDocs(ws.dir, endpoint.hints) : undefined
   const hintsOf = (subject: HintSubject) => {
@@ -1339,7 +1354,17 @@ async function runAdhoc(
     ...(result.auth && { auth: result.auth }),
     ...(result.insecureTls && { insecureTls: INSECURE_TLS_NOTE }),
     ...(assertions.length && { assertions }),
-    ...(select ? selectedBody(response.body, select) : { responseHeaders: response.headers.filter((h) => !TRANSPORT_HEADERS.has(h.name.toLowerCase())), body: cut(response.body) }),
+    ...(aggregate && {
+      aggregate:
+        response.status < 200 || response.status >= 300
+          ? { aggregateError: `status ${response.status}: a conta é sobre resposta de sucesso` }
+          : response.truncated
+            ? { aggregateError: `a resposta veio cortada (${response.sizeBytes} bytes): a conta ficaria incompleta` }
+            : aggregateBody(response.body, aggregate)
+    }),
+    // Sem conta, o corpo volta: o agente lê o erro.
+    ...(aggregate && !select && (response.status < 200 || response.status >= 300) && { body: cut(response.body) }),
+    ...(select ? selectedBody(response.body, select) : aggregate ? {} : { responseHeaders: response.headers.filter((h) => !TRANSPORT_HEADERS.has(h.name.toLowerCase())), body: cut(response.body) }),
     ...(response.truncated && { bodyTruncatedBytes: response.sizeBytes }),
     ...hintsOf({ status: response.status, response: subject })
   }

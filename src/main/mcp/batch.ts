@@ -8,6 +8,7 @@ import { ConfigError } from '@vvpost/core/connectors/errors'
 import { evaluateAssertion, toSubject } from '@vvpost/core/scenarios/assert'
 import { isSensitiveName } from '@vvpost/core/sanitizer'
 import { cut, selectedBody, ToolError, type ToolContext } from './tools'
+import { Aggregator, normalizeAggregate, type AggregateSpec } from './aggregate'
 
 /**
  * Execução em lote do execute_dry_run: várias requisições avulsas da IA (do mesmo endpoint ou de
@@ -42,11 +43,12 @@ export interface BatchItem {
   overrides?: Scenario['overrides']
   assertions?: Assertion[]
   select?: string[]
+  aggregate?: AggregateSpec
   capture?: Record<string, string>
   dependsOn?: string[]
 }
 
-const ITEM_KEYS = ['id', 'endpointId', 'overrides', 'assertions', 'select', 'capture', 'dependsOn']
+const ITEM_KEYS = ['id', 'endpointId', 'overrides', 'assertions', 'select', 'aggregate', 'capture', 'dependsOn']
 
 /** Asserções da IA (dos itens e do where): lista de {target, operator, expected?}. */
 export function checkAssertions(value: unknown, where: string): asserts value is Assertion[] {
@@ -55,7 +57,7 @@ export function checkAssertions(value: unknown, where: string): asserts value is
 }
 
 /** As requisições da IA como cenários avulsos; id repetido ou dependsOn para item que não existe é erro da chamada. */
-export function batchScenarios(items: readonly BatchItem[]): { endpointId: string; scenario: Scenario; select?: string[] }[] {
+export function batchScenarios(items: readonly BatchItem[]): { endpointId: string; scenario: Scenario; select?: string[]; aggregate?: AggregateSpec }[] {
   // O schema anunciado não detalha os itens (cada definição custa tokens em todo turno): a conferência é aqui.
   items.forEach((item, i) => {
     if (!item || typeof item !== 'object' || Array.isArray(item) || typeof item.endpointId !== 'string') {
@@ -67,6 +69,8 @@ export function batchScenarios(items: readonly BatchItem[]): { endpointId: strin
     if (item.select !== undefined && (!Array.isArray(item.select) || !item.select.length || item.select.some((p) => typeof p !== 'string'))) {
       throw new ToolError(`requests[${i}].select precisa ser uma lista de caminhos`, { code: 'INVALID_ARGUMENT' })
     }
+    const aggregate = item.aggregate !== undefined ? normalizeAggregate(item.aggregate) : undefined
+    if (typeof aggregate === 'string') throw new ToolError(`requests[${i}].${aggregate}`, { code: 'INVALID_ARGUMENT' })
     if (item.dependsOn !== undefined && (!Array.isArray(item.dependsOn) || item.dependsOn.some((d) => typeof d !== 'string'))) {
       throw new ToolError(`requests[${i}].dependsOn precisa ser uma lista de ids`, { code: 'INVALID_ARGUMENT' })
     }
@@ -95,7 +99,8 @@ export function batchScenarios(items: readonly BatchItem[]): { endpointId: strin
         ...(item.capture && { capture: item.capture }),
         ...(dependsOn?.length && { dependsOn })
       },
-      ...(item.select && { select: item.select })
+      ...(item.select && { select: item.select }),
+      ...(item.aggregate !== undefined && { aggregate: normalizeAggregate(item.aggregate) as AggregateSpec })
     }
   })
 }
@@ -184,32 +189,52 @@ export interface Observed {
   values?: unknown
   selectError?: string
   match?: boolean
+  aggregateError?: string
 }
 
 /**
  * Lê cada resposta quando chega (o dispatcher só guarda as últimas), pelo requestId do resultado:
- * o select e o where rodam sobre a resposta mascarada, como as asserções da IA.
+ * o select, o where e o aggregate rodam sobre a resposta mascarada, como as asserções da IA. O
+ * aggregate de um item soma as respostas dele (páginas, iterações da massa); com where, só as que batem.
  */
 export function batchObserver(
   ctx: Pick<ToolContext, 'sanitizer' | 'pii'>,
   selectOf: (scenarioId: string) => string[] | undefined,
-  where: readonly Assertion[] | undefined
+  where: readonly Assertion[] | undefined,
+  aggregateOf: (scenarioId: string) => AggregateSpec | undefined = () => undefined
 ) {
   const mask = maskedForAssertions(ctx)
   const seen = new Map<string, Observed>()
-  const observe = ({ requestId, scenarioId }: { requestId: string; scenarioId: string }, raw: HttpResponseData) => {
+  const aggregates = new Map<string, Aggregator>()
+  const observe = ({ requestId, scenarioId, environmentId }: { requestId: string; scenarioId: string; environmentId?: string }, raw: HttpResponseData) => {
     const response = mask(raw)
     const select = selectOf(scenarioId)
     const picked = select ? selectedBody(response.body, select) : undefined
     const subject = where?.length ? toSubject(response) : undefined
+    const match = subject && where!.every((a) => evaluateAssertion(a as Parameters<typeof evaluateAssertion>[0], subject).passed)
+    const spec = aggregateOf(scenarioId)
+    let aggregateError: string | undefined
+    if (spec && match !== false) {
+      // Uma conta por item e ambiente: a homologação e a produção não se somam.
+      const key = `${scenarioId}\0${environmentId ?? ''}`
+      let acc = aggregates.get(key)
+      if (!acc) aggregates.set(key, (acc = new Aggregator(spec)))
+      aggregateError =
+        response.status < 200 || response.status >= 300
+          ? `status ${response.status}: a resposta de erro ficou fora da conta`
+          : response.truncated
+            ? `a resposta veio cortada (${response.sizeBytes} bytes) e ficou fora da conta`
+            : acc.add(response.body)
+    }
     seen.set(requestId, {
       preview: cut(response.body, EXAMPLE_BODY_CHARS),
       ...(picked && 'body' in picked && { values: capped(picked.body) }),
       ...(picked?.selectError && { selectError: picked.selectError }),
-      ...(subject && { match: where!.every((a) => evaluateAssertion(a as Parameters<typeof evaluateAssertion>[0], subject).passed) })
+      ...(subject && { match }),
+      ...(aggregateError && { aggregateError })
     })
   }
-  return { seen, observe }
+  return { seen, observe, aggregates }
 }
 
 export interface BatchSummaryOptions {
@@ -222,6 +247,8 @@ export interface BatchSummaryOptions {
   planned: number
   /** O que o observer guardou de cada resposta. */
   seen: ReadonlyMap<string, Observed>
+  /** O aggregate de cada item e ambiente ("<item>\0<ambiente>"), somado nas respostas dele. */
+  aggregates?: ReadonlyMap<string, Aggregator>
   /** Com where: só as execuções em que a condição bateu voltam em rows. */
   where?: boolean
   text(value: string): string
@@ -335,7 +362,34 @@ export function summarizeBatch(o: BatchSummaryOptions) {
     ...(times.length && { latencyMs: { n: times.length, p50: pct(50), p95: pct(95), max: times.at(-1)! } }),
     ...(failures.length && { failures }),
     ...(groups.size > FAILURE_GROUPS && { moreFailureGroups: groups.size - FAILURE_GROUPS }),
+    ...(o.aggregates?.size && { aggregate: aggregateView(o.aggregates, results, o.seen) }),
     ...(rows && { rows }),
     ...(matched && matched.length > BATCH_MAX_ROWS && { moreRows: matched.length - BATCH_MAX_ROWS })
   }
+}
+
+/**
+ * Os totais do aggregate por item e ambiente (um só: o resultado direto; senão, pela chave "<item>",
+ * "<ambiente>" ou "<item>@<ambiente>") e as respostas que ficaram fora da conta e por quê (status de
+ * erro, resposta que não é JSON, cortada, sem a lista).
+ */
+function aggregateView(aggregates: ReadonlyMap<string, Aggregator>, results: readonly ScenarioResult[], seen: ReadonlyMap<string, Observed>) {
+  const keys = [...aggregates.keys()].map((k) => k.split('\0') as [string, string])
+  const multiItem = new Set(keys.map(([i]) => i)).size > 1
+  const multiEnv = new Set(keys.map(([, e]) => e)).size > 1
+  const out = (key: string, a: Aggregator) => {
+    const [id, env] = key.split('\0') as [string, string]
+    const left = results.filter((r) => r.scenarioId === id && (r.environmentId ?? '') === env && r.requestId && seen.get(r.requestId)?.aggregateError)
+    const errors = [...new Set(left.map((r) => seen.get(r.requestId!)!.aggregateError!))]
+    return { ...a.result(), ...(left.length && { leftOut: left.length, leftOutReason: errors.slice(0, 3).join('; ') }) }
+  }
+  if (aggregates.size === 1) {
+    const [[key, a]] = [...aggregates] as [[string, Aggregator]]
+    return out(key, a)
+  }
+  const label = (key: string) => {
+    const [id, env] = key.split('\0') as [string, string]
+    return multiItem && multiEnv ? `${id}@${env || '-'}` : multiItem ? id : env || '-'
+  }
+  return Object.fromEntries([...aggregates].map(([key, a]) => [label(key), out(key, a)]))
 }

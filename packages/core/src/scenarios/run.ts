@@ -63,7 +63,7 @@ export interface ScenarioRunContext {
    */
   onCapture?: (name: string, target: string, value: string) => void
   /** Vê cada resposta recebida, com o requestId e o cenário do resultado (a IA tira dela o select e a condição where do lote). */
-  observe?: (result: { requestId: string; endpointId: string; scenarioId: string }, response: HttpResponseData) => void
+  observe?: (result: { requestId: string; endpointId: string; scenarioId: string; environmentId?: string }, response: HttpResponseData) => void
 }
 
 interface Job {
@@ -451,7 +451,7 @@ function evaluate(
     }
   }
   const { response } = result
-  if (observe && base.requestId) observe({ requestId: base.requestId, endpointId: base.endpointId, scenarioId: base.scenarioId }, response)
+  if (observe && base.requestId) observe({ requestId: base.requestId, endpointId: base.endpointId, scenarioId: base.scenarioId, environmentId: base.environmentId }, response)
   const subject = toSubject(response)
   const hints = matchHints(hintList, { status: response.status, response: subject }, hintDocs)
   // Expectativa por ambiente: uma asserção com environments só vale neles.
