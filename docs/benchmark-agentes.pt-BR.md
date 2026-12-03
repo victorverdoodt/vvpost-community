@@ -384,6 +384,70 @@ com a lista inteira.
 Um modo enxuto, com menos ferramentas, foi medido e descartado: a consulta à API saiu mais cara
 (US$ 0,11 contra US$ 0,06), com o agente adivinhando schemas, e a mudança de auth acertou 2 de 6.
 
+## Custo por tamanho de tarefa
+
+Para ver se o custo fixo do VVPost (a regra, as instruções do servidor e as ferramentas, cerca de 1,5 mil
+tokens no primeiro turno) se dilui nas tarefas maiores, entraram cinco tarefas novas, 5 rodadas de cada
+variante no mesmo dia:
+
+- `versao-2`: três mudanças num pedido só (renomear a TransNorte para NorteLog, erros no Problem
+  Details e deprecar o `GET /produtos`) e subir a versão para 2.0.0;
+- `fluxo-pedido`: um teste de ponta a ponta do ciclo do pedido (criar, conferir, cancelar, conferir de
+  novo, achar na lista dos cancelados), salvo e rodado contra a homologação. A régua roda o teste
+  salvo na API certa e contra cinco quebras que só aparecem encadeando os passos
+  ([`fluxo.mjs`](../bench/agentes/fluxo.mjs));
+- `c4-pagamento`: o último commit trocou a EntregaJá pela cobrança na PagaFácil e a documentação ficou
+  para trás. O agente deixa o diagrama C4, a tabela de componentes, as páginas, o README e a descrição
+  das APIs coerentes com o código, sem mudar o código. A régua lê os elementos e as relações do C4
+  ([`c4.mjs`](../bench/agentes/c4.mjs));
+- `novo-endpoint` e `remover-dependencia`, as do começo, de novo no mesmo dia.
+
+| Tarefa (pelo custo sem o VVPost) | Sem o VVPost | Com o VVPost | Diferença | Corretas (sem / com) |
+| --- | --- | --- | --- | --- |
+| Consultar a API | US$ 0,053 | US$ 0,060 | +14% | 5/5 / 5/5 |
+| Renomear um serviço | US$ 0,078 | US$ 0,085 | +8% | 5/5 / 5/5 |
+| Teste de fluxo (ciclo do pedido) | US$ 0,139 | US$ 0,155 | +12% | 5/5 / 5/5 |
+| Deprecar um endpoint | US$ 0,15 | US$ 0,15 | empate | 5/5 / 5/5 |
+| Corrigir uma doc que divergia | US$ 0,16 | US$ 0,18 | +14% | 5/5 / 5/5 |
+| Remover uma dependência | US$ 0,212 | US$ 0,188 | −11% | 5/5 / 5/5 |
+| Mudar a autenticação | US$ 0,23 | US$ 0,22 | −4% | 5/5 / 5/5 |
+| Quebrar o contrato | US$ 0,250 | US$ 0,255 | +2% | 4/5 / 5/5 |
+| C4 e docs depois de uma mudança de código | US$ 0,304 | US$ 0,323 | +6% | 5/5 / 5/5 |
+| Novo endpoint | US$ 0,322 | US$ 0,300 | −7% | 5/5 / 5/5 |
+| Versão 2.0.0 (três mudanças juntas) | US$ 0,344 | US$ 0,365 | +6% | 0/5 / 3/5 |
+| Setup por OpenAPI | US$ 0,36 | US$ 0,16 | −54% | 5/5 / 5/5 |
+| Setup pelo Postman | US$ 0,50 | US$ 0,39 | −22% | 5/5 / 5/5 |
+
+**Até uns US$ 0,20 por tarefa, o VVPost custa 8% a 14% a mais; daí para cima, fica entre −11% e +6%,
+e no setup sai bem mais barato.** O custo fixo pesa nas tarefas curtas e se dilui nas longas. A
+diferença que mais aparece nas longas é de qualidade, não de custo: na `versao-2`, nenhuma rodada sem
+o VVPost acertou tudo (YAML da spec quebrado em 3, nome antigo esquecido nas páginas), contra 3 de 5
+com ele. No C4, as duas variantes acertam; com o VVPost são 24% menos passos (20,6 contra 27).
+
+As rodadas acharam três lacunas, corrigidas antes das remedições da tabela:
+
+- **O fluxo.** Na primeira rodada, o teste de fluxo custou US$ 0,37 com o VVPost, 2,7 vezes o baseline:
+  o agente não achava o formato do fluxo (o `help` do `upsertFlow` só dava os campos) nem como usar a
+  resposta de um passo no seguinte, e uma rodada desistiu. O `help` passou a trazer um fluxo de exemplo
+  com `{{ $nodes.Criar.data.id }}` e as asserções do caso; um `{{criar.body.id}}` sem `$nodes` agora
+  diz no erro a referência certa; o `expected` de uma asserção aceita referências dentro de objetos
+  (`contains` com `{ "id": "{{ $nodes.Criar.data.id }}" }`); e a trava de revisão de um fluxo cai
+  quando o nó de código sai dele. Depois: US$ 0,155 e 5/5.
+- **O que revisar depois do lote.** Na mesma data, `novo-endpoint` e `remover-dependencia` deram 3/5
+  cada com o VVPost: o guia de integração sem o endpoint novo, o README ainda com a EntregaJá. O
+  `edit_project` passou a devolver `review`: onde o conector apagado ainda aparece (páginas, catálogo e
+  código) e as páginas que citam os vizinhos de um endpoint novo. Depois: 10/10.
+- **A régua.** A nota da `versao-2` passou a aceitar "a TransNorte virou NorteLog" como nota de
+  mudança, e a do C4 aceita a diretiva `{{> endpoint ...}}` no lugar do caminho escrito.
+
+Resumos em [`2026-12-03-longas`](../bench/agentes/resultados/2026-12-03-longas/resumo.md),
+[`2026-12-03-revisar`](../bench/agentes/resultados/2026-12-03-revisar/resumo.md),
+[`2026-12-03-fluxo`](../bench/agentes/resultados/2026-12-03-fluxo/resumo.md) e
+[`-fluxo-2`](../bench/agentes/resultados/2026-12-03-fluxo-2/resumo.md),
+[`2026-12-03-c4`](../bench/agentes/resultados/2026-12-03-c4/resumo.md) e
+[`-c4-2`](../bench/agentes/resultados/2026-12-03-c4-2/resumo.md). As linhas que vêm de antes são as da
+seção [As duas variantes no mesmo dia](#as-duas-variantes-no-mesmo-dia).
+
 ## O que foi comparado
 
 ### O projeto de exemplo

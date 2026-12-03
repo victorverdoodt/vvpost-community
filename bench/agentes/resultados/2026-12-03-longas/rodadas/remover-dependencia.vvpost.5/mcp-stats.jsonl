@@ -1,0 +1,6 @@
+{"at":"2026-12-03T03:41:29.521Z","tool":"find_references","ms":32,"inChars":2,"outChars":189,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T03:41:45.486Z","tool":"find_references","ms":62,"inChars":53,"outChars":2853}
+{"at":"2026-12-03T03:41:48.289Z","tool":"edit_project","ms":90,"inChars":87,"outChars":552}
+{"at":"2026-12-03T03:41:55.804Z","tool":"edit_project","ms":233,"inChars":2187,"outChars":2282}
+{"at":"2026-12-03T03:42:05.477Z","tool":"edit_project","ms":4,"inChars":57,"outChars":909}
+{"at":"2026-12-03T03:42:08.158Z","tool":"edit_project","ms":103,"inChars":768,"outChars":231}

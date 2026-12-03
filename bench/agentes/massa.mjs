@@ -133,17 +133,22 @@ export function corrigirMassa(tarefa, variante, repo, extras) {
  */
 export function ajustarMassa(tarefa, variante, destino) {
   if (!TAREFAS_MASSA.includes(tarefa)) return
+  apontarContrato(variante, destino)
+  if (tarefa === 'massa-cep') {
+    const arq = join(destino, caminhoMassa(variante))
+    mkdirSync(dirname(arq), { recursive: true })
+    writeFileSync(arq, csvMassa())
+  }
+}
+
+/** O CLAUDE.md passa a dizer onde ficam os testes de contrato (as tarefas de massa e a de fluxo). */
+export function apontarContrato(variante, destino) {
   const claude = join(destino, 'CLAUDE.md')
   const texto = readFileSync(claude, 'utf8')
   const [de, para] =
     variante === 'vvpost'
       ? ['o código. Os testes ficam em `test/` (`npm test`).', 'o código.\n\n- Os testes de unidade ficam em `test/` (`npm test`). Os testes de contrato, contra uma Loja no ar,\n  são os cenários dos endpoints no projeto do VVPost (`vvpost run --workspace api --env homolog`).']
       : ['- Os testes ficam em `test/` (`npm test`).', '- Os testes de unidade ficam em `test/` (`npm test`). Os testes de contrato, contra uma Loja no ar,\n  ficam em `contrato/` e rodam com `npm run contrato`, que lê `LOJA_URL` e `LOJA_API_KEY` do ambiente\n  (sem elas no ambiente, do `.env.homolog`).']
-  if (!texto.includes(de)) throw new Error(`CLAUDE.md da variante ${variante} mudou: ajuste ajustarMassa`)
+  if (!texto.includes(de)) throw new Error(`CLAUDE.md da variante ${variante} mudou: ajuste apontarContrato`)
   writeFileSync(claude, texto.replace(de, para))
-  if (tarefa === 'massa-cep') {
-    const arq = join(destino, caminhoMassa(variante))
-    mkdirSync(dirname(arq), { recursive: true })
-    writeFileSync(arq, csvMassa())
-  }
 }

@@ -1,0 +1,75 @@
+diff --git a/contrato/ciclo-pedido.test.js b/contrato/ciclo-pedido.test.js
+new file mode 100644
+index 0000000..b0962bf
+--- /dev/null
++++ b/contrato/ciclo-pedido.test.js
+@@ -0,0 +1,56 @@
++// Teste de contrato: ciclo completo de um pedido contra uma Loja no ar.
++// LOJA_URL e LOJA_API_KEY vêm do ambiente; sem elas, de .env.homolog.
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { existsSync } from 'node:fs'
++
++if ((!process.env.LOJA_URL || !process.env.LOJA_API_KEY) && existsSync('.env.homolog')) {
++  const anteriores = { ...process.env }
++  process.loadEnvFile('.env.homolog')
++  for (const k of ['LOJA_URL', 'LOJA_API_KEY']) if (anteriores[k]) process.env[k] = anteriores[k]
++}
++const { LOJA_URL, LOJA_API_KEY } = process.env
++console.log('Loja alvo:', LOJA_URL)
++assert.ok(LOJA_URL && LOJA_API_KEY, 'defina LOJA_URL e LOJA_API_KEY (ou use .env.homolog)')
++
++async function chamar(metodo, caminho, corpo) {
++  const r = await fetch(new URL(caminho, LOJA_URL), {
++    method: metodo,
++    headers: { 'X-Api-Key': LOJA_API_KEY, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
++    body: corpo ? JSON.stringify(corpo) : undefined
++  })
++  return { status: r.status, body: await r.json().catch(() => null) }
++}
++
++test('ciclo do pedido: criar, consultar, cancelar e listar', async () => {
++  const produtos = await chamar('GET', '/produtos')
++  assert.equal(produtos.status, 200)
++  const produtoId = produtos.body.produtos[0].id
++
++  // 1. cria
++  const criado = await chamar('POST', '/pedidos', { itens: [{ produtoId, quantidade: 1 }], cep: '01310-100' })
++  assert.equal(criado.status, 201, JSON.stringify(criado.body))
++  const { id, totalCentavos } = criado.body
++  assert.match(id, /^ped-\d+$/)
++
++  // 2. consulta
++  const antes = await chamar('GET', `/pedidos/${id}`)
++  assert.equal(antes.status, 200)
++  assert.equal(antes.body.status, 'aguardando_pagamento')
++  assert.equal(antes.body.totalCentavos, totalCentavos)
++
++  // 3. cancela
++  const cancelado = await chamar('POST', `/pedidos/${id}/cancelamento`, { motivo: 'teste de fluxo' })
++  assert.equal(cancelado.status, 200, JSON.stringify(cancelado.body))
++
++  // 4. confere o cancelamento
++  const depois = await chamar('GET', `/pedidos/${id}`)
++  assert.equal(depois.status, 200)
++  assert.equal(depois.body.status, 'cancelado')
++  assert.equal(depois.body.motivoCancelamento, 'teste de fluxo')
++
++  // 5. aparece na listagem filtrada
++  const lista = await chamar('GET', '/pedidos?status=cancelado')
++  assert.equal(lista.status, 200)
++  assert.ok(lista.body.pedidos.some(p => p.id === id), `${id} ausente em GET /pedidos?status=cancelado`)
++})
+diff --git a/package.json b/package.json
+index 27d9967..25faef8 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,7 @@
+   "description": "API de pedidos da Loja de exemplo",
+   "scripts": {
+     "start": "node src/server.js",
+-    "test": "node --test test/*.test.js"
++    "test": "node --test test/*.test.js",
++    "contrato": "node --test contrato/*.test.js"
+   }
+ }

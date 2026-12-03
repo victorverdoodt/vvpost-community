@@ -387,6 +387,7 @@ const messages: Catalog = {
   'a base não compila': 'the base doesn\'t compile',
   'já existe o fluxo "{id}" ({file})': 'flow "{id}" already exists ({file})',
   'fluxo "{id}" não existe': 'flow "{id}" doesn\'t exist',
+  'deleteFlow pede id (o id do fluxo)': 'deleteFlow needs id (the flow id)',
   'markdown precisa ser texto': 'markdown must be text',
   '"{variable}" não é uma variável secreta de "{environmentId}"; crie com setVariable secret: true': '"{variable}" isn\'t a secret variable of "{environmentId}"; create it with setVariable secret: true',
   'operação desconhecida: {x1}': 'unknown operation: {x1}',

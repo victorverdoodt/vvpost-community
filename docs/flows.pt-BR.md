@@ -290,7 +290,7 @@ roda inteiro uma vez por caso:
   meio de um texto, ou na URL e nos headers, entra como texto. As variáveis do caso valem antes das
   do ambiente e também chegam aos headers do conector. Segredo não vai em `vars`: use `{{VAR}}` do
   ambiente.
-- **`assertions`:** conferidas no fim, sobre a saída de qualquer nó, com a sintaxe das condições.
+- **`assertions`:** conferidas no fim, sobre a saída de qualquer nó, com a sintaxe das condições. No `expected`, uma referência `{{ $nodes... }}` vale em qualquer ponto: o valor inteiro, no meio do texto ou dentro de um objeto ou lista (`"contains"` com `{ "id": "{{ $nodes.Criar.data.id }}" }` acha o item que o fluxo criou).
   Valem também sobre um nó que falhou com status HTTP de erro (a resposta fica na saída).
 - **`expectError`:** o caso espera que este nó falhe (com o `code`, se dado). O caso passa se ele
   falhar; os nós depois dele ficam pulados. Sem `expectError`, qualquer nó com erro reprova o caso.

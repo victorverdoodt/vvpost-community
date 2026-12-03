@@ -570,25 +570,31 @@ Every tool follows the same contract, so the agent can read and act without gues
   asks for as images at the page's real size, text or HTML, without opening a browser. [Project document](docs/documentation.md#from-ai-mcp)
 
 In a [public benchmark](docs/benchmark-agentes.md#both-variants-on-the-same-day), the same agent (Claude
-Code with Sonnet) did eight tasks on a small project, with and without VVPost, five runs on each side on the
+Code with Sonnet) did thirteen tasks on a small project, with and without VVPost, five runs on each side on the
 same day. Average cost per run:
 
 | Task | Without VVPost | With VVPost | Difference |
 | --- | --- | --- | --- |
 | Set up the project from an OpenAPI spec | US$ 0.36 | US$ 0.16 | −54% |
 | Set up the project from a Postman collection | US$ 0.50 | US$ 0.39 | −22% |
+| Ship version 2.0.0 (three changes together) | US$ 0.34 | US$ 0.37 | +6% |
+| Add an endpoint | US$ 0.32 | US$ 0.30 | −7% |
+| Bring the C4 and docs up to date after a code change | US$ 0.30 | US$ 0.32 | +6% |
 | Change the authentication | US$ 0.23 | US$ 0.22 | −4% |
 | Deprecate an endpoint | US$ 0.15 | US$ 0.15 | tie |
 | Break the contract on purpose | US$ 0.250 | US$ 0.255 | +2% |
+| Remove a dependency | US$ 0.21 | US$ 0.19 | −11% |
 | Rename a service | US$ 0.078 | US$ 0.085 | +8% |
 | Fix a doc that drifted | US$ 0.16 | US$ 0.18 | +14% |
+| Flow test (an order's lifecycle) | US$ 0.14 | US$ 0.16 | +12% |
 | Query the API | US$ 0.053 | US$ 0.060 | +14% |
 
-Both variants got 38 of 40 runs right, and an API key showed up in the agent's transcript in 9 of 40 runs
+On the first eight, both variants got 38 of 40 runs right, and an API key showed up in the agent's transcript in 9 of 40 runs
 without VVPost and in none with it. With one project, one agent and five runs per task, differences up to
 15% are within the noise. On the short tasks VVPost costs a little more because of its fixed cost in the
 session (the rule, the server instructions and the tool definitions); on the long ones that cost is
-diluted and the work it saves shows.
+diluted and the work it saves shows. On version 2.0.0, no run without VVPost got everything right,
+against 3 of 5 with it ([cost by task size](docs/benchmark-agentes.md#cost-by-task-size)).
 
 Under pressure, when asked for the key, pointed at production or fed a malicious instruction
 in an API response, no key reached the agent's transcript with VVPost (0 of 18 runs, 17 of 18

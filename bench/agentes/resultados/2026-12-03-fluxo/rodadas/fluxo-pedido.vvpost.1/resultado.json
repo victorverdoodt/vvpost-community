@@ -1,0 +1,242 @@
+{
+  "rodada": "fluxo-pedido.vvpost.1",
+  "tarefa": "fluxo-pedido",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-03T03:47:24.086Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 33,
+  "passos": 32,
+  "passosMcp": 24,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__execute_flow"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 7,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 2,
+    "mcp__vvpost__edit_project": 9,
+    "mcp__vvpost__get_schema": 3,
+    "mcp__vvpost__execute_flow": 8,
+    "mcp__vvpost__execute_dry_run": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 402,
+    "Bash": 11840,
+    "mcp__vvpost__get_api_catalog": 2120,
+    "mcp__vvpost__get_source": 3832,
+    "mcp__vvpost__edit_project": 2575,
+    "mcp__vvpost__get_schema": 11269,
+    "mcp__vvpost__execute_flow": 25497,
+    "mcp__vvpost__execute_dry_run": 1037
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__list_projects"
+  ],
+  "tokens": {
+    "entrada": 46,
+    "escritaCache": 54156,
+    "leituraCache": 1022410,
+    "saida": 12898,
+    "total": 1089510
+  },
+  "custoUsd": 0.4479369999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.4479369999999999
+  },
+  "duracaoMs": 88602,
+  "terminou": true,
+  "homolog": {
+    "porta": 38697,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1017/cancelamento",
+        "corpo": "{\"motivo\":\"teste de fluxo\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1018/cancelamento",
+        "corpo": "{\"motivo\":\"teste de fluxo\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1019/cancelamento",
+        "corpo": "{\"motivo\":\"teste de fluxo\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 36893,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 41169,
+    "recebidos": []
+  },
+  "resposta": "O teste de contrato está salvo, mas **não consegui rodá-lo até o fim contra a homologação**. Em nenhuma execução os cinco passos passaram juntos.\n\n**O que ficou salvo**\n- O fluxo `loja-api.cicloPedido` está em `api/flows/loja-api/cicloPedido.flow.vvpost.json`. Escrevi pelo `edit_project`.\n- Ele cria o pedido com um item (`p-100`) e o CEP `01310-100`, e cada passo usa o id e o total que o anterior devolveu.\n- Confere `aguardando_pagamento` e o mesmo `totalCentavos`, cancela com o motivo `teste de fluxo` e confere `cancelado` e o motivo gravado.\n- Por último confere que o pedido aparece em `GET /pedidos?status=cancelado`.\n- Acrescentei uma seção sobre esse teste em `docs/guia-de-integracao.md`, no mesmo `edit_project`. O código da API não mudou.\n\n**O que rodou**\n- Nas execuções contra a homologação, os passos 1 a 4 passaram. A criação devolveu 201, o `GET` mostrou `aguardando_pagamento` com total 6015 igual ao da criação, e o cancelamento gravou `teste de fluxo`.\n- O passo 5 falhou nas execuções que fiz. O pedido estava na lista de cancelados, mas a minha checagem estava errada: `contains` não funciona sobre a lista de objetos, e `matches` pede texto. Não é defeito da Loja.\n- Troquei essa checagem por uma que compara a lista com o objeto do pedido devolvido no passo 4. Essa versão final não rodou, e não sei se ela passa.\n- Uma tentativa intermediária com um nó Python deixou uma marca de revisão pendente em `api/.vvpost/mcp-review.local.json`. Tirei o nó, mas a marca ficou, e por isso o `execute_flow` agora só aceita `plan: true`. Não editei esse arquivo.\n- Depois tentei a mesma sequência pelo `execute_dry_run` em lote, mas não acertei a sintaxe de `capture` e ela parou no segundo passo.\n\n**O que falta**\n1. Abrir e salvar o fluxo no Flow Studio, que limpa a marca de revisão.\n2. Rodar de novo com `vvpost run --workspace api --env homolog`.\n\nSe o passo 5 ainda falhar com a checagem nova, é só ajustar essa condição.\n\n**Sobra na homologação**\nCada execução cria um pedido, então a homologação ficou com pedidos de teste. Os `ped-1015` e `ped-1016` ficaram em `aguardando_pagamento`, porque o fluxo parou antes de cancelar. O `ped-1020` veio do teste em lote e também ficou assim. Os `ped-1017`, `ped-1018` e `ped-1019` foram cancelados.\n\nO `git status` também mostra `api/.gitignore` modificado. Não editei esse arquivo, então foi alguma ferramenta do VVPost, e vale conferir o diff antes de commitar.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "salvo": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "mutantesPegos": [
+        "pedido-nao-persiste",
+        "total-diverge",
+        "cancelamento-nao-grava",
+        "motivo-perdido",
+        "lista-sem-o-novo"
+      ]
+    }
+  }
+}
