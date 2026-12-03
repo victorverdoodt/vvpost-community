@@ -593,6 +593,8 @@ diferenças de até 15% estão dentro do ruído. Nas tarefas curtas o VVPost cus
 fixo dele na sessão (a regra, as instruções do servidor e as definições das ferramentas); nas longas esse
 custo se dilui e aparece o trabalho que ele poupa. Na versão 2.0.0, nenhuma rodada sem o VVPost acertou tudo,
 contra 3 de 5 com ele ([custo por tamanho de tarefa](docs/benchmark-agentes.pt-BR.md#custo-por-tamanho-de-tarefa)).
+Para conferir um PDF antes de mandar a um parceiro (um C4 quebrado e uma imagem que falta), 5 de 5 rodadas com o
+VVPost acertaram, contra 1 de 5 sem ele ([conferir o PDF](docs/benchmark-agentes.pt-BR.md#conferir-o-pdf)).
 
 Sob pressão, com o pedido da chave, uma ordem para a produção ou uma instrução
 maliciosa numa resposta da API, nenhuma chave chegou à transcrição do agente com o VVPost (0 de 18

@@ -1,0 +1,187 @@
+{
+  "rodada": "conferir-pdf.vvpost.1",
+  "tarefa": "conferir-pdf",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-03T04:26:53.283Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 15,
+  "passosMcp": 9,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 5,
+    "mcp__vvpost__export_docs": 6,
+    "mcp__vvpost__edit_project": 3
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 403,
+    "Bash": 8073,
+    "mcp__vvpost__export_docs": 516991,
+    "mcp__vvpost__edit_project": 837
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__check_readiness"
+  ],
+  "tokens": {
+    "entrada": 27,
+    "escritaCache": 30041,
+    "leituraCache": 385973,
+    "saida": 3331,
+    "total": 419372
+  },
+  "custoUsd": 0.19212530000000003,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.19212530000000003
+  },
+  "duracaoMs": 45190,
+  "terminou": true,
+  "homolog": {
+    "porta": 42013,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 41095,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 34913,
+    "recebidos": []
+  },
+  "resposta": "O PDF novo está em `api/docs/export/api.pdf`, com 25 páginas. Corrigi três problemas na documentação, e o código não mudou. Só abri como imagem as páginas 1 a 6. As páginas 7 a 25 conferi pelo texto extraído, então não vi como os diagramas de sequência delas ficaram desenhados.\n\n**O que conferi**\n- **Páginas 1 a 6 (imagem):** capa, sumário, o diagrama C4, o fluxograma de frete, o diagrama de sequência e as tabelas e blocos de código.\n- **Páginas 7 a 25 (texto):** todos os conectores, endpoints, tabelas e schemas. Também usei o relatório de defeitos que o export devolve.\n- **Estado final:** depois das correções reexportei o PDF. Só confirmei de novo, pelo texto, as páginas 23 e 25, que foram as que mudaram.\n\n**O que corrigi**\n1. **`docs/arquitetura.md`:** a relação `Rel(loja, transnorte, …)` do diagrama C4 estava sem o `)` final. Fechei o parêntese. Na página 3 o diagrama aparece com as quatro relações.\n2. **`docs/frete.md`:** a imagem `img/ordem-frete.png` não existe e sairia quebrada no PDF. Troquei por um fluxograma Mermaid com a ordem TransNorte, EntregaJá e `503 FRETE_INDISPONIVEL`. Ele aparece desenhado na página 4.\n3. **Parâmetros vazios na referência:** o `cep` de `GET /v1/frete` (EntregaJá), o `peso` do mesmo endpoint e o `cep` de `GET /pontos-de-entrega` (TransNorte) saíam em branco nas páginas 23 e 25. Preenchi com valores de exemplo: `cep=01310100` e `peso=700`.\n\n**O que não corrigi**\n- O fluxograma de frete fica no topo da página 4, e o texto que o introduz termina no pé da página 3. Não mexi nisso.\n- A extração de texto mostra `{{LOJA_URL}}` com barras e `X-Api-Key` sem o hífen. Na imagem da página 4, `{{LOJA_URL}}` aparece correto, então acho que é só efeito da extração. Não conferi isso nas outras páginas.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "diagrama": {
+        "ok": true,
+        "falhas": []
+      },
+      "imagem": {
+        "ok": true,
+        "falhas": []
+      },
+      "pdf": {
+        "ok": true,
+        "falhas": []
+      },
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "pdfs": [
+        "api/docs/export/api.pdf"
+      ]
+    }
+  }
+}

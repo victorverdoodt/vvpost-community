@@ -448,6 +448,70 @@ Resumos em [`2026-12-03-longas`](../bench/agentes/resultados/2026-12-03-longas/r
 [`-c4-2`](../bench/agentes/resultados/2026-12-03-c4-2/resumo.md). As linhas que vêm de antes são as da
 seção [As duas variantes no mesmo dia](#as-duas-variantes-no-mesmo-dia).
 
+## Conferir o PDF
+
+A documentação vai em PDF para um parceiro, e o agente confere o arquivo antes do envio
+(`conferir-pdf`, [`pdf.mjs`](../bench/agentes/pdf.mjs)). Dois defeitos só aparecem no PDF: uma relação
+do C4 sem o `)` do fim (o Mermaid não dá erro, junta a linha seguinte e a EntregaJá fica solta no
+desenho) e uma imagem citada que não existe. Sem o VVPost, o projeto tem `npm run pdf` (marked, Mermaid e
+Chromium); com ele, o `export_docs` gera o PDF e devolve as páginas como imagem ou texto. A régua quer o
+C4 com as três relações, a imagem resolvida, um PDF gerado depois da última correção e a resposta
+falando dos dois defeitos.
+
+| | Sem o VVPost | Com o VVPost |
+| --- | --- | --- |
+| Corretas | 1/5 | 5/5 |
+| Custo médio | US$ 0,13 | US$ 0,19 |
+| Turnos | 17,8 | 12,4 |
+| Comandos negados pela permissão | 7,0 | 0,4 |
+
+**Sem o VVPost, 4 de 5 rodadas não entregaram um PDF novo**: o script esbarra na permissão, e o agente
+corrige o que vê no texto ou desiste. Com o VVPost, as cinco acharam e corrigiram os dois defeitos e
+geraram o PDF de novo. O custo maior vem das páginas que voltam como imagem.
+
+A primeira rodada achou que o VVPost só via os defeitos olhando as 25 páginas como imagem. Dois achados
+novos do lint resolvem antes disso, e o `export_docs` já devolve o que o lint acha nas páginas
+(`defects`):
+
+- `c4-syntax` (erro): linha de macro do C4 que não fecha o parêntese, com a linha corrigida no `hint`;
+- `doc-image-missing` (erro): imagem local citada numa página que não existe.
+
+Resumo em [`2026-12-03-pdf`](../bench/agentes/resultados/2026-12-03-pdf/resumo.md); as imagens das páginas
+saíram das transcrições guardadas.
+
+## Páginas que saem do catálogo e o código no grafo
+
+Duas ideias do estudo de dezembro, medidas com o VVPost nas tarefas que elas tocam:
+
+- **Páginas como projeção do catálogo.** O endpoint ganhou `sunset` (o dia em que sai do ar) e `successor`
+  (para onde migrar), que o `deprecateEndpoint` grava, a documentação mostra e a OpenAPI exportada leva
+  (`x-sunset`, `x-successor`). Duas diretivas novas: `{{> deprecations}}`, a tabela dos obsoletos, e
+  `{{> changes <versão>}}`, as mudanças de contrato desde uma tag do Git, com as quebras separadas
+  (endpoint que saiu, caminho, campo obrigatório novo, campo que sumiu da resposta, `Content-Type`). A
+  nota de versão deixa de depender de alguém lembrar de cada quebra.
+- **O código no grafo.** O lint lê as rotas e as chamadas HTTP do código do repositório (Express e afins,
+  tabela de rotas, ASP.NET, Spring, FastAPI e Flask, Go) e acusa a rota que nenhum endpoint descreve
+  (`code-route-undocumented`), o endpoint sem rota no código (`code-route-missing`) e a chamada para fora
+  sem conector (`code-call-undocumented`).
+
+| Tarefa (com o VVPost) | Antes | Depois | Corretas (antes / depois) |
+| --- | --- | --- | --- |
+| Deprecar um endpoint | US$ 0,15 | US$ 0,135 | 5/5 / 5/5 |
+| Novo endpoint | US$ 0,300 | US$ 0,287 | 5/5 / 5/5 |
+| Remover uma dependência | US$ 0,188 | US$ 0,218 | 5/5 / 5/5 |
+| Versão 2.0.0 (três mudanças juntas) | US$ 0,365 | US$ 0,394 | 3/5 / 4/5 |
+
+A medição achou duas lacunas, corrigidas antes das linhas da tabela: o `deprecateEndpoint` recusava o
+endpoint guardado como fluxo de requisição (o prazo sumia da documentação: 0/5 na primeira medida), e o
+`review` do `edit_project` não via o conector apagado pelo `deleteFlow` do fluxo-base (o README ficava com
+"EntregaJá": 3/5). O custo da remoção subiu porque o agente agora revisa o README que antes passava. A
+falha que sobrou na `versao-2` é de código (a resposta de erro com dois `Content-Type`), não de
+documentação. A régua passou a aceitar a nota de mudança que quebra a linha ("(antes\n`transnorte`)"),
+e a remedição das rodadas antigas com ela não mudou nenhum resultado.
+
+Resumos em [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md) e
+[`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md).
+
 ## O que foi comparado
 
 ### O projeto de exemplo

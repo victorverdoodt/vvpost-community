@@ -330,9 +330,17 @@ export interface Endpoint {
    */
   requiresAuth?: boolean
   /**
-   * true: obsoleto (ainda funciona, mas vai sair), como o deprecated do OpenAPI. Prazo e substituto vão na description.
+   * true: obsoleto (ainda funciona, mas vai sair), como o deprecated do OpenAPI. O prazo vai em sunset e o substituto em successor.
    */
   deprecated?: boolean
+  /**
+   * Dia em que o endpoint obsoleto sai do ar (AAAA-MM-DD), como o header Sunset (RFC 8594). A documentação, o {{> deprecations}} e a OpenAPI exportada mostram.
+   */
+  sunset?: string
+  /**
+   * Para onde migrar quando o endpoint sai: <conector>/<endpoint> do catálogo ou uma URL. A documentação mostra com o link.
+   */
+  successor?: string
   /**
    * true: as requisições deste endpoint não verificam o certificado do servidor (autoassinado, expirado, de outro host), como o curl -k; false: verificam mesmo com tls.insecure no conector. Ausente: vale o tls.insecure herdado. O resultado avisa quando a verificação ficou desligada.
    */

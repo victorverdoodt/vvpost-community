@@ -80,6 +80,14 @@ export interface Flow {
    */
   deprecated?: boolean
   /**
+   * Só num fluxo de requisição: o sunset do endpoint (AAAA-MM-DD, o dia em que sai do ar).
+   */
+  sunset?: string
+  /**
+   * Só num fluxo de requisição: o successor do endpoint (<conector>/<endpoint> ou URL).
+   */
+  successor?: string
+  /**
    * Só num fluxo de requisição (um nó de requisição que herda de uma base): casos de teste table-driven sobre esse nó, como os cenários de um endpoint.
    */
   scenarios?: import('./connector').Scenario[]

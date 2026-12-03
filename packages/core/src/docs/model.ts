@@ -80,6 +80,10 @@ export interface DocEndpoint {
   requiresAuth?: boolean
   /** true: obsoleto (ainda funciona, mas vai sair). */
   deprecated?: boolean
+  /** Dia em que sai do ar (AAAA-MM-DD). */
+  sunset?: string
+  /** Para onde migrar: <conector>/<endpoint> ou URL. */
+  successor?: string
   description?: string
   /** Seção {#id} do *.connector.vvpost.md. */
   docs?: string

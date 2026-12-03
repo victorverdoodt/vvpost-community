@@ -183,6 +183,21 @@ describe('drift do C4 contra o catálogo', () => {
 })
 
 describe('drift no lint, no CLI e no MCP', () => {
+  it('relação do C4 sem fechar e imagem que não existe viram erro, fora de bloco de código', async () => {
+    const quebrado = C4.replace('Rel(cliente, pedidos, "Compra", "HTTPS")', 'Rel(cliente, pedidos, "Compra", "HTTPS"')
+    const dir = seeded({
+      'docs/arquitetura.md': `${quebrado}\n![Fluxo](img/fluxo.png)\n![Logo](img/logo.png)\n<img src="https://x.dev/a.png">\n\n\`\`\`md\n![Exemplo](img/nao-conta.png)\n\`\`\`\n`,
+      'docs/img/logo.png': 'png'
+    })
+    const { findings } = await lintWorkspace(dir)
+    const found = findings.filter((f) => f.code === 'c4-syntax' || f.code === 'doc-image-missing').map((f) => `${f.severity} ${f.code} ${f.file}:${f.line}`)
+    expect(found).toEqual(['error c4-syntax docs/arquitetura.md:12', 'error doc-image-missing docs/arquitetura.md:18'])
+    expect(findings.find((f) => f.code === 'c4-syntax')!.hint).toContain('Rel(cliente, pedidos, "Compra", "HTTPS")')
+    // A relação continua lida: o resto do drift não acusa o cliente solto por causa do parêntese.
+    const [d] = architectureDiagrams('docs/arquitetura.md', quebrado)
+    expect(d!.relations.map((r) => `${r.from}>${r.to}`)).toContain('cliente>pedidos')
+  })
+
   it('o lint do workspace traz o drift com a linha no Markdown e a severidade do ruleset', async () => {
     const dir = seeded()
     const { findings } = await lintWorkspace(dir)

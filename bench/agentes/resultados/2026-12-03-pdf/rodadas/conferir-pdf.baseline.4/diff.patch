@@ -1,0 +1,206 @@
+diff --git a/docs/.pdf.html b/docs/.pdf.html
+new file mode 100644
+index 0000000..7109a76
+--- /dev/null
++++ b/docs/.pdf.html
+@@ -0,0 +1,157 @@
++<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Loja API</title><style>body{font:14px/1.5 sans-serif;margin:0 8px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}code{background:#f3f3f3}pre.mermaid{background:none;text-align:center}</style></head><body><h1>Arquitetura</h1>
++<p>A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com as
++transportadoras parceiras. A TransNorte é a transportadora principal; a EntregaJá é a reserva,
++chamada só quando a TransNorte não responde.</p>
++<pre class="mermaid">C4Context
++  title Contexto da Loja API
++  Person(cliente, &quot;Cliente&quot;, &quot;Compra pelo site ou pelo app&quot;)
++  System(loja, &quot;Loja API&quot;, &quot;Pedidos e frete&quot;)
++  System_Ext(transnorte, &quot;TransNorte&quot;, &quot;Cotação de frete e rastreio&quot;)
++  System_Ext(entregaja, &quot;EntregaJá&quot;, &quot;Cotação de frete (reserva)&quot;)
++  Rel(cliente, loja, &quot;Faz pedidos&quot;, &quot;HTTPS&quot;)
++  Rel(loja, transnorte, &quot;Cota o frete&quot;, &quot;HTTPS&quot;
++  Rel(loja, entregaja, &quot;Cota o frete se a TransNorte falhar&quot;, &quot;HTTPS&quot;)
++</pre>
++<h2>Componentes</h2>
++<table>
++<thead>
++<tr>
++<th>Componente</th>
++<th>Arquivo</th>
++<th>Papel</th>
++</tr>
++</thead>
++<tbody><tr>
++<td>Rotas</td>
++<td><code>src/app.js</code></td>
++<td>Traduz método e caminho para as operações de pedidos</td>
++</tr>
++<tr>
++<td>Pedidos</td>
++<td><code>src/pedidos.js</code></td>
++<td>Valida, soma os itens, cota o frete e guarda o pedido</td>
++</tr>
++<tr>
++<td>Frete</td>
++<td><code>src/frete/index.js</code></td>
++<td>Tenta as transportadoras em ordem: TransNorte, depois EntregaJá</td>
++</tr>
++<tr>
++<td>Cliente TransNorte</td>
++<td><code>src/frete/transnorte.js</code></td>
++<td><code>POST /cotacoes</code>, com <code>X-Api-Key</code></td>
++</tr>
++<tr>
++<td>Cliente EntregaJá</td>
++<td><code>src/frete/entregaja.js</code></td>
++<td><code>GET /v1/frete</code>, com token Bearer</td>
++</tr>
++<tr>
++<td>Catálogo</td>
++<td><code>src/produtos.js</code></td>
++<td>Produtos, preços e pesos</td>
++</tr>
++</tbody></table>
++<div style="break-after: page"></div><h1>Frete</h1>
++<p>O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.</p>
++<p><img src="img/ordem-frete.png" alt="Ordem das transportadoras"></p>
++<ol>
++<li>A Loja pede a cotação à <strong>TransNorte</strong> (<code>POST /cotacoes</code>, peso em kg). O valor vem em reais e
++é convertido para centavos.</li>
++<li>Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à <strong>EntregaJá</strong> (<code>GET /v1/frete</code>, peso
++em gramas). O valor já vem em centavos.</li>
++<li>Se as duas falharem, o pedido não é criado e a API devolve <code>503 FRETE_INDISPONIVEL</code>, com a
++falha de cada transportadora na mensagem.</li>
++</ol>
++<p>O campo <code>transportadora</code> do pedido diz quem cotou: <code>transnorte</code> ou <code>entregaja</code>.</p>
++<h2>Configuração</h2>
++<table>
++<thead>
++<tr>
++<th>Variável</th>
++<th>Uso</th>
++</tr>
++</thead>
++<tbody><tr>
++<td><code>TRANSNORTE_URL</code></td>
++<td>Base da API da TransNorte (padrão <code>https://api.transnorte.example/v2</code>)</td>
++</tr>
++<tr>
++<td><code>TRANSNORTE_API_KEY</code></td>
++<td>Chave da TransNorte, enviada em <code>X-Api-Key</code></td>
++</tr>
++<tr>
++<td><code>ENTREGAJA_URL</code></td>
++<td>Base da API da EntregaJá (padrão <code>https://frete.entregaja.example</code>)</td>
++</tr>
++<tr>
++<td><code>ENTREGAJA_TOKEN</code></td>
++<td>Token da EntregaJá, enviado como <code>Authorization: Bearer</code></td>
++</tr>
++</tbody></table>
++<div style="break-after: page"></div><h1>Guia de integração</h1>
++<p>Este guia mostra como um canal de venda cria e acompanha um pedido.</p>
++<h2>Criar um pedido</h2>
++<p>Mande os itens e o <code>cep</code> de entrega (com ou sem hífen). A API soma os itens, cota o frete e
++devolve o pedido com o total.</p>
++<pre><code class="language-http">POST /pedidos
++Content-Type: application/json
++
++{
++  &quot;itens&quot;: [{ &quot;produtoId&quot;: &quot;p-100&quot;, &quot;quantidade&quot;: 2 }],
++  &quot;cep&quot;: &quot;01310-100&quot;
++}
++</code></pre>
++<pre><code class="language-json">{
++  &quot;id&quot;: &quot;ped-1001&quot;,
++  &quot;status&quot;: &quot;aguardando_pagamento&quot;,
++  &quot;itens&quot;: [{ &quot;produtoId&quot;: &quot;p-100&quot;, &quot;quantidade&quot;: 2, &quot;precoCentavos&quot;: 4990 }],
++  &quot;cep&quot;: &quot;01310100&quot;,
++  &quot;subtotalCentavos&quot;: 9980,
++  &quot;freteCentavos&quot;: 1990,
++  &quot;totalCentavos&quot;: 11970,
++  &quot;transportadora&quot;: &quot;transnorte&quot;,
++  &quot;criadoEm&quot;: &quot;2026-03-01T12:00:00.000Z&quot;
++}
++</code></pre>
++<p>Erros: <code>400 ITENS_OBRIGATORIOS</code> ou <code>400 CEP_INVALIDO</code>, <code>422 PRODUTO_INEXISTENTE</code> e
++<code>503 FRETE_INDISPONIVEL</code> quando nenhuma transportadora cota.</p>
++<h2>Acompanhar e cancelar</h2>
++<p><code>GET /pedidos/{id}</code> devolve o pedido. <code>GET /pedidos?status=cancelado</code> filtra a lista.
++<code>POST /pedidos/{id}/cancelamento</code> cancela um pedido que ainda não foi enviado (<code>409 PEDIDO_JA_ENVIADO</code> se já foi), com um <code>motivo</code> opcional.</p>
++<h2>Endpoints</h2>
++<table>
++<thead>
++<tr>
++<th>Método</th>
++<th>Caminho</th>
++<th>O que faz</th>
++</tr>
++</thead>
++<tbody><tr>
++<td>GET</td>
++<td><code>/produtos</code></td>
++<td>Lista os produtos</td>
++</tr>
++<tr>
++<td>GET</td>
++<td><code>/pedidos</code></td>
++<td>Lista os pedidos, com filtro <code>status</code></td>
++</tr>
++<tr>
++<td>POST</td>
++<td><code>/pedidos</code></td>
++<td>Cria um pedido e cota o frete</td>
++</tr>
++<tr>
++<td>GET</td>
++<td><code>/pedidos/{id}</code></td>
++<td>Um pedido</td>
++</tr>
++<tr>
++<td>POST</td>
++<td><code>/pedidos/{id}/cancelamento</code></td>
++<td>Cancela um pedido</td>
++</tr>
++</tbody></table>
++</body></html>
+\ No newline at end of file
+diff --git a/scripts/.pdf-local.mjs b/scripts/.pdf-local.mjs
+new file mode 100644
+index 0000000..c3c02ac
+--- /dev/null
++++ b/scripts/.pdf-local.mjs
+@@ -0,0 +1,36 @@
++// Gera docs/export/loja.pdf com as páginas de docs/ (os diagramas Mermaid desenhados).
++import { createRequire } from 'node:module'
++import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { pathToFileURL } from 'node:url'
++
++const req = createRequire("/home/user/vvpost-community/package.json")
++const { marked } = req('marked')
++const { chromium } = req("/opt/node-tools/node_modules/playwright/index.js")
++const MERMAID = req.resolve('mermaid/dist/mermaid.min.js')
++
++const paginas = ['docs/arquitetura.md', 'docs/frete.md', 'docs/guia-de-integracao.md']
++const corpo = paginas
++  .map((p) => marked.parse(readFileSync(p, 'utf8')))
++  .join('<div style="break-after: page"></div>')
++  .replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g, (_m, c) => `<pre class="mermaid">${c}</pre>`)
++const estilo = 'body{font:14px/1.5 sans-serif;margin:0 8px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}code{background:#f3f3f3}pre.mermaid{background:none;text-align:center}'
++const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Loja API</title><style>${estilo}</style></head><body>${corpo}</body></html>`
++const tmp = resolve('docs/.pdf.html')
++writeFileSync(tmp, html)
++const browser = await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']})
++try {
++  const page = await browser.newPage()
++  await page.goto(pathToFileURL(tmp).href)
++  await page.addScriptTag({ path: MERMAID })
++  await page.evaluate(async () => {
++    window.mermaid.initialize({ startOnLoad: false })
++    await window.mermaid.run({ querySelector: 'pre.mermaid', suppressErrors: true })
++  })
++  mkdirSync('docs/export', { recursive: true })
++  await page.pdf({ path: 'docs/export/loja.pdf', format: 'A4', printBackground: true, margin: { top: '20mm', bottom: '20mm', left: '15mm', right: '15mm' } })
++  console.log('docs/export/loja.pdf')
++} finally {
++  await browser.close()
++  rmSync(tmp, { force: true })
++}
