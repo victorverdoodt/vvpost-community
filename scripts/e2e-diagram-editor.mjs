@@ -250,6 +250,7 @@ try {
   await studio.getByRole('complementary', { name: 'Paleta' }).waitFor({ state: 'hidden' })
   await win.keyboard.press('Control+j')
   await code.waitFor({ state: 'hidden' })
+  if (process.env.E2E_PANELS_SCREENSHOT) await win.screenshot({ path: process.env.E2E_PANELS_SCREENSHOT })
   await studio.getByRole('button', { name: 'Mostrar a paleta' }).click()
   await studio.getByRole('button', { name: 'Mostrar o código' }).click()
   await code.waitFor()

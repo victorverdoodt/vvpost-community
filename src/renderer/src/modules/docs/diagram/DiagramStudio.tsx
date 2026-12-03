@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
-import { ArrowLeft, ClipboardCopy, Code2, FilePlus2, FolderOpen, Minus, PanelLeft, Plus, Save, Scan, Search } from 'lucide-react'
+import { ArrowLeft, ClipboardCopy, FilePlus2, FolderOpen, Minus, Plus, Save, Scan, Search } from 'lucide-react'
 import type { DiagramBlock, DiagramIconPack } from '@shared/ipc'
 import { diagramSlug, DIAGRAMS_DIR } from '@vvpost/core/docs/diagram-origin'
 import {
@@ -8,7 +8,6 @@ import {
   CodeEditor,
   controlClass,
   cx,
-  formatShortcut,
   IconButton,
   SegmentedControl,
   usePromptDialog,
@@ -21,6 +20,7 @@ import { VisualPane, visualKind } from './visual/VisualPane'
 import { ExportDiagram } from './ExportDiagram'
 import { initialPen, PenToolbar, usePenControls, usePenDrawing, type PenState } from './Pen'
 import { panelAction, PanelShortcut } from './pen-history'
+import { PanelEdge } from './PanelEdge'
 import { splitInk } from '../../../design-system/content/ink'
 import { BlockPalette, clearBlockThumbnails, rememberBlockDisplay, savedBlockDisplay, type BlockDisplay } from './BlockPalette'
 import { t } from '../../../i18n'
@@ -132,6 +132,24 @@ export default function DiagramStudio(props: {
       }
       return next
     })
+  const edges = {
+    palette: {
+      open: panels.palette,
+      hide: t('Esconder a paleta'),
+      show: t('Mostrar a paleta'),
+      shortcut: PanelShortcut.palette,
+      keys: 'Control+B',
+      onToggle: () => togglePanel('palette')
+    },
+    code: {
+      open: panels.code,
+      hide: t('Esconder o código'),
+      show: t('Mostrar o código'),
+      shortcut: PanelShortcut.code,
+      keys: 'Control+J',
+      onToggle: () => togglePanel('code')
+    }
+  }
   const studio = useRef<HTMLDivElement>(null)
   // Ctrl+B esconde a paleta e Ctrl+J o código, com o foco em qualquer lugar do editor.
   useEffect(() => {
@@ -472,10 +490,12 @@ export default function DiagramStudio(props: {
       <div
         className="grid min-h-0 flex-1"
         style={{
-          gridTemplateColumns: [panels.palette && '16rem', panels.code && 'minmax(0,1fr)', 'minmax(0,1.2fr)'].filter(Boolean).join(' ')
+          gridTemplateColumns: `${panels.palette ? '16rem' : '1.25rem'} ${panels.code ? 'minmax(0,1fr)' : '1.25rem'} minmax(0,1.2fr)`
         }}
       >
-        <aside className={cx('flex min-h-0 flex-col border-r border-border', !panels.palette && 'hidden')} aria-label={t('Paleta')}>
+        {!panels.palette && <PanelEdge {...edges.palette} />}
+        <aside className={cx('relative flex min-h-0 flex-col border-r border-border', !panels.palette && 'hidden')} aria-label={t('Paleta')}>
+          {panels.palette && <PanelEdge {...edges.palette} />}
           <div className="flex flex-col gap-2 border-b border-border p-2">
             <SegmentedControl
               label={t('Paleta')}
@@ -556,12 +576,14 @@ export default function DiagramStudio(props: {
           </div>
         </aside>
         {/* Escondido, o Monaco continua montado: a caneta e o editor visual escrevem nele. */}
+        {!panels.code && <PanelEdge {...edges.code} />}
         <div
-          className={cx('min-h-0 border-r border-border', !panels.code && 'hidden')}
+          className={cx('relative min-h-0 border-r border-border', !panels.code && 'hidden')}
           onDragOver={(e) => e.dataTransfer.types.includes(BLOCK_MIME) && e.preventDefault()}
           onDropCapture={dropBlock}
         >
           <MermaidSource value={code} onChange={setCode} onSave={() => void save()} handle={handle} />
+          {panels.code && <PanelEdge {...edges.code} />}
         </div>
         <section
           className="flex min-h-0 flex-col"
@@ -575,26 +597,6 @@ export default function DiagramStudio(props: {
           }}
         >
           <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border px-2 py-1 text-xs text-muted">
-            <IconButton
-              label={panels.palette ? t('Esconder a paleta') : t('Mostrar a paleta')}
-              title={`${panels.palette ? t('Esconder a paleta') : t('Mostrar a paleta')} (${formatShortcut(PanelShortcut.palette)})`}
-              aria-keyshortcuts="Control+B"
-              aria-pressed={panels.palette}
-              active={panels.palette}
-              onClick={() => togglePanel('palette')}
-            >
-              <PanelLeft size={12} aria-hidden />
-            </IconButton>
-            <IconButton
-              label={panels.code ? t('Esconder o código') : t('Mostrar o código')}
-              title={`${panels.code ? t('Esconder o código') : t('Mostrar o código')} (${formatShortcut(PanelShortcut.code)})`}
-              aria-keyshortcuts="Control+J"
-              aria-pressed={panels.code}
-              active={panels.code}
-              onClick={() => togglePanel('code')}
-            >
-              <Code2 size={12} aria-hidden />
-            </IconButton>
             <SegmentedControl
               label={t('Vista do diagrama')}
               size="xs"

@@ -233,8 +233,9 @@ ignores (`%% vvpost-desenho [...]`), in the diagram's coordinates: saving the di
 drawing, `Ctrl+Z` in the code undoes it, and it shows wherever the app draws the diagram (preview,
 PDF, exported images). With the pen on, `Ctrl+Z` undoes the last stroke, `Ctrl+Shift+Z` (or
 `Ctrl+Y`) redoes it, `Delete` clears and `Esc` turns the pen off; with the focus in the code, the keys
-stay with the editor. To leave more room to see and draw on small screens, the buttons at the start
-of the preview bar hide the palette (`Ctrl+B`) and the code (`Ctrl+J`); the choice is remembered.
+stay with the editor. To leave more room to see and draw on small screens, the arrows on the edge of
+the palette and of the code collapse each panel to a thin strip that opens it again; the shortcuts
+are `Ctrl+B` (palette) and `Ctrl+J` (code), and the choice is remembered.
 **Export** saves the diagram as PNG (1×, 2× or 3×) or SVG, in the light or dark theme, with a background color
 of your choice or a transparent background.
 

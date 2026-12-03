@@ -232,9 +232,10 @@ comentário que o Mermaid ignora (`%% vvpost-desenho [...]`), nas coordenadas do
 diagrama salva o desenho, `Ctrl+Z` no código desfaz, e ele aparece onde o app desenha o diagrama
 (prévia, PDF, imagens exportadas). Com a caneta ligada, `Ctrl+Z` desfaz o último traço,
 `Ctrl+Shift+Z` (ou `Ctrl+Y`) refaz, `Delete` limpa e `Esc` desliga a caneta; com o foco no código,
-as teclas continuam sendo do editor. Para sobrar espaço para ver e desenhar em telas pequenas, os
-botões no começo da barra da prévia escondem a paleta (`Ctrl+B`) e o código (`Ctrl+J`); a escolha
-fica lembrada. **Exportar** grava o
+as teclas continuam sendo do editor. Para sobrar espaço para ver e desenhar em telas pequenas, as
+setas na borda da paleta e do código recolhem cada painel, deixando uma faixa fina para abrir de
+volta; os atalhos são `Ctrl+B` (paleta) e
+`Ctrl+J` (código), e a escolha fica lembrada. **Exportar** grava o
 diagrama em PNG (1×, 2× ou 3×) ou SVG, no tema claro ou escuro, com a cor de fundo escolhida ou
 fundo transparente.
 
