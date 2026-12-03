@@ -128,27 +128,36 @@ export async function readCodeHttp(root: string, skipDirs: readonly string[] = [
     if ((await stat(path).then((s) => s.size).catch(() => Infinity)) > MAX_BYTES) continue
     const text = await readFile(path, 'utf8').catch(() => '')
     if (!text || text.includes('\0')) continue
-    const file = relative(root, path).split(sep).join('/')
-    for (const p of ROUTE_PATTERNS) {
-      for (const m of text.matchAll(p.re)) {
-        const raw = p.path(m as RegExpExecArray)
-        routes.push({ method: p.method(m as RegExpExecArray).toUpperCase() as HttpMethod, path: normalizePath(raw), file, line: lineAt(text, m.index ?? 0) })
-      }
-    }
-    for (const p of CALL_PATTERNS) {
-      for (const m of text.matchAll(p.re)) {
-        const at = callPath(p.url(m as RegExpExecArray))
-        if (!at) continue
-        let method = p.method(m as RegExpExecArray).toUpperCase()
-        if (method === '*') {
-          const near = /method\s*:\s*['"](\w+)['"]/i.exec(text.slice(m.index ?? 0, (m.index ?? 0) + 300))
-          method = near ? near[1]!.toUpperCase() : 'GET'
-        }
-        calls.push({ method: method as HttpMethod, path: normalizePath(at), file, line: lineAt(text, m.index ?? 0) })
-      }
-    }
+    const found = httpInText(relative(root, path).split(sep).join('/'), text)
+    routes.push(...found.routes)
+    calls.push(...found.calls)
   }
   return { routes: dedupe(routes), calls: dedupe(calls), files: files.length }
+}
+
+/** As rotas e as chamadas HTTP de um arquivo de código já lido (o sync pelo diff compara o antes e o depois). */
+export function httpInText(file: string, text: string): { routes: CodeRoute[]; calls: CodeRoute[] } {
+  const routes: CodeRoute[] = []
+  const calls: CodeRoute[] = []
+  for (const p of ROUTE_PATTERNS) {
+    for (const m of text.matchAll(p.re)) {
+      const raw = p.path(m as RegExpExecArray)
+      routes.push({ method: p.method(m as RegExpExecArray).toUpperCase() as HttpMethod, path: normalizePath(raw), file, line: lineAt(text, m.index ?? 0) })
+    }
+  }
+  for (const p of CALL_PATTERNS) {
+    for (const m of text.matchAll(p.re)) {
+      const at = callPath(p.url(m as RegExpExecArray))
+      if (!at) continue
+      let method = p.method(m as RegExpExecArray).toUpperCase()
+      if (method === '*') {
+        const near = /method\s*:\s*['"](\w+)['"]/i.exec(text.slice(m.index ?? 0, (m.index ?? 0) + 300))
+        method = near ? near[1]!.toUpperCase() : 'GET'
+      }
+      calls.push({ method: method as HttpMethod, path: normalizePath(at), file, line: lineAt(text, m.index ?? 0) })
+    }
+  }
+  return { routes, calls }
 }
 
 function dedupe(list: CodeRoute[]): CodeRoute[] {
