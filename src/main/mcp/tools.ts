@@ -1,3 +1,4 @@
+import { endpointLine, endpointsByConnector, schemaLines } from '../cli/catalog-text'
 import { REQUIRED_SECRET, type Assertion, type Endpoint, type ExecutionProfile, type Flow, type Scenario } from '@vvpost/schemas'
 import type { HintMatch, HttpHeader, HttpResponseData, HttpResult, ScenarioResult } from '@shared/ipc'
 import type { AuthEngine } from '@vvpost/core/connectors/auth'
@@ -276,27 +277,39 @@ const getApiCatalog: McpTool = {
       // Catálogo pequeno: as rotas de cada conector já no resumo (id, método, caminho e query), para o agente
       // chamar o endpoint sem pedir o detalhe do conector antes.
       const withRoutes = counts.endpoints <= SUMMARY_ROUTES_MAX
-      const route = (e: (typeof registry.connectors)[number]['endpoints'][number]) => {
+      // Com as rotas, a query padrão, o corpo e a forma da resposta (Pedido, {pedidos:Pedido[]}) e os schemas citados
+      // numa linha cada (schemaShapes): o agente acerta a chamada sem pedir o detalhe do conector nem o schema.
+      const endpoints = withRoutes ? endpointsByConnector(ws) : new Map<string, Endpoint[]>()
+      const cited = new Map<string, Record<string, unknown>>()
+      const route = (connectorId: string, e: (typeof registry.connectors)[number]['endpoints'][number]) => {
+        const full = endpoints.get(connectorId)?.find((x) => x.id === e.id)
+        if (full) return endpointLine(full, cited).replace(/^(\S+) {2}/, '$1: ')
         const query = (e as { query?: { name: string }[] }).query?.map((q) => q.name) ?? []
         return `${e.id}: ${e.method} ${e.path}${query.length ? `?${query.join('&')}` : ''}`
       }
+      const connectors = registry.connectors.map((c) => ({
+        id: c.id,
+        ...(c.extends !== undefined && { extends: c.extends }),
+        ...(ws.shared?.get(c.id) && { readOnly: true }),
+        ...(c.resolved?.baseUrl && { baseUrl: c.resolved.baseUrl.value }),
+        ...(c.resolved?.auth && { auth: c.resolved.auth.summary }),
+        endpoints: c.endpoints.length,
+        ...(withRoutes && c.endpoints.length && { routes: c.endpoints.map((e) => route(c.id, e)) }),
+        ...(c.error !== undefined && { error: c.error })
+      }))
+      const schemaShapes = withRoutes ? schemaLines(ws, cited) : []
       return {
         counts,
         ...(ws.projects?.length && { project: ws.project?.id ?? null }),
-        connectors: registry.connectors.map((c) => ({
-          id: c.id,
-          ...(c.extends !== undefined && { extends: c.extends }),
-          ...(ws.shared?.get(c.id) && { readOnly: true }),
-          ...(c.resolved?.baseUrl && { baseUrl: c.resolved.baseUrl.value }),
-          ...(c.resolved?.auth && { auth: c.resolved.auth.summary }),
-          endpoints: c.endpoints.length,
-          ...(withRoutes && c.endpoints.length && { routes: c.endpoints.map(route) }),
-          ...(c.error !== undefined && { error: c.error })
-        })),
+        connectors,
         environments: [...ws.environments.keys()],
+        ...(withRoutes && [...ws.environments.values()].some((e) => isProtectedEnvironment(e)) && {
+          protectedEnvironments: [...ws.environments.values()].filter((e) => isProtectedEnvironment(e)).map((e) => e.id)
+        }),
         flows: plainFlows(flows, ws.flowSources).map(({ flow }) => flow.id),
         ...(await catalogProfiles(ws, flows)),
         ...(ws.schemas?.size && { schemas: sharedSchemas(ws) }),
+        ...(schemaShapes.length && { schemaShapes }),
         ...(issues.length && { issues })
       }
     }
@@ -645,6 +658,35 @@ async function mockDependencies(ctx: ToolContext, repo: string): Promise<{ env: 
   return { env, mocked: found.map((f) => `${f.connectorId} (${f.url})`), close: () => mock.close() }
 }
 
+/**
+ * execute_dry_run sem connectorId: o conector sai do request.endpointId escrito como "<conector>.<endpoint>" (a forma do
+ * vvpost call e do get_api_catalog { view: "summary" }) ou do endpoint cujo id é único no catálogo. Com connectorId, o
+ * prefixo repetido no endpointId é tirado.
+ */
+function withConnectorFromEndpoint(args: Record<string, unknown>, ws: LoadedWorkspace): Record<string, unknown> {
+  const request = args['request'] as { endpointId?: unknown } | undefined
+  const ref = typeof request?.endpointId === 'string' ? request.endpointId : undefined
+  const given = typeof args['connectorId'] === 'string' ? args['connectorId'] : undefined
+  const dot = ref ? ref.indexOf('.') : -1
+  const prefix = ref && dot > 0 && ws.connectors.has(ref.slice(0, dot)) ? ref.slice(0, dot) : undefined
+  if (given) return prefix === given ? { ...args, request: { ...request, endpointId: ref!.slice(dot + 1) } } : args
+  if (prefix) return { ...args, connectorId: prefix, request: { ...request, endpointId: ref!.slice(dot + 1) } }
+  const owners = ref
+    ? [...ws.connectors.keys()].filter((id) => {
+        try {
+          return resolveConnector(id, ws.connectors).endpoints.some((e) => e.id === ref)
+        } catch {
+          return false
+        }
+      })
+    : []
+  if (owners.length === 1) return { ...args, connectorId: owners[0] }
+  throw new ToolError(owners.length > 1 ? `o endpoint "${ref}" existe em ${owners.join(', ')}: use connectorId ou "<conector>.${ref}"` : 'falta connectorId (ou request.endpointId como "<conector>.<endpoint>")', {
+    code: 'INVALID_ARGUMENT',
+    hint: `conectores: ${[...ws.connectors.keys()].join(', ')}`
+  })
+}
+
 const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   title: 'Executar testes pelo motor do VVPost',
@@ -652,7 +694,6 @@ const executeDryRun: McpTool = {
     'Roda requisições (herança e auth). Sem request: os cenários do conector. Com request: um endpoint com overrides e assertions. Lote (requests, data, where): resumo e o select de cada item. Cenários: só falhas e mudanças. plan: true só monta. Overrides não citam segredos. PII vem como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
-    required: ['connectorId'],
     additionalProperties: false,
     properties: {
       connectorId: { type: 'string' },
@@ -701,6 +742,7 @@ const executeDryRun: McpTool = {
   async call(args, ctx) {
     if (args['startApi'] === true) return withLocalApi(args, ctx, (a) => executeDryRun.call(a, ctx))
     let ws = await load(ctx)
+    args = withConnectorFromEndpoint(args, ws)
     const connectorId = String(args['connectorId'])
     // Um perfil entra como os argumentos que ele resume; os da chamada valem por cima (o filter soma).
     const profile = await toolProfile(args, ws)

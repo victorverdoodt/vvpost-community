@@ -14,6 +14,7 @@ import { createActivityWriter } from '../mcp/activity'
 import { openAgentPolicy } from '../mcp/agent-policy'
 import { historyFile } from '../mcp/agent-runs'
 import { createMcpServer, type McpServerOptions } from '../mcp/server'
+import { catalogText } from './catalog-text'
 import { t } from '../i18n'
 import type { Io } from './index'
 
@@ -366,87 +367,4 @@ export function resultText(payload: Record<string, unknown> | undefined): string
 function stripNoise(payload: Record<string, unknown>): Record<string, unknown> {
   const { agentRules: _rules, ...rest } = payload
   return rest
-}
-
-/** `vvpost call` sem argumentos: ambientes, endpoints com a query e a forma da resposta, e os schemas citados. */
-export function catalogText(ws: LoadedWorkspace): string {
-  const out: string[] = []
-  const envs = [...ws.environments.values()]
-  out.push(`${t('Ambientes')}: ${envs.length ? envs.map((e) => (isProtectedEnvironment(e) ? `${e.id} (${t('protegido: só --plan')})` : e.id)).join(', ') : t('nenhum')}`)
-  const shared = new Map<string, Record<string, unknown>>()
-  const raw = new Map([...ws.connectors, ...(ws.unresolved ?? [])])
-  for (const id of [...ws.connectors.keys()].sort()) {
-    let c
-    try {
-      c = resolveConnector(id, raw)
-    } catch {
-      continue
-    }
-    if (!c.endpoints.length) continue
-    out.push('', `${id}${c.name && c.name !== id ? ` (${c.name})` : ''}`)
-    for (const e of c.endpoints) {
-      const query = [
-        ...Object.entries(e.query ?? {}).map(([k, v]) => (v === '' ? k : `${k} (${t('padrão')} ${v})`)),
-        ...(e.queryParams ?? []).filter((q) => !(q.name in (e.query ?? {}))).map((q) => `${q.name}${q.required ? '' : '?'}${enumOf(q.schema)}`)
-      ]
-      const ok = (e.examples ?? []).find((x) => x.status >= 200 && x.status < 300)
-      const resp = ok ? (ok.schema ? shape(ok.schema, shared, 0) : ok.body !== undefined ? shapeOfValue(ok.body) : '') : ''
-      const body = e.bodySchema ? ` body ${shape(e.bodySchema, shared, 0)}` : ''
-      out.push(`  ${id}.${e.id}  ${e.method} ${e.path}${query.length ? ` ?${query.join('&')}` : ''}${body}${resp ? ` → ${resp}` : ''}`)
-    }
-  }
-  const done = new Set<string>()
-  const lines: string[] = []
-  for (let changed = true; changed; ) {
-    changed = false
-    for (const [name] of [...shared]) {
-      if (done.has(name)) continue
-      done.add(name)
-      changed = true
-      const s = ws.schemas?.get(name)?.schema
-      if (s) lines.push(`  ${name}: ${shape(s, shared, 1, true)}`)
-    }
-  }
-  if (lines.length) out.push('', `${t('Schemas')}:`, ...lines.sort())
-  out.push('', t('Chamar: vvpost call <conector>.<endpoint> --env <amb> -q k=v --select campo --count --sum campo --where k=v'))
-  return `${out.join('\n')}\n`
-}
-
-const enumOf = (s: Record<string, unknown> | undefined) => (Array.isArray(s?.['enum']) ? `(${(s!['enum'] as unknown[]).join('|')})` : '')
-
-/** A forma de um JSON Schema numa linha: {id, total:int, itens[]{...}}, com os schemas compartilhados pelo nome. */
-function shape(s: Record<string, unknown>, shared: Map<string, Record<string, unknown>>, depth: number, top = false): string {
-  const ref = s['$ref']
-  if (typeof ref === 'string') {
-    const name = ref.replace(/^schema:/, '').replace(/^#\/components\/schemas\//, '')
-    shared.set(name, s)
-    return name
-  }
-  if (Array.isArray(s['enum'])) return (s['enum'] as unknown[]).join('|')
-  const type = Array.isArray(s['type']) ? (s['type'] as string[]).find((x) => x !== 'null') : (s['type'] as string | undefined)
-  if (type === 'array') {
-    const items = s['items'] as Record<string, unknown> | undefined
-    return `${items ? shape(items, shared, depth, false) : 'any'}[]`
-  }
-  if (type === 'object' || s['properties']) {
-    const props = Object.entries((s['properties'] ?? {}) as Record<string, Record<string, unknown>>)
-    if (!props.length) return 'object'
-    if (depth > 2 && !top) return '{…}'
-    return `{${props.map(([k, v]) => field(k, v, shared, depth + 1)).join(', ')}}`
-  }
-  return type === 'integer' ? 'int' : (type ?? 'any')
-}
-
-function field(name: string, s: Record<string, unknown>, shared: Map<string, Record<string, unknown>>, depth: number): string {
-  const inner = shape(s ?? {}, shared, depth)
-  if (inner === 'string') return name
-  if (inner.endsWith('[]') && inner.startsWith('{')) return `${name}[]${inner.slice(0, -2)}`
-  if (inner.startsWith('{')) return `${name}${inner}`
-  return `${name}:${inner}`
-}
-
-function shapeOfValue(v: unknown): string {
-  if (Array.isArray(v)) return `${v.length ? shapeOfValue(v[0]) : 'any'}[]`
-  if (v && typeof v === 'object') return `{${Object.keys(v).join(', ')}}`
-  return typeof v
 }

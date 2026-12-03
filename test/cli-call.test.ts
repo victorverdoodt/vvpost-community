@@ -161,3 +161,31 @@ describe('vvpost call', () => {
     expect((await run(['--help'], dir)).out).toContain('vvpost call <endpoint>')
   })
 })
+
+describe('os mesmos ganhos pelo MCP', () => {
+  const mcp = async (dir: string, name: string, args: Record<string, unknown>, http = fakeApi()) => {
+    const { createMcpServer } = await import('../src/main/mcp/server')
+    const { createAuthEngine } = await import('@vvpost/core/connectors/auth')
+    const server = createMcpServer({ workspaceDir: join(dir, 'api'), http: http as never, auth: createAuthEngine(), trackExternalEdits: false })
+    const r = (await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })) as { result: { content: { text: string }[]; isError?: boolean } }
+    return { text: r.result.content[0]!.text, isError: !!r.result.isError, sent: http.sent }
+  }
+
+  it('get_api_catalog { view: "summary" } traz a query padrão, a resposta, os campos e o ambiente protegido', async () => {
+    const r = JSON.parse((await mcp(repo(), 'get_api_catalog', { view: 'summary' })).text)
+    expect(r.connectors[0].routes).toContain('listarPedidos: GET /pedidos ?status (padrão aberto) → {pedidos[]{id, cpf, totalCentavos:int}}')
+    expect(r.protectedEnvironments).toEqual(['producao'])
+  })
+
+  it('execute_dry_run aceita "<conector>.<endpoint>" ou o id único, sem connectorId', async () => {
+    const dir = repo()
+    const a = await mcp(dir, 'execute_dry_run', { environmentIds: ['homolog'], request: { endpointId: 'loja.listarPedidos', overrides: { query: { status: 'cancelado' } }, aggregate: { from: 'pedidos[]', sum: ['totalCentavos'] } } })
+    expect(a.isError).toBe(false)
+    expect(JSON.parse(a.text).results[0].aggregate).toMatchObject({ count: 3, sum: { totalCentavos: 4200 } })
+    const b = await mcp(dir, 'execute_dry_run', { environmentIds: ['homolog'], request: { endpointId: 'obterPedido', overrides: { pathParams: { id: 'p1' } } } })
+    expect(JSON.parse(b.text).results[0].status).toBe(404)
+    const c = await mcp(dir, 'execute_dry_run', { environmentIds: ['homolog'], request: { endpointId: 'nada' } })
+    expect(c.isError).toBe(true)
+    expect(c.text).toContain('conectores: loja')
+  })
+})
