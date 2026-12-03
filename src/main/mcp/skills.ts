@@ -168,12 +168,13 @@ ${tools('execute_dry_run', 'generate_data', 'edit_project')}
 
 ${TOOLS_FIRST}
 
-1. Descubra o que a mudança toca: \`find_references { terms }\` diz em \`exact\` onde cada termo aparece no catálogo e nas páginas.
-   Código já mudado à mão: \`sync_code\` lê o diff do Git, troca sozinho nas páginas e diagramas o nome que mudou e devolve
-   em \`pending\` só o que falta, com arquivo e linha.
+1. Spec gerada pelo código, ou código já mudado à mão: mude o código e os testes e, no fim, um \`sync_code\` faz o resto
+   num passo: roda o comando que regenera a spec (\`source.command\` do conector), aplica a spec no catálogo, troca o campo
+   renomeado nos fluxos, exemplos e páginas e o nome que mudou no código nas páginas e diagramas, e devolve em \`pending\`
+   só o que falta, com arquivo e linha. Sem \`pending\`, terminou: não regenere a spec nem confira de novo.
    Com o pendente resolvido e o código commitado, \`sync_code { done: true }\` marca a documentação em dia.
-2. Conector que segue uma spec OpenAPI gerada pelo código (\`source\`): regere a spec (o build do projeto) e rode
-   \`sync_openapi { apply: true }\` em vez de editar os endpoints à mão. Trate os \`breaks\` da resposta.
+2. Spec escrita à mão: \`find_references { terms }\` diz em \`exact\` onde cada termo aparece no catálogo e nas páginas.
+   Conector com spec sem comando: regere a spec (o build do projeto) e rode \`sync_openapi { apply: true }\`; trate os \`breaks\`.
 3. O resto do contrato é um \`edit_project\` só: \`replaceReferences\` (escolha o \`in\` pelo que o \`find_references\` disse;
    campo renomeado: \`code: true\` (ou \`code: [arquivos]\`) troca no código, nos testes e no README na mesma chamada; comece por ela, sem trocar antes à mão),
    \`setSchemaField { fillExamples: true }\` e \`writePage { file, edits }\` nas páginas de \`docs/\` que descrevem o que mudou.

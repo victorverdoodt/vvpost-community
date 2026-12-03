@@ -631,4 +631,8 @@ export interface ConnectorSource {
    * info.version da spec na última importação.
    */
   version?: string
+  /**
+   * Comando que regenera a spec a partir do código (ex.: python exportar_spec.py vvpost/openapi/api.json), rodado na raiz do repositório antes do sync.
+   */
+  command?: string
 }

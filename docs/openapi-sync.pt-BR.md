@@ -55,7 +55,36 @@ relatório o lista em "só no VVPost".
    aceitar endpoint novo ou descrição alterada sem sync), use `--fail-on breaking`.
 
 Com um agente de IA no repositório (`vvpost connect`), a regra do VVPost já pede para ele manter o
-projeto em dia: depois de mudar a API e regerar a spec, ele chama a ferramenta MCP `sync_openapi`.
+projeto em dia: depois de mudar a API, ele chama uma vez a ferramenta MCP `sync_code` ([Um passo só](#um-passo-só)).
+
+## Um passo só
+
+Dê ao vínculo o comando que regenera a spec, e a atualização inteira depois de mudar o código vira um
+`vvpost sync` só (ou uma chamada ao `sync_code` pelo MCP), sem IA nenhuma:
+
+```bash
+vvpost sync --link vvpost/openapi/api.json --connector api --command "python exportar_spec.py vvpost/openapi/api.json" --workspace ./vvpost
+```
+
+O comando fica no `source.command` do conector e roda na raiz do repositório (a pasta com o `.git`) antes de todo
+`vvpost sync` sem opção e de todo `sync_code`, com limite de 3 minutos. Depois, de uma vez:
+
+1. **O campo renomeado na spec acompanha.** Quando, num schema que existe na spec de antes e na de agora, sai
+   exatamente um campo e entra um com a mesma forma (tipo, formato e limites; descrições não contam), e o nome de
+   antes não aparece mais na spec nova, é rename: o nome de antes é trocado, como palavra inteira, nos fluxos, nos
+   corpos e asserções dos cenários, nos exemplos de resposta e nas páginas, como no `replaceReferences`. Na dúvida
+   (saíram dois campos, a forma mudou), nada é renomeado e o sync só aplica o contrato. A spec de antes é o arquivo
+   no disco antes do comando; se o comando não o mudou (a spec já tinha sido regenerada), a versão do commit.
+2. **A spec é aplicada** nos campos de contrato, como acima.
+3. **O diff do código vai para as páginas** ([sync pelo diff](documentation.pt-BR.md#sync-pelo-diff-do-código)): a
+   rota ou o nome que mudou no código é trocado nas páginas e nos diagramas.
+
+O que sobrar volta numa lista curta, com arquivo e linha (o `pending` do `sync_code`); lista vazia quer dizer que o
+catálogo e as páginas batem com o código, e não há o que conferir. Comando que falha para o `vvpost sync` com o
+código 2 antes de gravar qualquer coisa, e mostra o fim da saída dele.
+
+O comando vem do repositório, como o `npm start` ou os testes do projeto: quem pode mudar o repositório já pode
+mudar o que roda nele. `--check`, `--dry-run` e `apply: false` não o rodam.
 
 ## O que o sync faz
 
@@ -113,6 +142,7 @@ pagamentos ← openapi.yaml (2.4.0)
 | `--fail-on breaking` | Com `--check`: sai com 1 só se houver quebra, ou um endpoint removido de que algo depende. |
 | `--connector <id>` | Só a spec deste conector (repetível). Sem ela, todas as specs vinculadas do projeto. |
 | `--link <arquivo \| URL>` | Vincula `--connector` à spec e sincroniza. |
+| `--command "<comando>"` | Com `--link`: o comando que regenera a spec ([Um passo só](#um-passo-só)). |
 | `--prune` | Apaga os endpoints que saíram da spec, com os cenários deles. |
 | `--keep-edits` | Conflito e edição local ficam com a versão do VVPost. |
 | `--dry-run` | Mostra o que mudaria, sem gravar e sem falhar. |

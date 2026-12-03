@@ -7,8 +7,8 @@ Os testes ficam em `tests/` (`python -m pytest -q`).
 
 A descrição da API fica no projeto do VVPost em `vvpost/` (servidor MCP `vvpost`) e anda junto com o
 código. O conector `microblog-api` é ligado à descrição OpenAPI que o APIFairy gera do código, em
-`vvpost/openapi/microblog.json`: ao mudar endpoints, parâmetros ou campos, regenere com
-`python exportar_spec.py vvpost/openapi/microblog.json` e aplique no catálogo com o `sync_openapi`.
+`vvpost/openapi/microblog.json`, com o comando que a regenera (`python exportar_spec.py vvpost/openapi/microblog.json`):
+ao mudar endpoints, parâmetros ou campos, o `sync_code` no fim regenera a spec e atualiza o catálogo e as páginas.
 
 ## Homologação
 

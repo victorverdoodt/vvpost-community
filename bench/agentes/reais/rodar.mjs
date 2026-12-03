@@ -152,6 +152,11 @@ export function preparar(def, repo, variante, destino, { porta = 0, token, cofre
   } else {
     cpSync(repo.catalogo, join(destino, 'vvpost'), { recursive: true, filter: (s) => !s.endsWith('.pronto') })
     trocar(join(destino, 'vvpost/environments/homolog.env.json'), { __PORTA_HOMOLOG__: porta })
+    // O comando que regenera a spec, no vínculo do conector: o `sync_code` (e o `vvpost sync`) roda antes de aplicar.
+    const base = join(destino, 'vvpost/flows', def.conector, `${def.conector}.flow.vvpost.json`)
+    const flow = JSON.parse(readFileSync(base, 'utf8'))
+    flow.source.command = `python exportar_spec.py vvpost/openapi/${def.spec}`
+    writeFileSync(base, JSON.stringify(flow, null, 2) + '\n')
     writeFileSync(join(destino, 'CLAUDE.md'), readFileSync(join(dir, 'CLAUDE.vvpost.md'), 'utf8') + '\n' + regraVvpost())
     if (token) {
       const r = spawnSync(process.execPath, [CLI, 'secrets', 'set', 'homolog', def.varToken, '--workspace', join(destino, 'vvpost')], { input: token, encoding: 'utf8', env: { ...process.env, VVPOST_VAULT_DIR: cofre } })

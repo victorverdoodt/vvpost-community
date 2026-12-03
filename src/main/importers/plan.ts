@@ -799,7 +799,9 @@ function syncSpecs(
       record(connectorId, endpoint.id, { status: 'removed', decision, changes: [] })
       if (decision === 'spec') sync.ops.push({ op: 'deleteEndpoint', connectorId, endpointId: endpoint.id })
     }
-    if (!deepEqual(existingRoot.source, root.source)) sync.ops.push({ op: 'patchConnector', id: root.id, set: { source: clone(root.source!) } })
+    // O comando que regenera a spec é do projeto, não vem da spec: fica.
+    const source = { ...clone(root.source!), ...(existingRoot.source?.command && { command: existingRoot.source.command }) }
+    if (!deepEqual(existingRoot.source, source)) sync.ops.push({ op: 'patchConnector', id: root.id, set: { source } })
   }
   return sync
 }

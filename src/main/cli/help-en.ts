@@ -225,6 +225,9 @@ sync options (vvpost sync [--check]; guide in docs/openapi-sync.md):
                         what's left, with file and line; with --check, exits with 1 if anything is left
   --since <ref>         With --code: compare with this commit, tag or branch (default: the last --done, or HEAD)
   --done                Mark the docs up to date: the next comparison starts from the current commit
+  --command "<command>" With --link: the command that regenerates the spec from the code, run at the repository
+                        root on every plain vvpost sync and sync_code; a field renamed in the spec is renamed
+                        in flows, examples and pages on its own
 
 guard options:
   --all                 Every tracked file, as it is on disk (instead of the index)
