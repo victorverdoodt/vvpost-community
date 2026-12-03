@@ -18,6 +18,7 @@ export interface SyncValues {
   code?: boolean
   done?: boolean
   since?: string
+  command?: string
 }
 
 const statusText = (): Record<SpecSyncEndpoint['status'], string> => ({
@@ -47,14 +48,24 @@ export async function syncCommand(dir: string, io: Io, values: SyncValues): Prom
     io.stderr(`vvpost: ${t('--link pede o conector a vincular: vvpost sync --link <arquivo | URL> --connector <id>')}\n`)
     return 2
   }
+  if (values.command !== undefined && values.link === undefined) {
+    io.stderr(`vvpost: ${t('--command vai com --link: vvpost sync --link <spec> --connector <id> --command "<comando que gera a spec>"')}\n`)
+    return 2
+  }
   if (values.link !== undefined && values.check) {
     io.stderr(`vvpost: ${t('--link grava o vínculo; para só ver o plano, use --dry-run')}\n`)
     return 2
   }
   const apply = !values.check && !values['dry-run']
+  // Sem opção: o passo só (docs/openapi-sync.md#um-passo-só): regenera a spec pelo comando do projeto e troca o
+  // campo renomeado nos fluxos, exemplos e páginas antes de aplicar a spec.
+  if (apply && values.link === undefined) {
+    const failed = await regenerate(dir, io, connectors)
+    if (failed) return 2
+  }
   const report = await syncSpecSources(dir, {
     ...(values.link !== undefined
-      ? { link: { connector: connectors[0]!, location: isUrl(values.link) ? values.link : resolve(io.cwd, values.link) } }
+      ? { link: { connector: connectors[0]!, location: isUrl(values.link) ? values.link : resolve(io.cwd, values.link), ...(values.command && { command: values.command }) } }
       : connectors.length && { connectors }),
     prune: values.prune === true,
     keepEdits: values['keep-edits'] === true,
@@ -79,6 +90,53 @@ export async function syncCommand(dir: string, io: Io, values: SyncValues): Prom
   }
   if (fromCode) io.stdout(mask((await import('@vvpost/core/docs/diff-sync')).diffSyncText(fromCode)))
   return code
+}
+
+/** Roda o source.command das specs e troca os campos renomeados; true quando um comando falhou. */
+async function regenerate(dir: string, io: Io, connectors: string[]): Promise<boolean> {
+  const { regenerateSpecs } = await import('../importers/spec-command')
+  let regen
+  try {
+    regen = await regenerateSpecs(dir, { ...(connectors.length && { connectors }), ...(io.signal && { signal: io.signal }) })
+  } catch (err) {
+    io.stderr(`vvpost: ${(err as Error).message}\n`)
+    return true
+  }
+  for (const r of regen.ran) {
+    if (r.ok) io.stdout(`${t('Spec regenerada: {command}', { command: r.command })}\n`)
+    else io.stderr(`vvpost: ${t('o comando que regenera a spec falhou: {command}', { command: r.command })}\n${r.output ?? ''}\n`)
+  }
+  if (regen.ran.some((r) => !r.ok)) return true
+  if (!regen.renames.length) return false
+  const ops = regen.renames.map((r) => ({ op: 'replaceReferences', from: r.from, to: r.to, optional: true }))
+  const reply = await inProcessTool(dir, 'edit_project', { ops })
+  if (reply.isError || reply.payload?.['ok'] === false) {
+    io.stderr(`vvpost: ${t('a troca do campo renomeado foi recusada: {message}', { message: String(reply.payload?.['error'] ?? JSON.stringify(reply.payload?.['errors'] ?? reply.text)) })}\n`)
+    return true
+  }
+  // Só o que trocou algo: a spec já regenerada é comparada com a do commit, e a troca feita antes não volta.
+  if (Number(reply.payload?.['replaced'] ?? 0) > 0) {
+    for (const r of regen.renames) io.stdout(`${t('Campo renomeado na spec: {from} → {to} ({schemas})', { from: r.from, to: r.to, schemas: r.schemas.join(', ') })}\n`)
+  }
+  return false
+}
+
+/** Uma ferramenta do MCP no mesmo processo (como o vvpost call): a mesma validação, trilha e revisão do agente. */
+async function inProcessTool(dir: string, name: string, args: Record<string, unknown>): Promise<{ isError: boolean; text: string; payload?: Record<string, unknown> }> {
+  const [{ createMcpServer }, { createAuthEngine }] = await Promise.all([import('../mcp/server'), import('@vvpost/core/connectors/auth')])
+  const server = createMcpServer({ workspaceDir: dir, http: { send: async () => ({ ok: false }), cancel: () => {} } as never, auth: createAuthEngine(), trackExternalEdits: false, surface: 'stdio' })
+  const reply = (await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })) as {
+    result?: { content?: { text?: string }[]; structuredContent?: unknown; isError?: boolean }
+    error?: { message: string }
+  } | null
+  const text = reply?.result?.content?.map((c) => c.text ?? '').join('\n') ?? reply?.error?.message ?? ''
+  let payload: Record<string, unknown> | undefined
+  try {
+    payload = (reply?.result?.structuredContent ?? JSON.parse(text)) as Record<string, unknown>
+  } catch {
+    payload = undefined
+  }
+  return { isError: !reply?.result || !!reply.result.isError, text, ...(payload && { payload }) }
 }
 
 const inGit = (dir: string) => existsSync(join(repoRoot(dir), '.git'))

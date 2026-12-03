@@ -57,8 +57,37 @@ stays, and the report lists it under "only in VVPost".
    `--fail-on breaking`.
 
 With an AI agent in the repository (`vvpost connect`), the VVPost rule already asks it to keep the
-project up to date: after changing the API and regenerating the spec, it calls the `sync_openapi`
-MCP tool.
+project up to date: after changing the API, it calls the `sync_code` MCP tool once ([One step](#one-step)).
+
+## One step
+
+Give the link the command that regenerates the spec, and the whole update after a code change becomes a single
+`vvpost sync` (or one `sync_code` call over MCP), with no AI involved:
+
+```bash
+vvpost sync --link vvpost/openapi/api.json --connector api --command "python exportar_spec.py vvpost/openapi/api.json" --workspace ./vvpost
+```
+
+The command is stored in the connector's `source.command` and runs at the repository root (the folder with
+`.git`) before every plain `vvpost sync` and every `sync_code`, with a 3-minute limit. Then, in one go:
+
+1. **Fields renamed in the spec follow along.** When, in a schema present in the old and the new spec, exactly one
+   field leaves and one enters with the same shape (type, format and limits; descriptions don't count), and the old
+   name no longer appears in the new spec, it's a rename: the old name is replaced, as a whole word, in flows,
+   scenario bodies and assertions, response examples and pages, the same way as `replaceReferences`. When in doubt
+   (two fields left, the shape changed), nothing is renamed and sync only applies the contract. The old spec is the
+   file on disk before the command; if the command didn't change it (it had already been regenerated), the
+   committed version.
+2. **The spec is applied** to the contract fields, as above.
+3. **The code diff goes to the pages** ([diff sync](documentation.md#sync-from-the-code-diff)): a route or name
+   that changed in the code is swapped in pages and diagrams.
+
+What's left comes back as a short list with file and line (`pending` in `sync_code`); an empty list means the
+catalog and pages match the code, and there is nothing to double-check. A failing command stops `vvpost sync`
+with exit code 2 before anything is written, and shows the end of its output.
+
+The command comes from the repository, like the project's own `npm start` or tests: whoever can change the
+repository can already change what runs on it. `--check`, `--dry-run` and `apply: false` don't run it.
 
 ## What sync does
 
@@ -117,6 +146,7 @@ pagamentos ← openapi.yaml (2.4.0)
 | `--fail-on breaking` | With `--check`: exits with 1 only if there's a break, or a removed endpoint something depends on. |
 | `--connector <id>` | Only this connector's spec (repeatable). Without it, every linked spec in the project. |
 | `--link <file \| URL>` | Links `--connector` to the spec and syncs. |
+| `--command "<command>"` | With `--link`: the command that regenerates the spec ([One step](#one-step)). |
 | `--prune` | Deletes the endpoints removed from the spec, along with their scenarios. |
 | `--keep-edits` | Conflicts and local edits keep the VVPost version. |
 | `--dry-run` | Shows what would change, without writing and without failing. |

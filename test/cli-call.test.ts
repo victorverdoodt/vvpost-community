@@ -188,4 +188,17 @@ describe('os mesmos ganhos pelo MCP', () => {
     expect(c.isError).toBe(true)
     expect(c.text).toContain('conectores: loja')
   })
+
+  it('conector filho tem ponto no id: "<pai>.<filho>.<endpoint>" e "<filho>.<endpoint>" acham o endpoint', async () => {
+    const dir = repo()
+    writeFileSync(
+      join(dir, 'api/connectors/loja.pedidos.connector.vvpost.json'),
+      JSON.stringify({ id: 'loja.pedidos', extends: 'loja', name: 'Pedidos', version: '1.0.0', endpoints: [{ id: 'umPedido', name: 'Um', method: 'GET', path: '/pedidos/{id}' }] })
+    )
+    for (const endpointId of ['loja.pedidos.umPedido', 'pedidos.umPedido']) {
+      const r = await mcp(dir, 'execute_dry_run', { environmentIds: ['homolog'], request: { endpointId, overrides: { pathParams: { id: 'p1' } } } })
+      expect(r.isError, r.text).toBe(false)
+      expect(JSON.parse(r.text).results[0].request.url).toContain('/pedidos/p1')
+    }
+  })
 })

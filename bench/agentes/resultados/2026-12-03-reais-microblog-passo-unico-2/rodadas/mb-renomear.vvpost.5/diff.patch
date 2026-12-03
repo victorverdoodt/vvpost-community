@@ -1,0 +1,257 @@
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..19f36e4 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -74,7 +74,7 @@ class UserSchema(ma.SQLAlchemySchema):
+                          validate=validate.Length(min=3))
+     has_password = ma.Boolean(dump_only=True)
+     avatar_url = ma.String(dump_only=True)
+-    about_me = ma.auto_field()
++    bio = ma.auto_field('about_me', attribute='about_me')
+     first_seen = ma.auto_field(dump_only=True)
+     last_seen = ma.auto_field(dump_only=True)
+     posts_url = ma.URLFor('posts.user_all', values={'id': '<id>'},
+diff --git a/tests/test_users.py b/tests/test_users.py
+index ad4f332..f01352f 100644
+--- a/tests/test_users.py
++++ b/tests/test_users.py
+@@ -76,21 +76,21 @@ class UserTests(BaseTestCase):
+         rv2 = self.client.put('/api/me', json={
+             'username': rv.json['username'],
+             'email': rv.json['email'],
+-            'about_me': rv.json['about_me'],
++            'bio': rv.json['bio'],
+         })
+         assert rv2.status_code == 200
+         assert rv2.json['username'] == rv.json['username']
+         assert rv2.json['email'] == rv.json['email']
+-        assert rv2.json['about_me'] == rv.json['about_me']
++        assert rv2.json['bio'] == rv.json['bio']
+ 
+     def test_edit_me(self):
+         rv = self.client.put('/api/me', json={
+-            'about_me': 'I am testing',
++            'bio': 'I am testing',
+         })
+         assert rv.status_code == 200
+         assert rv.json['username'] == 'test'
+         assert rv.json['email'] == 'test@example.com'
+-        assert rv.json['about_me'] == 'I am testing'
++        assert rv.json['bio'] == 'I am testing'
+         assert 'password' not in rv.json
+ 
+     def test_edit_password(self):
+diff --git a/vvpost/flows/microblog-api.users/users_all.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_all.flow.vvpost.json
+index 49132dd..66b3fe1 100644
+--- a/vvpost/flows/microblog-api.users/users_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_all.flow.vvpost.json
+@@ -55,7 +55,7 @@
+             "username": "string",
+             "email": "string",
+             "password": "{{MICROBLOG_API_PASSWORD}}",
+-            "about_me": "string"
++            "bio": "string"
+           }
+         ]
+       },
+diff --git a/vvpost/flows/microblog-api.users/users_followers.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_followers.flow.vvpost.json
+index 9a3f069..8fa2caa 100644
+--- a/vvpost/flows/microblog-api.users/users_followers.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_followers.flow.vvpost.json
+@@ -55,7 +55,7 @@
+             "username": "string",
+             "email": "string",
+             "password": "{{MICROBLOG_API_PASSWORD}}",
+-            "about_me": "string"
++            "bio": "string"
+           }
+         ]
+       },
+diff --git a/vvpost/flows/microblog-api.users/users_following.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_following.flow.vvpost.json
+index 9efabd4..38bdbeb 100644
+--- a/vvpost/flows/microblog-api.users/users_following.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_following.flow.vvpost.json
+@@ -55,7 +55,7 @@
+             "username": "string",
+             "email": "string",
+             "password": "{{MICROBLOG_API_PASSWORD}}",
+-            "about_me": "string"
++            "bio": "string"
+           }
+         ]
+       },
+diff --git a/vvpost/flows/microblog-api.users/users_get.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_get.flow.vvpost.json
+index 0292c5f..79dbe08 100644
+--- a/vvpost/flows/microblog-api.users/users_get.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_get.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "username": "string",
+         "email": "string",
+         "password": "{{MICROBLOG_API_PASSWORD}}",
+-        "about_me": "string"
++        "bio": "string"
+       },
+       "schema": {
+         "$ref": "schema:User"
+diff --git a/vvpost/flows/microblog-api.users/users_get_by_username.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_get_by_username.flow.vvpost.json
+index e622ffe..1f0979b 100644
+--- a/vvpost/flows/microblog-api.users/users_get_by_username.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_get_by_username.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "username": "string",
+         "email": "string",
+         "password": "{{MICROBLOG_API_PASSWORD}}",
+-        "about_me": "string"
++        "bio": "string"
+       },
+       "schema": {
+         "$ref": "schema:User"
+diff --git a/vvpost/flows/microblog-api.users/users_me.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_me.flow.vvpost.json
+index a4b43a8..7dc95a0 100644
+--- a/vvpost/flows/microblog-api.users/users_me.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_me.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "username": "string",
+         "email": "string",
+         "password": "{{MICROBLOG_API_PASSWORD}}",
+-        "about_me": "string"
++        "bio": "string"
+       },
+       "schema": {
+         "$ref": "schema:User"
+diff --git a/vvpost/flows/microblog-api.users/users_my_followers.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_my_followers.flow.vvpost.json
+index 2a488e1..a35ba29 100644
+--- a/vvpost/flows/microblog-api.users/users_my_followers.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_my_followers.flow.vvpost.json
+@@ -55,7 +55,7 @@
+             "username": "string",
+             "email": "string",
+             "password": "{{MICROBLOG_API_PASSWORD}}",
+-            "about_me": "string"
++            "bio": "string"
+           }
+         ]
+       },
+diff --git a/vvpost/flows/microblog-api.users/users_my_following.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_my_following.flow.vvpost.json
+index 9351cd8..cf4a9e5 100644
+--- a/vvpost/flows/microblog-api.users/users_my_following.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_my_following.flow.vvpost.json
+@@ -55,7 +55,7 @@
+             "username": "string",
+             "email": "string",
+             "password": "{{MICROBLOG_API_PASSWORD}}",
+-            "about_me": "string"
++            "bio": "string"
+           }
+         ]
+       },
+diff --git a/vvpost/flows/microblog-api.users/users_new.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_new.flow.vvpost.json
+index 9c0adf7..55e9316 100644
+--- a/vvpost/flows/microblog-api.users/users_new.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_new.flow.vvpost.json
+@@ -16,7 +16,7 @@
+           "username": "string",
+           "email": "string",
+           "password": "{{MICROBLOG_API_PASSWORD}}",
+-          "about_me": "string"
++          "bio": "string"
+         },
+         "bodySchema": {
+           "$ref": "schema:User"
+@@ -37,7 +37,7 @@
+         "username": "string",
+         "email": "string",
+         "password": "{{MICROBLOG_API_PASSWORD}}",
+-        "about_me": "string"
++        "bio": "string"
+       },
+       "schema": {
+         "$ref": "schema:User"
+@@ -46,7 +46,7 @@
+   ],
+   "source": {
+     "operation": "POST /api/users",
+-    "hash": "93b54d0d12a8b464",
++    "hash": "772d604e6a74f357",
+     "operationId": "users_new",
+     "tag": "Users"
+   }
+diff --git a/vvpost/flows/microblog-api.users/users_put.flow.vvpost.json b/vvpost/flows/microblog-api.users/users_put.flow.vvpost.json
+index 33a902e..c0394e2 100644
+--- a/vvpost/flows/microblog-api.users/users_put.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.users/users_put.flow.vvpost.json
+@@ -16,7 +16,7 @@
+           "username": "string",
+           "email": "string",
+           "password": "{{MICROBLOG_API_PASSWORD}}",
+-          "about_me": "string",
++          "bio": "string",
+           "old_password": "{{MICROBLOG_API_OLD_PASSWORD}}"
+         },
+         "bodySchema": {
+@@ -38,7 +38,7 @@
+         "username": "string",
+         "email": "string",
+         "password": "{{MICROBLOG_API_PASSWORD}}",
+-        "about_me": "string"
++        "bio": "string"
+       },
+       "schema": {
+         "$ref": "schema:User"
+@@ -47,7 +47,7 @@
+   ],
+   "source": {
+     "operation": "PUT /api/me",
+-    "hash": "f616b9add5ac1ed0",
++    "hash": "a47d4541876fc3bf",
+     "operationId": "users_put",
+     "tag": "Users"
+   }
+diff --git a/vvpost/openapi/microblog.json b/vvpost/openapi/microblog.json
+index a754111..3176108 100644
+--- a/vvpost/openapi/microblog.json
++++ b/vvpost/openapi/microblog.json
+@@ -1199,7 +1199,7 @@
+             "type": "string",
+             "readOnly": true
+           },
+-          "about_me": {
++          "bio": {
+             "type": "string",
+             "maxLength": 140,
+             "nullable": true
+@@ -1259,7 +1259,7 @@
+             "type": "string",
+             "readOnly": true
+           },
+-          "about_me": {
++          "bio": {
+             "type": "string",
+             "maxLength": 140,
+             "nullable": true
+diff --git a/vvpost/schemas/UpdateUserUpdate.schema.json b/vvpost/schemas/UpdateUserUpdate.schema.json
+index 1f3ee93..e12c460 100644
+--- a/vvpost/schemas/UpdateUserUpdate.schema.json
++++ b/vvpost/schemas/UpdateUserUpdate.schema.json
+@@ -31,7 +31,7 @@
+       "type": "string",
+       "readOnly": true
+     },
+-    "about_me": {
++    "bio": {
+       "type": [
+         "string",
+         "null"
+diff --git a/vvpost/schemas/User.schema.json b/vvpost/schemas/User.schema.json
+index 56c73e9..dbe82ee 100644
+--- a/vvpost/schemas/User.schema.json
++++ b/vvpost/schemas/User.schema.json
+@@ -31,7 +31,7 @@
+       "type": "string",
+       "readOnly": true
+     },
+-    "about_me": {
++    "bio": {
+       "type": [
+         "string",
+         "null"

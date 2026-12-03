@@ -70,7 +70,7 @@ export interface SpecSyncOptions {
   /** Só as specs destes conectores (o conector ou o ancestral vinculado). Sem isso, todas. */
   connectors?: readonly string[]
   /** Vincula o conector a esta spec (URL ou caminho) antes de sincronizar. */
-  link?: { connector: string; location: string }
+  link?: { connector: string; location: string; command?: string }
   /** Apaga os endpoints que saíram da spec. */
   prune?: boolean
   /** Conflito e edição local ficam com a versão do projeto (o padrão é a spec ganhar). */
@@ -100,7 +100,7 @@ export async function syncSpecSources(dir: string, options: SpecSyncOptions = {}
   let link: Connector['source'] | undefined
   try {
     if (options.link) {
-      link = await linkSource(dir, options.link.connector, options.link.location)
+      link = await linkSource(dir, options.link.connector, options.link.location, options.link.command)
       roots = [{ id: options.link.connector, location: link!.location }]
     } else roots = await linkedRoots(dir, options.connectors)
   } catch (err) {
@@ -142,7 +142,7 @@ async function linkedRoots(dir: string, only?: readonly string[]): Promise<{ id:
 }
 
 /** Confere o pedido de vínculo e devolve o `source` que o conector vai ter. Não grava. */
-async function linkSource(dir: string, connectorId: string, location: string): Promise<Connector['source']> {
+async function linkSource(dir: string, connectorId: string, location: string, command?: string): Promise<Connector['source']> {
   const ws = await loadWorkspace(dir)
   const connector = ws.connectors.get(connectorId)
   if (!connector) throw new SpecSyncError(t('conector "{connectorId}" não existe no projeto', { connectorId }))
@@ -160,7 +160,7 @@ async function linkSource(dir: string, connectorId: string, location: string): P
   }
   if (!isOpenApi(data)) throw new SpecSyncError(t('{location}: não é uma spec OpenAPI 3.x nem Swagger 2.0', { location }))
   const version = (data as { info?: { version?: unknown } }).info?.version
-  return { type: 'openapi', location: stored, ...(typeof version === 'string' && { version }) }
+  return { type: 'openapi', location: stored, ...(typeof version === 'string' && { version }), ...((command ?? current?.source?.command) && { command: command ?? current!.source!.command }) }
 }
 
 async function syncRoot(

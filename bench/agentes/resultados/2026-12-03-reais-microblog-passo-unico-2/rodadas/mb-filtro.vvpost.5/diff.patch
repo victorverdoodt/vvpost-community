@@ -1,0 +1,203 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..6ca04f0 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,17 +1,25 @@
+ from flask import Blueprint, abort
+-from apifairy import authenticate, body, response, other_responses
++from apifairy import authenticate, body, response, other_responses, arguments
+ 
+ from api import db
+ from api.models import User, Post
+ from api.schemas import PostSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+-from api.schemas import DateTimePaginationSchema
++from api.schemas import DateTimePaginationSchema, PostSearchSchema
+ 
+ posts = Blueprint('posts', __name__)
+ post_schema = PostSchema()
+ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
++search_schema = PostSearchSchema()
++
++
++def filter_by_text(select, args):
++    q = args.get('q')
++    if q:
++        select = select.where(Post.text.icontains(q, autoescape=True))
++    return select
+ 
+ 
+ @posts.route('/posts', methods=['POST'])
+@@ -41,9 +49,10 @@ def get(id):
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+-def all():
++@arguments(search_schema)
++def all(search):
+     """Retrieve all posts"""
+-    return Post.select()
++    return filter_by_text(Post.select(), search)
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+@@ -52,10 +61,11 @@ def all():
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+ @other_responses({404: 'User not found'})
+-def user_all(id):
++@arguments(search_schema)
++def user_all(search, id):
+     """Retrieve all posts from a user"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return filter_by_text(user.posts.select(), search)
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..1aa0f03 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -27,6 +27,10 @@ class DateTimePaginationSchema(ma.Schema):
+             raise ValidationError('Cannot specify both offset and after')
+ 
+ 
++class PostSearchSchema(ma.Schema):
++    q = ma.String()
++
++
+ class StringPaginationSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..2ef2f65 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -64,6 +64,38 @@ class PostTests(BaseTestCase):
+         rv = self.client.get(f'/api/posts/{id}')
+         assert rv.status_code == 404
+ 
++    def test_search_posts(self):
++        user2 = User(username='susan', email='susan@example.com',
++                     password='dog')
++        db.session.add(user2)
++        db.session.commit()
++        db.session.add_all([
++            Post(text='Hello World', author=db.session.get(User, 1)),
++            Post(text='hello again', author=user2),
++            Post(text='100% sure', author=db.session.get(User, 1)),
++            Post(text='Other', author=user2)])
++        db.session.commit()
++
++        rv = self.client.get('/api/posts?q=HELLO')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 2
++        assert {p['text'] for p in rv.json['data']} == {
++            'Hello World', 'hello again'}
++
++        rv = self.client.get('/api/posts?q=hello&limit=1')
++        assert rv.json['pagination']['total'] == 2
++        assert rv.json['pagination']['count'] == 1
++
++        rv = self.client.get('/api/users/1/posts?q=hello')
++        assert rv.json['pagination']['total'] == 1
++        assert rv.json['data'][0]['text'] == 'Hello World'
++
++        rv = self.client.get('/api/posts?q=%25')
++        assert rv.json['pagination']['total'] == 1
++
++        rv = self.client.get('/api/posts')
++        assert rv.json['pagination']['total'] == 4
++
+     def test_post_feed(self):
+         user1 = db.session.get(User, 1)
+         user2 = User(username='susan', email='susan@example.com',
+diff --git a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+index 55521fa..0977483 100644
+--- a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+@@ -13,6 +13,12 @@
+         "method": "GET",
+         "url": "/api/posts",
+         "queryParams": [
++          {
++            "name": "q",
++            "schema": {
++              "type": "string"
++            }
++          },
+           {
+             "name": "limit",
+             "schema": {
+@@ -64,7 +70,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/posts",
+-    "hash": "68165a103807937e",
++    "hash": "18210fcd6cb2c68b",
+     "operationId": "posts_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+index d639175..2d0f1f0 100644
+--- a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+@@ -13,6 +13,12 @@
+         "method": "GET",
+         "url": "/api/users/{id}/posts",
+         "queryParams": [
++          {
++            "name": "q",
++            "schema": {
++              "type": "string"
++            }
++          },
+           {
+             "name": "limit",
+             "schema": {
+@@ -69,7 +75,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/users/{id}/posts",
+-    "hash": "d5b53f20c7630cfb",
++    "hash": "9fabbc4ef43f3f0c",
+     "operationId": "posts_user_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/openapi/microblog.json b/vvpost/openapi/microblog.json
+index a754111..b339167 100644
+--- a/vvpost/openapi/microblog.json
++++ b/vvpost/openapi/microblog.json
+@@ -224,6 +224,14 @@
+       "get": {
+         "operationId": "posts_all",
+         "parameters": [
++          {
++            "in": "query",
++            "name": "q",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",
+@@ -782,6 +790,14 @@
+             },
+             "required": true
+           },
++          {
++            "in": "query",
++            "name": "q",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",

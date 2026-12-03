@@ -46,7 +46,7 @@ export const INSTRUCTIONS_FIRST_LINE_MAX = 250
 // os primeiros 512 caracteres). O passo a passo de cada tarefa fica nas receitas (skill://) e no formato de cada op.
 const INSTRUCTIONS_DETAIL =
   'Fluxos, conectores, ambientes, variáveis e schemas mudam só pelo edit_project, nunca editando o JSON no disco (pula validação, revisão e histórico); faltou uma op, diga à pessoa. ' +
-  'Mudou o código de uma API: no mesmo trabalho, um edit_project só com replaceReferences (code: true troca também no código, nos testes e no README), setSchemaField { fillExamples: true } e writePage { file, edits }; spec gerada pelo código: sync_openapi { apply: true }; código mudado à mão: sync_code. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
+  'Mudou o código de uma API: no mesmo trabalho, um edit_project só com replaceReferences (code: true troca também no código, nos testes e no README), setSchemaField { fillExamples: true } e writePage { file, edits }; spec gerada pelo código ou código mudado à mão: no fim, um sync_code (regenera a spec, aplica e troca o renomeado). Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
   'Com documentErrors, corrija; com stalePdf, export_docs. ' +
   'Chamar a API: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides: { query, body, pathParams }, select: ["campo"] } } (conta: aggregate), nunca curl: a auth sai do cofre; check_readiness diz o que falta. ' +
   'Ler: get_api_catalog { view: "summary" } (rotas, query, resposta e campos), get_source { ids }. Formato de uma op: edit_project { help: ["<op>"] }. ' +
@@ -58,7 +58,7 @@ const INSTRUCTIONS_DETAIL =
  * (eram 3.400 caracteres a mais em toda sessão), e ficam só o que a regra não diz.
  */
 const INSTRUCTIONS_WITH_RULE =
-  'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e em skill://. Chame as ferramentas direto nestas formas (argumento errado: o erro traz o formato). Código mudado à mão: sync_code. ' +
+  'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e em skill://. Chame as ferramentas direto nestas formas (argumento errado: o erro traz o formato). Mudou o código: sync_code no fim. ' +
   'Se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez. ' +
   'Chamar a API: execute_dry_run { environmentIds: ["<amb>"], request: { endpointId: "<conector>.<endpoint>", overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }; conta (soma, quantos, por grupo) no aggregate, sem somar de cabeça. ' +
   'Ler: get_api_catalog { view: "summary" } (rotas, query, resposta e campos), get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] } dá os campos). ' +
@@ -696,7 +696,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
             ...(t.annotations &&
               (options.enxuto
                 ? { annotations: { readOnlyHint: t.annotations['readOnlyHint'] === true, ...(t.annotations['destructiveHint'] === true && { destructiveHint: true }) } }
-                : { annotations: { title: t.title, ...t.annotations } }))
+                : { annotations: { title: t.title, ...t.annotations } })),
+            ...(t.alwaysLoad && { _meta: { 'anthropic/alwaysLoad': true } })
           }))
         })
       case 'tools/call': {

@@ -2453,22 +2453,24 @@ const syncOpenApi: McpTool = {
 
 const syncCode: McpTool = {
   name: 'sync_code',
-  title: 'Sync pelo diff do código',
+  alwaysLoad: true,
+  title: 'Sync do código num passo só',
   description:
-    'O diff do Git na documentação. Troca nas páginas e diagramas o nome que mudou no código (rota, variável, tabela...) desde o último sync e devolve em pending só o que sobrou, com arquivo e linha; done: true marca o sync.',
+    'Leva o código ao catálogo. Num passo, regenera a spec (source.command), aplica, troca o renomeado nos fluxos, exemplos e páginas. pending: só o que sobrou, com arquivo e linha; vazio, nada a conferir. done: true marca o sync.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
     properties: { apply: { type: 'boolean' }, since: { type: 'string' }, done: { type: 'boolean' } }
   },
-  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   async call(args, ctx) {
     const { diffSync, markDocsSynced } = await import('@vvpost/core/docs/diff-sync')
     const { repoRoot } = await import('@vvpost/core/docs/codemap')
-    if (!existsSync(join(repoRoot(ctx.workspaceDir), '.git'))) throw new ToolError('o sync pelo diff precisa de um repositório Git acima do workspace')
+    const inGit = existsSync(join(repoRoot(ctx.workspaceDir), '.git'))
     // Carrega o workspace: os segredos dele entram no sanitizer, e uma página citada com um deles sai mascarada.
     await load(ctx).catch(() => undefined)
     if (args['done'] === true) {
+      if (!inGit) throw new ToolError('done: o sync pelo diff precisa de um repositório Git acima do workspace')
       writesBlocked(ctx)
       const head = await markDocsSynced(ctx.workspaceDir)
       if (!head) throw new ToolError('done: o repositório ainda não tem commit')
@@ -2476,22 +2478,78 @@ const syncCode: McpTool = {
     }
     if (args['since'] !== undefined && (typeof args['since'] !== 'string' || !args['since'].trim())) throw new ToolError('since: um commit, tag ou branch')
     const apply = args['apply'] !== false
-    if (apply) writesBlocked(ctx)
-    let result
-    try {
-      result = await diffSync(ctx.workspaceDir, { apply, ...(typeof args['since'] === 'string' && { base: args['since'].trim() }) })
-    } catch (err) {
-      throw new ToolError((err as Error).message)
+    if (apply) {
+      writesBlocked(ctx)
+      await lintBaseline(ctx)
     }
-    const pending: object[] = [...result.pending]
-    const spec = await syncSpecSources(ctx.workspaceDir, { apply: false }).catch(() => null)
-    for (const r of spec?.results ?? []) if (r.drift) pending.push({ kind: 'spec', name: r.connector, action: `a spec ${r.location} mudou: sync_openapi { apply: true, connector: "${r.connector}" }` })
+    const out: Record<string, unknown> = {}
+    const pending: object[] = []
+
+    // 1. A spec que o código gera, pelo comando do projeto; o campo renomeado nela vira a troca no catálogo e nas páginas.
+    const { regenerateSpecs } = await import('../importers/spec-command')
+    const regen = await regenerateSpecs(ctx.workspaceDir, { run: apply, ...(ctx.signal && { signal: ctx.signal }) }).catch((err: Error) => {
+      pending.push({ kind: 'spec', action: `não foi possível regenerar a spec: ${err.message}` })
+      return { ran: [], renames: [] }
+    })
+    if (regen.ran.length) out['regenerated'] = regen.ran.map((r) => (r.ok ? r.command : { command: r.command, failed: ctx.sanitizer.text(r.output ?? '') }))
+    for (const r of regen.ran) if (!r.ok) pending.push({ kind: 'spec', name: r.connector, action: `o comando que regenera a spec falhou: corrija e chame de novo (${r.command})` })
+    if (regen.renames.length) {
+      if (apply) {
+        const ops = regen.renames.map((r) => ({ op: 'replaceReferences', from: r.from, to: r.to, optional: true }))
+        const options = { actor: 'ai' as const, checkText: (_path: string, content: string) => (ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real' : undefined) }
+        const done = (await editWithPages(ctx, ops, false, undefined, options).catch((err: Error) => ({ ok: false, error: err.message }))) as Record<string, unknown>
+        if (done['ok'] === false) pending.push({ kind: 'field', action: `troca de ${regen.renames.map((r) => `${r.from} → ${r.to}`).join(', ')} recusada: ${String(done['error'] ?? JSON.stringify(done['errors'] ?? ''))}` })
+        // Só o que trocou algo: a spec já regenerada é comparada com a do commit, e a troca feita antes não volta.
+        if (typeof done['replaced'] === 'number' && done['replaced'] > 0) {
+          out['renamed'] = regen.renames.map((r) => ({ from: r.from, to: r.to, schemas: r.schemas }))
+          out['replaced'] = done['replaced']
+        }
+      } else out['renames'] = regen.renames
+    }
+
+    // 2. A spec no catálogo: a spec ganha nos campos de contrato.
+    const spec = await syncSpecSources(ctx.workspaceDir, {
+      apply,
+      actor: 'ai',
+      checkText: (_path, content) => (ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real' : undefined)
+    }).catch(() => null)
+    if (apply && spec?.results.some((r) => r.changes.length)) ctx.auth.clear()
+    for (const r of spec?.results ?? []) {
+      const changed = r.endpoints.filter((e) => e.status !== 'linked' || e.fields?.length)
+      if (changed.length || r.schemas.length) {
+        ;((out['spec'] ??= []) as object[]).push({
+          connector: r.connector,
+          ...(changed.length && { endpoints: changed.map((e) => `${e.status === 'conflict' && e.applied ? 'updated' : e.status} ${e.method} ${e.path}${e.fields?.length ? ` (${e.fields.join(', ')})` : ''}`) }),
+          ...(r.schemas.length && { schemas: r.schemas.map((x) => x.name) }),
+          ...(!apply && { applied: false })
+        })
+      }
+      for (const e of r.errors) pending.push({ kind: 'spec', name: r.connector, action: `${e.file}: ${e.message}` })
+      for (const b of r.breaks) pending.push({ kind: 'spec', name: r.connector, action: `quebra: ${b.file}: ${b.message}` })
+      for (const e of r.endpoints) if (e.status === 'removed' && !e.applied) pending.push({ kind: 'spec', name: e.key, action: `saiu da spec e segue no catálogo${e.dependents?.length ? ` (depende dele: ${e.dependents.join(', ')})` : ''}: sync_openapi { apply: true, prune: true } apaga` })
+    }
+
+    // 3. O diff do Git nas páginas: o nome que mudou no código, trocado; o resto, pendente.
+    if (inGit) {
+      let result
+      try {
+        result = await diffSync(ctx.workspaceDir, { apply, ...(typeof args['since'] === 'string' && { base: args['since'].trim() }) })
+      } catch (err) {
+        throw new ToolError((err as Error).message)
+      }
+      out['base'] = result.base.slice(0, 12)
+      out['files'] = result.files
+      if (result.applied.length) out['applied'] = result.applied
+      pending.push(...result.pending)
+    } else if (!spec?.results.length) throw new ToolError('o sync pelo diff precisa de um repositório Git acima do workspace')
     return {
-      base: result.base.slice(0, 12),
-      files: result.files,
-      ...(result.applied.length && { applied: result.applied }),
+      ...out,
       pending,
-      ...(!pending.length ? { note: 'nada pendente: com o código commitado, done: true marca o sync' } : { note: 'resolva o pending (write_docs_page, edit_project) e chame de novo; sem pendência, done: true' })
+      note: pending.length
+        ? 'resolva o pending (write_docs_page, edit_project) e chame de novo; sem pendência, done: true'
+        : apply
+          ? 'catálogo e páginas em dia com o código: não há o que conferir'
+          : 'nada foi gravado: chame sem apply: false para aplicar'
     }
   }
 }

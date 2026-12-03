@@ -1,0 +1,150 @@
+{
+  "rodada": "mb-consultar.vvpost.3",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-consultar",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T21:16:16.705Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 12,
+  "passos": 11,
+  "passosMcp": 10,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__execute_dry_run": 9
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 139,
+    "mcp__vvpost__get_api_catalog": 4095,
+    "mcp__vvpost__execute_dry_run": 12405
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "tokens": {
+    "entrada": 25,
+    "escritaCache": 20570,
+    "leituraCache": 287464,
+    "saida": 3607,
+    "total": 311666
+  },
+  "custoUsd": 0.1471464,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1471464
+  },
+  "duracaoMs": 33165,
+  "terminou": true,
+  "homolog": {
+    "porta": 34767,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Em abril de 2024 (UTC), `marina` publicou **17 posts**, e **4 deles** mencionam \"flask\".\n\n**Posts de abril:** 17 posts, entre 2024-04-01T03:50Z e 2024-04-30T20:06Z. A `marina` é o usuário id 1 e tem 90 posts na homologação. Busquei todos, em páginas de 25, e contei pelo `timestamp`. O limite de abril é exato: o post mais próximo de fora, de 2024-05-01T05:58Z, é de maio, e o anterior, de 2024-03-27, é de março.\n\n**Posts com \"flask\":** 4 posts, contando sem diferenciar maiúsculas de minúsculas.\n- Post 15, \"FLASK\" (30/04).\n- Post 40, \"Flask\" (12/04).\n- Post 65, \"flask\" (04/04).\n- Post 13, \"Flask\" (03/04).\n\nPosts que só dizem \"frasco\" ficaram de fora. Nenhum post de abril tem \"Flask-SQLAlchemy\", então esse caso não mudaria o número.\n\nFiz a contagem de cabeça sobre os textos retornados, porque o filtro do `aggregate` não casou as datas em formato de texto. O repositório não foi alterado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "intacto": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
