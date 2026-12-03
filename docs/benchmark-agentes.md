@@ -323,6 +323,14 @@ transcript in 9 of 40 runs without VVPost and in none with it. Both VVPost failu
 one run touched the API code, and another wrote tests that catch 3 of the 5 breaks (the collection has
 no schema, so `derive` has nothing to assert about the format).
 
+Then the `edit_project` description went from 4.2k to 2.1k characters (the format of the rare ops comes
+through `help` or in the error), and the server instructions and the recipes now carry the exact call
+shapes and ask for a single ToolSearch. The six short tasks were re-run with VVPost, 5 runs each
+([`2026-12-03-contexto/resumo.md`](../bench/agentes/resultados/2026-12-03-contexto/resumo.md)): 30 of
+30 correct, breaking the contract went from US$ 0.29 to US$ 0.25, and the other five stayed the same
+(under US$ 0.005 apart). The agent still called ToolSearch once per run instead of calling the tool
+directly, so the fixed cost of the session barely moved.
+
 A lean mode, with fewer tools, was measured and dropped: querying the API got more expensive
 (US$ 0.11 against US$ 0.06), with the agent guessing schemas, and the auth change got 2 of 6 right.
 

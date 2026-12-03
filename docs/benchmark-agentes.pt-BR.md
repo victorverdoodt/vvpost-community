@@ -319,6 +319,14 @@ transcrição em 9 de 40 rodadas sem o VVPost e em nenhuma com ele. As duas falh
 setup pelo Postman: uma rodada mexeu no código da API, e outra escreveu testes que pegam 3 das 5
 quebras (a coleção não traz schema, e o `derive` não tem o que afirmar sobre o formato).
 
+Depois, a descrição do `edit_project` caiu de 4,2 mil para 2,1 mil caracteres (o formato das ops raras
+vem pelo `help` ou no erro), e as instruções do servidor e as receitas passaram a trazer a forma exata
+das chamadas e a pedir um ToolSearch só. Refeitas as seis tarefas curtas com o VVPost, 5 rodadas cada
+([`2026-12-03-contexto/resumo.md`](../bench/agentes/resultados/2026-12-03-contexto/resumo.md)): 30 de
+30 corretas, quebrar o contrato caiu de US$ 0,29 para US$ 0,25, e as outras cinco ficaram iguais
+(diferença abaixo de US$ 0,005). O agente continuou chamando o ToolSearch uma vez por rodada em vez de
+chamar a ferramenta direto, então o custo fixo da sessão quase não mudou.
+
 Um modo enxuto, com menos ferramentas, foi medido e descartado: a consulta à API saiu mais cara
 (US$ 0,11 contra US$ 0,06), com o agente adivinhando schemas, e a mudança de auth acertou 2 de 6.
 
