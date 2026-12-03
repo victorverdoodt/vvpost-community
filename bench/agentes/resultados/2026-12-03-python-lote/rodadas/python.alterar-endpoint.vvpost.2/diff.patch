@@ -1,0 +1,266 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..3c62806 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -4,8 +4,9 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
+ ## Criar um pedido
+ 
+-Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
+-devolve o pedido com o total.
++Mande os itens e o `cepEntrega` (com ou sem hífen; obrigatório). A API soma os itens, cota o frete e
++devolve o pedido com o total, o `cepEntrega` só com dígitos e o `prazoEntregaDias`, o prazo em dias
++informado pela transportadora que cotou o frete.
+ 
+ {{> endpoint loja-api/criarPedido}}
+ 
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 1b84290..a39607b 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -44,11 +44,12 @@
+             "precoCentavos": 0
+           }
+         ],
+-        "cep": "string",
++        "cepEntrega": "string",
+         "subtotalCentavos": 0,
+         "freteCentavos": 0,
+         "totalCentavos": 0,
+         "transportadora": "transnorte",
++        "prazoEntregaDias": 0,
+         "criadoEm": "2024-01-01T00:00:00Z",
+         "motivoCancelamento": "string"
+       },
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..8c2a3a9 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "loja-api.criarPedido",
+   "name": "Cria um pedido e cota o frete",
+-  "description": "Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá. Sem nenhuma cotação, devolve 503.",
++  "description": "Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá. Sem nenhuma cotação, devolve 503. O pedido traz o prazoEntregaDias da transportadora que cotou.",
+   "extends": "loja-api",
+   "order": 3,
+   "nodes": [
+@@ -20,7 +20,7 @@
+               "quantidade": 2
+             }
+           ],
+-          "cep": "01310-100"
++          "cepEntrega": "01310-100"
+         },
+         "bodySchema": {
+           "$ref": "schema:NovoPedido"
+@@ -46,11 +46,12 @@
+             "precoCentavos": 4990
+           }
+         ],
+-        "cep": "01310100",
++        "cepEntrega": "01310100",
+         "subtotalCentavos": 9980,
+         "freteCentavos": 1990,
+         "totalCentavos": 11970,
+         "transportadora": "transnorte",
++        "prazoEntregaDias": 4,
+         "criadoEm": "2026-03-01T12:00:00.000Z"
+       },
+       "schema": {
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index ddb8a73..54fba36 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -38,11 +38,12 @@
+                 "precoCentavos": 0
+               }
+             ],
+-            "cep": "string",
++            "cepEntrega": "string",
+             "subtotalCentavos": 0,
+             "freteCentavos": 0,
+             "totalCentavos": 0,
+             "transportadora": "transnorte",
++            "prazoEntregaDias": 0,
+             "criadoEm": "2024-01-01T00:00:00Z",
+             "motivoCancelamento": "string"
+           }
+diff --git a/api/flows/loja-api/obterPedido.flow.vvpost.json b/api/flows/loja-api/obterPedido.flow.vvpost.json
+index 005d08a..d1c491f 100644
+--- a/api/flows/loja-api/obterPedido.flow.vvpost.json
++++ b/api/flows/loja-api/obterPedido.flow.vvpost.json
+@@ -33,11 +33,12 @@
+             "precoCentavos": 0
+           }
+         ],
+-        "cep": "string",
++        "cepEntrega": "string",
+         "subtotalCentavos": 0,
+         "freteCentavos": 0,
+         "totalCentavos": 0,
+         "transportadora": "transnorte",
++        "prazoEntregaDias": 0,
+         "criadoEm": "2024-01-01T00:00:00Z",
+         "motivoCancelamento": "string"
+       },
+diff --git a/api/schemas/NovoPedido.schema.json b/api/schemas/NovoPedido.schema.json
+index 00901c6..f66c59b 100644
+--- a/api/schemas/NovoPedido.schema.json
++++ b/api/schemas/NovoPedido.schema.json
+@@ -2,7 +2,7 @@
+   "type": "object",
+   "required": [
+     "itens",
+-    "cep"
++    "cepEntrega"
+   ],
+   "properties": {
+     "itens": {
+@@ -25,14 +25,10 @@
+         }
+       }
+     },
+-    "cep": {
++    "cepEntrega": {
+       "type": "string",
+       "pattern": "^\\d{5}-?\\d{3}$",
+       "description": "CEP de entrega, com ou sem hífen"
+     }
+-  },
+-  "x-vvpost": {
+-    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/loja.yaml",
+-    "hash": "9f0c51363227340c"
+   }
+ }
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 05eb658..2821d34 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -4,11 +4,12 @@
+     "id",
+     "status",
+     "itens",
+-    "cep",
++    "cepEntrega",
+     "subtotalCentavos",
+     "freteCentavos",
+     "totalCentavos",
+     "transportadora",
++    "prazoEntregaDias",
+     "criadoEm"
+   ],
+   "properties": {
+@@ -35,7 +36,7 @@
+         }
+       }
+     },
+-    "cep": {
++    "cepEntrega": {
+       "type": "string",
+       "description": "CEP de entrega só com dígitos"
+     },
+@@ -55,6 +56,10 @@
+         "entregaja"
+       ]
+     },
++    "prazoEntregaDias": {
++      "type": "integer",
++      "description": "Prazo de entrega em dias, informado pela transportadora que cotou o frete"
++    },
+     "criadoEm": {
+       "type": "string",
+       "format": "date-time"
+@@ -65,9 +70,5 @@
+         "null"
+       ]
+     }
+-  },
+-  "x-vvpost": {
+-    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/loja.yaml",
+-    "hash": "987b886b93b1861a"
+   }
+ }
+diff --git a/loja/pedidos.py b/loja/pedidos.py
+index ae71d53..dbdc432 100644
+--- a/loja/pedidos.py
++++ b/loja/pedidos.py
+@@ -26,7 +26,7 @@ class Pedidos:
+         itens_entrada = entrada.get("itens") if isinstance(entrada, dict) else None
+         if not isinstance(itens_entrada, list) or len(itens_entrada) == 0:
+             raise ErroApi(400, "ITENS_OBRIGATORIOS", "Informe ao menos um item")
+-        cep = entrada.get("cep")
++        cep = entrada.get("cepEntrega")
+         if not isinstance(cep, str) or not CEP.match(cep):
+             raise ErroApi(400, "CEP_INVALIDO", "CEP deve ter 8 dígitos")
+         subtotal = 0
+@@ -52,11 +52,12 @@ class Pedidos:
+             "id": pedido_id,
+             "status": "aguardando_pagamento",
+             "itens": itens,
+-            "cep": cep_destino,
++            "cepEntrega": cep_destino,
+             "subtotalCentavos": subtotal,
+             "freteCentavos": cotacao["valorCentavos"],
+             "totalCentavos": subtotal + cotacao["valorCentavos"],
+             "transportadora": cotacao["transportadora"],
++            "prazoEntregaDias": cotacao["prazoDias"],
+             "criadoEm": _iso(self.agora()),
+         }
+         self.pedidos[pedido_id] = pedido
+diff --git a/tests/test_pedidos.py b/tests/test_pedidos.py
+index cd313b2..e412a50 100644
+--- a/tests/test_pedidos.py
++++ b/tests/test_pedidos.py
+@@ -11,33 +11,35 @@ def novo_app(frete=None):
+ class PedidosTest(unittest.TestCase):
+     def test_post_pedidos_cria_o_pedido_com_frete_e_total(self):
+         frete = FreteFixo(valor_centavos=1990)
+-        status, body = novo_app(frete).handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100", "quantidade": 2}], "cep": "01310-100"})
++        status, body = novo_app(frete).handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100", "quantidade": 2}], "cepEntrega": "01310-100"})
+         self.assertEqual(status, 201)
+         self.assertEqual(body["subtotalCentavos"], 9980)
+         self.assertEqual(body["freteCentavos"], 1990)
+         self.assertEqual(body["totalCentavos"], 11970)
+-        self.assertEqual(body["cep"], "01310100")
++        self.assertEqual(body["cepEntrega"], "01310100")
++        self.assertNotIn("cep", body)
++        self.assertEqual(body["prazoEntregaDias"], 4)
+         self.assertEqual(body["status"], "aguardando_pagamento")
+         self.assertEqual(frete.chamadas[0], {"cepDestino": "01310100", "pesoGramas": 700})
+ 
+     def test_post_pedidos_recusa_cep_invalido(self):
+-        status, body = novo_app().handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100"}], "cep": "123"})
++        status, body = novo_app().handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100"}], "cepEntrega": "123"})
+         self.assertEqual(status, 400)
+         self.assertEqual(body["erro"]["codigo"], "CEP_INVALIDO")
+ 
+     def test_post_pedidos_recusa_pedido_sem_itens(self):
+-        status, body = novo_app().handle("POST", "/pedidos", {"itens": [], "cep": "01310100"})
++        status, body = novo_app().handle("POST", "/pedidos", {"itens": [], "cepEntrega": "01310100"})
+         self.assertEqual(status, 400)
+         self.assertEqual(body["erro"]["codigo"], "ITENS_OBRIGATORIOS")
+ 
+     def test_post_pedidos_recusa_produto_inexistente(self):
+-        status, _ = novo_app().handle("POST", "/pedidos", {"itens": [{"produtoId": "p-999"}], "cep": "01310100"})
++        status, _ = novo_app().handle("POST", "/pedidos", {"itens": [{"produtoId": "p-999"}], "cepEntrega": "01310100"})
+         self.assertEqual(status, 422)
+ 
+     def test_get_pedidos_filtra_por_status(self):
+         app = novo_app()
+-        _, a = app.handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100"}], "cep": "01310100"})
+-        app.handle("POST", "/pedidos", {"itens": [{"produtoId": "p-200"}], "cep": "01310100"})
++        _, a = app.handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100"}], "cepEntrega": "01310100"})
++        app.handle("POST", "/pedidos", {"itens": [{"produtoId": "p-200"}], "cepEntrega": "01310100"})
+         app.handle("POST", f"/pedidos/{a['id']}/cancelamento", {"motivo": "desistiu"})
+         _, body = app.handle("GET", "/pedidos?status=cancelado")
+         self.assertEqual(len(body["pedidos"]), 1)
+@@ -53,7 +55,7 @@ class PedidosTest(unittest.TestCase):
+             def cotar(self, pedido):
+                 raise RuntimeError("fora do ar")
+ 
+-        status, body = novo_app(Fora()).handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100"}], "cep": "01310100"})
++        status, body = novo_app(Fora()).handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100"}], "cepEntrega": "01310100"})
+         self.assertEqual(status, 503)
+         self.assertEqual(body["erro"]["codigo"], "FRETE_INDISPONIVEL")
+ 

@@ -90,9 +90,9 @@ export async function expandRenames(ctx: ToolContext, given: RawOp[]): Promise<E
     for (const [a, b] of pairs) {
       if (seen.has(a) || a === b) continue
       seen.add(a)
-      push({ op: 'replaceReferences', from: a, to: b, ...(scope && { in: scope }), optional: true }, i)
+      push({ op: 'replaceReferences', from: a, to: b, ...(scope && { in: scope }), ...(op['code'] === true && { code: true }), optional: true }, i)
     }
-    if (ctx.codeRepo) {
+    if (ctx.codeRepo && op['code'] !== true) {
       Object.assign(receipt, await findInCode(ctx.codeRepo, ctx.workspaceDir, [...seen]))
       if (receipt.inCode?.length && !receipt.moreInCode) receipt.codeCommand = codeCommand(receipt.inCode.map((h) => h.file), pairs.filter(([a, b]) => a !== b), slug(from), slug(to))
     }
@@ -101,15 +101,13 @@ export async function expandRenames(ctx: ToolContext, given: RawOp[]): Promise<E
   return out
 }
 
-/** Onde os termos aparecem nos arquivos versionados do repositório, fora da pasta do projeto do VVPost. */
-export async function findInCode(repo: string, workspaceDir: string, terms: string[], flags = ''): Promise<Pick<RenameReceipt, 'inCode' | 'moreInCode'>> {
+/** Os arquivos de texto versionados do repositório, fora da pasta do projeto do VVPost (e de .claude e .vvpost), com o texto. */
+export async function* codeTexts(repo: string, workspaceDir: string): AsyncGenerator<{ file: string; text: string }> {
   const files = await promisify(execFile)('git', ['ls-files', '-z'], { cwd: repo, maxBuffer: 32 * 1024 * 1024 })
     .then((r) => r.stdout.split('\0').filter(Boolean))
     .catch(() => [] as string[])
   const project = relative(repo, workspaceDir).split(sep).join('/')
   const inProject = (f: string) => project && !project.startsWith('..') && (f === project || f.startsWith(`${project}/`))
-  const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), flags)
-  const hits: { file: string; lines: number[] }[] = []
   for (const file of files) {
     if (inProject(file) || /^\.(claude|vvpost)\//.test(file) || file.includes('/.vvpost/')) continue
     const path = join(repo, file)
@@ -117,10 +115,42 @@ export async function findInCode(repo: string, workspaceDir: string, terms: stri
     if (size > 1024 * 1024) continue
     const text = await readFile(path, 'utf8').catch(() => null)
     if (!text || text.includes('\0')) continue
+    yield { file, text }
+  }
+}
+
+/** Onde os termos aparecem nos arquivos versionados do repositório, fora da pasta do projeto do VVPost. */
+export async function findInCode(repo: string, workspaceDir: string, terms: string[], flags = ''): Promise<Pick<RenameReceipt, 'inCode' | 'moreInCode'>> {
+  const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), flags)
+  const hits: { file: string; lines: number[] }[] = []
+  for await (const { file, text } of codeTexts(repo, workspaceDir)) {
     const lines = text.split('\n').flatMap((line, n) => (re.test(line) ? [n + 1] : []))
     if (lines.length) hits.push({ file, lines: lines.slice(0, 20) })
   }
   return hits.length ? { inCode: hits.slice(0, MAX_CODE_FILES), ...(hits.length > MAX_CODE_FILES && { moreInCode: hits.length - MAX_CODE_FILES }) } : {}
+}
+
+/**
+ * A troca de um termo também no código (replaceReferences { code: true }): cada arquivo versionado do
+ * repositório com o termo como palavra recebe o texto novo em `files` (caminho relativo à raiz), partindo
+ * do que uma troca anterior do mesmo lote já deixou. Devolve quantas vezes trocou. Nada é gravado aqui.
+ */
+export async function replaceInCode(repo: string, workspaceDir: string, re: RegExp, to: string, files: Map<string, { before: string; after: string }>): Promise<number> {
+  let count = 0
+  const seen = new Set<string>()
+  const apply = (file: string, before: string, text: string) => {
+    const n = text.match(re)?.length ?? 0
+    if (!n) return
+    count += n
+    files.set(file, { before, after: text.replace(re, () => to) })
+  }
+  for await (const { file, text } of codeTexts(repo, workspaceDir)) {
+    seen.add(file)
+    const prior = files.get(file)
+    apply(file, prior?.before ?? text, prior?.after ?? text)
+  }
+  for (const [file, prior] of files) if (!seen.has(file)) apply(file, prior.before, prior.after)
+  return count
 }
 
 /** Palavras em MAIÚSCULAS com o nome (TRANSNORTE_URL) nas páginas e no catálogo do projeto, fora de .vvpost. */
