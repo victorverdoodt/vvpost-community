@@ -108,15 +108,31 @@ export function evaluateAssertion(assertion: ScenarioAssertion, subject: Asserti
       return followsSchema(expected, actual, t('{target} segue o schema', { target }), t('fora do schema'), result)
     }
     case 'matchesExample': {
-      // O exemplo do mesmo status que tem schema; vários com o mesmo status: vale o primeiro com schema.
-      const example = examples.find((e) => e.status === subject.status && isRecord(e.schema))
+      // O exemplo do mesmo status que tem schema (ou, sem schema, o que declara Content-Type); vários
+      // com o mesmo status: vale o primeiro. O Content-Type do exemplo também é contrato: a resposta
+      // traz um só, com o mesmo tipo (header duplicado ou outro tipo falha).
+      const example =
+        examples.find((e) => e.status === subject.status && isRecord(e.schema)) ?? examples.find((e) => e.status === subject.status && exampleContentType(e) !== undefined)
       if (!example) return result(false, t('nenhum exemplo de resposta {status} com schema neste endpoint', { status: subject.status }))
+      const want = exampleContentType(example)
+      if (want !== undefined) {
+        const got = subject.headers.filter((h) => h.name.toLowerCase() === 'content-type').flatMap((h) => h.value.split(/,(?=\s*[\w.+-]+\/)/))
+        const media = (v: string) => v.split(';')[0]!.trim().toLowerCase()
+        if (got.length !== 1 || media(got[0]!) !== media(want)) {
+          return result(false, t('o Content-Type da resposta ({got}) não é o do exemplo "{name}" ({want})', { got: got.map((v) => v.trim()).join(', ') || '—', name: example.name, want }))
+        }
+      }
+      if (!isRecord(example.schema)) return result(true, t('o Content-Type da resposta é o do exemplo "{name}"', { name: example.name }))
       if (actual === undefined) return result(false, t('{target} não existe na resposta', { target }))
-      return followsSchema(example.schema!, actual, t('{target} segue o schema do exemplo "{name}"', { target, name: example.name }), t('fora do schema do exemplo "{name}"', { name: example.name }), result)
+      return followsSchema(example.schema, actual, t('{target} segue o schema do exemplo "{name}"', { target, name: example.name }), t('fora do schema do exemplo "{name}"', { name: example.name }), result)
     }
     default:
       return result(false, `operador desconhecido "${String(operator)}"`)
   }
+}
+
+function exampleContentType(e: ResponseExample): string | undefined {
+  return Object.entries(e.headers ?? {}).find(([k]) => k.toLowerCase() === 'content-type')?.[1]
 }
 
 function followsSchema(

@@ -249,3 +249,51 @@ export function catalogEndpoints(
     return (c.endpoints ?? []).map((e) => ({ connectorId: c.id, endpointId: e.id, method: e.method, paths: [e.path, `${base}${e.path}`], file: fileOf(c.id) ?? '' }))
   })
 }
+
+const ENV_READ = /process\.env\.([A-Z][A-Z0-9_]*)|process\.env\[['"]([A-Z][A-Z0-9_]*)['"]\]|os\.environ(?:\.get\(|\[)['"]([A-Z][A-Z0-9_]*)['"]|os\.getenv\(['"]([A-Z][A-Z0-9_]*)['"]|GetEnvironmentVariable\(\s*"([A-Z][A-Z0-9_]*)"|os\.Getenv\("([A-Z][A-Z0-9_]*)"\)/g
+const CREDENTIAL_ENV = /(KEY|TOKEN|SECRET|PASSWORD|SENHA)$/
+
+export interface DependencyEnv {
+  connectorId: string
+  /** A variável de ambiente de onde o código lê o endereço da dependência. */
+  url: string
+  /** As variáveis de credencial lidas no mesmo arquivo (o mock não confere, mas o código pode exigir). */
+  credentials: string[]
+}
+
+/**
+ * De onde o código lê o endereço de cada dependência: a variável de ambiente lida numa linha que
+ * traz o host da baseUrl do conector, ou com o nome da variável da baseUrl ({{TRANSNORTE_URL}}), ou
+ * <CONECTOR>_URL. Serve para subir a API apontando as dependências para o mock.
+ */
+export async function dependencyEnv(root: string, skipDirs: readonly string[], deps: readonly { connectorId: string; baseUrl?: string }[]): Promise<DependencyEnv[]> {
+  const files = await listCode(root, skipDirs)
+  const found = new Map<string, DependencyEnv>()
+  const hostOf = (u?: string) => {
+    try {
+      return u && !u.includes('{{') ? new URL(u).host : undefined
+    } catch {
+      return undefined
+    }
+  }
+  for (const file of files) {
+    const text = await readFile(file, 'utf8').catch(() => '')
+    if (!text.includes('env') && !text.includes('Environment')) continue
+    const reads: { name: string; line: string }[] = []
+    for (const line of text.split('\n')) {
+      for (const m of line.matchAll(ENV_READ)) {
+        const name = m.slice(1).find(Boolean)
+        if (name) reads.push({ name, line })
+      }
+    }
+    for (const d of deps) {
+      if (found.has(d.connectorId)) continue
+      const host = hostOf(d.baseUrl)
+      const templateVar = /^\{\{\s*([A-Z][A-Z0-9_]*)\s*\}\}/.exec(d.baseUrl ?? '')?.[1]
+      const conventional = `${d.connectorId.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_URL`
+      const hit = reads.find((r) => (host && r.line.includes(host)) || r.name === templateVar || r.name === conventional)
+      if (hit) found.set(d.connectorId, { connectorId: d.connectorId, url: hit.name, credentials: [...new Set(reads.map((r) => r.name).filter((n) => n !== hit.name && CREDENTIAL_ENV.test(n)))] })
+    }
+  }
+  return [...found.values()]
+}

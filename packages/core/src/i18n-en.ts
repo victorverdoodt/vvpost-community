@@ -714,6 +714,8 @@ const messages: Catalog = {
   'nenhum exemplo de resposta {status} com schema neste endpoint': 'no {status} example response with a schema on this endpoint',
   '{target} segue o schema do exemplo "{name}"': '{target} matches the schema of example "{name}"',
   'fora do schema do exemplo "{name}"': 'doesn\'t match the schema of example "{name}"',
+  'o Content-Type da resposta ({got}) não é o do exemplo "{name}" ({want})': 'the response Content-Type ({got}) isn\'t the one of example "{name}" ({want})',
+  'o Content-Type da resposta é o do exemplo "{name}"': 'the response Content-Type is the one of example "{name}"',
   'resposta sem corpo': 'response has no body',
   'corpo grande demais para ler como JSON (cortado em 10 MB)': 'body too large to read as JSON (truncated at 10 MB)',
   'o corpo da resposta não é JSON': 'the response body isn\'t JSON',

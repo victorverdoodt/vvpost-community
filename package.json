@@ -27,6 +27,7 @@
     "docs:screenshots": "node scripts/docs-screenshots.mjs",
     "docs:gifs": "node scripts/docs-gifs.mjs",
     "site:video": "node scripts/site-video.mjs",
+    "site:benchmark": "node scripts/benchmark-chart.mjs",
     "mcp": "node out/main/mcp.js",
     "vvpost": "node out/main/cli.js",
     "test": "vitest run",

@@ -380,7 +380,11 @@ diagramas de sequência também se editam no visual, arrastando e soltando, com 
 cada mudança. O diagrama volta
 para o bloco do Markdown ou para um `.mmd` próprio, e o editor recusa gravar por cima de um arquivo
 que mudou por fora. No PDF, os diagramas saem nas cores do modelo e cabem na página: um fluxograma
-alto escrito em etapas vira um diagrama por etapa, com pontas que ligam uma etapa à seguinte.
+alto escrito em etapas vira um diagrama por etapa, com pontas que ligam uma etapa à seguinte. No C4, as
+linhas passam por baixo das caixas e os rótulos não ficam em cima de outro texto. A paleta mostra cada
+bloco desenhado antes de inserir; **Exportar** grava PNG ou SVG, no tema claro ou escuro, com fundo de
+cor ou transparente; e a **caneta** risca por cima da prévia, como num quadro de reunião, com o desenho
+salvo no próprio diagrama e no PDF.
 [Diagramas](docs/documentation.pt-BR.md#diagramas)
 
 ![Editor de diagramas Mermaid com paleta de blocos e prévia ao vivo](docs/assets/screenshots/diagrama.png)
@@ -392,8 +396,10 @@ arquivo próprio ou um fluxo-base. Um workspace pode guardar vários projetos, c
 bases e ambientes de que todos herdam ([Projetos](docs/git-workspace.pt-BR.md#projetos)). Cada conector tem a
 documentação em Markdown ao lado, validação do corpo por JSON Schema e uma referência gerada com
 auth, schemas, exemplos, cenários e diagramas de sequência. Uma spec OpenAPI importada pode ser
-reimportada, e a revisão mostra o que mudou em cada endpoint antes de gravar.
-[Catálogo](docs/catalog.pt-BR.md)
+reimportada, e a revisão mostra o que mudou em cada endpoint antes de gravar. Um endpoint obsoleto
+leva o dia em que sai do ar e para onde migrar; numa página, `{{> deprecations}}` lista os obsoletos e
+`{{> changes v1.4.0}}` escreve as mudanças de contrato desde uma tag do Git, com as quebras primeiro.
+[Catálogo](docs/catalog.pt-BR.md) · [Diretivas](docs/documentation.pt-BR.md#diretivas)
 
 ![Catálogo com a herança efetiva de um conector](docs/assets/screenshots/catalogo.png)
 
@@ -437,8 +443,10 @@ iterações a partir de CSV ou JSON. Os fluxos do conector ficam na mesma lista 
 marca **FLUXO**, e rodam em paralelo até o limite que você definir, no app e no `vvpost run`.
 Cenários, fluxos e casos levam tags, e o CI escolhe grupos (`--tag smoke`), tira grupos ou testes
 (`--exclude-tag lento`, `--skip pedidos/cancelar`) ou usa uma expressão como a do `dotnet test --filter`,
-sem quebrar o `dependsOn`; o MCP filtra do mesmo jeito.
-[Guia](docs/tests.pt-BR.md) · [Fluxos na matriz](docs/tests.pt-BR.md#fluxos-na-matriz) · [Grupos e filtros](docs/tests.pt-BR.md#grupos-e-filtros)
+sem quebrar o `dependsOn`; o MCP filtra do mesmo jeito. Um perfil de execução guarda num nome os
+ambientes, a seleção, a concorrência e a massa (`vvpost run --profile smoke`), igual no app, no CLI e
+no MCP. [Guia](docs/tests.pt-BR.md) · [Fluxos na matriz](docs/tests.pt-BR.md#fluxos-na-matriz) · [Grupos e filtros](docs/tests.pt-BR.md#grupos-e-filtros) ·
+[Perfis](docs/tests.pt-BR.md#perfis-de-execução)
 
 Quando um resultado falha, a documentação explica. A seção que lista os erros conhecidos (uma
 linha `422 SALDO_INSUFICIENTE` numa tabela: campanha sem saldo, ponha saldo) é citada pelo endpoint ou
@@ -473,7 +481,10 @@ ambiente, e é pulado se a dependência falhar. [Guia](docs/flows.pt-BR.md) ·
   `vvpost webhooks --tunnel`, e os fluxos leem essa URL em `{{$webhookUrl}}`.
   [Guia](docs/webhooks.pt-BR.md) · [Dev Tunnels](docs/dev-tunnels.pt-BR.md)
 - **Histórico**: cada execução com a requisição montada e a enviada, resposta, tempos, auth e
-  asserções, para reabrir e reproduzir. [Guia](docs/quick-request.pt-BR.md#histórico)
+  asserções, para reabrir e reproduzir. **Comparar com…** mostra, teste a teste, o que regrediu, o que
+  foi corrigido e o que ficou mais lento ou instável desde a execução anterior, e **Exportar relatório**
+  sai em HTML ou Markdown. [Guia](docs/quick-request.pt-BR.md#histórico) ·
+  [Histórico comparado](docs/tests.pt-BR.md#histórico-comparado-e-regressões)
 - **Emulador de Secret Managers** (Azure Key Vault, AWS Secrets Manager e HashiCorp Vault) em
   `localhost:4460`, para o backend documentado rodar local com os SDKs oficiais.
   [Guia](docs/secret-engine.pt-BR.md)
@@ -526,6 +537,15 @@ servidor no Claude Code, Cursor, Copilot ou Codex e grava a regra num passo só;
 ainda sem ela, o servidor avisa o agente, que oferece `install_agent_rules`.
 [Código e documentação juntos](docs/mcp.pt-BR.md#código-e-documentação-juntos)
 
+O lint também lê as rotas e as chamadas HTTP do código do repositório (Express, Fastify, ASP.NET,
+Spring, FastAPI, Flask e Go) e acusa a rota que nenhum endpoint descreve, o endpoint que o código não
+tem mais e a chamada para fora sem conector. Quando o agente muda o contrato de um endpoint que está
+nesse código, o `review` da escrita traz a chamada pronta para rodar os cenários contra a API subida na
+máquina (`startApi` roda o `npm start` numa porta livre, com as APIs de terceiros respondidas pelo
+mock do VVPost, sem rede nem chave) e lista as respostas que mudaram sem cenário:
+o `Content-Type` duplicado que o teste unitário não vê aparece antes do merge.
+[Lint](docs/lint.pt-BR.md#ruleset-padrão-vvpostrecommended) · [Ferramentas](docs/mcp.pt-BR.md#ferramentas)
+
 Para documentar do zero, o servidor traz prompts prontos (`documentar_projeto`,
 `documentar_conector`, `aplicar_template`) e o guia em `vvpost://docs/guia`, e o agente escreve no
 documento do projeto, com as diretivas e o modelo do time, em vez de espalhar `.md` soltos.
@@ -565,11 +585,21 @@ Cada ferramenta segue o mesmo contrato, para que o agente leia e aja sem adivinh
   [Ferramentas](docs/mcp.pt-BR.md#ferramentas)
 - **`export_docs`.** As exportações saem pelo próprio agente: o PDF com a capa, o logo, as cores e
   os diagramas do modelo, o site estático ou o Markdown. Para conferir o PDF, `pages` devolve as páginas
-  pedidas como imagem no tamanho real da página, texto ou HTML, sem abrir o navegador. [Documento do projeto](docs/documentation.pt-BR.md#pela-ia-mcp)
+  pedidas como imagem no tamanho real da página, texto ou HTML, sem abrir o navegador, e `defects` já
+  aponta o C4 com uma macro quebrada e a imagem que falta. [Documento do projeto](docs/documentation.pt-BR.md#pela-ia-mcp)
+- **Lista curta de ferramentas.** `--nucleo` anuncia inteiras só as três ferramentas mais usadas e
+  atende as outras por duas portas, com a mesma validação e as mesmas travas: o `tools/list` cai de 44 mil
+  para 13 mil caracteres, para clientes que mandam todas as definições em todo turno.
+  [Contrato para agentes](docs/mcp.pt-BR.md#contrato-para-agentes)
 
 Num [benchmark público](docs/benchmark-agentes.pt-BR.md#as-duas-variantes-no-mesmo-dia), o mesmo agente
 (Claude Code com Sonnet) fez treze tarefas num projeto pequeno, com e sem o VVPost, cinco rodadas de cada lado
 no mesmo dia. Custo médio por rodada:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/pt-BR/img/benchmark-dark.svg" />
+  <img src="site/pt-BR/img/benchmark-light.svg" width="920" alt="Gráfico de barras com o custo médio por rodada de 13 tarefas, sem e com o VVPost: até uns US$ 0,20 o VVPost custa 8% a 14% a mais, nas maiores fica entre −11% e +6% e no setup sai 54% e 22% mais barato. A chave da API apareceu na transcrição do agente em 17 de 18 rodadas sem o VVPost e em nenhuma com ele, e o PDF foi conferido certo em 5 de 5, contra 1 de 5." />
+</picture>
 
 | Tarefa | Sem o VVPost | Com o VVPost | Diferença |
 | --- | --- | --- | --- |
@@ -592,7 +622,7 @@ Nas oito primeiras, as duas variantes acertaram 38 de 40 rodadas, e uma chave da
 diferenças de até 15% estão dentro do ruído. Nas tarefas curtas o VVPost custa um pouco mais pelo custo
 fixo dele na sessão (a regra, as instruções do servidor e as definições das ferramentas); nas longas esse
 custo se dilui e aparece o trabalho que ele poupa. Na versão 2.0.0, nenhuma rodada sem o VVPost acertou tudo,
-contra 3 de 5 com ele ([custo por tamanho de tarefa](docs/benchmark-agentes.pt-BR.md#custo-por-tamanho-de-tarefa)).
+contra 3 de 5 com ele, e 5 de 5 depois que o agente passou a rodar os cenários contra a API local (`startApi`) ([custo por tamanho de tarefa](docs/benchmark-agentes.pt-BR.md#custo-por-tamanho-de-tarefa)).
 Para conferir um PDF antes de mandar a um parceiro (um C4 quebrado e uma imagem que falta), 5 de 5 rodadas com o
 VVPost acertaram, contra 1 de 5 sem ele ([conferir o PDF](docs/benchmark-agentes.pt-BR.md#conferir-o-pdf)).
 
