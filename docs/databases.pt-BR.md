@@ -41,10 +41,16 @@ chamar pelo nome. O `sslmode` aceita `disable`, `prefer` (padrão), `require`, `
 
 ## Valores entram por parâmetro
 
-O SQL nunca aceita `{{...}}`: um valor é um parâmetro com nome (`:cliente`) e vai em `params`, que aceita
-`{{VAR}}` do ambiente e `{{ $nodes... }}` de um fluxo. O driver manda ao banco como parâmetro, e o valor nunca
-vira parte do comando. Parâmetro usado e não informado, ou informado e não usado, é erro. Uma lista em `params`
-passa como está, para SQL que já usa o marcador do banco (`$1`, `$2`).
+Um valor é um parâmetro com nome (`:cliente`) e vai em `params`, que aceita `{{VAR}}` do ambiente e
+`{{ $nodes... }}` de um fluxo. O driver manda ao banco como parâmetro, e o valor nunca vira parte do comando.
+Parâmetro usado e não informado, ou informado e não usado, é erro. Uma lista em `params` passa como está, para SQL
+que já usa o marcador do banco (`$1`, `$2`).
+
+`{{VAR}}` e `{{ $nodes... }}` também podem ficar no próprio SQL: o VVPost **compila** cada um num parâmetro antes
+de o driver ver, então `where id = {{ $nodes.Pedido.data.id }}` roda como `where id = :nodes_Pedido_data_id`, com o valor
+em `params`. A mesma expressão vira o mesmo parâmetro, e comentários ficam como estão. Um template dentro de aspas é
+recusado, porque o valor grudaria no texto: escreva `'%' || {{BUSCA}} || '%'` em vez de `'%{{BUSCA}}%'`. Uma
+variável nunca muda o comando, só o valor que ela leva.
 
 ## Só leitura por padrão
 

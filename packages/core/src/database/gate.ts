@@ -4,7 +4,7 @@ import { interpolate, type VariableScope } from '../connectors/template'
 import { piiPlaceholder, type PiiType } from '../pii'
 import { isProtectedEnvironment } from '../policy/protected'
 import { normalizeName } from '../secrets'
-import { bindParams, checkSql, SqlParamError, type SqlCheck } from './sql'
+import { bindParams, checkSql, compileSqlTemplates, SqlParamError, type CompiledSql, type SqlCheck } from './sql'
 import { t } from '../i18n'
 
 /**
@@ -53,11 +53,10 @@ export interface PrepareInput {
 
 /** Monta a chamada ou lança ConfigError (SQL ou parâmetro errado) e DatabaseDenied (escrita onde não pode). */
 export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; check: SqlCheck } {
-  const sql = input.config['sql']
-  if (typeof sql !== 'string' || !sql.trim()) throw new ConfigError(t('a consulta não tem SQL'))
-  if (sql.includes('{{')) {
-    throw new ConfigError(t('o SQL não aceita {{...}}: use um parâmetro (:nome) e passe o valor em params, para o valor nunca virar parte do comando'))
-  }
+  const raw = input.config['sql']
+  if (typeof raw !== 'string' || !raw.trim()) throw new ConfigError(t('a consulta não tem SQL'))
+  // {{VAR}} no SQL vira parâmetro (compileSqlTemplates): o valor nunca entra no texto do comando.
+  const { sql, templates } = compileOrFail(raw)
   const check = checkSql(sql)
   if (check.statements === 0) throw new ConfigError(t('a consulta não tem SQL'))
   if (check.statements > 1) throw new ConfigError(t('um comando por consulta (este SQL tem {count})', { count: check.statements }))
@@ -74,7 +73,7 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
       )
     }
   }
-  const params = resolveParams(input.config['params'], input.scope, input.tainted)
+  const params = withTemplates(resolveParams(input.config['params'], input.scope, input.tainted), templates, input.scope, input.tainted)
   let bound
   try {
     bound = bindParams(sql, params, input.driver.placeholder ?? 'dollar')
@@ -96,6 +95,45 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
     },
     check
   }
+}
+
+function compileOrFail(sql: string): CompiledSql {
+  try {
+    return compileSqlTemplates(sql)
+  } catch (err) {
+    if (err instanceof SqlParamError) throw new ConfigError(err.message)
+    throw err
+  }
+}
+
+/** Junta aos parâmetros os {{...}} compilados do SQL, já resolvidos pelo ambiente. */
+function withTemplates(params: unknown, templates: Record<string, string>, scope: VariableScope, tainted: ReadonlySet<string>): unknown {
+  const names = Object.keys(templates)
+  if (!names.length) return params
+  if (Array.isArray(params)) throw new ConfigError(t('o SQL tem {{...}}: os parâmetros precisam ser um objeto ({ "nome": valor }), não uma lista'))
+  return { ...(params as Record<string, unknown>), ...(resolveParams(templates, scope, tainted) as Record<string, unknown>) }
+}
+
+/**
+ * Antes da config do plugin: compila os {{...}} do SQL em parâmetros, para os {{ $nodes... }} de um
+ * fluxo serem resolvidos como os outros valores de params (buildPluginConfig).
+ */
+export function compileDatabaseConfig(raw: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  const sql = raw?.['sql']
+  if (typeof sql !== 'string' || !sql.includes('{{')) return raw
+  const { sql: compiled, templates } = compileOrFail(sql)
+  if (!Object.keys(templates).length) return raw
+  let given = raw!['params']
+  if (typeof given === 'string' && given.trim()) {
+    try {
+      given = JSON.parse(given)
+    } catch {
+      throw new ConfigError(t('params precisa ser um objeto JSON ({ "nome": valor }) ou uma lista'))
+    }
+  }
+  if (Array.isArray(given)) throw new ConfigError(t('o SQL tem {{...}}: os parâmetros precisam ser um objeto ({ "nome": valor }), não uma lista'))
+  const base = given && typeof given === 'object' ? (given as Record<string, unknown>) : {}
+  return { ...raw, sql: compiled, params: { ...base, ...templates } }
 }
 
 /** {{VAR}} do ambiente nos valores dos parâmetros (o segredo segue ao driver como parâmetro, nunca no SQL). */

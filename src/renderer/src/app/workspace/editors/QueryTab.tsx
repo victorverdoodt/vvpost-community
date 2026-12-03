@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Database, Download, Loader2, Play, Save, ShieldAlert, Square } from 'lucide-react'
 import type { Endpoint } from '@vvpost/schemas'
-import { checkSql, type SqlCheck } from '@vvpost/core/database/sql'
+import { checkSql, compileSqlTemplates, type CompiledSql, type SqlCheck } from '@vvpost/core/database/sql'
 import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, usePromptDialog, useToast } from '../../../design-system'
 import { ResultGrid, type GridField } from '../../../design-system/tables/ResultGrid'
 import { useWorkspace, WORKSPACE_CHANGED } from '../../../panels/useWorkspace'
@@ -23,6 +23,15 @@ interface QueryData {
 type Outcome = { ok: true; data: QueryData; ms: number } | { ok: false; code: string; message: string; ms: number }
 
 const selectClass = `max-w-56 ${controlClass}`
+
+/** A compilação dos {{VAR}} em parâmetros (a mesma do motor), ou o motivo de não compilar. */
+function compile(sql: string): CompiledSql | { error: string } {
+  try {
+    return compileSqlTemplates(sql)
+  } catch (err) {
+    return { error: (err as Error).message }
+  }
+}
 
 function parse(sql: string): SqlCheck | null {
   try {
@@ -72,6 +81,9 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
   }, [endpoint, loaded])
 
   const check = useMemo(() => parse(sql), [sql])
+  const compiled = useMemo(() => compile(sql), [sql])
+  const templates = 'templates' in compiled ? Object.entries(compiled.templates) : []
+  const [showCompiled, setShowCompiled] = useState(false)
   const names = check?.params ?? []
   const used = Object.fromEntries(names.map((n) => [n, params[n] ?? '']))
   const dirty = loaded && (sql !== saved.sql || JSON.stringify(used) !== saved.params)
@@ -257,16 +269,24 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
       </div>
       <div className="flex h-[38%] min-h-28 shrink-0 border-b border-border">
         <div className="flex min-w-0 flex-1 flex-col">
-          <CodeEditor
-            value={sql}
-            onChange={setSql}
-            language="text"
-            ariaLabel={t('SQL')}
-            placeholder={t('select id, status from pedidos where cliente_id = :cliente')}
-            className="min-h-0 flex-1"
-          />
+          {showCompiled && 'sql' in compiled ? (
+            <CodeEditor value={compiled.sql} language="text" ariaLabel={t('SQL compilado')} className="min-h-0 flex-1" />
+          ) : (
+            <CodeEditor
+              value={sql}
+              onChange={setSql}
+              language="text"
+              ariaLabel={t('SQL')}
+              placeholder={t('select id, status from pedidos where cliente_id = :cliente')}
+              className="min-h-0 flex-1"
+            />
+          )}
           <div className="flex h-6 shrink-0 items-center gap-2 border-t border-border px-3 text-[11px] text-muted">
-            {check ? (
+            {'error' in compiled ? (
+              <span className="truncate text-danger" title={compiled.error}>
+                {compiled.error}
+              </span>
+            ) : check ? (
               check.statements > 1 ? (
                 <span className="text-danger">{t('Um comando por consulta ({count} aqui).', { count: check.statements })}</span>
               ) : check.kind === 'write' ? (
@@ -275,13 +295,31 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
                 <span>{t('Só lê: roda numa transação só leitura.')}</span>
               )
             ) : (
-              <span>{t('Valores entram por parâmetro (:nome), nunca no texto do SQL.')}</span>
+              <span>{t('Valores entram por parâmetro (:nome) ou {{VAR}}, nunca no texto do SQL.')}</span>
+            )}
+            <span className="flex-1" />
+            {(templates.length > 0 || showCompiled) && (
+              <button type="button" aria-pressed={showCompiled} onClick={() => setShowCompiled((v) => !v)} className="text-accent hover:underline">
+                {showCompiled ? t('Editar o SQL') : t('Ver o SQL compilado')}
+              </button>
             )}
           </div>
         </div>
-        {names.length > 0 && (
+        {(names.length > 0 || templates.length > 0) && (
           <aside aria-label={t('Parâmetros')} className="flex w-64 shrink-0 flex-col gap-2 overflow-y-auto border-l border-border p-3 text-xs">
-            <p className="font-medium text-muted">{t('Parâmetros')}</p>
+            {templates.length > 0 && (
+              <>
+                <p className="font-medium text-muted">{t('Variáveis compiladas')}</p>
+                <ul aria-label={t('Variáveis compiladas')} className="flex flex-col gap-1 font-mono text-[11px]">
+                  {templates.map(([name, text]) => (
+                    <li key={name} className="truncate" title={t('{text} vai ao banco como o parâmetro :{name}', { text, name })}>
+                      <span className="text-accent">{text}</span> <span className="text-faint">→ :{name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {names.length > 0 && <p className="font-medium text-muted">{t('Parâmetros')}</p>}
             {names.map((n) => (
               <label key={n} className="flex flex-col gap-1">
                 <span className="font-mono text-faint">:{n}</span>
