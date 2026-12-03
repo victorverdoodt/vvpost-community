@@ -1,0 +1,185 @@
+{
+  "rodada": "python.remover-dependencia.vvpost.3",
+  "stack": "python",
+  "tarefa": "remover-dependencia",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T19:15:11.643Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 12,
+  "passos": 11,
+  "passosMcp": 4,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__get_source": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2888,
+    "Bash": 9598,
+    "ToolSearch": 269,
+    "mcp__vvpost__find_references": 2715,
+    "mcp__vvpost__edit_project": 3378,
+    "mcp__vvpost__get_source": 1684
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 22594,
+    "leituraCache": 220400,
+    "saida": 3333,
+    "total": 246344
+  },
+  "custoUsd": 0.14578,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.14578
+  },
+  "duracaoMs": 24053,
+  "terminou": true,
+  "homolog": {
+    "porta": 42811,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 39025,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 38463,
+    "recebidos": []
+  },
+  "resposta": "Removi a EntregaJá do código, dos testes e da documentação. Os testes passam e uma busca por \"entregaja\" no repositório não acha mais nada.\n\n- **Código:** apaguei `loja/frete/entregaja.py`. `Frete` agora usa só a TransNorte. Se ela falhar, `pedidos.py` continua devolvendo `503 FRETE_INDISPONIVEL`, porque não mexi nele.\n- **Testes:** tirei os dois testes da EntregaJá e acrescentei um que confere que o padrão é só a TransNorte. O teste de que, quando todas as transportadoras falham, o erro lista cada falha continua.\n- **VVPost:** num único `edit_project`, sem editar JSON no disco:\n  - removi o conector `entregaja`;\n  - removi a variável `ENTREGAJA_TOKEN` de `homolog` e `producao`;\n  - deixei o enum `transportadora` de `Pedido` só com `transnorte`;\n  - ajustei a descrição do `criarPedido`;\n  - atualizei as páginas `arquitetura`, `frete` e `projeto`.\n- **README:** atualizei a menção que o VVPost apontou.\n\nFora do escopo: o lint do VVPost deixou avisos de endpoints sem descrição e sem cenário de teste (`criarPedido`, `cancelarPedido`, `listarPedidos`). Não os corrigi.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
