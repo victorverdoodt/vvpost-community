@@ -193,6 +193,23 @@ describe('aggregate no execute_dry_run', () => {
     expect(meio.json['results'][0].aggregate).toEqual({ rows: 2, count: 2 })
   })
 
+  it('select numa lista paginada: as páginas seguintes entram na lista; pedida uma página, volta aquela', async () => {
+    const { json } = await call({ environmentIds: ['homolog'], request: { endpointId: 'loja.posts', select: ['pagination.total', 'data[].timestamp'] } })
+    const r = json['results'][0]
+    expect(r.pages).toBe(3)
+    expect(r.body.data).toHaveLength(5)
+    expect(r.body.pagination).toEqual({ total: 5 })
+    const uma = await call({ environmentIds: ['homolog'], request: { endpointId: 'loja.posts', overrides: { query: { offset: '2' } }, select: ['data[].text'] } })
+    expect(uma.json['results'][0].pages).toBeUndefined()
+    expect(uma.json['results'][0].body.data).toHaveLength(2)
+  })
+
+  it('lote com "<conector>.<endpoint>" nos itens: o conector vem deles', async () => {
+    const { isError, json } = await call({ environmentIds: ['homolog'], requests: [{ endpointId: 'loja.pedidos', aggregate: { from: 'pedidos[]' } }, { endpointId: 'loja.pedido', overrides: { pathParams: { id: 'p1' } } }] })
+    expect(isError, JSON.stringify(json)).toBe(false)
+    expect(json['connectorId']).toBe('loja')
+  })
+
   it('lote: as páginas somam numa conta só, e a página que não é lista fica de fora com o motivo', async () => {
     const { json } = await call({
       connectorId: 'loja',
