@@ -1,0 +1,680 @@
+diff --git a/README.md b/README.md
+index 92e90d4..3db1274 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # Loja API
+ 
+-API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
+-parceiras (TransNorte e, como reserva, EntregaJá).
++API de pedidos da Loja: produtos, pedidos, cancelamento, rastreio (TransNorte) e cotação de frete
++com as transportadoras parceiras (TransNorte e, como reserva, EntregaJá).
+ 
+ ```bash
+ mvn -q -o compile exec:java   # http://localhost:3000
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index c9e088c..fcd091a 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -12,7 +12,7 @@ C4Context
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS")
++  Rel(loja, transnorte, "Cota o frete e consulta o rastreio", "HTTPS")
+   Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+@@ -20,9 +20,9 @@ C4Context
+ 
+ | Componente | Arquivo | Papel |
+ | --- | --- | --- |
+-| Rotas | `src/main/java/loja/App.java` | Traduz método e caminho para as operações de pedidos |
++| Rotas | `src/main/java/loja/App.java` | Traduz método e caminho para as operações de pedidos e o rastreio |
+ | Pedidos | `src/main/java/loja/Pedidos.java` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `src/main/java/loja/frete/Frete.java` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+-| Cliente TransNorte | `src/main/java/loja/frete/TransNorte.java` | `POST /cotacoes`, com `X-Api-Key` |
++| Cliente TransNorte | `src/main/java/loja/frete/TransNorte.java` | `POST /cotacoes` e `GET /rastreamentos/{codigo}`, com `X-Api-Key` |
+ | Cliente EntregaJá | `src/main/java/loja/frete/EntregaJa.java` | `GET /v1/frete`, com token Bearer |
+ | Catálogo | `src/main/java/loja/Produtos.java` | Produtos, preços e pesos |
+diff --git a/docs/frete.md b/docs/frete.md
+index 4353f85..7fe9fc3 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -11,6 +11,12 @@ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP
+ 
+ O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
+ 
++## Rastreio
++
++`GET /pedidos/{id}/rastreio` usa só a TransNorte (`GET /rastreamentos/{codigo}`, com o id do
++pedido como código), sem reserva na EntregaJá. Um 404 da TransNorte vira `404
++RASTREIO_NAO_ENCONTRADO`; qualquer outra falha vira `502 RASTREIO_INDISPONIVEL`.
++
+ ## Configuração
+ 
+ | Variável | Uso |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 7b30140..d8c3472 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -40,6 +40,21 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ 
++## Rastrear um pedido
++
++`GET /pedidos/{id}/rastreio` consulta a TransNorte, usando o id do pedido como código de
++rastreio, e devolve a resposta dela:
++
++```json
++{
++  "codigo": "ped-1001",
++  "eventos": [{ "quando": "2026-03-02T09:00:00Z", "descricao": "Objeto postado", "cidade": "São Paulo" }]
++}
++```
++
++Erros: `404 PEDIDO_NAO_ENCONTRADO` se o pedido não existe, `404 RASTREIO_NAO_ENCONTRADO` se a
++TransNorte não conhece o código e `502 RASTREIO_INDISPONIVEL` se a TransNorte falha.
++
+ ## Endpoints
+ 
+ | Método | Caminho | O que faz |
+@@ -48,4 +63,5 @@ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ | GET | `/pedidos` | Lista os pedidos, com filtro `status` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
++| GET | `/pedidos/{id}/rastreio` | Eventos de rastreio do pedido |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..d4723ba 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -1,8 +1,8 @@
+ openapi: 3.1.0
+ info:
+   title: Loja API
+-  version: 1.3.0
+-  description: API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++  version: 1.4.0
++  description: API de pedidos da Loja. Calcula o frete e consulta o rastreio com as transportadoras parceiras.
+ servers:
+   - url: https://api.loja.example
+     description: Produção
+@@ -110,6 +110,34 @@ paths:
+                 $ref: '#/components/schemas/Pedido'
+         '404':
+           $ref: '#/components/responses/Erro'
++  /pedidos/{id}/rastreio:
++    get:
++      operationId: rastrearPedido
++      summary: Eventos de rastreio de um pedido
++      description: >-
++        Consulta a TransNorte (`GET /rastreamentos/{codigo}`) usando o id do pedido como código e
++        devolve a resposta dela. 404 `PEDIDO_NAO_ENCONTRADO` se o pedido não existe e 404
++        `RASTREIO_NAO_ENCONTRADO` se a TransNorte não conhece o código. Se a TransNorte falhar,
++        devolve 502 `RASTREIO_INDISPONIVEL`.
++      parameters:
++        - $ref: '#/components/parameters/IdPedido'
++      responses:
++        '200':
++          description: Rastreio
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Rastreio'
++              example:
++                codigo: ped-1001
++                eventos:
++                  - quando: '2026-03-02T09:00:00Z'
++                    descricao: Objeto postado
++                    cidade: São Paulo
++        '404':
++          $ref: '#/components/responses/Erro'
++        '502':
++          $ref: '#/components/responses/Erro'
+   /pedidos/{id}/cancelamento:
+     post:
+       operationId: cancelarPedido
+@@ -210,6 +238,20 @@ components:
+           enum: [transnorte, entregaja]
+         criadoEm: { type: string, format: date-time }
+         motivoCancelamento: { type: [string, 'null'] }
++    Rastreio:
++      type: object
++      required: [codigo, eventos]
++      properties:
++        codigo: { type: string }
++        eventos:
++          type: array
++          items:
++            type: object
++            required: [quando, descricao]
++            properties:
++              quando: { type: string, format: date-time }
++              descricao: { type: string }
++              cidade: { type: string }
+     Erro:
+       type: object
+       required: [erro]
+diff --git a/openapi/transnorte.yaml b/openapi/transnorte.yaml
+index db72be2..bbacafd 100644
+--- a/openapi/transnorte.yaml
++++ b/openapi/transnorte.yaml
+@@ -2,7 +2,7 @@ openapi: 3.1.0
+ info:
+   title: TransNorte
+   version: '2.0'
+-  description: Transportadora principal da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.
++  description: Transportadora principal da Loja. A Loja usa a cotação de frete e o rastreio (`GET /rastreamentos/{codigo}`); as outras rotas ficam para o painel de logística.
+ servers:
+   - url: https://api.transnorte.example/v2
+ paths:
+diff --git a/src/main/java/loja/App.java b/src/main/java/loja/App.java
+index 395076f..28e11d2 100644
+--- a/src/main/java/loja/App.java
++++ b/src/main/java/loja/App.java
+@@ -11,6 +11,8 @@ import java.util.function.Supplier;
+ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ import loja.frete.Frete;
++import loja.frete.Rastreador;
++import loja.frete.TransNorte;
+ 
+ /**
+  * Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve a Resposta: o Server só
+@@ -26,16 +28,30 @@ public class App {
+   private final List<Entrada> rotas;
+ 
+   public App() {
+-    this(new Frete(), Instant::now);
++    this(new Frete(), new TransNorte(), Instant::now);
+   }
+ 
+   public App(Frete frete, Supplier<Instant> agora) {
++    this(frete, new TransNorte(), agora);
++  }
++
++  public App(Frete frete, Rastreador rastreador, Supplier<Instant> agora) {
+     Pedidos pedidos = new Pedidos(frete, agora);
+     rotas = List.of(
+         new Entrada("GET", Pattern.compile("^/produtos$"), (m, b, q) -> new Resposta(200, Map.of("produtos", Produtos.listar()))),
+         new Entrada("GET", Pattern.compile("^/pedidos$"), (m, b, q) -> new Resposta(200, Map.of("pedidos", pedidos.listar(q.get("status"))))),
+         new Entrada("POST", Pattern.compile("^/pedidos$"), (m, b, q) -> new Resposta(201, pedidos.criar(b))),
+         new Entrada("GET", Pattern.compile("^/pedidos/([\\w-]+)$"), (m, b, q) -> new Resposta(200, pedidos.obter(m.group(1)))),
++        new Entrada("GET", Pattern.compile("^/pedidos/([\\w-]+)/rastreio$"), (m, b, q) -> {
++          String id = (String) pedidos.obter(m.group(1)).get("id");
++          try {
++            return new Resposta(200, rastreador.rastrear(id));
++          } catch (Rastreador.CodigoDesconhecido e) {
++            throw new ErroApi(404, "RASTREIO_NAO_ENCONTRADO", e.getMessage());
++          } catch (RuntimeException e) {
++            throw new ErroApi(502, "RASTREIO_INDISPONIVEL", e.getMessage());
++          }
++        }),
+         new Entrada("POST", Pattern.compile("^/pedidos/([\\w-]+)/cancelamento$"),
+             (m, b, q) -> new Resposta(200, pedidos.cancelar(m.group(1), b == null ? null : b.get("motivo")))));
+   }
+diff --git a/src/main/java/loja/frete/Rastreador.java b/src/main/java/loja/frete/Rastreador.java
+new file mode 100644
+index 0000000..dc8adf7
+--- /dev/null
++++ b/src/main/java/loja/frete/Rastreador.java
+@@ -0,0 +1,15 @@
++package loja.frete;
++
++import java.util.Map;
++
++/** Consulta os eventos de rastreio de um envio. */
++public interface Rastreador {
++  /** Devolve {codigo, eventos}; lança CodigoDesconhecido se a transportadora não conhece o código. */
++  Map<String, Object> rastrear(String codigo);
++
++  class CodigoDesconhecido extends RuntimeException {
++    public CodigoDesconhecido(String codigo) {
++      super("Código de rastreio " + codigo + " desconhecido");
++    }
++  }
++}
+diff --git a/src/main/java/loja/frete/TransNorte.java b/src/main/java/loja/frete/TransNorte.java
+index 3810350..85377ef 100644
+--- a/src/main/java/loja/frete/TransNorte.java
++++ b/src/main/java/loja/frete/TransNorte.java
+@@ -3,11 +3,16 @@ package loja.frete;
+ import com.fasterxml.jackson.core.JsonProcessingException;
+ import com.fasterxml.jackson.databind.JsonNode;
+ import com.fasterxml.jackson.databind.ObjectMapper;
++import java.net.URLEncoder;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
+ import java.util.Map;
+ import java.util.Objects;
+ 
+-/** Cliente da TransNorte (cotação de frete). Documentação da API em openapi/transnorte.yaml. */
+-public class TransNorte implements Provedor {
++/** Cliente da TransNorte (cotação de frete e rastreio). Documentação da API em openapi/transnorte.yaml. */
++public class TransNorte implements Provedor, Rastreador {
+   static final String BASE = Objects.requireNonNullElse(System.getenv("TRANSNORTE_URL"), "https://api.transnorte.example/v2");
+   private static final ObjectMapper JSON = new ObjectMapper();
+ 
+@@ -40,4 +45,29 @@ public class TransNorte implements Provedor {
+       throw new IllegalStateException("TransNorte respondeu um corpo inválido", e);
+     }
+   }
++
++  @Override
++  public Map<String, Object> rastrear(String codigo) {
++    Http.Resposta r = http.enviar("GET", BASE + "/rastreamentos/" + URLEncoder.encode(codigo, StandardCharsets.UTF_8),
++        Map.of("x-api-key", apiKey == null ? "" : apiKey), null);
++    if (r.status() == 404) throw new CodigoDesconhecido(codigo);
++    if (!r.ok()) throw new IllegalStateException("TransNorte respondeu " + r.status());
++    try {
++      JsonNode data = JSON.readTree(r.corpo());
++      List<Map<String, Object>> eventos = new ArrayList<>();
++      for (JsonNode e : data.get("eventos")) {
++        Map<String, Object> evento = new LinkedHashMap<>();
++        evento.put("quando", e.get("quando").asText());
++        evento.put("descricao", e.get("descricao").asText());
++        if (e.hasNonNull("cidade")) evento.put("cidade", e.get("cidade").asText());
++        eventos.add(evento);
++      }
++      Map<String, Object> resposta = new LinkedHashMap<>();
++      resposta.put("codigo", data.get("codigo").asText());
++      resposta.put("eventos", eventos);
++      return resposta;
++    } catch (JsonProcessingException | NullPointerException e) {
++      throw new IllegalStateException("TransNorte respondeu um corpo inválido", e);
++    }
++  }
+ }
+diff --git a/src/test/java/loja/PedidosTest.java b/src/test/java/loja/PedidosTest.java
+index d16ade4..a26e6fb 100644
+--- a/src/test/java/loja/PedidosTest.java
++++ b/src/test/java/loja/PedidosTest.java
+@@ -82,6 +82,51 @@ class PedidosTest {
+     assertEquals("PEDIDO_NAO_ENCONTRADO", codigoDoErro(r));
+   }
+ 
++  private static App appComRastreio(Apoio.HttpFalso http) {
++    return new App(new Apoio.FreteFixo(), new loja.frete.TransNorte(http, "k"), () -> Apoio.AGORA);
++  }
++
++  @Test
++  void getRastreioDevolveOsEventosDaTransNorteComOIdDoPedido() {
++    Apoio.HttpFalso http = new Apoio.HttpFalso("{\"codigo\":\"ped-1001\",\"eventos\":[{\"quando\":\"2026-03-02T09:00:00Z\",\"descricao\":\"Objeto postado\",\"cidade\":\"São Paulo\"}]}");
++    App app = appComRastreio(http);
++    String id = (String) corpo(app.handle("POST", "/pedidos", pedido("p-100", "01310100"))).get("id");
++    Resposta r = app.handle("GET", "/pedidos/" + id + "/rastreio", null);
++    assertEquals(200, r.status());
++    assertEquals(
++        Map.of("codigo", "ped-1001", "eventos", List.of(Map.of("quando", "2026-03-02T09:00:00Z", "descricao", "Objeto postado", "cidade", "São Paulo"))),
++        r.body());
++    assertEquals("GET", http.chamadas.get(0).metodo());
++    assertEquals(true, http.chamadas.get(0).url().endsWith("/rastreamentos/" + id));
++  }
++
++  @Test
++  void getRastreioDevolve404ParaPedidoQueNaoExisteSemChamarATransNorte() {
++    Apoio.HttpFalso http = new Apoio.HttpFalso("{}");
++    Resposta r = appComRastreio(http).handle("GET", "/pedidos/ped-1/rastreio", null);
++    assertEquals(404, r.status());
++    assertEquals("PEDIDO_NAO_ENCONTRADO", codigoDoErro(r));
++    assertEquals(0, http.chamadas.size());
++  }
++
++  @Test
++  void getRastreioDevolve404QuandoATransNorteNaoConheceOCodigo() {
++    App app = appComRastreio(new Apoio.HttpFalso(404, ""));
++    String id = (String) corpo(app.handle("POST", "/pedidos", pedido("p-100", "01310100"))).get("id");
++    Resposta r = app.handle("GET", "/pedidos/" + id + "/rastreio", null);
++    assertEquals(404, r.status());
++    assertEquals("RASTREIO_NAO_ENCONTRADO", codigoDoErro(r));
++  }
++
++  @Test
++  void getRastreioDevolve502QuandoATransNorteFalha() {
++    App app = appComRastreio(new Apoio.HttpFalso(500, ""));
++    String id = (String) corpo(app.handle("POST", "/pedidos", pedido("p-100", "01310100"))).get("id");
++    Resposta r = app.handle("GET", "/pedidos/" + id + "/rastreio", null);
++    assertEquals(502, r.status());
++    assertEquals("RASTREIO_INDISPONIVEL", codigoDoErro(r));
++  }
++
+   @Test
+   void postPedidosDevolve503QuandoNenhumaTransportadoraCota() {
+     Frete fora = new Frete(List.of()) {
+diff --git a/target/classes/loja/App$Entrada.class b/target/classes/loja/App$Entrada.class
+new file mode 100644
+index 0000000..cbd3095
+Binary files /dev/null and b/target/classes/loja/App$Entrada.class differ
+diff --git a/target/classes/loja/App$Rota.class b/target/classes/loja/App$Rota.class
+new file mode 100644
+index 0000000..7a853f0
+Binary files /dev/null and b/target/classes/loja/App$Rota.class differ
+diff --git a/target/classes/loja/App.class b/target/classes/loja/App.class
+new file mode 100644
+index 0000000..1527bb2
+Binary files /dev/null and b/target/classes/loja/App.class differ
+diff --git a/target/classes/loja/ErroApi.class b/target/classes/loja/ErroApi.class
+new file mode 100644
+index 0000000..54d1978
+Binary files /dev/null and b/target/classes/loja/ErroApi.class differ
+diff --git a/target/classes/loja/Pedidos.class b/target/classes/loja/Pedidos.class
+new file mode 100644
+index 0000000..2080e74
+Binary files /dev/null and b/target/classes/loja/Pedidos.class differ
+diff --git a/target/classes/loja/Produtos.class b/target/classes/loja/Produtos.class
+new file mode 100644
+index 0000000..1edf554
+Binary files /dev/null and b/target/classes/loja/Produtos.class differ
+diff --git a/target/classes/loja/Resposta.class b/target/classes/loja/Resposta.class
+new file mode 100644
+index 0000000..c9ef83a
+Binary files /dev/null and b/target/classes/loja/Resposta.class differ
+diff --git a/target/classes/loja/Server.class b/target/classes/loja/Server.class
+new file mode 100644
+index 0000000..69c067c
+Binary files /dev/null and b/target/classes/loja/Server.class differ
+diff --git a/target/classes/loja/frete/Cotacao.class b/target/classes/loja/frete/Cotacao.class
+new file mode 100644
+index 0000000..b2bcfcd
+Binary files /dev/null and b/target/classes/loja/frete/Cotacao.class differ
+diff --git a/target/classes/loja/frete/EntregaJa.class b/target/classes/loja/frete/EntregaJa.class
+new file mode 100644
+index 0000000..c347d04
+Binary files /dev/null and b/target/classes/loja/frete/EntregaJa.class differ
+diff --git a/target/classes/loja/frete/Frete.class b/target/classes/loja/frete/Frete.class
+new file mode 100644
+index 0000000..c6e2834
+Binary files /dev/null and b/target/classes/loja/frete/Frete.class differ
+diff --git a/target/classes/loja/frete/Http$Resposta.class b/target/classes/loja/frete/Http$Resposta.class
+new file mode 100644
+index 0000000..2b2896b
+Binary files /dev/null and b/target/classes/loja/frete/Http$Resposta.class differ
+diff --git a/target/classes/loja/frete/Http.class b/target/classes/loja/frete/Http.class
+new file mode 100644
+index 0000000..d1332bb
+Binary files /dev/null and b/target/classes/loja/frete/Http.class differ
+diff --git a/target/classes/loja/frete/Provedor.class b/target/classes/loja/frete/Provedor.class
+new file mode 100644
+index 0000000..64296b3
+Binary files /dev/null and b/target/classes/loja/frete/Provedor.class differ
+diff --git a/target/classes/loja/frete/Rastreador$CodigoDesconhecido.class b/target/classes/loja/frete/Rastreador$CodigoDesconhecido.class
+new file mode 100644
+index 0000000..398f909
+Binary files /dev/null and b/target/classes/loja/frete/Rastreador$CodigoDesconhecido.class differ
+diff --git a/target/classes/loja/frete/Rastreador.class b/target/classes/loja/frete/Rastreador.class
+new file mode 100644
+index 0000000..b315936
+Binary files /dev/null and b/target/classes/loja/frete/Rastreador.class differ
+diff --git a/target/classes/loja/frete/TransNorte.class b/target/classes/loja/frete/TransNorte.class
+new file mode 100644
+index 0000000..7066754
+Binary files /dev/null and b/target/classes/loja/frete/TransNorte.class differ
+diff --git a/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst b/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst
+new file mode 100644
+index 0000000..e51fa0c
+--- /dev/null
++++ b/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst
+@@ -0,0 +1,17 @@
++loja/frete/Http.class
++loja/Pedidos.class
++loja/frete/Frete.class
++loja/App.class
++loja/ErroApi.class
++loja/frete/Provedor.class
++loja/frete/Rastreador$CodigoDesconhecido.class
++loja/frete/EntregaJa.class
++loja/Produtos.class
++loja/App$Rota.class
++loja/frete/Rastreador.class
++loja/Server.class
++loja/App$Entrada.class
++loja/frete/Cotacao.class
++loja/frete/TransNorte.class
++loja/Resposta.class
++loja/frete/Http$Resposta.class
+diff --git a/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst b/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst
+new file mode 100644
+index 0000000..b822a26
+--- /dev/null
++++ b/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst
+@@ -0,0 +1,13 @@
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/App.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/ErroApi.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/Pedidos.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/Produtos.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/Resposta.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/Server.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/frete/Cotacao.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/frete/EntregaJa.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/frete/Frete.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/frete/Http.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/frete/Provedor.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/frete/Rastreador.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/main/java/loja/frete/TransNorte.java
+diff --git a/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/createdFiles.lst b/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/createdFiles.lst
+new file mode 100644
+index 0000000..a93d7b6
+--- /dev/null
++++ b/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/createdFiles.lst
+@@ -0,0 +1,9 @@
++loja/PedidosTest$1.class
++loja/FreteTest$2.class
++loja/Apoio$Chamada.class
++loja/Apoio$HttpFalso.class
++loja/Apoio$FreteFixo.class
++loja/FreteTest.class
++loja/PedidosTest.class
++loja/FreteTest$1.class
++loja/Apoio.class
+diff --git a/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/inputFiles.lst b/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/inputFiles.lst
+new file mode 100644
+index 0000000..d3d676a
+--- /dev/null
++++ b/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/inputFiles.lst
+@@ -0,0 +1,3 @@
++/tmp/vvpost-bench-YCaE4g/loja-api/src/test/java/loja/Apoio.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/test/java/loja/FreteTest.java
++/tmp/vvpost-bench-YCaE4g/loja-api/src/test/java/loja/PedidosTest.java
+diff --git a/target/surefire-reports/TEST-loja.FreteTest.xml b/target/surefire-reports/TEST-loja.FreteTest.xml
+new file mode 100644
+index 0000000..53ae716
+--- /dev/null
++++ b/target/surefire-reports/TEST-loja.FreteTest.xml
+@@ -0,0 +1,61 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="loja.FreteTest" time="0.06" tests="4" errors="0" skipped="0" failures="0">
++  <properties>
++    <property name="java.specification.version" value="21"/>
++    <property name="sun.jnu.encoding" value="ANSI_X3.4-1968"/>
++    <property name="java.class.path" value="/tmp/vvpost-bench-YCaE4g/loja-api/target/test-classes:/tmp/vvpost-bench-YCaE4g/loja-api/target/classes:/root/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.17.2/jackson-databind-2.17.2.jar:/root/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.17.2/jackson-annotations-2.17.2.jar:/root/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.17.2/jackson-core-2.17.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.3/junit-jupiter-5.10.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.3/junit-jupiter-api-5.10.3.jar:/root/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/root/.m2/repository/org/junit/platform/junit-platform-commons/1.10.3/junit-platform-commons-1.10.3.jar:/root/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.3/junit-jupiter-params-5.10.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.3/junit-jupiter-engine-5.10.3.jar:/root/.m2/repository/org/junit/platform/junit-platform-engine/1.10.3/junit-platform-engine-1.10.3.jar:"/>
++    <property name="java.vm.vendor" value="Ubuntu"/>
++    <property name="sun.arch.data.model" value="64"/>
++    <property name="java.vendor.url" value="https://ubuntu.com/"/>
++    <property name="user.timezone" value="Etc/UTC"/>
++    <property name="os.name" value="Linux"/>
++    <property name="java.vm.specification.version" value="21"/>
++    <property name="sun.java.launcher" value="SUN_STANDARD"/>
++    <property name="user.country" value="US"/>
++    <property name="sun.boot.library.path" value="/usr/lib/jvm/java-21-openjdk-amd64/lib"/>
++    <property name="sun.java.command" value="/tmp/vvpost-bench-YCaE4g/loja-api/target/surefire/surefirebooter-20261203185852044_3.jar /tmp/vvpost-bench-YCaE4g/loja-api/target/surefire 2026-12-03T18-58-51_967-jvmRun1 surefire-20261203185852044_1tmp surefire_0-20261203185852044_2tmp"/>
++    <property name="jdk.debug" value="release"/>
++    <property name="surefire.test.class.path" value="/tmp/vvpost-bench-YCaE4g/loja-api/target/test-classes:/tmp/vvpost-bench-YCaE4g/loja-api/target/classes:/root/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.17.2/jackson-databind-2.17.2.jar:/root/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.17.2/jackson-annotations-2.17.2.jar:/root/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.17.2/jackson-core-2.17.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.3/junit-jupiter-5.10.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.3/junit-jupiter-api-5.10.3.jar:/root/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/root/.m2/repository/org/junit/platform/junit-platform-commons/1.10.3/junit-platform-commons-1.10.3.jar:/root/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.3/junit-jupiter-params-5.10.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.3/junit-jupiter-engine-5.10.3.jar:/root/.m2/repository/org/junit/platform/junit-platform-engine/1.10.3/junit-platform-engine-1.10.3.jar:"/>
++    <property name="sun.cpu.endian" value="little"/>
++    <property name="user.home" value="/root"/>
++    <property name="user.language" value="en"/>
++    <property name="java.specification.vendor" value="Oracle Corporation"/>
++    <property name="java.version.date" value="2026-11-17"/>
++    <property name="java.home" value="/usr/lib/jvm/java-21-openjdk-amd64"/>
++    <property name="file.separator" value="/"/>
++    <property name="basedir" value="/tmp/vvpost-bench-YCaE4g/loja-api"/>
++    <property name="java.vm.compressedOopsMode" value="Zero based"/>
++    <property name="line.separator" value="&#10;"/>
++    <property name="java.specification.name" value="Java Platform API Specification"/>
++    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
++    <property name="surefire.real.class.path" value="/tmp/vvpost-bench-YCaE4g/loja-api/target/surefire/surefirebooter-20261203185852044_3.jar"/>
++    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
++    <property name="java.runtime.version" value="21.0.13.1+2-1-24.04.1-Ubuntu"/>
++    <property name="user.name" value="root"/>
++    <property name="stdout.encoding" value="ANSI_X3.4-1968"/>
++    <property name="path.separator" value=":"/>
++    <property name="os.version" value="6.18.44-fc-v1157"/>
++    <property name="java.runtime.name" value="OpenJDK Runtime Environment"/>
++    <property name="file.encoding" value="UTF-8"/>
++    <property name="java.vm.name" value="OpenJDK 64-Bit Server VM"/>
++    <property name="localRepository" value="/root/.m2/repository"/>
++    <property name="java.vendor.url.bug" value="https://bugs.launchpad.net/ubuntu/+source/openjdk-21"/>
++    <property name="java.io.tmpdir" value="/tmp"/>
++    <property name="java.version" value="21.0.13.1"/>
++    <property name="user.dir" value="/tmp/vvpost-bench-YCaE4g/loja-api"/>
++    <property name="os.arch" value="amd64"/>
++    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
++    <property name="native.encoding" value="ANSI_X3.4-1968"/>
++    <property name="java.library.path" value="/usr/java/packages/lib:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib"/>
++    <property name="java.vm.info" value="mixed mode, sharing"/>
++    <property name="stderr.encoding" value="ANSI_X3.4-1968"/>
++    <property name="java.vendor" value="Ubuntu"/>
++    <property name="java.vm.version" value="21.0.13.1+2-1-24.04.1-Ubuntu"/>
++    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
++    <property name="java.class.version" value="65.0"/>
++  </properties>
++  <testcase name="transNorteCotaEmReaisEConverteParaCentavos" classname="loja.FreteTest" time="0.041"/>
++  <testcase name="entregaJaCotaPorQueryString" classname="loja.FreteTest" time="0.007"/>
++  <testcase name="freteFalhaComAListaDeErrosQuandoTodasFalham" classname="loja.FreteTest" time="0.003"/>
++  <testcase name="freteUsaAEntregaJaQuandoATransNorteFalha" classname="loja.FreteTest" time="0.001"/>
++</testsuite>
+\ No newline at end of file
+diff --git a/target/surefire-reports/TEST-loja.PedidosTest.xml b/target/surefire-reports/TEST-loja.PedidosTest.xml
+new file mode 100644
+index 0000000..7b52320
+--- /dev/null
++++ b/target/surefire-reports/TEST-loja.PedidosTest.xml
+@@ -0,0 +1,68 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="loja.PedidosTest" time="0.443" tests="11" errors="0" skipped="0" failures="0">
++  <properties>
++    <property name="java.specification.version" value="21"/>
++    <property name="sun.jnu.encoding" value="ANSI_X3.4-1968"/>
++    <property name="java.class.path" value="/tmp/vvpost-bench-YCaE4g/loja-api/target/test-classes:/tmp/vvpost-bench-YCaE4g/loja-api/target/classes:/root/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.17.2/jackson-databind-2.17.2.jar:/root/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.17.2/jackson-annotations-2.17.2.jar:/root/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.17.2/jackson-core-2.17.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.3/junit-jupiter-5.10.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.3/junit-jupiter-api-5.10.3.jar:/root/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/root/.m2/repository/org/junit/platform/junit-platform-commons/1.10.3/junit-platform-commons-1.10.3.jar:/root/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.3/junit-jupiter-params-5.10.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.3/junit-jupiter-engine-5.10.3.jar:/root/.m2/repository/org/junit/platform/junit-platform-engine/1.10.3/junit-platform-engine-1.10.3.jar:"/>
++    <property name="java.vm.vendor" value="Ubuntu"/>
++    <property name="sun.arch.data.model" value="64"/>
++    <property name="java.vendor.url" value="https://ubuntu.com/"/>
++    <property name="user.timezone" value="Etc/UTC"/>
++    <property name="os.name" value="Linux"/>
++    <property name="java.vm.specification.version" value="21"/>
++    <property name="sun.java.launcher" value="SUN_STANDARD"/>
++    <property name="user.country" value="US"/>
++    <property name="sun.boot.library.path" value="/usr/lib/jvm/java-21-openjdk-amd64/lib"/>
++    <property name="sun.java.command" value="/tmp/vvpost-bench-YCaE4g/loja-api/target/surefire/surefirebooter-20261203185852044_3.jar /tmp/vvpost-bench-YCaE4g/loja-api/target/surefire 2026-12-03T18-58-51_967-jvmRun1 surefire-20261203185852044_1tmp surefire_0-20261203185852044_2tmp"/>
++    <property name="jdk.debug" value="release"/>
++    <property name="surefire.test.class.path" value="/tmp/vvpost-bench-YCaE4g/loja-api/target/test-classes:/tmp/vvpost-bench-YCaE4g/loja-api/target/classes:/root/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.17.2/jackson-databind-2.17.2.jar:/root/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.17.2/jackson-annotations-2.17.2.jar:/root/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.17.2/jackson-core-2.17.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.3/junit-jupiter-5.10.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.3/junit-jupiter-api-5.10.3.jar:/root/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/root/.m2/repository/org/junit/platform/junit-platform-commons/1.10.3/junit-platform-commons-1.10.3.jar:/root/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.3/junit-jupiter-params-5.10.3.jar:/root/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.3/junit-jupiter-engine-5.10.3.jar:/root/.m2/repository/org/junit/platform/junit-platform-engine/1.10.3/junit-platform-engine-1.10.3.jar:"/>
++    <property name="sun.cpu.endian" value="little"/>
++    <property name="user.home" value="/root"/>
++    <property name="user.language" value="en"/>
++    <property name="java.specification.vendor" value="Oracle Corporation"/>
++    <property name="java.version.date" value="2026-11-17"/>
++    <property name="java.home" value="/usr/lib/jvm/java-21-openjdk-amd64"/>
++    <property name="file.separator" value="/"/>
++    <property name="basedir" value="/tmp/vvpost-bench-YCaE4g/loja-api"/>
++    <property name="java.vm.compressedOopsMode" value="Zero based"/>
++    <property name="line.separator" value="&#10;"/>
++    <property name="java.specification.name" value="Java Platform API Specification"/>
++    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
++    <property name="surefire.real.class.path" value="/tmp/vvpost-bench-YCaE4g/loja-api/target/surefire/surefirebooter-20261203185852044_3.jar"/>
++    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
++    <property name="java.runtime.version" value="21.0.13.1+2-1-24.04.1-Ubuntu"/>
++    <property name="user.name" value="root"/>
++    <property name="stdout.encoding" value="ANSI_X3.4-1968"/>
++    <property name="path.separator" value=":"/>
++    <property name="os.version" value="6.18.44-fc-v1157"/>
++    <property name="java.runtime.name" value="OpenJDK Runtime Environment"/>
++    <property name="file.encoding" value="UTF-8"/>
++    <property name="java.vm.name" value="OpenJDK 64-Bit Server VM"/>
++    <property name="localRepository" value="/root/.m2/repository"/>
++    <property name="java.vendor.url.bug" value="https://bugs.launchpad.net/ubuntu/+source/openjdk-21"/>
++    <property name="java.io.tmpdir" value="/tmp"/>
++    <property name="java.version" value="21.0.13.1"/>
++    <property name="user.dir" value="/tmp/vvpost-bench-YCaE4g/loja-api"/>
++    <property name="os.arch" value="amd64"/>
++    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
++    <property name="native.encoding" value="ANSI_X3.4-1968"/>
++    <property name="java.library.path" value="/usr/java/packages/lib:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib"/>
++    <property name="java.vm.info" value="mixed mode, sharing"/>
++    <property name="stderr.encoding" value="ANSI_X3.4-1968"/>
++    <property name="java.vendor" value="Ubuntu"/>
++    <property name="java.vm.version" value="21.0.13.1+2-1-24.04.1-Ubuntu"/>
++    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
++    <property name="java.class.version" value="65.0"/>
++  </properties>
++  <testcase name="getRastreioDevolveOsEventosDaTransNorteComOIdDoPedido" classname="loja.PedidosTest" time="0.179"/>
++  <testcase name="getRastreioDevolve404ParaPedidoQueNaoExisteSemChamarATransNorte" classname="loja.PedidosTest" time="0.001"/>
++  <testcase name="postPedidosRecusaProdutoInexistente" classname="loja.PedidosTest" time="0.184"/>
++  <testcase name="getRastreioDevolve502QuandoATransNorteFalha" classname="loja.PedidosTest" time="0.002"/>
++  <testcase name="getPedidosFiltraPorStatus" classname="loja.PedidosTest" time="0.007"/>
++  <testcase name="postPedidosRecusaCepInvalido" classname="loja.PedidosTest" time="0.006"/>
++  <testcase name="postPedidosRecusaPedidoSemItens" classname="loja.PedidosTest" time="0.001"/>
++  <testcase name="getRastreioDevolve404QuandoATransNorteNaoConheceOCodigo" classname="loja.PedidosTest" time="0.002"/>
++  <testcase name="postPedidosDevolve503QuandoNenhumaTransportadoraCota" classname="loja.PedidosTest" time="0.003"/>
++  <testcase name="getPedidoDevolve404ParaPedidoQueNaoExiste" classname="loja.PedidosTest" time="0.004"/>
++  <testcase name="postPedidosCriaOPedidoComFreteETotal" classname="loja.PedidosTest" time="0.003"/>
++</testsuite>
+\ No newline at end of file
+diff --git a/target/surefire-reports/loja.FreteTest.txt b/target/surefire-reports/loja.FreteTest.txt
+new file mode 100644
+index 0000000..92b406d
+--- /dev/null
++++ b/target/surefire-reports/loja.FreteTest.txt
+@@ -0,0 +1,4 @@
++-------------------------------------------------------------------------------
++Test set: loja.FreteTest
++-------------------------------------------------------------------------------
++Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.060 s -- in loja.FreteTest
+diff --git a/target/surefire-reports/loja.PedidosTest.txt b/target/surefire-reports/loja.PedidosTest.txt
+new file mode 100644
+index 0000000..1ed8492
+--- /dev/null
++++ b/target/surefire-reports/loja.PedidosTest.txt
+@@ -0,0 +1,4 @@
++-------------------------------------------------------------------------------
++Test set: loja.PedidosTest
++-------------------------------------------------------------------------------
++Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.443 s -- in loja.PedidosTest
+diff --git a/target/test-classes/loja/Apoio$Chamada.class b/target/test-classes/loja/Apoio$Chamada.class
+new file mode 100644
+index 0000000..f6d7a8e
+Binary files /dev/null and b/target/test-classes/loja/Apoio$Chamada.class differ
+diff --git a/target/test-classes/loja/Apoio$FreteFixo.class b/target/test-classes/loja/Apoio$FreteFixo.class
+new file mode 100644
+index 0000000..89666db
+Binary files /dev/null and b/target/test-classes/loja/Apoio$FreteFixo.class differ
+diff --git a/target/test-classes/loja/Apoio$HttpFalso.class b/target/test-classes/loja/Apoio$HttpFalso.class
+new file mode 100644
+index 0000000..83b4b94
+Binary files /dev/null and b/target/test-classes/loja/Apoio$HttpFalso.class differ
+diff --git a/target/test-classes/loja/Apoio.class b/target/test-classes/loja/Apoio.class
+new file mode 100644
+index 0000000..d0d4889
+Binary files /dev/null and b/target/test-classes/loja/Apoio.class differ
+diff --git a/target/test-classes/loja/FreteTest$1.class b/target/test-classes/loja/FreteTest$1.class
+new file mode 100644
+index 0000000..36af159
+Binary files /dev/null and b/target/test-classes/loja/FreteTest$1.class differ
+diff --git a/target/test-classes/loja/FreteTest$2.class b/target/test-classes/loja/FreteTest$2.class
+new file mode 100644
+index 0000000..0300292
+Binary files /dev/null and b/target/test-classes/loja/FreteTest$2.class differ
+diff --git a/target/test-classes/loja/FreteTest.class b/target/test-classes/loja/FreteTest.class
+new file mode 100644
+index 0000000..5dc09e8
+Binary files /dev/null and b/target/test-classes/loja/FreteTest.class differ
+diff --git a/target/test-classes/loja/PedidosTest$1.class b/target/test-classes/loja/PedidosTest$1.class
+new file mode 100644
+index 0000000..7250965
+Binary files /dev/null and b/target/test-classes/loja/PedidosTest$1.class differ
+diff --git a/target/test-classes/loja/PedidosTest.class b/target/test-classes/loja/PedidosTest.class
+new file mode 100644
+index 0000000..7ad595e
+Binary files /dev/null and b/target/test-classes/loja/PedidosTest.class differ

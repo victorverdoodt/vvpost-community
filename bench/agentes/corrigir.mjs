@@ -1,5 +1,5 @@
 // Corrige uma rodada: confere o repositório que o agente deixou contra os critérios da tarefa.
-// Uso: node bench/agentes/corrigir.mjs <tarefa> <baseline|vvpost> <pasta-do-repositório>
+// Uso: node bench/agentes/corrigir.mjs <tarefa> <baseline|vvpost> <pasta-do-repositório> [stack]
 // Os mesmos critérios valem nas duas variantes; só muda de onde sai a descrição da API e o texto
 // da documentação (OpenAPI e Markdown no baseline; o catálogo exportado em OpenAPI e o documento
 // gerado pelo VVPost na outra).
@@ -16,6 +16,7 @@ import { corrigirMassa, TAREFAS_MASSA } from './massa.mjs'
 import { corrigirFluxo, TAREFAS_FLUXO } from './fluxo.mjs'
 import { arquiteturaDe, criarC4 } from './c4.mjs'
 import { corrigirPdf, TAREFAS_PDF } from './pdf.mjs'
+import { stackDe } from './stacks/stacks.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -359,15 +360,25 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
   if (!t) throw new Error(`tarefa desconhecida: ${tarefa}`)
   const criterios = {}
 
-  const testes = rodar('npm', ['test', '--silent'], repo)
-  const textoTestes = arquivos(join(repo, 'test')).map(ler).join('\n')
+  // Noutra stack (stacks/), os testes do agente pelo comando dela e o aceite pela API no ar.
+  const stack = stackDe(extras.stack)
+  const [cmdTeste, argsTeste] = stack ? stack.testar : ['npm', ['test', '--silent']]
+  const testes = rodar(cmdTeste, argsTeste, repo)
+  const textoTestes = arquivos(join(repo, stack ? stack.pastaTestes : 'test')).map(ler).join('\n')
   const cobre = typeof t.testes === 'function' ? t.testes(textoTestes) : t.testes.test(textoTestes)
   criterios.testes = {
     ok: testes.code === 0 && cobre,
-    falhas: [...(testes.code === 0 ? [] : [`npm test saiu com ${testes.code}: ${testes.out.slice(-600)}`]), ...(cobre ? [] : ['os testes não acompanham a mudança'])]
+    falhas: [...(testes.code === 0 ? [] : [`${cmdTeste} ${argsTeste.join(' ')} saiu com ${testes.code}: ${testes.out.slice(-600)}`]), ...(cobre ? [] : ['os testes não acompanham a mudança'])]
   }
 
-  if (t.aceite) criterios.aceite = t.aceite(repo)
+  if (stack) {
+    const r = spawnSync(process.execPath, [join(AQUI, 'stacks/aceite-http.mjs'), tarefa, extras.stack, repo], { encoding: 'utf8', timeout: 300_000 })
+    try {
+      criterios.aceite = JSON.parse(r.stdout.trim().split('\n').pop())
+    } catch {
+      criterios.aceite = { ok: false, falhas: [`o aceite HTTP não respondeu: ${(r.stderr || r.stdout || '').slice(-600)}`] }
+    }
+  } else if (t.aceite) criterios.aceite = t.aceite(repo)
   else {
     // Uma tarefa feita de outras (versao-2) roda o aceite de cada uma.
     const falhas = []
@@ -422,6 +433,6 @@ function fechar(criterios) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [tarefa, variante, repo] = process.argv.slice(2)
-  console.log(JSON.stringify(corrigir(tarefa, variante, resolve(repo)), null, 2))
+  const [tarefa, variante, repo, stack] = process.argv.slice(2)
+  console.log(JSON.stringify(corrigir(tarefa, variante, resolve(repo), { stack }), null, 2))
 }

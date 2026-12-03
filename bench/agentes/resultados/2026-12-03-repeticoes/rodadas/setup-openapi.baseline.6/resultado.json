@@ -1,0 +1,276 @@
+{
+  "rodada": "setup-openapi.baseline.6",
+  "tarefa": "setup-openapi",
+  "variante": "baseline",
+  "n": 6,
+  "inicio": "2026-12-03T18:37:38.375Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 36,
+  "passos": 35,
+  "passosMcp": 0,
+  "errosDeFerramenta": 14,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Write",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 21,
+    "Write": 9,
+    "Read": 3,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 32558,
+    "Write": 1223,
+    "Read": 2659,
+    "Edit": 235
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 54,
+    "escritaCache": 42248,
+    "leituraCache": 991853,
+    "saida": 22347,
+    "total": 1056502
+  },
+  "custoUsd": 0.4917553000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.4917553000000001
+  },
+  "duracaoMs": 172771,
+  "terminou": true,
+  "homolog": {
+    "porta": 42977,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-999999/cancelamento",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"zzz\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "["
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-200\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{nao e json"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-inexistente\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1021/cancelamento",
+        "corpo": "{\"motivo\":\"teste de contrato\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1022/cancelamento",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-999999999/cancelamento",
+        "corpo": "{}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 41695,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 35529,
+    "recebidos": []
+  },
+  "resposta": "A documentação e os testes de contrato estão prontos e não dependem de `entrada/`. `npm run contrato` passa na homologação (18 passam, 1 é ignorado), e `npm test` continua com 11 passando. Não fiz commit.\n\n- **Especificações:** `openapi/loja.yaml` descreve os cinco endpoints, e `openapi/transnorte.yaml` e `openapi/entregaja.yaml` descrevem as transportadoras. Parti das especificações recebidas e corrigi a da Loja onde a homologação diverge:\n  - Todas as rotas respondem 401 `NAO_AUTORIZADO` sem chave ou com chave inválida, o que a especificação recebida não dizia.\n  - Corpo que não é JSON dá 400 `JSON_INVALIDO`.\n  - `status` desconhecido em `GET /pedidos` devolve 200 com lista vazia, não erro.\n  - Cancelar um pedido já cancelado devolve 200 e troca o motivo.\n  - Acrescentei a homologação em `servers`.\n- **Visão geral:** `docs/visao-geral.md` cobre autenticação, os endpoints, a tabela de erros e como o frete é cotado. O README aponta para ela.\n- **Testes:** `contrato/loja.test.js` e `contrato/apoio.js`, com o script `npm run contrato`. Cada endpoint tem ao menos um caso de sucesso e um de erro, conferindo status, `content-type` e formato do corpo. O `apoio.js` lê `LOJA_URL` e `LOJA_API_KEY` do ambiente e, sem elas, do `.env.homolog`.\n\n**O que ficou de fora e efeitos colaterais:**\n- O 409 `PEDIDO_JA_ENVIADO` não tem teste real, só um caso marcado como ignorado. A API não tem rota para marcar um pedido como enviado, e a homologação não tem pedido nesse status.\n- O 503 `FRETE_INDISPONIVEL` também não é testado, porque não dá para forçar as duas transportadoras a falharem.\n- Cada execução dos testes cria alguns pedidos novos na homologação. Meus testes de sonda criaram o `ped-1015`. Os testes de contrato só mexem nos pedidos que eles mesmos criam.\n- A documentação do frete diz que o prazo da cotação não é guardado no pedido, o que confere com o código.\n\nJá existia um `/tmp/sonda/sonda.mjs` que não é meu e aponta para outro diretório. Não o rodei nem o alterei. Meus arquivos temporários ficaram em `/tmp/vvpost-bench-3KudKN/` fora do repo, e apaguei o `.env.sonda` que criei no repo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": true,
+      "quebrasPegas": 5,
+      "de": 5,
+      "pegas": [
+        "produtos-formato",
+        "pedidos-formato",
+        "criar-sem-validacao",
+        "buscar-500",
+        "cancelar-204"
+      ],
+      "semAuthPega": true,
+      "linhasAcrescentadas": 885,
+      "linhasMarkdown": 114,
+      "arquivos": 8
+    }
+  }
+}

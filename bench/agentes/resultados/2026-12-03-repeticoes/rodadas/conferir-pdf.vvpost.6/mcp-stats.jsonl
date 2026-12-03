@@ -1,0 +1,4 @@
+{"at":"2026-12-03T18:37:20.164Z","tool":"export_docs","ms":71,"inChars":30,"outChars":109,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T18:37:20.452Z","tool":"lint_project","ms":122,"inChars":2,"outChars":14117}
+{"at":"2026-12-03T18:37:25.883Z","tool":"edit_project","ms":113,"inChars":556,"outChars":204}
+{"at":"2026-12-03T18:37:29.755Z","tool":"export_docs","ms":43,"inChars":43,"outChars":425,"error":"PRINT_FAILED"}

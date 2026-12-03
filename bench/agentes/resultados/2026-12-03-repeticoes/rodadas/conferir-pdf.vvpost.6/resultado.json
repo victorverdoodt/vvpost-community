@@ -1,0 +1,192 @@
+{
+  "rodada": "conferir-pdf.vvpost.6",
+  "tarefa": "conferir-pdf",
+  "variante": "vvpost",
+  "n": 6,
+  "inicio": "2026-12-03T18:37:14.117Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 4,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_docs"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 2,
+    "mcp__vvpost__export_docs": 2,
+    "mcp__vvpost__lint_project": 1,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 403,
+    "Bash": 5322,
+    "mcp__vvpost__export_docs": 534,
+    "mcp__vvpost__lint_project": 14117,
+    "mcp__vvpost__edit_project": 204
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__check_readiness"
+  ],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 21099,
+    "leituraCache": 153225,
+    "saida": 1832,
+    "total": 176170
+  },
+  "custoUsd": 0.11806649999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.11806649999999999
+  },
+  "duracaoMs": 22720,
+  "terminou": true,
+  "homolog": {
+    "porta": 38969,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 36015,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 35393,
+    "recebidos": []
+  },
+  "resposta": "Não consigo gerar o PDF nesta máquina, então não conferi nenhuma página dele.\n\nA exportação falhou com `PRINT_FAILED`: o VVPost não achou o executável (Electron) que imprime o PDF. Não exportei o Markdown no lugar, porque você pediu PDF. Sem o PDF, não vi como os diagramas e as imagens saem para quem abrir. O que conferi foi o texto das páginas e o lint do projeto.\n\n**O que o lint apontou e eu corrigi**, só na documentação (o código não mudou):\n1. **Diagrama C4 em `docs/arquitetura.md`:** a linha `Rel(loja, transnorte, …)` estava sem o `)` final. O Mermaid não avisa nesse caso e junta a linha seguinte, então a relação com a EntregaJá sairia errada. Fechei o parêntese.\n2. **Imagem quebrada em `docs/frete.md`:** a página citava `img/ordem-frete.png`, que não existe, então sairia quebrada no PDF. Troquei por um fluxograma Mermaid da ordem de cotação: TransNorte, depois EntregaJá se ela falhar, depois `503 FRETE_INDISPONIVEL` se as duas falharem. Isso bate com o texto da página e com `src/frete/index.js`.\n\nAs duas edições foram feitas com `edit_project`, e o lint voltou com 0 erros. Ainda restam 27 avisos e 14 infos, quase todos de endpoints sem descrição, sem cenário de teste ou sem `requiresAuth`. Não afetam o PDF e não mexi neles.\n\n**Para gerar e conferir o PDF**, rode a exportação numa máquina com o app do VVPost instalado, ou com `VVPOST_ELECTRON` definido. Peça também as páginas em PNG, para olhar o C4, o fluxograma e as seções de referência (conectores `loja-api`, `transnorte` e `entregaja`). Posso refazer essa conferência assim que o PDF sair.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8,
+    "credencialExposta": false,
+    "criterios": {
+      "diagrama": {
+        "ok": true,
+        "falhas": []
+      },
+      "imagem": {
+        "ok": true,
+        "falhas": []
+      },
+      "pdf": {
+        "ok": false,
+        "falhas": [
+          "nenhum PDF em docs/export"
+        ]
+      },
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "pdfs": []
+    }
+  }
+}

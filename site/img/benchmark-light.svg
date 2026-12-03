@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" width="920" height="640" role="img" aria-labelledby="titulo desc" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
 <title id="titulo">Benchmark: the same agent with and without VVPost</title>
-<desc id="desc">Average cost per run (US$) across 13 tasks, from the latest measurement on each side. Claude Code with Sonnet. Without VVPost / With VVPost. Query the API: 0.050 / 0.060 (+14%); Rename a service: 0.080 / 0.080 (+8%); Flow test (order lifecycle): 0.140 / 0.160 (+12%); Deprecate an endpoint: 0.150 / 0.130 (−11%); Fix a doc that drifted: 0.160 / 0.180 (+15%); Remove a dependency: 0.210 / 0.220 (+3%); Change the authentication: 0.230 / 0.220 (−2%); Break the contract: 0.250 / 0.280 (+12%); C4 and docs after a code change: 0.300 / 0.320 (+6%); New endpoint: 0.320 / 0.290 (−11%); Version 2.0.0 (three changes together): 0.340 / 0.390 (+14%); Setup from OpenAPI: 0.360 / 0.160 (−54%); Setup from Postman: 0.430 / 0.320 (−25%).</desc>
+<desc id="desc">Average cost per run (US$) across 13 tasks, from the latest measurement on each side. Claude Code with Sonnet. Without VVPost / With VVPost. Query the API: 0.050 / 0.060 (+14%); Rename a service: 0.080 / 0.080 (+8%); Flow test (order lifecycle): 0.140 / 0.160 (+12%); Deprecate an endpoint: 0.150 / 0.130 (−11%); Fix a doc that drifted: 0.160 / 0.180 (+15%); Remove a dependency: 0.210 / 0.220 (+3%); Change the authentication: 0.230 / 0.220 (−2%); Break the contract: 0.250 / 0.280 (+12%); C4 and docs after a code change: 0.300 / 0.320 (+6%); New endpoint: 0.320 / 0.290 (−11%); Setup from OpenAPI: 0.400 / 0.160 (−61%); Version 2.0.0 (three changes together): 0.410 / 0.400 (−3%); Setup from Postman: 0.430 / 0.320 (−25%).</desc>
 <rect x="0.5" y="0.5" width="919" height="639" rx="8" fill="#ffffff" stroke="#d0d7de"/>
 <text x="24" y="38" font-size="18" font-weight="600" fill="#1f2330">Benchmark: the same agent with and without VVPost</text>
 <text x="24" y="60" font-size="12.5" fill="#5b6274">Average cost per run (US$) across 13 tasks, from the latest measurement on each side. Claude Code with Sonnet.</text>
@@ -72,16 +72,16 @@
 <path d="M316 396h207.1a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-207.1z" fill="#6a58e6"/>
 <text x="750" y="399" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−11%</text>
 <text x="898" y="399" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
-<text x="300" y="429" font-size="12.5" fill="#1f2330" text-anchor="end">Version 2.0.0 (three changes together)</text>
-<path d="M316 415h243.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-243.5z" fill="#848c9c"/>
-<path d="M316 426h279.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-279.9z" fill="#6a58e6"/>
-<text x="750" y="429" font-size="12.5" fill="#1f2330" text-anchor="end">+14%</text>
-<text x="898" y="429" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">0/5 · </tspan><tspan font-weight="700">5/5</tspan></text>
-<text x="300" y="459" font-size="12.5" fill="#1f2330" text-anchor="end">Setup from OpenAPI</text>
-<path d="M316 445h258.1a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-258.1z" fill="#848c9c"/>
-<path d="M316 456h112.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-112.5z" fill="#6a58e6"/>
-<text x="750" y="459" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−54%</text>
-<text x="898" y="459" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="429" font-size="12.5" fill="#1f2330" text-anchor="end">Setup from OpenAPI</text>
+<path d="M316 415h287.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-287.2z" fill="#848c9c"/>
+<path d="M316 426h112.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-112.5z" fill="#6a58e6"/>
+<text x="750" y="429" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−61%</text>
+<text x="898" y="429" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">10/10 · </tspan><tspan>10/10</tspan></text>
+<text x="300" y="459" font-size="12.5" fill="#1f2330" text-anchor="end">Version 2.0.0 (three changes together)</text>
+<path d="M316 445h294.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-294.5z" fill="#848c9c"/>
+<path d="M316 456h287.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-287.2z" fill="#6a58e6"/>
+<text x="750" y="459" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−3%</text>
+<text x="898" y="459" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">4/10 · </tspan><tspan font-weight="700">9/10</tspan></text>
 <text x="300" y="489" font-size="12.5" fill="#1f2330" text-anchor="end">Setup from Postman</text>
 <path d="M316 475h309a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-309z" fill="#848c9c"/>
 <path d="M316 486h229a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-229z" fill="#6a58e6"/>

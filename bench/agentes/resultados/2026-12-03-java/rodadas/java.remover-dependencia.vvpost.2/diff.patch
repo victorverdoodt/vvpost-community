@@ -1,0 +1,377 @@
+diff --git a/README.md b/README.md
+index 139e47e..79b603e 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # Loja API
+ 
+ API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
+-parceiras (TransNorte e, como reserva, EntregaJá).
++parceiras (TransNorte).
+ 
+ ```bash
+ mvn -q -o compile exec:java   # http://localhost:3000
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..2d0bc7d 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,2 @@
+ .vvpost/*.local.json
++.vvpost/mcp-ai-environments.local.json
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index 26a84a8..e248236 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -1,8 +1,7 @@
+ # Arquitetura
+ 
+ A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com as
+-transportadoras parceiras. A TransNorte é a transportadora principal; a EntregaJá é a reserva,
+-chamada só quando a TransNorte não responde.
++transportadoras parceiras. A TransNorte é a única transportadora.
+ 
+ ```mermaid
+ C4Context
+@@ -10,10 +9,8 @@ C4Context
+   Person(cliente, "Cliente", "Compra pelo site ou pelo app")
+   System(loja, "Loja API", "Pedidos e frete")
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+-  System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+   Rel(loja, transnorte, "Cota o frete", "HTTPS")
+-  Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+ ## Componentes
+@@ -22,7 +19,6 @@ C4Context
+ | --- | --- | --- |
+ | Rotas | `src/main/java/loja/App.java` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `src/main/java/loja/Pedidos.java` | Valida, soma os itens, cota o frete e guarda o pedido |
+-| Frete | `src/main/java/loja/frete/Frete.java` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
++| Frete | `src/main/java/loja/frete/Frete.java` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `src/main/java/loja/frete/TransNorte.java` | Conector `transnorte`, `POST /cotacoes` |
+-| Cliente EntregaJá | `src/main/java/loja/frete/EntregaJa.java` | Conector `entregaja`, `GET /v1/frete` |
+ | Catálogo | `src/main/java/loja/Produtos.java` | Produtos, preços e pesos |
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index 4353f85..ad0e412 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -4,12 +4,10 @@ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP
+ 
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+-2. Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
+-   em gramas). O valor já vem em centavos.
+-3. Se as duas falharem, o pedido não é criado e a API devolve `503 FRETE_INDISPONIVEL`, com a
+-   falha de cada transportadora na mensagem.
++2. Se a TransNorte falhar (erro HTTP ou rede), o pedido não é criado e a API devolve
++   `503 FRETE_INDISPONIVEL`, com a falha da transportadora na mensagem.
+ 
+-O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
++O campo `transportadora` do pedido diz quem cotou: sempre `transnorte`.
+ 
+ ## Configuração
+ 
+@@ -17,5 +15,3 @@ O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
+ | --- | --- |
+ | `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v2`) |
+ | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
+-| `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |
+-| `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 609bf13..3cc7737 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -11,5 +11,3 @@
+ # Transportadoras
+ 
+ {{> connector transnorte}}
+-
+-{{> connector entregaja}}
+diff --git a/api/environments/homolog.env.json b/api/environments/homolog.env.json
+index af495c9..d03b088 100644
+--- a/api/environments/homolog.env.json
++++ b/api/environments/homolog.env.json
+@@ -3,9 +3,20 @@
+   "id": "homolog",
+   "name": "Homologação",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:38079" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true, "description": "Chave do canal de venda na homologação" },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:38079"
++    },
++    "LOJA_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true,
++      "description": "Chave do canal de venda na homologação"
++    },
++    "TRANSNORTE_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    }
+   }
+ }
+diff --git a/api/environments/producao.env.json b/api/environments/producao.env.json
+index 025a904..742697a 100644
+--- a/api/environments/producao.env.json
++++ b/api/environments/producao.env.json
+@@ -3,9 +3,19 @@
+   "id": "producao",
+   "name": "Produção",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:37009" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:37009"
++    },
++    "LOJA_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "TRANSNORTE_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    }
+   }
+ }
+diff --git a/api/flows/entregaja/cotarFrete.flow.vvpost.json b/api/flows/entregaja/cotarFrete.flow.vvpost.json
+deleted file mode 100644
+index bb46db1..0000000
+--- a/api/flows/entregaja/cotarFrete.flow.vvpost.json
++++ /dev/null
+@@ -1,52 +0,0 @@
+-{
+-  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "entregaja.cotarFrete",
+-  "name": "Cota o frete para um CEP",
+-  "extends": "entregaja",
+-  "order": 1,
+-  "nodes": [
+-    {
+-      "id": "request",
+-      "name": "Request",
+-      "type": "request",
+-      "request": {
+-        "method": "GET",
+-        "url": "/v1/frete",
+-        "query": {
+-          "cep": "",
+-          "peso": ""
+-        }
+-      }
+-    }
+-  ],
+-  "examples": [
+-    {
+-      "id": "ok-200",
+-      "name": "200 Cotação",
+-      "status": 200,
+-      "headers": {
+-        "Content-Type": "application/json"
+-      },
+-      "body": {
+-        "precoCentavos": 1800,
+-        "prazo": 5
+-      },
+-      "schema": {
+-        "type": "object",
+-        "required": [
+-          "precoCentavos",
+-          "prazo"
+-        ],
+-        "properties": {
+-          "precoCentavos": {
+-            "type": "integer"
+-          },
+-          "prazo": {
+-            "type": "integer",
+-            "description": "Prazo em dias corridos"
+-          }
+-        }
+-      }
+-    }
+-  ]
+-}
+diff --git a/api/flows/entregaja/entregaja.flow.vvpost.json b/api/flows/entregaja/entregaja.flow.vvpost.json
+deleted file mode 100644
+index b129815..0000000
+--- a/api/flows/entregaja/entregaja.flow.vvpost.json
++++ /dev/null
+@@ -1,15 +0,0 @@
+-{
+-  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "entregaja",
+-  "name": "EntregaJá",
+-  "description": "Transportadora reserva da Loja, usada quando a TransNorte não responde.",
+-  "version": "1.0.0",
+-  "defaults": {
+-    "baseUrl": "https://frete.entregaja.example",
+-    "auth": {
+-      "type": "bearer",
+-      "token": "{{ENTREGAJA_TOKEN}}"
+-    }
+-  },
+-  "nodes": []
+-}
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..e82ff9f 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "loja-api.criarPedido",
+   "name": "Cria um pedido e cota o frete",
+-  "description": "Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá. Sem nenhuma cotação, devolve 503.",
++  "description": "Soma os itens e cota o frete com a TransNorte. Se ela falhar, devolve 503 FRETE_INDISPONIVEL.",
+   "extends": "loja-api",
+   "order": 3,
+   "nodes": [
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 05eb658..f39c6f8 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -8,7 +8,6 @@
+     "subtotalCentavos",
+     "freteCentavos",
+     "totalCentavos",
+-    "transportadora",
+     "criadoEm"
+   ],
+   "properties": {
+@@ -51,8 +50,7 @@
+     "transportadora": {
+       "type": "string",
+       "enum": [
+-        "transnorte",
+-        "entregaja"
++        "transnorte"
+       ]
+     },
+     "criadoEm": {
+diff --git a/src/main/java/loja/frete/EntregaJa.java b/src/main/java/loja/frete/EntregaJa.java
+deleted file mode 100644
+index aafe1cf..0000000
+--- a/src/main/java/loja/frete/EntregaJa.java
++++ /dev/null
+@@ -1,45 +0,0 @@
+-package loja.frete;
+-
+-import com.fasterxml.jackson.core.JsonProcessingException;
+-import com.fasterxml.jackson.databind.JsonNode;
+-import com.fasterxml.jackson.databind.ObjectMapper;
+-import java.net.URLEncoder;
+-import java.nio.charset.StandardCharsets;
+-import java.util.Map;
+-import java.util.Objects;
+-
+-/** Cliente da EntregaJá, usada quando a TransNorte não responde. Documentação em openapi/entregaja.yaml. */
+-public class EntregaJa implements Provedor {
+-  static final String BASE = Objects.requireNonNullElse(System.getenv("ENTREGAJA_URL"), "https://frete.entregaja.example");
+-  private static final ObjectMapper JSON = new ObjectMapper();
+-
+-  private final Http http;
+-  private final String token;
+-
+-  public EntregaJa() {
+-    this(Http.padrao(), System.getenv("ENTREGAJA_TOKEN"));
+-  }
+-
+-  public EntregaJa(Http http, String token) {
+-    this.http = http;
+-    this.token = token;
+-  }
+-
+-  @Override
+-  public String nome() {
+-    return "entregaja";
+-  }
+-
+-  @Override
+-  public Cotacao cotar(String cepDestino, int pesoGramas) {
+-    String url = BASE + "/v1/frete?cep=" + URLEncoder.encode(cepDestino, StandardCharsets.UTF_8) + "&peso=" + pesoGramas;
+-    Http.Resposta r = http.enviar("GET", url, Map.of("authorization", "Bearer " + (token == null ? "" : token)), null);
+-    if (!r.ok()) throw new IllegalStateException("EntregaJá respondeu " + r.status());
+-    try {
+-      JsonNode data = JSON.readTree(r.corpo());
+-      return new Cotacao(data.get("precoCentavos").asInt(), data.get("prazo").asInt(), "entregaja");
+-    } catch (JsonProcessingException e) {
+-      throw new IllegalStateException("EntregaJá respondeu um corpo inválido", e);
+-    }
+-  }
+-}
+diff --git a/src/main/java/loja/frete/Frete.java b/src/main/java/loja/frete/Frete.java
+index 5d9d238..df91e58 100644
+--- a/src/main/java/loja/frete/Frete.java
++++ b/src/main/java/loja/frete/Frete.java
+@@ -3,12 +3,12 @@ package loja.frete;
+ import java.util.ArrayList;
+ import java.util.List;
+ 
+-/** Cota com a TransNorte e, se ela falhar, com a EntregaJá. */
++/** Cota o frete com a TransNorte, a única transportadora. */
+ public class Frete {
+   private final List<Provedor> provedores;
+ 
+   public Frete() {
+-    this(List.of(new TransNorte(), new EntregaJa()));
++    this(List.of(new TransNorte()));
+   }
+ 
+   public Frete(List<Provedor> provedores) {
+diff --git a/src/test/java/loja/FreteTest.java b/src/test/java/loja/FreteTest.java
+index 265d791..928711b 100644
+--- a/src/test/java/loja/FreteTest.java
++++ b/src/test/java/loja/FreteTest.java
+@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
+ 
+ import java.util.List;
+ import loja.frete.Cotacao;
+-import loja.frete.EntregaJa;
+ import loja.frete.Frete;
+ import loja.frete.Provedor;
+ import loja.frete.TransNorte;
+@@ -36,30 +35,8 @@ class FreteTest {
+   }
+ 
+   @Test
+-  void entregaJaCotaPorQueryString() {
+-    Apoio.HttpFalso http = new Apoio.HttpFalso("{\"precoCentavos\": 1800, \"prazo\": 5}");
+-    Cotacao r = new EntregaJa(http, "t").cotar("01310100", 700);
+-    assertEquals(new Cotacao(1800, 5, "entregaja"), r);
+-    assertTrue(http.chamadas.get(0).url().endsWith("/v1/frete?cep=01310100&peso=700"));
+-  }
+-
+-  @Test
+-  void freteUsaAEntregaJaQuandoATransNorteFalha() {
+-    Provedor ok = new Provedor() {
+-      public String nome() {
+-        return "entregaja";
+-      }
+-
+-      public Cotacao cotar(String cep, int peso) {
+-        return new Cotacao(1000, 6, "entregaja");
+-      }
+-    };
+-    assertEquals("entregaja", new Frete(List.of(falha("transnorte"), ok)).cotar("01310100", 100).transportadora());
+-  }
+-
+-  @Test
+-  void freteFalhaComAListaDeErrosQuandoTodasFalham() {
+-    IllegalStateException e = assertThrows(IllegalStateException.class, () -> new Frete(List.of(falha("a"), falha("b"))).cotar("01310100", 100));
+-    assertTrue(e.getMessage().contains("a: fora; b: fora"));
++  void freteFalhaQuandoATransNorteFalha() {
++    IllegalStateException e = assertThrows(IllegalStateException.class, () -> new Frete(List.of(falha("transnorte"))).cotar("01310100", 100));
++    assertTrue(e.getMessage().contains("transnorte: fora"));
+   }
+ }

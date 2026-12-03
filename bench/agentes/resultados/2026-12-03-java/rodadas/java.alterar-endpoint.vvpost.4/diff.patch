@@ -1,0 +1,201 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..3c62806 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -4,8 +4,9 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
+ ## Criar um pedido
+ 
+-Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
+-devolve o pedido com o total.
++Mande os itens e o `cepEntrega` (com ou sem hífen; obrigatório). A API soma os itens, cota o frete e
++devolve o pedido com o total, o `cepEntrega` só com dígitos e o `prazoEntregaDias`, o prazo em dias
++informado pela transportadora que cotou o frete.
+ 
+ {{> endpoint loja-api/criarPedido}}
+ 
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 1b84290..176ec74 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -44,7 +44,8 @@
+             "precoCentavos": 0
+           }
+         ],
+-        "cep": "string",
++        "cepEntrega": "string",
++        "prazoEntregaDias": 0,
+         "subtotalCentavos": 0,
+         "freteCentavos": 0,
+         "totalCentavos": 0,
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..091359e 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -20,7 +20,7 @@
+               "quantidade": 2
+             }
+           ],
+-          "cep": "01310-100"
++          "cepEntrega": "01310-100"
+         },
+         "bodySchema": {
+           "$ref": "schema:NovoPedido"
+@@ -46,7 +46,8 @@
+             "precoCentavos": 4990
+           }
+         ],
+-        "cep": "01310100",
++        "cepEntrega": "01310100",
++        "prazoEntregaDias": 4,
+         "subtotalCentavos": 9980,
+         "freteCentavos": 1990,
+         "totalCentavos": 11970,
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index ddb8a73..f4e5b19 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -38,7 +38,8 @@
+                 "precoCentavos": 0
+               }
+             ],
+-            "cep": "string",
++            "cepEntrega": "string",
++            "prazoEntregaDias": 0,
+             "subtotalCentavos": 0,
+             "freteCentavos": 0,
+             "totalCentavos": 0,
+diff --git a/api/flows/loja-api/obterPedido.flow.vvpost.json b/api/flows/loja-api/obterPedido.flow.vvpost.json
+index 005d08a..1c550cc 100644
+--- a/api/flows/loja-api/obterPedido.flow.vvpost.json
++++ b/api/flows/loja-api/obterPedido.flow.vvpost.json
+@@ -33,7 +33,8 @@
+             "precoCentavos": 0
+           }
+         ],
+-        "cep": "string",
++        "cepEntrega": "string",
++        "prazoEntregaDias": 0,
+         "subtotalCentavos": 0,
+         "freteCentavos": 0,
+         "totalCentavos": 0,
+diff --git a/api/schemas/NovoPedido.schema.json b/api/schemas/NovoPedido.schema.json
+index 00901c6..2e2242b 100644
+--- a/api/schemas/NovoPedido.schema.json
++++ b/api/schemas/NovoPedido.schema.json
+@@ -2,7 +2,7 @@
+   "type": "object",
+   "required": [
+     "itens",
+-    "cep"
++    "cepEntrega"
+   ],
+   "properties": {
+     "itens": {
+@@ -25,10 +25,13 @@
+         }
+       }
+     },
+-    "cep": {
++    "cepEntrega": {
+       "type": "string",
++      "description": "CEP de entrega, com ou sem hífen",
+       "pattern": "^\\d{5}-?\\d{3}$",
+-      "description": "CEP de entrega, com ou sem hífen"
++      "examples": [
++        "01310-100"
++      ]
+     }
+   },
+   "x-vvpost": {
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 05eb658..584dfbd 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -4,7 +4,8 @@
+     "id",
+     "status",
+     "itens",
+-    "cep",
++    "cepEntrega",
++    "prazoEntregaDias",
+     "subtotalCentavos",
+     "freteCentavos",
+     "totalCentavos",
+@@ -35,10 +36,14 @@
+         }
+       }
+     },
+-    "cep": {
++    "cepEntrega": {
+       "type": "string",
+       "description": "CEP de entrega só com dígitos"
+     },
++    "prazoEntregaDias": {
++      "type": "integer",
++      "description": "Prazo de entrega, em dias, informado pela transportadora que cotou o frete"
++    },
+     "subtotalCentavos": {
+       "type": "integer"
+     },
+diff --git a/src/main/java/loja/Pedidos.java b/src/main/java/loja/Pedidos.java
+index d503333..affeae5 100644
+--- a/src/main/java/loja/Pedidos.java
++++ b/src/main/java/loja/Pedidos.java
+@@ -30,7 +30,7 @@ public class Pedidos {
+     if (!(itensEntrada instanceof List<?> lista) || lista.isEmpty()) {
+       throw new ErroApi(400, "ITENS_OBRIGATORIOS", "Informe ao menos um item");
+     }
+-    if (!(entrada.get("cep") instanceof String cep) || !CEP.matcher(cep).matches()) {
++    if (!(entrada.get("cepEntrega") instanceof String cep) || !CEP.matcher(cep).matches()) {
+       throw new ErroApi(400, "CEP_INVALIDO", "CEP deve ter 8 dígitos");
+     }
+     int subtotal = 0;
+@@ -62,7 +62,8 @@ public class Pedidos {
+     pedido.put("id", id);
+     pedido.put("status", "aguardando_pagamento");
+     pedido.put("itens", itens);
+-    pedido.put("cep", cepDestino);
++    pedido.put("cepEntrega", cepDestino);
++    pedido.put("prazoEntregaDias", cotacao.prazoDias());
+     pedido.put("subtotalCentavos", subtotal);
+     pedido.put("freteCentavos", cotacao.valorCentavos());
+     pedido.put("totalCentavos", subtotal + cotacao.valorCentavos());
+diff --git a/src/test/java/loja/PedidosTest.java b/src/test/java/loja/PedidosTest.java
+index d16ade4..987336d 100644
+--- a/src/test/java/loja/PedidosTest.java
++++ b/src/test/java/loja/PedidosTest.java
+@@ -18,7 +18,7 @@ class PedidosTest {
+   }
+ 
+   private static Map<String, Object> pedido(String produtoId, String cep) {
+-    return Map.of("itens", List.of(Map.of("produtoId", produtoId)), "cep", cep);
++    return Map.of("itens", List.of(Map.of("produtoId", produtoId)), "cepEntrega", cep);
+   }
+ 
+   @SuppressWarnings("unchecked")
+@@ -34,12 +34,13 @@ class PedidosTest {
+   @Test
+   void postPedidosCriaOPedidoComFreteETotal() {
+     Apoio.FreteFixo frete = new Apoio.FreteFixo(1990);
+-    Resposta r = novoApp(frete).handle("POST", "/pedidos", Map.of("itens", List.of(Map.of("produtoId", "p-100", "quantidade", 2)), "cep", "01310-100"));
++    Resposta r = novoApp(frete).handle("POST", "/pedidos", Map.of("itens", List.of(Map.of("produtoId", "p-100", "quantidade", 2)), "cepEntrega", "01310-100"));
+     assertEquals(201, r.status());
+     assertEquals(9980, corpo(r).get("subtotalCentavos"));
+     assertEquals(1990, corpo(r).get("freteCentavos"));
+     assertEquals(11970, corpo(r).get("totalCentavos"));
+-    assertEquals("01310100", corpo(r).get("cep"));
++    assertEquals("01310100", corpo(r).get("cepEntrega"));
++    assertEquals(4, corpo(r).get("prazoEntregaDias"));;
+     assertEquals("aguardando_pagamento", corpo(r).get("status"));
+     assertEquals(Map.of("cepDestino", "01310100", "pesoGramas", 700), frete.chamadas.get(0));
+   }
+@@ -53,7 +54,7 @@ class PedidosTest {
+ 
+   @Test
+   void postPedidosRecusaPedidoSemItens() {
+-    Resposta r = novoApp().handle("POST", "/pedidos", Map.of("itens", List.of(), "cep", "01310100"));
++    Resposta r = novoApp().handle("POST", "/pedidos", Map.of("itens", List.of(), "cepEntrega", "01310100"));
+     assertEquals(400, r.status());
+     assertEquals("ITENS_OBRIGATORIOS", codigoDoErro(r));
+   }

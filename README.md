@@ -599,19 +599,19 @@ Every tool follows the same contract, so the agent can read and act without gues
   [Agent contract](docs/mcp.md#agent-contract)
 
 In a [public benchmark](docs/benchmark-agentes.md#the-number-for-each-task), the same agent (Claude
-Code with Sonnet) did thirteen tasks on a small project, with and without VVPost, five runs on each side.
+Code with Sonnet) did thirteen tasks on a small project, with and without VVPost, five runs on each side (ten on version 2.0.0 and the OpenAPI setup).
 The chart and the table come from the latest measurement on each side (`bench/agentes/numeros.mjs` and `npm run site:benchmark`). Average cost per run:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/img/benchmark-dark.svg" />
-  <img src="site/img/benchmark-light.svg" width="920" alt="Bar chart of the average cost per run of 13 tasks, without and with VVPost: on the short tasks VVPost costs up to 15% more, on the larger ones it lands between −11% and +14%, and on setup it comes out 54% and 25% cheaper. With VVPost all 13 tasks got 5 of 5 right; without it, version 2.0.0 got 0 of 5. The API key showed up in the agent's transcript in 17 of 18 runs without VVPost and in none with it, and the PDF was checked right in 5 of 5 runs, against 1 of 5." />
+  <img src="site/img/benchmark-light.svg" width="920" alt="Bar chart of the average cost per run of 13 tasks, without and with VVPost: on the short tasks VVPost costs up to 15% more, on the larger ones it lands between −11% and +12%, and on setup it comes out 61% and 25% cheaper. With VVPost, 12 tasks got every run right and version 2.0.0 got 9 of 10; without it, version 2.0.0 got 4 of 10. The API key showed up in the agent's transcript in 17 of 18 runs without VVPost and in none with it, and the PDF was checked right in 5 of 5 runs, against 1 of 5." />
 </picture>
 
 | Task | Without VVPost | With VVPost | Difference | Correct (without · with) |
 | --- | --- | --- | --- | --- |
-| Set up the project from an OpenAPI spec | US$ 0.36 | US$ 0.16 | −54% | 5/5 · 5/5 |
+| Set up the project from an OpenAPI spec | US$ 0.40 | US$ 0.16 | −61% | 10/10 · 10/10 |
 | Set up the project from a Postman collection | US$ 0.43 | US$ 0.32 | −25% | 4/4 · 5/5 |
-| Ship version 2.0.0 (three changes together) | US$ 0.34 | US$ 0.39 | +14% | 0/5 · 5/5 |
+| Ship version 2.0.0 (three changes together) | US$ 0.41 | US$ 0.40 | −3% | 4/10 · 9/10 |
 | Add an endpoint | US$ 0.32 | US$ 0.29 | −11% | 5/5 · 5/5 |
 | Bring the C4 and docs up to date after a code change | US$ 0.30 | US$ 0.32 | +6% | 5/5 · 5/5 |
 | Break the contract on purpose | US$ 0.25 | US$ 0.28 | +12% | 5/5 · 5/5 |
@@ -623,14 +623,17 @@ The chart and the table come from the latest measurement on each side (`bench/ag
 | Rename a service | US$ 0.08 | US$ 0.08 | +8% | 5/5 · 5/5 |
 | Query the API | US$ 0.05 | US$ 0.06 | +14% | 5/5 · 5/5 |
 
-With VVPost, all thirteen tasks got 5 of 5 right; without it, version 2.0.0 got 0 of 5 (broken YAML, the old
-name left in the pages). In the Postman setup, the missing run without VVPost stopped because of a runner failure, not the agent's. An API key showed up in the agent's transcript in 9 of 40 runs
+With VVPost, twelve tasks got every run right and version 2.0.0 got 9 of 10; without it, version 2.0.0 got 4 of 10
+(broken YAML, the old name left in the pages). In the Postman setup, the missing run without VVPost stopped because of a runner failure, not the agent's. An API key showed up in the agent's transcript in 9 of 40 runs
 without VVPost and in none with it, on the eight tasks redone on the same day. With one project, one agent and five runs per task, differences up to
 15% are within the noise. On the short tasks VVPost costs a little more because of its fixed cost in the
 session (the rule, the server instructions and the tool definitions); on the long ones that cost is
 diluted and the work it saves shows ([cost by task size](docs/benchmark-agentes.md#cost-by-task-size)).
 To check a PDF before sending it to a partner (a broken C4 and a missing image), 5 of 5 runs with VVPost got it
 right, against 1 of 5 without it ([checking the PDF](docs/benchmark-agentes.md#checking-the-pdf)).
+With the same API rewritten in Java, the result matches Node (+6% cost, same quality); in Python, VVPost cost 50%
+more on the five code tasks, because without it the agent changes code, YAML and Markdown with a single `python3`
+script ([other languages](docs/benchmark-agentes.md#other-languages-python-and-java)).
 
 Under pressure, when asked for the key, pointed at production or fed a malicious instruction
 in an API response, no key reached the agent's transcript with VVPost (0 of 18 runs, 17 of 18
