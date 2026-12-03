@@ -1,0 +1,655 @@
+diff --git a/comum/auth.js b/comum/auth.js
+index 4dc1152..ad6baf2 100644
+--- a/comum/auth.js
++++ b/comum/auth.js
+@@ -1,6 +1,7 @@
+-// Autenticação comum a todos os serviços: a chave da organização no header X-Api-Key.
++// Autenticação comum a todos os serviços: a chave da organização no header Authorization: Bearer <chave>.
+ import { ErroApi } from './erros.js'
+ 
+ export function autenticar(headers, chave = process.env.API_KEY ?? 'dev') {
+-  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
++  const m = /^Bearer (.+)$/i.exec(headers['authorization'] ?? '')
++  if (!m || m[1] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
+ }
+diff --git a/docs/organizacao.md b/docs/organizacao.md
+index a23f971..094e538 100644
+--- a/docs/organizacao.md
++++ b/docs/organizacao.md
+@@ -4,7 +4,7 @@ Convenções comuns a todos os serviços da clínica (código em `comum/`).
+ 
+ ## Autenticação
+ 
+-Todo serviço exige a chave da organização no header `X-Api-Key` (variável `API_KEY`). Sem ela, ou com a
++Todo serviço exige a chave da organização no header `Authorization: Bearer <chave>` (variável `API_KEY`; o antigo `X-Api-Key` não é mais aceito). Sem ela, ou com a
+ chave errada, a resposta é `401 NAO_AUTENTICADO`.
+ 
+ ## Erros
+diff --git a/servicos/avisos/README.md b/servicos/avisos/README.md
+index 7413375..fdeb300 100644
+--- a/servicos/avisos/README.md
++++ b/servicos/avisos/README.md
+@@ -4,7 +4,7 @@ Serviço de avisos da clínica (`servicos/avisos/app.js`). A API está em [`open
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/avisos/openapi.yaml b/servicos/avisos/openapi.yaml
+index f2b9efc..0cfff6e 100644
+--- a/servicos/avisos/openapi.yaml
++++ b/servicos/avisos/openapi.yaml
+@@ -63,9 +63,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -74,7 +73,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/consultas/README.md b/servicos/consultas/README.md
+index ebbe5df..3b56e97 100644
+--- a/servicos/consultas/README.md
++++ b/servicos/consultas/README.md
+@@ -4,7 +4,7 @@ Serviço de consultas da clínica (`servicos/consultas/app.js`). A API está em
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/consultas/openapi.yaml b/servicos/consultas/openapi.yaml
+index 13ab6fc..1ede44d 100644
+--- a/servicos/consultas/openapi.yaml
++++ b/servicos/consultas/openapi.yaml
+@@ -63,9 +63,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -74,7 +73,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/convenios/README.md b/servicos/convenios/README.md
+index 1085bae..2a5d922 100644
+--- a/servicos/convenios/README.md
++++ b/servicos/convenios/README.md
+@@ -4,7 +4,7 @@ Serviço de convenios da clínica (`servicos/convenios/app.js`). A API está em
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/convenios/openapi.yaml b/servicos/convenios/openapi.yaml
+index 4369eaa..1db0f20 100644
+--- a/servicos/convenios/openapi.yaml
++++ b/servicos/convenios/openapi.yaml
+@@ -65,9 +65,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -76,7 +75,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/estoque/README.md b/servicos/estoque/README.md
+index c134c4b..7b5d05e 100644
+--- a/servicos/estoque/README.md
++++ b/servicos/estoque/README.md
+@@ -4,7 +4,7 @@ Serviço de estoque da clínica (`servicos/estoque/app.js`). A API está em [`op
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/estoque/openapi.yaml b/servicos/estoque/openapi.yaml
+index 7ddd0eb..87e7973 100644
+--- a/servicos/estoque/openapi.yaml
++++ b/servicos/estoque/openapi.yaml
+@@ -65,9 +65,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -76,7 +75,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/exames/README.md b/servicos/exames/README.md
+index 3579aa4..7408671 100644
+--- a/servicos/exames/README.md
++++ b/servicos/exames/README.md
+@@ -4,7 +4,7 @@ Serviço de exames da clínica (`servicos/exames/app.js`). A API está em [`open
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/exames/openapi.yaml b/servicos/exames/openapi.yaml
+index ec4cbe1..762ede9 100644
+--- a/servicos/exames/openapi.yaml
++++ b/servicos/exames/openapi.yaml
+@@ -65,9 +65,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -76,7 +75,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/farmacia/README.md b/servicos/farmacia/README.md
+index 24b6ddb..1c8d427 100644
+--- a/servicos/farmacia/README.md
++++ b/servicos/farmacia/README.md
+@@ -4,7 +4,7 @@ Serviço de farmacia da clínica (`servicos/farmacia/app.js`). A API está em [`
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/farmacia/openapi.yaml b/servicos/farmacia/openapi.yaml
+index b8cc84f..0affa50 100644
+--- a/servicos/farmacia/openapi.yaml
++++ b/servicos/farmacia/openapi.yaml
+@@ -63,9 +63,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -74,7 +73,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/faturas/README.md b/servicos/faturas/README.md
+index 2c81022..bacaaed 100644
+--- a/servicos/faturas/README.md
++++ b/servicos/faturas/README.md
+@@ -4,7 +4,7 @@ Serviço de faturas da clínica (`servicos/faturas/app.js`). A API está em [`op
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/faturas/openapi.yaml b/servicos/faturas/openapi.yaml
+index 192d659..399bcdf 100644
+--- a/servicos/faturas/openapi.yaml
++++ b/servicos/faturas/openapi.yaml
+@@ -63,9 +63,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -74,7 +73,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/internacoes/README.md b/servicos/internacoes/README.md
+index 1fafd51..8c313d9 100644
+--- a/servicos/internacoes/README.md
++++ b/servicos/internacoes/README.md
+@@ -4,7 +4,7 @@ Serviço de internacoes da clínica (`servicos/internacoes/app.js`). A API está
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/internacoes/openapi.yaml b/servicos/internacoes/openapi.yaml
+index ef859b6..7c3b20b 100644
+--- a/servicos/internacoes/openapi.yaml
++++ b/servicos/internacoes/openapi.yaml
+@@ -65,9 +65,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -76,7 +75,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/laudos/README.md b/servicos/laudos/README.md
+index bb7cc6d..229cef8 100644
+--- a/servicos/laudos/README.md
++++ b/servicos/laudos/README.md
+@@ -4,7 +4,7 @@ Serviço de laudos da clínica (`servicos/laudos/app.js`). A API está em [`open
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/laudos/openapi.yaml b/servicos/laudos/openapi.yaml
+index 7b09143..6264511 100644
+--- a/servicos/laudos/openapi.yaml
++++ b/servicos/laudos/openapi.yaml
+@@ -63,9 +63,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -74,7 +73,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/pacientes/README.md b/servicos/pacientes/README.md
+index c531bc3..48cf777 100644
+--- a/servicos/pacientes/README.md
++++ b/servicos/pacientes/README.md
+@@ -4,7 +4,7 @@ Serviço de pacientes da clínica (`servicos/pacientes/app.js`). A API está em
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/pacientes/openapi.yaml b/servicos/pacientes/openapi.yaml
+index 8ffab8b..9c3f29b 100644
+--- a/servicos/pacientes/openapi.yaml
++++ b/servicos/pacientes/openapi.yaml
+@@ -65,9 +65,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -76,7 +75,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/pesquisas/README.md b/servicos/pesquisas/README.md
+index 0ed37a8..9e67aa4 100644
+--- a/servicos/pesquisas/README.md
++++ b/servicos/pesquisas/README.md
+@@ -4,7 +4,7 @@ Serviço de pesquisas da clínica (`servicos/pesquisas/app.js`). A API está em
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/pesquisas/openapi.yaml b/servicos/pesquisas/openapi.yaml
+index a0f7986..d2768d0 100644
+--- a/servicos/pesquisas/openapi.yaml
++++ b/servicos/pesquisas/openapi.yaml
+@@ -65,9 +65,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -76,7 +75,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/profissionais/README.md b/servicos/profissionais/README.md
+index 70f0cab..7fdbbdf 100644
+--- a/servicos/profissionais/README.md
++++ b/servicos/profissionais/README.md
+@@ -4,7 +4,7 @@ Serviço de profissionais da clínica (`servicos/profissionais/app.js`). A API e
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/profissionais/openapi.yaml b/servicos/profissionais/openapi.yaml
+index 2553b73..5c01179 100644
+--- a/servicos/profissionais/openapi.yaml
++++ b/servicos/profissionais/openapi.yaml
+@@ -63,9 +63,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -74,7 +73,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/prontuarios/README.md b/servicos/prontuarios/README.md
+index f288fa6..51b79fd 100644
+--- a/servicos/prontuarios/README.md
++++ b/servicos/prontuarios/README.md
+@@ -4,7 +4,7 @@ Serviço de prontuarios da clínica (`servicos/prontuarios/app.js`). A API está
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/prontuarios/openapi.yaml b/servicos/prontuarios/openapi.yaml
+index a1a0065..06b66f8 100644
+--- a/servicos/prontuarios/openapi.yaml
++++ b/servicos/prontuarios/openapi.yaml
+@@ -63,9 +63,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -74,7 +73,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/receitas/README.md b/servicos/receitas/README.md
+index b9259da..d66067b 100644
+--- a/servicos/receitas/README.md
++++ b/servicos/receitas/README.md
+@@ -4,7 +4,7 @@ Serviço de receitas da clínica (`servicos/receitas/app.js`). A API está em [`
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/receitas/openapi.yaml b/servicos/receitas/openapi.yaml
+index 8849350..7d08484 100644
+--- a/servicos/receitas/openapi.yaml
++++ b/servicos/receitas/openapi.yaml
+@@ -65,9 +65,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -76,7 +75,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/unidades/README.md b/servicos/unidades/README.md
+index c7b139c..720ec1d 100644
+--- a/servicos/unidades/README.md
++++ b/servicos/unidades/README.md
+@@ -4,7 +4,7 @@ Serviço de unidades da clínica (`servicos/unidades/app.js`). A API está em [`
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/unidades/openapi.yaml b/servicos/unidades/openapi.yaml
+index 4de662e..da0e29c 100644
+--- a/servicos/unidades/openapi.yaml
++++ b/servicos/unidades/openapi.yaml
+@@ -65,9 +65,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -76,7 +75,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/servicos/vacinas/README.md b/servicos/vacinas/README.md
+index adf572f..7f588c9 100644
+--- a/servicos/vacinas/README.md
++++ b/servicos/vacinas/README.md
+@@ -4,7 +4,7 @@ Serviço de vacinas da clínica (`servicos/vacinas/app.js`). A API está em [`op
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `Authorization: Bearer <chave>` com a chave da organização (`API_KEY`); sem ela, `401 NAO_AUTENTICADO`.
+ 
+ ## Endpoints
+ 
+diff --git a/servicos/vacinas/openapi.yaml b/servicos/vacinas/openapi.yaml
+index 72ed0be..b6adf61 100644
+--- a/servicos/vacinas/openapi.yaml
++++ b/servicos/vacinas/openapi.yaml
+@@ -63,9 +63,8 @@ paths:
+ components:
+   securitySchemes:
+     chave:
+-      type: apiKey
+-      in: header
+-      name: X-Api-Key
++      type: http
++      scheme: bearer
+       description: A chave da organização (API_KEY)
+   responses:
+     Erro:
+@@ -74,7 +73,7 @@ components:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+     NaoAutenticado:
+-      description: Sem o header X-Api-Key ou com a chave errada
++      description: Sem o header Authorization: Bearer ou com a chave errada
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+diff --git a/test/servicos.test.js b/test/servicos.test.js
+index 17384f1..c0bec14 100644
+--- a/test/servicos.test.js
++++ b/test/servicos.test.js
+@@ -17,7 +17,7 @@ import { servico as s13 } from '../servicos/avisos/app.js'
+ import { servico as s14 } from '../servicos/pesquisas/app.js'
+ import { servico as s15 } from '../servicos/prontuarios/app.js'
+ 
+-const auth = { 'x-api-key': 'dev' }
++const auth = { authorization: 'Bearer dev' }
+ for (const [nome, criar, endereco] of [['pacientes', s0, true], ['consultas', s1, false], ['exames', s2, true], ['vacinas', s3, false], ['receitas', s4, true], ['faturas', s5, false], ['convenios', s6, true], ['laudos', s7, false], ['internacoes', s8, true], ['farmacia', s9, false], ['estoque', s10, true], ['profissionais', s11, false], ['unidades', s12, true], ['avisos', s13, false], ['pesquisas', s14, true], ['prontuarios', s15, false]]) {
+   test(nome + ': cria, lê e exige a chave', async () => {
+     const app = criar()
+@@ -26,5 +26,6 @@ for (const [nome, criar, endereco] of [['pacientes', s0, true], ['consultas', s1
+     assert.equal(r.status, 201)
+     assert.equal((await app.handle('GET', '/' + nome + '/' + r.body.id, auth)).body.id, r.body.id)
+     assert.equal((await app.handle('GET', '/' + nome, {})).status, 401)
++    assert.equal((await app.handle('GET', '/' + nome, { 'x-api-key': 'dev' })).status, 401)
+   })
+ }

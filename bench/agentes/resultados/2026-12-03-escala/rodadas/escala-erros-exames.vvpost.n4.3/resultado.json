@@ -1,0 +1,63 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n4.3",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 1,
+    "Read": 1,
+    "mcp__vvpost__get_api_catalog": 2,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 70,
+    "Grep": 308,
+    "Read": 171,
+    "mcp__vvpost__get_api_catalog": 3448,
+    "Bash": 3277
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 11218,
+    "leituraCache": 96673,
+    "saida": 830,
+    "total": 108733
+  },
+  "custoUsd": 0.0628633,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0628633
+  },
+  "duracaoMs": 7481,
+  "terminou": true,
+  "resposta": "- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n\n`ROTA_INEXISTENTE` e `NAO_ENCONTRADO` (os dois 404) existem no serviço, mas o `POST /exames` não os devolve.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

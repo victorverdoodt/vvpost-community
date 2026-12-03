@@ -1,0 +1,58 @@
+{
+  "rodada": "escala-erro.baseline.n16.1",
+  "tarefa": "escala-erro",
+  "variante": "baseline",
+  "n": 16,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 3,
+  "passos": 2,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 6302,
+    "Bash": 1028
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 8769,
+    "leituraCache": 50306,
+    "saida": 697,
+    "total": 59778
+  },
+  "custoUsd": 0.0470886,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0470886
+  },
+  "duracaoMs": 7609,
+  "terminou": true,
+  "resposta": "O código de erro agora é `CREDENCIAL_INVALIDA` em todos os serviços, e o status continua 401. Os 16 testes passam, mas nenhum deles verifica esse código.\n\n- **Código:** a troca está em `comum/auth.js`, que todos os serviços usam.\n- **Documentação:** atualizei `docs/organizacao.md` e, em cada serviço, o `README.md` e o exemplo de erro no `openapi.yaml`.\n- **Não alterei:** o nome interno `NaoAutenticado` do componente de resposta nos `openapi.yaml`. Ele não aparece na resposta da API.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

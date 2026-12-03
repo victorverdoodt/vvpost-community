@@ -1,0 +1,77 @@
+{
+  "rodada": "escala-campo.vvpost.n4.3",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 2,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 268,
+    "Grep": 1639,
+    "mcp__vvpost__find_references": 878,
+    "mcp__vvpost__edit_project": 1065,
+    "Bash": 3320,
+    "Read": 693
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 14189,
+    "leituraCache": 103406,
+    "saida": 1180,
+    "total": 118787
+  },
+  "custoUsd": 0.07892060000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.07892060000000001
+  },
+  "duracaoMs": 11534,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` no endereço compartilhado. A regra continua a mesma, 8 dígitos. O nome antigo deixa de ser aceito: `validarEndereco` só lê `codigoPostal`, então um endereço com `cep` responde `400 ENDERECO_INVALIDO`. `npm test` passou, com 4 testes ok.\n\nFiz a troca com um único `edit_project` (`replaceReferences` com `code: true`), como o CLAUDE.md pede. Ele alterou:\n- **Código:** `comum/endereco.js` (validação, objeto devolvido, mensagem de erro e comentário) e `test/servicos.test.js`.\n- **Schema:** `api/schemas/Endereco.schema.json` (propriedade e `required`).\n- **Fluxos:** os seis de pacientes e exames (`criar`, `listar` e `obter` de cada).\n- **Documentação:** `api/docs/organizacao.md`.\n\nO catálogo ficou com 0 problemas no lint. Deixei a descrição \"CEP só com dígitos\" no schema, porque CEP continua sendo o conceito do campo. Se quiser, troco por \"Código postal (CEP), só com dígitos\".\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

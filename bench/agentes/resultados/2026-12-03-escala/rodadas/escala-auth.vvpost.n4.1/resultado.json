@@ -1,0 +1,80 @@
+{
+  "rodada": "escala-auth.vvpost.n4.1",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 14,
+  "passosMcp": 3,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 7,
+    "mcp__vvpost__edit_project": 3,
+    "Read": 1,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 10075,
+    "mcp__vvpost__edit_project": 2066,
+    "Read": 382,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 25,
+    "escritaCache": 18346,
+    "leituraCache": 295355,
+    "saida": 5342,
+    "total": 319068
+  },
+  "custoUsd": 0.1563895,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1563895
+  },
+  "duracaoMs": 34990,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam só por `Authorization: Bearer <chave>`. O `X-Api-Key` não é mais aceito. Os 5 testes passam (`npm test`). A chave continua sendo `API_KEY`, e sem ela a resposta continua 401 `NAO_AUTENTICADO`.\n\n- **Código:** `comum/auth.js` exige `Authorization: Bearer <chave>`. Um header com outro esquema ou com a chave errada também dá 401.\n- **Testes:** `test/servicos.test.js` usa o Bearer. Acrescentei um teste que confirma que `X-Api-Key` com a chave certa agora dá 401.\n- **VVPost:** fiz tudo pelo `edit_project`, sem editar os JSON à mão.\n  - O conector `org` passou para `bearer` com `{{API_KEY}}`, e todos os serviços herdam essa mudança.\n  - O exemplo `erro-401` dos 12 endpoints ganhou o nome novo.\n  - A página `organizacao` descreve o Bearer e avisa que `X-Api-Key` deixou de valer.\n\nFiz a troca do conector em um `edit_project` e os exemplos e a página em outro, em vez de um só. O primeiro foi para ver se o formato do `bearer` era aceito, e foi.\n\nNão rodei as chamadas contra os serviços reais com `execute_dry_run`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

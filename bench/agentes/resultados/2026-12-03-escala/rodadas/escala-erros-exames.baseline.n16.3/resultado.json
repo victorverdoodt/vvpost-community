@@ -1,0 +1,49 @@
+{
+  "rodada": "escala-erros-exames.baseline.n16.3",
+  "tarefa": "escala-erros-exames",
+  "variante": "baseline",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 4
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 100,
+    "Bash": 5291
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 7295,
+    "leituraCache": 103032,
+    "saida": 817,
+    "total": 111156
+  },
+  "custoUsd": 0.0476772,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0476772
+  },
+  "duracaoMs": 8136,
+  "terminou": true,
+  "resposta": "Conferi o código em `comum/servico.js`, `comum/auth.js` e `comum/endereco.js`. Estes são os códigos que o `POST /exames` pode devolver:\n\n- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n\nNão mudei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

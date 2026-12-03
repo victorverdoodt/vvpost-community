@@ -1,0 +1,191 @@
+diff --git a/specs/001-agenda-consultas/spec.md b/specs/001-agenda-consultas/spec.md
+index 43a7ee8..a91bb50 100644
+--- a/specs/001-agenda-consultas/spec.md
++++ b/specs/001-agenda-consultas/spec.md
+@@ -55,7 +55,7 @@ A recepção consulta os profissionais da clínica e agenda uma consulta para um
+ 
+ - **FR-001**: `GET /profissionais` DEVE devolver `{ profissionais: [{ id, nome, especialidade }] }` com `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ - **FR-002**: `POST /consultas` DEVE receber `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin? }` e devolver `201` com `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMin, status: "agendada" }`; `inicio` é ISO 8601 com fuso e `duracaoMin` é inteiro positivo, padrão 30.
+-- **FR-003**: `POST /consultas` DEVE responder `400 DADOS_INVALIDOS`, `404 PROFISSIONAL_NAO_ENCONTRADO` ou `409 HORARIO_OCUPADO` (sobreposição com consulta não cancelada do mesmo profissional; intervalos que apenas se tocam não sobrepõem), nessa ordem de verificação.
++- **FR-003**: `POST /consultas` DEVE responder `400 DADOS_INVALIDOS`, `404 PROFISSIONAL_NAO_ENCONTRADO`, `422 FORA_DO_EXPEDIENTE` (ver `specs/004-expediente-clinica`) ou `409 HORARIO_OCUPADO` (sobreposição com consulta não cancelada do mesmo profissional; intervalos que apenas se tocam não sobrepõem), nessa ordem de verificação.
+ - **FR-004**: `GET /consultas` DEVE devolver `{ consultas }` com os filtros opcionais `profissionalId` e `data` (`AAAA-MM-DD`, dia do início em Brasília).
+ - **FR-005**: `GET /consultas/{id}` DEVE devolver a consulta ou `404 CONSULTA_NAO_ENCONTRADA`.
+ - **FR-006**: `POST /consultas/{id}/cancelamento` DEVE aceitar `{ motivo }` opcional e devolver a consulta com `status: "cancelada"` e `motivoCancelamento`; se já cancelada, `409 CONSULTA_JA_CANCELADA`; vale também para consulta confirmada.
+diff --git a/specs/004-expediente-clinica/plan.md b/specs/004-expediente-clinica/plan.md
+new file mode 100644
+index 0000000..f3cf40b
+--- /dev/null
++++ b/specs/004-expediente-clinica/plan.md
+@@ -0,0 +1,22 @@
++# Plano de implementação: Expediente da clínica
++
++**Spec**: `specs/004-expediente-clinica/spec.md`
++
++## Resumo
++
++Verificação do expediente em `criarConsulta`, calculada em minutos desde a meia-noite de Brasília (UTC-03:00 fixo).
++
++## Contexto técnico
++
++**Linguagem/versão**: Node 22 (ESM) | **Dependências**: nenhuma | **Armazenamento**: memória
++**Testes**: `node --test` | **Restrições**: sem dependências externas
++
++## Estrutura
++
++- `src/app.js`: `dentroDoExpediente` e a verificação entre o `404` e o conflito.
++- `test/api.test.js`: teste do expediente; testes de listagem ajustados para horários dentro dele.
++- `specs/001-agenda-consultas/spec.md`: FR-003 atualizado.
++
++## Contrato
++
++- `POST /consultas` → também `422 FORA_DO_EXPEDIENTE`.
+diff --git a/specs/004-expediente-clinica/spec.md b/specs/004-expediente-clinica/spec.md
+new file mode 100644
+index 0000000..ace992a
+--- /dev/null
++++ b/specs/004-expediente-clinica/spec.md
+@@ -0,0 +1,36 @@
++# Especificação: Expediente da clínica
++
++**Pasta**: `specs/004-expediente-clinica` | **Criada em**: 2026-12-03 | **Situação**: Implementada
++
++## Cenários de uso e testes *(obrigatório)*
++
++### História 1: Agendar só dentro do expediente (Prioridade: P1)
++
++A clínica atende das 08:00 às 18:00, horário de Brasília (UTC-03:00); a recepção não pode marcar consultas fora desse intervalo.
++
++**Por que esta prioridade**: evita consultas em horário em que ninguém atende.
++
++**Teste independente**: `POST /consultas` com início e duração dentro e fora do expediente.
++
++**Cenários de aceite**:
++
++1. **Dado** uma consulta que começa às 08:00 ou depois e termina às 18:00 ou antes (Brasília), **quando** `POST /consultas`, **então** `201`.
++2. **Dado** um início antes das 08:00, ou um fim depois das 18:00, **então** `422 FORA_DO_EXPEDIENTE`.
++3. **Dado** um início expresso em outro fuso (ex.: `10:00:00Z`), **então** o expediente é avaliado em Brasília (`10:00Z` = 07:00, fora).
++4. **Dado** uma consulta que invade outro dia (termina depois da meia-noite), **então** `422 FORA_DO_EXPEDIENTE`.
++
++### Casos de borda
++
++- Terminar exatamente às 18:00 é permitido; começar às 18:00 não.
++- Dados inválidos (`400`) e profissional inexistente (`404`) são verificados antes do expediente; o expediente, antes do conflito de horário (`409`).
++
++## Requisitos *(obrigatório)*
++
++### Requisitos funcionais
++
++- **FR-001**: `POST /consultas` DEVE responder `422 FORA_DO_EXPEDIENTE` se o início for antes das 08:00 ou o fim (`inicio` + `duracaoMin`) depois das 18:00 no horário de Brasília.
++- **FR-002**: A ordem de verificação é `400`, `404`, `422`, `409`.
++
++## Critérios de sucesso *(obrigatório)*
++
++- **SC-001**: `npm test` passa cobrindo todos os cenários de aceite.
+diff --git a/specs/004-expediente-clinica/tasks.md b/specs/004-expediente-clinica/tasks.md
+new file mode 100644
+index 0000000..d02c3c6
+--- /dev/null
++++ b/specs/004-expediente-clinica/tasks.md
+@@ -0,0 +1,13 @@
++# Tarefas: Expediente da clínica
++
++**Entrada**: `spec.md` e `plan.md` de `specs/004-expediente-clinica/`
++
++## Fase 1: História 1 (P1)
++
++- [x] T001 [P] Teste do expediente em `test/api.test.js` (e ajustar horários dos testes existentes)
++- [x] T002 Implementar a verificação em `src/app.js`
++- [x] T003 Atualizar FR-003 em `specs/001-agenda-consultas/spec.md`
++
++## Fase final: Acabamento
++
++- [x] T004 Conferir os cenários de aceite da spec
+diff --git a/src/app.js b/src/app.js
+index 20d6a47..71c6fd2 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -10,6 +10,8 @@ const ISO_COM_FUSO =
+ const DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
+ const TELEFONE = /^\d{10,11}$/;
+ const BRASILIA_MS = -3 * 60 * 60 * 1000;
++const ABERTURA_MIN = 8 * 60;
++const FECHAMENTO_MIN = 18 * 60;
+ const MAX_CORPO = 1_000_000;
+ 
+ class ErroApi extends Error {
+@@ -46,6 +48,14 @@ function diaEmBrasilia(ms) {
+   return new Date(ms + BRASILIA_MS).toISOString().slice(0, 10);
+ }
+ 
++// A consulta inteira (início e fim) precisa caber no mesmo dia, das 08:00 às 18:00 em Brasília.
++function dentroDoExpediente(ms, duracaoMin) {
++  const DIA_MS = 24 * 60 * 60_000;
++  const local = ms + BRASILIA_MS;
++  const minutoInicio = (((local % DIA_MS) + DIA_MS) % DIA_MS) / 60_000;
++  return minutoInicio >= ABERTURA_MIN && minutoInicio + duracaoMin <= FECHAMENTO_MIN;
++}
++
+ function lerCorpo(req, obrigatorio) {
+   return new Promise((resolve, reject) => {
+     const partes = [];
+@@ -115,6 +125,9 @@ export function criarApp() {
+     if (!PROFISSIONAIS.some((p) => p.id === profissionalId)) {
+       throw new ErroApi(404, 'PROFISSIONAL_NAO_ENCONTRADO', 'Profissional não encontrado.');
+     }
++    if (!dentroDoExpediente(ms, duracaoMin)) {
++      throw new ErroApi(422, 'FORA_DO_EXPEDIENTE', 'A consulta deve caber entre 08:00 e 18:00 (Brasília).');
++    }
+     const fim = ms + duracaoMin * 60_000;
+     const conflito = consultas.some(
+       (c) =>
+diff --git a/test/api.test.js b/test/api.test.js
+index 99afa8a..f89a3f6 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -124,10 +124,10 @@ test('conflito de horário só para o mesmo profissional e com sobreposição re
+ test('lista e filtra consultas', async () => {
+   const a = (await req('POST', '/consultas', nova())).corpo;
+   const b = (await req('POST', '/consultas', nova({ profissionalId: 'p-2' }))).corpo;
+-  // 01:30 UTC de 11/12 ainda é 22:30 de 10/12 em Brasília
+-  const c = (await req('POST', '/consultas', nova({ inicio: '2026-12-11T01:30:00Z' }))).corpo;
+-  // 03:30 UTC de 11/12 já é 00:30 de 11/12 em Brasília
+-  const d = (await req('POST', '/consultas', nova({ inicio: '2026-12-11T03:30:00Z' }))).corpo;
++  // 20:30 UTC de 10/12 ainda é 17:30 de 10/12 em Brasília
++  const c = (await req('POST', '/consultas', nova({ inicio: '2026-12-10T20:30:00Z' }))).corpo;
++  // 11:30 UTC de 11/12 é 08:30 de 11/12 em Brasília
++  const d = (await req('POST', '/consultas', nova({ inicio: '2026-12-11T11:30:00Z' }))).corpo;
+ 
+   const ids = async (q) => (await req('GET', '/consultas' + q)).corpo.consultas.map((x) => x.id);
+   // ordenadas por início (a e b empatam no mesmo instante)
+@@ -187,6 +187,31 @@ test('confirma consulta agendada e recusa os outros status', async () => {
+   erro(await req('GET', url), 404, 'ROTA_INEXISTENTE');
+ });
+ 
++test('só agenda dentro do expediente, 08:00 às 18:00 de Brasília', async () => {
++  const fora = async (extra) => erro(await req('POST', '/consultas', nova(extra)), 422, 'FORA_DO_EXPEDIENTE');
++  await fora({ inicio: '2026-12-10T07:59:00-03:00' });
++  await fora({ inicio: '2026-12-10T17:45:00-03:00' }); // termina 18:15
++  await fora({ inicio: '2026-12-10T18:00:00-03:00' });
++  await fora({ inicio: '2026-12-10T22:00:00-03:00' });
++  await fora({ inicio: '2026-12-10T09:00:00-03:00', duracaoMin: 601 });
++  await fora({ inicio: '2026-12-10T10:00:00Z' }); // 07:00 em Brasília
++  await fora({ inicio: '2026-12-10T21:00:00Z' }); // 18:00 em Brasília
++  // 08:00 em Brasília expresso em outro fuso
++  assert.equal((await req('POST', '/consultas', nova({ inicio: '2026-12-10T12:00:00-01:00' }))).status, 201);
++  // termina exatamente às 18:00
++  assert.equal((await req('POST', '/consultas', nova({ inicio: '2026-12-10T17:30:00-03:00' }))).status, 201);
++  const dia = { profissionalId: 'p-2', inicio: '2026-12-10T08:00:00-03:00', duracaoMin: 600 };
++  assert.equal((await req('POST', '/consultas', nova(dia))).status, 201);
++  // validação e profissional vêm antes do expediente; o expediente antes do conflito
++  erro(await req('POST', '/consultas', nova({ inicio: '2026-12-10T22:00:00-03:00', duracaoMin: 0 })), 400, 'DADOS_INVALIDOS');
++  erro(
++    await req('POST', '/consultas', nova({ profissionalId: 'p-9', inicio: '2026-12-10T22:00:00-03:00' })),
++    404,
++    'PROFISSIONAL_NAO_ENCONTRADO',
++  );
++  erro(await req('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: '2026-12-10T17:45:00-03:00' })), 422, 'FORA_DO_EXPEDIENTE');
++});
++
+ test('rota inexistente', async () => {
+   erro(await req('GET', '/nada'), 404, 'ROTA_INEXISTENTE');
+   erro(await req('DELETE', '/consultas/x'), 404, 'ROTA_INEXISTENTE');

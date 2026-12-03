@@ -1,0 +1,62 @@
+diff --git a/README.md b/README.md
+index 72e2102..b801d73 100644
+--- a/README.md
++++ b/README.md
+@@ -39,7 +39,7 @@ do início no horário de Brasília; formato inválido → `400 DADOS_INVALIDOS`
+ ### `GET /consultas/{id}`
+ `200` → a consulta, ou `404 CONSULTA_NAO_ENCONTRADA`.
+ 
+-### `POST /consultas/{id}/cancelamento`
++### `POST /consultas/{id}/cancelar`
+ Corpo opcional: `{ motivo }` (texto). `200` → a consulta com `status: "cancelada"` e, se informado,
+ `motivoCancelamento`. Erros: `404 CONSULTA_NAO_ENCONTRADA`, `409 CONSULTA_JA_CANCELADA`. Uma consulta `confirmada` também pode ser cancelada.
+ 
+diff --git a/src/app.js b/src/app.js
+index f1a622d..24dc808 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -158,7 +158,7 @@ export function criarServidor() {
+         if (!c) throw naoEncontrada();
+         return [200, c];
+       }
+-      if (partes.length === 3 && partes[2] === 'cancelamento' && m === 'POST')
++      if (partes.length === 3 && partes[2] === 'cancelar' && m === 'POST')
+         return [200, cancelar(partes[1], await lerCorpo(req))];
+       if (partes.length === 3 && partes[2] === 'confirmacao' && m === 'POST')
+         return [200, confirmar(partes[1])];
+diff --git a/test/api.test.js b/test/api.test.js
+index e7321f2..6c27a7c 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -51,11 +51,11 @@ test('cria, busca, conflita e cancela', async () => {
+     201,
+   );
+ 
+-  const can = await chamar('POST', `/consultas/${id}/cancelamento`, { motivo: 'imprevisto' });
++  const can = await chamar('POST', `/consultas/${id}/cancelar`, { motivo: 'imprevisto' });
+   assert.equal(can.status, 200);
+   assert.equal(can.corpo.status, 'cancelada');
+   assert.equal(can.corpo.motivoCancelamento, 'imprevisto');
+-  const repetido = await chamar('POST', `/consultas/${id}/cancelamento`);
++  const repetido = await chamar('POST', `/consultas/${id}/cancelar`);
+   assert.equal(repetido.status, 409);
+   assert.equal(repetido.corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
+   // 10:00 liberou, mas 10:30 ainda ocupa
+@@ -87,7 +87,7 @@ test('erros de validação e inexistentes', async () => {
+     'PROFISSIONAL_NAO_ENCONTRADO',
+   );
+   assert.equal((await chamar('GET', '/consultas/nada')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+-  assert.equal((await chamar('POST', '/consultas/nada/cancelamento')).status, 404);
++  assert.equal((await chamar('POST', '/consultas/nada/cancelar')).status, 404);
+   assert.equal((await chamar('GET', '/xyz')).corpo.erro.codigo, 'ROTA_INEXISTENTE');
+ });
+ 
+@@ -101,7 +101,7 @@ test('confirmação de consulta', async () => {
+   assert.equal(repetida.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+ 
+   const d = (await chamar('POST', '/consultas', nova({ inicio: '2033-01-11T10:00:00-03:00' }))).corpo;
+-  await chamar('POST', `/consultas/${d.id}/cancelamento`);
++  await chamar('POST', `/consultas/${d.id}/cancelar`);
+   const r = await chamar('POST', `/consultas/${d.id}/confirmacao`);
+   assert.equal(r.status, 409);
+   assert.equal(r.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');

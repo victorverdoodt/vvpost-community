@@ -1,0 +1,49 @@
+{
+  "rodada": "escala-erros-exames.baseline.n16.2",
+  "tarefa": "escala-erros-exames",
+  "variante": "baseline",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 3
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 100,
+    "Bash": 5963
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 7591,
+    "leituraCache": 83876,
+    "saida": 620,
+    "total": 92097
+  },
+  "custoUsd": 0.0449716,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0449716
+  },
+  "duracaoMs": 6403,
+  "terminou": true,
+  "resposta": "Para `POST /exames`:\n\n- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n\n`NAO_ENCONTRADO` e `ROTA_INEXISTENTE`, ambos 404, aparecem no README do serviço. O `POST /exames` em si não os devolve.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

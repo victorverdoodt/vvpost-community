@@ -30,6 +30,8 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `validador.mjs` | A variante `validador` (`--variantes baseline,validador,vvpost`): o baseline com o Redocly CLI num hook de fim de sessão, que devolve os erros da spec ao agente; `RESUMO_SEM=validador node resumir.mjs <pasta>` compara com ele |
 | `backend.mjs` | As seis tarefas de backend fora de endpoint (`--tarefas backend`): coluna com migration, consumidor de fila, regra de permissão, job agendado, variável de configuração e troca da dependência de SMS, sobre a Loja com `backend/` (código e páginas) |
 | `serie/`, `prolongado.mjs` | Uso prolongado: as 16 tarefas de `serie/` (ou, com `--serie backend`, as seis de backend) em sequência no mesmo repositório, sem reset, e a auditoria do que ficou falso na documentação; `--resumir` e `--reauditar` refazem o resumo e a auditoria |
+| `servico/`, `servico.mjs` | Da descrição ao serviço: três braços (`sem-spec`, `spec-prosa` no estilo do Spec Kit, `vvpost`) criam a Agenda API a partir de `servico/descricao.md` e aplicam as cinco mudanças de `servico/mudancas/`; `servico/aceite.mjs` sobe o `npm start` e confere a API; `--resumir`, `--reauditar` e `--auditar <braco> <repo>` |
+| `escala.mjs` | Escala: N serviços (4, 8, 16) que compartilham auth, erro e endereço; mudanças transversais (`tarefas/escala-*.md`) e perguntas de leitura, sem o VVPost (README e OpenAPI por serviço) e com ele (fluxo-base `org` herdado por `extends`); `--resumir` e `--preparar <variante> <pasta> <n>` |
 | `reais/` | O mesmo método num repositório real de terceiros, fixado num commit (hoje o microblog-api, em Flask): veja o [README](reais/README.md) |
 | `resultados/<data>/` | Dados brutos: `rodadas.jsonl` e, por rodada, a transcrição, o diff, o `mcp.json` e as estatísticas do MCP |
 
@@ -38,6 +40,8 @@ npm ci && npm run build
 node bench/agentes/rodar.mjs --rodadas 6 --paralelo 4 --saida bench/agentes/resultados/$(date +%F)
 node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 node bench/agentes/prolongado.mjs --series 3 --saida bench/agentes/resultados/$(date +%F)-prolongado
+node bench/agentes/servico.mjs --series 3 --saida bench/agentes/resultados/$(date +%F)-servico
+node bench/agentes/escala.mjs --n 4,8,16 --rodadas 3 --saida bench/agentes/resultados/$(date +%F)-escala
 ```
 
 Precisa do `claude` (Claude Code) no `PATH`, com login feito. Cada rodada custa centavos de dólar

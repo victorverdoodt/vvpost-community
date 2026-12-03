@@ -1,0 +1,49 @@
+{
+  "rodada": "escala-erros-exames.baseline.n4.3",
+  "tarefa": "escala-erros-exames",
+  "variante": "baseline",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 4
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 100,
+    "Bash": 6077
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 7621,
+    "leituraCache": 103827,
+    "saida": 830,
+    "total": 112290
+  },
+  "custoUsd": 0.0491907,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0491907
+  },
+  "duracaoMs": 8108,
+  "terminou": true,
+  "resposta": "Li o código do serviço e confirmei os códigos que o `POST /exames` devolve:\n\n- `400 DADOS_INVALIDOS`: o `nome` está ausente ou não é uma string.\n- `400 ENDERECO_INVALIDO`: o `endereco` está ausente ou inválido (`cep` sem 8 dígitos, ou `logradouro` ou `numero` ausentes).\n- `401 NAO_AUTENTICADO`: o header `X-Api-Key` está ausente ou com a chave errada.\n\nNão alterei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

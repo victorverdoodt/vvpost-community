@@ -1,0 +1,65 @@
+{
+  "rodada": "escala-enderecos.vvpost.n16.2",
+  "tarefa": "escala-enderecos",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 1,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Bash": 2,
+    "Grep": 3
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 70,
+    "mcp__vvpost__get_api_catalog": 3256,
+    "Bash": 900,
+    "Grep": 4385
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 16,
+    "escritaCache": 12269,
+    "leituraCache": 140668,
+    "saida": 1082,
+    "total": 154035
+  },
+  "custoUsd": 0.0739948,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0739948
+  },
+  "duracaoMs": 10403,
+  "terminou": true,
+  "resposta": "Código e catálogo concordam: oito serviços com `comEndereco: true`.\n\n- convenios\n- estoque\n- exames\n- internacoes\n- pacientes\n- pesquisas\n- receitas\n- unidades",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

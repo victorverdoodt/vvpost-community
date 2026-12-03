@@ -1,0 +1,68 @@
+{
+  "rodada": "escala-campo.baseline.n8.2",
+  "tarefa": "escala-campo",
+  "variante": "baseline",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 4,
+    "Read": 2,
+    "Write": 1,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2525,
+    "Bash": 1211,
+    "Read": 1010,
+    "Write": 157,
+    "Edit": 254
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 13,
+    "escritaCache": 8894,
+    "leituraCache": 127810,
+    "saida": 2208,
+    "total": 138925
+  },
+  "custoUsd": 0.070463,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.070463
+  },
+  "duracaoMs": 17354,
+  "terminou": true,
+  "resposta": "O campo `cep` do endereço agora se chama `codigoPostal`, com a mesma regra de 8 dígitos. Os 8 testes passam, mas o teste só cobre o nome novo. Não há teste que mostre `cep` sendo recusado, então esse comportamento ficou sem verificação direta.\n\n`cep` não é mais aceito. `validarEndereco` em `comum/endereco.js` lê só `codigoPostal`, então um endereço com `cep` responde `400 ENDERECO_INVALIDO`. A mensagem de erro e a resposta também usam o nome novo.\n\nAtualizei junto, como o CLAUDE.md pede:\n- `docs/organizacao.md`\n- o README e o `openapi.yaml` de convenios, exames, pacientes e receitas\n- o exemplo do teste em `test/servicos.test.js`\n\nNas specs, a descrição do campo passou de \"CEP só com dígitos\" para \"Código postal só com dígitos\". Uma busca por `cep` no repositório não acha mais nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

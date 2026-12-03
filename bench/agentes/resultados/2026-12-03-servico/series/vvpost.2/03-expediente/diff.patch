@@ -1,0 +1,143 @@
+diff --git a/api/connectors/agenda.connector.vvpost.json b/api/connectors/agenda.connector.vvpost.json
+index 16a95ce..3bd14fa 100644
+--- a/api/connectors/agenda.connector.vvpost.json
++++ b/api/connectors/agenda.connector.vvpost.json
+@@ -45,7 +45,7 @@
+       "method": "POST",
+       "path": "/consultas",
+       "requiresAuth": false,
+-      "description": "Agenda uma consulta; 409 se o horário sobrepõe outra consulta não cancelada do profissional.",
++      "description": "Agenda uma consulta; 422 FORA_DO_EXPEDIENTE se não couber inteira entre 08:00 e 18:00 (Brasília); 409 se o horário sobrepõe outra consulta não cancelada do profissional.",
+       "bodySchema": {
+         "type": "object",
+         "required": [
+@@ -187,6 +187,32 @@
+               "expected": "DADOS_INVALIDOS"
+             }
+           ]
++        },
++        {
++          "id": "fora-do-expediente",
++          "name": "Consulta fora do expediente (08:00–18:00)",
++          "overrides": {
++            "body": {
++              "profissionalId": "p-1",
++              "paciente": {
++                "nome": "Maria",
++                "telefone": "11987654321"
++              },
++              "inicio": "2030-05-10T07:00:00-03:00"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 422
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "FORA_DO_EXPEDIENTE"
++            }
++          ]
+         }
+       ]
+     },
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 2d674af..97178ab 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -8,7 +8,7 @@ A API da Agenda de consultas da clínica. Os dados ficam em memória (reiniciar
+ 
+ ## Consultas
+ 
+-`paciente` é um objeto `{ nome, telefone }`: `nome` é texto não vazio e `telefone` é obrigatório, só dígitos, com 10 ou 11 dígitos (sem máscara). O campo antigo `pacienteNome` não é mais aceito (`400 DADOS_INVALIDOS`), e a consulta devolvida traz `paciente` no lugar dele. `inicio` é ISO 8601 com fuso; `duracaoMin` é opcional (padrão 30). O horário é ocupado quando sobrepõe outra consulta não cancelada do mesmo profissional (consultas encostadas não conflitam). Consulta cancelada libera o horário.
++`paciente` é um objeto `{ nome, telefone }`: `nome` é texto não vazio e `telefone` é obrigatório, só dígitos, com 10 ou 11 dígitos (sem máscara). O campo antigo `pacienteNome` não é mais aceito (`400 DADOS_INVALIDOS`), e a consulta devolvida traz `paciente` no lugar dele. `inicio` é ISO 8601 com fuso; `duracaoMin` é opcional (padrão 30). O horário é ocupado quando sobrepõe outra consulta não cancelada do mesmo profissional (consultas encostadas não conflitam). Consulta cancelada libera o horário. A clínica só atende das 08:00 às 18:00 (horário de Brasília, UTC-3): a consulta inteira (`inicio` + `duracaoMin`) precisa caber nesse intervalo; terminar às 18:00 em ponto é válido. Fora dele, `422 FORA_DO_EXPEDIENTE`.
+ 
+ {{> endpoint agenda/criarConsulta}}
+ 
+@@ -34,6 +34,7 @@ Todo erro tem o corpo `{ erro: { codigo, mensagem } }`.
+ | 404 | `PROFISSIONAL_NAO_ENCONTRADO` | `profissionalId` desconhecido |
+ | 404 | `CONSULTA_NAO_ENCONTRADA` | id desconhecido |
+ | 404 | `ROTA_INEXISTENTE` | rota que não existe |
++| 422 | `FORA_DO_EXPEDIENTE` | consulta que não cabe inteira entre 08:00 e 18:00 (Brasília) |
+ | 409 | `HORARIO_OCUPADO` | sobreposição com outra consulta |
+ | 409 | `CONSULTA_JA_CANCELADA` | cancelar de novo |
+ | 409 | `CONSULTA_NAO_CONFIRMAVEL` | confirmar consulta que não está `agendada` |
+diff --git a/src/app.js b/src/app.js
+index afb5026..cd0be09 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -10,6 +10,8 @@ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2
+ const TELEFONE = /^\d{10,11}$/;
+ const DATA =/^\d{4}-\d{2}-\d{2}$/;
+ const BRASILIA_MS = -3 * 3600 * 1000;
++const ABERTURA_MIN = 8 * 60;
++const FECHAMENTO_MIN = 18 * 60;
+ 
+ class ErroApi extends Error {
+   constructor(status, codigo, mensagem) {
+@@ -22,6 +24,11 @@ class ErroApi extends Error {
+ const diaEmBrasilia = (iso) =>
+   new Date(Date.parse(iso) + BRASILIA_MS).toISOString().slice(0, 10);
+ 
++const minutoNoDiaEmBrasilia = (ms) => {
++  const d = new Date(ms + BRASILIA_MS);
++  return d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60 + d.getUTCMilliseconds() / 60000;
++};
++
+ const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+ 
+ export function criarApp() {
+@@ -64,6 +71,10 @@ export function criarApp() {
+     }
+     const ini = Date.parse(inicio);
+     const fim = ini + duracaoMin * 60000;
++    const minIni = minutoNoDiaEmBrasilia(ini);
++    if (minIni < ABERTURA_MIN || minIni + duracaoMin > FECHAMENTO_MIN) {
++      throw new ErroApi(422, 'FORA_DO_EXPEDIENTE', 'A consulta deve caber inteira entre 08:00 e 18:00 (horário de Brasília).');
++    }
+     const conflito = consultas.some(
+       (c) =>
+         c.profissionalId === profissionalId &&
+diff --git a/test/app.test.js b/test/app.test.js
+index 67f2bbd..f706235 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -80,8 +80,8 @@ test('conflito de horário; cancelamento libera o horário', async () => {
+ });
+ 
+ test('filtros por profissional e data (Brasília)', async () => {
+-  // 01:00Z do dia 21 = 22:00 do dia 20 em Brasília
+-  await chamar('POST', '/consultas', nova({ inicio: '2031-01-21T01:00:00Z' }));
++  // 11:00Z do dia 20 = 08:00 do dia 20 em Brasília (UTC-3)
++  await chamar('POST', '/consultas', nova({ inicio: '2031-01-20T11:00:00Z' }));
+   assert.equal((await chamar('GET', '/consultas?data=2031-01-20&profissionalId=p-1')).body.consultas.length, 1);
+   assert.equal((await chamar('GET', '/consultas?data=2031-01-21')).body.consultas.length, 0);
+   assert.equal((await chamar('GET', '/consultas?profissionalId=p-2&data=2031-01-20')).body.consultas.length, 0);
+@@ -110,3 +110,24 @@ test('cancelar sem corpo é aceito', async () => {
+   assert.equal(x.body.status, 'cancelada');
+   assert.equal('motivoCancelamento' in x.body, false);
+ });
++
++test('expediente 08:00–18:00 (Brasília): a consulta inteira precisa caber', async () => {
++  const fora = async (extra) => {
++    const r = await chamar('POST', '/consultas', nova(extra));
++    assert.equal(r.status, 422);
++    assert.equal(r.body.erro.codigo, 'FORA_DO_EXPEDIENTE');
++  };
++  await fora({ inicio: '2035-03-01T07:59:00-03:00' });
++  await fora({ inicio: '2035-03-01T17:45:00-03:00' }); // termina 18:15
++  await fora({ inicio: '2035-03-01T18:00:00-03:00' });
++  await fora({ inicio: '2035-03-01T07:00:00-03:00', duracaoMin: 120 });
++  await fora({ inicio: '2035-03-01T09:00:00-03:00', duracaoMin: 601 });
++  await fora({ inicio: '2035-03-01T20:00:00-03:00', duracaoMin: 720 }); // atravessa a meia-noite
++  await fora({ inicio: '2035-03-01T05:00:00Z' }); // 02:00 em Brasília
++  // limites exatos cabem
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2035-03-01T08:00:00-03:00' }))).status, 201);
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2035-03-01T17:30:00-03:00' }))).status, 201);
++  // 11:00Z = 08:00 em Brasília; fuso diferente do de Brasília
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2035-03-02T11:00:00Z', duracaoMin: 600 }))).status, 201);
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2035-03-03T12:00:00-02:00' }))).status, 201); // 11:00 BRT
++});

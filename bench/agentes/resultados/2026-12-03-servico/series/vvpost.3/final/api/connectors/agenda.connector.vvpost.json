@@ -1,0 +1,327 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
+  "id": "agenda",
+  "name": "Agenda API",
+  "version": "0.1.0",
+  "description": "Agenda de consultas da clínica",
+  "config": {
+    "baseUrl": "{{AGENDA_URL}}"
+  },
+  "endpoints": [
+    {
+      "id": "listarProfissionais",
+      "name": "Listar profissionais",
+      "description": "Lista os profissionais da clínica (p-1 obstetrícia, p-2 nutrição).",
+      "method": "GET",
+      "path": "/profissionais",
+      "requiresAuth": false,
+      "scenarios": [
+        {
+          "id": "lista-dois-profissionais",
+          "name": "Lista os dois profissionais",
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 200
+            },
+            {
+              "target": "body.profissionais[0].id",
+              "operator": "equals",
+              "expected": "p-1"
+            },
+            {
+              "target": "body.profissionais[1].especialidade",
+              "operator": "equals",
+              "expected": "nutrição"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "criarConsulta",
+      "name": "Agendar consulta",
+      "method": "POST",
+      "path": "/consultas",
+      "requiresAuth": false,
+      "description": "Agenda uma consulta. paciente: { nome, telefone } é obrigatório; telefone só com dígitos (10 ou 11); o campo antigo pacienteNome não é mais aceito (400). duracaoMinutos é opcional (padrão 30) e só aceita 15, 30 ou 60; outro valor responde 400 DURACAO_INVALIDA. A consulta devolvida traz paciente: { nome, telefone } e duracaoMinutos. A consulta inteira (inicio + duracaoMinutos) precisa caber entre 08:00 e 18:00, horário de Brasília. 400 DADOS_INVALIDOS, 400 DURACAO_INVALIDA, 404 PROFISSIONAL_NAO_ENCONTRADO, 422 FORA_DO_EXPEDIENTE, 409 HORARIO_OCUPADO se sobrepõe outra consulta não cancelada do profissional.",
+      "body": {
+        "profissionalId": "p-1",
+        "paciente": {
+          "nome": "Maria Silva",
+          "telefone": "11987654321"
+        },
+        "inicio": "2030-01-10T10:00:00-03:00",
+        "duracaoMinutos": 30
+      },
+      "scenarios": [
+        {
+          "id": "profissional-inexistente",
+          "name": "Profissional inexistente",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-9",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-01-10T10:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "PROFISSIONAL_NAO_ENCONTRADO"
+            }
+          ]
+        },
+        {
+          "id": "dados-invalidos",
+          "name": "Início sem fuso",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-01-10T10:00:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        },
+        {
+          "id": "campo-antigo-paciente-nome",
+          "name": "pacienteNome não é mais aceito",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "pacienteNome": "Maria Silva",
+              "inicio": "2030-01-10T10:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        },
+        {
+          "id": "telefone-invalido",
+          "name": "Telefone com máscara",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "(11) 98765-4321"
+              },
+              "inicio": "2030-01-10T10:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        },
+        {
+          "id": "fora-do-expediente",
+          "name": "Fora do expediente (07:00 em Brasília)",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-01-10T07:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 422
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "FORA_DO_EXPEDIENTE"
+            }
+          ]
+        },
+        {
+          "id": "duracao-invalida",
+          "name": "Duração fora de 15, 30 ou 60",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-01-10T10:00:00-03:00",
+              "duracaoMinutos": 45
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DURACAO_INVALIDA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "listarConsultas",
+      "name": "Listar consultas",
+      "description": "Lista consultas; filtros opcionais profissionalId e data (AAAA-MM-DD, dia do início em Brasília).",
+      "method": "GET",
+      "path": "/consultas",
+      "requiresAuth": false,
+      "scenarios": [
+        {
+          "id": "lista",
+          "name": "Lista consultas",
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 200
+            },
+            {
+              "target": "body.consultas",
+              "operator": "exists"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obterConsulta",
+      "name": "Obter consulta",
+      "description": "Devolve uma consulta ou 404 CONSULTA_NAO_ENCONTRADA.",
+      "method": "GET",
+      "path": "/consultas/{id}",
+      "requiresAuth": false,
+      "scenarios": [
+        {
+          "id": "nao-encontrada",
+          "name": "Consulta inexistente",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "CONSULTA_NAO_ENCONTRADA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cancelarConsulta",
+      "name": "Cancelar consulta",
+      "description": "Cancela a consulta (motivo opcional); 409 CONSULTA_JA_CANCELADA se já estava cancelada.",
+      "method": "POST",
+      "path": "/consultas/{id}/cancelar",
+      "requiresAuth": false,
+      "body": {
+        "motivo": "Paciente avisou que não poderá comparecer"
+      }
+    },
+    {
+      "id": "confirmarConsulta",
+      "name": "Confirmar consulta",
+      "description": "Muda o status da consulta de agendada para confirmada. 404 CONSULTA_NAO_ENCONTRADA; 409 CONSULTA_NAO_CONFIRMAVEL se a consulta não está agendada (já confirmada ou cancelada).",
+      "method": "POST",
+      "path": "/consultas/{id}/confirmacao",
+      "requiresAuth": false,
+      "scenarios": [
+        {
+          "id": "nao-encontrada",
+          "name": "Consulta inexistente",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "CONSULTA_NAO_ENCONTRADA"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "conflito",
+          "name": "Consulta não confirmável",
+          "status": 409,
+          "body": {
+            "erro": {
+              "codigo": "CONSULTA_NAO_CONFIRMAVEL",
+              "mensagem": "Só uma consulta agendada pode ser confirmada."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

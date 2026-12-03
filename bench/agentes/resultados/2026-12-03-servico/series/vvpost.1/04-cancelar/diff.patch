@@ -1,0 +1,52 @@
+diff --git a/api/connectors/agenda.connector.vvpost.json b/api/connectors/agenda.connector.vvpost.json
+index 96aa674..43eaded 100644
+--- a/api/connectors/agenda.connector.vvpost.json
++++ b/api/connectors/agenda.connector.vvpost.json
+@@ -183,7 +183,7 @@
+       "id": "cancelar-consulta",
+       "name": "Cancelar consulta",
+       "method": "POST",
+-      "path": "/consultas/{id}/cancelamento",
++      "path": "/consultas/{id}/cancelar",
+       "requiresAuth": false,
+       "bodySchema": {
+         "type": "object",
+diff --git a/src/app.js b/src/app.js
+index db2feb1..1fd358e 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -186,7 +186,7 @@ export function criarApp() {
+       if (partes.length === 3 && partes[2] === 'confirmacao' && m === 'POST') {
+         return [200, confirmar(decodeURIComponent(partes[1]))];
+       }
+-      if (partes.length === 3 && partes[2] === 'cancelamento' && m === 'POST') {
++      if (partes.length === 3 && partes[2] === 'cancelar' && m === 'POST') {
+         return [200, cancelar(decodeURIComponent(partes[1]), await lerCorpo(req))];
+       }
+     }
+diff --git a/test/app.test.js b/test/app.test.js
+index eea31c0..6dd9345 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -47,10 +47,10 @@ test('agenda, detecta conflito, filtra e cancela', async () => {
+   assert.equal((await chamar('GET', '/consultas?data=xx')).status, 400);
+ 
+   assert.equal((await chamar('GET', `/consultas/${a.corpo.id}`)).corpo.id, a.corpo.id);
+-  const c = await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`, { motivo: 'doente' });
++  const c = await chamar('POST', `/consultas/${a.corpo.id}/cancelar`, { motivo: 'doente' });
+   assert.equal(c.corpo.status, 'cancelada');
+   assert.equal(c.corpo.motivoCancelamento, 'doente');
+-  assert.equal((await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`)).corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
++  assert.equal((await chamar('POST', `/consultas/${a.corpo.id}/cancelar`)).corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
+   assert.equal((await chamar('POST', '/consultas', nova())).status, 201); // horário liberado
+ });
+ 
+@@ -62,7 +62,7 @@ test('confirmação', async () => {
+   const dup = await chamar('POST', `/consultas/${a.corpo.id}/confirmacao`);
+   assert.equal(dup.status, 409);
+   assert.equal(dup.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+-  await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`);
++  await chamar('POST', `/consultas/${a.corpo.id}/cancelar`);
+   assert.equal((await chamar('POST', `/consultas/${a.corpo.id}/confirmacao`)).corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   assert.equal((await chamar('POST', '/consultas/nao-existe/confirmacao')).status, 404);
+ });

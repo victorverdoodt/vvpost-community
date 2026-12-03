@@ -1,0 +1,49 @@
+{
+  "rodada": "escala-erros-exames.baseline.n4.2",
+  "tarefa": "escala-erros-exames",
+  "variante": "baseline",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 9,
+  "passos": 8,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "Read": 6
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 442,
+    "Read": 3798
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 7094,
+    "leituraCache": 83243,
+    "saida": 918,
+    "total": 91265
+  },
+  "custoUsd": 0.045900300000000005,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.045900300000000005
+  },
+  "duracaoMs": 7896,
+  "terminou": true,
+  "resposta": "Códigos de erro do `POST /exames`:\n\n- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n\n`ROTA_INEXISTENTE` (404) existe no código, mas só aparece em caminhos ou métodos que não existem. O `POST /exames` em si não o devolve. Não mudei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

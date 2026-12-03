@@ -1,0 +1,58 @@
+{
+  "rodada": "escala-erro.baseline.n8.3",
+  "tarefa": "escala-erro",
+  "variante": "baseline",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 3,
+  "passos": 2,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 3231,
+    "Bash": 100
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 6477,
+    "leituraCache": 48527,
+    "saida": 670,
+    "total": 55680
+  },
+  "custoUsd": 0.037472700000000005,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.037472700000000005
+  },
+  "duracaoMs": 6244,
+  "terminou": true,
+  "resposta": "O código de erro agora é `CREDENCIAL_INVALIDA` em todos os serviços, e o status continua 401. Os 8 testes passam. Eles não verificam o código de erro, então a troca em si não é exercitada por eles.\n\nTroquei `NAO_AUTENTICADO` por `CREDENCIAL_INVALIDA` em 18 arquivos:\n- **Código:** `comum/auth.js`, módulo compartilhado em que a falha é lançada, então vale para todos os serviços.\n- **Convenções:** `docs/organizacao.md`.\n- **Serviços:** o `README.md` e o `openapi.yaml` de cada um dos oito serviços: consultas, convenios, exames, faturas, laudos, pacientes, receitas e vacinas.\n\nUma busca final não encontrou nenhuma ocorrência restante do nome antigo. Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

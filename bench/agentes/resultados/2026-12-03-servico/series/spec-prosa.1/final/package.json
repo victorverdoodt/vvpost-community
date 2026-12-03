@@ -1,0 +1,12 @@
+{
+  "name": "agenda-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "API da Agenda de consultas da clínica",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}

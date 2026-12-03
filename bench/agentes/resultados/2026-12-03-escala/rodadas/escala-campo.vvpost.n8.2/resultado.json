@@ -1,0 +1,74 @@
+{
+  "rodada": "escala-campo.vvpost.n8.2",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 15,
+  "passosMcp": 8,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 2,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 7,
+    "Bash": 4
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 199,
+    "Grep": 1959,
+    "mcp__vvpost__find_references": 1288,
+    "mcp__vvpost__edit_project": 2520,
+    "Bash": 4591
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 16674,
+    "leituraCache": 268719,
+    "saida": 2332,
+    "total": 287748
+  },
+  "custoUsd": 0.11693390000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.11693390000000001
+  },
+  "duracaoMs": 21120,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. O nome antigo não é mais aceito, e os 8 testes passam.\n\nFiz a troca com um `replaceReferences` do `edit_project` que incluiu o código, então ela alcançou todos os lugares de uma vez:\n- **Código:** `comum/endereco.js` (validação, mensagem de erro e objeto devolvido) e `test/servicos.test.js`.\n- **Documentação do VVPost:** o schema `Endereco`, os 12 fluxos (convenios, exames, pacientes e receitas) e a página `docs/organizacao.md`.\n\nDuas ressalvas:\n- **Descrição no schema:** ela ainda diz \"CEP só com dígitos\". Tentei atualizá-la, mas a op `setSchemaField` criou uma propriedade `properties` indevida. Removi essa propriedade em seguida, e o diff final do schema só tem a troca do nome. Deixei a descrição como estava, já que CEP continua sendo o nome do dado.\n- **Clientes:** a validação agora devolve `400 ENDERECO_INVALIDO` para quem ainda enviar `cep`. Quem consome a API precisa migrar.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

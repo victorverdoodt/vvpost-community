@@ -1,0 +1,66 @@
+{
+  "rodada": "escala-campo.baseline.n16.2",
+  "tarefa": "escala-campo",
+  "variante": "baseline",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 0,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 6
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 4348,
+    "Bash": 4286
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 9605,
+    "leituraCache": 132103,
+    "saida": 1618,
+    "total": 143340
+  },
+  "custoUsd": 0.0678383,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0678383
+  },
+  "duracaoMs": 13982,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. O nome antigo deixou de ser aceito: um endereço com `cep` responde `400 ENDERECO_INVALIDO`. Os 16 testes passam. Não adicionei um teste que mande `cep` e confirme o 400. Confirmei só pela leitura do código.\n\n- **Código:** a validação em `comum/endereco.js` lê `codigoPostal`, devolve `codigoPostal` e usa o nome novo na mensagem de erro e no comentário.\n- **Documentação:** atualizei `docs/organizacao.md`, e o README e o `openapi.yaml` dos 8 serviços que usam endereço (convenios, estoque, exames, internacoes, pacientes, pesquisas, receitas e unidades). Isso cobre o schema, o `required` e o exemplo.\n- **Teste:** o payload em `test/servicos.test.js` usa `codigoPostal`.\n\nNas descrições do `openapi.yaml` mantive o texto \"CEP só com dígitos\". Ali \"CEP\" é o nome do documento brasileiro, não o do campo.\n\nNão commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

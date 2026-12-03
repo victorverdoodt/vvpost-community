@@ -1,0 +1,194 @@
+diff --git a/comum/endereco.js b/comum/endereco.js
+index 4c338e1..1f0a806 100644
+--- a/comum/endereco.js
++++ b/comum/endereco.js
+@@ -1,9 +1,9 @@
+-// O endereço compartilhado: { cep, logradouro, numero }, cep com 8 dígitos.
++// O endereço compartilhado: { codigoPostal, logradouro, numero }, codigoPostal com 8 dígitos.
+ import { ErroApi } from './erros.js'
+ 
+ export function validarEndereco(e) {
+-  if (!e || typeof e.logradouro !== 'string' || typeof e.numero !== 'string' || !/^\d{8}$/.test(e.cep ?? '')) {
+-    throw new ErroApi(400, 'ENDERECO_INVALIDO', 'Endereço precisa de cep (8 dígitos), logradouro e número')
++  if (!e || typeof e.logradouro !== 'string' || typeof e.numero !== 'string' || !/^\d{8}$/.test(e.codigoPostal ?? '')) {
++    throw new ErroApi(400, 'ENDERECO_INVALIDO', 'Endereço precisa de codigoPostal (8 dígitos), logradouro e número')
+   }
+-  return { cep: e.cep, logradouro: e.logradouro, numero: e.numero }
++  return { codigoPostal: e.codigoPostal, logradouro: e.logradouro, numero: e.numero }
+ }
+diff --git a/docs/organizacao.md b/docs/organizacao.md
+index a23f971..f24e7c6 100644
+--- a/docs/organizacao.md
++++ b/docs/organizacao.md
+@@ -13,5 +13,5 @@ Todo erro tem o corpo `{ erro: { codigo, mensagem } }`, com um código estável
+ 
+ ## Endereço
+ 
+-O endereço tem `cep` (8 dígitos, sem hífen), `logradouro` e `numero`. Endereço inválido responde
++O endereço tem `codigoPostal` (8 dígitos, sem hífen), `logradouro` e `numero`. Endereço inválido responde
+ `400 ENDERECO_INVALIDO`.
+diff --git a/servicos/convenios/README.md b/servicos/convenios/README.md
+index 1085bae..90fe727 100644
+--- a/servicos/convenios/README.md
++++ b/servicos/convenios/README.md
+@@ -11,7 +11,7 @@ Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+ | GET | `/convenios` | Lista |
+-| POST | `/convenios` | Cria, com `nome` e `endereco` (`cep`, `logradouro`, `numero`) |
++| POST | `/convenios` | Cria, com `nome` e `endereco` (`codigoPostal`, `logradouro`, `numero`) |
+ | GET | `/convenios/{id}` | Um item |
+ 
+ Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+diff --git a/servicos/convenios/openapi.yaml b/servicos/convenios/openapi.yaml
+index 4369eaa..0118cd9 100644
+--- a/servicos/convenios/openapi.yaml
++++ b/servicos/convenios/openapi.yaml
+@@ -39,7 +39,7 @@ paths:
+                 endereco: { $ref: '#/components/schemas/Endereco' }
+             example:
+               nome: Exemplo
+-              endereco: { cep: '01310100', logradouro: Av. Paulista, numero: '1000' }
++              endereco: { codigoPostal: '01310100', logradouro: Av. Paulista, numero: '1000' }
+       responses:
+         '201':
+           description: Criado
+@@ -91,9 +91,9 @@ components:
+         endereco: { $ref: '#/components/schemas/Endereco' }
+     Endereco:
+       type: object
+-      required: [cep, logradouro, numero]
++      required: [codigoPostal, logradouro, numero]
+       properties:
+-        cep: { type: string, pattern: '^\d{8}$', description: CEP só com dígitos, example: '01310100' }
++        codigoPostal: { type: string, pattern: '^\d{8}$', description: Código postal (CEP) só com dígitos, example: '01310100' }
+         logradouro: { type: string, example: Av. Paulista }
+         numero: { type: string, example: '1000' }
+     Erro:
+diff --git a/servicos/exames/README.md b/servicos/exames/README.md
+index 3579aa4..be94e64 100644
+--- a/servicos/exames/README.md
++++ b/servicos/exames/README.md
+@@ -11,7 +11,7 @@ Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+ | GET | `/exames` | Lista |
+-| POST | `/exames` | Cria, com `nome` e `endereco` (`cep`, `logradouro`, `numero`) |
++| POST | `/exames` | Cria, com `nome` e `endereco` (`codigoPostal`, `logradouro`, `numero`) |
+ | GET | `/exames/{id}` | Um item |
+ 
+ Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+diff --git a/servicos/exames/openapi.yaml b/servicos/exames/openapi.yaml
+index ec4cbe1..bf3bdb2 100644
+--- a/servicos/exames/openapi.yaml
++++ b/servicos/exames/openapi.yaml
+@@ -39,7 +39,7 @@ paths:
+                 endereco: { $ref: '#/components/schemas/Endereco' }
+             example:
+               nome: Exemplo
+-              endereco: { cep: '01310100', logradouro: Av. Paulista, numero: '1000' }
++              endereco: { codigoPostal: '01310100', logradouro: Av. Paulista, numero: '1000' }
+       responses:
+         '201':
+           description: Criado
+@@ -91,9 +91,9 @@ components:
+         endereco: { $ref: '#/components/schemas/Endereco' }
+     Endereco:
+       type: object
+-      required: [cep, logradouro, numero]
++      required: [codigoPostal, logradouro, numero]
+       properties:
+-        cep: { type: string, pattern: '^\d{8}$', description: CEP só com dígitos, example: '01310100' }
++        codigoPostal: { type: string, pattern: '^\d{8}$', description: Código postal (CEP) só com dígitos, example: '01310100' }
+         logradouro: { type: string, example: Av. Paulista }
+         numero: { type: string, example: '1000' }
+     Erro:
+diff --git a/servicos/pacientes/README.md b/servicos/pacientes/README.md
+index c531bc3..c98aac0 100644
+--- a/servicos/pacientes/README.md
++++ b/servicos/pacientes/README.md
+@@ -11,7 +11,7 @@ Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+ | GET | `/pacientes` | Lista |
+-| POST | `/pacientes` | Cria, com `nome` e `endereco` (`cep`, `logradouro`, `numero`) |
++| POST | `/pacientes` | Cria, com `nome` e `endereco` (`codigoPostal`, `logradouro`, `numero`) |
+ | GET | `/pacientes/{id}` | Um item |
+ 
+ Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+diff --git a/servicos/pacientes/openapi.yaml b/servicos/pacientes/openapi.yaml
+index 8ffab8b..580855b 100644
+--- a/servicos/pacientes/openapi.yaml
++++ b/servicos/pacientes/openapi.yaml
+@@ -39,7 +39,7 @@ paths:
+                 endereco: { $ref: '#/components/schemas/Endereco' }
+             example:
+               nome: Exemplo
+-              endereco: { cep: '01310100', logradouro: Av. Paulista, numero: '1000' }
++              endereco: { codigoPostal: '01310100', logradouro: Av. Paulista, numero: '1000' }
+       responses:
+         '201':
+           description: Criado
+@@ -91,9 +91,9 @@ components:
+         endereco: { $ref: '#/components/schemas/Endereco' }
+     Endereco:
+       type: object
+-      required: [cep, logradouro, numero]
++      required: [codigoPostal, logradouro, numero]
+       properties:
+-        cep: { type: string, pattern: '^\d{8}$', description: CEP só com dígitos, example: '01310100' }
++        codigoPostal: { type: string, pattern: '^\d{8}$', description: Código postal (CEP) só com dígitos, example: '01310100' }
+         logradouro: { type: string, example: Av. Paulista }
+         numero: { type: string, example: '1000' }
+     Erro:
+diff --git a/servicos/receitas/README.md b/servicos/receitas/README.md
+index b9259da..e1c9bc5 100644
+--- a/servicos/receitas/README.md
++++ b/servicos/receitas/README.md
+@@ -11,7 +11,7 @@ Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+ | GET | `/receitas` | Lista |
+-| POST | `/receitas` | Cria, com `nome` e `endereco` (`cep`, `logradouro`, `numero`) |
++| POST | `/receitas` | Cria, com `nome` e `endereco` (`codigoPostal`, `logradouro`, `numero`) |
+ | GET | `/receitas/{id}` | Um item |
+ 
+ Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+diff --git a/servicos/receitas/openapi.yaml b/servicos/receitas/openapi.yaml
+index 8849350..965d11e 100644
+--- a/servicos/receitas/openapi.yaml
++++ b/servicos/receitas/openapi.yaml
+@@ -39,7 +39,7 @@ paths:
+                 endereco: { $ref: '#/components/schemas/Endereco' }
+             example:
+               nome: Exemplo
+-              endereco: { cep: '01310100', logradouro: Av. Paulista, numero: '1000' }
++              endereco: { codigoPostal: '01310100', logradouro: Av. Paulista, numero: '1000' }
+       responses:
+         '201':
+           description: Criado
+@@ -91,9 +91,9 @@ components:
+         endereco: { $ref: '#/components/schemas/Endereco' }
+     Endereco:
+       type: object
+-      required: [cep, logradouro, numero]
++      required: [codigoPostal, logradouro, numero]
+       properties:
+-        cep: { type: string, pattern: '^\d{8}$', description: CEP só com dígitos, example: '01310100' }
++        codigoPostal: { type: string, pattern: '^\d{8}$', description: Código postal (CEP) só com dígitos, example: '01310100' }
+         logradouro: { type: string, example: Av. Paulista }
+         numero: { type: string, example: '1000' }
+     Erro:
+diff --git a/test/servicos.test.js b/test/servicos.test.js
+index b2125fa..dd5148d 100644
+--- a/test/servicos.test.js
++++ b/test/servicos.test.js
+@@ -13,7 +13,7 @@ const auth = { 'x-api-key': 'dev' }
+ for (const [nome, criar, endereco] of [['pacientes', s0, true], ['consultas', s1, false], ['exames', s2, true], ['vacinas', s3, false], ['receitas', s4, true], ['faturas', s5, false], ['convenios', s6, true], ['laudos', s7, false]]) {
+   test(nome + ': cria, lê e exige a chave', async () => {
+     const app = criar()
+-    const corpo = { nome: 'X', ...(endereco && { endereco: { cep: '01310100', logradouro: 'Av. Paulista', numero: '1000' } }) }
++    const corpo = { nome: 'X', ...(endereco && { endereco: { codigoPostal: '01310100', logradouro: 'Av. Paulista', numero: '1000' } }) }
+     const r = await app.handle('POST', '/' + nome, auth, corpo)
+     assert.equal(r.status, 201)
+     assert.equal((await app.handle('GET', '/' + nome + '/' + r.body.id, auth)).body.id, r.body.id)

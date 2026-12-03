@@ -1,0 +1,86 @@
+{
+  "rodada": "escala-auth.baseline.n16.2",
+  "tarefa": "escala-auth",
+  "variante": "baseline",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 27,
+  "passos": 26,
+  "passosMcp": 0,
+  "errosDeFerramenta": 10,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 2,
+    "Bash": 18,
+    "Write": 2,
+    "Edit": 1,
+    "Read": 3
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 6130,
+    "Bash": 10568,
+    "Write": 269,
+    "Edit": 95,
+    "Read": 1719
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 20078,
+    "leituraCache": 375796,
+    "saida": 6733,
+    "total": 402635
+  },
+  "custoUsd": 0.18527760000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.18527760000000001
+  },
+  "duracaoMs": 45317,
+  "terminou": true,
+  "resposta": "Os 16 serviços agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`. Se o header faltar, não for `Bearer` ou tiver a chave errada, a resposta é 401 `NAO_AUTENTICADO`. Os 16 testes passam, e a busca por `X-Api-Key` ou `apiKey` no repositório não acha mais nada.\n\n- **Código:** a mudança está em `comum/auth.js`, que todos os serviços usam. O esquema `Bearer` é aceito sem diferenciar maiúsculas de minúsculas. Não acrescentei teste novo para o caso do `X-Api-Key` antigo ser recusado.\n- **Testes:** em `test/servicos.test.js`, os testes passam a mandar `authorization: 'Bearer dev'`.\n- **Documentação:** atualizei `docs/organizacao.md` e o `README.md` de cada serviço. No `openapi.yaml` de cada serviço, o `securitySchemes.chave` virou `type: http` com `scheme: bearer`, e ajustei a descrição da resposta 401.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}
