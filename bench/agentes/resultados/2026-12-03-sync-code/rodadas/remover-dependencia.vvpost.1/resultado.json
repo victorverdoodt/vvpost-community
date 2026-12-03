@@ -1,0 +1,193 @@
+{
+  "rodada": "remover-dependencia.vvpost.1",
+  "tarefa": "remover-dependencia",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-03T20:52:45.270Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 19,
+  "passos": 18,
+  "passosMcp": 5,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 3,
+    "Edit": 4,
+    "Read": 2,
+    "Grep": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 12459,
+    "ToolSearch": 268,
+    "mcp__vvpost__find_references": 2926,
+    "mcp__vvpost__edit_project": 4420,
+    "Edit": 359,
+    "Read": 306,
+    "Grep": 52,
+    "mcp__vvpost__sync_code": 118
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 20,
+    "escritaCache": 24943,
+    "leituraCache": 293621,
+    "saida": 5061,
+    "total": 323645
+  },
+  "custoUsd": 0.17978409999999997,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.17978409999999997
+  },
+  "duracaoMs": 32613,
+  "terminou": true,
+  "homolog": {
+    "porta": 45453,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 37573,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 35235,
+    "recebidos": []
+  },
+  "resposta": "A integração com a EntregaJá foi removida. Os 9 testes passam (`npm test`), nenhuma menção a ela sobrou fora de `.claude/skills`, e o `sync_code` não deixou pendências. Não rodei os cenários contra a API no ar, porque o projeto não tem cenários cadastrados. Não commitei nada.\n\n- **Código:** apaguei `src/frete/entregaja.js`. `src/frete/index.js` agora cota só com a TransNorte, e o `README.md` foi ajustado. Se a TransNorte falhar, `src/pedidos.js` continua devolvendo 503 `FRETE_INDISPONIVEL`, sem alteração.\n- **Testes:** em `test/frete.test.js`, tirei os testes do cliente da EntregaJá e do fallback para ela. Troquei os dois por um teste de que a falha da TransNorte propaga o erro.\n- **Catálogo do VVPost** (num único `edit_project`):\n  - Apaguei o conector e o fluxo `entregaja`.\n  - Apaguei a variável `ENTREGAJA_TOKEN` nos ambientes `homolog` e `producao`.\n  - Ajustei a descrição do fluxo `criarPedido`.\n  - O enum `transportadora` do schema `Pedido` agora tem só `transnorte`.\n- **Páginas** `projeto.md`, `arquitetura.md` e `frete.md`: tirei o conector, o diagrama, o componente, o passo de fallback e as variáveis `ENTREGAJA_*`.\n\nA variável `ENTREGAJA_TOKEN` saiu do catálogo, mas o valor dela continua no cofre do VVPost. Se quiser, revogue lá também.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -352,6 +352,7 @@ const messages: Catalog = {
   'Seção que sobrescreve uma seção que existe na página-base (extends)': 'Section that overrides a section the base page (extends) still has',
   'Dica (hints) que aponta para uma página e uma seção que existem em docs/': 'Hint pointing to a page and a section that exist in docs/',
   'Página de arquitetura revisada depois da última mudança estrutural do que ela mostra': 'Architecture page reviewed after the last structural change to what it shows',
+  'Documentação em dia com o que mudou no código desde o último sync (vvpost sync)': 'Docs up to date with what changed in the code since the last sync (vvpost sync)',
   'Arquivo de tokens no formato DTCG, com alias que resolvem e tipos válidos': 'Token file in DTCG format, with aliases that resolve and valid types',
   'Par de cores de $extensions.vvpost.contrast com o contraste mínimo em cada modo': 'Color pair in $extensions.vvpost.contrast meets the minimum contrast in each mode',
   'Tema no código (variável CSS ou createTheme) com o valor do token mapeado em $extensions.vvpost.code': 'Theme in code (CSS variable or createTheme) has the value of the token mapped in $extensions.vvpost.code',

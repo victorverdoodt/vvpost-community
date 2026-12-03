@@ -58,6 +58,7 @@ the team's ruleset can change it.
 | `profile-selects-nothing` | warning | An execution profile whose selection picks no test. |
 | `c4-relation-stale` | info | A flow's relation to a connector it no longer calls. |
 | `doc-stale-since-change` | info | An architecture page (a diagram bound to the catalog, or an ADR) whose connector or flow changed structure after the page's last commit, according to Git history. |
+| `doc-code-pending` | warn | What the [diff sync](documentation.md#sync-from-the-code-diff) would leave pending: a page citing a code fact (route, dependency, variable, table...) that was removed or renamed since the last finished sync, or a new fact no page cites. The lint changes nothing; `vvpost sync` swaps the renamed name. |
 | `tokens-invalid` | error | A [brand](brand.md) tokens file that isn't valid DTCG: an alias that doesn't resolve, a cycle, an invalid type or value, a malformed `$extensions.vvpost`. |
 | `tokens-contrast` | error | A color pair in `$extensions.vvpost.contrast` below the minimum, in each mode. |
 | `brand-code-drift` | error | A CSS variable or `createTheme` key mapped in `$extensions.vvpost.code` with a value different from the token. |
@@ -124,7 +125,7 @@ the rule off until someone extends with `all`. `aliases` works as in Spectral
 | `$.docs[*]` | A `.md` page in `docs/` (excluding `docs/export`): `file`, `title`, `headings`, `text`, `directives`, `references.connectors`, `references.endpoints` |
 | `$.diagrams[*]` | An architecture diagram in `docs/` (C4, or a flowchart and `architecture-beta` with `%% vvpost:`) (a ` ```mermaid ` block or `.mmd`): `file`, `line`, `type`, `title`, `elements` (`alias`, `macro`, `kind`, `external`, `label`, `technology`, `description`, `parent`, `line`), `relations` (`from`, `to`, `label`, `technology`, `line`), `bindings`, `covers`, `ignores` |
 | `$.auth[*]` | Each connector's auth with inheritance: `connector`, `auth` (the type, or `null`), `from`, `authHeader`, and per endpoint (`id`) the `credentialHeaders` it sends on its own, including those of its scenarios (`scenarios[].credentialHeaders`); the `connector-auth-consistent` rule reads from here with the `authConsistency` function |
-| `$.drift[*]` | Divergence between the documentation and the catalog: `code`, `message`, `hint`, `file`, `line` (the `c4-*`, `doc-unknown-reference`, `doc-image-missing`, `code-*`, `doc-code-map`, `doc-stale-since-change`, `hint-doc-missing` and `doc-translation-*` rules read from here with the `drift` function) |
+| `$.drift[*]` | Divergence between the documentation and the catalog: `code`, `message`, `hint`, `file`, `line` (the `c4-*`, `doc-unknown-reference`, `doc-image-missing`, `code-*`, `doc-code-map`, `doc-stale-since-change`, `doc-code-pending`, `hint-doc-missing` and `doc-translation-*` rules read from here with the `drift` function) |
 | `$.tokens[*]` | A [brand](brand.md) token: `name`, `type`, `value` (resolved, as text: `#bd948a`, `8px`), `modes`, `description`, `file`, `line` |
 | `$.brand[*]` | A brand finding: `code`, `message`, `hint`, `file`, `line`, `label`, `token` (the `tokens-*` and `brand-*` rules read from here with the `drift` function) |
 

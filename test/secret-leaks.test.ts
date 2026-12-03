@@ -499,6 +499,37 @@ describe('exports', () => {
     expectClean(filesOf(dir), 'workspace depois do vvpost call')
   })
 
+  it('sync pelo diff (vvpost sync, sync_code e o lint): a linha citada de uma página com segredo sai mascarada', async () => {
+    const dir = tmp('vvpost-leak-diff-')
+    seedWorkspace(dir)
+    write(dir, SECRETS_FILE, { 'env.dev': { CLIENT_SECRET, API_TOKEN, PASSWORD } })
+    mkdirSync(join(dir, 'src'), { recursive: true })
+    writeFileSync(join(dir, 'src/app.js'), "app.get('/me', h)\n")
+    mkdirSync(join(dir, 'docs'), { recursive: true })
+    writeFileSync(join(dir, 'docs/api.md'), `# API\n\nGET /me com o token ${API_TOKEN} e a senha ${PASSWORD}.\n`)
+    sh(dir, 'init', '-q')
+    sh(dir, 'add', '-A')
+    sh(dir, 'commit', '-qm', 'inicio')
+    writeFileSync(join(dir, 'src/app.js'), "app.get('/eu', h)\napp.post('/novo', h)\n")
+    let terminal = ''
+    const io = {
+      stdout: (t: string) => void (terminal += t),
+      stderr: (t: string) => void (terminal += t),
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_USER_DATA: join(dir, 'user-data') },
+      cwd: dir,
+      isTTY: false,
+      appDir: dir
+    }
+    await vvpostCli(['sync', '--code', '--dry-run'], io)
+    await vvpostCli(['sync', '--code', '--dry-run', '--json', '-'], io)
+    expect(terminal).toContain('GET /me')
+    expectClean(terminal, 'saída do vvpost sync --code')
+    const server = createMcpServer({ workspaceDir: dir, http: fakeApi() as never, auth: createAuthEngine(), trackExternalEdits: false })
+    const r = (await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'sync_code', arguments: { apply: false } } })) as { result: { content: { text: string }[] } }
+    expect(r.result.content[0]!.text).toContain('pending')
+    expectClean(r.result.content[0]!.text, 'sync_code')
+  })
+
   it('CLI (vvpost run): terminal, JUnit e JSON não trazem segredo, token obtido nem segredo do CI', async () => {
     const dir = tmp('vvpost-leak-cli-')
     seedWorkspace(dir)

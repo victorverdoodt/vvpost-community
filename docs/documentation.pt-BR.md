@@ -422,6 +422,31 @@ aponta para o workspace e o projeto. Com ele, ao mudar o código, o agente atual
 as páginas e os diagramas afetados e gera o PDF de novo
 ([código e documentação juntos](mcp.pt-BR.md#código-e-documentação-juntos)).
 
+### Sync pelo diff do código
+
+O backend é mais que endpoints: tabelas, filas, jobs, variáveis de configuração, permissões, dependências e
+módulos também aparecem nas páginas e nos diagramas. O sync pelo diff lê o que mudou no código desde o último
+sync concluído (`git diff` contra a base gravada em `.vvpost/docs-base`, ou o `HEAD`, mais os arquivos novos),
+tira os fatos de cada arquivo antes e depois e:
+
+- **troca sozinho** o nome que mudou em toda página `.md` e diagrama `.mmd` do workspace (e no `AGENTS.md`,
+  `CLAUDE.md` e `README.md` da raiz) que o cita. Numa rota, os nomes dos parâmetros da página ficam
+  (`GET /pedidos/{id}` vira `GET /encomendas/{id}`);
+- **devolve só o que sobrou**, com o arquivo e a linha: a página que cita algo que saiu do código, a rota nova
+  fora do catálogo, a chamada para fora que nenhum conector descreve, o endpoint do catálogo com o caminho de
+  antes, o fato novo que nenhuma página cita, a versão de um pacote que a página cita.
+
+Rotas, chamadas HTTP, dependências dos manifestos (package.json, requirements, csproj, pom, go.mod, Gradle,
+pyproject) e módulos (a pasta de código nova ou que sumiu) vêm do VVPost; os outros tipos entram pelas fontes de
+fatos dos plugins, com um id estável (uma tabela renomeada por migration é a mesma tabela). Testes, pastas geradas
+e o próprio workspace ficam de fora. Nada roda o código nem chama um modelo de IA.
+
+É a mesma lista nos três lugares: `vvpost sync` no terminal (sem opção; `--code` só isso), `sync_code` pelo MCP
+(uma chamada depois de mudar o código) e o achado `doc-code-pending` no lint, que o app mostra no painel do
+lint sem trocar nada. Com o pendente resolvido e o código commitado, `vvpost sync --done` (ou
+`sync_code { done: true }`) marca a documentação em dia, e a próxima comparação parte dali; versionar
+`.vvpost/docs-base` divide essa base com o time.
+
 ## Pelo terminal
 
 ```bash

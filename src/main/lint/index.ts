@@ -115,6 +115,13 @@ export async function lintWorkspace(dir: string, options: WorkspaceLintOptions =
       issues.push(t('o histórico do Git não foi lido para doc-stale-since-change ({message})', { message: (err as Error).message }))
     }
   }
+  if (!options.noHistory && mayRun(ruleset, 'doc-code-pending')) {
+    try {
+      data.drift.push(...(await codePendingDrift(dir)))
+    } catch (err) {
+      issues.push(t('o diff do Git não foi lido para doc-code-pending ({message})', { message: (err as Error).message }))
+    }
+  }
   if (mayRun(ruleset, 'profile-stale-reference') || mayRun(ruleset, 'profile-selects-nothing')) {
     try {
       data.drift.push(...(await profileDrift(ws, flows)))
@@ -159,6 +166,27 @@ async function profileDrift(ws: LoadedWorkspace, flows: FlowCatalog): Promise<Dr
     }
   }
   return out
+}
+
+/**
+ * O que o sync pelo diff deixaria pendente (vvpost sync, sync_code), sem trocar nada: as páginas que citam um fato que
+ * saiu ou mudou de nome no código desde o último sync concluído, e o fato novo que nenhuma página cita. Fora de um
+ * repositório Git, nada.
+ */
+async function codePendingDrift(dir: string): Promise<DriftItem[]> {
+  const { repoRoot } = await import('@vvpost/core/docs/codemap')
+  const root = repoRoot(dir)
+  if (root === resolve(dir) && !existsSync(join(root, '.git'))) return []
+  const { diffSync } = await import('@vvpost/core/docs/diff-sync')
+  const result = await diffSync(dir, { apply: false })
+  const fromWs = (file: string) => relative(dir, join(root, file)).split(sep).join('/')
+  const hint = t('vvpost sync (ou sync_code no MCP) troca sozinho o nome renomeado; o resto é escrever. Depois, vvpost sync --done marca o sync como concluído.')
+  return result.pending.flatMap((p): DriftItem[] => {
+    const label = `${p.kind} ${p.from ? `${p.from} → ` : ''}${p.name}`
+    const message = `${label}: ${p.action}`
+    if (p.cites?.length) return p.cites.map((c) => ({ code: 'doc-code-pending', message, hint, file: fromWs(c.file), line: c.line, label }))
+    return [{ code: 'doc-code-pending', message, hint, file: fromWs(p.code?.file ?? '.'), ...(p.code?.line !== undefined && { line: p.code.line }), label }]
+  })
 }
 
 function mayRun(ruleset: ResolvedRuleset, name: string): boolean {
