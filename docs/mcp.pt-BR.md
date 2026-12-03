@@ -154,6 +154,15 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   dos argumentos continua com o schema inteiro, e o erro de argumento aponta o `describe_tool`. Soma com
   `--tools` (`--tools contrato --enxuto`).
 
+- **Núcleo e portas, para agentes que carregam tudo.** `--nucleo` anuncia inteiras só `get_api_catalog`,
+  `execute_dry_run` e `edit_project`, que fazem quase todas as chamadas medidas, e duas portas:
+  `vvpost_consultar` (as outras de leitura) e `vvpost_operar` (as que gravam ou chamam APIs), com
+  `{ tool, args }`. A porta só troca o nome: a chamada passa pela mesma validação, política, travas de
+  revisão e sanitizer da chamada direta, e uma ferramenta que grava não passa pela porta de leitura.
+  `{ tool, help: true }` traz a descrição e o schema, e argumento errado volta com o schema. O `tools/list`
+  cai de 44 mil para 13 mil caracteres. Vale em qualquer cliente MCP; serve aos que mandam todas as
+  definições em todo turno (OpenCode, Cursor, clientes sem busca de ferramentas).
+
 "Dry run" quer dizer que o workspace não muda. A requisição **chega na API** (é o teste), a não
 ser com `plan: true` ou com o servidor em `--read-only`. Num [ambiente protegido](security-model.pt-BR.md#ambientes-protegidos)
 (produção: `prod`, `produção`, `live`... no id ou no nome, ou `"protected": true` no arquivo) a IA
@@ -280,6 +289,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--catalog <arquivo>` | Conectores e fluxos compartilhados, somente leitura (repetível), como no [CLI](cli.pt-BR.md#catálogo-centralizado-no-ci): a resposta de `GET /api/v1/catalog` do Control Plane, uma lista de conectores ou um conector só. Os do workspace herdam deles com `extends`. Com o módulo Enterprise, o catálogo central da organização entra sozinho depois do login, sem esta opção. |
 | `--tools <lista>` | Anuncia e atende só estas ferramentas: perfis (`leitura`, `contrato`, `docs`, `tudo`) e nomes, separados por vírgula. Padrão: `tudo`. Sem `install_agent_rules` na lista, o servidor não pede para instalar a regra. |
 | `--enxuto` | O `tools/list` traz só a primeira frase e os tipos dos argumentos, e `describe_tool` devolve o resto. |
+| `--nucleo` | Anuncia inteiras só `get_api_catalog`, `execute_dry_run` e `edit_project`; as outras atendem por `vvpost_consultar` e `vvpost_operar` (`{ tool, args }`). |
 | `--usage <arquivo>` | Lê arquivos do `--stats` (repetível), mostra o uso de cada ferramenta, as sem uso e um `--tools` sugerido, e sai (`--json` para JSON). |
 
 ### Política central (módulo Enterprise)

@@ -69,6 +69,9 @@ Uso: node out/main/mcp.js [opções]
                         anunciada vai em todo turno do agente
   --enxuto             O tools/list traz só a primeira frase e os tipos dos argumentos de cada ferramenta, e
                         describe_tool devolve o resto quando a IA vai usar uma (menos tokens em todo turno)
+  --nucleo             Anuncia inteiras só get_api_catalog, execute_dry_run e edit_project; as outras
+                        atendem por vvpost_consultar e vvpost_operar ({ tool, args }), com as mesmas travas.
+                        Para agentes que mandam todas as definições em todo turno
   --usage <arquivo>     Lê arquivos do --stats (repetível), mostra o uso de cada ferramenta e as que ficaram
                         sem uso, sugere um --tools e sai. Com --json, em JSON
   --help                Mostra esta ajuda
@@ -110,6 +113,7 @@ async function main(): Promise<void> {
       catalog: { type: 'string', multiple: true },
       tools: { type: 'string' },
       enxuto: { type: 'boolean' },
+      nucleo: { type: 'boolean' },
       usage: { type: 'string', multiple: true },
       json: { type: 'boolean' },
       help: { type: 'boolean' }
@@ -318,6 +322,7 @@ async function main(): Promise<void> {
     ...(central && { central }),
     ...(toolNames && { toolNames }),
     ...(values.enxuto && { enxuto: true }),
+    ...(values.nucleo && { nucleo: true }),
     surface: 'stdio',
     log
   })

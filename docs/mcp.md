@@ -154,6 +154,15 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   validation still uses the full schema, and an argument error points to `describe_tool`. It combines with
   `--tools` (`--tools contrato --enxuto`).
 
+- **Core and gates, for agents that load everything.** `--nucleo` advertises in full only
+  `get_api_catalog`, `execute_dry_run` and `edit_project`, which make almost every measured call, plus two
+  gates: `vvpost_consultar` (the other read tools) and `vvpost_operar` (the ones that write or call APIs),
+  with `{ tool, args }`. The gate only swaps the name: the call goes through the same validation, policy,
+  review locks and sanitizer as a direct call, and a tool that writes never goes through the read gate.
+  `{ tool, help: true }` returns the description and schema, and a wrong argument comes back with the
+  schema. `tools/list` drops from 44k to 13k characters. It works in any MCP client; it is meant for those
+  that send every definition on every turn (OpenCode, Cursor, clients without tool search).
+
 "Dry run" means the workspace doesn't change. The request **does reach the API** (that's the test), unless
 `plan: true` is set or the server runs with `--read-only`. In a [protected environment](security-model.md#protected-environments)
 (production: `prod`, `produção`, `live`... in the id or name, or `"protected": true` in the file) the AI
@@ -279,6 +288,7 @@ node out/main/mcp.js --workspace /caminho/do/workspace --transport http # http:/
 | `--catalog <file>` | Shared connectors and flows, read-only (repeatable), as in the [CLI](cli.md#centralized-catalog-in-ci): the Control Plane's `GET /api/v1/catalog` response, a list of connectors or a single connector. The workspace's connectors inherit from them with `extends`. With the Enterprise module, the organization's central catalog comes in on its own after login, without this option. |
 | `--tools <list>` | Advertises and serves only these tools: profiles (`leitura`, `contrato`, `docs`, `tudo`) and names, comma-separated. Default: `tudo`. Without `install_agent_rules` in the list, the server doesn't ask to install the rule. |
 | `--enxuto` | `tools/list` carries only the first sentence and the argument types, and `describe_tool` returns the rest. |
+| `--nucleo` | Advertises in full only `get_api_catalog`, `execute_dry_run` and `edit_project`; the others answer through `vvpost_consultar` and `vvpost_operar` (`{ tool, args }`). |
 | `--usage <file>` | Reads `--stats` files (repeatable), shows each tool's usage, the unused ones and a suggested `--tools`, then exits (`--json` for JSON). |
 
 ### Central policy (Enterprise module)

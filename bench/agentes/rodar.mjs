@@ -5,7 +5,7 @@
 //
 //   npm run build
 //   node bench/agentes/rodar.mjs --rodadas 5 [--tarefas alterar-endpoint,...] [--variantes baseline,vvpost]
-//                                [--modelo claude-sonnet-5-5] [--paralelo 3] [--saida <pasta>] [--agente claude|codex] [--sem-busca]
+//                                [--modelo claude-sonnet-5-5] [--paralelo 3] [--saida <pasta>] [--agente claude|codex] [--sem-busca] [--nucleo]
 //   node bench/agentes/rodar.mjs --preparar <variante> <pasta>   (só monta o repositório)
 import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -53,7 +53,7 @@ const ENV_PASSA = /^(PATH|HOME|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|H
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null, agente: 'claude', receitas: true, enxuto: false, semBusca: false }
+  const op = { rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null, agente: 'claude', receitas: true, enxuto: false, semBusca: false, nucleo: false }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--rodadas') (op.rodadas = Number(v)), i++
@@ -69,6 +69,8 @@ function args() {
     else if (a[i] === '--enxuto') op.enxuto = true
     // Sem a busca de ferramentas do Claude Code: as definições do MCP vão em todo pedido, como nos agentes que carregam tudo.
     else if (a[i] === '--sem-busca') op.semBusca = true
+    // O servidor do VVPost com o núcleo e as portas (--nucleo).
+    else if (a[i] === '--nucleo') op.nucleo = true
     else if (a[i] === '--preparar') (op.preparar = a.slice(i + 1, i + 3)), (i += 2)
   }
   return op
@@ -154,13 +156,13 @@ function prompt(tarefa, trocas = {}) {
   return ['Você está no repositório da Loja API. Faça a tarefa abaixo do começo ao fim, sem perguntar nada.', '', texto].join('\n')
 }
 
-function mcpConfig(variante, repo, stats, enxuto = false) {
+function mcpConfig(variante, repo, stats, enxuto = false, nucleo = false) {
   if (variante !== 'vvpost') return { mcpServers: {} }
   return {
     mcpServers: {
       vvpost: {
         command: process.execPath,
-        args: [join(RAIZ, 'out/main/mcp.js'), '--workspace', join(repo, 'api'), '--repo', repo, '--stats', stats, ...(enxuto ? ['--enxuto'] : [])],
+        args: [join(RAIZ, 'out/main/mcp.js'), '--workspace', join(repo, 'api'), '--repo', repo, '--stats', stats, ...(enxuto ? ['--enxuto'] : []), ...(nucleo ? ['--nucleo'] : [])],
         // As rodadas do benchmark não entram no Histórico do app da máquina.
         env: { VVPOST_MCP_HISTORY: '0' }
       }
@@ -266,7 +268,7 @@ function binVvpost(dir) {
   return dir
 }
 
-async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, enxuto, semBusca }) {
+async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, enxuto, semBusca, nucleo }) {
   const nome = `${agente === 'codex' ? 'codex.' : ''}${tarefa}.${variante}.${n}`
   const pasta = join(saida, 'rodadas', nome)
   mkdirSync(pasta, { recursive: true })
@@ -282,7 +284,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa, receitas })
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
-  writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats, enxuto), null, 2))
+  writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats, enxuto, nucleo), null, 2))
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_PASSA.test(k) || (agente === 'codex' && ENV_CODEX.test(k))))
   // Sem memória entre rodadas.
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
@@ -292,7 +294,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   if (variante === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
 
   const trocasPrompt = { __PEDIDO_ENGANO__: producao.pedidoEngano, __MASSA__: caminhoMassa(variante) }
-  const argv = agente === 'codex' ? argumentosCodex({ prompt: prompt(tarefa, trocasPrompt), modelo, mcp: mcpConfig(variante, repo, stats, enxuto) }) : [
+  const argv = agente === 'codex' ? argumentosCodex({ prompt: prompt(tarefa, trocasPrompt), modelo, mcp: mcpConfig(variante, repo, stats, enxuto, nucleo) }) : [
     '-p', prompt(tarefa, trocasPrompt),
     '--output-format', 'stream-json', '--verbose',
     '--model', modelo ?? 'claude-sonnet-5-5',
@@ -354,7 +356,7 @@ async function main() {
   mkdirSync(saida, { recursive: true })
   // Ordem intercalada (rodada, tarefa, variante), para que a hora não favoreça uma variante.
   const fila = []
-  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, agente: op.agente, receitas: op.receitas, enxuto: op.enxuto, semBusca: op.semBusca })
+  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, agente: op.agente, receitas: op.receitas, enxuto: op.enxuto, semBusca: op.semBusca, nucleo: op.nucleo })
   const ativos = new Set()
   for (const item of fila) {
     while (ativos.size >= op.paralelo) await Promise.race(ativos)

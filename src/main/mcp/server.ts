@@ -23,6 +23,7 @@ import { summarizeArgs, summarizeResult } from './activity'
 import { createAgentRunSink, type AgentHistory } from './agent-runs'
 import { createExchangeRecorder } from '@vvpost/core/recorder'
 import type { McpActivityEvent } from '@shared/ipc'
+import { GATES, gateTools, NUCLEO, openGate } from './nucleo'
 import { createSkillCatalog, SKILLS_CAPABILITY, SKILLS_EXTENSION, type SkillCatalog } from './skills'
 import { withLocale } from '../i18n'
 import { createExternalEditTracker } from '../workspace/external-edits'
@@ -141,6 +142,12 @@ export interface McpServerOptions {
    * describe_tool devolve o resto quando a IA vai usá-la. A validação continua com o schema inteiro.
    */
   enxuto?: boolean
+  /**
+   * Núcleo (--nucleo): o tools/list traz inteiras só as ferramentas de NUCLEO e duas portas, vvpost_consultar (as de
+   * leitura) e vvpost_operar (as outras), que chamam qualquer outra pelo nome, com a mesma validação, as mesmas travas e
+   * o mesmo sanitizer. Para os agentes que mandam todas as definições em todo turno.
+   */
+  nucleo?: boolean
   sanitizer?: SecretSanitizer
   pii?: PiiMasker
   /**
@@ -243,7 +250,10 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
   const pii = options.pii ?? createPiiMasker({ detect: options.piiDetect ?? false })
   const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...WEBHOOK_TOOLS]
-  const tools = options.toolNames ? allTools.filter((t) => options.toolNames!.has(t.name)) : [...allTools]
+  const selected = options.toolNames ? allTools.filter((t) => options.toolNames!.has(t.name)) : [...allTools]
+  // No núcleo, o anunciado é o núcleo e as portas; as outras continuam atendendo por elas.
+  const behindGates = options.nucleo ? selected.filter((t) => !NUCLEO.includes(t.name)) : []
+  const tools = options.nucleo ? [...selected.filter((t) => NUCLEO.includes(t.name)), ...gateTools(behindGates)] : selected
   if (options.enxuto) {
     tools.push({
       name: 'describe_tool',
@@ -270,8 +280,11 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       }
     })
   }
+  // No núcleo, as ferramentas citadas nas instruções e nas receitas que não estão no núcleo vão pelas portas.
+  const withGatesNote = (text: string) =>
+    options.nucleo ? `${text}\nNeste servidor, as ferramentas fora de get_api_catalog, execute_dry_run e edit_project vão por vvpost_consultar (leitura) ou vvpost_operar: { tool: "<nome>", args: {...} }.` : text
   // Sem install_agent_rules no perfil, o agente não tem como instalar a regra: não pede.
-  const offersRule = tools.some((t) => t.name === 'install_agent_rules')
+  const offersRule = [...tools, ...behindGates].some((t) => t.name === 'install_agent_rules')
   // O gravador fica por fora do sanitizer (como no app): guarda modelo, envio e resposta de cada requisição
   // para a entrada do histórico, que o store mascara ao gravar.
   /** A pasta em que o servidor abriu (o app troca com setWorkspaceDir) e o projeto que o agente abriu nela. */
@@ -364,9 +377,14 @@ export function createMcpServer(options: McpServerOptions): McpServer {
 
   async function callTool(params: Record<string, unknown>, signal?: AbortSignal) {
     const name = params['name']
-    const tool = tools.find((t) => t.name === name)
-    if (!tool) return null
-    const args = (params['arguments'] ?? {}) as Record<string, unknown>
+    const asked = tools.find((t) => t.name === name)
+    if (!asked) return null
+    const sent = (params['arguments'] ?? {}) as Record<string, unknown>
+    // Porta do núcleo: a ferramenta de verdade, pelo nome, e os argumentos dela; daqui em diante é a chamada comum.
+    const gate = options.nucleo && GATES.has(asked.name) ? openGate(asked.name, sent, behindGates) : null
+    if (gate && 'reply' in gate) return { content: [{ type: 'text', text: sanitizer.text(JSON.stringify(gate.reply)) }], isError: gate.isError }
+    const tool = gate ? gate.tool : asked
+    const args = gate ? gate.args : sent
     const started = Date.now()
     // Atividade ao vivo no app: o início leva só o nome da ferramenta. Os argumentos vão no fim, depois de a
     // ferramenta ler o workspace e o Secret Sanitizer conhecer os segredos dele (o agente pode mandar um).
@@ -452,7 +470,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const valid = validateJsonSchema(withProject(tool.inputSchema), args)
     if (!valid.ok) {
       return toolResult(
-        { error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, hint: `confira o inputSchema de ${tool.name} em ${options.enxuto ? 'describe_tool' : 'tools/list'}` },
+        gate
+          ? { error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, inputSchema: tool.inputSchema }
+          : { error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, hint: `confira o inputSchema de ${tool.name} em ${options.enxuto ? 'describe_tool' : 'tools/list'}` },
         true
       )
     }
@@ -629,7 +649,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
           protocolVersion,
           capabilities,
           serverInfo: SERVER_INFO,
-          instructions: serverInstructions(repo ?? undefined, !repo && !!options.codeRepo && offersRule)
+          instructions: withGatesNote(serverInstructions(repo ?? undefined, !repo && !!options.codeRepo && offersRule))
         })
       }
       case 'server/discover': {
@@ -637,7 +657,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
         return ok(id, {
           supportedVersions: SUPPORTED_VERSIONS,
           capabilities,
-          instructions: serverInstructions(repo ?? undefined, !repo && !!options.codeRepo && offersRule),
+          instructions: withGatesNote(serverInstructions(repo ?? undefined, !repo && !!options.codeRepo && offersRule)),
           ttlMs: 60_000,
           cacheScope: 'private'
         })
