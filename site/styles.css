@@ -100,7 +100,6 @@ nav.links a:hover { color: var(--fg); text-decoration: none; }
 .hero .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .hero .note { margin-top: 12px; font-size: 12px; color: var(--faint); }
 
-.chart { margin: 32px auto 0; }
 .shot { margin-top: 48px; border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; box-shadow: 0 24px 64px -24px rgb(0 0 0 / 0.8); }
 
 .gallery { display: grid; gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 24px; }
@@ -212,3 +211,10 @@ pre.cmd { margin: 0; padding: 16px 20px; overflow-x: auto; background: var(--pan
 .download-title { margin: 0 0 16px; color: var(--muted); }
 .download-title b { color: var(--fg); font-size: 18px; display: block; margin-bottom: 4px; }
 .download .note a { color: var(--muted); text-decoration: underline; }
+
+/* Hierarquia: cada passo da página (por que existe, como funciona, o que faz, agentes, experimentar) tem um rótulo
+   acima do título, e o detalhe de cada peça fica recolhido para não competir com o principal. */
+.kicker { display: block; font: 600 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.card details { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.card details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+.card details p { margin-top: 6px; }

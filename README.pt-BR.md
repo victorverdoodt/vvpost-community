@@ -97,12 +97,14 @@ documentação e são conferidas pelo mesmo `validate`, `lint` e cenários.
 ## Por que o workspace tem tudo isso
 
 Visto de fora, o VVPost parece três ferramentas que você talvez já tenha. Um **cliente de API**
-executa requisições. A **documentação de API** descreve os contratos. Os **testes de API** conferem o
-comportamento. Separadas, cada uma se afasta das outras: a coleção chama um endpoint que a spec não
-tem mais, o guia mostra um exemplo que nenhum teste roda e o teste confere um campo que ninguém
-documentou. O VVPost não é mais uma das três; é o projeto em que elas são os mesmos arquivos, então o
-endpoint documentado é o que você envia, o exemplo do guia é o cenário que o CI roda, e pessoas e
-agentes mantêm tudo em sincronia pelas mesmas regras. Cada peça abaixo está lá porque, sem ela, uma
+executa requisições e gerencia coleções. A **documentação de API** descreve contratos e
+comportamentos. Os **testes de API** verificam respostas e regressões. Boas ferramentas de cada tipo
+importam specs e rodam asserções; a dor costuma ser que cada uma guarda a própria representação da
+mesma API, e com o tempo elas se afastam: a coleção chama um endpoint que a spec não tem mais, o guia
+mostra um exemplo que nenhum teste roda e o teste confere um campo que ninguém documentou. O VVPost
+conecta contratos, documentação, execução e testes num modelo versionado, compartilhado entre o app,
+o CI e os agentes e conferido pela mesma validação, então o endpoint documentado é o que você envia e
+o exemplo do guia é o cenário que o CI roda. Cada peça abaixo está lá porque, sem ela, uma
 parte do backend não poderia ser documentada, conferida ou entregue a um agente com segurança:
 
 | Peça | O que ela faz pela documentação |
