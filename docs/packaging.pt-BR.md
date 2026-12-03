@@ -40,7 +40,9 @@ fica em ~3 MB comprimido. Para caber na meta:
 - sem o SwiftShader (Vulkan e WebGL por software), que o app não usa porque roda com composição
   por software; o `installer/after-pack.cjs` tira os arquivos no Linux e no Windows (no macOS eles
   ficam dentro do Electron Framework, que é assinado como um todo);
-- `.deb` com xz nível 9 (o padrão do fpm é 3, que deixava o pacote com ~100 MB);
+- `.deb` com xz nível 9 (o padrão do fpm é 3, que deixava o pacote com ~100 MB) numa thread só
+  (`XZ_DEFAULTS=-T1` no `electron-builder.config.cjs`: o xz 5.6+ usa várias threads por padrão, o
+  que divide os dados em blocos e soma ~0,5 MB);
 - no Windows, sem o `dxcompiler.dll` e o `dxil.dll` (compilador de shaders do DirectX 12, só do
   WebGPU), ~7 MB a menos no instalador;
 - NSIS com `differentialPackage: false`: o 7z sai sólido em vez de um arquivo por vez (o pacote
