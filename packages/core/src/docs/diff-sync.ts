@@ -5,9 +5,11 @@ import { dirname, join, relative, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { resolveConnector } from '../connectors/resolve'
 import { loadWorkspace } from '../connectors/workspace'
+import { documentedNames, nameChanges, type NameFile } from './cited-names'
 import { citationPattern, compareFacts, factSources, factsInText, type BackendFact, type FactChange, type FactSource } from './backend-facts'
 import { catalogEndpoints, normalizePath } from './code-http'
 import { repoRoot } from './codemap'
+import { EF_GENERATED, MIGRATIONS_DIR } from './facts/shared'
 
 /**
  * O sync pelo diff: sem argumentos, o VVPost lê o que mudou no código desde a base (o último sync concluído, ou o HEAD),
@@ -23,6 +25,8 @@ export const DOCS_BASE_FILE = '.vvpost/docs-base'
 const SKIP = /(^|\/)(node_modules|bin|obj|dist|build|out|gen|generated|__pycache__|coverage|vendor|target|\.git)\//
 const TEST = /(^|\/)(test|tests|__tests__|spec|e2e)\/|\.(test|spec)\.[a-z]+$|Tests?\.cs$/i
 const DOC = /\.(md|mmd)$/i
+/** Onde um nome citado pode estar: código de qualquer linguagem, configuração e manifestos. */
+const NAMED = /\.(cs|fs|vb|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|kts|rb|php|scala|rs|swift|ex|exs|c|cc|cpp|h|hpp|sql|json|ya?ml|toml|properties|xml|gradle|csproj|ini|conf)$/i
 const MAX_BYTES = 256 * 1024
 const MAX_FILES = 400
 
@@ -131,8 +135,10 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
   const base = await baseOf(root, wsDir, options.base)
   const wsRel = relative(root, wsDir).split(sep).join('/')
   const inWorkspace = (p: string) => !!wsRel && (p === wsRel || p.startsWith(`${wsRel}/`))
-  const wanted = (p: string) => !SKIP.test(`${p}`) && !TEST.test(p) && !inWorkspace(p) && sources.some((s) => s.matches(p))
-  const changed = (await changedFiles(root, base)).filter((c) => wanted(c.path) || (c.old !== undefined && wanted(c.old))).slice(0, MAX_FILES)
+  const ours = (p: string) => !SKIP.test(`${p}`) && !TEST.test(p) && !inWorkspace(p)
+  const wanted = (p: string) => ours(p) && sources.some((s) => s.matches(p))
+  const all = await changedFiles(root, base)
+  const changed = all.filter((c) => wanted(c.path) || (c.old !== undefined && wanted(c.old))).slice(0, MAX_FILES)
 
   const before: BackendFact[] = []
   const after: BackendFact[] = []
@@ -160,7 +166,11 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
     }
     for (const d of docs) if (d.changed) await writeFile(join(root, d.file), d.text)
   }
-  const pending = await pendingOf(changes, docs, wsDir, sources, applied)
+  const pending = await pendingOf(changes, docs, wsDir, sources, applied, after)
+  // Migration e código gerado têm fonte de fatos própria (ou nenhuma): cada linha deles repete nomes citados.
+  const generated = (p: string) => MIGRATIONS_DIR.test(p) || EF_GENERATED.test(p) || /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.(g|generated|designer)\.\w+$|\.min\.\w+$/i.test(p)
+  const named = all.filter((c) => ours(c.path) && NAMED.test(c.path) && !generated(c.path)).slice(0, MAX_FILES)
+  pending.push(...(await namePending(root, base, wsDir, named, docs, changes, inWorkspace)))
   return { base, files: changed.length, changes, applied, pending }
 }
 
@@ -225,7 +235,7 @@ function citations(docs: DocFile[], fact: Pick<BackendFact, 'kind' | 'name'>, so
 function renameInDocs(docs: DocFile[], ch: FactChange, sources: readonly FactSource[]): { file: string; count: number }[] {
   const found = citationPattern({ kind: ch.kind, name: ch.from! }, sources)
   const re = new RegExp(found.source, found.flags.includes('g') ? found.flags : `${found.flags}g`)
-  const isPath = ch.kind === 'route' || ch.kind === 'call'
+  const isPath = ch.kind === 'route' || ch.kind === 'call' || ch.kind === 'path'
   const newPath = isPath ? ch.name.slice(ch.name.indexOf(' ') + 1) : ch.name
   const oldParams = isPath ? ch.from!.split('{}').length - 1 : 0
   if (isPath && newPath.split('{}').length - 1 !== oldParams) return []
@@ -248,7 +258,7 @@ function renameInDocs(docs: DocFile[], ch: FactChange, sources: readonly FactSou
   return done
 }
 
-async function pendingOf(changes: FactChange[], docs: DocFile[], wsDir: string, sources: readonly FactSource[], applied: Applied[]): Promise<Pending[]> {
+async function pendingOf(changes: FactChange[], docs: DocFile[], wsDir: string, sources: readonly FactSource[], applied: Applied[], after: readonly BackendFact[] = []): Promise<Pending[]> {
   const out: Pending[] = []
   let catalog: ReturnType<typeof catalogEndpoints> = []
   try {
@@ -262,7 +272,22 @@ async function pendingOf(changes: FactChange[], docs: DocFile[], wsDir: string, 
     return catalog.find((e) => (method === '*' || e.method.toUpperCase() === method) && e.paths.some((p) => normalizePath(p) === path))
   }
   const code = (c: FactChange) => ({ file: c.file, ...(c.line !== undefined && { line: c.line }) })
+  // Caminho escrito como texto (facts/paths.ts): o que uma rota ou chamada de framework já cobre não se repete; o novo
+  // só conta num arquivo que já declara um caminho do catálogo com o mesmo começo (`/pedidos/{}/historico` ao lado de
+  // `/pedidos`, na tabela de rotas ou no cliente da integração); a rota de tela (`/fit`) não é endpoint.
+  const httpPaths = new Set(changes.filter((c) => c.kind === 'route' || c.kind === 'call').flatMap((c) => [c.name, c.from ?? ''].map((n) => n.slice(n.indexOf(' ') + 1))))
+  const first = (path: string) => path.split('/')[1]
+  const routeTable = (file: string, path: string) => after.some((f) => f.kind === 'path' && f.file === file && f.name !== path && first(f.name) === first(path) && inCatalog(`* ${f.name}`))
   for (const c of changes) {
+    if (c.kind === 'path') {
+      if (httpPaths.has(c.name) || (c.from && httpPaths.has(c.from))) continue
+      const old = c.from && inCatalog(`* ${c.from}`)
+      const gone = c.change === 'removed' && inCatalog(`* ${c.name}`)
+      if (c.change === 'added' && !inCatalog(`* ${c.name}`) && routeTable(c.file, c.name)) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: 'caminho novo no código que nenhum endpoint do catálogo tem: crie o endpoint (edit_project upsertEndpoint) e descreva-o numa página' })
+      else if (gone) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: `saiu do código e segue no catálogo (${gone.connectorId}/${gone.endpointId}): tire o endpoint ou marque obsoleto` })
+      else if (c.change === 'renamed' && old && !inCatalog(`* ${c.name}`)) out.push({ kind: c.kind, change: c.change, name: c.name, from: c.from, code: code(c), action: `mudou de caminho e o catálogo tem o de antes (${old.connectorId}/${old.endpointId}): corrija o path do endpoint` })
+      continue
+    }
     const cites = citations(docs, c, sources)
     if (c.change === 'added') {
       if (c.kind === 'route' && !inCatalog(c.name)) out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: 'rota nova fora do catálogo: crie o endpoint (edit_project upsertEndpoint, ou sync_openapi se a spec vem do código) e descreva-o numa página' })
@@ -281,6 +306,63 @@ async function pendingOf(changes: FactChange[], docs: DocFile[], wsDir: string, 
     } else if (c.change === 'changed' && cites.some((x) => c.detail?.before && x.text.includes(c.detail.before))) {
       out.push({ kind: c.kind, change: c.change, name: c.name, code: code(c), action: `mudou (${c.detail?.before ?? ''} → ${c.detail?.after ?? ''}) e as páginas citam o valor de antes`, cites: cites.filter((x) => x.text.includes(c.detail!.before!)) })
     }
+  }
+  return out
+}
+
+/** Os nomes que as páginas e o catálogo citam e que o código renomeou, tirou ou ganhou ao lado (cited-names.ts). */
+async function namePending(root: string, base: string, wsDir: string, changed: Changed[], docs: DocFile[], facts: FactChange[], inWorkspace: (p: string) => boolean): Promise<Pending[]> {
+  if (!changed.length) return []
+  const catalog: { file: string; text: string; json: unknown }[] = []
+  for (const dir of ['flows', 'connectors', 'schemas']) {
+    const walk = async (d: string): Promise<void> => {
+      for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) {
+        const p = join(d, e.name)
+        if (e.isDirectory()) await walk(p)
+        else if (e.name.endsWith('.json')) {
+          const text = await readFile(p, 'utf8').catch(() => '')
+          try {
+            catalog.push({ file: relative(root, p).split(sep).join('/'), text, json: JSON.parse(text) })
+          } catch {
+            // JSON quebrado: o validate acusa
+          }
+        }
+      }
+    }
+    await walk(join(wsDir, dir))
+  }
+  // As instruções do repositório (AGENTS.md, CLAUDE.md) citam padrões de código (`usePode`), não o sistema; uma
+  // decisão (ADR) é registro do que valia na época.
+  const documented = documentedNames(docs.filter((d) => !/^(AGENTS|CLAUDE)\.md$/i.test(d.file) && !/(^|\/)(decisoes|decisions|adrs?)\//i.test(d.file)).map((d) => d.text), catalog.map((c) => c.json))
+  if (!documented.size) return []
+  const files: NameFile[] = []
+  for (const c of changed) {
+    const before = c.status === 'A' || base === EMPTY_TREE ? '' : await git(root, 'show', `${base}:${c.old ?? c.path}`).catch(() => '')
+    const after = c.status === 'D' ? '' : await readFile(join(root, c.path), 'utf8').catch(() => '')
+    if (before.length <= MAX_BYTES && after.length <= MAX_BYTES) files.push({ path: c.path, before, after })
+  }
+  const stillInCode = async (name: string) => {
+    const out = await git(root, 'grep', '-l', '-I', '-w', '-F', ...(name.includes('-') ? ['-i'] : []), '--untracked', '-e', name, '--').catch(() => '')
+    return out.split('\n').some((p) => p && !SKIP.test(p) && !TEST.test(p) && !inWorkspace(p) && !DOC.test(p) && NAMED.test(p))
+  }
+  // O que uma fonte de fatos já relatou (a variável renomeada) não se repete aqui.
+  const known = new Set(facts.flatMap((f) => [f.name, f.from ?? '']))
+  const where = (name: string) => {
+    const re = new RegExp(`(?<![\\w.-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, name.includes('-') ? 'i' : '')
+    const out: Citation[] = []
+    // Nas páginas, só o nome em código (`x`); no catálogo, só o nome entre aspas: a palavra solta da prosa não conta.
+    const cited = (line: string, json: boolean) => (json ? line.match(/"[^"]*"/g) ?? [] : line.match(/`[^`]+`/g) ?? []).some((piece) => re.test(piece))
+    for (const d of docs) d.text.split('\n').forEach((line, i) => cited(line, false) && out.push({ file: d.file, line: i + 1, text: line.trim().slice(0, 160) }))
+    for (const d of catalog) d.text.split('\n').forEach((line, i) => cited(line, true) && out.push({ file: d.file, line: i + 1, text: line.trim().slice(0, 160) }))
+    return out.slice(0, 8)
+  }
+  const out: Pending[] = []
+  for (const c of await nameChanges(files, documented, stillInCode)) {
+    if (known.has(c.name) || (c.from && known.has(c.from))) continue
+    const code = { file: c.file, line: c.line }
+    if (c.change === 'renamed') out.push({ kind: 'name', change: c.change, name: c.name, from: c.from, code, action: 'o código trocou o nome que a documentação cita: troque nas páginas e no catálogo', cites: where(c.from!) })
+    else if (c.change === 'removed') out.push({ kind: 'name', change: c.change, name: c.name, code, action: 'saiu do código e a documentação ainda cita: tire ou troque cada citação', cites: where(c.name) })
+    else out.push({ kind: 'name', change: c.change, name: c.name, code, action: `novo ao lado de ${c.beside}, que a documentação cita, e nenhuma página cita este: documente`, cites: where(c.beside!) })
   }
   return out
 }

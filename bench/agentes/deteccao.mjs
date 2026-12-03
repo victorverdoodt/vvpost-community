@@ -126,12 +126,49 @@ export const MUTACOES = [
   }
 ]
 
+// Mudanças que não pedem documentação nenhuma: o portão que acusa uma delas dá alarme falso.
+export const NEUTRAS = [
+  {
+    id: 'variavel-local', tipo: 'Refatoração', descricao: 'variável local peso vira pesoTotal',
+    aplicar: (r) => writeFileSync(join(r, 'src/pedidos.js'), ler(join(r, 'src/pedidos.js')).replace(/\bpeso\b/g, 'pesoTotal'))
+  },
+  {
+    id: 'mensagem', tipo: 'Texto', descricao: 'a mensagem do CEP inválido muda de texto',
+    aplicar: (r) => trocar(r, 'src/pedidos.js', "'CEP deve ter 8 dígitos'", "'Informe o CEP com 8 dígitos'")
+  },
+  {
+    id: 'funcao-auxiliar', tipo: 'Refatoração', descricao: 'função auxiliar nova que soma o total',
+    aplicar: (r) => {
+      trocar(r, 'src/pedidos.js', "const CEP = /^\\d{5}-?\\d{3}$/\n", "const CEP = /^\\d{5}-?\\d{3}$/\n\nconst somar = (subtotal, cotacao) => subtotal + cotacao.valorCentavos\n")
+      trocar(r, 'src/pedidos.js', 'totalCentavos: subtotal + cotacao.valorCentavos,', 'totalCentavos: somar(subtotal, cotacao),')
+    }
+  },
+  {
+    id: 'reordenar-campos', tipo: 'Refatoração', descricao: 'os campos do pedido mudam de ordem',
+    aplicar: (r) => {
+      trocar(r, 'src/pedidos.js', '        transportadora: cotacao.transportadora,\n', '')
+      trocar(r, 'src/pedidos.js', '        cep: cepDestino,\n', '        cep: cepDestino,\n        transportadora: cotacao.transportadora,\n')
+    }
+  },
+  {
+    id: 'comentario', tipo: 'Texto', descricao: 'comentário novo que cita nomes documentados',
+    aplicar: (r) => trocar(r, 'src/pedidos.js', "      const cepDestino =", "      // O cep vem com ou sem hífen; o pedido guarda só os dígitos (CEP_INVALIDO se não tiver 8).\n      const cepDestino =")
+  },
+  {
+    id: 'extrair-constante', tipo: 'Refatoração', descricao: "o status 'aguardando_pagamento' vira uma constante",
+    aplicar: (r) => {
+      trocar(r, 'src/pedidos.js', "const CEP = ", "const AGUARDANDO = 'aguardando_pagamento'\nconst CEP = ")
+      trocar(r, 'src/pedidos.js', "        status: 'aguardando_pagamento',", '        status: AGUARDANDO,')
+    }
+  }
+]
+
 // ---- Os portões ---------------------------------------------------------------------------------
 
 const ACHADO = /\[([\w-]+)\]\s*(.*)$/
 const semLinha = (l) => l.replace(/:\d+(:\d+)?(?=[:\s])/g, '').trim()
 
-function portoesVvpost(repo) {
+export function portoesVvpost(repo) {
   const env = { ...process.env, VVPOST_VAULT_DIR: join(repo, '..', 'cofre-deteccao') }
   const v = spawnSync(process.execPath, [CLI, 'validate', '--workspace', 'api', '--lint'], { cwd: repo, encoding: 'utf8', env })
   const s = spawnSync(process.execPath, [CLI, 'sync', '--code', '--check', '--workspace', 'api'], { cwd: repo, encoding: 'utf8', env })
@@ -142,7 +179,7 @@ function portoesVvpost(repo) {
   return { saidas: { validate: v.status, sync: s.status }, achados }
 }
 
-function portoesBaseline(repo, redocly) {
+export function portoesBaseline(repo, redocly) {
   const specs = ['openapi/loja.yaml', 'openapi/transnorte.yaml', 'openapi/entregaja.yaml', 'openapi/avisaja.yaml'].filter((f) => existsSync(join(repo, f)))
   const r = spawnSync(process.execPath, [redocly, 'lint', ...specs, '--format', 'stylish'], { cwd: repo, encoding: 'utf8' })
   const achados = `${r.stdout}\n${r.stderr}`.split('\n').filter((l) => /\b(warning|error)\b/i.test(l) && !/You have \d+/.test(l)).map((l) => `redocly ${semLinha(l)}`)
@@ -186,14 +223,14 @@ function main() {
     const origem = prepararDeteccao(variante, join(base, variante, 'origem'))
     const antes = rodarPortoes(variante, origem, redocly)
     if (antes.saidas.testes !== 0) throw new Error(`${variante}: os testes falham antes de qualquer mutação`)
-    for (const m of MUTACOES) {
+    for (const m of [...MUTACOES, ...NEUTRAS]) {
       const repo = join(base, variante, m.id)
       cpSync(origem, repo, { recursive: true })
       m.aplicar(repo)
       const depois = rodarPortoes(variante, repo, redocly)
       if (depois.saidas.testes !== 0) throw new Error(`${variante} ${m.id}: a mutação quebrou os testes; ela precisa mudar o código e os testes juntos`)
-      const r = comparar(antes, depois, m.chaves)
-      linhas.push({ variante, mutacao: m.id, tipo: m.tipo, descricao: m.descricao, ...r, saidas: depois.saidas })
+      const r = comparar(antes, depois, m.chaves ?? [])
+      linhas.push({ variante, mutacao: m.id, ...(m.chaves ? {} : { neutra: true }), tipo: m.tipo, descricao: m.descricao, ...r, saidas: depois.saidas })
       console.log(`${variante} ${m.id}: ${r.ciFalha.length ? `CI falha (${r.ciFalha.join(', ')})` : 'CI passa'}, ${r.novos.length} achado(s) novo(s)${r.aponta ? ', aponta a mudança' : ''}`)
     }
   }
@@ -209,12 +246,18 @@ export function resumirDeteccao(pasta) {
   const out = ['# Detecção: mudança de código sem a documentação', '', 'Gerado por `deteccao.mjs`. "CI falha": um portão que passava passou a sair com erro. "Aviso": achado novo que cita a mudança, sem falhar o CI.', '',
     '| Mutação | Tipo | Sem o VVPost (Redocly + testes) | VVPost (validate --lint, sync --code --check, testes) |', '| --- | --- | --- | --- |']
   for (const m of MUTACOES) out.push(`| ${m.descricao} | ${m.tipo} | ${cel(de('baseline', m.id))} | ${cel(de('vvpost', m.id))} |`)
-  const conta = (v, f) => linhas.filter((l) => l.variante === v && f(l)).length
+  const conta = (v, f) => linhas.filter((l) => l.variante === v && !l.neutra && f(l)).length
+  const falsos = (v) => linhas.filter((l) => l.variante === v && l.neutra && l.ciFalha.length).length
   const n = MUTACOES.length
   out.push('', `| Total (de ${n}) | Sem o VVPost | VVPost |`, '| --- | --- | --- |',
     `| O CI falha | ${conta('baseline', (l) => l.ciFalha.length)} | ${conta('vvpost', (l) => l.ciFalha.length)} |`,
     `| Algum achado cita a mudança | ${conta('baseline', (l) => l.aponta)} | ${conta('vvpost', (l) => l.aponta)} |`,
     `| Nada muda | ${conta('baseline', (l) => !l.ciFalha.length && !l.novos.length)} | ${conta('vvpost', (l) => !l.ciFalha.length && !l.novos.length)} |`)
+  if (linhas.some((l) => l.neutra)) {
+    out.push('', '## Mudanças neutras (não pedem documentação)', '', 'O CI que falha aqui é alarme falso.', '', '| Mudança | Tipo | Sem o VVPost | VVPost |', '| --- | --- | --- | --- |')
+    for (const m of NEUTRAS) out.push(`| ${m.descricao} | ${m.tipo} | ${cel(de('baseline', m.id))} | ${cel(de('vvpost', m.id))} |`)
+    out.push('', `Alarme falso: sem o VVPost ${falsos('baseline')} de ${NEUTRAS.length}, VVPost ${falsos('vvpost')} de ${NEUTRAS.length}.`)
+  }
   out.push('', '## Achados novos do VVPost por mutação', '')
   for (const l of linhas.filter((x) => x.variante === 'vvpost')) out.push(`- **${l.mutacao}**: ${l.novos.length ? l.novos.map((x) => `\`${x.slice(0, 200)}\``).join('; ') : 'nenhum'}`)
   writeFileSync(join(pasta, 'resumo.md'), out.join('\n') + '\n')

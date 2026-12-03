@@ -468,6 +468,22 @@ pyproject) e módulos (a pasta de código nova ou que sumiu) vêm do VVPost; os 
 fatos dos plugins, com um id estável (uma tabela renomeada por migration é a mesma tabela). Testes, pastas geradas
 e o próprio workspace ficam de fora. Nada roda o código nem chama um modelo de IA.
 
+O que não tem padrão de framework (o roteador feito à mão, o mapa de consumidores, a lista de jobs, o objeto de
+papéis, o campo de um DTO, o código de erro) o sync confere pelo outro lado, sem saber a linguagem: os nomes que
+as páginas e o catálogo citam. São quatro regras sobre as linhas do diff, iguais em C#, Java, Python, Go, Node ou
+qualquer outra:
+
+| Tipo | Quando acusa |
+| --- | --- |
+| `path` | Um caminho de URL escrito como texto (`"/pedidos/{id}"`, `r"^/pedidos/([\w-]+)$"`) entrou num arquivo que já declara um caminho do catálogo com o mesmo começo, saiu do código e segue no catálogo, ou trocou de nome |
+| `name` renomeado | Uma linha trocada por outra da mesma forma em que um nome citado deu lugar a outro (`"cep": x` vira `"cepEntrega": x`) |
+| `name` que saiu | Um nome citado estava num arquivo que mudou e não está mais em arquivo de código nenhum (o header `X-Api-Key`) |
+| `name` novo | Uma linha nova ao lado de uma que já existia e tem a mesma forma, com um nome que a página descreve como item (primeira coluna de tabela, começo de item de lista, campo do catálogo) e outro que ninguém cita (`["estoquista"] = ...` abaixo de `["atendente"] = ...`) |
+
+Ficam de fora a variável local (o nome trocado em todo o arquivo e que segue em outro, ou atribuído com `=`), o
+comentário, a frase entre aspas, o arquivo gerado, as migrations, o `AGENTS.md` e o `CLAUDE.md` (que citam padrões
+de código, não o sistema) e as decisões (ADRs, que registram o que valia na época).
+
 É a mesma lista nos três lugares: `vvpost sync` no terminal (sem opção; `--code` só isso), `sync_code` pelo MCP
 (uma chamada depois de mudar o código) e o achado `doc-code-pending` no lint, que o app mostra no painel do
 lint sem trocar nada. Com o pendente resolvido e o código commitado, `vvpost sync --done` (ou
