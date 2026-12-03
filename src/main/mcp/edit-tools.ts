@@ -26,6 +26,7 @@ import { opsInWorkspaceFormat } from '../project/save-connector'
 import { lintAfterWrite } from './lint-tools'
 import { pdfViewRequest, withPdfView } from './pdf-view'
 import { sliceText } from './budget'
+import { deriveScenarios } from './derive'
 import { expandRenames } from './rename'
 import { load, ToolError, type McpTool, type ToolContext } from './tools'
 import { expectSchema, fileVersions, safeRel, versionConflicts, versionOf, type Expected } from './versions'
@@ -2069,6 +2070,9 @@ async function importPrepared(prepared: PreparedImport, args: Record<string, unk
   if (result.ok && !result.dryRun) ctx.auth.clear()
   // Endpoints novos ainda sem cenários: o formato vai junto, para o agente não buscar o schema inteiro no get_schema.
   const fresh = result.ok && !result.dryRun && summary.connectors.some((c) => c.newEndpoints.length)
+  // derive: os cenários que a spec permite afirmar rodam no ambiente e os que passam ficam gravados.
+  const derived =
+    fresh && typeof args['derive'] === 'string' ? await deriveScenarios(ctx, summary.connectors.map((c) => ({ id: c.id, newEndpoints: c.newEndpoints })), args['derive']) : undefined
   return {
     ...summary,
     ...report(result, ops),
@@ -2078,7 +2082,8 @@ async function importPrepared(prepared: PreparedImport, args: Record<string, unk
       (summary.connectors.some((c) => c.conflict) || plan.errors.length || !result.ok
         ? { ops, note: 'nada foi gravado: mande de novo com apply: true (ou ajuste as ops e use edit_project)' }
         : { note: 'nada foi gravado: mande de novo com apply: true (adjustments e conflicts mudam o plano)' })),
-    ...(fresh && (ctx.once?.('scenario-format') ?? true) && { scenarios: SCENARIO_FORMAT })
+    ...(fresh && (ctx.once?.('scenario-format') ?? true) && { scenarios: SCENARIO_FORMAT }),
+    ...(derived && { derived })
   }
 }
 
@@ -2112,15 +2117,16 @@ const importOpenApi: McpTool = {
   name: 'import_openapi',
   title: 'Importar ou reimportar uma spec OpenAPI',
   description:
-    'Importa ou reimporta specs OpenAPI 3.x/Swagger 2.0 de location(s) (URL ou caminho) ou de spec: conector raiz (URL e auth em {{VAR}}), filho por tag, endpoint por operação. Na reimportação, specSync mostra o que mudou e syncDecisions ("spec"|"keep" por "<conector>/<endpoint>") decide. conflicts e adjustments como no import_bundle. Sem apply mostra o plano; com apply: true grava.',
+    'Importa ou reimporta specs OpenAPI 3.x/Swagger 2.0 de location(s) (URL ou caminho) ou de spec (conector por tag, endpoint por operação). Na reimportação, specSync mostra o que mudou e syncDecisions ("spec"|"keep" por "<conector>/<endpoint>") decide. conflicts e adjustments como no import_bundle. Sem apply mostra o plano.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
     properties: {
       location: { type: 'string', description: 'URL ou caminho (../entrada/x.yaml vale).' },
       locations: { type: 'array', items: { type: 'string' }, description: 'Várias.' },
-      spec: { description: 'Opcional: a spec já lida (objeto ou texto JSON/YAML), no lugar de ler de location.' },
-      detach: { type: 'boolean', description: 'Sem vínculo com a origem.' },
+      spec: { description: 'A spec já lida (objeto ou texto), no lugar de location.' },
+      detach: { type: 'boolean', description: 'Sem vínculo à origem.' },
+      derive: { type: 'string', description: 'Ambiente: grava os cenários da spec que passam ali; gaps: o que falta.' },
       syncDecisions: { type: 'object', additionalProperties: { enum: ['spec', 'keep'] } },
       adjustments: { type: 'array', items: { type: 'object', required: ['op'] } },
       conflicts: CONFLICT_ENUM,
