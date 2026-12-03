@@ -72,7 +72,8 @@ O projeto e o usuário podem ter modelos próprios (\`*.doc-template.vvpost.json
 3. Escreva as páginas de nível de projeto com \`write_docs_page\` (\`docs/visao-geral.md\`,
    \`docs/arquitetura.md\`...) e junte no documento com \`{{> include docs/pagina.md}}\`.
 4. Use as diretivas para o que vem do projeto (endpoints, conectores, mapa, fluxos, ambientes),
-   em vez de copiar caminhos, headers ou exemplos à mão.
+   em vez de copiar caminhos, headers ou exemplos à mão. Nota de versão e lista de obsoletos também
+   saem do catálogo: \`{{> changes v1.3.0}}\` (as quebras de contrato desde a tag) e \`{{> deprecations}}\`.
 5. Grave a fonte e o modelo com \`save_docs_project\` (\`dryRun: true\` antes) e corrija os
    diagnósticos por linha.
 6. Confira a estrutura com \`generate_docs { outline: true }\` (sem outline, vem o Markdown inteiro).

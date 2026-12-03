@@ -69,6 +69,8 @@ export interface ArchitectureDiagram {
   ignores: (ArchitectureRef & { line: number })[]
   /** Anotações que não deu para ler. */
   invalid: { line: number; text: string }[]
+  /** Linhas de macro do C4 com parêntese sem fechar: o Mermaid junta a linha seguinte nelas. */
+  malformed?: { line: number; text: string }[]
 }
 
 export type DriftCode =
@@ -79,7 +81,12 @@ export type DriftCode =
   | 'c4-relation-stale'
   | 'c4-relation-unknown-element'
   | 'c4-element-ambiguous'
+  | 'c4-syntax'
   | 'doc-unknown-reference'
+  | 'doc-image-missing'
+  | 'code-route-undocumented'
+  | 'code-route-missing'
+  | 'code-call-undocumented'
   | 'doc-stale-since-change'
   | 'doc-code-map'
   | 'hint-doc-missing'
@@ -234,7 +241,15 @@ const readC4Line: LineReader = (diagram, text, line, stack) => {
     return
   }
   const call = CALL.exec(text)
-  if (!call) return
+  if (!call) {
+    // Rel(a, b, "x" sem o ")": o Mermaid não acusa, engole a linha seguinte e o desenho perde o que ela tinha.
+    const open = (text.match(/\(/g) ?? []).length - (text.match(/\)/g) ?? []).length
+    if (/^[A-Za-z_]\w*\s*\(/.test(text) && open > 0) {
+      ;(diagram.malformed ??= []).push({ line, text })
+      readC4Line(diagram, text.replace(/\s*(\{)?\s*$/, (_m, brace: string | undefined) => `${')'.repeat(open)}${brace ? ' {' : ''}`), line, stack)
+    }
+    return
+  }
   const macro = call[1]!
   const args = splitArgs(call[2]!)
   const parent = stack.at(-1)
@@ -599,6 +614,17 @@ export function architectureDrift(diagrams: readonly ArchitectureDiagram[], cata
           ...(d.ignores.filter((x) => x.line === ig.line).every((x) => !exists(x)) && { fix: { remove: [ig.line] } })
         })
       }
+    }
+    for (const m of d.malformed ?? []) {
+      const open = (m.text.match(/\(/g) ?? []).length - (m.text.match(/\)/g) ?? []).length
+      items.push({
+        code: 'c4-syntax',
+        message: `a linha não fecha o parêntese: ${short(m.text)}`,
+        hint: `O Mermaid não acusa o erro: junta a linha seguinte nesta e o desenho perde o que ela tinha. Feche a linha: ${m.text.replace(/\s*\{?\s*$/, '')}${')'.repeat(open)}`,
+        file: d.file,
+        line: m.line,
+        label: where(d)
+      })
     }
     for (const r of d.relations) {
       for (const end of [r.from, r.to]) {

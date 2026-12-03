@@ -578,6 +578,10 @@ export interface RegistryEndpoint {
   requiresAuth?: boolean
   /** true: obsoleto (ainda funciona, mas vai sair). */
   deprecated?: boolean
+  /** Dia em que sai do ar (AAAA-MM-DD). */
+  sunset?: string
+  /** Para onde migrar: <conector>/<endpoint> ou URL. */
+  successor?: string
   headers: HttpHeader[]
   query: HttpHeader[]
   bodySchema?: Record<string, unknown>

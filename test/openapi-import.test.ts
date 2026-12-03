@@ -335,6 +335,19 @@ describe('reimportar uma spec OpenAPI', () => {
     expect(endpointHash({ ...ep, deprecated: true })).not.toBe(endpointHash(ep))
   })
 
+  it('o dia em que sai e o substituto vão e voltam como x-sunset e x-successor, com a nota na descrição', async () => {
+    const target = project()
+    await writeImport(await prepareImport([join(target.dir, 'petstore.openapi.yaml')]), target)
+    const r = await applyProjectOps(target.dir, [{ op: 'deprecateEndpoint', connectorId: 'loja-de-pets.pets', endpointId: 'deletePet', sunset: '2027-06-30', successor: 'https://pets.example/v2' }])
+    expect(r.errors).toEqual([])
+    const spec = (await exportAs(target.dir, { format: 'openapi' })).files[0]!.data as any
+    const op = Object.values(spec.paths).flatMap((p: any) => Object.values(p)).find((o: any) => o.operationId === 'deletePet') as any
+    expect(op).toMatchObject({ deprecated: true, 'x-sunset': '2027-06-30', 'x-successor': 'https://pets.example/v2' })
+    expect(op.description).toContain('Obsoleto: sai do ar em 30/06/2027. Use https://pets.example/v2.')
+    const back = convertOpenApi('x.json', spec, 'x.json')
+    expect(back.connectors.flatMap((c) => c.endpoints ?? []).find((e) => e.id === 'deletePet')).toMatchObject({ sunset: '2027-06-30', successor: 'https://pets.example/v2' })
+  })
+
   it('grava com o caminho relativo e reimportar sem mudanças não altera nada', async () => {
     const target = project()
     await writeImport(await prepareImport([join(target.dir, 'petstore.openapi.yaml')]), target)

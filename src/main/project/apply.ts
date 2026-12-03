@@ -1151,18 +1151,25 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'deprecateEndpoint': {
       const entry = connectorEntry(draft, op.connectorId)
-      const endpoint = endpointOf(draft, entry, op.endpointId)
+      // O endpoint guardado como fluxo de requisição leva os mesmos campos no arquivo do fluxo.
+      const flowFile = entry.doc.endpoints?.some((x) => x.id === op.endpointId) ? undefined : draft.flowSources.get(`${op.connectorId}/${op.endpointId}`)
+      const flowOf = flowFile ? [...draft.flows.values()].find((f) => f.file === flowFile) : undefined
+      const endpoint = (flowOf?.doc ?? endpointOf(draft, entry, op.endpointId)) as Pick<Endpoint, 'deprecated' | 'sunset' | 'successor' | 'description' | 'examples'>
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(op.sunset ?? '')
       const day = m && new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59))
       if (!m || !day || day.getUTCDate() !== Number(m[3])) throw new OpError(t('sunset é a data em que o endpoint sai do ar, AAAA-MM-DD'))
       if (op.successor !== undefined && (typeof op.successor !== 'string' || !op.successor.trim())) throw new OpError(t('successor é o endpoint ou a URL que substitui este'))
+      // O dia e o substituto ficam em campos: a documentação, o {{> deprecations}}, o {{> changes}} e a OpenAPI leem de lá.
       endpoint.deprecated = true
-      const date = `${m[3]}/${m[2]}/${m[1]}`
-      const note = op.successor
-        ? t('Obsoleto: sai do ar em {date}. Use {successor}.', { date, successor: op.successor })
-        : t('Obsoleto: sai do ar em {date}.', { date })
-      const kept = (endpoint.description ?? '').split('\n\n').filter((p) => !p.startsWith(t('Obsoleto: sai do ar em')))
-      endpoint.description = [...kept.filter(Boolean), note].join('\n\n')
+      endpoint.sunset = op.sunset
+      if (op.successor) endpoint.successor = op.successor.trim()
+      else delete endpoint.successor
+      // A nota que a versão antiga desta op punha na descrição sai: o endpoint já mostra o mesmo.
+      if (endpoint.description) {
+        const kept = endpoint.description.split('\n\n').filter((p) => p && !p.startsWith(t('Obsoleto: sai do ar em')))
+        if (kept.length) endpoint.description = kept.join('\n\n')
+        else delete endpoint.description
+      }
       const headers: Record<string, string> = {
         Deprecation: 'true',
         Sunset: day.toUTCString(),
@@ -1171,7 +1178,8 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const success = (endpoint.examples ?? []).filter((e) => e.status >= 200 && e.status < 300)
       for (const example of success) example.headers = { ...example.headers, ...headers }
       if (!success.length) warnings.push({ op: i, message: t('"{endpointId}" não tem exemplo de sucesso: os headers de obsoleto não foram descritos', { endpointId: op.endpointId }) })
-      touch(entry, i)
+      if (flowOf) touch(flowOf, i)
+      else touch(entry, i)
       return
     }
     case 'renameVariable': {
@@ -1298,7 +1306,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       }
       const entry = flowEntry(draft, op.id)
       const set = (op.set ?? {}) as Record<string, unknown>
-      const allowed = ['name', 'description', 'version', 'extends', 'order', 'defaults', 'hints', 'requiresAuth', 'deprecated', 'tags']
+      const allowed = ['name', 'description', 'version', 'extends', 'order', 'defaults', 'hints', 'requiresAuth', 'deprecated', 'sunset', 'successor', 'tags']
       const unknown = Object.keys(set).filter((k) => !allowed.includes(k))
       if (unknown.length) throw new OpError(t('patchFlow não muda {fields}: os nós vão por upsertFlowNode, as arestas por setFlowEdges e os casos por upsertFlowCase', { fields: unknown.join(', ') }))
       if (set['name'] === null) throw new OpError(t('o fluxo precisa de um name'))

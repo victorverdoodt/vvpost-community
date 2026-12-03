@@ -405,7 +405,7 @@ const ANCHOR = /\s*\{#([A-Za-z0-9_][A-Za-z0-9_.-]*)\}\s*$/
 
 const MERMAID_FENCE = /^\s{0,3}(`{3,}|~{3,})\s*mermaid\s*$/i
 
-const SIMPLE_KINDS = new Set(['summary', 'map', 'c4', 'environments', 'variables', 'flows', 'reference', 'issues'])
+const SIMPLE_KINDS = new Set(['summary', 'map', 'c4', 'environments', 'variables', 'flows', 'reference', 'issues', 'deprecations'])
 
 /** Exemplos de cada diretiva, para mensagens de erro e para o autocomplete do editor. */
 export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description: string }[] = [
@@ -416,6 +416,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'variables', usage: '{{> variables}}', description: 'Variáveis usadas, com o valor por ambiente (segredos só pelo nome)' },
   { kind: 'flows', usage: '{{> flows}}', description: 'Fluxos do projeto' },
   { kind: 'reference', usage: '{{> reference}}', description: 'Referência completa: todos os conectores e endpoints' },
+  { kind: 'deprecations', usage: '{{> deprecations}}', description: 'Endpoints obsoletos do catálogo (deprecated), com o dia em que saem do ar (sunset) e para onde migrar (successor)' },
   { kind: 'issues', usage: '{{> issues}}', description: 'Avisos do workspace (arquivos ignorados, herança quebrada)' },
   { kind: 'connector', usage: '{{> connector <id>}}', description: 'Um conector com a herança, a auth e os endpoints' },
   { kind: 'endpoint', usage: '{{> endpoint <conector>/<endpoint>}}', description: 'Um endpoint com headers, corpo, cenários e fluxos' },
@@ -424,6 +425,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'cell', usage: CELL_USAGE, description: 'O texto de uma linha de tabela pela chave (o id da mensagem, o código), também no meio da linha e dentro de outra tabela' },
   { kind: 'tokens', usage: '{{> tokens <grupo>}}', description: 'Tokens da marca de brand/*.tokens.json (todos ou só o grupo, ex.: color), com os valores por modo' },
   { kind: 'contrast', usage: '{{> contrast}}', description: 'Pares de contraste da marca em cada modo, com a razão WCAG e se passam' },
+  { kind: 'changes', usage: '{{> changes <versão>}}', description: 'Mudanças de contrato desde uma versão do Git (tag ou commit), tiradas do catálogo: as quebras (endpoint que saiu, caminho, campo obrigatório novo, campo que sumiu da resposta) e o resto' },
   { kind: 'codemap', usage: '{{> codemap <pasta>}}', description: 'Mapa do código: uma linha por área (cada pasta dentro da pasta do repositório) com os arquivos de código dela' },
   { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' }
 ]
@@ -560,6 +562,19 @@ export async function composeDocumentation(
           const big = oversizedDiagram(code)
           if (big) problem(rel, 1, 'warning', big, out, false)
           out.push('', '```mermaid', ...(options.diagramOrigins ? [origin(rel)] : []), code.replace(/\s+$/, ''), '```', '')
+          continue
+        }
+        if (kind === 'changes') {
+          const { ChangesError, connectorsAtRef, connectorsOnDisk, contractChanges, renderChangesMarkdown } = await import('./changes')
+          const { repoRoot } = await import('./codemap')
+          if (!arg) throw new DocsError(`changes precisa da versão de antes: ${usage('changes')}`)
+          try {
+            const before = await connectorsAtRef(repoRoot(ws.root ?? ws.dir), ws.dir, arg)
+            out.push('', renderChangesMarkdown(contractChanges(before, await connectorsOnDisk(ws.dir)), arg, doc.lang), '')
+          } catch (err) {
+            if (err instanceof ChangesError) throw new DocsError(err.message)
+            throw err
+          }
           continue
         }
         if (kind === 'codemap') {

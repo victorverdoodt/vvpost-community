@@ -1446,7 +1446,7 @@ const exportDocs: McpTool = {
     writesBlocked(ctx)
     const view = pdfViewRequest(args)
     if (args['format'] === 'site') return exportSite(args, ctx)
-    const native = await exportFile(args, ctx, undefined, view)
+    const native = { ...(await exportFile(args, ctx, undefined, view)), ...(await pageDefects(ctx)) }
     // Com traduções (pagina.<idioma>.md), um arquivo por idioma: docs.pdf, docs.en.pdf...
     const docs = await import('@vvpost/core/docs')
     const project = await docs.loadDocsProject(ctx.workspaceDir)
@@ -1457,6 +1457,27 @@ const exportDocs: McpTool = {
     const translations = []
     for (const lang of langs) translations.push(await exportFile(args, ctx, lang))
     return { ...native, lang: nativeLang, translations }
+  }
+}
+
+/**
+ * O que o lint acha nas páginas e sai errado no documento (imagem que não existe, relação do C4 sem
+ * fechar, elemento que o diagrama não declara): vem junto do export, para o agente não precisar
+ * olhar página por página como imagem para achar o que o VVPost já sabe.
+ */
+async function pageDefects(ctx: ToolContext): Promise<Record<string, unknown>> {
+  let findings
+  try {
+    findings = (await (await import('../lint')).lintWorkspace(ctx.workspaceDir)).findings
+  } catch {
+    return {}
+  }
+  const defects = findings.filter((f) => (f.severity === 'error' || f.severity === 'warn') && /^(c4|doc)-/.test(f.code) && /\.(md|mmd)$/.test(f.file))
+  if (!defects.length) return {}
+  return {
+    defects: defects.slice(0, 8).map((f) => ({ code: f.code, file: f.file, ...(f.line !== undefined && { line: f.line }), message: ctx.sanitizer.text(f.message), ...(f.hint && { hint: f.hint }) })),
+    ...(defects.length > 8 && { moreDefects: defects.length - 8 }),
+    defectsHint: 'defeitos que o lint acha nas páginas e que saem no documento: corrija nas páginas (edit_project writePage), exporte de novo e confira com pages só as páginas que mudaram'
   }
 }
 

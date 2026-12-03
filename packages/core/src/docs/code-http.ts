@@ -1,0 +1,227 @@
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { join, relative, resolve, sep } from 'node:path'
+import type { DriftItem } from './architecture'
+
+/**
+ * O código no grafo: as rotas HTTP que o código do repositório declara e as chamadas HTTP que ele
+ * faz para fora, lidas do texto, sem rodar nada. Com elas, o lint diz onde o catálogo e o código
+ * divergiram: rota nova que ninguém documentou (`code-route-undocumented`), endpoint documentado
+ * que o código não tem mais (`code-route-missing`) e chamada para fora que nenhum conector
+ * descreve (`code-call-undocumented`).
+ *
+ * Os padrões cobrem o comum: Express, Fastify, Koa e Hono (`app.get('/x')`), tabelas de rota
+ * (`['GET', '/x']` ou `['GET', /^\/x$/]`), ASP.NET Minimal API (`MapGet("/x")`) e atributos
+ * (`[HttpGet("x")]`), Spring (`@GetMapping("/x")`), FastAPI e Flask (`@app.get("/x")`,
+ * `@app.route("/x", methods=["POST"])`), Go (`HandleFunc("GET /x")`). Chamadas: `fetch`, `axios`,
+ * `got`, `HttpClient` (`GetAsync`, `PostAsJsonAsync`), `requests`, `http.Get`.
+ */
+
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
+
+export interface CodeRoute {
+  method: HttpMethod | '*'
+  /** O caminho como o código escreve, com os parâmetros trocados por {}. */
+  path: string
+  file: string
+  line: number
+}
+
+export interface CodeHttp {
+  routes: CodeRoute[]
+  calls: CodeRoute[]
+  files: number
+}
+
+const SKIP = new Set(['bin', 'obj', 'node_modules', 'dist', 'build', 'out', 'gen', 'generated', '__pycache__', 'coverage', 'vendor', 'target'])
+const CODE = /\.(cs|ts|tsx|js|jsx|mjs|cjs|py|go|java|kt|rb|php)$/i
+const TEST = /(^|[/\\])(test|tests|__tests__|spec|e2e)([/\\]|$)|\.(test|spec)\.[a-z]+$|Tests?\.cs$/i
+const MAX_FILES = 4000
+const MAX_BYTES = 256 * 1024
+const METHODS = 'get|post|put|patch|delete|head|options'
+
+const ROUTE_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; path: (m: RegExpExecArray) => string }[] = [
+  // Express, Fastify, Koa, Hono e afins: app.get('/x', ...), router.post(`/x`), fastify.delete("/x")
+  { re: new RegExp(`\\b(?:app|router|server|api|fastify|routes?|r|hono|v\\d)\\.(${METHODS})\\(\\s*(['"\`])(/[^'"\`]*)\\2`, 'gi'), method: (m) => m[1]!, path: (m) => m[3]! },
+  // Tabela de rotas: ['GET', '/x'] ou ['GET', /^\/x$/]
+  { re: /\[\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*(?:(['"`])(\/[^'"`]*)\2|\/(\^?\\\/(?:[^/\n]|\\\/)*?)\/[gimsuy]*\s*[,\]])/g, method: (m) => m[1]!, path: (m) => m[3] ?? regexPath(m[4]!) },
+  // ASP.NET Minimal API: MapGet("/x"), MapPost("x")
+  { re: /\bMap(Get|Post|Put|Patch|Delete)\s*\(\s*@?"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
+  // ASP.NET MVC: [HttpGet("x")]
+  { re: /\[Http(Get|Post|Put|Patch|Delete)\s*\(\s*"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
+  // Spring: @GetMapping("/x"), @PostMapping(value = "/x")
+  { re: /@(Get|Post|Put|Patch|Delete)Mapping\s*\(\s*(?:(?:value|path)\s*=\s*)?"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
+  // FastAPI, Flask (2+), Starlette: @app.get("/x"), @router.post("/x")
+  { re: new RegExp(`@\\w+\\.(${METHODS})\\(\\s*(['"])(/[^'"]*)\\2`, 'g'), method: (m) => m[1]!, path: (m) => m[3]! },
+  // Flask: @app.route("/x", methods=["POST"]) (sem methods, GET)
+  { re: /@\w+\.route\(\s*(['"])(\/[^'"]*)\1(?:[^)]*methods\s*=\s*\[\s*['"](\w+)['"])?/g, method: (m) => m[3] ?? 'GET', path: (m) => m[2]! },
+  // Go 1.22: mux.HandleFunc("GET /x", ...)
+  { re: /\bHandle(?:Func)?\(\s*"(GET|POST|PUT|PATCH|DELETE) (\/[^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! }
+]
+
+const CALL_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; url: (m: RegExpExecArray) => string }[] = [
+  // fetch(`${base}/x`, { method: 'POST' }) e fetch(url + '/x'): o método vem do objeto de opções da mesma linha ou das seguintes.
+  { re: /\bfetch\(\s*(?:(['"`])([^'"`]*)\1|([^,)]*?['"`]([^'"`]*)['"`]))/g, method: () => '*', url: (m) => m[2] ?? m[4] ?? '' },
+  // axios.get('/x'), got.post(`${base}/x`), http.get, client.put
+  { re: new RegExp(`\\b(?:axios|got|http|https|client|api|ky|superagent)\\.(${METHODS})\\(\\s*(['"\`])([^'"\`]*)\\2`, 'g'), method: (m) => m[1]!, url: (m) => m[3]! },
+  // HttpClient: GetAsync("x"), PostAsJsonAsync($"{base}/x")
+  { re: /\.(Get|Post|Put|Patch|Delete)(?:FromJson|AsJson)?Async\s*(?:<[^>]*>)?\(\s*\$?@?"([^"]*)"/g, method: (m) => m[1]!, url: (m) => m[2]! },
+  // requests.get("..."), httpx.post(f"{base}/x")
+  { re: new RegExp(`\\b(?:requests|httpx|session)\\.(${METHODS})\\(\\s*f?(['"])([^'"]*)\\2`, 'g'), method: (m) => m[1]!, url: (m) => m[3]! }
+]
+
+/** /^\/pedidos\/([\w-]+)\/cancelamento$/ → /pedidos/{}/cancelamento */
+function regexPath(source: string): string {
+  return source
+    .replace(/^\^/, '')
+    .replace(/\$$/, '')
+    .replace(/\((?!\?:)[^()]*\)/g, '{}')
+    .replace(/\\\//g, '/')
+    .replace(/\\(.)/g, '$1')
+}
+
+/** Caminho comparável: parâmetros como {}, sem barra no fim, sem query, minúsculas. */
+export function normalizePath(path: string): string {
+  const p = path
+    .split('?')[0]!
+    .replace(/\$\{[^}]*\}|\{[^}]*\}|<[^>]*>|:[A-Za-z_]\w*\??/g, '{}')
+    .replace(/\/{2,}/g, '/')
+    .replace(/\/$/, '')
+    .toLowerCase()
+  return p.startsWith('/') ? p || '/' : `/${p}`
+}
+
+/** O caminho de uma URL de chamada: tira a base (`${BASE}`, `{base}`, http://host) e fica do primeiro / em diante. */
+function callPath(url: string): string | null {
+  let rest = url.trim()
+  rest = rest.replace(/^https?:\/\/[^/]+/, '')
+  rest = rest.replace(/^(\$\{[^}]*\}|\{[^}]*\})+/, '')
+  if (!rest.startsWith('/')) return null
+  return rest.length > 1 ? rest : null
+}
+
+async function listCode(root: string, skipDirs: readonly string[]): Promise<string[]> {
+  const out: string[] = []
+  const skip = skipDirs.map((d) => resolve(d))
+  const walk = async (dir: string, depth: number): Promise<void> => {
+    if (depth > 12 || out.length >= MAX_FILES) return
+    for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      if (e.name.startsWith('.') || SKIP.has(e.name)) continue
+      const p = join(dir, e.name)
+      if (e.isDirectory()) {
+        if (!skip.includes(resolve(p))) await walk(p, depth + 1)
+      } else if (CODE.test(e.name) && !TEST.test(relative(root, p))) out.push(p)
+      if (out.length >= MAX_FILES) return
+    }
+  }
+  await walk(root, 0)
+  return out
+}
+
+const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length
+
+/** As rotas e as chamadas HTTP do código em `root` (sem os testes e sem as pastas em skipDirs). */
+export async function readCodeHttp(root: string, skipDirs: readonly string[] = []): Promise<CodeHttp> {
+  const files = await listCode(root, skipDirs)
+  const routes: CodeRoute[] = []
+  const calls: CodeRoute[] = []
+  for (const path of files) {
+    if ((await stat(path).then((s) => s.size).catch(() => Infinity)) > MAX_BYTES) continue
+    const text = await readFile(path, 'utf8').catch(() => '')
+    if (!text || text.includes('\0')) continue
+    const file = relative(root, path).split(sep).join('/')
+    for (const p of ROUTE_PATTERNS) {
+      for (const m of text.matchAll(p.re)) {
+        const raw = p.path(m as RegExpExecArray)
+        routes.push({ method: p.method(m as RegExpExecArray).toUpperCase() as HttpMethod, path: normalizePath(raw), file, line: lineAt(text, m.index ?? 0) })
+      }
+    }
+    for (const p of CALL_PATTERNS) {
+      for (const m of text.matchAll(p.re)) {
+        const at = callPath(p.url(m as RegExpExecArray))
+        if (!at) continue
+        let method = p.method(m as RegExpExecArray).toUpperCase()
+        if (method === '*') {
+          const near = /method\s*:\s*['"](\w+)['"]/i.exec(text.slice(m.index ?? 0, (m.index ?? 0) + 300))
+          method = near ? near[1]!.toUpperCase() : 'GET'
+        }
+        calls.push({ method: method as HttpMethod, path: normalizePath(at), file, line: lineAt(text, m.index ?? 0) })
+      }
+    }
+  }
+  return { routes: dedupe(routes), calls: dedupe(calls), files: files.length }
+}
+
+function dedupe(list: CodeRoute[]): CodeRoute[] {
+  const seen = new Set<string>()
+  return list.filter((r) => {
+    const k = `${r.method} ${r.path}`
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+}
+
+export interface CatalogEndpoint {
+  connectorId: string
+  endpointId: string
+  method: string
+  /** basePath + path do endpoint, como o catálogo escreve. */
+  paths: string[]
+  /** O arquivo do conector, para o achado apontar. */
+  file: string
+}
+
+const same = (a: { method: string; path: string }, b: { method: string; paths: string[] }) =>
+  (a.method === '*' || a.method === b.method.toUpperCase()) && b.paths.some((p) => normalizePath(p) === a.path)
+
+/**
+ * Onde o catálogo e o código divergiram. Um conector "é deste código" quando ao menos metade dos
+ * endpoints dele tem rota no código: só esses entram no `code-route-missing`, e as rotas sem
+ * endpoint só são acusadas se houver ao menos um conector deste código (o catálogo que só descreve
+ * APIs de terceiros não acusa as rotas da aplicação).
+ */
+export function codeDrift(http: CodeHttp, catalog: readonly CatalogEndpoint[]): DriftItem[] {
+  const items: DriftItem[] = []
+  const byConnector = new Map<string, CatalogEndpoint[]>()
+  for (const e of catalog) byConnector.set(e.connectorId, [...(byConnector.get(e.connectorId) ?? []), e])
+  const own = new Set(
+    [...byConnector.entries()].filter(([, eps]) => eps.filter((e) => http.routes.some((r) => same(r, e))).length * 2 >= eps.length && eps.length > 0).map(([id]) => id)
+  )
+  if (!own.size) return items
+  for (const r of http.routes) {
+    if (catalog.some((e) => same(r, e))) continue
+    items.push({
+      code: 'code-route-undocumented',
+      message: `o código declara ${r.method} ${r.path}, que nenhum endpoint do catálogo descreve`,
+      hint: `Documente a rota: edit_project upsertEndpoint no conector ${[...own][0]} (ou sync_openapi, se o conector segue uma spec gerada pelo código).`,
+      file: r.file,
+      line: r.line,
+      label: `${r.method} ${r.path}`
+    })
+  }
+  for (const e of catalog) {
+    if (!own.has(e.connectorId) || http.routes.some((r) => same(r, e))) continue
+    items.push({
+      code: 'code-route-missing',
+      message: `o endpoint ${e.connectorId}/${e.endpointId} (${e.method.toUpperCase()} ${e.paths[0]}) não tem rota no código`,
+      hint: 'Se a rota saiu do código, tire o endpoint (edit_project deleteEndpoint) ou marque obsoleto; se mudou de caminho, corrija o path.',
+      file: e.file,
+      label: `${e.connectorId}/${e.endpointId}`,
+      connectorId: e.connectorId
+    })
+  }
+  const providers = catalog.filter((e) => !own.has(e.connectorId))
+  for (const c of http.calls) {
+    if (http.routes.some((r) => r.path === c.path)) continue
+    if (providers.some((e) => same(c, e)) || catalog.some((e) => same(c, e))) continue
+    items.push({
+      code: 'code-call-undocumented',
+      message: `o código chama ${c.method} ${c.path}, que nenhum conector descreve`,
+      hint: 'Uma integração nova pede um conector (edit_project upsertConnector) com o endpoint que o código chama.',
+      file: c.file,
+      line: c.line,
+      label: `${c.method} ${c.path}`
+    })
+  }
+  return items
+}

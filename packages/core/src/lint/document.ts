@@ -1,5 +1,5 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join, normalize, relative, sep } from 'node:path'
 import type { Connector, Environment, Flow } from '@vvpost/schemas'
 import type { LoadedWorkspace } from '../connectors/workspace'
 import { plainFlows } from '../flows/workspace'
@@ -110,7 +110,9 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...docs.flatMap((p) => staleReferences(p.file, p.text, catalog)),
     ...codeMaps,
     ...(await hintDrift(ws.dir, connectors, flowEntries, connectorFile)),
-    ...translationDrift([...docs, ...diagramFiles])
+    ...translationDrift([...docs, ...diagramFiles]),
+    ...(await imageDrift(ws.dir, docs)),
+    ...(await httpDrift(ws, root, connectorFile))
   ]
   const auth = connectorAuth(connectors, ws.connectors)
   const brandLoad = await loadBrand(ws.dir, { ...(ws.root && { root: ws.root }), scan: true })
@@ -254,7 +256,7 @@ function connectorAuth(connectors: Connector[], catalog: ReadonlyMap<string, Con
 /** No fluxo de requisição, nome, descrição, cenários e exemplos ficam na raiz; a requisição, no nó. */
 function requestFlowPointer(inner: JsonPathSegment[]): JsonPathSegment[] {
   const [key, ...rest] = inner
-  if (key === 'name' || key === 'description' || key === 'requiresAuth' || key === 'deprecated' || key === 'scenarios' || key === 'examples') return inner
+  if (key === 'name' || key === 'description' || key === 'requiresAuth' || key === 'deprecated' || key === 'sunset' || key === 'successor' || key === 'scenarios' || key === 'examples') return inner
   if (key === 'path') return ['nodes', 0, 'request', 'url']
   if (typeof key === 'string' && ['method', 'headers', 'query', 'body', 'bodySchema', 'payload'].includes(key)) return ['nodes', 0, 'request', key, ...rest]
   return []
@@ -264,6 +266,69 @@ function requestFlowPointer(inner: JsonPathSegment[]): JsonPathSegment[] {
  * Traduções em docs/ (`pagina.<idioma>.md`, `diagrama.<idioma>.mmd`) que ficaram para trás: a página
  * nativa mudou depois da tradução (o hash da marca não bate), ou a tradução não tem página nativa.
  */
+/**
+ * O código no grafo: as rotas e as chamadas HTTP do repositório contra os endpoints do catálogo
+ * (code-route-undocumented, code-route-missing, code-call-undocumented). Os arquivos saem
+ * relativos ao workspace, como os outros achados (../src/app.js).
+ */
+async function httpDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: string) => string | undefined): Promise<DriftItem[]> {
+  const { codeDrift, readCodeHttp } = await import('../docs/code-http')
+  if (root === ws.dir) return []
+  const http = await readCodeHttp(root, [ws.dir])
+  if (!http.routes.length && !http.calls.length) return []
+  const catalog = [...ws.connectors.values()].flatMap((c) => {
+    let base = ''
+    try {
+      const r = resolveConnector(c.id, ws.connectors)
+      const url = /^[a-z]+:\/\/[^/]+(\/[^?#]*)?/i.exec(r.baseUrl ?? '')?.[1] ?? ''
+      base = `${url.replace(/\/$/, '')}${(r.basePath ?? '').replace(/\/$/, '')}`
+    } catch {
+      // Herança quebrada: o validate acusa; aqui vale o caminho do endpoint.
+    }
+    return (c.endpoints ?? []).map((e) => ({ connectorId: c.id, endpointId: e.id, method: e.method, paths: [e.path, `${base}${e.path}`], file: connectorFile(c.id) ?? '' }))
+  })
+  const fromWs = (file: string) => relative(ws.dir, join(root, file)).split(sep).join('/')
+  return codeDrift(http, catalog).map((item) => (item.code === 'code-route-missing' ? item : { ...item, file: fromWs(item.file) }))
+}
+
+const IMAGE_REF = /!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|<img\b[^>]*\bsrc=["']([^"']+)["']/g
+
+/**
+ * Imagem citada numa página que não existe na pasta: no PDF e no site ela sai como um ícone
+ * quebrado, e nada mais acusa. Só caminhos locais, fora de blocos de código.
+ */
+async function imageDrift(dir: string, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {
+  const items: DriftItem[] = []
+  for (const page of pages) {
+    let fence: string | null = null
+    const lines = page.text.split('\n')
+    for (const [i, line] of lines.entries()) {
+      const mark = /^\s{0,3}(`{3,}|~{3,})/.exec(line)?.[1]
+      if (mark && (!fence || mark[0] === fence[0])) {
+        fence = fence ? null : mark
+        continue
+      }
+      if (fence) continue
+      for (const m of line.matchAll(IMAGE_REF)) {
+        const src = decodeURI((m[1] ?? m[2] ?? '').split(/[?#]/)[0] ?? '')
+        if (!src || /^([a-z][a-z0-9+.-]*:|\/\/|\{\{)/i.test(src)) continue
+        const rel = normalize(src.startsWith('/') ? src.slice(1) : join(dirname(page.file), src))
+        if (rel.startsWith('..')) continue
+        if (await stat(join(dir, rel)).then((s) => s.isFile()).catch(() => false)) continue
+        items.push({
+          code: 'doc-image-missing',
+          message: t('a página cita a imagem {src}, que não existe', { src }),
+          hint: t('No PDF e no site ela sai quebrada. Ponha o arquivo em {file} ou tire a imagem (um diagrama Mermaid desenha o mesmo sem arquivo).', { file: rel.split('\\').join('/') }),
+          file: page.file,
+          line: i + 1,
+          label: src
+        })
+      }
+    }
+  }
+  return items
+}
+
 function translationDrift(files: { file: string; text: string }[]): DriftItem[] {
   const byFile = new Map(files.map((f) => [f.file, f.text]))
   const items: DriftItem[] = []

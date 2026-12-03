@@ -330,6 +330,10 @@ class Converter {
     const description = str(op['description'])
     if (description) endpoint.description = description
     if (op['deprecated'] === true) endpoint.deprecated = true
+    const sunset = str(op['x-sunset'])
+    if (sunset && /^\d{4}-\d{2}-\d{2}$/.test(sunset)) endpoint.sunset = sunset
+    const successor = str(op['x-successor'])
+    if (successor) endpoint.successor = successor
 
     // Parâmetros do caminho valem para todas as operações; os da operação sobrescrevem pelo nome e local.
     const params = new Map<string, Obj>()

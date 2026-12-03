@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import type { Connector } from '@vvpost/schemas'
 import { findInCode } from './rename'
-import type { ToolContext } from './tools'
+import { load, type ToolContext } from './tools'
 
 /**
  * O que o edit_project aponta para revisar depois do lote, além do catálogo: o conector apagado que
@@ -43,7 +43,12 @@ const linesMatching = (text: string, re: RegExp) => text.split('\n').flatMap((li
 /** `before` é o workspace antes do lote (o nome do conector apagado e os endpoints que já existiam). */
 export async function reviewAfterBatch(ctx: ToolContext, before: { connectors: Map<string, Connector> }, ops: readonly Op[]): Promise<Review> {
   const review: Review = {}
-  const deleted = ops.filter((o) => o['op'] === 'deleteConnector' && typeof o['id'] === 'string').map((o) => before.connectors.get(o['id'] as string)).filter((c): c is Connector => !!c)
+  // O conector que saiu: deleteConnector, ou o deleteFlow de um conector guardado como fluxo-base. O que
+  // só mudou de id (moveConnector, rename) não conta: o recibo do rename já diz onde o nome antigo ficou.
+  const moved = new Set(ops.filter((o) => o['op'] === 'moveConnector').map((o) => o['id']))
+  const removing = ops.some((o) => o['op'] === 'deleteConnector' || o['op'] === 'deleteFlow')
+  const after = removing ? await load(ctx) : undefined
+  const deleted = after ? [...before.connectors.values()].filter((c) => !after.connectors.has(c.id) && !moved.has(c.id)) : []
   const added = ops.flatMap((o) => {
     if (o['op'] !== 'upsertEndpoint' || typeof o['connectorId'] !== 'string') return []
     const e = o['endpoint'] as { id?: unknown; path?: unknown } | undefined

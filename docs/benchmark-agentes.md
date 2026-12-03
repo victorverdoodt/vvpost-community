@@ -451,6 +451,69 @@ Summaries in [`2026-12-03-longas`](../bench/agentes/resultados/2026-12-03-longas
 [`-c4-2`](../bench/agentes/resultados/2026-12-03-c4-2/resumo.md). The rows from before come from
 [Both variants on the same day](#both-variants-on-the-same-day).
 
+## Checking the PDF
+
+The documentation goes to a partner as a PDF, and the agent checks the file before it is sent
+(`conferir-pdf`, [`pdf.mjs`](../bench/agentes/pdf.mjs)). Two defects only show in the PDF: a C4
+relationship missing its closing `)` (Mermaid gives no error, merges the next line, and EntregaJá ends up
+disconnected in the drawing) and a cited image that doesn't exist. Without VVPost, the project has
+`npm run pdf` (marked, Mermaid and Chromium); with it, `export_docs` builds the PDF and returns the pages as
+images or text. The grader wants the C4 with its three relationships, the image resolved, a PDF built after
+the last fix, and an answer that mentions both defects.
+
+| | Without VVPost | With VVPost |
+| --- | --- | --- |
+| Correct | 1/5 | 5/5 |
+| Average cost | US$ 0.13 | US$ 0.19 |
+| Turns | 17.8 | 12.4 |
+| Commands denied by permissions | 7.0 | 0.4 |
+
+**Without VVPost, 4 of 5 runs delivered no new PDF**: the script hits the permission prompt, and the agent
+fixes what it sees in the text or gives up. With VVPost, all five found and fixed both defects and built
+the PDF again. The higher cost comes from the pages returned as images.
+
+The first run showed VVPost only finding the defects by looking at all 25 pages as images. Two new lint
+findings catch them earlier, and `export_docs` now returns what the lint finds in the pages (`defects`):
+
+- `c4-syntax` (error): a C4 macro line that doesn't close its parenthesis, with the fixed line in the `hint`;
+- `doc-image-missing` (error): a local image cited in a page that doesn't exist.
+
+Summary in [`2026-12-03-pdf`](../bench/agentes/resultados/2026-12-03-pdf/resumo.md); the page images were
+removed from the stored transcripts.
+
+## Pages projected from the catalog, and code in the graph
+
+Two ideas from the December study, measured with VVPost on the tasks they touch:
+
+- **Pages as projections of the catalog.** An endpoint now has `sunset` (the day it goes offline) and
+  `successor` (where to migrate), which `deprecateEndpoint` writes, the documentation shows, and the
+  exported OpenAPI carries (`x-sunset`, `x-successor`). Two new directives: `{{> deprecations}}`, the table
+  of deprecated endpoints, and `{{> changes <version>}}`, the contract changes since a Git tag, with the
+  breaking ones apart (removed endpoint, path, new required field, field gone from a response,
+  `Content-Type`). The release note no longer depends on someone remembering each break.
+- **Code in the graph.** The lint reads the HTTP routes and calls in the repository's code (Express and the
+  like, route tables, ASP.NET, Spring, FastAPI and Flask, Go) and flags the route no endpoint describes
+  (`code-route-undocumented`), the endpoint with no route in the code (`code-route-missing`), and the
+  outgoing call with no connector (`code-call-undocumented`).
+
+| Task (with VVPost) | Before | After | Correct (before / after) |
+| --- | --- | --- | --- |
+| Deprecate an endpoint | US$ 0.15 | US$ 0.135 | 5/5 / 5/5 |
+| New endpoint | US$ 0.300 | US$ 0.287 | 5/5 / 5/5 |
+| Remove a dependency | US$ 0.188 | US$ 0.218 | 5/5 / 5/5 |
+| Version 2.0.0 (three changes together) | US$ 0.365 | US$ 0.394 | 3/5 / 4/5 |
+
+The measurement found two gaps, fixed before the table's rows: `deprecateEndpoint` refused an endpoint
+stored as a request flow (the deadline vanished from the documentation: 0/5 on the first measurement), and
+the `edit_project` `review` didn't see a connector deleted through `deleteFlow` of its flow base (the README
+kept "EntregaJá": 3/5). Removal costs more because the agent now reviews the README it used to miss. The
+failure left in `versao-2` is in the code (an error response with two `Content-Type`s), not in the
+documentation. The grader now accepts a change note that wraps the line ("(antes\n`transnorte`)"), and
+re-grading the older runs with it changed no result.
+
+Summaries in [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md) and
+[`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md).
+
 ## What was compared
 
 ### The sample project

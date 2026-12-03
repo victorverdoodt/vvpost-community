@@ -39,6 +39,8 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> flows}}` | Os fluxos com os diagramas. |
 | `{{> reference}}` | A referência gerada inteira (todos os conectores). |
 | `{{> issues}}` | Avisos do workspace (arquivos ignorados, herança quebrada). |
+| `{{> deprecations}}` | Os endpoints obsoletos (`deprecated`), com o dia em que cada um sai do ar (`sunset`, `AAAA-MM-DD`) e para onde migrar (`successor`: `<conector>/<endpoint>` ou uma URL). O bloco do `{{> endpoint}}` mostra o mesmo. |
+| `{{> changes <versão>}}` | As mudanças de contrato desde uma versão do Git (tag ou commit), tiradas do catálogo nos dois momentos: primeiro as quebras (endpoint que saiu, método ou caminho que mudou, campo obrigatório novo no corpo, campo que sumiu da resposta ou mudou de tipo, `Content-Type` de uma resposta, auth que passou a ser exigida, URL base que mudou), depois o resto (endpoint novo, obsoleto, campo novo na resposta). A nota de versão não esquece uma quebra. |
 | `{{> connector <id>}}` | Um conector com os endpoints. |
 | `{{> endpoint <conector>/<endpoint>}}` | Um endpoint. |
 | `{{> request <conector>/<endpoint>/<cenário>}}` | Uma request (cenário). |
@@ -283,6 +285,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `c4-relation-missing` | aviso | Elemento de um fluxo sem relação (`Rel`, direta ou pela fronteira) com um conector que o fluxo chama e que está no diagrama. |
 | `c4-relation-stale` | info | Relação de um fluxo com um conector que ele não chama mais. |
 | `c4-relation-unknown-element` | aviso | `Rel` com um alias que o diagrama não declara. |
+| `c4-syntax` | erro | Linha de macro do C4 que não fecha o parêntese: o Mermaid junta a linha seguinte nela sem dar erro. |
+| `doc-image-missing` | erro | Página que cita uma imagem local que não existe. |
 | `c4-element-ambiguous` | dica | Elemento com o nome de mais de um item do catálogo: diga qual com `vvpost:bind`. |
 | `doc-stale-since-change` | info | Num repositório Git, página com diagrama ligado ao catálogo, ou ADR, cujo conector ou fluxo mudou de estrutura (endpoint novo ou removido, `baseUrl`, `basePath`, auth, herança, o que o fluxo chama) depois do último commit da página. A mensagem diz o que mudou. Página com mudança ainda não commitada conta como revista; depois de revisar, qualquer mudança commitada na página (por exemplo `<!-- vvpost:revisado 2026-10-26 -->`) tira o aviso. |
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |

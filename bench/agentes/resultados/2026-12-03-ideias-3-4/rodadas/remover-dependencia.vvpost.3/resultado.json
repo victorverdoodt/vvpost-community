@@ -1,0 +1,192 @@
+{
+  "rodada": "remover-dependencia.vvpost.3",
+  "tarefa": "remover-dependencia",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T04:39:49.278Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 21,
+  "passos": 20,
+  "passosMcp": 6,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 9,
+    "ToolSearch": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 4,
+    "Edit": 3,
+    "mcp__vvpost__get_source": 1,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 13640,
+    "ToolSearch": 269,
+    "mcp__vvpost__find_references": 2853,
+    "mcp__vvpost__edit_project": 3674,
+    "Edit": 333,
+    "mcp__vvpost__get_source": 1050,
+    "Read": 996
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 26,
+    "escritaCache": 26466,
+    "leituraCache": 395264,
+    "saida": 5241,
+    "total": 426997
+  },
+  "custoUsd": 0.1978524,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1978524
+  },
+  "duracaoMs": 37854,
+  "terminou": true,
+  "homolog": {
+    "porta": 46757,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 45755,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 35971,
+    "recebidos": []
+  },
+  "resposta": "Tirei a EntregaJá do código, dos testes e da documentação. O frete agora é cotado só pela TransNorte. Os 9 testes passam e uma busca por \"entregaja\" não acha mais nada no repositório. Não fiz commit.\n\n**Código e testes**\n- Apaguei `src/frete/entregaja.js`. Em `src/frete/index.js`, a lista de provedores ficou só com a TransNorte.\n- Se a TransNorte falhar, o erro continua virando `503 FRETE_INDISPONIVEL` em `pedidos.js`, que não mudei.\n- Em `test/frete.test.js`, removi os testes da EntregaJá e do fallback. Troquei o teste de \"todas falham\" por um que confere que a falha da TransNorte é repassada.\n- Não rodei nenhum teste do 503 de ponta a ponta. Os testes de `pedidos` não cobrem esse caso.\n\n**Documentação (pelo `edit_project`)**\n- Apaguei o conector `entregaja`, com os dois fluxos dele, e a variável `ENTREGAJA_TOKEN` dos ambientes `homolog` e `producao`.\n- Atualizei a descrição do fluxo `criarPedido`.\n- Reescrevi as páginas `frete`, `arquitetura` e `projeto`, e o diagrama C4 sem a EntregaJá.\n- No schema `Pedido`, o campo `transportadora` agora aceita só `transnorte`.\n- Atualizei também o `README.md`.\n\nO `api/.gitignore` aparece como modificado no `git status`, mas não mexi nele. Pode ter sido o VVPost ao gravar as edições.\n\nO lint do VVPost ficou com 25 avisos, que já existiam (endpoints sem descrição ou sem cenário de teste). Não mexi neles.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

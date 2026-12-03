@@ -119,9 +119,10 @@ ${tools('edit_project')}
 
 ${tools('edit_project')}
 
-1. Um \`edit_project\` só: \`deprecateEndpoint { connectorId, endpointId, sunset: "AAAA-MM-DD", successor }\` (marca, nota na
-   descrição e headers \`Deprecation\`, \`Sunset\` e \`Link\` nos exemplos de sucesso), um cenário conferindo os headers
+1. Um \`edit_project\` só: \`deprecateEndpoint { connectorId, endpointId, sunset: "AAAA-MM-DD", successor }\` (marca, grava o dia
+   e o substituto nos campos \`sunset\` e \`successor\`, e põe os headers \`Deprecation\`, \`Sunset\` e \`Link\` nos exemplos de sucesso), um cenário conferindo os headers
    (\`upsertScenario { connectorId, endpointId, scenario: { id, name, assertions: [{ target: "headers.Sunset", operator: "exists" }] } }\`) e \`writePage { file, edits }\` nas páginas que falam do endpoint sem a diretiva \`{{> endpoint}}\`.
+   A diretiva \`{{> endpoint}}\` já mostra quando sai e para onde migrar, e \`{{> deprecations}}\` lista todos os obsoletos: não escreva o prazo à mão.
 2. Código e testes do repositório no mesmo trabalho.
 `
   },
@@ -174,6 +175,8 @@ ${TOOLS_FIRST}
    \`{{> connector <id>}}\`, \`{{> map}}\`, \`{{> flows}}\`, e \`{{> codemap <pasta>}}\` para o mapa do código (a cópia no AGENTS.md
    leva \`<!-- vvpost:codemap <pasta> -->\` acima das linhas; o achado \`doc-code-map\` traz a linha certa).
    Frontend (tela, CSS, tema): use os tokens da marca do projeto, não cores escritas à mão; achados \`brand-*\` ou \`tokens-*\` se corrigem junto.
+   Versão nova com quebra de contrato: a nota sai do catálogo com \`{{> changes <tag de antes>}}\` numa página (ex.: \`docs/mudancas.md\`),
+   e o texto à mão fica só para o porquê e o como migrar.
 5. Com \`documentErrors\` ou \`lint\` na resposta, corrija na mesma mudança (diretiva quebrada; C4 ou ADR velho com \`fix_diagrams { apply: true }\` ou o Mermaid do \`hint\`).
    Com \`stalePdf\`, rode \`export_docs\`; sem ele, não exporte. Para conferir o PDF, \`export_docs { pages: "1-3" }\`
    (ou o título da seção) devolve as páginas como imagem no tamanho real; \`as: ["text"]\` só o texto. Nunca abra no navegador.

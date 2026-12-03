@@ -310,6 +310,8 @@ function describeEndpoint(
     ...(e.url !== undefined && { url: e.url }),
     ...(e.requiresAuth !== undefined && { requiresAuth: e.requiresAuth }),
     ...(e.deprecated !== undefined && { deprecated: e.deprecated }),
+    ...(e.sunset && { sunset: e.sunset }),
+    ...(e.successor && { successor: e.successor }),
     ...(e.description !== undefined && { description: e.description }),
     ...(e.docs !== undefined && { docs: e.docs }),
     pathParams: [...e.path.matchAll(/(?<!\{)\{([A-Za-z0-9_.-]+)\}(?!\})/g)].map((m) => m[1]!),
