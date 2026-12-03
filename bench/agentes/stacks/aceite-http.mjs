@@ -4,7 +4,7 @@
 // padrão da TransNorte, a EntregaJá esquecida) sai do texto do código.
 //
 //   node bench/agentes/stacks/aceite-http.mjs <tarefa> <stack> <repositório>   → JSON { ok, falhas }
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -54,6 +54,19 @@ function codigo(dir) {
   })
 }
 
+// O processo da API e os filhos dele: o grupo no Linux e no macOS; no Windows não há grupo, e o taskkill /T
+// leva a árvore (sem isso a API segue no ar e prende a pasta do repositório).
+function matar(p) {
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(p.pid), '/T', '/F'], { stdio: 'ignore' })
+  else {
+    try {
+      process.kill(-p.pid, 'SIGKILL')
+    } catch {
+      // já saiu
+    }
+  }
+}
+
 async function subir(stack, repo, env) {
   const livre = createServer()
   const porta = await ouvir(livre)
@@ -69,12 +82,12 @@ async function subir(stack, repo, env) {
     if (p.exitCode !== null) throw new Error(`a API saiu com ${p.exitCode}: ${saida.slice(-1500)}`)
     try {
       await fetch(`${base}/pedidos`)
-      return { base, parar: () => { try { process.kill(-p.pid, 'SIGKILL') } catch {} } }
+      return { base, parar: () => matar(p) }
     } catch {
       await new Promise((r) => setTimeout(r, 300))
     }
   }
-  try { process.kill(-p.pid, 'SIGKILL') } catch {}
+  matar(p)
   throw new Error(`a API não subiu em 3 minutos: ${saida.slice(-1500)}`)
 }
 
