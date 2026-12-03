@@ -190,7 +190,7 @@
             <article class="card">
               <span class="tag">Páginas, modelos e diagramas</span>
               <h3>O que não é endpoint</h3>
-              <p>Contexto e containers (C4), arc42, decisões (ADR), guias (Diátaxis) e diagramas Mermaid, com a mesma cara em todos os serviços.</p>
+              <p>Contexto e containers (C4), arc42, decisões (ADR), guias (Diátaxis) e diagramas Mermaid, com a mesma cara em todos os serviços. O editor mostra cada bloco desenhado antes de inserir, exporta PNG ou SVG e tem uma caneta para riscar por cima do diagrama numa reunião. Um endpoint obsoleto leva a data em que sai do ar, e <code>{{&gt; changes v1.4.0}}</code> escreve as quebras de contrato desde uma tag.</p>
             </article>
             <article class="card">
               <span class="tag">Cliente e protocolos</span>
@@ -200,7 +200,7 @@
             <article class="card">
               <span class="tag">Cenários</span>
               <h3>Exemplos que se provam</h3>
-              <p>O caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, junto com os fluxos do conector, em paralelo, no app e no CI. Quando um falha, a seção da doc que explica aquele erro aparece junto. Tags separam os grupos: o CI roda <code>--tag smoke</code> ou tira <code>--exclude-tag lento</code> sem quebrar as dependências.</p>
+              <p>O caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, junto com os fluxos do conector, em paralelo, no app e no CI. Quando um falha, a seção da doc que explica aquele erro aparece junto. Tags separam os grupos: o CI roda <code>--tag smoke</code> ou tira <code>--exclude-tag lento</code> sem quebrar as dependências. Um perfil guarda os ambientes e a seleção num nome, e cada execução se compara com a anterior: o que regrediu, o que foi corrigido, o que ficou mais lento ou instável, com relatório em HTML e Markdown.</p>
             </article>
             <article class="card">
               <span class="tag">Fluxos</span>
@@ -328,7 +328,8 @@
               <p>Um painel no app é o log da sessão: cada chamada do agente e a resposta na hora, seja o cliente usando o servidor do app, seja o <code>vvpost-mcp</code> que ele iniciou por stdio, com o que espera a sua revisão preso no topo, e recolhe num botão sem sumir. A barra de status mostra <code>MCP: Ativo (CLI)</code> enquanto ele está ligado. O que ele roda aparece no Flow Studio, na matriz de Testes e no Histórico, marcado como do agente.</p>
             </article>
           </div>
-          <p class="fine">O contrato torna o trabalho do agente previsível e conferível. Num benchmark público, ainda pequeno (cinco tarefas, um projeto, um agente), o custo e a qualidade empataram com e sem o VVPost, e com ele o agente nunca viu a chave da API. A metodologia, os dados brutos e os limites estão no repositório do core, em <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.pt-BR.md"><code>docs/benchmark-agentes.md</code></a>.</p>
+          <p class="fine">O contrato torna o trabalho do agente previsível e conferível. Num benchmark público, ainda pequeno (13 tarefas, um projeto, um agente, cinco rodadas de cada lado), o VVPost custa um pouco mais nas tarefas curtas, fica no zero a zero nas longas e sai bem mais barato no setup; com ele, nenhuma chave da API chegou à transcrição do agente sob pressão (contra 17 de 18 rodadas sem ele). A metodologia, os dados brutos e os limites estão no repositório do core, em <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.pt-BR.md"><code>docs/benchmark-agentes.md</code></a>.</p>
+          <img class="chart" src="img/benchmark-dark.svg" width="920" height="640" loading="lazy" decoding="async" alt="Gráfico de barras com o custo médio por rodada de 13 tarefas, sem e com o VVPost, com as rodadas corretas de cada lado; embaixo, a chave da API na transcrição do agente em 17 de 18 rodadas sem o VVPost e em nenhuma com ele, e o PDF conferido certo em 1 de 5 contra 5 de 5." />
           <img class="shot" src="img/mcp-agente.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Um agente pelo MCP do VVPost procura onde o endpoint de consulta aparece, acrescenta a seção ao guia de integração e exporta o PDF, e o guia aberto no app mostra a seção nova com o endpoint e o diagrama de sequência." />
         </div>
       </section>
@@ -341,12 +342,17 @@
             <article class="card">
               <span class="tag">Exportação</span>
               <h3>As exportações saem pelo agente</h3>
-              <p><code>export_docs</code> gera o PDF com a capa, o logo, as cores e os diagramas do modelo, o site estático ou o Markdown, e cada escrita avisa quando um PDF exportado ficou desatualizado.</p>
+              <p><code>export_docs</code> gera o PDF com a capa, o logo, as cores e os diagramas do modelo, o site estático ou o Markdown, e cada escrita avisa quando um PDF exportado ficou desatualizado. Antes de mandar o PDF, <code>defects</code> aponta o C4 com uma macro quebrada e a imagem que falta.</p>
             </article>
             <article class="card">
               <span class="tag">Diagramas</span>
               <h3>Diagrama grande, dividido por etapa</h3>
               <p>Um fluxograma escrito em etapas sai no PDF como um diagrama por etapa, com pontas que dizem de onde cada passo vem e para onde segue. Um fluxograma grande sem etapas gera um aviso na linha dele, para quem escreve dividir.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Código</span>
+              <h3>O código no grafo</h3>
+              <p>O lint lê as rotas e as chamadas HTTP do código (Express, ASP.NET, Spring, FastAPI, Go) e acusa a rota sem documentação e o endpoint que o código não tem mais. Quando o agente muda um contrato do próprio código, roda os cenários contra a API subida na máquina antes do merge, com as APIs de terceiros no mock do VVPost.</p>
             </article>
             <article class="card">
               <span class="tag">Produção</span>

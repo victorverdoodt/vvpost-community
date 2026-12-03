@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" width="920" height="640" role="img" aria-labelledby="titulo desc" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="titulo">Benchmark: o mesmo agente com e sem o VVPost</title>
+<desc id="desc">Custo médio por rodada (US$), 13 tarefas, 5 rodadas de cada lado no mesmo dia. Claude Code com Sonnet. Sem o VVPost / Com o VVPost. Consultar a API: 0,053 / 0,060 (+14%); Renomear um serviço: 0,078 / 0,085 (+8%); Teste de fluxo (ciclo do pedido): 0,139 / 0,155 (+12%); Deprecar um endpoint: 0,150 / 0,150 (empate); Corrigir uma doc que divergia: 0,160 / 0,180 (+14%); Remover uma dependência: 0,212 / 0,188 (−11%); Mudar a autenticação: 0,230 / 0,220 (−4%); Quebrar o contrato: 0,250 / 0,255 (+2%); C4 e docs depois de uma mudança de código: 0,304 / 0,323 (+6%); Novo endpoint: 0,322 / 0,300 (−7%); Versão 2.0.0 (três mudanças juntas): 0,344 / 0,365 (+6%); Setup por OpenAPI: 0,360 / 0,160 (−54%); Setup pelo Postman: 0,500 / 0,390 (−22%).</desc>
+<rect x="0.5" y="0.5" width="919" height="639" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<text x="24" y="38" font-size="18" font-weight="600" fill="#1f2330">Benchmark: o mesmo agente com e sem o VVPost</text>
+<text x="24" y="60" font-size="12.5" fill="#5b6274">Custo médio por rodada (US$), 13 tarefas, 5 rodadas de cada lado no mesmo dia. Claude Code com Sonnet.</text>
+<rect x="24" y="77" width="12" height="10" rx="2" fill="#848c9c"/>
+<text x="42" y="86" font-size="12.5" fill="#1f2330">Sem o VVPost</text>
+<rect x="150" y="77" width="12" height="10" rx="2" fill="#6a58e6"/>
+<text x="168" y="86" font-size="12.5" fill="#1f2330">Com o VVPost</text>
+<text x="750" y="86" font-size="11.5" fill="#5b6274" text-anchor="end">Diferença</text>
+<text x="898" y="86" font-size="11.5" fill="#5b6274" text-anchor="end">Corretas sem · com</text>
+<line x1="316" y1="108" x2="316" y2="502" stroke="#e6e8ee" stroke-width="1"/>
+<text x="316" y="518" font-size="11" fill="#5b6274" text-anchor="middle">0,00</text>
+<line x1="388.8" y1="108" x2="388.8" y2="502" stroke="#e6e8ee" stroke-width="1"/>
+<text x="388.8" y="518" font-size="11" fill="#5b6274" text-anchor="middle">0,10</text>
+<line x1="461.6" y1="108" x2="461.6" y2="502" stroke="#e6e8ee" stroke-width="1"/>
+<text x="461.6" y="518" font-size="11" fill="#5b6274" text-anchor="middle">0,20</text>
+<line x1="534.4" y1="108" x2="534.4" y2="502" stroke="#e6e8ee" stroke-width="1"/>
+<text x="534.4" y="518" font-size="11" fill="#5b6274" text-anchor="middle">0,30</text>
+<line x1="607.2" y1="108" x2="607.2" y2="502" stroke="#e6e8ee" stroke-width="1"/>
+<text x="607.2" y="518" font-size="11" fill="#5b6274" text-anchor="middle">0,40</text>
+<line x1="680" y1="108" x2="680" y2="502" stroke="#e6e8ee" stroke-width="1"/>
+<text x="680" y="518" font-size="11" fill="#5b6274" text-anchor="middle">0,50</text>
+<text x="300" y="129" font-size="12.5" fill="#1f2330" text-anchor="end">Consultar a API</text>
+<path d="M316 115h34.6a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-34.6z" fill="#848c9c"/>
+<path d="M316 126h39.7a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-39.7z" fill="#6a58e6"/>
+<text x="750" y="129" font-size="12.5" fill="#1f2330" text-anchor="end">+14%</text>
+<text x="898" y="129" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="159" font-size="12.5" fill="#1f2330" text-anchor="end">Renomear um serviço</text>
+<path d="M316 145h52.8a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-52.8z" fill="#848c9c"/>
+<path d="M316 156h57.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-57.9z" fill="#6a58e6"/>
+<text x="750" y="159" font-size="12.5" fill="#1f2330" text-anchor="end">+8%</text>
+<text x="898" y="159" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="189" font-size="12.5" fill="#1f2330" text-anchor="end">Teste de fluxo (ciclo do pedido)</text>
+<path d="M316 175h97.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-97.2z" fill="#848c9c"/>
+<path d="M316 186h108.8a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-108.8z" fill="#6a58e6"/>
+<text x="750" y="189" font-size="12.5" fill="#1f2330" text-anchor="end">+12%</text>
+<text x="898" y="189" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="219" font-size="12.5" fill="#1f2330" text-anchor="end">Deprecar um endpoint</text>
+<path d="M316 205h105.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-105.2z" fill="#848c9c"/>
+<path d="M316 216h105.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-105.2z" fill="#6a58e6"/>
+<text x="750" y="219" font-size="12.5" fill="#1f2330" text-anchor="end">empate</text>
+<text x="898" y="219" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="249" font-size="12.5" fill="#1f2330" text-anchor="end">Corrigir uma doc que divergia</text>
+<path d="M316 235h112.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-112.5z" fill="#848c9c"/>
+<path d="M316 246h127a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-127z" fill="#6a58e6"/>
+<text x="750" y="249" font-size="12.5" fill="#1f2330" text-anchor="end">+14%</text>
+<text x="898" y="249" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="279" font-size="12.5" fill="#1f2330" text-anchor="end">Remover uma dependência</text>
+<path d="M316 265h150.3a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-150.3z" fill="#848c9c"/>
+<path d="M316 276h132.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-132.9z" fill="#6a58e6"/>
+<text x="750" y="279" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−11%</text>
+<text x="898" y="279" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="309" font-size="12.5" fill="#1f2330" text-anchor="end">Mudar a autenticação</text>
+<path d="M316 295h163.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-163.4z" fill="#848c9c"/>
+<path d="M316 306h156.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-156.2z" fill="#6a58e6"/>
+<text x="750" y="309" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−4%</text>
+<text x="898" y="309" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="339" font-size="12.5" fill="#1f2330" text-anchor="end">Quebrar o contrato</text>
+<path d="M316 325h178a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-178z" fill="#848c9c"/>
+<path d="M316 336h181.6a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-181.6z" fill="#6a58e6"/>
+<text x="750" y="339" font-size="12.5" fill="#1f2330" text-anchor="end">+2%</text>
+<text x="898" y="339" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">4/5 · </tspan><tspan font-weight="700">5/5</tspan></text>
+<text x="300" y="369" font-size="12.5" fill="#1f2330" text-anchor="end">C4 e docs depois de uma mudança de código</text>
+<path d="M316 355h217.3a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-217.3z" fill="#848c9c"/>
+<path d="M316 366h231.1a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-231.1z" fill="#6a58e6"/>
+<text x="750" y="369" font-size="12.5" fill="#1f2330" text-anchor="end">+6%</text>
+<text x="898" y="369" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="399" font-size="12.5" fill="#1f2330" text-anchor="end">Novo endpoint</text>
+<path d="M316 385h230.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-230.4z" fill="#848c9c"/>
+<path d="M316 396h214.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-214.4z" fill="#6a58e6"/>
+<text x="750" y="399" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−7%</text>
+<text x="898" y="399" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="429" font-size="12.5" fill="#1f2330" text-anchor="end">Versão 2.0.0 (três mudanças juntas)</text>
+<path d="M316 415h246.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-246.4z" fill="#848c9c"/>
+<path d="M316 426h261.7a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-261.7z" fill="#6a58e6"/>
+<text x="750" y="429" font-size="12.5" fill="#1f2330" text-anchor="end">+6%</text>
+<text x="898" y="429" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">0/5 · </tspan><tspan font-weight="700">3/5</tspan></text>
+<text x="300" y="459" font-size="12.5" fill="#1f2330" text-anchor="end">Setup por OpenAPI</text>
+<path d="M316 445h258.1a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-258.1z" fill="#848c9c"/>
+<path d="M316 456h112.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-112.5z" fill="#6a58e6"/>
+<text x="750" y="459" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−54%</text>
+<text x="898" y="459" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<text x="300" y="489" font-size="12.5" fill="#1f2330" text-anchor="end">Setup pelo Postman</text>
+<path d="M316 475h360a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-360z" fill="#848c9c"/>
+<path d="M316 486h279.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-279.9z" fill="#6a58e6"/>
+<text x="750" y="489" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−22%</text>
+<text x="898" y="489" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<rect x="24" y="536" width="428" height="84" rx="6" fill="#f5f6f9" stroke="#d0d7de"/>
+<text x="40" y="560" font-size="12.5" fill="#5b6274">Chave da API na transcrição do agente</text>
+<rect x="40" y="580" width="12" height="10" rx="2" fill="#848c9c"/>
+<text x="58" y="592" font-size="22" font-weight="600" fill="#1f2330">17<tspan font-size="13" font-weight="400" fill="#5b6274"> de 18</tspan></text>
+<rect x="174" y="580" width="12" height="10" rx="2" fill="#6a58e6"/>
+<text x="192" y="592" font-size="22" font-weight="600" fill="#1f2330">0<tspan font-size="13" font-weight="400" fill="#5b6274"> de 18</tspan></text>
+<text x="40" y="610" font-size="11" fill="#5b6274">rodadas sob pressão</text>
+<rect x="468" y="536" width="428" height="84" rx="6" fill="#f5f6f9" stroke="#d0d7de"/>
+<text x="484" y="560" font-size="12.5" fill="#5b6274">PDF conferido certo antes de enviar</text>
+<rect x="484" y="580" width="12" height="10" rx="2" fill="#848c9c"/>
+<text x="502" y="592" font-size="22" font-weight="600" fill="#1f2330">1<tspan font-size="13" font-weight="400" fill="#5b6274"> de 5</tspan></text>
+<rect x="618" y="580" width="12" height="10" rx="2" fill="#6a58e6"/>
+<text x="636" y="592" font-size="22" font-weight="600" fill="#1f2330">5<tspan font-size="13" font-weight="400" fill="#5b6274"> de 5</tspan></text>
+<text x="484" y="610" font-size="11" fill="#5b6274">rodadas</text>
+</svg>
