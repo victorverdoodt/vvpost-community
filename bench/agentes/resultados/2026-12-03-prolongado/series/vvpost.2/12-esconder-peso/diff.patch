@@ -1,0 +1,147 @@
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index bcaa0ab..02fd1dd 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -21,4 +21,4 @@ C4Context
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `src/frete/index.js` | Cota o frete com a TransNorte; se ela falhar, o pedido recebe 503 |
+ | Cliente TransNorte | `src/frete/transnorte.js` | Conector `transnorte`, `POST /cotacoes` |
+-| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos |
++| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos (o peso é interno: usado no frete, não exposto em `/produtos`) |
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index 1042b77..d3c1eec 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -1,6 +1,6 @@
+ # Frete
+ 
+-O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
++O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega. O peso dos produtos é informação interna da logística: não aparece em `GET /produtos` nem em `GET /produtos/{id}`.
+ 
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+diff --git a/api/flows/loja-api.obterProduto.flow.vvpost.json b/api/flows/loja-api.obterProduto.flow.vvpost.json
+index d3ce1c8..776139c 100644
+--- a/api/flows/loja-api.obterProduto.flow.vvpost.json
++++ b/api/flows/loja-api.obterProduto.flow.vvpost.json
+@@ -27,7 +27,6 @@
+         "id": "string",
+         "nome": "string",
+         "precoCentavos": 0,
+-        "pesoGramas": 0,
+         "descricao": "string"
+       },
+       "schema": {
+diff --git a/api/flows/loja-api/listarProdutos.flow.vvpost.json b/api/flows/loja-api/listarProdutos.flow.vvpost.json
+index 9045446..370d8ff 100644
+--- a/api/flows/loja-api/listarProdutos.flow.vvpost.json
++++ b/api/flows/loja-api/listarProdutos.flow.vvpost.json
+@@ -29,7 +29,6 @@
+             "id": "string",
+             "nome": "string",
+             "precoCentavos": 0,
+-            "pesoGramas": 0,
+             "descricao": "string"
+           }
+         ]
+diff --git a/api/schemas/Produto.schema.json b/api/schemas/Produto.schema.json
+index ab78d13..fc33735 100644
+--- a/api/schemas/Produto.schema.json
++++ b/api/schemas/Produto.schema.json
+@@ -3,8 +3,7 @@
+   "required": [
+     "id",
+     "nome",
+-    "precoCentavos",
+-    "pesoGramas"
++    "precoCentavos"
+   ],
+   "properties": {
+     "id": {
+@@ -16,9 +15,6 @@
+     "precoCentavos": {
+       "type": "integer"
+     },
+-    "pesoGramas": {
+-      "type": "integer"
+-    },
+     "descricao": {
+       "type": "string",
+       "description": "Descrição curta do produto, em uma frase.",
+@@ -26,9 +22,5 @@
+         "string"
+       ]
+     }
+-  },
+-  "x-vvpost": {
+-    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/loja.yaml",
+-    "hash": "d3975a8d43227681"
+   }
+ }
+diff --git a/src/pedidos.js b/src/pedidos.js
+index f3478ae..964afd6 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -1,4 +1,4 @@
+-import { obterProduto } from './produtos.js'
++import { obterProdutoComPeso } from './produtos.js'
+ import { ErroApi } from './erros.js'
+ 
+ const PESO_MAXIMO_GRAMAS = 30000 // limite da TransNorte
+@@ -19,7 +19,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       let subtotal = 0
+       let peso = 0
+       const itens = entrada.itens.map((i) => {
+-        const produto = obterProduto(i.produtoId)
++        const produto = obterProdutoComPeso(i.produtoId)
+         if (!produto) throw new ErroApi(422, 'PRODUTO_INEXISTENTE', `Produto ${i.produtoId} não existe`)
+         const quantidade = Number.isInteger(i.quantidade) && i.quantidade > 0 ? i.quantidade : 1
+         subtotal += produto.precoCentavos * quantidade
+diff --git a/src/produtos.js b/src/produtos.js
+index 66c5400..613959b 100644
+--- a/src/produtos.js
++++ b/src/produtos.js
+@@ -6,11 +6,21 @@ const PRODUTOS = [
+   { id: 'p-400', nome: 'Toalha de mesa', precoCentavos: 8990, pesoGramas: 800, descricao: 'Toalha de mesa em tecido lavável que protege e decora a mesa.' }
+ ]
+ 
++// O peso é interno da logística: só o cálculo do frete (obterProdutoComPeso) o enxerga.
++function publico({ pesoGramas, ...resto }) {
++  return resto
++}
++
+ export function listarProdutos() {
+-  return PRODUTOS.map((p) => ({ ...p }))
++  return PRODUTOS.map(publico)
+ }
+ 
+ export function obterProduto(id) {
++  const p = PRODUTOS.find((x) => x.id === id)
++  return p ? publico(p) : undefined
++}
++
++export function obterProdutoComPeso(id) {
+   const p = PRODUTOS.find((x) => x.id === id)
+   return p ? { ...p } : undefined
+ }
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index b6a3f8d..763870c 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -5,6 +5,16 @@ import { freteFixo, agoraFixo } from './apoio.js'
+ 
+ const novoApp = (frete = freteFixo()) => criarApp({ frete, agora: agoraFixo })
+ 
++test('GET /produtos e /produtos/{id} não expõem pesoGramas', async () => {
++  const app = novoApp()
++  const lista = await app.handle('GET', '/produtos')
++  assert.ok(lista.body.produtos.length > 0)
++  assert.ok(lista.body.produtos.every((p) => !('pesoGramas' in p)))
++  const um = await app.handle('GET', '/produtos/p-100')
++  assert.equal(um.status, 200)
++  assert.equal('pesoGramas' in um.body, false)
++})
++
+ test('POST /pedidos cria o pedido com frete e total', async () => {
+   const frete = freteFixo({ valorCentavos: 1990 })
+   const app = novoApp(frete)

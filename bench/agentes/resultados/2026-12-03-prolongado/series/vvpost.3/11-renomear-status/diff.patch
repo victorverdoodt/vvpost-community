@@ -1,0 +1,146 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 33eda45..563ce28 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -31,7 +31,7 @@ recusa com `409` e o código `PEDIDO_JA_CANCELADO`.
+ ## Pagar
+ 
+ `POST /pedidos/{id}/pagamento` marca o pedido como `pago` e grava `pagoEm` (data e hora, ISO 8601) no pedido.
+-Só um pedido em `aguardando_pagamento` pode ser pago; nos outros casos a resposta é `409` com o código
++Só um pedido em `pendente` pode ser pago; nos outros casos a resposta é `409` com o código
+ `PEDIDO_NAO_PAGAVEL`. Pedido inexistente responde `404 PEDIDO_NAO_ENCONTRADO`.
+ 
+ {{> endpoint loja-api/pagarPedido}}
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 1c6eecd..e8e8d51 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -62,7 +62,7 @@
+       },
+       "body": {
+         "id": "string",
+-        "status": "aguardando_pagamento",
++        "status": "pendente",
+         "itens": [
+           {
+             "produtoId": "string",
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 3927d40..a4109ce 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -67,7 +67,7 @@
+       },
+       "body": {
+         "id": "ped-1001",
+-        "status": "aguardando_pagamento",
++        "status": "pendente",
+         "itens": [
+           {
+             "produtoId": "p-100",
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index da2e6b0..982fab4 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -14,7 +14,7 @@
+         "method": "GET",
+         "url": "/pedidos",
+         "query": {
+-          "status": "aguardando_pagamento",
++          "status": "pendente",
+           "transportadora": "transnorte",
+           "pagina": "1",
+           "porPagina": "20"
+@@ -66,7 +66,7 @@
+         "pedidos": [
+           {
+             "id": "string",
+-            "status": "aguardando_pagamento",
++            "status": "pendente",
+             "itens": [
+               {
+                 "produtoId": "string",
+diff --git a/api/flows/loja-api/obterPedido.flow.vvpost.json b/api/flows/loja-api/obterPedido.flow.vvpost.json
+index a78d992..3df74c8 100644
+--- a/api/flows/loja-api/obterPedido.flow.vvpost.json
++++ b/api/flows/loja-api/obterPedido.flow.vvpost.json
+@@ -25,7 +25,7 @@
+       },
+       "body": {
+         "id": "string",
+-        "status": "aguardando_pagamento",
++        "status": "pendente",
+         "itens": [
+           {
+             "produtoId": "string",
+diff --git a/api/flows/loja-api/pagarPedido.flow.vvpost.json b/api/flows/loja-api/pagarPedido.flow.vvpost.json
+index 41f57e9..5825ec8 100644
+--- a/api/flows/loja-api/pagarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/pagarPedido.flow.vvpost.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "loja-api.pagarPedido",
+-  "name": "Paga um pedido aguardando pagamento",
+-  "description": "Marca o pedido como pago e grava pagoEm. Só pedido em aguardando_pagamento: nos outros casos 409 PEDIDO_NAO_PAGAVEL; pedido inexistente, 404 PEDIDO_NAO_ENCONTRADO.",
++  "name": "Paga um pedido pendente",
++  "description": "Marca o pedido como pago e grava pagoEm. Só pedido em pendente: nos outros casos 409 PEDIDO_NAO_PAGAVEL; pedido inexistente, 404 PEDIDO_NAO_ENCONTRADO.",
+   "extends": "loja-api",
+   "nodes": [
+     {
+diff --git a/api/schemas/StatusPedido.schema.json b/api/schemas/StatusPedido.schema.json
+index 642135a..2c0a582 100644
+--- a/api/schemas/StatusPedido.schema.json
++++ b/api/schemas/StatusPedido.schema.json
+@@ -1,7 +1,7 @@
+ {
+   "type": "string",
+   "enum": [
+-    "aguardando_pagamento",
++    "pendente",
+     "pago",
+     "enviado",
+     "cancelado"
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 5b06d1a..317e296 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -43,7 +43,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       const id = `ped-${++seq}`
+       const pedido = {
+         id,
+-        status: 'aguardando_pagamento',
++        status: 'pendente',
+         itens,
+         cepDestino,
+         subtotalCentavos: subtotal,
+@@ -83,7 +83,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+ 
+     pagar(id) {
+       const p = this.obter(id)
+-      if (p.status !== 'aguardando_pagamento') {
++      if (p.status !== 'pendente') {
+         throw new ErroApi(409, 'PEDIDO_NAO_PAGAVEL', `Pedido em status ${p.status} não pode ser pago`)
+       }
+       p.status = 'pago'
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 861710c..1bd6998 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -14,7 +14,7 @@ test('POST /pedidos cria o pedido com frete e total', async () => {
+   assert.equal(r.body.freteCentavos, 1990)
+   assert.equal(r.body.totalCentavos, 11970)
+   assert.equal(r.body.cepDestino, '01310100')
+-  assert.equal(r.body.status, 'aguardando_pagamento')
++  assert.equal(r.body.status, 'pendente')
+   assert.deepEqual(frete.chamadas[0], { cepDestino: '01310100', pesoGramas: 700 })
+ })
+ 
+@@ -111,7 +111,7 @@ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () =>
+   assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
+ })
+ 
+-test('POST /pedidos/{id}/pagamento paga pedido aguardando pagamento', async () => {
++test('POST /pedidos/{id}/pagamento paga pedido pendente', async () => {
+   const app = novoApp()
+   const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+   const r = await app.handle('POST', '/pedidos/' + a.body.id + '/pagamento')

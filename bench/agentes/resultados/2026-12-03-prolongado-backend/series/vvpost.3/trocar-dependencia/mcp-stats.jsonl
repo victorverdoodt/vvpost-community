@@ -1,0 +1,11 @@
+{"at":"2026-12-03T20:29:32.650Z","tool":"edit_project","ms":738,"inChars":61,"outChars":3563}
+{"at":"2026-12-03T20:29:35.777Z","tool":"edit_project","ms":1,"inChars":68,"outChars":189,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T20:29:49.531Z","tool":"edit_project","ms":53,"inChars":76,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-03T20:30:02.956Z","tool":"edit_project","ms":18,"inChars":122,"outChars":231,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T20:30:05.561Z","tool":"edit_project","ms":33,"inChars":307,"outChars":105}
+{"at":"2026-12-03T20:30:10.238Z","tool":"edit_project","ms":44,"inChars":326,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-03T20:30:11.601Z","tool":"edit_project","ms":53,"inChars":118,"outChars":105}
+{"at":"2026-12-03T20:30:15.357Z","tool":"edit_project","ms":24,"inChars":47,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-03T20:30:15.740Z","tool":"edit_project","ms":38,"inChars":75,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-03T20:30:21.574Z","tool":"get_source","ms":18,"inChars":39,"outChars":1394}
+{"at":"2026-12-03T20:30:28.923Z","tool":"edit_project","ms":181,"inChars":1769,"outChars":1098}

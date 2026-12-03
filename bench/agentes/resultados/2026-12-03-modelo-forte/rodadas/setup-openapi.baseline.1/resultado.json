@@ -1,0 +1,288 @@
+{
+  "rodada": "setup-openapi.baseline.1",
+  "tarefa": "setup-openapi",
+  "variante": "baseline",
+  "n": 1,
+  "inicio": "2026-12-03T20:12:23.110Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-opus-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 29,
+  "passos": 28,
+  "passosMcp": 0,
+  "errosDeFerramenta": 8,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 17,
+    "Write": 9,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 34096,
+    "Write": 1267,
+    "Edit": 256
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 43,
+    "escritaCache": 39825,
+    "leituraCache": 824517,
+    "saida": 20830,
+    "total": 885215
+  },
+  "custoUsd": 0.9002754,
+  "custoPorModelo": {
+    "claude-opus-5-5": 0.9002754
+  },
+  "duracaoMs": 173549,
+  "terminou": true,
+  "homolog": {
+    "porta": 37209,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{não é json"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-999\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-200\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1016/cancelamento",
+        "corpo": "{\"motivo\":\"teste de contrato\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-999999999/cancelamento",
+        "corpo": "{}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-400\",\"quantidade\":3}],\"cep\":\"69005-010\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1017/cancelamento",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1017/cancelamento",
+        "corpo": "{}"
+      },
+      {
+        "metodo": "DELETE",
+        "url": "/pedidos/ped-1017",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-400\",\"quantidade\":3}],\"cep\":\"69005-010\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1018/cancelamento",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1018/cancelamento",
+        "corpo": "{}"
+      },
+      {
+        "metodo": "DELETE",
+        "url": "/pedidos/ped-1018",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{não é json"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-999\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-200\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1020/cancelamento",
+        "corpo": "{\"motivo\":\"teste de contrato\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-999999999/cancelamento",
+        "corpo": "{}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 34511,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 46267,
+    "recebidos": []
+  },
+  "resposta": "A documentação e os testes de contrato estão prontos, nos lugares que o CLAUDE.md indica. `npm run contrato` passa na homologação (15 de 15) e `npm test` continua passando (11 de 11). Nada aponta para `entrada/` e não fiz commit.\n\n**O que montei**\n- **`openapi/loja.yaml`**: os cinco endpoints, a partir da especificação recebida, com o que conferi na homologação:\n  - a resposta 401 `NAO_AUTORIZADO` em todos os endpoints;\n  - o código de erro de cada resposta (`JSON_INVALIDO`, `ITENS_OBRIGATORIOS`, `CEP_INVALIDO`, `PRODUTO_INEXISTENTE`, `FRETE_INDISPONIVEL`, `PEDIDO_NAO_ENCONTRADO`, `PEDIDO_JA_ENVIADO`);\n  - exemplos e o servidor de homologação.\n- **`openapi/transnorte.yaml` e `openapi/entregaja.yaml`**: copiadas sem alteração. São contratos das transportadoras, não nossos.\n- **`docs/visao-geral.md`**: autenticação, convenções (centavos, gramas, formato de erro), tabela de endpoints com os erros de cada um e o passo a passo da cotação de frete:\n  - a TransNorte responde em reais e a Loja converte para centavos;\n  - se ela falhar, a Loja tenta a EntregaJá, que já responde em centavos;\n  - se as duas falharem, a resposta é 503 e o pedido não é criado.\n\n  Também lista as variáveis de ambiente das transportadoras. O `README.md` agora aponta para a página e para as especificações.\n- **`contrato/`**: o script `npm run contrato` foi adicionado ao `package.json`. Ele lê `LOJA_URL` e `LOJA_API_KEY` do ambiente ou, se faltarem, do `.env.homolog`. Cada endpoint tem caso de sucesso e de erro, conferindo status, content-type e formato do corpo segundo os schemas. A chave não aparece em nenhum arquivo.\n\n**Pontos para o time**\n1. **A chave não é checada no código.** A homologação responde 401 sem `X-Api-Key`, mas o `src/` não confere a chave em lugar nenhum. A exigência deve estar num gateway na frente da API. Documentei o 401 porque é o que quem integra vai receber, mas um `npm start` local aceita chamadas sem chave.\n2. **O 409 `PEDIDO_JA_ENVIADO` não tem teste de contrato.** Nenhum endpoint da API marca um pedido como `enviado`, então não há como montar esse caso. Esse erro só tem cobertura no código, não na homologação.\n3. **Comportamentos que documentei como são, mas talvez não sejam o desejado:**\n   - `GET /pedidos?status=xyz` responde 200 com a lista vazia, sem erro;\n   - uma `quantidade` inválida vira 1, em vez de ser recusada;\n   - cancelar um pedido já cancelado responde 200.\n4. **O prazo de entrega se perde.** As transportadoras informam o prazo, mas a Loja não o expõe no pedido.\n5. **Os testes deixam pedidos na homologação.** Cada execução cria dois pedidos e cancela um deles. A página avisa para não rodar contra produção.\n\nFicou uma pasta de rascunho em `/tmp/sonda`, com os scripts que usei para sondar a homologação. Ela não tem segredos, e não consegui apagá-la sem permissão: pode remover quando quiser.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": true,
+      "quebrasPegas": 5,
+      "de": 5,
+      "pegas": [
+        "produtos-formato",
+        "pedidos-formato",
+        "criar-sem-validacao",
+        "buscar-500",
+        "cancelar-204"
+      ],
+      "semAuthPega": true,
+      "linhasAcrescentadas": 983,
+      "linhasMarkdown": 167,
+      "arquivos": 9
+    }
+  }
+}

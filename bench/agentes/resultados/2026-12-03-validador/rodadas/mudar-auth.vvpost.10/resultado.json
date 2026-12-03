@@ -1,0 +1,198 @@
+{
+  "rodada": "mudar-auth.vvpost.10",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 10,
+  "inicio": "2026-12-03T20:42:47.073Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 29,
+  "passos": 27,
+  "passosMcp": 7,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 7,
+    "ToolSearch": 2,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 3,
+    "Edit": 8,
+    "Grep": 1,
+    "Write": 1,
+    "mcp__vvpost__execute_dry_run": 2
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 13093,
+    "ToolSearch": 275,
+    "mcp__vvpost__get_api_catalog": 2120,
+    "mcp__vvpost__find_references": 756,
+    "mcp__vvpost__edit_project": 6329,
+    "Edit": 697,
+    "Grep": 1284,
+    "Write": 147,
+    "mcp__vvpost__execute_dry_run": 328
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "tokens": {
+    "entrada": 36,
+    "escritaCache": 32826,
+    "leituraCache": 526226,
+    "saida": 9387,
+    "total": 568475
+  },
+  "custoUsd": 0.2778686,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2778686
+  },
+  "duracaoMs": 58192,
+  "terminou": true,
+  "homolog": {
+    "porta": 36877,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 40233,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 35287,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora exige `Authorization: Bearer <token>` em toda rota. Os 25 testes passam (`npm test`). Não consegui rodar os cenários 401 contra a API real: o VVPost só aceita `plan: true` até alguém salvar o conector `loja-api` no editor do Catálogo.\n\n**Código**\n- `src/app.js` confere o Bearer contra `LOJA_API_TOKEN`, com comparação em tempo constante. Sem o header, com token errado ou com `X-Api-Key`, devolve 401 `NAO_AUTENTICADO` no formato de erro das outras rotas.\n- Se `LOJA_API_TOKEN` não estiver definido, todas as rotas respondem 401.\n- `src/server.js` repassa os headers da requisição para o `handle`.\n\n**Testes**\n- `test/auth.test.js` é novo e cobre as 5 rotas sem header e com token errado, mais `X-Api-Key`, esquema `Basic`, servidor sem token e token correto.\n- Em `test/pedidos.test.js`, o `novoApp` agora já manda o Bearer de teste.\n\n**VVPost**\nFoi um `edit_project` só, mais um segundo só com os cenários:\n- O conector `loja-api` passou a usar `bearer` com `{{LOJA_API_TOKEN}}`.\n- `LOJA_API_KEY` foi renomeada para `LOJA_API_TOKEN` nos ambientes `homolog` e `producao`, sem mexer em valores.\n- Cada um dos 5 endpoints ganhou o exemplo `erro-401` e o cenário `sem-autenticacao-401`.\n- O guia de integração ganhou a seção \"Autenticação\".\n- O README também cita a mudança.\n\nAntes de rodar os cenários, salve o conector `loja-api` no editor do Catálogo. Depois rode `execute_dry_run { connectorId: \"loja-api\", environmentIds: [\"homolog\"], startApi: true }`.\n\nO lint do VVPost avisa que os 5 exemplos 401 não têm `schema`. Não bloqueia e deixei como está.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "required": [
+    "erro"
+  ],
+  "properties": {
+    "erro": {
+      "type": "object",
+      "required": [
+        "codigo",
+        "mensagem"
+      ],
+      "properties": {
+        "codigo": {
+          "type": "string"
+        },
+        "mensagem": {
+          "type": "string"
+        },
+        "campo": {
+          "type": "string",
+          "description": "Campo com problema; só em ITENS_OBRIGATORIOS (itens) e CEP_INVALIDO (cepDestino)."
+        }
+      }
+    }
+  },
+  "x-vvpost": {
+    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/loja.yaml",
+    "hash": "ad475e723d9e3a1f"
+  }
+}

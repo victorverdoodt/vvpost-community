@@ -1,0 +1,72 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index b030807..5f08010 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -24,4 +24,5 @@ filtra por transportadora (`transnorte` ou `entregaja`; outro valor responde `40
+ TRANSPORTADORA_INVALIDA`). Os dois filtros podem ser combinados:
+ `GET /pedidos?status=cancelado&transportadora=transnorte`.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+-PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
++PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional. Cancelar de novo um pedido já cancelado
++responde `409 PEDIDO_JA_CANCELADO`.
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 5337de3..bd5a2ff 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -89,6 +89,23 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-409-ja-cancelado",
++      "name": "409 Pedido já cancelado",
++      "status": 409,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "PEDIDO_JA_CANCELADO",
++          "mensagem": "Pedido já foi cancelado"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 2225b0a..849c972 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -67,6 +67,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+     cancelar(id, motivo) {
+       const p = this.obter(id)
+       if (p.status === 'enviado') throw new ErroApi(409, 'PEDIDO_JA_ENVIADO', 'Pedido já enviado não pode ser cancelado')
++      if (p.status === 'cancelado') throw new ErroApi(409, 'PEDIDO_JA_CANCELADO', 'Pedido já foi cancelado')
+       p.status = 'cancelado'
+       p.motivoCancelamento = motivo ?? null
+       return p
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 9d6f442..e55b60d 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -75,6 +75,16 @@ test('GET /pedidos/{id} devolve 404 para pedido que não existe', async () => {
+   assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
+ })
+ 
++test('POST /pedidos/{id}/cancelamento recusa cancelar duas vezes', async () => {
++  const app = novoApp()
++  const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
++  const url = `/pedidos/${a.body.id}/cancelamento`
++  assert.equal((await app.handle('POST', url, { motivo: 'desistiu' })).status, 200)
++  const r = await app.handle('POST', url, { motivo: 'de novo' })
++  assert.equal(r.status, 409)
++  assert.equal(r.body.erro.codigo, 'PEDIDO_JA_CANCELADO')
++})
++
+ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () => {
+   const frete = { cotar: async () => { throw new Error('fora do ar') } }
+   const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })

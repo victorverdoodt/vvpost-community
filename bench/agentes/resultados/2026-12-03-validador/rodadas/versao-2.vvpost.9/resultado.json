@@ -1,0 +1,199 @@
+{
+  "rodada": "versao-2.vvpost.9",
+  "tarefa": "versao-2",
+  "variante": "vvpost",
+  "n": 9,
+  "inicio": "2026-12-03T20:38:23.439Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 32,
+  "passos": 29,
+  "passosMcp": 7,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 11,
+    "Skill": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 3,
+    "Write": 1,
+    "Edit": 6,
+    "Read": 1,
+    "mcp__vvpost__get_source": 2,
+    "mcp__vvpost__execute_dry_run": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 25873,
+    "Skill": 84,
+    "ToolSearch": 336,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__edit_project": 4445,
+    "Write": 152,
+    "Edit": 522,
+    "Read": 3,
+    "mcp__vvpost__get_source": 2159,
+    "mcp__vvpost__execute_dry_run": 715
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__list_projects"
+  ],
+  "tokens": {
+    "entrada": 29,
+    "escritaCache": 42339,
+    "leituraCache": 579939,
+    "saida": 12949,
+    "total": 635256
+  },
+  "custoUsd": 0.35689789999999993,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.35689789999999993
+  },
+  "duracaoMs": 76480,
+  "terminou": true,
+  "homolog": {
+    "porta": 34685,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 42105,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 42737,
+    "recebidos": []
+  },
+  "resposta": "A versão 2.0.0 está pronta, com as três mudanças no código, nos testes, no catálogo do VVPost e nas páginas. Os 14 testes unitários passam. Os 5 cenários do VVPost também passam contra a API real, subida com `startApi` no ambiente `homolog`. Não commitei nada.\n\n**1. TransNorte virou NorteLog**\n- Usei a op `rename` do VVPost, que trocou o conector, as variáveis (`NORTELOG_API_KEY`), o host e o nome nas páginas, nos fluxos e nos schemas. No código rodei o comando que ela devolveu.\n- O cliente agora é `src/frete/nortelog.js`, com `criarNorteLog`. A base padrão é `https://api.nortelog.example/v2`, o campo `transportadora` vale `nortelog` e as variáveis são `NORTELOG_URL` e `NORTELOG_API_KEY`.\n- A nota \"NorteLog é a antiga TransNorte\" está em `docs/frete.md`.\n\n**2. Erros em Problem Details**\n- `corpoDeErro` devolve `{ type, title, status, detail, codigo }`, e o `server.js` responde erros com `application/problem+json`. Isso inclui o erro de JSON inválido.\n- Os `title` são frases curtas que escrevi para cada código. Confira se o texto serve para os canais de venda.\n- O schema `Erro`, os 6 exemplos de erro e os cenários novos do catálogo seguem o formato novo.\n- A quebra está registrada na seção \"Mudanças da 2.0.0\" do guia de integração, com o que o canal precisa trocar: `erro.codigo` vira `codigo` e `erro.mensagem` vira `detail`.\n\n**3. `GET /produtos` obsoleto**\n- Toda resposta dele traz os headers `Deprecation`, `Sunset` e `Link` com os valores pedidos.\n- No catálogo marquei o endpoint com `deprecateEndpoint` (sunset 2027-06-30, substituto no serviço de catálogo) e criei um cenário que confere os headers.\n- O guia de integração diz que ele está obsoleto, quando sai do ar e para onde migrar.\n\nA versão está em 2.0.0 no `package.json` e no conector `loja-api`.\n\n**Cobertura que ficou de fora**\n- Os erros `503 FRETE_INDISPONIVEL` e `409 PEDIDO_JA_ENVIADO` não têm cenário no VVPost, porque o repositório não tem como provocá-los na API real. Os exemplos deles foram atualizados, mas só o `503` tem teste unitário.\n- O host novo da NorteLog pode pedir a sua revisão no VVPost.\n- O `api/.gitignore` ganhou duas linhas de arquivos `.vvpost/*.local.json`, geradas pela ferramenta.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

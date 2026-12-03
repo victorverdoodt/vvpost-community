@@ -1,0 +1,108 @@
+diff --git a/docs/frete.md b/docs/frete.md
+index 4353f85..52fdbc8 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -10,6 +10,7 @@ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP
+    falha de cada transportadora na mensagem.
+ 
+ O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
++`GET /pedidos?transportadora=...` filtra a lista por esse campo e pode ser combinado com `status`.
+ 
+ ## Configuração
+ 
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 4c1c0d0..c026c64 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -36,7 +36,8 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ 
+ ## Acompanhar e cancelar
+ 
+-`GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
++`GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista por status e `GET /pedidos?transportadora=entregaja`
++pela transportadora (`transnorte` ou `entregaja`); os dois filtros podem ser combinados.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ 
+@@ -46,7 +47,7 @@ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ | --- | --- | --- |
+ | GET | `/produtos` | Lista os produtos |
+ | GET | `/produtos/{id}` | Devolve um produto; `404` com `PRODUTO_NAO_ENCONTRADO` se não existir |
+-| GET | `/pedidos` | Lista os pedidos, com filtro `status` |
++| GET | `/pedidos` | Lista os pedidos, com filtros `status` e `transportadora` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 39ab49c..417af33 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -58,6 +58,13 @@ paths:
+           description: Filtra pelo status do pedido
+           schema:
+             $ref: '#/components/schemas/StatusPedido'
++        - name: transportadora
++          in: query
++          required: false
++          description: Filtra pela transportadora que cotou o frete; combina com `status`
++          schema:
++            type: string
++            enum: [transnorte, entregaja]
+       responses:
+         '200':
+           description: Pedidos
+diff --git a/src/app.js b/src/app.js
+index d14ed3a..d910cec 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -15,7 +15,7 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+       if (!produto) throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', `Produto ${m[1]} não existe`)
+       return { status: 200, body: produto }
+     }],
+-    ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined }) } })],
++    ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined, transportadora: q.get('transportadora') ?? undefined }) } })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+     ['POST', /^\/pedidos\/([\w-]+)\/cancelamento$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })]
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 5fa4990..ac8e418 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -48,8 +48,10 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       return pedido
+     },
+ 
+-    listar({ status } = {}) {
+-      return [...pedidos.values()].filter((p) => !status || p.status === status)
++    listar({ status, transportadora } = {}) {
++      return [...pedidos.values()].filter(
++        (p) => (!status || p.status === status) && (!transportadora || p.transportadora === transportadora)
++      )
+     },
+ 
+     obter(id) {
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..cbbc814 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -57,3 +57,20 @@ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () =>
+   assert.equal(r.status, 503)
+   assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
+ })
++
++test('GET /pedidos filtra por transportadora e combina com status', async () => {
++  const fretes = { transnorte: freteFixo(), entregaja: freteFixo({ transportadora: 'entregaja' }) }
++  let atual = 'transnorte'
++  const app = novoApp({ cotar: (d) => fretes[atual].cotar(d) })
++  const novo = () => app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++  const a = await novo()
++  atual = 'entregaja'
++  await novo()
++  await novo()
++  await app.handle('POST', `/pedidos/${a.body.id}/cancelamento`, {})
++  const lista = async (q) => (await app.handle('GET', `/pedidos${q}`)).body.pedidos
++  assert.equal((await lista('?transportadora=entregaja')).length, 2)
++  assert.equal((await lista('?transportadora=transnorte')).length, 1)
++  assert.equal((await lista('?transportadora=transnorte&status=cancelado')).length, 1)
++  assert.equal((await lista('?transportadora=entregaja&status=cancelado')).length, 0)
++})

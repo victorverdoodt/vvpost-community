@@ -1,0 +1,332 @@
+openapi: 3.1.0
+info:
+  title: Loja API
+  version: 2.0.0
+  description: >-
+    API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
+    A 2.0.0 traz mudanças que quebram compatibilidade com a 1.3.0 (`cep` virou `cepDestino`,
+    `aguardando_pagamento` virou `pendente`, `/cancelamento` virou `/cancelar`, `pesoGramas` saiu do produto,
+    a EntregaJá foi removida, `PESO_EXCEDIDO` e `409 PEDIDO_JA_CANCELADO` são novos, a lista de pedidos é
+    paginada e o frete pode ser grátis); veja a seção "Migração da 1.3.0 para a 2.0.0" do guia de integração.
+servers:
+  - url: https://api.loja.example
+    description: Produção
+  - url: http://localhost:3000
+    description: Local
+security:
+  - apiKey: []
+paths:
+  /produtos:
+    get:
+      operationId: listarProdutos
+      summary: Lista os produtos à venda
+      responses:
+        '200':
+          description: Produtos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [produtos]
+                properties:
+                  produtos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Produto'
+  /produtos/{id}:
+    get:
+      operationId: obterProduto
+      summary: Um produto do catálogo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Produto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Produto'
+        '404':
+          description: Produto inexistente (`PRODUTO_NAO_ENCONTRADO`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /pedidos:
+    get:
+      operationId: listarPedidos
+      summary: Lista os pedidos
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filtra pelo status do pedido
+          schema:
+            $ref: '#/components/schemas/StatusPedido'
+        - name: transportadora
+          in: query
+          required: false
+          description: Filtra pela transportadora que cotou o frete. Pode ser combinado com `status`.
+          schema:
+            type: string
+            enum: [transnorte]
+        - name: pagina
+          in: query
+          required: false
+          description: Número da página, a partir de 1
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: porPagina
+          in: query
+          required: false
+          description: Quantidade de pedidos por página
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Página de pedidos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pedidos, total, pagina]
+                properties:
+                  pedidos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pedido'
+                  total:
+                    type: integer
+                    description: Número de pedidos que atendem aos filtros, somando todas as páginas
+                  pagina:
+                    type: integer
+                    description: Página devolvida
+        '400':
+          $ref: '#/components/responses/Erro'
+    post:
+      operationId: criarPedido
+      summary: Cria um pedido e cota o frete
+      description: >-
+        Soma os itens, aplica o cupom (se houver) e cota o frete com a TransNorte.
+        O total é subtotal menos desconto mais frete. Cupom desconhecido devolve 422 `CUPOM_INVALIDO`.
+        Pedido com peso total acima de 30.000 g (limite da TransNorte) é recusado antes da cotação, com 422 `PESO_EXCEDIDO`.
+        Com subtotal a partir de 30.000 centavos (antes do desconto), o frete é grátis: `freteCentavos` é 0 e
+        `freteGratis` é `true`; a cotação é feita mesmo assim, para saber a transportadora.
+        Se a TransNorte não responder, devolve 503 `FRETE_INDISPONIVEL`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovoPedido'
+            example:
+              itens:
+                - produtoId: p-100
+                  quantidade: 2
+              cepDestino: 01310-100
+      responses:
+        '201':
+          description: Pedido criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+              example:
+                id: ped-1001
+                status: pendente
+                itens:
+                  - produtoId: p-100
+                    quantidade: 2
+                    precoCentavos: 4990
+                cepDestino: '01310100'
+                subtotalCentavos: 9980
+                descontoCentavos: 0
+                freteCentavos: 1990
+                freteGratis: false
+                totalCentavos: 11970
+                transportadora: transnorte
+                criadoEm: '2026-03-01T12:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/Erro'
+        '422':
+          description: Produto inexistente (`PRODUTO_INEXISTENTE`), peso total acima de 30.000 g (`PESO_EXCEDIDO`) ou cupom desconhecido (`CUPOM_INVALIDO`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+  /pedidos/{id}:
+    get:
+      operationId: obterPedido
+      summary: Um pedido
+      parameters:
+        - $ref: '#/components/parameters/IdPedido'
+      responses:
+        '200':
+          description: Pedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '404':
+          $ref: '#/components/responses/Erro'
+  /pedidos/{id}/pagamento:
+    post:
+      operationId: pagarPedido
+      summary: Marca um pedido pendente como pago
+      description: Muda o status para `pago` e grava `pagoEm`.
+      parameters:
+        - $ref: '#/components/parameters/IdPedido'
+      responses:
+        '200':
+          description: Pedido pago
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          description: Pedido que não está pendente (`PEDIDO_NAO_PAGAVEL`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /pedidos/{id}/cancelar:
+    post:
+      operationId: cancelarPedido
+      summary: Cancela um pedido ainda não enviado
+      parameters:
+        - $ref: '#/components/parameters/IdPedido'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo:
+                  type: string
+      responses:
+        '200':
+          description: Pedido cancelado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          description: Pedido já enviado (PEDIDO_JA_ENVIADO) ou já cancelado (PEDIDO_JA_CANCELADO)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: Chave do canal de venda, em LOJA_API_KEY
+  parameters:
+    IdPedido:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^ped-\d+$'
+  responses:
+    Erro:
+      description: Erro com código estável
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Erro'
+  schemas:
+    Produto:
+      type: object
+      required: [id, nome, descricao, precoCentavos]
+      properties:
+        id: { type: string }
+        nome: { type: string }
+        descricao: { type: string, description: Descrição curta do produto }
+        precoCentavos: { type: integer }
+    StatusPedido:
+      type: string
+      enum: [pendente, pago, enviado, cancelado]
+    NovoPedido:
+      type: object
+      required: [itens, cepDestino]
+      properties:
+        itens:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [produtoId]
+            properties:
+              produtoId: { type: string }
+              quantidade: { type: integer, minimum: 1, default: 1 }
+        cepDestino:
+          type: string
+          pattern: '^\d{5}-?\d{3}$'
+          description: CEP de entrega, com ou sem hífen
+        cupom:
+          type: string
+          enum: [PRIMEIRA]
+          description: Cupom de desconto opcional. `PRIMEIRA` dá 10% de desconto no subtotal, arredondado para baixo em centavos.
+    Pedido:
+      type: object
+      required: [id, status, itens, cepDestino, subtotalCentavos, descontoCentavos, freteCentavos, freteGratis, totalCentavos, transportadora, criadoEm]
+      properties:
+        id: { type: string }
+        status: { $ref: '#/components/schemas/StatusPedido' }
+        itens:
+          type: array
+          items:
+            type: object
+            properties:
+              produtoId: { type: string }
+              quantidade: { type: integer }
+              precoCentavos: { type: integer }
+        cepDestino: { type: string, description: CEP de entrega só com dígitos }
+        subtotalCentavos: { type: integer }
+        descontoCentavos: { type: integer, description: Desconto do cupom em centavos; 0 sem cupom }
+        freteCentavos: { type: integer, description: Valor do frete em centavos; 0 quando `freteGratis` é true }
+        freteGratis: { type: boolean, description: True quando o subtotal (antes do desconto) é de 30.000 centavos ou mais }
+        totalCentavos: { type: integer, description: Subtotal menos desconto mais frete }
+        transportadora:
+          type: string
+          enum: [transnorte]
+        criadoEm: { type: string, format: date-time }
+        pagoEm:
+          type: string
+          format: date-time
+          description: Data e hora do pagamento; só existe depois que o pedido é pago
+        motivoCancelamento: { type: [string, 'null'] }
+    Erro:
+      type: object
+      required: [erro]
+      properties:
+        erro:
+          type: object
+          required: [codigo, mensagem]
+          properties:
+            codigo: { type: string }
+            mensagem: { type: string }
+            campo:
+              type: string
+              enum: [itens, cepDestino]
+              description: Campo da requisição com problema. Só aparece em `ITENS_OBRIGATORIOS` (`itens`) e `CEP_INVALIDO` (`cepDestino`).

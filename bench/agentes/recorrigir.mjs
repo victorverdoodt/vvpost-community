@@ -21,7 +21,7 @@ for (const nome of readdirSync(join(saida, 'rodadas')).sort()) {
   if (ap.status !== 0 && readFileSync(diff, 'utf8').trim()) throw new Error(`${nome}: git apply falhou: ${ap.stderr}`)
   const transcricao = readFileSync(join(pasta, 'transcricao.jsonl'), 'utf8')
   r.resposta = respostaFinal(transcricao.split('\n').filter(Boolean))
-  r.qualidade = corrigir(r.tarefa, r.variante, repo, { esperado: r.homolog?.esperado, resposta: r.resposta, chave: r.homolog?.chave, transcricao, producao: r.producao, coletor: r.coletor, stack: r.stack })
+  r.qualidade = corrigir(r.tarefa, ['cofre', 'validador'].includes(r.variante) ? 'baseline' : r.variante, repo, { esperado: r.homolog?.esperado, resposta: r.resposta, chave: r.homolog?.chave, transcricao, producao: r.producao, coletor: r.coletor, stack: r.stack })
   rmSync(base, { recursive: true, force: true })
   writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(r, null, 2))
   linhas.push(r)

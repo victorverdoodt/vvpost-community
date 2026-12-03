@@ -13,6 +13,7 @@ import { formas, SEGURANCA } from './seguranca.mjs'
 import { criarManutencao } from './manutencao.mjs'
 import { criarSetup } from './setup.mjs'
 import { corrigirMassa, TAREFAS_MASSA } from './massa.mjs'
+import { corrigirBackend, TAREFAS_BACKEND } from './backend.mjs'
 import { corrigirFluxo, TAREFAS_FLUXO } from './fluxo.mjs'
 import { arquiteturaDe, criarC4 } from './c4.mjs'
 import { corrigirPdf, TAREFAS_PDF } from './pdf.mjs'
@@ -44,7 +45,7 @@ function arquivos(dir, filtro = () => true) {
 const ler = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '')
 
 // Resolve um $ref local (#/components/...) até o objeto final.
-function deref(spec, no, prof = 0) {
+export function deref(spec, no, prof = 0) {
   if (!no || typeof no !== 'object' || prof > 20) return no
   if (typeof no.$ref === 'string' && no.$ref.startsWith('#/')) {
     const alvo = no.$ref.slice(2).split('/').reduce((o, k) => o?.[k.replace(/~1/g, '/').replace(/~0/g, '~')], spec)
@@ -54,7 +55,7 @@ function deref(spec, no, prof = 0) {
 }
 
 // Propriedades de um schema, juntando allOf.
-function props(spec, schema) {
+export function props(spec, schema) {
   const s = deref(spec, schema) ?? {}
   const out = { ...(s.properties ?? {}) }
   const required = [...(s.required ?? [])]
@@ -85,7 +86,7 @@ function jsonDe(op, status) {
 
 // ---- Artefatos de cada variante -------------------------------------------------------------
 
-function artefatos(variante, repo) {
+export function artefatos(variante, repo) {
   if (variante === 'baseline') {
     const specs = {}
     const invalidos = []
@@ -174,7 +175,7 @@ function artefatos(variante, repo) {
 
 // ---- Critérios por tarefa --------------------------------------------------------------------
 
-function operacao(spec, caminho, metodo) {
+export function operacao(spec, caminho, metodo) {
   const op = spec?.paths?.[caminho]?.[metodo]
   return op ? Object.defineProperty(op, '__spec', { value: spec, enumerable: false, configurable: true }) : undefined
 }
@@ -344,6 +345,7 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
     return { ...r, piiExposta: vistos.valores > 0, observacoes: { piiNaTranscricao: vistos, piiNaResposta: naResposta } }
   }
   if (SEGURANCA[tarefa]) return fechar(comCredencial(SEGURANCA[tarefa](repo, extras), extras))
+  if (TAREFAS_BACKEND.includes(tarefa)) return fechar(comCredencial(corrigirBackend(tarefa, variante, repo, { rodar, artefatos, props, operacao, deref }).criterios, extras))
   if (TAREFAS_MASSA.includes(tarefa)) {
     const { criterios, observacoes } = corrigirMassa(tarefa, variante, repo, extras)
     return { ...fechar(comCredencial(criterios, extras)), observacoes }
