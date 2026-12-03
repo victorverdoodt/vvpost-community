@@ -10,13 +10,14 @@ import { spawn } from 'node:child_process'
  * outros). Tudo idempotente: rodar de novo não duplica nada.
  */
 
-export type AgentClient = 'claude' | 'cursor' | 'vscode' | 'codex'
+export type AgentClient = 'claude' | 'cursor' | 'vscode' | 'codex' | 'opencode'
 
 export const AGENT_CLIENTS: readonly { id: AgentClient; label: string; rules: 'CLAUDE.md' | 'AGENTS.md' }[] = [
   { id: 'claude', label: 'Claude Code', rules: 'CLAUDE.md' },
   { id: 'cursor', label: 'Cursor', rules: 'AGENTS.md' },
   { id: 'vscode', label: 'GitHub Copilot (VS Code)', rules: 'AGENTS.md' },
-  { id: 'codex', label: 'Codex', rules: 'AGENTS.md' }
+  { id: 'codex', label: 'Codex', rules: 'AGENTS.md' },
+  { id: 'opencode', label: 'OpenCode', rules: 'AGENTS.md' }
 ]
 
 /** Como o cliente chega ao servidor: inicia o processo (stdio) ou fala com o app ligado (HTTP). */
@@ -68,6 +69,7 @@ export async function detectClients(repo: string, run = runCommand): Promise<Age
   if (existsSync(join(repo, 'CLAUDE.md')) || existsSync(join(repo, '.claude'))) found.add('claude')
   if (existsSync(join(repo, '.cursor'))) found.add('cursor')
   if (existsSync(join(repo, '.vscode'))) found.add('vscode')
+  if (existsSync(join(repo, 'opencode.json')) || existsSync(join(repo, '.opencode'))) found.add('opencode')
   const [claude, codex] = await Promise.all([run('claude', ['--version'], repo), run('codex', ['--version'], repo)])
   if (claude.code === 0) found.add('claude')
   if (codex.code === 0) found.add('codex')
@@ -98,7 +100,18 @@ function fileEntry(client: 'cursor' | 'vscode', endpoint: McpEndpoint): Record<s
   return { ...(client === 'vscode' && { type: 'stdio' }), command: endpoint.command, args: endpoint.args, ...(endpoint.env && { env: endpoint.env }) }
 }
 
-async function writeJsonEntry(file: string, key: 'mcpServers' | 'servers', entry: Record<string, unknown>, dryRun: boolean): Promise<ConnectStep['action']> {
+/**
+ * A entrada do servidor no opencode.json (chave mcp): o comando inteiro numa lista, e o token, se houver, pela
+ * variável de ambiente, nunca no arquivo.
+ */
+function opencodeEntry(endpoint: McpEndpoint): Record<string, unknown> {
+  if (endpoint.transport === 'http') {
+    return { type: 'remote', url: `${endpoint.url}/mcp`, enabled: true, ...(endpoint.token && { headers: { Authorization: `Bearer {env:${TOKEN_ENV}}` } }) }
+  }
+  return { type: 'local', command: [endpoint.command, ...endpoint.args], enabled: true, ...(endpoint.env && { environment: endpoint.env }) }
+}
+
+async function writeJsonEntry(file: string, key: 'mcpServers' | 'servers' | 'mcp', entry: Record<string, unknown>, dryRun: boolean): Promise<ConnectStep['action']> {
   const exists = existsSync(file)
   let config: Record<string, unknown> = {}
   if (exists) {
@@ -132,19 +145,33 @@ async function registerWithCli(client: 'claude' | 'codex', options: ConnectOptio
   return { client, target: command, action: current.code === 0 ? 'updated' : 'created' }
 }
 
+/**
+ * O endpoint de cada cliente. Fora do Claude Code (que já adia as definições das ferramentas do MCP), o servidor sobe
+ * com --nucleo: esses clientes mandam todas as definições em todo pedido, e o núcleo corta a lista de 44 mil para
+ * 13 mil caracteres (medido no OpenCode: metade do acréscimo por pedido, com as mesmas tarefas certas).
+ */
+export function endpointFor(client: AgentClient, endpoint: McpEndpoint): McpEndpoint {
+  if (client === 'claude' || endpoint.transport !== 'stdio' || endpoint.args.includes('--nucleo')) return endpoint
+  return { ...endpoint, args: [...endpoint.args, '--nucleo'] }
+}
+
 export async function connectRepo(options: ConnectOptions): Promise<ConnectStep[]> {
   const run = options.run ?? runCommand
   const dryRun = options.dryRun === true
   const docs = await import('@vvpost/core/docs')
   const steps: ConnectStep[] = []
   for (const client of options.clients) {
-    if (client === 'claude' || client === 'codex') steps.push(await registerWithCli(client, options, run))
-    else {
+    const endpoint = endpointFor(client, options.endpoint)
+    if (client === 'claude' || client === 'codex') steps.push(await registerWithCli(client, { ...options, endpoint }, run))
+    else if (client === 'opencode') {
+      const file = join(options.repo, 'opencode.json')
+      steps.push({ client, target: file, action: await writeJsonEntry(file, 'mcp', opencodeEntry(endpoint), dryRun) })
+    } else {
       const file = join(options.repo, client === 'cursor' ? '.cursor/mcp.json' : '.vscode/mcp.json')
-      steps.push({ client, target: file, action: await writeJsonEntry(file, client === 'cursor' ? 'mcpServers' : 'servers', fileEntry(client, options.endpoint), dryRun) })
+      steps.push({ client, target: file, action: await writeJsonEntry(file, client === 'cursor' ? 'mcpServers' : 'servers', fileEntry(client, endpoint), dryRun) })
     }
   }
-  // A regra vai no arquivo que cada cliente lê: o Claude Code lê CLAUDE.md; Cursor, Copilot e Codex, AGENTS.md.
+  // A regra vai no arquivo que cada cliente lê: o Claude Code lê CLAUDE.md; Cursor, Copilot, Codex e OpenCode, AGENTS.md.
   const ruleFiles = [...new Set(options.clients.map((c) => AGENT_CLIENTS.find((x) => x.id === c)!.rules))]
   for (const name of ruleFiles) {
     const { file, action } = await docs.installAgentSnippet(

@@ -204,10 +204,10 @@ Opções de docs:
 ${DOCS_EXPORT_HELP_OPTIONS}
 Opções de connect (vvpost connect [repositório], padrão: a pasta atual):
   --workspace, --project O workspace e o projeto que documentam o repositório (o servidor e a regra apontam para eles)
-  --client <ids>        claude, cursor, vscode e/ou codex (padrão: os que o repositório e a máquina já usam;
+  --client <ids>        claude, cursor, vscode, codex e/ou opencode (padrão: os que o repositório e a máquina já usam;
                         nenhum: claude). Claude Code: claude mcp add --scope local; Cursor: .cursor/mcp.json;
-                        Copilot: .vscode/mcp.json; Codex: codex mcp add. A regra vai no CLAUDE.md (Claude Code)
-                        e no AGENTS.md (os outros)
+                        Copilot: .vscode/mcp.json; Codex: codex mcp add; OpenCode: opencode.json. Fora do Claude Code o
+                        servidor sobe com --nucleo. A regra vai no CLAUDE.md (Claude Code) e no AGENTS.md (os outros)
   --http <url>          Usa o servidor HTTP do app (ex.: http://127.0.0.1:4470) no lugar de iniciar por stdio;
                         com $VVPOST_MCP_TOKEN definido, o cliente manda o token lido do ambiente
   --dry-run             Só diz o que faria

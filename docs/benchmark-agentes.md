@@ -357,6 +357,13 @@ through the gate; generating test data (3/3, US$ 0.19), with `generate_data` thr
 new endpoint (2/3, US$ 0.31; the failure was the integration guide missing the tracking, not a call).
 Argument errors through the gates ranged from 0 to 3 per task, and each was fixed on the next call.
 
+In Claude Code's default mode, which loads tools only when needed, the core doesn't change the cost
+([`2026-12-03-nucleo-padrao`](../bench/agentes/resultados/2026-12-03-nucleo-padrao/resumo.md), 3 runs, 8/9
+correct; one contract-break run scored 0.80): querying US$ 0.064, renaming US$ 0.110 and breaking the contract
+US$ 0.269, against US$ 0.065, US$ 0.107 and US$ 0.29 for the full list on the same day. So `vvpost connect` turns
+the core on only for agents that send every definition on every turn (OpenCode, Cursor, Copilot, Codex), and
+Claude Code keeps the full list.
+
 A lean mode, with fewer tools, was measured and dropped: querying the API got more expensive
 (US$ 0.11 against US$ 0.06), with the agent guessing schemas, and the auth change got 2 of 6 right.
 

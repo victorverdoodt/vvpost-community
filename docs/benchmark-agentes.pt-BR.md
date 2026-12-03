@@ -353,6 +353,13 @@ gerar massa de dados (3/3, US$ 0,19), com o `generate_data` pela porta; e criar 
 US$ 0,31; a falha foi o guia de integração sem o rastreio, não uma chamada). Os erros de argumento pelas
 portas ficaram entre 0 e 3 por tarefa, e todos se corrigiram na chamada seguinte.
 
+No modo padrão do Claude Code, que carrega as ferramentas só quando precisa, o núcleo não muda o custo
+([`2026-12-03-nucleo-padrao`](../bench/agentes/resultados/2026-12-03-nucleo-padrao/resumo.md), 3 rodadas, 8/9
+acertos; uma rodada de quebrar o contrato ficou em 0,80): consultar US$ 0,064, renomear US$ 0,110 e quebrar o contrato US$ 0,269,
+contra US$ 0,065, US$ 0,107 e US$ 0,29 da lista inteira no mesmo dia. Por isso o `vvpost connect` liga o núcleo só
+nos agentes que mandam todas as definições em todo turno (OpenCode, Cursor, Copilot, Codex), e o Claude Code segue
+com a lista inteira.
+
 Um modo enxuto, com menos ferramentas, foi medido e descartado: a consulta à API saiu mais cara
 (US$ 0,11 contra US$ 0,06), com o agente adivinhando schemas, e a mudança de auth acertou 2 de 6.
 

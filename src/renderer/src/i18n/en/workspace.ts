@@ -580,6 +580,7 @@ const messages: Catalog = {
   'Em .vscode/mcp.json no workspace (modo Agent)': 'In .vscode/mcp.json in the workspace (Agent mode)',
   'Copilot (VS Code)': 'Copilot (VS Code)',
   'Codex': 'Codex',
+  'OpenCode': 'OpenCode',
   'criado': 'created',
   'já estava': 'already there',
   'rode à mão': 'run it manually',

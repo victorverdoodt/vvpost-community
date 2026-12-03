@@ -232,8 +232,13 @@ the code alone ("remove route X") also updates the catalog, the pages and the PD
 | `cursor` | The repository's `.cursor/mcp.json` | `AGENTS.md` |
 | `vscode` (Copilot) | The repository's `.vscode/mcp.json` | `AGENTS.md` |
 | `codex` | `codex mcp add` | `AGENTS.md` |
+| `opencode` | The repository's `opencode.json` (`mcp` key) | `AGENTS.md` |
 
-Without `--client`, it uses whatever the repository and the machine already use (the `.cursor` and `.vscode` folders, the
+Outside Claude Code, which already loads MCP tools only when needed, the server runs with `--nucleo`: those
+clients send every definition on every request, and the core cuts the list from 44k to 13k characters (see
+`docs/mcp.md`).
+
+Without `--client`, it uses whatever the repository and the machine already use (the `.cursor` and `.vscode` folders, `opencode.json`, the
 `claude` and `codex` CLIs); with none of those, Claude Code. The server runs over stdio, next to the CLI, with
 `--workspace`, `--project` and `--repo`; with `--http <url>` (e.g. `http://127.0.0.1:4470`), the client
 uses the app's server, and with `$VVPOST_MCP_TOKEN` set, the client's file reads the token from the
