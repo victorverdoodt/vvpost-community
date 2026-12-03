@@ -60,3 +60,17 @@ describe('núcleo (--nucleo)', () => {
     expect(init.instructions).toContain('vvpost_operar')
   })
 })
+
+describe('instruções curtas com a regra no repositório', () => {
+  it('um perfil sem install_agent_rules também manda as curtas quando o repositório já tem a regra', async () => {
+    const { dir } = server(false)
+    const repo = mkdtempSync(join(tmpdir(), 'vvpost-repo-'))
+    dirs.push(repo)
+    const full = createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine(), codeRepo: repo })
+    await full.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'install_agent_rules', arguments: { repo } } })
+    const perfil = createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine(), codeRepo: repo, toolNames: new Set(['get_api_catalog', 'execute_dry_run']) })
+    const init = (await perfil.handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2025-06-18' } })) as { result: { instructions: string } }
+    expect(init.result.instructions).toContain('Regra no CLAUDE.md ou AGENTS.md')
+    expect(init.result.instructions.length).toBeLessThan(1200)
+  })
+})

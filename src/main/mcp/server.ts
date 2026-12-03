@@ -294,10 +294,17 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const http = recorder?.http ?? sanitizer.track(options.http)
   const log = options.log ?? (() => {})
   /** O repositório de código a oferecer a regra, ou null quando já a tem (ou não há um). */
-  const missingRule = async (): Promise<string | null> => {
-    if (!options.codeRepo || !offersRule) return null
+  const repoHasRule = async (): Promise<boolean> => {
+    if (!options.codeRepo) return false
     const { agentSnippetFile } = await import('@vvpost/core/docs')
-    return (await agentSnippetFile(options.codeRepo, { current: true })) ? null : options.codeRepo
+    return !!(await agentSnippetFile(options.codeRepo, { current: true }))
+  }
+  const missingRule = async (): Promise<string | null> => (options.codeRepo && offersRule && !(await repoHasRule()) ? options.codeRepo : null)
+  // As instruções curtas valem sempre que o repositório já tem a regra, mesmo num perfil sem install_agent_rules
+  // (antes, --tools e --enxuto mandavam as instruções longas num repositório que já tinha a regra).
+  const instructions = async () => {
+    const repo = await missingRule()
+    return withGatesNote(serverInstructions(repo ?? undefined, !repo && (await repoHasRule())))
   }
   let ruleHintSent = false
   const shownOnce = new Set<string>()
@@ -644,20 +651,18 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       case 'initialize': {
         const asked = String(params['protocolVersion'] ?? '')
         const protocolVersion = (LEGACY_VERSIONS as readonly string[]).includes(asked) ? asked : LEGACY_VERSIONS[0]
-        const repo = await missingRule()
         return ok(id, {
           protocolVersion,
           capabilities,
           serverInfo: SERVER_INFO,
-          instructions: withGatesNote(serverInstructions(repo ?? undefined, !repo && !!options.codeRepo && offersRule))
+          instructions: await instructions()
         })
       }
       case 'server/discover': {
-        const repo = await missingRule()
         return ok(id, {
           supportedVersions: SUPPORTED_VERSIONS,
           capabilities,
-          instructions: withGatesNote(serverInstructions(repo ?? undefined, !repo && !!options.codeRepo && offersRule)),
+          instructions: await instructions(),
           ttlMs: 60_000,
           cacheScope: 'private'
         })
