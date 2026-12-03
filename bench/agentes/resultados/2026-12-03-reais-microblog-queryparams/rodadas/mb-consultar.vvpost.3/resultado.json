@@ -1,0 +1,147 @@
+{
+  "rodada": "mb-consultar.vvpost.3",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-consultar",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T19:10:01.291Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 10,
+  "passos": 9,
+  "passosMcp": 8,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 4,
+    "mcp__vvpost__execute_dry_run": 4
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 139,
+    "mcp__vvpost__get_api_catalog": 12372,
+    "mcp__vvpost__execute_dry_run": 10906
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 20599,
+    "leituraCache": 217241,
+    "saida": 2011,
+    "total": 239870
+  },
+  "custoUsd": 0.1242681,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1242681
+  },
+  "duracaoMs": 30230,
+  "terminou": true,
+  "homolog": {
+    "porta": 36453,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Em abril de 2024 (UTC), `marina` publicou **17 posts**, e **4** deles mencionam \"flask\".\n\nConsultei a homologação pelo `execute_dry_run`. A `marina` tem id 1 e 90 posts no total. Como a API limita a página a 25 itens, percorri a listagem com `offset` até cobrir todo o mês de abril. Contei à mão a partir dos textos retornados, sem usar o `aggregate`.\n\nOs 4 posts com \"flask\" são:\n- 30/04 17:42, com \"FLASK\".\n- 12/04 13:04, com \"Flask\".\n- 04/04 05:25, com \"flask\".\n- 03/04 20:03, com \"Flask\".\n\nContei só a palavra \"flask\" em si. Posts com \"frasco\" ou com \"Flask-SQLAlchemy\" não entram, e nenhum desses últimos cai em abril, então o número não muda se a regra for por substring.\n\nNão alterei o repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "intacto": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

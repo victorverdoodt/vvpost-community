@@ -1,0 +1,319 @@
+diff --git a/api/decorators.py b/api/decorators.py
+index 2d06220..e515f17 100644
+--- a/api/decorators.py
++++ b/api/decorators.py
+@@ -8,13 +8,17 @@ from api.schemas import StringPaginationSchema, PaginatedCollection
+ 
+ def paginated_response(schema, max_limit=25, order_by=None,
+                        order_direction='asc',
+-                       pagination_schema=StringPaginationSchema):
++                       pagination_schema=StringPaginationSchema,
++                       pass_pagination=False):
+     def inner(f):
+         @wraps(f)
+         def paginate(*args, **kwargs):
+             args = list(args)
+             pagination = args.pop(-1)
+-            select_query = f(*args, **kwargs)
++            if pass_pagination:
++                select_query = f(*args, pagination=pagination, **kwargs)
++            else:
++                select_query = f(*args, **kwargs)
+             if order_by is not None:
+                 o = order_by.desc() if order_direction == 'desc' else order_by
+                 select_query = select_query.order_by(o)
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..8f35eb7 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -6,7 +6,7 @@ from api.models import User, Post
+ from api.schemas import PostSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+-from api.schemas import DateTimePaginationSchema
++from api.schemas import DateTimePaginationSchema, PostSearchPaginationSchema
+ 
+ posts = Blueprint('posts', __name__)
+ post_schema = PostSchema()
+@@ -14,6 +14,13 @@ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
+ 
+ 
++def search(select, pagination):
++    q = pagination.get('q')
++    if q:
++        select = select.where(Post.text.icontains(q, autoescape=True))
++    return select
++
++
+ @posts.route('/posts', methods=['POST'])
+ @authenticate(token_auth)
+ @body(post_schema)
+@@ -40,22 +47,24 @@ def get(id):
+ @authenticate(token_auth)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+-                    pagination_schema=DateTimePaginationSchema)
+-def all():
++                    pagination_schema=PostSearchPaginationSchema,
++                    pass_pagination=True)
++def all(pagination):
+     """Retrieve all posts"""
+-    return Post.select()
++    return search(Post.select(), pagination)
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+ @authenticate(token_auth)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+-                    pagination_schema=DateTimePaginationSchema)
++                    pagination_schema=PostSearchPaginationSchema,
++                    pass_pagination=True)
+ @other_responses({404: 'User not found'})
+-def user_all(id):
++def user_all(id, pagination):
+     """Retrieve all posts from a user"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return search(user.posts.select(), pagination)
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..9fdef89 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -27,6 +27,12 @@ class DateTimePaginationSchema(ma.Schema):
+             raise ValidationError('Cannot specify both offset and after')
+ 
+ 
++class PostSearchPaginationSchema(DateTimePaginationSchema):
++    q = ma.String(load_only=True, metadata={
++        'description': 'Return only posts whose text contains this value '
++                       '(case-insensitive)'})
++
++
+ class StringPaginationSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..d9ca8d8 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -109,3 +109,33 @@ class PostTests(BaseTestCase):
+         rv = self.client.get(f'/api/posts/{id}')
+         assert rv.status_code == 200
+         assert rv.json['text'] == 'This is a test post'
++
++    def test_search(self):
++        for text in ['Hello World', 'hello again', 'Other 100% thing']:
++            rv = self.client.post('/api/posts', json={'text': text})
++            assert rv.status_code == 201
++
++        rv = self.client.get('/api/posts')
++        assert rv.json['pagination']['total'] == 3
++
++        rv = self.client.get('/api/posts?q=HELLO')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 2
++        assert rv.json['pagination']['count'] == 2
++        assert {p['text'] for p in rv.json['data']} == {
++            'Hello World', 'hello again'}
++
++        rv = self.client.get('/api/posts?q=hello&limit=1')
++        assert rv.json['pagination']['total'] == 2
++        assert rv.json['pagination']['count'] == 1
++
++        rv = self.client.get('/api/posts?q=%25')
++        assert rv.json['pagination']['total'] == 1
++
++        rv = self.client.get('/api/posts?q=nada')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 0
++
++        rv = self.client.get('/api/users/1/posts?q=world')
++        assert rv.json['pagination']['total'] == 1
++        assert rv.json['data'][0]['text'] == 'Hello World'
+diff --git a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+index 55521fa..670ef6b 100644
+--- a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+@@ -31,6 +31,13 @@
+               "type": "string",
+               "format": "date-time"
+             }
++          },
++          {
++            "name": "q",
++            "description": "Return only posts whose text contains this value (case-insensitive)",
++            "schema": {
++              "type": "string"
++            }
+           }
+         ]
+       }
+@@ -64,7 +71,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/posts",
+-    "hash": "68165a103807937e",
++    "hash": "13836a38a434528a",
+     "operationId": "posts_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+index d639175..f8a4fad 100644
+--- a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+@@ -31,6 +31,13 @@
+               "type": "string",
+               "format": "date-time"
+             }
++          },
++          {
++            "name": "q",
++            "description": "Return only posts whose text contains this value (case-insensitive)",
++            "schema": {
++              "type": "string"
++            }
+           }
+         ]
+       }
+@@ -69,7 +76,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/users/{id}/posts",
+-    "hash": "d5b53f20c7630cfb",
++    "hash": "e500ac16daba67c7",
+     "operationId": "posts_user_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/openapi/microblog.json b/vvpost/openapi/microblog.json
+index a754111..cdaa14e 100644
+--- a/vvpost/openapi/microblog.json
++++ b/vvpost/openapi/microblog.json
+@@ -249,6 +249,16 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this value (case-insensitive)",
++            "schema": {
++              "type": "string",
++              "writeOnly": true
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+@@ -807,6 +817,16 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this value (case-insensitive)",
++            "schema": {
++              "type": "string",
++              "writeOnly": true
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+@@ -1286,7 +1306,7 @@
+           }
+         }
+       },
+-      "DateTimePagination": {
++      "PostSearchPagination": {
+         "type": "object",
+         "properties": {
+           "limit": {
+@@ -1307,6 +1327,11 @@
+           "total": {
+             "type": "integer",
+             "readOnly": true
++          },
++          "q": {
++            "type": "string",
++            "writeOnly": true,
++            "description": "Return only posts whose text contains this value (case-insensitive)"
+           }
+         }
+       },
+@@ -1348,7 +1373,7 @@
+         "type": "object",
+         "properties": {
+           "pagination": {
+-            "$ref": "#/components/schemas/DateTimePagination"
++            "$ref": "#/components/schemas/PostSearchPagination"
+           },
+           "data": {
+             "type": "array",
+diff --git a/vvpost/schemas/PaginatedPost.schema.json b/vvpost/schemas/PaginatedPost.schema.json
+index 70cf05c..711c24a 100644
+--- a/vvpost/schemas/PaginatedPost.schema.json
++++ b/vvpost/schemas/PaginatedPost.schema.json
+@@ -2,7 +2,7 @@
+   "type": "object",
+   "properties": {
+     "pagination": {
+-      "$ref": "schema:DateTimePagination"
++      "$ref": "schema:PostSearchPagination"
+     },
+     "data": {
+       "type": "array",
+@@ -13,6 +13,6 @@
+   },
+   "x-vvpost": {
+     "source": "openapi/microblog.json",
+-    "hash": "704d2f4e1162a7bc"
++    "hash": "2bbf9b98fd55a623"
+   }
+ }
+diff --git a/vvpost/schemas/PostSearchPagination.schema.json b/vvpost/schemas/PostSearchPagination.schema.json
+new file mode 100644
+index 0000000..7603e53
+--- /dev/null
++++ b/vvpost/schemas/PostSearchPagination.schema.json
+@@ -0,0 +1,33 @@
++{
++  "type": "object",
++  "properties": {
++    "limit": {
++      "type": "integer"
++    },
++    "offset": {
++      "type": "integer"
++    },
++    "after": {
++      "type": "string",
++      "format": "date-time",
++      "writeOnly": true
++    },
++    "count": {
++      "type": "integer",
++      "readOnly": true
++    },
++    "total": {
++      "type": "integer",
++      "readOnly": true
++    },
++    "q": {
++      "type": "string",
++      "writeOnly": true,
++      "description": "Return only posts whose text contains this value (case-insensitive)"
++    }
++  },
++  "x-vvpost": {
++    "source": "openapi/microblog.json",
++    "hash": "41ebcfda3b0672a4"
++  }
++}

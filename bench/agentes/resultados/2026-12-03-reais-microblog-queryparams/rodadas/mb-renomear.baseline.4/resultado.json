@@ -1,0 +1,105 @@
+{
+  "rodada": "mb-renomear.baseline.4",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-renomear",
+  "variante": "baseline",
+  "n": 4,
+  "inicio": "2026-12-03T19:12:15.116Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "Read": 1,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1440,
+    "Read": 2129,
+    "Bash": 1277
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 7185,
+    "leituraCache": 85881,
+    "saida": 1072,
+    "total": 94148
+  },
+  "custoUsd": 0.0480681,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0480681
+  },
+  "duracaoMs": 20674,
+  "terminou": true,
+  "homolog": {
+    "porta": 38471,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "O campo `about_me` agora se chama `bio` na resposta e no `PUT /api/me`. O limite de 140 caracteres continua valendo.\n\nOs 44 testes passam.\n\n- **Código:** em `api/schemas.py`, o campo virou `bio = ma.auto_field('about_me')`. Ele continua ligado à coluna `about_me`, então o banco e o modelo ficam como estavam e não há migration.\n- **Testes:** em `tests/test_users.py`, as chaves `about_me` viraram `bio`.\n- **Descrição da API:** regenerei `docs/openapi.json` com `python exportar_spec.py docs/openapi.json`. A diferença é só a troca do nome nos dois schemas de usuário. O `maxLength` de 140 foi mantido.\n\n`api/fake.py` não precisou mudar, porque grava direto na coluna do modelo (`about_me=`).\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": null,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -260,6 +260,7 @@ function describeEndpoint(
     ...(e.successor && { successor: e.successor }),
     headers: Object.entries(e.headers ?? {}).map(([name, value]) => ({ name, value })),
     query: Object.entries(e.query ?? {}).map(([name, value]) => ({ name, value })),
+    ...(e.queryParams?.length && { queryParams: e.queryParams }),
     ...(e.bodySchema && { bodySchema: e.bodySchema }),
     ...(sharedSchema && { sharedSchema }),
     fields: e.bodySchema ? schemaFields(e.bodySchema) : [],

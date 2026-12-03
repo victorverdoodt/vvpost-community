@@ -142,6 +142,24 @@ describe('sync com a spec do código', () => {
     expect(JSON.parse(readFileSync(join(dir, 'flows/loja-de-pets/health.flow.vvpost.json'), 'utf8')).deprecated).toBe(true)
   })
 
+  it('parâmetro de query opcional sem exemplo fica documentado, e o sync acusa o novo (achado do benchmark em repositório real)', async () => {
+    const dir = await imported()
+    const ws = await loadWorkspace(dir)
+    const conector = [...ws.connectors.values()].find((c) => c.endpoints?.some((e) => e.id === 'listPets'))!
+    const antes = conector.endpoints!.find((e) => e.id === 'listPets')!
+    // cursor é opcional e não tem exemplo: não vai no pedido, mas está no catálogo.
+    expect(antes.query).not.toHaveProperty('cursor')
+    expect(antes.queryParams).toEqual([{ name: 'cursor', schema: { type: 'string' } }])
+    editSpec(dir, (spec) => spec.paths['/pets'].get.parameters.push({ name: 'q', in: 'query', description: 'Texto a buscar', schema: { type: 'string' } }))
+    const r = (await syncSpecSources(dir)).results[0]!
+    expect(r.endpoints).toMatchObject([{ key: `${conector.id}/listPets`, status: 'updated', fields: ['queryParams'] }])
+    expect(r.breaking).toBe(false)
+    await syncSpecSources(dir, { apply: true })
+    const depois = await endpointOf(dir, conector.id, 'listPets')
+    expect(depois!.queryParams).toEqual([{ name: 'cursor', schema: { type: 'string' } }, { name: 'q', description: 'Texto a buscar', schema: { type: 'string' } }])
+    expect((await syncSpecSources(dir)).results[0]!.drift).toBe(false)
+  })
+
   it('requiresAuth segue a spec: o público que passa a exigir auth é quebra, e o fluxo guarda o campo', async () => {
     const dir = await imported()
     expect((await endpointOf(dir, 'loja-de-pets', 'health'))!.requiresAuth).toBe(false)
@@ -341,6 +359,15 @@ describe('vvpost sync e sync_openapi', () => {
     const code = await main(args, io)
     return { code, stdout, stderr }
   }
+
+  it('o parâmetro de query opcional sai na documentação e na spec exportada', async () => {
+    const dir = await imported()
+    expect((await cli(['docs', '--workspace', dir, '--out', join(dir, 'docs.md')], dir)).code).toBe(0)
+    expect(readFileSync(join(dir, 'docs.md'), 'utf8')).toMatch(/#### Parâmetros de query opcionais[\s\S]*\| `cursor` \| `string` \|/)
+    expect((await cli(['export', '--workspace', dir, '--format', 'openapi', '--out', join(dir, 'out.json')], dir)).code).toBe(0)
+    const spec = JSON.parse(readFileSync(join(dir, 'out.json'), 'utf8'))
+    expect(spec.paths['/pets'].get.parameters).toContainEqual({ name: 'cursor', in: 'query', schema: { type: 'string' } })
+  })
 
   it('--check falha no drift, --fail-on breaking só na quebra, e sync aplica', async () => {
     const dir = await imported()

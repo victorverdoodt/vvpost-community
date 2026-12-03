@@ -1,4 +1,4 @@
-import type { Connector, Flow, Hint, PluginField, RequestPayload, RequestScripts, ResponseExample } from '@vvpost/schemas'
+import type { Connector, Flow, Hint, PluginField, QueryParam, RequestPayload, RequestScripts, ResponseExample } from '@vvpost/schemas'
 
 export type { RequestPayload, RequestScripts } from '@vvpost/schemas'
 
@@ -584,6 +584,8 @@ export interface RegistryEndpoint {
   successor?: string
   headers: HttpHeader[]
   query: HttpHeader[]
+  /** Parâmetros de query que a API aceita e o pedido não envia (os opcionais sem valor). */
+  queryParams?: QueryParam[]
   bodySchema?: Record<string, unknown>
   /** O corpo é um schema compartilhado ({"$ref": "schema:<nome>"}): o bodySchema vem resolvido. */
   sharedSchema?: { name: string; file: string }

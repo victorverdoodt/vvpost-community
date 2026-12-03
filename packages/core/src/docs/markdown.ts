@@ -322,6 +322,11 @@ function renderEndpoint(
     for (const q of e.query) out.push(`| ${code(q.name)} | ${code(q.value)} |`)
     out.push('')
   }
+  if (e.queryParams?.length) {
+    out.push(`#### ${T('Parâmetros de query opcionais')}`, '', `| ${T('Parâmetro')} | ${T('Tipo')} | ${T('Descrição')} |`, '| --- | --- | --- |')
+    for (const q of e.queryParams) out.push(`| ${code(q.name)} | ${queryParamType(q.schema)} | ${cell(q.description ?? '')} |`)
+    out.push('')
+  }
   if (e.fields.length || e.bodySchema || e.body !== undefined) {
     out.push(`#### ${T('Corpo')}`, '')
     if (e.sharedSchema) out.push(T('Schema compartilhado {name}, o mesmo em todos os endpoints que o citam.', { name: code(e.sharedSchema.name) }), '')
@@ -450,4 +455,12 @@ function guessLanguage(text: string): string {
 
 function formatDate(iso: string): string {
   return iso.replace('T', ' ').replace(/\.\d+Z$/, ' UTC').replace(/Z$/, ' UTC')
+}
+
+/** O tipo de um parâmetro de query documentado, numa célula: type, format e os valores do enum. */
+function queryParamType(schema: Record<string, unknown> | undefined): string {
+  if (!schema) return ''
+  const type = [schema['type'], schema['format']].filter((x) => typeof x === 'string').join(' · ')
+  const values = Array.isArray(schema['enum']) ? schema['enum'].map((v) => code(String(v))).join(', ') : ''
+  return [type && code(type), values].filter(Boolean).join(' ')
 }

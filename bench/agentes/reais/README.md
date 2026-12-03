@@ -8,6 +8,7 @@ Resultados e leitura em [docs/benchmark-agentes.md](../../../docs/benchmark-agen
 | --- | --- |
 | `repos.mjs` | Os repositórios: URL, commit, licença, requirements e as trocas que o Python de hoje pede |
 | `rodar.mjs` | Clona o repositório, instala as dependências num ambiente virtual (em cache), importa o catálogo do VVPost da spec que o código gera, sobe a homologação de cada rodada, roda o agente e corrige |
+| `recorrigir.mjs` | Corrige de novo rodadas feitas, aplicando o `diff.patch` de cada uma no repositório da variante |
 | `corrigir.mjs` | Os critérios: a suíte do repositório, o aceite oculto, os testes do agente e a descrição da API de cada variante |
 | `<repo>/tarefas/` | O pedido de cada tarefa, igual nas duas variantes |
 | `<repo>/aceite/` | Testes de aceite ocultos (pytest): o agente não os vê; rodam depois, no código que ele deixou |

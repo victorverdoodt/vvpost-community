@@ -77,6 +77,12 @@ const CAMINHOS_FILTRO = ['/api/posts', '/api/users/{id}/posts']
 // Um parâmetro `q` descrito no fluxo: na query de exemplo, na descrição ou num exemplo de URL.
 const citaQ = (t) => /"q"\s*:/.test(t) || /`q`/.test(t) || /[?&]q=/.test(t) || /\b(par[aâ]metro|parameter|query)\b[^."]{0,40}\bq\b/i.test(t)
 
+// O q no fluxo: documentado em queryParams, com valor na query, ou citado no texto.
+const temQ = (fl) => {
+  const req = (fl.f.nodes ?? []).find((n) => n.type === 'request')?.request ?? {}
+  return (req.queryParams ?? []).some((p) => p.name === 'q') || citaQ(fl.t)
+}
+
 export const TAREFAS = {
   'mb-filtro': {
     testes: (d) => /[?&]q=|['"]q['"]/.test(d),
@@ -93,7 +99,7 @@ export const TAREFAS = {
       for (const c of CAMINHOS_FILTRO) {
         const fl = fluxoDe(d, 'GET', c)
         if (!fl) f.push(`GET ${c} sumiu do catálogo`)
-        else if (!citaQ(fl.t) && !Object.values(d.catalogo).some((t) => t.includes(c) && citaQ(t))) f.push(`GET ${c} sem o parâmetro q no catálogo`)
+        else if (!temQ(fl) && !Object.values(d.catalogo).some((t) => t.includes(c) && citaQ(t))) f.push(`GET ${c} sem o parâmetro q no catálogo`)
       }
       return f
     }

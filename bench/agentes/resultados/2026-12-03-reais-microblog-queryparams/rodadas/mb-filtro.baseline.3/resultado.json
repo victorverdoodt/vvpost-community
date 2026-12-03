@@ -1,0 +1,112 @@
+{
+  "rodada": "mb-filtro.baseline.3",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "baseline",
+  "n": 3,
+  "inicio": "2026-12-03T19:10:46.904Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 12,
+  "passos": 11,
+  "passosMcp": 0,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Edit",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 9,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 13831,
+    "Edit": 498
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 16825,
+    "leituraCache": 231315,
+    "saida": 6981,
+    "total": 255140
+  },
+  "custoUsd": 0.16027949999999996,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.16027949999999996
+  },
+  "duracaoMs": 60758,
+  "terminou": true,
+  "homolog": {
+    "porta": 43625,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam o parâmetro opcional `q`. Quando ele vem, a lista traz só os posts cujo texto contém `q`, sem diferenciar maiúsculas de minúsculas, e o `total` da paginação conta só esses posts. Sem `q`, nada muda. A suíte inteira passa (45 testes).\n\n- **Código:** o filtro está em `api/posts.py` (`filter_by_text`), e o schema do parâmetro (`PostSearchSchema`) está em `api/schemas.py`. Os caracteres `%` e `_` em `q` são tratados como texto literal, então `q=100%` não casa com tudo.\n- **Teste:** `test_search_posts` em `tests/test_posts.py` cobre:\n  - a busca sem diferenciar maiúsculas;\n  - o `total` e o `count` com `limit`;\n  - o endpoint por usuário;\n  - os caracteres especiais;\n  - o caso sem `q`;\n  - o 404 de usuário inexistente.\n- **Descrição da API:** regenerei `docs/openapi.json` com `python exportar_spec.py docs/openapi.json`. Ele ganhou o parâmetro `q` nos dois endpoints e os resumos foram atualizados.\n\nO SQLite só ignora maiúsculas e minúsculas em letras ASCII. Com `q=ação`, por exemplo, um post com `AÇÃO` não casa nesse banco.\n\nNão fiz commit nem testei contra a API de homologação.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": null,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

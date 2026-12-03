@@ -12,7 +12,7 @@ type Obj = Record<string, unknown>
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Campos do endpoint que vêm da spec: são os que o hash resume e os que a reimportação atualiza. */
-export const SPEC_FIELDS = ['name', 'description', 'method', 'path', 'requiresAuth', 'deprecated', 'headers', 'query', 'bodySchema', 'body', 'payload'] as const
+export const SPEC_FIELDS = ['name', 'description', 'method', 'path', 'requiresAuth', 'deprecated', 'headers', 'query', 'queryParams', 'bodySchema', 'body', 'payload'] as const
 
 /**
  * A marca de dado pessoal (`x-sensitive`) fica fora dos hashes: o usuário marca um campo no projeto

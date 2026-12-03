@@ -124,7 +124,7 @@ por ambiente escolhido (`<nome>.<ambiente>.postman_environment.json`):
 | --- | --- |
 | Conector | Tag com o nome e a documentação dele. Com um conector raiz só, os endpoints dele ficam sem tag e cada filho é uma tag, como o importador faz o caminho de volta. |
 | URL base | `servers`: um por ambiente, com as variáveis que não são segredo trocadas pelo valor. Sem ambiente, `{{BASE_URL}}/v1` vira `{BASE_URL}/v1` com a variável do servidor. Operações de um conector com outra origem levam o servidor delas. |
-| Endpoint | Operação no caminho com o `basePath` herdado, com `summary`, `description` e `operationId` (o id da operação de origem ou o id do endpoint). Parâmetros de caminho, query e headers (os do conector também) com o valor do projeto como exemplo. |
+| Endpoint | Operação no caminho com o `basePath` herdado, com `summary`, `description` e `operationId` (o id da operação de origem ou o id do endpoint). Parâmetros de caminho, query e headers (os do conector também) com o valor do projeto como exemplo, e os de `queryParams` como opcionais. |
 | `bodySchema` e corpo | `requestBody` com o schema (os `$defs` sobem para `components.schemas`) e o corpo padrão como exemplo; form-data e urlencoded viram schema de objeto, com os arquivos em `format: binary`. |
 | Exemplos de resposta | `responses` por status, com os exemplos nomeados e os headers. |
 | Auth | `securitySchemes` (um por conector que define auth) e `security` no topo ou por operação (`security: []` num endpoint com `requiresAuth: false`): bearer e basic como `http`, API key, OAuth2 com os fluxos e escopos, Digest, NTLM e OAuth 1.0 como `http`, AWS SigV4 com `x-amazon-apigateway-authtype`. Nenhum valor vai: a descrição diz quais variáveis o VVPost usa em cada campo. |
@@ -148,7 +148,7 @@ revisão do Postman e vira conectores do catálogo:
 | `security` e `securitySchemes` | `config.auth` sem valor: bearer, basic, API key (header ou query) e OAuth2 client credentials ou password, com `{{<API>_TOKEN}}`, `{{<API>_CLIENT_SECRET}}` etc. para o ambiente preencher como segredo. Fluxos que pedem o navegador e OpenID Connect ficam como aviso. |
 | `security` da operação | `requiresAuth` do endpoint ([gate de acesso](tests.pt-BR.md#gate-de-acesso-requiresauth)): `true` com uma exigência (da operação ou a global), `false` com `security: []` ou, numa spec que declara segurança em algum lugar, sem `security` na operação nem global. Uma exigência vazia (`{}`, auth opcional) ou uma spec sem nenhuma exigência deixam o campo de fora. |
 | Tag | Conector filho com `extends` do raiz (a primeira tag da operação). Operação sem tag fica no raiz. |
-| Operação | Endpoint: `operationId` vira o id, `summary` o nome, `description` a descrição, e `deprecated` o `deprecated` do endpoint (a exportação devolve). Parâmetros de query e header obrigatórios, ou com exemplo/padrão, entram com o valor de exemplo. |
+| Operação | Endpoint: `operationId` vira o id, `summary` o nome, `description` a descrição, e `deprecated` o `deprecated` do endpoint (a exportação devolve). Parâmetros de query e header obrigatórios, ou com exemplo/padrão, entram com o valor de exemplo. Os de query opcionais sem exemplo ficam em `queryParams` (nome, descrição e tipo): documentados, mas fora do pedido. |
 | `components.schemas` (Swagger: `definitions`) | Um [schema compartilhado](catalog.pt-BR.md#schemas-compartilhados) por componente usado, em `schemas/<Nome>.schema.json`, citado pelos endpoints como `{"$ref": "schema:<Nome>"}`. Renomear um campo do `Pedido` é uma edição só, e vale para todo endpoint que o usa. |
 | `requestBody` JSON (Swagger: parâmetro `in: body`) | `bodySchema` em JSON Schema 2020-12, citando os componentes (referências recursivas continuam), e `body` com o exemplo da spec ou um gerado do schema (sem os campos `readOnly`). Texto e XML entram como texto com o `Content-Type`. |
 | `requestBody` urlencoded ou multipart (Swagger: parâmetros `in: formData`) | `payload` com um campo de texto por propriedade, com o exemplo. Campos de arquivo ficam de fora, com aviso, para escolher o arquivo no Quick Request. |
@@ -174,7 +174,7 @@ raiz; o hash diz o que mudou de cada lado:
 | Situação | Na revisão | Padrão |
 | --- | --- | --- |
 | Operação nova | **novo** | Entra no conector da tag (que é criado se não existir). |
-| Mudou só na spec | **mudou na spec** | Aplica a spec: nome, descrição, método, caminho, headers, query, `bodySchema` e corpo (`body` ou `payload`). |
+| Mudou só na spec | **mudou na spec** | Aplica a spec: nome, descrição, método, caminho, headers, query, `queryParams`, `bodySchema` e corpo (`body` ou `payload`). |
 | Mudou na spec e foi editada no projeto | **conflito** | Mantém a versão do projeto. |
 | Saiu da spec | **saiu da spec** | Mantém o endpoint. |
 | Endpoint feito no projeto com o método e o caminho de uma operação | **vinculado à spec** | Passa a seguir a operação, sem duplicar; se diferir, mantém a versão do projeto. |

@@ -124,7 +124,7 @@ per chosen environment (`<name>.<environment>.postman_environment.json`):
 | --- | --- |
 | Connector | A tag with its name and documentation. With a single root connector, its endpoints have no tag and each child is a tag, matching what the importer does on the way back. |
 | Base URL | `servers`: one per environment, with non-secret variables replaced by their values. Without an environment, `{{BASE_URL}}/v1` becomes `{BASE_URL}/v1` with a server variable. Operations of a connector with a different origin carry their own server. |
-| Endpoint | An operation on the path with the inherited `basePath`, with `summary`, `description` and `operationId` (the source operation's id or the endpoint id). Path, query and header parameters (the connector's too) with the project's value as the example. |
+| Endpoint | An operation on the path with the inherited `basePath`, with `summary`, `description` and `operationId` (the source operation's id or the endpoint id). Path, query and header parameters (the connector's too) with the project's value as the example, and the ones in `queryParams` as optional. |
 | `bodySchema` and body | `requestBody` with the schema (`$defs` move up to `components.schemas`) and the default body as the example; form-data and urlencoded become an object schema, with files as `format: binary`. |
 | Response examples | `responses` per status, with named examples and headers. |
 | Auth | `securitySchemes` (one per connector that defines auth) and `security` at the top level or per operation (`security: []` on an endpoint with `requiresAuth: false`): bearer and basic as `http`, API key, OAuth2 with flows and scopes, Digest, NTLM and OAuth 1.0 as `http`, AWS SigV4 with `x-amazon-apigateway-authtype`. No values go out: the description says which variables VVPost uses for each field. |
@@ -148,7 +148,7 @@ review as Postman and becomes catalog connectors:
 | `security` and `securitySchemes` | `config.auth` without values: bearer, basic, API key (header or query) and OAuth2 client credentials or password, with `{{<API>_TOKEN}}`, `{{<API>_CLIENT_SECRET}}` and so on for the environment to fill in as secrets. Flows that need the browser and OpenID Connect show up as a warning. |
 | Operation `security` | The endpoint's `requiresAuth` ([access gate](tests.md#access-gate-requiresauth)): `true` with a requirement (on the operation or global), `false` with `security: []` or, in a spec that declares security somewhere, with no `security` on the operation and none global. An empty requirement (`{}`, optional auth) or a spec with no requirements at all leaves the field out. |
 | Tag | A child connector that `extends` the root (the operation's first tag). Untagged operations stay on the root. |
-| Operation | Endpoint: `operationId` becomes the id, `summary` the name, `description` the description, and `deprecated` the endpoint's `deprecated` (the export writes it back). Required query and header parameters, or ones with an example/default, come in with the example value. |
+| Operation | Endpoint: `operationId` becomes the id, `summary` the name, `description` the description, and `deprecated` the endpoint's `deprecated` (the export writes it back). Required query and header parameters, or ones with an example/default, come in with the example value. Optional query parameters with no example go into `queryParams` (name, description and type): documented, but left out of the request. |
 | `components.schemas` (Swagger: `definitions`) | One [shared schema](catalog.md#shared-schemas) per component used, in `schemas/<Name>.schema.json`, referenced by endpoints as `{"$ref": "schema:<Name>"}`. Renaming a field of `Pedido` is a single edit, and it applies to every endpoint that uses it. |
 | JSON `requestBody` (Swagger: `in: body` parameter) | `bodySchema` in JSON Schema 2020-12, referencing the components (recursive references still work), and `body` with the spec's example or one generated from the schema (without `readOnly` fields). Text and XML come in as text with their `Content-Type`. |
 | urlencoded or multipart `requestBody` (Swagger: `in: formData` parameters) | `payload` with one text field per property, with the example. File fields are left out, with a warning, so you can pick the file in Quick Request. |
@@ -174,7 +174,7 @@ family; the hash says what changed on each side:
 | Situation | In the review | Default |
 | --- | --- | --- |
 | New operation | **new** | Goes into the tag's connector (created if it doesn't exist). |
-| Changed only in the spec | **changed in spec** | Applies the spec: name, description, method, path, headers, query, `bodySchema` and body (`body` or `payload`). |
+| Changed only in the spec | **changed in spec** | Applies the spec: name, description, method, path, headers, query, `queryParams`, `bodySchema` and body (`body` or `payload`). |
 | Changed in the spec and edited in the project | **conflict** | Keeps the project's version. |
 | Removed from the spec | **removed from spec** | Keeps the endpoint. |
 | Endpoint made in the project with the method and path of an operation | **linked to spec** | Starts following the operation, without duplicating; if it differs, keeps the project's version. |

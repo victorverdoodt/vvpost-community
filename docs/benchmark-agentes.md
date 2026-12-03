@@ -836,6 +836,27 @@ only pays off if the catalog follows the spec at no extra work, and today it doe
 One repository and five runs per variant: a measurement, not a rule. Summary in
 [`2026-12-03-reais-microblog`](../bench/agentes/resultados/2026-12-03-reais-microblog/resumo.md).
 
+### After the optional-parameter fix
+
+The catalog now keeps optional query parameters with no example in `queryParams` (name, description and
+type): they show up in the documentation, in the MCP catalog and in the exported spec, and are not sent. The
+`sync_openapi` compares this field, so the new `q` shows up as a spec change. Measured again, the same day,
+with the same three tasks and 5 runs per variant:
+
+| Task | Correct without / with | Mean cost without / with | Steps without / with |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0.09 / US$ 0.11 | 9.6 / 8.6 |
+| `mb-filtro` | 5/5 / 5/5 | US$ 0.13 / US$ 0.19 | 11.6 / 20.2 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0.05 / US$ 0.10 | 4.4 / 11.0 |
+| **Total** | **15/15 / 15/15** | **US$ 0.09 / US$ 0.14** | **8.5 / 13.3** |
+
+All five `mb-filtro` runs with VVPost now leave `q` in the catalog through `sync_openapi` alone. VVPost ties on
+correctness and stays more expensive: the sync step, the catalog to check and the examples the sync keeps
+(the `about_me` in `mb-renomear`) cost more than regenerating one file. Summary in
+[`2026-12-03-reais-microblog-queryparams`](../bench/agentes/resultados/2026-12-03-reais-microblog-queryparams/resumo.md).
+The first grading of this measurement failed all five because of a grader bug that did not read `queryParams`;
+[`recorrigir.mjs`](../bench/agentes/reais/recorrigir.mjs) graded them again from the saved diffs.
+
 ## What was compared
 
 ### The sample project

@@ -46,6 +46,11 @@ describe('benchmark em repositórios reais', () => {
       'vvpost/flows/p/posts_user_all.flow.vvpost.json': fluxo('/api/users/{id}/posts?q=flask')
     })
     expect(TAREFAS['mb-filtro'].descricao('vvpost', descricao('vvpost', comQ))).toEqual([])
+    const emQueryParams = repo({
+      'vvpost/flows/p/posts_all.flow.vvpost.json': { nodes: [{ id: 'request', type: 'request', request: { method: 'GET', url: '/api/posts', queryParams: [{ name: 'q' }] } }] },
+      'vvpost/flows/p/posts_user_all.flow.vvpost.json': { nodes: [{ id: 'request', type: 'request', request: { method: 'GET', url: '/api/users/{id}/posts', queryParams: [{ name: 'q', schema: { type: 'string' } }] } }] }
+    })
+    expect(TAREFAS['mb-filtro'].descricao('vvpost', descricao('vvpost', emQueryParams))).toEqual([])
     const semQ = repo({ 'vvpost/flows/p/posts_all.flow.vvpost.json': fluxo('/api/posts') })
     expect(TAREFAS['mb-filtro'].descricao('vvpost', descricao('vvpost', semQ))).toEqual(['GET /api/posts sem o parâmetro q no catálogo', 'GET /api/users/{id}/posts sumiu do catálogo'])
   })

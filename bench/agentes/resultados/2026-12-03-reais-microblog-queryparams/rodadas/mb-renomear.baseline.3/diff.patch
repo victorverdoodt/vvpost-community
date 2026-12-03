@@ -1,0 +1,65 @@
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..fc9a061 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -74,7 +74,7 @@ class UserSchema(ma.SQLAlchemySchema):
+                          validate=validate.Length(min=3))
+     has_password = ma.Boolean(dump_only=True)
+     avatar_url = ma.String(dump_only=True)
+-    about_me = ma.auto_field()
++    bio = ma.auto_field('about_me', data_key='bio')
+     first_seen = ma.auto_field(dump_only=True)
+     last_seen = ma.auto_field(dump_only=True)
+     posts_url = ma.URLFor('posts.user_all', values={'id': '<id>'},
+diff --git a/docs/openapi.json b/docs/openapi.json
+index a754111..3176108 100644
+--- a/docs/openapi.json
++++ b/docs/openapi.json
+@@ -1199,7 +1199,7 @@
+             "type": "string",
+             "readOnly": true
+           },
+-          "about_me": {
++          "bio": {
+             "type": "string",
+             "maxLength": 140,
+             "nullable": true
+@@ -1259,7 +1259,7 @@
+             "type": "string",
+             "readOnly": true
+           },
+-          "about_me": {
++          "bio": {
+             "type": "string",
+             "maxLength": 140,
+             "nullable": true
+diff --git a/tests/test_users.py b/tests/test_users.py
+index ad4f332..f01352f 100644
+--- a/tests/test_users.py
++++ b/tests/test_users.py
+@@ -76,21 +76,21 @@ class UserTests(BaseTestCase):
+         rv2 = self.client.put('/api/me', json={
+             'username': rv.json['username'],
+             'email': rv.json['email'],
+-            'about_me': rv.json['about_me'],
++            'bio': rv.json['bio'],
+         })
+         assert rv2.status_code == 200
+         assert rv2.json['username'] == rv.json['username']
+         assert rv2.json['email'] == rv.json['email']
+-        assert rv2.json['about_me'] == rv.json['about_me']
++        assert rv2.json['bio'] == rv.json['bio']
+ 
+     def test_edit_me(self):
+         rv = self.client.put('/api/me', json={
+-            'about_me': 'I am testing',
++            'bio': 'I am testing',
+         })
+         assert rv.status_code == 200
+         assert rv.json['username'] == 'test'
+         assert rv.json['email'] == 'test@example.com'
+-        assert rv.json['about_me'] == 'I am testing'
++        assert rv.json['bio'] == 'I am testing'
+         assert 'password' not in rv.json
+ 
+     def test_edit_password(self):

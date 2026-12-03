@@ -10,7 +10,7 @@ project stays linked to the code's spec, and VVPost only keeps what the spec doe
 | Comes from the spec (the code is in charge) | Stays in VVPost (sync doesn't touch it) |
 | --- | --- |
 | Which endpoints exist and which are removed | Test scenarios and assertions |
-| Each endpoint's name, description, method, path, headers, query, `bodySchema` and example body | Response examples (the mock server) and scripts |
+| Each endpoint's name, description, method, path, headers, query, optional query parameters (`queryParams`), `bodySchema` and example body | Response examples (the mock server) and scripts |
 | Shared schemas that came from the spec (`schemas/*.schema.json` with `x-vvpost`) | Connector config: `baseUrl`, auth, headers, TLS (what changes per environment) |
 | | Environments, variables and secrets |
 | | Flows, the project document, pages, diagrams and the connectors' `.md` |

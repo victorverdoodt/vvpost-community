@@ -1,0 +1,105 @@
+{
+  "rodada": "mb-renomear.baseline.5",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-renomear",
+  "variante": "baseline",
+  "n": 5,
+  "inicio": "2026-12-03T19:12:50.714Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 4,
+  "passos": 3,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Read": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 610,
+    "Read": 2129,
+    "Bash": 937
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 8,
+    "escritaCache": 6391,
+    "leituraCache": 65768,
+    "saida": 855,
+    "total": 73022
+  },
+  "custoUsd": 0.040706799999999994,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.040706799999999994
+  },
+  "duracaoMs": 16908,
+  "terminou": true,
+  "homolog": {
+    "porta": 40809,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "O campo `about_me` agora se chama `bio` na API, tanto na resposta quanto no `PUT /api/me`. A regra de até 140 caracteres continua valendo. Os 44 testes passam.\n\n- **Código:** em `api/schemas.py`, o campo do schema virou `bio = ma.auto_field('about_me')`. Ele continua apontando para a coluna `about_me`, então não precisa de migration, e o `api/fake.py` não mudou.\n- **Testes:** em `tests/test_users.py`, as chaves `about_me` viraram `bio`. Não escrevi teste novo para o limite de 140 caracteres.\n- **Descrição da API:** regerei o `docs/openapi.json` com `python exportar_spec.py docs/openapi.json`. As duas ocorrências de `about_me` viraram `bio`, com `maxLength` 140, e o arquivo não tem mais nenhuma menção a `about_me`.\n\nNão testei contra a API de homologação e não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": null,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

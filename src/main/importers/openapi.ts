@@ -1,4 +1,4 @@
-import type { Connector, ConnectorAuth, ConnectorConfig, Endpoint, HttpMethod, PayloadFormField, RequestPayload, ResponseExample } from '@vvpost/schemas'
+import type { Connector, ConnectorAuth, ConnectorConfig, Endpoint, HttpMethod, PayloadFormField, QueryParam, RequestPayload, ResponseExample } from '@vvpost/schemas'
 import { checkExample } from '@vvpost/core/connectors/registry'
 import { schemaRef } from '@vvpost/core/connectors/shared-schemas'
 import { isMark, SENSITIVE_KEYWORD } from '@vvpost/core/schema-marks'
@@ -343,6 +343,7 @@ class Converter {
     }
     const headers: Record<string, string> = {}
     const query: Record<string, string> = {}
+    const queryParams: QueryParam[] = []
     let bodyParam: Obj | undefined
     const formParams: Obj[] = []
     for (const p of params.values()) {
@@ -355,12 +356,17 @@ class Converter {
         if (into === 'header' && /^(accept|content-type|authorization)$/i.test(name)) continue
         if (into === 'header' && !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) continue
         const value = this.paramValue(p)
-        if (value === undefined && p['required'] !== true) continue
+        if (value === undefined && p['required'] !== true) {
+          // Opcional sem valor de exemplo: não vai no pedido, mas fica documentado (antes, sumia do catálogo).
+          if (into === 'query') queryParams.push(this.queryParam(p, name))
+          continue
+        }
         ;(into === 'header' ? headers : query)[name] = this.notSecret(name, value ?? '', operation)
       }
     }
     if (Object.keys(headers).length) endpoint.headers = headers
     if (Object.keys(query).length) endpoint.query = query
+    if (queryParams.length) endpoint.queryParams = queryParams
 
     const body = this.v2 ? this.bodyV2(op, bodyParam, formParams, operation) : this.bodyV3(op, operation)
     if (body.contentType) endpoint.headers = { ...endpoint.headers, 'Content-Type': body.contentType }
@@ -429,6 +435,15 @@ class Converter {
       if (isObject(deref)) found = METHODS.some((m) => isObject(deref[m]) && uses((deref[m] as Obj)['security']))
     }
     return (this.securityDocumented = found)
+  }
+
+  /** Um parâmetro de query opcional sem exemplo, como documentação: nome, descrição e o schema do valor. */
+  private queryParam(p: Obj, name: string): QueryParam {
+    const schema = this.deref(p['schema'])
+    const s = isObject(schema) ? schema : p // Swagger 2.0: o tipo fica no próprio parâmetro.
+    const picked = Object.fromEntries(QUERY_SCHEMA_KEYS.filter((k) => s[k] !== undefined).map((k) => [k, structuredClone(s[k])]))
+    const description = str(p['description'])
+    return { name, ...(description && { description }), ...(Object.keys(picked).length && { schema: picked }) }
   }
 
   private paramValue(p: Obj): string | undefined {
@@ -809,6 +824,9 @@ function semver(v: unknown): string {
   const m = s.match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/)
   return m ? [m[1], m[2] ?? '0', m[3] ?? '0'].map((n) => String(Number(n))).join('.') : '1.0.0'
 }
+
+/** O que um parâmetro de query documentado guarda do schema do valor. */
+const QUERY_SCHEMA_KEYS = ['type', 'format', 'enum', 'default', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'items'] as const
 
 const FORMAT_SAMPLES: Record<string, string> = {
   'date-time': '2024-01-01T00:00:00Z',

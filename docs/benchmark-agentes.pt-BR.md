@@ -828,6 +828,27 @@ acompanhar a spec sem trabalho extra, e hoje ele não guarda os parâmetros opci
 tarefas e cinco rodadas por variante: é uma medição, não uma regra. Resumo em
 [`2026-12-03-reais-microblog`](../bench/agentes/resultados/2026-12-03-reais-microblog/resumo.md).
 
+### Depois da correção dos parâmetros opcionais
+
+O catálogo passou a guardar os parâmetros de query opcionais sem exemplo em `queryParams` (nome, descrição e
+tipo): eles aparecem na documentação, no catálogo do MCP e na spec exportada, e não vão no pedido. O
+`sync_openapi` compara esse campo, então o `q` novo aparece como mudança da spec. Medido de novo, no mesmo
+dia, com as mesmas três tarefas e 5 rodadas por variante:
+
+| Tarefa | Corretas sem / com | Custo médio sem / com | Passos sem / com |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0,09 / US$ 0,11 | 9,6 / 8,6 |
+| `mb-filtro` | 5/5 / 5/5 | US$ 0,13 / US$ 0,19 | 11,6 / 20,2 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0,05 / US$ 0,10 | 4,4 / 11,0 |
+| **Total** | **15/15 / 15/15** | **US$ 0,09 / US$ 0,14** | **8,5 / 13,3** |
+
+As cinco rodadas de `mb-filtro` com o VVPost passaram a deixar o `q` no catálogo só pelo `sync_openapi`.
+O VVPost empata em acerto e segue mais caro: o passo do sync, o catálogo para conferir e os exemplos que o
+sync mantém (o `about_me` da `mb-renomear`) custam mais que regerar um arquivo. Resumo em
+[`2026-12-03-reais-microblog-queryparams`](../bench/agentes/resultados/2026-12-03-reais-microblog-queryparams/resumo.md).
+A primeira correção desta medição reprovou as cinco por um defeito da régua, que não lia o `queryParams`;
+o [`recorrigir.mjs`](../bench/agentes/reais/recorrigir.mjs) corrigiu de novo a partir dos diffs gravados.
+
 ## O que foi comparado
 
 ### O projeto de exemplo
