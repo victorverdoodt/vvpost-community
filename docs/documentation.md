@@ -39,6 +39,8 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> flows}}` | The flows with their diagrams. |
 | `{{> reference}}` | The whole generated reference (every connector). |
 | `{{> issues}}` | Workspace warnings (ignored files, broken inheritance). |
+| `{{> deprecations}}` | The deprecated endpoints (`deprecated`), with the day each goes offline (`sunset`, `YYYY-MM-DD`) and where to migrate (`successor`: `<connector>/<endpoint>` or a URL). The `{{> endpoint}}` block shows the same. |
+| `{{> changes <version>}}` | Contract changes since a Git version (a tag or a commit), taken from the catalog at both points: breaking changes first (removed endpoint, changed method or path, new required body field, field gone from a response or with another type, a response's `Content-Type`, auth now required, changed base URL), then the rest (new endpoint, deprecated, new response field). The release note never forgets a break. |
 | `{{> connector <id>}}` | A connector with its endpoints. |
 | `{{> endpoint <connector>/<endpoint>}}` | An endpoint. |
 | `{{> request <connector>/<endpoint>/<scenario>}}` | A request (scenario). |
@@ -284,6 +286,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `c4-relation-missing` | warning | A flow's element with no relation (`Rel`, direct or through the boundary) to a connector the flow calls and that's in the diagram. |
 | `c4-relation-stale` | info | A flow's relation to a connector it no longer calls. |
 | `c4-relation-unknown-element` | warning | A `Rel` with an alias the diagram doesn't declare. |
+| `c4-syntax` | error | A C4 macro line that doesn't close its parenthesis: Mermaid merges the next line into it without an error. |
+| `doc-image-missing` | error | A page that cites a local image that doesn't exist. |
 | `c4-element-ambiguous` | hint | An element named after more than one catalog item: say which with `vvpost:bind`. |
 | `doc-stale-since-change` | info | In a Git repository, a page with a diagram bound to the catalog, or an ADR, whose connector or flow changed structure (new or removed endpoint, `baseUrl`, `basePath`, auth, inheritance, what the flow calls) after the page's last commit. The message says what changed. A page with uncommitted changes counts as reviewed; after reviewing, any committed change to the page (for example `<!-- vvpost:revisado 2026-10-26 -->`) clears the warning. |
 | `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |

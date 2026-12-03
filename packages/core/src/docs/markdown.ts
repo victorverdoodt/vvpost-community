@@ -1,8 +1,11 @@
 import type { ApiDocument, DocConnector, DocEndpoint, DocHeader, DocScenario } from './model'
-import { docText, type DocText } from './output-text'
+import { docLocale, docText, type DocText } from './output-text'
 
 /** Texto do documento no idioma dele: as funções de entrada trocam antes de montar (tudo síncrono). */
 let T: DocText = docText()
+let locale = docLocale(undefined)
+/** Endpoints do documento por <conector>/<endpoint>, para o successor apontar pelo nome. */
+let endpointsById = new Map<string, DocEndpoint>()
 
 /** Partes escondidas pelo hide= da diretiva (DOC_HIDE_PARTS); o documento inteiro mostra tudo. */
 let hidden: ReadonlySet<string> = new Set()
@@ -19,6 +22,7 @@ const ENDPOINT_ORIGIN = '(endpoint)'
 export function renderDocMarkdown(doc: ApiDocument): string {
   T = docText(doc.lang)
   hidden = new Set()
+  index(doc)
   const out: string[] = []
   const names = new Map(doc.connectors.flatMap((c) => c.chain.map((x) => [x.id, x.name] as const)))
   const name = (id: string) => names.get(id) ?? id
@@ -123,7 +127,7 @@ function renderProject(doc: ApiDocument, out: string[], parts: ProjectPart[], na
  * não existe no documento.
  */
 export type DocFragment =
-  | { kind: ProjectPart | 'reference' | 'issues' }
+  | { kind: ProjectPart | 'reference' | 'issues' | 'deprecations' }
   | { kind: 'connector'; connectorId: string }
   | { kind: 'endpoint'; connectorId: string; endpointId: string }
   | { kind: 'request'; connectorId: string; endpointId: string; scenarioId: string }
@@ -131,6 +135,7 @@ export type DocFragment =
 export function renderDocFragment(doc: ApiDocument, fragment: DocFragment, hide: readonly string[] = []): string | null {
   T = docText(doc.lang)
   hidden = new Set(hide)
+  index(doc)
   const out: string[] = []
   const names = new Map(doc.connectors.flatMap((c) => c.chain.map((x) => [x.id, x.name] as const)))
   const name = (id: string) => names.get(id) ?? id
@@ -148,6 +153,9 @@ export function renderDocFragment(doc: ApiDocument, fragment: DocFragment, hide:
       break
     case 'issues':
       for (const i of doc.issues) out.push(`- ${code(i.file)}: ${escapeInline(i.message)}`)
+      break
+    case 'deprecations':
+      renderDeprecations(doc, out, name)
       break
     default: {
       const c = doc.connectors.find((x) => x.id === fragment.connectorId)
@@ -168,6 +176,44 @@ export function renderDocFragment(doc: ApiDocument, fragment: DocFragment, hide:
     }
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+function index(doc: ApiDocument) {
+  locale = docLocale(doc.lang)
+  endpointsById = new Map(doc.connectors.flatMap((c) => c.endpoints.map((e) => [`${c.id}/${e.id}`, e] as const)))
+}
+
+/** O dia AAAA-MM-DD no formato do idioma do documento (30/06/2027, June 30, 2027). */
+function day(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: locale === 'pt-BR' ? '2-digit' : 'long', year: 'numeric' })
+}
+
+/** O substituto: o endpoint do catálogo pelo método, caminho e nome, ou a URL como link. */
+function successorText(successor: string): string {
+  const e = endpointsById.get(successor)
+  if (e) return `${code(`${e.method} ${e.path}`)} (${cell(e.name)}, ${code(successor)})`
+  return /^https?:\/\//.test(successor) ? `<${successor.replace(/[<>\s]/g, '')}>` : code(successor)
+}
+
+function deprecationText(e: DocEndpoint): string {
+  const parts = [e.sunset ? T('Sai do ar em {date}.', { date: day(e.sunset) }) : T('Ainda funciona, mas vai sair.')]
+  if (e.successor) parts.push(T('Migre para {to}.', { to: successorText(e.successor) }))
+  return parts.join(' ')
+}
+
+/** {{> deprecations}}: os endpoints obsoletos do catálogo, com o dia em que saem e para onde migrar. */
+function renderDeprecations(doc: ApiDocument, out: string[], name: (id: string) => string) {
+  const rows = doc.connectors.flatMap((c) => c.endpoints.filter((e) => e.deprecated === true).map((e) => ({ c, e })))
+  if (!rows.length) {
+    out.push(T('Nenhum endpoint obsoleto.'))
+    return
+  }
+  rows.sort((a, b) => (a.e.sunset ?? '9999').localeCompare(b.e.sunset ?? '9999'))
+  out.push(`| ${T('Endpoint')} | ${T('Conector')} | ${T('Sai do ar')} | ${T('Migrar para')} |`, '| --- | --- | --- | --- |')
+  for (const { c, e } of rows) {
+    out.push(`| ${code(`${e.method} ${e.path}`)}<br>${cell(e.name)} | ${cell(name(c.id))} | ${e.sunset ? day(e.sunset) : '—'} | ${e.successor ? successorText(e.successor) : '—'} |`)
+  }
 }
 
 /** Âncora de um título no formato do GitHub, sem o sufixo -1, -2... das repetidas. */
@@ -254,7 +300,7 @@ function renderEndpoint(
   out.push(`${code(e.method)} ${code(e.url ?? e.path)}`, '')
   if (e.requiresAuth === true) out.push(`**${T('Exige autenticação.')}** ${T('Sem credencial, a API responde 401 ou 403.')}`, '')
   if (e.requiresAuth === false) out.push(`**${T('Público.')}** ${T('Funciona sem credencial.')}`, '')
-  if (e.deprecated === true) out.push(`**${T('Obsoleto.')}** ${T('Ainda funciona, mas vai sair.')}`, '')
+  if (e.deprecated === true) out.push(`**${T('Obsoleto.')}** ${deprecationText(e)}`, '')
   if (e.description && shows('description')) out.push(demote(e.description, 5), '')
   if (e.docs && shows('docs')) out.push(demote(e.docs, 5), '')
 

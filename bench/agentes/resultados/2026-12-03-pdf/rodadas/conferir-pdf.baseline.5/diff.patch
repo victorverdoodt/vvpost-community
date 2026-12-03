@@ -1,0 +1,33 @@
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index a19f8d2..e28c6d1 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -12,7 +12,7 @@ C4Context
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS"
++  Rel(loja, transnorte, "Cota o frete", "HTTPS")
+   Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+diff --git a/docs/frete.md b/docs/frete.md
+index d1e6f0e..23b05bb 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -2,7 +2,14 @@
+ 
+ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
+ 
+-![Ordem das transportadoras](img/ordem-frete.png)
++```mermaid
++flowchart TD
++  A[Pedido criado] --> B[Cotar na TransNorte]
++  B -->|cotou| F[Frete definido]
++  B -->|erro HTTP ou rede| C[Cotar na EntregaJá]
++  C -->|cotou| F
++  C -->|falhou| E[503 FRETE_INDISPONIVEL]
++```
+ 
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.

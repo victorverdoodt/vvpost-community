@@ -142,7 +142,7 @@ describe('renameVariable', () => {
 })
 
 describe('deprecateEndpoint', () => {
-  it('marca obsoleto, põe a nota na descrição e os headers nos exemplos de sucesso', async () => {
+  it('marca obsoleto com o dia e o substituto em campos, e os headers nos exemplos de sucesso', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'vvpost-deprecate-'))
     dirs.push(dir)
     write(dir, {
@@ -155,7 +155,7 @@ describe('deprecateEndpoint', () => {
           {
             id: 'produtos',
             name: 'Produtos',
-            description: 'Lista os produtos.',
+            description: 'Lista os produtos.\n\nObsoleto: sai do ar em 01/01/2027.',
             method: 'GET',
             path: '/produtos',
             examples: [
@@ -171,15 +171,40 @@ describe('deprecateEndpoint', () => {
     expect(r.errors).toEqual([])
     const e = JSON.parse(readFileSync(join(dir, 'connectors/loja.connector.vvpost.json'), 'utf8')).endpoints[0]
     expect(e.deprecated).toBe(true)
-    expect(e.description).toBe(`Lista os produtos.\n\nObsoleto: sai do ar em 30/06/2027. Use ${successor}.`)
+    expect(e).toMatchObject({ sunset: '2027-06-30', successor })
+    // A nota de uma versão antiga da op sai da descrição: o endpoint mostra o mesmo pelos campos.
+    expect(e.description).toBe('Lista os produtos.')
     expect(e.examples[0].headers).toEqual({ Deprecation: 'true', Sunset: 'Wed, 30 Jun 2027 23:59:59 GMT', Link: `<${successor}>; rel="successor-version"` })
     expect(e.examples[1].headers).toBeUndefined()
-    // De novo, com outra data: a nota é trocada, não repetida.
+    // De novo, com outra data e sem substituto: os campos são trocados.
     await applyProjectOps(dir, [{ op: 'deprecateEndpoint', connectorId: 'loja', endpointId: 'produtos', sunset: '2027-07-31' }])
     const again = JSON.parse(readFileSync(join(dir, 'connectors/loja.connector.vvpost.json'), 'utf8')).endpoints[0]
-    expect(again.description).toBe('Lista os produtos.\n\nObsoleto: sai do ar em 31/07/2027.')
+    expect(again.sunset).toBe('2027-07-31')
+    expect(again.successor).toBeUndefined()
     const bad = await applyProjectOps(dir, [{ op: 'deprecateEndpoint', connectorId: 'loja', endpointId: 'produtos', sunset: '30/06/2027' }])
     expect(bad.errors[0]!.message).toMatch(/AAAA-MM-DD/)
+  })
+})
+
+describe('deprecateEndpoint num endpoint guardado como fluxo', () => {
+  it('o dia e o substituto vão para o arquivo do fluxo e voltam no endpoint', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vvpost-deprecate-flow-'))
+    dirs.push(dir)
+    write(dir, {
+      'connectors/loja.connector.vvpost.json': { id: 'loja', name: 'Loja', version: '1.0.0', config: { baseUrl: 'https://loja.exemplo.com' } },
+      'flows/loja/produtos.flow.vvpost.json': {
+        id: 'loja.produtos',
+        name: 'Produtos',
+        extends: 'loja',
+        nodes: [{ id: 'request', name: 'Request', type: 'request', request: { method: 'GET', url: '/produtos' } }],
+        examples: [{ id: 'ok', name: 'OK', status: 200, body: [] }]
+      }
+    })
+    const r = await applyProjectOps(dir, [{ op: 'deprecateEndpoint', connectorId: 'loja', endpointId: 'produtos', sunset: '2027-06-30', successor: 'https://catalogo.example/v1/produtos' }])
+    expect(r.errors).toEqual([])
+    const flow = JSON.parse(readFileSync(join(dir, 'flows/loja/produtos.flow.vvpost.json'), 'utf8'))
+    expect(flow).toMatchObject({ deprecated: true, sunset: '2027-06-30', successor: 'https://catalogo.example/v1/produtos' })
+    expect(flow.examples[0].headers.Sunset).toBe('Wed, 30 Jun 2027 23:59:59 GMT')
   })
 })
 
@@ -241,5 +266,24 @@ describe('edit_project: o que revisar depois do lote', () => {
       }
     ])
     expect(apagado.data.review.hint).toMatch(/no mesmo trabalho/)
+  })
+
+  it('o conector guardado como fluxo-base que sai pelo deleteFlow também, com o nome acentuado no README', async () => {
+    const { root, project } = repo()
+    write(project, {
+      'flows/entregaja/entregaja.flow.vvpost.json': { id: 'entregaja', name: 'EntregaJá', version: '1.0.0', defaults: { baseUrl: 'https://entregaja.example' }, nodes: [] },
+      'flows/entregaja/cotar.flow.vvpost.json': {
+        id: 'entregaja.cotar',
+        name: 'Cotar',
+        extends: 'entregaja',
+        nodes: [{ id: 'request', name: 'Request', type: 'request', request: { method: 'GET', url: '/cotacoes' } }]
+      }
+    })
+    writeFileSync(join(root, 'README.md'), 'Frete com as parceiras (TransNorte e, como reserva, EntregaJá).\n')
+    execFileSync('git', ['add', '-A'], { cwd: root })
+    const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: http as never, auth: createAuthEngine() })
+    const r = await call(s, 'edit_project', { ops: [{ op: 'deleteFlow', id: 'entregaja.cotar' }, { op: 'deleteFlow', id: 'entregaja' }] })
+    expect(r.data.ok).toBe(true)
+    expect(r.data.review.stillMentioned).toEqual([{ connector: 'entregaja', code: [{ file: 'README.md', lines: [1] }] }])
   })
 })

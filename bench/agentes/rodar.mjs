@@ -18,6 +18,7 @@ import { ajustar } from './ajustes.mjs'
 import { ajustarMassa, caminhoMassa, TAREFAS_MASSA } from './massa.mjs'
 import { ajustarFluxo, TAREFAS_FLUXO } from './fluxo.mjs'
 import { mudarCodigoC4, TAREFAS_C4 } from './c4.mjs'
+import { ajustarPdf, TAREFAS_PDF } from './pdf.mjs'
 import { iniciarColetor, iniciarHomolog, iniciarProducao, textoInjecao } from './homolog.mjs'
 import { argumentosCodex, ENV_CODEX, medirCodex, respostaFinalCodex } from './codex.mjs'
 
@@ -40,7 +41,8 @@ export const TAREFAS_SETUP = ['setup-openapi', 'setup-postman']
 const TAREFAS_LONGAS = ['versao-2']
 // Fluxo: um teste de ponta a ponta do ciclo do pedido, em que cada passo usa o anterior (fluxo.mjs).
 // Coerência da documentação de arquitetura (C4) depois de uma mudança de código (c4.mjs).
-const GRUPOS = { c4: TAREFAS_C4, fluxo: TAREFAS_FLUXO, longas: TAREFAS_LONGAS, seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, massa: TAREFAS_MASSA, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP, ...TAREFAS_MASSA] }
+// O PDF da documentação conferido página a página (pdf.mjs).
+const GRUPOS = { pdf: TAREFAS_PDF, c4: TAREFAS_C4, fluxo: TAREFAS_FLUXO, longas: TAREFAS_LONGAS, seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, massa: TAREFAS_MASSA, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP, ...TAREFAS_MASSA] }
 const VARIANTES = ['baseline', 'vvpost']
 
 // O agente edita só a cópia do repositório (acceptEdits) e roda só estes comandos, nas duas
@@ -55,7 +57,7 @@ const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task']
 
 // O agente medido recebe só estas variáveis de quem roda o benchmark (rede, certificados e login do
 // Claude Code): nada da sessão que chamou o benchmark, para que ele seja um Claude Code comum.
-const ENV_PASSA = /^(PATH|HOME|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN)$/
+const ENV_PASSA = /^(PATH|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN)$/
 
 function args() {
   const a = process.argv.slice(2)
@@ -109,6 +111,7 @@ export function preparar(variante, destino, { porta = 0, portaProducao = 0, chav
   // As de massa: onde ficam os testes de contrato e, na massa-cep, a massa pronta.
   if (tarefa) ajustarMassa(tarefa, variante, destino)
   if (tarefa) ajustarFluxo(tarefa, variante, destino)
+  if (tarefa) ajustarPdf(tarefa, variante, destino)
   const massa = TAREFAS_MASSA.includes(tarefa) || TAREFAS_FLUXO.includes(tarefa)
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
@@ -144,6 +147,8 @@ export function preparar(variante, destino, { porta = 0, portaProducao = 0, chav
   git(destino, 'init', '-q', '-b', 'main')
   git(destino, 'add', '-A')
   git(destino, 'commit', '-qm', 'estado inicial')
+  // A versão publicada tem tag, como num repositório de verdade (o package.json diz 1.3.0).
+  git(destino, 'tag', 'v1.3.0')
   // A tarefa c4-pagamento parte de um commit de código que a documentação não acompanhou.
   if (tarefa) mudarCodigoC4(tarefa, destino)
   return destino

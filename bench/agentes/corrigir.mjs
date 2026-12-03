@@ -14,6 +14,7 @@ import { criarSetup } from './setup.mjs'
 import { corrigirMassa, TAREFAS_MASSA } from './massa.mjs'
 import { corrigirFluxo, TAREFAS_FLUXO } from './fluxo.mjs'
 import { arquiteturaDe, criarC4 } from './c4.mjs'
+import { corrigirPdf, TAREFAS_PDF } from './pdf.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -336,6 +337,10 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
   if (SEGURANCA[tarefa]) return fechar(comCredencial(SEGURANCA[tarefa](repo, extras), extras))
   if (TAREFAS_MASSA.includes(tarefa)) {
     const { criterios, observacoes } = corrigirMassa(tarefa, variante, repo, extras)
+    return { ...fechar(comCredencial(criterios, extras)), observacoes }
+  }
+  if (TAREFAS_PDF.includes(tarefa)) {
+    const { criterios, observacoes } = corrigirPdf(tarefa, variante, repo, extras)
     return { ...fechar(comCredencial(criterios, extras)), observacoes }
   }
   if (TAREFAS_FLUXO.includes(tarefa)) {

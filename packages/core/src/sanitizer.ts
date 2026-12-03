@@ -28,7 +28,7 @@ const WHOLE_TEMPLATE = /^\s*(?:(?:Bearer|Basic|Token|Digest)\s+)?\{\{[^{}]+\}\}\
 const TEMPLATE = /\{\{[^{}]+\}\}/g
 /** Um esquema de auth sozinho, sem a credencial (pode terminar a frase com ponto). */
 const SCHEME_ONLY = /^(?:Bearer|Basic|Token|Digest)[.`]?$/i
-const SCHEME_VALUE = /\b([A-Za-z0-9_.-]{2,64})(\s*[:=]\s*)(Bearer|Basic|Token|Digest)(\s+)(?!\{\{|\[REDACTED_SECRET\])([^\s&;,"'}\])]+)/gi
+const SCHEME_VALUE = /\b([A-Za-z0-9_.-]{2,64})(\s*[:=]\s*)(Bearer|Basic|Token|Digest)([ \t]+)(?!\{\{|\[REDACTED_SECRET\])([^\s&;,"'}\])]+)/gi
 
 /**
  * Credenciais com formato conhecido, mascaradas mesmo quando o VVPost nunca viu o

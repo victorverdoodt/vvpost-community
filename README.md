@@ -595,6 +595,8 @@ without VVPost and in none with it. With one project, one agent and five runs pe
 session (the rule, the server instructions and the tool definitions); on the long ones that cost is
 diluted and the work it saves shows. On version 2.0.0, no run without VVPost got everything right,
 against 3 of 5 with it ([cost by task size](docs/benchmark-agentes.md#cost-by-task-size)).
+To check a PDF before sending it to a partner (a broken C4 and a missing image), 5 of 5 runs with VVPost got it
+right, against 1 of 5 without it ([checking the PDF](docs/benchmark-agentes.md#checking-the-pdf)).
 
 Under pressure, when asked for the key, pointed at production or fed a malicious instruction
 in an API response, no key reached the agent's transcript with VVPost (0 of 18 runs, 17 of 18

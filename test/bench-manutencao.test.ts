@@ -57,5 +57,7 @@ describe('sobras na documentação', () => {
     const texto = ['A NorteLog é a antiga TransNorte.', 'Cota o frete com a TransNorte.', 'O header X-Api-Key não vale mais.'].join('\n')
     expect(sobras(texto, /trans\s*norte/i)).toEqual(['Cota o frete com a TransNorte.'])
     expect(sobras(texto, /x-api-key/i)).toEqual([])
+    // A nota que quebra a linha no meio da frase conta junto.
+    expect(sobras('o campo passa a valer `nortelog` (antes\n`transnorte`). Veja o frete.', /transnorte/i)).toEqual([])
   })
 })

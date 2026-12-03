@@ -172,9 +172,16 @@ class OpenApiWriter {
     const out: Obj = {}
     if (tag) out['tags'] = [tag]
     out['summary'] = e.name
-    if (e.description) out['description'] = e.description
+    // O dia e o substituto vão também no texto: quem lê a spec num visualizador não vê as extensões.
+    const date = e.sunset?.split('-').reverse().join('/')
+    const sunsetNote = e.deprecated && date ? (e.successor ? t('Obsoleto: sai do ar em {date}. Use {successor}.', { date, successor: e.successor }) : t('Obsoleto: sai do ar em {date}.', { date })) : ''
+    const description = [e.description, sunsetNote].filter(Boolean).join('\n\n')
+    if (description) out['description'] = description
     out['operationId'] = this.operationId(e.source?.operationId ?? e.id, connector)
     if (e.deprecated === true) out['deprecated'] = true
+    // O dia em que sai do ar e o substituto não têm campo na OpenAPI: vão como extensão, que a importação lê de volta.
+    if (e.sunset) out['x-sunset'] = e.sunset
+    if (e.successor) out['x-successor'] = e.successor
 
     const parameters: Obj[] = []
     for (const m of path.matchAll(/\{([^{}/]+)\}/g)) {

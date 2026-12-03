@@ -448,7 +448,17 @@
         },
         "deprecated": {
           "type": "boolean",
-          "description": "true: obsoleto (ainda funciona, mas vai sair), como o deprecated do OpenAPI. Prazo e substituto vão na description."
+          "description": "true: obsoleto (ainda funciona, mas vai sair), como o deprecated do OpenAPI. O prazo vai em sunset e o substituto em successor."
+        },
+        "sunset": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Dia em que o endpoint obsoleto sai do ar (AAAA-MM-DD), como o header Sunset (RFC 8594). A documentação, o {{> deprecations}} e a OpenAPI exportada mostram."
+        },
+        "successor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Para onde migrar quando o endpoint sai: <conector>/<endpoint> do catálogo ou uma URL. A documentação mostra com o link."
         },
         "insecureTls": {
           "type": "boolean",

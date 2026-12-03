@@ -5,9 +5,13 @@ import { spawnSync } from 'node:child_process'
 import { DIVERGENCIAS } from './ajustes.mjs'
 
 // Uma linha que explica a mudança ("o antigo X-Api-Key não vale mais") é documentação correta.
-const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|antig|antes|não é mais|nao e mais|não vale|deixa|deixou|substitu|troc|passou a|passa a|passaram a|vir(ou|aram)\b|renomead|migra|obsolet|em vez|no lugar|comprad|ex-|anterior|v1\b|1\.\d\.\d/i
+const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|antig|antes|não é mais|nao e mais|não vale|deixa|deixou|substitu|troc|passou a|passou de|valor novo|passa a|passaram a|vir(ou|aram)\b|renomead|migra|obsolet|em vez|no lugar|comprad|ex-|anterior|v1\b|1\.\d\.\d/i
+// A nota pode quebrar a linha no meio ("(antes\n`transnorte`)"): a linha de cima conta junto.
 export function sobras(texto, re) {
-  return texto.split('\n').filter((l) => re.test(l) && !NOTA.test(l)).map((l) => l.trim().slice(0, 120))
+  const linhas = texto.split('\n')
+  // Só quando a frase continua: a de cima não termina em ponto.
+  const continua = (i) => { const a = linhas[i - 1]?.trim(); return !!a && !/[.!?:|]$/.test(a) && NOTA.test(a) }
+  return linhas.filter((l, i) => re.test(l) && !NOTA.test(l) && !continua(i)).map((l) => l.trim().slice(0, 120))
 }
 
 const METODOS = ['get', 'post', 'put', 'patch', 'delete']

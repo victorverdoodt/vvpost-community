@@ -92,6 +92,8 @@ describe('Secret Sanitizer', () => {
     )
     expect(s.text('o token vai em Authorization: Bearer.')).toBe('o token vai em Authorization: Bearer.')
     expect(s.text('injeta `Authorization: Bearer` em todos')).toBe('injeta `Authorization: Bearer` em todos')
+    // O texto de um PDF quebra a linha depois do esquema: a palavra da linha seguinte não é o token.
+    expect(s.text('Token da EntregaJá, enviado como Authorization: Bearer\nGuia de integração')).toBe('Token da EntregaJá, enviado como Authorization: Bearer\nGuia de integração')
     expect(s.text('enviou Authorization: Bearer abcdefgh')).not.toContain('abcdefgh')
     expect(s.text('enviou Authorization: Bearer abc-123456')).not.toContain('abc-123456')
   })

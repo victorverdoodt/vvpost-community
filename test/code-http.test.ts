@@ -1,0 +1,111 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import { codeDrift, normalizePath, readCodeHttp } from '@vvpost/core/docs/code-http'
+import { lintWorkspace } from '../src/main/lint'
+
+const dirs: string[] = []
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
+})
+
+function repo(files: Record<string, unknown>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'vvpost-code-'))
+  dirs.push(dir)
+  for (const [path, data] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    writeFileSync(join(dir, path), typeof data === 'string' ? data : `${JSON.stringify(data, null, 2)}\n`)
+  }
+  execFileSync('git', ['init', '-q'], { cwd: dir })
+  return dir
+}
+
+const routes = (h: { routes: { method: string; path: string }[] }) => h.routes.map((r) => `${r.method} ${r.path}`).sort()
+const calls = (h: { calls: { method: string; path: string }[] }) => h.calls.map((r) => `${r.method} ${r.path}`).sort()
+
+describe('rotas e chamadas HTTP do código', () => {
+  it('lê os frameworks comuns e ignora os testes', async () => {
+    const dir = repo({
+      'src/express.js': "app.get('/pedidos', h)\nrouter.post(`/pedidos/:id/cancelar`, h)\n",
+      'src/tabela.js': "const rotas = [\n  ['GET', /^\\/produtos$/, f],\n  ['POST', /^\\/pedidos\\/([\\w-]+)\\/cancelamento$/, f],\n  ['DELETE', '/carrinho/{id}', f]\n]\n",
+      'Api/Program.cs': 'app.MapGet("/pacientes/{id:guid}", h);\napp.MapPost("pacientes", h);\n',
+      'Api/Controller.cs': '[HttpPut("contas/{id}")]\n',
+      'svc/Ctl.java': '@GetMapping("/v1/itens")\n@PostMapping(value = "/v1/itens")\n',
+      'py/main.py': '@app.get("/saude")\n@bp.route("/login", methods=["POST"])\n',
+      'go/main.go': 'mux.HandleFunc("PATCH /perfil/{id}", h)\n',
+      'src/frete.js': "await fetch(`${base}/cotacoes`, { method: 'POST', body })\nawait axios.get(BASE + '/x')\nawait got.get(`${url}/rastreio/${id}`)\n",
+      'Api/Cliente.cs': 'await http.PostAsJsonAsync($"{baseUrl}/cobrancas", req);\n',
+      'test/app.test.js': "app.get('/so-no-teste', h)\n",
+      'src/app.spec.ts': "app.get('/tambem-teste', h)\n"
+    })
+    const h = await readCodeHttp(dir)
+    expect(routes(h)).toEqual([
+      'DELETE /carrinho/{}',
+      'GET /pacientes/{}',
+      'GET /pedidos',
+      'GET /produtos',
+      'GET /saude',
+      'GET /v1/itens',
+      'PATCH /perfil/{}',
+      'POST /login',
+      'POST /pacientes',
+      'POST /pedidos/{}/cancelamento',
+      'POST /pedidos/{}/cancelar',
+      'POST /v1/itens',
+      'PUT /contas/{}'
+    ])
+    expect(calls(h)).toEqual(['GET /rastreio/{}', 'POST /cobrancas', 'POST /cotacoes'])
+  })
+
+  it('normaliza os parâmetros de cada estilo', () => {
+    expect(['/a/:id', '/a/{id}', '/a/<int:id>', '/a/${id}', '/A/{id:guid}/', '/a/{id}?x=1'].map(normalizePath)).toEqual(Array(6).fill('/a/{}'))
+  })
+
+  it('o drift: rota sem endpoint, endpoint sem rota e chamada sem conector; catálogo só de terceiros não acusa rotas', () => {
+    const http = {
+      files: 2,
+      routes: [
+        { method: 'GET' as const, path: '/pedidos', file: 'src/app.js', line: 1 },
+        { method: 'POST' as const, path: '/pedidos', file: 'src/app.js', line: 2 },
+        { method: 'GET' as const, path: '/rastreio/{}', file: 'src/app.js', line: 3 }
+      ],
+      calls: [
+        { method: 'POST' as const, path: '/cotacoes', file: 'src/frete.js', line: 4 },
+        { method: 'POST' as const, path: '/coletas', file: 'src/frete.js', line: 9 }
+      ]
+    }
+    const loja = [
+      { connectorId: 'loja', endpointId: 'listar', method: 'GET', paths: ['/pedidos'], file: 'connectors/loja.json' },
+      { connectorId: 'loja', endpointId: 'criar', method: 'POST', paths: ['/pedidos'], file: 'connectors/loja.json' },
+      { connectorId: 'loja', endpointId: 'cancelar', method: 'POST', paths: ['/pedidos/{id}/cancelar'], file: 'connectors/loja.json' }
+    ]
+    const transnorte = [{ connectorId: 'transnorte', endpointId: 'cotar', method: 'POST', paths: ['/v2/cotacoes', '/cotacoes'], file: 'connectors/tn.json' }]
+    const items = codeDrift(http, [...loja, ...transnorte]).map((i) => `${i.code} ${i.file}:${i.line ?? '-'} ${i.label}`)
+    expect(items).toEqual([
+      'code-route-undocumented src/app.js:3 GET /rastreio/{}',
+      'code-route-missing connectors/loja.json:- loja/cancelar',
+      'code-call-undocumented src/frete.js:9 POST /coletas'
+    ])
+    expect(codeDrift(http, transnorte).map((i) => i.code)).toEqual([])
+  })
+
+  it('no lint do workspace, com o arquivo relativo ao workspace', async () => {
+    const dir = repo({
+      'src/app.js': "app.get('/pedidos', h)\napp.post('/pedidos', h)\napp.get('/pedidos/:id/rastreio', h)\n",
+      'api/connectors/loja.connector.vvpost.json': {
+        id: 'loja',
+        name: 'Loja',
+        version: '1.0.0',
+        config: { baseUrl: 'https://loja.example' },
+        endpoints: [
+          { id: 'listar', name: 'Listar', method: 'GET', path: '/pedidos' },
+          { id: 'criar', name: 'Criar', method: 'POST', path: '/pedidos' }
+        ]
+      }
+    })
+    const { findings } = await lintWorkspace(join(dir, 'api'))
+    expect(findings.filter((f) => f.code.startsWith('code-')).map((f) => `${f.severity} ${f.code} ${f.file}:${f.line}`)).toEqual(['warn code-route-undocumented ../src/app.js:3'])
+  })
+})

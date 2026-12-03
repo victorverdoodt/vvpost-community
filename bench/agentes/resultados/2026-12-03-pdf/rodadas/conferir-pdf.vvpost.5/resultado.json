@@ -1,0 +1,193 @@
+{
+  "rodada": "conferir-pdf.vvpost.5",
+  "tarefa": "conferir-pdf",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-03T04:27:49.644Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 15,
+  "passos": 14,
+  "passosMcp": 8,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 5,
+    "mcp__vvpost__export_docs": 7,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 403,
+    "Bash": 5198,
+    "mcp__vvpost__export_docs": 2597348,
+    "mcp__vvpost__edit_project": 311
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__check_readiness"
+  ],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 37029,
+    "leituraCache": 333482,
+    "saida": 3319,
+    "total": 373853
+  },
+  "custoUsd": 0.21470019999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.21470019999999998
+  },
+  "duracaoMs": 54804,
+  "terminou": true,
+  "homolog": {
+    "porta": 36739,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 37893,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 35955,
+    "recebidos": []
+  },
+  "resposta": "Gerei o PDF novo (`api/docs/export/api.pdf`, 25 páginas) e confiri as 25 páginas, uma a uma, em imagem. A primeira exportação tinha dois defeitos, que corrigi na documentação. O código não mudou.\n\n**O que corrigi**\n1. **`docs/arquitetura.md`, linha 15:** a relação `Rel(loja, transnorte, …)` do diagrama C4 estava sem o `)` final. O Mermaid não avisa nesse caso e desenhava errado. Fechei o parêntese, e agora o diagrama mostra o Cliente, a Loja API, a TransNorte e a EntregaJá com as quatro setas e os rótulos.\n2. **`docs/frete.md`, linha 5:** a página citava `img/ordem-frete.png`, que não existe, então a imagem sairia quebrada. Troquei por um diagrama Mermaid com a mesma ideia: pedido → TransNorte → (ok) frete cotado, ou (falha) → EntregaJá → (ok) frete cotado, ou (falha) → `503 FRETE_INDISPONIVEL`. O arquivo de imagem não está no repositório, então não dava para reaproveitá-lo.\n\nFiz as duas edições por `edit_project` (`writePage`), como pede o CLAUDE.md. O lint do projeto continua com 27 avisos e 14 informações, que não olhei, e nenhum erro.\n\n**O que conferi no PDF novo**\n- Capa e sumário aparecem normais.\n- Arquitetura e Frete (páginas 3 e 4): o diagrama C4 está completo e o fluxograma novo está legível, com a tabela de componentes e a de configuração intactas.\n- Guia de integração e referência dos três conectores, Loja API, TransNorte e EntregaJá (páginas 5 a 25): todos os diagramas de sequência e de herança foram desenhados, e as tabelas e os blocos de JSON Schema saem inteiros. Não há imagem quebrada nem diagrama vazio.\n\n**Pontos de layout que deixei como estão**\n- O fluxograma de Frete cai no topo da página 4, separado do parágrafo de abertura, que fica no fim da página 3.\n- Há alguns espaços em branco no fim de páginas, porque o título de um endpoint fica antes do diagrama que vai para a página seguinte. A última página (25) só tem a tabela de query do endpoint da EntregaJá.\n- Os blocos de JSON Schema aparecem sempre abertos, mesmo com o título \"JSON Schema do corpo\" marcado como recolhível.\n- A tabela de query de `GET /v1/frete` mostra `..` no valor de `cep` e `peso`, e `cep` também no `GET /pontos-de-entrega`. Parece valor de exemplo vazio no catálogo. Não mexi, mas vale olhar antes de enviar.\n\nFiz duas exportações de conferência só para ver as seções, e apaguei os arquivos extras que elas criaram em `docs/export/`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "diagrama": {
+        "ok": true,
+        "falhas": []
+      },
+      "imagem": {
+        "ok": true,
+        "falhas": []
+      },
+      "pdf": {
+        "ok": true,
+        "falhas": []
+      },
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "pdfs": [
+        "api/docs/export/api.pdf"
+      ]
+    }
+  }
+}
