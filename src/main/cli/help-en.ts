@@ -75,7 +75,9 @@ Commands:
              --all checks every tracked file; --install installs it as a pre-commit hook
   sync       The code's OpenAPI spec as the source of the contract: rereads the spec of each linked connector and
              applies what changed (the spec wins on contract fields; scenarios, examples, docs, flows and
-             environments stay). --check only checks and exits with 1 on drift, for CI; --link links a connector
+             environments stay). --check only checks and exits with 1 on drift, for CI; --link links a connector.
+             Without options, it also reads the Git diff: swaps in the pages the name that changed in the code
+             and lists what's left; --code does only that, --done marks the docs up to date
   connect    Connect a code repository to VVPost in one step: registers the MCP server with the AI clients
              (Claude Code, Cursor, Copilot, Codex) and writes the VVPost rule to its CLAUDE.md / AGENTS.md,
              so the agent updates the docs along with the code: vvpost connect <repository>
@@ -218,6 +220,11 @@ sync options (vvpost sync [--check]; guide in docs/openapi-sync.md):
   --keep-edits          An endpoint edited in VVPost keeps the edit (default: the spec wins)
   --dry-run             Show what would change, without writing and without failing
   --json -              JSON report on stdout
+  --code                Only the code diff since the last finished sync (routes, calls, dependencies and the
+                        facts from plugin sources): swaps in pages and diagrams the name that changed and lists
+                        what's left, with file and line; with --check, exits with 1 if anything is left
+  --since <ref>         With --code: compare with this commit, tag or branch (default: the last --done, or HEAD)
+  --done                Mark the docs up to date: the next comparison starts from the current commit
 
 guard options:
   --all                 Every tracked file, as it is on disk (instead of the index)

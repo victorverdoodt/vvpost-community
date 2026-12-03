@@ -18,9 +18,11 @@ histórico. Se nenhuma operação fizer o que precisa, avise a pessoa em vez de 
 
 A documentação deste projeto é escrita no VVPost, não em arquivos .md soltos:
 
-- **Código e documentação andam juntos.** Ao mudar o código (APIs, integrações, regras, arquitetura), atualize no
-  mesmo trabalho, sem esperar pedido, o catálogo e as páginas: um `edit_project` só (tudo ou nada, sem `dryRun`),
-  com `writePage` e `edits` para o texto. Siga o que a resposta de escrita apontar.
+- **Código e documentação andam juntos.** Ao mudar o código (APIs, integrações, regras, arquitetura), rode o
+  `sync_code` do MCP (no terminal, `vvpost sync`): ele troca sozinho nas páginas o nome que mudou e devolve em
+  `pending` só o que falta, com arquivo e linha. Resolva no mesmo trabalho, sem esperar pedido, o catálogo e as
+  páginas: um `edit_project` só (tudo ou nada, sem `dryRun`), com `writePage` e `edits` para o texto. Siga o que a
+  resposta de escrita apontar.
 - Campo ou termo renomeado: comece por um `edit_project` com `replaceReferences` e `code: true` (ou `code: [arquivos]`,
   se o termo também for de outra API), que troca no código, nos testes, no README, no catálogo e nas páginas de
   uma vez; não troque antes à mão nem por script.

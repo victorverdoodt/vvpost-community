@@ -100,7 +100,9 @@ Comandos:
              --all confere todos os arquivos versionados; --install instala como hook de pre-commit
   sync       A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado e aplica
              o que mudou (a spec ganha nos campos de contrato; cenários, exemplos, docs, fluxos e ambientes
-             ficam). --check só confere e sai com 1 se houver drift, para o CI; --link vincula um conector
+             ficam). --check só confere e sai com 1 se houver drift, para o CI; --link vincula um conector.
+             Sem opção, lê também o diff do Git: troca nas páginas o nome que mudou no código e lista o
+             que sobrou; --code faz só isso, --done marca a documentação em dia
   connect    Liga um repositório de código ao VVPost num passo: registra o servidor MCP nos clientes de IA
              (Claude Code, Cursor, Copilot, Codex) e grava a regra do VVPost no CLAUDE.md / AGENTS.md dele,
              para o agente atualizar a documentação junto com o código: vvpost connect <repositório>
@@ -243,6 +245,11 @@ Opções de sync (vvpost sync [--check]; guia em docs/openapi-sync.md):
   --keep-edits          Endpoint editado no VVPost fica com a edição (padrão: a spec ganha)
   --dry-run             Mostra o que mudaria, sem gravar e sem falhar
   --json -              Relatório em JSON no stdout
+  --code                Só o diff do código desde o último sync concluído (rotas, chamadas, dependências e os
+                        fatos das fontes dos plugins): troca nas páginas e diagramas o nome que mudou e lista o
+                        que sobrou, com o arquivo e a linha; com --check, sai com 1 se sobrou algo
+  --since <ref>         Com --code: compara com este commit, tag ou branch (padrão: o último --done, ou o HEAD)
+  --done                Marca a documentação em dia: a próxima comparação parte do commit de agora
 
 Opções de guard:
   --all                 Todos os arquivos versionados, como estão no disco (no lugar do index)
@@ -335,6 +342,9 @@ const OPTIONS = {
   'dry-run': { type: 'boolean' },
   reimport: { type: 'string' },
   check: { type: 'boolean' },
+  code: { type: 'boolean' },
+  done: { type: 'boolean' },
+  since: { type: 'string' },
   link: { type: 'string' },
   'keep-edits': { type: 'boolean' },
   'fail-on': { type: 'string' },

@@ -1,4 +1,6 @@
-import { resolve } from 'node:path'
+import { existsSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { repoRoot } from '@vvpost/core/docs/codemap'
 import { isUrl } from '../importers/source'
 import { syncSpecSources, type SpecSyncEndpoint, type SpecSyncReport } from '../importers/spec-sync'
 import type { Io } from './index'
@@ -13,6 +15,9 @@ export interface SyncValues {
   'keep-edits'?: boolean
   'fail-on'?: string
   json?: string
+  code?: boolean
+  done?: boolean
+  since?: string
 }
 
 const statusText = (): Record<SpecSyncEndpoint['status'], string> => ({
@@ -30,6 +35,8 @@ const statusText = (): Record<SpecSyncEndpoint['status'], string> => ({
  * quebrar), para o CI; --link vincula um conector feito à mão a uma spec.
  */
 export async function syncCommand(dir: string, io: Io, values: SyncValues): Promise<number> {
+  if (values.done) return markDone(dir, io)
+  if (values.code || values.since !== undefined) return codeSync(dir, io, values)
   const failOn = values['fail-on'] ?? 'drift'
   if (failOn !== 'drift' && failOn !== 'breaking') {
     io.stderr(`vvpost: ${t('--fail-on {value}: use drift ou breaking', { value: failOn })}\n`)
@@ -54,14 +61,73 @@ export async function syncCommand(dir: string, io: Io, values: SyncValues): Prom
     apply
   })
   const failed = values.check && report.results.some((r) => (failOn === 'drift' ? r.drift : r.breaking))
-  const code = !report.ok ? 2 : failed ? 1 : 0
+  // Sem opção nenhuma, o sync também lê o diff do código (docs/documentation.md#sync-pelo-diff): troca nas páginas o
+  // nome que mudou e lista o que sobrou. O --check segue só a spec, para o CI de quem já usa.
+  const plain = apply && values.link === undefined && !connectors.length
+  const fromCode = plain && inGit(dir) ? await (await import('@vvpost/core/docs/diff-sync')).diffSync(dir) : undefined
+  // Sem spec vinculada, o sync pelo diff basta: não é erro.
+  const specless = !!fromCode && !report.results.length
+  const code = specless ? 0 : !report.ok ? 2 : failed ? 1 : 0
+  const mask = fromCode ? await maskerFor(dir) : (s: string) => s
   if (values.json === '-') {
-    io.stdout(`${JSON.stringify(report, null, 2)}\n`)
+    io.stdout(`${mask(JSON.stringify(fromCode ? { ...report, code: fromCode } : report, null, 2))}\n`)
     return code
   }
-  for (const e of report.errors) io.stderr(`vvpost: ${e.message}\n`)
-  io.stdout(text(report, apply, !!values.check))
+  if (!specless) {
+    for (const e of report.errors) io.stderr(`vvpost: ${e.message}\n`)
+    io.stdout(text(report, apply, !!values.check))
+  }
+  if (fromCode) io.stdout(mask((await import('@vvpost/core/docs/diff-sync')).diffSyncText(fromCode)))
   return code
+}
+
+const inGit = (dir: string) => existsSync(join(repoRoot(dir), '.git'))
+
+/**
+ * vvpost sync --code: só o diff do código desde o último sync concluído (ou --since <ref>). Aplica o mecânico e lista o
+ * que sobrou; --dry-run só lista; --check sai com 1 se sobrou algo.
+ */
+async function codeSync(dir: string, io: Io, values: SyncValues): Promise<number> {
+  const { diffSync, diffSyncText } = await import('@vvpost/core/docs/diff-sync')
+  if (!inGit(dir)) {
+    io.stderr(`vvpost: ${t('o sync pelo diff precisa de um repositório Git acima do workspace')}\n`)
+    return 2
+  }
+  let result
+  try {
+    result = await diffSync(dir, { apply: !values.check && !values['dry-run'], ...(values.since !== undefined && { base: values.since }) })
+  } catch (err) {
+    io.stderr(`vvpost: ${(err as Error).message}\n`)
+    return 2
+  }
+  // As linhas das páginas citadas vão para o terminal: um segredo do projeto escrito numa página sai mascarado.
+  const mask = await maskerFor(dir)
+  if (values.json === '-') io.stdout(`${mask(JSON.stringify(result, null, 2))}\n`)
+  else io.stdout(mask(diffSyncText(result)))
+  return values.check && result.pending.length ? 1 : 0
+}
+
+async function maskerFor(dir: string): Promise<(text: string) => string> {
+  const [{ createSecretSanitizer }, { loadWorkspace }] = await Promise.all([import('@vvpost/core/sanitizer'), import('@vvpost/core/connectors/workspace')])
+  const sanitizer = createSecretSanitizer()
+  try {
+    sanitizer.addWorkspace(await loadWorkspace(dir))
+  } catch {
+    // workspace que não carrega: sem os valores dele, como o resto do sync
+  }
+  return (text) => sanitizer.text(text)
+}
+
+/** vvpost sync --done: a documentação está em dia; a próxima comparação parte do commit de agora. */
+async function markDone(dir: string, io: Io): Promise<number> {
+  const { markDocsSynced, DOCS_BASE_FILE } = await import('@vvpost/core/docs/diff-sync')
+  const head = await markDocsSynced(dir)
+  if (!head) {
+    io.stderr(`vvpost: ${t('--done precisa de um repositório Git com ao menos um commit')}\n`)
+    return 2
+  }
+  io.stdout(`${t('Sync concluído: a próxima comparação parte de {commit} ({file})', { commit: head.slice(0, 7), file: DOCS_BASE_FILE })}\n`)
+  return 0
 }
 
 function text(report: SpecSyncReport, apply: boolean, check: boolean): string {

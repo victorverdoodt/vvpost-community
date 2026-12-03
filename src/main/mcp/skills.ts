@@ -168,7 +168,9 @@ ${tools('execute_dry_run', 'generate_data', 'edit_project')}
 
 ${TOOLS_FIRST}
 
-1. Descubra o que a mudança toca: \`find_references { terms }\` diz em \`exact\` onde cada termo aparece no catálogo e nas páginas.
+1. Descubra o que a mudança toca: \`sync_code\` lê o diff do Git, troca sozinho nas páginas e diagramas o nome que mudou no código
+   e devolve em \`pending\` só o que falta, com arquivo e linha (termo que não é fato do código: \`find_references { terms }\`).
+   Com o pendente resolvido e o código commitado, \`sync_code { done: true }\` marca a documentação em dia.
 2. Conector que segue uma spec OpenAPI gerada pelo código (\`source\`): regere a spec (o build do projeto) e rode
    \`sync_openapi { apply: true }\` em vez de editar os endpoints à mão. Trate os \`breaks\` da resposta.
 3. O resto do contrato é um \`edit_project\` só: \`replaceReferences\` (escolha o \`in\` pelo que o \`find_references\` disse;

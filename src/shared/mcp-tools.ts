@@ -19,6 +19,7 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['import_bundle', 'Importa um pacote pelo mesmo plano da revisão do app, ou um .vvpost.zip como projeto novo'],
   ['import_openapi', 'Importa ou reimporta uma spec OpenAPI ou Swagger no catálogo'],
   ['sync_openapi', 'Sincroniza com a spec OpenAPI do código e relata o drift e o que quebra'],
+  ['sync_code', 'Depois de mudar o código: troca nas páginas o nome que mudou e devolve só o que sobrou, pelo diff do Git'],
   ['import_collection', 'Importa Insomnia, Bruno, HAR ou WSDL pela mesma revisão'],
   ['generate_docs', 'Documentação rica em Markdown do projeto, conector, endpoint ou request'],
   ['get_docs_project', 'O documento do projeto, o modelo e as páginas em docs/'],
@@ -79,6 +80,7 @@ export const MCP_TOOL_PROFILES = {
     'save_docs_template',
     'export_docs',
     'lint_project',
+    'sync_code',
     'get_brand'
   ]
 } as const satisfies Record<string, readonly string[]>
