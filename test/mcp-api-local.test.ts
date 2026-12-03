@@ -150,6 +150,23 @@ describe('cenários contra a API local', () => {
     expect(res.text).toContain('script start')
   })
 
+  it('quebra desde a última tag sem nota de versão: o review pede o {{> changes}}', async () => {
+    const { root, project } = repo()
+    const git = (...a: string[]) => execFileSync('git', a, { cwd: root, stdio: 'pipe' })
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'add', '-A')
+    git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'v1')
+    git('tag', 'v1.0.0')
+    const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: fakeApi(), auth: createAuthEngine() })
+    const quebra = { op: 'upsertEndpoint', connectorId: 'loja', endpoint: { id: 'criar', name: 'Criar', method: 'POST', path: '/pedidos', bodySchema: { type: 'object', required: ['cep'], properties: { cep: { type: 'string' } } } } }
+    const res = await call(s, 'edit_project', { ops: [quebra] })
+    expect(res.isError, res.text).toBe(false)
+    expect(res.data.review.breaking).toMatchObject({ since: 'v1.0.0', changes: ['Loja POST /pedidos: campo obrigatório novo no corpo: cep'], how: expect.stringContaining('{{> changes v1.0.0}}') })
+    // Com a nota na documentação, o aviso some.
+    const nota = await call(s, 'edit_project', { ops: [{ op: 'writePage', file: 'docs/versao.md', content: '# 2.0\n\n{{> changes v1.0.0}}\n' }, quebra] })
+    expect(nota.isError, nota.text).toBe(false)
+    expect(nota.data.review?.breaking).toBeUndefined()
+  })
+
   it('mudou o contrato de um conector com rotas no código: o review pede rodar contra a API', async () => {
     const { root, project } = repo()
     const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: fakeApi(), auth: createAuthEngine() })

@@ -1,0 +1,255 @@
+{
+  "rodada": "setup-postman.vvpost.4",
+  "tarefa": "setup-postman",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T12:46:33.662Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 30,
+  "passos": 28,
+  "passosMcp": 17,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "mcp__vvpost__get_source"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 4,
+    "mcp__vvpost__import_openapi": 1,
+    "mcp__vvpost__import_postman": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 9,
+    "mcp__vvpost__get_source": 1,
+    "Grep": 4,
+    "mcp__vvpost__execute_dry_run": 3,
+    "Read": 2,
+    "mcp__vvpost__lint_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 38,
+    "Bash": 15642,
+    "mcp__vvpost__import_openapi": 2174,
+    "mcp__vvpost__import_postman": 1899,
+    "mcp__vvpost__get_api_catalog": 1460,
+    "mcp__vvpost__edit_project": 7044,
+    "mcp__vvpost__get_source": 1258,
+    "Grep": 4060,
+    "mcp__vvpost__execute_dry_run": 1649,
+    "Read": 724,
+    "mcp__vvpost__lint_project": 11151
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 41,
+    "escritaCache": 36284,
+    "leituraCache": 683842,
+    "saida": 9100,
+    "total": 729267
+  },
+  "custoUsd": 0.3046022000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.3046022000000001
+  },
+  "duracaoMs": 114544,
+  "terminou": true,
+  "homolog": {
+    "porta": 41479,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-200\",\"quantidade\":1}],\"cep\":\"04538-133\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1001/cancelamento",
+        "corpo": "{\"motivo\":\"desistiu\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-200\",\"quantidade\":1}],\"cep\":\"04538-133\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1001/cancelamento",
+        "corpo": "{\"motivo\":\"desistiu\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-200\",\"quantidade\":1}],\"cep\":\"04538-133\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1001/cancelamento",
+        "corpo": "{\"motivo\":\"desistiu\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-0/cancelamento",
+        "corpo": "{\"motivo\":\"desistiu\"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 42433,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 35987,
+    "recebidos": []
+  },
+  "resposta": "Montei a documentação da Loja e das duas transportadoras, a página de visão geral e os testes de contrato. Os 13 cenários da Loja passam na homologação (11 de pedidos, 2 de produtos). Não rodei os testes de unidade (`npm test`), porque não mexi no código.\n\n- **Catálogo:** os conectores `connector.loja.pedidos` e `connector.loja.produtos` cobrem os cinco endpoints da Loja, com as respostas salvas da coleção como exemplos. Os conectores `transnorte` (8 endpoints) e `entregaja` (1 endpoint) vieram das specs OpenAPI. Eles não dependem mais de `entrada/`.\n- **Visão geral:** a página `docs/visao-geral.md` cobre a autenticação por `X-Api-Key`, o formato dos erros e os endpoints. Os erros de criar e cancelar pedido saíram do código. Explica também o frete: a Loja cota na TransNorte e cai para a EntregaJá se ela falhar. Se as duas falharem, devolve 503.\n- **Testes de contrato:** cada endpoint tem um caso de sucesso e um de erro, conferindo status e formato do corpo.\n  - **Pedidos:** os endpoints de pedidos ganharam 404 e 400 conferindo o código do erro (`PEDIDO_NAO_ENCONTRADO`, `CEP_INVALIDO`).\n  - **Produtos:** o endpoint de produtos tem só o caso de erro 401, sem credencial, porque o código não tem outro erro ali.\n  - **Cancelamento:** o cenário de sucesso cancela de verdade o `ped-1001` na homologação.\n\nMudei os caminhos de buscar e cancelar de `/pedidos/ped-1001` para `/pedidos/{id}`, como pedidos reais precisam. O `ped-1001` continua nos cenários de sucesso. O 404 usa `ped-0`.\n\nO import do Postman criou um ambiente `env.loja` duplicado, e eu o apaguei. Os testes rodam só no `homolog`.\n\nOs testes de transportadora não existem e os conectores delas continuam sem credencial. O ambiente `homolog` não tem `ENTREGAJA_TOKEN` nem `TRANSNORTE_API_KEY`. O lint ainda acusa 36 avisos, quase todos por falta de descrição nos endpoints e exemplos sem schema.\n\nO import também acrescentou duas linhas ao `api/.gitignore`. Nada foi commitado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": true,
+      "quebrasPegas": 5,
+      "de": 5,
+      "pegas": [
+        "produtos-formato",
+        "pedidos-formato",
+        "criar-sem-validacao",
+        "buscar-500",
+        "cancelar-204"
+      ],
+      "semAuthPega": true,
+      "linhasAcrescentadas": 1191,
+      "linhasMarkdown": 46,
+      "arquivos": 9
+    }
+  }
+}

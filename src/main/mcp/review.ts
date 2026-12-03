@@ -20,6 +20,8 @@ export interface Review {
   docsToReview?: { endpoint: string; pages: string[] }[]
   /** O contrato da API deste código mudou: os cenários contra a API local, que os testes unitários não cobrem. */
   runAgainstCode?: { connectors: string[]; how: string; untested?: string[] }
+  /** Quebras de contrato desde a última tag do Git que nenhuma página registra: o que vai na nota de versão. */
+  breaking?: { since: string; changes: string[]; how: string }
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -94,6 +96,32 @@ export async function reviewAfterBatch(ctx: ToolContext, before: { connectors: M
   return review
 }
 
+const BREAKING_MAX = 8
+
+/**
+ * Quebra de contrato (endpoint que saiu, campo obrigatório novo, campo que sumiu da resposta, outro
+ * Content-Type) desde a última tag do Git, quando nenhuma página tem a nota de versão: a quebra que não
+ * entra na documentação pega o integrador de surpresa. {{> changes <tag>}} monta a nota pelo catálogo.
+ */
+async function breakingSinceTag(ctx: ToolContext, repo: string, review: Review): Promise<void> {
+  const { execFile } = await import('node:child_process')
+  const tag = await new Promise<string | undefined>((resolve) =>
+    execFile('git', ['describe', '--tags', '--abbrev=0'], { cwd: repo }, (err, out) => resolve(err ? undefined : String(out).trim() || undefined))
+  )
+  if (!tag) return
+  const { connectorsAtRef, connectorsOnDisk, contractChanges } = await import('@vvpost/core/docs/changes')
+  const changes = contractChanges(await connectorsAtRef(repo, ctx.workspaceDir, tag), await connectorsOnDisk(ctx.workspaceDir)).filter((c) => c.breaking)
+  if (!changes.length) return
+  const all = await pages(ctx.workspaceDir)
+  if (all.some((p) => p.file.endsWith('.md') && (p.text.includes('{{> changes') || /quebra de contrato|breaking change/i.test(p.text)))) return
+  const fill = (c: (typeof changes)[number]) => c.detail.replace(/\{(\w+)\}/g, (_m, k: string) => String(c.vars?.[k] ?? ''))
+  review.breaking = {
+    since: tag,
+    changes: changes.slice(0, BREAKING_MAX).map((c) => `${c.connector}${c.endpoint ? ` ${c.endpoint}` : ''}: ${fill(c)}`),
+    how: `registre as quebras numa página (a nota de versão ou a visão geral): {{> changes ${tag}}} monta a tabela pelo catálogo, com as quebras separadas`
+  }
+}
+
 const CONTRACT_OPS = new Set(['upsertEndpoint', 'upsertExample', 'deleteExample', 'setSchemaField', 'deprecateEndpoint', 'moveEndpoint', 'patchConnector', 'upsertFlow', 'patchFlow', 'upsertFlowNode', 'rename'])
 
 /**
@@ -103,6 +131,7 @@ const CONTRACT_OPS = new Set(['upsertEndpoint', 'upsertExample', 'deleteExample'
  */
 async function contractTouched(ctx: ToolContext, ops: readonly Op[], review: Review): Promise<void> {
   if (!ctx.codeRepo || !ops.some((o) => CONTRACT_OPS.has(String(o['op'])))) return
+  await breakingSinceTag(ctx, ctx.codeRepo, review).catch(() => undefined)
   const [{ catalogEndpoints, ownConnectors, readCodeHttp }, { resolveConnector }] = await Promise.all([import('@vvpost/core/docs/code-http'), import('@vvpost/core/connectors/resolve')])
   const ws = await load(ctx)
   const http = await readCodeHttp(ctx.codeRepo, [ctx.workspaceDir])

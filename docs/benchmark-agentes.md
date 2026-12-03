@@ -7,6 +7,54 @@ documentation), does an AI agent spend fewer steps, tokens and dollars with VVPo
 files and tools a repository normally has? The code, the tasks, the grader and the raw data are in
 [`bench/agentes/`](../bench/agentes/), and anyone can rerun it.
 
+## The number for each task
+
+The latest measurement on each side, for the thirteen tasks the README and the site show. This table comes
+from `node bench/agentes/numeros.mjs`, which reads the `rodadas.jsonl` of the folders listed in
+`bench/agentes/numeros.json`, and the chart comes from it (`npm run site:benchmark`). A test checks both:
+no number is copied by hand.
+
+| Task | Without VVPost | With VVPost | Difference | Correct (without · with) |
+| --- | --- | --- | --- | --- |
+| Query the API | US$ 0.05 | US$ 0.06 | +14% | 5/5 · 5/5 |
+| Rename a service | US$ 0.08 | US$ 0.08 | +8% | 5/5 · 5/5 |
+| Flow test (order lifecycle) | US$ 0.14 | US$ 0.16 | +12% | 5/5 · 5/5 |
+| Deprecate an endpoint | US$ 0.15 | US$ 0.13 | −11% | 5/5 · 5/5 |
+| Fix a doc that drifted | US$ 0.16 | US$ 0.18 | +15% | 5/5 · 5/5 |
+| Remove a dependency | US$ 0.21 | US$ 0.22 | +3% | 5/5 · 5/5 |
+| Change the authentication | US$ 0.23 | US$ 0.22 | −2% | 5/5 · 5/5 |
+| Break the contract | US$ 0.25 | US$ 0.28 | +12% | 5/5 · 5/5 |
+| C4 and docs after a code change | US$ 0.30 | US$ 0.32 | +6% | 5/5 · 5/5 |
+| New endpoint | US$ 0.32 | US$ 0.29 | −11% | 5/5 · 5/5 |
+| Version 2.0.0 (three changes together) | US$ 0.34 | US$ 0.39 | +14% | 0/5 · 5/5 |
+| Setup from OpenAPI | US$ 0.36 | US$ 0.16 | −54% | 5/5 · 5/5 |
+| Setup from Postman | US$ 0.43 | US$ 0.32 | −25% | 4/4 · 5/5 |
+
+In the Postman setup without VVPost, the fifth run stopped because of a runner failure, with no result;
+it doesn't count as an agent error.
+
+**The December 3 review.** The README, the site and the [cost by task size](#cost-by-task-size) table had
+hand-copied numbers that didn't match the results:
+
+- *Setup from Postman* showed 5/5 with VVPost. On the same day it had been 3/5 with it and 4/5 without,
+  and measured again now it gave 1/5 with it and 4/4 without
+  ([`2026-12-03-postman-hoje`](../bench/agentes/resultados/2026-12-03-postman-hoje/resumo.md)). The cause:
+  the collection has no schema, so `derive` saved the success case with the status only, and the tests
+  didn't catch a response that changes shape (`/produtos` and `/pedidos`). Now `derive` checks the shape
+  from the collection's saved body (the fields present, up to three levels; an extra field doesn't fail),
+  and saves without it when staging doesn't send a field of the example. The setup recipe also says not
+  to touch the code (one run had changed code comments). Measured again: 5/5, US$ 0.32
+  ([`2026-12-03-postman-formato`](../bench/agentes/resultados/2026-12-03-postman-formato/resumo.md)).
+- *Break the contract* showed 4/5 without and 5/5 with VVPost; it was the other way around (5/5 without,
+  4/5 with: one run documented Problem Details without saying it was a break). The `edit_project`
+  `review` now carries `breaking`: the breaks since the latest Git tag that no page records, with
+  `{{> changes <tag>}}` suggested. Measured again: 5/5, US$ 0.28. In all five runs the agent recorded the
+  break before the hint showed up, so the score rose without the hint being put to the test.
+- *Version 2.0.0* showed 3/5 and US$ 0.37 with VVPost; the current number is 5/5 and US$ 0.39
+  ([the mock in place of the dependencies](#pages-projected-from-the-catalog-and-code-in-the-graph)).
+- The chart said "5 runs on each side on the same day", but it mixes measurements from different days;
+  the text now says it is the latest measurement on each side.
+
 ## Results
 
 The benchmark has 5 tasks and 2 variants, with 6 runs each, for a total of 60. It uses Claude Code
@@ -414,12 +462,12 @@ on the first turn) gets diluted on bigger tasks, five more tasks ran, 5 runs per
 | Fix a doc that drifted | US$ 0.16 | US$ 0.18 | +14% | 5/5 / 5/5 |
 | Remove a dependency | US$ 0.212 | US$ 0.188 | −11% | 5/5 / 5/5 |
 | Change the authentication | US$ 0.23 | US$ 0.22 | −4% | 5/5 / 5/5 |
-| Break the contract | US$ 0.250 | US$ 0.255 | +2% | 4/5 / 5/5 |
+| Break the contract | US$ 0.250 | US$ 0.255 | +2% | 5/5 / 4/5 |
 | C4 and docs after a code change | US$ 0.304 | US$ 0.323 | +6% | 5/5 / 5/5 |
 | New endpoint | US$ 0.322 | US$ 0.300 | −7% | 5/5 / 5/5 |
 | Version 2.0.0 (three changes together) | US$ 0.344 | US$ 0.365 | +6% | 0/5 / 3/5 |
 | Setup from OpenAPI | US$ 0.36 | US$ 0.16 | −54% | 5/5 / 5/5 |
-| Setup from Postman | US$ 0.50 | US$ 0.39 | −22% | 5/5 / 5/5 |
+| Setup from Postman | US$ 0.50 | US$ 0.39 | −22% | 4/5 / 3/5 |
 
 **Up to about US$ 0.20 per task, VVPost costs 8% to 14% more; above that it lands between −11% and
 +6%, and setup comes out much cheaper.** The fixed cost weighs on short tasks and gets diluted on long

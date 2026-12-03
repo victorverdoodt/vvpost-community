@@ -1,0 +1,121 @@
+{
+  "tarefas": [
+    {
+      "tarefa": "consultar-api",
+      "rotulo": {
+        "pt": "Consultar a API",
+        "en": "Query the API"
+      },
+      "sem": "2026-12-03-consultar",
+      "com": "2026-12-03-consultar"
+    },
+    {
+      "tarefa": "renomear-servico",
+      "rotulo": {
+        "pt": "Renomear um serviço",
+        "en": "Rename a service"
+      },
+      "sem": "2026-12-03-renomear",
+      "com": "2026-12-03-renomear"
+    },
+    {
+      "tarefa": "fluxo-pedido",
+      "rotulo": {
+        "pt": "Teste de fluxo (ciclo do pedido)",
+        "en": "Flow test (order lifecycle)"
+      },
+      "sem": "2026-12-03-fluxo",
+      "com": "2026-12-03-fluxo-2"
+    },
+    {
+      "tarefa": "deprecar-endpoint",
+      "rotulo": {
+        "pt": "Deprecar um endpoint",
+        "en": "Deprecate an endpoint"
+      },
+      "sem": "2026-12-03-mesmo-dia",
+      "com": "2026-12-03-ideias-3-4"
+    },
+    {
+      "tarefa": "corrigir-doc",
+      "rotulo": {
+        "pt": "Corrigir uma doc que divergia",
+        "en": "Fix a doc that drifted"
+      },
+      "sem": "2026-12-03-mesmo-dia",
+      "com": "2026-12-03-contexto"
+    },
+    {
+      "tarefa": "remover-dependencia",
+      "rotulo": {
+        "pt": "Remover uma dependência",
+        "en": "Remove a dependency"
+      },
+      "sem": "2026-12-03-longas",
+      "com": "2026-12-03-remover-3"
+    },
+    {
+      "tarefa": "mudar-auth",
+      "rotulo": {
+        "pt": "Mudar a autenticação",
+        "en": "Change the authentication"
+      },
+      "sem": "2026-12-03-mesmo-dia",
+      "com": "2026-12-03-contexto"
+    },
+    {
+      "tarefa": "quebrar-contrato",
+      "rotulo": {
+        "pt": "Quebrar o contrato",
+        "en": "Break the contract"
+      },
+      "sem": "2026-12-03-curtas",
+      "com": "2026-12-03-postman-formato"
+    },
+    {
+      "tarefa": "c4-pagamento",
+      "rotulo": {
+        "pt": "C4 e docs depois de uma mudança de código",
+        "en": "C4 and docs after a code change"
+      },
+      "sem": "2026-12-03-c4",
+      "com": "2026-12-03-c4-2"
+    },
+    {
+      "tarefa": "novo-endpoint",
+      "rotulo": {
+        "pt": "Novo endpoint",
+        "en": "New endpoint"
+      },
+      "sem": "2026-12-03-longas",
+      "com": "2026-12-03-ideias-3-4"
+    },
+    {
+      "tarefa": "versao-2",
+      "rotulo": {
+        "pt": "Versão 2.0.0 (três mudanças juntas)",
+        "en": "Version 2.0.0 (three changes together)"
+      },
+      "sem": "2026-12-03-longas",
+      "com": "2026-12-03-versao-mock"
+    },
+    {
+      "tarefa": "setup-openapi",
+      "rotulo": {
+        "pt": "Setup por OpenAPI",
+        "en": "Setup from OpenAPI"
+      },
+      "sem": "2026-12-03-mesmo-dia",
+      "com": "2026-12-03-mesmo-dia"
+    },
+    {
+      "tarefa": "setup-postman",
+      "rotulo": {
+        "pt": "Setup pelo Postman",
+        "en": "Setup from Postman"
+      },
+      "sem": "2026-12-03-postman-hoje",
+      "com": "2026-12-03-postman-formato"
+    }
+  ]
+}

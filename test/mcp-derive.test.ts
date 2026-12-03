@@ -90,6 +90,19 @@ async function call(s: McpServer, args: Record<string, unknown>) {
   return { isError: res.result.isError, text: res.result.content[0]!.text, data: JSON.parse(res.result.content[0]!.text) }
 }
 
+const readAll = (dir: string): unknown[] => {
+  const out: unknown[] = []
+  const walk = (d: string) => {
+    for (const f of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, f.name)
+      if (f.isDirectory()) walk(p)
+      else if (p.endsWith('.vvpost.json')) out.push(JSON.parse(readFileSync(p, 'utf8')))
+    }
+  }
+  walk(dir)
+  return out
+}
+
 const scenariosOnDisk = (dir: string) => {
   const all: Record<string, string[]> = {}
   const walk = (d: string) => {
@@ -164,6 +177,29 @@ describe('import_openapi com derive', () => {
     }
     const data = JSON.parse(res.result.content[0]!.text)
     expect(data.derived, res.result.content[0]!.text).toMatchObject({ environmentId: 'homolog', written: [expect.stringMatching(/\/ok$/)] })
+    // A coleção não traz schema: o sucesso confere o formato do corpo salvo, para pegar a resposta que mudar de formato.
+    expect(JSON.stringify(readAll(dir))).toContain('"operator":"matchesSchema","expected":{"type":"object","required":["id","status"]')
+  })
+
+  it('import_postman: campo do exemplo que a API não manda tira o formato, e o sucesso é gravado só com o status', async () => {
+    const dir = workspace()
+    const collection = {
+      info: { name: 'Loja', schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json' },
+      item: [
+        {
+          name: 'Obter pedido',
+          request: { method: 'GET', url: '{{LOJA_URL}}/pedidos/ped-7' },
+          response: [{ name: 'OK', code: 200, status: 'OK', header: [{ key: 'Content-Type', value: 'application/json' }], body: '{"id":"ped-7","status":"novo","cupom":"X"}' }]
+        }
+      ]
+    }
+    const s = createMcpServer({ workspaceDir: dir, http: fakeApi('certo') as never, auth: createAuthEngine() })
+    const res = (await s.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'import_postman', arguments: { collection, apply: true, derive: 'homolog' } } })) as {
+      result: { content: { text: string }[] }
+    }
+    const data = JSON.parse(res.result.content[0]!.text)
+    expect(data.derived.written, res.result.content[0]!.text).toEqual([expect.stringMatching(/\/ok$/)])
+    expect(JSON.stringify(readAll(dir))).not.toContain('matchesSchema')
   })
 
   it('a API fora do formato da spec: o sucesso não é gravado e volta em failed', async () => {

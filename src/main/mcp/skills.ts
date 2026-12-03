@@ -82,11 +82,13 @@ ${tools('import_openapi', 'import_postman', 'edit_project', 'execute_dry_run', '
 2. O ambiente já existe: deixe a base \`{{VAR}}\` e a auth do ambiente; não escreva host nem chave.
 3. \`derive\` já gravou os cenários que a spec permite afirmar e passam (\`derived.written\`). Escreva só os \`derived.gaps\` (e veja \`failed\`):
    **um** \`edit_project\` com um \`upsertScenario\` por caso (formato na resposta do import; não chame \`get_schema\`).
-   Caso de sucesso: status e \`{ target: "body", operator: "matchesExample" }\` (pega campo renomeado e formato de item de lista).
+   Caso de sucesso: status e \`{ target: "body", operator: "matchesExample" }\` (pega campo renomeado e formato de item de lista);
+   exemplo sem schema (Postman): \`matchesSchema\` com o formato do corpo salvo, como o derive faz.
    Caso de erro: status e o código do erro. O endpoint com auth já tem o \`$sem-credencial\`.
 4. Rode todos de uma vez: \`execute_dry_run { connectorId, environmentIds }\`. Só as falhas vêm detalhadas; corrija só elas.
 5. Página: \`write_docs_page\` com \`{{> endpoint <conector>/<endpoint>}}\` no lugar de copiar a API. Leia o código só para regra de negócio.
 6. Não chame \`export_docs\` (só com \`stalePdf\`) nem \`list_projects\`.
+7. Não mexa no código da aplicação (nem em comentário): o setup é só documentação e testes.
 `
   },
   {
@@ -175,6 +177,7 @@ ${TOOLS_FIRST}
    Com \`review.runAgainstCode\` na resposta, rode os cenários contra a API antes de terminar:
    \`execute_dry_run { connectorId, environmentIds, startApi: true }\` sobe o \`npm start\` numa porta livre, roda e para (o teste unitário não passa pelo servidor HTTP).
    Cada item de \`runAgainstCode.untested\` (resposta que mudou sem cenário) ganha antes um \`upsertScenario\` que provoca essa resposta, com \`matchesExample\` (o \`Content-Type\` e o schema do exemplo).
+   Com \`review.breaking\` (quebra desde a última tag que nenhuma página registra), ponha \`{{> changes <tag>}}\` na página da versão.
    O \`startApi\` aponta as dependências que o código lê do ambiente (\`process.env.X_URL\`) para o mock do VVPost, com os exemplos delas. Nas páginas, cite em vez de copiar: \`{{> endpoint <conector>/<endpoint>}}\`,
    \`{{> connector <id>}}\`, \`{{> map}}\`, \`{{> flows}}\`, e \`{{> codemap <pasta>}}\` para o mapa do código (a cópia no AGENTS.md
    leva \`<!-- vvpost:codemap <pasta> -->\` acima das linhas; o achado \`doc-code-map\` traz a linha certa).
