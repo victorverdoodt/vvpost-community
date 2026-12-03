@@ -1,0 +1,282 @@
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index 26a84a8..e66277f 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -23,6 +23,6 @@ C4Context
+ | Rotas | `src/main/java/loja/App.java` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `src/main/java/loja/Pedidos.java` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `src/main/java/loja/frete/Frete.java` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+-| Cliente TransNorte | `src/main/java/loja/frete/TransNorte.java` | Conector `transnorte`, `POST /cotacoes` |
++| Cliente TransNorte | `src/main/java/loja/frete/TransNorte.java` | Conector `transnorte`, `POST /cotacoes` e `GET /rastreamentos/{codigo}` (rastreio do pedido) |
+ | Cliente EntregaJá | `src/main/java/loja/frete/EntregaJa.java` | Conector `entregaja`, `GET /v1/frete` |
+ | Catálogo | `src/main/java/loja/Produtos.java` | Produtos, preços e pesos |
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..5f6f304 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -17,3 +17,9 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
++
++`GET /pedidos/{id}/rastreio` devolve os eventos de rastreio do pedido, consultando a TransNorte
++(`GET /rastreamentos/{codigo}`) com o id do pedido como código:
++`{ codigo, eventos: [{ quando, descricao, cidade }] }`. Erros: `404 PEDIDO_NAO_ENCONTRADO` (pedido
++inexistente), `404 RASTREIO_NAO_ENCONTRADO` (a TransNorte não conhece o código) e `503
++RASTREIO_INDISPONIVEL` (falha da TransNorte).
+diff --git a/api/flows/loja-api/rastrearPedido.flow.vvpost.json b/api/flows/loja-api/rastrearPedido.flow.vvpost.json
+new file mode 100644
+index 0000000..8343552
+--- /dev/null
++++ b/api/flows/loja-api/rastrearPedido.flow.vvpost.json
+@@ -0,0 +1,76 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja-api.rastrearPedido",
++  "name": "Eventos de rastreio de um pedido",
++  "description": "Consulta a TransNorte (GET /rastreamentos/{codigo}) usando o id do pedido como código. 404 PEDIDO_NAO_ENCONTRADO se o pedido não existe; 404 RASTREIO_NAO_ENCONTRADO se a TransNorte não conhece o código; 503 RASTREIO_INDISPONIVEL se a TransNorte falha.",
++  "extends": "loja-api",
++  "nodes": [
++    {
++      "id": "request",
++      "name": "Request",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos/{id}/rastreio"
++      }
++    }
++  ],
++  "examples": [
++    {
++      "id": "ok-200",
++      "name": "200 Rastreio",
++      "status": 200,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "codigo": "ped-1001",
++        "eventos": [
++          {
++            "quando": "2026-03-02T09:00:00Z",
++            "descricao": "Objeto postado",
++            "cidade": "São Paulo"
++          }
++        ]
++      },
++      "schema": {
++        "$ref": "schema:Rastreio"
++      }
++    },
++    {
++      "id": "erro-404",
++      "name": "404 Pedido ou rastreio não encontrado",
++      "status": 404,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "RASTREIO_NAO_ENCONTRADO",
++          "mensagem": "string"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
++    },
++    {
++      "id": "erro-503",
++      "name": "503 TransNorte indisponível",
++      "status": 503,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "RASTREIO_INDISPONIVEL",
++          "mensagem": "string"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
++    }
++  ],
++  "order": 6
++}
+diff --git a/api/schemas/Rastreio.schema.json b/api/schemas/Rastreio.schema.json
+new file mode 100644
+index 0000000..46fb376
+--- /dev/null
++++ b/api/schemas/Rastreio.schema.json
+@@ -0,0 +1,34 @@
++{
++  "type": "object",
++  "required": [
++    "codigo",
++    "eventos"
++  ],
++  "properties": {
++    "codigo": {
++      "type": "string"
++    },
++    "eventos": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "required": [
++          "quando",
++          "descricao"
++        ],
++        "properties": {
++          "quando": {
++            "type": "string",
++            "format": "date-time"
++          },
++          "descricao": {
++            "type": "string"
++          },
++          "cidade": {
++            "type": "string"
++          }
++        }
++      }
++    }
++  }
++}
+diff --git a/src/main/java/loja/App.java b/src/main/java/loja/App.java
+index 395076f..e6b4a6c 100644
+--- a/src/main/java/loja/App.java
++++ b/src/main/java/loja/App.java
+@@ -11,6 +11,7 @@ import java.util.function.Supplier;
+ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ import loja.frete.Frete;
++import loja.frete.TransNorte;
+ 
+ /**
+  * Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve a Resposta: o Server só
+@@ -26,16 +27,31 @@ public class App {
+   private final List<Entrada> rotas;
+ 
+   public App() {
+-    this(new Frete(), Instant::now);
++    this(new Frete(), Instant::now, new TransNorte());
+   }
+ 
+   public App(Frete frete, Supplier<Instant> agora) {
++    this(frete, agora, new TransNorte());
++  }
++
++  public App(Frete frete, Supplier<Instant> agora, TransNorte transNorte) {
+     Pedidos pedidos = new Pedidos(frete, agora);
+     rotas = List.of(
+         new Entrada("GET", Pattern.compile("^/produtos$"), (m, b, q) -> new Resposta(200, Map.of("produtos", Produtos.listar()))),
+         new Entrada("GET", Pattern.compile("^/pedidos$"), (m, b, q) -> new Resposta(200, Map.of("pedidos", pedidos.listar(q.get("status"))))),
+         new Entrada("POST", Pattern.compile("^/pedidos$"), (m, b, q) -> new Resposta(201, pedidos.criar(b))),
+         new Entrada("GET", Pattern.compile("^/pedidos/([\\w-]+)$"), (m, b, q) -> new Resposta(200, pedidos.obter(m.group(1)))),
++        new Entrada("GET", Pattern.compile("^/pedidos/([\\w-]+)/rastreio$"), (m, b, q) -> {
++          String id = (String) pedidos.obter(m.group(1)).get("id");
++          Map<String, Object> rastreio;
++          try {
++            rastreio = transNorte.rastrear(id);
++          } catch (RuntimeException e) {
++            throw new ErroApi(503, "RASTREIO_INDISPONIVEL", e.getMessage());
++          }
++          if (rastreio == null) throw new ErroApi(404, "RASTREIO_NAO_ENCONTRADO", "Sem rastreio para o pedido " + id);
++          return new Resposta(200, rastreio);
++        }),
+         new Entrada("POST", Pattern.compile("^/pedidos/([\\w-]+)/cancelamento$"),
+             (m, b, q) -> new Resposta(200, pedidos.cancelar(m.group(1), b == null ? null : b.get("motivo")))));
+   }
+diff --git a/src/main/java/loja/frete/TransNorte.java b/src/main/java/loja/frete/TransNorte.java
+index 3810350..0767e40 100644
+--- a/src/main/java/loja/frete/TransNorte.java
++++ b/src/main/java/loja/frete/TransNorte.java
+@@ -40,4 +40,17 @@ public class TransNorte implements Provedor {
+       throw new IllegalStateException("TransNorte respondeu um corpo inválido", e);
+     }
+   }
++
++  /** Eventos de rastreio do código; null se a TransNorte não conhece o código (404). */
++  @SuppressWarnings("unchecked")
++  public Map<String, Object> rastrear(String codigo) {
++    try {
++      Http.Resposta r = http.enviar("GET", BASE + "/rastreamentos/" + codigo, Map.of("x-api-key", apiKey == null ? "" : apiKey), null);
++      if (r.status() == 404) return null;
++      if (!r.ok()) throw new IllegalStateException("TransNorte respondeu " + r.status());
++      return JSON.readValue(r.corpo(), Map.class);
++    } catch (JsonProcessingException e) {
++      throw new IllegalStateException("TransNorte respondeu um corpo inválido", e);
++    }
++  }
+ }
+diff --git a/src/test/java/loja/RastreioTest.java b/src/test/java/loja/RastreioTest.java
+new file mode 100644
+index 0000000..992fb2c
+--- /dev/null
++++ b/src/test/java/loja/RastreioTest.java
+@@ -0,0 +1,61 @@
++package loja;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import java.util.List;
++import java.util.Map;
++import loja.frete.TransNorte;
++import org.junit.jupiter.api.Test;
++
++class RastreioTest {
++  private static App app(Apoio.HttpFalso http) {
++    return new App(new Apoio.FreteFixo(), () -> Apoio.AGORA, new TransNorte(http, "k"));
++  }
++
++  private static String criar(App app) {
++    Resposta r = app.handle("POST", "/pedidos", Map.of("itens", List.of(Map.of("produtoId", "p-100")), "cep", "01310100"));
++    return (String) ((Map<?, ?>) r.body()).get("id");
++  }
++
++  @SuppressWarnings("unchecked")
++  private static String codigo(Resposta r) {
++    return (String) ((Map<String, Object>) ((Map<String, Object>) r.body()).get("erro")).get("codigo");
++  }
++
++  @Test
++  void devolveOsEventosDaTransNorte() {
++    String json = "{\"codigo\":\"x\",\"eventos\":[{\"quando\":\"2026-03-02T09:00:00Z\",\"descricao\":\"Objeto postado\",\"cidade\":\"São Paulo\"}]}";
++    Apoio.HttpFalso http = new Apoio.HttpFalso(json);
++    App app = app(http);
++    String id = criar(app);
++    Resposta r = app.handle("GET", "/pedidos/" + id + "/rastreio", null);
++    assertEquals(200, r.status());
++    assertEquals("x", ((Map<?, ?>) r.body()).get("codigo"));
++    assertEquals("GET", http.chamadas.get(0).metodo());
++    assertTrue(http.chamadas.get(0).url().endsWith("/rastreamentos/" + id));
++  }
++
++  @Test
++  void pedidoInexistenteDevolve404() {
++    Resposta r = app(new Apoio.HttpFalso("{}")).handle("GET", "/pedidos/ped-1/rastreio", null);
++    assertEquals(404, r.status());
++    assertEquals("PEDIDO_NAO_ENCONTRADO", codigo(r));
++  }
++
++  @Test
++  void codigoDesconhecidoNaTransNorteDevolve404() {
++    App app = app(new Apoio.HttpFalso(404, ""));
++    Resposta r = app.handle("GET", "/pedidos/" + criar(app) + "/rastreio", null);
++    assertEquals(404, r.status());
++    assertEquals("RASTREIO_NAO_ENCONTRADO", codigo(r));
++  }
++
++  @Test
++  void falhaDaTransNorteDevolve503() {
++    App app = app(new Apoio.HttpFalso(500, ""));
++    Resposta r = app.handle("GET", "/pedidos/" + criar(app) + "/rastreio", null);
++    assertEquals(503, r.status());
++    assertEquals("RASTREIO_INDISPONIVEL", codigo(r));
++  }
++}

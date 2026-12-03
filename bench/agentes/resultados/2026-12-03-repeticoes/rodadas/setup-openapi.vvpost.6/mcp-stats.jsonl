@@ -1,0 +1,6 @@
+{"at":"2026-12-03T18:38:12.363Z","tool":"import_openapi","ms":347,"inChars":141,"outChars":3695}
+{"at":"2026-12-03T18:38:16.365Z","tool":"get_source","ms":3,"inChars":81,"outChars":183,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T18:38:21.455Z","tool":"edit_project","ms":170,"inChars":411,"outChars":245}
+{"at":"2026-12-03T18:38:25.306Z","tool":"execute_dry_run","ms":38,"inChars":55,"outChars":1393}
+{"at":"2026-12-03T18:38:34.658Z","tool":"edit_project","ms":9,"inChars":1799,"outChars":203,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T18:38:41.997Z","tool":"edit_project","ms":91,"inChars":1736,"outChars":178}

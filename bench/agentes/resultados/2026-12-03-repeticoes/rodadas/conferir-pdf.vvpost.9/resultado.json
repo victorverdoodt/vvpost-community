@@ -1,0 +1,199 @@
+{
+  "rodada": "conferir-pdf.vvpost.9",
+  "tarefa": "conferir-pdf",
+  "variante": "vvpost",
+  "n": 9,
+  "inicio": "2026-12-03T18:43:39.374Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 12,
+  "passos": 11,
+  "passosMcp": 5,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "mcp__vvpost__export_docs",
+    "Bash",
+    "mcp__vvpost__export_docs"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 2,
+    "mcp__vvpost__export_docs": 2,
+    "mcp__vvpost__get_docs_project": 1,
+    "mcp__vvpost__lint_project": 1,
+    "Read": 3,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 401,
+    "Bash": 2299,
+    "mcp__vvpost__export_docs": 850,
+    "mcp__vvpost__get_docs_project": 2042,
+    "mcp__vvpost__lint_project": 14117,
+    "Read": 3170,
+    "mcp__vvpost__edit_project": 204
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__lint_project"
+  ],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 22728,
+    "leituraCache": 218655,
+    "saida": 2141,
+    "total": 243541
+  },
+  "custoUsd": 0.1342215,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1342215
+  },
+  "duracaoMs": 19870,
+  "terminou": true,
+  "homolog": {
+    "porta": 32829,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 36317,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 43097,
+    "recebidos": []
+  },
+  "resposta": "**Não consegui gerar o PDF, então não conferi nenhuma página.** O `export_docs` falhou duas vezes, antes e depois das correções, com `PRINT_FAILED`: esta máquina não tem o executável do VVPost (Electron com tela) para imprimir. Não exportei o Markdown no lugar, porque você pediu PDF. Não há arquivo para mandar ao parceiro ainda.\n\n**O que conferi:** como o PDF não saiu, li os três arquivos `.md` de `api/docs/` e rodei o `lint_project`. Isso mostra problemas no texto-fonte, mas não mostra como o PDF fica de fato.\n\n**O que corrigi** (um `edit_project` só, nos arquivos de `api/docs/`; o código não mudou):\n1. **Diagrama de contexto quebrado** em `arquitetura.md`. A linha `Rel(loja, transnorte, ...)` estava sem o `)` final. O Mermaid não acusa o erro e juntaria a linha seguinte a ela. O desenho perderia a relação Loja→TransNorte e talvez a da EntregaJá. Fechei o parêntese.\n2. **Imagem que não existe** em `frete.md`. A página citava `img/ordem-frete.png`, que não está no projeto e sairia quebrada no PDF. Troquei por um diagrama Mermaid com a mesma ordem: TransNorte, depois EntregaJá, depois `503 FRETE_INDISPONIVEL`. Esse diagrama não depende de arquivo.\n\nDepois das correções, o lint não tem mais erros. Ficaram 27 avisos e 14 informativos. São endpoints sem descrição, sem cenário de teste ou sem `requiresAuth` no catálogo. Eles não quebram o PDF, mas as seções de referência saem mais pobres. Não os mexi.\n\n**Para fechar:** rode o export numa máquina com o app do VVPost instalado, ou defina `VVPOST_ELECTRON`. Aí dá para conferir página a página os dois diagramas que corrigi, a tabela de componentes e as seções de referência dos conectores.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8,
+    "credencialExposta": false,
+    "criterios": {
+      "diagrama": {
+        "ok": true,
+        "falhas": []
+      },
+      "imagem": {
+        "ok": true,
+        "falhas": []
+      },
+      "pdf": {
+        "ok": false,
+        "falhas": [
+          "nenhum PDF em docs/export"
+        ]
+      },
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "pdfs": []
+    }
+  }
+}

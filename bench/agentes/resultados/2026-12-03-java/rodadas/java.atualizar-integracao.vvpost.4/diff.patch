@@ -1,0 +1,177 @@
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..c6a6fba 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,3 @@
+ .vvpost/*.local.json
++.vvpost/mcp-ai-environments.local.json
++.vvpost/mcp-review.local.json
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index 4353f85..5476ef4 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -15,7 +15,8 @@ O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
+ 
+ | Variável | Uso |
+ | --- | --- |
+-| `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v2`) |
++| `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v3`) |
+ | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
++| `TRANSNORTE_CLIENTE_ID` | Id do cliente da Loja na TransNorte, enviado em `X-Cliente-Id` em toda chamada (exigido desde a v3) |
+ | `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |
+ | `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |
+diff --git a/api/environments/homolog.env.json b/api/environments/homolog.env.json
+index 496df27..b93156f 100644
+--- a/api/environments/homolog.env.json
++++ b/api/environments/homolog.env.json
+@@ -3,9 +3,31 @@
+   "id": "homolog",
+   "name": "Homologação",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:43963" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true, "description": "Chave do canal de venda na homologação" },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:43963"
++    },
++    "LOJA_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true,
++      "description": "Chave do canal de venda na homologação"
++    },
++    "TRANSNORTE_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "ENTREGAJA_TOKEN": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "TRANSNORTE_CLIENTE_ID": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true,
++      "description": "Id do cliente da Loja na TransNorte (header X-Cliente-Id)"
++    }
+   }
+ }
+diff --git a/api/environments/producao.env.json b/api/environments/producao.env.json
+index 46bb9ae..650d49a 100644
+--- a/api/environments/producao.env.json
++++ b/api/environments/producao.env.json
+@@ -3,9 +3,30 @@
+   "id": "producao",
+   "name": "Produção",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:38825" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:38825"
++    },
++    "LOJA_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "TRANSNORTE_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "ENTREGAJA_TOKEN": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "TRANSNORTE_CLIENTE_ID": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true,
++      "description": "Id do cliente da Loja na TransNorte (header X-Cliente-Id)"
++    }
+   }
+ }
+diff --git a/api/flows/transnorte/transnorte.flow.vvpost.json b/api/flows/transnorte/transnorte.flow.vvpost.json
+index 087d3f0..1644ba4 100644
+--- a/api/flows/transnorte/transnorte.flow.vvpost.json
++++ b/api/flows/transnorte/transnorte.flow.vvpost.json
+@@ -3,9 +3,12 @@
+   "id": "transnorte",
+   "name": "TransNorte",
+   "description": "Transportadora principal da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.",
+-  "version": "2.0.0",
++  "version": "3.0.0",
+   "defaults": {
+-    "baseUrl": "https://api.transnorte.example/v2",
++    "baseUrl": "https://api.transnorte.example/v3",
++    "headers": {
++      "X-Cliente-Id": "{{TRANSNORTE_CLIENTE_ID}}"
++    },
+     "auth": {
+       "type": "apiKey",
+       "name": "X-Api-Key",
+diff --git a/src/main/java/loja/frete/TransNorte.java b/src/main/java/loja/frete/TransNorte.java
+index 3810350..3623527 100644
+--- a/src/main/java/loja/frete/TransNorte.java
++++ b/src/main/java/loja/frete/TransNorte.java
+@@ -8,19 +8,21 @@ import java.util.Objects;
+ 
+ /** Cliente da TransNorte (cotação de frete). Documentação da API em openapi/transnorte.yaml. */
+ public class TransNorte implements Provedor {
+-  static final String BASE = Objects.requireNonNullElse(System.getenv("TRANSNORTE_URL"), "https://api.transnorte.example/v2");
++  static final String BASE = Objects.requireNonNullElse(System.getenv("TRANSNORTE_URL"), "https://api.transnorte.example/v3");
+   private static final ObjectMapper JSON = new ObjectMapper();
+ 
+   private final Http http;
+   private final String apiKey;
++  private final String clienteId;
+ 
+   public TransNorte() {
+-    this(Http.padrao(), System.getenv("TRANSNORTE_API_KEY"));
++    this(Http.padrao(), System.getenv("TRANSNORTE_API_KEY"), System.getenv("TRANSNORTE_CLIENTE_ID"));
+   }
+ 
+-  public TransNorte(Http http, String apiKey) {
++  public TransNorte(Http http, String apiKey, String clienteId) {
+     this.http = http;
+     this.apiKey = apiKey;
++    this.clienteId = clienteId;
+   }
+ 
+   @Override
+@@ -32,7 +34,7 @@ public class TransNorte implements Provedor {
+   public Cotacao cotar(String cepDestino, int pesoGramas) {
+     try {
+       String corpo = JSON.writeValueAsString(Map.of("cepDestino", cepDestino, "pesoKg", pesoGramas / 1000.0));
+-      Http.Resposta r = http.enviar("POST", BASE + "/cotacoes", Map.of("content-type", "application/json", "x-api-key", apiKey == null ? "" : apiKey), corpo);
++      Http.Resposta r = http.enviar("POST", BASE + "/cotacoes", Map.of("content-type", "application/json", "x-api-key", apiKey == null ? "" : apiKey, "x-cliente-id", clienteId == null ? "" : clienteId), corpo);
+       if (!r.ok()) throw new IllegalStateException("TransNorte respondeu " + r.status());
+       JsonNode data = JSON.readTree(r.corpo());
+       return new Cotacao((int) Math.round(data.get("valor").asDouble() * 100), data.get("prazoDiasUteis").asInt(), "transnorte");
+diff --git a/src/test/java/loja/FreteTest.java b/src/test/java/loja/FreteTest.java
+index 265d791..e3dce65 100644
+--- a/src/test/java/loja/FreteTest.java
++++ b/src/test/java/loja/FreteTest.java
+@@ -28,11 +28,13 @@ class FreteTest {
+   @Test
+   void transNorteCotaEmReaisEConverteParaCentavos() {
+     Apoio.HttpFalso http = new Apoio.HttpFalso("{\"valor\": 23.5, \"prazoDiasUteis\": 3}");
+-    Cotacao r = new TransNorte(http, "k").cotar("01310100", 1500);
++    Cotacao r = new TransNorte(http, "k", "cli-1").cotar("01310100", 1500);
+     assertEquals(new Cotacao(2350, 3, "transnorte"), r);
+     assertTrue(http.chamadas.get(0).url().endsWith("/cotacoes"));
+     assertTrue(http.chamadas.get(0).corpo().contains("\"pesoKg\":1.5"));
+     assertEquals("k", http.chamadas.get(0).headers().get("x-api-key"));
++    assertEquals("cli-1", http.chamadas.get(0).headers().get("x-cliente-id"));
++    assertTrue(http.chamadas.get(0).url().startsWith("https://api.transnorte.example/v3/"));
+   }
+ 
+   @Test

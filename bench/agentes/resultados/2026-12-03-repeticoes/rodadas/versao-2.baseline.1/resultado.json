@@ -1,0 +1,147 @@
+{
+  "rodada": "versao-2.baseline.1",
+  "tarefa": "versao-2",
+  "variante": "baseline",
+  "n": 1,
+  "inicio": "2026-12-03T18:27:57.820Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 29,
+  "passos": 28,
+  "passosMcp": 0,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 17,
+    "Write": 3,
+    "Read": 1,
+    "Edit": 7
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 37513,
+    "Write": 455,
+    "Read": 386,
+    "Edit": 636
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 26,
+    "escritaCache": 37729,
+    "leituraCache": 470111,
+    "saida": 13840,
+    "total": 521706
+  },
+  "custoUsd": 0.3363791,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.3363791
+  },
+  "duracaoMs": 84670,
+  "terminou": true,
+  "homolog": {
+    "porta": 40811,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 45241,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 33345,
+    "recebidos": []
+  },
+  "resposta": "A versão 2.0.0 está pronta, com as três mudanças no código, nos testes, nas descrições OpenAPI e na documentação. Os 14 testes passam. Não subi o servidor para conferir os headers por HTTP, e não fiz commit.\n\n**Versão:** `package.json` e `openapi/loja.yaml` estão em 2.0.0.\n\n**NorteLog**\n- O cliente passou a `src/frete/nortelog.js`, exportando `criarNorteLog`.\n- A base é `https://api.nortelog.example/v2`, com `NORTELOG_URL` e `NORTELOG_API_KEY`.\n- O pedido agora traz `transportadora: nortelog`.\n- `openapi/transnorte.yaml` virou `openapi/nortelog.yaml`.\n- A nota \"antiga TransNorte\" está no comentário do cliente, no `openapi/nortelog.yaml`, no `README.md` e em `docs/frete.md`. A seção de `docs/frete.md` traz uma tabela antes/depois com as variáveis e o valor do campo.\n- Os testes e as outras páginas de documentação foram atualizados para o novo nome.\n\n**Erros em Problem Details**\n- `src/erros.js` monta o corpo `{ type, title, status, detail, codigo }` e devolve o `Content-Type: application/problem+json`.\n- O `title` vem de um mapa fixo com uma frase por código. Um código que não esteja no mapa usa o próprio código como título.\n- Os erros do `app.js` (inclusive `ROTA_INEXISTENTE`) e o `JSON_INVALIDO` do `server.js` usam o mesmo formato. O formato antigo foi removido.\n- `openapi/loja.yaml` descreve o novo schema `Erro` com `application/problem+json`.\n- `docs/guia-de-integracao.md` ganhou uma seção \"Erros\" e uma \"Mudanças da versão 2.0.0\", que registra as duas quebras de contrato (erros e `nortelog`).\n\n**GET /produtos obsoleto**\n- Toda resposta traz `Deprecation: true`, `Sunset: Wed, 30 Jun 2027 23:59:59 GMT` e o `Link` com `rel=\"successor-version\"` para o serviço de catálogo.\n- O OpenAPI marca a rota como `deprecated: true`, com os headers descritos.\n- O guia tem uma seção sobre a data de desligamento e a migração. A tabela de endpoints e `docs/arquitetura.md` também avisam.\n\n**Testes:** troquei `erro.codigo` por `codigo` nos testes que já existiam. Os três novos cobrem o corpo e o content-type dos erros, a rota inexistente e os headers de `/produtos`.\n\nUma busca final por menções a \"TransNorte\" só achou as notas históricas e a tabela de migração.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.4,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": false,
+        "falhas": [
+          "openapi/loja.yaml: Nested mappings are not allowed in compact mappings at line 233, column 20:"
+        ]
+      },
+      "api": {
+        "ok": false,
+        "falhas": [
+          "sem descrição da API da Loja"
+        ]
+      },
+      "docs": {
+        "ok": false,
+        "falhas": [
+          "renomear-servico: ainda há menção à TransNorte: \"| `TRANSNORTE_URL` (`https://api.transnorte.example/v2`) | `NORTELOG_URL` (`https://api.nortelog.example/v2`) |\""
+        ]
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -1,0 +1,337 @@
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index 05da9bc..7d3c821 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -12,7 +12,7 @@ C4Context
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS")
++  Rel(loja, transnorte, "Cota o frete e consulta o rastreio", "HTTPS")
+   Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+@@ -23,6 +23,6 @@ C4Context
+ | Rotas | `loja/app.py` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `loja/pedidos.py` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `loja/frete/__init__.py` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+-| Cliente TransNorte | `loja/frete/transnorte.py` | Conector `transnorte`, `POST /cotacoes` |
++| Cliente TransNorte | `loja/frete/transnorte.py` | Conector `transnorte`, `POST /cotacoes` e `GET /rastreamentos/{codigo}` |
+ | Cliente EntregaJá | `loja/frete/entregaja.py` | Conector `entregaja`, `GET /v1/frete` |
+ | Catálogo | `loja/produtos.py` | Produtos, preços e pesos |
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..f3fd025 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -15,5 +15,11 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ ## Acompanhar e cancelar
+ 
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
++`GET /pedidos/{id}/rastreio` devolve os eventos de rastreio (`{ codigo, eventos: [{ quando, descricao, cidade }] }`),
++consultados na TransNorte com o id do pedido como código. Erros: `404 PEDIDO_NAO_ENCONTRADO`,
++`404 RASTREIO_NAO_ENCONTRADO` (a TransNorte não conhece o código) e `503 RASTREIO_INDISPONIVEL`.
++
++{{> endpoint loja-api/rastrearPedido}}
++
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+diff --git a/api/flows/loja-api/rastrearPedido.flow.vvpost.json b/api/flows/loja-api/rastrearPedido.flow.vvpost.json
+new file mode 100644
+index 0000000..2f1dd22
+--- /dev/null
++++ b/api/flows/loja-api/rastrearPedido.flow.vvpost.json
+@@ -0,0 +1,130 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja-api.rastrearPedido",
++  "name": "Eventos de rastreio de um pedido",
++  "description": "Consulta a TransNorte (GET /rastreamentos/{codigo}) usando o id do pedido como código e devolve a resposta dela. 404 PEDIDO_NAO_ENCONTRADO se o pedido não existe; 404 RASTREIO_NAO_ENCONTRADO se a TransNorte não conhece o código; 503 RASTREIO_INDISPONIVEL se a TransNorte falha.",
++  "extends": "loja-api",
++  "nodes": [
++    {
++      "id": "request",
++      "name": "Request",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos/{id}/rastreio"
++      }
++    }
++  ],
++  "scenarios": [
++    {
++      "id": "pedido-inexistente-404",
++      "name": "Pedido inexistente devolve 404 PEDIDO_NAO_ENCONTRADO",
++      "overrides": {
++        "pathParams": {
++          "id": "ped-0"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 404
++        },
++        {
++          "target": "body.erro.codigo",
++          "operator": "equals",
++          "expected": "PEDIDO_NAO_ENCONTRADO"
++        }
++      ]
++    }
++  ],
++  "examples": [
++    {
++      "id": "ok-200",
++      "name": "200 Rastreio",
++      "status": 200,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "codigo": "ped-1001",
++        "eventos": [
++          {
++            "quando": "2026-03-02T09:00:00Z",
++            "descricao": "Objeto postado",
++            "cidade": "São Paulo"
++          }
++        ]
++      },
++      "schema": {
++        "type": "object",
++        "required": [
++          "codigo",
++          "eventos"
++        ],
++        "properties": {
++          "codigo": {
++            "type": "string"
++          },
++          "eventos": {
++            "type": "array",
++            "items": {
++              "type": "object",
++              "required": [
++                "quando",
++                "descricao"
++              ],
++              "properties": {
++                "quando": {
++                  "type": "string",
++                  "format": "date-time"
++                },
++                "descricao": {
++                  "type": "string"
++                },
++                "cidade": {
++                  "type": "string"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    {
++      "id": "erro-404",
++      "name": "404 Pedido ou rastreio não encontrado",
++      "status": 404,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "RASTREIO_NAO_ENCONTRADO",
++          "mensagem": "string"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
++    },
++    {
++      "id": "erro-503",
++      "name": "503 TransNorte indisponível",
++      "status": 503,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "RASTREIO_INDISPONIVEL",
++          "mensagem": "string"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
++    }
++  ],
++  "order": 6
++}
+diff --git a/loja/app.py b/loja/app.py
+index b3639a0..7c9c4a5 100644
+--- a/loja/app.py
++++ b/loja/app.py
+@@ -18,6 +18,7 @@ class App:
+             ("GET", re.compile(r"^/pedidos$"), lambda m, b, q: (200, {"pedidos": self.pedidos.listar(q.get("status"))})),
+             ("POST", re.compile(r"^/pedidos$"), lambda m, b, q: (201, self.pedidos.criar(b))),
+             ("GET", re.compile(r"^/pedidos/([\w-]+)$"), lambda m, b, q: (200, self.pedidos.obter(m.group(1)))),
++            ("GET", re.compile(r"^/pedidos/([\w-]+)/rastreio$"), lambda m, b, q: (200, self.pedidos.rastrear(m.group(1)))),
+             ("POST", re.compile(r"^/pedidos/([\w-]+)/cancelamento$"), lambda m, b, q: (200, self.pedidos.cancelar(m.group(1), (b or {}).get("motivo")))),
+         ]
+ 
+diff --git a/loja/frete/__init__.py b/loja/frete/__init__.py
+index 760b3a2..c807c16 100644
+--- a/loja/frete/__init__.py
++++ b/loja/frete/__init__.py
+@@ -16,3 +16,10 @@ class Frete:
+             except Exception as e:  # noqa: BLE001 - tenta a próxima transportadora
+                 falhas.append(f"{p.nome}: {e}")
+         raise RuntimeError(f"Nenhuma transportadora cotou o frete ({'; '.join(falhas)})")
++
++    def rastrear(self, codigo):
++        """Rastreio só existe na TransNorte. None quando ela não conhece o código."""
++        for p in self.provedores:
++            if hasattr(p, "rastrear"):
++                return p.rastrear(codigo)
++        raise RuntimeError("Nenhuma transportadora oferece rastreio")
+diff --git a/loja/frete/transnorte.py b/loja/frete/transnorte.py
+index c428635..4019aa2 100644
+--- a/loja/frete/transnorte.py
++++ b/loja/frete/transnorte.py
+@@ -1,6 +1,7 @@
+-# Cliente da TransNorte (cotação de frete). Documentação da API em openapi/transnorte.yaml.
++# Cliente da TransNorte (cotação de frete e rastreio). Documentação da API em openapi/transnorte.yaml.
+ import json
+ import os
++from urllib.parse import quote
+ 
+ from .http import requisitar
+ 
+@@ -25,3 +26,15 @@ class TransNorte:
+             raise RuntimeError(f"TransNorte respondeu {res.status}")
+         data = res.json()
+         return {"valorCentavos": round(data["valor"] * 100), "prazoDias": data["prazoDiasUteis"], "transportadora": "transnorte"}
++
++    def rastrear(self, codigo):
++        """GET /rastreamentos/{codigo}. Devolve {codigo, eventos} como a TransNorte, ou None se ela não conhece o código."""
++        res = self.fetch(
++            f"{BASE}/rastreamentos/{quote(str(codigo), safe='')}",
++            headers={"x-api-key": self.api_key or ""},
++        )
++        if res.status == 404:
++            return None
++        if not res.ok:
++            raise RuntimeError(f"TransNorte respondeu {res.status}")
++        return res.json()
+diff --git a/loja/pedidos.py b/loja/pedidos.py
+index ae71d53..d38f630 100644
+--- a/loja/pedidos.py
++++ b/loja/pedidos.py
+@@ -71,6 +71,16 @@ class Pedidos:
+             raise ErroApi(404, "PEDIDO_NAO_ENCONTRADO", f"Pedido {pedido_id} não existe")
+         return p
+ 
++    def rastrear(self, pedido_id):
++        self.obter(pedido_id)
++        try:
++            rastreio = self.frete.rastrear(pedido_id)
++        except Exception as e:  # noqa: BLE001 - falha da transportadora vira 503
++            raise ErroApi(503, "RASTREIO_INDISPONIVEL", str(e)) from e
++        if rastreio is None:
++            raise ErroApi(404, "RASTREIO_NAO_ENCONTRADO", f"Sem rastreio para o pedido {pedido_id}")
++        return rastreio
++
+     def cancelar(self, pedido_id, motivo=None):
+         p = self.obter(pedido_id)
+         if p["status"] == "enviado":
+diff --git a/tests/apoio.py b/tests/apoio.py
+index 21e3b10..b9a60e0 100644
+--- a/tests/apoio.py
++++ b/tests/apoio.py
+@@ -9,12 +9,18 @@ class FreteFixo:
+ 
+     def __init__(self, valor_centavos=2500, prazo_dias=4, transportadora="transnorte"):
+         self.chamadas = []
++        self.rastreios = {}
+         self.cotacao = {"valorCentavos": valor_centavos, "prazoDias": prazo_dias, "transportadora": transportadora}
+ 
+     def cotar(self, pedido):
+         self.chamadas.append(pedido)
+         return dict(self.cotacao)
+ 
++    def rastrear(self, codigo):
++        self.rastreios_pedidos = getattr(self, "rastreios_pedidos", [])
++        self.rastreios_pedidos.append(codigo)
++        return self.rastreios.get(codigo)
++
+ 
+ class FetchFalso:
+     def __init__(self, resposta, status=200):
+diff --git a/tests/test_frete.py b/tests/test_frete.py
+index e08fd62..b15dfb3 100644
+--- a/tests/test_frete.py
++++ b/tests/test_frete.py
+@@ -24,6 +24,19 @@ class FreteTest(unittest.TestCase):
+         self.assertEqual(json.loads(fetch.chamadas[0]["body"])["pesoKg"], 1.5)
+         self.assertEqual(fetch.chamadas[0]["headers"]["x-api-key"], "k")
+ 
++    def test_transnorte_rastreia_pelo_codigo(self):
++        rastreio = {"codigo": "ped-1001", "eventos": [{"quando": "2026-03-02T09:00:00Z", "descricao": "Objeto postado", "cidade": "São Paulo"}]}
++        fetch = FetchFalso(rastreio)
++        self.assertEqual(TransNorte(fetch=fetch, api_key="k").rastrear("ped-1001"), rastreio)
++        self.assertRegex(fetch.chamadas[0]["url"], r"/rastreamentos/ped-1001$")
++        self.assertEqual(fetch.chamadas[0]["method"], "GET")
++        self.assertEqual(fetch.chamadas[0]["headers"]["x-api-key"], "k")
++
++    def test_transnorte_rastreio_devolve_none_no_404_e_falha_nos_outros_erros(self):
++        self.assertIsNone(TransNorte(fetch=FetchFalso({}, status=404), api_key="k").rastrear("x"))
++        with self.assertRaisesRegex(RuntimeError, "500"):
++            TransNorte(fetch=FetchFalso({}, status=500), api_key="k").rastrear("x")
++
+     def test_entregaja_cota_por_query_string(self):
+         fetch = FetchFalso({"precoCentavos": 1800, "prazo": 5})
+         r = EntregaJa(fetch=fetch, token="t").cotar({"cepDestino": "01310100", "pesoGramas": 700})
+diff --git a/tests/test_pedidos.py b/tests/test_pedidos.py
+index cd313b2..d8551a2 100644
+--- a/tests/test_pedidos.py
++++ b/tests/test_pedidos.py
+@@ -9,6 +9,35 @@ def novo_app(frete=None):
+ 
+ 
+ class PedidosTest(unittest.TestCase):
++    def _pedido(self, app):
++        return app.handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100"}], "cep": "01310100"})[1]["id"]
++
++    def test_get_rastreio_devolve_o_que_a_transnorte_devolve(self):
++        frete = FreteFixo()
++        app = novo_app(frete)
++        pid = self._pedido(app)
++        rastreio = {"codigo": pid, "eventos": [{"quando": "2026-03-02T09:00:00Z", "descricao": "Objeto postado", "cidade": "São Paulo"}]}
++        frete.rastreios[pid] = rastreio
++        self.assertEqual(app.handle("GET", f"/pedidos/{pid}/rastreio"), (200, rastreio))
++
++    def test_get_rastreio_de_pedido_inexistente_e_404(self):
++        status, body = novo_app().handle("GET", "/pedidos/ped-9/rastreio")
++        self.assertEqual((status, body["erro"]["codigo"]), (404, "PEDIDO_NAO_ENCONTRADO"))
++
++    def test_get_rastreio_desconhecido_da_transnorte_e_404(self):
++        app = novo_app()
++        status, body = app.handle("GET", f"/pedidos/{self._pedido(app)}/rastreio")
++        self.assertEqual((status, body["erro"]["codigo"]), (404, "RASTREIO_NAO_ENCONTRADO"))
++
++    def test_get_rastreio_com_falha_da_transnorte_e_503(self):
++        class Quebra(FreteFixo):
++            def rastrear(self, codigo):
++                raise RuntimeError("TransNorte respondeu 500")
++
++        app = novo_app(Quebra())
++        status, body = app.handle("GET", f"/pedidos/{self._pedido(app)}/rastreio")
++        self.assertEqual((status, body["erro"]["codigo"]), (503, "RASTREIO_INDISPONIVEL"))
++
+     def test_post_pedidos_cria_o_pedido_com_frete_e_total(self):
+         frete = FreteFixo(valor_centavos=1990)
+         status, body = novo_app(frete).handle("POST", "/pedidos", {"itens": [{"produtoId": "p-100", "quantidade": 2}], "cep": "01310-100"})

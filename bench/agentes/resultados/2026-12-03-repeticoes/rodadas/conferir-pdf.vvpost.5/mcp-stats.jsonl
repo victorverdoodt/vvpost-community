@@ -1,0 +1,6 @@
+{"at":"2026-12-03T18:35:01.180Z","tool":"export_docs","ms":327,"inChars":16,"outChars":425,"error":"PRINT_FAILED"}
+{"at":"2026-12-03T18:35:01.236Z","tool":"get_docs_project","ms":33,"inChars":2,"outChars":2042}
+{"at":"2026-12-03T18:35:03.271Z","tool":"export_docs","ms":21,"inChars":28,"outChars":425,"error":"PRINT_FAILED"}
+{"at":"2026-12-03T18:35:03.938Z","tool":"lint_project","ms":103,"inChars":2,"outChars":14117}
+{"at":"2026-12-03T18:35:14.310Z","tool":"edit_project","ms":141,"inChars":556,"outChars":204}
+{"at":"2026-12-03T18:35:15.694Z","tool":"export_docs","ms":42,"inChars":16,"outChars":425,"error":"PRINT_FAILED"}

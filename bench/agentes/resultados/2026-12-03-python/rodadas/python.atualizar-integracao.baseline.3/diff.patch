@@ -1,0 +1,221 @@
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index 5761dec..25197ec 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -23,6 +23,6 @@ C4Context
+ | Rotas | `loja/app.py` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `loja/pedidos.py` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `loja/frete/__init__.py` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+-| Cliente TransNorte | `loja/frete/transnorte.py` | `POST /cotacoes`, com `X-Api-Key` |
++| Cliente TransNorte | `loja/frete/transnorte.py` | `POST /cotacoes`, com `X-Api-Key` e `X-Cliente-Id` (API v3) |
+ | Cliente EntregaJá | `loja/frete/entregaja.py` | `GET /v1/frete`, com token Bearer |
+ | Catálogo | `loja/produtos.py` | Produtos, preços e pesos |
+diff --git a/docs/frete.md b/docs/frete.md
+index 4353f85..952a3de 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -15,7 +15,8 @@ O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
+ 
+ | Variável | Uso |
+ | --- | --- |
+-| `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v2`) |
++| `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v3`) |
+ | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
++| `TRANSNORTE_CLIENTE_ID` | Id do cliente da Loja na TransNorte, enviado em `X-Cliente-Id` (exigido em toda chamada desde a v3) |
+ | `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |
+ | `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |
+diff --git a/loja/__pycache__/__init__.cpython-313.pyc b/loja/__pycache__/__init__.cpython-313.pyc
+new file mode 100644
+index 0000000..160e876
+Binary files /dev/null and b/loja/__pycache__/__init__.cpython-313.pyc differ
+diff --git a/loja/__pycache__/app.cpython-313.pyc b/loja/__pycache__/app.cpython-313.pyc
+new file mode 100644
+index 0000000..a1bc355
+Binary files /dev/null and b/loja/__pycache__/app.cpython-313.pyc differ
+diff --git a/loja/__pycache__/erros.cpython-313.pyc b/loja/__pycache__/erros.cpython-313.pyc
+new file mode 100644
+index 0000000..3a58f11
+Binary files /dev/null and b/loja/__pycache__/erros.cpython-313.pyc differ
+diff --git a/loja/__pycache__/pedidos.cpython-313.pyc b/loja/__pycache__/pedidos.cpython-313.pyc
+new file mode 100644
+index 0000000..a64b3aa
+Binary files /dev/null and b/loja/__pycache__/pedidos.cpython-313.pyc differ
+diff --git a/loja/__pycache__/produtos.cpython-313.pyc b/loja/__pycache__/produtos.cpython-313.pyc
+new file mode 100644
+index 0000000..297a636
+Binary files /dev/null and b/loja/__pycache__/produtos.cpython-313.pyc differ
+diff --git a/loja/frete/__pycache__/__init__.cpython-313.pyc b/loja/frete/__pycache__/__init__.cpython-313.pyc
+new file mode 100644
+index 0000000..68bed65
+Binary files /dev/null and b/loja/frete/__pycache__/__init__.cpython-313.pyc differ
+diff --git a/loja/frete/__pycache__/entregaja.cpython-313.pyc b/loja/frete/__pycache__/entregaja.cpython-313.pyc
+new file mode 100644
+index 0000000..845d9c8
+Binary files /dev/null and b/loja/frete/__pycache__/entregaja.cpython-313.pyc differ
+diff --git a/loja/frete/__pycache__/http.cpython-313.pyc b/loja/frete/__pycache__/http.cpython-313.pyc
+new file mode 100644
+index 0000000..7d6f98c
+Binary files /dev/null and b/loja/frete/__pycache__/http.cpython-313.pyc differ
+diff --git a/loja/frete/__pycache__/transnorte.cpython-313.pyc b/loja/frete/__pycache__/transnorte.cpython-313.pyc
+new file mode 100644
+index 0000000..b6fbba8
+Binary files /dev/null and b/loja/frete/__pycache__/transnorte.cpython-313.pyc differ
+diff --git a/loja/frete/transnorte.py b/loja/frete/transnorte.py
+index c428635..6fa79e9 100644
+--- a/loja/frete/transnorte.py
++++ b/loja/frete/transnorte.py
+@@ -4,21 +4,26 @@ import os
+ 
+ from .http import requisitar
+ 
+-BASE = os.environ.get("TRANSNORTE_URL", "https://api.transnorte.example/v2")
++BASE = os.environ.get("TRANSNORTE_URL", "https://api.transnorte.example/v3")
+ 
+ 
+ class TransNorte:
+     nome = "transnorte"
+ 
+-    def __init__(self, fetch=requisitar, api_key=None):
++    def __init__(self, fetch=requisitar, api_key=None, cliente_id=None):
+         self.fetch = fetch
+         self.api_key = api_key if api_key is not None else os.environ.get("TRANSNORTE_API_KEY")
++        self.cliente_id = cliente_id if cliente_id is not None else os.environ.get("TRANSNORTE_CLIENTE_ID")
+ 
+     def cotar(self, pedido):
+         res = self.fetch(
+             f"{BASE}/cotacoes",
+             method="POST",
+-            headers={"content-type": "application/json", "x-api-key": self.api_key or ""},
++            headers={
++                "content-type": "application/json",
++                "x-api-key": self.api_key or "",
++                "x-cliente-id": self.cliente_id or "",
++            },
+             body=json.dumps({"cepDestino": pedido["cepDestino"], "pesoKg": pedido["pesoGramas"] / 1000}),
+         )
+         if not res.ok:
+diff --git a/openapi/transnorte.yaml b/openapi/transnorte.yaml
+index db72be2..267b694 100644
+--- a/openapi/transnorte.yaml
++++ b/openapi/transnorte.yaml
+@@ -1,10 +1,10 @@
+ openapi: 3.1.0
+ info:
+   title: TransNorte
+-  version: '2.0'
++  version: '3.0'
+   description: Transportadora principal da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.
+ servers:
+-  - url: https://api.transnorte.example/v2
++  - url: https://api.transnorte.example/v3
+ paths:
+   /cotacoes:
+     post:
+@@ -12,6 +12,7 @@ paths:
+       summary: Cota o frete para um CEP
+       security:
+         - apiKey: []
++          clienteId: []
+       requestBody:
+         required: true
+         content:
+@@ -45,6 +46,7 @@ paths:
+       summary: Eventos de rastreio de um envio
+       security:
+         - apiKey: []
++          clienteId: []
+       parameters:
+         - name: codigo
+           in: path
+@@ -83,6 +85,7 @@ paths:
+       summary: Agenda a coleta de volumes
+       security:
+         - apiKey: []
++          clienteId: []
+       requestBody:
+         required: true
+         content:
+@@ -111,6 +114,7 @@ paths:
+       summary: Situação de uma coleta
+       security:
+         - apiKey: []
++          clienteId: []
+       parameters:
+         - $ref: '#/components/parameters/IdColeta'
+       responses:
+@@ -127,6 +131,7 @@ paths:
+       summary: Cancela uma coleta ainda não feita
+       security:
+         - apiKey: []
++          clienteId: []
+       parameters:
+         - $ref: '#/components/parameters/IdColeta'
+       responses:
+@@ -140,6 +145,7 @@ paths:
+       summary: Gera a etiqueta de um envio
+       security:
+         - apiKey: []
++          clienteId: []
+       requestBody:
+         required: true
+         content:
+@@ -168,6 +174,7 @@ paths:
+       summary: Uma etiqueta, com o PDF
+       security:
+         - apiKey: []
++          clienteId: []
+       parameters:
+         - name: codigo
+           in: path
+@@ -186,6 +193,7 @@ paths:
+       summary: Pontos de retirada perto de um CEP
+       security:
+         - apiKey: []
++          clienteId: []
+       parameters:
+         - name: cep
+           in: query
+@@ -240,3 +248,8 @@ components:
+       in: header
+       name: X-Api-Key
+       description: Chave em TRANSNORTE_API_KEY
++    clienteId:
++      type: apiKey
++      in: header
++      name: X-Cliente-Id
++      description: Id do cliente da Loja, em TRANSNORTE_CLIENTE_ID (obrigatório em toda chamada desde a v3)
+diff --git a/tests/__pycache__/__init__.cpython-313.pyc b/tests/__pycache__/__init__.cpython-313.pyc
+new file mode 100644
+index 0000000..0b25d6e
+Binary files /dev/null and b/tests/__pycache__/__init__.cpython-313.pyc differ
+diff --git a/tests/__pycache__/apoio.cpython-313.pyc b/tests/__pycache__/apoio.cpython-313.pyc
+new file mode 100644
+index 0000000..2e2741c
+Binary files /dev/null and b/tests/__pycache__/apoio.cpython-313.pyc differ
+diff --git a/tests/__pycache__/test_frete.cpython-313.pyc b/tests/__pycache__/test_frete.cpython-313.pyc
+new file mode 100644
+index 0000000..2193fc4
+Binary files /dev/null and b/tests/__pycache__/test_frete.cpython-313.pyc differ
+diff --git a/tests/__pycache__/test_pedidos.cpython-313.pyc b/tests/__pycache__/test_pedidos.cpython-313.pyc
+new file mode 100644
+index 0000000..16e9f67
+Binary files /dev/null and b/tests/__pycache__/test_pedidos.cpython-313.pyc differ
+diff --git a/tests/test_frete.py b/tests/test_frete.py
+index e08fd62..2c113b3 100644
+--- a/tests/test_frete.py
++++ b/tests/test_frete.py
+@@ -18,11 +18,13 @@ class Falha:
+ class FreteTest(unittest.TestCase):
+     def test_transnorte_cota_em_reais_e_converte_para_centavos(self):
+         fetch = FetchFalso({"valor": 23.5, "prazoDiasUteis": 3})
+-        r = TransNorte(fetch=fetch, api_key="k").cotar({"cepDestino": "01310100", "pesoGramas": 1500})
++        r = TransNorte(fetch=fetch, api_key="k", cliente_id="c1").cotar({"cepDestino": "01310100", "pesoGramas": 1500})
+         self.assertEqual(r, {"valorCentavos": 2350, "prazoDias": 3, "transportadora": "transnorte"})
+         self.assertRegex(fetch.chamadas[0]["url"], r"/cotacoes$")
+         self.assertEqual(json.loads(fetch.chamadas[0]["body"])["pesoKg"], 1.5)
+         self.assertEqual(fetch.chamadas[0]["headers"]["x-api-key"], "k")
++        self.assertEqual(fetch.chamadas[0]["headers"]["x-cliente-id"], "c1")
++        self.assertEqual(fetch.chamadas[0]["url"], "https://api.transnorte.example/v3/cotacoes")
+ 
+     def test_entregaja_cota_por_query_string(self):
+         fetch = FetchFalso({"precoCentavos": 1800, "prazo": 5})

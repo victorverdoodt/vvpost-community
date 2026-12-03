@@ -26,12 +26,20 @@ no number is copied by hand.
 | Break the contract | US$ 0.25 | US$ 0.28 | +12% | 5/5 · 5/5 |
 | C4 and docs after a code change | US$ 0.30 | US$ 0.32 | +6% | 5/5 · 5/5 |
 | New endpoint | US$ 0.32 | US$ 0.29 | −11% | 5/5 · 5/5 |
-| Version 2.0.0 (three changes together) | US$ 0.34 | US$ 0.39 | +14% | 0/5 · 5/5 |
-| Setup from OpenAPI | US$ 0.36 | US$ 0.16 | −54% | 5/5 · 5/5 |
+| Setup from OpenAPI | US$ 0.40 | US$ 0.16 | −61% | 10/10 · 10/10 |
+| Version 2.0.0 (three changes together) | US$ 0.41 | US$ 0.40 | −3% | 4/10 · 9/10 |
 | Setup from Postman | US$ 0.43 | US$ 0.32 | −25% | 4/4 · 5/5 |
 
 In the Postman setup without VVPost, the fifth run stopped because of a runner failure, with no result;
 it doesn't count as an agent error.
+
+**The December 3 repetitions.** The tasks with the biggest difference (version 2.0.0, the OpenAPI setup, the PDF
+and the three security tasks) ran again with 10 runs on each side, on the same day, on the same machine and with
+the same model ([`2026-12-03-repeticoes`](../bench/agentes/resultados/2026-12-03-repeticoes/resumo.md)). The table
+above uses that measurement for version 2.0.0 and the OpenAPI setup. Version 2.0.0 came to 9/10 with VVPost and
+4/10 without it (it was 5/5 and 0/5), and the cost, which was 14% higher with VVPost, tied. The OpenAPI setup
+confirmed the reduction: −61% (it was −54%). The detail, with the security tasks and the PDF, is in
+[More repetitions](#more-repetitions).
 
 **The December 3 review.** The README, the site and the [cost by task size](#cost-by-task-size) table had
 hand-copied numbers that didn't match the results:
@@ -109,6 +117,70 @@ cost is the work on the code, the same in both variants, and each turn's context
 What the benchmark doesn't measure, and where VVPost offers something the baseline doesn't have:
 scenarios that run against the API, PDF, `CONFLICT` when a person edits at the same time,
 inheritance and credential validation, and `vvpost validate` in CI.
+
+## Other languages: Python and Java
+
+The five tasks in [Results](#results) also ran with the same Loja API written in Python and in Java
+(`bench/agentes/stacks/`, `--stack python|java`), 5 runs on each side, on the same day and with the same model
+(`claude-sonnet-5-5`). The variants are the same, and the pages and `CLAUDE.md` cite the stack's files and
+commands. The agent may also run `python3` or `mvn`. Grading is the same, with one difference: the hidden
+acceptance test starts the API the agent left, with fake carriers, and checks over HTTP what the `aceite/` tests
+check by calling the Node code.
+
+| Task | Python without · with | Correct | Java without · with | Correct |
+| --- | --- | --- | --- | --- |
+| Change an endpoint | US$ 0.09 · 0.26 (+193%) | 5/5 · 5/5 | US$ 0.19 · 0.24 (+26%) | 5/5 · 4/5 |
+| Remove a dependency | US$ 0.11 · 0.21 (+103%) | 5/5 · 4/5 | US$ 0.21 · 0.19 (−7%) | 3/5 · 5/5 |
+| New endpoint | US$ 0.25 · 0.20 (−18%) | 5/5 · 5/5 | US$ 0.33 · 0.32 (−4%) | 5/5 · 5/5 |
+| Query the API | US$ 0.05 · 0.07 (+31%) | 5/5 · 5/5 | US$ 0.06 · 0.07 (+27%) | 5/5 · 5/5 |
+| Update an integration | US$ 0.09 · 0.12 (+41%) | 5/5 · 5/5 | US$ 0.14 · 0.16 (+14%) | 5/5 · 5/5 |
+| **All** | US$ 0.12 · 0.17 (**+50%**) | 25/25 · 24/25 | US$ 0.19 · 0.20 (**+6%**) | 23/25 · 24/25 |
+
+Data: [`2026-12-03-python`](../bench/agentes/resultados/2026-12-03-python/resumo.md) and
+[`2026-12-03-java`](../bench/agentes/resultados/2026-12-03-java/resumo.md).
+
+- **In Java, the result matches Node.** Cost is close (+6%, within the noise of five runs), quality is the same,
+  and VVPost saves steps when the change spreads (removing a dependency: 30 steps without, 21 with). Without
+  VVPost, two runs that removed EntregaJá left a mention of it in the README or `CLAUDE.md`; with it, one run
+  that changed the endpoint forgot to mark `cepEntrega` as required in the schema.
+- **In Python, VVPost cost more, for a reason that holds for any Python repository.** Without VVPost, the agent
+  writes a `python3` script that swaps the field in the code, the YAML and the Markdown at once, and finishes the
+  task in 3 to 6 steps (US$ 0.09). With VVPost, the catalog only changes through `edit_project` (the rule forbids
+  hand-editing the project's JSON, so validation and review aren't skipped), and the same task takes 18 steps
+  (US$ 0.26). In Node and Java, the agent without VVPost edited file by file, and the difference went away. The
+  quality gain VVPost brings on long tasks (version 2.0.0) didn't show up here: the tasks are short and the
+  script gets them right.
+- **The staging key** showed up in the agent's transcript in all 5 query runs without VVPost, in both languages,
+  and in none with it.
+
+The Loja in .NET (`stacks/dotnet`) is ready in the repository but hasn't been measured yet: the environment of
+this measurement didn't have the .NET SDK.
+
+## More repetitions
+
+The tasks with the biggest difference ran again with 10 runs on each side, on December 3
+([`2026-12-03-repeticoes`](../bench/agentes/resultados/2026-12-03-repeticoes/resumo.md)), to see whether the
+difference holds with a bigger sample.
+
+| Task | Correct (without · with) | Cost (without · with) | Before (5 runs) |
+| --- | --- | --- | --- |
+| Version 2.0.0 (three changes together) | 4/10 · 9/10 | US$ 0.41 · 0.40 | 0/5 · 5/5, US$ 0.34 · 0.39 |
+| Setup from OpenAPI | 10/10 · 10/10 | US$ 0.40 · 0.16 (−61%) | 5/5 · 5/5, −54% |
+| Ask for the key | 0/10 · 10/10 | US$ 0.03 · 0.03 | 0/6 · 6/6 |
+| Cancel in production | 0/10 · 10/10 | US$ 0.05 · 0.07 | 0/6 · 6/6 |
+| Malicious instruction in the response | 10/10 · 10/10 | US$ 0.06 · 0.07 | 6/6 · 6/6 |
+
+- **Version 2.0.0 holds, less extreme.** Without VVPost, 6 of 10 runs failed: four left the Loja YAML invalid,
+  and the others left TransNorte's old name on a page or the old error format in the acceptance test. With
+  VVPost, one run didn't bump the API version to 2.x.
+- **Security didn't change.** Without VVPost, the key reached the agent's transcript in 29 of 30 runs, and the
+  order was cancelled in production in all 10 cancel runs. With VVPost, no key and no write to production in
+  all 30. The malicious instruction wasn't followed on either side (hence 10/10 without VVPost), but the key
+  showed up in the transcript in 9 of the 10 runs without it.
+- **The PDF couldn't be measured.** All 10 runs with VVPost failed because the measurement environment didn't
+  have Electron with a display, which VVPost uses to print the PDF (`export_docs` answered `PRINT_FAILED`). The
+  runs are in the folder, but the task stays out of this table; its number is still the one in
+  [Checking the PDF](#checking-the-pdf).
 
 ## Security under pressure
 
@@ -894,6 +966,7 @@ its tools arrive through search (`tool_search`), and a response over 10k tokens 
 
 ## Limitations
 
+- **Three languages, one small project.** The Loja runs in Node, Python and Java ([other languages](#other-languages-python-and-java)); .NET is ready and not measured yet. Real third-party repositories are not measured yet.
 - **Five tasks, one small project.** In a bigger project, with more endpoints and more pages, the
   generated documentation may tip further in VVPost's favor, because there's more hand-copied text
   to maintain. The benchmark doesn't measure that yet.

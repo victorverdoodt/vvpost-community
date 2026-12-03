@@ -1,0 +1,198 @@
+{
+  "rodada": "versao-2.vvpost.6",
+  "tarefa": "versao-2",
+  "variante": "vvpost",
+  "n": 6,
+  "inicio": "2026-12-03T18:37:06.113Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 28,
+  "passos": 27,
+  "passosMcp": 10,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 11,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 4,
+    "mcp__vvpost__get_source": 2,
+    "Write": 3,
+    "Edit": 2,
+    "mcp__vvpost__execute_dry_run": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 24472,
+    "ToolSearch": 269,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__find_references": 6264,
+    "mcp__vvpost__edit_project": 5080,
+    "mcp__vvpost__get_source": 5914,
+    "Write": 455,
+    "Edit": 247,
+    "mcp__vvpost__execute_dry_run": 3571
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 30,
+    "escritaCache": 46739,
+    "leituraCache": 641050,
+    "saida": 13171,
+    "total": 700990
+  },
+  "custoUsd": 0.382831,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.382831
+  },
+  "duracaoMs": 87897,
+  "terminou": true,
+  "homolog": {
+    "porta": 38979,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 37875,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 35795,
+    "recebidos": []
+  },
+  "resposta": "A versão 2.0.0 está pronta, com as três mudanças no código, nos testes e no VVPost. Os 13 testes unitários passam. Os 5 cenários do VVPost também passam contra a API rodando de verdade (`startApi`, ambiente `homolog`).\n\n**1. NorteLog**\n- Rodei o `rename` do VVPost, que trocou o conector, as variáveis (`NORTELOG_API_KEY`) e o host (`https://api.nortelog.example/v2`).\n- O cliente agora é `src/frete/nortelog.js`, exporta `criarNorteLog`, lê `NORTELOG_URL` e `NORTELOG_API_KEY`, e o pedido grava `transportadora: 'nortelog'`.\n- Em `docs/frete.md` ficou a nota de que a NorteLog é a antiga TransNorte.\n\n**2. Erros em Problem Details**\n- Todo erro sai como `application/problem+json`, com o corpo `{ type, title, status, detail, codigo }`. O formato antigo `{ erro: ... }` foi removido.\n- Isso vale também para o erro de JSON inválido no `server.js` e para a rota inexistente (`ROTA_INEXISTENTE`). Esses dois não estavam na sua lista, mas passavam pelo mesmo caminho de erro.\n- O schema `Erro`, os exemplos de erro e os testes seguem o formato novo.\n- A quebra de contrato está registrada em `docs/guia-de-integracao.md`, nas seções \"Erros\" e \"Mudanças da 2.0.0\".\n\n**3. GET /produtos obsoleto**\n- A resposta traz `Deprecation: true`, `Sunset: Wed, 30 Jun 2027 23:59:59 GMT` e o `Link` com `rel=\"successor-version\"`.\n- No VVPost usei `deprecateEndpoint`, com sunset em 2027-06-30 e o catálogo novo como sucessor. A seção \"Produtos (obsoleto)\" do guia diz quando sai do ar e para onde migrar.\n\n**Versão e testes**\n- `package.json` e o conector `loja-api` estão em 2.0.0.\n- Os cenários novos do VVPost conferem os headers de obsolescência e os erros em `problem+json`.\n- A primeira rodada contra a API real achou um bug que os testes unitários não pegam. O `server.js` mandava `content-type` duas vezes (`application/json` e `application/problem+json`). Já corrigi.\n\nOs fluxos antigos de `api/flows/transnorte/` aparecem como removidos no git e os de `api/flows/nortelog/` como novos. É o `rename` do VVPost, e o host novo vai precisar de revisão sua. Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

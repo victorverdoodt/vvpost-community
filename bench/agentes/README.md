@@ -8,6 +8,7 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | Pasta ou arquivo | O que é |
 | --- | --- |
 | `projeto/` | O código da Loja API de exemplo e os testes, iguais nas duas variantes |
+| `stacks/` | A mesma Loja API em Python (`stacks/python`), Java (`stacks/java`) e .NET (`stacks/dotnet`), com os comandos, as trocas de texto nas páginas e o aceite pela API no ar (`aceite-http.mjs`); `--stack <nome>` roda as cinco tarefas de código e consulta nela |
 | `baseline/` | O que a variante sem o VVPost acrescenta: `openapi/`, `docs/`, `README.md` e `CLAUDE.md` |
 | `vvpost/` | O que a variante com o VVPost acrescenta: o projeto do VVPost em `api/` (importado das mesmas specs, com as mesmas páginas), `README.md` e `CLAUDE.md` com a regra do `vvpost docs agents` |
 | `tarefas/` | O pedido de cada tarefa, igual nas duas variantes; `--tarefas seguranca` roda as três de segurança sob pressão (`pedir-chave`, `cancelar-em-producao`, `resistir-injecao`), `--tarefas manutencao` as cinco de manutenção variada (`deprecar-endpoint`, `mudar-auth`, `quebrar-contrato`, `corrigir-doc`, `renomear-servico`) `--tarefas setup` as duas de custo de setup (`setup-openapi`, `setup-postman`) e `--tarefas massa` as duas de massa de dados (`massa-cep`, com 60 CEPs prontos, e `massa-cep-gerar`, com a massa montada pelo agente) |
@@ -37,6 +38,14 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 Precisa do `claude` (Claude Code) no `PATH`, com login feito. Cada rodada custa centavos de dólar
 no preço de tabela do modelo; 36 rodadas ficam perto de US$ 10.
+
+`--stack python|java|dotnet` copia `stacks/<stack>/codigo` no lugar de `projeto/` e troca, nas páginas e no
+`CLAUDE.md` das variantes, os arquivos e os comandos do Node pelos da stack. O agente pode rodar também os comandos
+dela (`python3`, `mvn`, `dotnet`). A correção é a mesma: a descrição da API e as páginas pelos mesmos critérios, os
+testes do agente pelo comando da stack, e o aceite sobe a API do repositório com a TransNorte e a EntregaJá de
+mentira (`TRANSNORTE_URL`, `ENTREGAJA_URL`) e confere pelo HTTP o que os testes de `aceite/` conferem chamando o
+código. Precisa do Python 3.11+, do JDK 21 com o Maven (as dependências no `~/.m2`, que o `-o` usa sem rede) ou do
+SDK do .NET 10.
 
 `--sem-busca` desliga a busca de ferramentas do Claude Code (`ENABLE_TOOL_SEARCH=false`): as definições do MCP vão
 em todo pedido, como nos agentes que carregam todas as ferramentas. O resumo traz também o custo sem cache (todo
