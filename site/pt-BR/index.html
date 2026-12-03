@@ -294,31 +294,69 @@
         </div>
       </section>
 
-      <section id="agentes">
+      <section id="codigo-real">
         <div class="wrap">
           <span class="kicker">Agentes com segurança</span>
+          <h2>Teste o código real. Simule as dependências externas.</h2>
+          <p class="sub">Quando um agente muda uma integração, o VVPost roda a API real que ele acabou de mudar, com os serviços de terceiros no mock do VVPost. Na tarefa <code>versao-2</code> do benchmark, um pedido só traz três mudanças: renomear a integração TransNorte para NorteLog, passar os erros para Problem Details e depreciar um endpoint. O agente precisa mudar código, contrato, documentação e testes.</p>
+          <figure class="arch" aria-label="O agente de IA altera código, contrato e cenários pelo MCP; o motor do VVPost sobe a API local, que roda o código real, com as dependências no mock do VVPost; os cenários e as asserções conferem as respostas.">
+            <div class="arch-node"><b>Agente de IA</b><span>Altera código, contrato e cenários pelo MCP</span></div>
+            <div class="arch-node core"><b>Motor do VVPost</b><span>Sobe a API, prepara a execução e coordena os cenários</span></div>
+            <div class="arch-node real"><b>API local · código real</b><span>Rotas, regras e lógica que o agente alterou</span></div>
+            <div class="arch-node mock"><b>Mock do VVPost · dependências simuladas</b><span>TransNorte, NorteLog e EntregaJá</span></div>
+            <div class="arch-check"><b>Cenários e asserções</b><span>Conferem respostas, contratos e comportamentos</span></div>
+          </figure>
+          <ol class="flow-steps">
+            <li>O agente altera o contrato.</li>
+            <li>O VVPost aponta as respostas alteradas que ainda não têm cenário.</li>
+            <li>O agente cria os cenários de sucesso e de erro.</li>
+            <li>O VVPost sobe a API local com <code>startApi: true</code>.</li>
+            <li>As dependências externas apontam para o mock do VVPost.</li>
+            <li>Os cenários rodam contra a API real, sem depender dos serviços de terceiros.</li>
+          </ol>
+          <article class="hub">
+            <span class="tag">Resultado</span>
+            <h3>5 de 5 rodadas corretas</h3>
+            <p>Em todas as rodadas, a API subiu com as dependências no mock, e os cenários de erro foram conferidos com <code>matchesExample</code>. Sem o VVPost, nenhuma das 5 rodadas acertou a tarefa inteira. Um agente só com ferramentas MCP altera o código e roda testes. Com o VVPost, ele também atualiza o contrato, acha os cenários que faltam, sobe a aplicação, troca as dependências externas por mocks e confere o comportamento integrado. A API que o agente acabou de escrever não é simulada: ela roda de verdade, e só o que está fora dela é simulado.</p>
+            <ul class="chips">
+              <li>Sem acesso à homologação de terceiros</li>
+              <li>Sem pedir credenciais a fornecedores</li>
+              <li>Sem depender de APIs externas no ar</li>
+              <li>Sem efeitos em sistemas reais</li>
+            </ul>
+          </article>
+          <p class="fine">Os 5 de 5 mostram o funcionamento nesse cenário, não a cobertura de todo tipo de integração, protocolo ou falha de rede. Rodadas e método no <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.pt-BR.md#p%C3%A1ginas-que-saem-do-cat%C3%A1logo-e-o-c%C3%B3digo-no-grafo">benchmark com agentes</a>.</p>
+        </div>
+      </section>
+
+      <section id="agentes">
+        <div class="wrap">
           <h2>Um servidor MCP feito para agentes</h2>
-          <p class="sub">O agente que você já usa chega ao projeto pelo servidor MCP do VVPost, que não é uma camada fina sobre arquivos. Cada ferramenta segue o mesmo contrato, pensado para quem lê e age sem adivinhar: diz a versão do que leu, recusa gravar por cima do que mudou, explica o erro e aponta a próxima chamada.</p>
+          <p class="sub">O agente que você já usa chega ao projeto pelo servidor MCP do VVPost. Cada ferramenta diz a versão do que leu, recusa gravar por cima do que mudou, explica o erro e aponta a próxima chamada.</p>
           <div class="grid">
             <article class="card">
               <span class="tag">Concorrência</span>
               <h3>Você e o agente no mesmo projeto</h3>
-              <p>As leituras trazem a versão de cada arquivo e as escritas a conferem. Se você salvou no app enquanto o agente trabalhava, ele recebe <code>CONFLICT</code> com as duas versões em vez de sobrescrever, e o app faz o mesmo no outro sentido. Ele navega sozinho entre os projetos do workspace, inclusive o Compartilhado, e o app acompanha.</p>
+              <p>As leituras trazem a versão de cada arquivo e as escritas a conferem.</p>
+              <details><summary>Mais detalhes</summary><p>Se você salvou no app enquanto o agente trabalhava, ele recebe <code>CONFLICT</code> com as duas versões em vez de sobrescrever, e o app faz o mesmo no outro sentido. Ele navega sozinho entre os projetos do workspace, inclusive o Compartilhado, e o app acompanha.</p></details>
             </article>
             <article class="card">
               <span class="tag">Erros</span>
               <h3>Erro que diz o que fazer</h3>
-              <p>Todo erro tem um <code>code</code> estável e, quando a próxima chamada é óbvia, um <code>hint</code>. O lote é validado e gravado num passo só, tudo ou nada, e já devolve o catálogo conferido e as diretivas do documento que a mudança quebrou.</p>
+              <p>Todo erro tem um <code>code</code> estável e, quando a próxima chamada é óbvia, um <code>hint</code>.</p>
+              <details><summary>Mais detalhes</summary><p>O lote é validado e gravado num passo só, tudo ou nada, e já devolve o catálogo conferido e as diretivas do documento que a mudança quebrou.</p></details>
             </article>
             <article class="card">
               <span class="tag">Leitura</span>
               <h3>Menos idas e vindas</h3>
-              <p>Leituras em lote, visões resumidas do catálogo e <code>find_references</code>, que mostra onde um nome aparece em páginas, diagramas, fluxos e conectores antes de apagar ou renomear. Depois, confirma que nada ficou para trás. Uma massa inteira roda numa chamada, em paralelo, e volta como resumo. O <code>where</code> devolve só o que importa, como só os CEPs de um bairro numa lista inteira.</p>
+              <p>Leituras em lote, visões resumidas do catálogo e <code>find_references</code>, que mostra onde um nome aparece em páginas, diagramas, fluxos e conectores antes de apagar ou renomear.</p>
+              <details><summary>Mais detalhes</summary><p>Depois, confirma que nada ficou para trás. Uma massa inteira roda numa chamada, em paralelo, e volta como resumo. O <code>where</code> devolve só o que importa, como só os CEPs de um bairro numa lista inteira.</p></details>
             </article>
             <article class="card">
               <span class="tag">Visibilidade</span>
               <h3>Você vê o que ele faz</h3>
-              <p>Um painel no app é o log da sessão: cada chamada do agente e a resposta na hora, seja pelo servidor do app, seja pelo <code>vvpost-mcp</code> iniciado por stdio. O que espera a sua revisão fica preso no topo, e o painel recolhe num botão sem sumir. A barra de status mostra <code>MCP: Ativo (CLI)</code> enquanto ele está ligado. O que ele roda aparece no Flow Studio, na matriz de Testes e no Histórico, marcado como do agente.</p>
+              <p>Um painel no app é o log da sessão: cada chamada do agente e a resposta na hora, seja pelo servidor do app, seja pelo <code>vvpost-mcp</code> iniciado por stdio.</p>
+              <details><summary>Mais detalhes</summary><p>O que espera a sua revisão fica preso no topo, e o painel recolhe num botão sem sumir. A barra de status mostra <code>MCP: Ativo (CLI)</code> enquanto ele está ligado. O que ele roda aparece no Flow Studio, na matriz de Testes e no Histórico, marcado como do agente.</p></details>
             </article>
           </div>
           <div class="gallery">
@@ -339,7 +377,6 @@
               <figcaption><b>Aprovar o que a IA mudou.</b> O agente apontou o conector para outro host. A alteração fica presa no topo do log dele, acima das chamadas da sessão, e até você aprovar ele só monta as requisições; o <b>Ver detalhes</b> mostra o diff e o <b>Aprovar</b> está ali mesmo.</figcaption>
             </figure>
           </div>
-          <img class="shot" src="img/mcp-agente.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Um agente pelo MCP do VVPost procura onde o endpoint de consulta aparece, acrescenta a seção ao guia de integração e exporta o PDF, e o guia aberto no app mostra a seção nova com o endpoint e o diagrama de sequência." />
         </div>
       </section>
 
@@ -361,7 +398,7 @@
             <article class="card">
               <span class="tag">Código</span>
               <h3>O código no grafo</h3>
-              <p>O lint lê as rotas e as chamadas HTTP do código (Express, ASP.NET, Spring, FastAPI, Go) e acusa a rota sem documentação e o endpoint que o código não tem mais. Quando o agente muda um contrato do próprio código, roda os cenários contra a API subida na máquina antes do merge, com as APIs de terceiros no mock do VVPost.</p>
+              <p>O lint lê as rotas e as chamadas HTTP do código (Express, ASP.NET, Spring, FastAPI, Go) e acusa a rota sem documentação e o endpoint que o código não tem mais. Como o agente testa esse código está em <a href="#codigo-real">Teste o código real</a>.</p>
             </article>
             <article class="card">
               <span class="tag">Produção</span>
