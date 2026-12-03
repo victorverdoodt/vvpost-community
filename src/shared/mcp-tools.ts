@@ -33,6 +33,7 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['generate_data', 'Massa de um campo pelo schema: variações de borda marcadas válidas ou não'],
   ['lint_project', 'Regras de estilo e erros comuns do projeto (ruleset do time ou vvpost:recommended), com code e hint'],
   ['get_brand', 'Tokens da marca (cores, fontes, espaçamentos) numa linha por token, antes de mexer no frontend'],
+  ['query_database', 'Consulta o banco de um conector com a senha do cofre: só leitura por padrão, escrita só com plano'],
   ['list_webhook_events', 'Eventos recebidos pelo servidor de webhooks'],
   ['get_webhook_event', 'Um evento inteiro, sanitizado']
 ]
@@ -63,7 +64,8 @@ export const MCP_TOOL_PROFILES = {
     'write_docs_page',
     'fix_diagrams',
     'export_docs',
-    'get_brand'
+    'get_brand',
+    'query_database'
   ],
   docs: [
     'list_projects',
@@ -112,6 +114,7 @@ export const MCP_SEARCH_TERMS: Partial<Record<string, string>> = {
   get_api_catalog: 'API catalog, connectors, environments',
   execute_dry_run: 'call API, HTTP request, run tests, scenarios, credentials vault',
   execute_flow: 'run workflow, API test',
+  query_database: 'SQL, Postgres, run database query, credentials vault',
   check_readiness: 'health check, preflight, doctor, missing secrets',
   edit_project: 'edit API contract, endpoint, schema, scenario, test, docs',
   find_references: 'search, where used',

@@ -2,9 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
-import { resolveConnector } from '@vvpost/core/connectors/resolve'
-import { interpolate } from '@vvpost/core/connectors/template'
-import { environmentScope, loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
+import { loadWorkspace, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { driversBaseUrl, installDriver, OFFICIAL_DRIVERS, officialDriver } from '@vvpost/core/database/drivers'
 import { runAdapterRequest } from '@vvpost/core/flows/adapter-request'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
@@ -15,6 +13,7 @@ import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { createSecretSanitizer } from '@vvpost/core/sanitizer'
 import type { PluginManager } from '@vvpost/core/plugins/manager'
 import { t } from '../i18n'
+import { DatabaseCallError, driverRunner, resolveDatabaseCall, type DatabaseCall } from '../database-call'
 import type { Io } from './index'
 
 // i18n-ignore-next-line: a ajuda do vvpost db é a mesma nos dois idiomas (os exemplos são o que importa).
@@ -91,20 +90,19 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
     const ws = await loadWorkspace(workspaceDir(io, values))
     const call = resolveCall(ws, target, sqlArg, values)
     // O driver oficial que faltar é baixado agora, conferido pelo hash fixado no VVPost.
-    const runner = await manager.runner()
-    if (typeof runner.find('adapter', call.adapter) === 'string') {
-      const driver = officialDriver(call.adapter)
-      if (!driver) throw new UsageError(t('nenhum driver instalado fala {adapter}', { adapter: call.adapter }))
-      if (values['no-install']) throw new UsageError(t('o driver {plugin} não está instalado (rode sem --no-install ou vvpost db drivers --install {engine})', { plugin: driver.plugin, engine: driver.engine }))
-      io.stderr(`[vvpost] ${t('baixando o driver {plugin}@{version}…', { plugin: driver.plugin, version: driver.version })}\n`)
-      await installDriver(manager, driver, { stagingDir, baseUrl: driversBaseUrl(io.env), ...(io.signal && { signal: io.signal }) })
-    }
+    const runner = await driverRunner(manager, call.adapter, {
+      stagingDir,
+      install: !values['no-install'],
+      baseUrl: driversBaseUrl(io.env),
+      ...(io.signal && { signal: io.signal }),
+      onInstall: (driver) => io.stderr(`[vvpost] ${t('baixando o driver {plugin}@{version}…', { plugin: driver.plugin, version: driver.version })}\n`)
+    })
     const http = io.http ?? createHttpDispatcher({}, { proxy: { mode: 'env' } })
     const sanitizer = createSecretSanitizer()
     sanitizer.addWorkspace(ws)
     const result = await runAdapterRequest(
       { id: 'db', adapter: call.adapter, connectorId: call.connectorId, ...(call.environmentId && { environmentId: call.environmentId }), config: call.config },
-      { workspace: ws, auth: createAuthEngine(), http: sanitizer.track(http), plugins: await manager.runner(), ...(io.signal && { signal: io.signal }) }
+      { workspace: ws, auth: createAuthEngine(), http: sanitizer.track(http), plugins: runner, ...(io.signal && { signal: io.signal }) }
     )
     if (!result.ok) {
       io.stderr(`vvpost db: ${sanitizer.text(`[${result.error.code}] ${result.error.message}`)}\n`)
@@ -115,7 +113,7 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
     return 0
   } catch (err) {
     io.stderr(`vvpost db: ${(err as Error).message}\n`)
-    return err instanceof UsageError ? 2 : 1
+    return err instanceof UsageError || err instanceof DatabaseCallError ? 2 : 1
   } finally {
     await manager.shutdown()
   }
@@ -146,23 +144,13 @@ function workspaceDir(io: Io, values: { workspace?: string | undefined; project?
   return projectId ? projectDir(base, projectId) : base
 }
 
-/** O conector, o adapter (pelo endpoint ou pelo esquema da baseUrl), o ambiente e a config da consulta. */
+/** O conector, o adapter, o ambiente e a config da consulta (database-call.ts), com as opções do terminal. */
 function resolveCall(
   ws: LoadedWorkspace,
   target: string,
   sqlArg: string | undefined,
   values: { env?: string | undefined; param?: string[] | undefined; limit?: string | undefined }
-): { adapter: string; connectorId: string; environmentId?: string; config: Record<string, unknown> } {
-  let connectorId = target
-  let endpointId: string | undefined
-  if (!ws.connectors.has(target)) {
-    const dot = target.lastIndexOf('.')
-    if (dot > 0 && ws.connectors.has(target.slice(0, dot))) {
-      connectorId = target.slice(0, dot)
-      endpointId = target.slice(dot + 1)
-    } else throw new UsageError(t('conector "{id}" não existe (há: {list})', { id: target, list: [...ws.connectors.keys()].join(', ') }))
-  }
-  const connector = resolveConnector(connectorId, ws.connectors)
+): DatabaseCall {
   const environmentId = values.env ?? defaultEnvironment(ws)
   const params = Object.fromEntries(
     (values.param ?? []).map((p) => {
@@ -173,38 +161,14 @@ function resolveCall(
   )
   const limit = values.limit === undefined ? undefined : Number(values.limit)
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) throw new UsageError(t('--limit espera um número inteiro positivo'))
-  let adapter: string | undefined
-  let config: Record<string, unknown>
-  if (endpointId) {
-    const endpoint = connector.endpoints.find((e) => e.id === endpointId)
-    if (!endpoint?.plugin) throw new UsageError(t('o conector {connector} não tem a consulta {id}', { connector: connectorId, id: endpointId }))
-    if (sqlArg) throw new UsageError(t('a consulta {id} já tem o SQL: passe só os parâmetros (--param)', { id: endpointId }))
-    adapter = endpoint.plugin.adapter
-    const saved = endpoint.plugin.config ?? {}
-    const savedParams = saved['params'] && typeof saved['params'] === 'object' && !Array.isArray(saved['params']) ? (saved['params'] as Record<string, unknown>) : {}
-    config = { ...saved, params: { ...savedParams, ...params } }
-  } else {
-    if (!sqlArg) throw new UsageError(t('informe o SQL: vvpost db query {connector} "select ..."', { connector: connectorId }))
-    const sql = sqlArg.startsWith('@') ? readFileSync(resolve(sqlArg.slice(1)), 'utf8') : sqlArg
-    adapter = schemeOf(ws, connector.baseUrl, environmentId)
-    config = { sql, ...(Object.keys(params).length && { params }) }
-  }
-  if (!adapter) throw new UsageError(t('a baseUrl do conector {connector} não diz o banco (ex.: postgres://host:5432/banco)', { connector: connectorId }))
-  if (limit !== undefined) config['rowLimit'] = limit
-  return { adapter, connectorId, ...(environmentId && { environmentId }), config }
-}
-
-function schemeOf(ws: LoadedWorkspace, baseUrl: string | undefined, environmentId: string | undefined): string | undefined {
-  if (!baseUrl) return undefined
-  let url = baseUrl
-  try {
-    url = interpolate(baseUrl, environmentScope(ws, environmentId))
-  } catch {
-    // variável sem valor: o esquema pode estar no texto mesmo assim
-  }
-  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(url)?.[1]?.toLowerCase()
-  if (!scheme || scheme === 'http' || scheme === 'https') return undefined
-  return officialDriver(scheme)?.protocol ?? scheme
+  const sql = sqlArg?.startsWith('@') ? readFileSync(resolve(sqlArg.slice(1)), 'utf8') : sqlArg
+  return resolveDatabaseCall(ws, {
+    target,
+    ...(sql !== undefined && { sql }),
+    params,
+    ...(environmentId && { environmentId }),
+    ...(limit !== undefined && { rowLimit: limit })
+  })
 }
 
 function defaultEnvironment(ws: LoadedWorkspace): string | undefined {

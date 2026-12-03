@@ -8,5 +8,5 @@
   "moduleFirstOpenMs": { "max": 400, "enforce": false },
   "moduleReturnMs": { "max": 100, "enforce": false },
   "firstRunMs": { "max": 500, "enforce": false },
-  "mcpToolsListChars": { "max": 44900, "profiles": { "leitura": 9900, "contrato": 29800, "docs": 23700 }, "enxuto": 13900, "enforce": true }
+  "mcpToolsListChars": { "max": 45900, "profiles": { "leitura": 9900, "contrato": 30400, "docs": 23700 }, "enxuto": 14500, "enforce": true }
 }

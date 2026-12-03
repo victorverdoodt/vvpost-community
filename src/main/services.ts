@@ -2781,6 +2781,8 @@ async function switchMcpServer(enabled: boolean): Promise<McpServerState> {
         save: async (run, opts) => (await getHistory()).addRun(run, opts),
         baseline: async (selection) => (await import('./history/baseline')).historyBaseline(await getHistory(), selection)
       },
+      // Os drivers de banco do app: o agente consulta pelo mesmo gerenciador de plugins da janela.
+      databases: { runner: async (adapter, signal) => (await import('./database-call')).agentDatabases(getPlugins, join(app.getPath('temp'), 'vvpost-drivers')).runner(adapter, signal) },
       ...(token && { token }),
       log: (line) => console.error(`[vvpost-mcp] ${line}`)
     })

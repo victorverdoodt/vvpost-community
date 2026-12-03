@@ -138,6 +138,23 @@ vvpost db drivers --install postgres  # baixa antes (CI)
 
 Sai com 0 quando dá certo, 1 quando o banco recusa, 2 em erro de uso e 3 quando a escrita é recusada.
 
+## Pelo agente (MCP)
+
+`query_database` roda uma consulta salva (`queryId`, ou `connectorId: "db.loja.pedidosAbertos"`) ou um comando
+SQL no banco do conector, com a senha do cofre e pelas mesmas regras do app. O agente nunca vê a senha, e um
+segredo em `sql` ou `params` é recusado.
+
+- **Só lê por padrão.** Colunas e linhas voltam em listas (`columns: ["id:int4", ...]`, `rows: [[1, ...]]`), com o
+  dado pessoal mascarado e `truncated` quando o limite cortou o resultado.
+- **Escrever pede um plano.** `plan: true` devolve o SQL compilado, os parâmetros e um `confirmWrite`. Só a mesma
+  chamada com esse token escreve, e só num ambiente com `database.allowWrite`. Mudar o SQL, um parâmetro ou o
+  ambiente pede outro plano.
+- **Produção só monta.** Num ambiente protegido o agente monta o plano, nunca roda.
+- **Só drivers oficiais.** O agente usa os drivers desta página, baixados e conferidos pelo SHA-256 se faltarem; um
+  plugin de terceiros nunca recebe a consulta dele.
+- O `get_api_catalog` mostra o conector de banco com `database` e as consultas salvas, uma linha cada
+  (`id: SQL (:params)`). Cada consulta do agente entra no Histórico do app, marcada como dele.
+
 ## Drivers sob demanda
 
 | Banco | Driver | Licença | Estado |

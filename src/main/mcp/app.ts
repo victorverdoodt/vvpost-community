@@ -4,7 +4,7 @@ import type { CentralAgentPolicy } from './central'
 import { createActivityWriter } from './activity'
 import type { AgentHistory } from './agent-runs'
 import { createMcpServer } from './server'
-import type { McpWebhooks } from './tools'
+import type { McpDatabases, McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp } from './transports'
 
 export interface RunningAppMcp {
@@ -26,6 +26,8 @@ export interface AppMcpOptions {
   central?: CentralAgentPolicy
   /** O histórico do app: as execuções do agente entram nele marcadas como dele. */
   history?: AgentHistory
+  /** Os drivers de banco do app (query_database): o mesmo gerenciador de plugins da janela. */
+  databases?: McpDatabases
   log?: (line: string) => void
 }
 
@@ -50,6 +52,7 @@ export async function startAppMcp(workspaceDir: string, options: AppMcpOptions =
     // O mesmo arquivo do stdio: o app mostra as chamadas do agente seja qual for o transporte.
     activity: createActivityWriter(workspaceDir),
     ...(options.history && { history: options.history }),
+    ...(options.databases && { databases: options.databases }),
     ...(options.log && { log: options.log })
   })
   try {
