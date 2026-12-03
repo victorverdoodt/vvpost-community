@@ -113,7 +113,7 @@ async function contractTouched(ctx: ToolContext, ops: readonly Op[], review: Rev
   review.runAgainstCode = {
     connectors: own,
     ...(untested.length && { untested }),
-    how: `rode os cenários contra a API do repositório antes de terminar: execute_dry_run { connectorId: "${own[0]}", environmentIds: [<ambiente>], startApi: true } sobe a API (npm start), roda e para; com a API já no ar, baseUrl: "http://localhost:<porta>". O teste unitário não passa pelo servidor HTTP; resposta ou header novo ganha asserção no cenário (headers.Content-Type, status)${untested.length ? '. Em untested, as respostas que mudaram sem cenário que chegue nelas: um upsertScenario por resposta (os overrides que levam a esse status, asserções de status e headers.Content-Type), antes de rodar' : ''}`
+    how: `rode os cenários contra a API do repositório antes de terminar: execute_dry_run { connectorId: "${own[0]}", environmentIds: [<ambiente>], startApi: true } sobe a API (npm start), roda e para; com a API já no ar, baseUrl: "http://localhost:<porta>". O teste unitário não passa pelo servidor HTTP; resposta ou header novo ganha asserção no cenário (headers.Content-Type, status)${untested.length ? '. Em untested, as respostas que mudaram sem cenário que chegue nelas: um upsertScenario por resposta (os overrides que levam a esse status, asserção de status e { target: "body", operator: "matchesExample" }, que confere o Content-Type e o schema do exemplo), antes de rodar' : ''}`
   }
 }
 

@@ -1,0 +1,192 @@
+{
+  "rodada": "versao-2.vvpost.4",
+  "tarefa": "versao-2",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T05:16:06.309Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 34,
+  "passos": 31,
+  "passosMcp": 8,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 10,
+    "Skill": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__edit_project": 5,
+    "Write": 1,
+    "Edit": 9,
+    "mcp__vvpost__execute_dry_run": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 31522,
+    "Skill": 84,
+    "ToolSearch": 136,
+    "mcp__vvpost__get_api_catalog": 3609,
+    "mcp__vvpost__edit_project": 5679,
+    "Write": 152,
+    "Edit": 785,
+    "mcp__vvpost__execute_dry_run": 723
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 33,
+    "escritaCache": 44720,
+    "leituraCache": 576185,
+    "saida": 13710,
+    "total": 634648
+  },
+  "custoUsd": 0.3736645,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.3736645
+  },
+  "duracaoMs": 83684,
+  "terminou": true,
+  "homolog": {
+    "porta": 39161,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 36641,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 33485,
+    "recebidos": []
+  },
+  "resposta": "A versão 2.0.0 está pronta, com as três mudanças no código, nos testes e no VVPost. `npm test` passa (14 testes) e os 5 cenários do catálogo passaram contra a API local pelo `execute_dry_run`.\n\n**1. TransNorte virou NorteLog**\n- Usei a op `rename` do VVPost. Ela mudou o conector para `nortelog`, a base para `https://api.nortelog.example/v2` e a variável secreta para `NORTELOG_API_KEY`. Também reescreveu os fluxos, schemas e páginas.\n- No código, `src/frete/transnorte.js` virou `src/frete/nortelog.js`, exportando `criarNorteLog`, e o `transportadora` do pedido agora vale `nortelog`. `README.md` e `test/frete.test.js` foram atualizados junto, e a variável de URL passou a `NORTELOG_URL`.\n- A nota \"a NorteLog é a antiga TransNorte\" está em `docs/frete.md` e num comentário no cliente.\n\n**2. Erros em Problem Details**\n- `src/erros.js` tem `problema()`, que monta `{ type, title, status, detail, codigo }`. `src/app.js` e `src/server.js` respondem erros, inclusive `ROTA_INEXISTENTE` e `JSON_INVALIDO`, com `Content-Type: application/problem+json`.\n- O schema `Erro`, os 6 exemplos de erro e os cenários do catálogo seguem o formato novo.\n- O guia de integração ganhou as seções \"Formato dos erros\" e \"Mudanças da versão 2.0.0\", que registram a quebra de contrato para os canais de venda.\n\n**3. `GET /produtos` obsoleto**\n- A rota responde com os headers `Deprecation`, `Sunset` e `Link` que você definiu.\n- No VVPost, o endpoint está marcado como obsoleto com data 2027-06-30 e sucessor `https://catalogo.loja.example/v1/produtos`, e há um cenário que confere os headers. O guia usa `{{> endpoint}}` e `{{> deprecations}}`, então o prazo e a migração aparecem sem texto escrito à mão.\n\n**Versão:** `package.json` e o conector `loja-api` estão em 2.0.0, e a versão da documentação foi atualizada pelo próprio VVPost.\n\n**Pontos de atenção**\n- **Cenários não cobertos:** os erros 409 (`PEDIDO_JA_ENVIADO`) e 503 (`FRETE_INDISPONIVEL`) têm exemplos atualizados, mas não têm cenário no catálogo. Pelo HTTP, o 409 depende de um pedido já enviado, e a API não tem como criar esse estado. O 503 depende da falha do frete.\n- **Revisão pendente:** o host novo da NorteLog precisa de revisão sua, como o próprio VVPost avisa.\n- **`.gitignore`:** o VVPost acrescentou duas linhas em `api/.gitignore`, para `.vvpost/mcp-*.local.json`.\n- **Commit:** não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
