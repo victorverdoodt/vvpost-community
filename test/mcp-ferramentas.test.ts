@@ -8,6 +8,9 @@ import { createMcpServer, type JsonRpcResponse, type McpServer } from '../src/ma
 import { usageReport } from '../src/main/mcp/usage'
 import { MCP_TOOL_PROFILES, MCP_TOOL_SUMMARIES, resolveToolSelection, type McpToolProfile } from '../src/shared/mcp-tools'
 
+// O que chega ao modelo: o _meta (anthropic/alwaysLoad) é só para o cliente decidir se adia a definição.
+const modelChars = (tools: unknown[]) => JSON.stringify(tools, (k, v) => (k === '_meta' ? undefined : v)).length
+
 // Perfis do --tools, o relatório do --usage e o teto do tools/list: cada definição anunciada vai em
 // todo turno do agente, então o catálogo servido tem orçamento como o cold start.
 
@@ -48,7 +51,7 @@ describe('perfis de ferramentas (--tools)', () => {
 
   it('o tools/list cabe no orçamento de perf-budgets.json, e cada perfil fica abaixo do catálogo inteiro', async () => {
     const budget = (JSON.parse(readFileSync(join(__dirname, '..', 'perf-budgets.json'), 'utf8')) as Record<string, any>)['mcpToolsListChars']
-    const size = async (names?: readonly string[]) => JSON.stringify((await listed(serverWith(names && new Set(names)))).tools).length
+    const size = async (names?: readonly string[]) => modelChars((await listed(serverWith(names && new Set(names)))).tools)
     const all = await size()
     expect(all).toBeLessThanOrEqual(budget.max)
     for (const profile of Object.keys(MCP_TOOL_PROFILES) as McpToolProfile[]) {
@@ -98,10 +101,15 @@ describe('modo enxuto (--enxuto)', () => {
     }
   })
 
+  it('as poucas que quase toda tarefa usa vão sempre carregadas (anthropic/alwaysLoad), sem a busca de ferramentas', async () => {
+    const tools = (await listed(serverWith())).tools as { name: string; _meta?: Record<string, unknown> }[]
+    expect(tools.filter((t) => t._meta?.['anthropic/alwaysLoad'] === true).map((t) => t.name).sort()).toEqual(['execute_dry_run', 'get_api_catalog', 'sync_code'])
+  })
+
   it('cabe no orçamento enxuto, abaixo de um terço do catálogo inteiro', async () => {
     const budget = (JSON.parse(readFileSync(join(__dirname, '..', 'perf-budgets.json'), 'utf8')) as Record<string, any>)['mcpToolsListChars']
-    const chars = JSON.stringify((await listed(lean())).tools).length
-    const all = JSON.stringify((await listed(serverWith())).tools).length
+    const chars = modelChars((await listed(lean())).tools)
+    const all = modelChars((await listed(serverWith())).tools)
     expect(chars).toBeLessThanOrEqual(budget.enxuto)
     expect(chars).toBeLessThan(all / 3)
   })

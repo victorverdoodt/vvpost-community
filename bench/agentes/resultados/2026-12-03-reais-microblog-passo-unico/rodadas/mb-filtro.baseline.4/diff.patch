@@ -1,0 +1,189 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..88ccc41 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,4 +1,4 @@
+-from flask import Blueprint, abort
++from flask import Blueprint, abort, request
+ from apifairy import authenticate, body, response, other_responses
+ 
+ from api import db
+@@ -6,7 +6,7 @@ from api.models import User, Post
+ from api.schemas import PostSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+-from api.schemas import DateTimePaginationSchema
++from api.schemas import DateTimePaginationSchema, PostPaginationSchema
+ 
+ posts = Blueprint('posts', __name__)
+ post_schema = PostSchema()
+@@ -14,6 +14,14 @@ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
+ 
+ 
++def search(query):
++    """Filter a posts query by the optional `q` argument."""
++    q = request.args.get('q')
++    if q:
++        query = query.where(Post.text.icontains(q, autoescape=True))
++    return query
++
++
+ @posts.route('/posts', methods=['POST'])
+ @authenticate(token_auth)
+ @body(post_schema)
+@@ -40,22 +48,22 @@ def get(id):
+ @authenticate(token_auth)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+-                    pagination_schema=DateTimePaginationSchema)
++                    pagination_schema=PostPaginationSchema)
+ def all():
+     """Retrieve all posts"""
+-    return Post.select()
++    return search(Post.select())
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+ @authenticate(token_auth)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+-                    pagination_schema=DateTimePaginationSchema)
++                    pagination_schema=PostPaginationSchema)
+ @other_responses({404: 'User not found'})
+ def user_all(id):
+     """Retrieve all posts from a user"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return search(user.posts.select())
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..d2b9438 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -27,6 +27,12 @@ class DateTimePaginationSchema(ma.Schema):
+             raise ValidationError('Cannot specify both offset and after')
+ 
+ 
++class PostPaginationSchema(DateTimePaginationSchema):
++    q = ma.String(load_only=True, metadata={
++        'description': 'Return only posts whose text contains this string '
++                       '(case-insensitive)'})
++
++
+ class StringPaginationSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/docs/openapi.json b/docs/openapi.json
+index a754111..736b6dd 100644
+--- a/docs/openapi.json
++++ b/docs/openapi.json
+@@ -249,6 +249,16 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case-insensitive)",
++            "schema": {
++              "type": "string",
++              "writeOnly": true
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+@@ -807,6 +817,16 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case-insensitive)",
++            "schema": {
++              "type": "string",
++              "writeOnly": true
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+@@ -1286,7 +1306,7 @@
+           }
+         }
+       },
+-      "DateTimePagination": {
++      "PostPagination": {
+         "type": "object",
+         "properties": {
+           "limit": {
+@@ -1307,6 +1327,11 @@
+           "total": {
+             "type": "integer",
+             "readOnly": true
++          },
++          "q": {
++            "type": "string",
++            "writeOnly": true,
++            "description": "Return only posts whose text contains this string (case-insensitive)"
+           }
+         }
+       },
+@@ -1348,7 +1373,7 @@
+         "type": "object",
+         "properties": {
+           "pagination": {
+-            "$ref": "#/components/schemas/DateTimePagination"
++            "$ref": "#/components/schemas/PostPagination"
+           },
+           "data": {
+             "type": "array",
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..49522b9 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -32,6 +32,38 @@ class PostTests(BaseTestCase):
+         rv = self.client.get('/api/users/2/posts')
+         assert rv.status_code == 404
+ 
++    def test_search_posts(self):
++        user2 = User(username='susan', email='susan@example.com',
++                     password='dog')
++        db.session.add(user2)
++        db.session.commit()
++        db.session.add_all([
++            Post(text='Hello World', author=db.session.get(User, 1)),
++            Post(text='say HELLO again', author=user2),
++            Post(text='100% sure', author=user2),
++            Post(text='other', author=db.session.get(User, 1))])
++        db.session.commit()
++
++        rv = self.client.get('/api/posts?q=hello')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 2
++        assert {p['text'] for p in rv.json['data']} == {
++            'Hello World', 'say HELLO again'}
++
++        rv = self.client.get('/api/posts?q=hello&limit=1')
++        assert rv.json['pagination']['total'] == 2
++        assert rv.json['pagination']['count'] == 1
++
++        rv = self.client.get('/api/users/2/posts?q=HELLO')
++        assert rv.json['pagination']['total'] == 1
++        assert rv.json['data'][0]['text'] == 'say HELLO again'
++
++        rv = self.client.get('/api/posts?q=%25')
++        assert rv.json['pagination']['total'] == 1
++
++        rv = self.client.get('/api/posts')
++        assert rv.json['pagination']['total'] == 4
++
+     def test_edit_post(self):
+         rv = self.client.post('/api/posts', json={
+             'text': 'This is a test post',

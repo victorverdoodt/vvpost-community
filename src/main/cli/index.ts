@@ -250,6 +250,9 @@ Opções de sync (vvpost sync [--check]; guia em docs/openapi-sync.md):
                         que sobrou, com o arquivo e a linha; com --check, sai com 1 se sobrou algo
   --since <ref>         Com --code: compara com este commit, tag ou branch (padrão: o último --done, ou o HEAD)
   --done                Marca a documentação em dia: a próxima comparação parte do commit de agora
+  --command "<comando>" Com --link: o comando que regenera a spec a partir do código, rodado na raiz do
+                        repositório a cada vvpost sync (sem opção) e sync_code; o campo renomeado na spec é
+                        trocado sozinho nos fluxos, exemplos e páginas
 
 Opções de guard:
   --all                 Todos os arquivos versionados, como estão no disco (no lugar do index)
@@ -346,6 +349,7 @@ const OPTIONS = {
   done: { type: 'boolean' },
   since: { type: 'string' },
   link: { type: 'string' },
+  command: { type: 'string' },
   'keep-edits': { type: 'boolean' },
   'fail-on': { type: 'string' },
   'spec-wins': { type: 'boolean' },
