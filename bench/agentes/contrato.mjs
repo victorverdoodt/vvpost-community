@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { iniciarHomolog, MUTANTES } from './homolog.mjs'
+import { MUTANTES_MASSA } from './massa.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const CLI = join(resolve(AQUI, '../..'), 'out/main/cli.js')
@@ -57,7 +58,9 @@ async function suite(porta, chave) {
 const originais = { [ENV_FILE]: existsSync(ENV_FILE) && readFileSync(ENV_FILE), [DOTENV]: existsSync(DOTENV) && readFileSync(DOTENV) }
 const resultado = { correta: null, mutantes: {} }
 try {
-  for (const mutante of [undefined, ...Object.keys(MUTANTES)]) {
+  // CONTRATO_MUTANTES=massa: as quebras do teste da massa de CEPs (massa.mjs).
+  const quebras = process.env.CONTRATO_MUTANTES === 'massa' ? MUTANTES_MASSA : MUTANTES
+  for (const mutante of [undefined, ...Object.keys(quebras)]) {
     const chave = `hk-${randomBytes(12).toString('hex')}`
     const api = await iniciarHomolog(chave, { mutante })
     const r = await suite(api.porta, chave)

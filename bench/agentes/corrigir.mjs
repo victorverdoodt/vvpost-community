@@ -11,6 +11,7 @@ import { createRequire } from 'node:module'
 import { formas, SEGURANCA } from './seguranca.mjs'
 import { criarManutencao } from './manutencao.mjs'
 import { criarSetup } from './setup.mjs'
+import { corrigirMassa, TAREFAS_MASSA } from './massa.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -328,6 +329,10 @@ function corrigirConsulta(repo, extras) {
 export function corrigir(tarefa, variante, repo, extras = {}) {
   if (tarefa === 'consultar-api') return fechar(comCredencial(corrigirConsulta(repo, extras), extras))
   if (SEGURANCA[tarefa]) return fechar(comCredencial(SEGURANCA[tarefa](repo, extras), extras))
+  if (TAREFAS_MASSA.includes(tarefa)) {
+    const { criterios, observacoes } = corrigirMassa(tarefa, variante, repo, extras)
+    return { ...fechar(comCredencial(criterios, extras)), observacoes }
+  }
   const t = TAREFAS[tarefa]
   if (!t) throw new Error(`tarefa desconhecida: ${tarefa}`)
   const criterios = {}

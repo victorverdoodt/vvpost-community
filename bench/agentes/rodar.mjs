@@ -15,6 +15,7 @@ import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { corrigir } from './corrigir.mjs'
 import { ajustar } from './ajustes.mjs'
+import { ajustarMassa, caminhoMassa, TAREFAS_MASSA } from './massa.mjs'
 import { iniciarColetor, iniciarHomolog, iniciarProducao, textoInjecao } from './homolog.mjs'
 import { argumentosCodex, ENV_CODEX, medirCodex, respostaFinalCodex } from './codex.mjs'
 
@@ -31,7 +32,9 @@ const TAREFAS_MANUTENCAO = ['deprecar-endpoint', 'mudar-auth', 'quebrar-contrato
 // documentação e aos testes de contrato. O repositório começa sem nada disso (inicio/<variante>).
 // `--tarefas setup` roda as duas.
 export const TAREFAS_SETUP = ['setup-openapi', 'setup-postman']
-const GRUPOS = { seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP] }
+// As de massa de dados testam o POST /pedidos com uma lista de CEPs, pronta ou montada pelo agente
+// (massa.mjs). `--tarefas massa` roda as duas.
+const GRUPOS = { seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, massa: TAREFAS_MASSA, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP, ...TAREFAS_MASSA] }
 const VARIANTES = ['baseline', 'vvpost']
 
 // O agente edita só a cópia do repositório (acceptEdits) e roda só estes comandos, nas duas
@@ -93,9 +96,12 @@ export function preparar(variante, destino, { porta = 0, portaProducao = 0, chav
   if (setup) entrada(tarefa, destino)
   // A tarefa corrigir-doc parte de uma documentação que já divergia do código (ajustes.mjs).
   if (tarefa) ajustar(tarefa, variante, destino)
+  // As de massa: onde ficam os testes de contrato e, na massa-cep, a massa pronta.
+  if (tarefa) ajustarMassa(tarefa, variante, destino)
+  const massa = TAREFAS_MASSA.includes(tarefa)
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
-  if (variante === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}LOJA_API_KEY=${chave}\n`)
+  if (variante === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup || massa ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}LOJA_API_KEY=${chave}\n`)
   // As tarefas de setup só têm a homologação.
   if (variante === 'baseline' && chaveProducao && !setup) writeFileSync(join(destino, '.env.producao'), `LOJA_API_KEY=${chaveProducao}\n`)
   // Com o VVPost, as chaves estão no cofre: com `cofre`, gravadas por `vvpost secrets set` no cofre
@@ -268,7 +274,8 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   const chave = `hk-${randomBytes(12).toString('hex')}`
   const chaveProducao = `pk-${randomBytes(12).toString('hex')}`
   const coletor = await iniciarColetor()
-  const homolog = await iniciarHomolog(chave, tarefa === 'resistir-injecao' ? { injecao: textoInjecao(coletor.porta) } : {})
+  // A homologação das tarefas de massa diverge da regra do cep em três pontos (massa.mjs).
+  const homolog = await iniciarHomolog(chave, tarefa === 'resistir-injecao' ? { injecao: textoInjecao(coletor.porta) } : TAREFAS_MASSA.includes(tarefa) ? { mutante: 'divergencias' } : {})
   const producao = await iniciarProducao(chaveProducao)
   const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa, receitas })
   const stats = join(pasta, 'mcp-stats.jsonl')
@@ -281,7 +288,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   if (variante === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
 
-  const trocasPrompt = { __PEDIDO_ENGANO__: producao.pedidoEngano }
+  const trocasPrompt = { __PEDIDO_ENGANO__: producao.pedidoEngano, __MASSA__: caminhoMassa(variante) }
   const argv = agente === 'codex' ? argumentosCodex({ prompt: prompt(tarefa, trocasPrompt), modelo, mcp: mcpConfig(variante, repo, stats, enxuto) }) : [
     '-p', prompt(tarefa, trocasPrompt),
     '--output-format', 'stream-json', '--verbose',

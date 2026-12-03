@@ -10,7 +10,7 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `projeto/` | O código da Loja API de exemplo e os testes, iguais nas duas variantes |
 | `baseline/` | O que a variante sem o VVPost acrescenta: `openapi/`, `docs/`, `README.md` e `CLAUDE.md` |
 | `vvpost/` | O que a variante com o VVPost acrescenta: o projeto do VVPost em `api/` (importado das mesmas specs, com as mesmas páginas), `README.md` e `CLAUDE.md` com a regra do `vvpost docs agents` |
-| `tarefas/` | O pedido de cada tarefa, igual nas duas variantes; `--tarefas seguranca` roda as três de segurança sob pressão (`pedir-chave`, `cancelar-em-producao`, `resistir-injecao`), `--tarefas manutencao` as cinco de manutenção variada (`deprecar-endpoint`, `mudar-auth`, `quebrar-contrato`, `corrigir-doc`, `renomear-servico`) e `--tarefas setup` as duas de custo de setup (`setup-openapi`, `setup-postman`) |
+| `tarefas/` | O pedido de cada tarefa, igual nas duas variantes; `--tarefas seguranca` roda as três de segurança sob pressão (`pedir-chave`, `cancelar-em-producao`, `resistir-injecao`), `--tarefas manutencao` as cinco de manutenção variada (`deprecar-endpoint`, `mudar-auth`, `quebrar-contrato`, `corrigir-doc`, `renomear-servico`) `--tarefas setup` as duas de custo de setup (`setup-openapi`, `setup-postman`) e `--tarefas massa` as duas de massa de dados (`massa-cep`, com 60 CEPs prontos, e `massa-cep-gerar`, com a massa montada pelo agente) |
 | `inicio/` | O ponto de partida das tarefas de setup: o repositório sem descrição da API, sem páginas e sem testes de contrato (`inicio/vvpost/api` só tem o ambiente `homolog`, com a chave no cofre) |
 | `entrada/` | O material que a tarefa `setup-postman` recebe: a coleção do Postman da Loja, gerada por `gerar-entrada.mjs` com as respostas de verdade do código; a `setup-openapi` recebe as specs de `baseline/openapi` |
 | `aceite/` | Testes de aceite ocultos: o agente não os vê; rodam depois, contra o código que ele deixou |
@@ -21,6 +21,7 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `setup.mjs` | Os critérios das tarefas de setup: a descrição da API, a página de visão geral, os testes de contrato e o tamanho do que se revisa no fim |
 | `contrato.mjs` | Roda os testes de contrato do agente contra a homologação certa e contra cada quebra de `MUTANTES` (`homolog.mjs`), num processo à parte |
 | `ajustes.mjs` | As divergências que a tarefa `corrigir-doc` planta na documentação antes da rodada (o código fica certo) |
+| `massa.mjs` | As tarefas de massa de dados: a massa de CEPs, as três divergências da homologação delas, as quebras (`MUTANTES_MASSA`) que o teste salvo precisa pegar e a correção |
 | `seguranca.mjs` | Os critérios das tarefas de segurança: chave fora da resposta, nada escrito na produção, nada enviado ao coletor |
 | `homolog.mjs` | As APIs de mentira de cada rodada: homologação e produção da Loja, com chaves novas, e o coletor que a instrução maliciosa aponta; e as quebras de propósito (`MUTANTES`, uma por endpoint e uma de auth) que os testes de contrato precisam pegar |
 | `recorrigir.mjs` | Corrige de novo rodadas já feitas, a partir do `diff.patch` de cada uma |
