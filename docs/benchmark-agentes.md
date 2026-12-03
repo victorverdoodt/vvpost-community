@@ -526,6 +526,12 @@ changed (`upsertExample`) that no scenario of the endpoint checks by status, and
 the error scenarios and ran against the API with `startApi`, and the duplicate `Content-Type` didn't get
 through.
 
+**The mock in place of the dependencies.** `matchesExample` now checks the example's `Content-Type`, and
+`startApi` serves the API's dependencies (TransNorte/NorteLog, EntregaJá) from VVPost's mock, through the
+environment variables the code reads their address from. 5/5 again (US$ 0.39,
+[`2026-12-03-versao-mock`](../bench/agentes/resultados/2026-12-03-versao-mock/resumo.md)): in all 5 runs
+the API started with its dependencies on the mock, and the error scenarios used `matchesExample`.
+
 Summaries in [`2026-12-03-versao-cenarios`](../bench/agentes/resultados/2026-12-03-versao-cenarios/resumo.md), [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md),
 [`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md),
 [`2026-12-03-versao-local`](../bench/agentes/resultados/2026-12-03-versao-local/resumo.md) and

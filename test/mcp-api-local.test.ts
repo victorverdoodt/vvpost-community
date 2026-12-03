@@ -107,6 +107,41 @@ describe('cenários contra a API local', () => {
     expect(open).toBe(false)
   }, 40_000)
 
+  it('startApi aponta a dependência que o código lê do ambiente para o mock, com os exemplos dela', async () => {
+    const { root, project } = repo()
+    write(root, {
+      'package.json': { name: 'loja', private: true, scripts: { start: 'node server.js' } },
+      // A API responde com o que a dependência devolveu: assim o teste vê que ela falou com o mock.
+      'server.js': [
+        "const BASE = process.env.FRETE_URL ?? 'https://api.frete.example/v1'",
+        "const key = process.env.FRETE_API_KEY",
+        "require('node:http').createServer(async (q, r) => { try { const f = await fetch(BASE + '/cotacoes', { method: 'POST' }); r.setHeader('x-frete', String(f.status) + ' ' + JSON.stringify(await f.json()) + ' ' + (key ? 'com-chave' : 'sem-chave')) } catch (e) { r.setHeader('x-frete', 'erro ' + BASE + ' ' + e.message) } r.end('[]') }).listen(Number(process.env.PORT))",
+        ''
+      ].join('\n')
+    })
+    write(project, {
+      'connectors/frete.connector.vvpost.json': {
+        id: 'frete',
+        name: 'Frete',
+        version: '1.0.0',
+        config: { baseUrl: 'https://api.frete.example/v1' },
+        endpoints: [{ id: 'cotar', name: 'Cotar', method: 'POST', path: '/cotacoes', examples: [{ id: 'ok', name: 'Cotação', status: 200, body: { valor: 12 } }] }]
+      }
+    })
+    const real = (await import('@vvpost/core/http/dispatcher')).createHttpDispatcher()
+    const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: real, auth: createAuthEngine() })
+    const res = await call(s, 'execute_dry_run', {
+      connectorId: 'loja',
+      environmentIds: ['local'],
+      request: { endpointId: 'listar', assertions: [{ target: 'headers.x-frete', operator: 'equals', expected: '200 {"valor":12} com-chave' }] },
+      startApi: true,
+      detail: true
+    })
+    expect(res.isError, res.text).toBe(false)
+    expect(res.data.localApi.dependenciesOnMock).toEqual(['frete (FRETE_URL)'])
+    expect(res.data.results.map((r: { outcome: string }) => r.outcome), res.text).toEqual(['passed'])
+  }, 40_000)
+
   it('startApi sem script start diz o que fazer', async () => {
     const { root, project } = repo()
     const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: fakeApi(), auth: createAuthEngine() })

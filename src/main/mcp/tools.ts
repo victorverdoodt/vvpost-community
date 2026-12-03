@@ -581,20 +581,62 @@ async function withLocalApi(args: Record<string, unknown>, ctx: ToolContext, run
   if (args['baseUrl'] !== undefined) throw new ToolError('use startApi ou baseUrl, não os dois', { code: 'INVALID_ARGUMENT' })
   if (args['plan'] === true || ctx.readOnly) throw new ToolError('startApi roda a API: não vale com plan nem com o servidor só de leitura', { code: 'INVALID_ARGUMENT' })
   if (!ctx.codeRepo) throw new ToolError('startApi precisa do repositório do código (o workspace dentro de um repositório Git)', { code: 'INVALID_ARGUMENT', hint: 'suba a API e passe a URL em baseUrl' })
+  const deps = await mockDependencies(ctx, ctx.codeRepo)
   let api
   try {
-    api = await startLocalApi(ctx.codeRepo)
+    api = await startLocalApi(ctx.codeRepo, deps.env)
   } catch (err) {
+    await deps.close()
     if (err instanceof LocalApiError) throw new ToolError(err.message, { code: 'START_FAILED', hint: 'corrija e chame de novo, ou suba a API e passe baseUrl' })
     throw err
   }
   try {
     const { startApi: _drop, ...rest } = args
     const out = await run({ ...rest, baseUrl: api.baseUrl })
-    return out && typeof out === 'object' && !Array.isArray(out) ? { localApi: { command: api.command, baseUrl: api.baseUrl }, ...out } : out
+    const localApi = { command: api.command, baseUrl: api.baseUrl, ...(deps.mocked.length && { dependenciesOnMock: deps.mocked }) }
+    return out && typeof out === 'object' && !Array.isArray(out) ? { localApi, ...out } : out
   } finally {
     await api.stop()
+    await deps.close()
   }
+}
+
+/**
+ * As dependências da API (os conectores do catálogo que não são o próprio código) respondem pelo mock
+ * do VVPost, com os exemplos delas: a API sobe sem rede e sem chave de terceiro, e responde o que a
+ * documentação da dependência diz. O código precisa ler o endereço de uma variável de ambiente.
+ */
+async function mockDependencies(ctx: ToolContext, repo: string): Promise<{ env: Record<string, string>; mocked: string[]; close: () => Promise<void> }> {
+  const none = { env: {}, mocked: [], close: async () => {} }
+  const [{ catalogEndpoints, dependencyEnv, ownConnectors, readCodeHttp }, { mockRoutes, startMockServer }] = await Promise.all([import('@vvpost/core/docs/code-http'), import('@vvpost/core/mock')])
+  const ws = await load(ctx)
+  const resolveOne = (id: string) => resolveConnector(id, ws.connectors)
+  const http = await readCodeHttp(repo, [ctx.workspaceDir])
+  const own = ownConnectors(http, catalogEndpoints(ws.connectors, resolveOne, () => ''))
+  const candidates = [...ws.connectors.keys()].filter((id) => !own.has(id) && mockRoutes(ws, [id]).routes.some((r) => r.examples.length))
+  if (!candidates.length) return none
+  const found = await dependencyEnv(
+    repo,
+    [ctx.workspaceDir],
+    candidates.map((id) => {
+      const c = resolveOne(id)
+      return { connectorId: id, ...(c.baseUrl && { baseUrl: c.baseUrl }) }
+    })
+  )
+  if (!found.length) return none
+  const ids = found.map((f) => f.connectorId)
+  let mock
+  try {
+    mock = await startMockServer({ port: 0, routes: async () => mockRoutes(await load(ctx), ids).routes })
+  } catch {
+    return none
+  }
+  const env: Record<string, string> = {}
+  for (const f of found) {
+    env[f.url] = `${mock.url}${resolveOne(f.connectorId).basePath}`
+    for (const name of f.credentials) if (process.env[name] === undefined) env[name] = 'vvpost-mock'
+  }
+  return { env, mocked: found.map((f) => `${f.connectorId} (${f.url})`), close: () => mock.close() }
 }
 
 const executeDryRun: McpTool = {
