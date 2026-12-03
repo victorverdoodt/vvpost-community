@@ -111,7 +111,7 @@ Sai com 0 quando dá certo, 1 quando o banco recusa, 2 em erro de uso e 3 quando
 
 O VVPost conhece cada versão oficial pelo SHA-256 do pacote, fixado no código
 (`packages/core/src/database/drivers.ts`). Na primeira consulta (ou no `vvpost db drivers --install`) ele baixa o
-`.zip` de `drivers/dist/` do repositório, confere o hash e instala pela mesma prévia de qualquer plugin: um
+`.zip` de `drivers/pacotes/` do repositório, confere o hash e instala pela mesma prévia de qualquer plugin: um
 pacote que não confere não é instalado, venha de onde vier. `VVPOST_DRIVERS_URL` aponta para o espelho de uma
 empresa. O driver roda num processo de plugin que só alcança o host do conector e recebe a conexão já resolvida,
 nunca o cofre.

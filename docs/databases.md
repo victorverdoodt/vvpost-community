@@ -111,7 +111,7 @@ Exits 0 on success, 1 when the database refuses, 2 on a usage error and 3 when a
 
 VVPost knows each official version by the SHA-256 of its package, pinned in its code
 (`packages/core/src/database/drivers.ts`). On the first query (or `vvpost db drivers --install`) it downloads the
-`.zip` from `drivers/dist/` in the repository, checks the hash and installs it through the same preview as any
+`.zip` from `drivers/pacotes/` in the repository, checks the hash and installs it through the same preview as any
 plugin: a package that doesn't match is not installed, wherever it came from. `VVPOST_DRIVERS_URL` points to a
 company mirror. The driver runs in a plugin process that can only reach the connector's host and receives the
 connection already resolved, never the vault.

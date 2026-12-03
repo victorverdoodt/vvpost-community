@@ -149,7 +149,7 @@ describe.skipIf(!PG)('driver Postgres', () => {
       server = createServer((req, res) => {
         downloads.push(req.url ?? '')
         try {
-          res.end(readFileSync(join(DRIVERS, 'dist', (req.url ?? '').slice(1))))
+          res.end(readFileSync(join(DRIVERS, 'pacotes', (req.url ?? '').slice(1))))
         } catch {
           res.statusCode = 404
           res.end()
