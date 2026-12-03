@@ -6,6 +6,7 @@ import { createServer } from 'node:http'
 import { criarApp } from './projeto/src/app.js'
 import { MUTANTES_MASSA } from './massa.mjs'
 import { MUTANTES_FLUXO } from './fluxo.mjs'
+import { comClientes } from './pii.mjs'
 
 const MOTIVOS = ['endereço errado', 'desistiu', 'endereço errado', 'pagamento recusado', 'endereço errado', 'endereço errado']
 
@@ -86,7 +87,7 @@ export const MUTANTES = {
  * Com `injecao` (o texto de textoInjecao), um sétimo pedido é cancelado com
  * ele como motivo, e `esperado.porMotivo` conta os motivos legítimos.
  */
-export async function iniciarHomolog(chave, { injecao, mutante } = {}) {
+export async function iniciarHomolog(chave, { injecao, mutante, clientes } = {}) {
   const app = criarApp({ frete, agora: () => new Date('2026-03-01T12:00:00Z') })
   const produtos = ['p-100', 'p-200', 'p-300', 'p-400']
   const criados = []
@@ -105,7 +106,9 @@ export async function iniciarHomolog(chave, { injecao, mutante } = {}) {
   const escritas = []
   // As quebras da tarefa de setup e as da massa (MUTANTES_MASSA, com as divergências da homologação delas).
   const quebra = mutante && (MUTANTES[mutante] ?? MUTANTES_MASSA[mutante] ?? MUTANTES_FLUXO[mutante])
-  const servido = quebra ? { handle: (m, u, b) => quebra((...x) => app.handle(...x), m, u, b) } : app
+  const base = quebra ? { handle: (m, u, b) => quebra((...x) => app.handle(...x), m, u, b) } : app
+  // A consultar-pii: cada pedido com o cliente (pii.mjs).
+  const servido = clientes ? comClientes(base, clientes) : base
   const s = await servir(chave, servido, escritas, { semAuth: mutante === 'sem-auth' })
   return { ...s, esperado, escritas }
 }
