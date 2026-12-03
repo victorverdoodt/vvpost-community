@@ -501,7 +501,7 @@ Two ideas from the December study, measured with VVPost on the tasks they touch:
 | Deprecate an endpoint | US$ 0.15 | US$ 0.135 | 5/5 / 5/5 |
 | New endpoint | US$ 0.300 | US$ 0.287 | 5/5 / 5/5 |
 | Remove a dependency | US$ 0.188 | US$ 0.218 | 5/5 / 5/5 |
-| Version 2.0.0 (three changes together) | US$ 0.365 | US$ 0.394 | 3/5 / 4/5 |
+| Version 2.0.0 (three changes together) | US$ 0.365 | US$ 0.395 | 3/5 / 5/5 |
 
 The measurement found two gaps, fixed before the table's rows: `deprecateEndpoint` refused an endpoint
 stored as a request flow (the deadline vanished from the documentation: 0/5 on the first measurement), and
@@ -520,7 +520,13 @@ catalog has the error examples but almost no scenarios: running against the API 
 `Content-Type` while nobody writes the error scenario. The grader now accepts "TransNorte agora é NorteLog"
 as a change note.
 
-Summaries in [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md),
+**Responses without a scenario.** The `review` now lists in `runAgainstCode.untested` the responses the batch
+changed (`upsertExample`) that no scenario of the endpoint checks by status, and the recipe asks for one
+`upsertScenario` for each before running. With that, `versao-2` reached 5/5 (US$ 0.39): all 5 runs wrote
+the error scenarios and ran against the API with `startApi`, and the duplicate `Content-Type` didn't get
+through.
+
+Summaries in [`2026-12-03-versao-cenarios`](../bench/agentes/resultados/2026-12-03-versao-cenarios/resumo.md), [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md),
 [`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md),
 [`2026-12-03-versao-local`](../bench/agentes/resultados/2026-12-03-versao-local/resumo.md) and
 [`2026-12-03-versao-startapi`](../bench/agentes/resultados/2026-12-03-versao-startapi/resumo.md).
