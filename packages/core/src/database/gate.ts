@@ -1,0 +1,190 @@
+import type { Environment, PluginDatabaseDriver } from '@vvpost/schemas'
+import { ConfigError } from '../connectors/errors'
+import { interpolate, type VariableScope } from '../connectors/template'
+import { piiPlaceholder, type PiiType } from '../pii'
+import { isProtectedEnvironment } from '../policy/protected'
+import { normalizeName } from '../secrets'
+import { bindParams, checkSql, SqlParamError, type SqlCheck } from './sql'
+import { t } from '../i18n'
+
+/**
+ * A porta de um driver de banco (adapter com `database` no manifesto): o host confere o SQL e
+ * monta o que o plugin recebe em ctx.database. O plugin não decide se escreve, quantas linhas
+ * devolve nem quanto espera: decide o ambiente, aqui.
+ */
+
+export const DEFAULT_ROW_LIMIT = 200
+export const MAX_ROW_LIMIT = 5000
+export const DEFAULT_DB_TIMEOUT_MS = 10_000
+
+/** O que chega ao plugin em ctx.database. */
+export interface DatabaseCall {
+  engine: string
+  /** SQL com o marcador do banco no lugar dos :nome. */
+  sql: string
+  values: unknown[]
+  /** Abre a transação só leitura (o padrão) ou deixa escrever. */
+  readOnly: boolean
+  /** Linhas no máximo; o plugin pede uma a mais para saber se cortou. */
+  rowLimit: number
+  timeoutMs: number
+}
+
+/** O que o plugin devolve em data. */
+export interface DatabaseResult {
+  rows: Record<string, unknown>[]
+  fields: { name: string; type?: string }[]
+  rowCount: number
+  truncated: boolean
+  command?: string
+}
+
+export class DatabaseDenied extends Error {}
+
+export interface PrepareInput {
+  driver: PluginDatabaseDriver
+  /** config já montada pelo manifesto (sql, params, rowLimit). */
+  config: Record<string, unknown>
+  environment: Environment | undefined
+  scope: VariableScope
+  /** Textos vindos de respostas: não passam pela troca de {{VAR}}. */
+  tainted: ReadonlySet<string>
+}
+
+/** Monta a chamada ou lança ConfigError (SQL ou parâmetro errado) e DatabaseDenied (escrita onde não pode). */
+export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; check: SqlCheck } {
+  const sql = input.config['sql']
+  if (typeof sql !== 'string' || !sql.trim()) throw new ConfigError(t('a consulta não tem SQL'))
+  if (sql.includes('{{')) {
+    throw new ConfigError(t('o SQL não aceita {{...}}: use um parâmetro (:nome) e passe o valor em params, para o valor nunca virar parte do comando'))
+  }
+  const check = checkSql(sql)
+  if (check.statements === 0) throw new ConfigError(t('a consulta não tem SQL'))
+  if (check.statements > 1) throw new ConfigError(t('um comando por consulta (este SQL tem {count})', { count: check.statements }))
+  const db = input.environment?.database
+  if (check.kind === 'write') {
+    if (input.environment && isProtectedEnvironment(input.environment)) {
+      throw new DatabaseDenied(
+        t('o ambiente "{env}" é protegido: o banco só aceita leitura fora do app ({reason} escreve)', { env: input.environment.id, reason: check.reason ?? check.verb })
+      )
+    }
+    if (db?.allowWrite !== true) {
+      throw new DatabaseDenied(
+        t('{reason} escreve no banco e o ambiente não libera escrita (database.allowWrite no ambiente)', { reason: check.reason ?? check.verb.toUpperCase() })
+      )
+    }
+  }
+  const params = resolveParams(input.config['params'], input.scope, input.tainted)
+  let bound
+  try {
+    bound = bindParams(sql, params, input.driver.placeholder ?? 'dollar')
+  } catch (err) {
+    if (err instanceof SqlParamError) throw new ConfigError(err.message)
+    throw err
+  }
+  const asked = typeof input.config['rowLimit'] === 'number' ? input.config['rowLimit'] : undefined
+  const ceiling = db?.rowLimit ?? DEFAULT_ROW_LIMIT
+  const rowLimit = Math.max(1, Math.min(asked ?? ceiling, ceiling, MAX_ROW_LIMIT))
+  return {
+    call: {
+      engine: input.driver.engine,
+      sql: bound.sql,
+      values: bound.values,
+      readOnly: check.kind === 'read',
+      rowLimit,
+      timeoutMs: db?.timeoutMs ?? DEFAULT_DB_TIMEOUT_MS
+    },
+    check
+  }
+}
+
+/** {{VAR}} do ambiente nos valores dos parâmetros (o segredo segue ao driver como parâmetro, nunca no SQL). */
+function resolveParams(params: unknown, scope: VariableScope, tainted: ReadonlySet<string>): unknown {
+  if (params === undefined || params === null || params === '') return {}
+  if (typeof params === 'string') {
+    try {
+      return resolveParams(JSON.parse(params), scope, tainted)
+    } catch {
+      throw new ConfigError(t('params precisa ser um objeto JSON ({ "nome": valor }) ou uma lista'))
+    }
+  }
+  if (typeof params !== 'object') throw new ConfigError(t('params precisa ser um objeto JSON ({ "nome": valor }) ou uma lista'))
+  const one = (v: unknown): unknown => (typeof v === 'string' && v.includes('{{') && !tainted.has(v) ? interpolate(v, scope) : v)
+  if (Array.isArray(params)) return params.map(one)
+  return Object.fromEntries(Object.entries(params as Record<string, unknown>).map(([k, v]) => [k, one(v)]))
+}
+
+/** Colunas que, pelo nome, guardam dado pessoal. O nome é comparado sem acento, caixa ou _. */
+const SENSITIVE_COLUMNS: Record<string, PiiType> = {
+  cpf: 'cpf',
+  cnpj: 'cnpj',
+  email: 'email',
+  emails: 'email',
+  telefone: 'phone',
+  celular: 'phone',
+  phone: 'phone',
+  phonenumber: 'phone',
+  whatsapp: 'phone',
+  mobile: 'phone',
+  rg: 'rg',
+  datanascimento: 'birthDate',
+  nascimento: 'birthDate',
+  birthdate: 'birthDate',
+  dateofbirth: 'birthDate',
+  dob: 'birthDate',
+  endereco: 'address',
+  logradouro: 'address',
+  address: 'address',
+  cep: 'address',
+  cartao: 'card',
+  cardnumber: 'card',
+  documento: 'document',
+  passaporte: 'document',
+  passport: 'document',
+  ssn: 'document'
+}
+
+/** O tipo de dado pessoal de uma coluna pelo nome (cpf, email_contato, data_nascimento...). */
+export function sensitiveColumn(name: string, extra?: ReadonlyMap<string, PiiType>): PiiType | undefined {
+  const key = normalizeName(name).replace(/[^a-z0-9]/g, '')
+  const marked = extra?.get(normalizeName(name))
+  if (marked) return marked
+  if (SENSITIVE_COLUMNS[key]) return SENSITIVE_COLUMNS[key]
+  for (const [word, type] of Object.entries(SENSITIVE_COLUMNS)) {
+    if (word.length >= 4 && (key.startsWith(word) || key.endsWith(word))) return type
+  }
+  return undefined
+}
+
+/**
+ * Normaliza o que o plugin devolveu e mascara as colunas de dado pessoal (pelo nome e pelos campos
+ * marcados com x-sensitive no projeto). Linhas além do limite são cortadas aqui também.
+ */
+export function finishDatabaseResult(value: unknown, call: DatabaseCall, marked?: ReadonlyMap<string, PiiType>): DatabaseResult & { masked: string[] } {
+  const data = (value && typeof value === 'object' ? value : {}) as Partial<DatabaseResult>
+  const rawRows = Array.isArray(data.rows) ? data.rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object' && !Array.isArray(r)) : []
+  const truncated = data.truncated === true || rawRows.length > call.rowLimit
+  const rows = rawRows.slice(0, call.rowLimit)
+  const fields = Array.isArray(data.fields)
+    ? data.fields.filter((f) => f && typeof f.name === 'string').map((f) => ({ name: f.name, ...(typeof f.type === 'string' && { type: f.type }) }))
+    : Object.keys(rows[0] ?? {}).map((name) => ({ name }))
+  const masked = fields.map((f) => f.name).filter((name) => sensitiveColumn(name, marked))
+  const out = masked.length
+    ? rows.map((row) => {
+        const copy = { ...row }
+        for (const name of masked) {
+          const v = copy[name]
+          if (v !== null && v !== undefined && v !== '') copy[name] = piiPlaceholder(sensitiveColumn(name, marked)!)
+        }
+        return copy
+      })
+    : rows
+  return {
+    rows: out,
+    fields,
+    rowCount: typeof data.rowCount === 'number' ? data.rowCount : rows.length,
+    truncated,
+    ...(typeof data.command === 'string' && { command: data.command }),
+    masked
+  }
+}

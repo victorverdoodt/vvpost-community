@@ -22,6 +22,29 @@
     "description": {
       "type": "string"
     },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Como os conectores de banco (adapters com database no manifesto do plugin) se comportam neste ambiente. Sem o bloco, toda consulta roda numa transação só leitura.",
+      "properties": {
+        "allowWrite": {
+          "type": "boolean",
+          "description": "Libera comandos que escrevem (INSERT, UPDATE, DELETE, DDL) neste ambiente. Nunca vale num ambiente protegido: lá o banco é sempre só leitura fora do app. Padrão: false."
+        },
+        "rowLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000,
+          "description": "Quantas linhas uma consulta devolve no máximo (o resto é cortado, com truncated: true). Padrão: 200."
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 600000,
+          "description": "Tempo máximo de uma consulta no banco (statement_timeout). Padrão: 10000."
+        }
+      }
+    },
     "protected": {
       "type": "boolean",
       "description": "Ambiente protegido (produção): a IA pelo MCP e os hooks de webhook só montam o plano e validam, sem disparar, e todo disparo pelo app pede confirmação. Sem o campo, vale true quando o id ou o nome parecem de produção (prod, prd, production, producao, produção, live); false libera explicitamente."

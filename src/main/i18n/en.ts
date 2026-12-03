@@ -1014,7 +1014,28 @@ const messages: Catalog = {
   "padrão": "default",
   "Schemas": "Schemas",
   "Chamar: vvpost call <conector>.<endpoint> --env <amb> -q k=v --select campo --count --sum campo --where k=v": "Call: vvpost call <connector>.<endpoint> --env <env> -q k=v --select field --count --sum field --where k=v",
-  "sem resposta": "no response"
+  "sem resposta": "no response",
+  "Use vvpost db --help para ver as opções.": "Use vvpost db --help to see the options.",
+  "informe o conector: vvpost db query <conector> \"<sql>\"": "give the connector: vvpost db query <connector> \"<sql>\"",
+  "nenhum driver instalado fala {adapter}": "no installed driver speaks {adapter}",
+  "o driver {plugin} não está instalado (rode sem --no-install ou vvpost db drivers --install {engine})": "the {plugin} driver is not installed (run without --no-install or vvpost db drivers --install {engine})",
+  "baixando o driver {plugin}@{version}…": "downloading the {plugin}@{version} driver…",
+  "não há driver oficial para {name} (há: {list})": "there is no official driver for {name} (available: {list})",
+  "Instalado: {plugin}@{version}": "Installed: {plugin}@{version}",
+  "Já instalado: {plugin}@{version}": "Already installed: {plugin}@{version}",
+  "instalado": "installed",
+  "instalado {version} (há {latest})": "installed {version} ({latest} available)",
+  "não instalado": "not installed",
+  "conector \"{id}\" não existe (há: {list})": "connector \"{id}\" does not exist (available: {list})",
+  "--param espera chave=valor (recebeu \"{value}\")": "--param expects key=value (got \"{value}\")",
+  "--limit espera um número inteiro positivo": "--limit expects a positive integer",
+  "o conector {connector} não tem a consulta {id}": "connector {connector} has no query {id}",
+  "a consulta {id} já tem o SQL: passe só os parâmetros (--param)": "query {id} already has its SQL: pass only the parameters (--param)",
+  "informe o SQL: vvpost db query {connector} \"select ...\"": "give the SQL: vvpost db query {connector} \"select ...\"",
+  "a baseUrl do conector {connector} não diz o banco (ex.: postgres://host:5432/banco)": "the baseUrl of connector {connector} doesn't name the database (e.g. postgres://host:5432/db)",
+  "cortado no limite (use --limit ou database.rowLimit no ambiente)": "cut at the limit (use --limit or database.rowLimit in the environment)",
+  "mascaradas: {columns}": "masked: {columns}",
+  '{n} linha': { one: '{n} row', other: '{n} rows' }
 }
 
 export default messages

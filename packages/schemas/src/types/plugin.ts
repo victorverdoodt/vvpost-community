@@ -112,6 +112,20 @@ export interface PluginAdapterContribution {
   title: string
   description?: string
   fields?: PluginField[]
+  database?: PluginDatabaseDriver
+}
+/**
+ * O adapter é o driver de um banco de dados. O VVPost confere o SQL antes de chamar (um comando só, sem {{...}} no texto, escrita só onde o ambiente libera), troca os parâmetros com nome pelo marcador do banco, aplica o limite de linhas e o tempo do ambiente e mascara as colunas de dados pessoais do resultado. O plugin recebe tudo isso em ctx.database e devolve { data: { rows, fields, rowCount, truncated, command } }.
+ */
+export interface PluginDatabaseDriver {
+  /**
+   * O banco, ex.: postgres, mysql, sqlserver, oracle, sqlite.
+   */
+  engine: string
+  /**
+   * Como o banco marca os parâmetros: $1, $2 (dollar, o padrão), ? (question) ou :nome (named).
+   */
+  placeholder?: 'dollar' | 'question' | 'named'
 }
 /**
  * Extensões do editor de diagramas da documentação: pacotes de ícones (usados como prefixo:nome nos diagramas Mermaid, ex.: aws:lambda) e blocos prontos da paleta. São só dados: nada do plugin roda para isso, e os SVG dos ícones passam pelo DOMPurify antes de entrar no diagrama.

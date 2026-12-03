@@ -4,7 +4,9 @@ import { AuthError, ConfigError } from '../connectors/errors'
 import { resolveConnection, sendHeadless, type ConnectorConnection } from '../connectors/headless'
 import { resolveConnector } from '../connectors/resolve'
 import { interpolate } from '../connectors/template'
-import { environmentValues } from '../connectors/workspace'
+import { environmentScope, environmentValues } from '../connectors/workspace'
+import { DatabaseDenied, finishDatabaseResult, prepareDatabaseCall, type DatabaseCall } from '../database/gate'
+import { createPiiMasker } from '../pii'
 import { callNetworkRules } from '../sandbox/network-rules'
 import type { FlowPluginRunner } from '../plugins/manager'
 import { PLUGIN_POLICY_DEFAULTS, createRequestGuard } from '../policy/request-policy'
@@ -155,7 +157,24 @@ export async function runPluginNode(
   collectTemplated(nodes, tainted)
   for (const text of options.tainted ?? []) collectTemplated(text, tainted)
   const config = buildPluginConfig(found.contribution.fields, p.config, nodes, elsewhere, tainted)
-  const timeoutMs = p.timeoutMs ?? PLUGIN_TIMEOUT_MS
+  // Driver de banco: o host confere o SQL e decide transação, limite e tempo (database/gate.ts).
+  const driver = kind === 'adapter' ? found.contribution.database : undefined
+  let database: DatabaseCall | undefined
+  if (driver) {
+    try {
+      database = prepareDatabaseCall({
+        driver,
+        config,
+        environment: environmentId ? ctx.workspace.environments.get(environmentId) : undefined,
+        scope: environmentScope(ctx.workspace, environmentId),
+        tainted
+      }).call
+    } catch (err) {
+      if (err instanceof DatabaseDenied) return fail('POLICY_DENIED', err.message)
+      throw err
+    }
+  }
+  const timeoutMs = Math.max(p.timeoutMs ?? PLUGIN_TIMEOUT_MS, database ? database.timeoutMs + 2_000 : 0)
   // Regras de rede da chamada: "connector" vira o host da baseUrl resolvida, "config:<campo>" os hosts do campo.
   let network: string[] | undefined
   if (found.network.some((r) => r === 'connector' || r.startsWith('config:'))) {
@@ -238,7 +257,8 @@ export async function runPluginNode(
       timeoutMs,
       ...(connector && { connector: connector.id }),
       ...(network && { network }),
-      ...(connection && { connection })
+      ...(connection && { connection }),
+      ...(database && { database })
     },
     ...(ctx.signal && { signal: ctx.signal }),
     onHttp
@@ -257,6 +277,12 @@ export async function runPluginNode(
   const value = outcome.value as { data?: unknown; status?: unknown; headers?: unknown } | null
   if (!value || typeof value !== 'object' || Array.isArray(value) || !('data' in value)) {
     return { ...fail('PLUGIN_ERROR', t('o adapter {name} devolveu algo sem "data"', { name }), extra), durationMs: outcome.durationMs }
+  }
+  if (database) {
+    // As linhas só saem do host cortadas no limite e com as colunas de dado pessoal mascaradas.
+    const masker = createPiiMasker()
+    masker.addWorkspace(ctx.workspace)
+    value.data = finishDatabaseResult(value.data, database, masker.fields)
   }
   const status = typeof value.status === 'number' ? value.status : undefined
   const headers =

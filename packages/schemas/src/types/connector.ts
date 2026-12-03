@@ -72,7 +72,7 @@ export interface Connector {
 }
 export interface ConnectorConfig {
   /**
-   * URL base absoluta. Normalmente definida no conector raiz e herdada pelos filhos. Aceita variáveis {{VAR}}.
+   * URL base absoluta. Normalmente definida no conector raiz e herdada pelos filhos. Aceita variáveis {{VAR}} O esquema é http ou https; um conector de plugin usa o do protocolo (grpc://, kafka://, postgres://).
    */
   baseUrl?: string
   /**

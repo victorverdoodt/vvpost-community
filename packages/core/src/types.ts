@@ -676,6 +676,8 @@ export interface PluginContribution {
   title: string
   description?: string
   fields: PluginField[]
+  /** Só em adapters: o adapter é o driver de um banco (docs/databases.md). */
+  database?: import('@vvpost/schemas').PluginDatabaseDriver
 }
 
 /** O que o processo de um plugin pode fazer, além de ler a própria pasta (docs/plugins.md). */

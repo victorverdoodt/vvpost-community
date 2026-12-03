@@ -1,0 +1,221 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { Flow, FlowNode } from '@vvpost/schemas'
+import { createAuthEngine } from '@vvpost/core/connectors/auth'
+import { loadWorkspace } from '@vvpost/core/connectors/workspace'
+import { runAdapterRequest } from '@vvpost/core/flows/adapter-request'
+import { runFlow } from '@vvpost/core/flows/run'
+import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
+import { PluginManager } from '@vvpost/core/plugins/manager'
+import { main, type Io } from '../src/main/cli/index'
+
+/**
+ * O driver Postgres contra um Postgres de verdade. VVPOST_TEST_PG é a URL de um banco descartável
+ * (postgres://usuario:senha@127.0.0.1:5432/banco); sem ela, o teste fica de fora. O CI sobe um.
+ */
+const PG = process.env['VVPOST_TEST_PG']
+const DRIVERS = join(dirname(fileURLToPath(import.meta.url)), '..', 'drivers')
+const http = createHttpDispatcher()
+
+let ws: string
+let userData: string
+let manager: PluginManager
+const table = `vv_teste_${process.pid}`
+
+function write(path: string, data: unknown): void {
+  mkdirSync(dirname(join(ws, path)), { recursive: true })
+  writeFileSync(join(ws, path), typeof data === 'string' ? data : JSON.stringify(data, null, 2))
+}
+
+async function query(sql: string, params?: unknown, environmentId = 'env.dev', extra: Record<string, unknown> = {}) {
+  return runAdapterRequest(
+    { id: 'q', adapter: 'postgres', connectorId: 'db.app', environmentId, config: { sql, ...(params !== undefined && { params }), ...extra } },
+    { workspace: await loadWorkspace(ws), auth: createAuthEngine(), http, plugins: await manager.runner() }
+  )
+}
+const data = (r: Awaited<ReturnType<typeof query>>) => {
+  if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`)
+  return JSON.parse(r.response.body) as { rows: Record<string, unknown>[]; fields: { name: string; type: string }[]; rowCount: number; truncated: boolean; command: string; masked: string[] }
+}
+
+describe.skipIf(!PG)('driver Postgres', () => {
+  beforeAll(async () => {
+    const url = new URL(PG!)
+    ws = mkdtempSync(join(tmpdir(), 'vvpost-pg-ws-'))
+    userData = mkdtempSync(join(tmpdir(), 'vvpost-pg-ud-'))
+    manager = new PluginManager({ officialDir: DRIVERS, userDir: join(userData, 'plugins'), stateFile: join(userData, 'plugins.json') })
+    write('connectors/db.connector.vvpost.json', {
+      id: 'db.app',
+      name: 'Banco',
+      version: '1.0.0',
+      config: {
+        baseUrl: `postgres://{{DB_HOST}}:${url.port || 5432}${url.pathname}${url.search}`,
+        auth: { type: 'basic', username: decodeURIComponent(url.username), password: '{{DB_PASSWORD}}' }
+      }
+    })
+    const variables = {
+      DB_HOST: { type: 'string', value: url.hostname },
+      DB_PASSWORD: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true }
+    }
+    write('environments/dev.env.json', { id: 'env.dev', name: 'Dev', variables, database: { allowWrite: true, rowLimit: 100 } })
+    write('environments/hml.env.json', { id: 'env.hml', name: 'Homologação', variables })
+    write('environments/prod.env.json', { id: 'env.prod', name: 'Produção', variables, database: { allowWrite: true } })
+    const secret = decodeURIComponent(url.password)
+    write('.vvpost/secrets.local.json', { 'env.dev': { DB_PASSWORD: secret }, 'env.hml': { DB_PASSWORD: secret }, 'env.prod': { DB_PASSWORD: secret } })
+    expect(data(await query(`create table ${table} (id serial primary key, nome text, cpf text, status text, criado date default current_date, dados jsonb, total numeric(10,2), ativo bool)`)).command).toBe('CREATE')
+    const seeded = data(
+      await query(
+        `insert into ${table} (nome, cpf, status, dados, total, ativo) select 'P' || g, '000.000.000-0' || (g % 10), case when g % 2 = 0 then 'pago' else 'aberto' end, jsonb_build_object('n', g), g * 1.5, g % 3 = 0 from generate_series(1, :n) g`,
+        { n: 250 }
+      )
+    )
+    expect(seeded).toMatchObject({ command: 'INSERT', rowCount: 250 })
+  })
+
+  afterAll(async () => {
+    if (!manager) return
+    await query(`drop table if exists ${table}`)
+    await manager.shutdown()
+    rmSync(ws, { recursive: true, force: true })
+    rmSync(userData, { recursive: true, force: true })
+  })
+
+  it('lê com parâmetros, tipos do Postgres, limite do ambiente e cpf mascarado', async () => {
+    const r = data(await query(`select id, nome, cpf, status, dados, total, ativo from ${table} where status = :status order by id`, { status: 'pago' }))
+    expect(r.rows).toHaveLength(100)
+    expect(r).toMatchObject({ truncated: true, command: 'SELECT', masked: ['cpf'] })
+    expect(r.rows[0]).toEqual({ id: 2, nome: 'P2', cpf: '[REDACTED_PII:cpf]', status: 'pago', dados: { n: 2 }, total: '3.00', ativo: false })
+    expect(r.fields.map((f) => f.type)).toEqual(['int4', 'text', 'text', 'text', 'jsonb', 'numeric', 'bool'])
+
+    const few = data(await query(`select count(*)::int as total from ${table} where ativo = :ativo`, { ativo: true }, 'env.hml', { rowLimit: 5 }))
+    expect(few).toMatchObject({ rows: [{ total: 83 }], truncated: false, rowCount: 1 })
+  })
+
+  it('escrita: recusada sem allowWrite e em produção, antes de chegar ao banco', async () => {
+    const hml = await query(`delete from ${table}`, undefined, 'env.hml')
+    expect(hml.ok).toBe(false)
+    expect(!hml.ok && hml.error).toMatchObject({ code: 'POLICY_DENIED' })
+    const prod = await query(`update ${table} set status = 'x'`, undefined, 'env.prod')
+    expect(!prod.ok && prod.error.message).toMatch(/protegido/)
+    expect(data(await query(`select count(*)::int as n from ${table} where status = 'x'`)).rows).toEqual([{ n: 0 }])
+  })
+
+  it('a transação só leitura do banco segura o que a classificação deixa passar (função que escreve)', async () => {
+    await query(`create or replace function ${table}_limpa() returns int language sql as 'delete from ${table} where id < 0 returning 1'`)
+    const r = await query(`select ${table}_limpa()`, undefined, 'env.hml')
+    expect(!r.ok && r.error.message).toMatch(/read-only transaction|somente leitura|SQLSTATE 25006/)
+    await query(`drop function ${table}_limpa()`)
+  })
+
+  it('erro do banco volta com a mensagem e o SQLSTATE; senha errada é AUTH_FAILED', async () => {
+    const r = await query('select * from tabela_que_nao_existe')
+    expect(!r.ok && r.error.message).toMatch(/tabela_que_nao_existe.*SQLSTATE 42P01/)
+    write('.vvpost/secrets.local.json', { 'env.dev': { DB_PASSWORD: `${decodeURIComponent(new URL(PG!).password)}-trocada` } })
+    const wrong = await query('select 1')
+    expect(!wrong.ok && wrong.error.message).toMatch(/AUTH_FAILED|password authentication failed|autenticação/)
+    const url = new URL(PG!)
+    const secret = decodeURIComponent(url.password)
+    write('.vvpost/secrets.local.json', { 'env.dev': { DB_PASSWORD: secret }, 'env.hml': { DB_PASSWORD: secret }, 'env.prod': { DB_PASSWORD: secret } })
+  })
+
+  it('no fluxo: o resultado em $nodes alimenta o parâmetro do próximo nó', async () => {
+    const node = (id: string, name: string, sql: string, params?: Record<string, unknown>): FlowNode =>
+      ({ id, name, type: 'plugin', plugin: { adapter: 'postgres', connector: 'db.app', config: { sql, ...(params && { params }) } } }) as FlowNode
+    const flow: Flow = {
+      id: 'flow.db',
+      name: 'Banco',
+      nodes: [
+        node('a', 'Maior', `select max(id) as id from ${table}`),
+        node('b', 'Linha', `select nome from ${table} where id = :id`, { id: '{{ $nodes.Maior.data.rows[0].id }}' })
+      ],
+      edges: [{ from: 'a', to: 'b' }]
+    }
+    const report = await runFlow({ runId: 'r', flow, environmentId: 'env.hml' }, { workspace: await loadWorkspace(ws), auth: createAuthEngine(), http, plugins: await manager.runner() })
+    const linha = report.results.find((r) => r.name === 'Linha')
+    expect(linha?.status, JSON.stringify(linha?.error)).toBe('success')
+    expect(linha?.output).toMatchObject({ data: { rows: [{ nome: 'P250' }] } })
+  })
+
+  describe('vvpost db', () => {
+    let server: Server
+    let mirror: string
+    let cliData: string
+    const downloads: string[] = []
+    beforeAll(async () => {
+      server = createServer((req, res) => {
+        downloads.push(req.url ?? '')
+        try {
+          res.end(readFileSync(join(DRIVERS, 'pacotes', (req.url ?? '').slice(1))))
+        } catch {
+          res.statusCode = 404
+          res.end()
+        }
+      })
+      await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+      mirror = `http://127.0.0.1:${(server.address() as { port: number }).port}/`
+      cliData = mkdtempSync(join(tmpdir(), 'vvpost-pg-cli-'))
+    })
+    afterAll(() => {
+      server?.close()
+      rmSync(cliData, { recursive: true, force: true })
+    })
+
+    async function cli(...args: string[]) {
+      let out = ''
+      let err = ''
+      const io: Io = {
+        stdout: (s) => (out += s),
+        stderr: (s) => (err += s),
+        env: { VVPOST_USER_DATA: cliData, VVPOST_DRIVERS_URL: mirror, LANG: 'pt_BR.UTF-8' },
+        cwd: ws,
+        isTTY: false,
+        appDir: join(cliData, 'app')
+      }
+      const code = await main(['db', ...args], io)
+      return { code, out, err }
+    }
+
+    it('baixa o driver na primeira consulta, mostra a tabela e não baixa de novo', async () => {
+      expect((await cli('drivers')).out).toMatch(/postgres\s+vvpost-driver-postgres@1\.0\.0\s+Apache-2\.0\s+não instalado/)
+      const first = await cli('query', 'db.app', `select id, nome, cpf from ${table} where id <= :max order by id`, '--env', 'env.hml', '-p', 'max=2')
+      expect(first.err).toContain('baixando o driver vvpost-driver-postgres@1.0.0')
+      expect(first.code, first.err).toBe(0)
+      expect(first.out).toBe(
+        ['id | nome | cpf', '---+------+-------------------', '1  | P1   | [REDACTED_PII:cpf]', '2  | P2   | [REDACTED_PII:cpf]', '(2 linhas; mascaradas: cpf)', ''].join('\n')
+      )
+      const json = await cli('query', 'db.app', `select count(*)::int as n from ${table}`, '--env', 'env.hml', '--json')
+      expect(JSON.parse(json.out)).toMatchObject({ rows: [{ n: 250 }], truncated: false })
+      expect(downloads).toEqual(['/vvpost-driver-postgres-1.0.0.zip'])
+      expect((await cli('drivers')).out).toMatch(/vvpost-driver-postgres@1\.0\.0\s+Apache-2\.0\s+instalado/)
+    })
+
+    it('consulta com nome do conector, escrita recusada com código 3 e ambiente obrigatório quando há dois abertos', async () => {
+      const connector = JSON.parse(readFileSync(join(ws, 'connectors/db.connector.vvpost.json'), 'utf8'))
+      connector.endpoints = [
+        { id: 'porStatus', name: 'Por status', method: 'GET', path: '/por-status', plugin: { adapter: 'postgres', config: { sql: `select count(*)::int as n from ${table} where status = :status`, params: { status: 'pago' } } } }
+      ]
+      write('connectors/db.connector.vvpost.json', connector)
+      expect(JSON.parse((await cli('query', 'db.app.porStatus', '--env', 'env.hml', '--json')).out).rows).toEqual([{ n: 125 }])
+      expect(JSON.parse((await cli('query', 'db.app.porStatus', '--env', 'env.hml', '--json', '-p', 'status=aberto')).out).rows).toEqual([{ n: 125 }])
+      const denied = await cli('query', 'db.app', `delete from ${table}`, '--env', 'env.hml')
+      expect(denied.code).toBe(3)
+      expect(denied.err).toMatch(/POLICY_DENIED.*não libera escrita/)
+      expect((await cli('query', 'db.app', 'select 1')).err).toMatch(/escolha o ambiente com --env: env.dev, env.hml, env.prod \(protegido\)/)
+    })
+
+    it('a senha do cofre devolvida pelo banco sai mascarada na tabela e no JSON', async () => {
+      const secret = decodeURIComponent(new URL(PG!).password)
+      for (const format of [[], ['--json']]) {
+        const r = await cli('query', 'db.app', 'select :s::text as eco', '--env', 'env.hml', '-p', 's={{DB_PASSWORD}}', ...format)
+        expect(r.code, r.err).toBe(0)
+        expect(r.out).toContain('[REDACTED_SECRET]')
+        expect(r.out).not.toContain(secret)
+      }
+    })
+  })
+})
+

@@ -44,6 +44,7 @@ Every page has a Portuguese version, linked at the top.
 | [Response examples and mock server](mock.md) | Example responses on endpoints and the local mock server (app and `vvpost mock`) |
 | [Local webhook server](webhooks.md) | Receive, inspect and replay events, signed hooks, triggering flows and scenarios, the webhook node |
 | [Dev Tunnels for webhooks](dev-tunnels.md) | A public URL (Microsoft Dev Tunnel) for the webhook server: the `devtunnel` CLI without PowerShell, device-code login, temporary or persistent tunnels and `{{$webhookUrl}}` in flows |
+| [Databases](databases.md) | Databases as catalog connectors: drivers downloaded on demand, read-only by default, parameters instead of values in the SQL, personal data masked and `vvpost db query` |
 | [Plugin SDK and Extensions Hub](plugins.md) | Plugins in sandboxed processes, nodes and protocol adapters, permissions and the trust model |
 
 ## Contributor reference
