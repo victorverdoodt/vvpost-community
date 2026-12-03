@@ -1,0 +1,228 @@
+diff --git a/api/docs/consultas.md b/api/docs/consultas.md
+index cc0d864..aaeee94 100644
+--- a/api/docs/consultas.md
++++ b/api/docs/consultas.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de consultas da clínica (`servicos/consultas/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector consultas}}
+diff --git a/api/docs/exames.md b/api/docs/exames.md
+index 360559a..56e6d1c 100644
+--- a/api/docs/exames.md
++++ b/api/docs/exames.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de exames da clínica (`servicos/exames/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector exames}}
+diff --git a/api/docs/organizacao.md b/api/docs/organizacao.md
+index a23f971..14be9a1 100644
+--- a/api/docs/organizacao.md
++++ b/api/docs/organizacao.md
+@@ -5,7 +5,7 @@ Convenções comuns a todos os serviços da clínica (código em `comum/`).
+ ## Autenticação
+ 
+ Todo serviço exige a chave da organização no header `X-Api-Key` (variável `API_KEY`). Sem ela, ou com a
+-chave errada, a resposta é `401 NAO_AUTENTICADO`.
++chave errada, a resposta é `401 CREDENCIAL_INVALIDA`.
+ 
+ ## Erros
+ 
+diff --git a/api/docs/pacientes.md b/api/docs/pacientes.md
+index 7286b42..3be7b69 100644
+--- a/api/docs/pacientes.md
++++ b/api/docs/pacientes.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de pacientes da clínica (`servicos/pacientes/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector pacientes}}
+diff --git a/api/docs/vacinas.md b/api/docs/vacinas.md
+index 8308ae5..70981bf 100644
+--- a/api/docs/vacinas.md
++++ b/api/docs/vacinas.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de vacinas da clínica (`servicos/vacinas/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector vacinas}}
+diff --git a/api/flows/consultas/criarConsultas.flow.vvpost.json b/api/flows/consultas/criarConsultas.flow.vvpost.json
+index 82ae869..71be917 100644
+--- a/api/flows/consultas/criarConsultas.flow.vvpost.json
++++ b/api/flows/consultas/criarConsultas.flow.vvpost.json
+@@ -72,7 +72,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/consultas/listarConsultas.flow.vvpost.json b/api/flows/consultas/listarConsultas.flow.vvpost.json
+index a703ee5..38bb90b 100644
+--- a/api/flows/consultas/listarConsultas.flow.vvpost.json
++++ b/api/flows/consultas/listarConsultas.flow.vvpost.json
+@@ -53,7 +53,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/consultas/obterConsultas.flow.vvpost.json b/api/flows/consultas/obterConsultas.flow.vvpost.json
+index 4913bc3..e812f65 100644
+--- a/api/flows/consultas/obterConsultas.flow.vvpost.json
++++ b/api/flows/consultas/obterConsultas.flow.vvpost.json
+@@ -41,7 +41,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/exames/criarExames.flow.vvpost.json b/api/flows/exames/criarExames.flow.vvpost.json
+index c9d96a2..a8a8d57 100644
+--- a/api/flows/exames/criarExames.flow.vvpost.json
++++ b/api/flows/exames/criarExames.flow.vvpost.json
+@@ -86,7 +86,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/exames/listarExames.flow.vvpost.json b/api/flows/exames/listarExames.flow.vvpost.json
+index 1299903..e79b789 100644
+--- a/api/flows/exames/listarExames.flow.vvpost.json
++++ b/api/flows/exames/listarExames.flow.vvpost.json
+@@ -58,7 +58,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/exames/obterExames.flow.vvpost.json b/api/flows/exames/obterExames.flow.vvpost.json
+index 8c443d4..0083fb0 100644
+--- a/api/flows/exames/obterExames.flow.vvpost.json
++++ b/api/flows/exames/obterExames.flow.vvpost.json
+@@ -46,7 +46,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/pacientes/criarPacientes.flow.vvpost.json b/api/flows/pacientes/criarPacientes.flow.vvpost.json
+index badbad7..985eb4c 100644
+--- a/api/flows/pacientes/criarPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/criarPacientes.flow.vvpost.json
+@@ -86,7 +86,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/pacientes/listarPacientes.flow.vvpost.json b/api/flows/pacientes/listarPacientes.flow.vvpost.json
+index 40005ee..ff3daf7 100644
+--- a/api/flows/pacientes/listarPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/listarPacientes.flow.vvpost.json
+@@ -58,7 +58,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/pacientes/obterPacientes.flow.vvpost.json b/api/flows/pacientes/obterPacientes.flow.vvpost.json
+index 939f1a1..43a7142 100644
+--- a/api/flows/pacientes/obterPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/obterPacientes.flow.vvpost.json
+@@ -46,7 +46,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/vacinas/criarVacinas.flow.vvpost.json b/api/flows/vacinas/criarVacinas.flow.vvpost.json
+index 2c1c7af..9368280 100644
+--- a/api/flows/vacinas/criarVacinas.flow.vvpost.json
++++ b/api/flows/vacinas/criarVacinas.flow.vvpost.json
+@@ -72,7 +72,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/vacinas/listarVacinas.flow.vvpost.json b/api/flows/vacinas/listarVacinas.flow.vvpost.json
+index d6ca2cf..cc241bc 100644
+--- a/api/flows/vacinas/listarVacinas.flow.vvpost.json
++++ b/api/flows/vacinas/listarVacinas.flow.vvpost.json
+@@ -53,7 +53,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/api/flows/vacinas/obterVacinas.flow.vvpost.json b/api/flows/vacinas/obterVacinas.flow.vvpost.json
+index 2fac304..fd70485 100644
+--- a/api/flows/vacinas/obterVacinas.flow.vvpost.json
++++ b/api/flows/vacinas/obterVacinas.flow.vvpost.json
+@@ -41,7 +41,7 @@
+       },
+       "body": {
+         "erro": {
+-          "codigo": "NAO_AUTENTICADO",
++          "codigo": "CREDENCIAL_INVALIDA",
+           "mensagem": "Chave ausente ou inválida"
+         }
+       },
+diff --git a/comum/auth.js b/comum/auth.js
+index 4dc1152..2942ca6 100644
+--- a/comum/auth.js
++++ b/comum/auth.js
+@@ -2,5 +2,5 @@
+ import { ErroApi } from './erros.js'
+ 
+ export function autenticar(headers, chave = process.env.API_KEY ?? 'dev') {
+-  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
++  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'CREDENCIAL_INVALIDA', 'Chave ausente ou inválida')
+ }

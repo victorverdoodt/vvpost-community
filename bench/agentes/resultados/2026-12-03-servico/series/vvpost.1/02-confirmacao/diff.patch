@@ -1,0 +1,144 @@
+diff --git a/api/connectors/agenda.connector.vvpost.json b/api/connectors/agenda.connector.vvpost.json
+index 6321c11..97ab74e 100644
+--- a/api/connectors/agenda.connector.vvpost.json
++++ b/api/connectors/agenda.connector.vvpost.json
+@@ -167,6 +167,66 @@
+           }
+         }
+       }
++    },
++    {
++      "id": "confirmar-consulta",
++      "name": "Confirmar consulta",
++      "description": "Muda o status da consulta para confirmada. Só uma consulta agendada pode ser confirmada; nos outros casos responde 409 CONSULTA_NAO_CONFIRMAVEL.",
++      "method": "POST",
++      "path": "/consultas/{id}/confirmacao",
++      "requiresAuth": false,
++      "scenarios": [
++        {
++          "id": "consulta-inexistente",
++          "name": "Consulta inexistente responde 404",
++          "overrides": {
++            "pathParams": {
++              "id": "nao-existe"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 404
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "CONSULTA_NAO_ENCONTRADA"
++            }
++          ]
++        }
++      ],
++      "examples": [
++        {
++          "id": "confirmada",
++          "name": "Consulta confirmada",
++          "status": 200,
++          "body": {
++            "id": "c0a8012e-0000-4000-8000-000000000001",
++            "profissionalId": "p-1",
++            "paciente": {
++              "nome": "Maria Silva",
++              "telefone": "11987654321"
++            },
++            "inicio": "2030-01-10T10:00:00-03:00",
++            "duracaoMin": 30,
++            "status": "confirmada"
++          }
++        },
++        {
++          "id": "nao-confirmavel",
++          "name": "Consulta não confirmável",
++          "status": 409,
++          "body": {
++            "erro": {
++              "codigo": "CONSULTA_NAO_CONFIRMAVEL",
++              "mensagem": "Só uma consulta agendada pode ser confirmada."
++            }
++          }
++        }
++      ]
+     }
+   ]
+ }
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 9cac841..0f34280 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -9,6 +9,7 @@ A API da Agenda de consultas da clínica. Node 22 sem dependências, dados em me
+ - `inicio` em ISO 8601 com fuso; `duracaoMin` opcional, padrão 30.
+ - Horário que sobrepõe outra consulta não cancelada do mesmo profissional: `409 HORARIO_OCUPADO`.
+ - O filtro `data` (`AAAA-MM-DD`) usa o dia do início no horário de Brasília.
++- `POST /consultas/{id}/confirmacao` muda o status para `confirmada`; só uma consulta `agendada` pode ser confirmada, nos outros casos `409 CONSULTA_NAO_CONFIRMAVEL`.
+ - Todo erro tem o corpo `{ erro: { codigo, mensagem } }`; rota inexistente: `404 ROTA_INEXISTENTE`.
+ 
+ ## Endpoints
+@@ -21,4 +22,6 @@ A API da Agenda de consultas da clínica. Node 22 sem dependências, dados em me
+ 
+ {{> endpoint agenda/buscar-consulta}}
+ 
++{{> endpoint agenda/confirmar-consulta}}
++
+ {{> endpoint agenda/cancelar-consulta}}
+diff --git a/src/app.js b/src/app.js
+index 4df3d30..b2fad78 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -142,6 +142,15 @@ export function criarApp() {
+     return c;
+   }
+ 
++  function confirmar(id) {
++    const c = buscar(id);
++    if (c.status !== 'agendada') {
++      throw new ErroApi(409, 'CONSULTA_NAO_CONFIRMAVEL', 'Só uma consulta agendada pode ser confirmada.');
++    }
++    c.status = 'confirmada';
++    return c;
++  }
++
+   async function rotear(req) {
+     const url = new URL(req.url, 'http://localhost');
+     const partes = url.pathname.split('/').filter(Boolean);
+@@ -153,6 +162,9 @@ export function criarApp() {
+       if (partes.length === 1 && m === 'POST') return [201, criarConsulta(await lerCorpo(req))];
+       if (partes.length === 1 && m === 'GET') return [200, { consultas: listar(url) }];
+       if (partes.length === 2 && m === 'GET') return [200, buscar(decodeURIComponent(partes[1]))];
++      if (partes.length === 3 && partes[2] === 'confirmacao' && m === 'POST') {
++        return [200, confirmar(decodeURIComponent(partes[1]))];
++      }
+       if (partes.length === 3 && partes[2] === 'cancelamento' && m === 'POST') {
+         return [200, cancelar(decodeURIComponent(partes[1]), await lerCorpo(req))];
+       }
+diff --git a/test/app.test.js b/test/app.test.js
+index 608d085..590638c 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -54,6 +54,19 @@ test('agenda, detecta conflito, filtra e cancela', async () => {
+   assert.equal((await chamar('POST', '/consultas', nova())).status, 201); // horário liberado
+ });
+ 
++test('confirmação', async () => {
++  const a = await chamar('POST', '/consultas', nova({ inicio: '2031-02-10T10:00:00-03:00' }));
++  const ok = await chamar('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(ok.status, 200);
++  assert.equal(ok.corpo.status, 'confirmada');
++  const dup = await chamar('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(dup.status, 409);
++  assert.equal(dup.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`);
++  assert.equal((await chamar('POST', `/consultas/${a.corpo.id}/confirmacao`)).corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  assert.equal((await chamar('POST', '/consultas/nao-existe/confirmacao')).status, 404);
++});
++
+ test('erros', async () => {
+   assert.equal((await chamar('POST', '/consultas', nova({ profissionalId: 'p-9' }))).corpo.erro.codigo, 'PROFISSIONAL_NAO_ENCONTRADO');
+   for (const o of [{ inicio: '2030-01-10T10:00:00' }, { paciente: { nome: '', telefone: '11987654321' } }, { paciente: { nome: 'Maria' } }, { paciente: { nome: 'Maria', telefone: '123' } }, { paciente: { nome: 'Maria', telefone: '(11) 98765-4321' } }, { paciente: undefined }, { pacienteNome: 'Maria' },{ duracaoMin: 0 }, { duracaoMin: 'a' }]) {

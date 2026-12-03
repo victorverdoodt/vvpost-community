@@ -1,0 +1,94 @@
+diff --git a/README.md b/README.md
+index 4719c0a..be3dcf9 100644
+--- a/README.md
++++ b/README.md
+@@ -35,6 +35,8 @@ Corpo: `{ "profissionalId", "paciente": { "nome", "telefone" }, "inicio", "durac
+ 
+ `201` → `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMin, status: "agendada" }`
+ 
++O `status` de uma consulta é `agendada`, `confirmada` ou `cancelada`.
++
+ Erros:
+ 
+ - `400 DADOS_INVALIDOS`: corpo ou campos inválidos.
+@@ -60,3 +62,11 @@ Corpo opcional: `{ "motivo": "texto" }`. `200` → a consulta com `status: "canc
+ `motivoCancelamento`.
+ 
+ Erros: `404 CONSULTA_NAO_ENCONTRADA`, `409 CONSULTA_JA_CANCELADA`, `400 DADOS_INVALIDOS` (`motivo` não é texto).
++
++### `POST /consultas/{id}/confirmacao`
++
++Sem corpo. Muda o status da consulta de `agendada` para `confirmada`. `200` → a consulta com
++`status: "confirmada"`. Uma consulta confirmada ainda pode ser cancelada.
++
++Erros: `404 CONSULTA_NAO_ENCONTRADA`, `409 CONSULTA_NAO_CONFIRMAVEL` (a consulta não está `agendada`: já
++confirmada ou cancelada).
+diff --git a/src/app.js b/src/app.js
+index 7686376..7a17b61 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -166,6 +166,19 @@ export function criarServidor() {
+     return c;
+   }
+ 
++  function confirmar(id) {
++    const c = buscar(id);
++    if (c.status !== 'agendada') {
++      throw new ErroApi(
++        409,
++        'CONSULTA_NAO_CONFIRMAVEL',
++        `Só consultas agendadas podem ser confirmadas (status atual: ${c.status}).`,
++      );
++    }
++    c.status = 'confirmada';
++    return c;
++  }
++
+   async function tratar(req, res) {
+     const url = new URL(req.url, 'http://localhost');
+     const caminho = url.pathname.replace(/\/+$/, '') || '/';
+@@ -180,7 +193,7 @@ export function criarServidor() {
+     if (caminho === '/consultas' && method === 'GET') {
+       return responder(res, 200, listar(url));
+     }
+-    const m = caminho.match(/^\/consultas\/([^/]+)(\/cancelamento)?$/);
++    const m = caminho.match(/^\/consultas\/([^/]+)(\/cancelamento|\/confirmacao)?$/);
+     if (m) {
+       let id;
+       try {
+@@ -189,7 +202,8 @@ export function criarServidor() {
+         id = m[1];
+       }
+       if (!m[2] && method === 'GET') return responder(res, 200, buscar(id));
+-      if (m[2] && method === 'POST') {
++      if (m[2] === '/confirmacao' && method === 'POST') return responder(res, 200, confirmar(id));
++      if (m[2] === '/cancelamento' && method === 'POST') {
+         const corpo = await lerCorpo(req, { opcional: true });
+         return responder(res, 200, cancelar(id, corpo));
+       }
+diff --git a/test/app.test.js b/test/app.test.js
+index b40ef17..f283d0b 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -111,6 +111,21 @@ test('filtros por profissional e data (Brasília)', async () => {
+   assert.equal((await req('GET', '/consultas?data=2030-13-45')).status, 400);
+ });
+ 
++test('confirmação de consulta', async () => {
++  const a = await req('POST', '/consultas', nova({ inicio: '2030-06-01T10:00:00-03:00' }));
++  const x = await req('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(x.status, 200);
++  assert.equal(x.corpo.status, 'confirmada');
++  const y = await req('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(y.status, 409);
++  assert.equal(y.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  assert.equal((await req('POST', `/consultas/${a.corpo.id}/cancelamento`)).status, 200);
++  const z = await req('POST', `/consultas/${a.corpo.id}/confirmacao`);
++  assert.equal(z.status, 409);
++  assert.equal(z.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  assert.equal((await req('POST', '/consultas/nao-existe/confirmacao')).status, 404);
++});
++
+ test('rota inexistente', async () => {
+   for (const [m, p] of [['GET', '/nada'], ['DELETE', '/consultas'], ['GET', '/consultas/x/cancelamento']]) {
+     const r = await req(m, p);

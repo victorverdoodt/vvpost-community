@@ -1,0 +1,61 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n4.2",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 1,
+    "Read": 2,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 70,
+    "Grep": 308,
+    "Read": 439,
+    "Bash": 2183
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 9025,
+    "leituraCache": 93830,
+    "saida": 722,
+    "total": 103589
+  },
+  "custoUsd": 0.052727,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.052727
+  },
+  "duracaoMs": 6453,
+  "terminou": true,
+  "resposta": "Pelo código, o `POST /exames` pode devolver estes códigos de erro:\n\n- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n\n`NAO_ENCONTRADO` e `ROTA_INEXISTENTE` aparecem na página `exames`, mas não saem do `POST /exames` em si. `ROTA_INEXISTENTE` só sairia se o caminho ou o método estivessem errados.\n\nNão mudei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

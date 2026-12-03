@@ -1,0 +1,49 @@
+{
+  "rodada": "escala-enderecos.baseline.n16.2",
+  "tarefa": "escala-enderecos",
+  "variante": "baseline",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 4,
+  "passos": 3,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "Glob": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 3702,
+    "Glob": 1361
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 7142,
+    "leituraCache": 48126,
+    "saida": 529,
+    "total": 55803
+  },
+  "custoUsd": 0.0386826,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0386826
+  },
+  "duracaoMs": 4395,
+  "terminou": true,
+  "resposta": "- convenios\n- estoque\n- exames\n- internacoes\n- pacientes\n- pesquisas\n- receitas\n- unidades",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

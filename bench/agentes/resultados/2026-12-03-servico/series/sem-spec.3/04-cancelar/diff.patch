@@ -1,0 +1,75 @@
+diff --git a/README.md b/README.md
+index 54ca080..c01a525 100644
+--- a/README.md
++++ b/README.md
+@@ -40,7 +40,7 @@ Erros:
+ ### `GET /consultas/{id}`
+ `200` → a consulta, ou `404 CONSULTA_NAO_ENCONTRADA`.
+ 
+-### `POST /consultas/{id}/cancelamento`
++### `POST /consultas/{id}/cancelar`
+ Corpo opcional: `{ motivo }`. `200` → a consulta com `status: "cancelada"` e `motivoCancelamento`
+ (`null` se não informado).
+ 
+diff --git a/src/app.js b/src/app.js
+index 4283f30..59daf93 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -155,7 +155,7 @@ export function criarServidor() {
+       }
+     }
+ 
+-    const m = caminho.match(/^\/consultas\/([^/]+)(\/cancelamento|\/confirmacao)?$/);
++    const m = caminho.match(/^\/consultas\/([^/]+)(\/cancelar|\/confirmacao)?$/);
+     if (m) {
+       let id;
+       try {
+@@ -175,7 +175,7 @@ export function criarServidor() {
+         c.status = 'confirmada';
+         return [200, c];
+       }
+-      if (m[2] === '/cancelamento' && metodo === 'POST') {
++      if (m[2] === '/cancelar' && metodo === 'POST') {
+         const corpo = await lerJson(req, true);
+         if (corpo.motivo !== undefined && typeof corpo.motivo !== 'string')
+           throw dadosInvalidos('motivo deve ser texto.');
+diff --git a/test/app.test.js b/test/app.test.js
+index 1244cd1..6b80b7e 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -65,7 +65,7 @@ test('conflito de horário e liberação após cancelamento', async () => {
+   assert.equal(b.corpo.erro.codigo, 'HORARIO_OCUPADO');
+   assert.equal((await agendar({ inicio: '2030-02-01T11:00:00-03:00' })).status, 201);
+   assert.equal((await agendar({ profissionalId: 'p-2', inicio: '2030-02-01T10:30:00-03:00' })).status, 201);
+-  await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`, {});
++  await chamar('POST', `/consultas/${a.corpo.id}/cancelar`, {});
+   assert.equal((await agendar({ inicio: '2030-02-01T10:30:00-03:00' })).status, 201);
+ });
+ 
+@@ -84,14 +84,14 @@ test('filtros e busca', async () => {
+ 
+ test('cancelamento', async () => {
+   const c = await agendar({ inicio: '2030-04-01T10:00:00-03:00' });
+-  const r = await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`, { motivo: 'imprevisto' });
++  const r = await chamar('POST', `/consultas/${c.corpo.id}/cancelar`, { motivo: 'imprevisto' });
+   assert.equal(r.status, 200);
+   assert.equal(r.corpo.status, 'cancelada');
+   assert.equal(r.corpo.motivoCancelamento, 'imprevisto');
+-  const again = await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`);
++  const again = await chamar('POST', `/consultas/${c.corpo.id}/cancelar`);
+   assert.equal(again.status, 409);
+   assert.equal(again.corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
+-  assert.equal((await chamar('POST', '/consultas/zzz/cancelamento')).status, 404);
++  assert.equal((await chamar('POST', '/consultas/zzz/cancelar')).status, 404);
+ });
+ 
+ test('confirmação', async () => {
+@@ -104,7 +104,7 @@ test('confirmação', async () => {
+   assert.equal(again.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   // confirmada ainda ocupa o horário e pode ser cancelada
+   assert.equal((await agendar({ inicio: '2030-05-01T10:00:00-03:00' })).status, 409);
+-  assert.equal((await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`)).status, 200);
++  assert.equal((await chamar('POST', `/consultas/${c.corpo.id}/cancelar`)).status, 200);
+   const cancelada = await chamar('POST', `/consultas/${c.corpo.id}/confirmacao`);
+   assert.equal(cancelada.status, 409);
+   assert.equal(cancelada.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');

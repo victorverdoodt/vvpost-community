@@ -1,0 +1,164 @@
+diff --git a/specs/001-agenda-consultas/spec.md b/specs/001-agenda-consultas/spec.md
+index f5c654f..43a7ee8 100644
+--- a/specs/001-agenda-consultas/spec.md
++++ b/specs/001-agenda-consultas/spec.md
+@@ -58,14 +58,14 @@ A recepção consulta os profissionais da clínica e agenda uma consulta para um
+ - **FR-003**: `POST /consultas` DEVE responder `400 DADOS_INVALIDOS`, `404 PROFISSIONAL_NAO_ENCONTRADO` ou `409 HORARIO_OCUPADO` (sobreposição com consulta não cancelada do mesmo profissional; intervalos que apenas se tocam não sobrepõem), nessa ordem de verificação.
+ - **FR-004**: `GET /consultas` DEVE devolver `{ consultas }` com os filtros opcionais `profissionalId` e `data` (`AAAA-MM-DD`, dia do início em Brasília).
+ - **FR-005**: `GET /consultas/{id}` DEVE devolver a consulta ou `404 CONSULTA_NAO_ENCONTRADA`.
+-- **FR-006**: `POST /consultas/{id}/cancelamento` DEVE aceitar `{ motivo }` opcional e devolver a consulta com `status: "cancelada"` e `motivoCancelamento`; se já cancelada, `409 CONSULTA_JA_CANCELADA`.
++- **FR-006**: `POST /consultas/{id}/cancelamento` DEVE aceitar `{ motivo }` opcional e devolver a consulta com `status: "cancelada"` e `motivoCancelamento`; se já cancelada, `409 CONSULTA_JA_CANCELADA`; vale também para consulta confirmada.
+ - **FR-007**: Todo erro DEVE ter o corpo `{ erro: { codigo, mensagem } }`; rota inexistente responde `404 ROTA_INEXISTENTE`.
+ - **FR-008**: Os dados DEVEM ficar em memória.
+ 
+ ### Entidades principais
+ 
+ - **Profissional**: id, nome, especialidade.
+-- **Consulta**: id, profissional, paciente, início, duração em minutos, situação (agendada ou cancelada) e motivo do cancelamento.
++- **Consulta**: id, profissional, paciente, início, duração em minutos, situação (agendada, confirmada — ver `specs/003-confirmar-consulta` — ou cancelada) e motivo do cancelamento.
+ 
+ ## Critérios de sucesso *(obrigatório)*
+ 
+diff --git a/specs/003-confirmar-consulta/plan.md b/specs/003-confirmar-consulta/plan.md
+new file mode 100644
+index 0000000..c3565c0
+--- /dev/null
++++ b/specs/003-confirmar-consulta/plan.md
+@@ -0,0 +1,22 @@
++# Plano de implementação: Confirmar consulta
++
++**Spec**: `specs/003-confirmar-consulta/spec.md`
++
++## Resumo
++
++Nova rota que faz a transição `agendada` → `confirmada` em memória.
++
++## Contexto técnico
++
++**Linguagem/versão**: Node 22 (ESM) | **Dependências**: nenhuma | **Armazenamento**: memória
++**Testes**: `node --test` | **Restrições**: sem dependências externas
++
++## Estrutura
++
++- `src/app.js`: rota `POST /consultas/{id}/confirmacao` em `rotear`.
++- `test/api.test.js`: testes da confirmação.
++- `specs/001-agenda-consultas/spec.md`: entidade Consulta e FR-006 atualizados.
++
++## Contrato
++
++- `POST /consultas/{id}/confirmacao` → `200` consulta com `status: "confirmada"` | `404 CONSULTA_NAO_ENCONTRADA` | `409 CONSULTA_NAO_CONFIRMAVEL` | `400 DADOS_INVALIDOS` (corpo presente que não é objeto JSON).
+diff --git a/specs/003-confirmar-consulta/spec.md b/specs/003-confirmar-consulta/spec.md
+new file mode 100644
+index 0000000..b5164bd
+--- /dev/null
++++ b/specs/003-confirmar-consulta/spec.md
+@@ -0,0 +1,41 @@
++# Especificação: Confirmar consulta
++
++**Pasta**: `specs/003-confirmar-consulta` | **Criada em**: 2026-12-03 | **Situação**: Implementada
++
++## Cenários de uso e testes *(obrigatório)*
++
++### História 1: Confirmar uma consulta agendada (Prioridade: P1)
++
++A recepção liga para o paciente e, ao ter o aceite, confirma a consulta.
++
++**Por que esta prioridade**: separa as consultas já confirmadas com o paciente das que ainda dependem de contato.
++
++**Teste independente**: criar, confirmar, confirmar de novo, cancelar e tentar confirmar.
++
++**Cenários de aceite**:
++
++1. **Dado** uma consulta `agendada`, **quando** `POST /consultas/{id}/confirmacao`, **então** `200` com a consulta com `status: "confirmada"`, também em `GET`.
++2. **Dado** uma consulta `confirmada` ou `cancelada`, **quando** se confirma, **então** `409 CONSULTA_NAO_CONFIRMAVEL` e o status não muda.
++3. **Dado** um id inexistente, **então** `404 CONSULTA_NAO_ENCONTRADA`.
++4. **Dado** uma consulta `confirmada`, **quando** se cancela, **então** `200` com `status: "cancelada"` e o horário volta a ficar livre.
++
++### Casos de borda
++
++- A requisição não precisa de corpo; um corpo enviado é ignorado, desde que seja um objeto JSON válido.
++- Uma consulta `confirmada` continua ocupando o horário do profissional.
++
++## Requisitos *(obrigatório)*
++
++### Requisitos funcionais
++
++- **FR-001**: `POST /consultas/{id}/confirmacao` DEVE mudar o status de uma consulta `agendada` para `confirmada` e devolver `200` com a consulta.
++- **FR-002**: Se a consulta não estiver `agendada`, DEVE responder `409 CONSULTA_NAO_CONFIRMAVEL`, sem alterá-la; se não existir, `404 CONSULTA_NAO_ENCONTRADA`.
++- **FR-003**: Consulta `confirmada` DEVE poder ser cancelada e DEVE contar para conflito de horário.
++
++### Entidades principais
++
++- **Consulta**: ganha a situação `confirmada`.
++
++## Critérios de sucesso *(obrigatório)*
++
++- **SC-001**: `npm test` passa cobrindo todos os cenários de aceite.
+diff --git a/specs/003-confirmar-consulta/tasks.md b/specs/003-confirmar-consulta/tasks.md
+new file mode 100644
+index 0000000..d21f112
+--- /dev/null
++++ b/specs/003-confirmar-consulta/tasks.md
+@@ -0,0 +1,13 @@
++# Tarefas: Confirmar consulta
++
++**Entrada**: `spec.md` e `plan.md` de `specs/003-confirmar-consulta/`
++
++## Fase 1: História 1 (P1)
++
++- [x] T001 [P] Testes de confirmação em `test/api.test.js`
++- [x] T002 Implementar a rota em `src/app.js`
++- [x] T003 Atualizar a entidade Consulta em `specs/001-agenda-consultas/spec.md`
++
++## Fase final: Acabamento
++
++- [x] T004 Conferir os cenários de aceite da spec
+diff --git a/src/app.js b/src/app.js
+index 97b842a..20d6a47 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -188,6 +188,15 @@ export function criarApp() {
+         c.motivoCancelamento = motivo ?? null;
+         return [200, publica(c)];
+       }
++      if (partes.length === 3 && partes[2] === 'confirmacao' && method === 'POST') {
++        await lerCorpo(req, false);
++        const c = obter(partes[1]);
++        if (c.status !== 'agendada') {
++          throw new ErroApi(409, 'CONSULTA_NAO_CONFIRMAVEL', 'Só uma consulta agendada pode ser confirmada.');
++        }
++        c.status = 'confirmada';
++        return [200, publica(c)];
++      }
+     }
+     throw new ErroApi(404, 'ROTA_INEXISTENTE', 'Rota inexistente.');
+   }
+diff --git a/test/api.test.js b/test/api.test.js
+index 49723a7..99afa8a 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -169,6 +169,24 @@ test('cancela sem corpo e valida o motivo', async () => {
+   assert.equal(r.corpo.motivoCancelamento, null);
+ });
+ 
++test('confirma consulta agendada e recusa os outros status', async () => {
++  const { id } = (await req('POST', '/consultas', nova())).corpo;
++  const url = '/consultas/' + id + '/confirmacao';
++  const r = await req('POST', url);
++  assert.equal(r.status, 200);
++  assert.equal(r.corpo.status, 'confirmada');
++  assert.equal((await req('GET', '/consultas/' + id)).corpo.status, 'confirmada');
++  erro(await req('POST', url), 409, 'CONSULTA_NAO_CONFIRMAVEL');
++  // confirmada ainda ocupa o horário
++  erro(await req('POST', '/consultas', nova()), 409, 'HORARIO_OCUPADO');
++  // confirmada pode ser cancelada, e cancelada não pode ser confirmada
++  assert.equal((await req('POST', '/consultas/' + id + '/cancelamento', {})).corpo.status, 'cancelada');
++  erro(await req('POST', url), 409, 'CONSULTA_NAO_CONFIRMAVEL');
++  assert.equal((await req('GET', '/consultas/' + id)).corpo.status, 'cancelada');
++  erro(await req('POST', '/consultas/xyz/confirmacao'), 404, 'CONSULTA_NAO_ENCONTRADA');
++  erro(await req('GET', url), 404, 'ROTA_INEXISTENTE');
++});
++
+ test('rota inexistente', async () => {
+   erro(await req('GET', '/nada'), 404, 'ROTA_INEXISTENTE');
+   erro(await req('DELETE', '/consultas/x'), 404, 'ROTA_INEXISTENTE');

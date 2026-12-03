@@ -1,0 +1,76 @@
+{
+  "rodada": "escala-campo.vvpost.n4.2",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 12,
+  "passos": 11,
+  "passosMcp": 5,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 2,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 4,
+    "Bash": 2,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 199,
+    "Grep": 2301,
+    "mcp__vvpost__find_references": 878,
+    "mcp__vvpost__edit_project": 1749,
+    "Bash": 3146,
+    "Read": 693
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__sync_code"
+  ],
+  "tokens": {
+    "entrada": 21,
+    "escritaCache": 15097,
+    "leituraCache": 235859,
+    "saida": 1667,
+    "total": 252644
+  },
+  "custoUsd": 0.1006859,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1006859
+  },
+  "duracaoMs": 18749,
+  "terminou": true,
+  "resposta": "Renomeei `cep` para `codigoPostal` no endereço compartilhado. A regra de 8 dígitos continua a mesma. Os 4 testes passam (`npm test`). Não commitei nada.\n\n- **`comum/endereco.js`:** a validação agora lê `codigoPostal`. O nome antigo deixa de ser aceito e cai em `400 ENDERECO_INVALIDO`. Também atualizei a mensagem de erro e o comentário do arquivo.\n- **`test/servicos.test.js`:** o payload de teste usa o campo novo.\n- **VVPost:** o `replaceReferences` com `code: true` trocou o nome nos 6 fluxos de pacientes e exames, no schema `Endereco` e na página `organizacao`.\n- **Descrição do schema:** o `replaceReferences` deixou \"CEP só com dígitos\" como estava. Troquei por \"Código postal só com dígitos (8)\" com um `edit_project` à parte, sem editar o JSON no disco.\n\nO lint do projeto não tem erros. Os 24 avisos que ele mostra são do projeto, e não vi se mudaram.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

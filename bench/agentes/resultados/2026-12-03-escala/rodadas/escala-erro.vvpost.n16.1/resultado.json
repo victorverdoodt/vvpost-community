@@ -1,0 +1,72 @@
+{
+  "rodada": "escala-erro.vvpost.n16.1",
+  "tarefa": "escala-erro",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 2,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 199,
+    "Grep": 3067,
+    "mcp__vvpost__edit_project": 1188,
+    "Bash": 251
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__sync_code"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 12099,
+    "leituraCache": 80100,
+    "saida": 730,
+    "total": 92939
+  },
+  "custoUsd": 0.063726,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.063726
+  },
+  "duracaoMs": 9475,
+  "terminou": true,
+  "resposta": "O código de erro `NAO_AUTENTICADO` virou `CREDENCIAL_INVALIDA` em todos os serviços da clínica. O status continua 401.\n\nFiz a troca com um único `edit_project` usando `replaceReferences` e `code: true`. Ele alterou `comum/auth.js`, os fluxos, as 17 páginas de docs (incluindo `organizacao`) e o catálogo. Ao todo foram 65 substituições em 48 arquivos.\n\nUma busca depois da troca não achou mais nenhuma ocorrência de `NAO_AUTENTICADO`. O `npm test` passou, 16 de 16. O lint do catálogo devolveu 0 erros e 96 avisos, e eu não olhei esses avisos.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

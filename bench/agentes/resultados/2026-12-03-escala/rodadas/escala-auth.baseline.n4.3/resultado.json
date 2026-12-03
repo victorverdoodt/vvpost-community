@@ -1,0 +1,74 @@
+{
+  "rodada": "escala-auth.baseline.n4.3",
+  "tarefa": "escala-auth",
+  "variante": "baseline",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 27,
+  "passos": 26,
+  "passosMcp": 0,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 2,
+    "Bash": 11,
+    "Read": 5,
+    "Write": 1,
+    "Edit": 7
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1478,
+    "Bash": 3464,
+    "Read": 1070,
+    "Write": 153,
+    "Edit": 698
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 24,
+    "escritaCache": 13485,
+    "leituraCache": 272367,
+    "saida": 5572,
+    "total": 291448
+  },
+  "custoUsd": 0.1369447,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1369447
+  },
+  "duracaoMs": 34558,
+  "terminou": true,
+  "resposta": "Os quatro serviços agora autenticam por `Authorization: Bearer <chave>`, e `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`, e a falta dela (ou uma chave errada) continua retornando 401 `NAO_AUTENTICADO`. `npm test` passa, com 4 testes ok.\n\n- **Código:** a mudança está em `comum/auth.js`, que todos os serviços compartilham. O esquema `Bearer` não diferencia maiúsculas de minúsculas.\n- **Testes:** em `test/servicos.test.js`, o header de autenticação passou a ser `Authorization: Bearer dev`. Acrescentei dois casos que esperam 401, um com `X-Api-Key` válido e outro com Bearer errado.\n- **Documentação:** atualizei `docs/organizacao.md`, os quatro `README.md` e os quatro `openapi.yaml`. Nos `openapi.yaml`, o esquema de segurança passou de `apiKey` para `http` com `scheme: bearer`. Também troquei a descrição da resposta 401. Não sobrou nenhuma menção a `X-Api-Key` no repositório.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "rodada": "escala-erro.vvpost.n8.3",
+  "tarefa": "escala-erro",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1505,
+    "ToolSearch": 136,
+    "mcp__vvpost__edit_project": 705,
+    "Bash": 1732
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 11500,
+    "leituraCache": 77784,
+    "saida": 722,
+    "total": 90016
+  },
+  "custoUsd": 0.061018399999999993,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.061018399999999993
+  },
+  "duracaoMs": 8599,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços da clínica, e o status continua 401.\n\nFiz a troca com um único `edit_project` com `replaceReferences` e `code: true`, como o CLAUDE.md pede. Ele alterou 34 arquivos e 33 ocorrências:\n\n- **Código:** `comum/auth.js`.\n- **Fluxos:** os 24 fluxos dos 8 serviços (3 por serviço).\n- **Páginas:** as 9 páginas de documentação, incluindo `organizacao`.\n\nUma busca no repositório não encontra mais `NAO_AUTENTICADO`. O `npm test` passou, com 8 testes ok e 0 falhas. O lint do projeto apontou 0 erros e 48 avisos. Não comparei esses avisos com o estado anterior.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

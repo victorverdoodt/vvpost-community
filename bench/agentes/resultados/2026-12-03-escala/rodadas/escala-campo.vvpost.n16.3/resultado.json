@@ -1,0 +1,72 @@
+{
+  "rodada": "escala-campo.vvpost.n16.3",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 9,
+  "passos": 8,
+  "passosMcp": 4,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 3,
+    "ToolSearch": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 3
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 7937,
+    "ToolSearch": 199,
+    "mcp__vvpost__find_references": 2114,
+    "mcp__vvpost__edit_project": 1123
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 16,
+    "escritaCache": 15805,
+    "leituraCache": 164283,
+    "saida": 1433,
+    "total": 181537
+  },
+  "custoUsd": 0.0940103,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0940103
+  },
+  "duracaoMs": 14440,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. O nome antigo deixa de ser aceito. `npm test` passou nos 16 testes.\n\nFiz a troca com um único `replaceReferences` com `code: true`, como o CLAUDE.md pede. Ele alterou:\n- **Código:** `comum/endereco.js` (validação, mensagem de erro e objeto retornado) e `test/servicos.test.js`.\n- **Catálogo:** o schema `Endereco` e os 24 fluxos dos serviços que usam endereço. São 8 serviços: convenios, estoque, exames, internacoes, pacientes, pesquisas, receitas e unidades.\n- **Documentação:** `api/docs/organizacao.md`, na seção \"Endereço\".\n\nNão mexi em nada no disco à mão. O lint do catálogo não tem erros, só os avisos que já existiam.\n\nDeixei a descrição do campo no schema como \"CEP só com dígitos\". A troca não a pegou porque está em maiúsculas, mas ela continua correta, já que CEP é o nome do código postal no Brasil.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

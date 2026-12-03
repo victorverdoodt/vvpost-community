@@ -1,0 +1,86 @@
+{
+  "rodada": "escala-auth.vvpost.n4.3",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 18,
+  "passos": 16,
+  "passosMcp": 5,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 6,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 3,
+    "mcp__vvpost__edit_project": 1,
+    "Write": 1,
+    "Edit": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 7208,
+    "ToolSearch": 199,
+    "mcp__vvpost__get_api_catalog": 3389,
+    "mcp__vvpost__edit_project": 352,
+    "Write": 153,
+    "Edit": 190,
+    "mcp__vvpost__sync_code": 118
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 25,
+    "escritaCache": 21077,
+    "leituraCache": 287849,
+    "saida": 5790,
+    "total": 314741
+  },
+  "custoUsd": 0.1710429,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1710429
+  },
+  "duracaoMs": 34974,
+  "terminou": true,
+  "resposta": "Os quatro serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. Os 4 testes passam (`npm test`). Não cheguei a chamar as APIs pelo VVPost nem a fazer commit.\n\n- **Código:** `comum/auth.js` aceita só `Authorization: Bearer <chave>`, com a mesma `API_KEY` (padrão `dev`). Sem o header, com a chave errada ou com `X-Api-Key`, a resposta é `401 NAO_AUTENTICADO`.\n- **Testes:** `test/servicos.test.js` usa o Bearer. Acrescentei casos que confirmam o 401 com `X-Api-Key: dev` e com um Bearer errado.\n- **VVPost:** um único `edit_project` mudou o conector `org`, de onde os quatro serviços herdam a auth, para `bearer` com `{{API_KEY}}`. O mesmo lote renomeou o exemplo `erro-401` dos 12 endpoints (agora cita o `Authorization: Bearer`) e reescreveu a seção de autenticação em `docs/organizacao.md`. O lint ficou com 0 erros e 24 avisos.\n- **Conferência:** o `sync_code` não deixou nada pendente, e não sobrou menção a `X-Api-Key` além da frase que diz que ele deixou de ser aceito.\n\nUm ponto fora do repositório: quem chama esses serviços (clientes, scripts) precisa trocar o header, senão passa a receber 401.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

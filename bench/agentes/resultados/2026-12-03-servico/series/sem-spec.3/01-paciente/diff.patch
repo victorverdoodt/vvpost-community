@@ -1,0 +1,85 @@
+diff --git a/README.md b/README.md
+index dc186aa..7a6ba90 100644
+--- a/README.md
++++ b/README.md
+@@ -15,10 +15,12 @@ Todas as respostas são JSON. Todo erro tem o formato `{ "erro": { "codigo", "me
+ obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ 
+ ### `POST /consultas`
+-Corpo: `{ profissionalId, pacienteNome, inicio, duracaoMin }`. `inicio` é ISO 8601 com fuso
++Corpo: `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin }`. `paciente.nome` é texto não
++vazio; `paciente.telefone` é obrigatório, só dígitos (sem espaços, parênteses ou hífen), com 10 ou 11 dígitos.
++O campo antigo `pacienteNome` não é mais aceito (`400 DADOS_INVALIDOS`). `inicio` é ISO 8601 com fuso
+ (ex.: `2030-01-10T10:00:00-03:00`); `duracaoMin` é inteiro positivo, opcional (padrão 30).
+ 
+-`201` → `{ id, profissionalId, pacienteNome, inicio, duracaoMin, status: "agendada" }`
++`201` → `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMin, status: "agendada" }`
+ 
+ Erros:
+ - `400 DADOS_INVALIDOS` — corpo ou campos inválidos
+diff --git a/src/app.js b/src/app.js
+index 59686e5..f2872f1 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -67,13 +67,19 @@ export function criarServidor() {
+   }
+ 
+   function criarConsulta(corpo) {
+-    const { profissionalId, pacienteNome, inicio } = corpo;
++    const { profissionalId, paciente, inicio } = corpo;
+     const duracaoMin = corpo.duracaoMin === undefined ? 30 : corpo.duracaoMin;
+ 
+     if (typeof profissionalId !== 'string' || profissionalId === '')
+       throw dadosInvalidos('profissionalId é obrigatório.');
+-    if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '')
+-      throw dadosInvalidos('pacienteNome é obrigatório.');
++    if ('pacienteNome' in corpo)
++      throw dadosInvalidos('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++    if (typeof paciente !== 'object' || paciente === null || Array.isArray(paciente))
++      throw dadosInvalidos('paciente é obrigatório: { nome, telefone }.');
++    if (typeof paciente.nome !== 'string' || paciente.nome.trim() === '')
++      throw dadosInvalidos('paciente.nome é obrigatório.');
++    if (typeof paciente.telefone !== 'string' || !/^\d{10,11}$/.test(paciente.telefone))
++      throw dadosInvalidos('paciente.telefone é obrigatório: só dígitos, 10 ou 11 dígitos.');
+     if (
+       typeof inicio !== 'string' ||
+       !ISO_COM_FUSO.test(inicio) ||
+@@ -101,7 +107,7 @@ export function criarServidor() {
+     const consulta = {
+       id: randomUUID(),
+       profissionalId,
+-      pacienteNome,
++      paciente: { nome: paciente.nome, telefone: paciente.telefone },
+       inicio,
+       duracaoMin,
+       status: 'agendada',
+diff --git a/test/app.test.js b/test/app.test.js
+index bbbd73a..0b43b52 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -20,7 +20,7 @@ async function chamar(metodo, caminho, corpo) {
+ const agendar = (o = {}) =>
+   chamar('POST', '/consultas', {
+     profissionalId: 'p-1',
+-    pacienteNome: 'Maria',
++    paciente: { nome: 'Maria', telefone: '11987654321' },
+     inicio: '2030-01-10T10:00:00-03:00',
+     ...o,
+   });
+@@ -36,10 +36,15 @@ test('cria consulta com duração padrão', async () => {
+   assert.equal(r.status, 201);
+   assert.equal(r.corpo.duracaoMin, 30);
+   assert.equal(r.corpo.status, 'agendada');
++  assert.deepEqual(r.corpo.paciente, { nome: 'Maria', telefone: '11987654321' });
++  assert.equal('pacienteNome' in r.corpo, false);
+ });
+ 
+ test('valida dados', async () => {
+-  for (const o of [{ inicio: '2030-01-10T10:00:00' }, { inicio: 'x' }, { duracaoMin: 0 }, { pacienteNome: '' }]) {
++  for (const o of [{ inicio: '2030-01-10T10:00:00' }, { inicio: 'x' }, { duracaoMin: 0 }, { paciente: { nome: '', telefone: '11987654321' } },
++    { paciente: { nome: 'Maria' } }, { paciente: { nome: 'Maria', telefone: '123' } },
++    { paciente: { nome: 'Maria', telefone: '(11) 98765-4321' } }, { paciente: { nome: 'Maria', telefone: 11987654321 } },
++    { paciente: undefined, pacienteNome: 'Maria' }, { pacienteNome: 'Maria' }]) {
+     const r = await agendar(o);
+     assert.equal(r.status, 400);
+     assert.equal(r.corpo.erro.codigo, 'DADOS_INVALIDOS');

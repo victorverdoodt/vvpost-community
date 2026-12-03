@@ -1,0 +1,71 @@
+{
+  "rodada": "escala-erro.vvpost.n16.3",
+  "tarefa": "escala-erro",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 3067,
+    "ToolSearch": 130,
+    "mcp__vvpost__edit_project": 1188,
+    "Bash": 268
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__sync_code"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 11668,
+    "leituraCache": 79180,
+    "saida": 734,
+    "total": 91592
+  },
+  "custoUsd": 0.061950000000000005,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.061950000000000005
+  },
+  "duracaoMs": 8711,
+  "terminou": true,
+  "resposta": "O código de erro `NAO_AUTENTICADO` virou `CREDENCIAL_INVALIDA` em todos os serviços, e o status continua 401.\n\nFiz a troca com um único `edit_project` com `replaceReferences` e `code: true`. Ele trocou 65 ocorrências, de uma vez, em:\n- `comum/auth.js`, que todos os serviços usam;\n- os 48 fluxos, que são 3 por serviço em 16 serviços;\n- as 17 páginas de documentação, incluindo `organizacao`.\n\nUma busca depois da troca não achou mais nenhum `NAO_AUTENTICADO`, e `npm test` passou nos 16 testes. O lint não deu erro, só 96 avisos. Não vi se esses avisos já existiam antes da troca.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

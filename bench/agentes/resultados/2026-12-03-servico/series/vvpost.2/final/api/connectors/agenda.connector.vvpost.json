@@ -1,0 +1,351 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
+  "id": "agenda",
+  "name": "Agenda API",
+  "description": "Agenda de consultas da clínica",
+  "version": "0.1.0",
+  "config": {
+    "baseUrl": "{{AGENDA_URL}}"
+  },
+  "endpoints": [
+    {
+      "id": "listarProfissionais",
+      "name": "Listar profissionais",
+      "method": "GET",
+      "path": "/profissionais",
+      "requiresAuth": false,
+      "description": "Lista os profissionais da clínica (p-1 obstetrícia, p-2 nutrição).",
+      "scenarios": [
+        {
+          "id": "lista-dois",
+          "name": "Devolve os dois profissionais",
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 200
+            },
+            {
+              "target": "body.profissionais[0].id",
+              "operator": "equals",
+              "expected": "p-1"
+            },
+            {
+              "target": "body.profissionais[1].id",
+              "operator": "equals",
+              "expected": "p-2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "criarConsulta",
+      "name": "Agendar consulta",
+      "method": "POST",
+      "path": "/consultas",
+      "requiresAuth": false,
+      "description": "Agenda uma consulta; 422 FORA_DO_EXPEDIENTE se não couber inteira entre 08:00 e 18:00 (Brasília); 409 se o horário sobrepõe outra consulta não cancelada do profissional.",
+      "bodySchema": {
+        "type": "object",
+        "required": [
+          "profissionalId",
+          "paciente",
+          "inicio"
+        ],
+        "properties": {
+          "profissionalId": {
+            "type": "string"
+          },
+          "paciente": {
+            "type": "object",
+            "required": [
+              "nome",
+              "telefone"
+            ],
+            "properties": {
+              "nome": {
+                "type": "string",
+                "minLength": 1
+              },
+              "telefone": {
+                "type": "string",
+                "pattern": "^[0-9]{10,11}$",
+                "description": "Só dígitos, 10 ou 11"
+              }
+            }
+          },
+          "inicio": {
+            "type": "string",
+            "description": "ISO 8601 com fuso"
+          }
+        }
+      },
+      "scenarios": [
+        {
+          "id": "profissional-inexistente",
+          "name": "Profissional inexistente",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-999",
+              "paciente": {
+                "nome": "Maria",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-05-10T10:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "PROFISSIONAL_NAO_ENCONTRADO"
+            }
+          ]
+        },
+        {
+          "id": "dados-invalidos",
+          "name": "Início sem fuso",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-05-10T10:00:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        },
+        {
+          "id": "telefone-invalido",
+          "name": "Telefone com máscara",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria",
+                "telefone": "(11) 98765-4321"
+              },
+              "inicio": "2030-05-10T10:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        },
+        {
+          "id": "campo-antigo",
+          "name": "pacienteNome não é mais aceito",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "pacienteNome": "Maria",
+              "inicio": "2030-05-10T10:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        },
+        {
+          "id": "fora-do-expediente",
+          "name": "Consulta fora do expediente (08:00–18:00)",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-05-10T07:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 422
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "FORA_DO_EXPEDIENTE"
+            }
+          ]
+        },
+        {
+          "id": "duracao-invalida",
+          "name": "Duração fora de 15, 30 ou 60",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-05-10T10:00:00-03:00",
+              "duracaoMinutos": 45
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DURACAO_INVALIDA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "listarConsultas",
+      "name": "Listar consultas",
+      "method": "GET",
+      "path": "/consultas",
+      "requiresAuth": false,
+      "description": "Lista as consultas, com filtros opcionais profissionalId e data (AAAA-MM-DD, horário de Brasília)."
+    },
+    {
+      "id": "obterConsulta",
+      "name": "Obter consulta",
+      "method": "GET",
+      "path": "/consultas/{id}",
+      "requiresAuth": false,
+      "description": "Devolve uma consulta pelo id.",
+      "scenarios": [
+        {
+          "id": "nao-encontrada",
+          "name": "Consulta inexistente",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "CONSULTA_NAO_ENCONTRADA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cancelarConsulta",
+      "name": "Cancelar consulta",
+      "method": "POST",
+      "path": "/consultas/{id}/cancelar",
+      "requiresAuth": false,
+      "description": "Cancela a consulta, com motivo opcional; 409 se já estiver cancelada.",
+      "bodySchema": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
+          }
+        }
+      },
+      "scenarios": [
+        {
+          "id": "nao-encontrada",
+          "name": "Cancelar consulta inexistente",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "CONSULTA_NAO_ENCONTRADA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "confirmarConsulta",
+      "name": "Confirmar consulta",
+      "method": "POST",
+      "path": "/consultas/{id}/confirmacao",
+      "requiresAuth": false,
+      "description": "Muda o status da consulta para confirmada; só uma consulta agendada pode ser confirmada (409 CONSULTA_NAO_CONFIRMAVEL nos outros casos).",
+      "scenarios": [
+        {
+          "id": "nao-encontrada",
+          "name": "Confirmar consulta inexistente",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "CONSULTA_NAO_ENCONTRADA"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

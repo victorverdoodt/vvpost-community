@@ -1,0 +1,58 @@
+{
+  "rodada": "escala-erro.baseline.n16.3",
+  "tarefa": "escala-erro",
+  "variante": "baseline",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 3,
+  "passos": 2,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 6302,
+    "Bash": 102
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 8250,
+    "leituraCache": 50260,
+    "saida": 619,
+    "total": 59135
+  },
+  "custoUsd": 0.044227999999999996,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.044227999999999996
+  },
+  "duracaoMs": 7088,
+  "terminou": true,
+  "resposta": "O código de erro agora é `CREDENCIAL_INVALIDA` em todos os serviços, e o status continua 401. Os 16 testes passam. Nenhum teste verificava o código antigo, então eles não confirmam a mudança.\n\nA troca foi um `sed` em 34 arquivos. Uma busca depois dele não achou mais nenhuma ocorrência de `NAO_AUTENTICADO`, em nenhuma grafia.\n\n- **Código:** `comum/auth.js`, que é compartilhado e usado por todos os serviços.\n- **Documentação:** `docs/organizacao.md` e, em cada um dos 16 serviços, o `README.md` e o exemplo de erro no `openapi.yaml`.\n\nNão commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

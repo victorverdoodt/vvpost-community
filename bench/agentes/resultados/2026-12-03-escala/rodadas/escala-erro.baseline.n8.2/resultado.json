@@ -1,0 +1,58 @@
+{
+  "rodada": "escala-erro.baseline.n8.2",
+  "tarefa": "escala-erro",
+  "variante": "baseline",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 3,
+  "passos": 2,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 3231,
+    "Bash": 651
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 6793,
+    "leituraCache": 48551,
+    "saida": 624,
+    "total": 55974
+  },
+  "custoUsd": 0.038279099999999996,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.038279099999999996
+  },
+  "duracaoMs": 5716,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços. O status continua 401. Os 8 testes passam.\n\n- **Código:** `comum/auth.js` é o único ponto que lança esse erro, e os 8 serviços usam esse arquivo.\n- **Documentação:** troquei o código em `docs/organizacao.md`, no `README.md` e no `openapi.yaml` de cada serviço, como o `CLAUDE.md` pede.\n- **Testes:** nenhum teste citava o código antigo, então não mudei nenhum. Também não há teste que verifique o novo código.\n\nNão deixei nenhuma referência a `NAO_AUTENTICADO` no repositório, e não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

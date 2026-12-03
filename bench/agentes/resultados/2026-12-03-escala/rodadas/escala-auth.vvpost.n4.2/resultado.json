@@ -1,0 +1,82 @@
+{
+  "rodada": "escala-auth.vvpost.n4.2",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 17,
+  "passos": 15,
+  "passosMcp": 2,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 6,
+    "Read": 3,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 2,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 5943,
+    "Read": 1294,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 765,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 21,
+    "escritaCache": 16264,
+    "leituraCache": 216283,
+    "saida": 3481,
+    "total": 236049
+  },
+  "custoUsd": 0.12153629999999997,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.12153629999999997
+  },
+  "duracaoMs": 24805,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o header `X-Api-Key` deixou de ser aceito. A chave continua sendo a `API_KEY`, e a falta dela continua dando 401 `NAO_AUTENTICADO`. `npm test` passa com 4 de 4. Não adicionei teste para a recusa do `X-Api-Key` nem para uma chave Bearer errada, então esses dois casos ficaram sem cobertura.\n\n- **Código:** `comum/auth.js` lê o Bearer do header `authorization`. A rejeição do `X-Api-Key` vale para os 4 serviços, porque todos usam essa função. Em `test/servicos.test.js`, o header de teste passou a ser `{ authorization: 'Bearer dev' }`.\n- **VVPost:** fiz um único `edit_project`, que aplicou tudo sem erros.\n  - Troquei a auth do fluxo-base `org` para `bearer` com `{{API_KEY}}`.\n  - Reescrevi os 12 nomes de exemplo \"401 Sem o header X-Api-Key…\" nos fluxos de consultas, exames, pacientes e vacinas.\n  - Atualizei a página `organizacao`, que agora cita o Bearer e diz que o `X-Api-Key` não é mais aceito.\n\nA auth da clínica estava no fluxo `org`, não num conector, então usei `patchFlow` em vez do `patchConnector` que a receita menciona. Como os exemplos de 401 já existiam, mudei só os nomes e deixei o corpo do erro como estava.\n\nO único `X-Api-Key` que sobrou é a menção intencional na página `organizacao`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

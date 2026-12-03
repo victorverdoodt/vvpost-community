@@ -1,0 +1,63 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n16.2",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 3,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "mcp__vvpost__get_source"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 1,
+    "Grep": 1,
+    "mcp__vvpost__get_source": 2,
+    "Read": 1,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 308,
+    "mcp__vvpost__get_api_catalog": 3256,
+    "mcp__vvpost__get_source": 4520,
+    "Read": 171,
+    "Bash": 2574
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 12429,
+    "leituraCache": 99639,
+    "saida": 930,
+    "total": 113008
+  },
+  "custoUsd": 0.0689999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0689999
+  },
+  "duracaoMs": 7991,
+  "terminou": true,
+  "resposta": "Códigos de erro que o `POST /exames` pode devolver:\n\n- `NAO_AUTENTICADO` (401): o header `X-Api-Key` está ausente ou a chave está errada.\n- `DADOS_INVALIDOS` (400): o `nome` está ausente, vazio ou não é string.\n- `ENDERECO_INVALIDO` (400): o `endereco` está ausente ou malformado. Ele precisa de `cep` com 8 dígitos, `logradouro` e `numero`, os dois últimos como string.\n\nTambém existe `ROTA_INEXISTENTE` (404), mas só aparece se o método ou o caminho não baterem com uma rota. Num `POST /exames` correto ele não ocorre. O `POST /exames/{id}` cai nele, por exemplo.\n\nLevantei isso lendo o código em `comum/servico.js`, `comum/auth.js` e `comum/endereco.js`. O catálogo do VVPost só documenta o 400 (com `codigo` genérico) e o 401 para esse endpoint. Ele não lista `ENDERECO_INVALIDO` nem separa os dois tipos de 400. Não mudei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

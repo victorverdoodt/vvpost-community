@@ -1,0 +1,61 @@
+diff --git a/api/connectors/agenda.connector.vvpost.json b/api/connectors/agenda.connector.vvpost.json
+index 26c3a1f..5d48201 100644
+--- a/api/connectors/agenda.connector.vvpost.json
++++ b/api/connectors/agenda.connector.vvpost.json
+@@ -246,7 +246,7 @@
+       "name": "Cancelar consulta",
+       "description": "Cancela a consulta (motivo opcional); 409 CONSULTA_JA_CANCELADA se já estava cancelada.",
+       "method": "POST",
+-      "path": "/consultas/{id}/cancelamento",
++      "path": "/consultas/{id}/cancelar",
+       "requiresAuth": false,
+       "body": {
+         "motivo": "Paciente avisou que não poderá comparecer"
+diff --git a/src/app.js b/src/app.js
+index 4f3bb7c..dfdca59 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -120,7 +120,7 @@ export function criarApp() {
+     }
+     let m = caminho.match(/^\/consultas\/([^/]+)$/);
+     if (m && metodo === 'GET') return [200, buscar(decodeURIComponent(m[1]))];
+-    m = caminho.match(/^\/consultas\/([^/]+)\/cancelamento$/);
++    m = caminho.match(/^\/consultas\/([^/]+)\/cancelar$/);
+     if (m && metodo === 'POST') {
+       const c = buscar(decodeURIComponent(m[1]));
+       if (body !== undefined && !ehObjeto(body)) throw dadosInvalidos('O corpo deve ser um objeto JSON.');
+diff --git a/test/app.test.js b/test/app.test.js
+index 05dcbc2..50000ed 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -43,10 +43,10 @@ test('cria, busca, filtra e cancela consulta', async () => {
+   assert.ok(f.body.consultas.some((x) => x.id === c.body.id));
+   const outro = await chamar('GET', '/consultas?data=2030-01-11');
+   assert.equal(outro.body.consultas.length, 0);
+-  const x = await chamar('POST', `/consultas/${c.body.id}/cancelamento`, { motivo: 'viagem' });
++  const x = await chamar('POST', `/consultas/${c.body.id}/cancelar`, { motivo: 'viagem' });
+   assert.equal(x.body.status, 'cancelada');
+   assert.equal(x.body.motivoCancelamento, 'viagem');
+-  const y = await chamar('POST', `/consultas/${c.body.id}/cancelamento`);
++  const y = await chamar('POST', `/consultas/${c.body.id}/cancelar`);
+   assert.equal(y.status, 409);
+   assert.equal(y.body.erro.codigo, 'CONSULTA_JA_CANCELADA');
+ });
+@@ -64,7 +64,7 @@ test('conflito de horário e liberação após cancelamento', async () => {
+   assert.equal(b.body.erro.codigo, 'HORARIO_OCUPADO');
+   const adj = await chamar('POST', '/consultas', nova({ inicio: '2032-01-10T14:00:00Z' }));
+   assert.equal(adj.status, 201);
+-  await chamar('POST', `/consultas/${a.body.id}/cancelamento`);
++  await chamar('POST', `/consultas/${a.body.id}/cancelar`);
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2032-01-10T13:30:00Z' }))).status, 201);
+ });
+ 
+@@ -125,7 +125,7 @@ test('confirmação de consulta', async () => {
+   assert.equal(outra.status, 409);
+   assert.equal(outra.body.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   const d = await chamar('POST', '/consultas', nova({ inicio: '2033-01-11T13:00:00Z' }));
+-  await chamar('POST', `/consultas/${d.body.id}/cancelamento`);
++  await chamar('POST', `/consultas/${d.body.id}/cancelar`);
+   const canc = await chamar('POST', `/consultas/${d.body.id}/confirmacao`);
+   assert.equal(canc.body.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   assert.equal((await chamar('POST', '/consultas/nao-existe/confirmacao')).status, 404);

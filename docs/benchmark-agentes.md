@@ -1036,6 +1036,76 @@ fewer steps. With VVPost the agent also writes Markdown by hand on these pages, 
 catalog for them. The MCP's fixed cost (instructions, tool search) doesn't pay off. On the dependency swap,
 where there is a connector, it cost 26% more.
 
+### From a description to a running service
+
+Three arms start from an empty repository with the same description of the Agenda API (practitioners and
+appointments, with taken slots and cancellation), build the service, then apply five changes in a row in the
+same folder: the patient becomes an object with a phone number, confirmation is added, business hours are
+added, the cancellation path changes, and the duration field is renamed with a new rule. The arms are **no
+spec** (only the instruction to keep the README current), **prose spec** (`specs/NNN/spec.md`, `plan.md` and
+`tasks.md` in the Spec Kit style) and **VVPost** (the project in `api/`, through the MCP). A hidden acceptance
+check starts `npm start` and calls the API: 8 cases after the build and 13 at the end. The audit looks in the
+docs for the old name outside a change note, and for the 13 items that must be documented. 3 series per arm,
+54 sessions, US$ 10.1.
+
+| Mean per series | No spec | Prose spec | VVPost |
+| --- | --- | --- | --- |
+| Hidden acceptance after the build | 8/8 | 8/8 | 8/8 |
+| Hidden acceptance at the end | 13/13 | 13/13 | 13/13 |
+| False statements at the end | 0 | 0 | 0 |
+| Undocumented items at the end (of 13) | 0 | 0 | 2.3 |
+| Series cost | US$ 0.77 | US$ 1.47 | US$ 1.13 |
+| Build cost | US$ 0.22 | US$ 0.34 | US$ 0.34 |
+| Cost per change | US$ 0.110 | US$ 0.226 | US$ 0.158 |
+| Steps per session | 11.2 | 17.0 | 15.2 |
+| Docs at the end (thousand characters) | 2.8 | 22.6 | 8.8 |
+
+**The code came out the same in all three; the difference is cost and what stays documented.** All three passed
+every hidden acceptance case and ended with no false statement. The prose spec cost twice the no-spec arm and
+wrote 8 times more text. VVPost sat in between: 47% above no spec and 23% below the prose spec.
+
+**VVPost was the only arm with gaps.** In 2 of 3 series the published document (`vvpost docs`) missed items.
+In one, two error codes were missing. In the other, the page `edit_project` created when registering the
+connector (`docs/visao-geral.md`) was never included in the root page (`projeto.md`), so the published
+document had only the title and no endpoints. Both are product gaps, not model ones: the page created by
+`upsertConnector` needs to land in the document, and `vvpost docs` needs to flag a page left out of it. All three
+series also wrote the connector in the old format (`connectors/`), even though the `dryRun` of the same batch
+showed `flows/`.
+
+The first audit counted 4 false statements in the prose spec and 0.7 in VVPost. All of them were sentences
+saying the old name is refused ("`pacienteNome` MUST be refused with `400 DADOS_INVALIDOS`") or the body of a
+scenario testing the refusal. The audit now treats them as notes, and the 9 series were audited again on the
+saved final repositories (`servico.mjs --reauditar`).
+
+### Scale: N services inheriting the same organization
+
+A monorepo with 4, 8 or 16 services sharing authentication, the error format and the address schema
+(`comum/`). Without VVPost, each service has its own README and a complete OpenAPI, with the auth, `Erro` and
+`Endereco` repeated, as is common. With VVPost, the same specs go through the importer, the auth moves out of
+each service into the base flow `org`, which every service inherits through `extends`, and there is one
+organization page plus one page per service. There are three cross-cutting changes (auth moves to `Bearer`, the
+`NAO_AUTENTICADO` error code is renamed, the address field `cep` is renamed) and two read questions (which
+services take an address, which errors `POST /exames` returns). The grader runs the code and the tests and looks
+for the old name in the published docs, exported specs included. 3 runs per cell, 90 runs, US$ 7.3.
+
+| Mean cost (US$) | N = 4 | N = 8 | N = 16 |
+| --- | --- | --- | --- |
+| Without VVPost, all tasks | 0.061 | 0.062 | 0.077 |
+| VVPost, all tasks | 0.082 | 0.090 | 0.114 |
+| Without VVPost, auth to Bearer | 0.123 | 0.124 | 0.167 |
+| VVPost, auth to Bearer | 0.150 | 0.189 | 0.288 |
+
+All 90 runs were correct and none left a false statement. Steps stayed flat with N on both sides.
+
+**The hypothesis did not hold: without inheritance, cost barely grows with N.** The agent without VVPost
+replaces the repeated text with one `sed` over every file, and 16 services take as many steps as 4. VVPost is
+the one that grows with N: for the auth change, cost almost doubles from N = 4 to N = 16 (+92%). The base flow
+`org` changes in one operation, but the importer copied the 401 response (with "Sem o header X-Api-Key" in the
+description and example) into every endpoint. With 16 services that is 48 copies, which the agent rewrites one
+by one through `edit_project`, with 12.7k output tokens against 4.5k without VVPost. Today's inheritance
+covers the auth and the URL, not the shared responses. That is what the "citable objects" work needs to
+cover: the organization's responses, errors and examples cited, not copied into each endpoint.
+
 ### What this says about cost
 
 1. **VVPost's cost is fixed per session**, not per error avoided. In 2 of the 3 code measurements it costs more
@@ -1045,13 +1115,20 @@ where there is a connector, it cost 26% more.
 3. **The gain that doesn't go away with a better model or a validator is the one on keys and production.** It
    doesn't depend on the catalog.
 4. **The current model doesn't let the docs drift** when the instruction says to update them, with or without
-   VVPost. Drift measured over 16 tasks was 0 on both sides.
+   VVPost. Drift measured over 16 tasks was 0 on both sides, and so it was over the 9 description-to-service
+   series and the 90 scale runs.
+5. **A Spec Kit style prose spec costs twice** the no-spec arm, with the same code and the same correct docs.
+   VVPost sits between the two.
+6. **What grows with the number of services is what VVPost copies**, not what the agent writes: the shared
+   responses the importer copies into every endpoint. Inheriting only the auth is not enough.
 
 Data in [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolongado/resumo.md),
 [`2026-12-03-prolongado-backend`](../bench/agentes/resultados/2026-12-03-prolongado-backend/resumo.md),
 [`2026-12-03-validador`](../bench/agentes/resultados/2026-12-03-validador/resumo-validador.md),
-[`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md) and
-[`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md). Before grading these runs
+[`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md),
+[`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md),
+[`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md) and
+[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md). Before grading these runs
 again, the grader started accepting more forms of change note: "não é aceito", "não … mais", "deixou de",
 "vira" and a sentence that continues on the next line. Before, it failed correct notes such as "the
 `X-Api-Key` header is not accepted" on both sides. Folders from earlier days were not graded again.

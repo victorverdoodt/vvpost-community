@@ -1,0 +1,72 @@
+{
+  "rodada": "escala-campo.baseline.n16.3",
+  "tarefa": "escala-campo",
+  "variante": "baseline",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 13,
+  "passos": 12,
+  "passosMcp": 0,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 5,
+    "Read": 3,
+    "Write": 1,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 4348,
+    "Bash": 2410,
+    "Read": 1447,
+    "Write": 157,
+    "Edit": 254
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 11189,
+    "leituraCache": 179711,
+    "saida": 2980,
+    "total": 193897
+  },
+  "custoUsd": 0.09256110000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.09256110000000001
+  },
+  "duracaoMs": 20812,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. O nome antigo deixa de ser aceito e responde `400 ENDERECO_INVALIDO`. `npm test` passa (16 testes), mas nenhum teste cobre o `cep` antigo sendo recusado.\n\n- **Código:** `comum/endereco.js` valida e devolve `codigoPostal`. A mensagem de erro também cita o novo nome.\n- **Documentação:** atualizei `docs/organizacao.md`, o `README.md` e o `openapi.yaml` dos 8 serviços. Foram o campo obrigatório, a propriedade, o exemplo e a tabela de rotas. Na descrição do schema deixei \"Código postal (CEP)\" como texto explicativo, por isso a palavra \"CEP\" ainda aparece lá.\n- **Teste:** o payload em `test/servicos.test.js` usa o novo nome.\n\nNão alterei nenhum dado já gravado com `cep`, e nada no repositório indica que haja algum.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

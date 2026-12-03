@@ -1,0 +1,71 @@
+{
+  "rodada": "escala-erro.vvpost.n4.2",
+  "tarefa": "escala-erro",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 799,
+    "ToolSearch": 130,
+    "mcp__vvpost__edit_project": 1538,
+    "Bash": 1012
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__sync_code"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 10936,
+    "leituraCache": 77001,
+    "saida": 763,
+    "total": 88710
+  },
+  "custoUsd": 0.0590941,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0590941
+  },
+  "duracaoMs": 9577,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA`, e o status continua 401. Rodei `npm test` e os 4 testes passaram. Uma busca no repositório não achou mais nenhuma ocorrência de `NAO_AUTENTICADO`.\n\nFiz a troca com um único `replaceReferences` (`code: true`) pelo `edit_project` do MCP. Ele alterou 18 arquivos, nenhum à mão no disco:\n- **Código:** `comum/auth.js`, que todos os serviços usam.\n- **Fluxos:** os 12 `*.flow.vvpost.json` (consultas, exames, pacientes e vacinas).\n- **Páginas:** `consultas`, `exames`, `pacientes`, `vacinas` e `organizacao`.\n\nO lint do projeto acusou 0 erros, 24 avisos e 2 informações. Não olhei esses avisos, e a troca de nome não os causaria. Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

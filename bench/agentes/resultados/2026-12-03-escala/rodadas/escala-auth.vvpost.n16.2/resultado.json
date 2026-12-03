@@ -1,0 +1,80 @@
+{
+  "rodada": "escala-auth.vvpost.n16.2",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 14,
+  "passosMcp": 3,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 6,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3,
+    "Write": 1,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 17996,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 1260,
+    "Write": 153,
+    "Edit": 190
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 31330,
+    "leituraCache": 297347,
+    "saida": 12289,
+    "total": 340989
+  },
+  "custoUsd": 0.2779906999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2779906999999999
+  },
+  "duracaoMs": 62162,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam só por `Authorization: Bearer <chave>`. O `X-Api-Key` deixa de ser aceito, a chave continua a `API_KEY`, e a falta dela segue como 401 `NAO_AUTENTICADO`. `npm test` passa (16 testes). Não rodei nenhum serviço de verdade, só os testes.\n\n- **Código:** `comum/auth.js` exige o esquema `Bearer` e a chave certa. Todos os serviços herdam essa checagem.\n- **Testes:** `test/servicos.test.js` usa `Authorization: Bearer dev`. Um teste novo confere que mandar só `X-Api-Key` dá 401.\n- **VVPost:** tudo foi feito num único `edit_project`, sem `dryRun`, e o lint não apontou erros.\n  - O fluxo-base `org` agora usa auth do tipo Bearer com `{{API_KEY}}`. A variável `API_KEY` do ambiente não mudou.\n  - Os 48 exemplos 401 dos endpoints têm o nome atualizado (\"Sem o header Authorization: Bearer ou com a chave errada\").\n  - A página `organizacao` descreve o Bearer e avisa que o `X-Api-Key` não vale mais.\n\nNão sobrou nenhuma menção ao `X-Api-Key` além da página e do teste de rejeição.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

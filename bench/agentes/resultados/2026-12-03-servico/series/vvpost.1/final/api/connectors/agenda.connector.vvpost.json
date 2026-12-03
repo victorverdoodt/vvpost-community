@@ -1,0 +1,293 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
+  "id": "agenda",
+  "name": "Agenda API",
+  "version": "0.1.0",
+  "description": "Agenda de consultas da clínica",
+  "config": {
+    "baseUrl": "{{AGENDA_URL}}"
+  },
+  "endpoints": [
+    {
+      "id": "listar-profissionais",
+      "name": "Listar profissionais",
+      "method": "GET",
+      "path": "/profissionais",
+      "requiresAuth": false,
+      "scenarios": [
+        {
+          "id": "lista-dois-profissionais",
+          "name": "Lista os profissionais da clínica",
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 200
+            },
+            {
+              "target": "body.profissionais",
+              "operator": "exists"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "criar-consulta",
+      "name": "Agendar consulta",
+      "method": "POST",
+      "path": "/consultas",
+      "requiresAuth": false,
+      "bodySchema": {
+        "type": "object",
+        "required": [
+          "profissionalId",
+          "inicio",
+          "paciente"
+        ],
+        "properties": {
+          "profissionalId": {
+            "type": "string",
+            "example": "p-1"
+          },
+          "inicio": {
+            "type": "string",
+            "description": "ISO 8601 com fuso",
+            "example": "2030-01-10T10:00:00-03:00"
+          },
+          "duracaoMinutos": {
+            "type": "integer",
+            "description": "Só 15, 30 ou 60; padrão 30",
+            "enum": [
+              15,
+              30,
+              60
+            ],
+            "default": 30,
+            "examples": [
+              30
+            ]
+          },
+          "paciente": {
+            "type": "object",
+            "description": "Dados do paciente",
+            "properties": {
+              "nome": {
+                "type": "string",
+                "examples": [
+                  "Maria Silva"
+                ]
+              },
+              "telefone": {
+                "type": "string",
+                "description": "Só dígitos, 10 ou 11",
+                "pattern": "^\\d{10,11}$",
+                "examples": [
+                  "11987654321"
+                ]
+              }
+            },
+            "required": [
+              "nome",
+              "telefone"
+            ]
+          }
+        }
+      },
+      "scenarios": [
+        {
+          "id": "paciente-nome-antigo-recusado",
+          "name": "pacienteNome (campo antigo) responde 400",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "pacienteNome": "Maria Silva",
+              "inicio": "2030-01-10T10:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        },
+        {
+          "id": "fora-do-expediente",
+          "name": "Antes das 08:00 responde 422 FORA_DO_EXPEDIENTE",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-01-10T07:30:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 422
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "FORA_DO_EXPEDIENTE"
+            }
+          ]
+        },
+        {
+          "id": "duracao-invalida",
+          "name": "duracaoMinutos fora de 15/30/60 responde 400 DURACAO_INVALIDA",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-01-10T10:00:00-03:00",
+              "duracaoMinutos": 45
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DURACAO_INVALIDA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "listar-consultas",
+      "name": "Listar consultas",
+      "method": "GET",
+      "path": "/consultas",
+      "requiresAuth": false,
+      "query": {
+        "profissionalId": "p-1",
+        "data": "2030-01-10"
+      }
+    },
+    {
+      "id": "buscar-consulta",
+      "name": "Buscar consulta",
+      "method": "GET",
+      "path": "/consultas/{id}",
+      "requiresAuth": false,
+      "scenarios": [
+        {
+          "id": "consulta-inexistente",
+          "name": "Consulta inexistente responde 404",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "CONSULTA_NAO_ENCONTRADA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cancelar-consulta",
+      "name": "Cancelar consulta",
+      "method": "POST",
+      "path": "/consultas/{id}/cancelar",
+      "requiresAuth": false,
+      "bodySchema": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "confirmar-consulta",
+      "name": "Confirmar consulta",
+      "description": "Muda o status da consulta para confirmada. Só uma consulta agendada pode ser confirmada; nos outros casos responde 409 CONSULTA_NAO_CONFIRMAVEL.",
+      "method": "POST",
+      "path": "/consultas/{id}/confirmacao",
+      "requiresAuth": false,
+      "scenarios": [
+        {
+          "id": "consulta-inexistente",
+          "name": "Consulta inexistente responde 404",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "CONSULTA_NAO_ENCONTRADA"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "confirmada",
+          "name": "Consulta confirmada",
+          "status": 200,
+          "body": {
+            "id": "c0a8012e-0000-4000-8000-000000000001",
+            "profissionalId": "p-1",
+            "paciente": {
+              "nome": "Maria Silva",
+              "telefone": "11987654321"
+            },
+            "inicio": "2030-01-10T10:00:00-03:00",
+            "duracaoMinutos": 30,
+            "status": "confirmada"
+          }
+        },
+        {
+          "id": "nao-confirmavel",
+          "name": "Consulta não confirmável",
+          "status": 409,
+          "body": {
+            "erro": {
+              "codigo": "CONSULTA_NAO_CONFIRMAVEL",
+              "mensagem": "Só uma consulta agendada pode ser confirmada."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

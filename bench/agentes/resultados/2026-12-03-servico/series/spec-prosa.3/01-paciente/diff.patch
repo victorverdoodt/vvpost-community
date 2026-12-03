@@ -1,0 +1,213 @@
+diff --git a/specs/001-agenda-consultas/spec.md b/specs/001-agenda-consultas/spec.md
+index 01d3303..f5c654f 100644
+--- a/specs/001-agenda-consultas/spec.md
++++ b/specs/001-agenda-consultas/spec.md
+@@ -19,7 +19,7 @@ A recepção consulta os profissionais da clínica e agenda uma consulta para um
+ 3. **Dado** uma consulta agendada de 10:00 a 10:30 do `p-1`, **quando** se agenda outra do `p-1` que sobrepõe esse intervalo, **então** `409 HORARIO_OCUPADO`.
+ 4. **Dado** a mesma consulta, **quando** se agenda outra às 10:30 (encostando no fim) ou para o `p-2`, **então** `201`.
+ 5. **Dado** um `profissionalId` inexistente, **então** `404 PROFISSIONAL_NAO_ENCONTRADO`.
+-6. **Dado** dados inválidos (nome vazio, `inicio` sem fuso ou inválido, `duracaoMin` não inteiro positivo, JSON malformado), **então** `400 DADOS_INVALIDOS`.
++6. **Dado** dados inválidos (paciente ausente ou inválido, ver `specs/002-paciente-telefone`; `inicio` sem fuso ou inválido, `duracaoMin` não inteiro positivo, JSON malformado), **então** `400 DADOS_INVALIDOS`.
+ 
+ ### História 2: Consultar consultas (Prioridade: P2)
+ 
+@@ -54,7 +54,7 @@ A recepção consulta os profissionais da clínica e agenda uma consulta para um
+ ### Requisitos funcionais
+ 
+ - **FR-001**: `GET /profissionais` DEVE devolver `{ profissionais: [{ id, nome, especialidade }] }` com `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+-- **FR-002**: `POST /consultas` DEVE receber `{ profissionalId, pacienteNome, inicio, duracaoMin? }` e devolver `201` com `{ id, profissionalId, pacienteNome, inicio, duracaoMin, status: "agendada" }`; `inicio` é ISO 8601 com fuso e `duracaoMin` é inteiro positivo, padrão 30.
++- **FR-002**: `POST /consultas` DEVE receber `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin? }` e devolver `201` com `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMin, status: "agendada" }`; `inicio` é ISO 8601 com fuso e `duracaoMin` é inteiro positivo, padrão 30.
+ - **FR-003**: `POST /consultas` DEVE responder `400 DADOS_INVALIDOS`, `404 PROFISSIONAL_NAO_ENCONTRADO` ou `409 HORARIO_OCUPADO` (sobreposição com consulta não cancelada do mesmo profissional; intervalos que apenas se tocam não sobrepõem), nessa ordem de verificação.
+ - **FR-004**: `GET /consultas` DEVE devolver `{ consultas }` com os filtros opcionais `profissionalId` e `data` (`AAAA-MM-DD`, dia do início em Brasília).
+ - **FR-005**: `GET /consultas/{id}` DEVE devolver a consulta ou `404 CONSULTA_NAO_ENCONTRADA`.
+diff --git a/specs/002-paciente-telefone/plan.md b/specs/002-paciente-telefone/plan.md
+new file mode 100644
+index 0000000..8eba1f5
+--- /dev/null
++++ b/specs/002-paciente-telefone/plan.md
+@@ -0,0 +1,23 @@
++# Plano de implementação: Paciente com telefone
++
++**Spec**: `specs/002-paciente-telefone/spec.md`
++
++## Resumo
++
++Troca `pacienteNome` por `paciente: { nome, telefone }` na validação e na consulta guardada.
++
++## Contexto técnico
++
++**Linguagem/versão**: Node 22 (ESM) | **Dependências**: nenhuma | **Armazenamento**: memória
++**Testes**: `node --test` | **Restrições**: sem dependências externas
++
++## Estrutura
++
++- `src/app.js`: validação de `paciente` em `criarConsulta` (telefone por `/^\d{10,11}$/`).
++- `test/api.test.js`: entradas válidas e inválidas.
++- `specs/001-agenda-consultas/spec.md`: FR-002 atualizado.
++
++## Contrato
++
++- `POST /consultas` recebe `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin? }` → `201` consulta com `paciente: { nome, telefone }` | `400 DADOS_INVALIDOS` (inclui `pacienteNome`).
++- `GET /consultas`, `GET /consultas/{id}` e cancelamento devolvem `paciente` no lugar de `pacienteNome`.
+diff --git a/specs/002-paciente-telefone/spec.md b/specs/002-paciente-telefone/spec.md
+new file mode 100644
+index 0000000..965ce31
+--- /dev/null
++++ b/specs/002-paciente-telefone/spec.md
+@@ -0,0 +1,40 @@
++# Especificação: Paciente com telefone
++
++**Pasta**: `specs/002-paciente-telefone` | **Criada em**: 2026-12-03 | **Situação**: Implementada
++
++## Cenários de uso e testes *(obrigatório)*
++
++### História 1: Contato do paciente na consulta (Prioridade: P1)
++
++A recepção agenda a consulta informando nome e telefone do paciente, para poder contatá-lo.
++
++**Por que esta prioridade**: sem telefone a clínica não consegue confirmar ou remarcar.
++
++**Teste independente**: `POST /consultas` com `paciente` e ler com `GET /consultas/{id}`.
++
++**Cenários de aceite**:
++
++1. **Dado** um `paciente` com nome e telefone de 10 ou 11 dígitos, **quando** `POST /consultas`, **então** `201` com `paciente: { nome, telefone }` na consulta, também em `GET`.
++2. **Dado** `paciente` ausente ou que não é objeto, `nome` vazio ou não texto, **então** `400 DADOS_INVALIDOS`.
++3. **Dado** `telefone` ausente, não texto, com caracteres que não sejam dígitos (espaços, parênteses, hífen, `+`) ou com menos de 10 ou mais de 11 dígitos, **então** `400 DADOS_INVALIDOS`.
++4. **Dado** o campo antigo `pacienteNome`, **então** `400 DADOS_INVALIDOS`.
++
++### Casos de borda
++
++- O `nome` é devolvido sem espaços nas pontas; o `telefone` é devolvido como recebido.
++
++## Requisitos *(obrigatório)*
++
++### Requisitos funcionais
++
++- **FR-001**: `POST /consultas` DEVE receber `paciente: { nome, telefone }` no lugar de `pacienteNome`, e a consulta devolvida DEVE trazer `paciente: { nome, telefone }`.
++- **FR-002**: `paciente.nome` DEVE ser texto não vazio; `paciente.telefone` DEVE ser texto obrigatório só com dígitos, 10 ou 11.
++- **FR-003**: `pacienteNome` DEVE ser recusado com `400 DADOS_INVALIDOS`.
++
++### Entidades principais
++
++- **Paciente** (parte da Consulta): nome e telefone.
++
++## Critérios de sucesso *(obrigatório)*
++
++- **SC-001**: `npm test` passa cobrindo todos os cenários de aceite.
+diff --git a/specs/002-paciente-telefone/tasks.md b/specs/002-paciente-telefone/tasks.md
+new file mode 100644
+index 0000000..e875dd1
+--- /dev/null
++++ b/specs/002-paciente-telefone/tasks.md
+@@ -0,0 +1,13 @@
++# Tarefas: Paciente com telefone
++
++**Entrada**: `spec.md` e `plan.md` de `specs/002-paciente-telefone/`
++
++## Fase 1: História 1 (P1)
++
++- [x] T001 [P] Testes de `paciente` válido e inválido em `test/api.test.js`
++- [x] T002 Implementar a validação e o novo formato em `src/app.js`
++- [x] T003 Atualizar FR-002 em `specs/001-agenda-consultas/spec.md`
++
++## Fase final: Acabamento
++
++- [x] T004 Conferir os cenários de aceite da spec
+diff --git a/src/app.js b/src/app.js
+index d2cd8fc..97b842a 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -8,6 +8,7 @@ const PROFISSIONAIS = [
+ const ISO_COM_FUSO =
+   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/i;
+ const DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
++const TELEFONE = /^\d{10,11}$/;
+ const BRASILIA_MS = -3 * 60 * 60 * 1000;
+ const MAX_CORPO = 1_000_000;
+ 
+@@ -88,13 +89,22 @@ export function criarApp() {
+   };
+ 
+   function criarConsulta(corpo) {
+-    const { profissionalId, pacienteNome, inicio } = corpo;
++    const { profissionalId, paciente, inicio } = corpo;
+     let { duracaoMin } = corpo;
+     if (typeof profissionalId !== 'string' || profissionalId === '') {
+       throw invalido('profissionalId é obrigatório.');
+     }
+-    if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '') {
+-      throw invalido('pacienteNome é obrigatório.');
++    if (corpo.pacienteNome !== undefined) {
++      throw invalido('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++    }
++    if (paciente === null || typeof paciente !== 'object' || Array.isArray(paciente)) {
++      throw invalido('paciente é obrigatório: { nome, telefone }.');
++    }
++    if (typeof paciente.nome !== 'string' || paciente.nome.trim() === '') {
++      throw invalido('paciente.nome é obrigatório.');
++    }
++    if (typeof paciente.telefone !== 'string' || !TELEFONE.test(paciente.telefone)) {
++      throw invalido('paciente.telefone é obrigatório, só dígitos, com 10 ou 11 dígitos.');
+     }
+     const ms = lerInicio(inicio);
+     if (ms === null) throw invalido('inicio deve ser ISO 8601 com fuso, ex.: 2026-12-10T10:00:00-03:00.');
+@@ -117,7 +127,7 @@ export function criarApp() {
+     const consulta = {
+       id: randomUUID(),
+       profissionalId,
+-      pacienteNome: pacienteNome.trim(),
++      paciente: { nome: paciente.nome.trim(), telefone: paciente.telefone },
+       inicio,
+       duracaoMin,
+       status: 'agendada',
+diff --git a/test/api.test.js b/test/api.test.js
+index ec30600..49723a7 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -31,7 +31,7 @@ async function req(metodo, caminho, corpo, bruto) {
+ 
+ const nova = (extra = {}) => ({
+   profissionalId: 'p-1',
+-  pacienteNome: 'Maria',
++  paciente: { nome: 'Maria', telefone: '11987654321' },
+   inicio: '2026-12-10T10:00:00-03:00',
+   ...extra,
+ });
+@@ -64,8 +64,20 @@ test('agenda consulta com duração padrão de 30', async () => {
+ 
+ test('valida os dados', async () => {
+   for (const extra of [
+-    { pacienteNome: '' },
+-    { pacienteNome: 5 },
++    { paciente: undefined },
++    { paciente: null },
++    { paciente: 'Maria' },
++    { paciente: ['Maria'] },
++    { paciente: { telefone: '11987654321' } },
++    { paciente: { nome: '', telefone: '11987654321' } },
++    { paciente: { nome: 5, telefone: '11987654321' } },
++    { paciente: { nome: 'Maria' } },
++    { paciente: { nome: 'Maria', telefone: '119876543210' } },
++    { paciente: { nome: 'Maria', telefone: '123456789' } },
++    { paciente: { nome: 'Maria', telefone: '(11) 98765-4321' } },
++    { paciente: { nome: 'Maria', telefone: '+5511987654321' } },
++    { paciente: { nome: 'Maria', telefone: 11987654321 } },
++    { pacienteNome: 'Maria' },
+     { profissionalId: undefined },
+     { inicio: '2026-12-10T10:00:00' },
+     { inicio: '2026-12-10' },
+@@ -81,6 +93,13 @@ test('valida os dados', async () => {
+   erro(await req('POST', '/consultas', undefined, '[]'), 400, 'DADOS_INVALIDOS');
+ });
+ 
++test('aceita telefone de 10 dígitos e apara o nome', async () => {
++  const a = await req('POST', '/consultas', nova({ paciente: { nome: '  Ana ', telefone: '1133334444' } }));
++  assert.equal(a.status, 201);
++  assert.deepEqual(a.corpo.paciente, { nome: 'Ana', telefone: '1133334444' });
++  assert.equal('pacienteNome' in a.corpo, false);
++});
++
+ test('profissional inexistente', async () => {
+   erro(await req('POST', '/consultas', nova({ profissionalId: 'p-9' })), 404, 'PROFISSIONAL_NAO_ENCONTRADO');
+ });

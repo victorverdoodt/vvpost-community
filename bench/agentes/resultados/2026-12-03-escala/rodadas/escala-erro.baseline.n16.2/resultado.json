@@ -1,0 +1,58 @@
+{
+  "rodada": "escala-erro.baseline.n16.2",
+  "tarefa": "escala-erro",
+  "variante": "baseline",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 4,
+  "passos": 3,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 6302,
+    "Bash": 2617
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 9603,
+    "leituraCache": 51135,
+    "saida": 797,
+    "total": 61541
+  },
+  "custoUsd": 0.0515075,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0515075
+  },
+  "duracaoMs": 6991,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços. O status continua 401, e os 16 testes passam.\n\n- **Código:** a mudança está em `comum/auth.js`, que todos os serviços compartilham.\n- **Documentação:** troquei o código em `docs/organizacao.md`, no `README.md` e no `openapi.yaml` de cada um dos 15 serviços. No `openapi.yaml`, a troca está no exemplo de resposta de erro. No total foram 34 arquivos.\n- **Componente do OpenAPI:** mantive o nome `NaoAutenticado`, porque é só o nome interno da resposta no OpenAPI e não o código de erro.\n- **Testes:** o teste existente só confere o status 401, então nenhum teste confere o novo código. Não acrescentei um.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

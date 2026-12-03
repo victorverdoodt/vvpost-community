@@ -1,0 +1,78 @@
+{
+  "rodada": "escala-auth.baseline.n8.2",
+  "tarefa": "escala-auth",
+  "variante": "baseline",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 20,
+  "passos": 19,
+  "passosMcp": 0,
+  "errosDeFerramenta": 7,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 15,
+    "Read": 2,
+    "Write": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2509,
+    "Bash": 4346,
+    "Read": 1346,
+    "Write": 153
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 20,
+    "escritaCache": 12345,
+    "leituraCache": 206672,
+    "saida": 4110,
+    "total": 223147
+  },
+  "custoUsd": 0.1111872,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1111872
+  },
+  "duracaoMs": 28135,
+  "terminou": true,
+  "resposta": "Os oito serviços agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. Os 8 testes passam e não sobrou nenhuma menção a `X-Api-Key` além da frase que avisa que ele não vale mais.\n\n- **Código:** `comum/auth.js` é compartilhado, então a mudança vale para todos os serviços. A chave continua sendo `API_KEY`. Header ausente, esquema diferente de Bearer ou chave errada dá `401 NAO_AUTENTICADO`. O esquema `Bearer` é aceito sem diferenciar maiúsculas de minúsculas.\n- **Testes:** `test/servicos.test.js` passou a usar `authorization: 'Bearer dev'`. Não criei teste novo, então ainda não há teste que confirme a rejeição do `X-Api-Key` nem de um header mal formado.\n- **Documentação:** atualizei `docs/organizacao.md` (com o aviso de que o `X-Api-Key` não vale mais) e a linha de autenticação do README de cada serviço.\n- **Specs:** em cada `openapi.yaml`, o esquema de segurança virou `type: http` com `scheme: bearer`, e a descrição do 401 foi ajustada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

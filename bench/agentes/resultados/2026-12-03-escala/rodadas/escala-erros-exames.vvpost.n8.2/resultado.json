@@ -1,0 +1,63 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n8.2",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 10,
+  "passos": 9,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 3,
+    "Read": 2,
+    "Bash": 3
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 70,
+    "Grep": 270,
+    "Read": 439,
+    "Bash": 2762
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 15,
+    "escritaCache": 9916,
+    "leituraCache": 136248,
+    "saida": 1174,
+    "total": 147353
+  },
+  "custoUsd": 0.06505879999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.06505879999999999
+  },
+  "duracaoMs": 10998,
+  "terminou": true,
+  "resposta": "`POST /exames` pode devolver estes códigos de erro:\n\n- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n- `ROTA_INEXISTENTE` (404): só se o caminho não bater com `/exames`. Em `POST /exames` sem id isso não acontece.\n\n`NAO_ENCONTRADO` (404), que a página `exames.md` também lista, só sai no `GET /exames/{id}`. Ele não vale para o `POST`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

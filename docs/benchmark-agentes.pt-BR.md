@@ -1027,6 +1027,74 @@ de valer. Foram 5 rodadas por tarefa e lado, com o `claude-sonnet-5-5`.
 catálogo para elas. O custo fixo do MCP (instruções, busca de ferramenta) não se paga. Na troca de dependência,
 onde há conector, custou 26% mais.
 
+### Da descrição ao serviço rodando
+
+Três braços partem de um repositório vazio com a mesma descrição da Agenda API (profissionais e consultas, com
+horário ocupado e cancelamento), criam o serviço e depois aplicam cinco mudanças seguidas na mesma pasta: o
+paciente vira um objeto com telefone, entra a confirmação, entra o expediente, o caminho do cancelamento muda e
+a duração muda de nome e de regra. Os braços são **sem spec** (só a instrução de manter o README em dia),
+**spec em prosa** (`specs/NNN/spec.md`, `plan.md` e `tasks.md` no estilo do Spec Kit) e **VVPost** (o projeto em
+`api/`, pelo MCP). Um aceite oculto sobe o `npm start` e chama a API: 8 casos depois da criação e 13 no fim. A
+auditoria procura na documentação o nome velho fora de nota de mudança e os 13 itens que precisam estar
+documentados. Foram 3 séries por braço, 54 sessões, US$ 10,1.
+
+| Média por série | Sem spec | Spec em prosa | VVPost |
+| --- | --- | --- | --- |
+| Aceite oculto depois da criação | 8/8 | 8/8 | 8/8 |
+| Aceite oculto no fim | 13/13 | 13/13 | 13/13 |
+| Afirmações falsas no fim | 0 | 0 | 0 |
+| Itens sem documentação no fim (de 13) | 0 | 0 | 2,3 |
+| Custo da série | US$ 0,77 | US$ 1,47 | US$ 1,13 |
+| Custo da criação | US$ 0,22 | US$ 0,34 | US$ 0,34 |
+| Custo de cada mudança | US$ 0,110 | US$ 0,226 | US$ 0,158 |
+| Passos por sessão | 11,2 | 17,0 | 15,2 |
+| Documentação no fim (mil caracteres) | 2,8 | 22,6 | 8,8 |
+
+**O código saiu igual nos três; a diferença está no custo e no que fica documentado.** Os três acertaram todo o
+aceite oculto e terminaram sem afirmação falsa. A spec em prosa custou o dobro do braço sem spec e escreveu 8
+vezes mais texto. O VVPost ficou no meio: 47% acima do braço sem spec e 23% abaixo da spec em prosa.
+
+**O VVPost foi o único braço com lacunas.** Em 2 das 3 séries a documentação publicada (`vvpost docs`) ficou
+sem itens. Numa delas faltaram dois códigos de erro. Na outra, a página que o `edit_project` criou ao registrar o
+conector (`docs/visao-geral.md`) não entrou na página raiz (`projeto.md`). O documento publicado saiu só com o
+título, sem os endpoints. As duas são falhas do produto, não do modelo: a página criada pelo `upsertConnector`
+precisa entrar no documento, e o `vvpost docs` precisa acusar página fora dele. As três séries também gravaram
+o conector no formato antigo (`connectors/`), embora o `dryRun` do mesmo lote mostrasse `flows/`.
+
+A primeira auditoria contou 4 afirmações falsas na spec em prosa e 0,7 no VVPost. Todas eram frases que dizem
+que o nome velho é recusado ("`pacienteNome` DEVE ser recusado com `400 DADOS_INVALIDOS`") ou o corpo de um
+cenário que testa a recusa. A auditoria passou a tratá-las como nota, e as 9 séries foram auditadas de novo
+sobre os repositórios finais guardados (`servico.mjs --reauditar`).
+
+### Escala: N serviços que herdam a mesma organização
+
+Um monorepo com 4, 8 ou 16 serviços que compartilham a autenticação, o formato de erro e o schema de endereço
+(`comum/`). Sem o VVPost, cada serviço tem o seu README e a sua OpenAPI completa, com a auth, o `Erro` e o
+`Endereco` repetidos, como costuma ser. Com o VVPost, as mesmas specs entram pelo importador, a auth sai de cada
+serviço para o fluxo-base `org`, de que todos herdam por `extends`, e há uma página da organização e uma por
+serviço. São três mudanças transversais (a auth passa a `Bearer`, o código de erro `NAO_AUTENTICADO` muda de
+nome, o campo `cep` do endereço muda de nome) e duas perguntas de leitura (quais serviços recebem endereço,
+quais erros o `POST /exames` devolve). O corretor roda o código, os testes e procura o nome velho na
+documentação publicada, specs exportadas incluídas. Foram 3 rodadas por célula, 90 rodadas, US$ 7,3.
+
+| Custo médio (US$) | N = 4 | N = 8 | N = 16 |
+| --- | --- | --- | --- |
+| Sem o VVPost, todas as tarefas | 0,061 | 0,062 | 0,077 |
+| VVPost, todas as tarefas | 0,082 | 0,090 | 0,114 |
+| Sem o VVPost, auth para Bearer | 0,123 | 0,124 | 0,167 |
+| VVPost, auth para Bearer | 0,150 | 0,189 | 0,288 |
+
+As 90 rodadas acertaram, e nenhuma deixou afirmação falsa. Os passos ficaram estáveis com N nos dois lados.
+
+**A hipótese não se confirmou: sem herança, o custo quase não cresce com N.** O agente sem o VVPost troca o
+texto repetido com um `sed` sobre todos os arquivos, e 16 serviços custam o mesmo número de passos que 4. Quem
+cresce com N é o VVPost: na troca da auth, o custo quase dobra de N = 4 para N = 16 (+92%). O fluxo-base `org`
+muda numa operação só, mas o importador copiou a resposta 401 (com "Sem o header X-Api-Key" na descrição e no
+exemplo) para cada endpoint. Com 16 serviços são 48 cópias, que o agente reescreve uma a uma pelo
+`edit_project`, com 12,7 mil tokens de saída contra 4,5 mil do lado sem o VVPost. A herança que existe hoje
+cobre a auth e a URL, mas não as respostas comuns. É isso que a frente de "objetos citáveis" precisa cobrir:
+respostas, erros e exemplos da organização citados, e não copiados para cada endpoint.
+
 ### O que isso diz sobre custo
 
 1. **O custo do VVPost é fixo por sessão**, não por erro evitado. Em 2 das 3 medições de código ele custa mais
@@ -1036,13 +1104,20 @@ onde há conector, custou 26% mais.
 3. **O ganho que não some com modelo melhor nem com validador é o das chaves e da produção.** Ele não
    depende do catálogo.
 4. **O modelo atual não deixa a documentação divergir** quando a instrução manda atualizar, com ou sem o
-   VVPost. A divergência medida em 16 tarefas foi 0 nos dois lados.
+   VVPost. A divergência medida em 16 tarefas foi 0 nos dois lados, e também nas 9 séries da descrição ao
+   serviço e nas 90 rodadas de escala.
+5. **A spec em prosa no estilo do Spec Kit custa o dobro** do braço sem spec, com o mesmo código e a mesma
+   documentação correta. O VVPost fica entre os dois.
+6. **O que cresce com o número de serviços é o que o VVPost copia**, não o que o agente escreve: as respostas
+   comuns copiadas para cada endpoint pelo importador. Herdar só a auth não basta.
 
 Dados em [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolongado/resumo.md),
 [`2026-12-03-prolongado-backend`](../bench/agentes/resultados/2026-12-03-prolongado-backend/resumo.md),
 [`2026-12-03-validador`](../bench/agentes/resultados/2026-12-03-validador/resumo-validador.md),
-[`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md) e
-[`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md). Antes de corrigir as
+[`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md),
+[`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md),
+[`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md) e
+[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md). Antes de corrigir as
 rodadas, o corretor passou a aceitar mais formas de nota de mudança: "não é aceito", "não … mais", "deixou de",
 "vira" e a frase que continua na linha de baixo. Antes ele reprovava, nos dois lados, notas corretas como "O
 header `X-Api-Key` não é aceito". As pastas de dias anteriores não foram corrigidas de novo.

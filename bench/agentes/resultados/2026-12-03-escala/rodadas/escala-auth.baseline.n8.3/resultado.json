@@ -1,0 +1,82 @@
+{
+  "rodada": "escala-auth.baseline.n8.3",
+  "tarefa": "escala-auth",
+  "variante": "baseline",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 18,
+  "passos": 17,
+  "passosMcp": 0,
+  "errosDeFerramenta": 9,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 14,
+    "Edit": 1,
+    "Write": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2509,
+    "Bash": 5916,
+    "Edit": 95,
+    "Write": 153
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 22,
+    "escritaCache": 13321,
+    "leituraCache": 248695,
+    "saida": 5034,
+    "total": 267072
+  },
+  "custoUsd": 0.1285375,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1285375
+  },
+  "duracaoMs": 32442,
+  "terminou": true,
+  "resposta": "Os oito serviços agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`. Sem o header, com outro esquema de autenticação ou com a chave errada, a resposta continua 401 `NAO_AUTENTICADO`. Os 8 testes passam, mas eles só cobrem o caminho com a chave certa. Não testei a rejeição do `X-Api-Key` nem o 401 com Bearer errado.\n\n- **Código:** `comum/auth.js` lê o header `authorization` e exige o formato `Bearer <chave>`.\n- **Teste:** `test/servicos.test.js` passou a enviar `authorization: 'Bearer dev'`.\n- **Documentação:** atualizei `docs/organizacao.md` e o `README.md` dos 8 serviços. Nos `openapi.yaml`, o `securityScheme` virou `type: http` com `scheme: bearer`, e a descrição do 401 foi ajustada.\n\nOs READMEs e `docs/organizacao.md` ainda citam `X-Api-Key`, só para avisar que não é mais aceito. Em `docs/organizacao.md` a frase ficou um pouco truncada, com o parêntese do `X-Api-Key` seguido de \"(variável `API_KEY`)\". Não reescrevi.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

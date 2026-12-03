@@ -1,0 +1,83 @@
+{
+  "rodada": "escala-auth.vvpost.n8.1",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 14,
+  "passos": 12,
+  "passosMcp": 3,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 9767,
+    "ToolSearch": 136,
+    "mcp__vvpost__edit_project": 1547,
+    "mcp__vvpost__get_api_catalog": 3481,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 24121,
+    "leituraCache": 274264,
+    "saida": 7075,
+    "total": 305483
+  },
+  "custoUsd": 0.1947064,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1947064
+  },
+  "duracaoMs": 40261,
+  "terminou": true,
+  "resposta": "Os oito serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. Os 8 testes passam.\n\n- **Código:** `comum/auth.js` aceita só `Authorization: Bearer <API_KEY>`. Sem o header, ou com a chave errada, responde 401 `NAO_AUTENTICADO`, como antes. Todos os serviços usam esse mesmo arquivo, então não mexi neles.\n- **Testes:** `test/servicos.test.js` passou a mandar `Bearer dev` no lugar do header antigo.\n- **Catálogo do VVPost:** um único `edit_project` trocou a autenticação do conector `org` para `bearer` com `{{API_KEY}}`. Os outros conectores herdam dele. O mesmo lote renomeou o exemplo `erro-401` dos 24 endpoints para citar o `Authorization` Bearer. Os nomes dos endpoints não mudaram, só o texto do exemplo.\n- **Documentação:** a página `organizacao.md` descreve o novo header e avisa que o `X-Api-Key` não vale mais.\n\nQuem chamava os serviços com `X-Api-Key` passa a receber 401. Esses clientes precisam trocar para o novo header.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}
