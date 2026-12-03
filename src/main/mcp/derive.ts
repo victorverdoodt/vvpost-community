@@ -139,6 +139,8 @@ export interface DeriveResult {
   written: string[]
   /** Candidatos que não passaram: a API diverge da spec, ou o caso precisa de massa que a spec não dá. */
   failed?: { scenario: string; expected: number; got?: number; reason: string }[]
+  /** Conectores que não rodam no ambiente (falta variável ou credencial): nada foi gravado neles. */
+  skipped?: { connectorId: string; reason: string }[]
   /** Status documentados sem nenhum caso que passe (fora 401/403, do gate de acesso): o que falta escrever. */
   gaps?: { endpointId: string; statuses: number[] }[]
 }
@@ -171,6 +173,12 @@ export async function deriveScenarios(ctx: ToolContext, connectors: { id: string
     )
     if (report.error) throw new ToolError(`derive: ${ctx.pii.text(report.error)}`)
     const passed = new Set(report.results.filter((r) => r.outcome === 'passed').map((r) => `${r.endpointId}/${r.scenarioId}`))
+    // O conector nem roda no ambiente (credencial ou variável que ele não tem): um aviso só, sem falhas nem gaps.
+    const config = report.results.find((r) => r.error?.code === 'CONFIG_ERROR')
+    if (!passed.size && config && report.results.every((r) => r.error?.code === 'CONFIG_ERROR' || r.error?.code === 'DEPENDENCY_FAILED')) {
+      ;(out.skipped ??= []).push({ connectorId: c.id, reason: ctx.sanitizer.text(ctx.pii.text(config.error!.message)) })
+      continue
+    }
     for (const x of candidates) {
       const key = `${x.endpointId}/${x.scenario.id}`
       if (passed.has(key)) {

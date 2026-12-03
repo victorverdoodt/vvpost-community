@@ -6,6 +6,7 @@ import type { HttpRequestInput, HttpResult } from '@shared/ipc'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
 import { updateVault } from '@vvpost/core/vault'
 import { createMcpServer, type McpServer } from '../src/main/mcp/server'
+import { adoptEnvironmentVariables } from '../src/main/mcp/edit-tools'
 
 // import_openapi com derive: os cenários que a spec permite afirmar, rodados e gravados só se passam.
 
@@ -171,5 +172,29 @@ describe('import_openapi com derive', () => {
     const { data, text } = await call(s, { location: 'specs/loja.json', apply: true, derive: 'homolog' })
     expect(data.derived.failed, text).toEqual([expect.objectContaining({ scenario: expect.stringMatching(/obterPedido\/ok$/), expected: 200, got: 200 })])
     expect(data.derived.written.some((w: string) => w.endsWith('obterPedido/ok'))).toBe(false)
+  })
+})
+
+describe('adoptEnvironmentVariables', () => {
+  const envs = [
+    {
+      variables: {
+        LOJA_URL: { type: 'string', value: 'http://127.0.0.1:3000' },
+        LOJA_API_KEY: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true }
+      }
+    }
+  ]
+  it('só adota variável do próprio serviço: a chave da Loja nunca vai para a transportadora', () => {
+    const connectors = [
+      { id: 'loja-api', config: { baseUrl: 'https://api.loja.example', auth: { type: 'apiKey', name: 'X-Api-Key', in: 'header', value: '{{LOJA_API_API_KEY}}' } } },
+      { id: 'transnorte', config: { baseUrl: 'https://api.transnorte.example/v2', auth: { type: 'apiKey', name: 'X-Api-Key', in: 'header', value: '{{TRANSNORTE_API_KEY}}' } } },
+      { id: 'connector.loja.produtos', config: { baseUrl: '{{baseUrl}}' } }
+    ]
+    const r = adoptEnvironmentVariables(connectors, envs)
+    expect(r.credentials).toEqual([{ connector: 'loja-api', from: 'LOJA_API_API_KEY', to: 'LOJA_API_KEY' }])
+    expect(connectors[1]!.config.auth).toMatchObject({ value: '{{TRANSNORTE_API_KEY}}' })
+    expect(connectors[1]!.config.baseUrl).toBe('https://api.transnorte.example/v2')
+    expect(connectors[0]!.config.baseUrl).toBe('{{LOJA_URL}}')
+    expect(connectors[2]!.config.baseUrl).toBe('{{LOJA_URL}}')
   })
 })

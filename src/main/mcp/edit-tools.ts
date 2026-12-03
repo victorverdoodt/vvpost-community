@@ -700,7 +700,7 @@ const importPostman: McpTool = {
     // Os valores tirados da coleção não voltam para a IA nem em mensagens de erro.
     for (const s of converted.secrets) ctx.sanitizer.add(s.value)
     const ws = await load(ctx)
-    const adopted = adoptEnvironmentCredentials(converted.connectors, [...ws.environments.values(), ...converted.environments])
+    const adopted = adoptEnvironmentVariables(converted.connectors, ws.environments.values())
     const onConflict = (args['onConflict'] as 'error' | 'merge' | 'replace' | undefined) ?? 'error'
     const ops: ProjectOp[] = []
     const conflicts: string[] = []
@@ -730,7 +730,8 @@ const importPostman: McpTool = {
         }
       }),
       ...(converted.warnings.length && { warnings: converted.warnings }),
-      ...(adopted.length && { credentialsFromEnvironment: adopted }),
+      ...(adopted.credentials.length && { credentialsFromEnvironment: adopted.credentials }),
+      ...(adopted.baseUrls.length && { baseUrlFromEnvironment: adopted.baseUrls }),
       ...(converted.errors.length && { errors: converted.errors })
     }
     if (args['apply'] !== true) {
@@ -2015,41 +2016,73 @@ async function markImportedForReview(dir: string): Promise<string[]> {
  */
 const CREDENTIAL_SUFFIXES = ['CLIENT_SECRET', 'CLIENT_ID', 'API_KEY', 'TOKEN', 'USERNAME', 'PASSWORD']
 
+export interface AdoptedVariable {
+  connector: string
+  /** O que o import escreveu: a variável que nenhum ambiente declara, ou a URL da spec. */
+  from: string
+  to: string
+}
+
+/** O nome do serviço do conector, para casar com o prefixo das variáveis do ambiente: "loja-api" e "connector.loja.x" → LOJA. */
+const serviceOf = (id: string) => id.replace(/^connector\./, '').split(/[.\-_\s]/)[0]!.toUpperCase()
+
 /**
- * A auth importada cita {{<PREFIXO>_API_KEY}} pelo título da spec; se o ambiente já tem a credencial com outro nome
- * (LOJA_API_KEY para a spec "Loja API"), o conector passa a citar a do ambiente: uma secreta só, com o mesmo sufixo e,
- * havendo mais de uma, a que começa como a variável importada. Sem isso, nada roda (nem o derive) até o agente trocar à mão.
+ * O import escreve a auth com {{<TÍTULO>_API_KEY}} e a base com a URL da spec (ou o {{baseUrl}} da coleção). Quando o
+ * ambiente já tem as variáveis do serviço com outro nome (LOJA_API_KEY e LOJA_URL para a "Loja API"), o conector passa a
+ * citar as do ambiente; sem isso nada roda, nem o derive, até o agente trocar à mão. Só variável com o prefixo do
+ * próprio serviço: a chave de uma API nunca vai para o host de outra. Os ambientes são os do projeto, não os que o
+ * import traz (o {{baseUrl}} da coleção vem num ambiente dela, que não é onde a API roda).
  */
-type Credentialed = { id: string; config?: { auth?: unknown } }
-export function adoptEnvironmentCredentials(connectors: readonly Credentialed[], environments: Iterable<{ variables?: Record<string, unknown> }>): { connector: string; from: string; to: string }[] {
+export function adoptEnvironmentVariables(
+  connectors: readonly { id: string; config?: { baseUrl?: string; auth?: unknown } }[],
+  environments: Iterable<{ variables?: Record<string, unknown> }>
+): { credentials: AdoptedVariable[]; baseUrls: AdoptedVariable[] } {
   const envs = [...environments]
   const declared = new Set(envs.flatMap((e) => Object.keys(e.variables ?? {})))
-  const secrets = [...new Set(envs.flatMap((e) => Object.entries(e.variables ?? {}).filter(([, v]) => (v as { isSecret?: boolean })?.isSecret).map(([k]) => k)))]
-  const adopted: { connector: string; from: string; to: string }[] = []
+  const entries = envs.flatMap((e) => Object.entries(e.variables ?? {}))
+  const secrets = [...new Set(entries.filter(([, v]) => (v as { isSecret?: boolean })?.isSecret).map(([k]) => k))]
+  const plain = [...new Set(entries.filter(([, v]) => !(v as { isSecret?: boolean })?.isSecret).map(([k]) => k))]
+  const credentials: AdoptedVariable[] = []
+  const baseUrls: AdoptedVariable[] = []
   for (const c of connectors) {
-    const auth = c.config?.auth
-    if (!auth) continue
-    let text = JSON.stringify(auth)
-    for (const from of new Set([...text.matchAll(/\{\{([A-Z0-9_]+)\}\}/g)].map((m) => m[1]!))) {
-      if (declared.has(from)) continue
-      const suffix = CREDENTIAL_SUFFIXES.find((x) => from.endsWith(`_${x}`))
-      if (!suffix) continue
-      let found = secrets.filter((k) => k === suffix || k.endsWith(`_${suffix}`))
-      if (found.length > 1) found = found.filter((k) => k.split('_')[0] === from.split('_')[0])
-      if (found.length !== 1) continue
-      text = text.split(`{{${from}}}`).join(`{{${found[0]}}}`)
-      adopted.push({ connector: c.id, from, to: found[0]! })
+    if (!c.config) continue
+    const service = serviceOf(c.id)
+    const own = (k: string) => k.startsWith(`${service}_`)
+    if (c.config.auth) {
+      let text = JSON.stringify(c.config.auth)
+      for (const from of new Set([...text.matchAll(/\{\{([A-Za-z0-9_]+)\}\}/g)].map((m) => m[1]!))) {
+        if (declared.has(from)) continue
+        // apiKey (da coleção) conta como API_KEY.
+        const upper = from.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()
+        const suffix = CREDENTIAL_SUFFIXES.find((x) => upper === x || upper.endsWith(`_${x}`))
+        const found = suffix ? secrets.filter((k) => own(k) && k.endsWith(`_${suffix}`)) : []
+        if (found.length !== 1) continue
+        text = text.split(`{{${from}}}`).join(`{{${found[0]}}}`)
+        credentials.push({ connector: c.id, from, to: found[0]! })
+      }
+      c.config.auth = JSON.parse(text) as never
     }
-    if (adopted.some((x) => x.connector === c.id)) c.config!.auth = JSON.parse(text) as never
+    const base = c.config.baseUrl
+    if (base === undefined) continue
+    const cited = base.match(/^\{\{([A-Za-z0-9_.-]+)\}\}/)?.[1]
+    // Já cita uma variável do ambiente: fica como está.
+    if (cited && declared.has(cited)) continue
+    const found = plain.filter((k) => own(k) && /_(BASE_)?URL$/.test(k))
+    if (found.length !== 1) continue
+    // A URL da spec vira a variável inteira; o {{baseUrl}} da coleção, só a variável (o resto do caminho fica).
+    const to = cited ? base.replace(`{{${cited}}}`, `{{${found[0]}}}`) : `{{${found[0]}}}`
+    if (!cited && !/^https?:\/\/[^/]+\/?$/i.test(base)) continue
+    c.config.baseUrl = to
+    baseUrls.push({ connector: c.id, from: base, to })
   }
-  return adopted
+  return { credentials, baseUrls }
 }
 
 async function importPrepared(prepared: PreparedImport, args: Record<string, unknown>, ctx: ToolContext, what: string) {
   for (const s of prepared.result.secrets) ctx.sanitizer.add(s.value)
   const ws = await load(ctx)
-  const adopted = adoptEnvironmentCredentials(prepared.result.connectors, [...ws.environments.values(), ...prepared.result.environments])
-  for (const w of prepared.result.warnings) for (const x of adopted) w.message = w.message.split(x.from).join(x.to)
+  const adopted = adoptEnvironmentVariables(prepared.result.connectors, ws.environments.values())
+  for (const w of prepared.result.warnings) for (const x of adopted.credentials) w.message = w.message.split(x.from).join(x.to)
   const input: ImportPlanInput = {
     adjustments: (args['adjustments'] as ImportPlanInput['adjustments']) ?? [],
     conflicts: (args['conflicts'] as Record<string, ImportConflictMode>) ?? {},
@@ -2093,7 +2126,8 @@ async function importPrepared(prepared: PreparedImport, args: Record<string, unk
       }
     }),
     ...(prepared.result.warnings.length && { warnings: prepared.result.warnings }),
-    ...(adopted.length && { credentialsFromEnvironment: adopted }),
+    ...(adopted.credentials.length && { credentialsFromEnvironment: adopted.credentials }),
+      ...(adopted.baseUrls.length && { baseUrlFromEnvironment: adopted.baseUrls }),
     ...(plan.notes.length && { notes: plan.notes }),
     ...(plan.errors.length && { adjustmentErrors: plan.errors }),
     ...(errors.length && { errors })
