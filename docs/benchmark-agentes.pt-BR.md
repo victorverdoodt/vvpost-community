@@ -907,6 +907,33 @@ cinco tarefas de código: 10/10 corretas dos dois lados e custo -5%
 microblog em
 [`2026-12-03-reais-microblog-passo-unico-3`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico-3/resumo.md).
 
+### O custo fixo e a paginação
+
+Depois do passo único, sobravam o custo fixo por sessão e a paginação feita à mão. A regra que o `vvpost connect`
+escreve no `CLAUDE.md` caiu para cerca de metade. O `select` e o `aggregate` do `execute_dry_run` seguem sozinhos
+as páginas de uma lista paginada (`offset`, `skip` ou `page`, com `total`, número de páginas ou `limit` na resposta):
+a lista vem inteira numa chamada, com `pages`, e a conta é sobre todas. O filtro do `aggregate` ganhou `icontains`
+(sem diferenciar maiúsculas). Um lote com `"<conector>.<endpoint>"` nos itens acha o conector sozinho. Com a spec
+escrita à mão, o `sync_code` aponta em `pending` o campo do catálogo que virou outro nome no código, com a troca
+pronta, em vez de dizer que estava tudo em dia (achado na Loja: o agente trocou `cep` por `cepEntrega` só no código).
+Mesmo dia, Claude Code 2.1.336, 5 rodadas por tarefa; o lado sem o VVPost é o de
+[`2026-12-03-reais-microblog-passo-unico`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico/resumo.md):
+
+| Tarefa | Corretas sem / com | Custo médio sem / com | Turnos sem / com |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0,07 / US$ 0,08 | 9,0 / 5,6 |
+| `mb-filtro` | 5/5 / 5/5 | US$ 0,11 / US$ 0,11 | 10,6 / 10,4 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0,04 / US$ 0,06 | 5,2 / 7,4 |
+| **Total** | **15/15 / 15/15** | **US$ 0,08 / US$ 0,08** | **8,3 / 7,8** |
+
+O custo a mais caiu de +32% para +11%, com o intervalo de 95% incluindo zero; a `mb-consultar` caiu de +56% para
++13%, com menos turnos que o lado sem o VVPost. A `mb-renomear` segue +41% (US$ 0,02 por tarefa): o custo fixo da
+sessão pesa mais numa tarefa curta. Na Loja Node, as cinco tarefas de código, 2 rodadas cada: 9/10 corretas e custo
+-3% ([`2026-12-03-loja-custo-fixo-2`](../bench/agentes/resultados/2026-12-03-loja-custo-fixo-2/resumo.md)); a rodada
+errada deixou de documentar um campo novo (`prazoEntregaDias`). Apontar também a chave nova no código foi testado e
+descartado: em 10 rodadas, apontou `body`, `headers` e `method` como campos e não evitou o erro. Resumo do microblog em
+[`2026-12-03-reais-microblog-custo-fixo-2`](../bench/agentes/resultados/2026-12-03-reais-microblog-custo-fixo-2/resumo.md).
+
 ## As hipóteses do parecer (3 de dezembro)
 
 Um parecer externo levantou quatro hipóteses: a documentação diverge com o tempo sem o VVPost; um validador

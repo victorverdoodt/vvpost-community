@@ -915,6 +915,34 @@ tasks: 10/10 correct on both sides and cost -5%
 summary in
 [`2026-12-03-reais-microblog-passo-unico-3`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico-3/resumo.md).
 
+### Fixed cost and pagination
+
+After the one-step sync, what was left was the fixed per-session cost and pagination done by hand. The rule that
+`vvpost connect` writes into `CLAUDE.md` is now about half its size. The `select` and the `aggregate` of
+`execute_dry_run` follow the pages of a paginated list on their own (`offset`, `skip` or `page`, with a `total`, a
+page count or a `limit` in the response): the list comes whole in one call, with `pages`, and the math covers all of
+them. The `aggregate` filter gained `icontains` (ignoring case). A batch with `"<connector>.<endpoint>"` in its items
+finds the connector on its own. With a hand-written spec, `sync_code` lists in `pending` the catalog field that got
+another name in the code, with the replacement ready, instead of saying everything was in sync (found in the Loja:
+the agent changed `cep` to `cepEntrega` only in the code). Same day, Claude Code 2.1.336, 5 rounds per task; the side
+without VVPost is the one in
+[`2026-12-03-reais-microblog-passo-unico`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico/resumo.md):
+
+| Task | Correct without / with | Average cost without / with | Turns without / with |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0.07 / US$ 0.08 | 9.0 / 5.6 |
+| `mb-filtro` | 5/5 / 5/5 | US$ 0.11 / US$ 0.11 | 10.6 / 10.4 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0.04 / US$ 0.06 | 5.2 / 7.4 |
+| **Total** | **15/15 / 15/15** | **US$ 0.08 / US$ 0.08** | **8.3 / 7.8** |
+
+The extra cost went from +32% to +11%, with the 95% interval including zero; `mb-consultar` went from +56% to +13%,
+with fewer turns than the side without VVPost. `mb-renomear` is still +41% (US$ 0.02 per task): the session's fixed
+cost weighs more on a short task. In the Loja Node, the five code tasks, 2 rounds each: 9/10 correct and cost -3%
+([`2026-12-03-loja-custo-fixo-2`](../bench/agentes/resultados/2026-12-03-loja-custo-fixo-2/resumo.md)); the wrong round
+didn't document a new field (`prazoEntregaDias`). Also flagging the new key in the code was tried and dropped: in 10
+rounds it flagged `body`, `headers` and `method` as fields and didn't prevent the error. Microblog summary in
+[`2026-12-03-reais-microblog-custo-fixo-2`](../bench/agentes/resultados/2026-12-03-reais-microblog-custo-fixo-2/resumo.md).
+
 ## The review's hypotheses (December 3)
 
 An outside review raised four hypotheses: docs drift over time without VVPost; a plain spec validator recovers
