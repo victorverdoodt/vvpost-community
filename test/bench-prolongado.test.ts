@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -127,5 +127,24 @@ describe('da descrição ao serviço e escala', () => {
     expect(depois.criterios['docs']!.ok).toBe(true)
     expect(corrigirEscala('escala-enderecos', 'baseline', repo, { n: 4, resposta: 'pacientes e exames' }).ok).toBe(true)
     expect(corrigirEscala('escala-enderecos', 'baseline', repo, { n: 4, resposta: 'pacientes' }).ok).toBe(false)
+  })
+})
+
+describe('detecção', () => {
+  it('cada mutação se aplica na Loja com o backend, e o comparador separa o CI que passa a falhar do aviso', async () => {
+    const d = (await import(/* @vite-ignore */ join(AGENTES, 'deteccao.mjs'))) as {
+      MUTACOES: { id: string; aplicar: (r: string) => void }[]
+      prepararDeteccao: (v: string, d: string) => string
+      comparar: (a: object, b: object, chaves: string[]) => { ciFalha: string[]; novos: string[]; aponta: boolean }
+    }
+    const origem = d.prepararDeteccao('baseline', join(base, 'deteccao', 'origem'))
+    for (const m of d.MUTACOES) {
+      const repo = join(base, 'deteccao', m.id)
+      cpSync(origem, repo, { recursive: true })
+      expect(() => m.aplicar(repo), m.id).not.toThrow()
+    }
+    const antes = { saidas: { sync: 0, testes: 0 }, achados: ['validate velho'] }
+    expect(d.comparar(antes, { saidas: { sync: 1, testes: 0 }, achados: ['validate velho', 'sync - config X_NOVA'] }, ['X_NOVA'])).toEqual({ ciFalha: ['sync'], novos: ['sync - config X_NOVA'], aponta: true })
+    expect(d.comparar(antes, antes, ['X_NOVA'])).toEqual({ ciFalha: [], novos: [], aponta: false })
   })
 })

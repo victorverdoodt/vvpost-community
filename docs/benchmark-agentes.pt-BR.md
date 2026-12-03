@@ -1095,6 +1095,40 @@ exemplo) para cada endpoint. Com 16 serviços são 48 cópias, que o agente rees
 cobre a auth e a URL, mas não as respostas comuns. É isso que a frente de "objetos citáveis" precisa cobrir:
 respostas, erros e exemplos da organização citados, e não copiados para cada endpoint.
 
+### Detecção: o CI pega a documentação esquecida?
+
+Sem agente nenhum: 16 mudanças de código plantadas na Loja com o backend, cada uma com o código e os testes
+atualizados juntos e a documentação esquecida, como num PR real. Do lado sem o VVPost, o melhor portão comum é
+o Redocly CLI (regras recomendadas) nas specs de `openapi/` mais os testes. Do lado do VVPost,
+`vvpost validate --lint`, `vvpost sync --code --check` e os testes. Conta como detectada a mudança que faz um
+portão que passava sair com erro.
+
+| Tipo | Mutações | Sem o VVPost | VVPost |
+| --- | --- | --- | --- |
+| Rota nova, removida e renomeada | 3 | 0 | 3 |
+| Campo da resposta e código de erro renomeados | 2 | 0 | 0 |
+| Chamada nova para fora e dependência removida | 2 | 0 | 2 |
+| Auth de uma dependência (X-Api-Key → Bearer) e pacote npm novo | 2 | 0 | 0 |
+| Variável renomeada e variável nova | 2 | 0 | 1 |
+| Migration com coluna e tabela nova | 2 | 0 | 2 |
+| Consumidor de fila, job e papel de permissão novos | 3 | 0 | 0 |
+| **Total** | **16** | **0** | **8** |
+
+**O portão sem o VVPost não vê nada, por construção.** O Redocly confere a spec contra ela mesma, e os testes
+conferem o código contra ele mesmo; nenhum dos dois lê a documentação contra o código. O VVPost pegou 8 de 16,
+sempre pelo `sync --code --check`, com o arquivo e a linha da página que ficou velha. O `validate --lint` só
+avisa, sem falhar o CI.
+
+As 8 que passaram são lacunas do VVPost, e cada uma tem causa conhecida:
+
+- a variável nova lida como `env.LIMITE_ITENS_PEDIDO`, com `env = process.env` no parâmetro: a fonte de fatos de
+  configuração só reconhece `process.env.X`;
+- fila, job e permissão escritos no estilo do próprio repositório (um mapa de consumidores, uma lista de jobs,
+  um objeto de papéis): as fontes de fatos cobrem BullMQ, Agenda, Hangfire, ASP.NET e Django, não o caseiro;
+- campo da resposta, código de erro e auth de uma dependência: não há fato do código para eles. Só um
+  contrato gerado pelo código (a OpenAPI do build, com `vvpost sync --check`) pegaria;
+- o pacote novo no `package.json`: o sync só acusa a versão de um pacote que a página cita.
+
 ### O que isso diz sobre custo
 
 1. **O custo do VVPost é fixo por sessão**, não por erro evitado. Em 2 das 3 medições de código ele custa mais
@@ -1110,14 +1144,17 @@ respostas, erros e exemplos da organização citados, e não copiados para cada 
    documentação correta. O VVPost fica entre os dois.
 6. **O que cresce com o número de serviços é o que o VVPost copia**, não o que o agente escreve: as respostas
    comuns copiadas para cada endpoint pelo importador. Herdar só a auth não basta.
+7. **Onde o VVPost se paga sem custo de agente é no CI**: 8 de 16 esquecimentos de documentação falham o
+   `sync --code --check`, contra 0 do Redocly com os testes.
 
 Dados em [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolongado/resumo.md),
 [`2026-12-03-prolongado-backend`](../bench/agentes/resultados/2026-12-03-prolongado-backend/resumo.md),
 [`2026-12-03-validador`](../bench/agentes/resultados/2026-12-03-validador/resumo-validador.md),
 [`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md),
 [`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md),
-[`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md) e
-[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md). Antes de corrigir as
+[`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md),
+[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md) e
+[`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md). Antes de corrigir as
 rodadas, o corretor passou a aceitar mais formas de nota de mudança: "não é aceito", "não … mais", "deixou de",
 "vira" e a frase que continua na linha de baixo. Antes ele reprovava, nos dois lados, notas corretas como "O
 header `X-Api-Key` não é aceito". As pastas de dias anteriores não foram corrigidas de novo.
