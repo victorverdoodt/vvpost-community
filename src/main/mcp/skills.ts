@@ -119,7 +119,9 @@ const SOURCES: readonly SkillSource[] = [
    \`data\` é a lista de linhas ou o caminho de um CSV/JSON do projeto, e cada coluna entra em \`{{coluna}}\` nos overrides e nas asserções.
 2. A expectativa por linha vem da regra ou de uma coluna (\`esperado\`), nunca do que a API respondeu.
 3. \`where\` com \`select\` traz só as linhas que divergem; o resumo agrupa as falhas.
-4. Para guardar como teste, um cenário com a massa (\`data\` no cenário) em vez de um cenário por caso.
+4. Para guardar como teste: **um** cenário com \`data\` (a lista ou o CSV), \`{{coluna}}\` nos overrides e \`expected: "{{esperado}}"\`,
+   em vez de um cenário por caso. O \`execute_dry_run\` dele devolve em \`tables\` a contagem e só as linhas que divergem.
+5. Sem massa pronta: \`generate_data { connectorId, endpointId, field, expect: { valid, invalid }, file }\` gera as bordas pelo schema.
 `
   },
   {

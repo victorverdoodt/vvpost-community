@@ -7,6 +7,7 @@ import { createPiiMasker, type PiiMasker, type PiiOptions } from '@vvpost/core/p
 import { effectiveAgentPolicy, toolCallEvent, type CentralAgentPolicy } from './central'
 import type { AgentPolicyState } from '../enterprise/control-plane'
 import { EDIT_TOOLS } from './edit-tools'
+import { generateData } from './generate-data'
 import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harness'
 import { resolveProject, SHARED_PROJECT, type ProjectTarget } from '../workspace/references'
 import { load, TOOL_IMAGES, TOOLS, ToolError, type McpTool, type McpWebhooks, type ToolContext, type ToolImage } from './tools'
@@ -244,7 +245,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const sanitizer = options.sanitizer ?? createSecretSanitizer()
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
   const pii = options.pii ?? createPiiMasker({ detect: options.piiDetect ?? false })
-  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...LINT_TOOLS, ...BRAND_TOOLS, ...WEBHOOK_TOOLS]
+  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...WEBHOOK_TOOLS]
   const tools = options.toolNames ? allTools.filter((t) => options.toolNames!.has(t.name)) : [...allTools]
   if (options.enxuto) {
     tools.push({

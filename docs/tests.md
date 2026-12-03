@@ -335,6 +335,28 @@ valor,status
   and JSON carries `iteration` on each result and `data` on the batch
   ([cli.md](cli.md#run-options)).
 
+### A scenario with its own data set
+
+A scenario with `data` runs once per row of its own data set, with the expectation per row, instead
+of one scenario per case. `data` is a list of objects or the path of a CSV or JSON file in the
+project:
+
+```json
+{
+  "id": "cep",
+  "name": "CEP por linha",
+  "data": "massa/ceps.csv",
+  "overrides": { "body": { "entrega": { "cep": "{{cep}}" } } },
+  "assertions": [{ "target": "status", "operator": "equals", "expected": "{{esperado}}" }]
+}
+```
+
+The columns go into `{{column}}` and `{{$data.column}}`, and `{{$row}}` is the row number. Each row
+is a result with `row` (text and JUnit show `cep[3]`). A scenario with data can't be a `dependsOn` of
+another, and a file that doesn't exist makes the scenario a `CONFIG_ERROR` without sending anything.
+Through MCP, `execute_dry_run` returns one line per scenario in `tables` (`rows`, `passed`) and only
+the rows that diverge, and `generate_data` builds the data set of a field from the catalog schema.
+
 ## Flows in the matrix
 
 A multi-node flow ([flows.md](flows.md)) is also a test: it runs in full, and what it checks are the

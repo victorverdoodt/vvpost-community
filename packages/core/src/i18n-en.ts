@@ -846,7 +846,11 @@ const messages: Catalog = {
   "{n} mais lento": { one: "{n} slower", other: "{n} slower" },
   "{n} instável": { one: "{n} flaky", other: "{n} flaky" },
   "{n} novo": { one: "{n} new", other: "{n} new" },
-  "{n} removido": { one: "{n} removed", other: "{n} removed" }
+  "{n} removido": { one: "{n} removed", other: "{n} removed" },
+  "data \"{file}\": o arquivo da massa precisa estar dentro da pasta do projeto": "data \"{file}\": the data file must be inside the project folder",
+  "data \"{file}\": o arquivo não existe": "data \"{file}\": the file does not exist",
+  "data \"{file}\": {message}": "data \"{file}\": {message}",
+  "{key} depende de {dep}, que tem massa (data): cenário com massa não é dependência": "{key} depends on {dep}, which has a data set (data): a scenario with data can't be a dependency"
 }
 
 export default messages

@@ -113,6 +113,39 @@ function splitCsv(text: string, delimiter: string): string[][] {
   return records
 }
 
+/**
+ * A massa de um cenário (scenario.data): a lista do próprio cenário ou um CSV/JSON da pasta do projeto.
+ * Devolve as linhas como texto, ou a mensagem do problema (arquivo que não existe, fora da pasta).
+ */
+export async function scenarioRows(data: string | readonly Record<string, unknown>[], dir: string): Promise<Record<string, string>[] | string> {
+  if (Array.isArray(data)) {
+    if (data.length > MAX_DATA_ROWS) return t('o arquivo de dados tem {length} linhas; o máximo por execução é {MAX_DATA_ROWS}', { length: data.length, MAX_DATA_ROWS })
+    return data.map((row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typeof v === 'string' ? v : v === null ? '' : JSON.stringify(v)])))
+  }
+  const file = data as string
+  const { readFile } = await import('node:fs/promises')
+  const { isAbsolute, join, normalize } = await import('node:path')
+  const rel = normalize(file)
+  if (isAbsolute(file) || rel.startsWith('..')) return t('data "{file}": o arquivo da massa precisa estar dentro da pasta do projeto', { file })
+  try {
+    return parseDataFile(await readFile(join(dir, rel), 'utf8'), dataFormatOf(file), file).rows
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return t('data "{file}": o arquivo não existe', { file })
+    if (err instanceof ConfigError) return t('data "{file}": {message}', { file, message: err.message })
+    throw err
+  }
+}
+
+/** Variáveis de uma linha da massa do cenário: {{coluna}}, {{$data.coluna}} e {{$row}} (a partir de 1). */
+export function rowValues(row: Record<string, string>, n: number): Record<string, string> {
+  const out: Record<string, string> = { $row: String(n) }
+  for (const [key, value] of Object.entries(row)) {
+    out[key] = value
+    out[`$data.${key}`] = value
+  }
+  return out
+}
+
 /** Variáveis de uma iteração: {{coluna}}, {{$data.coluna}} e {{$iteration}} (a partir de 1). */
 export function iterationValues(row: Record<string, string>, iteration: number): Record<string, string> {
   const out: Record<string, string> = { $iteration: String(iteration) }

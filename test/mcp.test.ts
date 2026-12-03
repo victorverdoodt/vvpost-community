@@ -435,6 +435,7 @@ describe('protocolo MCP', () => {
       'find_references',
       'replace_references',
       'export_docs',
+      'generate_data',
       'lint_project',
       'get_brand',
       'list_webhook_events',

@@ -697,6 +697,46 @@ describe('execução orientada a dados', () => {
     expect(report.totals).toEqual({ passed: 3, failed: 1, error: 0 })
   })
 
+  it('cenário com massa (data): uma execução por linha, com a expectativa da linha, inline ou de um CSV do projeto', async () => {
+    const table = {
+      id: 'tabela',
+      name: 'Total por linha',
+      dependsOn: ['create/ok'],
+      data: [
+        { valor: 10, esperado: 10 },
+        { valor: 20, esperado: 21 },
+        { valor: 30, esperado: 30 }
+      ],
+      overrides: { pathParams: { id: '{{$capture.orderId}}' }, query: { total: '{{valor}}', linha: '{{$row}}' } },
+      assertions: [{ target: 'body.total', operator: 'equals', expected: '{{esperado}}' }]
+    }
+    const ws = await ordersWorkspace({ create: [created], get: [table, { ...table, id: 'arquivo', data: 'massa/totais.csv' }, { ...table, id: 'sumiu', data: 'massa/nao-existe.csv' }] })
+    mkdirSync(join(dir, 'massa'), { recursive: true })
+    writeFileSync(join(dir, 'massa/totais.csv'), 'valor;esperado\n40;40\n50;51\n')
+    const report = await runScenarios({ runId: 't1', connectorId: 'orders', environmentIds: ['env.dev'] }, { workspace: ws, auth: engine, http, concurrency: 1 })
+    expect(report.results.map((r) => `${r.scenarioId}${r.row !== undefined ? `[${r.row}]` : ''}:${r.outcome}`)).toEqual([
+      'ok:passed',
+      'tabela[1]:passed',
+      'tabela[2]:failed',
+      'tabela[3]:passed',
+      'arquivo[1]:passed',
+      'arquivo[2]:failed',
+      'sumiu:error'
+    ])
+    expect(report.results[2]!.assertions[0]).toMatchObject({ expected: 21, actual: 20 })
+    expect(report.results.at(-1)!.error).toEqual({ code: 'CONFIG_ERROR', message: 'data "massa/nao-existe.csv": o arquivo não existe' })
+    expect(seen.filter((x) => x.path.startsWith('/orders/')).map((x) => x.path)).toEqual([
+      '/orders/ord_7?total=10&linha=1',
+      '/orders/ord_7?total=20&linha=2',
+      '/orders/ord_7?total=30&linha=3',
+      '/orders/ord_7?total=40&linha=1',
+      '/orders/ord_7?total=50&linha=2'
+    ])
+    // Cenário com massa não é dependência de outro.
+    const bad = await ordersWorkspace({ create: [{ ...created, data: [{ a: 1 }] }], get: [afterCreate] })
+    expect((await runScenarios({ runId: 't2', connectorId: 'orders', environmentIds: ['env.dev'] }, { workspace: bad, auth: engine, http })).error).toMatch(/tem massa \(data\)/)
+  })
+
   it('a coluna vence a variável do ambiente, e arquivo vazio é erro do lote', async () => {
     const ws = await ordersWorkspace({ create: [created], get: [afterCreate] })
     const report = await runScenarios(

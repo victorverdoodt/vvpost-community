@@ -67,7 +67,7 @@ interface Suite {
 function scenarioCase(connectorId: string, r: ScenarioResult): Case {
   const base: Case = {
     classname: `${connectorId}.${r.endpointId}`,
-    name: `${r.scenarioId}${envLabel(r.environmentId)}${iterationLabel(r.iteration)}`,
+    name: `${r.scenarioId}${r.row !== undefined ? `[${r.row}]` : ''}${envLabel(r.environmentId)}${iterationLabel(r.iteration)}`,
     timeMs: r.durationMs
   }
   const request = `${r.request.method} ${r.request.url}${r.status !== undefined ? ` → ${r.status}` : ''}`
@@ -238,7 +238,7 @@ export function prettyReport(result: CliRunResult, summary: RunSummary, options:
       const env = r.environmentId ? `${dim(r.environmentId)} ` : ''
       const status = r.status !== undefined ? ` ${r.status}` : ''
       const iteration = r.iteration !== undefined ? `${dim(`#${r.iteration}`)} ` : ''
-      out.push(`  ${mark} ${iteration}${env}${r.endpointId}/${r.scenarioId}${dim(`${status} · ${ms(r.durationMs)}`)}`)
+      out.push(`  ${mark} ${iteration}${env}${r.endpointId}/${r.scenarioId}${r.row !== undefined ? `[${r.row}]` : ''}${dim(`${status} · ${ms(r.durationMs)}`)}`)
       // A URL como foi montada: mostra a codificação dos pathParams (um %E0 que virou %25E0, por exemplo).
       if (r.outcome !== 'passed' && r.request?.url) out.push(`      ${dim(`${r.request.method} ${r.request.url}`)}`)
       if (r.error) out.push(`      ${red(`${r.error.code}: ${r.error.message}`)}`)

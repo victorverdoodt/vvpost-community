@@ -140,7 +140,8 @@ describe('Skills over MCP', () => {
     const { EDIT_TOOLS } = await import('../src/main/mcp/edit-tools')
     const { READINESS_TOOLS } = await import('../src/main/mcp/readiness-tools')
     const { LINT_TOOLS } = await import('../src/main/mcp/lint-tools')
-    const names = new Set([...TOOLS, ...EDIT_TOOLS, ...READINESS_TOOLS, ...LINT_TOOLS].map((t) => t.name))
+    const { generateData } = await import('../src/main/mcp/generate-data')
+    const names = new Set([...TOOLS, ...EDIT_TOOLS, ...READINESS_TOOLS, ...LINT_TOOLS, generateData].map((t) => t.name))
     const skills = ((await modern('skills/list')).result as { skills: Entry[] }).skills
     for (const s of skills) {
       const md = ((await modern('resources/read', { uri: s.uri })).result as { contents: { text: string }[] }).contents[0]!.text

@@ -452,6 +452,19 @@ export interface Scenario {
    */
   dependsOn?: string[]
   /**
+   * Massa do cenário: ele roda uma vez por linha, com as colunas em {{coluna}} nos overrides e no expected das asserções ("{{status}}" sozinho vira número). Lista de objetos ou o caminho de um CSV ou JSON do projeto.
+   */
+  data?:
+    | string
+    | [
+        {
+          [k: string]: string | number | boolean | null
+        },
+        ...{
+          [k: string]: string | number | boolean | null
+        }[]
+      ]
+  /**
    * Valores da resposta guardados para os cenários que dependem deste, lidos com {{$capture.<nome>}}. O valor é status, body, body.<caminho> ou headers.<nome>.
    */
   capture?: {

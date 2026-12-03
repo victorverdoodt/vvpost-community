@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -308,6 +308,28 @@ describe('execute_dry_run em lote', () => {
     expect(again.data.unchangedPassed).toBe(1)
     expect(again.data.results.map((r: { scenarioId: string }) => r.scenarioId)).toEqual(['errado'])
     expect(again.text).not.toContain(SECRET)
+  })
+
+  it('cenário com massa: uma linha por cenário com a contagem e só as linhas que divergem', async () => {
+    const http = fakeApi()
+    const dir = workspace()
+    const file = join(dir, 'connectors/crm.connector.vvpost.json')
+    const crm = JSON.parse(readFileSync(file, 'utf8'))
+    crm.endpoints[0].scenarios = [
+      {
+        id: 'por-id',
+        name: 'Status por id',
+        data: Array.from({ length: 10 }, (_, i) => ({ cid: i + 1, esperado: i + 1 > 8 ? 422 : 200 })).map((r) => (r.cid === 4 ? { ...r, esperado: 201 } : r)),
+        overrides: { query: { id: '{{cid}}' } },
+        assertions: [{ target: 'status', operator: 'equals', expected: '{{esperado}}' }]
+      }
+    ]
+    writeFileSync(file, JSON.stringify(crm))
+    const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine() })
+    const { data, text } = await call(server, { connectorId: 'crm', environmentIds: ['dev'] })
+    expect(data.results, text).toEqual([])
+    expect(data.tables).toEqual([{ endpointId: 'cliente', scenarioId: 'por-id', rows: 10, passed: 9, diverging: [{ row: 4, status: 200, failed: ['esperado 201, recebido 200'] }] }])
+    expect(text).not.toContain(SECRET)
   })
 
   it('a massa num arquivo do projeto: cada linha que bate volta com os valores dela', async () => {

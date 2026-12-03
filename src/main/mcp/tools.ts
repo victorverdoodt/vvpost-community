@@ -842,7 +842,31 @@ const executeDryRun: McpTool = {
     ctx.memo?.set(memoKey, new Map([...(before ?? []), ...now]))
     let unchanged = 0
     const fixed: string[] = []
+    // Cenário com massa (data): uma linha por cenário com a contagem, e só as linhas que divergem.
+    const tables = new Map<string, { endpointId: string; scenarioId: string; environmentId?: string; rows: number; passed: number; diverging: Record<string, unknown>[] }>()
+    for (const r of report.results) {
+      if (r.row === undefined) continue
+      const key = keyOf(r)
+      const table = tables.get(key) ?? { endpointId: r.endpointId, scenarioId: r.scenarioId, ...(environmentIds.length > 1 && { environmentId: r.environmentId }), rows: 0, passed: 0, diverging: [] }
+      tables.set(key, table)
+      table.rows++
+      if (r.outcome === 'passed') table.passed++
+      else if (table.diverging.length < MAX_DIVERGING_ROWS) {
+        table.diverging.push({
+          row: r.row,
+          ...(r.status !== undefined && { status: r.status }),
+          ...(r.error && { error: ctx.sanitizer.text(ctx.pii.text(`${r.error.code}: ${r.error.message}`)) }),
+          failed: r.assertions.filter((a) => !a.passed).map((a) => ctx.sanitizer.text(ctx.pii.text(a.message)))
+        })
+      }
+    }
+    const tableLines = [...tables.values()].map(({ diverging, ...t }) => ({
+      ...t,
+      ...(t.rows - t.passed > diverging.length && { moreDiverging: t.rows - t.passed - diverging.length }),
+      ...(diverging.length && { diverging })
+    }))
     const results = report.results.flatMap((r): Record<string, unknown>[] => {
+      if (r.row !== undefined) return []
       const was = before?.get(keyOf(r))
       if (r.outcome === 'passed' && !detailed(r)) {
         if (was === 'passed') {
@@ -888,10 +912,14 @@ const executeDryRun: McpTool = {
       ...(unchanged && { unchangedPassed: unchanged, note: `${unchanged} cenário(s) seguem passando como na rodada anterior e não foram listados` }),
       ...(fixed.length && { fixed }),
       // Passou: uma linha. O detalhe (headers, corpo, todas as asserções) só com detail; a falha traz o que falhou.
-      results
+      results,
+      ...(tableLines.length && { tables: tableLines })
     }
   }
 }
+
+/** Linhas divergentes de um cenário com massa que vêm na resposta; o resto só contado. */
+const MAX_DIVERGING_ROWS = 20
 
 const omitRequestId = <T extends { requestId?: unknown }>({ requestId: _id, ...rest }: T) => rest
 

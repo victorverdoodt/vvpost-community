@@ -9,7 +9,7 @@ import type { LoadedWorkspace } from '../connectors/workspace'
 import type { HttpDispatcher } from '../http/dispatcher'
 import type { FlowPluginRunner } from '../plugins/manager'
 import { evaluateAssertion, readTarget, toSubject } from './assert'
-import { iterationValues, MAX_DATA_ROWS } from './data'
+import { iterationValues, MAX_DATA_ROWS, rowValues, scenarioRows } from './data'
 import { buildScenarioRequest } from './request'
 import { accessCheckScenario, ACCESS_CHECK_ID } from './access'
 import { sendWithScripts, stepsFor } from '../flows/scripted-send'
@@ -72,6 +72,10 @@ interface Job {
   environmentId: string
   /** Linha do arquivo de dados (a partir de 1) e as variáveis dela; ausente sem `data`. */
   iteration?: { n: number; values: Record<string, string> }
+  /** Linha da massa do próprio cenário (scenario.data). */
+  row?: { n: number; values: Record<string, string> }
+  /** A massa do cenário não pôde ser lida: o job volta como CONFIG_ERROR sem enviar. */
+  configError?: string
   /** Jobs de dependsOn (mesmo ambiente e mesma iteração). */
   deps: Job[]
   /** Resolve quando o job termina, para quem depende dele. */
@@ -174,6 +178,16 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
     if (problem) return report([], { error: problem })
   }
   const included = new Set(order)
+  // A massa de cada cenário com data: uma execução por linha. Cenário com massa não é dependência de outro.
+  const ownRows = new Map<string, Record<string, string>[] | string>()
+  for (const key of included) {
+    const { scenario } = all.get(key)!
+    if (scenario.data !== undefined) ownRows.set(key, await scenarioRows(scenario.data, ctx.workspace.dir))
+  }
+  for (const key of included) {
+    const dep = all.get(key)!.scenario.dependsOn?.find((d) => ownRows.has(d))
+    if (dep) return report([], { error: t('{key} depende de {dep}, que tem massa (data): cenário com massa não é dependência', { key, dep }) })
+  }
 
   // Na ordem da matriz (iteração → ambiente → endpoint → cenário); a execução segue a ordem das dependências.
   const jobs: Job[] = []
@@ -183,11 +197,16 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
     for (const environmentId of environmentIds) {
       for (const [key, { endpoint, scenario }] of all) {
         if (!included.has(key)) continue
-        let settle!: (r: ScenarioResult) => void
-        const done = new Promise<ScenarioResult>((resolve) => (settle = resolve))
-        const job: Job = { endpoint, scenario, environmentId, ...(iteration && { iteration }), deps: [], done, settle }
-        jobs.push(job)
-        byKey.set(`${scope(job)}\0${key}`, job)
+        const rows = ownRows.get(key)
+        const variants: Partial<Pick<Job, 'row' | 'configError'>>[] =
+          rows === undefined ? [{}] : typeof rows === 'string' ? [{ configError: rows }] : rows.map((r, n) => ({ row: { n: n + 1, values: rowValues(r, n + 1) } }))
+        for (const variant of variants) {
+          let settle!: (r: ScenarioResult) => void
+          const done = new Promise<ScenarioResult>((resolve) => (settle = resolve))
+          const job: Job = { endpoint, scenario, environmentId, ...(iteration && { iteration }), ...variant, deps: [], done, settle }
+          jobs.push(job)
+          if (!job.row) byKey.set(`${scope(job)}\0${key}`, job)
+        }
       }
     }
   }
@@ -226,6 +245,7 @@ export async function runScenarios(input: ScenarioRunInput, ctx: ScenarioRunCont
             scenarioId: job.scenario.id,
             environmentId: job.environmentId,
             ...(job.iteration && { iteration: job.iteration.n }),
+            ...(job.row && { row: job.row.n }),
             outcome: 'error',
             request: { method: job.endpoint.method, url: job.endpoint.path },
             durationMs: 0,
@@ -261,6 +281,7 @@ function abortedResult(job: Job): ScenarioResult {
     scenarioId: job.scenario.id,
     environmentId: job.environmentId,
     ...(job.iteration && { iteration: job.iteration.n }),
+    ...(job.row && { row: job.row.n }),
     outcome: 'error',
     request: { method: job.endpoint.method, url: job.endpoint.path },
     durationMs: 0,
@@ -279,6 +300,7 @@ async function runAfterDeps(id: string, connectorId: string, job: Job, ctx: Scen
       scenarioId: job.scenario.id,
       environmentId: job.environmentId,
       ...(job.iteration && { iteration: job.iteration.n }),
+      ...(job.row && { row: job.row.n }),
       outcome: 'error',
       request: { method: job.endpoint.method, url: job.endpoint.path },
       durationMs: 0,
@@ -300,7 +322,7 @@ async function runAfterDeps(id: string, connectorId: string, job: Job, ctx: Scen
     Object.assign(captures, (await j.done).captures)
   }
   for (const d of job.deps) await collect(d)
-  const extra = { ...job.iteration?.values, ...Object.fromEntries(Object.entries(captures).map(([k, v]) => [`$capture.${k}`, v])) }
+  const extra = { ...job.iteration?.values, ...job.row?.values, ...Object.fromEntries(Object.entries(captures).map(([k, v]) => [`$capture.${k}`, v])) }
   return runOne(id, connectorId, job, ctx, extra)
 }
 
@@ -312,15 +334,20 @@ async function runOne(
   extra: Record<string, string> = {}
 ): Promise<ScenarioResult> {
   const { endpoint, scenario, environmentId } = job
-  const base: Pick<ScenarioResult, 'endpointId' | 'scenarioId' | 'environmentId' | 'iteration' | 'requestId' | 'retries'> = {
+  const base: Pick<ScenarioResult, 'endpointId' | 'scenarioId' | 'environmentId' | 'iteration' | 'row' | 'requestId' | 'retries'> = {
     endpointId: endpoint.id,
     scenarioId: scenario.id,
     environmentId,
-    ...(job.iteration && { iteration: job.iteration.n })
+    ...(job.iteration && { iteration: job.iteration.n }),
+    ...(job.row && { row: job.row.n })
+  }
+  const values = job.iteration || job.row ? { ...job.iteration?.values, ...job.row?.values } : undefined
+  if (job.configError) {
+    return { ...base, outcome: 'error', request: { method: endpoint.method, url: endpoint.path }, durationMs: 0, error: { code: 'CONFIG_ERROR', message: job.configError }, assertions: [] }
   }
   if (endpoint.plugin) {
     base.requestId = id
-    return evaluate(base, { method: endpoint.method, url: endpoint.path }, scenario, environmentId, await runPluginScenario(id, connectorId, job, ctx, extra), job.iteration?.values, endpoint.examples, endpoint.hints, ctx)
+    return evaluate(base, { method: endpoint.method, url: endpoint.path }, scenario, environmentId, await runPluginScenario(id, connectorId, job, ctx, extra), values, endpoint.examples, endpoint.hints, ctx)
   }
   let built
   try {
@@ -365,7 +392,7 @@ async function runOne(
     result = await send()
   }
   if (retries) base.retries = retries
-  return evaluate(base, request, scenario, environmentId, result, job.iteration?.values, endpoint.examples, endpoint.hints, ctx)
+  return evaluate(base, request, scenario, environmentId, result, values, endpoint.examples, endpoint.hints, ctx)
 }
 
 /** Endpoint com plugin: a config do endpoint com overrides.config por cima (null tira o campo), pelo adapter. */
@@ -399,7 +426,7 @@ async function runPluginScenario(id: string, connectorId: string, job: Job, ctx:
 
 /** Asserções e capture sobre a resposta (de HTTP ou de um adapter). */
 function evaluate(
-  base: Pick<ScenarioResult, 'endpointId' | 'scenarioId' | 'environmentId' | 'iteration' | 'requestId' | 'retries'>,
+  base: Pick<ScenarioResult, 'endpointId' | 'scenarioId' | 'environmentId' | 'iteration' | 'row' | 'requestId' | 'retries'>,
   request: ScenarioResult['request'],
   scenario: Scenario,
   environmentId: string,
