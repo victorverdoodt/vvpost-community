@@ -35,6 +35,7 @@ import { inLocale, mainHelpEn } from './help-en'
 import { t, withLocale } from '../i18n'
 import { resolveLocale, type Locale } from '@shared/locale'
 import { syncCommand } from './sync'
+import { callCommand } from './call'
 import { docsExportCommand, DOCS_EXPORT_HELP_OPTIONS } from './docs-export'
 import { lintCommand, LINT_HELP_OPTIONS } from './lint'
 import { applyCiValues, readSecretsFile, secretsFromProcessEnv, SECRET_ENV_PREFIX, type CiValues } from './secrets'
@@ -92,6 +93,7 @@ Comandos:
   schema     Mostra e edita os campos do corpo de um endpoint (o formulário tipado): vvpost schema <conector>/<endpoint>
              (vvpost schema --help para as opções)
   webhooks   Liga o servidor local de webhooks até o Ctrl+C: mostra cada evento e roda os disparos dos hooks
+  call       Chama um endpoint do catálogo com a credencial do cofre (sem argumentos, lista): vvpost call --help
   mock       Liga o mock server até o Ctrl+C: cada endpoint responde com os exemplos de resposta salvos nele
   guard      Confere o que está no index do Git (o próximo commit): nenhum valor do vault, credencial literal
              num conector ou fluxo, chave privada PEM ou arquivo de segredos locais; sai com 1 se achar.
@@ -386,6 +388,8 @@ export function main(argv: string[], io: Io): Promise<number> {
 }
 
 async function cli(argv: string[], io: Io): Promise<number> {
+  // vvpost call tem as opções dele (-q, -p, -H...): não passa pelo parse dos outros comandos.
+  if (argv[0] === 'call') return callCommand(argv.slice(1), io)
   let parsed
   try {
     parsed = parse(argv)

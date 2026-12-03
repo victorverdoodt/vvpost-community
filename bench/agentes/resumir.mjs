@@ -118,6 +118,8 @@ for (const t of blocos) {
     const [lo, hi] = bootstrap(a, b)
     comparacao[k] = { diferencaPct: (media(b) / media(a) - 1) * 100, ic95: [lo, hi], significativo: lo > 0 || hi < 0 }
   }
+  // A meta do custo: no máximo 1 turno a mais que o lado sem o VVPost (cada turno relê o contexto inteiro).
+  comparacao.turnosAMais = media(vv.map(METRICAS.turnos)) - media(base.map(METRICAS.turnos))
   resumo.tarefas[t] = { baseline: grupo(base), vvpost: grupo(vv), comparacao }
 }
 writeFileSync(join(saida, 'resumo.json'), JSON.stringify(resumo, null, 2) + '\n')
@@ -151,6 +153,7 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
     linhas.push(`| ${nome} | ${f(b[k].media)} (${f(b[k].min)}–${f(b[k].max)}) | ${f(v[k].media)} (${f(v[k].min)}–${f(v[k].max)}) | ${c[k] ? pct(c[k].diferencaPct) : ''} | ${c[k] ? `${ic(c[k].ic95[0])} a ${ic(c[k].ic95[1])}${c[k].significativo ? '' : ' (inclui 0)'}` : ''} |`)
   row('Passos (chamadas de ferramenta)', 'passos', (n) => fmt(n, 1))
   row('Turnos', 'turnos', (n) => fmt(n, 1))
+  linhas.push(`| Turnos a mais com o VVPost (meta: até 1) | | | ${c.turnosAMais > 0 ? '+' : ''}${fmt(c.turnosAMais, 1)} | |`)
   row('Tokens (entrada, cache e saída)', 'tokens', (n) => fmt(n / 1000, 0) + ' mil', (n) => fmt(n / 1000, 0) + ' mil')
   if (comCusto) row('Custo', 'custoUsd', usd, usd)
   // O custo se o agente não usasse cache: todo token de contexto pelo preço de entrada (agentes e provedores sem cache).
