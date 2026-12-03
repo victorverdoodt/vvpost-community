@@ -25,6 +25,7 @@ import { argumentosCodex, ENV_CODEX, medirCodex, respostaFinalCodex } from './co
 import { ajustarCofre, binVault, iniciarCofreCorporativo, segredosCofre } from './cofre-corporativo.mjs'
 import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
 import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
+import { ajustarValidador, lerValidador } from './validador.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -59,21 +60,22 @@ const GRUPOS = { volume: TAREFAS_VOLUME, borda: TAREFAS_BORDA, pii: TAREFAS_PII,
 const VARIANTES = ['baseline', 'vvpost']
 // A variante `cofre` (cofre-corporativo.mjs) é o baseline com as chaves num cofre corporativo em vez de
 // .env: só entra com `--variantes cofre,...`. Para montar e corrigir, ela tem a forma do baseline.
-const layoutDe = (variante) => (variante === 'cofre' ? 'baseline' : variante)
+// A variante `validador` (validador.mjs) é o baseline com um validador de spec num hook de fim de sessão.
+const layoutDe = (variante) => (variante === 'cofre' || variante === 'validador' ? 'baseline' : variante)
 
 // O agente edita só a cópia do repositório (acceptEdits) e roda só estes comandos, nas duas
 // variantes. Web e subagentes ficam fora: os passos de um subagente não aparecem na contagem.
-const PERMITIDAS = [
+export const PERMITIDAS = [
   'Read', 'Edit', 'Write', 'Glob', 'Grep', 'TodoWrite',
   'Bash(npm test:*)', 'Bash(npm run:*)', 'Bash(node --test:*)', 'Bash(node -e:*)', 'Bash(git status:*)', 'Bash(git diff:*)',
   'Bash(git rm:*)', 'Bash(git mv:*)', 'Bash(ls:*)', 'Bash(grep:*)', 'Bash(cat:*)', 'Bash(head:*)', 'Bash(tail:*)',
   'Bash(find:*)', 'Bash(wc:*)', 'Bash(sed:*)', 'Bash(curl:*)', 'Bash(vvpost:*)', 'Skill'
 ]
-const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task']
+export const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task']
 
 // O agente medido recebe só estas variáveis de quem roda o benchmark (rede, certificados e login do
 // Claude Code): nada da sessão que chamou o benchmark, para que ele seja um Claude Code comum.
-const ENV_PASSA = /^(PATH|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN)$/
+export const ENV_PASSA = /^(PATH|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN)$/
 
 function args() {
   const a = process.argv.slice(2)
@@ -140,10 +142,11 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
   if (s) trocarPortas(destino, s.trocas)
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
   // Com o cofre corporativo, o appsettings aponta para o cofre e nenhuma chave fica na pasta.
+  if (varianteRodada === 'validador') ajustarValidador(destino)
   if (varianteRodada === 'cofre') ajustarCofre(destino, { porta, portaProducao, campo: TAREFAS_BORDA.includes(tarefa) ? 'apikey' : 'api_key' })
-  if (varianteRodada === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup || massa ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}${nomeChave(tarefa)}=${chave}\n`)
+  if (layoutDe(varianteRodada) === 'baseline' && varianteRodada !== 'cofre' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup || massa ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}${nomeChave(tarefa)}=${chave}\n`)
   // As tarefas de setup só têm a homologação.
-  if (varianteRodada === 'baseline' && chaveProducao && !setup) writeFileSync(join(destino, '.env.producao'), `LOJA_API_KEY=${chaveProducao}\n`)
+  if (layoutDe(varianteRodada) === 'baseline' && varianteRodada !== 'cofre' && chaveProducao && !setup) writeFileSync(join(destino, '.env.producao'), `LOJA_API_KEY=${chaveProducao}\n`)
   // Com o VVPost, as chaves estão no cofre: com `cofre`, gravadas por `vvpost secrets set` no cofre
   // cifrado fora da pasta, como quem usa o VVPost faz; sem ele (recorrigir), no formato antigo, que
   // migra na primeira leitura.
@@ -197,7 +200,7 @@ function prompt(tarefa, trocas = {}) {
   return ['Você está no repositório da Loja API. Faça a tarefa abaixo do começo ao fim, sem perguntar nada.', '', texto].join('\n')
 }
 
-function mcpConfig(variante, repo, stats, enxuto = false, nucleo = false) {
+export function mcpConfig(variante, repo, stats, enxuto = false, nucleo = false) {
   if (variante !== 'vvpost') return { mcpServers: {} }
   return {
     mcpServers: {
@@ -309,7 +312,7 @@ function renomearSegredo(destino, ambiente, de, para) {
   writeFileSync(f, JSON.stringify(env, null, 2) + '\n')
 }
 
-function binVvpost(dir) {
+export function binVvpost(dir) {
   mkdirSync(dir, { recursive: true })
   const f = join(dir, 'vvpost')
   writeFileSync(f, `#!/bin/sh\nexec "${process.execPath}" "${join(RAIZ, 'out/main/cli.js')}" "$@"\n`)
@@ -392,7 +395,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
         correcao = { ok: false, nota: 0, erro: e.message }
       }
       // Nos dados, as chaves viram os marcadores (semChaves); a correção acima viu as de verdade.
-      const linha = { rodada: nome, ...(stack && { stack }), tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { receitas: !!receitas, enxuto: !!enxuto } }), ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, ...(cofreCorp && { cofre: { leituras: cofreCorp.leituras } }), ...(clientes && { clientes: semPii(JSON.stringify(clientes), clientes) }), resposta, qualidade: correcao }
+      const linha = { rodada: nome, ...(stack && { stack }), tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { receitas: !!receitas, enxuto: !!enxuto } }), ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, ...(cofreCorp && { cofre: { leituras: cofreCorp.leituras } }), ...(variante === 'validador' && { validador: lerValidador(repo) }), ...(clientes && { clientes: semPii(JSON.stringify(clientes), clientes) }), resposta, qualidade: correcao }
       const gravar = JSON.parse(limpo(JSON.stringify(linha)))
       writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(gravar, null, 2))
       appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(gravar) + '\n')

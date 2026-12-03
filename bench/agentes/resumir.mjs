@@ -97,8 +97,9 @@ function grupo(rs) {
 
 const tarefas = [...new Set(rodadas.map((r) => r.tarefa))]
 // O lado sem o VVPost: o baseline (.env) ou, numa pasta só com ela, a variante do cofre corporativo.
-const SEM = rodadas.some((r) => r.variante === 'baseline') ? 'baseline' : rodadas.some((r) => r.variante === 'cofre') ? 'cofre' : 'baseline'
-const ROTULO_SEM = SEM === 'cofre' ? 'Sem o VVPost (cofre corporativo)' : 'Sem o VVPost'
+// RESUMO_SEM=validador compara o braço com o validador de spec (validador.mjs) em vez do baseline.
+const SEM = process.env.RESUMO_SEM ?? (rodadas.some((r) => r.variante === 'baseline') ? 'baseline' : rodadas.some((r) => r.variante === 'cofre') ? 'cofre' : 'baseline')
+const ROTULO_SEM = SEM === 'cofre' ? 'Sem o VVPost (cofre corporativo)' : SEM === 'validador' ? 'Sem o VVPost, com validador de spec' : 'Sem o VVPost'
 const comPii = rodadas.some((r) => typeof r.qualidade?.piiExposta === 'boolean')
 const resumo = { geradoEm: new Date().toISOString(), agente: rodadas[0]?.agente ?? 'claude', modelo: rodadas[0]?.modelo, claudeCode: rodadas[0]?.claudeCode, tarefas: {} }
 // O Codex não diz o custo da rodada: sem ele, a linha do custo sai do resumo.
@@ -120,7 +121,7 @@ for (const t of blocos) {
   }
   resumo.tarefas[t] = { baseline: grupo(base), vvpost: grupo(vv), comparacao }
 }
-writeFileSync(join(saida, 'resumo.json'), JSON.stringify(resumo, null, 2) + '\n')
+writeFileSync(join(saida, `resumo${process.env.RESUMO_SEM ? `-${SEM}` : ''}.json`), JSON.stringify(resumo, null, 2) + '\n')
 
 const fmt = (x, d = 1) => x.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d })
 const usd = (x) => `US$ ${fmt(x, 2)}`
@@ -171,5 +172,5 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   const obs = (g) => Object.entries(g.observacoes ?? {}).map(([k, o]) => `${k} ${'media' in o ? fmt(o.media, 1) : `${o.sim}/${o.n}`}`).join(', ')
   if (t !== 'todas' && (b.observacoes || v.observacoes)) linhas.push(`Observações: sem o VVPost, ${obs(b) || 'nenhuma'}; com o VVPost, ${obs(v) || 'nenhuma'}.`, '')
 }
-writeFileSync(join(saida, 'resumo.md'), linhas.join('\n'))
+writeFileSync(join(saida, `resumo${process.env.RESUMO_SEM ? `-${SEM}` : ''}.md`), linhas.join('\n'))
 console.log(linhas.join('\n'))
