@@ -1,0 +1,178 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..df1afb5 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,9 +1,9 @@
+ from flask import Blueprint, abort
+-from apifairy import authenticate, body, response, other_responses
++from apifairy import authenticate, arguments, body, response, other_responses
+ 
+ from api import db
+ from api.models import User, Post
+-from api.schemas import PostSchema
++from api.schemas import PostSchema, PostSearchSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+ from api.schemas import DateTimePaginationSchema
+@@ -12,6 +12,13 @@ posts = Blueprint('posts', __name__)
+ post_schema = PostSchema()
+ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
++post_search_schema = PostSearchSchema()
++
++
++def filter_by_text(select, q):
++    if q is not None:
++        select = select.where(Post.text.icontains(q, autoescape=True))
++    return select
+ 
+ 
+ @posts.route('/posts', methods=['POST'])
+@@ -41,9 +48,10 @@ def get(id):
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+-def all():
+-    """Retrieve all posts"""
+-    return Post.select()
++@arguments(post_search_schema)
++def all(search):
++    """Retrieve all posts, optionally filtered by text (`q`)"""
++    return filter_by_text(Post.select(), search.get('q'))
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+@@ -52,10 +60,11 @@ def all():
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+ @other_responses({404: 'User not found'})
+-def user_all(id):
+-    """Retrieve all posts from a user"""
++@arguments(post_search_schema)
++def user_all(search, id):
++    """Retrieve all posts from a user, optionally filtered by text (`q`)"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return filter_by_text(user.posts.select(), search.get('q'))
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..a52bec1 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -11,6 +11,11 @@ class EmptySchema(ma.Schema):
+     pass
+ 
+ 
++class PostSearchSchema(ma.Schema):
++    q = ma.String(metadata={'description': 'Case-insensitive text to search '
++                                           'for in the posts'})
++
++
+ class DateTimePaginationSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/docs/openapi.json b/docs/openapi.json
+index a754111..789256a 100644
+--- a/docs/openapi.json
++++ b/docs/openapi.json
+@@ -224,6 +224,15 @@
+       "get": {
+         "operationId": "posts_all",
+         "parameters": [
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Case-insensitive text to search for in the posts",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",
+@@ -254,7 +263,7 @@
+         "tags": [
+           "Posts"
+         ],
+-        "summary": "Retrieve all posts",
++        "summary": "Retrieve all posts, optionally filtered by text (`q`)",
+         "responses": {
+           "200": {
+             "content": {
+@@ -782,6 +791,15 @@
+             },
+             "required": true
+           },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Case-insensitive text to search for in the posts",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",
+@@ -812,7 +830,7 @@
+         "tags": [
+           "Posts"
+         ],
+-        "summary": "Retrieve all posts from a user",
++        "summary": "Retrieve all posts from a user, optionally filtered by text (`q`)",
+         "responses": {
+           "200": {
+             "content": {
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..8d9054c 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -109,3 +109,44 @@ class PostTests(BaseTestCase):
+         rv = self.client.get(f'/api/posts/{id}')
+         assert rv.status_code == 200
+         assert rv.json['text'] == 'This is a test post'
++
++    def test_search_posts(self):
++        other = User(username='other', email='other@example.com')
++        db.session.add(other)
++        db.session.commit()
++        db.session.add_all([
++            Post(text='Hello World', author=db.session.get(User, 1)),
++            Post(text='hello again', author=db.session.get(User, 1)),
++            Post(text='Nothing 100% here', author=db.session.get(User, 1)),
++            Post(text='HELLO from other', author=other),
++        ])
++        db.session.commit()
++
++        rv = self.client.get('/api/posts')
++        assert rv.json['pagination']['total'] == 4
++
++        rv = self.client.get('/api/posts?q=hello')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 3
++        assert rv.json['pagination']['count'] == 3
++
++        rv = self.client.get('/api/posts?q=hello&limit=2')
++        assert rv.json['pagination']['total'] == 3
++        assert rv.json['pagination']['count'] == 2
++
++        rv = self.client.get('/api/users/1/posts?q=HELLO')
++        assert rv.json['pagination']['total'] == 2
++        assert all('ello' in p['text'] for p in rv.json['data'])
++
++        rv = self.client.get('/api/users/1/posts')
++        assert rv.json['pagination']['total'] == 3
++
++        rv = self.client.get('/api/posts?q=100%25')
++        assert rv.json['pagination']['total'] == 1
++        rv = self.client.get('/api/posts?q=%25')
++        assert rv.json['pagination']['total'] == 1
++
++        rv = self.client.get('/api/posts?q=zzz')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 0
++        assert rv.json['data'] == []

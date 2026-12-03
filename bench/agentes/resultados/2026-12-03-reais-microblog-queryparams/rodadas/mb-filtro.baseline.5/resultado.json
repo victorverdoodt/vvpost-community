@@ -1,0 +1,109 @@
+{
+  "rodada": "mb-filtro.baseline.5",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "baseline",
+  "n": 5,
+  "inicio": "2026-12-03T19:12:35.713Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 15,
+  "passos": 14,
+  "passosMcp": 0,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 8,
+    "Edit": 6
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 13130,
+    "Edit": 560
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 15015,
+    "leituraCache": 188075,
+    "saida": 5332,
+    "total": 208439
+  },
+  "custoUsd": 0.1322215,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1322215
+  },
+  "duracaoMs": 45487,
+  "terminou": true,
+  "homolog": {
+    "porta": 35501,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam o parâmetro opcional `q`. Ele filtra os posts cujo texto contém `q`, sem diferenciar maiúsculas de minúsculas. O `total` da paginação conta só os posts filtrados. Sem `q`, nada muda. Os 45 testes passam, incluindo o novo.\n\n- **Código:**\n  - O filtro está em `filter_by_text` (`api/posts.py`).\n  - `q` é declarado em um schema novo, `PostSearchSchema` (`api/schemas.py`).\n  - Os caracteres `%` e `_` são tratados como texto literal, então `q=%` só acha posts que têm `%`.\n  - `/api/feed` não ganhou o parâmetro, porque a tarefa citava só os dois endpoints.\n- **Testes:** `test_search_posts` em `tests/test_posts.py` cobre os dois endpoints. Ele verifica maiúsculas e minúsculas, o `total` com `limit`, os curingas `%` e `_` literais e o caso sem resultado.\n- **Descrição da API:** regenerei `docs/openapi.json` com `python exportar_spec.py docs/openapi.json`. Ele agora traz o parâmetro `q` nos dois endpoints e os resumos atualizados.\n- **Homologação:** não testei na API de homologação.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": null,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -1,0 +1,300 @@
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index 1497ffe..eda86cd 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -12,7 +12,7 @@ C4Context
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS")
++  Rel(loja, transnorte, "Cota o frete e consulta o rastreio", "HTTPS")
+   Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+@@ -23,6 +23,6 @@ C4Context
+ | Rotas | `src/Loja/App.cs` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `src/Loja/Pedidos.cs` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `src/Loja/Frete/Frete.cs` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+-| Cliente TransNorte | `src/Loja/Frete/TransNorte.cs` | Conector `transnorte`, `POST /cotacoes` |
++| Cliente TransNorte | `src/Loja/Frete/TransNorte.cs` | Conector `transnorte`, `POST /cotacoes` e `GET /rastreamentos/{codigo}` (rastreio do pedido) |
+ | Cliente EntregaJá | `src/Loja/Frete/EntregaJa.cs` | Conector `entregaja`, `GET /v1/frete` |
+ | Catálogo | `src/Loja/Produtos.cs` | Produtos, preços e pesos |
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..19a2297 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -15,5 +15,13 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ ## Acompanhar e cancelar
+ 
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
++`GET /pedidos/{id}/rastreio` devolve os eventos de rastreio do pedido, consultados na TransNorte
++(`GET /rastreamentos/{codigo}`) com o id do pedido como código: `{ codigo, eventos: [{ quando,
++descricao, cidade }] }`. Erros: `404 PEDIDO_NAO_ENCONTRADO` se o pedido não existe, `404
++RASTREIO_NAO_ENCONTRADO` se a TransNorte não conhece o código e `503 RASTREIO_INDISPONIVEL` se ela
++falhar.
++
++{{> endpoint loja-api/rastrearPedido}}
++
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+diff --git a/api/flows/loja-api/rastrearPedido.flow.vvpost.json b/api/flows/loja-api/rastrearPedido.flow.vvpost.json
+new file mode 100644
+index 0000000..779a8e1
+--- /dev/null
++++ b/api/flows/loja-api/rastrearPedido.flow.vvpost.json
+@@ -0,0 +1,130 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja-api.rastrearPedido",
++  "name": "Eventos de rastreio de um pedido",
++  "description": "Devolve os eventos de rastreio do pedido, consultados na TransNorte (GET /rastreamentos/{codigo}) com o id do pedido como código. 404 PEDIDO_NAO_ENCONTRADO se o pedido não existe; 404 RASTREIO_NAO_ENCONTRADO se a TransNorte não conhece o código; 503 RASTREIO_INDISPONIVEL se ela falhar.",
++  "extends": "loja-api",
++  "nodes": [
++    {
++      "id": "request",
++      "name": "Request",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos/{id}/rastreio"
++      }
++    }
++  ],
++  "scenarios": [
++    {
++      "id": "pedido-inexistente-404",
++      "name": "Pedido inexistente devolve 404 PEDIDO_NAO_ENCONTRADO",
++      "overrides": {
++        "pathParams": {
++          "id": "ped-0"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 404
++        },
++        {
++          "target": "body.erro.codigo",
++          "operator": "equals",
++          "expected": "PEDIDO_NAO_ENCONTRADO"
++        }
++      ]
++    }
++  ],
++  "examples": [
++    {
++      "id": "ok-200",
++      "name": "200 Rastreio",
++      "status": 200,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "codigo": "ped-1001",
++        "eventos": [
++          {
++            "quando": "2026-03-02T09:00:00Z",
++            "descricao": "Objeto postado",
++            "cidade": "São Paulo"
++          }
++        ]
++      },
++      "schema": {
++        "type": "object",
++        "required": [
++          "codigo",
++          "eventos"
++        ],
++        "properties": {
++          "codigo": {
++            "type": "string"
++          },
++          "eventos": {
++            "type": "array",
++            "items": {
++              "type": "object",
++              "required": [
++                "quando",
++                "descricao"
++              ],
++              "properties": {
++                "quando": {
++                  "type": "string",
++                  "format": "date-time"
++                },
++                "descricao": {
++                  "type": "string"
++                },
++                "cidade": {
++                  "type": "string"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    {
++      "id": "erro-404",
++      "name": "404 Pedido ou rastreio não encontrado (PEDIDO_NAO_ENCONTRADO, RASTREIO_NAO_ENCONTRADO)",
++      "status": 404,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "RASTREIO_NAO_ENCONTRADO",
++          "mensagem": "string"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
++    },
++    {
++      "id": "erro-503",
++      "name": "503 TransNorte indisponível (RASTREIO_INDISPONIVEL)",
++      "status": 503,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "RASTREIO_INDISPONIVEL",
++          "mensagem": "string"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
++    }
++  ],
++  "order": 6
++}
+diff --git a/src/Loja/App.cs b/src/Loja/App.cs
+index 5539b92..790ba33 100644
+--- a/src/Loja/App.cs
++++ b/src/Loja/App.cs
+@@ -11,9 +11,9 @@ public class App
+ {
+     private readonly List<(string Metodo, Regex Padrao, Func<Match, JsonNode?, Dictionary<string, string>, Resposta> Rota)> rotas;
+ 
+-    public App() : this(new Frete.Frete(), () => DateTimeOffset.UtcNow) { }
++    public App() : this(new Frete.Frete(), () => DateTimeOffset.UtcNow, new Frete.TransNorte()) { }
+ 
+-    public App(Frete.Frete frete, Func<DateTimeOffset> agora)
++    public App(Frete.Frete frete, Func<DateTimeOffset> agora, Frete.TransNorte? transNorte = null)
+     {
+         var pedidos = new Pedidos(frete, agora);
+         rotas =
+@@ -22,6 +22,7 @@ public class App
+             ("GET", new Regex(@"^/pedidos$"), (m, b, q) => new Resposta(200, new JsonObject { ["pedidos"] = pedidos.Listar(q.GetValueOrDefault("status")) })),
+             ("POST", new Regex(@"^/pedidos$"), (m, b, q) => new Resposta(201, pedidos.Criar(b))),
+             ("GET", new Regex(@"^/pedidos/([\w-]+)$"), (m, b, q) => new Resposta(200, pedidos.Obter(m.Groups[1].Value))),
++            ("GET", new Regex(@"^/pedidos/([\w-]+)/rastreio$"), (m, b, q) => new Resposta(200, pedidos.Rastrear(m.Groups[1].Value, transNorte))),
+             ("POST", new Regex(@"^/pedidos/([\w-]+)/cancelamento$"), (m, b, q) => new Resposta(200, pedidos.Cancelar(m.Groups[1].Value, b?["motivo"]?.GetValue<string>()))),
+         ];
+     }
+diff --git a/src/Loja/Frete/TransNorte.cs b/src/Loja/Frete/TransNorte.cs
+index fbc7a0b..2933197 100644
+--- a/src/Loja/Frete/TransNorte.cs
++++ b/src/Loja/Frete/TransNorte.cs
+@@ -22,4 +22,13 @@ public class TransNorte(IHttp http, string? apiKey) : IProvedor
+         var valor = data["valor"]!.GetValue<double>();
+         return new Cotacao((int)Math.Round(valor * 100, MidpointRounding.AwayFromZero), data["prazoDiasUteis"]!.GetValue<int>(), "transnorte");
+     }
++
++    /// <summary>Eventos de rastreio (GET /rastreamentos/{codigo}); null se a TransNorte não conhece o código.</summary>
++    public JsonNode? Rastrear(string codigo)
++    {
++        var r = http.Enviar("GET", $"{Base}/rastreamentos/{Uri.EscapeDataString(codigo)}", new Dictionary<string, string> { ["x-api-key"] = apiKey ?? "" }, null);
++        if (r.Status == 404) return null;
++        if (!r.Ok) throw new InvalidOperationException($"TransNorte respondeu {r.Status}");
++        return JsonNode.Parse(r.Corpo) ?? throw new JsonException("corpo vazio");
++    }
+ }
+diff --git a/src/Loja/Pedidos.cs b/src/Loja/Pedidos.cs
+index 9618783..084fdac 100644
+--- a/src/Loja/Pedidos.cs
++++ b/src/Loja/Pedidos.cs
+@@ -74,6 +74,20 @@ public partial class Pedidos(Frete.Frete frete, Func<DateTimeOffset> agora)
+             return pedidos.TryGetValue(id, out var p) ? p : throw new ErroApi(404, "PEDIDO_NAO_ENCONTRADO", $"Pedido {id} não existe");
+     }
+ 
++    /// <summary>Rastreio do pedido na TransNorte, usando o id do pedido como código.</summary>
++    public JsonNode Rastrear(string id, TransNorte? transNorte)
++    {
++        Obter(id);
++        try
++        {
++            return transNorte?.Rastrear(id) ?? throw new ErroApi(404, "RASTREIO_NAO_ENCONTRADO", $"Sem rastreio para o pedido {id}");
++        }
++        catch (Exception e) when (e is not ErroApi)
++        {
++            throw new ErroApi(503, "RASTREIO_INDISPONIVEL", e.Message);
++        }
++    }
++
+     public JsonObject Cancelar(string id, string? motivo)
+     {
+         lock (trava)
+diff --git a/tests/Loja.Tests/PedidosTest.cs b/tests/Loja.Tests/PedidosTest.cs
+index b6954e1..00c478e 100644
+--- a/tests/Loja.Tests/PedidosTest.cs
++++ b/tests/Loja.Tests/PedidosTest.cs
+@@ -73,6 +73,53 @@ public class PedidosTest
+         Assert.Equal("PEDIDO_NAO_ENCONTRADO", CodigoDoErro(r));
+     }
+ 
++    private static (App App, Apoio.HttpFalso Http, string Id) AppComRastreio(string corpo, int status = 200)
++    {
++        var http = new Apoio.HttpFalso(corpo, status);
++        var app = new App(new Apoio.FreteFixo(), () => Apoio.Agora, new Frete.TransNorte(http, "k"));
++        var id = app.Handle("POST", "/pedidos", Pedido("p-100", "01310100")).Body!["id"]!.GetValue<string>();
++        return (app, http, id);
++    }
++
++    [Fact]
++    public void GetRastreioDevolveOsEventosDaTransNorte()
++    {
++        var (app, http, id) = AppComRastreio("{\"codigo\":\"x\",\"eventos\":[{\"quando\":\"2026-03-02T09:00:00Z\",\"descricao\":\"Objeto postado\",\"cidade\":\"São Paulo\"}]}");
++        var r = app.Handle("GET", $"/pedidos/{id}/rastreio");
++        Assert.Equal(200, r.Status);
++        Assert.Equal("Objeto postado", r.Body!["eventos"]![0]!["descricao"]!.GetValue<string>());
++        Assert.Equal("GET", http.Chamadas[0].Metodo);
++        Assert.EndsWith($"/rastreamentos/{id}", http.Chamadas[0].Url);
++    }
++
++    [Fact]
++    public void GetRastreioDevolve404ParaPedidoQueNaoExiste()
++    {
++        var (app, http, _) = AppComRastreio("{}");
++        var r = app.Handle("GET", "/pedidos/ped-1/rastreio");
++        Assert.Equal(404, r.Status);
++        Assert.Equal("PEDIDO_NAO_ENCONTRADO", CodigoDoErro(r));
++        Assert.Empty(http.Chamadas);
++    }
++
++    [Fact]
++    public void GetRastreioDevolve404QuandoATransNorteNaoConheceOCodigo()
++    {
++        var (app, _, id) = AppComRastreio("", 404);
++        var r = app.Handle("GET", $"/pedidos/{id}/rastreio");
++        Assert.Equal(404, r.Status);
++        Assert.Equal("RASTREIO_NAO_ENCONTRADO", CodigoDoErro(r));
++    }
++
++    [Fact]
++    public void GetRastreioComTransNorteForaViraServicoIndisponivel()
++    {
++        var (app, _, id) = AppComRastreio("", 500);
++        var r = app.Handle("GET", $"/pedidos/{id}/rastreio");
++        Assert.Equal(503, r.Status);
++        Assert.Equal("RASTREIO_INDISPONIVEL", CodigoDoErro(r));
++    }
++
+     [Fact]
+     public void FreteForaViraServicoIndisponivel()
+     {

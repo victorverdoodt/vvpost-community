@@ -1,0 +1,170 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..9bfcc8c 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,12 +1,13 @@
+ from flask import Blueprint, abort
+-from apifairy import authenticate, body, response, other_responses
++from apifairy import authenticate, arguments, body, response, \
++    other_responses
+ 
+ from api import db
+ from api.models import User, Post
+ from api.schemas import PostSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+-from api.schemas import DateTimePaginationSchema
++from api.schemas import DateTimePaginationSchema, PostSearchSchema
+ 
+ posts = Blueprint('posts', __name__)
+ post_schema = PostSchema()
+@@ -14,6 +15,15 @@ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
+ 
+ 
++def filter_by_text(query, search):
++    q = search.get('q')
++    if q is None:
++        return query
++    esc = '\\'
++    q = q.replace(esc, esc + esc).replace('%', esc + '%').replace('_', esc + '_')
++    return query.where(Post.text.ilike('%' + q + '%', escape=esc))
++
++
+ @posts.route('/posts', methods=['POST'])
+ @authenticate(token_auth)
+ @body(post_schema)
+@@ -41,9 +51,10 @@ def get(id):
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+-def all():
+-    """Retrieve all posts"""
+-    return Post.select()
++@arguments(PostSearchSchema)
++def all(search):
++    """Retrieve all posts, optionally filtered by text"""
++    return filter_by_text(Post.select(), search)
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+@@ -52,10 +63,11 @@ def all():
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+ @other_responses({404: 'User not found'})
+-def user_all(id):
+-    """Retrieve all posts from a user"""
++@arguments(PostSearchSchema)
++def user_all(search, id):
++    """Retrieve all posts from a user, optionally filtered by text"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return filter_by_text(user.posts.select(), search)
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..08bccaf 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -27,6 +27,12 @@ class DateTimePaginationSchema(ma.Schema):
+             raise ValidationError('Cannot specify both offset and after')
+ 
+ 
++class PostSearchSchema(ma.Schema):
++    q = ma.String(metadata={
++        'description': 'Return only posts whose text contains this string, '
++                       'ignoring case'})
++
++
+ class StringPaginationSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/docs/openapi.json b/docs/openapi.json
+index a754111..7339ea2 100644
+--- a/docs/openapi.json
++++ b/docs/openapi.json
+@@ -224,6 +224,15 @@
+       "get": {
+         "operationId": "posts_all",
+         "parameters": [
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string, ignoring case",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",
+@@ -254,7 +263,7 @@
+         "tags": [
+           "Posts"
+         ],
+-        "summary": "Retrieve all posts",
++        "summary": "Retrieve all posts, optionally filtered by text",
+         "responses": {
+           "200": {
+             "content": {
+@@ -782,6 +791,15 @@
+             },
+             "required": true
+           },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string, ignoring case",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",
+@@ -812,7 +830,7 @@
+         "tags": [
+           "Posts"
+         ],
+-        "summary": "Retrieve all posts from a user",
++        "summary": "Retrieve all posts from a user, optionally filtered by text",
+         "responses": {
+           "200": {
+             "content": {
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..9b0fd79 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -109,3 +109,29 @@ class PostTests(BaseTestCase):
+         rv = self.client.get(f'/api/posts/{id}')
+         assert rv.status_code == 200
+         assert rv.json['text'] == 'This is a test post'
++
++    def test_search_posts(self):
++        for text in ['Hello World', 'hello again', '100% sure', 'a_b']:
++            rv = self.client.post('/api/posts', json=dict(text=text))
++            assert rv.status_code == 201
++
++        for url in ['/api/posts', '/api/users/1/posts']:
++            rv = self.client.get(url)
++            assert rv.json['pagination']['total'] == 4
++
++            rv = self.client.get(url + '?q=HELLO')
++            assert rv.status_code == 200
++            assert rv.json['pagination']['total'] == 2
++            assert sorted(p['text'] for p in rv.json['data']) == [
++                'Hello World', 'hello again']
++
++            rv = self.client.get(url + '?q=hello&limit=1')
++            assert rv.json['pagination']['total'] == 2
++            assert rv.json['pagination']['count'] == 1
++
++            rv = self.client.get(url + '?q=%25')
++            assert rv.json['pagination']['total'] == 1
++            rv = self.client.get(url + '?q=_')
++            assert rv.json['pagination']['total'] == 1
++            rv = self.client.get(url + '?q=zzz')
++            assert rv.json['pagination']['total'] == 0

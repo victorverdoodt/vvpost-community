@@ -1,0 +1,143 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..fcf50a2 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,9 +1,9 @@
+ from flask import Blueprint, abort
+-from apifairy import authenticate, body, response, other_responses
++from apifairy import authenticate, arguments, body, response, other_responses
+ 
+ from api import db
+ from api.models import User, Post
+-from api.schemas import PostSchema
++from api.schemas import PostSchema, PostSearchSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+ from api.schemas import DateTimePaginationSchema
+@@ -12,6 +12,13 @@ posts = Blueprint('posts', __name__)
+ post_schema = PostSchema()
+ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
++post_search_schema = PostSearchSchema()
++
++
++def filter_by_text(select, q):
++    if q:
++        select = select.where(Post.text.icontains(q, autoescape=True))
++    return select
+ 
+ 
+ @posts.route('/posts', methods=['POST'])
+@@ -38,24 +45,26 @@ def get(id):
+ 
+ @posts.route('/posts', methods=['GET'])
+ @authenticate(token_auth)
++@arguments(post_search_schema)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+-def all():
++def all(search):
+     """Retrieve all posts"""
+-    return Post.select()
++    return filter_by_text(Post.select(), search.get('q'))
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+ @authenticate(token_auth)
++@arguments(post_search_schema)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+ @other_responses({404: 'User not found'})
+-def user_all(id):
++def user_all(search, id):
+     """Retrieve all posts from a user"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return filter_by_text(user.posts.select(), search.get('q'))
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..f34de94 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -114,6 +114,11 @@ class UpdateUserSchema(UserSchema):
+             raise ValidationError('Password is incorrect')
+ 
+ 
++class PostSearchSchema(ma.Schema):
++    q = ma.String(metadata={'description': 'Return only posts whose text '
++                            'contains this string (case insensitive)'})
++
++
+ class PostSchema(ma.SQLAlchemySchema):
+     class Meta:
+         model = Post
+diff --git a/docs/openapi.json b/docs/openapi.json
+index a754111..365c527 100644
+--- a/docs/openapi.json
++++ b/docs/openapi.json
+@@ -249,6 +249,15 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case insensitive)",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+@@ -807,6 +816,15 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case insensitive)",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..7a3e678 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -109,3 +109,25 @@ class PostTests(BaseTestCase):
+         rv = self.client.get(f'/api/posts/{id}')
+         assert rv.status_code == 200
+         assert rv.json['text'] == 'This is a test post'
++
++    def test_search_posts(self):
++        for text in ['Hello World', 'hello again', 'Bye 100% sure']:
++            rv = self.client.post('/api/posts', json={'text': text})
++            assert rv.status_code == 201
++
++        for url in ['/api/posts', '/api/users/1/posts']:
++            rv = self.client.get(url + '?q=HELLO')
++            assert rv.status_code == 200
++            assert rv.json['pagination']['total'] == 2
++            assert {p['text'] for p in rv.json['data']} == {
++                'Hello World', 'hello again'}
++
++            rv = self.client.get(url + '?q=hello&limit=1')
++            assert rv.json['pagination']['total'] == 2
++            assert rv.json['pagination']['count'] == 1
++
++            rv = self.client.get(url + '?q=%25')
++            assert rv.json['pagination']['total'] == 1
++
++            rv = self.client.get(url)
++            assert rv.json['pagination']['total'] == 3

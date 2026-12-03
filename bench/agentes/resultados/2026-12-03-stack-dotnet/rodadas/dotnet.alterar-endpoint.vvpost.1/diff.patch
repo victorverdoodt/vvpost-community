@@ -1,0 +1,219 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..26baba1 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -4,8 +4,9 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
+ ## Criar um pedido
+ 
+-Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
+-devolve o pedido com o total.
++Mande os itens e o `cepEntrega` (com ou sem hífen, obrigatório). A API soma os itens, cota o frete e
++devolve o pedido com o total, o `cepEntrega` só com dígitos e o `prazoEntregaDias`, o prazo em dias
++informado pela transportadora que cotou o frete.
+ 
+ {{> endpoint loja-api/criarPedido}}
+ 
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 1b84290..176ec74 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -44,7 +44,8 @@
+             "precoCentavos": 0
+           }
+         ],
+-        "cep": "string",
++        "cepEntrega": "string",
++        "prazoEntregaDias": 0,
+         "subtotalCentavos": 0,
+         "freteCentavos": 0,
+         "totalCentavos": 0,
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..091359e 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -20,7 +20,7 @@
+               "quantidade": 2
+             }
+           ],
+-          "cep": "01310-100"
++          "cepEntrega": "01310-100"
+         },
+         "bodySchema": {
+           "$ref": "schema:NovoPedido"
+@@ -46,7 +46,8 @@
+             "precoCentavos": 4990
+           }
+         ],
+-        "cep": "01310100",
++        "cepEntrega": "01310100",
++        "prazoEntregaDias": 4,
+         "subtotalCentavos": 9980,
+         "freteCentavos": 1990,
+         "totalCentavos": 11970,
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index ddb8a73..f4e5b19 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -38,7 +38,8 @@
+                 "precoCentavos": 0
+               }
+             ],
+-            "cep": "string",
++            "cepEntrega": "string",
++            "prazoEntregaDias": 0,
+             "subtotalCentavos": 0,
+             "freteCentavos": 0,
+             "totalCentavos": 0,
+diff --git a/api/flows/loja-api/obterPedido.flow.vvpost.json b/api/flows/loja-api/obterPedido.flow.vvpost.json
+index 005d08a..1c550cc 100644
+--- a/api/flows/loja-api/obterPedido.flow.vvpost.json
++++ b/api/flows/loja-api/obterPedido.flow.vvpost.json
+@@ -33,7 +33,8 @@
+             "precoCentavos": 0
+           }
+         ],
+-        "cep": "string",
++        "cepEntrega": "string",
++        "prazoEntregaDias": 0,
+         "subtotalCentavos": 0,
+         "freteCentavos": 0,
+         "totalCentavos": 0,
+diff --git a/api/schemas/NovoPedido.schema.json b/api/schemas/NovoPedido.schema.json
+index 00901c6..6f65955 100644
+--- a/api/schemas/NovoPedido.schema.json
++++ b/api/schemas/NovoPedido.schema.json
+@@ -2,7 +2,7 @@
+   "type": "object",
+   "required": [
+     "itens",
+-    "cep"
++    "cepEntrega"
+   ],
+   "properties": {
+     "itens": {
+@@ -25,10 +25,10 @@
+         }
+       }
+     },
+-    "cep": {
++    "cepEntrega": {
+       "type": "string",
+-      "pattern": "^\\d{5}-?\\d{3}$",
+-      "description": "CEP de entrega, com ou sem hífen"
++      "description": "CEP de entrega, com ou sem hífen",
++      "pattern": "^\\d{5}-?\\d{3}$"
+     }
+   },
+   "x-vvpost": {
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 05eb658..0ba3765 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -4,12 +4,13 @@
+     "id",
+     "status",
+     "itens",
+-    "cep",
+     "subtotalCentavos",
+     "freteCentavos",
+     "totalCentavos",
+     "transportadora",
+-    "criadoEm"
++    "criadoEm",
++    "cepEntrega",
++    "prazoEntregaDias"
+   ],
+   "properties": {
+     "id": {
+@@ -35,10 +36,6 @@
+         }
+       }
+     },
+-    "cep": {
+-      "type": "string",
+-      "description": "CEP de entrega só com dígitos"
+-    },
+     "subtotalCentavos": {
+       "type": "integer"
+     },
+@@ -64,6 +61,14 @@
+         "string",
+         "null"
+       ]
++    },
++    "cepEntrega": {
++      "type": "string",
++      "description": "CEP de entrega só com dígitos"
++    },
++    "prazoEntregaDias": {
++      "type": "integer",
++      "description": "Prazo de entrega em dias, informado pela transportadora que cotou o frete"
+     }
+   },
+   "x-vvpost": {
+diff --git a/src/Loja/Pedidos.cs b/src/Loja/Pedidos.cs
+index 9618783..2747ea3 100644
+--- a/src/Loja/Pedidos.cs
++++ b/src/Loja/Pedidos.cs
+@@ -19,7 +19,7 @@ public partial class Pedidos(Frete.Frete frete, Func<DateTimeOffset> agora)
+         {
+             if (entrada?["itens"] is not JsonArray lista || lista.Count == 0)
+                 throw new ErroApi(400, "ITENS_OBRIGATORIOS", "Informe ao menos um item");
+-            var cep = entrada["cep"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
++            var cep = entrada["cepEntrega"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+             if (cep is null || !Cep().IsMatch(cep))
+                 throw new ErroApi(400, "CEP_INVALIDO", "CEP deve ter 8 dígitos");
+             int subtotal = 0, peso = 0;
+@@ -50,7 +50,8 @@ public partial class Pedidos(Frete.Frete frete, Func<DateTimeOffset> agora)
+                 ["id"] = id,
+                 ["status"] = "aguardando_pagamento",
+                 ["itens"] = itens,
+-                ["cep"] = cepDestino,
++                ["cepEntrega"] = cepDestino,
++                ["prazoEntregaDias"] = cotacao.PrazoDias,
+                 ["subtotalCentavos"] = subtotal,
+                 ["freteCentavos"] = cotacao.ValorCentavos,
+                 ["totalCentavos"] = subtotal + cotacao.ValorCentavos,
+diff --git a/tests/Loja.Tests/PedidosTest.cs b/tests/Loja.Tests/PedidosTest.cs
+index b6954e1..0bef8e0 100644
+--- a/tests/Loja.Tests/PedidosTest.cs
++++ b/tests/Loja.Tests/PedidosTest.cs
+@@ -8,7 +8,7 @@ public class PedidosTest
+     private static App NovoApp(Frete.Frete? frete = null) => new(frete ?? new Apoio.FreteFixo(), () => Apoio.Agora);
+ 
+     private static JsonNode Pedido(string produtoId, string cep) =>
+-        new JsonObject { ["itens"] = new JsonArray(new JsonObject { ["produtoId"] = produtoId }), ["cep"] = cep };
++        new JsonObject { ["itens"] = new JsonArray(new JsonObject { ["produtoId"] = produtoId }), ["cepEntrega"] = cep };
+ 
+     private static string? CodigoDoErro(Resposta r) => r.Body?["erro"]?["codigo"]?.GetValue<string>();
+ 
+@@ -19,16 +19,17 @@ public class PedidosTest
+         var r = NovoApp(frete).Handle("POST", "/pedidos", new JsonObject
+         {
+             ["itens"] = new JsonArray(new JsonObject { ["produtoId"] = "p-100", ["quantidade"] = 2 }),
+-            ["cep"] = "01310-100",
++            ["cepEntrega"] = "01310-100",
+         });
+         Assert.Equal(201, r.Status);
+         Assert.Equal(9980, r.Body!["subtotalCentavos"]!.GetValue<int>());
+         Assert.Equal(1990, r.Body["freteCentavos"]!.GetValue<int>());
+         Assert.Equal(11970, r.Body["totalCentavos"]!.GetValue<int>());
+-        Assert.Equal("01310100", r.Body["cep"]!.GetValue<string>());
++        Assert.Equal("01310100", r.Body["cepEntrega"]!.GetValue<string>());
+         Assert.Equal("aguardando_pagamento", r.Body["status"]!.GetValue<string>());
+         Assert.Equal("2026-03-01T12:00:00.000Z", r.Body["criadoEm"]!.GetValue<string>());
+         Assert.Equal(("01310100", 700), frete.Chamadas[0]);
++        Assert.Equal(4, r.Body["prazoEntregaDias"]!.GetValue<int>());
+     }
+ 
+     [Fact]
+@@ -42,7 +43,7 @@ public class PedidosTest
+     [Fact]
+     public void PostPedidosRecusaPedidoSemItens()
+     {
+-        var r = NovoApp().Handle("POST", "/pedidos", new JsonObject { ["itens"] = new JsonArray(), ["cep"] = "01310100" });
++        var r = NovoApp().Handle("POST", "/pedidos", new JsonObject { ["itens"] = new JsonArray(), ["cepEntrega"] = "01310100" });
+         Assert.Equal(400, r.Status);
+         Assert.Equal("ITENS_OBRIGATORIOS", CodigoDoErro(r));
+     }

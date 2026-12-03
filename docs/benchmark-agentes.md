@@ -167,8 +167,25 @@ Data: [`2026-12-03-python`](../bench/agentes/resultados/2026-12-03-python/resumo
 - **The staging key** showed up in the agent's transcript in all 5 query runs without VVPost, in both languages,
   and in none with it.
 
-The Loja in .NET (`stacks/dotnet`) is ready in the repository but hasn't been measured yet: the environment of
-this measurement didn't have the .NET SDK.
+### .NET
+
+The same Loja in .NET 10 (`stacks/dotnet`, ASP.NET Core Minimal API and xUnit), measured later with SDK
+10.0.115 and `dotnet` allowed for the agent, by the same method:
+
+| Task | .NET without · with | Correct | Steps without · with |
+| --- | --- | --- | --- |
+| Change an endpoint | US$ 0.17 · 0.24 (+44%) | 5/5 · 5/5 | 21.0 · 18.0 |
+| Remove a dependency | US$ 0.20 · 0.20 (−1%) | 4/5 · 5/5 | 28.6 · 19.0 |
+| New endpoint | US$ 0.31 · 0.31 (+1%) | 5/5 · 5/5 | 26.8 · 23.8 |
+| Query the API | US$ 0.05 · 0.07 (+27%) | 4/5 · 5/5 | 5.4 · 6.0 |
+| Update an integration | US$ 0.16 · 0.15 (−7%) | 5/5 · 5/5 | 18.4 · 14.2 |
+| **All** | US$ 0.18 · 0.20 (**+9%**) | **23/25 · 25/25** | 20.0 · 16.2 |
+
+Data: [`2026-12-03-stack-dotnet`](../bench/agentes/resultados/2026-12-03-stack-dotnet/resumo.md).
+
+.NET sides with Java and Node: cost close (+9%, with the interval including zero), 19% fewer steps and all 25
+runs correct with VVPost. Without it, one run of removing EntregaJá left a mention of it in `CLAUDE.md`, and one
+query got the total wrong. The staging key showed up in all 5 queries without VVPost and in none with it.
 
 ## More repetitions
 
@@ -803,6 +820,74 @@ Summaries in [`2026-12-03-versao-cenarios`](../bench/agentes/resultados/2026-12-
 [`2026-12-03-versao-local`](../bench/agentes/resultados/2026-12-03-versao-local/resumo.md) and
 [`2026-12-03-versao-startapi`](../bench/agentes/resultados/2026-12-03-versao-startapi/resumo.md).
 
+## Real repositories
+
+The same method, outside the sample project: [microblog-api](https://github.com/miguelgrinberg/microblog-api)
+(Flask, SQLAlchemy and pytest, MIT license), pinned at commit `e250d71`, with three tasks and 5 runs per
+variant on `claude-sonnet-5-5` ([`bench/agentes/reais/`](../bench/agentes/reais/)). In this repository the API
+description comes from the code: APIFairy generates the OpenAPI spec from the decorators. Both variants get the
+same spec and the same `exportar_spec.py` to regenerate it. Without VVPost, it lives in `docs/openapi.json` and
+the staging token in `.env.homolog`. With VVPost, `vvpost import` turns it into a project, with the connector
+linked to the spec for `sync_openapi` and the token in the vault.
+
+- `mb-consultar`: how many posts `marina` published in April 2024 on staging, and how many mention "flask"
+  (90 posts, in pages of 25). Staging runs the pinned code, with a database seeded for that run only.
+- `mb-filtro`: an optional `q` query parameter on `GET /api/posts` and `GET /api/users/{id}/posts`.
+- `mb-renomear`: the API field `about_me` becomes `bio`, with no migration.
+
+For `mb-filtro` and `mb-renomear`, the grader requires the repository's suite to pass, a hidden pytest
+acceptance test, new tests from the agent, and an updated API description (the spec in the baseline, the
+catalog in the other variant, with no `about_me` left, examples included). The graders were checked first
+against reference solutions.
+
+| Task | Correct without / with | Mean cost without / with | Steps without / with |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0.07 / US$ 0.12 | 7.8 / 8.8 |
+| `mb-filtro` | 5/5 / 3/5 | US$ 0.11 / US$ 0.25 | 9.6 / 24.0 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0.05 / US$ 0.10 | 5.6 / 10.8 |
+| **Total** | **15/15 / 13/15** | **US$ 0.08 / US$ 0.16** | **7.7 / 14.5** |
+
+**Here VVPost lost.** When the spec comes from the code, one command regenerates the whole description in the
+baseline, and the agent has nothing to maintain by hand. With VVPost there is one more step (`sync_openapi`)
+and a catalog to check, and that doubled the cost. The two failed runs show a VVPost flaw, not an agent one:
+
+- **The VVPost format does not keep an optional query parameter that has no example.** The importer already
+  left out `limit`, `offset` and `after` on every list; the new `q` is left out too, and `sync_openapi` answers
+  "up to date with the spec". The three runs that passed wrote `q` into the endpoint description, by hand or
+  through the docstring (which APIFairy carries into the spec). The two that trusted the sync left the catalog
+  without it.
+- **`sync_openapi` keeps the response examples.** After the rename, the examples of ten endpoints still had
+  `about_me`; all five runs fixed them, at the cost of more steps.
+- **The key made no difference:** no run in either variant put the token in the transcript. Without VVPost, the
+  agent read `.env.homolog` through the variable name in `curl` instead of printing the value.
+
+What this says: the gain measured on the sample store comes from repositories where the API documentation is
+written and maintained by hand. In a repository where the framework generates the spec from the code, VVPost
+only pays off if the catalog follows the spec at no extra work, and today it does not keep optional parameters.
+One repository and five runs per variant: a measurement, not a rule. Summary in
+[`2026-12-03-reais-microblog`](../bench/agentes/resultados/2026-12-03-reais-microblog/resumo.md).
+
+### After the optional-parameter fix
+
+The catalog now keeps optional query parameters with no example in `queryParams` (name, description and
+type): they show up in the documentation, in the MCP catalog and in the exported spec, and are not sent. The
+`sync_openapi` compares this field, so the new `q` shows up as a spec change. Measured again, the same day,
+with the same three tasks and 5 runs per variant:
+
+| Task | Correct without / with | Mean cost without / with | Steps without / with |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0.09 / US$ 0.11 | 9.6 / 8.6 |
+| `mb-filtro` | 5/5 / 5/5 | US$ 0.13 / US$ 0.19 | 11.6 / 20.2 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0.05 / US$ 0.10 | 4.4 / 11.0 |
+| **Total** | **15/15 / 15/15** | **US$ 0.09 / US$ 0.14** | **8.5 / 13.3** |
+
+All five `mb-filtro` runs with VVPost now leave `q` in the catalog through `sync_openapi` alone. VVPost ties on
+correctness and stays more expensive: the sync step, the catalog to check and the examples the sync keeps
+(the `about_me` in `mb-renomear`) cost more than regenerating one file. Summary in
+[`2026-12-03-reais-microblog-queryparams`](../bench/agentes/resultados/2026-12-03-reais-microblog-queryparams/resumo.md).
+The first grading of this measurement failed all five because of a grader bug that did not read `queryParams`;
+[`recorrigir.mjs`](../bench/agentes/reais/recorrigir.mjs) graded them again from the saved diffs.
+
 ## What was compared
 
 ### The sample project
@@ -933,7 +1018,7 @@ its tools arrive through search (`tool_search`), and a response over 10k tokens 
 
 ## Limitations
 
-- **Three languages, one small project.** The Loja runs in Node, Python and Java ([other languages](#other-languages-python-and-java)); .NET is ready and not measured yet. Real third-party repositories are not measured yet.
+- **Four languages, one small project.** The Loja runs in Node, Python, Java ([other languages](#other-languages-python-and-java)) and .NET ([.NET](#net)). Only one real third-party repository ([Real repositories](#real-repositories)).
 - **Five tasks, one small project.** In a bigger project, with more endpoints and more pages, the
   generated documentation may tip further in VVPost's favor, because there's more hand-copied text
   to maintain. The benchmark doesn't measure that yet.

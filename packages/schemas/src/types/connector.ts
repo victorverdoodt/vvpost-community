@@ -348,6 +348,10 @@ export interface Endpoint {
   headers?: HttpHeaders
   query?: QueryParams
   /**
+   * Parâmetros de query que a API aceita e o pedido não envia (os opcionais sem valor em query), para a documentação, o catálogo do MCP e a spec exportada.
+   */
+  queryParams?: QueryParam[]
+  /**
    * JSON Schema do corpo da requisição. Usado para validação e autocomplete.
    */
   bodySchema?: Record<string, unknown>
@@ -371,6 +375,21 @@ export interface Endpoint {
 }
 export interface QueryParams {
   [k: string]: string
+}
+/**
+ * Parâmetro de query documentado: entra na documentação, no catálogo do MCP e na spec exportada, mas só vai no pedido quando tem valor em query. Ex.: um filtro opcional da API, {"name": "q", "description": "Texto a buscar"}.
+ */
+export interface QueryParam {
+  name: string
+  description?: string
+  /**
+   * true: a API exige o parâmetro.
+   */
+  required?: boolean
+  /**
+   * JSON Schema do valor (type, format, enum, default...).
+   */
+  schema?: Record<string, unknown>
 }
 export interface PayloadUrlencoded {
   mode: 'urlencoded'

@@ -1,0 +1,157 @@
+{
+  "rodada": "mb-renomear.vvpost.4",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-renomear",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T19:12:15.837Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 13,
+  "passos": 12,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "Bash": 5,
+    "Read": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__sync_openapi": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1427,
+    "Bash": 7604,
+    "Read": 2066,
+    "ToolSearch": 202,
+    "mcp__vvpost__sync_openapi": 906,
+    "mcp__vvpost__find_references": 849,
+    "mcp__vvpost__edit_project": 1285
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 18,
+    "escritaCache": 17845,
+    "leituraCache": 186469,
+    "saida": 2201,
+    "total": 206533
+  },
+  "custoUsd": 0.1120729,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1120729
+  },
+  "duracaoMs": 39814,
+  "terminou": true,
+  "homolog": {
+    "porta": 41117,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "No campo `about_me` da API virou `bio`, com o mesmo limite de 140 caracteres, na resposta e no `PUT /api/me`. A coluna do banco continua `about_me`, sem migration. Os 45 testes passam. Não rodei os fluxos do VVPost nem chamei a API de homologação.\n\n- **Código:** em `api/schemas.py`, o campo agora é `bio = ma.auto_field(\"about_me\")`. O limite de 140 vem da coluna.\n- **Testes:** em `tests/test_users.py`, troquei `about_me` por `bio`. Acrescentei um teste que confere duas coisas: um `bio` com 141 caracteres dá 400, e o nome antigo `about_me` não é mais devolvido.\n- **Descrição da API:** regerei `vvpost/openapi/microblog.json` e apliquei com o `sync_openapi`. Isso atualizou os schemas `User` e `UpdateUserUpdate` e os endpoints `PUT /api/me` e `POST /api/users`.\n- **Fluxos de users:** troquei `about_me` por `bio` nos 10 fluxos que o citavam, com `replaceReferences` no `edit_project`.\n\n`api/models.py` e `api/fake.py` continuam com `about_me`, porque são o nome da coluna. O lint do projeto no VVPost retornou 0 erros e 54 avisos.\n\nNenhum `.md` nem página de docs citava o campo. O `README.md` também não.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": null,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

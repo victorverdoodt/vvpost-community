@@ -92,6 +92,19 @@
     }
   },
   "$defs": {
+    "queryParam": {
+      "title": "FlowQueryParam",
+      "type": "object",
+      "description": "Parâmetro de query documentado: entra na documentação, no catálogo do MCP e na spec exportada, mas só vai no pedido quando tem valor em query. Ex.: um filtro opcional da API, {\"name\": \"q\", \"description\": \"Texto a buscar\"}.",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "required": { "type": "boolean", "description": "true: a API exige o parâmetro." },
+        "schema": { "type": "object", "tsType": "Record<string, unknown>", "description": "JSON Schema do valor (type, format, enum, default...)." }
+      }
+    },
     "defaults": {
       "title": "FlowDefaults",
       "type": "object",
@@ -198,6 +211,11 @@
           "additionalProperties": { "type": ["string", "null"] }
         },
         "query": { "type": "object", "additionalProperties": { "type": ["string", "null"] } },
+        "queryParams": {
+          "type": "array",
+          "description": "Parâmetros de query que a API aceita e o pedido não envia (os opcionais sem valor em query), para a documentação, o catálogo do MCP e a spec exportada.",
+          "items": { "$ref": "#/$defs/queryParam" }
+        },
         "pathParams": {
           "type": "object",
           "description": "Valores dos {nome} do path do endpoint.",

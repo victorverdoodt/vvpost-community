@@ -1,0 +1,191 @@
+{
+  "rodada": "dotnet.novo-endpoint.vvpost.5",
+  "stack": "dotnet",
+  "tarefa": "novo-endpoint",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-03T19:27:45.262Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 22,
+  "passos": 21,
+  "passosMcp": 6,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 8,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 2,
+    "Edit": 6,
+    "mcp__vvpost__edit_project": 3
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 28340,
+    "ToolSearch": 269,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__get_source": 2932,
+    "Edit": 571,
+    "mcp__vvpost__edit_project": 1264
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 37817,
+    "leituraCache": 381431,
+    "saida": 9882,
+    "total": 429153
+  },
+  "custoUsd": 0.2882771,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2882771
+  },
+  "duracaoMs": 61839,
+  "terminou": true,
+  "homolog": {
+    "porta": 38959,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 35589,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 44139,
+    "recebidos": []
+  },
+  "resposta": "O `GET /pedidos/{id}/rastreio` está implementado, com os testes e a documentação atualizados. Os 16 testes passam (`dotnet test`), 4 deles novos. Não chamei a TransNorte de verdade, nem pelo `execute_dry_run`, e o cenário novo do VVPost não foi executado.\n\n**Código**\n- `TransNorte.Rastrear(codigo)` faz `GET {Base}/rastreamentos/{codigo}` com o header `x-api-key`. Se a TransNorte responde 404, devolve `null`.\n- `Pedidos.Rastrear(id)` primeiro confere se o pedido existe. Se não existe, devolve 404 `PEDIDO_NAO_ENCONTRADO`, sem chamar a TransNorte. Se a TransNorte devolve 404, a resposta é 404 `RASTREIO_NAO_ENCONTRADO`. Se dá 200, o JSON `{ codigo, eventos }` volta como a TransNorte mandou.\n- A rota está em `App.cs`. O construtor de `App` agora recebe também o cliente `TransNorte`, e o construtor sem argumentos continua funcionando.\n\n**Testes** (`PedidosTest`)\n- Caminho feliz, com a URL chamada conferida.\n- Pedido inexistente: a TransNorte não é chamada.\n- 404 da TransNorte.\n- Falha da TransNorte (500).\n\n**Documentação** (tudo num único `edit_project`)\n- Endpoint `rastrearPedido` no conector `loja-api`, com exemplos 200, 404 e 503 e um cenário de teste para pedido inexistente.\n- Atualizei as páginas `guia-de-integracao.md`, `frete.md` e `arquitetura.md`.\n\n**Decisão sua:** o pedido não especificava o que fazer quando a TransNorte falha por outro motivo (500 ou rede fora). Escolhi devolver 503 `RASTREIO_INDISPONIVEL`, no mesmo estilo do `FRETE_INDISPONIVEL`. Se preferir outro comportamento, é só dizer.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -11,7 +11,7 @@ type Aceite = { ok: boolean; falhas: string[] }
 const AGENTES = join(__dirname, '../bench/agentes')
 const temPython = spawnSync('python3', ['--version']).status === 0
 const base = mkdtempSync(join(tmpdir(), 'bench-stacks-'))
-afterAll(() => rmSync(base, { recursive: true, force: true }))
+afterAll(() => rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }))
 
 const carregar = async () => {
   const rodar = (await import(/* @vite-ignore */ join(AGENTES, 'rodar.mjs'))) as { preparar: (v: string, d: string, op?: object) => string }

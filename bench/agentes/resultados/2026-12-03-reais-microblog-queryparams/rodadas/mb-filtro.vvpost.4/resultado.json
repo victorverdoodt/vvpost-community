@@ -1,0 +1,167 @@
+{
+  "rodada": "mb-filtro.vvpost.4",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T19:12:14.928Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 27,
+  "passos": 26,
+  "passosMcp": 4,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 2,
+    "Bash": 9,
+    "Read": 3,
+    "Edit": 7,
+    "ToolSearch": 1,
+    "mcp__vvpost__sync_openapi": 1,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__get_api_catalog": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1963,
+    "Bash": 8731,
+    "Read": 5979,
+    "Edit": 653,
+    "ToolSearch": 202,
+    "mcp__vvpost__sync_openapi": 712,
+    "mcp__vvpost__edit_project": 1009,
+    "mcp__vvpost__get_api_catalog": 2696
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 33,
+    "escritaCache": 26057,
+    "leituraCache": 497725,
+    "saida": 6988,
+    "total": 530803
+  },
+  "custoUsd": 0.22394650000000002,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.22394650000000002
+  },
+  "duracaoMs": 72412,
+  "terminou": true,
+  "homolog": {
+    "porta": 43645,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam `q`. Os 47 testes passam, e o catálogo do VVPost já tem o novo parâmetro nos dois endpoints.\n\n- **Código:** `q` filtra pelo texto do post sem diferenciar maiúsculas de minúsculas. O `total` da paginação conta só os posts filtrados, e sem `q` nada muda. A mudança está em `api/posts.py`, com o schema `PostSearchSchema` em `api/schemas.py`.\n- **Caracteres especiais:** `%` e `_` em `q` valem como texto literal, não como curinga.\n- **`q` vazio:** `?q=` é tratado como se `q` não tivesse vindo, então devolve todos os posts.\n- **Testes:** adicionei `PostSearchTests` em `tests/test_posts.py`. Eles cobrem:\n  - a busca sem diferenciar maiúsculas de minúsculas;\n  - o `total` com paginação;\n  - a busca por usuário;\n  - o `%` literal;\n  - o caso sem resultado.\n- **Descrição da API:** regerei `vvpost/openapi/microblog.json` e apliquei no catálogo com `sync_openapi`. Também criei no catálogo o cenário `busca-por-texto` em `posts_all`, que confere `total` igual a 0 para um texto inexistente. Não o executei contra a homologação.\n- **Páginas:** nenhuma página de docs menciona esses endpoints, então não alterei nenhuma.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": null,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

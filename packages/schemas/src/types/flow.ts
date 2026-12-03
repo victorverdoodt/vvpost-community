@@ -176,6 +176,10 @@ export interface FlowRequest {
     [k: string]: string | null
   }
   /**
+   * Parâmetros de query que a API aceita e o pedido não envia (os opcionais sem valor em query), para a documentação, o catálogo do MCP e a spec exportada.
+   */
+  queryParams?: FlowQueryParam[]
+  /**
    * Valores dos {nome} do path do endpoint.
    */
   pathParams?: {
@@ -220,6 +224,21 @@ export interface FlowRequest {
    */
   requestScripts?: import('./connector').RequestScripts
   poll?: FlowPoll
+}
+/**
+ * Parâmetro de query documentado: entra na documentação, no catálogo do MCP e na spec exportada, mas só vai no pedido quando tem valor em query. Ex.: um filtro opcional da API, {"name": "q", "description": "Texto a buscar"}.
+ */
+export interface FlowQueryParam {
+  name: string
+  description?: string
+  /**
+   * true: a API exige o parâmetro.
+   */
+  required?: boolean
+  /**
+   * JSON Schema do valor (type, format, enum, default...).
+   */
+  schema?: Record<string, unknown>
 }
 /**
  * Polling: repete a requisição até a condição valer (ex.: um processamento assíncrono terminar). A condição lê a resposta da tentativa pelo nome do próprio nó, ex.: $nodes.Status.data.situacao. Respostas 4xx/5xx durante o polling não param o nó; a última vale para ignoreHttpErrors. Sem a condição valer até timeoutMs ou maxAttempts, o nó falha com POLL_TIMEOUT.

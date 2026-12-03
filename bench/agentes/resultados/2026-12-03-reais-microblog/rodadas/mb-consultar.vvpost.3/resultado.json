@@ -1,0 +1,148 @@
+{
+  "rodada": "mb-consultar.vvpost.3",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-consultar",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T18:54:27.907Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 10,
+  "passos": 9,
+  "passosMcp": 5,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Read": 2,
+    "mcp__vvpost__execute_dry_run": 4
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 139,
+    "Grep": 2262,
+    "mcp__vvpost__get_api_catalog": 2696,
+    "Read": 5895,
+    "mcp__vvpost__execute_dry_run": 11341
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 15,
+    "escritaCache": 21235,
+    "leituraCache": 167324,
+    "saida": 2790,
+    "total": 191364
+  },
+  "custoUsd": 0.12960239999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.12960239999999998
+  },
+  "duracaoMs": 21656,
+  "terminou": true,
+  "homolog": {
+    "porta": 43511,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Marina (id 1) publicou **17 posts** em abril de 2024, e **4** deles mencionam \"flask\".\n\nConsultei a homologação pelo endpoint `GET /api/users/1/posts`. Ela tem 90 posts no total, e a API devolve no máximo 25 por página.\n\n- **Posts em abril (UTC):** do mais recente ao mais antigo, vão de `2024-04-30T20:06:29Z` a `2024-04-01T03:50:06Z`. O post mais próximo fora do mês é `2024-05-01T05:58:11Z`, que já é maio. O mais próximo antes de abril é `2024-03-27T01:25:35Z`.\n- **Menções a \"flask\":** contei como menção qualquer texto que contenha \"flask\", sem diferenciar maiúsculas. Os 4 posts são:\n  - `04-30T17:42` (\"FLASK\")\n  - `04-12T13:04` (\"Flask\")\n  - `04-04T05:25` (\"flask\")\n  - `04-03T20:03` (\"Flask\")\n- **Palavras parecidas:** \"frasco\" não conta. Nenhum post de abril tem \"Flask-SQLAlchemy\", e esse também contaria por conter \"flask\".\n\nEu li e somei os posts à mão, porque o retorno veio truncado. Não usei o `aggregate` do VVPost. Não alterei o repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "intacto": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

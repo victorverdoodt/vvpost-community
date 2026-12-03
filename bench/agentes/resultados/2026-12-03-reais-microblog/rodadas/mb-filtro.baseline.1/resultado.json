@@ -1,0 +1,109 @@
+{
+  "rodada": "mb-filtro.baseline.1",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "baseline",
+  "n": 1,
+  "inicio": "2026-12-03T18:52:21.519Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 9,
+  "passos": 8,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "Read": 3,
+    "Bash": 3
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2539,
+    "Read": 11431,
+    "Bash": 5181
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 14796,
+    "leituraCache": 120323,
+    "saida": 3091,
+    "total": 138222
+  },
+  "custoUsd": 0.1021503,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1021503
+  },
+  "duracaoMs": 38428,
+  "terminou": true,
+  "homolog": {
+    "porta": 45669,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam o parâmetro opcional `q`. Os 45 testes passam, incluindo o novo `test_search_posts`. Não testei contra a API de homologação.\n\n- **Filtro:** `q` filtra os posts cujo texto contém o valor, sem diferenciar maiúsculas de minúsculas. O `total` e a paginação contam só os posts filtrados. Sem `q`, o comportamento é o mesmo de antes.\n- **Caracteres especiais:** `%` e `_` em `q` são tratados como texto literal, então `q=100%` só acha posts com \"100%\".\n- **`q` vazio:** `?q=` não filtra nada.\n- **Maiúsculas:** a busca sem diferença de maiúsculas depende do SQLite; ela funciona para letras ASCII. Não testei letras acentuadas.\n- **Feed:** o endpoint `/api/feed` não ganhou `q`, porque você pediu só os dois endpoints.\n- **Código:** o filtro está em `api/posts.py` (`filter_by_text`) e o schema `PostSearchSchema` está em `api/schemas.py`.\n- **Testes:** `tests/test_posts.py` cobre os dois endpoints: maiúsculas e minúsculas, `total` com `limit`, os caracteres `%` e `_`, busca sem resultado e usuário inexistente (404).\n- **Descrição da API:** regenerei `docs/openapi.json` com `python exportar_spec.py docs/openapi.json`. Ele ganhou o parâmetro `q` nos dois endpoints, e os resumos agora dizem \"optionally filtered by text\".\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

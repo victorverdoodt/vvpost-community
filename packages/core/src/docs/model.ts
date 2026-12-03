@@ -1,3 +1,4 @@
+import type { QueryParam } from '@vvpost/schemas'
 import type { BodyCheck, HttpHeader, HttpMethod, SchemaField } from '../types'
 
 /**
@@ -91,6 +92,8 @@ export interface DocEndpoint {
   /** Headers efetivos: os da cadeia de conectores e os do próprio endpoint (from = id do endpoint). */
   headers: DocHeader[]
   query: HttpHeader[]
+  /** Parâmetros de query que a API aceita e o pedido não envia (os opcionais sem valor). */
+  queryParams?: QueryParam[]
   /** Variáveis {{VAR}} usadas pelo endpoint, pela herança e pelos cenários. */
   variables: string[]
   bodySchema?: string

@@ -1,0 +1,108 @@
+{
+  "rodada": "mb-filtro.baseline.2",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "baseline",
+  "n": 2,
+  "inicio": "2026-12-03T19:09:43.575Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 14,
+  "passos": 13,
+  "passosMcp": 0,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 8,
+    "Edit": 5
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 12954,
+    "Edit": 467
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 14674,
+    "leituraCache": 193339,
+    "saida": 5279,
+    "total": 213309
+  },
+  "custoUsd": 0.13085390000000002,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.13085390000000002
+  },
+  "duracaoMs": 45476,
+  "terminou": true,
+  "homolog": {
+    "porta": 43455,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam o parâmetro opcional `q`. A lista traz só os posts cujo texto contém `q`, sem diferenciar maiúsculas de minúsculas. O `total` conta só esses posts, e sem `q` nada muda. A suíte inteira passa (45 testes).\n\n- **Código:** o filtro está em `api/posts.py` (`filter_by_text`). Os caracteres `%` e `_` em `q` são tratados como texto literal. Em `api/schemas.py`, o novo `PostSearchPaginationSchema` declara `q` para o APIFairy.\n- **Testes:** o novo `test_search_posts` em `tests/test_posts.py` cobre:\n  - os dois endpoints;\n  - a busca sem diferenciar maiúsculas de minúsculas;\n  - o `total` com `limit`;\n  - `%` literal;\n  - busca sem resultado;\n  - lista sem `q`.\n- **Descrição da API:** regenerei `docs/openapi.json` com `python exportar_spec.py docs/openapi.json`. O `q` aparece como parâmetro de query nos dois endpoints.\n- **Efeito colateral na spec:** o schema de paginação `DateTimePagination` foi substituído por `PostSearchPagination` na resposta paginada de posts. O APIFairy reaproveita o primeiro schema de paginação registrado, então `/api/feed` também passou a referenciar `PostSearchPagination` na spec. O `/api/feed` não aceita `q` e o comportamento dele não mudou.\n- **Limite no SQLite:** o `LIKE` do SQLite só ignora maiúsculas e minúsculas em caracteres ASCII. Por exemplo, `q=ação` não encontra \"AÇÃO\".\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": null,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

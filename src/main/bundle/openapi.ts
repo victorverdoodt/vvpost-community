@@ -194,6 +194,10 @@ class OpenApiWriter {
       })
     }
     for (const [name, value] of Object.entries(e.query ?? {})) parameters.push(this.parameter(name, 'query', value))
+    for (const q of e.queryParams ?? []) {
+      if (parameters.some((p) => p['in'] === 'query' && p['name'] === q.name)) continue
+      parameters.push({ name: q.name, in: 'query', ...(q.required && { required: true }), ...(q.description && { description: q.description }), schema: q.schema ?? { type: 'string' } })
+    }
     const auth = resolved.auth?.config
     const authHeader = auth ? authHeaderName(auth)?.toLowerCase() : undefined
     const headers = mergeHeaders(resolved.headers, e.headers)

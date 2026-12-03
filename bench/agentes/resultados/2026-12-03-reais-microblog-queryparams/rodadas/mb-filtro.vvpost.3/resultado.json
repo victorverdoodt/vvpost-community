@@ -1,0 +1,153 @@
+{
+  "rodada": "mb-filtro.vvpost.3",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T19:10:49.260Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "Read": 2,
+    "Bash": 5,
+    "mcp__vvpost__sync_openapi": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1442,
+    "ToolSearch": 202,
+    "Read": 5895,
+    "Bash": 4721,
+    "mcp__vvpost__sync_openapi": 712
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 15,
+    "escritaCache": 17968,
+    "leituraCache": 167039,
+    "saida": 3474,
+    "total": 188496
+  },
+  "custoUsd": 0.12334590000000002,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.12334590000000002
+  },
+  "duracaoMs": 33735,
+  "terminou": true,
+  "homolog": {
+    "porta": 34317,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Os endpoints `GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam `q`. A lista traz só os posts cujo texto contém `q`, sem diferenciar maiúsculas de minúsculas, e o `total` da paginação conta só esses posts. Sem `q` nada muda. A suíte inteira passa (45 testes).\n\n- **Código:**\n  - `api/schemas.py` ganhou o `PostSearchSchema`, com o parâmetro `q`.\n  - `api/posts.py` ganhou o `filter_by_text`, que usa `ILIKE` e trata `%` e `_` como texto literal. Os dois endpoints usam esse filtro.\n- **Testes:** o novo `test_search_posts` em `tests/test_posts.py` cobre maiúsculas e minúsculas, o `total` com `limit`, o filtro por usuário, `%` e `_` literais e uma busca sem resultado.\n- **Descrição da API:**\n  - Regerei `vvpost/openapi/microblog.json` com o `exportar_spec.py`.\n  - Apliquei no catálogo com o `sync_openapi`. Só os dois endpoints mudaram (`queryParams`), sem quebras.\n  - Esse sync também atualizou os dois fluxos `posts_all` e `posts_user_all` em `vvpost/flows/microblog-api.posts/`.\n- **Páginas de docs:** o projeto não tem páginas em `vvpost/docs` nem `.md` que citem a listagem de posts. Por isso não escrevi nenhum `writePage` nem usei o `edit_project`.\n- **`q` vazio:** `?q=` não filtra nada, o mesmo que não mandar `q`.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": null,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

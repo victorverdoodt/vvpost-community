@@ -10,7 +10,7 @@ spec do código, e o VVPost guarda só o que a spec não tem.
 | Vem da spec (o código manda) | Fica no VVPost (o sync não toca) |
 | --- | --- |
 | Endpoints que existem e os que saem | Cenários de teste e asserções |
-| Nome, descrição, método, caminho, headers, query, `bodySchema` e corpo de exemplo de cada endpoint | Exemplos de resposta (o mock server) e scripts |
+| Nome, descrição, método, caminho, headers, query, parâmetros de query opcionais (`queryParams`), `bodySchema` e corpo de exemplo de cada endpoint | Exemplos de resposta (o mock server) e scripts |
 | Schemas compartilhados que vieram da spec (`schemas/*.schema.json` com `x-vvpost`) | Config do conector: `baseUrl`, auth, headers, TLS (o que muda por ambiente) |
 | | Ambientes, variáveis e segredos |
 | | Fluxos, documento do projeto, páginas, diagramas e o `.md` dos conectores |

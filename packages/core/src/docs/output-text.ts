@@ -131,6 +131,7 @@ const EN: Record<string, string> = {
   'Funciona sem credencial.': 'Works without a credential.',
   Sequência: 'Sequence',
   'Parâmetros de rota': 'Path parameters',
+  'Parâmetros de query opcionais': 'Optional query parameters',
   'Headers efetivos': 'Effective headers',
   'Nenhum header além dos da auth.': 'No headers besides the auth ones.',
   Header: 'Header',

@@ -1,0 +1,158 @@
+{
+  "rodada": "mb-renomear.vvpost.2",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-renomear",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-03T18:53:33.243Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 10,
+  "passos": 9,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 4,
+    "Read": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__sync_openapi": 1,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1898,
+    "Bash": 3406,
+    "Read": 2129,
+    "ToolSearch": 133,
+    "mcp__vvpost__sync_openapi": 906,
+    "mcp__vvpost__edit_project": 1285
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__sync_openapi"
+  ],
+  "tokens": {
+    "entrada": 15,
+    "escritaCache": 14494,
+    "leituraCache": 151374,
+    "saida": 1653,
+    "total": 167536
+  },
+  "custoUsd": 0.08967340000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.08967340000000001
+  },
+  "duracaoMs": 26408,
+  "terminou": true,
+  "homolog": {
+    "porta": 46477,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`about_me` agora é `bio` na resposta e no `PUT /api/me`, com o mesmo limite de 140 caracteres. A coluna do banco continua `about_me`, sem migration. Os 44 testes passam. Rodei a suíte antes de aplicar a descrição no VVPost e não rodei de novo depois.\n\n- **Código:** em `api/schemas.py`, o campo do `UserSchema` virou `bio = ma.auto_field('about_me')`. Ele lê e grava na coluna `about_me`, e a regra de 140 caracteres vem da coluna. `api/fake.py` não mudou, porque usa o nome da coluna do modelo.\n- **Testes:** `tests/test_users.py` agora usa `bio`.\n- **Descrição da API:** regerei `vvpost/openapi/microblog.json` e apliquei com o `sync_openapi`. Isso atualizou os schemas `User` e `UpdateUserUpdate` e os fluxos de `PUT /api/me` e `POST /api/users`.\n- **Fluxos restantes:** os outros fluxos de usuário ainda citavam `about_me` nos exemplos de resposta. Troquei nos 10 fluxos de usuário com `replaceReferences`, via `edit_project`. Nenhum arquivo do VVPost foi editado à mão.\n- **Lint:** o lint do projeto no VVPost acusa 0 erros e 54 avisos. Não olhei os avisos nem comparei com os de antes da mudança.\n\nNão encontrei páginas de documentação com menção ao campo. O `sync_openapi` ainda marcou `inSync: false` na resposta. Não conferi o estado depois do `replaceReferences`.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

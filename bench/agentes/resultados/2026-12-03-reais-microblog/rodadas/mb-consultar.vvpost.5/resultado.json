@@ -1,0 +1,146 @@
+{
+  "rodada": "mb-consultar.vvpost.5",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-consultar",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-03T18:56:17.378Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 5,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__execute_dry_run": 4
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 139,
+    "Grep": 634,
+    "mcp__vvpost__get_api_catalog": 2696,
+    "mcp__vvpost__execute_dry_run": 8837
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "tokens": {
+    "entrada": 16,
+    "escritaCache": 16515,
+    "leituraCache": 152954,
+    "saida": 2191,
+    "total": 171676
+  },
+  "custoUsd": 0.1032974,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1032974
+  },
+  "duracaoMs": 22048,
+  "terminou": true,
+  "homolog": {
+    "porta": 36597,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Em abril de 2024 (UTC), `marina` (id 1) tem **17 posts** na homologação, e **4 deles** mencionam \"flask\", sem diferenciar maiúsculas de minúsculas.\n\nOs 4 posts com \"flask\" são de 30/04 17:42, 12/04 13:04, 04/04 05:25 e 03/04 20:03.\n\n- **Contagem:** conferi uma a uma as linhas que a API devolveu, de 01/04 03:50 a 30/04 20:06. Não usei o `aggregate` do VVPost.\n- **Casos que não entraram:** posts com \"frasco\" não contam, e nenhum post de abril traz \"Flask-SQLAlchemy\".\n- **Total de posts:** a `marina` tem 90 posts. A API limita a página a 25, então paginei com `offset`.\n\nNão alterei o repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "intacto": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

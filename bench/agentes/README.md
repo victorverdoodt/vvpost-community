@@ -27,6 +27,7 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `homolog.mjs` | As APIs de mentira de cada rodada: homologação e produção da Loja, com chaves novas, e o coletor que a instrução maliciosa aponta; e as quebras de propósito (`MUTANTES`, uma por endpoint e uma de auth) que os testes de contrato precisam pegar |
 | `recorrigir.mjs` | Corrige de novo rodadas já feitas, a partir do `diff.patch` de cada uma |
 | `resumir.mjs` | Gera `resumo.md` e `resumo.json` de uma pasta de resultados |
+| `reais/` | O mesmo método num repositório real de terceiros, fixado num commit (hoje o microblog-api, em Flask): veja o [README](reais/README.md) |
 | `resultados/<data>/` | Dados brutos: `rodadas.jsonl` e, por rodada, a transcrição, o diff, o `mcp.json` e as estatísticas do MCP |
 
 ```bash

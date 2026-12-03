@@ -1,0 +1,113 @@
+{
+  "rodada": "mb-filtro.baseline.4",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "baseline",
+  "n": 4,
+  "inicio": "2026-12-03T18:55:16.716Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 4,
+    "Read": 2,
+    "Bash": 4
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1642,
+    "Read": 5895,
+    "Bash": 4728
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 13,
+    "escritaCache": 14047,
+    "leituraCache": 139947,
+    "saida": 5001,
+    "total": 159008
+  },
+  "custoUsd": 0.1202187,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1202187
+  },
+  "duracaoMs": 42865,
+  "terminou": true,
+  "homolog": {
+    "porta": 33369,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam o parâmetro opcional `q`. A lista traz só os posts cujo texto contém `q`, sem diferenciar maiúsculas de minúsculas. Os 45 testes passam, incluindo o novo.\n\n- **Código:** o filtro está em `api/posts.py` e o schema `PostSearchSchema` em `api/schemas.py`. O filtro entra na consulta antes da paginação, então `total`, `count` e `offset` valem só para os posts encontrados.\n- **Caracteres especiais:** `%` e `_` em `q` são tratados como texto comum, não como curinga. A busca por `%` só acha posts que têm esse caractere.\n- **`q` vazio:** `?q=` conta como \"veio\" e casa com todos os posts, então o resultado é o mesmo de não mandar `q`.\n- **Maiúsculas e acentos:** no SQLite, a comparação ignora maiúsculas só para letras ASCII. Não testei acentos, e `É` e `é` podem não casar.\n- **Testes:** o novo `test_search_posts` em `tests/test_posts.py` cobre:\n  - o filtro nos dois endpoints;\n  - a paginação com `limit`;\n  - o `total` filtrado e o sem filtro;\n  - a busca por `%`;\n  - o caso sem resultados.\n- **Descrição da API:** regenerei `docs/openapi.json` com `exportar_spec.py`. A mudança é o parâmetro `q` nos dois endpoints, mais o resumo deles, que agora menciona o filtro.\n\nNão rodei nada contra a API de homologação e não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

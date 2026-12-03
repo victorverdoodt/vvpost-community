@@ -1,0 +1,208 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..c3d4a5d 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,9 +1,9 @@
+ from flask import Blueprint, abort
+-from apifairy import authenticate, body, response, other_responses
++from apifairy import authenticate, body, response, other_responses, arguments
+ 
+ from api import db
+ from api.models import User, Post
+-from api.schemas import PostSchema
++from api.schemas import PostSchema, PostSearchSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+ from api.schemas import DateTimePaginationSchema
+@@ -14,6 +14,13 @@ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
+ 
+ 
++def filter_text(query, args):
++    q = args.get('q')
++    if q:
++        query = query.where(Post.text.icontains(q, autoescape=True))
++    return query
++
++
+ @posts.route('/posts', methods=['POST'])
+ @authenticate(token_auth)
+ @body(post_schema)
+@@ -41,9 +48,10 @@ def get(id):
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+-def all():
++@arguments(PostSearchSchema)
++def all(args):
+     """Retrieve all posts"""
+-    return Post.select()
++    return filter_text(Post.select(), args)
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+@@ -52,10 +60,11 @@ def all():
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+ @other_responses({404: 'User not found'})
+-def user_all(id):
++@arguments(PostSearchSchema)
++def user_all(args, id):
+     """Retrieve all posts from a user"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return filter_text(user.posts.select(), args)
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..c7a8037 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -133,6 +133,10 @@ class PostSchema(ma.SQLAlchemySchema):
+         return data
+ 
+ 
++class PostSearchSchema(ma.Schema):
++    q = ma.String(validate=validate.Length(min=1))
++
++
+ class TokenSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..f1bab23 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -109,3 +109,41 @@ class PostTests(BaseTestCase):
+         rv = self.client.get(f'/api/posts/{id}')
+         assert rv.status_code == 200
+         assert rv.json['text'] == 'This is a test post'
++
++
++class PostSearchTests(BaseTestCase):
++    def setUp(self):
++        super().setUp()
++        other = User(username='other', email='other@example.com')
++        db.session.add(other)
++        db.session.flush()
++        tm = naive_utcnow()
++        for i, (text, author) in enumerate([
++                ('Hello World', 1), ('hello there', other.id),
++                ('Goodbye', 1), ('100% sure', 1)]):
++            db.session.add(Post(text=text, user_id=author,
++                                timestamp=tm - timedelta(minutes=i)))
++        db.session.commit()
++
++    def test_search_all(self):
++        rv = self.client.get('/api/posts?q=HELLO')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 2
++        assert [p['text'] for p in rv.json['data']] == [
++            'Hello World', 'hello there']
++
++    def test_search_user(self):
++        rv = self.client.get('/api/users/1/posts?q=hello')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 1
++        assert rv.json['data'][0]['text'] == 'Hello World'
++
++    def test_search_no_match_and_wildcards(self):
++        rv = self.client.get('/api/posts?q=zzz')
++        assert rv.json['pagination']['total'] == 0
++        rv = self.client.get('/api/posts?q=%25')
++        assert rv.json['pagination']['total'] == 1
++
++    def test_without_q(self):
++        rv = self.client.get('/api/posts')
++        assert rv.json['pagination']['total'] == 4
+diff --git a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+index 55521fa..a39a82a 100644
+--- a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+@@ -13,6 +13,13 @@
+         "method": "GET",
+         "url": "/api/posts",
+         "queryParams": [
++          {
++            "name": "q",
++            "schema": {
++              "type": "string",
++              "minLength": 1
++            }
++          },
+           {
+             "name": "limit",
+             "schema": {
+@@ -64,7 +71,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/posts",
+-    "hash": "68165a103807937e",
++    "hash": "5ca8bd1235c46ed2",
+     "operationId": "posts_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+index d639175..11a2132 100644
+--- a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+@@ -13,6 +13,13 @@
+         "method": "GET",
+         "url": "/api/users/{id}/posts",
+         "queryParams": [
++          {
++            "name": "q",
++            "schema": {
++              "type": "string",
++              "minLength": 1
++            }
++          },
+           {
+             "name": "limit",
+             "schema": {
+@@ -69,7 +76,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/users/{id}/posts",
+-    "hash": "d5b53f20c7630cfb",
++    "hash": "97369e67bd7307fe",
+     "operationId": "posts_user_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/openapi/microblog.json b/vvpost/openapi/microblog.json
+index a754111..2a68f50 100644
+--- a/vvpost/openapi/microblog.json
++++ b/vvpost/openapi/microblog.json
+@@ -224,6 +224,15 @@
+       "get": {
+         "operationId": "posts_all",
+         "parameters": [
++          {
++            "in": "query",
++            "name": "q",
++            "schema": {
++              "type": "string",
++              "minLength": 1
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",
+@@ -782,6 +791,15 @@
+             },
+             "required": true
+           },
++          {
++            "in": "query",
++            "name": "q",
++            "schema": {
++              "type": "string",
++              "minLength": 1
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",

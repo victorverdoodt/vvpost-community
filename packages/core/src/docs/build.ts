@@ -317,6 +317,7 @@ function describeEndpoint(
     pathParams: [...e.path.matchAll(/(?<!\{)\{([A-Za-z0-9_.-]+)\}(?!\})/g)].map((m) => m[1]!),
     headers: [...headers.values()],
     query: e.query,
+    ...(e.queryParams?.length && { queryParams: e.queryParams }),
     variables: [...variables].sort(),
     ...(e.bodySchema && { bodySchema: JSON.stringify(e.bodySchema, null, 2) }),
     ...(e.sharedSchema && { sharedSchema: e.sharedSchema }),
