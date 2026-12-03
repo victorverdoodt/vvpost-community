@@ -1,0 +1,59 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n8.3",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Read": 2,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 97,
+    "mcp__vvpost__get_api_catalog": 3481,
+    "Read": 439,
+    "Bash": 2614
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 10565,
+    "leituraCache": 109923,
+    "saida": 787,
+    "total": 121285
+  },
+  "custoUsd": 0.0611423,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0611423
+  },
+  "duracaoMs": 8373,
+  "terminou": true,
+  "resposta": "Para `POST /exames` (`comum/servico.js`, `comum/auth.js` e `comum/endereco.js`):\n\n- `401 NAO_AUTENTICADO`: o header `X-Api-Key` está ausente ou inválido.\n- `400 DADOS_INVALIDOS`: o `nome` está ausente, vazio ou não é string.\n- `400 ENDERECO_INVALIDO`: o `endereco` está ausente ou é inválido. Ele precisa de `cep` com 8 dígitos, `logradouro` e `numero`, os dois últimos como string.\n\nNão mudei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

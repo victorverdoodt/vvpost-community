@@ -1,0 +1,229 @@
+diff --git a/api/docs/avisos.md b/api/docs/avisos.md
+index 23cb1b9..3f65d6a 100644
+--- a/api/docs/avisos.md
++++ b/api/docs/avisos.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de avisos da clínica (`servicos/avisos/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector avisos}}
+diff --git a/api/docs/consultas.md b/api/docs/consultas.md
+index cc0d864..aaeee94 100644
+--- a/api/docs/consultas.md
++++ b/api/docs/consultas.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de consultas da clínica (`servicos/consultas/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector consultas}}
+diff --git a/api/docs/convenios.md b/api/docs/convenios.md
+index ec6aef8..0dd52a3 100644
+--- a/api/docs/convenios.md
++++ b/api/docs/convenios.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de convenios da clínica (`servicos/convenios/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector convenios}}
+diff --git a/api/docs/estoque.md b/api/docs/estoque.md
+index 19ef900..a4c4038 100644
+--- a/api/docs/estoque.md
++++ b/api/docs/estoque.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de estoque da clínica (`servicos/estoque/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector estoque}}
+diff --git a/api/docs/exames.md b/api/docs/exames.md
+index 360559a..56e6d1c 100644
+--- a/api/docs/exames.md
++++ b/api/docs/exames.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de exames da clínica (`servicos/exames/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector exames}}
+diff --git a/api/docs/farmacia.md b/api/docs/farmacia.md
+index f7b4054..0f6379b 100644
+--- a/api/docs/farmacia.md
++++ b/api/docs/farmacia.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de farmacia da clínica (`servicos/farmacia/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector farmacia}}
+diff --git a/api/docs/faturas.md b/api/docs/faturas.md
+index b9b8e1f..b12e021 100644
+--- a/api/docs/faturas.md
++++ b/api/docs/faturas.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de faturas da clínica (`servicos/faturas/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector faturas}}
+diff --git a/api/docs/internacoes.md b/api/docs/internacoes.md
+index b9130f0..2c2389f 100644
+--- a/api/docs/internacoes.md
++++ b/api/docs/internacoes.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de internacoes da clínica (`servicos/internacoes/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector internacoes}}
+diff --git a/api/docs/laudos.md b/api/docs/laudos.md
+index 6380f57..f417551 100644
+--- a/api/docs/laudos.md
++++ b/api/docs/laudos.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de laudos da clínica (`servicos/laudos/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector laudos}}
+diff --git a/api/docs/organizacao.md b/api/docs/organizacao.md
+index a23f971..14be9a1 100644
+--- a/api/docs/organizacao.md
++++ b/api/docs/organizacao.md
+@@ -5,7 +5,7 @@ Convenções comuns a todos os serviços da clínica (código em `comum/`).
+ ## Autenticação
+ 
+ Todo serviço exige a chave da organização no header `X-Api-Key` (variável `API_KEY`). Sem ela, ou com a
+-chave errada, a resposta é `401 NAO_AUTENTICADO`.
++chave errada, a resposta é `401 CREDENCIAL_INVALIDA`.
+ 
+ ## Erros
+ 
+diff --git a/api/docs/pacientes.md b/api/docs/pacientes.md
+index 7286b42..3be7b69 100644
+--- a/api/docs/pacientes.md
++++ b/api/docs/pacientes.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de pacientes da clínica (`servicos/pacientes/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector pacientes}}
+diff --git a/api/docs/pesquisas.md b/api/docs/pesquisas.md
+index 8a4637c..cf6682b 100644
+--- a/api/docs/pesquisas.md
++++ b/api/docs/pesquisas.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de pesquisas da clínica (`servicos/pesquisas/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector pesquisas}}
+diff --git a/api/docs/profissionais.md b/api/docs/profissionais.md
+index 555555f..27c8830 100644
+--- a/api/docs/profissionais.md
++++ b/api/docs/profissionais.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de profissionais da clínica (`servicos/profissionais/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector profissionais}}
+diff --git a/api/docs/prontuarios.md b/api/docs/prontuarios.md
+index 9c4fc17..3b924be 100644
+--- a/api/docs/prontuarios.md
++++ b/api/docs/prontuarios.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de prontuarios da clínica (`servicos/prontuarios/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector prontuarios}}
+diff --git a/api/docs/receitas.md b/api/docs/receitas.md
+index 8f4d0e8..1e1971d 100644
+--- a/api/docs/receitas.md
++++ b/api/docs/receitas.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de receitas da clínica (`servicos/receitas/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector receitas}}
+diff --git a/api/docs/unidades.md b/api/docs/unidades.md
+index 6486858..705c105 100644
+--- a/api/docs/unidades.md
++++ b/api/docs/unidades.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de unidades da clínica (`servicos/unidades/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector unidades}}
+diff --git a/api/docs/vacinas.md b/api/docs/vacinas.md
+index 8308ae5..70981bf 100644
+--- a/api/docs/vacinas.md
++++ b/api/docs/vacinas.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de vacinas da clínica (`servicos/vacinas/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector vacinas}}
+diff --git a/api/flows/org/org.flow.vvpost.json b/api/flows/org/org.flow.vvpost.json
+index 3f61641..45b0f35 100644
+--- a/api/flows/org/org.flow.vvpost.json
++++ b/api/flows/org/org.flow.vvpost.json
+@@ -21,7 +21,7 @@
+         },
+         "body": {
+           "erro": {
+-            "codigo": "NAO_AUTENTICADO",
++            "codigo": "CREDENCIAL_INVALIDA",
+             "mensagem": "Chave ausente ou inválida"
+           }
+         },
+diff --git a/comum/auth.js b/comum/auth.js
+index 4dc1152..2942ca6 100644
+--- a/comum/auth.js
++++ b/comum/auth.js
+@@ -2,5 +2,5 @@
+ import { ErroApi } from './erros.js'
+ 
+ export function autenticar(headers, chave = process.env.API_KEY ?? 'dev') {
+-  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
++  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'CREDENCIAL_INVALIDA', 'Chave ausente ou inválida')
+ }

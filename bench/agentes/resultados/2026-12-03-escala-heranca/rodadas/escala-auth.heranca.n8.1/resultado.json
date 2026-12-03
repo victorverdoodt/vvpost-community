@@ -1,0 +1,84 @@
+{
+  "rodada": "escala-auth.heranca.n8.1",
+  "tarefa": "escala-auth",
+  "variante": "heranca",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 17,
+  "passos": 15,
+  "passosMcp": 4,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 3,
+    "Read": 3,
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 3897,
+    "Read": 1803,
+    "Grep": 207,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 694,
+    "mcp__vvpost__get_api_catalog": 3481,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 17775,
+    "leituraCache": 180972,
+    "saida": 3375,
+    "total": 202139
+  },
+  "custoUsd": 0.12298119999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.12298119999999998
+  },
+  "duracaoMs": 21680,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`. `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`, e a falta dela continua dando 401 `NAO_AUTENTICADO`. Os 8 testes passam.\n\n- **Código:** `comum/auth.js` agora lê `Authorization: Bearer <chave>` e compara com `API_KEY`. Como os 8 serviços usam essa função, a mudança vale para todos.\n- **Testes:** em `test/servicos.test.js`, o header de autenticação passou a ser `authorization: 'Bearer dev'`. Não alterei os testes de 401, só o header válido.\n- **Catálogo:** usei um único `edit_project` no conector `org`, que os outros conectores herdam. A autenticação virou Bearer com `{{API_KEY}}`, e atualizei a descrição e o nome do exemplo de 401.\n- **Página:** `organizacao.md` descreve o Bearer e diz que `X-Api-Key` não é mais aceito.\n\nNão adicionei exemplos de 401 por endpoint. O 401 já vem herdado do `org`, que não tem endpoints próprios.\n\nNão rodei `sync_code`, porque a spec é escrita à mão. O `get_api_catalog` mostrava \"API key em header X-Api-Key\" antes da edição e não o chamei de novo depois. O `lint` do `edit_project` ficou com 0 erros e 48 avisos, e não olhei quais são.\n\nNada foi commitado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

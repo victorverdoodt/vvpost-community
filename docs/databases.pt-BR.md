@@ -83,6 +83,36 @@ No fluxo, a saída do driver é `$nodes.<nó>.data`:
 Números, booleanos e `json`/`jsonb` vêm com o tipo; `numeric`, datas e o resto vêm como texto, do jeito que o
 banco escreve.
 
+## No app
+
+**Novo → Consulta** abre o editor de consultas, e o explorador tem a seção **Bancos de dados**: cada banco do
+projeto, com as consultas salvas embaixo. Clicar no banco abre uma consulta nova nele; clicar numa consulta abre a
+dela. **Nova conexão de banco** (no cabeçalho da seção ou no editor, quando o projeto não tem banco) pede o nome e a
+URL e grava o conector com o usuário e a senha em variáveis do ambiente (`<BANCO>_DB_USER` e
+`<BANCO>_DB_PASSWORD`, a senha no cofre pelo Secrets).
+
+No editor:
+
+- O banco e o ambiente ficam na barra de cima; o ambiente é o mesmo escolhido nos outros módulos. Ambiente
+  protegido aparece marcado e só lê.
+- Os `:nome` do SQL viram campos ao lado do editor. O valor vai como texto (o banco converte pelo tipo da coluna,
+  sem perder o zero de um CEP), `null` sozinho é NULL e `{{VAR}}` vem do ambiente.
+- **Ctrl+Enter** executa. Abaixo do SQL, o editor diz se o comando só lê ou escreve; um comando que escreve pede
+  confirmação antes, e o motor continua recusando onde o ambiente não libera.
+- Sem o driver instalado, o erro oferece **Instalar o driver e executar**: o app baixa o pacote oficial, confere o
+  SHA-256 e roda de novo.
+- A grade mostra o número da linha, o nome e o tipo de cada coluna, NULL distinto do texto vazio e o escudo nas
+  colunas mascaradas. Clique no cabeçalho ordena (de novo inverte, a terceira volta à ordem do banco), arrastar a
+  borda muda a largura (duplo clique volta), o filtro procura em todas as colunas, as setas andam pelas células,
+  **Ctrl+C** copia a célula, **Ctrl+Shift+C** e o duplo clique no número copiam a linha em JSON, o botão de cópia
+  leva a grade em TSV (cola numa planilha) e o painel do valor mostra a célula inteira. O rodapé diz quantas
+  linhas, o tempo, se cortou no limite e quais colunas saíram mascaradas.
+- **Ctrl+S** salva como consulta com nome no conector do banco (o mesmo endpoint de `plugin` do exemplo acima), que
+  o fluxo, o `vvpost db query banco.consulta` e os cenários usam.
+
+O banco fica no formato do conector (`.connector.vvpost.json`): não entra na conversão para fluxos nem conta como
+conector antigo.
+
 ## Pelo terminal
 
 ```bash

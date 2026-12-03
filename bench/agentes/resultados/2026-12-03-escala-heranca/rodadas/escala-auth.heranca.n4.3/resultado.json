@@ -1,0 +1,83 @@
+{
+  "rodada": "escala-auth.heranca.n4.3",
+  "tarefa": "escala-auth",
+  "variante": "heranca",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 21,
+  "passos": 19,
+  "passosMcp": 7,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__edit_project",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 8,
+    "mcp__vvpost__edit_project": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 3,
+    "mcp__vvpost__sync_code": 2,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 6170,
+    "mcp__vvpost__edit_project": 2577,
+    "ToolSearch": 67,
+    "mcp__vvpost__get_api_catalog": 3425,
+    "mcp__vvpost__sync_code": 234,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 20968,
+    "leituraCache": 374639,
+    "saida": 5278,
+    "total": 400913
+  },
+  "custoUsd": 0.1741719,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1741719
+  },
+  "duracaoMs": 33742,
+  "terminou": true,
+  "resposta": "Os quatro serviços da clínica agora autenticam só por `Authorization: Bearer <chave>`. O header `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`, e a falta dela continua dando 401 `NAO_AUTENTICADO`. Os 4 testes passam e o `sync_code` voltou sem pendências.\n\n- **Código:** `comum/auth.js` agora lê o header `authorization` e exige o formato `Bearer <chave>`. Como a autenticação fica em `comum/`, vale para os quatro serviços.\n- **Testes:** `test/servicos.test.js` usa `authorization: 'Bearer dev'` no lugar do `x-api-key`. Não escrevi um teste para o caso de enviar só `X-Api-Key`.\n- **Catálogo (um `edit_project`):**\n  - O conector `org` passou para auth bearer com `{{API_KEY}}`.\n  - Atualizei o exemplo 401 nos 12 endpoints.\n  - Reescrevi a seção de autenticação da página `organizacao`.\n\nNão rodei nenhuma chamada real contra os serviços.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

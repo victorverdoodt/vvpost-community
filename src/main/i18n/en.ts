@@ -1020,6 +1020,7 @@ const messages: Catalog = {
   "nenhum driver instalado fala {adapter}": "no installed driver speaks {adapter}",
   "o driver {plugin} não está instalado (rode sem --no-install ou vvpost db drivers --install {engine})": "the {plugin} driver is not installed (run without --no-install or vvpost db drivers --install {engine})",
   "baixando o driver {plugin}@{version}…": "downloading the {plugin}@{version} driver…",
+  "não há driver oficial para \"{engine}\"": "there is no official driver for \"{engine}\"",
   "não há driver oficial para {name} (há: {list})": "there is no official driver for {name} (available: {list})",
   "Instalado: {plugin}@{version}": "Installed: {plugin}@{version}",
   "Já instalado: {plugin}@{version}": "Already installed: {plugin}@{version}",

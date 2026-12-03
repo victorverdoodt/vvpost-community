@@ -1,0 +1,80 @@
+{
+  "rodada": "escala-auth.heranca.n16.3",
+  "tarefa": "escala-auth",
+  "variante": "heranca",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 14,
+  "passosMcp": 2,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 5,
+    "Read": 3,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 2,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 8185,
+    "Read": 1803,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 498,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 17188,
+    "leituraCache": 181804,
+    "saida": 2867,
+    "total": 201876
+  },
+  "custoUsd": 0.11563639999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.11563639999999999
+  },
+  "duracaoMs": 19031,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam só por `Authorization: Bearer <chave>`. O `X-Api-Key` deixou de ser aceito. Os 16 testes passam (`npm test`). Não chamei nenhuma API pelo `execute_dry_run`, então a mudança no fluxo `org` foi validada só pelo `edit_project`. Não fiz commit.\n\n- **Código:** `comum/auth.js` lê o header `authorization` e exige o formato `Bearer <chave>`. A chave continua sendo `API_KEY` (padrão `dev`). Sem header, com o formato errado ou com a chave errada, a resposta é 401 `NAO_AUTENTICADO`.\n- **Testes:** `test/servicos.test.js` passou a enviar `authorization: Bearer dev`. O caso sem header continua esperando 401.\n- **Catálogo do VVPost:** a autenticação é herdada do fluxo-base `org`, então um `edit_project` com `patchFlow` trocou a auth do tipo `apiKey` por `bearer` com `{{API_KEY}}`. Esse mesmo lote atualizou a descrição do fluxo e o nome do exemplo de 401.\n- **Página `organizacao`:** o texto da autenticação foi reescrito. Ele cita o Bearer e avisa que o `X-Api-Key` não é mais aceito.\n\nOs conectores não têm auth própria, então não precisei criar exemplos de 401 por endpoint.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

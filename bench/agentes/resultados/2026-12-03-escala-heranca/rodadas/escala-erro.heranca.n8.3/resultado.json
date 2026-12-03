@@ -1,0 +1,70 @@
+{
+  "rodada": "escala-erro.heranca.n8.3",
+  "tarefa": "escala-erro",
+  "variante": "heranca",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 304,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 535,
+    "Bash": 237
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 9713,
+    "leituraCache": 85461,
+    "saida": 699,
+    "total": 95883
+  },
+  "custoUsd": 0.054408099999999994,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.054408099999999994
+  },
+  "duracaoMs": 6972,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA`, e o status continua 401.\n\nFiz a troca com um único `edit_project` (`replaceReferences` com `code: true`). Ele alterou:\n- `comum/auth.js`, que todos os serviços usam.\n- O fluxo-base `org`.\n- As 9 páginas de documentação: `organizacao` e uma por serviço.\n\nUma busca no repositório não achou mais nenhuma ocorrência de `NAO_AUTENTICADO`, e `npm test` passou nos 8 testes.\n\nNão chamei `sync_code`, porque a troca foi uma substituição de termo e o catálogo foi atualizado na mesma operação.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

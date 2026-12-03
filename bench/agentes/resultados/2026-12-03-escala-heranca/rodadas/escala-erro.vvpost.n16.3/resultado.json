@@ -1,0 +1,73 @@
+{
+  "rodada": "escala-erro.vvpost.n16.3",
+  "tarefa": "escala-erro",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1224,
+    "ToolSearch": 136,
+    "mcp__vvpost__edit_project": 1188,
+    "Bash": 251,
+    "mcp__vvpost__sync_code": 117
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 11022,
+    "leituraCache": 87538,
+    "saida": 693,
+    "total": 99263
+  },
+  "custoUsd": 0.059791800000000006,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.059791800000000006
+  },
+  "duracaoMs": 7255,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços da clínica. O status continua 401.\n\nFiz a troca com um único `replaceReferences` com `code: true`. Ele atualizou:\n- `comum/auth.js`, onde o código é definido;\n- os 16 fluxos, um por serviço;\n- as 17 páginas de documentação, incluindo `organizacao`.\n\nAo todo foram 33 ocorrências trocadas. Uma busca por `NAO_AUTENTICADO` no repositório não encontra mais nada.\n\n`npm test` passou nos 16 testes. O `sync_code` rodou depois e não deixou nada pendente.\n\nA validação da troca acusou 0 erros e 96 avisos. Não olhei esses avisos, então não sei se existiam antes da mudança.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

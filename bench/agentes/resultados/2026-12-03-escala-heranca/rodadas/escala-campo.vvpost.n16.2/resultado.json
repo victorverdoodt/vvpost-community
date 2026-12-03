@@ -1,0 +1,73 @@
+{
+  "rodada": "escala-campo.vvpost.n16.2",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 1,
+    "mcp__vvpost__find_references": 1,
+    "Bash": 2,
+    "mcp__vvpost__edit_project": 2
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 136,
+    "Grep": 1473,
+    "mcp__vvpost__find_references": 2114,
+    "Bash": 4098,
+    "mcp__vvpost__edit_project": 776
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 14241,
+    "leituraCache": 116453,
+    "saida": 1234,
+    "total": 131940
+  },
+  "custoUsd": 0.0809733,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0809733
+  },
+  "duracaoMs": 21609,
+  "terminou": true,
+  "resposta": "`cep` agora é `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. O nome antigo deixou de ser aceito, e os 16 testes passam.\n\nFiz a troca num único `replaceReferences` com `code: true`, como o CLAUDE.md manda:\n- **Código:** `comum/endereco.js` valida e devolve só `codigoPostal`. A mensagem de erro e o comentário também mudaram.\n- **Testes:** `test/servicos.test.js` usa `codigoPostal` no corpo de criação.\n- **Catálogo:** o schema `Endereco` e os 24 fluxos dos serviços foram atualizados.\n- **Página:** `docs/organizacao.md` foi atualizada.\n\nO endereço é validado em 8 dos 16 serviços da clínica. São os que exigem endereço no teste, como pacientes, exames e unidades.\n\nUm ponto ficou de fora. A descrição do campo no schema `Endereco` ainda diz \"CEP só com dígitos\". Tentei ajustá-la com `setSchemaField`, mas a operação respondeu que não havia nada a gravar. Não insisti, porque o texto continua correto.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

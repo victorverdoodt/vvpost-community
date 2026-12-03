@@ -6,7 +6,7 @@
 //   vvpost    um projeto do VVPost com o fluxo-base `org` (a auth) de que cada serviço herda por `extends`, o
 //             schema Endereco compartilhado, a página da organização e uma página por serviço que cita o conector.
 // Tarefas: escala-auth, escala-erro, escala-campo (transversais) e escala-enderecos, escala-erros-exames (leitura).
-//   node bench/agentes/escala.mjs --n 4,8,16 --rodadas 3 [--variantes baseline,vvpost] [--saida <pasta>]
+//   node bench/agentes/escala.mjs --n 4,8,16 --rodadas 3 [--variantes baseline,vvpost,heranca] [--saida <pasta>]
 //   node bench/agentes/escala.mjs --resumir <pasta>
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -293,7 +293,7 @@ export function prepararEscala(variante, destino, n) {
     escrever(join(destino, 'README.md'), `# Serviços da clínica\n\n${n} serviços em \`servicos/\`, com o comum em \`comum/\`. Convenções em [docs/organizacao.md](docs/organizacao.md).\n\n${lista}\n`)
     escrever(join(destino, 'CLAUDE.md'), `# Serviços da clínica\n\n## Documentação\n\nA documentação anda junto com o código: as convenções em \`docs/organizacao.md\` e, por serviço, \`servicos/<s>/README.md\` e a spec \`servicos/<s>/openapi.yaml\`. Ao mudar o código, atualize no mesmo trabalho, sem esperar pedido, tudo o que descreve o que mudou. Os testes ficam em \`test/\` (\`npm test\`).\n`)
   } else {
-    montarVvpost(destino, servicos)
+    montarVvpost(destino, servicos, { heranca: variante === 'heranca' })
     escrever(join(destino, 'README.md'), `# Serviços da clínica\n\n${n} serviços em \`servicos/\`, com o comum em \`comum/\`. A documentação é o projeto do VVPost em \`api/\`.\n`)
     const regra = spawnSync(process.execPath, [CLI, 'docs', 'agents'], { encoding: 'utf8' }).stdout
     escrever(join(destino, 'CLAUDE.md'), `# Serviços da clínica\n\n## Documentação\n\nA documentação fica no projeto do VVPost em \`api/\` (servidor MCP \`vvpost\`), e anda junto com o código: as convenções da organização no fluxo-base \`org\` (a autenticação, que todo serviço herda) e na página \`organizacao\`, e um conector e uma página por serviço. Os testes ficam em \`test/\` (\`npm test\`).\n\n${regra}`)
@@ -308,7 +308,7 @@ export function prepararEscala(variante, destino, n) {
 
 // O projeto do VVPost: as mesmas specs pelo importador, a auth tirada de cada serviço e posta no fluxo-base `org`,
 // de que cada serviço herda.
-function montarVvpost(destino, servicos) {
+function montarVvpost(destino, servicos, { heranca = false } = {}) {
   const ws = join(destino, 'api')
   const tmp = mkdtempSync(join(tmpdir(), 'vvpost-escala-'))
   for (const s of servicos) escrever(join(tmp, 'specs', `${s}.yaml`), spec(s))
@@ -319,6 +319,7 @@ function montarVvpost(destino, servicos) {
   if (existsSync(join(tmp, 'ws', 'schemas'))) cpSync(join(tmp, 'ws', 'schemas'), join(ws, 'schemas'), { recursive: true })
   rmSync(tmp, { recursive: true, force: true })
   let auth
+  const raizes = []
   for (const dir of readdirSync(join(ws, 'flows'))) {
     for (const f of readdirSync(join(ws, 'flows', dir))) {
       const p = join(ws, 'flows', dir, f)
@@ -329,11 +330,20 @@ function montarVvpost(destino, servicos) {
         delete flow.defaults.auth
         flow.defaults.baseUrl = `{{${dir.toUpperCase()}_URL}}`
         flow.extends = 'org'
+        raizes.push({ p, flow })
       }
       writeFileSync(p, JSON.stringify(flow, null, 2) + '\n')
     }
   }
-  escrever(join(ws, 'flows', 'org', 'org.flow.vvpost.json'), JSON.stringify({ $schema: 'https://vvpost.dev/schemas/v1/flow.json', id: 'org', name: 'Organização', description: 'A base de todos os serviços da clínica: a chave da organização no header X-Api-Key.', version: '1.0.0', defaults: { auth: { ...(auth ?? { type: 'apiKey', name: 'X-Api-Key', in: 'header' }), value: '{{API_KEY}}' } }, nodes: [] }, null, 2) + '\n')
+  // Com herança: a resposta que a importação subiu igual para a raiz de todos os serviços (o 401 da chave) sai
+  // deles e fica uma vez só no fluxo-base `org`.
+  const comuns = heranca ? (raizes[0]?.flow.defaults?.responses ?? []).filter((x) => raizes.every(({ flow }) => (flow.defaults?.responses ?? []).some((y) => JSON.stringify(y) === JSON.stringify(x)))) : []
+  if (comuns.length) for (const { p, flow } of raizes) {
+    flow.defaults.responses = flow.defaults.responses.filter((y) => !comuns.some((x) => JSON.stringify(x) === JSON.stringify(y)))
+    if (!flow.defaults.responses.length) delete flow.defaults.responses
+    writeFileSync(p, JSON.stringify(flow, null, 2) + '\n')
+  }
+  escrever(join(ws, 'flows', 'org', 'org.flow.vvpost.json'), JSON.stringify({ $schema: 'https://vvpost.dev/schemas/v1/flow.json', id: 'org', name: 'Organização', description: 'A base de todos os serviços da clínica: a chave da organização no header X-Api-Key.', version: '1.0.0', defaults: { auth: { ...(auth ?? { type: 'apiKey', name: 'X-Api-Key', in: 'header' }), value: '{{API_KEY}}' }, ...(comuns.length ? { responses: comuns } : {}) }, nodes: [] }, null, 2) + '\n')
   escrever(join(ws, 'environments', 'local.env.json'), JSON.stringify({ $schema: 'https://vvpost.dev/schemas/v1/environment.json', id: 'local', name: 'Local', variables: { API_KEY: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true }, ...Object.fromEntries(servicos.map((s, i) => [`${s.toUpperCase()}_URL`, { type: 'string', value: `http://127.0.0.1:${4000 + i}` }])) } }, null, 2) + '\n')
   escrever(join(ws, '.gitignore'), '.vvpost/*.local.json\n')
   escrever(join(ws, 'vvpost.docs.json'), JSON.stringify({ $schema: 'https://vvpost.dev/schemas/v1/docs.json', title: 'Serviços da clínica', organization: 'Clínica', version: '1.0.0', toc: true }, null, 2) + '\n')
@@ -420,7 +430,7 @@ async function rodada({ tarefa, variante, n, i, modelo, saida }) {
   mkdirSync(pasta, { recursive: true })
   const base = mkdtempSync(join(tmpdir(), 'vvpost-escala-'))
   const repo = prepararEscala(variante, join(base, 'clinica'), n)
-  const { transcricao, metricas } = await sessao({ repo, variante, texto: ler(join(AQUI, 'tarefas', `${tarefa}.md`)).trim(), pasta, base, modelo, chaves: {}, projeto: 'dos serviços da clínica' })
+  const { transcricao, metricas } = await sessao({ repo, variante: variante === 'baseline' ? 'baseline' : 'vvpost', texto: ler(join(AQUI, 'tarefas', `${tarefa}.md`)).trim(), pasta, base, modelo, chaves: {}, projeto: 'dos serviços da clínica' })
   const resposta = transcricao.split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l) } catch { return null } }).findLast((e) => e?.type === 'result')?.result ?? ''
   git(repo, 'add', '-A')
   writeFileSync(join(pasta, 'diff.patch'), git(repo, 'diff', '--cached', '--no-color').stdout)
@@ -440,9 +450,9 @@ export function resumirEscala(pasta) {
   const ns = [...new Set(rs.map((r) => r.n))].sort((a, b) => a - b)
   const linhas = [`# Escala: ${rs.length} rodadas`, '', `Modelo \`${rs[0]?.modelo}\`. Custo médio, passos e corretas por tarefa, N e variante. Gerado por \`escala.mjs --resumir\`.`, '',
     `| Tarefa | Variante | ${ns.map((n) => `N = ${n}`).join(' | ')} |`, `| --- | --- | ${ns.map(() => '---').join(' | ')} |`]
-  for (const t of TAREFAS_ESCALA) for (const v of ['baseline', 'vvpost']) {
+  for (const t of TAREFAS_ESCALA) for (const v of ['baseline', 'vvpost', 'heranca']) {
     const cel = ns.map((n) => { const xs = rs.filter((r) => r.tarefa === t && r.variante === v && r.n === n); if (!xs.length) return ''; const falsas = xs.reduce((s, x) => s + (x.qualidade.afirmacoesFalsas ?? 0), 0); return `US$ ${fmt(media(xs.map((x) => x.custoUsd ?? 0)), 3)} · ${fmt(media(xs.map((x) => x.passos)))} passos · ${xs.filter((x) => x.qualidade.ok).length}/${xs.length}${LEITURA.includes(t) ? '' : ` · ${falsas} falsas`}` })
-    if (cel.some(Boolean)) linhas.push(`| ${t} | ${v === 'baseline' ? 'Sem o VVPost' : 'VVPost'} | ${cel.join(' | ')} |`)
+    if (cel.some(Boolean)) linhas.push(`| ${t} | ${{ baseline: 'Sem o VVPost', vvpost: 'VVPost', heranca: 'VVPost com herança' }[v]} | ${cel.join(' | ')} |`)
   }
   writeFileSync(join(pasta, 'resumo.md'), linhas.join('\n') + '\n')
   console.log(linhas.join('\n'))

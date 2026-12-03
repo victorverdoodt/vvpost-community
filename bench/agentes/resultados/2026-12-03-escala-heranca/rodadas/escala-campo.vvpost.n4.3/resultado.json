@@ -1,0 +1,75 @@
+{
+  "rodada": "escala-campo.vvpost.n4.3",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 4,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 2,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 3,
+    "Bash": 2,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 136,
+    "Grep": 2301,
+    "mcp__vvpost__find_references": 878,
+    "mcp__vvpost__edit_project": 1850,
+    "Bash": 2589,
+    "Read": 693
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 14617,
+    "leituraCache": 227022,
+    "saida": 1543,
+    "total": 243201
+  },
+  "custoUsd": 0.09663819999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.09663819999999998
+  },
+  "duracaoMs": 14733,
+  "terminou": true,
+  "resposta": "O campo `cep` do endereço compartilhado agora se chama `codigoPostal`, com a mesma regra de 8 dígitos. `cep` deixou de ser aceito: um endereço que o envie recebe 400 `ENDERECO_INVALIDO`. Os 4 testes de `npm test` passam.\n\n- **Código:** `comum/endereco.js` valida, devolve `codigoPostal` e usa o nome novo na mensagem de erro.\n- **Testes:** `test/servicos.test.js` envia `codigoPostal` no corpo.\n- **Catálogo e docs do VVPost:** troquei pelo `edit_project` (`replaceReferences`) no schema `Endereco`, nos 6 fluxos de pacientes e exames e na página `organizacao`. O lint não apontou erros.\n\nDeixei a descrição do campo no schema como \"CEP só com dígitos\". Continua correta, porque CEP é o nome do código postal no Brasil.\n\nNão rodei o `sync_code`, porque a spec é escrita à mão e a troca já foi feita no catálogo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

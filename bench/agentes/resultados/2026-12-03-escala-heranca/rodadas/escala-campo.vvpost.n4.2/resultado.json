@@ -1,0 +1,71 @@
+{
+  "rodada": "escala-campo.vvpost.n4.2",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 9,
+  "passos": 8,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 4,
+    "ToolSearch": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 6595,
+    "ToolSearch": 136,
+    "mcp__vvpost__find_references": 878,
+    "mcp__vvpost__edit_project": 1323
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 18,
+    "escritaCache": 14788,
+    "leituraCache": 201212,
+    "saida": 1685,
+    "total": 217703
+  },
+  "custoUsd": 0.09615919999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.09615919999999999
+  },
+  "duracaoMs": 15926,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. O nome antigo deixou de ser aceito. Os 4 testes (`npm test`) passam, depois de trocar o nome também no corpo de exemplo do teste.\n\nNão rodei `sync_code`, porque a spec do catálogo é escrita à mão. Não chamei nenhuma API pelo `execute_dry_run`.\n\n- **Código:** `comum/endereco.js` valida e devolve `codigoPostal`. Quem enviar `cep` recebe `400 ENDERECO_INVALIDO`, porque o campo novo passa a ser obrigatório. A mensagem de erro também usa o nome novo.\n- **VVPost:** um `replaceReferences` do `edit_project` trocou o nome no schema `Endereco`, nos 6 fluxos de pacientes e exames e na página `organizacao`. A mesma troca cobriu o código e os testes.\n- **Documentação:** a página `organizacao` agora diz que o nome antigo `cep` deixou de ser aceito e que enviá-lo dá esse mesmo erro.\n\nDeixei a descrição do campo no schema como \"CEP só com dígitos\". Tentei ajustá-la com `setSchemaField`, mas a ferramenta respondeu que não havia nada a gravar e a descrição continuou igual. Ela ainda está correta, porque CEP é o nome do dado.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

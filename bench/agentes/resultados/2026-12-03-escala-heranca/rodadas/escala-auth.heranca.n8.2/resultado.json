@@ -1,0 +1,84 @@
+{
+  "rodada": "escala-auth.heranca.n8.2",
+  "tarefa": "escala-auth",
+  "variante": "heranca",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 14,
+  "passosMcp": 5,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__sync_code": 2,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 6131,
+    "ToolSearch": 67,
+    "mcp__vvpost__get_api_catalog": 3481,
+    "mcp__vvpost__edit_project": 723,
+    "mcp__vvpost__sync_code": 234,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 21,
+    "escritaCache": 21352,
+    "leituraCache": 254897,
+    "saida": 6584,
+    "total": 282854
+  },
+  "custoUsd": 0.1767797,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1767797
+  },
+  "duracaoMs": 37947,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`, e a falta dela continua dando 401 `NAO_AUTENTICADO`. Os 8 testes passam, e o `sync_code` final voltou sem pendências.\n\n- **Código:** `comum/auth.js` agora lê o header `authorization` e exige o formato `Bearer <chave>`. Chave ausente, errada ou no formato errado dá 401 `NAO_AUTENTICADO`. Como todos os serviços usam essa função, a mudança vale para todos.\n- **Testes:** `test/servicos.test.js` passou a mandar `authorization: Bearer dev`. Não escrevi um teste que confirme que `X-Api-Key` é recusado.\n- **Catálogo e docs:** num único `edit_project`, troquei a auth do conector `org` para bearer com `{{API_KEY}}`. Atualizei a descrição do conector e o exemplo 401 dos 24 endpoints. Também ajustei a página `organizacao` e deixei registrado nela que `X-Api-Key` não vale mais.\n- **Lint:** o `edit_project` devolveu 0 erros e 48 avisos. Não olhei quais são.\n\nNão fiz chamada real à API pelo `execute_dry_run`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

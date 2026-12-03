@@ -1,0 +1,71 @@
+{
+  "rodada": "escala-campo.vvpost.n8.1",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 2,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 3299,
+    "ToolSearch": 136,
+    "mcp__vvpost__edit_project": 652,
+    "Bash": 1632
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 12965,
+    "leituraCache": 142189,
+    "saida": 1384,
+    "total": 156552
+  },
+  "custoUsd": 0.0799469,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0799469
+  },
+  "duracaoMs": 11961,
+  "terminou": true,
+  "resposta": "Renomeei `cep` para `codigoPostal` e os 8 testes passam. A regra continua a mesma (8 dígitos).\n\n- **Código:** `comum/endereco.js` agora valida e devolve `codigoPostal`. Um endereço que só traga `cep` é recusado com `ENDERECO_INVALIDO` (400), e a mensagem de erro cita o novo nome. O teste em `test/servicos.test.js` também foi atualizado.\n- **Documentação:** o schema `Endereco`, os 12 fluxos (convenios, exames, pacientes e receitas) e a página `organizacao` usam o novo nome. A página avisa que `cep` não é mais aceito. Fiz tudo com um `edit_project` e `replaceReferences`, sem editar JSON à mão.\n- **Descrição do schema:** deixei \"CEP só com dígitos\" como está. \"CEP\" é o nome do código postal brasileiro, então a frase continua correta.\n- **`sync_code`:** não rodei. A spec é escrita à mão, e o `replaceReferences` já cobriu o catálogo e as páginas.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

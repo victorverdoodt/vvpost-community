@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { ArrowRightLeft, BookOpen, Boxes, ChevronDown, ChevronRight, FlaskConical, FolderOpen, KeyRound, Network, Palette, Plus, RefreshCw, Search, Shapes, Workflow } from 'lucide-react'
+import { ArrowRightLeft, BookOpen, Boxes, ChevronDown, ChevronRight, Database, FlaskConical, FolderOpen, KeyRound, Network, Palette, Plus, RefreshCw, ScrollText, Search, Shapes, Workflow } from 'lucide-react'
 import type { CatalogConnector, DocsFileList, FlowCatalog } from '@shared/ipc'
 import { languageName, normalizeLanguage, sameLanguage } from '@vvpost/core/docs/languages'
 import { groupTranslations, preferredFile, type TranslatedFile } from './explorer-translations'
 import { byInheritance, unusedShared } from './explorer-tree'
+import { databaseConnectors } from './databases'
+import { createDatabase } from './new-database'
 import { Button, cx, IconButton, MethodBadge, useContextMenu, usePromptDialog, useToast } from '../../design-system'
 import { navigate } from '../../lib/navigate'
 import { openFlowAsRequest } from '../../lib/flow-view'
@@ -15,10 +17,12 @@ import { onConvertRequest } from './convert-request'
 import { showNewItem, showNewItemStep } from './NewItem'
 import {
   connectorMenu,
+  databaseMenu,
   endpointMenu,
   environmentMenu,
   fileMenu,
   flowMenu,
+  queryMenu,
   scenarioMenu,
   sectionMenu,
   type ExplorerMenuDeps,
@@ -212,14 +216,27 @@ export default function Explorer(props: {
 
   const q = filter.trim().toLowerCase()
   const hit = (...texts: (string | undefined)[]) => !q || texts.some((text) => text?.toLowerCase().includes(q))
+  // Os bancos (baseUrl postgres://, consultas do driver) ficam na seção Bancos de dados, fora dos conectores.
+  const isDb = useMemo(() => new Set(databaseConnectors(ws.workspace?.connectors ?? []).map((c) => c.id)), [ws.workspace])
+  const databases = useMemo(
+    () =>
+      (ws.workspace?.connectors ?? []).flatMap((c) => {
+        if (!isDb.has(c.id)) return []
+        const queries = c.endpoints.filter((e) => hit(c.name, c.id, e.name, e.id))
+        return hit(c.name, c.id) || queries.length ? [{ ...c, endpoints: queries }] : []
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ws.workspace, isDb, q]
+  )
   const connectors = useMemo(
     () =>
       (ws.workspace?.connectors ?? []).flatMap((c) => {
+        if (isDb.has(c.id)) return []
         const endpoints = c.endpoints.filter((e) => hit(c.name, c.id, e.name, e.path, ...e.scenarios.map((s) => s.name)))
         return hit(c.name, c.id) || endpoints.length ? [{ ...c, endpoints: hit(c.name, c.id) ? c.endpoints : endpoints }] : []
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ws.workspace, q]
+    [ws.workspace, isDb, q]
   )
   // Do Compartilhado (e do catálogo da organização), só o que algum conector do projeto herda; o resto fica atrás de um clique.
   const [showUnused, setShowUnused] = useState(false)
@@ -411,6 +428,10 @@ export default function Explorer(props: {
           return openDoc({ kind: 'connector', connectorId: null })
         case 'diagram':
           return openDoc({ kind: 'diagram', file: null })
+        case 'query':
+          return openDoc({ kind: 'query', connectorId: null })
+        case 'database':
+          return void createDatabase(dialog, ws.workspace?.connectors.map((c) => c.id) ?? [], notify).then((id) => id && openDoc({ kind: 'query', connectorId: id }))
         case 'environment':
           return navigate({ module: 'secrets' })
         default:
@@ -599,6 +620,53 @@ export default function Explorer(props: {
         </div>
       )}
       <div role="tree" aria-label={t('Arquivos do projeto')} className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+        {(!q || databases.length > 0) &&
+          section(
+            'databases',
+            t('Bancos de dados'),
+            databases.length,
+            !isDb.size ? (
+              <button
+                type="button"
+                onClick={() => deps.create('database')}
+                className="flex h-7 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-left text-[11px] text-faint hover:bg-elevated hover:text-fg"
+              >
+                <Plus {...icon} />
+                {t('Nova conexão de banco')}
+              </button>
+            ) : databases.map((c) => (
+              <div key={c.id}>
+                <Row
+                  depth={0}
+                  icon={<Database {...icon} className={c.error ? 'text-danger' : undefined} />}
+                  label={c.name}
+                  title={`${c.id} · ${c.baseUrl ?? ''}${c.error ? ` · ${c.error}` : ''}`}
+                  active={doc?.kind === 'connector' && doc.connectorId === c.id}
+                  expanded={isBaseOpen(`db:${c.id}`)}
+                  onToggle={c.endpoints.length ? () => toggleBase(`db:${c.id}`) : undefined}
+                  onOpen={() => openDoc({ kind: 'query', connectorId: c.id })}
+                  menu={ctx.bind(t('Banco {name}', { name: c.name }), () => databaseMenu(c, deps))}
+                />
+                {isBaseOpen(`db:${c.id}`) &&
+                  c.endpoints.map((e) => (
+                    <Row
+                      key={e.id}
+                      depth={1}
+                      icon={<ScrollText {...icon} />}
+                      label={e.name}
+                      title={typeof e.plugin?.config?.sql === 'string' ? e.plugin.config.sql : e.id}
+                      active={doc?.kind === 'query' && doc.connectorId === c.id && doc.endpointId === e.id}
+                      onOpen={() => openDoc({ kind: 'query', connectorId: c.id, endpointId: e.id })}
+                      menu={ctx.bind(t('Consulta {name}', { name: e.name }), () => queryMenu(c, e, deps))}
+                    />
+                  ))}
+              </div>
+            )),
+            {
+              expandAll: () => setClosed((prev) => new Set([...prev].filter((k) => !k.startsWith('db:')))),
+              collapseAll: () => setClosed((prev) => new Set([...prev, ...databases.map((c) => `db:${c.id}`)]))
+            }
+          )}
         {section(
           'connectors',
           t('Conectores'),
@@ -687,7 +755,7 @@ export default function Explorer(props: {
               />
             ))
           )}
-        {q && !connectors.length && !flowList.length && !envs.length && !md.length && !mmd.length && !tokens.length && (
+        {q && !databases.length && !connectors.length && !flowList.length && !envs.length && !md.length && !mmd.length && !tokens.length && (
           <p className="px-2 py-3 text-xs text-muted">{t('Nada com “{filter}”.', { filter })}</p>
         )}
       </div>

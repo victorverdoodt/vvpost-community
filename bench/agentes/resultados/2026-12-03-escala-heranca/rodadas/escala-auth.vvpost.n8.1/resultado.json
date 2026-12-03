@@ -1,0 +1,82 @@
+{
+  "rodada": "escala-auth.vvpost.n8.1",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 14,
+  "passosMcp": 3,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 3,
+    "Read": 4,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 2,
+    "Write": 1,
+    "Edit": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 4717,
+    "Read": 2094,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 1263,
+    "Write": 153,
+    "Edit": 95,
+    "mcp__vvpost__sync_code": 117
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 15917,
+    "leituraCache": 207667,
+    "saida": 2706,
+    "total": 226309
+  },
+  "custoUsd": 0.1115327,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1115327
+  },
+  "duracaoMs": 24190,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`. A falta dela, ou uma chave errada, continua dando 401 `NAO_AUTENTICADO`. Os 8 testes passam e o `sync_code` voltou sem pendências.\n\n- **Código:** `comum/auth.js` lê o header `Authorization` e confere a chave. O prefixo `Bearer` não diferencia maiúsculas de minúsculas. Os testes em `test/servicos.test.js` passaram a mandar `authorization: 'Bearer dev'`.\n- **Catálogo (um `edit_project`):** o fluxo-base `org` agora usa auth `bearer` com `{{API_KEY}}`. Os 8 fluxos de serviço herdam isso. O nome do exemplo 401 em cada um mudou de \"Sem o header X-Api-Key…\" para \"Sem o header Authorization Bearer…\".\n- **Documentação:** a página `organizacao` descreve o novo header e diz que o `X-Api-Key` não é mais aceito.\n\nNão criei exemplos novos de 401 por endpoint. Os conectores ficam no `org` e nos fluxos, e o exemplo 401 já está em `defaults.responses` de cada fluxo de serviço.\n\nO `edit_project` devolveu 48 avisos de lint e 3 informativos. Não olhei o que são.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

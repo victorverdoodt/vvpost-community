@@ -1,0 +1,345 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Database, Download, Loader2, Play, Save, ShieldAlert, Square } from 'lucide-react'
+import type { Endpoint } from '@vvpost/schemas'
+import { checkSql, type SqlCheck } from '@vvpost/core/database/sql'
+import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, usePromptDialog, useToast } from '../../../design-system'
+import { ResultGrid, type GridField } from '../../../design-system/tables/ResultGrid'
+import { useWorkspace, WORKSPACE_CHANGED } from '../../../panels/useWorkspace'
+import { databaseConnectors, databaseEngine, paramText, paramValue, queryId } from '../databases'
+import { openDoc, type DocTab } from '../docs'
+import { createDatabase } from '../new-database'
+import { t } from '../../../i18n'
+
+/** O que o driver devolve em data (packages/core/src/database/gate.ts, finishDatabaseResult). */
+interface QueryData {
+  rows: Record<string, unknown>[]
+  fields: GridField[]
+  rowCount: number
+  truncated: boolean
+  command?: string
+  masked?: string[]
+}
+
+type Outcome = { ok: true; data: QueryData; ms: number } | { ok: false; code: string; message: string; ms: number }
+
+const selectClass = `max-w-56 ${controlClass}`
+
+function parse(sql: string): SqlCheck | null {
+  try {
+    return sql.trim() ? checkSql(sql) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Editor de consultas de um banco: o banco e o ambiente, o SQL com os parâmetros (:nome) que ele usa,
+ * Ctrl+Enter roda pelo driver (com a trava de só leitura, o limite de linhas e a máscara de dado
+ * pessoal do motor) e a grade mostra o resultado. Ctrl+S salva como consulta com nome no conector do
+ * banco, que o fluxo, o CLI (vvpost db query banco.consulta) e os cenários usam.
+ */
+export default function QueryTab(props: { connectorId: string | null; endpointId?: string; tab: DocTab }) {
+  const ws = useWorkspace()
+  const notify = useToast()
+  const dialog = usePromptDialog()
+  const dbs = useMemo(() => databaseConnectors(ws.workspace?.connectors ?? []), [ws.workspace])
+  const [connectorId, setConnectorId] = useState(props.connectorId)
+  const [endpointId, setEndpointId] = useState(props.endpointId)
+  const db = dbs.find((c) => c.id === connectorId) ?? (props.endpointId ? undefined : dbs[0])
+  const endpoint = endpointId ? db?.endpoints.find((e) => e.id === endpointId) : undefined
+  const engine = db ? databaseEngine(db) : undefined
+
+  const [sql, setSql] = useState('')
+  const [params, setParams] = useState<Record<string, string>>({})
+  const [saved, setSaved] = useState({ sql: '', params: '{}' })
+  const [loaded, setLoaded] = useState(!props.endpointId)
+  const [running, setRunning] = useState<string | null>(null)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [installing, setInstalling] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+
+  // A consulta salva abre com o SQL e os parâmetros do arquivo (uma vez: depois vale o que se digitou).
+  useEffect(() => {
+    if (loaded || !endpoint) return
+    const config = endpoint.plugin?.config ?? {}
+    const text = typeof config['sql'] === 'string' ? config['sql'] : ''
+    const values = config['params'] && typeof config['params'] === 'object' && !Array.isArray(config['params']) ? (config['params'] as Record<string, unknown>) : {}
+    const shown = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, paramText(v)]))
+    setSql(text)
+    setParams(shown)
+    setSaved({ sql: text, params: JSON.stringify(shown) })
+    setLoaded(true)
+  }, [endpoint, loaded])
+
+  const check = useMemo(() => parse(sql), [sql])
+  const names = check?.params ?? []
+  const used = Object.fromEntries(names.map((n) => [n, params[n] ?? '']))
+  const dirty = loaded && (sql !== saved.sql || JSON.stringify(used) !== saved.params)
+  const { setDirty } = props.tab
+  useEffect(() => setDirty(dirty && !!sql.trim()), [dirty, sql, setDirty])
+
+  const env = ws.environment
+  const run = async () => {
+    if (!db || !engine || running || !sql.trim()) return
+    if (check && check.statements > 1) return setOutcome({ ok: false, code: 'CONFIG_ERROR', message: t('um comando por consulta (este SQL tem {count})', { count: check.statements }), ms: 0 })
+    if (check?.kind === 'write') {
+      const go = await dialog.confirm({
+        title: t('Escrever no banco?'),
+        message: t('{reason} muda dados de {db} no ambiente {env}. Só roda onde o ambiente libera escrita (database.allowWrite), e nunca num ambiente protegido.', {
+          reason: (check.reason ?? check.verb).toUpperCase(),
+          db: db.name,
+          env: env?.name ?? t('sem ambiente')
+        }),
+        confirmLabel: t('Executar'),
+        danger: true
+      })
+      if (!go) return
+    }
+    const id = crypto.randomUUID()
+    setRunning(id)
+    const started = performance.now()
+    try {
+      const values = Object.fromEntries(names.map((n) => [n, paramValue(params[n] ?? '')]))
+      const r = await window.vvpost.sendPluginRequest({
+        id,
+        adapter: engine,
+        connectorId: db.id,
+        ...(env && { environmentId: env.id }),
+        config: { sql, ...(names.length && { params: values }) }
+      })
+      const ms = r.ok ? r.response.timings.totalMs : r.timings.totalMs || performance.now() - started
+      if (!r.ok) return setOutcome({ ok: false, code: r.error.code, message: r.error.message, ms })
+      const data = JSON.parse(r.response.body) as QueryData
+      setOutcome({ ok: true, data: { ...data, rows: data.rows ?? [], fields: data.fields ?? [] }, ms })
+    } catch (err) {
+      setOutcome({ ok: false, code: 'PLUGIN_ERROR', message: (err as Error).message, ms: performance.now() - started })
+    } finally {
+      setRunning(null)
+    }
+  }
+
+  const install = async () => {
+    if (!engine) return
+    setInstalling(true)
+    const r = await window.vvpost.installDatabaseDriver(engine)
+    setInstalling(false)
+    if (!r.ok) return notify(r.message, 'danger')
+    notify(t('Driver {plugin} {version} instalado.', { plugin: r.value.plugin, version: r.value.version }), 'success')
+    void run()
+  }
+
+  const save = async () => {
+    if (!db || !engine || !sql.trim()) return
+    let id = endpoint?.id
+    let name = endpoint?.name
+    if (!id) {
+      name = (await dialog.prompt({ title: t('Salvar a consulta'), message: t('Fica no conector {db}, com nome para o fluxo, o CLI e os cenários.', { db: db.name }), label: t('Nome') })) ?? undefined
+      if (!name) return
+      id = queryId(name, db.endpoints.map((e) => e.id))
+    }
+    // Do arquivo, para não perder o que a grade não mostra (descrição, dicas, timeout).
+    const src = endpoint ? await window.vvpost.readConnector(db.id) : null
+    if (src && !src.ok) return notify(src.message, 'danger')
+    const original = src?.ok ? src.value.connector.endpoints?.find((e) => e.id === id) : undefined
+    const { scenarios: _keep, ...rest } = original ?? ({} as Partial<Endpoint>)
+    const config: Record<string, unknown> = { ...(original?.plugin?.config ?? {}), sql }
+    if (names.length) config['params'] = Object.fromEntries(names.map((n) => [n, paramValue(params[n] ?? '')]))
+    else delete config['params']
+    const next: Endpoint = {
+      method: 'GET',
+      path: `/${id}`,
+      ...rest,
+      id,
+      name: name!,
+      plugin: { ...(original?.plugin ?? {}), adapter: original?.plugin?.adapter ?? engine, config }
+    } as Endpoint
+    const r = await window.vvpost.editProject([{ op: 'upsertEndpoint', connectorId: db.id, endpoint: next }])
+    if (!r.ok) return notify(r.message, 'danger')
+    setSaved({ sql, params: JSON.stringify(used) })
+    notify(t('Consulta {name} salva em {db}.', { name: name!, db: db.name }), 'success')
+    window.dispatchEvent(new Event(WORKSPACE_CHANGED))
+    if (!endpoint) {
+      setConnectorId(db.id)
+      setEndpointId(id)
+      props.tab.replace({ kind: 'query', connectorId: db.id, endpointId: id })
+    }
+  }
+
+  const newDatabase = async () => {
+    const id = await createDatabase(dialog, ws.workspace?.connectors.map((c) => c.id) ?? [], notify)
+    if (id) {
+      ws.reload()
+      setConnectorId(id)
+    }
+  }
+
+  if (!ws.workspace) return null
+  if (!dbs.length)
+    return (
+      <>
+        <EmptyState
+          icon={<Database size={20} aria-hidden />}
+          title={t('Nenhum banco no projeto')}
+          description={t('Um banco é um conector com a baseUrl postgres://host:porta/banco e o usuário e a senha no cofre. O driver é baixado na primeira consulta.')}
+        >
+          <Button variant="primary" icon={<Database size={14} aria-hidden />} onClick={() => void newDatabase()}>
+            {t('Nova conexão')}
+          </Button>
+        </EmptyState>
+        {dialog.element}
+      </>
+    )
+
+  const data = outcome?.ok ? outcome.data : null
+  return (
+    <div
+      ref={root}
+      className="flex h-full min-h-0 flex-col"
+      onKeyDown={(e) => {
+        if (matchesShortcut(e, Shortcut.run)) {
+          e.preventDefault()
+          void run()
+        } else if (matchesShortcut(e, Shortcut.save)) {
+          e.preventDefault()
+          void save()
+        }
+      }}
+    >
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 text-xs">
+        <Database size={14} className="text-muted" aria-hidden />
+        <select
+          aria-label={t('Banco')}
+          value={db?.id ?? ''}
+          disabled={!!endpoint}
+          title={endpoint ? t('A consulta salva fica no banco dela') : undefined}
+          onChange={(e) => setConnectorId(e.target.value)}
+          className={selectClass}
+        >
+          {!db && <option value="">{t('(banco não encontrado)')}</option>}
+          {dbs.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select aria-label={t('Ambiente')} value={env?.id ?? ''} onChange={(e) => ws.selectEnvironment(e.target.value)} className={selectClass}>
+          <option value="">{t('Nenhum')}</option>
+          {ws.workspace.environments.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.name}
+            </option>
+          ))}
+        </select>
+        {env?.protected && (
+          <span className="inline-flex items-center gap-1 rounded border border-warning/50 px-1.5 py-0.5 text-warning" title={t('Ambiente protegido: o banco só aceita leitura')}>
+            <ShieldAlert size={12} aria-hidden />
+            {t('protegido')}
+          </span>
+        )}
+        <span className="flex-1" />
+        {running ? (
+          <Button size="sm" icon={<Square size={14} aria-hidden />} onClick={() => void window.vvpost.cancelRequest(running)}>
+            {t('Cancelar')}
+          </Button>
+        ) : (
+          <Button size="sm" variant="primary" icon={<Play size={14} aria-hidden />} disabled={!db || !sql.trim()} onClick={() => void run()} title="Ctrl+Enter">
+            {t('Executar')}
+          </Button>
+        )}
+        <Button size="sm" icon={<Save size={14} aria-hidden />} disabled={!db || !sql.trim() || (!!endpoint && !dirty)} onClick={() => void save()} title="Ctrl+S">
+          {endpoint ? t('Salvar') : t('Salvar como…')}
+        </Button>
+        {db && (
+          <Button size="sm" onClick={() => openDoc({ kind: 'connector', connectorId: db.id })}>
+            {t('Conexão')}
+          </Button>
+        )}
+      </div>
+      <div className="flex h-[38%] min-h-28 shrink-0 border-b border-border">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <CodeEditor
+            value={sql}
+            onChange={setSql}
+            language="text"
+            ariaLabel={t('SQL')}
+            placeholder={t('select id, status from pedidos where cliente_id = :cliente')}
+            className="min-h-0 flex-1"
+          />
+          <div className="flex h-6 shrink-0 items-center gap-2 border-t border-border px-3 text-[11px] text-muted">
+            {check ? (
+              check.statements > 1 ? (
+                <span className="text-danger">{t('Um comando por consulta ({count} aqui).', { count: check.statements })}</span>
+              ) : check.kind === 'write' ? (
+                <span className="text-warning">{t('Escreve no banco ({reason}): só onde o ambiente libera.', { reason: (check.reason ?? check.verb).toUpperCase() })}</span>
+              ) : (
+                <span>{t('Só lê: roda numa transação só leitura.')}</span>
+              )
+            ) : (
+              <span>{t('Valores entram por parâmetro (:nome), nunca no texto do SQL.')}</span>
+            )}
+          </div>
+        </div>
+        {names.length > 0 && (
+          <aside aria-label={t('Parâmetros')} className="flex w-64 shrink-0 flex-col gap-2 overflow-y-auto border-l border-border p-3 text-xs">
+            <p className="font-medium text-muted">{t('Parâmetros')}</p>
+            {names.map((n) => (
+              <label key={n} className="flex flex-col gap-1">
+                <span className="font-mono text-faint">:{n}</span>
+                <input
+                  value={params[n] ?? ''}
+                  onChange={(e) => setParams((p) => ({ ...p, [n]: e.target.value }))}
+                  placeholder={t('texto, número ou null; {{VAR}} do ambiente')}
+                  className={`rounded-[var(--radius-control)] bg-surface font-mono ${controlClass} border-border`}
+                />
+              </label>
+            ))}
+          </aside>
+        )}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col">
+        {running && !outcome ? (
+          <p className="flex items-center gap-2 p-4 text-xs text-muted">
+            <Loader2 size={14} className="animate-spin" aria-hidden />
+            {t('Executando…')}
+          </p>
+        ) : !outcome ? (
+          <EmptyState icon={<Play size={20} aria-hidden />} title={t('Ctrl+Enter executa a consulta')} description={t('O resultado aparece aqui, numa grade: clique no cabeçalho ordena, arrastar a borda muda a largura, Ctrl+C copia a célula.')} />
+        ) : !outcome.ok ? (
+          <div className="p-3">
+            <ErrorNotice
+              title={t('A consulta não rodou')}
+              code={outcome.code}
+              message={outcome.message}
+              {...(env && { environmentId: env.id })}
+              {...(outcome.code === 'PLUGIN_UNAVAILABLE' && {
+                hint: t('O driver do banco ainda não está instalado. O VVPost baixa o pacote oficial e confere o SHA-256 antes de instalar.'),
+                actions: (
+                  <Button size="sm" variant="primary" icon={installing ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Download size={14} aria-hidden />} disabled={installing} onClick={() => void install()}>
+                    {t('Instalar o driver e executar')}
+                  </Button>
+                )
+              })}
+            />
+          </div>
+        ) : (
+          <div className={running ? 'flex min-h-0 flex-1 flex-col opacity-60' : 'flex min-h-0 flex-1 flex-col'}>
+            {data!.fields.length ? (
+              <div className="min-h-0 flex-1">
+                <ResultGrid fields={data!.fields} rows={data!.rows} masked={data!.masked ?? []} ariaLabel={t('Resultado da consulta')} onCopy={(what) => notify(what, 'success')} />
+              </div>
+            ) : (
+              <p className="flex-1 p-4 text-xs text-muted">{t('{command}: {n} linha afetada.', { command: data!.command ?? 'OK', n: data!.rowCount, plural: '{command}: {n} linhas afetadas.' })}</p>
+            )}
+            <div className="flex h-6 shrink-0 items-center gap-3 border-t border-border px-3 text-[11px] text-muted" aria-live="polite">
+              <span className="tabular-nums">{t('{n} linha', { n: data!.rows.length, plural: '{n} linhas' })}</span>
+              <span className="tabular-nums">{formatMs(outcome.ms)}</span>
+              {data!.truncated && <span className="text-warning">{t('cortado no limite de linhas do ambiente (database.rowLimit)')}</span>}
+              {!!data!.masked?.length && <span className="text-info">{t('mascaradas: {cols}', { cols: data!.masked.join(', ') })}</span>}
+            </div>
+          </div>
+        )}
+      </div>
+      {dialog.element}
+    </div>
+  )
+}

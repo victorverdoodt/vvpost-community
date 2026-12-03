@@ -1,0 +1,59 @@
+{
+  "rodada": "escala-erros-exames.heranca.n4.3",
+  "tarefa": "escala-erros-exames",
+  "variante": "heranca",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "mcp__vvpost__get_api_catalog": 2,
+    "Read": 1,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 308,
+    "mcp__vvpost__get_api_catalog": 3448,
+    "Read": 171,
+    "Bash": 2330
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 10310,
+    "leituraCache": 108778,
+    "saida": 674,
+    "total": 119772
+  },
+  "custoUsd": 0.058877799999999994,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.058877799999999994
+  },
+  "duracaoMs": 6386,
+  "terminou": true,
+  "resposta": "Códigos de erro do `POST /exames`:\n\n- `NAO_AUTENTICADO` (HTTP 401): a chave `X-Api-Key` está ausente ou inválida.\n- `DADOS_INVALIDOS` (HTTP 400): o `nome` não foi informado ou não é uma string.\n- `ENDERECO_INVALIDO` (HTTP 400): o `endereco` está ausente, ou o `cep` não tem 8 dígitos, ou faltam `logradouro` ou `numero`.\n\nO catálogo do VVPost documenta só os exemplos 400 e 401 para esse endpoint.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "rodada": "escala-campo.heranca.n8.1",
+  "tarefa": "escala-campo",
+  "variante": "heranca",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 3,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 6165,
+    "ToolSearch": 139,
+    "mcp__vvpost__edit_project": 1769
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__replace_references"
+  ],
+  "tokens": {
+    "entrada": 16,
+    "escritaCache": 14173,
+    "leituraCache": 171906,
+    "saida": 1390,
+    "total": 187485
+  },
+  "custoUsd": 0.08781459999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.08781459999999999
+  },
+  "duracaoMs": 14094,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. O nome antigo deixa de ser aceito. `npm test` passou com os 8 testes. Não rodei `sync_code`, porque a spec aqui é escrita à mão e o `replaceReferences` já atualizou o catálogo.\n\nFiz a troca com um `edit_project` só (`replaceReferences` com `code: true`), que mexeu nestes arquivos:\n- **Código:** `comum/endereco.js` valida e devolve `codigoPostal`, e a mensagem de erro cita o novo nome. O endereço antigo `{ cep }` agora responde `400 ENDERECO_INVALIDO`.\n- **Testes:** `test/servicos.test.js` usa `codigoPostal` no corpo de criação.\n- **Catálogo:** o schema `Endereco` e os fluxos de pacientes, exames, receitas e convênios.\n- **Documentação:** a página `organizacao`.\n\nDeixei de propósito a descrição do campo no schema `Endereco`, que continua \"CEP só com dígitos\". \"CEP\" é o nome do código postal brasileiro, então o texto segue correto. Tentei trocá-la, mas a chamada falhou na validação e não gravou nada.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "rodada": "escala-campo.vvpost.n4.1",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 15,
+  "passos": 14,
+  "passosMcp": 6,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 7,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 6
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 6402,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 3371
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 25,
+    "escritaCache": 15997,
+    "leituraCache": 320675,
+    "saida": 2588,
+    "total": 339285
+  },
+  "custoUsd": 0.12198550000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.12198550000000001
+  },
+  "duracaoMs": 20926,
+  "terminou": true,
+  "resposta": "No endereço compartilhado, `cep` agora é `codigoPostal`, com a mesma regra de 8 dígitos. O nome antigo é recusado com `400 ENDERECO_INVALIDO`. Os 5 testes passam, incluindo um novo que confirma essa recusa.\n\n- **Código e testes:** `comum/endereco.js` valida e devolve `codigoPostal`. A mensagem de erro e o teste existente foram atualizados.\n- **Catálogo e páginas:** a troca foi feita com `replaceReferences` no `edit_project`. Ela atingiu os 6 fluxos de pacientes e exames, o schema `Endereco` e a página `organizacao`.\n- **Schema `Endereco`:** o campo `codigoPostal` é obrigatório e tem `pattern ^\\d{8}$` e a descrição \"Código postal só com dígitos (8)\". A descrição antiga (\"CEP só com dígitos\") não foi trocada pela substituição, então ajustei à parte.\n- **`sync_code`:** não rodei, porque a troca foi feita direto pelo `edit_project` e pela edição do código.\n\nO lint do catálogo mostra 0 erros e 24 avisos. Não olhei esses avisos, então não sei dizer se algum deles vem desta mudança.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

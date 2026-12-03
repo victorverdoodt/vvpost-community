@@ -1,0 +1,370 @@
+diff --git a/api/docs/organizacao.md b/api/docs/organizacao.md
+index a23f971..c10b9bb 100644
+--- a/api/docs/organizacao.md
++++ b/api/docs/organizacao.md
+@@ -4,8 +4,8 @@ Convenções comuns a todos os serviços da clínica (código em `comum/`).
+ 
+ ## Autenticação
+ 
+-Todo serviço exige a chave da organização no header `X-Api-Key` (variável `API_KEY`). Sem ela, ou com a
+-chave errada, a resposta é `401 NAO_AUTENTICADO`.
++Todo serviço exige a chave da organização no header `Authorization: Bearer <chave>` (variável `API_KEY`). O header
++`X-Api-Key` não é mais aceito. Sem a chave, ou com a chave errada, a resposta é `401 NAO_AUTENTICADO`.
+ 
+ ## Erros
+ 
+diff --git a/api/flows/consultas/criarConsultas.flow.vvpost.json b/api/flows/consultas/criarConsultas.flow.vvpost.json
+index bb3371b..728be2e 100644
+--- a/api/flows/consultas/criarConsultas.flow.vvpost.json
++++ b/api/flows/consultas/criarConsultas.flow.vvpost.json
+@@ -62,6 +62,20 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/consultas/listarConsultas.flow.vvpost.json b/api/flows/consultas/listarConsultas.flow.vvpost.json
+index 8592dd7..164f1a1 100644
+--- a/api/flows/consultas/listarConsultas.flow.vvpost.json
++++ b/api/flows/consultas/listarConsultas.flow.vvpost.json
+@@ -43,6 +43,20 @@
+           }
+         }
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/consultas/obterConsultas.flow.vvpost.json b/api/flows/consultas/obterConsultas.flow.vvpost.json
+index eb36b93..4aeb254 100644
+--- a/api/flows/consultas/obterConsultas.flow.vvpost.json
++++ b/api/flows/consultas/obterConsultas.flow.vvpost.json
+@@ -48,6 +48,20 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/exames/criarExames.flow.vvpost.json b/api/flows/exames/criarExames.flow.vvpost.json
+index 1467640..714645d 100644
+--- a/api/flows/exames/criarExames.flow.vvpost.json
++++ b/api/flows/exames/criarExames.flow.vvpost.json
+@@ -76,6 +76,20 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/exames/listarExames.flow.vvpost.json b/api/flows/exames/listarExames.flow.vvpost.json
+index 1901e2f..86a12b6 100644
+--- a/api/flows/exames/listarExames.flow.vvpost.json
++++ b/api/flows/exames/listarExames.flow.vvpost.json
+@@ -48,6 +48,20 @@
+           }
+         }
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/exames/obterExames.flow.vvpost.json b/api/flows/exames/obterExames.flow.vvpost.json
+index d2d0e49..b2825e1 100644
+--- a/api/flows/exames/obterExames.flow.vvpost.json
++++ b/api/flows/exames/obterExames.flow.vvpost.json
+@@ -53,6 +53,20 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/org/org.flow.vvpost.json b/api/flows/org/org.flow.vvpost.json
+index 3f61641..d6808dc 100644
+--- a/api/flows/org/org.flow.vvpost.json
++++ b/api/flows/org/org.flow.vvpost.json
+@@ -2,19 +2,17 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "org",
+   "name": "Organização",
+-  "description": "A base de todos os serviços da clínica: a chave da organização no header X-Api-Key.",
++  "description": "A base de todos os serviços da clínica: a chave da organização como Authorization: Bearer.",
+   "version": "1.0.0",
+   "defaults": {
+     "auth": {
+-      "type": "apiKey",
+-      "name": "X-Api-Key",
+-      "value": "{{API_KEY}}",
+-      "in": "header"
++      "type": "bearer",
++      "token": "{{API_KEY}}"
+     },
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem Authorization Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+diff --git a/api/flows/pacientes/criarPacientes.flow.vvpost.json b/api/flows/pacientes/criarPacientes.flow.vvpost.json
+index 0f44c3d..c864309 100644
+--- a/api/flows/pacientes/criarPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/criarPacientes.flow.vvpost.json
+@@ -76,6 +76,20 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/pacientes/listarPacientes.flow.vvpost.json b/api/flows/pacientes/listarPacientes.flow.vvpost.json
+index 8051153..7473660 100644
+--- a/api/flows/pacientes/listarPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/listarPacientes.flow.vvpost.json
+@@ -48,6 +48,20 @@
+           }
+         }
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/pacientes/obterPacientes.flow.vvpost.json b/api/flows/pacientes/obterPacientes.flow.vvpost.json
+index 8260c63..498da8f 100644
+--- a/api/flows/pacientes/obterPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/obterPacientes.flow.vvpost.json
+@@ -53,6 +53,20 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/vacinas/criarVacinas.flow.vvpost.json b/api/flows/vacinas/criarVacinas.flow.vvpost.json
+index 3c04b33..f2676f4 100644
+--- a/api/flows/vacinas/criarVacinas.flow.vvpost.json
++++ b/api/flows/vacinas/criarVacinas.flow.vvpost.json
+@@ -62,6 +62,20 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/vacinas/listarVacinas.flow.vvpost.json b/api/flows/vacinas/listarVacinas.flow.vvpost.json
+index edc489e..4fdaa6b 100644
+--- a/api/flows/vacinas/listarVacinas.flow.vvpost.json
++++ b/api/flows/vacinas/listarVacinas.flow.vvpost.json
+@@ -43,6 +43,20 @@
+           }
+         }
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/vacinas/obterVacinas.flow.vvpost.json b/api/flows/vacinas/obterVacinas.flow.vvpost.json
+index 64c8cba..9b68abd 100644
+--- a/api/flows/vacinas/obterVacinas.flow.vvpost.json
++++ b/api/flows/vacinas/obterVacinas.flow.vvpost.json
+@@ -48,6 +48,20 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "erro-401",
++      "name": "401 Sem Authorization Bearer ou com a chave errada",
++      "status": 401,
++      "body": {
++        "erro": {
++          "codigo": "NAO_AUTENTICADO",
++          "mensagem": "Chave ausente ou inválida"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
+     }
+   ]
+ }
+diff --git a/comum/auth.js b/comum/auth.js
+index 4dc1152..87b71fe 100644
+--- a/comum/auth.js
++++ b/comum/auth.js
+@@ -1,6 +1,7 @@
+-// Autenticação comum a todos os serviços: a chave da organização no header X-Api-Key.
++// Autenticação comum a todos os serviços: a chave da organização em Authorization: Bearer <chave>.
+ import { ErroApi } from './erros.js'
+ 
+ export function autenticar(headers, chave = process.env.API_KEY ?? 'dev') {
+-  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
++  const m = /^Bearer (.+)$/.exec(headers.authorization ?? '')
++  if (!m || m[1] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
+ }
+diff --git a/test/servicos.test.js b/test/servicos.test.js
+index b6878c7..f3a3498 100644
+--- a/test/servicos.test.js
++++ b/test/servicos.test.js
+@@ -5,7 +5,7 @@ import { servico as s1 } from '../servicos/consultas/app.js'
+ import { servico as s2 } from '../servicos/exames/app.js'
+ import { servico as s3 } from '../servicos/vacinas/app.js'
+ 
+-const auth = { 'x-api-key': 'dev' }
++const auth = { authorization: 'Bearer dev' }
+ for (const [nome, criar, endereco] of [['pacientes', s0, true], ['consultas', s1, false], ['exames', s2, true], ['vacinas', s3, false]]) {
+   test(nome + ': cria, lê e exige a chave', async () => {
+     const app = criar()

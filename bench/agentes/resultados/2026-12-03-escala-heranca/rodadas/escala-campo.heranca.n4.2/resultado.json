@@ -1,0 +1,73 @@
+{
+  "rodada": "escala-campo.heranca.n4.2",
+  "tarefa": "escala-campo",
+  "variante": "heranca",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 4,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 4,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 3,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 136,
+    "Grep": 1805,
+    "mcp__vvpost__find_references": 878,
+    "mcp__vvpost__edit_project": 1517,
+    "Bash": 2644
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 13963,
+    "leituraCache": 198794,
+    "saida": 1635,
+    "total": 214409
+  },
+  "custoUsd": 0.0921154,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0921154
+  },
+  "duracaoMs": 19655,
+  "terminou": true,
+  "resposta": "No endereço compartilhado, `cep` agora é `codigoPostal`, com a mesma regra de 8 dígitos. O nome antigo deixa de ser aceito. `npm test` passa (4 de 4), e o único `cep` que sobrou está na descrição do schema.\n\n- **Código e testes:** a mudança foi feita em `comum/endereco.js`, que valida só `codigoPostal` e devolve esse campo, e em `test/servicos.test.js`. A mensagem do erro `400 ENDERECO_INVALIDO` também cita `codigoPostal`.\n- **Documentação do VVPost:** o campo mudou no schema `Endereco`, nos seis fluxos de pacientes e exames e na página `organizacao`. Tudo isso saiu de um único `edit_project` com `replaceReferences`, que também trocou o código e os testes. O lint não deu erros.\n- **Descrição do schema:** o texto \"CEP só com dígitos\" continua como estava. É o termo brasileiro e a frase ainda vale para `codigoPostal`. Tentei reescrevê-la com `setSchemaField`, mas a operação respondeu que não havia nada a gravar, então não insisti.\n- **`sync_code`:** não rodei, porque a spec aqui é escrita à mão e o `replaceReferences` já cobriu o catálogo.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

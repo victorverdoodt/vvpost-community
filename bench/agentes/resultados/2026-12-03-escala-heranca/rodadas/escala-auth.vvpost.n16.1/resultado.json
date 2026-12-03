@@ -1,0 +1,84 @@
+{
+  "rodada": "escala-auth.vvpost.n16.1",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 24,
+  "passos": 22,
+  "passosMcp": 9,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 7,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 4,
+    "mcp__vvpost__edit_project": 5,
+    "Write": 1,
+    "Edit": 3
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 11475,
+    "ToolSearch": 67,
+    "mcp__vvpost__get_api_catalog": 5432,
+    "mcp__vvpost__edit_project": 1709,
+    "Write": 111,
+    "Edit": 277
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 30,
+    "escritaCache": 23794,
+    "leituraCache": 444934,
+    "saida": 5190,
+    "total": 473948
+  },
+  "custoUsd": 0.1916294,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1916294
+  },
+  "duracaoMs": 39506,
+  "terminou": true,
+  "resposta": "Os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`. O `X-Api-Key` não é mais aceito. A chave continua sendo `API_KEY`, e a falta dela ou uma chave errada continua dando 401 `NAO_AUTENTICADO`. `npm test` passa, com 17 testes.\n\n- **Código:** `comum/auth.js` lê `Authorization` e exige o esquema `Bearer` com a chave certa. Como todos os serviços usam esse módulo, a mudança vale para os 16.\n- **Testes:** `test/servicos.test.js` passa a mandar `Authorization: Bearer dev`. Acrescentei um teste que confirma que `X-Api-Key` agora dá 401.\n- **Catálogo do VVPost:** a autenticação do fluxo-base `org` virou `bearer` com `{{API_KEY}}`. Os exemplos 401 de todos os endpoints herdam esse fluxo e só tiveram o nome atualizado. O corpo do erro não mudou, então não criei exemplos novos.\n- **Documentação:** a página `organizacao.md` descreve o header novo e diz que `X-Api-Key` não é mais aceito.\n- **`sync_code`:** não chamei, porque a spec é escrita à mão, não gerada pelo código.\n\nO lint do VVPost não tem erros, mas aponta 96 avisos. Não olhei quais são, e não sei se já existiam antes da mudança.\n\nDeixei um script temporário, `/tmp/gen-ops.py`, fora do repositório. Não cheguei a usá-lo e pode ser apagado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}
