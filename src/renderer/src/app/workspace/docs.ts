@@ -1,7 +1,7 @@
 import { t } from '../../i18n'
 /**
  * Documentos que abrem numa aba própria do workspace: o editor da aba muda pelo tipo do arquivo
- * (conector, endpoint, cenário, documento .md, diagrama .mmd, tokens da marca). Fluxos e requisições abrem nas abas
+ * (conector, endpoint, cenário, documento .md, diagrama .mmd, tokens da marca, consulta de banco). Fluxos e requisições abrem nas abas
  * do Flow Studio e do Quick Request (lib/shell-tabs); ambientes, no módulo Secrets.
  */
 export type DocRef =
@@ -16,6 +16,11 @@ export type DocRef =
   | { kind: 'diagram'; file: string | null }
   /** Arquivo de tokens da marca (brand/*.tokens.json), relativo ao projeto. */
   | { kind: 'brand'; file: string }
+  /**
+   * Editor de consultas de um banco (docs/databases.md). Sem endpointId: consulta nova, ainda sem nome;
+   * connectorId null: o editor escolhe o primeiro banco do projeto.
+   */
+  | { kind: 'query'; connectorId: string | null; endpointId?: string }
 
 export type DocKind = DocRef['kind']
 
@@ -38,6 +43,8 @@ export function docKey(ref: DocRef): string {
       return `doc:diagram:${ref.file ?? `new-${++fresh}`}`
     case 'brand':
       return `doc:brand:${ref.file}`
+    case 'query':
+      return ref.connectorId && ref.endpointId ? `doc:query:${ref.connectorId}/${ref.endpointId}` : `doc:query:new-${++fresh}` // i18n-ignore
   }
 }
 
@@ -63,6 +70,8 @@ export function docTitle(
       return ref.file ? base(ref.file) : t('Novo diagrama')
     case 'brand':
       return base(ref.file)
+    case 'query':
+      return ref.connectorId && ref.endpointId ? (names.endpoint(ref.connectorId, ref.endpointId) ?? ref.endpointId) : t('Nova consulta')
   }
 }
 

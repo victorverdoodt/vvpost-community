@@ -440,6 +440,7 @@ function registerIpc(): void {
     forPeople(await services.sendPluginRequest(input), (v, r, m) => v.peopleHttpResult(r, m))
   )
   ipcMain.handle(IpcChannel.PluginsRemove, (_e, id: string) => services.removePlugin(String(id)))
+  ipcMain.handle(IpcChannel.DatabaseInstallDriver, (_e, engine: string) => services.installDatabaseDriver(String(engine)))
   ipcMain.handle(IpcChannel.McpServerGet, () => services.getMcpServerState())
   ipcMain.handle(IpcChannel.McpServerSet, (_e, enabled: boolean) => services.setMcpServer(enabled === true))
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))

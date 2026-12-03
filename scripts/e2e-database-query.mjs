@@ -1,0 +1,157 @@
+#!/usr/bin/env node
+// Teste ponta a ponta do editor de consultas (build de produção em out/), contra um Postgres de
+// verdade: o explorador mostra a seção Bancos de dados, a consulta pede o driver, o app baixa o
+// pacote oficial (de um espelho local, conferido pelo SHA-256) e roda; a grade mostra o tipo da
+// coluna, NULL, a coluna mascarada, ordena e filtra; Salvar como grava a consulta com nome no
+// conector; um DELETE pede confirmação e o ambiente sem escrita recusa.
+// Uso: VVPOST_TEST_PG=postgres://usuario:senha@localhost:5432/banco npm run build && node scripts/e2e-database-query.mjs
+// (Linux sem display: xvfb-run -a). Sem VVPOST_TEST_PG, o teste é pulado.
+import assert from 'node:assert/strict'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { _electron } from 'playwright-core'
+
+const PG = process.env.VVPOST_TEST_PG
+if (!PG) {
+  console.log('E2E do editor de consultas: pulado (sem VVPOST_TEST_PG)')
+  process.exit(0)
+}
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const electronBin = createRequire(import.meta.url)('electron')
+const screenshot = process.env.E2E_SCREENSHOT
+const url = new URL(PG)
+
+// Espelho local dos pacotes dos drivers (o app baixa daqui em vez do GitHub).
+const packages = join(root, 'drivers/pacotes')
+let downloads = 0
+const mirror = createServer((req, res) => {
+  try {
+    const data = readFileSync(join(packages, basename(new URL(req.url, 'http://x').pathname)))
+    downloads++
+    res.writeHead(200, { 'content-type': 'application/zip' }).end(data)
+  } catch {
+    res.writeHead(404).end()
+  }
+})
+await new Promise((ok) => mirror.listen(0, '127.0.0.1', ok))
+
+const workspace = mkdtempSync(join(tmpdir(), 'vvpost-db-query-'))
+cpSync(join(root, 'examples/demo-workspace'), workspace, { recursive: true })
+mkdirSync(join(workspace, 'connectors'), { recursive: true })
+const connectorFile = join(workspace, 'connectors/loja.connector.vvpost.json')
+writeFileSync(
+  connectorFile,
+  JSON.stringify({
+    id: 'db.loja',
+    name: 'Banco da loja',
+    version: '1.0.0',
+    config: {
+      baseUrl: `postgres://{{DB_HOST}}:${url.port || 5432}${url.pathname}${url.search}`,
+      auth: { type: 'basic', username: decodeURIComponent(url.username), password: '{{DB_PASS}}' }
+    }
+  })
+)
+writeFileSync(
+  join(workspace, 'environments/banco.env.json'),
+  JSON.stringify({
+    id: 'env.banco',
+    name: 'Banco local',
+    variables: { DB_HOST: { type: 'string', value: url.hostname }, DB_PASS: { type: 'string', value: decodeURIComponent(url.password) } }
+  })
+)
+
+const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
+writeFileSync(join(userData, 'workspace.json'), JSON.stringify({ dir: workspace }))
+const app = await _electron.launch({
+  executablePath: electronBin,
+  args: [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), `--user-data-dir=${userData}`, root],
+  env: { ...process.env, VVPOST_MCP_PORT: '0', VVPOST_DRIVERS_URL: `http://127.0.0.1:${mirror.address().port}/` }
+})
+
+try {
+  const win = await app.firstWindow()
+  const errors = []
+  win.on('pageerror', (e) => errors.push(e.message))
+  const bar = win.getByRole('tablist', { name: 'Abas do workspace' })
+  const panel = win.locator('main > div:not([hidden])')
+
+  await win.locator('[data-start-screen]').waitFor()
+  await win.keyboard.press('Control+Shift+E')
+  const tree = win.getByRole('tree', { name: 'Arquivos do projeto' })
+  const dbs = tree.getByRole('group', { name: 'Bancos de dados' })
+  await dbs.getByRole('button', { name: 'Banco da loja' }).click()
+  await bar.getByRole('tab', { name: 'Nova consulta' }).waitFor()
+  // O banco não aparece de novo entre os conectores de API.
+  assert.equal(await tree.getByRole('group', { name: 'Conectores' }).getByRole('button', { name: 'Banco da loja' }).count(), 0)
+
+  await panel.getByLabel('Ambiente', { exact: true }).selectOption('env.banco')
+  const sql = panel.getByLabel('SQL', { exact: true })
+  await sql.fill("select g as id, 'p' || g as nome, '000.000.000-0' || (g % 10) as cpf, null::text as obs from generate_series(1, :n::int) g")
+  // O parâmetro :n aparece ao lado do SQL.
+  await panel.getByLabel('Parâmetros').getByRole('textbox').fill('30')
+  await sql.press('Control+Enter')
+
+  // Sem driver: o app oferece instalar, baixa o pacote oficial e roda.
+  await panel.getByText('PLUGIN_UNAVAILABLE').waitFor()
+  await panel.getByRole('button', { name: 'Instalar o driver e executar' }).click()
+  const grid = panel.getByRole('grid', { name: 'Resultado da consulta' })
+  await grid.waitFor({ timeout: 30_000 })
+  assert.equal(downloads, 1)
+  await panel.getByText('30 linhas').waitFor()
+  await panel.getByText('mascaradas: cpf').waitFor()
+  await grid.getByRole('columnheader', { name: /id.*int4/ }).waitFor()
+  await grid.getByText('NULL').first().waitFor()
+  await grid.getByText('[REDACTED_PII:cpf]').first().waitFor()
+
+  // Ordena pelo id (desce no segundo clique) e filtra pelas linhas.
+  const idHeader = grid.getByRole('columnheader', { name: /id.*int4/ })
+  await idHeader.getByRole('button').click()
+  await idHeader.getByRole('button').click()
+  assert.equal(await idHeader.getAttribute('aria-sort'), 'descending')
+  assert.equal(await grid.getByRole('row').nth(1).getByRole('gridcell').first().textContent(), '30')
+  await grid.getByRole('gridcell').nth(2).click()
+  await panel.getByRole('button', { name: 'Painel do valor' }).click()
+  if (process.env.E2E_GRID_SCREENSHOT) await win.screenshot({ path: process.env.E2E_GRID_SCREENSHOT })
+  await panel.getByLabel('Filtrar as linhas do resultado').fill('p7')
+  await panel.getByText('1 de 30').waitFor()
+
+  // Salvar como: a consulta com nome vai para o conector do banco e aparece no explorador.
+  await panel.getByRole('button', { name: 'Salvar como…' }).click()
+  const prompt = win.getByRole('dialog', { name: 'Salvar a consulta' })
+  await prompt.getByRole('textbox').fill('Lista de teste')
+  await prompt.getByRole('button', { name: 'Salvar' }).click()
+  await bar.getByRole('tab', { name: 'Lista de teste' }).waitFor()
+  const saved = JSON.parse(readFileSync(connectorFile, 'utf8')).endpoints.find((e) => e.id === 'listaDeTeste')
+  assert.equal(saved.plugin.adapter, 'postgres')
+  assert.match(saved.plugin.config.sql, /generate_series\(1, :n::int\)/)
+  assert.deepEqual(saved.plugin.config.params, { n: '30' })
+  await dbs.getByRole('button', { name: 'Lista de teste' }).waitFor()
+
+  // Escrita: pede confirmação, e o ambiente sem database.allowWrite recusa.
+  await bar.getByRole('tab', { name: 'Lista de teste' }).click()
+  await dbs.getByRole('button', { name: 'Banco da loja' }).click()
+  const fresh = win.locator('main > div:not([hidden])')
+  await fresh.getByLabel('SQL', { exact: true }).fill('delete from pg_temp.nada')
+  await fresh.getByText('Escreve no banco (DELETE)', { exact: false }).waitFor()
+  await fresh.getByRole('button', { name: 'Executar' }).click()
+  await win.getByRole('dialog', { name: 'Escrever no banco?' }).getByRole('button', { name: 'Executar' }).click()
+  await fresh.getByText('POLICY_DENIED').waitFor()
+
+  if (screenshot) await win.screenshot({ path: screenshot })
+  assert.deepEqual(errors, [])
+  console.log('E2E do editor de consultas: ok')
+} catch (err) {
+  const w = await app.firstWindow()
+  if (process.env.E2E_DEBUG) await w.screenshot({ path: process.env.E2E_DEBUG })
+  throw err
+} finally {
+  await app.close()
+  mirror.close()
+  rmSync(userData, { recursive: true, force: true })
+  rmSync(workspace, { recursive: true, force: true })
+}

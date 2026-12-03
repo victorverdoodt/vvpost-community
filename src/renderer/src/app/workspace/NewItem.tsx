@@ -6,7 +6,7 @@ const SHOW = 'vvpost:new-item'
 const NewItemDialog = lazy(() => import('./NewItemDialog'))
 
 /** O que dá para criar pelo modal Novo. */
-export type NewItemKind = 'request' | 'flow' | 'connector' | 'endpoint' | 'scenario' | 'environment' | 'markdown' | 'diagram' | 'project'
+export type NewItemKind = 'request' | 'query' | 'flow' | 'connector' | 'endpoint' | 'scenario' | 'environment' | 'markdown' | 'diagram' | 'project'
 /** Os tipos que pedem algo no modal antes de criar. */
 export type NewItemStep = Extract<NewItemKind, 'flow' | 'endpoint' | 'scenario' | 'markdown'>
 

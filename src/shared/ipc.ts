@@ -260,6 +260,7 @@ export const IpcChannel = {
   PluginsTrustKey: 'plugins:trust-key',
   PluginsUntrustKey: 'plugins:untrust-key',
   PluginsSendRequest: 'plugins:send-request',
+  DatabaseInstallDriver: 'database:install-driver',
   McpServerGet: 'mcp-server:get',
   McpServerSet: 'mcp-server:set',
   McpConnectRepo: 'mcp-server:connect-repo',
@@ -1751,6 +1752,11 @@ export interface VvpostApi {
   installPlugin(previewId: string, options?: { trustKey?: boolean }): Promise<WorkspaceResult<PluginCatalog>>
   /** Apaga um plugin instalado pelo usuário. */
   removePlugin(id: string): Promise<WorkspaceResult<PluginCatalog>>
+  /**
+   * Baixa e instala o driver oficial do banco (postgres...), conferido pelo SHA-256 fixado no app
+   * (docs/databases.md). `installed: false` quando a versão já estava instalada.
+   */
+  installDatabaseDriver(engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean }>>
   /** Abre um WebSocket, SSE ou Socket.IO com o conector e o ambiente; estados e mensagens chegam por onRealtimeEvents. */
   openRealtime(input: RealtimeOpenInput): Promise<WorkspaceResult<null>>
   /** Envia uma mensagem (WebSocket) ou um evento (Socket.IO) pela conexão aberta. */

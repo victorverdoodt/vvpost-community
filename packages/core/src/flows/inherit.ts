@@ -12,6 +12,7 @@ import type {
   FlowRequestNode
 } from '@vvpost/schemas'
 import { joinPath } from '../connectors/resolve'
+import { databaseScheme } from '../database/url'
 import { t } from '../i18n'
 
 /**
@@ -357,6 +358,8 @@ export interface ConnectorAsFlows {
 export function connectorToFlows(connector: Connector, basePath = ''): ConnectorAsFlows {
   const unsupported: string[] = []
   const c = connector.config ?? {}
+  const scheme = databaseScheme(c.baseUrl)
+  if (scheme) unsupported.push(t('banco de dados ({scheme}://): as consultas ficam no conector', { scheme }))
   const headers: Record<string, string> = { ...c.headers }
   const nodes: FlowNode[] = []
   let auth = c.auth

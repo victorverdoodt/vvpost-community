@@ -2548,6 +2548,16 @@ export const installPlugin = (previewId: string, options: { trustKey?: boolean }
 
 export const removePlugin = (id: string): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).remove(id))
 
+/** Driver oficial de banco sob demanda (o mesmo do `vvpost db`): baixa, confere o SHA-256 e instala. */
+export const installDatabaseDriver = (engine: string): Promise<WorkspaceResult<{ plugin: string; version: string; installed: boolean }>> =>
+  attempt(async () => {
+    const { installDriver, officialDriver } = await import('@vvpost/core/database/drivers')
+    const driver = officialDriver(engine)
+    if (!driver) throw new Error(t('não há driver oficial para "{engine}"', { engine }))
+    const done = await installDriver(await getPlugins(), driver, { stagingDir: join(app.getPath('temp'), 'vvpost-drivers') })
+    return { plugin: driver.plugin, ...done }
+  })
+
 /**
  * Secret Manager Engine, modo Local Mock. Fastify e os emuladores são
  * um chunk carregado só quando o usuário liga o mock na barra de status.

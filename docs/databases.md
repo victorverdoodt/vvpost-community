@@ -83,6 +83,37 @@ In a flow the driver's output is `$nodes.<node>.data`:
 Numbers, booleans and `json`/`jsonb` come typed; `numeric`, dates and the rest come as text, exactly as the
 database writes them.
 
+## In the app
+
+**New → Query** opens the query editor, and the explorer has a **Databases** section: every database in the
+project, with its saved queries underneath. Clicking a database opens a new query on it; clicking a query opens
+that query. **New database connection** (in the section header, or in the editor when the project has no database)
+asks for the name and URL and writes the connector with the user and password in environment variables
+(`<DATABASE>_DB_USER` and `<DATABASE>_DB_PASSWORD`, the password in the vault through Secrets).
+
+In the editor:
+
+- The database and the environment sit in the top bar; the environment is the same one picked in the other
+  modules. A protected environment is flagged and only reads.
+- The SQL's `:name` parameters become fields next to the editor. The value goes as text (the database converts it
+  by the column type, keeping a postal code's leading zero), a bare `null` is NULL and `{{VAR}}` comes from the
+  environment.
+- **Ctrl+Enter** runs. Below the SQL, the editor says whether the statement only reads or writes; a statement that
+  writes asks for confirmation first, and the engine still refuses it where the environment does not allow it.
+- Without the driver installed, the error offers **Install the driver and run**: the app downloads the official
+  package, checks the SHA-256 and runs again.
+- The grid shows the row number, each column's name and type, NULL apart from empty text and a shield on masked
+  columns. Clicking a header sorts (again reverses, a third time goes back to the database order), dragging its
+  edge resizes (double-click resets), the filter searches every column, the arrow keys move between cells,
+  **Ctrl+C** copies the cell, **Ctrl+Shift+C** and a double-click on the row number copy the row as JSON, the copy
+  button takes the grid as TSV (pastes into a spreadsheet) and the value panel shows the whole cell. The footer
+  says how many rows, the time, whether the row limit cut it and which columns were masked.
+- **Ctrl+S** saves it as a named query in the database connector (the same `plugin` endpoint as the example above),
+  which flows, `vvpost db query database.query` and scenarios use.
+
+A database stays in the connector format (`.connector.vvpost.json`): it is not converted to flows and does not
+count as a legacy connector.
+
 ## From the terminal
 
 ```bash

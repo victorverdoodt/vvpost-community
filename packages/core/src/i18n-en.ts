@@ -881,7 +881,8 @@ const messages: Catalog = {
   "{reason} escreve no banco e o ambiente não libera escrita (database.allowWrite no ambiente)": "{reason} writes to the database and the environment doesn't allow writes (database.allowWrite in the environment)",
   "params precisa ser um objeto JSON ({ \"nome\": valor }) ou uma lista": "params must be a JSON object ({ \"name\": value }) or a list",
   "parâmetro sem valor: {names}": "parameter without a value: {names}",
-  "parâmetro informado e não usado no SQL: {names}": "parameter given and not used in the SQL: {names}"
+  "parâmetro informado e não usado no SQL: {names}": "parameter given and not used in the SQL: {names}",
+  'banco de dados ({scheme}://): as consultas ficam no conector': 'database ({scheme}://): queries stay in the connector'
 }
 
 export default messages
