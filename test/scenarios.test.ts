@@ -119,6 +119,20 @@ describe('motor de asserções', () => {
     expect(evaluateAssertion({ target: 'body', operator: 'matchesExample' }, toSubject(response())).message).toBe('nenhum exemplo de resposta 200 com schema neste endpoint')
   })
 
+  it('matchesExample: o Content-Type do exemplo é contrato (um só, do mesmo tipo)', () => {
+    const examples = [{ id: 'nf', name: '404 problema', status: 404, headers: { 'Content-Type': 'application/problem+json' }, body: { title: 'x' } }]
+    const run = (headers: { name: string; value: string }[]) =>
+      evaluateAssertion({ target: 'body', operator: 'matchesExample' }, toSubject(response({ status: 404, statusText: 'Not Found', headers })), examples)
+    expect(run([{ name: 'Content-Type', value: 'application/problem+json; charset=utf-8' }])).toMatchObject({ passed: true, message: 'o Content-Type da resposta é o do exemplo "404 problema"' })
+    // O header duplicado (Node junta com vírgula ou manda dois) e o tipo trocado falham.
+    expect(run([{ name: 'content-type', value: 'application/json, application/problem+json' }])).toMatchObject({
+      passed: false,
+      message: 'o Content-Type da resposta (application/json, application/problem+json) não é o do exemplo "404 problema" (application/problem+json)'
+    })
+    expect(run([{ name: 'Content-Type', value: 'application/json' }, { name: 'Content-Type', value: 'application/problem+json' }]).passed).toBe(false)
+    expect(run([{ name: 'Content-Type', value: 'application/json' }]).passed).toBe(false)
+  })
+
   it('corpo que não é JSON falha com explicação, sem exceção', () => {
     const text = response({ body: '<html>erro</html>' })
     expect(check({ target: 'body.status', operator: 'equals', expected: 1 }, text).message).toBe(

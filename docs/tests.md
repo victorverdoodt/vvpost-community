@@ -79,8 +79,10 @@ Each assertion has `target`, `operator` and, except for `exists`, `notExists` an
   [shared schema](catalog.md#shared-schemas) cited as `{"$ref": "schema:Pedido"}`) and
   `matchesExample`. `matchesExample` only works with `target` `body` and takes no `expected`: the
   body must follow the `schema` of the [example response](mock.md#schema-checked-examples) with the
-  same status as the response. With no example with a schema for that status, the assertion fails
-  and says why.
+  same status as the response. If the example declares a `Content-Type`, the response must carry exactly
+  one, of the same type (parameters such as `charset` don't count): a duplicate header or another type
+  fails. An example without a schema but with a `Content-Type` checks only the header. With no example
+  for that status, the assertion fails and says why.
 - **`actual`** in the result keeps the response's type (`500`, not `"500"`).
 
 ### Per-environment expectations

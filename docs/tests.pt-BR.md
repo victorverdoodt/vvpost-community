@@ -77,7 +77,9 @@ Cada asserção tem `target`, `operator` e, menos em `exists`, `notExists` e `ma
   [schema compartilhado](catalog.pt-BR.md#schemas-compartilhados) citado com `{"$ref": "schema:Pedido"}`) e
   `matchesExample`. `matchesExample` só vale com `target` `body` e não leva `expected`: o corpo
   segue o `schema` do [exemplo de resposta](mock.pt-BR.md#exemplo-conferido-pelo-schema) do mesmo status
-  da resposta. Sem exemplo com schema para aquele status, a asserção falha e diz por quê.
+  da resposta. Se o exemplo declara `Content-Type`, a resposta precisa trazer um só, do mesmo tipo (os
+  parâmetros, como `charset`, não contam): header duplicado ou outro tipo falha. Um exemplo sem schema
+  mas com `Content-Type` confere só o header. Sem exemplo para aquele status, a asserção falha e diz por quê.
 - **`actual`** no resultado vem com o tipo da resposta (`500`, não `"500"`).
 
 ### Expectativa por ambiente

@@ -41,7 +41,7 @@ const listening = (port: number) =>
     sock.once('error', () => resolve(false))
   })
 
-export async function startLocalApi(repo: string, readyMs = READY_MS): Promise<LocalApi> {
+export async function startLocalApi(repo: string, extraEnv: Record<string, string> = {}, readyMs = READY_MS): Promise<LocalApi> {
   const pkg = await readFile(join(repo, 'package.json'), 'utf8').then((t) => JSON.parse(t) as { scripts?: Record<string, string> }).catch(() => null)
   if (!pkg?.scripts?.['start']) {
     throw new LocalApiError('o repositório não tem script start no package.json: suba a API e passe a URL em baseUrl')
@@ -51,7 +51,7 @@ export async function startLocalApi(repo: string, readyMs = READY_MS): Promise<L
   const win = process.platform === 'win32'
   const child = spawn(win ? 'npm.cmd' : 'npm', ['start'], {
     cwd: repo,
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' },
+    env: { ...process.env, ...extraEnv, PORT: String(port), HOST: '127.0.0.1' },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: !win,
     shell: win
