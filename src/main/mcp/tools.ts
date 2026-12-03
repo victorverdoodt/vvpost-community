@@ -1354,7 +1354,16 @@ async function runAdhoc(
     ...(result.auth && { auth: result.auth }),
     ...(result.insecureTls && { insecureTls: INSECURE_TLS_NOTE }),
     ...(assertions.length && { assertions }),
-    ...(aggregate && { aggregate: response.truncated ? { aggregateError: `a resposta veio cortada (${response.sizeBytes} bytes): a conta ficaria incompleta` } : aggregateBody(response.body, aggregate) }),
+    ...(aggregate && {
+      aggregate:
+        response.status < 200 || response.status >= 300
+          ? { aggregateError: `status ${response.status}: a conta é sobre resposta de sucesso` }
+          : response.truncated
+            ? { aggregateError: `a resposta veio cortada (${response.sizeBytes} bytes): a conta ficaria incompleta` }
+            : aggregateBody(response.body, aggregate)
+    }),
+    // Sem conta, o corpo volta: o agente lê o erro.
+    ...(aggregate && !select && (response.status < 200 || response.status >= 300) && { body: cut(response.body) }),
     ...(select ? selectedBody(response.body, select) : aggregate ? {} : { responseHeaders: response.headers.filter((h) => !TRANSPORT_HEADERS.has(h.name.toLowerCase())), body: cut(response.body) }),
     ...(response.truncated && { bodyTruncatedBytes: response.sizeBytes }),
     ...hintsOf({ status: response.status, response: subject })

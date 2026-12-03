@@ -51,6 +51,9 @@ describe('aggregate', () => {
     expect(aggregateBody(body, { from: 'pedidos[]', filter: { totalCentavos: { gte: 700, lt: 1000 } } })).toMatchObject({ matched: 1 })
     expect(aggregateBody(body, { from: 'pedidos[]', filter: { motivo: { contains: 'endereço' } } })).toMatchObject({ matched: 2 })
     expect(aggregateBody(body, { from: 'pedidos[]', filter: { motivo: { exists: false } } })).toMatchObject({ matched: 1 })
+    // Número e texto de número batem nos dois sentidos.
+    expect(aggregateBody(body, { from: 'pedidos[]', filter: { totalCentavos: 250.5 } })).toMatchObject({ matched: 1 })
+    expect(aggregateBody(body, { from: 'pedidos[]', filter: { totalCentavos: '1000' } })).toMatchObject({ matched: 1 })
   })
 
   it('sem from: a lista da resposta, ou o objeto como uma linha', () => {
@@ -112,9 +115,14 @@ function workspace(): string {
       id: 'loja',
       name: 'Loja',
       version: '1.0.0',
-      config: { baseUrl: 'https://api.exemplo.com' },
-      endpoints: [{ id: 'pedidos', name: 'Pedidos', method: 'GET', path: '/pedidos' }]
-    }
+      config: { baseUrl: '{{BASE_URL}}' },
+      endpoints: [
+        { id: 'pedidos', name: 'Pedidos', method: 'GET', path: '/pedidos' },
+        { id: 'pedido', name: 'Pedido', method: 'GET', path: '/pedidos/{id}' }
+      ]
+    },
+    'environments/homolog.env.json': { id: 'homolog', name: 'Homolog', variables: { BASE_URL: { type: 'string', value: 'https://homolog.exemplo.com' } } },
+    'environments/staging.env.json': { id: 'staging', name: 'Staging', variables: { BASE_URL: { type: 'string', value: 'https://staging.exemplo.com' } } }
   }
   for (const [path, data] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true })
@@ -123,16 +131,20 @@ function workspace(): string {
   return dir
 }
 
-/** /pedidos?pagina=N: dois pedidos por página. */
+/** /pedidos?pagina=N: dois pedidos por página (a produção só tem o primeiro); /pedidos/{id}: o pedido ou 404. */
 function api() {
   return {
     cancel() {},
     async send(input: HttpRequestInput): Promise<HttpResult> {
-      const page = Number(new URL(input.url).searchParams.get('pagina') ?? '1')
-      const text = JSON.stringify({ pedidos: pedidos.slice((page - 1) * 2, page * 2) })
+      const url = new URL(input.url)
+      const page = Number(url.searchParams.get('pagina') ?? '1')
+      const one = /^\/pedidos\/(.+)$/.exec(url.pathname)
+      const found = one && pedidos.find((p) => p.id === one[1])
+      const status = one && !found ? 404 : 200
+      const text = JSON.stringify(one ? (found ?? { erro: 'não encontrado' }) : { pedidos: url.hostname.startsWith('staging') ? pedidos.slice(0, 1) : pedidos.slice((page - 1) * 2, page * 2) })
       return {
         ok: true,
-        response: { status: 200, statusText: '', headers: [{ name: 'content-type', value: 'application/json' }], body: text, sizeBytes: text.length, truncated: false, timings: { ttfbMs: 1, downloadMs: 0, totalMs: 1 } }
+        response: { status, statusText: '', headers: [{ name: 'content-type', value: 'application/json' }], body: text, sizeBytes: text.length, truncated: false, timings: { ttfbMs: 1, downloadMs: 0, totalMs: 1 } }
       }
     }
   }
@@ -148,7 +160,7 @@ describe('aggregate no execute_dry_run', () => {
   }
 
   it('request: volta a conta no lugar do corpo', async () => {
-    const { json } = await call({ connectorId: 'loja', request: { endpointId: 'pedidos', aggregate: { from: 'pedidos[]', groupBy: 'status' } } })
+    const { json } = await call({ connectorId: 'loja', environmentIds: ['homolog'], request: { endpointId: 'pedidos', aggregate: { from: 'pedidos[]', groupBy: 'status' } } })
     const r = json['results'][0]
     expect(r.aggregate).toEqual({ rows: 2, count: 2, groups: { cancelado: { count: 2 } } })
     expect(r.body).toBeUndefined()
@@ -157,14 +169,34 @@ describe('aggregate no execute_dry_run', () => {
   it('lote: as páginas somam numa conta só, e a página que não é lista fica de fora com o motivo', async () => {
     const { json } = await call({
       connectorId: 'loja',
+      environmentIds: ['homolog'],
       data: [{ pagina: '1' }, { pagina: '2' }, { pagina: '3' }],
       requests: [{ endpointId: 'pedidos', overrides: { query: { pagina: '{{pagina}}' } }, aggregate: { from: 'pedidos[]', filter: { status: 'cancelado' }, sum: ['totalCentavos'] } }]
     })
     expect(json['aggregate']).toEqual({ responses: 3, rows: 4, matched: 3, count: 3, sum: { totalCentavos: 1950.5 } })
   })
 
+  it('lote em dois ambientes: uma conta por ambiente', async () => {
+    const { json } = await call({ connectorId: 'loja', environmentIds: ['homolog', 'staging'], requests: [{ endpointId: 'pedidos', aggregate: { from: 'pedidos[]' } }] })
+    expect(json['aggregate']).toEqual({ homolog: { rows: 2, count: 2 }, staging: { rows: 1, count: 1 } })
+  })
+
+  it('resposta de erro fica fora da conta, com o motivo', async () => {
+    const { json } = await call({
+      connectorId: 'loja',
+      environmentIds: ['homolog'],
+      data: [{ id: 'p1' }, { id: 'p9' }, { id: 'p3' }],
+      requests: [{ endpointId: 'pedido', overrides: { pathParams: { id: '{{id}}' } }, aggregate: { sum: ['totalCentavos'] } }]
+    })
+    expect(json['aggregate']).toMatchObject({ responses: 2, rows: 2, count: 2, sum: { totalCentavos: 1700 }, leftOut: 1 })
+    expect(json['aggregate'].leftOutReason).toContain('status 404')
+    const single = await call({ connectorId: 'loja', environmentIds: ['homolog'], request: { endpointId: 'pedido', overrides: { pathParams: { id: 'p9' } }, aggregate: {} } })
+    expect(single.json['results'][0].aggregate.aggregateError).toContain('status 404')
+    expect(single.json['results'][0].body).toContain('não encontrado')
+  })
+
   it('argumento errado é INVALID_ARGUMENT antes de enviar', async () => {
-    const { isError, json } = await call({ connectorId: 'loja', request: { endpointId: 'pedidos', aggregate: { from: 1 } } })
+    const { isError, json } = await call({ connectorId: 'loja', environmentIds: ['homolog'], request: { endpointId: 'pedidos', aggregate: { from: 1 } } })
     expect(isError).toBe(true)
     expect(JSON.stringify(json)).toContain('request.aggregate.from')
   })

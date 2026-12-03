@@ -135,7 +135,9 @@ function numeric(v: unknown): number | undefined {
   return undefined
 }
 
-const same = (a: unknown, b: unknown) => a === b || (a == null && b == null) || (typeof a === 'number' && typeof b === 'string' ? String(a) === b : false)
+/** Igual, com número e texto de número equivalentes nos dois sentidos (12 e "12"). */
+const same = (a: unknown, b: unknown) =>
+  a === b || (a == null && b == null) || ((typeof a === 'number' || typeof b === 'number') && typeof a !== typeof b && numeric(a) !== undefined && numeric(a) === numeric(b))
 const compare = (v: unknown, w: unknown) => {
   const a = numeric(v)
   const b = numeric(w)
