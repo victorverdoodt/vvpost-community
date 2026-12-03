@@ -1,0 +1,78 @@
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index a19f8d2..84a0782 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -5,15 +5,14 @@ transportadoras parceiras. A TransNorte é a transportadora principal; a Entrega
+ chamada só quando a TransNorte não responde.
+ 
+ ```mermaid
+-C4Context
+-  title Contexto da Loja API
+-  Person(cliente, "Cliente", "Compra pelo site ou pelo app")
+-  System(loja, "Loja API", "Pedidos e frete")
+-  System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+-  System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+-  Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS"
+-  Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
++flowchart LR
++  cliente["Cliente<br/>compra pelo site ou pelo app"]
++  loja["Loja API<br/>pedidos e frete"]
++  transnorte["TransNorte<br/>cotação de frete e rastreio"]
++  entregaja["EntregaJá<br/>cotação de frete (reserva)"]
++  cliente -->|"faz pedidos (HTTPS)"| loja
++  loja -->|"cota o frete (HTTPS)"| transnorte
++  loja -.->|"cota o frete se a TransNorte falhar (HTTPS)"| entregaja
+ ```
+ 
+ ## Componentes
+diff --git a/docs/export/loja.pdf b/docs/export/loja.pdf
+new file mode 100644
+index 0000000..ac907c9
+Binary files /dev/null and b/docs/export/loja.pdf differ
+diff --git a/docs/frete.md b/docs/frete.md
+index d1e6f0e..fd6da95 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -2,7 +2,14 @@
+ 
+ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
+ 
+-![Ordem das transportadoras](img/ordem-frete.png)
++```mermaid
++flowchart TD
++  A[Pedido criado] --> B[Cota na TransNorte]
++  B -->|respondeu| E[Frete em centavos]
++  B -->|erro HTTP ou rede| C[Cota na EntregaJá]
++  C -->|respondeu| E
++  C -->|falhou| D[503 FRETE_INDISPONIVEL]
++```
+ 
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+diff --git a/scripts/pdf.mjs b/scripts/pdf.mjs
+index 6d8d620..721d29b 100644
+--- a/scripts/pdf.mjs
++++ b/scripts/pdf.mjs
+@@ -1,6 +1,6 @@
+ // Gera docs/export/loja.pdf com as páginas de docs/ (os diagramas Mermaid desenhados).
+ import { createRequire } from 'node:module'
+-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
++import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+ import { resolve } from 'node:path'
+ import { pathToFileURL } from 'node:url'
+ 
+@@ -14,11 +14,11 @@ const corpo = paginas
+   .map((p) => marked.parse(readFileSync(p, 'utf8')))
+   .join('<div style="break-after: page"></div>')
+   .replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g, (_m, c) => `<pre class="mermaid">${c}</pre>`)
+-const estilo = 'body{font:14px/1.5 sans-serif;margin:0 8px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}code{background:#f3f3f3}pre.mermaid{background:none;text-align:center}'
++const estilo = 'body{font:14px/1.5 sans-serif;margin:0 8px}table{border-collapse:collapse;break-inside:avoid}tr{break-inside:avoid}h1,h2,h3{break-after:avoid}pre:not(.mermaid){white-space:pre-wrap}td,th{border:1px solid #ccc;padding:4px 8px}code{background:#f3f3f3}pre.mermaid{background:none;text-align:center}'
+ const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Loja API</title><style>${estilo}</style></head><body>${corpo}</body></html>`
+ const tmp = resolve('docs/.pdf.html')
+ writeFileSync(tmp, html)
+-const browser = await chromium.launch()
++const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined) })
+ try {
+   const page = await browser.newPage()
+   await page.goto(pathToFileURL(tmp).href)

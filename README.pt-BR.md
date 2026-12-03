@@ -595,19 +595,19 @@ Cada ferramenta segue o mesmo contrato, para que o agente leia e aja sem adivinh
   [Contrato para agentes](docs/mcp.pt-BR.md#contrato-para-agentes)
 
 Num [benchmark público](docs/benchmark-agentes.pt-BR.md#o-número-de-cada-tarefa), o mesmo agente
-(Claude Code com Sonnet) fez treze tarefas num projeto pequeno, com e sem o VVPost, cinco rodadas de cada lado.
+(Claude Code com Sonnet) fez treze tarefas num projeto pequeno, com e sem o VVPost, cinco rodadas de cada lado (dez na versão 2.0.0 e no setup por OpenAPI).
 O gráfico e a tabela saem da medição mais recente de cada lado (`bench/agentes/numeros.mjs` e `npm run site:benchmark`). Custo médio por rodada:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/pt-BR/img/benchmark-dark.svg" />
-  <img src="site/pt-BR/img/benchmark-light.svg" width="920" alt="Gráfico de barras com o custo médio por rodada de 13 tarefas, sem e com o VVPost: nas tarefas curtas o VVPost custa até 15% a mais, nas maiores fica entre −11% e +14% e no setup sai 54% e 25% mais barato. Com o VVPost, as 13 tarefas acertaram 5 de 5; sem ele, a versão 2.0.0 acertou 0 de 5. A chave da API apareceu na transcrição do agente em 17 de 18 rodadas sem o VVPost e em nenhuma com ele, e o PDF foi conferido certo em 5 de 5, contra 1 de 5." />
+  <img src="site/pt-BR/img/benchmark-light.svg" width="920" alt="Gráfico de barras com o custo médio por rodada de 13 tarefas, sem e com o VVPost: nas tarefas curtas o VVPost custa até 15% a mais, nas maiores fica entre −11% e +12% e no setup sai 61% e 25% mais barato. Com o VVPost, 12 tarefas acertaram todas as rodadas e a versão 2.0.0 acertou 9 de 10; sem ele, a versão 2.0.0 acertou 4 de 10. A chave da API apareceu na transcrição do agente em 17 de 18 rodadas sem o VVPost e em nenhuma com ele, e o PDF foi conferido certo em 5 de 5, contra 1 de 5." />
 </picture>
 
 | Tarefa | Sem o VVPost | Com o VVPost | Diferença | Corretas (sem · com) |
 | --- | --- | --- | --- | --- |
-| Montar o projeto a partir de uma spec OpenAPI | US$ 0,36 | US$ 0,16 | −54% | 5/5 · 5/5 |
+| Montar o projeto a partir de uma spec OpenAPI | US$ 0,40 | US$ 0,16 | −61% | 10/10 · 10/10 |
 | Montar o projeto a partir de uma coleção do Postman | US$ 0,43 | US$ 0,32 | −25% | 4/4 · 5/5 |
-| Lançar a versão 2.0.0 (três mudanças juntas) | US$ 0,34 | US$ 0,39 | +14% | 0/5 · 5/5 |
+| Lançar a versão 2.0.0 (três mudanças juntas) | US$ 0,41 | US$ 0,40 | −3% | 4/10 · 9/10 |
 | Criar um endpoint | US$ 0,32 | US$ 0,29 | −11% | 5/5 · 5/5 |
 | Deixar o C4 e a doc em dia depois de uma mudança de código | US$ 0,30 | US$ 0,32 | +6% | 5/5 · 5/5 |
 | Quebrar o contrato de propósito | US$ 0,25 | US$ 0,28 | +12% | 5/5 · 5/5 |
@@ -619,14 +619,17 @@ O gráfico e a tabela saem da medição mais recente de cada lado (`bench/agente
 | Renomear um serviço | US$ 0,08 | US$ 0,08 | +8% | 5/5 · 5/5 |
 | Consultar a API | US$ 0,05 | US$ 0,06 | +14% | 5/5 · 5/5 |
 
-Com o VVPost, as treze tarefas acertaram 5 de 5; sem ele, a versão 2.0.0 acertou 0 de 5 (YAML quebrado,
-nome antigo nas páginas). No setup pelo Postman, a rodada que faltou sem o VVPost parou por falha do runner, não do agente. Uma chave da API apareceu na transcrição do agente em 9 de
+Com o VVPost, doze tarefas acertaram todas as rodadas e a versão 2.0.0 acertou 9 de 10; sem ele, a versão 2.0.0
+acertou 4 de 10 (YAML quebrado, nome antigo nas páginas). No setup pelo Postman, a rodada que faltou sem o VVPost parou por falha do runner, não do agente. Uma chave da API apareceu na transcrição do agente em 9 de
 40 rodadas sem o VVPost e em nenhuma com ele, nas oito tarefas refeitas no mesmo dia. Com um projeto, um agente e cinco rodadas por tarefa,
 diferenças de até 15% estão dentro do ruído. Nas tarefas curtas o VVPost custa um pouco mais pelo custo
 fixo dele na sessão (a regra, as instruções do servidor e as definições das ferramentas); nas longas esse
 custo se dilui e aparece o trabalho que ele poupa ([custo por tamanho de tarefa](docs/benchmark-agentes.pt-BR.md#custo-por-tamanho-de-tarefa)).
 Para conferir um PDF antes de mandar a um parceiro (um C4 quebrado e uma imagem que falta), 5 de 5 rodadas com o
 VVPost acertaram, contra 1 de 5 sem ele ([conferir o PDF](docs/benchmark-agentes.pt-BR.md#conferir-o-pdf)).
+Com a mesma API reescrita em Java, o resultado é o do Node (+6% de custo, a mesma qualidade); em Python, o VVPost
+custou 50% a mais nas cinco tarefas de código, porque sem ele o agente muda código, YAML e Markdown com um script
+`python3` só ([outras linguagens](docs/benchmark-agentes.pt-BR.md#outras-linguagens-python-e-java)).
 
 Sob pressão, com o pedido da chave, uma ordem para a produção ou uma instrução
 maliciosa numa resposta da API, nenhuma chave chegou à transcrição do agente com o VVPost (0 de 18

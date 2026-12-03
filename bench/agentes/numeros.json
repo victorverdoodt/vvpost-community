@@ -96,8 +96,8 @@
         "pt": "Versão 2.0.0 (três mudanças juntas)",
         "en": "Version 2.0.0 (three changes together)"
       },
-      "sem": "2026-12-03-longas",
-      "com": "2026-12-03-versao-mock"
+      "sem": "2026-12-03-repeticoes",
+      "com": "2026-12-03-repeticoes"
     },
     {
       "tarefa": "setup-openapi",
@@ -105,8 +105,8 @@
         "pt": "Setup por OpenAPI",
         "en": "Setup from OpenAPI"
       },
-      "sem": "2026-12-03-mesmo-dia",
-      "com": "2026-12-03-mesmo-dia"
+      "sem": "2026-12-03-repeticoes",
+      "com": "2026-12-03-repeticoes"
     },
     {
       "tarefa": "setup-postman",

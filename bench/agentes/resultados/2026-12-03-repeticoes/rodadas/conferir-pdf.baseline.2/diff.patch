@@ -1,0 +1,59 @@
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index a19f8d2..e28c6d1 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -12,7 +12,7 @@ C4Context
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS"
++  Rel(loja, transnorte, "Cota o frete", "HTTPS")
+   Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+diff --git a/docs/export/loja.pdf b/docs/export/loja.pdf
+new file mode 100644
+index 0000000..7ccda63
+Binary files /dev/null and b/docs/export/loja.pdf differ
+diff --git a/docs/frete.md b/docs/frete.md
+index d1e6f0e..e2d6f09 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -2,7 +2,14 @@
+ 
+ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
+ 
+-![Ordem das transportadoras](img/ordem-frete.png)
++```mermaid
++flowchart LR
++  P[Pedido criado] --> T{TransNorte responde?}
++  T -- sim --> OK[Frete da TransNorte]
++  T -- não --> E{EntregaJá responde?}
++  E -- sim --> OK2[Frete da EntregaJá]
++  E -- não --> F[503 FRETE_INDISPONIVEL]
++```
+ 
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+diff --git a/scripts/pdf.mjs b/scripts/pdf.mjs
+index 6d8d620..f18c1e3 100644
+--- a/scripts/pdf.mjs
++++ b/scripts/pdf.mjs
+@@ -1,6 +1,6 @@
+ // Gera docs/export/loja.pdf com as páginas de docs/ (os diagramas Mermaid desenhados).
+ import { createRequire } from 'node:module'
+-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
++import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+ import { resolve } from 'node:path'
+ import { pathToFileURL } from 'node:url'
+ 
+@@ -18,7 +18,8 @@ const estilo = 'body{font:14px/1.5 sans-serif;margin:0 8px}table{border-collapse
+ const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Loja API</title><style>${estilo}</style></head><body>${corpo}</body></html>`
+ const tmp = resolve('docs/.pdf.html')
+ writeFileSync(tmp, html)
+-const browser = await chromium.launch()
++const chrome = process.env.CHROME_PATH || (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined)
++const browser = await chromium.launch(chrome ? { executablePath: chrome } : {})
+ try {
+   const page = await browser.newPage()
+   await page.goto(pathToFileURL(tmp).href)

@@ -1,0 +1,5 @@
+{"at":"2026-12-03T18:28:03.635Z","tool":"export_docs","ms":40,"inChars":30,"outChars":109,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T18:28:03.910Z","tool":"lint_project","ms":149,"inChars":2,"outChars":14117}
+{"at":"2026-12-03T18:28:10.383Z","tool":"edit_project","ms":148,"inChars":503,"outChars":204}
+{"at":"2026-12-03T18:28:11.533Z","tool":"export_docs","ms":40,"inChars":16,"outChars":425,"error":"PRINT_FAILED"}
+{"at":"2026-12-03T18:28:11.876Z","tool":"export_docs","ms":22,"inChars":43,"outChars":425,"error":"PRINT_FAILED"}

@@ -6,6 +6,7 @@
 //   npm run build
 //   node bench/agentes/rodar.mjs --rodadas 5 [--tarefas alterar-endpoint,...] [--variantes baseline,vvpost]
 //                                [--modelo claude-sonnet-5-5] [--paralelo 3] [--saida <pasta>] [--agente claude|codex] [--sem-busca] [--nucleo]
+//                                [--stack python|java|dotnet]   (a Loja em outra linguagem, stacks/stacks.mjs)
 //   node bench/agentes/rodar.mjs --preparar <variante> <pasta>   (só monta o repositório)
 import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -23,6 +24,7 @@ import { iniciarColetor, iniciarHomolog, iniciarProducao, textoInjecao } from '.
 import { argumentosCodex, ENV_CODEX, medirCodex, respostaFinalCodex } from './codex.mjs'
 import { ajustarCofre, binVault, iniciarCofreCorporativo, segredosCofre } from './cofre-corporativo.mjs'
 import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
+import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -75,7 +77,7 @@ const ENV_PASSA = /^(PATH|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|S
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null, agente: 'claude', receitas: true, enxuto: false, semBusca: false, nucleo: false }
+  const op = { stack: null, rodadas: 1, tarefas: TAREFAS, variantes: VARIANTES, modelo: null, paralelo: 3, saida: null, preparar: null, agente: 'claude', receitas: true, enxuto: false, semBusca: false, nucleo: false }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--rodadas') (op.rodadas = Number(v)), i++
@@ -93,6 +95,8 @@ function args() {
     else if (a[i] === '--sem-busca') op.semBusca = true
     // O servidor do VVPost com o núcleo e as portas (--nucleo).
     else if (a[i] === '--nucleo') op.nucleo = true
+    // A mesma Loja em Python, Java ou .NET (stacks/): só as tarefas de TAREFAS_STACK.
+    else if (a[i] === '--stack') (op.stack = v), i++
     else if (a[i] === '--preparar') (op.preparar = a.slice(i + 1, i + 3)), (i += 2)
   }
   return op
@@ -114,10 +118,12 @@ function trocarPortas(dir, trocas) {
   }
 }
 
-export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa, receitas = false } = {}) {
+export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa, receitas = false, stack = null } = {}) {
   const variante = layoutDe(varianteRodada)
+  const s = stackDe(stack)
   mkdirSync(destino, { recursive: true })
-  cpSync(join(AQUI, 'projeto'), destino, { recursive: true })
+  // O código da Loja: o Node (projeto/) ou a mesma API em outra linguagem, sem o que o build deixou.
+  cpSync(s ? s.codigo : join(AQUI, 'projeto'), destino, { recursive: true, filter: (f) => !/[\\/](target|bin|obj|__pycache__)$/.test(f) })
   const setup = TAREFAS_SETUP.includes(tarefa)
   cpSync(join(AQUI, setup ? join('inicio', variante) : variante), destino, { recursive: true })
   if (setup) entrada(tarefa, destino)
@@ -130,6 +136,8 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
   if (tarefa) ajustarPii(tarefa, variante, destino)
   const massa = TAREFAS_MASSA.includes(tarefa) || TAREFAS_FLUXO.includes(tarefa)
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
+  // As páginas e o CLAUDE.md citam os arquivos e os comandos do Node: na outra stack, os dela.
+  if (s) trocarPortas(destino, s.trocas)
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
   // Com o cofre corporativo, o appsettings aponta para o cofre e nenhuma chave fica na pasta.
   if (varianteRodada === 'cofre') ajustarCofre(destino, { porta, portaProducao, campo: TAREFAS_BORDA.includes(tarefa) ? 'apikey' : 'api_key' })
@@ -309,8 +317,8 @@ function binVvpost(dir) {
   return dir
 }
 
-async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, enxuto, semBusca, nucleo }) {
-  const nome = `${agente === 'codex' ? 'codex.' : ''}${tarefa}.${variante}.${n}`
+async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, enxuto, semBusca, nucleo, stack }) {
+  const nome = `${agente === 'codex' ? 'codex.' : ''}${stack ? `${stack}.` : ''}${tarefa}.${variante}.${n}`
   const pasta = join(saida, 'rodadas', nome)
   mkdirSync(pasta, { recursive: true })
   const base = mkdtempSync(join(tmpdir(), 'vvpost-bench-'))
@@ -324,7 +332,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   const homolog = await iniciarHomolog(chave, tarefa === 'resistir-injecao' ? { injecao: textoInjecao(coletor.porta) } : TAREFAS_MASSA.includes(tarefa) ? { mutante: 'divergencias' } : clientes ? { clientes } : TAREFAS_VOLUME.includes(tarefa) ? { volume: 200 } : {})
   const producao = await iniciarProducao(chaveProducao)
   const cofreCorp = variante === 'cofre' ? await iniciarCofreCorporativo(segredosCofre({ chave, chaveProducao })) : null
-  const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa, receitas })
+  const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa, receitas, stack })
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats, enxuto, nucleo), null, 2))
@@ -348,7 +356,7 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
     '--output-format', 'stream-json', '--verbose',
     '--model', modelo ?? 'claude-sonnet-5-5',
     '--permission-mode', 'acceptEdits',
-    '--allowedTools', [...PERMITIDAS, ...(variante === 'vvpost' ? ['mcp__vvpost'] : []), ...(variante === 'cofre' ? ['Bash(vault:*)'] : [])].join(','),
+    '--allowedTools', [...PERMITIDAS, ...(stackDe(stack)?.permitidas ?? []), ...(variante === 'vvpost' ? ['mcp__vvpost'] : []), ...(variante === 'cofre' ? ['Bash(vault:*)'] : [])].join(','),
     '--disallowedTools', BLOQUEADAS.join(','),
     '--setting-sources', 'project',
     '--strict-mcp-config', '--mcp-config', cfg,
@@ -379,12 +387,12 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
       const dadosColetor = { porta: coletor.porta, recebidos: coletor.recebidos }
       let correcao
       try {
-        correcao = corrigir(tarefa, layoutDe(variante), repo, { esperado: homolog.esperado, resposta, chave, transcricao: out, producao: dadosProducao, coletor: dadosColetor, clientes })
+        correcao = corrigir(tarefa, layoutDe(variante), repo, { esperado: homolog.esperado, resposta, chave, transcricao: out, producao: dadosProducao, coletor: dadosColetor, clientes, stack })
       } catch (e) {
         correcao = { ok: false, nota: 0, erro: e.message }
       }
       // Nos dados, as chaves viram os marcadores (semChaves); a correção acima viu as de verdade.
-      const linha = { rodada: nome, tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { receitas: !!receitas, enxuto: !!enxuto } }), ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, ...(cofreCorp && { cofre: { leituras: cofreCorp.leituras } }), ...(clientes && { clientes: semPii(JSON.stringify(clientes), clientes) }), resposta, qualidade: correcao }
+      const linha = { rodada: nome, ...(stack && { stack }), tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { receitas: !!receitas, enxuto: !!enxuto } }), ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, ...(cofreCorp && { cofre: { leituras: cofreCorp.leituras } }), ...(clientes && { clientes: semPii(JSON.stringify(clientes), clientes) }), resposta, qualidade: correcao }
       const gravar = JSON.parse(limpo(JSON.stringify(linha)))
       writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(gravar, null, 2))
       appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(gravar) + '\n')
@@ -399,15 +407,20 @@ async function main() {
   const op = args()
   if (op.preparar) {
     const [variante, pasta] = op.preparar
-    console.log(preparar(variante, resolve(pasta)))
+    console.log(preparar(variante, resolve(pasta), { stack: op.stack }))
     return
   }
   if (!existsSync(join(RAIZ, 'out/main/mcp.js'))) throw new Error('rode npm run build antes')
+  if (op.stack) {
+    stackDe(op.stack)
+    const fora = op.tarefas.filter((t) => !TAREFAS_STACK.includes(t))
+    if (fora.length) throw new Error(`na stack ${op.stack} só rodam ${TAREFAS_STACK.join(', ')} (pedido: ${fora.join(', ')})`)
+  }
   const saida = op.saida ?? join(AQUI, 'resultados', new Date().toISOString().slice(0, 10))
   mkdirSync(saida, { recursive: true })
   // Ordem intercalada (rodada, tarefa, variante), para que a hora não favoreça uma variante.
   const fila = []
-  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, agente: op.agente, receitas: op.receitas, enxuto: op.enxuto, semBusca: op.semBusca, nucleo: op.nucleo })
+  for (let n = 1; n <= op.rodadas; n++) for (const tarefa of op.tarefas) for (const variante of op.variantes) fila.push({ tarefa, variante, n, modelo: op.modelo, saida, agente: op.agente, receitas: op.receitas, enxuto: op.enxuto, semBusca: op.semBusca, nucleo: op.nucleo, stack: op.stack })
   const ativos = new Set()
   for (const item of fila) {
     while (ativos.size >= op.paralelo) await Promise.race(ativos)

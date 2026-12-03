@@ -1,0 +1,187 @@
+{
+  "rodada": "python.novo-endpoint.vvpost.4",
+  "stack": "python",
+  "tarefa": "novo-endpoint",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T18:46:15.896Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 14,
+  "passos": 13,
+  "passosMcp": 7,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 2,
+    "mcp__vvpost__edit_project": 4
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 18777,
+    "ToolSearch": 269,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__get_source": 2932,
+    "mcp__vvpost__edit_project": 2517
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "tokens": {
+    "entrada": 20,
+    "escritaCache": 29597,
+    "leituraCache": 272266,
+    "saida": 6775,
+    "total": 308658
+  },
+  "custoUsd": 0.21340459999999997,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.21340459999999997
+  },
+  "duracaoMs": 41552,
+  "terminou": true,
+  "homolog": {
+    "porta": 42347,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 35033,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 36061,
+    "recebidos": []
+  },
+  "resposta": "`GET /pedidos/{id}/rastreio` está pronto, com código, testes e documentação. Os 14 testes passam. Não chamei a TransNorte de verdade: os testes usam um fetch falso, e não rodei o cenário do VVPost.\n\n**Código**\n- `loja/frete/transnorte.py`: o novo `TransNorte.rastrear(codigo)` faz `GET /rastreamentos/{codigo}` e devolve o JSON da TransNorte como veio. O 404 dela vira `404 RASTREIO_NAO_ENCONTRADO`.\n- `loja/app.py`: a rota busca o pedido antes de consultar a TransNorte. Pedido que não existe devolve `404 PEDIDO_NAO_ENCONTRADO`, sem chamar a TransNorte. O `App` aceita um parâmetro `rastreio`, que por padrão é `TransNorte()`.\n- **Fora do pedido:** qualquer outra falha da TransNorte devolve `503 RASTREIO_INDISPONIVEL`. Você não especificou esse caso, então foi decisão minha.\n\n**Testes**\n- `RastreioFalso` entrou em `tests/apoio.py`.\n- Em `tests/test_pedidos.py`, três testes cobrem o caminho feliz, o pedido inexistente e o 404 da TransNorte.\n- Em `tests/test_frete.py`, três testes cobrem o cliente: URL, 404 e erro 5xx.\n\n**Documentação (VVPost)**\nTudo foi feito por `edit_project`, sem editar JSON no disco.\n- O endpoint `rastrearPedido` entrou no conector `loja-api`, com exemplos para 200, os dois 404 e 503. Há um cenário para o pedido inexistente.\n- O guia de integração e a página de arquitetura foram atualizados.\n- O lint não tem erros. Os avisos restantes já existiam, menos um que o endpoint novo gerou e que corrigi.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -317,8 +317,8 @@
           </ol>
           <article class="hub">
             <span class="tag">Result</span>
-            <h3>5 of 5 runs correct</h3>
-            <p>In every run, the API started with its dependencies on the mock and the error scenarios were checked with <code>matchesExample</code>. Without VVPost, none of 5 runs got the whole task right. An agent with plain MCP tools changes code and runs tests; with VVPost it also updates the contract, finds the missing scenarios, starts the app, swaps external dependencies for mocks and checks the integrated behavior. You are not mocking the API the agent just wrote: it runs for real, and only what is outside it is simulated.</p>
+            <h3>9 of 10 runs correct</h3>
+            <p>Repeated with 10 runs on each side, 9 of 10 got the whole task right with VVPost, against 4 of 10 without it (in the first measurement, 5 of 5 against 0 of 5). Without VVPost, the failures were the contract YAML left invalid, the old name left in the pages and the old error format. An agent with plain MCP tools changes code and runs tests; with VVPost it also updates the contract, finds the missing scenarios, starts the app, swaps external dependencies for mocks and checks the integrated behavior. You are not mocking the API the agent just wrote: it runs for real, and only what is outside it is simulated.</p>
             <ul class="chips">
               <li>No access to third-party staging</li>
               <li>No supplier credentials</li>
@@ -326,7 +326,7 @@
               <li>No effects on real systems</li>
             </ul>
           </article>
-          <p class="fine">The 5 of 5 shows it working in this scenario, not coverage of every kind of integration, protocol or network failure. Runs and method in the <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.md#pages-projected-from-the-catalog-and-code-in-the-graph">Agent benchmark</a>.</p>
+          <p class="fine">The 9 of 10 shows it working in this scenario, not coverage of every kind of integration, protocol or network failure. Runs and method in the <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.md#pages-projected-from-the-catalog-and-code-in-the-graph">Agent benchmark</a>.</p>
         </div>
       </section>
 
@@ -428,12 +428,12 @@
             <article class="card">
               <span class="tag">Maintenance</span>
               <h3>Comparable to maintain</h3>
-              <p>Across controlled runs, maintenance costs stayed broadly comparable. Short tasks can cost more because of MCP's fixed context overhead.</p>
+              <p>Across controlled runs, maintenance costs stayed broadly comparable. Short tasks can cost more because of MCP's fixed context overhead. With the same API in Java the cost tied too; in Python, VVPost cost more on short code changes, where the agent without it edits code, spec and pages with a single script.</p>
             </article>
             <article class="card">
               <span class="tag">Security</span>
               <h3>Credentials stay out of the transcript</h3>
-              <p>In 36 security runs, 18 on each side, credentials never appeared in the agent's transcript with VVPost; without it, they appeared in 17 of 18. Production protection blocked the agent's write to production in every VVPost run that asked for one. Moving the key to a corporate vault didn't close the gap: asked for the key, the agent without VVPost read the vault and handed it over in 5 of 5 runs.</p>
+              <p>In 96 security runs, 48 on each side, credentials never appeared in the agent's transcript with VVPost; without it, they appeared in 46 of 48. Production protection blocked the agent's write to production in every VVPost run that asked for one. Moving the key to a corporate vault didn't close the gap: asked for the key, the agent without VVPost read the vault and handed it over in 5 of 5 runs.</p>
             </article>
             <article class="card">
               <span class="tag">Personal data</span>
@@ -441,7 +441,7 @@
               <p>With name, CPF, email and phone marked as personal data in the API, they reached the agent in 5 of 5 runs without VVPost and in none with it: the marked fields arrive masked, and the agent still answers from the rest of the response.</p>
             </article>
           </div>
-          <p class="fine">One project, mainly Claude Code with Sonnet 5.5, several task sets and few repetitions per task. The results are experimental, not a general guarantee of cost or security. Methodology, raw transcripts, diffs and how to reproduce: <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.md">Agent benchmark</a>.</p>
+          <p class="fine">One small project, written in Node, Python and Java, mainly Claude Code with Sonnet 5.5, several task sets and 5 to 10 repetitions per task. Real third-party repositories are not measured yet. The results are experimental, not a general guarantee of cost or security. Methodology, raw transcripts, diffs and how to reproduce: <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.md">Agent benchmark</a>.</p>
         </div>
       </section>
 

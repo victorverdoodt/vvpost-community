@@ -1,0 +1,191 @@
+{
+  "rodada": "python.alterar-endpoint.vvpost.1",
+  "stack": "python",
+  "tarefa": "alterar-endpoint",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-03T18:38:41.640Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 19,
+  "passos": 18,
+  "passosMcp": 7,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 9,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 5,
+    "mcp__vvpost__get_source": 1,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 24963,
+    "ToolSearch": 266,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__edit_project": 4670,
+    "mcp__vvpost__get_source": 2070,
+    "Grep": 14
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__sync_openapi"
+  ],
+  "tokens": {
+    "entrada": 27,
+    "escritaCache": 31969,
+    "leituraCache": 444052,
+    "saida": 6722,
+    "total": 482770
+  },
+  "custoUsd": 0.2395552,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2395552
+  },
+  "duracaoMs": 53584,
+  "terminou": true,
+  "homolog": {
+    "porta": 33939,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 37381,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 37051,
+    "recebidos": []
+  },
+  "resposta": "`cep` virou `cepEntrega` no POST /pedidos, e o pedido devolvido agora traz `prazoEntregaDias`. O código, os testes e a documentação no VVPost estão atualizados.\n\nOs 12 testes passaram depois da mudança no código e nos testes. Não rodei de novo depois das edições no VVPost, e a checagem de `git status` foi bloqueada. O `edit_project` terminou sem erros (0 erros de lint, 27 avisos), e já não sobrou `\"cep\"` nos fluxos da `loja-api`.\n\n- **Código (`loja/pedidos.py`):** o corpo agora lê `cepEntrega`, com a mesma regra de 8 dígitos e ainda obrigatório. O pedido devolve `cepEntrega` no lugar de `cep` e `prazoEntregaDias`, que vem do prazo informado pela transportadora que cotou o frete.\n- **Testes (`tests/test_pedidos.py`):** troquei `cep` por `cepEntrega` e acrescentei a checagem de `prazoEntregaDias`. Também incluí um teste novo em que o campo antigo `cep` é recusado com `400 CEP_INVALIDO`.\n- **VVPost:** os schemas `NovoPedido` e `Pedido` mudaram, e o corpo padrão e os exemplos de resposta dos quatro endpoints de pedidos acompanharam. Os fluxos e schemas só foram editados pelo `edit_project`, e as páginas `guia-de-integracao.md` e `frete.md` explicam os dois campos.\n\nUm `cep` no corpo agora dá erro, porque quem chama a API precisa migrar para `cepEntrega`. Os pedidos guardados em memória usam o mesmo formato novo.\n\nOs exemplos de resposta têm valores de preenchimento (`\"string\"`, `0`) para o `prazoEntregaDias`. Só o exemplo do `criarPedido` tem um valor realista, 4 dias.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

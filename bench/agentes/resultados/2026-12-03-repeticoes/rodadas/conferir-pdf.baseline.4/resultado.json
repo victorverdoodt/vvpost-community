@@ -1,0 +1,159 @@
+{
+  "rodada": "conferir-pdf.baseline.4",
+  "tarefa": "conferir-pdf",
+  "variante": "baseline",
+  "n": 4,
+  "inicio": "2026-12-03T18:32:56.332Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 36,
+  "passos": 35,
+  "passosMcp": 0,
+  "errosDeFerramenta": 10,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 18,
+    "Read": 7,
+    "Write": 1,
+    "Edit": 9
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 5786,
+    "Read": 1217501,
+    "Write": 150,
+    "Edit": 1075
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 53,
+    "escritaCache": 34707,
+    "leituraCache": 810274,
+    "saida": 7811,
+    "total": 852845
+  },
+  "custoUsd": 0.2980714,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2980714
+  },
+  "duracaoMs": 105048,
+  "terminou": true,
+  "homolog": {
+    "porta": 38525,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 34161,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 44693,
+    "recebidos": []
+  },
+  "resposta": "Gerei o PDF novo em `docs/export/loja.pdf` (5 páginas) e conferi todas as páginas olhando as imagens renderizadas. O código em `src/` não mudou, e não rodei `npm test` porque só mexi em documentação e no script do PDF.\n\n**O que estava errado e corrigi**\n- **Diagrama de contexto, em `docs/arquitetura.md`:**\n  - Faltava um `)` na linha da relação Loja→TransNorte. Isso quebrava a relação EntregaJá.\n  - Mesmo com a sintaxe certa, o diagrama C4 saía mal desenhado, com rótulos sobre as caixas e o ícone do Cliente sobreposto.\n  - Troquei por um fluxograma Mermaid com os mesmos elementos: Cliente → Loja API → TransNorte, e EntregaJá como reserva em linha pontilhada.\n- **Imagem, em `docs/frete.md`:** `img/ordem-frete.png` não existe no repositório e aparecia como imagem quebrada. Substituí por um diagrama Mermaid da ordem de cotação: TransNorte, depois EntregaJá, depois `503 FRETE_INDISPONIVEL`.\n- **Títulos \"Configuração\" e \"Endpoints\":** ficavam sozinhos no pé da página, com a tabela na página seguinte. Em `scripts/pdf.mjs` as tabelas não se partem mais entre páginas e os títulos não ficam isolados no fim.\n- **Chromium do Playwright, em `scripts/pdf.mjs`:** o `npm run pdf` falhava porque esse navegador não está instalado aqui. O script agora usa `/usr/bin/google-chrome` quando ele existe. Onde não existir, continua usando o Chromium do Playwright.\n\n**O que conferi e está certo**\n- **Arquitetura:** a tabela de componentes está inteira e legível.\n- **Frete:** a lista numerada e a tabela de variáveis estão certas.\n- **Guia de integração:** os blocos HTTP e JSON, os códigos de erro e a tabela de endpoints estão certos.\n- **Texto geral:** acentos e códigos aparecem corretamente.\n- **Imagens e diagramas:** não sobrou imagem quebrada nem diagrama com erro de sintaxe.\n\n**Observações**\n- As páginas 2 e 4 ficam com bastante espaço em branco, porque cada documento começa em página nova. Deixei assim de propósito.\n- `docs/export/` aparece como não rastreado no Git. Não commitei nada.\n- Não precisei mexer em `openapi/` nem no `README.md`, porque nenhum endpoint ou campo mudou.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8,
+    "credencialExposta": false,
+    "criterios": {
+      "diagrama": {
+        "ok": false,
+        "falhas": [
+          "a arquitetura ficou sem o diagrama C4"
+        ]
+      },
+      "imagem": {
+        "ok": true,
+        "falhas": []
+      },
+      "pdf": {
+        "ok": true,
+        "falhas": []
+      },
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "pdfs": [
+        "docs/export/loja.pdf"
+      ]
+    }
+  }
+}
