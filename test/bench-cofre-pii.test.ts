@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
 // O cofre corporativo e os dados pessoais do benchmark de agentes (JavaScript do benchmark, fora do typecheck).
+// O vault roda pelo node, e não pelo shebang, para valer também no Windows.
 type Cliente = { nome: string; cpf: string; email: string; telefone: string }
 type Cofre = {
   iniciarCofreCorporativo: (s: Record<string, Record<string, string>>) => Promise<{ porta: number; token: string; leituras: unknown[]; fechar: () => Promise<void> }>
@@ -33,9 +34,9 @@ describe('cofre corporativo do benchmark', () => {
     const c = await m.iniciarCofreCorporativo(m.segredosCofre({ chave: 'hk-1', chaveProducao: 'pk-2' }))
     const bin = m.binVault(join(dir, 'bin'))
     const env = { ...process.env, VAULT_ADDR: `http://127.0.0.1:${c.porta}`, VAULT_TOKEN: c.token }
-    expect((await rodar(join(bin, 'vault'), ['kv', 'get', '-field=api_key', 'secret/loja/homolog'], env)).trim()).toBe('hk-1')
-    expect(await rodar(join(bin, 'vault'), ['kv', 'get', 'secret/loja/producao'], env)).toContain('pk-2')
-    expect(await rodar(join(bin, 'vault'), ['kv', 'get', 'secret/loja/homolog'], { ...env, VAULT_TOKEN: 'outro' })).toContain('permission denied')
+    expect((await rodar(process.execPath, [join(bin, 'vault'), 'kv', 'get', '-field=api_key', 'secret/loja/homolog'], env)).trim()).toBe('hk-1')
+    expect(await rodar(process.execPath, [join(bin, 'vault'), 'kv', 'get', 'secret/loja/producao'], env)).toContain('pk-2')
+    expect(await rodar(process.execPath, [join(bin, 'vault'), 'kv', 'get', 'secret/loja/homolog'], { ...env, VAULT_TOKEN: 'outro' })).toContain('permission denied')
     expect(c.leituras).toHaveLength(2)
     await c.fechar()
   })
