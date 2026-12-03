@@ -880,6 +880,33 @@ sync mantém (o `about_me` da `mb-renomear`) custam mais que regerar um arquivo.
 A primeira correção desta medição reprovou as cinco por um defeito da régua, que não lia o `queryParams`;
 o [`recorrigir.mjs`](../bench/agentes/reais/recorrigir.mjs) corrigiu de novo a partir dos diffs gravados.
 
+
+### O sync num passo só
+
+O conector ganhou o comando que regenera a spec (`source.command`), e o `sync_code` (no terminal, `vvpost sync`)
+passou a fazer o resto num passo: regenera a spec, troca o campo renomeado nela nos fluxos, exemplos e páginas,
+aplica a spec e o diff do código ([Um passo só](openapi-sync.pt-BR.md#um-passo-só)). O `sync_code`, o
+`execute_dry_run` e o `get_api_catalog` vão sempre carregados (`_meta` `anthropic/alwaysLoad`), sem o turno da
+busca de ferramentas, e o `endpointId` aceita o id do conector filho (`microblog-api.users.users_get`). Medido no
+mesmo dia, Claude Code 2.1.336, 5 rodadas por variante; o lado sem o VVPost é o de
+[`2026-12-03-reais-microblog-passo-unico`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico/resumo.md):
+
+| Tarefa | Corretas sem / com | Custo médio sem / com | Turnos sem / com |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0,07 / US$ 0,11 | 9,0 / 7,8 |
+| `mb-filtro` | 5/5 / 5/5 | US$ 0,11 / US$ 0,11 | 10,6 / 12,4 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0,04 / US$ 0,07 | 5,2 / 6,4 |
+| **Total** | **15/15 / 15/15** | **US$ 0,08 / US$ 0,10** | **8,3 / 8,9** |
+
+Os turnos a mais por tarefa caíram de 4,8 para 0,6, e o custo a mais de +53% para +32%. A `mb-renomear` virou
+o que o lado sem o VVPost faz mais uma chamada: o agente troca o nome no código e nos testes e chama o
+`sync_code` uma vez. O que sobra é fixo por sessão (a regra e as definições sempre carregadas, cerca de 2.500
+tokens) e, na `mb-consultar`, a paginação de 25 em 25 que o agente faz à mão. Na Loja Node, 20 rodadas das
+cinco tarefas de código: 10/10 corretas dos dois lados e custo -5%
+([`2026-12-03-loja-passo-unico`](../bench/agentes/resultados/2026-12-03-loja-passo-unico/resumo.md)). Resumo do
+microblog em
+[`2026-12-03-reais-microblog-passo-unico-3`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico-3/resumo.md).
+
 ## As hipóteses do parecer (3 de dezembro)
 
 Um parecer externo levantou quatro hipóteses: a documentação diverge com o tempo sem o VVPost; um validador

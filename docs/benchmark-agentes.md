@@ -888,6 +888,33 @@ correctness and stays more expensive: the sync step, the catalog to check and th
 The first grading of this measurement failed all five because of a grader bug that did not read `queryParams`;
 [`recorrigir.mjs`](../bench/agentes/reais/recorrigir.mjs) graded them again from the saved diffs.
 
+
+### One-step sync
+
+The connector gained the command that regenerates the spec (`source.command`), and `sync_code` (in the terminal,
+`vvpost sync`) now does the rest in one step: it regenerates the spec, renames a field renamed in it across
+flows, examples and pages, and applies the spec and the code diff ([One step](openapi-sync.md#one-step)).
+`sync_code`, `execute_dry_run` and `get_api_catalog` are always loaded (`_meta` `anthropic/alwaysLoad`), without
+the tool-search turn, and `endpointId` accepts a child connector's id (`microblog-api.users.users_get`). Measured
+the same day, Claude Code 2.1.336, 5 runs per variant; the side without VVPost is the one in
+[`2026-12-03-reais-microblog-passo-unico`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico/resumo.md):
+
+| Task | Correct without / with | Mean cost without / with | Turns without / with |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0.07 / US$ 0.11 | 9.0 / 7.8 |
+| `mb-filtro` | 5/5 / 5/5 | US$ 0.11 / US$ 0.11 | 10.6 / 12.4 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0.04 / US$ 0.07 | 5.2 / 6.4 |
+| **Total** | **15/15 / 15/15** | **US$ 0.08 / US$ 0.10** | **8.3 / 8.9** |
+
+Extra turns per task dropped from 4.8 to 0.6, and extra cost from +53% to +32%. `mb-renomear` became what the
+side without VVPost does plus one call: the agent renames in the code and tests and calls `sync_code` once. What
+remains is fixed per session (the rule and the always-loaded definitions, about 2,500 tokens) and, in
+`mb-consultar`, the 25-at-a-time paging the agent does by hand. On the Node Store, 20 runs of the five code
+tasks: 10/10 correct on both sides and cost -5%
+([`2026-12-03-loja-passo-unico`](../bench/agentes/resultados/2026-12-03-loja-passo-unico/resumo.md)). Microblog
+summary in
+[`2026-12-03-reais-microblog-passo-unico-3`](../bench/agentes/resultados/2026-12-03-reais-microblog-passo-unico-3/resumo.md).
+
 ## The review's hypotheses (December 3)
 
 An outside review raised four hypotheses: docs drift over time without VVPost; a plain spec validator recovers
