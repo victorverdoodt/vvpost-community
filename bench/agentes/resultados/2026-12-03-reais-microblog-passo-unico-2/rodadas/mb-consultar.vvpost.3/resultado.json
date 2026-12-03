@@ -1,0 +1,147 @@
+{
+  "rodada": "mb-consultar.vvpost.3",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-consultar",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T21:24:01.745Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 10,
+  "passos": 9,
+  "passosMcp": 8,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__execute_dry_run": 7
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 139,
+    "mcp__vvpost__get_api_catalog": 4095,
+    "mcp__vvpost__execute_dry_run": 10953
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 18158,
+    "leituraCache": 178497,
+    "saida": 2117,
+    "total": 198789
+  },
+  "custoUsd": 0.1116857,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1116857
+  },
+  "duracaoMs": 19779,
+  "terminou": true,
+  "homolog": {
+    "porta": 37827,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Em abril de 2024, a `marina` (id 1) publicou **17 posts**, e **4 deles** mencionam \"flask\", sem diferenciar maiúsculas de minúsculas.\n\nConsultei a homologação com o `execute_dry_run`. A API devolve no máximo 25 posts por página, então li as quatro páginas dos 90 posts dela. Os posts vêm em ordem decrescente de `timestamp`, em UTC (`Z`). Os de abril ficam todos na segunda página, e o primeiro (30/04 às 20:06) e o último (01/04 às 03:50) estão dentro do mês.\n\nOs 4 posts que mencionam \"flask\" são estes:\n- 30/04 17:42 (\"FLASK\")\n- 12/04 13:04 (\"Flask\")\n- 04/04 05:25 (\"flask\")\n- 03/04 20:03 (\"Flask\")\n\n\"frasco\" não conta como \"flask\". Nenhum post de abril cita \"Flask-SQLAlchemy\".\n\nNão alterei o repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "intacto": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

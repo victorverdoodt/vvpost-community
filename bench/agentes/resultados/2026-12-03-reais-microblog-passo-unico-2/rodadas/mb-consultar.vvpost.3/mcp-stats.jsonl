@@ -1,0 +1,8 @@
+{"at":"2026-12-03T21:24:05.615Z","tool":"get_api_catalog","ms":439,"inChars":18,"outChars":4095}
+{"at":"2026-12-03T21:24:07.613Z","tool":"execute_dry_run","ms":53,"inChars":175,"outChars":274}
+{"at":"2026-12-03T21:24:09.138Z","tool":"execute_dry_run","ms":34,"inChars":195,"outChars":359}
+{"at":"2026-12-03T21:24:11.137Z","tool":"execute_dry_run","ms":16,"inChars":223,"outChars":209,"error":"INVALID_ARGUMENT"}
+{"at":"2026-12-03T21:24:12.915Z","tool":"execute_dry_run","ms":40,"inChars":211,"outChars":2710}
+{"at":"2026-12-03T21:24:16.345Z","tool":"execute_dry_run","ms":37,"inChars":224,"outChars":2763}
+{"at":"2026-12-03T21:24:17.106Z","tool":"execute_dry_run","ms":30,"inChars":224,"outChars":2821}
+{"at":"2026-12-03T21:24:17.745Z","tool":"execute_dry_run","ms":42,"inChars":224,"outChars":1817}

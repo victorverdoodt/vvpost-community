@@ -1,0 +1,152 @@
+{
+  "rodada": "mb-filtro.vvpost.4",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T21:19:16.389Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 9,
+  "passos": 8,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "Read": 2,
+    "Bash": 3,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2265,
+    "Read": 4996,
+    "Bash": 3355,
+    "mcp__vvpost__sync_code": 331
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 14142,
+    "leituraCache": 126426,
+    "saida": 2990,
+    "total": 143570
+  },
+  "custoUsd": 0.0991346,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0991346
+  },
+  "duracaoMs": 34895,
+  "terminou": true,
+  "homolog": {
+    "porta": 42511,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Terminei a busca por texto e a descrição da API já está em dia.\n\n- **Código:** `GET /api/posts` e `GET /api/users/{id}/posts` aceitam o parâmetro opcional `q`. O filtro ignora maiúsculas e minúsculas e trata `%` e `_` como texto comum. O `total` da paginação conta só os posts filtrados. Sem `q`, nada muda. As mudanças estão em `api/posts.py` e `api/schemas.py`, em um schema novo, `PostSearchSchema`.\n- **Testes:** acrescentei `test_search` em `tests/test_posts.py`. Ele cobre a busca sem diferenciar maiúsculas, o `%` literal, nenhum resultado e o filtro por usuário. A suíte inteira passou, com 45 testes.\n- **Descrição da API:** rodei o `sync_code`, que regenerou a spec e atualizou o catálogo com `q` nos dois endpoints. Ele não deixou nada em `pending`.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

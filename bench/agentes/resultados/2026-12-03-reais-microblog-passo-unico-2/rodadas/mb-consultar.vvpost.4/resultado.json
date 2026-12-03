@@ -1,0 +1,157 @@
+{
+  "rodada": "mb-consultar.vvpost.4",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-consultar",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T21:24:39.600Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 19,
+  "passos": 18,
+  "passosMcp": 10,
+  "errosDeFerramenta": 9,
+  "ferramentasComErro": [
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_dry_run",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 7,
+    "mcp__vvpost__execute_dry_run": 10
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 139,
+    "Bash": 5875,
+    "mcp__vvpost__execute_dry_run": 11457
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "tokens": {
+    "entrada": 25,
+    "escritaCache": 21783,
+    "leituraCache": 290970,
+    "saida": 4590,
+    "total": 317368
+  },
+  "custoUsd": 0.16217900000000002,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.16217900000000002
+  },
+  "duracaoMs": 37917,
+  "terminou": true,
+  "homolog": {
+    "porta": 40623,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Em abril de 2024 (UTC), a `marina` publicou **17 posts** na homologação. Desses, **4 mencionam \"flask\"**, sem diferenciar maiúsculas de minúsculas.\n\nOs posts com \"flask\" são os de 30/04 17:42 (\"FLASK\"), 12/04 13:04 (\"Flask\"), 04/04 05:25 (\"flask\") e 03/04 20:03 (\"Flask\").\n\nContei à mão sobre as listas devolvidas. O `aggregate` do VVPost não filtra por intervalo de datas nem por substring, então não consegui fazer a conta por ele. Para ter certeza de que li todos os posts, conferi na própria resposta da API: `marina` tem id 1 e 90 posts no total. Percorri as 4 páginas de 25 posts.\n\nNenhum post de abril usa \"Flask-SQLAlchemy\". Se esse nome entrasse na contagem, ele mudaria os totais em outros meses, mas não em abril. \"frasco\" também não conta como \"flask\".\n\nNão alterei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "intacto": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

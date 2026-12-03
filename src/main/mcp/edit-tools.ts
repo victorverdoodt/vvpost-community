@@ -2451,6 +2451,7 @@ const syncOpenApi: McpTool = {
 
 const syncCode: McpTool = {
   name: 'sync_code',
+  alwaysLoad: true,
   title: 'Sync do código num passo só',
   description:
     'Leva o código ao catálogo. Num passo, regenera a spec (source.command), aplica, troca o renomeado nos fluxos, exemplos e páginas. pending: só o que sobrou, com arquivo e linha; vazio, nada a conferir. done: true marca o sync.',

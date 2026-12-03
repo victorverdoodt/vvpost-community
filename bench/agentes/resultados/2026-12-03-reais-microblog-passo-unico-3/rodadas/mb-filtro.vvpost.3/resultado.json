@@ -1,0 +1,154 @@
+{
+  "rodada": "mb-filtro.vvpost.3",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T21:28:46.227Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 12,
+  "passos": 11,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 3,
+    "Read": 4,
+    "Bash": 2,
+    "Edit": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1953,
+    "Read": 9043,
+    "Bash": 2252,
+    "Edit": 100,
+    "mcp__vvpost__sync_code": 394
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 13,
+    "escritaCache": 15720,
+    "leituraCache": 169608,
+    "saida": 3322,
+    "total": 188663
+  },
+  "custoUsd": 0.11308679999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.11308679999999999
+  },
+  "duracaoMs": 37254,
+  "terminou": true,
+  "homolog": {
+    "porta": 39313,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam `q` como parâmetro de query opcional. Os 45 testes passam, e o `sync_code` atualizou a spec e o catálogo sem deixar nada em `pending`.\n\n- **Filtro:** com `q`, a lista traz só os posts cujo texto contém `q`, sem diferenciar maiúsculas de minúsculas. O `total` e a paginação contam só esses posts. Sem `q`, ou com `q` vazio, nada muda.\n- **Caracteres especiais:** `%`, `_` e `\\` em `q` são tratados como texto literal, não como curingas.\n- **Onde mudou:**\n  - `api/posts.py`: os dois endpoints usam um filtro novo, `filter_by_text`.\n  - `api/schemas.py`: schema novo `PostSearchPaginationSchema`, que acrescenta `q` ao schema de paginação existente. É ele que documenta `q` na spec.\n  - `tests/test_posts.py`: teste novo `test_search_posts`.\n  - O endpoint de feed continua com o schema antigo, então não aceita `q`.\n- **Teste:** `test_search_posts` cobre os dois endpoints, com maiúsculas, `limit`, `%` e `_` literais, nenhum resultado e sem `q`.\n- **Descrição da API:** a spec em `vvpost/openapi/microblog.json` foi regenerada. O catálogo mostra o novo `queryParams` nos dois endpoints.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

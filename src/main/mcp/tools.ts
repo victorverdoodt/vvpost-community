@@ -105,6 +105,11 @@ export interface McpTool {
   description: string
   inputSchema: Record<string, unknown>
   annotations?: Record<string, unknown>
+  /**
+   * A definição vai sempre no pedido, sem passar pela busca de ferramentas do cliente (Claude Code: _meta
+   * anthropic/alwaysLoad): para as poucas que quase toda tarefa usa, a busca custava um turno inteiro.
+   */
+  alwaysLoad?: boolean
   call(args: Record<string, unknown>, ctx: ToolContext): Promise<unknown>
 }
 
@@ -242,6 +247,7 @@ const SUMMARY_ROUTES_MAX = 40
 
 const getApiCatalog: McpTool = {
   name: 'get_api_catalog',
+  alwaysLoad: true,
   title: 'Catálogo de APIs do VVPost',
   description:
     'Conectores (herança resolvida), endpoints, ambientes, fluxos e schemas compartilhados (schemas/<nome>.schema.json, citados como {"$ref": "schema:<nome>"}). view: "summary" (uma linha por conector) ou "issues" (só os avisos) gastam menos; com connectorId, o detalhe do conector (headers com origem, auth, bodySchema, campos, cenários, doc). Credenciais vêm como [REDACTED_SECRET] e variáveis como {{NOME}}.',
@@ -667,10 +673,29 @@ function withConnectorFromEndpoint(args: Record<string, unknown>, ws: LoadedWork
   const request = args['request'] as { endpointId?: unknown } | undefined
   const ref = typeof request?.endpointId === 'string' ? request.endpointId : undefined
   const given = typeof args['connectorId'] === 'string' ? args['connectorId'] : undefined
-  const dot = ref ? ref.indexOf('.') : -1
-  const prefix = ref && dot > 0 && ws.connectors.has(ref.slice(0, dot)) ? ref.slice(0, dot) : undefined
-  if (given) return prefix === given ? { ...args, request: { ...request, endpointId: ref!.slice(dot + 1) } } : args
-  if (prefix) return { ...args, connectorId: prefix, request: { ...request, endpointId: ref!.slice(dot + 1) } }
+  // Conector filho tem ponto no id (microblog-api.users): o prefixo mais longo que é um conector com o endpoint; o nome
+  // curto do filho (users.listar) vale quando só um conector termina nele.
+  const hasEndpoint = (id: string, endpoint: string) => {
+    try {
+      return resolveConnector(id, ws.connectors).endpoints.some((e) => e.id === endpoint)
+    } catch {
+      return false
+    }
+  }
+  let prefix: string | undefined
+  let rest: string | undefined
+  for (let dot = ref ? ref.lastIndexOf('.') : -1; ref && dot > 0 && !prefix; dot = ref.lastIndexOf('.', dot - 1)) {
+    const head = ref.slice(0, dot)
+    const tail = ref.slice(dot + 1)
+    const ids = ws.connectors.has(head) ? [head] : [...ws.connectors.keys()].filter((id) => id.endsWith(`.${head}`))
+    const found = ids.filter((id) => hasEndpoint(id, tail))
+    if (found.length === 1 || (ids.length === 1 && ids[0] === head)) {
+      prefix = found[0] ?? head
+      rest = tail
+    }
+  }
+  if (given) return prefix === given ? { ...args, request: { ...request, endpointId: rest } } : args
+  if (prefix) return { ...args, connectorId: prefix, request: { ...request, endpointId: rest } }
   const owners = ref
     ? [...ws.connectors.keys()].filter((id) => {
         try {
@@ -689,6 +714,7 @@ function withConnectorFromEndpoint(args: Record<string, unknown>, ws: LoadedWork
 
 const executeDryRun: McpTool = {
   name: 'execute_dry_run',
+  alwaysLoad: true,
   title: 'Executar testes pelo motor do VVPost',
   description:
     'Roda requisições (herança e auth). Sem request: os cenários do conector. Com request: um endpoint com overrides e assertions. Lote (requests, data, where): resumo e o select de cada item. Cenários: só falhas e mudanças. plan: true só monta. Overrides não citam segredos. PII vem como [REDACTED_PII:<tipo>].',

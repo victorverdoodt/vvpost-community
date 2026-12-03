@@ -25,6 +25,8 @@ A documentação deste projeto é escrita no VVPost, não em arquivos .md soltos
   `sync_code` do MCP (no terminal, `vvpost sync`) leva a mudança ao catálogo e às páginas num passo: regenera a
   spec pelo comando do projeto, aplica, troca o campo ou o nome renomeado nos fluxos, exemplos e páginas e devolve
   em `pending` só o que falta, com arquivo e linha. Sem `pending`, terminou: não regenere a spec nem confira de novo.
+  Para não gastar um turno, chame o `sync_code` na mesma mensagem em que roda os testes (se eles falharem, chame
+  de novo depois de corrigir).
 - Campo ou termo renomeado, com a spec escrita à mão: comece por um `edit_project` com `replaceReferences` e
   `code: true` (ou `code: [arquivos]`, se o termo também for de outra API), que troca no código, nos testes, no
   README, no catálogo e nas páginas de uma vez; não troque antes à mão nem por script.

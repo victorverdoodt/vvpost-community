@@ -1,0 +1,150 @@
+{
+  "rodada": "mb-filtro.vvpost.2",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-03T21:27:52.239Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 5,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 137,
+    "Bash": 10330,
+    "mcp__vvpost__sync_code": 382
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 13617,
+    "leituraCache": 139100,
+    "saida": 2793,
+    "total": 155522
+  },
+  "custoUsd": 0.096332,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.096332
+  },
+  "duracaoMs": 32524,
+  "terminou": true,
+  "homolog": {
+    "porta": 41097,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Os endpoints `GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam `q` e filtram os posts pelo texto, sem diferenciar maiúsculas de minúsculas. Os 45 testes passam, e o `sync_code` atualizou a spec e o catálogo do VVPost sem deixar nada em `pending`.\n\n- **Código:** o filtro está em `api/posts.py` e vale para os dois endpoints. O `total` da paginação conta só os posts filtrados. Sem `q`, a resposta é a mesma de antes. `%` e `_` em `q` são tratados como texto literal, e o `/feed` continua sem `q`.\n- **Schema:** a classe nova `PostSearchPaginationSchema`, em `api/schemas.py`, acrescenta `q` aos parâmetros de query desses dois endpoints.\n- **Testes:** o `test_search_posts`, em `tests/test_posts.py`, cobre os dois endpoints. Ele testa maiúsculas e minúsculas, o `total` com `limit`, um `q` com `%` e uma busca sem resultado.\n- **Descrição da API:** a spec em `vvpost/openapi/microblog.json` foi regenerada. O `sync_code` registrou `GET /api/posts` e `GET /api/users/{id}/posts` como atualizados com o parâmetro `q`.\n\nNão chamei a API de homologação, só rodei os testes locais.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

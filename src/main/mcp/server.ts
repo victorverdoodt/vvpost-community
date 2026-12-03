@@ -696,7 +696,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
             ...(t.annotations &&
               (options.enxuto
                 ? { annotations: { readOnlyHint: t.annotations['readOnlyHint'] === true, ...(t.annotations['destructiveHint'] === true && { destructiveHint: true }) } }
-                : { annotations: { title: t.title, ...t.annotations } }))
+                : { annotations: { title: t.title, ...t.annotations } })),
+            ...(t.alwaysLoad && { _meta: { 'anthropic/alwaysLoad': true } })
           }))
         })
       case 'tools/call': {

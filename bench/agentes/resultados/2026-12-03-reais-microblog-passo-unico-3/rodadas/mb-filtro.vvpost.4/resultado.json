@@ -1,0 +1,154 @@
+{
+  "rodada": "mb-filtro.vvpost.4",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T21:29:21.908Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 12,
+  "passos": 11,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 3,
+    "Read": 3,
+    "Edit": 2,
+    "Bash": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 5091,
+    "Read": 4298,
+    "Edit": 195,
+    "Bash": 1765,
+    "mcp__vvpost__sync_code": 394
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 13,
+    "escritaCache": 15107,
+    "leituraCache": 167102,
+    "saida": 3479,
+    "total": 185701
+  },
+  "custoUsd": 0.1119542,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1119542
+  },
+  "duracaoMs": 36825,
+  "terminou": true,
+  "homolog": {
+    "porta": 39621,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam o parâmetro opcional `q`. Os 45 testes passam, incluindo o novo `test_search_posts`, e o `sync_code` terminou sem `pending`.\n\n- **Busca:** o filtro está em `api/posts.py` e não diferencia maiúsculas de minúsculas. Sem `q`, ou com `q` vazio, nada muda. Só o filtro de texto é novo, e `/feed` continua igual.\n- **Paginação:** o `total` e o `count` contam só os posts que batem com `q`. O `limit` e o `offset` valem sobre essa lista filtrada.\n- **Caracteres especiais:** `%` e `_` em `q` são tratados como texto literal, então `q=%` só acha posts que têm um `%`.\n- **Parâmetro na API:** o campo `q` está num novo `PostSearchPaginationSchema` em `api/schemas.py`, usado só por esses dois endpoints.\n- **Testes:** `test_search_posts` em `tests/test_posts.py` cobre:\n  - a busca sem diferenciar maiúsculas de minúsculas;\n  - a paginação com `limit`;\n  - o filtro por usuário;\n  - os caracteres especiais;\n  - a busca sem resultados;\n  - a lista sem `q`.\n- **Descrição da API:** o `sync_code` regenerou a spec e atualizou o catálogo. Os dois endpoints ganharam o parâmetro de query `q`, e entraram os schemas `PaginatedPost` e `PostSearchPagination`.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
