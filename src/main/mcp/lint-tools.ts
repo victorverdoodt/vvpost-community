@@ -98,6 +98,17 @@ export function carryLintRenames(dir: string, pairs: readonly { from: string; to
   }
 }
 
+/** Nomes que o rename trocou no catálogo e ainda estão no código (o codeCommand troca): o sync os acusa até lá. */
+const pendingInCode = new Map<string, Set<string>>()
+
+/** Depois de um rename com o código ainda por trocar: o achado doc-code-pending desses nomes não é novo do rename. */
+export function expectCodeRenames(dir: string, names: readonly string[]): void {
+  if (!names.length) return
+  const set = pendingInCode.get(dir) ?? new Set<string>()
+  for (const n of names) set.add(n)
+  pendingInCode.set(dir, set)
+}
+
 /**
  * Depois de uma escrita: os achados de erro e aviso que não estavam na última leitura (sem leitura
  * antes, os primeiros cinco), e a contagem. Lint quebrado não derruba a escrita.
@@ -112,7 +123,9 @@ export async function lintAfterWrite(ctx: ToolContext): Promise<Record<string, u
   const before = lastSeen.get(ctx.workspaceDir)
   lastSeen.set(ctx.workspaceDir, new Set(result.findings.map(keyOf)))
   const relevant = result.findings.filter((f) => f.severity === 'error' || f.severity === 'warn')
-  const fresh = before ? relevant.filter((f) => !before.has(keyOf(f))) : relevant
+  const waiting = pendingInCode.get(ctx.workspaceDir)
+  const fromRename = (f: (typeof relevant)[number]) => f.code === 'doc-code-pending' && !!waiting && [...waiting].some((n) => `${f.label ?? ''} ${f.message}`.includes(n))
+  const fresh = (before ? relevant.filter((f) => !before.has(keyOf(f))) : relevant).filter((f) => !fromRename(f))
   if (!fresh.length) return { lint: { summary: result.summary } }
   return {
     lint: {

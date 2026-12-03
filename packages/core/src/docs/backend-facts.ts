@@ -168,6 +168,16 @@ export interface FactChange {
 export function compareFacts(before: readonly BackendFact[], after: readonly BackendFact[], sources: readonly FactSource[] = factSources()): FactChange[] {
   const renameable = new Set(sources.flatMap((s) => s.renameable ?? []))
   const key = (f: BackendFact) => `${f.kind}\u0000${f.id ?? f.name}`
+  // Duas fontes que leem o mesmo fato (a embutida e a de um plugin) contam uma vez só.
+  const once = (list: readonly BackendFact[]) => {
+    const seen = new Set<string>()
+    return list.filter((f) => {
+      const k = `${key(f)}\u0000${f.file}`
+      return !seen.has(k) && !!seen.add(k)
+    })
+  }
+  before = once(before)
+  after = once(after)
   const beforeKeys = new Map(before.map((f) => [key(f), f]))
   const afterKeys = new Map(after.map((f) => [key(f), f]))
   const removed = before.filter((f) => !afterKeys.has(key(f)))

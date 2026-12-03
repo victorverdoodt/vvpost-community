@@ -35,6 +35,8 @@ export const configSource: FactSource = {
     const seen = new Set<string>()
     return found.filter((f) => !seen.has(f.name) && seen.add(f.name))
   },
+  // Uma chave que saiu e outra que entrou no mesmo arquivo é a mesma com outro nome.
+  renameable: ['config'],
   // A chave Smtp:Host também aparece como variável de ambiente (Smtp__Host).
   citation: (f) => citeByName('config', f.name, f.name.includes(':') ? [f.name.replace(/:/g, '__')] : [])
 }

@@ -24,7 +24,7 @@ import { fetchImportUrl, isUrl, parseImportText, readImportFile, readSourceLocat
 import { applyProjectOps, OP_NAMES, readReviewMarks, type ProjectApplyResult, type ProjectOp } from '../project'
 import { docsFileOf } from '../project/apply'
 import { opsInWorkspaceFormat } from '../project/save-connector'
-import { carryLintRenames, lintAfterWrite, lintBaseline } from './lint-tools'
+import { carryLintRenames, expectCodeRenames, lintAfterWrite, lintBaseline } from './lint-tools'
 import { pdfViewRequest, withPdfView } from './pdf-view'
 import { sliceText } from './budget'
 import { deriveScenarios } from './derive'
@@ -649,6 +649,8 @@ async function editWithPages(
   }
   if (applied) ctx.auth.clear()
   carryLintRenames(ctx.workspaceDir, [...renames, ...receipts.flatMap((r) => (r.connector ? [r.connector] : []))])
+  // O código ainda tem os nomes de antes até rodar o codeCommand: o sync pelo diff os acusa, e isso não é novo do rename.
+  expectCodeRenames(ctx.workspaceDir, receipts.flatMap((r) => [...(r.variables ?? []).map((v) => v.from), ...(r.connector ? [r.connector.from] : [])]))
   if (receipts.length) {
     // O destino depois da troca, para o agente não abrir o conector só para conferir o host.
     const after = await load(ctx)
