@@ -39,7 +39,8 @@ import { loadPrivacyDetect, type PiiMasker } from '@vvpost/core/pii'
 import type { WebhookInbox } from '../webhooks/inbox'
 import type { AgentRunSink } from './agent-runs'
 import { hideSensitiveCaptures, BATCH_DEADLINE_MS, BATCH_MAX_CONCURRENCY, BATCH_RETRY, batchData, checkAssertions, batchObserver, batchScenarios, maskedForAssertions, summarizeBatch, type BatchItem } from './batch'
-import { aggregateBody, normalizeAggregate, type AggregateSpec } from './aggregate'
+import { Aggregator, normalizeAggregate, rowCount, type AggregateSpec } from './aggregate'
+import { MAX_PAGES, nextPageQuery } from './paging'
 
 /** Corpo de resposta devolvido à IA: sanitizado inteiro e só depois cortado. */
 const BODY_PREVIEW_CHARS = 4000
@@ -575,7 +576,7 @@ const selectSchema = {
 
 const aggregateSchema = {
   type: 'object',
-  description: 'Conta feita pelo VVPost: {from:"pedidos[]", filter?, groupBy?, sum?, min?, max?, avg?, distinct?}. Lote: soma tudo.'
+  description: 'Conta do VVPost, todas as páginas: {from:"pedidos[]", filter?, groupBy?, sum?, min?, max?, avg?, distinct?}. Lote: soma tudo.'
 } as const
 
 /**
@@ -1367,28 +1368,9 @@ async function runAdhoc(
   if (endpoint.plugin) {
     return { environmentId, outcome: 'error', error: { code: 'PLUGIN_UNAVAILABLE', message: `o endpoint usa o adapter ${endpoint.plugin.adapter}; endpoints de plugin rodam pelo app ou pelo CLI` } }
   }
-  let built
-  try {
-    built = buildScenarioRequest(endpoint, scenario)
-  } catch (err) {
-    if (err instanceof ConfigError) return { environmentId, outcome: 'error', error: { code: 'CONFIG_ERROR', message: err.message } }
-    throw err
-  }
-  const input = {
-    id: `mcp:${crypto.randomUUID()}`,
-    method: built.method,
-    url: built.url,
-    headers: built.headers,
-    ...(built.body !== undefined && { body: built.body }),
-    ...(built.payload && { payload: built.payload }),
-    connectorId,
-    endpointId: endpoint.id,
-    ...(environmentId && { environmentId })
-  }
-  const headless = { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: ctx.guard }) }
-  // Com scripts do endpoint ou do conector, a requisição passa por eles, como no app e nos cenários:
-  // mandar sem o pre (que pode montar a auth ou assinar) daria uma resposta que o app não daria.
-  const result = (await sendWithScripts(input, headless, built.options)) ?? (await sendHeadless(input, headless, built.options))
+  const sent = await sendAdhoc(ws, connectorId, endpoint, scenario, environmentId, ctx)
+  if ('configError' in sent) return { environmentId, outcome: 'error', error: { code: 'CONFIG_ERROR', message: sent.configError } }
+  const { built, input, result } = sent
   const request = { method: built.method, url: ctx.pii.text(built.url) }
   const shown = { connectorId, endpointId: endpoint.id, environmentId }
   if (!result.ok) {
@@ -1428,7 +1410,7 @@ async function runAdhoc(
           ? { aggregateError: `status ${response.status}: a conta é sobre resposta de sucesso` }
           : response.truncated
             ? { aggregateError: `a resposta veio cortada (${response.sizeBytes} bytes): a conta ficaria incompleta` }
-            : aggregateBody(response.body, aggregate)
+            : await aggregatePages(ws, connectorId, endpoint, scenario, environmentId, ctx, response.body, aggregate)
     }),
     // Sem conta, o corpo volta: o agente lê o erro.
     ...(aggregate && !select && (response.status < 200 || response.status >= 300) && { body: cut(response.body) }),
@@ -1436,6 +1418,86 @@ async function runAdhoc(
     ...(response.truncated && { bodyTruncatedBytes: response.sizeBytes }),
     ...hintsOf({ status: response.status, response: subject })
   }
+}
+
+/** Monta e envia a requisição avulsa da IA, com os scripts do endpoint quando há. */
+async function sendAdhoc(ws: LoadedWorkspace, connectorId: string, endpoint: Endpoint, scenario: Scenario, environmentId: string, ctx: ToolContext) {
+  let built
+  try {
+    built = buildScenarioRequest(endpoint, scenario)
+  } catch (err) {
+    if (err instanceof ConfigError) return { configError: err.message }
+    throw err
+  }
+  const input = {
+    id: `mcp:${crypto.randomUUID()}`,
+    method: built.method,
+    url: built.url,
+    headers: built.headers,
+    ...(built.body !== undefined && { body: built.body }),
+    ...(built.payload && { payload: built.payload }),
+    connectorId,
+    endpointId: endpoint.id,
+    ...(environmentId && { environmentId })
+  }
+  const headless = { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: ctx.guard }) }
+  // Com scripts do endpoint ou do conector, a requisição passa por eles, como no app e nos cenários:
+  // mandar sem o pre (que pode montar a auth ou assinar) daria uma resposta que o app não daria.
+  const result = (await sendWithScripts(input, headless, built.options)) ?? (await sendHeadless(input, headless, built.options))
+  return { built, input, result }
+}
+
+/**
+ * A conta do aggregate sobre todas as páginas: a resposta paginada (offset ou page, com total ou limite) é seguida
+ * até o fim, cada página mascarada como a primeira, e a conta soma todas.
+ */
+async function aggregatePages(
+  ws: LoadedWorkspace,
+  connectorId: string,
+  endpoint: Endpoint,
+  scenario: Scenario,
+  environmentId: string,
+  ctx: ToolContext,
+  firstBody: string,
+  spec: AggregateSpec
+) {
+  const acc = new Aggregator(spec)
+  let error = acc.add(firstBody)
+  let body = firstBody
+  let rows = rowCount(body, spec.from)
+  let read = rows
+  let query: Record<string, string | null> = { ...(scenario.overrides?.query ?? {}) }
+  const accepts = (name: string) => name in query || name in (endpoint.query ?? {}) || !!endpoint.queryParams?.some((q) => q.name === name)
+  let pages = 1
+  while (!error) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(body)
+    } catch {
+      break
+    }
+    const next = nextPageQuery(parsed, rows, read, query, accepts)
+    if (!next) break
+    if (pages > MAX_PAGES) return { ...acc.result(), morePages: `parou em ${pages} páginas: a conta não tem as seguintes` }
+    query = { ...query, ...next }
+    const sent = await sendAdhoc(ws, connectorId, endpoint, { ...scenario, overrides: { ...scenario.overrides, query } }, environmentId, ctx)
+    if ('configError' in sent) return { aggregateError: `página ${pages + 1}: ${sent.configError}` }
+    const shown = { connectorId, endpointId: endpoint.id, environmentId }
+    if (!sent.result.ok) {
+      await ctx.runs?.requestFinished(sent.input, sent.result, { ...shown, outcome: 'error' })
+      return { aggregateError: `página ${pages + 1}: ${ctx.pii.text(sent.result.error.message)}` }
+    }
+    await ctx.runs?.requestFinished(sent.input, sent.result, { ...shown, outcome: 'passed' })
+    const page = ctx.sanitizer.sanitize({ ...sent.result.response, headers: ctx.pii.sanitize(sent.result.response.headers), body: ctx.pii.text(sent.result.response.body) })
+    if (page.status < 200 || page.status >= 300) return { aggregateError: `página ${pages + 1} (${Object.values(next).join('')}): status ${page.status}` }
+    if (page.truncated) return { aggregateError: `página ${pages + 1}: a resposta veio cortada (${page.sizeBytes} bytes)` }
+    pages++
+    body = page.body
+    rows = rowCount(body, spec.from)
+    read += rows
+    error = acc.add(body)
+  }
+  return error ? { aggregateError: error } : acc.result()
 }
 
 /** Aviso à IA de uma requisição que foi a um https sem verificar o certificado do servidor. */

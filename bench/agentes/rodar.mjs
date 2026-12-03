@@ -125,14 +125,14 @@ function trocarPortas(dir, trocas) {
 
 /** A regra de chamar a API com um caminho só (--regra mcp|terminal), para medir cada um. */
 const REGRA_CHAMADA = {
-  mcp: '- Para chamar uma API do catálogo, use o `execute_dry_run` do MCP (`request.endpointId: "<conector>.<endpoint>"` e\n  `select`; o `get_api_catalog { view: "summary" }` traz rotas, query, resposta e campos). Nunca `curl` ou script: a\n  credencial sai do cofre. Conta (soma, contagem, média, por grupo) vai no `aggregate`, que o VVPost calcula: não some de cabeça.\n',
-  terminal: '- Para chamar uma API do catálogo, use o `vvpost call` no terminal (sozinho lista; `vvpost call <conector>.<endpoint>\n  --env <amb> -q k=v --select campo` chama). Nunca `curl` ou script: a credencial sai do cofre. Conta (soma, contagem,\n  média, por grupo) vai em `--count`, `--sum`, `--group-by` e `--where k=v`, que o VVPost calcula: não some de cabeça.\n'
+  mcp: '- Chamar uma API do catálogo: `execute_dry_run` (`request.endpointId: "<conector>.<endpoint>"`, `select`), nunca\n  `curl`: a credencial sai do cofre. Conta (soma, contagem, por grupo) no `aggregate`.\n',
+  terminal: '- Chamar uma API do catálogo: `vvpost call` (sozinho lista; `vvpost call <conector>.<endpoint> --env <amb> -q k=v\n  --select campo` chama), nunca `curl`: a credencial sai do cofre. Conta em `--count`, `--sum`, `--group-by`, `--where k=v`.\n'
 }
 function regraDeChamada(destino, regra) {
   if (!REGRA_CHAMADA[regra]) throw new Error(`--regra ${regra}: use mcp ou terminal`)
   const f = join(destino, 'CLAUDE.md')
   const texto = readFileSync(f, 'utf8')
-  const novo = texto.replace(/^- Para chamar uma API do catálogo[\s\S]*?(?=^- )/m, REGRA_CHAMADA[regra])
+  const novo = texto.replace(/^- Chamar uma API do catálogo[\s\S]*?(?=^- )/m, REGRA_CHAMADA[regra])
   if (novo === texto) throw new Error('a regra de chamar a API não está no CLAUDE.md da variante')
   writeFileSync(f, novo)
 }

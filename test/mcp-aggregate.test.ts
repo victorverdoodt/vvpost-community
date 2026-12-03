@@ -118,7 +118,8 @@ function workspace(): string {
       config: { baseUrl: '{{BASE_URL}}' },
       endpoints: [
         { id: 'pedidos', name: 'Pedidos', method: 'GET', path: '/pedidos' },
-        { id: 'pedido', name: 'Pedido', method: 'GET', path: '/pedidos/{id}' }
+        { id: 'pedido', name: 'Pedido', method: 'GET', path: '/pedidos/{id}' },
+        { id: 'posts', name: 'Posts', method: 'GET', path: '/posts', queryParams: [{ name: 'offset' }, { name: 'limit' }] }
       ]
     },
     'environments/homolog.env.json': { id: 'homolog', name: 'Homolog', variables: { BASE_URL: { type: 'string', value: 'https://homolog.exemplo.com' } } },
@@ -131,12 +132,26 @@ function workspace(): string {
   return dir
 }
 
+const posts = [
+  { text: 'Flask no deploy', timestamp: '2024-04-02T10:00:00Z' },
+  { text: 'café', timestamp: '2024-04-20T10:00:00Z' },
+  { text: 'testes em flask', timestamp: '2024-04-30T23:59:59Z' },
+  { text: 'flask', timestamp: '2024-05-01T00:00:00Z' },
+  { text: 'chuva', timestamp: '2024-03-31T23:00:00Z' }
+]
+
 /** /pedidos?pagina=N: dois pedidos por página (a produção só tem o primeiro); /pedidos/{id}: o pedido ou 404. */
 function api() {
   return {
     cancel() {},
     async send(input: HttpRequestInput): Promise<HttpResult> {
       const url = new URL(input.url)
+      if (url.pathname === '/posts') {
+        // Paginada por offset, 2 por página (o limit pedido acima disso é ignorado, como no microblog).
+        const offset = Number(url.searchParams.get('offset') ?? '0')
+        const text = JSON.stringify({ data: posts.slice(offset, offset + 2), pagination: { offset, limit: 2, count: posts.slice(offset, offset + 2).length, total: posts.length } })
+        return { ok: true, response: { status: 200, statusText: '', headers: [], body: text, sizeBytes: text.length, truncated: false, timings: { ttfbMs: 1, downloadMs: 0, totalMs: 1 } } }
+      }
       const page = Number(url.searchParams.get('pagina') ?? '1')
       const one = /^\/pedidos\/(.+)$/.exec(url.pathname)
       const found = one && pedidos.find((p) => p.id === one[1])
@@ -164,6 +179,18 @@ describe('aggregate no execute_dry_run', () => {
     const r = json['results'][0]
     expect(r.aggregate).toEqual({ rows: 2, count: 2, groups: { cancelado: { count: 2 } } })
     expect(r.body).toBeUndefined()
+  })
+
+  it('request paginada: o VVPost segue as páginas até o total, e a conta é sobre todas', async () => {
+    const { json } = await call({
+      connectorId: 'loja',
+      environmentIds: ['homolog'],
+      request: { endpointId: 'posts', overrides: { query: { limit: '100' } }, aggregate: { from: 'data[]', filter: { timestamp: { gte: '2024-04-01', lt: '2024-05-01' }, text: { icontains: 'FLASK' } } } }
+    })
+    expect(json['results'][0].aggregate).toEqual({ responses: 3, rows: 5, matched: 2, count: 2 })
+    // Começando no meio, só dali para a frente.
+    const meio = await call({ connectorId: 'loja', environmentIds: ['homolog'], request: { endpointId: 'posts', overrides: { query: { offset: '3' } }, aggregate: { from: 'data[]' } } })
+    expect(meio.json['results'][0].aggregate).toEqual({ rows: 2, count: 2 })
   })
 
   it('lote: as páginas somam numa conta só, e a página que não é lista fica de fora com o motivo', async () => {
