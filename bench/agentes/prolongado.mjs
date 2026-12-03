@@ -144,7 +144,7 @@ export function auditar(variante, repo) {
     const texto = existsSync(p) ? readFileSync(p, 'utf8') : ''
     const diagramas = [...texto.matchAll(/```mermaid([\s\S]*?)```/g)].map((m) => m[1]).join('\n')
     const prosa = texto.replace(/```mermaid[\s\S]*?```/g, '')
-    const nome = p.slice(repo.length + 1)
+    const nome = p.slice(repo.length + 1).replace(/\\/g, '/')
     for (const [o, re, novo] of SOBRAS_PAGINAS) {
       const semNota = (t) => t.split('\n').map((l) => (novo.test(l) ? '' : l)).join('\n')
       for (const l of sobras(semNota(prosa), re)) falsa('texto', `${nome}: ${o}: ${l}`)
@@ -244,7 +244,7 @@ function args() {
   return op
 }
 
-function sessao({ repo, variante, texto, pasta, base, modelo, chaves }) {
+export function sessao({ repo, variante, texto, pasta, base, modelo, chaves, permitidas = [], projeto = 'da Loja API' }) {
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
   writeFileSync(cfg, JSON.stringify(mcpConfig(variante, repo, stats), null, 2))
@@ -252,9 +252,9 @@ function sessao({ repo, variante, texto, pasta, base, modelo, chaves }) {
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   if (variante === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
-  const prompt = ['Você está no repositório da Loja API. Faça a tarefa abaixo do começo ao fim, sem perguntar nada.', '', texto].join('\n')
+  const prompt = [`Você está no repositório ${projeto}. Faça a tarefa abaixo do começo ao fim, sem perguntar nada.`, '', texto].join('\n')
   const argv = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--model', modelo, '--permission-mode', 'acceptEdits',
-    '--allowedTools', [...PERMITIDAS, ...(variante === 'vvpost' ? ['mcp__vvpost'] : [])].join(','),
+    '--allowedTools', [...PERMITIDAS, ...permitidas, ...(variante === 'vvpost' ? ['mcp__vvpost'] : [])].join(','),
     '--disallowedTools', BLOQUEADAS.join(','), '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', cfg, '--max-turns', '80']
   return new Promise((ok) => {
     const p = spawn('claude', argv, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] })

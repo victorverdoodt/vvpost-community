@@ -14,7 +14,8 @@ const CACHE = join(process.env.VVPOST_BENCH_CACHE ?? join(homedir(), '.cache', '
 
 /** O Redocly CLI fixo numa versão, instalado uma vez fora do repositório da rodada. */
 export function garantirRedocly() {
-  const bin = join(CACHE, 'node_modules', '.bin', 'redocly')
+  // O cli.js do pacote, rodado pelo node: o atalho de .bin é um script de shell que o Windows não roda.
+  const bin = join(CACHE, 'node_modules', '@redocly', 'cli', 'bin', 'cli.js')
   if (existsSync(bin)) return bin
   mkdirSync(CACHE, { recursive: true })
   const r = spawnSync('npm', ['install', '--no-audit', '--no-fund', '--prefix', CACHE, `@redocly/cli@${VERSAO}`], { encoding: 'utf8' })
@@ -32,7 +33,7 @@ let entrada = {}
 try { entrada = JSON.parse(readFileSync(0, 'utf8') || '{}') } catch {}
 const specs = existsSync(join(dir, 'openapi')) ? readdirSync(join(dir, 'openapi')).filter((f) => /\\.ya?ml$/.test(f)).map((f) => join('openapi', f)) : []
 if (!specs.length) process.exit(0)
-const r = spawnSync(${JSON.stringify(bin)}, ['lint', ...specs, '--extends', 'minimal', '--format', 'stylish'], { cwd: dir, encoding: 'utf8' })
+const r = spawnSync(process.execPath, [${JSON.stringify(bin)}, 'lint', ...specs, '--extends', 'minimal', '--format', 'stylish'], { cwd: dir, encoding: 'utf8' })
 const contador = join(dir, '.claude', 'validador.json')
 const estado = existsSync(contador) ? JSON.parse(readFileSync(contador, 'utf8')) : { execucoes: 0, bloqueios: 0, falhas: 0 }
 estado.execucoes++

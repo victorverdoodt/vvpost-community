@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -55,10 +55,9 @@ describe('uso prolongado', () => {
 
 describe('braço com validador de spec', () => {
   const fake = () => {
-    const bin = join(base, 'cache', 'redocly-2.80.0', 'node_modules', '.bin')
+    const bin = join(base, 'cache', 'redocly-2.80.0', 'node_modules', '@redocly', 'cli', 'bin')
     mkdirSync(bin, { recursive: true })
-    writeFileSync(join(bin, 'redocly'), `#!/bin/sh\necho "erro de mentira"\nexit $(cat "${join(base, 'saida')}")\n`)
-    chmodSync(join(bin, 'redocly'), 0o755)
+    writeFileSync(join(bin, 'cli.js'), `console.log('erro de mentira')\nprocess.exit(Number(require('node:fs').readFileSync(${JSON.stringify(join(base, 'saida'))}, 'utf8')))\n`)
   }
   const hook = (repo: string) => spawnSync('node', [join(repo, '.claude/validar-spec.cjs')], { input: '{}', env: { ...process.env, CLAUDE_PROJECT_DIR: repo }, encoding: 'utf8' })
 
