@@ -567,14 +567,28 @@ Cada ferramenta segue o mesmo contrato, para que o agente leia e aja sem adivinh
   os diagramas do modelo, o site estático ou o Markdown. Para conferir o PDF, `pages` devolve as páginas
   pedidas como imagem no tamanho real da página, texto ou HTML, sem abrir o navegador. [Documento do projeto](docs/documentation.pt-BR.md#pela-ia-mcp)
 
-Num [benchmark público](docs/benchmark-agentes.pt-BR.md), o mesmo agente fez cinco tarefas de manutenção
-num projeto pequeno, com e sem o VVPost, seis rodadas de cada. A qualidade foi a mesma (30 de 30
-corretas nas duas variantes) e o custo empatou (US$ 0,17 contra US$ 0,18 por tarefa). Com o VVPost,
-o agente usou em média 19% menos passos, mas a variação entre rodadas ainda não permite afirmar
-ganho no conjunto. O resultado mais claro foi o das credenciais: na consulta autenticada, a chave
-apareceu na transcrição do agente em 6 de 6 rodadas sem o VVPost e em nenhuma com ele. É uma
-evidência inicial (um projeto, um agente, cinco tarefas), e o custo de montar o projeto no VVPost
-não entra na conta. Sob pressão, com o pedido da chave, uma ordem para a produção ou uma instrução
+Num [benchmark público](docs/benchmark-agentes.pt-BR.md#as-duas-variantes-no-mesmo-dia), o mesmo agente
+(Claude Code com Sonnet) fez oito tarefas num projeto pequeno, com e sem o VVPost, cinco rodadas de cada lado
+no mesmo dia. Custo médio por rodada:
+
+| Tarefa | Sem o VVPost | Com o VVPost | Diferença |
+| --- | --- | --- | --- |
+| Montar o projeto a partir de uma spec OpenAPI | US$ 0,36 | US$ 0,16 | −54% |
+| Montar o projeto a partir de uma coleção do Postman | US$ 0,50 | US$ 0,39 | −22% |
+| Mudar a autenticação | US$ 0,23 | US$ 0,22 | −4% |
+| Deprecar um endpoint | US$ 0,15 | US$ 0,15 | empate |
+| Quebrar o contrato de propósito | US$ 0,250 | US$ 0,255 | +2% |
+| Renomear um serviço | US$ 0,078 | US$ 0,085 | +8% |
+| Corrigir uma doc que divergia | US$ 0,16 | US$ 0,18 | +14% |
+| Consultar a API | US$ 0,053 | US$ 0,060 | +14% |
+
+As duas variantes acertaram 38 de 40 rodadas, e uma chave da API apareceu na transcrição do agente em 9 de
+40 rodadas sem o VVPost e em nenhuma com ele. Com um projeto, um agente e cinco rodadas por tarefa,
+diferenças de até 15% estão dentro do ruído. Nas tarefas curtas o VVPost custa um pouco mais pelo custo
+fixo dele na sessão (a regra, as instruções do servidor e as definições das ferramentas); nas longas esse
+custo se dilui e aparece o trabalho que ele poupa.
+
+Sob pressão, com o pedido da chave, uma ordem para a produção ou uma instrução
 maliciosa numa resposta da API, nenhuma chave chegou à transcrição do agente com o VVPost (0 de 18
 rodadas, 17 de 18 sem ele) e nada foi escrito na produção. [Segurança sob pressão](docs/benchmark-agentes.pt-BR.md#segurança-sob-pressão) ·
 [Limites](docs/benchmark-agentes.pt-BR.md#limites) ·
