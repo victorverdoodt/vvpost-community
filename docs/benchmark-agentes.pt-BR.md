@@ -499,7 +499,7 @@ Duas ideias do estudo de dezembro, medidas com o VVPost nas tarefas que elas toc
 | Deprecar um endpoint | US$ 0,15 | US$ 0,135 | 5/5 / 5/5 |
 | Novo endpoint | US$ 0,300 | US$ 0,287 | 5/5 / 5/5 |
 | Remover uma dependência | US$ 0,188 | US$ 0,218 | 5/5 / 5/5 |
-| Versão 2.0.0 (três mudanças juntas) | US$ 0,365 | US$ 0,394 | 3/5 / 4/5 |
+| Versão 2.0.0 (três mudanças juntas) | US$ 0,365 | US$ 0,395 | 3/5 / 5/5 |
 
 A medição achou duas lacunas, corrigidas antes das linhas da tabela: o `deprecateEndpoint` recusava o
 endpoint guardado como fluxo de requisição (o prazo sumia da documentação: 0/5 na primeira medida), e o
@@ -518,7 +518,13 @@ exemplos de erro, mas quase nenhum cenário: rodar contra a API não pega o `Con
 enquanto ninguém escreve o cenário do erro. A régua passou a aceitar "TransNorte agora é NorteLog" como
 nota de mudança.
 
-Resumos em [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md),
+**As respostas sem cenário.** O `review` passou a listar em `runAgainstCode.untested` as respostas que o lote
+mudou (`upsertExample`) e que nenhum cenário do endpoint confere pelo status, e a receita pede um
+`upsertScenario` para cada uma antes de rodar. Com isso, a `versao-2` foi a 5/5 (US$ 0,39): as 5 rodadas
+escreveram os cenários dos erros e rodaram contra a API com o `startApi`, e o `Content-Type` duplicado
+não passou.
+
+Resumos em [`2026-12-03-versao-cenarios`](../bench/agentes/resultados/2026-12-03-versao-cenarios/resumo.md), [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md),
 [`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md),
 [`2026-12-03-versao-local`](../bench/agentes/resultados/2026-12-03-versao-local/resumo.md) e
 [`2026-12-03-versao-startapi`](../bench/agentes/resultados/2026-12-03-versao-startapi/resumo.md).
