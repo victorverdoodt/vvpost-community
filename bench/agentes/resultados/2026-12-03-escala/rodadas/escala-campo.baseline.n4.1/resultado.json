@@ -1,0 +1,62 @@
+{
+  "rodada": "escala-campo.baseline.n4.1",
+  "tarefa": "escala-campo",
+  "variante": "baseline",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 5
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1616,
+    "Bash": 4225
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 8193,
+    "leituraCache": 108443,
+    "saida": 1471,
+    "total": 118119
+  },
+  "custoUsd": 0.0583503,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0583503
+  },
+  "duracaoMs": 13738,
+  "terminou": true,
+  "resposta": "No endereço compartilhado, `cep` agora se chama `codigoPostal`, com a mesma regra de 8 dígitos. O nome antigo deixa de ser aceito e a requisição responde `400 ENDERECO_INVALIDO`. Os 5 testes passam (`npm test`).\n\n- **Código:** a validação em `comum/endereco.js` usa o novo campo, e a mensagem de erro também.\n- **Documentação:** atualizei `docs/organizacao.md`, os `README.md` e os `openapi.yaml` de `pacientes` e `exames`. Esses são os dois serviços que usam endereço. Nos `openapi.yaml`, o exemplo e o schema `Endereco` (que também lista o campo como obrigatório) estão com o nome novo.\n- **Testes:** ajustei o teste existente para o nome novo. Acrescentei um teste que confirma que enviar `cep` é rejeitado.\n\nA descrição do campo nos `openapi.yaml` continua dizendo \"CEP só com dígitos\". Mantive porque CEP é o nome do código postal brasileiro, não o nome do campo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

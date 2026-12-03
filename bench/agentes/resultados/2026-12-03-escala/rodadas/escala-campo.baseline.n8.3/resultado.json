@@ -1,0 +1,66 @@
+{
+  "rodada": "escala-campo.baseline.n8.3",
+  "tarefa": "escala-campo",
+  "variante": "baseline",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 4,
+    "Read": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2525,
+    "Bash": 2949,
+    "Read": 552,
+    "Edit": 159
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 8490,
+    "leituraCache": 106171,
+    "saida": 1510,
+    "total": 116183
+  },
+  "custoUsd": 0.05970110000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.05970110000000001
+  },
+  "duracaoMs": 11372,
+  "terminou": true,
+  "resposta": "No endereço compartilhado, `cep` agora se chama `codigoPostal`, com a mesma regra de 8 dígitos. O nome antigo deixou de ser aceito: um endereço com `cep` responde `400 ENDERECO_INVALIDO`. Os 8 testes passam, mas o teste só foi atualizado para o nome novo. Não escrevi um teste que confirme a rejeição de `cep`.\n\n- **Código:** `comum/endereco.js` valida e devolve `codigoPostal`. A mensagem de erro também usa o nome novo.\n- **Documentação:** `docs/organizacao.md`, os quatro `README.md` e os quatro `openapi.yaml` (convenios, exames, pacientes e receitas) usam o nome novo. Em `docs/organizacao.md` acrescentei uma frase dizendo que `cep` não é mais aceito.\n- **Teste:** `test/servicos.test.js` envia `codigoPostal` no corpo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

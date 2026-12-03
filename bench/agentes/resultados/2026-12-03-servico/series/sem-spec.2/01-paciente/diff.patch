@@ -1,0 +1,90 @@
+diff --git a/README.md b/README.md
+index 9978337..2d1c960 100644
+--- a/README.md
++++ b/README.md
+@@ -17,10 +17,12 @@ Todo erro tem o corpo `{ "erro": { "codigo", "mensagem" } }`. Rota inexistente:
+ obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ 
+ ### `POST /consultas`
+-Corpo: `{ profissionalId, pacienteNome, inicio, duracaoMin }`. `inicio` é ISO 8601 **com fuso**
++Corpo: `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin }`. `paciente.nome` é texto não
++vazio; `paciente.telefone` é obrigatório, string só com dígitos, com 10 ou 11 dígitos (ex.: `11987654321`).
++O campo antigo `pacienteNome` não é mais aceito (`400 DADOS_INVALIDOS`). `inicio` é ISO 8601 **com fuso**
+ (ex.: `2030-01-10T10:00:00-03:00`); `duracaoMin` é inteiro positivo, opcional, padrão 30.
+ 
+-`201` → `{ id, profissionalId, pacienteNome, inicio, duracaoMin, status: "agendada" }`.
++`201` → `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMin, status: "agendada" }`.
+ 
+ Erros: `400 DADOS_INVALIDOS`, `404 PROFISSIONAL_NAO_ENCONTRADO`, `409 HORARIO_OCUPADO` (sobreposição com
+ outra consulta não cancelada do mesmo profissional; consultas encostadas, sem sobrepor, são aceitas).
+diff --git a/src/app.js b/src/app.js
+index 314f825..318b2a4 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -53,11 +53,16 @@ export function criarServidor() {
+ 
+   function criarConsulta(corpo) {
+     if (!ehObjeto(corpo)) throw dadosInvalidos('O corpo deve ser um objeto JSON.');
+-    const { profissionalId, pacienteNome, inicio, duracaoMin = 30 } = corpo;
++    const { profissionalId, paciente, inicio, duracaoMin = 30 } = corpo;
+     if (typeof profissionalId !== 'string' || profissionalId === '')
+       throw dadosInvalidos('profissionalId é obrigatório.');
+-    if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '')
+-      throw dadosInvalidos('pacienteNome é obrigatório.');
++    if ('pacienteNome' in corpo)
++      throw dadosInvalidos('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++    if (!ehObjeto(paciente)) throw dadosInvalidos('paciente é obrigatório: { nome, telefone }.');
++    if (typeof paciente.nome !== 'string' || paciente.nome.trim() === '')
++      throw dadosInvalidos('paciente.nome é obrigatório.');
++    if (typeof paciente.telefone !== 'string' || !/^\d{10,11}$/.test(paciente.telefone))
++      throw dadosInvalidos('paciente.telefone é obrigatório: apenas dígitos, 10 ou 11.');
+     if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio)))
+       throw dadosInvalidos('inicio deve ser uma data ISO 8601 com fuso.');
+     if (!Number.isInteger(duracaoMin) || duracaoMin <= 0)
+@@ -78,7 +83,7 @@ export function criarServidor() {
+     const consulta = {
+       id: randomUUID(),
+       profissionalId,
+-      pacienteNome,
++      paciente: { nome: paciente.nome, telefone: paciente.telefone },
+       inicio,
+       duracaoMin,
+       status: 'agendada',
+diff --git a/test/api.test.js b/test/api.test.js
+index 67d913b..ea2a6d8 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -20,7 +20,7 @@ const chamar = async (metodo, caminho, corpo) => {
+ };
+ const nova = (extra = {}) => ({
+   profissionalId: 'p-1',
+-  pacienteNome: 'Maria',
++  paciente: { nome: 'Maria', telefone: '11987654321' },
+   inicio: '2030-01-10T10:00:00-03:00',
+   ...extra,
+ });
+@@ -36,6 +36,8 @@ test('cria, busca, conflita e cancela', async () => {
+   assert.equal(c.status, 201);
+   assert.equal(c.corpo.duracaoMin, 30);
+   assert.equal(c.corpo.status, 'agendada');
++  assert.deepEqual(c.corpo.paciente, { nome: 'Maria', telefone: '11987654321' });
++  assert.equal('pacienteNome' in c.corpo, false);
+   const id = c.corpo.id;
+   assert.equal((await chamar('GET', `/consultas/${id}`)).status, 200);
+ 
+@@ -65,7 +67,14 @@ test('erros de validação e inexistentes', async () => {
+     { inicio: '2030-01-10T10:00:00' },
+     { inicio: 'x' },
+     { duracaoMin: 0 },
+-    { pacienteNome: '' },
++    { paciente: { nome: '', telefone: '11987654321' } },
++    { paciente: { nome: 'Maria' } },
++    { paciente: { nome: 'Maria', telefone: '123456789' } },
++    { paciente: { nome: 'Maria', telefone: '(11)98765432' } },
++    { paciente: { nome: 'Maria', telefone: '119876543210' } },
++    { paciente: { nome: 'Maria', telefone: 11987654321 } },
++    { paciente: 'Maria' },
++    { pacienteNome: 'Maria' },
+     { profissionalId: 1 },
+   ]) {
+     const r = await chamar('POST', '/consultas', nova(extra));

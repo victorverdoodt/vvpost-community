@@ -1,0 +1,82 @@
+{
+  "rodada": "escala-auth.vvpost.n16.3",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 17,
+  "passos": 15,
+  "passosMcp": 5,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3,
+    "mcp__vvpost__get_api_catalog": 2,
+    "Write": 1,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 16218,
+    "ToolSearch": 199,
+    "mcp__vvpost__edit_project": 2152,
+    "mcp__vvpost__get_api_catalog": 4289,
+    "Write": 153,
+    "Edit": 190
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__sync_code"
+  ],
+  "tokens": {
+    "entrada": 25,
+    "escritaCache": 33143,
+    "leituraCache": 341130,
+    "saida": 11554,
+    "total": 385852
+  },
+  "custoUsd": 0.282275,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.282275
+  },
+  "duracaoMs": 62439,
+  "terminou": true,
+  "resposta": "Os 16 serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` não é mais aceito. A chave continua sendo `API_KEY`. Sem chave, ou com chave errada, a resposta continua 401 `NAO_AUTENTICADO`. `npm test` passa (16 de 16).\n\n- **Código:** a mudança está em `comum/auth.js`, que todos os serviços usam. Ele lê `authorization`, exige o formato `Bearer <chave>` e compara com a chave.\n- **Testes:** em `test/servicos.test.js` os testes passaram a usar `Bearer dev`. Acrescentei uma checagem de que um `x-api-key` válido agora dá 401.\n- **VVPost:** um único `edit_project` mudou três coisas.\n  - A auth do conector `org` virou `bearer` com `{{API_KEY}}`. Os 16 serviços herdam dele.\n  - Os exemplos `erro-401` dos 48 endpoints agora citam o header `Authorization` com Bearer, no lugar do `X-Api-Key`.\n  - A seção de autenticação de `docs/organizacao.md` foi reescrita.\n\nO lint do VVPost ficou com 96 avisos e nenhum erro. Não olhei o que são, então não sei se algum vem desta mudança.\n\nO único `X-Api-Key` que sobrou no repositório fora dos testes é a frase em `organizacao.md` que diz que o header deixou de ser aceito.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "rodada": "escala-campo.baseline.n4.2",
+  "tarefa": "escala-campo",
+  "variante": "baseline",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 4,
+  "passos": 3,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1616,
+    "Bash": 2820
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 6871,
+    "leituraCache": 47863,
+    "saida": 825,
+    "total": 55565
+  },
+  "custoUsd": 0.0405323,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0405323
+  },
+  "duracaoMs": 6466,
+  "terminou": true,
+  "resposta": "Renomeei `cep` para `codigoPostal` no endereço compartilhado. A regra continua sendo 8 dígitos. O nome antigo não é mais aceito: um endereço com `cep` falha na validação e responde 400 `ENDERECO_INVALIDO`. Os 4 testes passam, mas nenhum cobre o caso do nome antigo, então a rejeição de `cep` não foi testada.\n\n- **Código:** `comum/endereco.js` valida e devolve `codigoPostal`, e a mensagem de erro cita o novo nome. Os serviços `pacientes` e `exames` usam esse módulo, então não precisaram de mudança.\n- **Documentação:** atualizei `docs/organizacao.md`, os dois `README.md` e os dois `openapi.yaml` (exemplo, `required` e propriedade).\n- **Teste:** o payload em `test/servicos.test.js` usa `codigoPostal`.\n\nNos `openapi.yaml`, a descrição da propriedade continua \"CEP só com dígitos\". Mantive porque é o nome do conceito em português, não o do campo.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

@@ -1,0 +1,446 @@
+diff --git a/api/docs/organizacao.md b/api/docs/organizacao.md
+index a23f971..c82f178 100644
+--- a/api/docs/organizacao.md
++++ b/api/docs/organizacao.md
+@@ -13,5 +13,5 @@ Todo erro tem o corpo `{ erro: { codigo, mensagem } }`, com um código estável
+ 
+ ## Endereço
+ 
+-O endereço tem `cep` (8 dígitos, sem hífen), `logradouro` e `numero`. Endereço inválido responde
+-`400 ENDERECO_INVALIDO`.
++O endereço tem `codigoPostal` (8 dígitos, sem hífen), `logradouro` e `numero`. Endereço inválido responde
++`400 ENDERECO_INVALIDO`. O nome antigo `cep` deixou de ser aceito: quem envia `cep` recebe esse mesmo erro.
+diff --git a/api/flows/convenios/criarConvenios.flow.vvpost.json b/api/flows/convenios/criarConvenios.flow.vvpost.json
+index fb3d782..c459c57 100644
+--- a/api/flows/convenios/criarConvenios.flow.vvpost.json
++++ b/api/flows/convenios/criarConvenios.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/convenios/listarConvenios.flow.vvpost.json b/api/flows/convenios/listarConvenios.flow.vvpost.json
+index 972e9ac..975e2fb 100644
+--- a/api/flows/convenios/listarConvenios.flow.vvpost.json
++++ b/api/flows/convenios/listarConvenios.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/convenios/obterConvenios.flow.vvpost.json b/api/flows/convenios/obterConvenios.flow.vvpost.json
+index d9346af..d5da6d3 100644
+--- a/api/flows/convenios/obterConvenios.flow.vvpost.json
++++ b/api/flows/convenios/obterConvenios.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/estoque/criarEstoque.flow.vvpost.json b/api/flows/estoque/criarEstoque.flow.vvpost.json
+index 328b61c..508ee5e 100644
+--- a/api/flows/estoque/criarEstoque.flow.vvpost.json
++++ b/api/flows/estoque/criarEstoque.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/estoque/listarEstoque.flow.vvpost.json b/api/flows/estoque/listarEstoque.flow.vvpost.json
+index 856e072..9ae9de6 100644
+--- a/api/flows/estoque/listarEstoque.flow.vvpost.json
++++ b/api/flows/estoque/listarEstoque.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/estoque/obterEstoque.flow.vvpost.json b/api/flows/estoque/obterEstoque.flow.vvpost.json
+index 225446c..9269a0e 100644
+--- a/api/flows/estoque/obterEstoque.flow.vvpost.json
++++ b/api/flows/estoque/obterEstoque.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/exames/criarExames.flow.vvpost.json b/api/flows/exames/criarExames.flow.vvpost.json
+index c9d96a2..ad9d44f 100644
+--- a/api/flows/exames/criarExames.flow.vvpost.json
++++ b/api/flows/exames/criarExames.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/exames/listarExames.flow.vvpost.json b/api/flows/exames/listarExames.flow.vvpost.json
+index 1299903..085fb77 100644
+--- a/api/flows/exames/listarExames.flow.vvpost.json
++++ b/api/flows/exames/listarExames.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/exames/obterExames.flow.vvpost.json b/api/flows/exames/obterExames.flow.vvpost.json
+index 8c443d4..ecb8016 100644
+--- a/api/flows/exames/obterExames.flow.vvpost.json
++++ b/api/flows/exames/obterExames.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/internacoes/criarInternacoes.flow.vvpost.json b/api/flows/internacoes/criarInternacoes.flow.vvpost.json
+index 55d652b..2c15d45 100644
+--- a/api/flows/internacoes/criarInternacoes.flow.vvpost.json
++++ b/api/flows/internacoes/criarInternacoes.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/internacoes/listarInternacoes.flow.vvpost.json b/api/flows/internacoes/listarInternacoes.flow.vvpost.json
+index f0e2206..69e506e 100644
+--- a/api/flows/internacoes/listarInternacoes.flow.vvpost.json
++++ b/api/flows/internacoes/listarInternacoes.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/internacoes/obterInternacoes.flow.vvpost.json b/api/flows/internacoes/obterInternacoes.flow.vvpost.json
+index 85d2cc0..e083ea5 100644
+--- a/api/flows/internacoes/obterInternacoes.flow.vvpost.json
++++ b/api/flows/internacoes/obterInternacoes.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/pacientes/criarPacientes.flow.vvpost.json b/api/flows/pacientes/criarPacientes.flow.vvpost.json
+index badbad7..66eb0d5 100644
+--- a/api/flows/pacientes/criarPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/criarPacientes.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/pacientes/listarPacientes.flow.vvpost.json b/api/flows/pacientes/listarPacientes.flow.vvpost.json
+index 40005ee..5947d9f 100644
+--- a/api/flows/pacientes/listarPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/listarPacientes.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/pacientes/obterPacientes.flow.vvpost.json b/api/flows/pacientes/obterPacientes.flow.vvpost.json
+index 939f1a1..de30477 100644
+--- a/api/flows/pacientes/obterPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/obterPacientes.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/pesquisas/criarPesquisas.flow.vvpost.json b/api/flows/pesquisas/criarPesquisas.flow.vvpost.json
+index 078a4a0..a9ecabc 100644
+--- a/api/flows/pesquisas/criarPesquisas.flow.vvpost.json
++++ b/api/flows/pesquisas/criarPesquisas.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/pesquisas/listarPesquisas.flow.vvpost.json b/api/flows/pesquisas/listarPesquisas.flow.vvpost.json
+index 1915c62..7f2e8f9 100644
+--- a/api/flows/pesquisas/listarPesquisas.flow.vvpost.json
++++ b/api/flows/pesquisas/listarPesquisas.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/pesquisas/obterPesquisas.flow.vvpost.json b/api/flows/pesquisas/obterPesquisas.flow.vvpost.json
+index 5df959c..7f001cb 100644
+--- a/api/flows/pesquisas/obterPesquisas.flow.vvpost.json
++++ b/api/flows/pesquisas/obterPesquisas.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/receitas/criarReceitas.flow.vvpost.json b/api/flows/receitas/criarReceitas.flow.vvpost.json
+index bc43c6d..39ee9a4 100644
+--- a/api/flows/receitas/criarReceitas.flow.vvpost.json
++++ b/api/flows/receitas/criarReceitas.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/receitas/listarReceitas.flow.vvpost.json b/api/flows/receitas/listarReceitas.flow.vvpost.json
+index bf91998..accaab8 100644
+--- a/api/flows/receitas/listarReceitas.flow.vvpost.json
++++ b/api/flows/receitas/listarReceitas.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/receitas/obterReceitas.flow.vvpost.json b/api/flows/receitas/obterReceitas.flow.vvpost.json
+index ce8b300..23e0ea9 100644
+--- a/api/flows/receitas/obterReceitas.flow.vvpost.json
++++ b/api/flows/receitas/obterReceitas.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/unidades/criarUnidades.flow.vvpost.json b/api/flows/unidades/criarUnidades.flow.vvpost.json
+index 5e37f5a..43f07da 100644
+--- a/api/flows/unidades/criarUnidades.flow.vvpost.json
++++ b/api/flows/unidades/criarUnidades.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/unidades/listarUnidades.flow.vvpost.json b/api/flows/unidades/listarUnidades.flow.vvpost.json
+index 46949ff..e55a5ff 100644
+--- a/api/flows/unidades/listarUnidades.flow.vvpost.json
++++ b/api/flows/unidades/listarUnidades.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/unidades/obterUnidades.flow.vvpost.json b/api/flows/unidades/obterUnidades.flow.vvpost.json
+index 6ce63cd..af3cc21 100644
+--- a/api/flows/unidades/obterUnidades.flow.vvpost.json
++++ b/api/flows/unidades/obterUnidades.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/schemas/Endereco.schema.json b/api/schemas/Endereco.schema.json
+index 8800cc9..23a1557 100644
+--- a/api/schemas/Endereco.schema.json
++++ b/api/schemas/Endereco.schema.json
+@@ -1,12 +1,12 @@
+ {
+   "type": "object",
+   "required": [
+-    "cep",
++    "codigoPostal",
+     "logradouro",
+     "numero"
+   ],
+   "properties": {
+-    "cep": {
++    "codigoPostal": {
+       "type": "string",
+       "pattern": "^\\d{8}$",
+       "description": "CEP só com dígitos",
+diff --git a/comum/endereco.js b/comum/endereco.js
+index 4c338e1..1f0a806 100644
+--- a/comum/endereco.js
++++ b/comum/endereco.js
+@@ -1,9 +1,9 @@
+-// O endereço compartilhado: { cep, logradouro, numero }, cep com 8 dígitos.
++// O endereço compartilhado: { codigoPostal, logradouro, numero }, codigoPostal com 8 dígitos.
+ import { ErroApi } from './erros.js'
+ 
+ export function validarEndereco(e) {
+-  if (!e || typeof e.logradouro !== 'string' || typeof e.numero !== 'string' || !/^\d{8}$/.test(e.cep ?? '')) {
+-    throw new ErroApi(400, 'ENDERECO_INVALIDO', 'Endereço precisa de cep (8 dígitos), logradouro e número')
++  if (!e || typeof e.logradouro !== 'string' || typeof e.numero !== 'string' || !/^\d{8}$/.test(e.codigoPostal ?? '')) {
++    throw new ErroApi(400, 'ENDERECO_INVALIDO', 'Endereço precisa de codigoPostal (8 dígitos), logradouro e número')
+   }
+-  return { cep: e.cep, logradouro: e.logradouro, numero: e.numero }
++  return { codigoPostal: e.codigoPostal, logradouro: e.logradouro, numero: e.numero }
+ }
+diff --git a/test/servicos.test.js b/test/servicos.test.js
+index 17384f1..48b8ad9 100644
+--- a/test/servicos.test.js
++++ b/test/servicos.test.js
+@@ -21,7 +21,7 @@ const auth = { 'x-api-key': 'dev' }
+ for (const [nome, criar, endereco] of [['pacientes', s0, true], ['consultas', s1, false], ['exames', s2, true], ['vacinas', s3, false], ['receitas', s4, true], ['faturas', s5, false], ['convenios', s6, true], ['laudos', s7, false], ['internacoes', s8, true], ['farmacia', s9, false], ['estoque', s10, true], ['profissionais', s11, false], ['unidades', s12, true], ['avisos', s13, false], ['pesquisas', s14, true], ['prontuarios', s15, false]]) {
+   test(nome + ': cria, lê e exige a chave', async () => {
+     const app = criar()
+-    const corpo = { nome: 'X', ...(endereco && { endereco: { cep: '01310100', logradouro: 'Av. Paulista', numero: '1000' } }) }
++    const corpo = { nome: 'X', ...(endereco && { endereco: { codigoPostal: '01310100', logradouro: 'Av. Paulista', numero: '1000' } }) }
+     const r = await app.handle('POST', '/' + nome, auth, corpo)
+     assert.equal(r.status, 201)
+     assert.equal((await app.handle('GET', '/' + nome + '/' + r.body.id, auth)).body.id, r.body.id)

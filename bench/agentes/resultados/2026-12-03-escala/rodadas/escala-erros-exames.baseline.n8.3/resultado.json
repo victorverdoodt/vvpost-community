@@ -1,0 +1,49 @@
+{
+  "rodada": "escala-erros-exames.baseline.n8.3",
+  "tarefa": "escala-erros-exames",
+  "variante": "baseline",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 4
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 100,
+    "Bash": 4965
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 7120,
+    "leituraCache": 83912,
+    "saida": 642,
+    "total": 91684
+  },
+  "custoUsd": 0.043311199999999994,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.043311199999999994
+  },
+  "duracaoMs": 6226,
+  "terminou": true,
+  "resposta": "- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n\nConferi isso no código (`comum/servico.js`, `comum/auth.js` e `comum/endereco.js`).",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

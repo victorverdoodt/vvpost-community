@@ -1,0 +1,63 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n16.3",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 9,
+  "passos": 8,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 1,
+    "mcp__vvpost__get_api_catalog": 2,
+    "Read": 3,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 70,
+    "Grep": 308,
+    "Read": 2109,
+    "mcp__vvpost__get_api_catalog": 4762,
+    "Bash": 757
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 11772,
+    "leituraCache": 98104,
+    "saida": 676,
+    "total": 110564
+  },
+  "custoUsd": 0.0636824,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0636824
+  },
+  "duracaoMs": 6245,
+  "terminou": true,
+  "resposta": "Códigos de erro do `POST /exames`:\n\n- `401 NAO_AUTENTICADO`\n- `400 DADOS_INVALIDOS`\n- `400 ENDERECO_INVALIDO`",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

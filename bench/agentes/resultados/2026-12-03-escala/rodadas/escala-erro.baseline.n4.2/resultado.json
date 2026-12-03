@@ -1,0 +1,58 @@
+{
+  "rodada": "escala-erro.baseline.n4.2",
+  "tarefa": "escala-erro",
+  "variante": "baseline",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 3,
+  "passos": 2,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1715,
+    "Bash": 97
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 5618,
+    "leituraCache": 47693,
+    "saida": 616,
+    "total": 53933
+  },
+  "custoUsd": 0.03341330000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.03341330000000001
+  },
+  "duracaoMs": 5722,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços, e o status continua 401. Os 4 testes passam.\n\nTroquei `NAO_AUTENTICADO` por `CREDENCIAL_INVALIDA` nestes arquivos:\n- **Código:** `comum/auth.js`, que é compartilhado por todos os serviços.\n- **Convenções:** `docs/organizacao.md`.\n- **Serviços:** o `README.md` e o `openapi.yaml` de consultas, exames, pacientes e vacinas.\n\nUma busca no repositório não encontrou mais nenhuma ocorrência do código antigo. Os testes existentes não verificam esse código, então o `npm test` não confirma a troca. Também não adicionei um teste para ela.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

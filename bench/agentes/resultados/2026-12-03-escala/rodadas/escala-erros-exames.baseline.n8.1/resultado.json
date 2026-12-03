@@ -1,0 +1,49 @@
+{
+  "rodada": "escala-erros-exames.baseline.n8.1",
+  "tarefa": "escala-erros-exames",
+  "variante": "baseline",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "Read": 5
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 442,
+    "Read": 6238
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 7861,
+    "leituraCache": 84242,
+    "saida": 933,
+    "total": 93046
+  },
+  "custoUsd": 0.0492182,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0492182
+  },
+  "duracaoMs": 8110,
+  "terminou": true,
+  "resposta": "Códigos de erro que `POST /exames` pode devolver:\n\n- `NAO_AUTENTICADO` (401): o header `X-Api-Key` está ausente ou a chave está errada.\n- `DADOS_INVALIDOS` (400): o `nome` não foi informado ou não é uma string.\n- `ENDERECO_INVALIDO` (400): o `endereco` não tem `cep` com 8 dígitos, `logradouro` e `numero`, todos como string.\n\n`ROTA_INEXISTENTE` (404) não se aplica a `POST /exames`.\n\nO `openapi.yaml` do serviço só documenta o 400 e o 401 de forma genérica, sem citar os códigos `DADOS_INVALIDOS` e `ENDERECO_INVALIDO`. Não mudei nada no repositório, como você pediu.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

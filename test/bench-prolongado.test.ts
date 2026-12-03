@@ -87,3 +87,45 @@ describe('braço com validador de spec', () => {
     expect(lerValidador(repo)).toEqual({ execucoes: 5, bloqueios: 3, falhas: 4 })
   })
 })
+
+describe('da descrição ao serviço e escala', () => {
+  const carregarOutros = async () => {
+    const [servico, escala] = await Promise.all(['servico.mjs', 'escala.mjs'].map((f) => import(/* @vite-ignore */ join(AGENTES, f)) as Promise<Record<string, unknown>>))
+    return {
+      prepararServico: servico!['prepararServico'] as (b: string, d: string) => string,
+      auditarServico: servico!['auditarServico'] as (b: string, repo: string) => { falsas: { o: string }[]; faltas: string[] },
+      prepararEscala: escala!['prepararEscala'] as (v: string, d: string, n: number) => string,
+      corrigirEscala: escala!['corrigirEscala'] as (t: string, v: string, repo: string, op: { resposta?: string; n: number }) => { ok: boolean; criterios: Record<string, { ok: boolean }> }
+    }
+  }
+
+  it('a auditoria do serviço acusa o nome velho, mas não a nota de recusa nem o cenário que a testa', async () => {
+    const { prepararServico, auditarServico } = await carregarOutros()
+    const repo = prepararServico('sem-spec', join(base, 'servico'))
+    expect(readFileSync(join(repo, 'CLAUDE.md'), 'utf8')).toContain('README')
+    writeFileSync(join(repo, 'README.md'), [
+      '# Agenda', 'O corpo leva `pacienteNome` e `duracaoMin`.', 'O antigo `pacienteNome` não é mais aceito (`400 DADOS_INVALIDOS`).',
+      '##### pacienteNome antigo responde 400', '', '```json', '{', '  "pacienteNome": "Maria",', '}', '```'
+    ].join('\n'))
+    const a = auditarServico('sem-spec', repo)
+    expect(a.falsas.map((f) => f.o)).toEqual(['O corpo leva `pacienteNome` e `duracaoMin`.', 'O corpo leva `pacienteNome` e `duracaoMin`.'])
+    expect(a.faltas).toContain('GET /profissionais')
+  })
+
+  it('a escala monta N serviços e o corretor só aprova a mudança feita no código e na documentação', async () => {
+    const { prepararEscala, corrigirEscala } = await carregarOutros()
+    const repo = prepararEscala('baseline', join(base, 'escala'), 4)
+    expect(readdirSync(join(repo, 'servicos'))).toHaveLength(4)
+    const antes = corrigirEscala('escala-erro', 'baseline', repo, { n: 4 })
+    expect(antes.criterios['aceite']!.ok).toBe(false)
+    expect(antes.criterios['docs']!.ok).toBe(false)
+    for (const f of ['comum/auth.js', 'docs/organizacao.md', ...readdirSync(join(repo, 'servicos')).flatMap((s) => [`servicos/${s}/README.md`, `servicos/${s}/openapi.yaml`])]) {
+      writeFileSync(join(repo, f), readFileSync(join(repo, f), 'utf8').replaceAll('NAO_AUTENTICADO', 'CREDENCIAL_INVALIDA'))
+    }
+    const depois = corrigirEscala('escala-erro', 'baseline', repo, { n: 4 })
+    expect(depois.criterios['aceite']!.ok).toBe(true)
+    expect(depois.criterios['docs']!.ok).toBe(true)
+    expect(corrigirEscala('escala-enderecos', 'baseline', repo, { n: 4, resposta: 'pacientes e exames' }).ok).toBe(true)
+    expect(corrigirEscala('escala-enderecos', 'baseline', repo, { n: 4, resposta: 'pacientes' }).ok).toBe(false)
+  })
+})

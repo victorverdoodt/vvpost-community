@@ -1,0 +1,80 @@
+{
+  "rodada": "escala-auth.vvpost.n8.2",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 19,
+  "passos": 17,
+  "passosMcp": 4,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 8,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 4,
+    "Write": 1,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 10839,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 1112,
+    "Write": 153,
+    "Edit": 190
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 30,
+    "escritaCache": 23497,
+    "leituraCache": 392238,
+    "saida": 8239,
+    "total": 424004
+  },
+  "custoUsd": 0.2156618,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2156618
+  },
+  "duracaoMs": 51921,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. A chave continua `API_KEY`, e a falta dela continua sendo 401 `NAO_AUTENTICADO`. Os 8 testes passam.\n\n- **Código:** `comum/auth.js` lê `Authorization: Bearer <chave>` e responde 401 `NAO_AUTENTICADO` para header ausente, formato errado ou chave errada. Os 8 serviços usam esse arquivo.\n- **Testes:** `test/servicos.test.js` passou a mandar o Bearer. Acrescentei uma checagem de que o `X-Api-Key` antigo agora devolve 401.\n- **VVPost:** fiz tudo num único `edit_project`, sem editar JSON no disco.\n  - O fluxo-base `org` agora usa auth Bearer com `{{API_KEY}}`, e todos os serviços herdam isso.\n  - Reescrevi o exemplo 401 dos 24 endpoints, que citava o `X-Api-Key`.\n  - A página `organizacao` documenta o Bearer e diz que o `X-Api-Key` foi desligado.\n- **Lint:** o `edit_project` acusou 0 erros e 48 avisos, que não abri. Os avisos podem já existir antes desta mudança.\n\nEscolhi `type: \"bearer\"` com `token` para a auth do fluxo `org` sem achar exemplo no projeto, e o `dryRun` aceitou. Não fiz chamada real a uma API pelo catálogo.\n\nNão commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

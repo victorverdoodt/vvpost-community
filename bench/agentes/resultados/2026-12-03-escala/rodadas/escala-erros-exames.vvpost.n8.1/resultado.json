@@ -1,0 +1,63 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n8.1",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Read"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 1,
+    "Read": 3,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 70,
+    "Grep": 308,
+    "Read": 534,
+    "Bash": 2671
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 9442,
+    "leituraCache": 114524,
+    "saida": 1118,
+    "total": 125098
+  },
+  "custoUsd": 0.06042840000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.06042840000000001
+  },
+  "duracaoMs": 10249,
+  "terminou": true,
+  "resposta": "Já li o código do serviço e só falta responder. Conferi o `POST /exames` em `comum/servico.js`, `auth.js` e `endereco.js`. Não alterei nada no repositório.\n\n- `NAO_AUTENTICADO` (401): o header `X-Api-Key` está ausente ou inválido.\n- `DADOS_INVALIDOS` (400): o `nome` não foi informado ou não é uma string.\n- `ENDERECO_INVALIDO` (400): o endereço está ausente ou incompleto. Ele precisa de `cep` com 8 dígitos, `logradouro` e `numero`.\n\n`ROTA_INEXISTENTE` e `NAO_ENCONTRADO` aparecem na documentação do serviço, mas o `POST /exames` não os devolve. O primeiro só sai para outro método ou caminho, e o segundo só para `GET /exames/{id}`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

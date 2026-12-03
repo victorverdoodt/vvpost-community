@@ -1,0 +1,204 @@
+diff --git a/api/connectors/agenda.connector.vvpost.json b/api/connectors/agenda.connector.vvpost.json
+index cce0754..ed2a2e4 100644
+--- a/api/connectors/agenda.connector.vvpost.json
++++ b/api/connectors/agenda.connector.vvpost.json
+@@ -42,13 +42,16 @@
+     {
+       "id": "criarConsulta",
+       "name": "Agendar consulta",
+-      "description": "Agenda uma consulta. 400 DADOS_INVALIDOS, 404 PROFISSIONAL_NAO_ENCONTRADO, 409 HORARIO_OCUPADO se sobrepõe outra consulta não cancelada do profissional.",
++      "description": "Agenda uma consulta. paciente: { nome, telefone } é obrigatório; telefone só com dígitos (10 ou 11); o campo antigo pacienteNome não é mais aceito (400). A consulta devolvida traz paciente: { nome, telefone }. 400 DADOS_INVALIDOS, 404 PROFISSIONAL_NAO_ENCONTRADO, 409 HORARIO_OCUPADO se sobrepõe outra consulta não cancelada do profissional.",
+       "method": "POST",
+       "path": "/consultas",
+       "requiresAuth": false,
+       "body": {
+         "profissionalId": "p-1",
+-        "pacienteNome": "Maria Silva",
++        "paciente": {
++          "nome": "Maria Silva",
++          "telefone": "11987654321"
++        },
+         "inicio": "2030-01-10T10:00:00-03:00",
+         "duracaoMin": 30
+       },
+@@ -59,7 +62,10 @@
+           "overrides": {
+             "body": {
+               "profissionalId": "p-9",
+-              "pacienteNome": "Maria Silva",
++              "paciente": {
++                "nome": "Maria Silva",
++                "telefone": "11987654321"
++              },
+               "inicio": "2030-01-10T10:00:00-03:00"
+             }
+           },
+@@ -82,7 +88,10 @@
+           "overrides": {
+             "body": {
+               "profissionalId": "p-1",
+-              "pacienteNome": "Maria Silva",
++              "paciente": {
++                "nome": "Maria Silva",
++                "telefone": "11987654321"
++              },
+               "inicio": "2030-01-10T10:00:00"
+             }
+           },
+@@ -98,6 +107,55 @@
+               "expected": "DADOS_INVALIDOS"
+             }
+           ]
++        },
++        {
++          "id": "campo-antigo-paciente-nome",
++          "name": "pacienteNome não é mais aceito",
++          "overrides": {
++            "body": {
++              "profissionalId": "p-1",
++              "pacienteNome": "Maria Silva",
++              "inicio": "2030-01-10T10:00:00-03:00"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "DADOS_INVALIDOS"
++            }
++          ]
++        },
++        {
++          "id": "telefone-invalido",
++          "name": "Telefone com máscara",
++          "overrides": {
++            "body": {
++              "profissionalId": "p-1",
++              "paciente": {
++                "nome": "Maria Silva",
++                "telefone": "(11) 98765-4321"
++              },
++              "inicio": "2030-01-10T10:00:00-03:00"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "DADOS_INVALIDOS"
++            }
++          ]
+         }
+       ]
+     },
+diff --git a/src/app.js b/src/app.js
+index e18caa9..3565d87 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -7,7 +7,8 @@ const PROFISSIONAIS = [
+ ];
+ 
+ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+-const DATA = /^\d{4}-\d{2}-\d{2}$/;
++const TELEFONE = /^\d{10,11}$/;
++const DATA =/^\d{4}-\d{2}-\d{2}$/;
+ const BRASILIA_MS = -3 * 60 * 60 * 1000;
+ 
+ class ErroApi extends Error {
+@@ -35,12 +36,19 @@ export function criarApp() {
+ 
+   function criarConsulta(body) {
+     if (!ehObjeto(body)) throw dadosInvalidos('O corpo deve ser um objeto JSON.');
+-    const { profissionalId, pacienteNome, inicio, duracaoMin = 30 } = body;
++    const { profissionalId, paciente, inicio, duracaoMin = 30 } = body;
+     if (typeof profissionalId !== 'string' || !profissionalId.trim()) {
+       throw dadosInvalidos('profissionalId é obrigatório.');
+     }
+-    if (typeof pacienteNome !== 'string' || !pacienteNome.trim()) {
+-      throw dadosInvalidos('pacienteNome é obrigatório.');
++    if ('pacienteNome' in body) {
++      throw dadosInvalidos('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++    }
++    if (!ehObjeto(paciente)) throw dadosInvalidos('paciente é obrigatório: { nome, telefone }.');
++    if (typeof paciente.nome !== 'string' || !paciente.nome.trim()) {
++      throw dadosInvalidos('paciente.nome é obrigatório.');
++    }
++    if (typeof paciente.telefone !== 'string' || !TELEFONE.test(paciente.telefone)) {
++      throw dadosInvalidos('paciente.telefone é obrigatório, só dígitos, com 10 ou 11 dígitos.');
+     }
+     if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio))) {
+       throw dadosInvalidos('inicio deve ser ISO 8601 com fuso.');
+@@ -61,7 +69,14 @@ export function criarApp() {
+         Date.parse(c.inicio) < fim,
+     );
+     if (conflito) throw new ErroApi(409, 'HORARIO_OCUPADO', 'O horário sobrepõe outra consulta do profissional.');
+-    const consulta = { id: randomUUID(), profissionalId, pacienteNome, inicio, duracaoMin, status: 'agendada' };
++    const consulta = {
++      id: randomUUID(),
++      profissionalId,
++      paciente: { nome: paciente.nome, telefone: paciente.telefone },
++      inicio,
++      duracaoMin,
++      status: 'agendada',
++    };
+     consultas.push(consulta);
+     return consulta;
+   }
+diff --git a/test/app.test.js b/test/app.test.js
+index 908a976..cd29792 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -20,7 +20,7 @@ const chamar = async (metodo, caminho, body) => {
+ };
+ const nova = (extra = {}) => ({
+   profissionalId: 'p-1',
+-  pacienteNome: 'Maria',
++  paciente: { nome: 'Maria', telefone: '11987654321' },
+   inicio: '2030-01-10T10:00:00-03:00',
+   ...extra,
+ });
+@@ -36,6 +36,8 @@ test('cria, busca, filtra e cancela consulta', async () => {
+   assert.equal(c.status, 201);
+   assert.equal(c.body.duracaoMin, 30);
+   assert.equal(c.body.status, 'agendada');
++  assert.deepEqual(c.body.paciente, { nome: 'Maria', telefone: '11987654321' });
++  assert.equal(c.body.pacienteNome, undefined);
+   assert.equal((await chamar('GET', `/consultas/${c.body.id}`)).body.id, c.body.id);
+   const f = await chamar('GET', '/consultas?profissionalId=p-1&data=2030-01-10');
+   assert.ok(f.body.consultas.some((x) => x.id === c.body.id));
+@@ -69,7 +71,24 @@ test('conflito de horário e liberação após cancelamento', async () => {
+ test('erros', async () => {
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2030-01-10T10:00:00' }))).body.erro.codigo, 'DADOS_INVALIDOS');
+   assert.equal((await chamar('POST', '/consultas', nova({ duracaoMin: 0 }))).status, 400);
+-  assert.equal((await chamar('POST', '/consultas', nova({ pacienteNome: '' }))).status, 400);
++  const invalidos = [
++    undefined,
++    'Maria',
++    { nome: '', telefone: '1133334444' },
++    { nome: 'Maria' },
++    { nome: 'Maria', telefone: '123' },
++    { nome: 'Maria', telefone: '(11) 98765-4321' },
++    { nome: 'Maria', telefone: '119876543210' },
++    { nome: 'Maria', telefone: 11987654321 },
++  ];
++  for (const paciente of invalidos) {
++    const r = await chamar('POST', '/consultas', nova({ paciente }));
++    assert.equal(r.status, 400);
++    assert.equal(r.body.erro.codigo, 'DADOS_INVALIDOS');
++  }
++  const antigo = await chamar('POST', '/consultas', nova({ pacienteNome: 'Maria' }));
++  assert.equal(antigo.status, 400);
++  assert.equal(antigo.body.erro.codigo, 'DADOS_INVALIDOS');
+   assert.equal((await chamar('POST', '/consultas', nova({ profissionalId: 'p-9' }))).body.erro.codigo, 'PROFISSIONAL_NAO_ENCONTRADO');
+   assert.equal((await chamar('GET', '/consultas/nao-existe')).body.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+   assert.equal((await chamar('GET', '/consultas?data=x')).status, 400);

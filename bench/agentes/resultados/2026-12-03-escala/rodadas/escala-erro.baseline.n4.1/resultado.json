@@ -1,0 +1,58 @@
+{
+  "rodada": "escala-erro.baseline.n4.1",
+  "tarefa": "escala-erro",
+  "variante": "baseline",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 3,
+  "passos": 2,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1715,
+    "Bash": 1536
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 6364,
+    "leituraCache": 47705,
+    "saida": 776,
+    "total": 54851
+  },
+  "custoUsd": 0.037998500000000004,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.037998500000000004
+  },
+  "duracaoMs": 7546,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` nos quatro serviços (consultas, exames, pacientes e vacinas), e o status continua 401. `npm test` passa, com 4 testes.\n\nA troca foi um replace em todos os arquivos que citavam `NAO_AUTENTICADO`:\n- **Código:** `comum/auth.js`, que é compartilhado pelos quatro serviços.\n- **Documentação:** `docs/organizacao.md` e o `README.md` de cada serviço.\n- **Specs:** o `openapi.yaml` de cada serviço, no exemplo da resposta 401.\n\nDeixei de fora o nome interno `NaoAutenticado` do componente de resposta nos `openapi.yaml`. Ele não aparece no contrato, só na referência interna da spec. O teste existente só confere o status 401, então nenhum teste verifica o código novo.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

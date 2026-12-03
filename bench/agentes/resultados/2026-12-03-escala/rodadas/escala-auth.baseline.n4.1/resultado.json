@@ -1,0 +1,76 @@
+{
+  "rodada": "escala-auth.baseline.n4.1",
+  "tarefa": "escala-auth",
+  "variante": "baseline",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 17,
+  "passos": 16,
+  "passosMcp": 0,
+  "errosDeFerramenta": 6,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 12,
+    "Write": 1,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1897,
+    "Bash": 5557,
+    "Write": 153,
+    "Edit": 188
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 21,
+    "escritaCache": 12533,
+    "leituraCache": 225305,
+    "saida": 4691,
+    "total": 242550
+  },
+  "custoUsd": 0.11961449999999997,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.11961449999999997
+  },
+  "duracaoMs": 30926,
+  "terminou": true,
+  "resposta": "Todos os serviços agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` não é mais aceito. `npm test` passa (4 de 4). Não validei a sintaxe dos YAMLs com nenhuma ferramenta; só conferi à mão a correção abaixo.\n\n- **Código:** `comum/auth.js` exige `Authorization: Bearer <API_KEY>`. A chave continua sendo `API_KEY`, com `dev` como padrão. Header ausente, sem o prefixo `Bearer` ou com chave errada devolve 401 `NAO_AUTENTICADO`.\n- **Testes:** `test/servicos.test.js` passa a mandar `authorization: 'Bearer dev'`. Não criei teste novo para confirmar que o `X-Api-Key` é rejeitado.\n- **Docs:** atualizei `docs/organizacao.md` (com a nota de que o antigo header não é mais aceito) e os quatro `README.md` dos serviços.\n- **Specs:** nos quatro `openapi.yaml`, o esquema de segurança virou `type: http` com `scheme: bearer`. Também troquei a descrição do 401 e a pus entre aspas, porque o `: ` dentro dela quebraria o YAML.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

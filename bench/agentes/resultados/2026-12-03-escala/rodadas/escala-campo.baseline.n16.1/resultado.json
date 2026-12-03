@@ -1,0 +1,70 @@
+{
+  "rodada": "escala-campo.baseline.n16.1",
+  "tarefa": "escala-campo",
+  "variante": "baseline",
+  "n": 16,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 0,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 7,
+    "Read": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 4348,
+    "Bash": 2761,
+    "Read": 2105,
+    "Edit": 161
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 10728,
+    "leituraCache": 202083,
+    "saida": 2266,
+    "total": 215096
+  },
+  "custoUsd": 0.0858183,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0858183
+  },
+  "duracaoMs": 17789,
+  "terminou": true,
+  "resposta": "O campo `cep` do endereço agora se chama `codigoPostal`, com a mesma regra de 8 dígitos. O nome antigo é recusado com erro 400 `ENDERECO_INVALIDO`. Os 17 testes passam, incluindo um novo que confirma essa recusa.\n\n- **Código:** `comum/endereco.js` valida `codigoPostal` e devolve o endereço com esse nome. A mensagem de erro também foi atualizada.\n- **Documentação:** atualizei `docs/organizacao.md`, e o `README.md` e o `openapi.yaml` de cada um dos 8 serviços que têm endereço (convenios, estoque, exames, internacoes, pacientes, pesquisas, receitas e unidades). Isso inclui `required`, as propriedades, os exemplos e a descrição, que agora diz \"Código postal só com dígitos\".\n- **Testes:** o teste existente em `test/servicos.test.js` passou a usar `codigoPostal`. O teste novo manda `cep` para `/pacientes` e espera 400.\n\nAs mudanças estão só no working tree, sem commit.\n\nQuem hoje envia `cep` vai receber 400 até migrar, porque não deixei alias para o nome antigo. Isso é o que você pediu.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

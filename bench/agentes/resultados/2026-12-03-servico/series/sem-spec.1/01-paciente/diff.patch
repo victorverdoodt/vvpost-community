@@ -1,0 +1,91 @@
+diff --git a/README.md b/README.md
+index ac20509..4719c0a 100644
+--- a/README.md
++++ b/README.md
+@@ -24,12 +24,16 @@ obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ 
+ ### `POST /consultas`
+ 
+-Corpo: `{ "profissionalId", "pacienteNome", "inicio", "duracaoMin" }`
++Corpo: `{ "profissionalId", "paciente": { "nome", "telefone" }, "inicio", "duracaoMin" }`
++
++- `paciente.nome`: texto não vazio.
++- `paciente.telefone`: obrigatório, texto só com dígitos, 10 ou 11 dígitos (ex.: `11987654321`).
++- `pacienteNome` (campo antigo) não é mais aceito: `400 DADOS_INVALIDOS`.
+ 
+ - `inicio`: ISO 8601 **com fuso** (ex.: `2030-01-10T10:00:00-03:00` ou `...Z`); sem fuso é rejeitado.
+ - `duracaoMin`: opcional, inteiro de 1 a 1440; padrão 30.
+ 
+-`201` → `{ id, profissionalId, pacienteNome, inicio, duracaoMin, status: "agendada" }`
++`201` → `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMin, status: "agendada" }`
+ 
+ Erros:
+ 
+diff --git a/src/app.js b/src/app.js
+index 91b8c0c..7686376 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -81,12 +81,21 @@ export function criarServidor() {
+   const intervalos = new Map();
+ 
+   function criarConsulta(corpo) {
+-    const { profissionalId, pacienteNome, inicio, duracaoMin } = corpo;
++    const { profissionalId, paciente, inicio, duracaoMin } = corpo;
+     if (typeof profissionalId !== 'string' || profissionalId.trim() === '') {
+       throw dadosInvalidos('profissionalId é obrigatório.');
+     }
+-    if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '') {
+-      throw dadosInvalidos('pacienteNome é obrigatório.');
++    if ('pacienteNome' in corpo) {
++      throw dadosInvalidos('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++    }
++    if (paciente === null || typeof paciente !== 'object' || Array.isArray(paciente)) {
++      throw dadosInvalidos('paciente é obrigatório: { nome, telefone }.');
++    }
++    if (typeof paciente.nome !== 'string' || paciente.nome.trim() === '') {
++      throw dadosInvalidos('paciente.nome é obrigatório.');
++    }
++    if (typeof paciente.telefone !== 'string' || !/^\d{10,11}$/.test(paciente.telefone)) {
++      throw dadosInvalidos('paciente.telefone é obrigatório, só dígitos, com 10 ou 11 dígitos.');
+     }
+     const inicioMs = parseInicio(inicio);
+     if (inicioMs === null) {
+@@ -113,7 +122,7 @@ export function criarServidor() {
+     const consulta = {
+       id: randomUUID(),
+       profissionalId,
+-      pacienteNome,
++      paciente: { nome: paciente.nome, telefone: paciente.telefone },
+       inicio,
+       duracaoMin: duracao,
+       status: 'agendada',
+diff --git a/test/app.test.js b/test/app.test.js
+index 8a7f33c..b40ef17 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -21,7 +21,7 @@ const req = async (metodo, caminho, corpo) => {
+ };
+ const nova = (o = {}) => ({
+   profissionalId: 'p-1',
+-  pacienteNome: 'Maria',
++  paciente: { nome: 'Maria', telefone: '11987654321' },
+   inicio: '2030-01-10T10:00:00-03:00',
+   ...o,
+ });
+@@ -45,7 +45,15 @@ test('validações 400 e 404', async () => {
+   const ruins = [
+     { inicio: '2030-01-10T10:00:00' },
+     { inicio: 'x' },
+-    { pacienteNome: '' },
++    { pacienteNome: 'Maria' },
++    { paciente: undefined },
++    { paciente: 'Maria' },
++    { paciente: { nome: '', telefone: '11987654321' } },
++    { paciente: { nome: 'Maria' } },
++    { paciente: { nome: 'Maria', telefone: '123456789' } },
++    { paciente: { nome: 'Maria', telefone: '119876543210' } },
++    { paciente: { nome: 'Maria', telefone: '(11)98765432' } },
++    { paciente: { nome: 'Maria', telefone: 11987654321 } },
+     { duracaoMin: 0 },
+     { duracaoMin: 1.5 },
+     { profissionalId: 1 },

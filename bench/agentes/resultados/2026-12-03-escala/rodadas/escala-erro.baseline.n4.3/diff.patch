@@ -1,0 +1,166 @@
+diff --git a/comum/auth.js b/comum/auth.js
+index 4dc1152..2942ca6 100644
+--- a/comum/auth.js
++++ b/comum/auth.js
+@@ -2,5 +2,5 @@
+ import { ErroApi } from './erros.js'
+ 
+ export function autenticar(headers, chave = process.env.API_KEY ?? 'dev') {
+-  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
++  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'CREDENCIAL_INVALIDA', 'Chave ausente ou inválida')
+ }
+diff --git a/docs/organizacao.md b/docs/organizacao.md
+index a23f971..14be9a1 100644
+--- a/docs/organizacao.md
++++ b/docs/organizacao.md
+@@ -5,7 +5,7 @@ Convenções comuns a todos os serviços da clínica (código em `comum/`).
+ ## Autenticação
+ 
+ Todo serviço exige a chave da organização no header `X-Api-Key` (variável `API_KEY`). Sem ela, ou com a
+-chave errada, a resposta é `401 NAO_AUTENTICADO`.
++chave errada, a resposta é `401 CREDENCIAL_INVALIDA`.
+ 
+ ## Erros
+ 
+diff --git a/servicos/consultas/README.md b/servicos/consultas/README.md
+index ebbe5df..821bbe0 100644
+--- a/servicos/consultas/README.md
++++ b/servicos/consultas/README.md
+@@ -4,7 +4,7 @@ Serviço de consultas da clínica (`servicos/consultas/app.js`). A API está em
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `X-Api-Key` com a chave da organização; sem ela, `401 CREDENCIAL_INVALIDA`.
+ 
+ ## Endpoints
+ 
+@@ -14,4 +14,4 @@ Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
+ | POST | `/consultas` | Cria, com `nome` |
+ | GET | `/consultas/{id}` | Um item |
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+diff --git a/servicos/consultas/openapi.yaml b/servicos/consultas/openapi.yaml
+index 13ab6fc..48f7d2b 100644
+--- a/servicos/consultas/openapi.yaml
++++ b/servicos/consultas/openapi.yaml
+@@ -78,7 +78,7 @@ components:
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+-          example: { erro: { codigo: NAO_AUTENTICADO, mensagem: Chave ausente ou inválida } }
++          example: { erro: { codigo: CREDENCIAL_INVALIDA, mensagem: Chave ausente ou inválida } }
+   schemas:
+     Consultas:
+       type: object
+diff --git a/servicos/exames/README.md b/servicos/exames/README.md
+index 3579aa4..15dda70 100644
+--- a/servicos/exames/README.md
++++ b/servicos/exames/README.md
+@@ -4,7 +4,7 @@ Serviço de exames da clínica (`servicos/exames/app.js`). A API está em [`open
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `X-Api-Key` com a chave da organização; sem ela, `401 CREDENCIAL_INVALIDA`.
+ 
+ ## Endpoints
+ 
+@@ -14,4 +14,4 @@ Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
+ | POST | `/exames` | Cria, com `nome` e `endereco` (`cep`, `logradouro`, `numero`) |
+ | GET | `/exames/{id}` | Um item |
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+diff --git a/servicos/exames/openapi.yaml b/servicos/exames/openapi.yaml
+index ec4cbe1..b900ff4 100644
+--- a/servicos/exames/openapi.yaml
++++ b/servicos/exames/openapi.yaml
+@@ -80,7 +80,7 @@ components:
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+-          example: { erro: { codigo: NAO_AUTENTICADO, mensagem: Chave ausente ou inválida } }
++          example: { erro: { codigo: CREDENCIAL_INVALIDA, mensagem: Chave ausente ou inválida } }
+   schemas:
+     Exames:
+       type: object
+diff --git a/servicos/pacientes/README.md b/servicos/pacientes/README.md
+index c531bc3..7d7c38a 100644
+--- a/servicos/pacientes/README.md
++++ b/servicos/pacientes/README.md
+@@ -4,7 +4,7 @@ Serviço de pacientes da clínica (`servicos/pacientes/app.js`). A API está em
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `X-Api-Key` com a chave da organização; sem ela, `401 CREDENCIAL_INVALIDA`.
+ 
+ ## Endpoints
+ 
+@@ -14,4 +14,4 @@ Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
+ | POST | `/pacientes` | Cria, com `nome` e `endereco` (`cep`, `logradouro`, `numero`) |
+ | GET | `/pacientes/{id}` | Um item |
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+diff --git a/servicos/pacientes/openapi.yaml b/servicos/pacientes/openapi.yaml
+index 8ffab8b..b47428f 100644
+--- a/servicos/pacientes/openapi.yaml
++++ b/servicos/pacientes/openapi.yaml
+@@ -80,7 +80,7 @@ components:
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+-          example: { erro: { codigo: NAO_AUTENTICADO, mensagem: Chave ausente ou inválida } }
++          example: { erro: { codigo: CREDENCIAL_INVALIDA, mensagem: Chave ausente ou inválida } }
+   schemas:
+     Pacientes:
+       type: object
+diff --git a/servicos/vacinas/README.md b/servicos/vacinas/README.md
+index adf572f..6f77fe9 100644
+--- a/servicos/vacinas/README.md
++++ b/servicos/vacinas/README.md
+@@ -4,7 +4,7 @@ Serviço de vacinas da clínica (`servicos/vacinas/app.js`). A API está em [`op
+ 
+ ## Autenticação
+ 
+-Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
++Header `X-Api-Key` com a chave da organização; sem ela, `401 CREDENCIAL_INVALIDA`.
+ 
+ ## Endpoints
+ 
+@@ -14,4 +14,4 @@ Header `X-Api-Key` com a chave da organização; sem ela, `401 NAO_AUTENTICADO`.
+ | POST | `/vacinas` | Cria, com `nome` |
+ | GET | `/vacinas/{id}` | Um item |
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+diff --git a/servicos/vacinas/openapi.yaml b/servicos/vacinas/openapi.yaml
+index 72ed0be..84f6f4f 100644
+--- a/servicos/vacinas/openapi.yaml
++++ b/servicos/vacinas/openapi.yaml
+@@ -78,7 +78,7 @@ components:
+       content:
+         application/json:
+           schema: { $ref: '#/components/schemas/Erro' }
+-          example: { erro: { codigo: NAO_AUTENTICADO, mensagem: Chave ausente ou inválida } }
++          example: { erro: { codigo: CREDENCIAL_INVALIDA, mensagem: Chave ausente ou inválida } }
+   schemas:
+     Vacinas:
+       type: object
+diff --git a/test/servicos.test.js b/test/servicos.test.js
+index b6878c7..4f86619 100644
+--- a/test/servicos.test.js
++++ b/test/servicos.test.js
+@@ -13,6 +13,8 @@ for (const [nome, criar, endereco] of [['pacientes', s0, true], ['consultas', s1
+     const r = await app.handle('POST', '/' + nome, auth, corpo)
+     assert.equal(r.status, 201)
+     assert.equal((await app.handle('GET', '/' + nome + '/' + r.body.id, auth)).body.id, r.body.id)
+-    assert.equal((await app.handle('GET', '/' + nome, {})).status, 401)
++    const sem = await app.handle('GET', '/' + nome, {})
++    assert.equal(sem.status, 401)
++    assert.equal(sem.body.erro.codigo, 'CREDENCIAL_INVALIDA')
+   })
+ }

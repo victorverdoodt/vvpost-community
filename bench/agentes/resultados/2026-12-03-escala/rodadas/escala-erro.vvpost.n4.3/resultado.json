@@ -1,0 +1,70 @@
+{
+  "rodada": "escala-erro.vvpost.n4.3",
+  "tarefa": "escala-erro",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 4563,
+    "ToolSearch": 199,
+    "mcp__vvpost__edit_project": 1538
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 12956,
+    "leituraCache": 80979,
+    "saida": 824,
+    "total": 94769
+  },
+  "custoUsd": 0.0681819,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0681819
+  },
+  "duracaoMs": 6916,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços da clínica. O status continua 401. Os 4 testes passam e não sobrou nenhuma ocorrência de `NAO_AUTENTICADO` no repositório.\n\nFiz a troca com um único `edit_project` com `replaceReferences` e `code: true`, como manda o CLAUDE.md. Ele alterou:\n- **Código:** `comum/auth.js`, que é compartilhado por todos os serviços.\n- **Fluxos:** os 12 arquivos de fluxo (`criar`, `listar` e `obter` de consultas, exames, pacientes e vacinas), onde estava o código esperado nas respostas 401.\n- **Páginas:** `organizacao`, `consultas`, `exames`, `pacientes` e `vacinas`.\n\nO lint ficou com 0 erros e 24 avisos. Não conferi se esses avisos já existiam antes da troca. Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

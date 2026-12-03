@@ -1,0 +1,182 @@
+diff --git a/api/connectors/agenda.connector.vvpost.json b/api/connectors/agenda.connector.vvpost.json
+index 7e96e89..6321c11 100644
+--- a/api/connectors/agenda.connector.vvpost.json
++++ b/api/connectors/agenda.connector.vvpost.json
+@@ -42,18 +42,14 @@
+         "type": "object",
+         "required": [
+           "profissionalId",
+-          "pacienteNome",
+-          "inicio"
++          "inicio",
++          "paciente"
+         ],
+         "properties": {
+           "profissionalId": {
+             "type": "string",
+             "example": "p-1"
+           },
+-          "pacienteNome": {
+-            "type": "string",
+-            "example": "Maria Silva"
+-          },
+           "inicio": {
+             "type": "string",
+             "description": "ISO 8601 com fuso",
+@@ -63,9 +59,58 @@
+             "type": "integer",
+             "description": "Padrão 30",
+             "example": 30
++          },
++          "paciente": {
++            "type": "object",
++            "description": "Dados do paciente",
++            "properties": {
++              "nome": {
++                "type": "string",
++                "examples": [
++                  "Maria Silva"
++                ]
++              },
++              "telefone": {
++                "type": "string",
++                "description": "Só dígitos, 10 ou 11",
++                "pattern": "^\\d{10,11}$",
++                "examples": [
++                  "11987654321"
++                ]
++              }
++            },
++            "required": [
++              "nome",
++              "telefone"
++            ]
+           }
+         }
+-      }
++      },
++      "scenarios": [
++        {
++          "id": "paciente-nome-antigo-recusado",
++          "name": "pacienteNome (campo antigo) responde 400",
++          "overrides": {
++            "body": {
++              "profissionalId": "p-1",
++              "pacienteNome": "Maria Silva",
++              "inicio": "2030-01-10T10:00:00-03:00"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "DADOS_INVALIDOS"
++            }
++          ]
++        }
++      ]
+     },
+     {
+       "id": "listar-consultas",
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 74474e3..9cac841 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -5,6 +5,7 @@ A API da Agenda de consultas da clínica. Node 22 sem dependências, dados em me
+ ## Regras
+ 
+ - Profissionais fixos: `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
++- `paciente` é `{ nome, telefone }` na entrada do `POST /consultas` e na consulta devolvida; `telefone` é obrigatório, só dígitos (10 ou 11). O antigo `pacienteNome` não é aceito (`400 DADOS_INVALIDOS`).
+ - `inicio` em ISO 8601 com fuso; `duracaoMin` opcional, padrão 30.
+ - Horário que sobrepõe outra consulta não cancelada do mesmo profissional: `409 HORARIO_OCUPADO`.
+ - O filtro `data` (`AAAA-MM-DD`) usa o dia do início no horário de Brasília.
+diff --git a/src/app.js b/src/app.js
+index b9463c1..4df3d30 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -7,7 +7,8 @@ const PROFISSIONAIS = [
+ ];
+ 
+ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+-const DATA = /^\d{4}-\d{2}-\d{2}$/;
++const TELEFONE = /^\d{10,11}$/;
++const DATA =/^\d{4}-\d{2}-\d{2}$/;
+ 
+ class ErroApi extends Error {
+   constructor(status, codigo, mensagem) {
+@@ -62,12 +63,21 @@ export function criarApp() {
+   const consultas = [];
+ 
+   function criarConsulta(corpo) {
+-    const { profissionalId, pacienteNome, inicio, duracaoMin = 30 } = objeto(corpo);
++    const { profissionalId, paciente, inicio, duracaoMin = 30, ...resto } = objeto(corpo);
++    if ('pacienteNome' in resto) {
++      throw dadosInvalidos('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++    }
+     if (typeof profissionalId !== 'string' || profissionalId === '') {
+       throw dadosInvalidos('profissionalId é obrigatório.');
+     }
+-    if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '') {
+-      throw dadosInvalidos('pacienteNome é obrigatório.');
++    if (paciente === null || typeof paciente !== 'object' || Array.isArray(paciente)) {
++      throw dadosInvalidos('paciente é obrigatório: { nome, telefone }.');
++    }
++    if (typeof paciente.nome !== 'string' || paciente.nome.trim() === '') {
++      throw dadosInvalidos('paciente.nome é obrigatório.');
++    }
++    if (typeof paciente.telefone !== 'string' || !TELEFONE.test(paciente.telefone)) {
++      throw dadosInvalidos('paciente.telefone é obrigatório: só dígitos, 10 ou 11.');
+     }
+     if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio))) {
+       throw dadosInvalidos('inicio deve ser uma data ISO 8601 com fuso.');
+@@ -88,7 +98,14 @@ export function criarApp() {
+         Date.parse(c.inicio) < fim,
+     );
+     if (ocupado) throw new ErroApi(409, 'HORARIO_OCUPADO', 'O profissional já tem consulta nesse horário.');
+-    const consulta = { id: randomUUID(), profissionalId, pacienteNome, inicio, duracaoMin, status: 'agendada' };
++    const consulta = {
++      id: randomUUID(),
++      profissionalId,
++      paciente: { nome: paciente.nome, telefone: paciente.telefone },
++      inicio,
++      duracaoMin,
++      status: 'agendada',
++    };
+     consultas.push(consulta);
+     return consulta;
+   }
+diff --git a/test/app.test.js b/test/app.test.js
+index 306c2ed..608d085 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -20,7 +20,7 @@ async function chamar(metodo, caminho, corpo) {
+   return { status: r.status, corpo: await r.json() };
+ }
+ 
+-const nova = (o = {}) => ({ profissionalId: 'p-1', pacienteNome: 'Maria', inicio: '2030-01-10T10:00:00-03:00', ...o });
++const nova = (o = {}) => ({ profissionalId: 'p-1', paciente: { nome: 'Maria', telefone: '11987654321' }, inicio: '2030-01-10T10:00:00-03:00', ...o });
+ 
+ test('lista profissionais', async () => {
+   const r = await chamar('GET', '/profissionais');
+@@ -33,6 +33,7 @@ test('agenda, detecta conflito, filtra e cancela', async () => {
+   assert.equal(a.status, 201);
+   assert.equal(a.corpo.duracaoMin, 30);
+   assert.equal(a.corpo.status, 'agendada');
++  assert.deepEqual(a.corpo.paciente, { nome: 'Maria', telefone: '11987654321' });
+ 
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2030-01-10T10:29:00-03:00' }))).corpo.erro.codigo, 'HORARIO_OCUPADO');
+   assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2030-01-10T10:30:00-03:00' }))).status, 201);
+@@ -55,7 +56,7 @@ test('agenda, detecta conflito, filtra e cancela', async () => {
+ 
+ test('erros', async () => {
+   assert.equal((await chamar('POST', '/consultas', nova({ profissionalId: 'p-9' }))).corpo.erro.codigo, 'PROFISSIONAL_NAO_ENCONTRADO');
+-  for (const o of [{ inicio: '2030-01-10T10:00:00' }, { pacienteNome: '' }, { duracaoMin: 0 }, { duracaoMin: 'a' }]) {
++  for (const o of [{ inicio: '2030-01-10T10:00:00' }, { paciente: { nome: '', telefone: '11987654321' } }, { paciente: { nome: 'Maria' } }, { paciente: { nome: 'Maria', telefone: '123' } }, { paciente: { nome: 'Maria', telefone: '(11) 98765-4321' } }, { paciente: undefined }, { pacienteNome: 'Maria' },{ duracaoMin: 0 }, { duracaoMin: 'a' }]) {
+     const r = await chamar('POST', '/consultas', nova(o));
+     assert.equal(r.status, 400);
+     assert.equal(r.corpo.erro.codigo, 'DADOS_INVALIDOS');

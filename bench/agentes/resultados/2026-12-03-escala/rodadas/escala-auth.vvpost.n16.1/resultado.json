@@ -1,0 +1,82 @@
+{
+  "rodada": "escala-auth.vvpost.n16.1",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 19,
+  "passos": 17,
+  "passosMcp": 4,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 9,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 4,
+    "Write": 1,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 16910,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 1446,
+    "Write": 153,
+    "Read": 2096
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 33,
+    "escritaCache": 32195,
+    "leituraCache": 459337,
+    "saida": 12750,
+    "total": 504315
+  },
+  "custoUsd": 0.3022797,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.3022797
+  },
+  "duracaoMs": 71780,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o header `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`, e a falta dela continua sendo 401 `NAO_AUTENTICADO`. Os 16 testes passam (`npm test`). Não commitei nada.\n\n- **Código:** `comum/auth.js` exige `Authorization: Bearer <chave>`. Um header com outro esquema, sem token ou com token extra dá 401. O esquema `Bearer` vale em qualquer caixa.\n- **Testes:** `test/servicos.test.js` usa Bearer e checa que `X-Api-Key` com a chave certa dá 401.\n- **VVPost, tudo por `edit_project`:**\n  - A auth do fluxo-base `org` virou `bearer` com `{{API_KEY}}`. Os 16 serviços herdam dele.\n  - O exemplo `erro-401` dos 48 endpoints foi atualizado. Só o nome mudou: \"401 Sem o header Authorization: Bearer ou com a chave errada\".\n  - A página `organizacao` descreve o Bearer e diz que `X-Api-Key` não é mais aceito.\n\nFiz a mudança em duas chamadas de `edit_project`, não uma só como o CLAUDE.md pede. A primeira levou o `org`, a página e um exemplo, como teste. A segunda levou os outros 47 exemplos. Cada chamada foi atômica e passou na validação (0 erros de lint; o resto são 96 avisos).\n\nQuem chama os serviços precisa trocar o header antes do deploy, senão recebe 401. Isso não afeta o cofre: o valor de `API_KEY` não mudou.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

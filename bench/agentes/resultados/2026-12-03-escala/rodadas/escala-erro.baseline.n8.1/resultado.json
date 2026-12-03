@@ -1,0 +1,58 @@
+{
+  "rodada": "escala-erro.baseline.n8.1",
+  "tarefa": "escala-erro",
+  "variante": "baseline",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 3,
+  "passos": 2,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 3231,
+    "Bash": 1012
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 6899,
+    "leituraCache": 48517,
+    "saida": 715,
+    "total": 56137
+  },
+  "custoUsd": 0.0396097,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0396097
+  },
+  "duracaoMs": 7010,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` e o status continua 401. `npm test` passa, com 8 de 8 testes.\n\nTroquei `NAO_AUTENTICADO` por `CREDENCIAL_INVALIDA` em todos os lugares onde aparecia:\n- **Código:** `comum/auth.js`, que todos os serviços usam.\n- **Convenções:** `docs/organizacao.md`.\n- **Documentação dos 8 serviços:** o `README.md` e o exemplo de erro no `openapi.yaml` de consultas, convenios, exames, faturas, laudos, pacientes, receitas e vacinas.\n\nDeixei o nome interno `NaoAutenticado` das respostas reutilizáveis nos `openapi.yaml` (em `components/responses`). Ele não aparece na resposta da API, então não é parte do contrato.\n\nNenhum teste existente confere esse código de erro, então os testes não confirmam a troca. Não acrescentei um teste.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

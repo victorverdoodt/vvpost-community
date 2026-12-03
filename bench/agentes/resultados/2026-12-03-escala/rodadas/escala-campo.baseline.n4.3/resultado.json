@@ -1,0 +1,66 @@
+{
+  "rodada": "escala-campo.baseline.n4.3",
+  "tarefa": "escala-campo",
+  "variante": "baseline",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 17,
+  "passos": 16,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 4,
+    "Write": 1,
+    "Edit": 10
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1616,
+    "Bash": 3996,
+    "Write": 157,
+    "Edit": 1010
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 11,
+    "escritaCache": 10723,
+    "leituraCache": 110354,
+    "saida": 3153,
+    "total": 124241
+  },
+  "custoUsd": 0.0854794,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0854794
+  },
+  "duracaoMs": 18653,
+  "terminou": true,
+  "resposta": "No endereço compartilhado, o campo `cep` agora se chama `codigoPostal`, com a mesma regra de 8 dígitos. Os 4 testes passam. O teste só cria com `codigoPostal`; não escrevi um teste que mostre o `cep` sendo rejeitado.\n\n- **Código:** `comum/endereco.js` valida e devolve `codigoPostal`. Um corpo com `cep` falha a validação e responde `400 ENDERECO_INVALIDO`. A mensagem de erro agora cita `codigoPostal`.\n- **Documentação:** atualizei `docs/organizacao.md`, que também diz que `cep` não é mais aceito. Atualizei os READMEs e os `openapi.yaml` de pacientes e exames, que são os serviços com endereço.\n- **Testes:** `test/servicos.test.js` usa o novo nome.\n\nMantive \"CEP\" entre parênteses na descrição do campo nos `openapi.yaml`, para quem ler a spec entender o que é. Nenhuma outra menção a `cep` ficou no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

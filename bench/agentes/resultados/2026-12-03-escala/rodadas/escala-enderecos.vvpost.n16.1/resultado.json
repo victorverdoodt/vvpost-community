@@ -1,0 +1,59 @@
+{
+  "rodada": "escala-enderecos.vvpost.n16.1",
+  "tarefa": "escala-enderecos",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 2,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "mcp__vvpost__find_references"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__find_references": 1,
+    "Grep": 2
+  },
+  "caracteresPorFerramenta": {
+    "mcp__vvpost__get_api_catalog": 3256,
+    "mcp__vvpost__find_references": 807,
+    "Grep": 3423
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 8,
+    "escritaCache": 10508,
+    "leituraCache": 74966,
+    "saida": 447,
+    "total": 85929
+  },
+  "custoUsd": 0.054014599999999996,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.054014599999999996
+  },
+  "duracaoMs": 5049,
+  "terminou": true,
+  "resposta": "- convenios\n- estoque\n- exames\n- internacoes\n- pacientes\n- pesquisas\n- receitas\n- unidades",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

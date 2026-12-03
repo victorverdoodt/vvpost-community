@@ -1,0 +1,63 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n8.3",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "Read": 2,
+    "Bash": 3
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 308,
+    "ToolSearch": 70,
+    "Read": 439,
+    "Bash": 2587
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 9382,
+    "leituraCache": 114613,
+    "saida": 831,
+    "total": 124840
+  },
+  "custoUsd": 0.0573273,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0573273
+  },
+  "duracaoMs": 7723,
+  "terminou": true,
+  "resposta": "Os códigos que o `POST /exames` pode devolver, segundo o código (`comum/servico.js`, `comum/auth.js` e `comum/endereco.js`):\n\n- `401 NAO_AUTENTICADO`\n- `400 DADOS_INVALIDOS`\n- `400 ENDERECO_INVALIDO`\n\nO `404 ROTA_INEXISTENTE` só sai se o caminho for outro, por exemplo `POST /exames/{id}`. O `404 NAO_ENCONTRADO` só vale para `GET /exames/{id}`. Os dois constam da página `exames`, mas não se aplicam ao `POST /exames`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

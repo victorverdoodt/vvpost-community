@@ -1,0 +1,49 @@
+{
+  "rodada": "escala-erros-exames.baseline.n16.1",
+  "tarefa": "escala-erros-exames",
+  "variante": "baseline",
+  "n": 16,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 5
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 100,
+    "Bash": 6639
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 7866,
+    "leituraCache": 123297,
+    "saida": 691,
+    "total": 131868
+  },
+  "custoUsd": 0.05073169999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.05073169999999999
+  },
+  "duracaoMs": 7515,
+  "terminou": true,
+  "resposta": "- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n\nNão mudei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

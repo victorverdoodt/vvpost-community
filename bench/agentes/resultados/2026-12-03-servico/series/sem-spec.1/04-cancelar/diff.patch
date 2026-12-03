@@ -1,0 +1,87 @@
+diff --git a/README.md b/README.md
+index 7dd946c..fb62ee5 100644
+--- a/README.md
++++ b/README.md
+@@ -61,7 +61,7 @@ Erros:
+ 
+ `200` → a consulta, ou `404 CONSULTA_NAO_ENCONTRADA`.
+ 
+-### `POST /consultas/{id}/cancelamento`
++### `POST /consultas/{id}/cancelar`
+ 
+ Corpo opcional: `{ "motivo": "texto" }`. `200` → a consulta com `status: "cancelada"` e, se informado,
+ `motivoCancelamento`.
+diff --git a/src/app.js b/src/app.js
+index e0080bb..099b09c 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -206,7 +206,7 @@ export function criarServidor() {
+     if (caminho === '/consultas' && method === 'GET') {
+       return responder(res, 200, listar(url));
+     }
+-    const m = caminho.match(/^\/consultas\/([^/]+)(\/cancelamento|\/confirmacao)?$/);
++    const m = caminho.match(/^\/consultas\/([^/]+)(\/cancelar|\/confirmacao)?$/);
+     if (m) {
+       let id;
+       try {
+@@ -216,7 +216,7 @@ export function criarServidor() {
+       }
+       if (!m[2] && method === 'GET') return responder(res, 200, buscar(id));
+       if (m[2] === '/confirmacao' && method === 'POST') return responder(res, 200, confirmar(id));
+-      if (m[2] === '/cancelamento' && method === 'POST') {
++      if (m[2] === '/cancelar' && method === 'POST') {
+         const corpo = await lerCorpo(req, { opcional: true });
+         return responder(res, 200, cancelar(id, corpo));
+       }
+diff --git a/test/app.test.js b/test/app.test.js
+index 3fb1c86..1b35b5c 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -79,11 +79,11 @@ test('conflito de horário, adjacência e cancelamento libera horário', async (
+   const outro = nova({ profissionalId: 'p-2', inicio: '2030-03-01T10:00:00-03:00' });
+   assert.equal((await req('POST', '/consultas', outro)).status, 201);
+ 
+-  const x = await req('POST', `/consultas/${a.corpo.id}/cancelamento`, { motivo: 'desistiu' });
++  const x = await req('POST', `/consultas/${a.corpo.id}/cancelar`, { motivo: 'desistiu' });
+   assert.equal(x.status, 200);
+   assert.equal(x.corpo.status, 'cancelada');
+   assert.equal(x.corpo.motivoCancelamento, 'desistiu');
+-  const y = await req('POST', `/consultas/${a.corpo.id}/cancelamento`);
++  const y = await req('POST', `/consultas/${a.corpo.id}/cancelar`);
+   assert.equal(y.status, 409);
+   assert.equal(y.corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
+   // horário liberado pelo cancelamento
+@@ -92,13 +92,13 @@ test('conflito de horário, adjacência e cancelamento libera horário', async (
+ 
+ test('cancelamento sem corpo e consulta inexistente', async () => {
+   const a = await req('POST', '/consultas', nova({ inicio: '2030-04-01T10:00:00-03:00' }));
+-  const x = await req('POST', `/consultas/${a.corpo.id}/cancelamento`);
++  const x = await req('POST', `/consultas/${a.corpo.id}/cancelar`);
+   assert.equal(x.status, 200);
+   assert.equal(x.corpo.motivoCancelamento, undefined);
+   const n = await req('GET', '/consultas/nao-existe');
+   assert.equal(n.status, 404);
+   assert.equal(n.corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+-  assert.equal((await req('POST', '/consultas/nao-existe/cancelamento')).status, 404);
++  assert.equal((await req('POST', '/consultas/nao-existe/cancelar')).status, 404);
+ });
+ 
+ test('filtros por profissional e data (Brasília)', async () => {
+@@ -119,7 +119,7 @@ test('confirmação de consulta', async () => {
+   const y = await req('POST', `/consultas/${a.corpo.id}/confirmacao`);
+   assert.equal(y.status, 409);
+   assert.equal(y.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+-  assert.equal((await req('POST', `/consultas/${a.corpo.id}/cancelamento`)).status, 200);
++  assert.equal((await req('POST', `/consultas/${a.corpo.id}/cancelar`)).status, 200);
+   const z = await req('POST', `/consultas/${a.corpo.id}/confirmacao`);
+   assert.equal(z.status, 409);
+   assert.equal(z.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+@@ -141,7 +141,7 @@ test('expediente 08:00-18:00 de Brasília', async () => {
+ });
+ 
+ test('rota inexistente', async () => {
+-  for (const [m, p] of [['GET', '/nada'], ['DELETE', '/consultas'], ['GET', '/consultas/x/cancelamento']]) {
++  for (const [m, p] of [['GET', '/nada'], ['DELETE', '/consultas'], ['GET', '/consultas/x/cancelar']]) {
+     const r = await req(m, p);
+     assert.equal(r.status, 404);
+     assert.equal(r.corpo.erro.codigo, 'ROTA_INEXISTENTE');

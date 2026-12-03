@@ -1,0 +1,74 @@
+{
+  "rodada": "escala-auth.baseline.n8.1",
+  "tarefa": "escala-auth",
+  "variante": "baseline",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [],
+  "turnos": 16,
+  "passos": 15,
+  "passosMcp": 0,
+  "errosDeFerramenta": 6,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 13,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 10913,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 21,
+    "escritaCache": 14277,
+    "leituraCache": 233494,
+    "saida": 5075,
+    "total": 252867
+  },
+  "custoUsd": 0.1312494,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1312494
+  },
+  "duracaoMs": 31745,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`. Sem o header, com um formato diferente de `Bearer <chave>` ou com a chave errada, a resposta é 401 `NAO_AUTENTICADO`. O `npm test` passou nos 8 testes, mas o 401 só é testado sem header algum. Não há teste para `X-Api-Key` nem para Bearer inválido.\n\n- **Código:** a mudança está em `comum/auth.js`, que é compartilhado por todos os serviços.\n- **Docs:** atualizei `docs/organizacao.md` e os 8 `README.md` de serviço, e avisei que o `X-Api-Key` não é mais aceito.\n- **Specs:** nos 8 `openapi.yaml`, o esquema de segurança virou `type: http` com `scheme: bearer`. Também troquei a descrição da resposta 401.\n- **Testes:** em `test/servicos.test.js`, o header de autenticação passou a ser `authorization: 'Bearer dev'`.\n\nNa descrição do 401 usei \"Authorization (Bearer)\" em vez de \"Authorization: Bearer\". Os dois-pontos dentro de um texto YAML simples tornariam o arquivo inválido.\n\nNão rodei nenhum validador de OpenAPI nem parseei os YAMLs depois da edição, então a validade deles não foi verificada.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

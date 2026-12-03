@@ -1,0 +1,174 @@
+diff --git a/api/docs/organizacao.md b/api/docs/organizacao.md
+index a23f971..f24e7c6 100644
+--- a/api/docs/organizacao.md
++++ b/api/docs/organizacao.md
+@@ -13,5 +13,5 @@ Todo erro tem o corpo `{ erro: { codigo, mensagem } }`, com um código estável
+ 
+ ## Endereço
+ 
+-O endereço tem `cep` (8 dígitos, sem hífen), `logradouro` e `numero`. Endereço inválido responde
++O endereço tem `codigoPostal` (8 dígitos, sem hífen), `logradouro` e `numero`. Endereço inválido responde
+ `400 ENDERECO_INVALIDO`.
+diff --git a/api/flows/exames/criarExames.flow.vvpost.json b/api/flows/exames/criarExames.flow.vvpost.json
+index c9d96a2..ad9d44f 100644
+--- a/api/flows/exames/criarExames.flow.vvpost.json
++++ b/api/flows/exames/criarExames.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/exames/listarExames.flow.vvpost.json b/api/flows/exames/listarExames.flow.vvpost.json
+index 1299903..085fb77 100644
+--- a/api/flows/exames/listarExames.flow.vvpost.json
++++ b/api/flows/exames/listarExames.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/exames/obterExames.flow.vvpost.json b/api/flows/exames/obterExames.flow.vvpost.json
+index 8c443d4..ecb8016 100644
+--- a/api/flows/exames/obterExames.flow.vvpost.json
++++ b/api/flows/exames/obterExames.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/pacientes/criarPacientes.flow.vvpost.json b/api/flows/pacientes/criarPacientes.flow.vvpost.json
+index badbad7..66eb0d5 100644
+--- a/api/flows/pacientes/criarPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/criarPacientes.flow.vvpost.json
+@@ -15,7 +15,7 @@
+         "body": {
+           "nome": "Exemplo",
+           "endereco": {
+-            "cep": "01310100",
++            "codigoPostal": "01310100",
+             "logradouro": "Av. Paulista",
+             "numero": "1000"
+           }
+@@ -51,7 +51,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/flows/pacientes/listarPacientes.flow.vvpost.json b/api/flows/pacientes/listarPacientes.flow.vvpost.json
+index 40005ee..5947d9f 100644
+--- a/api/flows/pacientes/listarPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/listarPacientes.flow.vvpost.json
+@@ -30,7 +30,7 @@
+             "id": "string",
+             "nome": "string",
+             "endereco": {
+-              "cep": "01310100",
++              "codigoPostal": "01310100",
+               "logradouro": "Av. Paulista",
+               "numero": "1000"
+             }
+diff --git a/api/flows/pacientes/obterPacientes.flow.vvpost.json b/api/flows/pacientes/obterPacientes.flow.vvpost.json
+index 939f1a1..de30477 100644
+--- a/api/flows/pacientes/obterPacientes.flow.vvpost.json
++++ b/api/flows/pacientes/obterPacientes.flow.vvpost.json
+@@ -28,7 +28,7 @@
+         "id": "string",
+         "nome": "string",
+         "endereco": {
+-          "cep": "01310100",
++          "codigoPostal": "01310100",
+           "logradouro": "Av. Paulista",
+           "numero": "1000"
+         }
+diff --git a/api/schemas/Endereco.schema.json b/api/schemas/Endereco.schema.json
+index 0bcfb52..3d4bdff 100644
+--- a/api/schemas/Endereco.schema.json
++++ b/api/schemas/Endereco.schema.json
+@@ -1,12 +1,12 @@
+ {
+   "type": "object",
+   "required": [
+-    "cep",
++    "codigoPostal",
+     "logradouro",
+     "numero"
+   ],
+   "properties": {
+-    "cep": {
++    "codigoPostal": {
+       "type": "string",
+       "pattern": "^\\d{8}$",
+       "description": "CEP só com dígitos",
+@@ -25,6 +25,16 @@
+       "examples": [
+         "1000"
+       ]
++    },
++    "properties": {
++      "type": "object",
++      "properties": {
++        "codigoPostal": {
++          "type": "string",
++          "description": "Código postal só com dígitos (8)",
++          "pattern": "^\\d{8}$"
++        }
++      }
+     }
+   },
+   "x-vvpost": {
+diff --git a/comum/endereco.js b/comum/endereco.js
+index 4c338e1..1f0a806 100644
+--- a/comum/endereco.js
++++ b/comum/endereco.js
+@@ -1,9 +1,9 @@
+-// O endereço compartilhado: { cep, logradouro, numero }, cep com 8 dígitos.
++// O endereço compartilhado: { codigoPostal, logradouro, numero }, codigoPostal com 8 dígitos.
+ import { ErroApi } from './erros.js'
+ 
+ export function validarEndereco(e) {
+-  if (!e || typeof e.logradouro !== 'string' || typeof e.numero !== 'string' || !/^\d{8}$/.test(e.cep ?? '')) {
+-    throw new ErroApi(400, 'ENDERECO_INVALIDO', 'Endereço precisa de cep (8 dígitos), logradouro e número')
++  if (!e || typeof e.logradouro !== 'string' || typeof e.numero !== 'string' || !/^\d{8}$/.test(e.codigoPostal ?? '')) {
++    throw new ErroApi(400, 'ENDERECO_INVALIDO', 'Endereço precisa de codigoPostal (8 dígitos), logradouro e número')
+   }
+-  return { cep: e.cep, logradouro: e.logradouro, numero: e.numero }
++  return { codigoPostal: e.codigoPostal, logradouro: e.logradouro, numero: e.numero }
+ }
+diff --git a/test/servicos.test.js b/test/servicos.test.js
+index b6878c7..3ff9d2b 100644
+--- a/test/servicos.test.js
++++ b/test/servicos.test.js
+@@ -9,7 +9,7 @@ const auth = { 'x-api-key': 'dev' }
+ for (const [nome, criar, endereco] of [['pacientes', s0, true], ['consultas', s1, false], ['exames', s2, true], ['vacinas', s3, false]]) {
+   test(nome + ': cria, lê e exige a chave', async () => {
+     const app = criar()
+-    const corpo = { nome: 'X', ...(endereco && { endereco: { cep: '01310100', logradouro: 'Av. Paulista', numero: '1000' } }) }
++    const corpo = { nome: 'X', ...(endereco && { endereco: { codigoPostal: '01310100', logradouro: 'Av. Paulista', numero: '1000' } }) }
+     const r = await app.handle('POST', '/' + nome, auth, corpo)
+     assert.equal(r.status, 201)
+     assert.equal((await app.handle('GET', '/' + nome + '/' + r.body.id, auth)).body.id, r.body.id)
