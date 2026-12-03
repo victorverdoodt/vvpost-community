@@ -34,7 +34,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | --- | --- |
 | `{{> summary}}` | Project summary (connectors, endpoints, flows, environments). |
 | `{{> map}}` | Project map in Mermaid. |
-| `{{> c4}}` | A C4 context diagram generated from the catalog: the project, the connectors (inside the base connector's boundary) and the flows that call each one. |
+| `{{> c4}}` | A C4 context diagram generated from the catalog: the project, the connectors (inside the base connector's boundary) and the flows that call each one, plus the database and queues of the code ([backend facts](#backend-facts)). |
 | `{{> environments}}`, `{{> variables}}` | Environments and variables per environment (secrets by name only). |
 | `{{> flows}}` | The flows with their diagrams. |
 | `{{> reference}}` | The whole generated reference (every connector). |
@@ -48,6 +48,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> cell <file.md>#<section> <key> [column]}}` | The text of a table row by its key, mid-line and inside another table (see [Referencing a cell](#referencing-a-cell)). |
 | `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |
 | `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
+| `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases or dependencies, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
 | `{{> tokens <group>}}` | The [brand](brand.md) tokens (all of them, or just a group such as `color`), with the value in each mode and the description. |
 | `{{> contrast}}` | The [brand](brand.md) contrast pairs in each mode, with the WCAG ratio and whether they pass. |
 
@@ -100,6 +101,29 @@ code it is left as is. Preview, PDF and site show the current text: when the sou
 changes, the preview rebuilds. A missing key, column or section is an error with the line and a
 warning inside the cell itself. In the editor, hovering shows the text and `Ctrl+click` opens the
 source table.
+
+### Backend facts
+
+VVPost reads from the code, without running anything, the objects a backend's documentation usually cites, each with a
+stable name:
+
+| Kind | What it is | Where it comes from |
+| --- | --- | --- |
+| `table` | Table | EF Core (`ToTable`, `[Table]` and the migrations snapshot), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails and `CREATE TABLE` |
+| `migration` | Migration, with the tables it creates | Files in migrations folders (EF Core, Alembic, Knex, Rails, Flyway) |
+| `config` | Configuration key (only the name, never the value) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
+| `queue` | Queue or topic, with its consumer | .NET consumer with the queue name, RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
+| `job` | Background or scheduled job | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, APScheduler, Celery |
+| `permission` | Permission or access policy, with its label | Constants of a permissions class, `AddPolicy`, Django permissions |
+| `database` | Database | The driver or provider (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
+| `dependency` | Package | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
+
+In the text, cite the fact in inline code with the kind in front: `` `table:patients` ``, `` `config:Smtp:Host` ``,
+`` `permission:team.manage` ``. The document shows only the name (`patients`), and the citation is checked: when the
+object leaves the code (the table left the model, the key was renamed), the build and `vvpost validate` fail on that
+line, with the similar name that exists. The `doc-fact-copied` lint points at a fact name written by hand without the
+kind (`` `team.manage` ``) and has the citation in the hint. `{{> c4}}` draws the code's database (with the table
+count) and queues next to the connectors.
 
 ## In the app
 
@@ -295,6 +319,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `c4-element-ambiguous` | hint | An element named after more than one catalog item: say which with `vvpost:bind`. |
 | `doc-stale-since-change` | info | In a Git repository, a page with a diagram bound to the catalog, or an ADR, whose connector or flow changed structure (new or removed endpoint, `baseUrl`, `basePath`, auth, inheritance, what the flow calls) after the page's last commit. The message says what changed. A page with uncommitted changes counts as reviewed; after reviewing, any committed change to the page (for example `<!-- vvpost:revisado 2026-10-26 -->`) clears the warning. |
 | `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |
+| `doc-fact-missing` | error | Backend fact citation (`` `table:x` ``, `` `config:x` ``...) the code no longer has. The hint has the similar name that exists. |
+| `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
 | `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
 | `doc-translation-stale` | warning | A translation whose native page changed after it was translated (the hash in its `vvpost:translation-of` mark no longer matches). |
 | `doc-translation-orphan` | warning | A translation (`page.<language>.md`) with no native page next to it. |

@@ -399,6 +399,8 @@ export interface ComposeOptions extends GenerateDocsOptions {
  */
 const DIRECTIVE = /^\s{0,3}\{\{>\s*([A-Za-z0-9-]+)(?:\s+(.*?))?\s*\}\}\s*$/
 const LOOSE_DIRECTIVE = /\{\{>/
+/** Uma citação de fato do backend em código inline (`table:fila`); a lista certa dos tipos está em facts/docs. */
+const MAY_CITE_FACT = /`(?:table|migration|config|queue|job|permission|database|dependency):/
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/
 const ANCHOR = /\s*\{#([A-Za-z0-9_][A-Za-z0-9_.-]*)\}\s*$/
@@ -427,6 +429,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'contrast', usage: '{{> contrast}}', description: 'Pares de contraste da marca em cada modo, com a razão WCAG e se passam' },
   { kind: 'changes', usage: '{{> changes <versão>}}', description: 'Mudanças de contrato desde uma versão do Git (tag ou commit), tiradas do catálogo: as quebras (endpoint que saiu, caminho, campo obrigatório novo, campo que sumiu da resposta) e o resto' },
   { kind: 'codemap', usage: '{{> codemap <pasta>}}', description: 'Mapa do código: uma linha por área (cada pasta dentro da pasta do repositório) com os arquivos de código dela' },
+  { kind: 'facts', usage: '{{> facts <tipo> [prefixo]}}', description: 'Fatos do backend lidos do código: table, migration, config, queue, job, permission, database ou dependency, com o detalhe e o arquivo (cite um só no texto com `<tipo>:<nome>`)' },
   { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' }
 ]
 
@@ -534,7 +537,7 @@ export async function composeDocumentation(
         if (LOOSE_DIRECTIVE.test(filled.replace(/(`+)[\s\S]*?\1/g, ''))) {
           problem(file, i + 1, 'warning', 'diretiva {{> ...}} precisa ficar sozinha na linha; o texto ficou como está', out, false)
         }
-        out.push(filled)
+        out.push(await citeFacts(filled, file, i + 1, out))
         continue
       }
       const kind = d[1]!.toLowerCase()
@@ -590,6 +593,15 @@ export async function composeDocumentation(
           }
           continue
         }
+        if (kind === 'facts') {
+          const { renderFactsMarkdown, CITABLE_KINDS } = await import('./facts/docs')
+          if (!arg) throw new DocsError(`facts precisa do tipo: ${usage('facts')}`)
+          const md = renderFactsMarkdown(await loadFacts(), arg)
+          if (md === null) throw new DocsError(`facts não conhece "${arg.split(/\s+/)[0]}"; use ${CITABLE_KINDS.join(', ')}`)
+          if (!md) throw new DocsError(`nenhum fato "${arg}" no código do repositório`)
+          out.push('', md, '')
+          continue
+        }
         if (kind === 'tokens' || kind === 'contrast') {
           const { renderContrastMarkdown, renderTokensMarkdown } = await import('../brand/markdown')
           brand ??= (await import('../brand/load')).loadBrand(ws.dir, ws.root ? { root: ws.root } : {})
@@ -618,6 +630,22 @@ export async function composeDocumentation(
       }
     }
     return out
+  }
+
+  // Os fatos do backend (tabelas, configuração, filas...), lidos do código só quando uma página cita um.
+  let factsP: Promise<import('./facts/read').RepoFacts> | undefined
+  const loadFacts = () => (factsP ??= import('./facts/docs').then((m) => m.workspaceFacts(ws)))
+  /** Troca cada citação `<tipo>:<nome>` da linha pelo nome; a que não existe no código é erro (o validate quebra). */
+  const citeFacts = async (line: string, file: string, lineNo: number, out: string[]): Promise<string> => {
+    if (!MAY_CITE_FACT.test(line)) return line
+    const m = await import('./facts/docs')
+    const facts = await loadFacts()
+    const { text, missing } = m.renderFactCitations(line, facts)
+    for (const token of missing) {
+      const { message, hint } = m.missingFactMessage(token, facts)
+      problem(file, lineNo, 'error', `${message}. ${hint}`, out, false)
+    }
+    return text
   }
 
   const problem = (file: string, line: number, severity: DocDiagnostic['severity'], message: string, out: string[], inline: boolean) => {

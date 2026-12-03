@@ -182,6 +182,7 @@ ${TOOLS_FIRST}
    O \`startApi\` aponta as dependências que o código lê do ambiente (\`process.env.X_URL\`) para o mock do VVPost, com os exemplos delas. Nas páginas, cite em vez de copiar: \`{{> endpoint <conector>/<endpoint>}}\`,
    \`{{> connector <id>}}\`, \`{{> map}}\`, \`{{> flows}}\`, e \`{{> codemap <pasta>}}\` para o mapa do código (a cópia no AGENTS.md
    leva \`<!-- vvpost:codemap <pasta> -->\` acima das linhas; o achado \`doc-code-map\` traz a linha certa).
+   Tabela, chave de configuração, fila, job ou permissão do código: cite \`table:<nome>\`, \`config:<chave>\`, \`queue:<nome>\`, \`job:<classe>\`, \`permission:<código>\` em código inline (\`{{> facts <tipo>}}\` lista todos); o achado \`doc-fact-copied\` traz a citação.
    Frontend (tela, CSS, tema): use os tokens da marca do projeto, não cores escritas à mão; achados \`brand-*\` ou \`tokens-*\` se corrigem junto.
    Versão nova com quebra de contrato: a nota sai do catálogo com \`{{> changes <tag de antes>}}\` numa página (ex.: \`docs/mudancas.md\`),
    e o texto à mão fica só para o porquê e o como migrar.

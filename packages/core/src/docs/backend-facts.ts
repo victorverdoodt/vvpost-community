@@ -1,5 +1,6 @@
 // Sem node:*: o sync pelo diff, o lint e o app leem os fatos do mesmo jeito, do texto dos arquivos.
 import { httpInText } from './code-http'
+import { BUILTIN_FACT_SOURCES } from './facts'
 
 
 /**
@@ -81,7 +82,24 @@ export function registerFactSource(source: FactSource): () => void {
 }
 
 export function factSources(): FactSource[] {
-  return [HTTP_FACTS, DEPENDENCY_FACTS, ...registered]
+  return [HTTP_FACTS, DEPENDENCY_FACTS, ...BUILTIN_FACT_SOURCES, ...registered]
+}
+
+/** Os tipos de fato de todas as fontes (route, call, dependency, table, config...). */
+export function factKinds(sources: readonly FactSource[] = factSources()): string[] {
+  return [...new Set(sources.flatMap((s) => s.kinds))].sort()
+}
+
+/**
+ * A citação explícita de um fato numa página, em código inline: `<tipo>:<nome>` (`table:fila`, `config:Smtp:Host`,
+ * `permission:equipe.gerir`), quando o tipo é de uma fonte. É a forma que o validate confere contra o código.
+ */
+export function parseFactCitation(token: string, kinds: readonly string[] = factKinds()): { kind: string; name: string } | null {
+  const at = token.indexOf(':')
+  if (at <= 0) return null
+  const kind = token.slice(0, at)
+  const name = token.slice(at + 1).trim()
+  return name && kinds.includes(kind) && !/\s/.test(name) ? { kind, name } : null
 }
 
 /** Os fatos de um arquivo, por todas as fontes que o leem. */

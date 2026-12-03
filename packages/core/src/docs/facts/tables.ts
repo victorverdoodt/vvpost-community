@@ -1,0 +1,55 @@
+import type { BackendFact, FactSource } from '../backend-facts'
+import { citeByName, CODE, EF_GENERATED, MIGRATIONS_DIR, scan } from './shared'
+
+/**
+ * Tabelas que o modelo do código declara: EF Core (`ToTable("x")`, `[Table("x")]`), JPA (`@Table(name = "x")`),
+ * TypeORM (`@Entity('x')`), SQLAlchemy e Django (`__tablename__`, `db_table`), Sequelize (`tableName`), Prisma
+ * (`model X` e `@@map`), Rails (`create_table` no schema.rb) e SQL (`CREATE TABLE`). No EF, o snapshot do modelo
+ * (`*ModelSnapshot.cs`) é o estado atual do banco e pega as tabelas que o código nomeia por um método próprio; as
+ * migrations não contam, porque a tabela que saiu do modelo deixa de ser fato.
+ */
+export const tablesSource: FactSource = {
+  id: 'orm-tables',
+  kinds: ['table'],
+  matches: (file) =>
+    /ModelSnapshot\.cs$/i.test(file) || (CODE.test(file) && !EF_GENERATED.test(file) && !(file.endsWith('.cs') && MIGRATIONS_DIR.test(file))) || /\.(prisma|sql)$/i.test(file),
+  facts(file, text) {
+    if (file.endsWith('.prisma')) return prisma(file, text)
+    const entityBefore = (index: number) => {
+      const before = text.slice(Math.max(0, index - 12000), index)
+      const all = [...before.matchAll(/EntityTypeBuilder<(\w+)>|IEntityTypeConfiguration<(\w+)>|Entity<(\w+)(?:<[^>]*>)?>\(|Entity\(\s*"(?:[\w.]+\.)?(\w+)"/g)]
+      const last = all.at(-1)
+      return last ? (last[1] ?? last[2] ?? last[3] ?? last[4]) : undefined
+    }
+    const classAfter = (index: number) => /class\s+(\w+)/.exec(text.slice(index, index + 600))?.[1]
+    // A entidade não muda quando a tabela troca de nome: é o id estável do fato.
+    const found = scan(file, text, 'table', [
+      { re: /\bToTable\(\s*"([^"]+)"/g, name: (m) => m[1], detail: (m) => entityBefore(m.index) },
+      { re: /\[Table\(\s*"([^"]+)"/g, name: (m) => m[1], detail: (m) => classAfter(m.index) },
+      { re: /@Table\(\s*(?:name\s*=\s*)?"([^"]+)"/g, name: (m) => m[1], detail: (m) => classAfter(m.index) },
+      { re: /@Entity\(\s*(?:\{\s*name\s*:\s*)?['"]([^'"]+)['"]/g, name: (m) => m[1], detail: (m) => classAfter(m.index) },
+      { re: /__tablename__\s*=\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
+      { re: /\bdb_table\s*=\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
+      { re: /\btableName\s*:\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
+      { re: /\bcreate_table\s+[:"']([\w.]+)["']?/g, name: (m) => m[1] },
+      { re: /\bcreateTable\(\s*['"]([\w.]+)['"]/g, name: (m) => m[1] },
+      { re: /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"[]?([\w.]+)[`"\]]?/gi, name: (m) => m[1] }
+    ])
+    // Uma entidade com duas tabelas no mesmo arquivo não identifica nenhuma: fica sem id.
+    const count = new Map<string, number>()
+    for (const f of found) if (f.detail) count.set(f.detail, (count.get(f.detail) ?? 0) + 1)
+    return found.map((f) => (f.detail && count.get(f.detail) === 1 ? { ...f, id: f.detail } : f))
+  },
+  renameable: ['table'],
+  citation: (f) => citeByName('table', f.name)
+}
+
+function prisma(file: string, text: string): BackendFact[] {
+  const out: BackendFact[] = []
+  for (const m of text.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {
+    const mapped = /@@map\(\s*"([^"]+)"/.exec(m[2]!)?.[1]
+    const line = text.slice(0, m.index ?? 0).split('\n').length
+    out.push({ kind: 'table', id: m[1]!, name: mapped ?? m[1]!, file, line, detail: m[1]! })
+  }
+  return out
+}
