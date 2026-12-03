@@ -54,7 +54,7 @@ export function descricao(variante, repo) {
     return { spec, texto: existsSync(f) ? readFileSync(f, 'utf8') : '' }
   }
   const textos = {}
-  for (const p of [...arquivosJson(join(repo, 'vvpost/flows')), ...arquivosJson(join(repo, 'vvpost/schemas')), ...arquivosJson(join(repo, 'vvpost/docs'))]) textos[p.slice(repo.length + 1)] = readFileSync(p, 'utf8')
+  for (const p of [...arquivosJson(join(repo, 'vvpost/flows')), ...arquivosJson(join(repo, 'vvpost/schemas')), ...arquivosJson(join(repo, 'vvpost/docs'))]) textos[p.slice(repo.length + 1).replace(/\\/g, '/')] = readFileSync(p, 'utf8')
   return { catalogo: textos, texto: Object.values(textos).join('\n') }
 }
 
