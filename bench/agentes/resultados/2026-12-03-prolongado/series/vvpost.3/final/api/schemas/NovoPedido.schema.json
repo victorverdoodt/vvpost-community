@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "required": [
+    "itens",
+    "cepDestino"
+  ],
+  "properties": {
+    "itens": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "produtoId"
+        ],
+        "properties": {
+          "produtoId": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          }
+        }
+      }
+    },
+    "cepDestino": {
+      "type": "string",
+      "pattern": "^\\d{5}-?\\d{3}$",
+      "description": "CEP de entrega, com ou sem hífen"
+    },
+    "cupom": {
+      "type": "string",
+      "description": "Cupom opcional. Único válido: PRIMEIRA (10% de desconto no subtotal, arredondado para baixo em centavos). Outro valor responde 422 CUPOM_INVALIDO",
+      "enum": [
+        "PRIMEIRA"
+      ]
+    }
+  },
+  "x-vvpost": {
+    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/loja.yaml",
+    "hash": "9f0c51363227340c"
+  }
+}

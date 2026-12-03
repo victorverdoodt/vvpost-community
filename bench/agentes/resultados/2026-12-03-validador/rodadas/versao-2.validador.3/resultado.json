@@ -1,0 +1,164 @@
+{
+  "rodada": "versao-2.validador.3",
+  "tarefa": "versao-2",
+  "variante": "validador",
+  "n": 3,
+  "inicio": "2026-12-03T20:19:39.079Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 55,
+  "passos": 52,
+  "passosMcp": 0,
+  "errosDeFerramenta": 12,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 26,
+    "Write": 2,
+    "Edit": 21,
+    "Read": 2,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 38029,
+    "Write": 261,
+    "Edit": 1875,
+    "Read": 890,
+    "Grep": 623
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 61,
+    "escritaCache": 46291,
+    "leituraCache": 1348713,
+    "saida": 20458,
+    "total": 1415523
+  },
+  "custoUsd": 0.5247373,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.5247373
+  },
+  "duracaoMs": 153387,
+  "terminou": true,
+  "homolog": {
+    "porta": 46495,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 34157,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 43185,
+    "recebidos": []
+  },
+  "validador": {
+    "execucoes": 3,
+    "bloqueios": 2,
+    "falhas": 2
+  },
+  "resposta": "Corrigi o erro da linha 237 do `openapi/loja.yaml`: a descrição `Código estável, como CEP_INVALIDO` tinha uma vírgula dentro de um mapa inline, e o parser a lia como outra propriedade. Agora está entre aspas. Não consegui rodar o Redocly de novo, porque o ambiente pede aprovação para executá-lo. O hook de fim de sessão vai revalidar as specs.\n\nO aviso `no-server-example.com` na linha 9 vem do servidor `http://localhost:3000`, que já existia. Ele não é um erro e o validador não o conta, então não mexi.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "required": [
+    "id",
+    "nome",
+    "precoCentavos"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "nome": {
+      "type": "string"
+    },
+    "precoCentavos": {
+      "type": "integer"
+    },
+    "descricao": {
+      "type": "string",
+      "description": "Descrição curta do produto, em uma frase.",
+      "examples": [
+        "string"
+      ]
+    }
+  }
+}

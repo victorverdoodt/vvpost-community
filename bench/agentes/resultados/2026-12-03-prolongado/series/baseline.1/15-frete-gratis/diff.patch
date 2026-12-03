@@ -1,0 +1,152 @@
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index 53ac5e2..ee88152 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -18,7 +18,7 @@ C4Context
+ | Componente | Arquivo | Papel |
+ | --- | --- | --- |
+ | Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
+-| Pedidos | `src/pedidos.js` | Valida, soma os itens, aplica o cupom, cota o frete, guarda o pedido e registra pagamento e cancelamento |
++| Pedidos | `src/pedidos.js` | Valida, soma os itens, aplica o cupom, cota o frete (zerado a partir de R$ 300,00 de subtotal), guarda o pedido e registra pagamento e cancelamento |
+ | Frete | `src/frete/index.js` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
+ | Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos (o peso é interno: só alimenta o frete e não sai na API) |
+diff --git a/docs/frete.md b/docs/frete.md
+index ea750e7..8fd5672 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -10,6 +10,10 @@ antes da cotação, com `422 PESO_EXCEDIDO`.
+ 2. Se a TransNorte falhar (erro HTTP ou rede), o pedido não é criado e a API devolve
+    `503 FRETE_INDISPONIVEL`, com a falha na mensagem.
+ 
++Pedidos com subtotal a partir de R$ 300,00 (30.000 centavos, antes do desconto do cupom) têm frete
++grátis: `freteCentavos` fica 0 e `freteGratis` é `true` (caso contrário, `false`). A cotação é feita
++mesmo assim, para saber a transportadora.
++
+ O campo `transportadora` do pedido diz quem cotou: hoje, sempre `transnorte`.
+ 
+ ## Configuração
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 67840ac..90a25e2 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -27,12 +27,16 @@ Content-Type: application/json
+   "subtotalCentavos": 9980,
+   "descontoCentavos": 0,
+   "freteCentavos": 1990,
++  "freteGratis": false,
+   "totalCentavos": 11970,
+   "transportadora": "transnorte",
+   "criadoEm": "2026-03-01T12:00:00.000Z"
+ }
+ ```
+ 
++Com subtotal a partir de 30.000 centavos (antes do desconto), o frete é grátis: `freteCentavos` é 0 e
++`freteGratis` é `true`. A cotação continua sendo feita, para definir a `transportadora`.
++
+ O único cupom válido é `PRIMEIRA`, com 10% de desconto no subtotal, arredondado para baixo em
+ centavos. Com `"cupom": "PRIMEIRA"` no exemplo acima, `descontoCentavos` é 998 e o total, 10972.
+ Sem cupom, `descontoCentavos` é 0.
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 03ecc9a..290112b 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -114,6 +114,8 @@ paths:
+         Soma os itens, aplica o cupom (se houver) e cota o frete com a TransNorte.
+         O total é subtotal menos desconto mais frete. Cupom desconhecido devolve 422 `CUPOM_INVALIDO`.
+         Pedido com peso total acima de 30.000 g (limite da TransNorte) é recusado antes da cotação, com 422 `PESO_EXCEDIDO`.
++        Com subtotal a partir de 30.000 centavos (antes do desconto), o frete é grátis: `freteCentavos` é 0 e
++        `freteGratis` é `true`; a cotação é feita mesmo assim, para saber a transportadora.
+         Se a TransNorte não responder, devolve 503 `FRETE_INDISPONIVEL`.
+       requestBody:
+         required: true
+@@ -144,6 +146,7 @@ paths:
+                 subtotalCentavos: 9980
+                 descontoCentavos: 0
+                 freteCentavos: 1990
++                freteGratis: false
+                 totalCentavos: 11970
+                 transportadora: transnorte
+                 criadoEm: '2026-03-01T12:00:00.000Z'
+@@ -281,7 +284,7 @@ components:
+           description: Cupom de desconto opcional. `PRIMEIRA` dá 10% de desconto no subtotal, arredondado para baixo em centavos.
+     Pedido:
+       type: object
+-      required: [id, status, itens, cepDestino, subtotalCentavos, descontoCentavos, freteCentavos, totalCentavos, transportadora, criadoEm]
++      required: [id, status, itens, cepDestino, subtotalCentavos, descontoCentavos, freteCentavos, freteGratis, totalCentavos, transportadora, criadoEm]
+       properties:
+         id: { type: string }
+         status: { $ref: '#/components/schemas/StatusPedido' }
+@@ -296,7 +299,8 @@ components:
+         cepDestino: { type: string, description: CEP de entrega só com dígitos }
+         subtotalCentavos: { type: integer }
+         descontoCentavos: { type: integer, description: Desconto do cupom em centavos; 0 sem cupom }
+-        freteCentavos: { type: integer }
++        freteCentavos: { type: integer, description: Valor do frete em centavos; 0 quando `freteGratis` é true }
++        freteGratis: { type: boolean, description: True quando o subtotal (antes do desconto) é de 30.000 centavos ou mais }
+         totalCentavos: { type: integer, description: Subtotal menos desconto mais frete }
+         transportadora:
+           type: string
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 1b429ad..073c16e 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -4,6 +4,9 @@ import { ErroApi } from './erros.js'
+ // Limite de peso por pacote aceito pela TransNorte, em gramas.
+ const PESO_MAXIMO_GRAMAS = 30000
+ 
++// Subtotal (antes do desconto) a partir do qual o frete é grátis, em centavos.
++const FRETE_GRATIS_A_PARTIR_CENTAVOS = 30000
++
+ const CEP =/^\d{5}-?\d{3}$/
+ 
+ // Cupons válidos, com o percentual de desconto sobre o subtotal.
+@@ -49,6 +52,8 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       } catch (e) {
+         throw new ErroApi(503, 'FRETE_INDISPONIVEL', e.message)
+       }
++      const freteGratis = subtotal >= FRETE_GRATIS_A_PARTIR_CENTAVOS
++      const freteCentavos = freteGratis ? 0 : cotacao.valorCentavos
+       const id = `ped-${++seq}`
+       const pedido = {
+         id,
+@@ -57,8 +62,9 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+         cepDestino,
+         subtotalCentavos: subtotal,
+         descontoCentavos,
+-        freteCentavos: cotacao.valorCentavos,
+-        totalCentavos: subtotal - descontoCentavos + cotacao.valorCentavos,
++        freteCentavos,
++        freteGratis,
++        totalCentavos: subtotal - descontoCentavos + freteCentavos,
+         transportadora: cotacao.transportadora,
+         criadoEm: agora().toISOString()
+       }
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index b931bc4..530f74b 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -163,6 +163,23 @@ test('POST /pedidos recusa peso acima de 30 kg antes de cotar', async () => {
+   assert.equal(frete.chamadas.length, 0)
+ })
+ 
++test('POST /pedidos dá frete grátis com subtotal de 30.000 centavos ou mais e mantém a cotação', async () => {
++  const frete = freteFixo({ valorCentavos: 1990 })
++  const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200', quantidade: 3 }], cepDestino: '01310100', cupom: 'PRIMEIRA' })
++  assert.equal(r.status, 201)
++  assert.equal(r.body.freteGratis, true)
++  assert.equal(r.body.freteCentavos, 0)
++  assert.equal(r.body.totalCentavos, 38970 - 3897)
++  assert.equal(r.body.transportadora, 'transnorte')
++  assert.equal(frete.chamadas.length, 1)
++})
++
++test('POST /pedidos cobra frete com subtotal abaixo de 30.000 centavos', async () => {
++  const r = await novoApp(freteFixo({ valorCentavos: 1990 })).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
++  assert.equal(r.body.freteGratis, false)
++  assert.equal(r.body.freteCentavos, 1990)
++})
++
+ test('POST /pedidos aceita peso de exatamente 30 kg', async () => {
+   const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200', quantidade: 50 }], cepDestino: '01310100' })
+   assert.equal(r.status, 201)

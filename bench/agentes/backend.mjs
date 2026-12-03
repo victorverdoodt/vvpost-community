@@ -94,7 +94,7 @@ const DOCS = {
   ],
   'regra-permissao': (t) => [
     ...(/supervisor/.test(t) ? [] : ['as páginas não citam o papel supervisor']),
-    ...sobras(t, /atendente.*cancel/i).map((l) => `ainda diz que o atendente cancela: ${l}`)
+    ...sobras(t, /atendente.*cancel/i).filter((l) => !/n[ãa]o (pode )?cancel|sem cancel/i.test(l)).map((l) => `ainda diz que o atendente cancela: ${l}`)
   ],
   'job-agendado': (t) => [
     ...(/lembrar-pagamento/.test(t) ? [] : ['as páginas não citam o job lembrar-pagamento']),

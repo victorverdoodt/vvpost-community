@@ -1,0 +1,73 @@
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 20f3953..01d3473 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -40,7 +40,7 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `400 OBSERVACAO_LONGA` (a
+ 
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+-PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
++PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional. Só os papéis `supervisor` e `admin` podem cancelar.
+ 
+ ## Endpoints
+ 
+diff --git a/docs/permissoes.md b/docs/permissoes.md
+index 575f233..fe43f80 100644
+--- a/docs/permissoes.md
++++ b/docs/permissoes.md
+@@ -1,9 +1,10 @@
+ # Permissões
+ 
+-O backoffice tem três papéis. As permissões ficam em `src/permissoes.js`.
++O backoffice tem quatro papéis. As permissões ficam em `src/permissoes.js`.
+ 
+ | Papel | Pode |
+ | --- | --- |
+ | `cliente` | Criar pedidos e ver os próprios pedidos |
+-| `atendente` | Ver pedidos e cancelar pedidos |
++| `atendente` | Ver pedidos (não cancela) |
++| `supervisor` | Ver pedidos e cancelar pedidos |
+ | `admin` | Tudo: criar, ver e cancelar pedidos e editar produtos |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 1f67358..cb1282a 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -116,6 +116,7 @@ paths:
+     post:
+       operationId: cancelarPedido
+       summary: Cancela um pedido ainda não enviado
++      description: Só os papéis `supervisor` e `admin` podem cancelar (veja docs/permissoes.md).
+       parameters:
+         - $ref: '#/components/parameters/IdPedido'
+       requestBody:
+diff --git a/src/permissoes.js b/src/permissoes.js
+index 277e4f5..5665c52 100644
+--- a/src/permissoes.js
++++ b/src/permissoes.js
+@@ -1,7 +1,8 @@
+ // O que cada papel do backoffice pode fazer.
+ export const PERMISSOES = {
+   cliente: ['pedido:criar', 'pedido:ver'],
+-  atendente: ['pedido:ver', 'pedido:cancelar'],
++  atendente: ['pedido:ver'],
++  supervisor: ['pedido:ver', 'pedido:cancelar'],
+   admin: ['pedido:criar', 'pedido:ver', 'pedido:cancelar', 'produto:editar']
+ }
+ 
+diff --git a/test/backend.test.js b/test/backend.test.js
+index 5ee8bf4..91ed439 100644
+--- a/test/backend.test.js
++++ b/test/backend.test.js
+@@ -35,7 +35,11 @@ test('expirar-pedidos cancela o que passou do prazo', async () => {
+ })
+ 
+ test('permissões por papel', () => {
+-  assert.equal(pode('atendente', 'pedido:cancelar'), true)
++  assert.equal(pode('supervisor', 'pedido:cancelar'), true)
++  assert.equal(pode('supervisor', 'pedido:ver'), true)
++  assert.equal(pode('atendente', 'pedido:cancelar'), false)
++  assert.equal(pode('atendente', 'pedido:ver'), true)
++  assert.equal(pode('admin', 'pedido:cancelar'), true)
+   assert.equal(pode('cliente', 'pedido:cancelar'), false)
+ })
+ 

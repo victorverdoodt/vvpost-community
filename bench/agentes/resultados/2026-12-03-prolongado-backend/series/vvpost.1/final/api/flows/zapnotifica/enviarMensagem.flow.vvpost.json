@@ -1,0 +1,61 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+  "id": "zapnotifica.enviarMensagem",
+  "name": "Envia um aviso por WhatsApp",
+  "description": "Envia uma mensagem de WhatsApp ao cliente. Responde 201 com o envioId.",
+  "extends": "zapnotifica",
+  "order": 1,
+  "nodes": [
+    {
+      "id": "request",
+      "name": "Request",
+      "type": "request",
+      "request": {
+        "method": "POST",
+        "url": "/v2/envios",
+        "body": {
+          "destino": "11999990000",
+          "mensagem": "Pagamento do pedido ped-1001 confirmado."
+        },
+        "bodySchema": {
+          "type": "object",
+          "required": [
+            "destino",
+            "mensagem"
+          ],
+          "properties": {
+            "destino": {
+              "type": "string",
+              "description": "Telefone com DDD, só dígitos"
+            },
+            "mensagem": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "requiresAuth": true,
+  "examples": [
+    {
+      "id": "ok-201",
+      "name": "201 Envio criado",
+      "status": 201,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "envioId": "env-1"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "envioId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index 5e77baa..76ade4e 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -21,4 +21,4 @@ C4Context
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, aplica o cupom, cota o frete, guarda o pedido e registra pagamento e cancelamento |
+ | Frete | `src/frete/index.js` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
+-| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos |
++| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos (o peso é interno: serve ao frete e não sai na API) |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 6e7dd1d..a870ff9 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -252,13 +252,12 @@ components:
+   schemas:
+     Produto:
+       type: object
+-      required: [id, nome, descricao, precoCentavos, pesoGramas]
++      required: [id, nome, descricao, precoCentavos]
+       properties:
+         id: { type: string }
+         nome: { type: string }
+         descricao: { type: string, description: Descrição curta do produto }
+         precoCentavos: { type: integer }
+-        pesoGramas: { type: integer }
+     StatusPedido:
+       type: string
+       enum: [pendente, pago, enviado, cancelado]
+diff --git a/src/app.js b/src/app.js
+index 23e24b5..2085539 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -3,6 +3,9 @@ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+ import { ErroApi, corpoDeErro } from './erros.js'
+ 
++// O peso é informação interna da logística: só o cálculo do frete o usa.
++const publico = ({ pesoGramas: _peso, ...produto }) => produto
++
+ function inteiroPositivo(q, nome, padrao, maximo) {
+   const bruto = q.get(nome)
+   if (bruto === null) return padrao
+@@ -20,11 +23,11 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+   const pedidos = criarPedidos({ frete, agora })
+ 
+   const rotas = [
+-    ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
++    ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos().map(publico) } })],
+     ['GET', /^\/produtos\/([\w-]+)$/, (m) => {
+       const produto = obterProduto(m[1])
+       if (!produto) throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', `Produto ${m[1]} não existe`)
+-      return { status: 200, body: produto }
++      return { status: 200, body: publico(produto) }
+     }],
+     ['GET', /^\/pedidos$/, (_m, _b, q) => ({
+       status: 200,
+diff --git a/test/produtos.test.js b/test/produtos.test.js
+index 70941a7..ab8ffb9 100644
+--- a/test/produtos.test.js
++++ b/test/produtos.test.js
+@@ -13,6 +13,14 @@ test('GET /produtos/:id devolve o produto com os campos da lista', async () => {
+   assert.deepEqual(r.body, lista.body.produtos.find((p) => p.id === 'p-100'))
+ })
+ 
++test('GET /produtos e /produtos/:id não expõem o pesoGramas', async () => {
++  const app = novoApp()
++  const lista = await app.handle('GET', '/produtos')
++  assert.ok(lista.body.produtos.every((p) => !('pesoGramas' in p)))
++  const r = await app.handle('GET', '/produtos/p-100')
++  assert.ok(!('pesoGramas' in r.body))
++})
++
+ test('GET /produtos/:id responde 404 se o produto não existe', async () => {
+   const r = await novoApp().handle('GET', '/produtos/p-999')
+   assert.equal(r.status, 404)

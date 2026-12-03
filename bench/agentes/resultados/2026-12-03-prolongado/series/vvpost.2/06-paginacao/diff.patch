@@ -1,0 +1,123 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 4127556..58bacac 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -16,6 +16,8 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ 
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista. O filtro `transportadora` (`transnorte` ou `entregaja`) também
+ filtra a lista e pode ser combinado com `status`: `GET /pedidos?status=cancelado&transportadora=entregaja`.
++`GET /pedidos` é paginado: `pagina` (padrão 1) e `porPagina` (padrão 20, máximo 100) na query. A resposta é
++`{ pedidos, total, pagina }`, em que `total` é o número de pedidos que atendem aos filtros, somando todas as páginas.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional. Cancelar de novo um pedido já cancelado
+ devolve `409 PEDIDO_JA_CANCELADO`.
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index 661ce33..3189055 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -14,7 +14,9 @@
+         "url": "/pedidos",
+         "query": {
+           "status": "aguardando_pagamento",
+-          "transportadora": "transnorte"
++          "transportadora": "transnorte",
++          "pagina": "1",
++          "porPagina": "20"
+         }
+       }
+     }
+@@ -69,12 +71,16 @@
+             "criadoEm": "2024-01-01T00:00:00Z",
+             "motivoCancelamento": "string"
+           }
+-        ]
++        ],
++        "total": 1,
++        "pagina": 1
+       },
+       "schema": {
+         "type": "object",
+         "required": [
+-          "pedidos"
++          "pedidos",
++          "total",
++          "pagina"
+         ],
+         "properties": {
+           "pedidos": {
+@@ -82,6 +88,12 @@
+             "items": {
+               "$ref": "schema:Pedido"
+             }
++          },
++          "total": {
++            "type": "integer"
++          },
++          "pagina": {
++            "type": "integer"
+           }
+         }
+       }
+diff --git a/src/app.js b/src/app.js
+index d910cec..88fd43c 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -15,7 +15,12 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+       if (!produto) throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', `Produto ${m[1]} não existe`)
+       return { status: 200, body: produto }
+     }],
+-    ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined, transportadora: q.get('transportadora') ?? undefined }) } })],
++    ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: pedidos.listar({
++      status: q.get('status') ?? undefined,
++      transportadora: q.get('transportadora') ?? undefined,
++      pagina: q.has('pagina') ? Number(q.get('pagina')) : undefined,
++      porPagina: q.has('porPagina') ? Number(q.get('porPagina')) : undefined
++    }) })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+     ['POST', /^\/pedidos\/([\w-]+)\/cancelamento$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })]
+diff --git a/src/pedidos.js b/src/pedidos.js
+index a88ea7c..485ad7a 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -48,10 +48,13 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       return pedido
+     },
+ 
+-    listar({ status, transportadora } = {}) {
+-      return [...pedidos.values()].filter(
++    listar({ status, transportadora, pagina = 1, porPagina = 20 } = {}) {
++      const filtrados = [...pedidos.values()].filter(
+         (p) => (!status || p.status === status) && (!transportadora || p.transportadora === transportadora)
+       )
++      const pag = Number.isInteger(pagina) && pagina > 0 ? pagina : 1
++      const tam = Number.isInteger(porPagina) && porPagina > 0 ? Math.min(porPagina, 100) : 20
++      return { pedidos: filtrados.slice((pag - 1) * tam, pag * tam), total: filtrados.length, pagina: pag }
+     },
+ 
+     obter(id) {
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 51a7733..b15a6c8 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -60,6 +60,20 @@ test('GET /pedidos filtra por transportadora, sozinho e com status', async () =>
+   assert.equal(nenhum.body.pedidos.length, 0)
+ })
+ 
++test('GET /pedidos pagina e informa o total dos filtros', async () => {
++  const app = novoApp()
++  for (let i = 0; i < 5; i++) await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
++  const p2 = await app.handle('GET', '/pedidos?pagina=2&porPagina=2')
++  assert.equal(p2.body.pedidos.length, 2)
++  assert.equal(p2.body.total, 5)
++  assert.equal(p2.body.pagina, 2)
++  const padrao = await app.handle('GET', '/pedidos')
++  assert.equal(padrao.body.pedidos.length, 5)
++  assert.equal(padrao.body.pagina, 1)
++  const alem = await app.handle('GET', '/pedidos?pagina=9')
++  assert.deepEqual([alem.body.pedidos.length, alem.body.total], [0, 5])
++})
++
+ test('POST /pedidos/{id}/cancelamento recusa cancelar duas vezes', async () => {
+   const app = novoApp()
+   const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })

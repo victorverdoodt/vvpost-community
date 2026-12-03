@@ -1,0 +1,89 @@
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 9fd4de3..67840ac 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -57,7 +57,7 @@ desses limites devolvem `400 PAGINACAO_INVALIDA`.
+ `pagoEm` (data e hora, ISO 8601) no pedido. Em qualquer outro status devolve `409 PEDIDO_NAO_PAGAVEL`; pedido
+ inexistente devolve `404 PEDIDO_NAO_ENCONTRADO`.
+ 
+-`POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
++`POST /pedidos/{id}/cancelar` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi, `409 PEDIDO_JA_CANCELADO` se já estava cancelado), com um `motivo` opcional.
+ 
+ ## Endpoints
+@@ -70,4 +70,4 @@ PEDIDO_JA_ENVIADO` se já foi, `409 PEDIDO_JA_CANCELADO` se já estava cancelado
+ | POST | `/pedidos` | Cria um pedido, com cupom opcional, e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+ | POST | `/pedidos/{id}/pagamento` | Marca um pedido pendente como pago |
+-| POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
++| POST | `/pedidos/{id}/cancelar` | Cancela um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 88f797a..03ecc9a 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -194,7 +194,7 @@ paths:
+             application/json:
+               schema:
+                 $ref: '#/components/schemas/Erro'
+-  /pedidos/{id}/cancelamento:
++  /pedidos/{id}/cancelar:
+     post:
+       operationId: cancelarPedido
+       summary: Cancela um pedido ainda não enviado
+diff --git a/src/app.js b/src/app.js
+index 3f15c9e..b8afbe5 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -50,7 +50,7 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+     ['POST', /^\/pedidos\/([\w-]+)\/pagamento$/, (m) => ({ status: 200, body: pedidos.pagar(m[1]) })],
+-    ['POST', /^\/pedidos\/([\w-]+)\/cancelamento$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })]
++    ['POST', /^\/pedidos\/([\w-]+)\/cancelar$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })]
+   ]
+ 
+   return {
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index ac34152..b931bc4 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -41,17 +41,17 @@ test('GET /pedidos filtra por status', async () => {
+   const app = novoApp()
+   const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+   await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200' }], cepDestino: '01310100' })
+-  await app.handle('POST', `/pedidos/${a.body.id}/cancelamento`, { motivo: 'desistiu' })
++  await app.handle('POST', `/pedidos/${a.body.id}/cancelar`, { motivo: 'desistiu' })
+   const r = await app.handle('GET', '/pedidos?status=cancelado')
+   assert.equal(r.body.pedidos.length, 1)
+   assert.equal(r.body.pedidos[0].motivoCancelamento, 'desistiu')
+ })
+ 
+-test('POST /pedidos/{id}/cancelamento recusa cancelar duas vezes', async () => {
++test('POST /pedidos/{id}/cancelar recusa cancelar duas vezes', async () => {
+   const app = novoApp()
+   const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+-  assert.equal((await app.handle('POST', `/pedidos/${a.body.id}/cancelamento`, {})).status, 200)
+-  const r = await app.handle('POST', `/pedidos/${a.body.id}/cancelamento`, {})
++  assert.equal((await app.handle('POST', `/pedidos/${a.body.id}/cancelar`, {})).status, 200)
++  const r = await app.handle('POST', `/pedidos/${a.body.id}/cancelar`, {})
+   assert.equal(r.status, 409)
+   assert.equal(r.body.erro.codigo, 'PEDIDO_JA_CANCELADO')
+ })
+@@ -60,7 +60,7 @@ test('GET /pedidos filtra por transportadora e combina com status', async () =>
+   const app = novoApp(freteFixo({ transportadora: 'transnorte' }))
+   const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+   await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200' }], cepDestino: '01310100' })
+-  await app.handle('POST', '/pedidos/' + a.body.id + '/cancelamento', {})
++  await app.handle('POST', '/pedidos/' + a.body.id + '/cancelar', {})
+   assert.equal((await app.handle('GET', '/pedidos?transportadora=transnorte')).body.pedidos.length, 2)
+   assert.equal((await app.handle('GET', '/pedidos?transportadora=entregaja')).status, 400)
+   const r = await app.handle('GET', '/pedidos?transportadora=transnorte&status=cancelado')
+@@ -114,7 +114,7 @@ test('POST /pedidos/{id}/pagamento recusa pedido que não aguarda pagamento', as
+   const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+   const b = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+   await app.handle('POST', `/pedidos/${a.body.id}/pagamento`)
+-  await app.handle('POST', `/pedidos/${b.body.id}/cancelamento`, {})
++  await app.handle('POST', `/pedidos/${b.body.id}/cancelar`, {})
+   for (const id of [a.body.id, b.body.id]) {
+     const r = await app.handle('POST', `/pedidos/${id}/pagamento`)
+     assert.equal(r.status, 409)

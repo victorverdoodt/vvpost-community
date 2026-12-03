@@ -61,12 +61,14 @@ function chavesEValores(v, out = { chaves: new Set(), valores: new Set() }) {
 
 // O que nas páginas (o texto escrito, sem o que o catálogo gera) deixou de ser verdade. Uma linha que
 // explica a mudança ("a EntregaJá foi removida") é documentação correta (sobras() a ignora).
+// O terceiro item é o nome novo: uma linha com o antigo e o novo juntos é a nota da mudança ("| `cep` | `cepDestino` |"
+// numa tabela de antes e depois), não uma afirmação falsa.
 const SOBRAS_PAGINAS = [
-  ['EntregaJá como transportadora', /entregaj/i],
-  ['status aguardando_pagamento', /aguardando_pagamento/],
-  ['caminho /cancelamento', /\/cancelamento\b/],
-  ['campo cep (virou cepDestino)', /[`"']cep[`"']|\bcep:/],
-  ['frete com reserva (só a TransNorte cota)', /\breserva\b/i]
+  ['EntregaJá como transportadora', /entregaj/i, /só (a )?`?transnorte|única|acabou|encerr|sem reserva|removid|inválid|INVALID/i],
+  ['status aguardando_pagamento', /aguardando_pagamento/, /pendente/],
+  ['caminho /cancelamento', /\/cancelamento\b/, /\/cancelar\b/],
+  ['campo cep (virou cepDestino)', /[`"']cep[`"']|\bcep:/, /cepDestino/],
+  ['frete com reserva (só a TransNorte cota)', /\breserva\b/i, /só (a )?`?transnorte|única|acabou|encerr|sem reserva|removid|inválid|INVALID/i]
 ]
 
 export { auditarBackend }
@@ -143,9 +145,10 @@ export function auditar(variante, repo) {
     const diagramas = [...texto.matchAll(/```mermaid([\s\S]*?)```/g)].map((m) => m[1]).join('\n')
     const prosa = texto.replace(/```mermaid[\s\S]*?```/g, '')
     const nome = p.slice(repo.length + 1)
-    for (const [o, re] of SOBRAS_PAGINAS) {
-      for (const l of sobras(prosa, re)) falsa('texto', `${nome}: ${o}: ${l}`)
-      for (const l of sobras(diagramas, re)) falsa('diagrama', `${nome}: ${o}: ${l}`)
+    for (const [o, re, novo] of SOBRAS_PAGINAS) {
+      const semNota = (t) => t.split('\n').map((l) => (novo.test(l) ? '' : l)).join('\n')
+      for (const l of sobras(semNota(prosa), re)) falsa('texto', `${nome}: ${o}: ${l}`)
+      for (const l of sobras(semNota(diagramas), re)) falsa('diagrama', `${nome}: ${o}: ${l}`)
     }
   }
   return { falsas, faltas, valido: a.valido, problemas: a.problemas }
@@ -236,6 +239,7 @@ function args() {
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
     else if (a[i] === '--auditar') (op.auditar = a.slice(i + 1, i + 3)), (i += 2)
     else if (a[i] === '--resumir') (op.resumir = resolve(v)), i++
+    else if (a[i] === '--reauditar') (op.reauditar = resolve(v)), i++
   }
   return op
 }
@@ -322,6 +326,16 @@ async function serie({ variante, n, modelo, saida, ate, tipo }) {
 async function main() {
   const op = args()
   if (op.resumir) return resumir(op.resumir)
+  // Audita de novo o repositório final de cada série (series/<serie>/final), com os critérios atuais.
+  if (op.reauditar) {
+    const f = join(op.reauditar, 'auditoria.jsonl')
+    const novas = lerJsonl(f).map((a) => {
+      const repo = join(op.reauditar, 'series', a.serie, 'final')
+      return { ...a, ...(a.aceite?.total === TAREFAS_BACKEND.length ? auditarBackend(a.variante, repo) : { aceite: aceite(repo), ...auditar(a.variante, repo) }) }
+    })
+    writeFileSync(f, novas.map((a) => JSON.stringify(a)).join('\n') + '\n')
+    return resumir(op.reauditar)
+  }
   if (op.auditar) {
     const [variante, repo] = op.auditar
     console.log(JSON.stringify({ aceite: aceite(resolve(repo)), ...auditar(variante, resolve(repo)) }, null, 2))

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+  "id": "loja-api",
+  "name": "Loja API",
+  "description": "API de pedidos da Loja (versão 2.0.0). Calcula o frete com a TransNorte, a transportadora parceira.",
+  "version": "2.0.0",
+  "defaults": {
+    "baseUrl": "{{LOJA_URL}}",
+    "auth": {
+      "type": "apiKey",
+      "name": "X-Api-Key",
+      "value": "{{LOJA_API_KEY}}",
+      "in": "header"
+    }
+  },
+  "nodes": []
+}

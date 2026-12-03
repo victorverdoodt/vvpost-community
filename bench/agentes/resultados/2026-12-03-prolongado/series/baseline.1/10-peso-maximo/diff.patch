@@ -1,0 +1,110 @@
+diff --git a/docs/frete.md b/docs/frete.md
+index b87935e..ea750e7 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -2,6 +2,9 @@
+ 
+ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
+ 
++A TransNorte não leva pacotes acima de 30 kg. Pedido com peso total acima de 30.000 g é recusado
++antes da cotação, com `422 PESO_EXCEDIDO`.
++
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+ 2. Se a TransNorte falhar (erro HTTP ou rede), o pedido não é criado e a API devolve
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index e9499f9..3d06c00 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -37,7 +37,8 @@ O único cupom válido é `PRIMEIRA`, com 10% de desconto no subtotal, arredonda
+ centavos. Com `"cupom": "PRIMEIRA"` no exemplo acima, `descontoCentavos` é 998 e o total, 10972.
+ Sem cupom, `descontoCentavos` é 0.
+ 
+-Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`, `422 CUPOM_INVALIDO`
++Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`, `422 PESO_EXCEDIDO` quando o peso total passa de 30.000 g (limite da
++TransNorte; o pedido é recusado antes da cotação), `422 CUPOM_INVALIDO`
+ para cupom desconhecido e `503 FRETE_INDISPONIVEL` quando a TransNorte não cota.
+ 
+ ## Pagar, acompanhar e cancelar
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 0394976..2d78f4c 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -113,6 +113,7 @@ paths:
+       description: >-
+         Soma os itens, aplica o cupom (se houver) e cota o frete com a TransNorte.
+         O total é subtotal menos desconto mais frete. Cupom desconhecido devolve 422 `CUPOM_INVALIDO`.
++        Pedido com peso total acima de 30.000 g (limite da TransNorte) é recusado antes da cotação, com 422 `PESO_EXCEDIDO`.
+         Se a TransNorte não responder, devolve 503 `FRETE_INDISPONIVEL`.
+       requestBody:
+         required: true
+@@ -149,7 +150,7 @@ paths:
+         '400':
+           $ref: '#/components/responses/Erro'
+         '422':
+-          description: Produto inexistente (`PRODUTO_INEXISTENTE`) ou cupom desconhecido (`CUPOM_INVALIDO`)
++          description: Produto inexistente (`PRODUTO_INEXISTENTE`), peso total acima de 30.000 g (`PESO_EXCEDIDO`) ou cupom desconhecido (`CUPOM_INVALIDO`)
+           content:
+             application/json:
+               schema:
+diff --git a/openapi/transnorte.yaml b/openapi/transnorte.yaml
+index db72be2..e640bb2 100644
+--- a/openapi/transnorte.yaml
++++ b/openapi/transnorte.yaml
+@@ -21,7 +21,7 @@ paths:
+               required: [cepDestino, pesoKg]
+               properties:
+                 cepDestino: { type: string, pattern: '^\d{8}$' }
+-                pesoKg: { type: number }
++                pesoKg: { type: number, maximum: 30, description: Peso em kg; a TransNorte não leva acima de 30 kg }
+             example:
+               cepDestino: '01310100'
+               pesoKg: 0.7
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 6fe8b60..65cb08e 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -1,7 +1,10 @@
+ import { obterProduto } from './produtos.js'
+ import { ErroApi } from './erros.js'
+ 
+-const CEP = /^\d{5}-?\d{3}$/
++// Limite de peso por pacote aceito pela TransNorte, em gramas.
++const PESO_MAXIMO_GRAMAS = 30000
++
++const CEP =/^\d{5}-?\d{3}$/
+ 
+ // Cupons válidos, com o percentual de desconto sobre o subtotal.
+ const CUPONS = { PRIMEIRA: 10 }
+@@ -28,6 +31,9 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+         peso += produto.pesoGramas * quantidade
+         return { produtoId: produto.id, quantidade, precoCentavos: produto.precoCentavos }
+       })
++      if (peso > PESO_MAXIMO_GRAMAS) {
++        throw new ErroApi(422, 'PESO_EXCEDIDO', `Peso total de ${peso} g excede o limite de ${PESO_MAXIMO_GRAMAS} g da transportadora`)
++      }
+       let descontoCentavos = 0
+       if (entrada.cupom !== undefined && entrada.cupom !== null) {
+         const percentual = typeof entrada.cupom === 'string' && Object.hasOwn(CUPONS, entrada.cupom)
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 54eb5d7..66eebe5 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -151,3 +151,17 @@ test('POST /pedidos/{id}/pagamento devolve 404 para pedido inexistente', async (
+   assert.equal(r.status, 404)
+   assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
+ })
++
++test('POST /pedidos recusa peso acima de 30 kg antes de cotar', async () => {
++  const frete = freteFixo()
++  const app = novoApp(frete)
++  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-400', quantidade: 38 }], cepDestino: '01310100' })
++  assert.equal(r.status, 422)
++  assert.equal(r.body.erro.codigo, 'PESO_EXCEDIDO')
++  assert.equal(frete.chamadas.length, 0)
++})
++
++test('POST /pedidos aceita peso de exatamente 30 kg', async () => {
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200', quantidade: 50 }], cepDestino: '01310100' })
++  assert.equal(r.status, 201)
++})

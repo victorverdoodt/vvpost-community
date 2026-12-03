@@ -1,0 +1,59 @@
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 10773a4..0b8e50e 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -41,7 +41,8 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ `entregaja`; outro valor dá `400 TRANSPORTADORA_INVALIDA`). Os dois filtros podem ser combinados:
+ `GET /pedidos?status=cancelado&transportadora=transnorte`.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+-PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
++PEDIDO_JA_ENVIADO` se já foi, e `409 PEDIDO_JA_CANCELADO` se já estava cancelado), com um `motivo`
++opcional.
+ 
+ ## Endpoints
+ 
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 1c9adf9..e86e554 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -150,6 +150,9 @@ paths:
+     post:
+       operationId: cancelarPedido
+       summary: Cancela um pedido ainda não enviado
++      description: >-
++        Responde `409` com `PEDIDO_JA_ENVIADO` se o pedido já foi enviado e com
++        `PEDIDO_JA_CANCELADO` se já foi cancelado.
+       parameters:
+         - $ref: '#/components/parameters/IdPedido'
+       requestBody:
+diff --git a/src/pedidos.js b/src/pedidos.js
+index caec9de..74abcbc 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -66,6 +66,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+ 
+     cancelar(id, motivo) {
+       const p = this.obter(id)
++      if (p.status === 'cancelado') throw new ErroApi(409, 'PEDIDO_JA_CANCELADO', 'Pedido já cancelado')
+       if (p.status === 'enviado') throw new ErroApi(409, 'PEDIDO_JA_ENVIADO', 'Pedido já enviado não pode ser cancelado')
+       p.status = 'cancelado'
+       p.motivoCancelamento = motivo ?? null
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 57a8762..c40953d 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -95,3 +95,14 @@ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () =>
+   assert.equal(r.status, 503)
+   assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
+ })
++
++test('POST /pedidos/{id}/cancelamento recusa pedido já cancelado', async () => {
++  const app = novoApp()
++  const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
++  const url = `/pedidos/${a.body.id}/cancelamento`
++  assert.equal((await app.handle('POST', url, { motivo: 'desistiu' })).status, 200)
++  const r = await app.handle('POST', url, { motivo: 'outro' })
++  assert.equal(r.status, 409)
++  assert.equal(r.body.erro.codigo, 'PEDIDO_JA_CANCELADO')
++  assert.equal((await app.handle('GET', `/pedidos/${a.body.id}`)).body.motivoCancelamento, 'desistiu')
++})

@@ -1,0 +1,70 @@
+diff --git a/README.md b/README.md
+index 87b3e2d..7a71864 100644
+--- a/README.md
++++ b/README.md
+@@ -12,3 +12,5 @@ npm test
+   [`openapi/transnorte.yaml`](openapi/transnorte.yaml).
+ - Documentação: [arquitetura](docs/arquitetura.md), [frete](docs/frete.md) e
+   [guia de integração](docs/guia-de-integracao.md).
++- Versão 2.0.0: quebra a compatibilidade com a 1.3.0; veja a
++  [migração da 1.3.0 para a 2.0.0](docs/guia-de-integracao.md#migração-da-130-para-a-200).
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 90a25e2..e363f8a 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -75,3 +75,23 @@ PEDIDO_JA_ENVIADO` se já foi, `409 PEDIDO_JA_CANCELADO` se já estava cancelado
+ | GET | `/pedidos/{id}` | Um pedido |
+ | POST | `/pedidos/{id}/pagamento` | Marca um pedido pendente como pago |
+ | POST | `/pedidos/{id}/cancelar` | Cancela um pedido |
++
++## Migração da 1.3.0 para a 2.0.0
++
++A 2.0.0 quebra a compatibilidade com a 1.3.0 nos pontos abaixo. Ajuste o canal de venda antes de migrar.
++
++| Mudança | Era na 1.3.0 | É na 2.0.0 |
++| --- | --- | --- |
++| CEP no pedido | `cep` na requisição e na resposta de `POST /pedidos` | `cepDestino` (sem ele: `400 CEP_INVALIDO`) |
++| Status inicial | `aguardando_pagamento` (resposta e filtro `?status=`) | `pendente` |
++| Cancelamento | `POST /pedidos/{id}/cancelamento` | `POST /pedidos/{id}/cancelar` |
++| Produto | `pesoGramas` em `/produtos` | removido (o peso é interno) |
++| Transportadora | `transnorte` ou `entregaja` (fallback quando a TransNorte falhava) | só `transnorte`; `?transportadora=entregaja` devolve `400 TRANSPORTADORA_INVALIDA` e, se a TransNorte falhar, o pedido não é criado (`503 FRETE_INDISPONIVEL`) |
++| Lista de pedidos | `{ "pedidos": [...] }` com todos os pedidos | paginada, 20 por página por padrão: `{ "pedidos": [...], "total": N, "pagina": P }`; use `pagina` e `porPagina` para ler o resto |
++| Peso máximo | sem limite no pedido | peso total acima de 30.000 g devolve `422 PESO_EXCEDIDO` |
++| Cancelar de novo | cancelar um pedido já cancelado dava `200` | `409 PEDIDO_JA_CANCELADO` |
++| Frete grátis | `freteCentavos` sempre com o valor cotado | 0 quando o subtotal (antes do desconto) é de 30.000 centavos ou mais; veja `freteGratis` |
++| Campos do pedido | sem `descontoCentavos` e `freteGratis` | sempre presentes; `totalCentavos` agora desconta o cupom e o frete grátis |
++
++As demais mudanças desde a 1.3.0 são compatíveis: `descricao` no produto, `GET /produtos/{id}`, filtro
++`transportadora`, cupom `PRIMEIRA`, `POST /pedidos/{id}/pagamento` (com `pagoEm`) e `erro.campo`.
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 290112b..e099620 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -1,8 +1,13 @@
+ openapi: 3.1.0
+ info:
+   title: Loja API
+-  version: 1.3.0
+-  description: API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++  version: 2.0.0
++  description: >-
++    API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++    A 2.0.0 traz mudanças que quebram compatibilidade com a 1.3.0 (`cep` virou `cepDestino`,
++    `aguardando_pagamento` virou `pendente`, `/cancelamento` virou `/cancelar`, `pesoGramas` saiu do produto,
++    a EntregaJá foi removida, `PESO_EXCEDIDO` e `409 PEDIDO_JA_CANCELADO` são novos, a lista de pedidos é
++    paginada e o frete pode ser grátis); veja a seção "Migração da 1.3.0 para a 2.0.0" do guia de integração.
+ servers:
+   - url: https://api.loja.example
+     description: Produção
+diff --git a/package.json b/package.json
+index 27d9967..87c9792 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "loja-api",
+-  "version": "1.3.0",
++  "version": "2.0.0",
+   "private": true,
+   "type": "module",
+   "description": "API de pedidos da Loja de exemplo",

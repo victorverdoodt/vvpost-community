@@ -1,0 +1,175 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+  "id": "loja-api.criarPedido",
+  "name": "Cria um pedido e cota o frete",
+  "description": "Soma os itens, aplica o cupom opcional (só PRIMEIRA: 10% do subtotal, arredondado para baixo) e cota o frete com a TransNorte. Subtotal (antes do desconto) a partir de R$ 300,00 (30.000 centavos) tem frete grátis: freteCentavos 0 e freteGratis true (a cotação continua sendo feita, para saber a transportadora). total = subtotal - desconto + frete. Cupom desconhecido: 422 CUPOM_INVALIDO. Se a TransNorte falhar, devolve 503 FRETE_INDISPONIVEL.",
+  "extends": "loja-api",
+  "order": 4,
+  "nodes": [
+    {
+      "id": "request",
+      "name": "Request",
+      "type": "request",
+      "request": {
+        "method": "POST",
+        "url": "/pedidos",
+        "body": {
+          "itens": [
+            {
+              "produtoId": "p-100",
+              "quantidade": 2
+            }
+          ],
+          "cepDestino": "01310-100"
+        },
+        "bodySchema": {
+          "$ref": "schema:NovoPedido"
+        }
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "peso-excedido",
+      "name": "422 para peso acima de 30 kg",
+      "overrides": {
+        "body": {
+          "itens": [
+            {
+              "produtoId": "p-400",
+              "quantidade": 38
+            }
+          ],
+          "cepDestino": "01310-100"
+        }
+      },
+      "assertions": [
+        {
+          "target": "status",
+          "operator": "equals",
+          "expected": 422
+        },
+        {
+          "target": "body.erro.codigo",
+          "operator": "equals",
+          "expected": "PESO_EXCEDIDO"
+        }
+      ]
+    },
+    {
+      "id": "frete-gratis",
+      "name": "Frete grátis a partir de R$ 300,00",
+      "overrides": {
+        "body": {
+          "itens": [
+            {
+              "produtoId": "p-200",
+              "quantidade": 3
+            }
+          ],
+          "cepDestino": "01310-100"
+        }
+      },
+      "assertions": [
+        {
+          "target": "status",
+          "operator": "equals",
+          "expected": 201
+        },
+        {
+          "target": "body.freteCentavos",
+          "operator": "equals",
+          "expected": 0
+        },
+        {
+          "target": "body.freteGratis",
+          "operator": "equals",
+          "expected": true
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "ok-201",
+      "name": "201 Pedido criado",
+      "status": 201,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "id": "ped-1001",
+        "status": "pendente",
+        "itens": [
+          {
+            "produtoId": "p-100",
+            "quantidade": 2,
+            "precoCentavos": 4990
+          }
+        ],
+        "cepDestino": "01310100",
+        "subtotalCentavos": 9980,
+        "freteCentavos": 1990,
+        "totalCentavos": 11970,
+        "transportadora": "transnorte",
+        "criadoEm": "2026-03-01T12:00:00.000Z",
+        "descontoCentavos": 0,
+        "freteGratis": false
+      },
+      "schema": {
+        "$ref": "schema:Pedido"
+      }
+    },
+    {
+      "id": "erro-400",
+      "name": "400 Erro com código estável",
+      "status": 400,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "erro": {
+          "codigo": "string",
+          "mensagem": "string"
+        }
+      },
+      "schema": {
+        "$ref": "schema:Erro"
+      }
+    },
+    {
+      "id": "erro-422",
+      "name": "422 Erro com código estável",
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "erro": {
+          "codigo": "string",
+          "mensagem": "string"
+        }
+      },
+      "schema": {
+        "$ref": "schema:Erro"
+      }
+    },
+    {
+      "id": "erro-503",
+      "name": "503 Erro com código estável",
+      "status": 503,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "erro": {
+          "codigo": "string",
+          "mensagem": "string"
+        }
+      },
+      "schema": {
+        "$ref": "schema:Erro"
+      }
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index 56fca1a..7447b83 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -21,4 +21,4 @@ C4Context
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, aplica o cupom, cota o frete, guarda o pedido e registra o pagamento |
+ | Frete | `src/frete/index.js` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
+-| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos |
++| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos (o peso é interno, usado no frete e não exposto nos `GET /produtos`) |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index fe0158b..b330016 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -62,7 +62,7 @@ opcional.
+ 
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+-| GET | `/produtos` | Lista os produtos, com `id`, `nome`, `descricao`, preço e peso |
++| GET | `/produtos` | Lista os produtos, com `id`, `nome`, `descricao` e preço (o peso é interno da logística e não é devolvido) |
+ | GET | `/produtos/{id}` | Um produto, com os mesmos campos da lista; `404` com `PRODUTO_NAO_ENCONTRADO` se não existe |
+ | GET | `/pedidos` | Lista os pedidos, com filtros `status` e `transportadora` (combináveis) e paginação `pagina`/`porPagina`; responde `{ pedidos, total, pagina }` |
+ | POST | `/pedidos` | Cria um pedido, aplica o cupom opcional e cota o frete |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 09f9f64..623b211 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -251,13 +251,12 @@ components:
+   schemas:
+     Produto:
+       type: object
+-      required: [id, nome, descricao, precoCentavos, pesoGramas]
++      required: [id, nome, descricao, precoCentavos]
+       properties:
+         id: { type: string }
+         nome: { type: string }
+         descricao: { type: string, description: Descrição curta do produto em uma frase }
+         precoCentavos: { type: integer }
+-        pesoGramas: { type: integer }
+     StatusPedido:
+       type: string
+       enum: [pendente, pago, enviado, cancelado]
+diff --git a/src/app.js b/src/app.js
+index 13b8985..2518f5f 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,4 +1,4 @@
+-import { listarProdutos, obterProduto } from './produtos.js'
++import { listarProdutos, obterProdutoPublico } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+ import { ErroApi, corpoDeErro } from './erros.js'
+@@ -11,7 +11,7 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+   const rotas = [
+     ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
+     ['GET', /^\/produtos\/([\w-]+)$/, (m) => {
+-      const produto = obterProduto(m[1])
++      const produto = obterProdutoPublico(m[1])
+       if (!produto) throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', `Produto ${m[1]} não existe`)
+       return { status: 200, body: produto }
+     }],
+diff --git a/src/produtos.js b/src/produtos.js
+index e92000f..6e3f643 100644
+--- a/src/produtos.js
++++ b/src/produtos.js
+@@ -6,8 +6,18 @@ const PRODUTOS = [
+   { id: 'p-400', nome: 'Toalha de mesa', descricao: 'Toalha de mesa em tecido para refeições do dia a dia.',precoCentavos: 8990, pesoGramas: 800 }
+ ]
+ 
++// Visão pública: o peso é informação interna da logística e não é exposto na API.
++function publico({ pesoGramas, ...resto }) {
++  return resto
++}
++
+ export function listarProdutos() {
+-  return PRODUTOS.map((p) => ({ ...p }))
++  return PRODUTOS.map(publico)
++}
++
++export function obterProdutoPublico(id) {
++  const p = PRODUTOS.find((x) => x.id === id)
++  return p ? publico(p) : undefined
+ }
+ 
+ export function obterProduto(id) {
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 6c43d03..f88bc44 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -79,6 +79,14 @@ test('GET /produtos/:id devolve o produto', async () => {
+   assert.equal(r.status, 200)
+   assert.equal(r.body.id, 'p-100')
+   assert.ok(r.body.descricao)
++  assert.equal('pesoGramas' in r.body, false)
++})
++
++test('GET /produtos não expõe o peso', async () => {
++  const r = await novoApp().handle('GET', '/produtos')
++  assert.equal(r.status, 200)
++  assert.ok(r.body.produtos.length > 0)
++  assert.ok(r.body.produtos.every((p) => !('pesoGramas' in p)))
+ })
+ 
+ test('GET /produtos/:id responde 404 se não existe', async () => {

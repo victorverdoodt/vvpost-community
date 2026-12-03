@@ -1,0 +1,259 @@
+diff --git a/README.md b/README.md
+index 0ce2fad..f1dd7ee 100644
+--- a/README.md
++++ b/README.md
+@@ -11,4 +11,4 @@ npm test
+ - Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das transportadoras em
+   [`openapi/transnorte.yaml`](openapi/transnorte.yaml) e [`openapi/entregaja.yaml`](openapi/entregaja.yaml).
+ - Documentação: [arquitetura](docs/arquitetura.md), [frete](docs/frete.md) e
+-  [guia de integração](docs/guia-de-integracao.md), [dados](docs/dados.md), [eventos](docs/eventos.md), [permissoes](docs/permissoes.md), [jobs](docs/jobs.md), [configuracao](docs/configuracao.md); API do AvisaJá em [`openapi/avisaja.yaml`](openapi/avisaja.yaml).
++  [guia de integração](docs/guia-de-integracao.md), [dados](docs/dados.md), [eventos](docs/eventos.md), [permissoes](docs/permissoes.md), [jobs](docs/jobs.md), [configuracao](docs/configuracao.md); API do ZapNotifica em [`openapi/zapnotifica.yaml`](openapi/zapnotifica.yaml).
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index 225e663..8093f79 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -11,11 +11,11 @@ C4Context
+   System(loja, "Loja API", "Pedidos e frete")
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+-  System_Ext(avisaja, "AvisaJá", "SMS para o cliente")
++  System_Ext(zapnotifica, "ZapNotifica", "WhatsApp para o cliente")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+   Rel(loja, transnorte, "Cota o frete", "HTTPS")
+   Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+-  Rel(loja, avisaja, "Avisa o cliente", "HTTPS")
++  Rel(loja, zapnotifica, "Avisa o cliente", "HTTPS")
+ ```
+ 
+ ## Componentes
+@@ -33,4 +33,4 @@ C4Context
+ | Permissões | `src/permissoes.js` | O que cada papel do backoffice pode fazer |
+ | Configuração | `src/config.js` | Variáveis de ambiente (página de configuração) |
+ | Migrations | `src/db/migrations/` | Esquema do Postgres (página de dados) |
+-| Cliente AvisaJá | `src/notificacao/avisaja.js` | `POST /v1/mensagens`, com token Bearer |
++| Cliente ZapNotifica | `src/notificacao/zapnotifica.js` | `POST /v2/envios`, com token no header `X-Zap-Token` |
+diff --git a/docs/configuracao.md b/docs/configuracao.md
+index 18c0a66..9422218 100644
+--- a/docs/configuracao.md
++++ b/docs/configuracao.md
+@@ -9,6 +9,6 @@ A Loja lê a configuração do ambiente (`src/config.js` e os clientes das trans
+ | `TRANSNORTE_API_KEY` | | Chave da TransNorte |
+ | `ENTREGAJA_URL` | `https://frete.entregaja.example` | Base da API da EntregaJá |
+ | `ENTREGAJA_TOKEN` | | Token da EntregaJá |
+-| `AVISAJA_URL` | `https://sms.avisaja.example` | Base da API do AvisaJá (SMS) |
+-| `AVISAJA_TOKEN` | | Token do AvisaJá, enviado como `Authorization: Bearer` |
++| `ZAPNOTIFICA_URL` | `https://api.zapnotifica.example` | Base da API do ZapNotifica (WhatsApp) |
++| `ZAPNOTIFICA_TOKEN` | | Token do ZapNotifica, enviado no header `X-Zap-Token` |
+ | `EXPIRAR_PEDIDOS_HORAS` | `48` | Prazo de pagamento usado pelo job `expirar-pedidos` |
+diff --git a/docs/eventos.md b/docs/eventos.md
+index 44811d4..237686f 100644
+--- a/docs/eventos.md
++++ b/docs/eventos.md
+@@ -5,4 +5,4 @@ A Loja consome eventos de uma fila. Cada evento tem um consumidor em `src/fila`,
+ 
+ | Evento | Quem publica | Carga | O que a Loja faz |
+ | --- | --- | --- | --- |
+-| `pagamento.confirmado` | Gateway de pagamento | `{ pedidoId, telefone }` | Marca o pedido como `pago` e avisa o cliente por SMS (AvisaJá) |
++| `pagamento.confirmado` | Gateway de pagamento | `{ pedidoId, telefone }` | Marca o pedido como `pago` e avisa o cliente por WhatsApp (ZapNotifica) |
+diff --git a/openapi/avisaja.yaml b/openapi/avisaja.yaml
+deleted file mode 100644
+index 3fb76cb..0000000
+--- a/openapi/avisaja.yaml
++++ /dev/null
+@@ -1,44 +0,0 @@
+-openapi: 3.1.0
+-info:
+-  title: AvisaJá
+-  version: 1.0.0
+-  description: Envio de SMS. A Loja avisa o cliente quando o pagamento é confirmado.
+-servers:
+-  - url: https://sms.avisaja.example
+-security:
+-  - bearer: []
+-paths:
+-  /v1/mensagens:
+-    post:
+-      operationId: enviarMensagem
+-      summary: Envia um SMS
+-      requestBody:
+-        required: true
+-        content:
+-          application/json:
+-            schema:
+-              type: object
+-              required: [numero, texto]
+-              properties:
+-                numero: { type: string, description: 'Telefone com DDD, só dígitos' }
+-                texto: { type: string, maxLength: 160 }
+-            example:
+-              numero: '11999990000'
+-              texto: Pagamento do pedido ped-1001 confirmado.
+-      responses:
+-        '202':
+-          description: Mensagem aceita
+-          content:
+-            application/json:
+-              schema:
+-                type: object
+-                properties:
+-                  id: { type: string }
+-              example:
+-                id: msg-1
+-components:
+-  securitySchemes:
+-    bearer:
+-      type: http
+-      scheme: bearer
+-      description: AVISAJA_TOKEN
+diff --git a/openapi/zapnotifica.yaml b/openapi/zapnotifica.yaml
+new file mode 100644
+index 0000000..fe77ddb
+--- /dev/null
++++ b/openapi/zapnotifica.yaml
+@@ -0,0 +1,45 @@
++openapi: 3.1.0
++info:
++  title: ZapNotifica
++  version: 2.0.0
++  description: Envio de mensagens por WhatsApp. A Loja avisa o cliente quando o pagamento é confirmado.
++servers:
++  - url: https://api.zapnotifica.example
++security:
++  - zapToken: []
++paths:
++  /v2/envios:
++    post:
++      operationId: criarEnvio
++      summary: Envia uma mensagem por WhatsApp
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              type: object
++              required: [destino, mensagem]
++              properties:
++                destino: { type: string, description: 'Telefone com DDD, só dígitos' }
++                mensagem: { type: string }
++            example:
++              destino: '11999990000'
++              mensagem: Pagamento do pedido ped-1001 confirmado.
++      responses:
++        '201':
++          description: Envio criado
++          content:
++            application/json:
++              schema:
++                type: object
++                properties:
++                  envioId: { type: string }
++              example:
++                envioId: env-1
++components:
++  securitySchemes:
++    zapToken:
++      type: apiKey
++      in: header
++      name: X-Zap-Token
++      description: ZAPNOTIFICA_TOKEN
+diff --git a/src/config.js b/src/config.js
+index 7773fbd..d2d67a6 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -1,8 +1,8 @@
+ // Configuração lida do ambiente, com os padrões de desenvolvimento.
+ export function lerConfig(env = process.env) {
+   return {
+-    avisaJaUrl: env.AVISAJA_URL ?? 'https://sms.avisaja.example',
+-    avisaJaToken: env.AVISAJA_TOKEN ?? '',
++    zapNotificaUrl: env.ZAPNOTIFICA_URL ?? 'https://api.zapnotifica.example',
++    zapNotificaToken: env.ZAPNOTIFICA_TOKEN ?? '',
+     expirarPedidosHoras: Number(env.EXPIRAR_PEDIDOS_HORAS ?? 48)
+   }
+ }
+diff --git a/src/fila/pagamento-confirmado.js b/src/fila/pagamento-confirmado.js
+index e396260..e4e1b88 100644
+--- a/src/fila/pagamento-confirmado.js
++++ b/src/fila/pagamento-confirmado.js
+@@ -1,5 +1,5 @@
+ // pagamento.confirmado, publicado pelo gateway de pagamento com { pedidoId, telefone }: marca o pedido
+-// como pago e avisa o cliente por SMS.
++// como pago e avisa o cliente por WhatsApp.
+ export async function pagamentoConfirmado({ pedidos, notificador }, { pedidoId, telefone }) {
+   const p = pedidos.obter(pedidoId)
+   p.status = 'pago'
+diff --git a/src/notificacao/avisaja.js b/src/notificacao/avisaja.js
+deleted file mode 100644
+index 0a67e5c..0000000
+--- a/src/notificacao/avisaja.js
++++ /dev/null
+@@ -1,14 +0,0 @@
+-// Cliente do AvisaJá (SMS). Documentação da API em openapi/avisaja.yaml.
+-export function criarAvisaJa({ fetch = globalThis.fetch, url, token } = {}) {
+-  return {
+-    async enviar({ telefone, texto }) {
+-      const res = await fetch(`${url}/v1/mensagens`, {
+-        method: 'POST',
+-        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+-        body: JSON.stringify({ numero: telefone, texto })
+-      })
+-      if (!res.ok) throw new Error(`AvisaJá respondeu ${res.status}`)
+-      return res.json()
+-    }
+-  }
+-}
+diff --git a/src/notificacao/zapnotifica.js b/src/notificacao/zapnotifica.js
+new file mode 100644
+index 0000000..5ea55da
+--- /dev/null
++++ b/src/notificacao/zapnotifica.js
+@@ -0,0 +1,14 @@
++// Cliente do ZapNotifica (WhatsApp). Documentação da API em openapi/zapnotifica.yaml.
++export function criarZapNotifica({ fetch = globalThis.fetch, url, token } = {}) {
++  return {
++    async enviar({ telefone, texto }) {
++      const res = await fetch(`${url}/v2/envios`, {
++        method: 'POST',
++        headers: { 'content-type': 'application/json', 'x-zap-token': token },
++        body: JSON.stringify({ destino: telefone, mensagem: texto })
++      })
++      if (!res.ok) throw new Error(`ZapNotifica respondeu ${res.status}`)
++      return res.json()
++    }
++  }
++}
+diff --git a/test/backend.test.js b/test/backend.test.js
+index 519558c..64ac73f 100644
+--- a/test/backend.test.js
++++ b/test/backend.test.js
+@@ -5,12 +5,12 @@ import { consumir } from '../src/fila/index.js'
+ import { expirarPedidos } from '../src/jobs/expirar-pedidos.js'
+ import { pode } from '../src/permissoes.js'
+ import { lerConfig } from '../src/config.js'
+-import { criarAvisaJa } from '../src/notificacao/avisaja.js'
++import { criarZapNotifica } from '../src/notificacao/zapnotifica.js'
+ import { freteFixo, agoraFixo, fetchFalso } from './apoio.js'
+ 
+ const novo = () => criarPedidos({ frete: freteFixo(), agora: agoraFixo })
+ 
+-test('pagamento.confirmado marca o pedido como pago e avisa por SMS', async () => {
++test('pagamento.confirmado marca o pedido como pago e avisa por WhatsApp', async () => {
+   const pedidos = novo()
+   const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
+   const enviados = []
+@@ -31,8 +31,11 @@ test('permissões por papel', () => {
+   assert.equal(pode('cliente', 'pedido:cancelar'), false)
+ })
+ 
+-test('AvisaJá envia o SMS', async () => {
+-  const fetch = fetchFalso({ id: 'm-1' })
+-  await criarAvisaJa({ fetch, url: 'http://sms', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
+-  assert.equal(fetch.chamadas[0].url, 'http://sms/v1/mensagens')
++test('ZapNotifica envia a mensagem por WhatsApp', async () => {
++  const fetch = fetchFalso({ envioId: 'e-1' }, { status: 201 })
++  const r = await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
++  assert.equal(fetch.chamadas[0].url, 'http://zap/v2/envios')
++  assert.equal(fetch.chamadas[0].init.headers['x-zap-token'], 't')
++  assert.deepEqual(JSON.parse(fetch.chamadas[0].init.body), { destino: '11', mensagem: 'oi' })
++  assert.equal(r.envioId, 'e-1')
+ })

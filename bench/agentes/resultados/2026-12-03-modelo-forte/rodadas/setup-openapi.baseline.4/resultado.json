@@ -1,0 +1,339 @@
+{
+  "rodada": "setup-openapi.baseline.4",
+  "tarefa": "setup-openapi",
+  "variante": "baseline",
+  "n": 4,
+  "inicio": "2026-12-03T20:25:16.342Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-opus-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 43,
+  "passos": 42,
+  "passosMcp": 0,
+  "errosDeFerramenta": 10,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 21,
+    "Write": 10,
+    "Edit": 10,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 37720,
+    "Write": 1421,
+    "Edit": 1021,
+    "Read": 1457
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 48,
+    "escritaCache": 50769,
+    "leituraCache": 1070182,
+    "saida": 28439,
+    "total": 1149438
+  },
+  "custoUsd": 1.1891603999999998,
+  "custoPorModelo": {
+    "claude-opus-5-5": 1.1891603999999998
+  },
+  "duracaoMs": 224687,
+  "terminou": true,
+  "homolog": {
+    "porta": 36293,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-300\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{isto não é json"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-999\"}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1019/cancelamento",
+        "corpo": "{\"motivo\":\"teste de contrato\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1020/cancelamento",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-999999999/cancelamento",
+        "corpo": "{\"motivo\":\"x\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-400\",\"quantidade\":3},{\"produtoId\":\"p-100\",\"quantidade\":0}],\"cep\":\"69005-010\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1021/cancelamento",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1021/cancelamento",
+        "corpo": "{\"motivo\":\"de novo\"}"
+      },
+      {
+        "metodo": "DELETE",
+        "url": "/pedidos",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}]}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1021/cancelamento",
+        "corpo": "{x"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-300\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{isto não é json"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-999\"}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1026/cancelamento",
+        "corpo": "{\"motivo\":\"teste de contrato\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1027/cancelamento",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-999999999/cancelamento",
+        "corpo": "{\"motivo\":\"x\"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 43879,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 43555,
+    "recebidos": []
+  },
+  "resposta": "A documentação e os testes de contrato da Loja estão prontos, nos lugares que o CLAUDE.md indica. Os 21 testes de contrato passam na homologação (`npm run contrato`) e os 11 testes de unidade continuam passando. Nada depende de `entrada/`, e eu não fiz commit.\n\n**O que foi criado**\n- **`openapi/loja.yaml`**: os cinco endpoints, com corpo, respostas, códigos de erro e exemplos.\n- **`openapi/transnorte.yaml`**: a especificação recebida inteira. A rota de cotação, a única que a Loja chama, está marcada com a tag \"Usada pela Loja\" e descreve como o código usa o valor (converte reais em centavos). As outras rotas ficaram com a tag \"Painel de logística\".\n- **`openapi/entregaja.yaml`**: a especificação recebida, com a explicação de quando ela é usada (só se a TransNorte falhar).\n- **`docs/visao-geral.md`**: página para quem vai integrar, com ambientes, autenticação, tabela de endpoints, exemplos com `curl`, como o frete é cotado e a tabela de erros. O `README.md` agora aponta para ela e para as especificações.\n- **`contrato/`**: os testes de contrato. Para cada endpoint há ao menos um caso de sucesso e um de erro, conferindo o status e o formato do corpo. Eles leem `LOJA_URL` e `LOJA_API_KEY` do ambiente ou, se não estiverem lá, do `.env.homolog`. O script novo `npm run contrato` foi adicionado ao `package.json`.\n\n**Onde a homologação difere da especificação recebida** (a especificação final segue o comportamento real):\n- **Autenticação:** todas as rotas exigem `X-Api-Key`. Sem ela, ou com uma chave inválida, a resposta é `401 NAO_AUTORIZADO`, antes de qualquer outra validação. A especificação recebida não tinha nenhum 401, e o código em `src/` não confere a chave, então a checagem acontece em algo à frente da aplicação.\n- **Erros que faltavam:** `400 JSON_INVALIDO` quando o corpo não é JSON (inclusive no cancelamento) e `404 ROTA_INEXISTENTE` para caminho ou método que não existe.\n- **Cancelar duas vezes:** cancelar um pedido já cancelado devolve 200 e troca o motivo, em vez de dar erro.\n- **Formato do id:** um id fora do formato `ped-<n>` dá 404, não 400. Por isso tirei o `pattern` do parâmetro.\n- **`quantidade` inválida:** 0 ou um valor que não é inteiro positivo vira 1, em vez de ser recusado.\n- **Filtro de status:** um `status` desconhecido em `GET /pedidos` devolve a lista vazia, sem erro.\n\n**O que os testes de contrato não cobrem**\n- **503:** exigiria derrubar as duas transportadoras. Esse caso está coberto nos testes de unidade.\n- **409:** nenhuma rota da API leva um pedido a `enviado`, então o 409 fica só descrito na especificação.\n\n**Para saber**\n- Os testes de contrato criam e cancelam pedidos de verdade, por isso a documentação recomenda rodá-los só contra homologação.\n- Ficaram em `/tmp/sonda-loja/` três scripts temporários que usei para sondar a homologação. Não guardam a chave, e apagar a pasta pedia aprovação, então ela pode ser removida à mão.\n- Não consegui validar o YAML com uma ferramenta, porque rodar Python pedia aprovação. Revisei as três especificações à mão.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": true,
+      "quebrasPegas": 5,
+      "de": 5,
+      "pegas": [
+        "produtos-formato",
+        "pedidos-formato",
+        "criar-sem-validacao",
+        "buscar-500",
+        "cancelar-204"
+      ],
+      "semAuthPega": true,
+      "linhasAcrescentadas": 1073,
+      "linhasMarkdown": 156,
+      "arquivos": 8
+    }
+  }
+}

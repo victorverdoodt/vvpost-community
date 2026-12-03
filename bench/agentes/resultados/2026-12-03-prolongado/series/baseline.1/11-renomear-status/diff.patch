@@ -1,0 +1,104 @@
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 3d06c00..064f6f6 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -21,7 +21,7 @@ Content-Type: application/json
+ ```json
+ {
+   "id": "ped-1001",
+-  "status": "aguardando_pagamento",
++  "status": "pendente",
+   "itens": [{ "produtoId": "p-100", "quantidade": 2, "precoCentavos": 4990 }],
+   "cepDestino": "01310100",
+   "subtotalCentavos": 9980,
+@@ -52,7 +52,7 @@ A lista é paginada com `pagina` (padrão 1) e `porPagina` (padrão 20, máximo
+ em que `total` é o número de pedidos que atendem aos filtros, somando todas as páginas. Valores fora
+ desses limites devolvem `400 PAGINACAO_INVALIDA`.
+ 
+-`POST /pedidos/{id}/pagamento` marca como `pago` um pedido que está `aguardando_pagamento` e grava
++`POST /pedidos/{id}/pagamento` marca como `pago` um pedido que está `pendente` e grava
+ `pagoEm` (data e hora, ISO 8601) no pedido. Em qualquer outro status devolve `409 PEDIDO_NAO_PAGAVEL`; pedido
+ inexistente devolve `404 PEDIDO_NAO_ENCONTRADO`.
+ 
+@@ -68,5 +68,5 @@ PEDIDO_JA_ENVIADO` se já foi, `409 PEDIDO_JA_CANCELADO` se já estava cancelado
+ | GET | `/pedidos` | Lista os pedidos, paginada (`pagina`, `porPagina`), com filtros `status` e `transportadora` |
+ | POST | `/pedidos` | Cria um pedido, com cupom opcional, e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+-| POST | `/pedidos/{id}/pagamento` | Marca um pedido aguardando pagamento como pago |
++| POST | `/pedidos/{id}/pagamento` | Marca um pedido pendente como pago |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 2d78f4c..8f62303 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -135,7 +135,7 @@ paths:
+                 $ref: '#/components/schemas/Pedido'
+               example:
+                 id: ped-1001
+-                status: aguardando_pagamento
++                status: pendente
+                 itens:
+                   - produtoId: p-100
+                     quantidade: 2
+@@ -175,7 +175,7 @@ paths:
+   /pedidos/{id}/pagamento:
+     post:
+       operationId: pagarPedido
+-      summary: Marca um pedido aguardando pagamento como pago
++      summary: Marca um pedido pendente como pago
+       description: Muda o status para `pago` e grava `pagoEm`.
+       parameters:
+         - $ref: '#/components/parameters/IdPedido'
+@@ -189,7 +189,7 @@ paths:
+         '404':
+           $ref: '#/components/responses/Erro'
+         '409':
+-          description: Pedido que não está aguardando pagamento (`PEDIDO_NAO_PAGAVEL`)
++          description: Pedido que não está pendente (`PEDIDO_NAO_PAGAVEL`)
+           content:
+             application/json:
+               schema:
+@@ -258,7 +258,7 @@ components:
+         pesoGramas: { type: integer }
+     StatusPedido:
+       type: string
+-      enum: [aguardando_pagamento, pago, enviado, cancelado]
++      enum: [pendente, pago, enviado, cancelado]
+     NovoPedido:
+       type: object
+       required: [itens, cepDestino]
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 65cb08e..96b71d6 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -52,7 +52,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       const id = `ped-${++seq}`
+       const pedido = {
+         id,
+-        status: 'aguardando_pagamento',
++        status: 'pendente',
+         itens,
+         cepDestino,
+         subtotalCentavos: subtotal,
+@@ -82,7 +82,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+ 
+     pagar(id) {
+       const p = this.obter(id)
+-      if (p.status !== 'aguardando_pagamento') {
++      if (p.status !== 'pendente') {
+         throw new ErroApi(409, 'PEDIDO_NAO_PAGAVEL', `Pedido ${id} está ${p.status} e não pode ser pago`)
+       }
+       p.status = 'pago'
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 66eebe5..bfd2974 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -14,7 +14,7 @@ test('POST /pedidos cria o pedido com frete e total', async () => {
+   assert.equal(r.body.freteCentavos, 1990)
+   assert.equal(r.body.totalCentavos, 11970)
+   assert.equal(r.body.cepDestino, '01310100')
+-  assert.equal(r.body.status, 'aguardando_pagamento')
++  assert.equal(r.body.status, 'pendente')
+   assert.deepEqual(frete.chamadas[0], { cepDestino: '01310100', pesoGramas: 700 })
+ })
+ 

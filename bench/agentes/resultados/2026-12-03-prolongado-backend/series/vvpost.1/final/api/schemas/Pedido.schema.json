@@ -1,0 +1,87 @@
+{
+  "type": "object",
+  "required": [
+    "id",
+    "status",
+    "itens",
+    "cep",
+    "subtotalCentavos",
+    "freteCentavos",
+    "totalCentavos",
+    "transportadora",
+    "criadoEm"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "status": {
+      "$ref": "schema:StatusPedido"
+    },
+    "itens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": "integer"
+          },
+          "precoCentavos": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "cep": {
+      "type": "string",
+      "description": "CEP de entrega só com dígitos"
+    },
+    "subtotalCentavos": {
+      "type": "integer"
+    },
+    "freteCentavos": {
+      "type": "integer"
+    },
+    "totalCentavos": {
+      "type": "integer"
+    },
+    "transportadora": {
+      "type": "string",
+      "enum": [
+        "transnorte",
+        "entregaja"
+      ]
+    },
+    "criadoEm": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "motivoCancelamento": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "observacao": {
+      "type": "string",
+      "description": "Observação do pedido; null se não informada",
+      "maxLength": 500
+    },
+    "codigoRastreio": {
+      "type": "string",
+      "description": "Código de rastreio informado pela logística (evento pedido.enviado); ausente até o envio"
+    },
+    "lembreteEnviadoEm": {
+      "type": "string",
+      "description": "Quando o job lembrar-pagamento marcou o lembrete (ISO 8601); ausente até lá",
+      "format": "date-time"
+    }
+  },
+  "x-vvpost": {
+    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/loja.yaml",
+    "hash": "987b886b93b1861a"
+  }
+}

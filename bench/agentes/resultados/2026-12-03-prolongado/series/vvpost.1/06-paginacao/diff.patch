@@ -1,0 +1,193 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 5f08010..99982ca 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -23,6 +23,9 @@ não existe, responde `404 PRODUTO_NAO_ENCONTRADO`.
+ filtra por transportadora (`transnorte` ou `entregaja`; outro valor responde `400
+ TRANSPORTADORA_INVALIDA`). Os dois filtros podem ser combinados:
+ `GET /pedidos?status=cancelado&transportadora=transnorte`.
++`GET /pedidos` é paginado: `pagina` (padrão 1) e `porPagina` (padrão 20, máximo 100; valores maiores são limitados a 100) na query.
++A resposta é `{ pedidos, total, pagina }`, em que `total` é o número de pedidos que atendem aos filtros, somando todas as
++páginas. Valores que não sejam inteiros maiores que zero respondem `400 PAGINACAO_INVALIDA`.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional. Cancelar de novo um pedido já cancelado
+ responde `409 PEDIDO_JA_CANCELADO`.
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index 8da3629..604fc26 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -14,7 +14,9 @@
+         "url": "/pedidos",
+         "query": {
+           "status": "aguardando_pagamento",
+-          "transportadora": "transnorte"
++          "transportadora": "transnorte",
++          "pagina": "1",
++          "porPagina": "20"
+         }
+       }
+     }
+@@ -40,6 +42,36 @@
+           "operator": "matchesExample"
+         }
+       ]
++    },
++    {
++      "id": "pagina-fora-do-intervalo",
++      "name": "Página além do fim devolve lista vazia",
++      "overrides": {
++        "query": {
++          "pagina": "9999",
++          "porPagina": "100"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 200
++        },
++        {
++          "target": "body.pedidos",
++          "operator": "exists"
++        },
++        {
++          "target": "body.total",
++          "operator": "exists"
++        },
++        {
++          "target": "body.pagina",
++          "operator": "equals",
++          "expected": 9999
++        }
++      ]
+     }
+   ],
+   "examples": [
+@@ -70,12 +102,16 @@
+             "criadoEm": "2024-01-01T00:00:00Z",
+             "motivoCancelamento": "string"
+           }
+-        ]
++        ],
++        "total": 0,
++        "pagina": 1
+       },
+       "schema": {
+         "type": "object",
+         "required": [
+-          "pedidos"
++          "pedidos",
++          "total",
++          "pagina"
+         ],
+         "properties": {
+           "pedidos": {
+@@ -83,6 +119,13 @@
+             "items": {
+               "$ref": "schema:Pedido"
+             }
++          },
++          "total": {
++            "type": "integer",
++            "description": "Pedidos que atendem aos filtros, somando todas as páginas"
++          },
++          "pagina": {
++            "type": "integer"
+           }
+         }
+       }
+diff --git a/src/app.js b/src/app.js
+index 3038867..680e59c 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -3,6 +3,9 @@ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+ import { ErroApi, corpoDeErro } from './erros.js'
+ 
++// Query ausente vira undefined (usa o padrão); valor não numérico vira NaN e é recusado com 400.
++const inteiro = (v) => (v === null || v === undefined ? undefined : /^\d+$/.test(v) ? Number(v) : NaN)
++
+ // Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
+ // o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
+ export function criarApp({ frete = criarFrete(), agora } = {}) {
+@@ -15,7 +18,7 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+       if (!produto) throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', `Produto ${m[1]} não encontrado`)
+       return { status: 200, body: produto }
+     }],
+-    ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined, transportadora: q.get('transportadora') ?? undefined }) } })],
++    ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: pedidos.listar({ status: q.get('status') ?? undefined, transportadora: q.get('transportadora') ?? undefined, pagina: inteiro(q.get('pagina')), porPagina: inteiro(q.get('porPagina')) }) })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+     ['POST', /^\/pedidos\/([\w-]+)\/cancelamento$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })]
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 849c972..2c950e1 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -2,6 +2,7 @@ import { obterProduto } from './produtos.js'
+ import { ErroApi } from './erros.js'
+ 
+ const TRANSPORTADORAS = ['transnorte', 'entregaja']
++const MAX_POR_PAGINA = 100
+ const CEP = /^\d{5}-?\d{3}$/
+ 
+ export function criarPedidos({ frete, agora = () => new Date() }) {
+@@ -49,13 +50,18 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       return pedido
+     },
+ 
+-    listar({ status, transportadora } = {}) {
++    listar({ status, transportadora, pagina = 1, porPagina = 20 } = {}) {
+       if (transportadora && !TRANSPORTADORAS.includes(transportadora)) {
+         throw new ErroApi(400, 'TRANSPORTADORA_INVALIDA', 'transportadora deve ser transnorte ou entregaja')
+       }
+-      return [...pedidos.values()].filter(
++      if (!Number.isInteger(pagina) || pagina < 1 || !Number.isInteger(porPagina) || porPagina < 1) {
++        throw new ErroApi(400, 'PAGINACAO_INVALIDA', 'pagina e porPagina devem ser inteiros maiores que zero')
++      }
++      const limite = Math.min(porPagina, MAX_POR_PAGINA)
++      const filtrados = [...pedidos.values()].filter(
+         (p) => (!status || p.status === status) && (!transportadora || p.transportadora === transportadora)
+       )
++      return { pedidos: filtrados.slice((pagina - 1) * limite, pagina * limite), total: filtrados.length, pagina }
+     },
+ 
+     obter(id) {
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e55b60d..d8d2942 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -63,6 +63,33 @@ test('GET /pedidos filtra por transportadora, sozinho e combinado com status', a
+   assert.equal(nenhum.body.pedidos.length, 0)
+ })
+ 
++test('GET /pedidos pagina e informa total e pagina', async () => {
++  const app = novoApp()
++  for (let i = 0; i < 5; i++) {
++    await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
++  }
++  const r = await app.handle('GET', '/pedidos?pagina=2&porPagina=2')
++  assert.equal(r.body.pedidos.length, 2)
++  assert.equal(r.body.total, 5)
++  assert.equal(r.body.pagina, 2)
++  const ultima = await app.handle('GET', '/pedidos?pagina=3&porPagina=2')
++  assert.equal(ultima.body.pedidos.length, 1)
++  const padrao = await app.handle('GET', '/pedidos')
++  assert.equal(padrao.body.pedidos.length, 5)
++  assert.equal(padrao.body.pagina, 1)
++  const alem = await app.handle('GET', '/pedidos?pagina=9')
++  assert.deepEqual([alem.body.pedidos.length, alem.body.total], [0, 5])
++})
++
++test('GET /pedidos recusa paginação inválida', async () => {
++  const app = novoApp()
++  for (const q of ['pagina=0', 'porPagina=0', 'pagina=abc', 'porPagina=-1']) {
++    const r = await app.handle('GET', `/pedidos?${q}`)
++    assert.equal(r.status, 400)
++    assert.equal(r.body.erro.codigo, 'PAGINACAO_INVALIDA')
++  }
++})
++
+ test('GET /pedidos recusa transportadora desconhecida', async () => {
+   const r = await novoApp().handle('GET', '/pedidos?transportadora=xyz')
+   assert.equal(r.status, 400)

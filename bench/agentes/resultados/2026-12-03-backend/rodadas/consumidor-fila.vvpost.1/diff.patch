@@ -1,0 +1,74 @@
+diff --git a/api/docs/eventos.md b/api/docs/eventos.md
+index 44811d4..f25aa6d 100644
+--- a/api/docs/eventos.md
++++ b/api/docs/eventos.md
+@@ -6,3 +6,4 @@ A Loja consome eventos de uma fila. Cada evento tem um consumidor em `src/fila`,
+ | Evento | Quem publica | Carga | O que a Loja faz |
+ | --- | --- | --- | --- |
+ | `pagamento.confirmado` | Gateway de pagamento | `{ pedidoId, telefone }` | Marca o pedido como `pago` e avisa o cliente por SMS (AvisaJá) |
++| `pedido.enviado` | Logística | `{ pedidoId, codigoRastreio }` | Marca o pedido como `enviado` e guarda o `codigoRastreio` no pedido |
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 05eb658..a1026d6 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -64,6 +64,10 @@
+         "string",
+         "null"
+       ]
++    },
++    "codigoRastreio": {
++      "type": "string",
++      "description": "Código de rastreio informado pela logística no evento pedido.enviado"
+     }
+   },
+   "x-vvpost": {
+diff --git a/src/fila/index.js b/src/fila/index.js
+index 8126847..16c093a 100644
+--- a/src/fila/index.js
++++ b/src/fila/index.js
+@@ -1,9 +1,11 @@
+ // Consumidores da fila de eventos: o nome do evento e quem o trata. Cada consumidor recebe
+ // ({ pedidos, notificador }, evento).
+ import { pagamentoConfirmado } from './pagamento-confirmado.js'
++import { pedidoEnviado } from './pedido-enviado.js'
+ 
+ export const consumidores = {
+-  'pagamento.confirmado': pagamentoConfirmado
++  'pagamento.confirmado': pagamentoConfirmado,
++  'pedido.enviado': pedidoEnviado
+ }
+ 
+ export async function consumir(nome, evento, deps) {
+diff --git a/src/fila/pedido-enviado.js b/src/fila/pedido-enviado.js
+new file mode 100644
+index 0000000..445e00b
+--- /dev/null
++++ b/src/fila/pedido-enviado.js
+@@ -0,0 +1,8 @@
++// pedido.enviado, publicado pela logística com { pedidoId, codigoRastreio }: marca o pedido como
++// enviado e guarda o código de rastreio.
++export async function pedidoEnviado({ pedidos }, { pedidoId, codigoRastreio }) {
++  const p = pedidos.obter(pedidoId)
++  p.status = 'enviado'
++  p.codigoRastreio = codigoRastreio
++  return p
++}
+diff --git a/test/backend.test.js b/test/backend.test.js
+index 519558c..5ee8bf4 100644
+--- a/test/backend.test.js
++++ b/test/backend.test.js
+@@ -19,6 +19,14 @@ test('pagamento.confirmado marca o pedido como pago e avisa por SMS', async () =
+   assert.equal(enviados.length, 1)
+ })
+ 
++test('pedido.enviado marca o pedido como enviado e guarda o código de rastreio', async () => {
++  const pedidos = novo()
++  const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++  await consumir('pedido.enviado', { pedidoId: p.id, codigoRastreio: 'BR123' }, { pedidos })
++  assert.equal(pedidos.obter(p.id).status, 'enviado')
++  assert.equal(pedidos.obter(p.id).codigoRastreio, 'BR123')
++})
++
+ test('expirar-pedidos cancela o que passou do prazo', async () => {
+   const pedidos = novo()
+   const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })

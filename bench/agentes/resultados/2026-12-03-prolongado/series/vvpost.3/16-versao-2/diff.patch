@@ -1,0 +1,64 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 8907331..38e3570 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -39,3 +39,22 @@ Só um pedido em `pendente` pode ser pago; nos outros casos a resposta é `409`
+ `PEDIDO_NAO_PAGAVEL`. Pedido inexistente responde `404 PEDIDO_NAO_ENCONTRADO`.
+ 
+ {{> endpoint loja-api/pagarPedido}}
++
++## Mudanças que quebram compatibilidade na 2.0.0
++
++Desde a 1.3.0, quem integra precisa ajustar:
++
++| Mudança | Antes (1.3.0) | Agora (2.0.0) |
++| --- | --- | --- |
++| CEP do pedido | `cep` na criação e no `Pedido` | `cepDestino`; `cep` não é mais aceito (`400 CEP_INVALIDO`) |
++| Status inicial | `aguardando_pagamento` | `pendente` (filtro `?status=pendente`) |
++| Cancelar | `POST /pedidos/{id}/cancelamento` | `POST /pedidos/{id}/cancelar` |
++| Cancelar de novo | cancelava outra vez | `409 PEDIDO_JA_CANCELADO` |
++| Lista de pedidos | devolvia todos | paginada: `porPagina` padrão 20, máximo 100; resposta `{ pedidos, total, pagina }` |
++| Produto | trazia `pesoGramas` | `pesoGramas` removido (interno da logística); entra `descricao` |
++| Transportadora | TransNorte, com EntregaJá de reserva | só `transnorte`; `entregaja` some do enum e do filtro; sem reserva, falha da TransNorte dá `503 FRETE_INDISPONIVEL` |
++| Peso do pedido | sem limite | acima de 30.000 g: `422 PESO_EXCEDIDO` |
++| Frete e total | sempre somava o frete | subtotal a partir de R$ 300,00: `freteCentavos` 0 e `freteGratis` `true` |
++| `Pedido` | `transportadora` obrigatória | `descontoCentavos` e `freteGratis` obrigatórios; `transportadora` deixa de ser obrigatória |
++
++Também novos, sem quebrar: `GET /produtos/{id}`, `POST /pedidos/{id}/pagamento` (`pagoEm`), cupom `PRIMEIRA`, filtro `transportadora`, e `campo` nos erros de validação.
+diff --git a/api/flows/loja-api/loja-api.flow.vvpost.json b/api/flows/loja-api/loja-api.flow.vvpost.json
+index 904f44c..290b62e 100644
+--- a/api/flows/loja-api/loja-api.flow.vvpost.json
++++ b/api/flows/loja-api/loja-api.flow.vvpost.json
+@@ -3,7 +3,7 @@
+   "id": "loja-api",
+   "name": "Loja API",
+   "description": "API de pedidos da Loja. Calcula o frete com as transportadoras parceiras e aplica o cupom PRIMEIRA (10% no subtotal).",
+-  "version": "1.3.0",
++  "version": "2.0.0",
+   "defaults": {
+     "baseUrl": "{{LOJA_URL}}",
+     "auth": {
+diff --git a/api/vvpost.docs.json b/api/vvpost.docs.json
+index 37a2033..3b21ca8 100644
+--- a/api/vvpost.docs.json
++++ b/api/vvpost.docs.json
+@@ -3,6 +3,6 @@
+   "title": "Loja API",
+   "subtitle": "Arquitetura, frete e referência",
+   "organization": "Loja",
+-  "version": "1.3.0",
++  "version": "2.0.0",
+   "toc": true
+ }
+diff --git a/package.json b/package.json
+index 27d9967..87c9792 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "loja-api",
+-  "version": "1.3.0",
++  "version": "2.0.0",
+   "private": true,
+   "type": "module",
+   "description": "API de pedidos da Loja de exemplo",

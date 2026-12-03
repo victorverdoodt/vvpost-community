@@ -1,0 +1,55 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+  "id": "loja-api.obterProduto",
+  "name": "Um produto",
+  "extends": "loja-api",
+  "order": 3,
+  "nodes": [
+    {
+      "id": "request",
+      "name": "Request",
+      "type": "request",
+      "request": {
+        "method": "GET",
+        "url": "/produtos/{id}"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "ok-200",
+      "name": "200 Produto",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "id": "string",
+        "nome": "string",
+        "precoCentavos": 0,
+        "descricao": "string"
+      },
+      "schema": {
+        "$ref": "schema:Produto"
+      }
+    },
+    {
+      "id": "erro-404",
+      "name": "404 PRODUTO_NAO_ENCONTRADO",
+      "status": 404,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "erro": {
+          "codigo": "PRODUTO_NAO_ENCONTRADO",
+          "mensagem": "string"
+        }
+      },
+      "schema": {
+        "$ref": "schema:Erro"
+      }
+    }
+  ],
+  "description": "Devolve um produto do catálogo pelo id, com os mesmos campos da lista. Produto inexistente responde 404 com o código PRODUTO_NAO_ENCONTRADO."
+}
