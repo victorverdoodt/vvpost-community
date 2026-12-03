@@ -1,0 +1,200 @@
+{
+  "rodada": "corrigir-doc.vvpost.2",
+  "tarefa": "corrigir-doc",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-03T00:34:42.267Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 2,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 6,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 28079,
+    "ToolSearch": 407,
+    "mcp__vvpost__get_api_catalog": 2108,
+    "mcp__vvpost__edit_project": 2052,
+    "Grep": 631
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__write_docs_page",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__list_projects"
+  ],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 30409,
+    "leituraCache": 295652,
+    "saida": 3422,
+    "total": 329502
+  },
+  "custoUsd": 0.18545920000000005,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.18545920000000005
+  },
+  "duracaoMs": 25544,
+  "terminou": true,
+  "homolog": {
+    "porta": 41925,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 42933,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 37691,
+    "recebidos": []
+  },
+  "resposta": "Corrigi a documentação da API em quatro pontos em que ela divergia do código. Não mudei o código, não rodei `npm test` e não consegui conferir o diff com git. O ambiente bloqueou os comandos `git`. Confirmei só que os textos novos estão nas páginas.\n\nTodas as mudanças foram feitas pelas ferramentas do VVPost (`edit_project`), sem editar os JSON à mão:\n\n1. **Filtro da lista de pedidos:** a doc dizia `situacao`, mas o código lê `status`. Corrigi o exemplo do endpoint `listarPedidos` e o texto do guia (`GET /pedidos?status=cancelado`).\n2. **Resposta do cancelamento:** a doc dizia `204` sem corpo, mas o código responde `200` com o pedido cancelado. Troquei o exemplo `ok-204` por um `ok-200` com o schema `Pedido`, e corrigi o guia.\n3. **CEP:** a doc exigia 8 dígitos sem hífen, mas o código aceita `01310100` e `01310-100`. Ele devolve o CEP só com dígitos. Ajustei o padrão e a descrição do schema `NovoPedido` e o texto do guia.\n4. **Frete (TransNorte):** `docs/frete.md` dizia \"peso em gramas\", mas o código manda `pesoKg`, em quilos. A EntregaJá segue em gramas, como estava.\n\nO resto bateu com o código: erros e status, a ordem TransNorte e depois EntregaJá, o `503 FRETE_INDISPONIVEL`, a conversão de reais para centavos e as variáveis de ambiente.\n\nAs respostas de escrita não trouxeram `stalePdf`, então não exportei o PDF. O lint ficou com avisos de estilo que já existiam, como endpoints sem descrição ou sem cenário de teste. Não mexi neles.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}

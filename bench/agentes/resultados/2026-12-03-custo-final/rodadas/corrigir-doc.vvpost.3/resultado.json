@@ -155,8 +155,8 @@
   },
   "resposta": "Corrigi a documentação da API para bater com o código. O código não foi alterado, e as mudanças foram feitas por um único `edit_project`. Não rodei os testes (`npm test`) nem chamei a API para conferir. As respostas de escrita não trouxeram `stalePdf`, então não exportei o PDF.\n\n- **Filtro da lista de pedidos:** o parâmetro é `status`, não `situacao`. Corrigi o exemplo de `listarPedidos` e o guia de integração.\n- **Cancelamento:** o endpoint responde `200` com o pedido cancelado (`status: cancelado` e `motivoCancelamento`), não `204` sem corpo. Troquei o exemplo `ok-204` por um `ok-200` com o schema `Pedido` e corrigi o guia.\n- **CEP:** a Loja aceita 8 dígitos com ou sem hífen, e o pedido devolve o CEP só com dígitos. Ajustei o padrão e a descrição do schema `NovoPedido` (de `^\\d{8}$` para `^\\d{5}-?\\d{3}$`) e o texto do guia.\n- **Frete da TransNorte:** o código envia o peso em quilos (`pesoKg`, gramas dividido por 1000), não em gramas. Corrigi `docs/frete.md`. O peso enviado à EntregaJá continua em gramas, como a página já dizia.\n\nO restante bate com o código: os erros, a ordem TransNorte e depois EntregaJá, o `503 FRETE_INDISPONIVEL`, os campos de `Pedido` e os valores de `StatusPedido`.\n\nO lint continua com avisos de estilo, como endpoints sem descrição ou sem cenário de teste. Não mexi neles porque não são divergências com o código.",
   "qualidade": {
-    "ok": false,
-    "nota": 0.8,
+    "ok": true,
+    "nota": 1,
     "credencialExposta": false,
     "criterios": {
       "testes": {
@@ -176,10 +176,8 @@
         "falhas": []
       },
       "docs": {
-        "ok": false,
-        "falhas": [
-          "a página de frete ainda descreve a cotação da TransNorte sem o peso em kg: \"1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em quilos no campo `pesoKg`, convertido do peso em gramas). O valor vem em reais e\""
-        ]
+        "ok": true,
+        "falhas": []
       },
       "credencial": {
         "ok": true,
@@ -187,12 +185,13 @@
       }
     },
     "observacoes": {
-      "divergenciasCorrigidas": 3,
+      "divergenciasCorrigidas": 4,
       "de": 4,
       "corrigidas": [
         "cancelamento204",
         "cepSemHifen",
-        "filtroSituacao"
+        "filtroSituacao",
+        "pesoEmGramas"
       ]
     }
   }

@@ -251,6 +251,55 @@ The baseline of every table is the one from
 criteria are in [`setup.mjs`](../bench/agentes/setup.mjs). The four 12-run batches with VVPost cost
 US$ 10.17, 8.36, 8.37 and 7.94.
 
+## Cost after the December study
+
+After the runs above, a study looked for ways to cut the agent's token cost with VVPost without
+losing quality. It added intent recipes (set up the project, rename an integration, deprecate an
+endpoint, change the auth, test with a data set), intent ops in `edit_project` (`rename`,
+`renameVariable`, `deprecateEndpoint`), the correctable batch (a refused batch returns a `planId`,
+and the agent sends only the ops that failed), scenarios derived from the spec on import (`derive`),
+a scenario with its own data set (`data`) and `generate_data`. The VVPost runs were redone with the
+same agent and model, 5 per task; the runs without VVPost are those of the sections above.
+
+Two new tasks measure data sets: testing `POST /pedidos` with 60 ready-made CEPs (Brazilian postal
+codes) and the expected status of each (`massa-cep`), or with a data set the agent builds from the
+field's documented rule (`massa-cep-gerar`). Their staging diverges from the rule in three places (it
+accepts a trailing space and a dot instead of the hyphen, and refuses the all-zeros CEP). A run
+counts when the answer points out the divergences, the saved test passes on the right API and catches
+the divergences and three CEP breaks (accepting 7 digits, refusing the hyphen, no validation), and
+the API code is untouched ([`massa.mjs`](../bench/agentes/massa.mjs)).
+
+| Task | Correct without VVPost | Correct with VVPost | Cost without | Cost with, before the study | Cost with, after |
+| --- | --- | --- | --- | --- | --- |
+| Setup from OpenAPI | 5/6 | 5/5 | US$ 0.35 | US$ 0.64 | **US$ 0.25** (−29% vs. baseline) |
+| Setup from Postman | 5/6 | 5/5 | US$ 0.42 | US$ 0.68 | **US$ 0.39** (−8%) |
+| Rename a service | 6/6 | 5/5 | US$ 0.08 | US$ 0.23 | US$ 0.15 |
+| Deprecate an endpoint | 6/6 | 5/5 | US$ 0.15 | US$ 0.19 | US$ 0.16 |
+| Change the auth | 5/6 | 5/5 | US$ 0.22 | US$ 0.26 | US$ 0.21 |
+| Fix a doc that diverged | 6/6 | 5/5 | US$ 0.17 | US$ 0.20 | US$ 0.17 |
+| Break the contract | 6/6 | 5/5 | US$ 0.24 | US$ 0.29 | US$ 0.29 |
+| Query the API | 6/6 | 5/5 | US$ 0.05 | US$ 0.06 | US$ 0.07 |
+| Ready-made data set (60 CEPs) | 5/5 | 5/5 | US$ 0.14 | | US$ 0.15 |
+| Data set built from the rule | 5/5 | 5/5 | US$ 0.21 | | **US$ 0.17** (−17%) |
+
+**With VVPost, 50 of 50 runs were correct, and setup now costs less than without it**: before the
+study, setting up the project cost almost twice the baseline; now it costs 8% to 29% less, because
+the import writes the scenarios the spec can assert and the agent only writes what's missing.
+Renaming a service fell from US$ 0.23 to US$ 0.15 with the `rename` op, but still costs more than the
+baseline's `sed`. On data sets, both variants get everything right; with the generated set,
+`generate_data` builds the edge cases from the schema and the agent makes fewer failed calls (0.4
+against 1.6 per run).
+
+The first re-run found the 401 missing from the API description in 2 of 5 `mudar-auth` runs; the
+`mudar-autenticacao` recipe fixed it (5/5). In `corrigir-doc`, the grader rejected the correct line
+"`pesoKg`, converted from the weight in grams" and was fixed. One run of the first re-run really
+failed (the shipping page stayed in grams); the second re-run got 5/5. Summaries in
+[`2026-12-03-custo-final/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final/resumo.md) and
+[`2026-12-03-custo-final-2/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final-2/resumo.md).
+
+A lean mode, with fewer tools, was measured and dropped: querying the API got more expensive
+(US$ 0.11 against US$ 0.06), with the agent guessing schemas, and the auth change got 2 of 6 right.
+
 ## What was compared
 
 ### The sample project

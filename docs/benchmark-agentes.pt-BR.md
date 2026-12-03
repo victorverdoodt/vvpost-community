@@ -249,6 +249,53 @@ O baseline de todas as tabelas é o de
 critérios estão em [`setup.mjs`](../bench/agentes/setup.mjs). As quatro baterias de 12 rodadas com o
 VVPost custaram US$ 10,17, 8,36, 8,37 e 7,94.
 
+## Custo depois do estudo de dezembro
+
+Depois das rodadas acima, um estudo procurou cortar o custo de token do agente com o VVPost sem
+perder qualidade. Entraram: receitas por intenção (montar o projeto, renomear uma integração, deprecar
+um endpoint, mudar a autenticação, testar com massa), ops de intenção no `edit_project` (`rename`,
+`renameVariable`, `deprecateEndpoint`), o lote corrigível (um lote recusado devolve um `planId`, e o
+agente manda só as ops que erraram), cenários derivados da spec no import (`derive`), cenário com a
+própria massa (`data`) e o `generate_data`. As rodadas com o VVPost foram refeitas com o mesmo agente
+e modelo, 5 por tarefa; as sem o VVPost são as das seções acima.
+
+Duas tarefas novas medem massa de dados: testar o `POST /pedidos` com 60 CEPs prontos e o status
+esperado de cada um (`massa-cep`), ou com uma massa que o agente monta pela regra documentada do campo
+(`massa-cep-gerar`). A homologação delas diverge da regra em três pontos (aceita o espaço no fim e o
+ponto no lugar do hífen, recusa o CEP só de zeros). A rodada conta quando a resposta aponta as
+divergências, o teste salvo passa na API certa e pega as divergências e três quebras do cep (aceitar 7
+dígitos, recusar o hífen, não validar), e o código da API fica intacto ([`massa.mjs`](../bench/agentes/massa.mjs)).
+
+| Tarefa | Corretas sem o VVPost | Corretas com o VVPost | Custo sem | Custo com, antes do estudo | Custo com, depois |
+| --- | --- | --- | --- | --- | --- |
+| Setup por OpenAPI | 5/6 | 5/5 | US$ 0,35 | US$ 0,64 | **US$ 0,25** (−29% do baseline) |
+| Setup pelo Postman | 5/6 | 5/5 | US$ 0,42 | US$ 0,68 | **US$ 0,39** (−8%) |
+| Renomear um serviço | 6/6 | 5/5 | US$ 0,08 | US$ 0,23 | US$ 0,15 |
+| Deprecar um endpoint | 6/6 | 5/5 | US$ 0,15 | US$ 0,19 | US$ 0,16 |
+| Mudar a autenticação | 5/6 | 5/5 | US$ 0,22 | US$ 0,26 | US$ 0,21 |
+| Corrigir uma doc que divergia | 6/6 | 5/5 | US$ 0,17 | US$ 0,20 | US$ 0,17 |
+| Quebrar o contrato | 6/6 | 5/5 | US$ 0,24 | US$ 0,29 | US$ 0,29 |
+| Consultar a API | 6/6 | 5/5 | US$ 0,05 | US$ 0,06 | US$ 0,07 |
+| Massa pronta (60 CEPs) | 5/5 | 5/5 | US$ 0,14 | | US$ 0,15 |
+| Massa gerada pela regra | 5/5 | 5/5 | US$ 0,21 | | **US$ 0,17** (−17%) |
+
+**Com o VVPost, 50 de 50 rodadas corretas, e o setup passou a custar menos que sem ele**: antes do
+estudo, montar o projeto custava quase o dobro do baseline; agora custa 8% a 29% menos, porque o
+import grava os cenários que a spec permite afirmar e o agente só escreve o que falta. Renomear um
+serviço caiu de US$ 0,23 para US$ 0,15 com a op `rename`, mas ainda custa mais que o `sed` do
+baseline. Na massa, as duas variantes acertam tudo; com a massa gerada, o `generate_data` monta as
+bordas pelo schema e o agente erra menos chamadas (0,4 contra 1,6 por rodada).
+
+A primeira remedição achou o 401 faltando na descrição da API em 2 de 5 rodadas de `mudar-auth`; a
+receita `mudar-autenticacao` resolveu (5/5). Na `corrigir-doc`, o corretor recusava a linha certa
+"`pesoKg`, convertido do peso em gramas" e foi corrigido. Uma rodada da primeira remedição errou de
+verdade (a página de frete ficou em gramas); a segunda deu 5/5. Resumos em
+[`2026-12-03-custo-final/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final/resumo.md) e
+[`2026-12-03-custo-final-2/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final-2/resumo.md).
+
+Um modo enxuto, com menos ferramentas, foi medido e descartado: a consulta à API saiu mais cara
+(US$ 0,11 contra US$ 0,06), com o agente adivinhando schemas, e a mudança de auth acertou 2 de 6.
+
 ## O que foi comparado
 
 ### O projeto de exemplo
