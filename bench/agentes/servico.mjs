@@ -114,7 +114,7 @@ async function serie({ braco, n, modelo, saida }) {
     git(repo, 'add', '-A')
     writeFileSync(join(pasta, 'diff.patch'), git(repo, 'diff', '--cached', '--no-color').stdout)
     git(repo, 'commit', '-qm', tarefa, '--allow-empty')
-    const testes = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: 120_000 }).status === 0
+    const testes = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: 120_000, shell: process.platform === 'win32' }).status === 0
     acumulado += metricas.custoUsd ?? 0
     const linha = { serie: nome, braco, n, tarefa, ...metricas, testesPassam: testes, custoAcumuladoUsd: acumulado }
     delete linha.ferramentasDisponiveis

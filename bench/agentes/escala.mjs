@@ -400,8 +400,8 @@ export function corrigirEscala(tarefa, variante, repo, { resposta = '', n }) {
   }
   const t = TRANSVERSAIS[tarefa]
   const criterios = {}
-  const testes = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: 120_000 })
-  criterios.testes = { ok: testes.status === 0, falhas: testes.status === 0 ? [] : [(testes.stdout + testes.stderr).slice(-400)] }
+  const testes = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: 120_000, shell: process.platform === 'win32' })
+  criterios.testes = { ok: testes.status === 0, falhas: testes.status === 0 ? [] : [`${testes.stdout ?? ''}${testes.stderr ?? testes.error?.message ?? ''}`.slice(-400)] }
   const c = node(repo, t.codigo)
   criterios.aceite = { ok: c.status === 0, falhas: c.status === 0 ? [] : [(c.stderr || 'o código não faz o que a tarefa pede').slice(-400)] }
   const texto = textoEscala(variante, repo)
