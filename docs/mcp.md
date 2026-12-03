@@ -102,8 +102,8 @@ shows up for the agent in any round ([benchmark with and without VVPost](benchma
   endpoint the batch created or changed whose default body is outside its `bodySchema`, or whose response
   example is outside its `schema`, comes back in `warnings` (also on `dryRun`): CI's `vvpost validate` would
   fail it. And `lint` comes back too: the [lint](lint.md) count and the error and warning findings the
-  write introduced (`new`, up to five, with `code` and `hint`; on the session's first write, the first
-  five in `findings`). Lint doesn't block the write. The app shows the same warning after a
+  write introduced (`new`, up to five, with `code` and `hint`; the first write is compared with the project
+  as it was just before it, so old findings don't show up as its own). Lint doesn't block the write. The app shows the same warning after a
   save made in it (a connector, scenario, body schema, flow or a catalog action), only with
   what that save caused.
 - **No resending.** `edit_project`'s `dryRun` returns a `planId`: `edit_project { planId }` applies the

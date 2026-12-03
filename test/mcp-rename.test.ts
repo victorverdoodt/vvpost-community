@@ -78,7 +78,7 @@ describe('edit_project: rename', () => {
       {
         from: 'TransNorte',
         to: 'NorteLog',
-        connector: { from: 'transnorte', to: 'nortelog' },
+        connector: { from: 'transnorte', to: 'nortelog', baseUrl: 'https://api.nortelog.example/v1' },
         variables: [
           { from: 'TRANSNORTE_API_KEY', to: 'NORTELOG_API_KEY' },
           { from: 'TRANSNORTE_TIMEOUT', to: 'NORTELOG_TIMEOUT' }
@@ -103,6 +103,19 @@ describe('edit_project: rename', () => {
     expect(readFileSync(join(project, 'docs/frete.md'), 'utf8')).toBe('# Frete\n\nA NorteLog cota o frete. Chave em `NORTELOG_API_KEY`, endereço em `NORTELOG_URL`.\n')
     // A chave nunca aparece na resposta.
     expect(JSON.stringify(res.data)).not.toContain('chave-de-teste')
+    // As caixas que as outras trocas levaram não voltam como parecidas, e os achados antigos do lint
+    // (endpoint sem cenário, agora no conector nortelog) não voltam como se fossem do rename.
+    expect(res.data.nearMisses).toBeUndefined()
+    expect(res.data.note).toMatch(/não aparece mais/)
+    expect(res.data.lint?.new ?? res.data.lint?.findings).toBeUndefined()
+  })
+
+  it('writePage aceita o arquivo sem docs/ e content no lugar de markdown', async () => {
+    const { project } = repo()
+    const s = createMcpServer({ workspaceDir: project, http: http as never, auth: createAuthEngine() })
+    const res = await call(s, 'edit_project', { ops: [{ op: 'writePage', file: 'frete.md', content: '# Frete\n\nNova.\n' }] })
+    expect(res.data.ok).toBe(true)
+    expect(readFileSync(join(project, 'docs/frete.md'), 'utf8')).toBe('# Frete\n\nNova.\n')
   })
 
   it('erro numa op do lote aponta a op rename que o agente mandou', async () => {

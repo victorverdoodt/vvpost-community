@@ -16,7 +16,7 @@ type RawOp = Record<string, unknown>
 export interface RenameReceipt {
   from: string
   to: string
-  connector?: { from: string; to: string }
+  connector?: { from: string; to: string; baseUrl?: string }
   variables?: { from: string; to: string }[]
   /** Onde o nome ainda aparece no repositório de código (leitura: o agente troca lá). */
   inCode?: { file: string; lines: number[] }[]

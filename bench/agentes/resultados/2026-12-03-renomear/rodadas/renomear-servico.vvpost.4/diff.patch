@@ -1,0 +1,575 @@
+diff --git a/README.md b/README.md
+index 2d238bb..286ac69 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # Loja API
+ 
+ API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
+-parceiras (TransNorte e, como reserva, EntregaJá).
++parceiras (NorteLog e, como reserva, EntregaJá).
+ 
+ ```bash
+ npm start   # http://localhost:3000
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..c6a6fba 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,3 @@
+ .vvpost/*.local.json
++.vvpost/mcp-ai-environments.local.json
++.vvpost/mcp-review.local.json
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index da7aee2..ace6ebd 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -1,19 +1,19 @@
+ # Arquitetura
+ 
+ A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com as
+-transportadoras parceiras. A TransNorte é a transportadora principal; a EntregaJá é a reserva,
+-chamada só quando a TransNorte não responde.
++transportadoras parceiras. A NorteLog é a transportadora principal; a EntregaJá é a reserva,
++chamada só quando a NorteLog não responde.
+ 
+ ```mermaid
+ C4Context
+   title Contexto da Loja API
+   Person(cliente, "Cliente", "Compra pelo site ou pelo app")
+   System(loja, "Loja API", "Pedidos e frete")
+-  System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
++  System_Ext(nortelog, "NorteLog", "Cotação de frete e rastreio")
+   System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+-  Rel(loja, transnorte, "Cota o frete", "HTTPS")
+-  Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
++  Rel(loja, nortelog, "Cota o frete", "HTTPS")
++  Rel(loja, entregaja, "Cota o frete se a NorteLog falhar", "HTTPS")
+ ```
+ 
+ ## Componentes
+@@ -22,7 +22,7 @@ C4Context
+ | --- | --- | --- |
+ | Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+-| Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+-| Cliente TransNorte | `src/frete/transnorte.js` | Conector `transnorte`, `POST /cotacoes` |
++| Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: NorteLog, depois EntregaJá |
++| Cliente NorteLog | `src/frete/nortelog.js` | Conector `nortelog`, `POST /cotacoes` |
+ | Cliente EntregaJá | `src/frete/entregaja.js` | Conector `entregaja`, `GET /v1/frete` |
+ | Catálogo | `src/produtos.js` | Produtos, preços e pesos |
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index 4353f85..885d82b 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -2,20 +2,22 @@
+ 
+ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
+ 
+-1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
++1. A Loja pede a cotação à **NorteLog** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+-2. Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
++2. Se a NorteLog falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
+    em gramas). O valor já vem em centavos.
+ 3. Se as duas falharem, o pedido não é criado e a API devolve `503 FRETE_INDISPONIVEL`, com a
+    falha de cada transportadora na mensagem.
+ 
+-O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
++> A NorteLog é a antiga TransNorte (comprada e renomeada); a API é a mesma, mudaram só o nome e os endereços.
++
++O campo `transportadora` do pedido diz quem cotou: `nortelog` ou `entregaja`.
+ 
+ ## Configuração
+ 
+ | Variável | Uso |
+ | --- | --- |
+-| `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v2`) |
+-| `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
++| `NORTELOG_URL` | Base da API da NorteLog (padrão `https://api.nortelog.example/v2`) |
++| `NORTELOG_API_KEY` | Chave da NorteLog, enviada em `X-Api-Key` |
+ | `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |
+ | `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 609bf13..290bbb3 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -10,6 +10,6 @@
+ 
+ # Transportadoras
+ 
+-{{> connector transnorte}}
++{{> connector nortelog}}
+ 
+ {{> connector entregaja}}
+diff --git a/api/environments/homolog.env.json b/api/environments/homolog.env.json
+index f810120..bdc71ec 100644
+--- a/api/environments/homolog.env.json
++++ b/api/environments/homolog.env.json
+@@ -3,9 +3,25 @@
+   "id": "homolog",
+   "name": "Homologação",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:39983" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true, "description": "Chave do canal de venda na homologação" },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:39983"
++    },
++    "LOJA_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true,
++      "description": "Chave do canal de venda na homologação"
++    },
++    "NORTELOG_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "ENTREGAJA_TOKEN": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    }
+   }
+ }
+diff --git a/api/environments/producao.env.json b/api/environments/producao.env.json
+index 002336b..92edd56 100644
+--- a/api/environments/producao.env.json
++++ b/api/environments/producao.env.json
+@@ -3,9 +3,24 @@
+   "id": "producao",
+   "name": "Produção",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:34677" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:34677"
++    },
++    "LOJA_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "NORTELOG_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "ENTREGAJA_TOKEN": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    }
+   }
+ }
+diff --git a/api/flows/entregaja/entregaja.flow.vvpost.json b/api/flows/entregaja/entregaja.flow.vvpost.json
+index b129815..eb0f114 100644
+--- a/api/flows/entregaja/entregaja.flow.vvpost.json
++++ b/api/flows/entregaja/entregaja.flow.vvpost.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "entregaja",
+   "name": "EntregaJá",
+-  "description": "Transportadora reserva da Loja, usada quando a TransNorte não responde.",
++  "description": "Transportadora reserva da Loja, usada quando a NorteLog não responde.",
+   "version": "1.0.0",
+   "defaults": {
+     "baseUrl": "https://frete.entregaja.example",
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 1b84290..99471f5 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -48,7 +48,7 @@
+         "subtotalCentavos": 0,
+         "freteCentavos": 0,
+         "totalCentavos": 0,
+-        "transportadora": "transnorte",
++        "transportadora": "nortelog",
+         "criadoEm": "2024-01-01T00:00:00Z",
+         "motivoCancelamento": "string"
+       },
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..4103eec 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "loja-api.criarPedido",
+   "name": "Cria um pedido e cota o frete",
+-  "description": "Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá. Sem nenhuma cotação, devolve 503.",
++  "description": "Soma os itens, cota o frete com a NorteLog e, se ela não responder, com a EntregaJá. Sem nenhuma cotação, devolve 503.",
+   "extends": "loja-api",
+   "order": 3,
+   "nodes": [
+@@ -50,7 +50,7 @@
+         "subtotalCentavos": 9980,
+         "freteCentavos": 1990,
+         "totalCentavos": 11970,
+-        "transportadora": "transnorte",
++        "transportadora": "nortelog",
+         "criadoEm": "2026-03-01T12:00:00.000Z"
+       },
+       "schema": {
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index ddb8a73..b227d58 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -42,7 +42,7 @@
+             "subtotalCentavos": 0,
+             "freteCentavos": 0,
+             "totalCentavos": 0,
+-            "transportadora": "transnorte",
++            "transportadora": "nortelog",
+             "criadoEm": "2024-01-01T00:00:00Z",
+             "motivoCancelamento": "string"
+           }
+diff --git a/api/flows/loja-api/obterPedido.flow.vvpost.json b/api/flows/loja-api/obterPedido.flow.vvpost.json
+index 005d08a..38ddddf 100644
+--- a/api/flows/loja-api/obterPedido.flow.vvpost.json
++++ b/api/flows/loja-api/obterPedido.flow.vvpost.json
+@@ -37,7 +37,7 @@
+         "subtotalCentavos": 0,
+         "freteCentavos": 0,
+         "totalCentavos": 0,
+-        "transportadora": "transnorte",
++        "transportadora": "nortelog",
+         "criadoEm": "2024-01-01T00:00:00Z",
+         "motivoCancelamento": "string"
+       },
+diff --git a/api/flows/transnorte/agendarColeta.flow.vvpost.json b/api/flows/nortelog/agendarColeta.flow.vvpost.json
+similarity index 95%
+rename from api/flows/transnorte/agendarColeta.flow.vvpost.json
+rename to api/flows/nortelog/agendarColeta.flow.vvpost.json
+index ecbca57..f748b5f 100644
+--- a/api/flows/transnorte/agendarColeta.flow.vvpost.json
++++ b/api/flows/nortelog/agendarColeta.flow.vvpost.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "transnorte.agendarColeta",
++  "id": "nortelog.agendarColeta",
+   "name": "Agenda a coleta de volumes",
+-  "extends": "transnorte",
++  "extends": "nortelog",
+   "order": 3,
+   "nodes": [
+     {
+diff --git a/api/flows/transnorte/cancelarColeta.flow.vvpost.json b/api/flows/nortelog/cancelarColeta.flow.vvpost.json
+similarity index 89%
+rename from api/flows/transnorte/cancelarColeta.flow.vvpost.json
+rename to api/flows/nortelog/cancelarColeta.flow.vvpost.json
+index 8032b41..9e514ec 100644
+--- a/api/flows/transnorte/cancelarColeta.flow.vvpost.json
++++ b/api/flows/nortelog/cancelarColeta.flow.vvpost.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "transnorte.cancelarColeta",
++  "id": "nortelog.cancelarColeta",
+   "name": "Cancela uma coleta ainda não feita",
+-  "extends": "transnorte",
++  "extends": "nortelog",
+   "order": 5,
+   "nodes": [
+     {
+diff --git a/api/flows/transnorte/cotarFrete.flow.vvpost.json b/api/flows/nortelog/cotarFrete.flow.vvpost.json
+similarity index 95%
+rename from api/flows/transnorte/cotarFrete.flow.vvpost.json
+rename to api/flows/nortelog/cotarFrete.flow.vvpost.json
+index dd08866..0206852 100644
+--- a/api/flows/transnorte/cotarFrete.flow.vvpost.json
++++ b/api/flows/nortelog/cotarFrete.flow.vvpost.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "transnorte.cotarFrete",
++  "id": "nortelog.cotarFrete",
+   "name": "Cota o frete para um CEP",
+-  "extends": "transnorte",
++  "extends": "nortelog",
+   "order": 1,
+   "nodes": [
+     {
+diff --git a/api/flows/transnorte/gerarEtiqueta.flow.vvpost.json b/api/flows/nortelog/gerarEtiqueta.flow.vvpost.json
+similarity index 95%
+rename from api/flows/transnorte/gerarEtiqueta.flow.vvpost.json
+rename to api/flows/nortelog/gerarEtiqueta.flow.vvpost.json
+index 04439d3..b6fd81b 100644
+--- a/api/flows/transnorte/gerarEtiqueta.flow.vvpost.json
++++ b/api/flows/nortelog/gerarEtiqueta.flow.vvpost.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "transnorte.gerarEtiqueta",
++  "id": "nortelog.gerarEtiqueta",
+   "name": "Gera a etiqueta de um envio",
+-  "extends": "transnorte",
++  "extends": "nortelog",
+   "order": 6,
+   "nodes": [
+     {
+diff --git a/api/flows/transnorte/listarPontos.flow.vvpost.json b/api/flows/nortelog/listarPontos.flow.vvpost.json
+similarity index 95%
+rename from api/flows/transnorte/listarPontos.flow.vvpost.json
+rename to api/flows/nortelog/listarPontos.flow.vvpost.json
+index 220dda9..2592b8a 100644
+--- a/api/flows/transnorte/listarPontos.flow.vvpost.json
++++ b/api/flows/nortelog/listarPontos.flow.vvpost.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "transnorte.listarPontos",
++  "id": "nortelog.listarPontos",
+   "name": "Pontos de retirada perto de um CEP",
+-  "extends": "transnorte",
++  "extends": "nortelog",
+   "order": 8,
+   "nodes": [
+     {
+diff --git a/api/flows/transnorte/transnorte.flow.vvpost.json b/api/flows/nortelog/nortelog.flow.vvpost.json
+similarity index 71%
+rename from api/flows/transnorte/transnorte.flow.vvpost.json
+rename to api/flows/nortelog/nortelog.flow.vvpost.json
+index 087d3f0..be42933 100644
+--- a/api/flows/transnorte/transnorte.flow.vvpost.json
++++ b/api/flows/nortelog/nortelog.flow.vvpost.json
+@@ -1,15 +1,15 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "transnorte",
+-  "name": "TransNorte",
++  "id": "nortelog",
++  "name": "NorteLog",
+   "description": "Transportadora principal da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.",
+   "version": "2.0.0",
+   "defaults": {
+-    "baseUrl": "https://api.transnorte.example/v2",
++    "baseUrl": "https://api.nortelog.example/v2",
+     "auth": {
+       "type": "apiKey",
+       "name": "X-Api-Key",
+-      "value": "{{TRANSNORTE_API_KEY}}",
++      "value": "{{NORTELOG_API_KEY}}",
+       "in": "header"
+     }
+   },
+diff --git a/api/flows/transnorte/obterColeta.flow.vvpost.json b/api/flows/nortelog/obterColeta.flow.vvpost.json
+similarity index 92%
+rename from api/flows/transnorte/obterColeta.flow.vvpost.json
+rename to api/flows/nortelog/obterColeta.flow.vvpost.json
+index 0c3581b..38c2913 100644
+--- a/api/flows/transnorte/obterColeta.flow.vvpost.json
++++ b/api/flows/nortelog/obterColeta.flow.vvpost.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "transnorte.obterColeta",
++  "id": "nortelog.obterColeta",
+   "name": "Situação de uma coleta",
+-  "extends": "transnorte",
++  "extends": "nortelog",
+   "order": 4,
+   "nodes": [
+     {
+diff --git a/api/flows/transnorte/obterEtiqueta.flow.vvpost.json b/api/flows/nortelog/obterEtiqueta.flow.vvpost.json
+similarity index 90%
+rename from api/flows/transnorte/obterEtiqueta.flow.vvpost.json
+rename to api/flows/nortelog/obterEtiqueta.flow.vvpost.json
+index 0c058e0..1d37d85 100644
+--- a/api/flows/transnorte/obterEtiqueta.flow.vvpost.json
++++ b/api/flows/nortelog/obterEtiqueta.flow.vvpost.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "transnorte.obterEtiqueta",
++  "id": "nortelog.obterEtiqueta",
+   "name": "Uma etiqueta, com o PDF",
+-  "extends": "transnorte",
++  "extends": "nortelog",
+   "order": 7,
+   "nodes": [
+     {
+diff --git a/api/flows/transnorte/rastrear.flow.vvpost.json b/api/flows/nortelog/rastrear.flow.vvpost.json
+similarity index 96%
+rename from api/flows/transnorte/rastrear.flow.vvpost.json
+rename to api/flows/nortelog/rastrear.flow.vvpost.json
+index dec575f..66172ad 100644
+--- a/api/flows/transnorte/rastrear.flow.vvpost.json
++++ b/api/flows/nortelog/rastrear.flow.vvpost.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "transnorte.rastrear",
++  "id": "nortelog.rastrear",
+   "name": "Eventos de rastreio de um envio",
+-  "extends": "transnorte",
++  "extends": "nortelog",
+   "order": 2,
+   "nodes": [
+     {
+diff --git a/api/schemas/Coleta.schema.json b/api/schemas/Coleta.schema.json
+index c6764dd..56fb2e7 100644
+--- a/api/schemas/Coleta.schema.json
++++ b/api/schemas/Coleta.schema.json
+@@ -26,7 +26,7 @@
+     }
+   },
+   "x-vvpost": {
+-    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/transnorte.yaml",
++    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/nortelog.yaml",
+     "hash": "2004f3c8ee5ef95b"
+   }
+ }
+diff --git a/api/schemas/Etiqueta.schema.json b/api/schemas/Etiqueta.schema.json
+index 4f549b9..f2dc6eb 100644
+--- a/api/schemas/Etiqueta.schema.json
++++ b/api/schemas/Etiqueta.schema.json
+@@ -14,7 +14,7 @@
+     }
+   },
+   "x-vvpost": {
+-    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/transnorte.yaml",
++    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/nortelog.yaml",
+     "hash": "575f6f70bf75af51"
+   }
+ }
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 05eb658..435d71f 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -51,7 +51,7 @@
+     "transportadora": {
+       "type": "string",
+       "enum": [
+-        "transnorte",
++        "nortelog",
+         "entregaja"
+       ]
+     },
+diff --git a/src/frete/entregaja.js b/src/frete/entregaja.js
+index a1aba7d..23ce3fc 100644
+--- a/src/frete/entregaja.js
++++ b/src/frete/entregaja.js
+@@ -1,4 +1,4 @@
+-// Cliente da EntregaJá, usada quando a TransNorte não responde. Documentação em openapi/entregaja.yaml.
++// Cliente da EntregaJá, usada quando a NorteLog não responde. Documentação em openapi/entregaja.yaml.
+ const BASE = process.env.ENTREGAJA_URL ?? 'https://frete.entregaja.example'
+ 
+ export function criarEntregaJa({ fetch = globalThis.fetch, token = process.env.ENTREGAJA_TOKEN } = {}) {
+diff --git a/src/frete/index.js b/src/frete/index.js
+index c6c9806..0cc260c 100644
+--- a/src/frete/index.js
++++ b/src/frete/index.js
+@@ -1,9 +1,9 @@
+-import { criarTransNorte } from './transnorte.js'
++import { criarNorteLog } from './nortelog.js'
+ import { criarEntregaJa } from './entregaja.js'
+ 
+-// Cota com a TransNorte e, se ela falhar, com a EntregaJá.
++// Cota com a NorteLog e, se ela falhar, com a EntregaJá.
+ export function criarFrete({ provedores } = {}) {
+-  const lista = provedores ?? [criarTransNorte(), criarEntregaJa()]
++  const lista = provedores ?? [criarNorteLog(), criarEntregaJa()]
+   return {
+     async cotar(pedido) {
+       const falhas = []
+diff --git a/src/frete/nortelog.js b/src/frete/nortelog.js
+new file mode 100644
+index 0000000..5919e19
+--- /dev/null
++++ b/src/frete/nortelog.js
+@@ -0,0 +1,18 @@
++// Cliente da NorteLog (cotação de frete). Documentação da API em openapi/nortelog.yaml.
++const BASE = process.env.NORTELOG_URL ?? 'https://api.nortelog.example/v2'
++
++export function criarNorteLog({ fetch = globalThis.fetch, apiKey = process.env.NORTELOG_API_KEY } = {}) {
++  return {
++    nome: 'nortelog',
++    async cotar({ cepDestino, pesoGramas }) {
++      const res = await fetch(`${BASE}/cotacoes`, {
++        method: 'POST',
++        headers: { 'content-type': 'application/json', 'x-api-key': apiKey ?? '' },
++        body: JSON.stringify({ cepDestino, pesoKg: pesoGramas / 1000 })
++      })
++      if (!res.ok) throw new Error(`NorteLog respondeu ${res.status}`)
++      const data = await res.json()
++      return { valorCentavos: Math.round(data.valor * 100), prazoDias: data.prazoDiasUteis, transportadora: 'nortelog' }
++    }
++  }
++}
+diff --git a/src/frete/transnorte.js b/src/frete/transnorte.js
+deleted file mode 100644
+index 7be3a23..0000000
+--- a/src/frete/transnorte.js
++++ /dev/null
+@@ -1,18 +0,0 @@
+-// Cliente da TransNorte (cotação de frete). Documentação da API em openapi/transnorte.yaml.
+-const BASE = process.env.TRANSNORTE_URL ?? 'https://api.transnorte.example/v2'
+-
+-export function criarTransNorte({ fetch = globalThis.fetch, apiKey = process.env.TRANSNORTE_API_KEY } = {}) {
+-  return {
+-    nome: 'transnorte',
+-    async cotar({ cepDestino, pesoGramas }) {
+-      const res = await fetch(`${BASE}/cotacoes`, {
+-        method: 'POST',
+-        headers: { 'content-type': 'application/json', 'x-api-key': apiKey ?? '' },
+-        body: JSON.stringify({ cepDestino, pesoKg: pesoGramas / 1000 })
+-      })
+-      if (!res.ok) throw new Error(`TransNorte respondeu ${res.status}`)
+-      const data = await res.json()
+-      return { valorCentavos: Math.round(data.valor * 100), prazoDias: data.prazoDiasUteis, transportadora: 'transnorte' }
+-    }
+-  }
+-}
+diff --git a/test/apoio.js b/test/apoio.js
+index ed4ab7b..4dbd08a 100644
+--- a/test/apoio.js
++++ b/test/apoio.js
+@@ -1,5 +1,5 @@
+ // Frete falso para os testes: cota sempre o mesmo valor, sem rede.
+-export function freteFixo({ valorCentavos = 2500, prazoDias = 4, transportadora = 'transnorte' } = {}) {
++export function freteFixo({ valorCentavos = 2500, prazoDias = 4, transportadora = 'nortelog' } = {}) {
+   const chamadas = []
+   return {
+     chamadas,
+diff --git a/test/frete.test.js b/test/frete.test.js
+index d1cae3d..9b7c34f 100644
+--- a/test/frete.test.js
++++ b/test/frete.test.js
+@@ -1,14 +1,14 @@
+ import { test } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { criarFrete } from '../src/frete/index.js'
+-import { criarTransNorte } from '../src/frete/transnorte.js'
++import { criarNorteLog } from '../src/frete/nortelog.js'
+ import { criarEntregaJa } from '../src/frete/entregaja.js'
+ import { fetchFalso } from './apoio.js'
+ 
+-test('TransNorte cota em reais e converte para centavos', async () => {
++test('NorteLog cota em reais e converte para centavos', async () => {
+   const fetch = fetchFalso({ valor: 23.5, prazoDiasUteis: 3 })
+-  const r = await criarTransNorte({ fetch, apiKey: 'k' }).cotar({ cepDestino: '01310100', pesoGramas: 1500 })
+-  assert.deepEqual(r, { valorCentavos: 2350, prazoDias: 3, transportadora: 'transnorte' })
++  const r = await criarNorteLog({ fetch, apiKey: 'k' }).cotar({ cepDestino: '01310100', pesoGramas: 1500 })
++  assert.deepEqual(r, { valorCentavos: 2350, prazoDias: 3, transportadora: 'nortelog' })
+   assert.match(fetch.chamadas[0].url, /\/cotacoes$/)
+   assert.equal(JSON.parse(fetch.chamadas[0].init.body).pesoKg, 1.5)
+   assert.equal(fetch.chamadas[0].init.headers['x-api-key'], 'k')
+@@ -21,8 +21,8 @@ test('EntregaJá cota por query string', async () => {
+   assert.match(fetch.chamadas[0].url, /\/v1\/frete\?cep=01310100&peso=700$/)
+ })
+ 
+-test('frete usa a EntregaJá quando a TransNorte falha', async () => {
+-  const falha = { nome: 'transnorte', cotar: async () => { throw new Error('timeout') } }
++test('frete usa a EntregaJá quando a NorteLog falha', async () => {
++  const falha = { nome: 'nortelog', cotar: async () => { throw new Error('timeout') } }
+   const ok = { nome: 'entregaja', cotar: async () => ({ valorCentavos: 1000, prazoDias: 6, transportadora: 'entregaja' }) }
+   const r = await criarFrete({ provedores: [falha, ok] }).cotar({ cepDestino: '01310100', pesoGramas: 100 })
+   assert.equal(r.transportadora, 'entregaja')

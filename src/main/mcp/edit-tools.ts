@@ -23,7 +23,7 @@ import { fetchImportUrl, isUrl, parseImportText, readImportFile, readSourceLocat
 import { applyProjectOps, OP_NAMES, readReviewMarks, type ProjectApplyResult, type ProjectOp } from '../project'
 import { docsFileOf } from '../project/apply'
 import { opsInWorkspaceFormat } from '../project/save-connector'
-import { lintAfterWrite } from './lint-tools'
+import { carryLintRenames, lintAfterWrite, lintBaseline } from './lint-tools'
 import { pdfViewRequest, withPdfView } from './pdf-view'
 import { sliceText } from './budget'
 import { deriveScenarios } from './derive'
@@ -397,6 +397,7 @@ const editProject: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
+    await lintBaseline(ctx)
     if (Array.isArray(args['help']) && args['ops'] === undefined && args['planId'] === undefined) return { formats: opFormats(args['help']) }
     writesBlocked(ctx)
     await load(ctx)
@@ -520,9 +521,10 @@ async function editWithPages(
       for (const p of plan.pages) pages.set(p.file, { before: pages.has(p.file) ? pages.get(p.file)!.before : p.before, after: p.after })
       renames.push({ from: from as string, to: to as string })
     } else if (op['op'] === 'writePage') {
-      const file = op['file']
+      // "frete.md" é docs/frete.md, e content é o markdown: os nomes que outros agentes mandam.
+      const file = typeof op['file'] === 'string' && !op['file'].includes('/') ? `docs/${op['file']}` : op['file']
       const edits = op['edits'] as PageEdit[] | undefined
-      const markdown = op['markdown']
+      const markdown = op['markdown'] ?? (edits ? undefined : op['content'])
       if (typeof file !== 'string' || !docs.normalizeRel(file).startsWith('docs/')) fail(i, 'file é uma página em docs/')
       if ((typeof markdown === 'string') === Array.isArray(edits)) fail(i, 'mande markdown (o texto inteiro) ou edits, um dos dois')
       const current = await text(file as string)
@@ -576,6 +578,15 @@ async function editWithPages(
   const changed = [...pages].filter(([, p]) => p.before !== p.after)
   const leak = changed.find(([, p]) => ctx.sanitizer.leaks(p.after))
   if (leak) throw new ToolError(`${leak[0]} ficaria com o valor de uma credencial; nada foi gravado`, { code: 'VALIDATION' })
+  // Um parecido que outra troca do lote já levou (o "transnorte" na troca de "TransNorte") não é parecido.
+  const afterAll = (t: string) => [...renames].sort((a, b) => b.from.length - a.from.length).reduce((acc, r) => acc.replace(wordPattern(r.from), () => r.to), t)
+  const near = new Set<string>()
+  scan.nearMisses = scan.nearMisses.filter((m) => {
+    const key = `${m.file}\0${m.line ?? m.field}`
+    if (near.has(key) || !renames.some((r) => foldText(afterAll(m.text)).includes(foldText(r.from)))) return false
+    near.add(key)
+    return true
+  })
   // Com rename, o recibo é curto: o id já muda pelo moveConnector, e três parecidos bastam para conferir.
   const skipped = receipts.length ? scan.skipped.filter((x) => !x.reason.startsWith('id não muda')) : scan.skipped
   const nearShown = receipts.length ? 3 : MAX_REPLACE_SHOWN
@@ -613,6 +624,16 @@ async function editWithPages(
     return { ...batchReport(applied), ...shown }
   }
   if (applied) ctx.auth.clear()
+  carryLintRenames(ctx.workspaceDir, [...renames, ...receipts.flatMap((r) => (r.connector ? [r.connector] : []))])
+  if (receipts.length) {
+    // O destino depois da troca, para o agente não abrir o conector só para conferir o host.
+    const after = await load(ctx)
+    for (const r of receipts) {
+      const baseUrl = r.connector && (after.connectors.get(r.connector.to) as { config?: { baseUrl?: unknown } } | undefined)?.config?.baseUrl
+      if (r.connector && typeof baseUrl === 'string') r.connector.baseUrl = ctx.sanitizer.text(baseUrl)
+    }
+    if (!scan.nearMisses.length) Object.assign(shown, { note: `o nome antigo não aparece mais no projeto do VVPost${receipts.some((r) => r.codeCommand) ? '; no código, rode o codeCommand' : ''}` })
+  }
   const docsVersion = applied ? await followVersion(ctx.workspaceDir, versions) : undefined
   return {
     ...(applied ? batchReport(applied) : { ok: true }),
@@ -1316,6 +1337,7 @@ const replaceReferences: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
+    await lintBaseline(ctx)
     writesBlocked(ctx)
     const from = String(unquote(args['from']))
     const to = String(unquote(args['to']))
@@ -1777,6 +1799,7 @@ const writeDocsPage: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
+    await lintBaseline(ctx)
     writesBlocked(ctx)
     type Page = { file: string; markdown?: string; edits?: { find: string; replace: string }[] }
     const pages: Page[] | null = Array.isArray(args['pages'])
@@ -1884,6 +1907,7 @@ const fixDiagrams: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
+    await lintBaseline(ctx)
     const apply = args['apply'] === true
     if (apply) writesBlocked(ctx)
     const ws = await load(ctx)

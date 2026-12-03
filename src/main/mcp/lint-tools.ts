@@ -75,8 +75,32 @@ const lintProject: McpTool = {
 }
 
 /**
- * Depois de uma escrita: os achados de erro e aviso que não estavam na última leitura (na primeira
- * escrita, os primeiros cinco), e a contagem. Lint quebrado não derruba a escrita.
+ * Antes da primeira escrita numa pasta: lê os achados como estão, para a escrita dizer só o que ela
+ * trouxe. Sem isso, a primeira resposta trazia achados antigos (endpoint sem descrição) como se fossem dela.
+ */
+export async function lintBaseline(ctx: ToolContext): Promise<void> {
+  if (lastSeen.has(ctx.workspaceDir)) return
+  try {
+    const result = await (await import('../lint')).lintWorkspace(ctx.workspaceDir)
+    lastSeen.set(ctx.workspaceDir, new Set(result.findings.map(keyOf)))
+  } catch {
+    // Lint quebrado não atrapalha a escrita: a resposta dela mostra os primeiros achados, como antes.
+  }
+}
+
+/** Um rename leva junto os achados antigos (o conector transnorte que virou nortelog não traz achado "novo"). */
+export function carryLintRenames(dir: string, pairs: readonly { from: string; to: string }[]): void {
+  const seen = lastSeen.get(dir)
+  if (!seen || !pairs.length) return
+  for (const key of [...seen]) {
+    const moved = pairs.reduce((k, p) => k.split(p.from).join(p.to), key)
+    if (moved !== key) seen.add(moved)
+  }
+}
+
+/**
+ * Depois de uma escrita: os achados de erro e aviso que não estavam na última leitura (sem leitura
+ * antes, os primeiros cinco), e a contagem. Lint quebrado não derruba a escrita.
  */
 export async function lintAfterWrite(ctx: ToolContext): Promise<Record<string, unknown> | undefined> {
   let result

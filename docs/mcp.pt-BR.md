@@ -102,8 +102,8 @@ aparece para o agente em nenhuma rodada ([benchmark com e sem o VVPost](benchmar
   endpoint que o lote criou ou mudou com o corpo padrão fora do `bodySchema`, ou com um exemplo de
   resposta fora do `schema` dele, vem em `warnings` (também no `dryRun`): o `vvpost validate` do CI
   reprovaria. E vem `lint`: a contagem do [lint](lint.pt-BR.md) e os achados de erro e aviso que a
-  escrita trouxe (`new`, até cinco, com `code` e `hint`; na primeira escrita da sessão, os primeiros
-  cinco em `findings`). O lint não bloqueia a escrita. O app avisa o mesmo depois de uma
+  escrita trouxe (`new`, até cinco, com `code` e `hint`; a primeira escrita compara com o projeto
+  como estava logo antes dela, então achados antigos não aparecem como dela). O lint não bloqueia a escrita. O app avisa o mesmo depois de uma
   gravação feita nele (conector, cenário, schema do corpo, fluxo ou uma ação do catálogo), só com
   o que aquela gravação causou.
 - **Sem reenviar.** O `dryRun` do `edit_project` devolve `planId`: `edit_project { planId }` aplica o

@@ -327,6 +327,17 @@ das chamadas e a pedir um ToolSearch só. Refeitas as seis tarefas curtas com o 
 (diferença abaixo de US$ 0,005). O agente continuou chamando o ToolSearch uma vez por rodada em vez de
 chamar a ferramenta direto, então o custo fixo da sessão quase não mudou.
 
+Renomear era a maior diferença. Nas transcrições, metade das rodadas tentava de novo um `replaceReferences`
+ou um `patchConnector` que o `rename` já tinha feito: a resposta listava como "parecido" o `transnorte` que a
+troca de outra caixa tinha levado, não mostrava o host novo, e trazia cinco achados antigos do lint como se
+fossem da escrita. Agora o parecido que outra troca do lote levou sai da lista, o recibo traz
+`connector.baseUrl` e uma nota quando o nome antigo sumiu do projeto, o lint compara com o estado de antes da
+primeira escrita, e `writePage` aceita `frete.md` e `content`. A resposta do `rename` caiu de 3,4 mil para 1,6
+mil caracteres. Refeito no mesmo dia, 5 rodadas cada
+([`2026-12-03-renomear`](../bench/agentes/resultados/2026-12-03-renomear/resumo.md)): 5/5 nas duas variantes,
+US$ 0,078 sem o VVPost e US$ 0,085 com ele (+8%, o intervalo inclui 0; era +47%), com menos passos (6,6 contra
+8,0) e mais rápido (15 s contra 20 s).
+
 ### Agentes que carregam todas as ferramentas
 
 Para medir o caso dos agentes que mandam todas as definições em todo pedido (OpenCode, Cursor, clientes sem

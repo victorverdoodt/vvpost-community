@@ -331,6 +331,17 @@ shapes and ask for a single ToolSearch. The six short tasks were re-run with VVP
 (under US$ 0.005 apart). The agent still called ToolSearch once per run instead of calling the tool
 directly, so the fixed cost of the session barely moved.
 
+Renaming was the biggest gap. In the transcripts, half the runs retried a `replaceReferences` or a
+`patchConnector` that `rename` had already done: the response listed as a "near miss" the `transnorte` that
+another case's replacement had taken, didn't show the new host, and carried five old lint findings as if the
+write had caused them. Now a near miss that another replacement in the batch took is dropped, the receipt
+carries `connector.baseUrl` and a note when the old name is gone from the project, lint compares with the
+state before the first write, and `writePage` accepts `frete.md` and `content`. The `rename` response went
+from 3.4k to 1.6k characters. Re-run on the same day, 5 runs each
+([`2026-12-03-renomear`](../bench/agentes/resultados/2026-12-03-renomear/resumo.md)): 5/5 in both variants,
+US$ 0.078 without VVPost and US$ 0.085 with it (+8%, the interval includes 0; it was +47%), with fewer steps
+(6.6 against 8.0) and faster (15 s against 20 s).
+
 ### Agents that load every tool
 
 To measure agents that send every definition on every request (OpenCode, Cursor, clients without tool
