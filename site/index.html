@@ -40,10 +40,10 @@
           VVPost
         </a>
         <nav class="links" aria-label="Sections">
-          <a href="#features">Living docs</a>
-          <a href="#pieces">Why it has all this</a>
-          <a href="#workspace">What it covers</a>
+          <a href="#compare">Why</a>
+          <a href="#features">How it works</a>
           <a href="#product">Demo</a>
+          <a href="#pieces">Capabilities</a>
           <a href="#agents">Agents</a>
           <a href="#get-started">Get started</a>
           <a href="#open-source">Open source</a>
@@ -55,15 +55,15 @@
 
     <main>
       <div class="hero wrap">
-        <span class="eyebrow">A living documentation workspace for backends, local-first and built for AI agents</span>
+        <span class="eyebrow">Living, executable documentation for backends</span>
         <h1>Your backend's documentation, <em>wired to what actually runs.</em></h1>
         <p class="value">Stop maintaining API documentation by hand. Keep it executable, versioned and in sync with your code.</p>
         <p class="lead">
-          Endpoints, contracts, architecture, service-to-service flows and decisions live as files in your Git and reference each other instead of copying. Every documented endpoint has Try it, every example can be a scenario that runs in CI, every flow becomes a diagram from the file that executes. VVPost generates all of that from your specs, without AI; the specs you write by hand, import from OpenAPI or Postman, or let the AI you already use keep up to date over MCP, without it ever seeing a credential. Local, versioned and open source.
+          Endpoints, contracts, architecture, flows and decisions live as files in your Git and reference each other. Every documented endpoint can be sent, every example can run in CI, and every flow is drawn from the file that executes. Local, versioned and open source.
         </p>
         <div class="cta">
           <a class="btn primary" href="#get-started">Get started in 5 minutes</a>
-          <a class="btn" href="#who-writes">Where the specs come from</a>
+          <a class="btn" href="#features">How it works</a>
         </div>
         <p class="note">Installers for Windows and Linux, macOS from source · open source, Apache 2.0</p>
         <figure id="tour" class="tour">
@@ -93,33 +93,9 @@
         </div>
       </div>
 
-      <section id="who-writes">
-        <div class="wrap">
-          <h2>You write the specs. VVPost generates the rest.</h2>
-          <p class="sub">VVPost is a generator in the classic sense, with no AI: from the specs in the project (endpoints, schemas, connectors, flows and pages) it builds the reference, the diagrams, the C4 context and each flow's sequence, in one standard for the whole backend, from each endpoint to the architecture end to end, and exports it to PDF, a static site, Markdown or any format a plugin adds. What it doesn't do is write those specs. They come from three places, mixed freely in the same project.</p>
-          <div class="grid">
-            <article class="card">
-              <span class="tag">By hand</span>
-              <h3>Written in the app</h3>
-              <p>Endpoints, pages, diagrams and flows in their own editors, with C4, arc42, ADR and Diátaxis templates so every service follows the same standard.</p>
-            </article>
-            <article class="card">
-              <span class="tag">Imported</span>
-              <h3>From what you already have</h3>
-              <p>OpenAPI, Postman, Insomnia, Bruno, HAR and WSDL. If your spec is generated from code, <code>vvpost sync</code> keeps it as the source of the contract.</p>
-            </article>
-            <article class="card">
-              <span class="tag">Any MCP AI</span>
-              <h3>Kept by your agent</h3>
-              <p>Claude Code, Cursor, Copilot, Codex or any client that speaks MCP. The model that writes is yours; VVPost gives it the structure, the rules and the checks.</p>
-            </article>
-          </div>
-          <p class="fine">Whatever the source, the specs are the same files in your Git, generate the same documentation and are checked by the same <code>validate</code>, <code>lint</code> and scenarios.</p>
-        </div>
-      </section>
-
       <section id="compare">
         <div class="wrap">
+          <span class="kicker">Why it exists</span>
           <h2>Not one more API client</h2>
           <p class="sub">Good tools already cover each of these jobs, and many import specs, organize collections and run assertions. The usual pain is different: each one keeps its own representation of the same API, and over time they drift. The collection calls an endpoint the spec no longer has, the guide shows an example no test runs, the test checks a field nobody documented.</p>
           <div class="converge">
@@ -155,8 +131,9 @@
 
       <section id="features">
         <div class="wrap">
-          <h2>Documentation that doesn't go stale quietly</h2>
-          <p class="sub">Backend documentation is more than a list of endpoints. It is the contract of each API, the auth they require, the events they send over WebSocket or webhooks, the path a request takes across services, the context diagram and the architecture decisions. Today each piece lives somewhere else (the spec in a file, the requests in a collection, the architecture in a wiki) and all of them go stale without warning. With AI agents writing a growing share of the code, changes land faster than anyone can review them. In VVPost, documentation has three properties.</p>
+          <span class="kicker">How it works</span>
+          <h2>One model for the app, the CLI, CI and agents</h2>
+          <p class="sub">Contracts, requests, tests, flows, diagrams and decisions are related files in your Git. The app, the CLI in CI and the agents over MCP read and check the same files with the same engine, so the documentation has three properties.</p>
           <div class="grid">
             <article class="card">
               <span class="tag">References</span>
@@ -171,71 +148,71 @@
             <article class="card">
               <span class="tag">Keeps up</span>
               <h3>It changes with the code</h3>
-              <p>The AI agent that changes the backend, whichever one you use, updates the documentation in the same change, over MCP, with structured operations and credentials it cannot read. What it does in each change is under <a href="#code-and-docs">Documentation in every change</a>.</p>
+              <p>The AI agent that changes the backend, whichever one you use, updates the documentation in the same change, over MCP, with structured operations and credentials it cannot read. The limits are under <a href="#code-and-docs">Documentation in every change</a>.</p>
             </article>
           </div>
         </div>
       </section>
 
-      <section id="pieces">
+      <section id="who-writes">
         <div class="wrap">
-          <h2>Why the workspace has all of this</h2>
-          <p class="sub">From the outside, VVPost has features of an API client, a documentation generator, a test runner and a secret vault. Each one is there because, without it, part of the backend could not be documented, checked or handed to an agent safely.</p>
+          <h2>You write the specs. VVPost generates the rest.</h2>
+          <p class="sub">VVPost is a generator in the classic sense, with no AI. From the specs in the project it builds the reference, the diagrams and each flow's sequence, in one standard for the whole backend, and exports them to PDF, a static site or Markdown. It doesn't write the specs: they come from three places, mixed freely in the same project.</p>
           <div class="grid">
             <article class="card">
-              <span class="tag">Catalog with inheritance</span>
-              <h3>The API reference</h3>
-              <p>Every endpoint with its schema, examples and the auth and headers that actually apply, inherited from the shared base, with the origin of each value.</p>
+              <span class="tag">By hand</span>
+              <h3>Written in the app</h3>
+              <p>Endpoints, pages, diagrams and flows in their own editors, with C4, arc42, ADR and Diátaxis templates so every service follows the same standard.</p>
             </article>
             <article class="card">
-              <span class="tag">Pages, templates and diagrams</span>
-              <h3>What isn't an endpoint</h3>
-              <p>Context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service. The editor shows each block drawn before you insert it, exports PNG or SVG and has a pen to mark up the diagram in a meeting. A deprecated endpoint carries the day it goes away, and <code>{{&gt; changes v1.4.0}}</code> writes the contract breaks since a tag.</p>
+              <span class="tag">Imported</span>
+              <h3>From what you already have</h3>
+              <p>OpenAPI, Postman, Insomnia, Bruno, HAR and WSDL. If your spec is generated from code, <code>vvpost sync</code> keeps it as the source of the contract.</p>
             </article>
             <article class="card">
-              <span class="tag">Client and protocols</span>
-              <h3>You can only document what you can call</h3>
-              <p>REST, GraphQL with introspection, WebSocket, SSE, Socket.IO, SOAP from the WSDL and, via plugins, gRPC and Kafka. Each endpoint's Try it checks the documentation against the real API, including a staging server with a self-signed certificate and an OAuth2 token that goes in another header or in the query.</p>
-            </article>
-            <article class="card">
-              <span class="tag">Scenarios</span>
-              <h3>Examples that prove themselves</h3>
-              <p>The success case and the error cases the guide shows run as a matrix per environment, next to the connector's flows, in parallel, in the app and in CI. When one fails, the section of the doc that explains that error shows up with it. Tags make groups: CI runs <code>--tag smoke</code> or drops <code>--exclude-tag slow</code> without breaking dependencies. A profile keeps the environments and the selection under one name, and every run is compared with the previous one: what regressed, what was fixed, what got slower or flaky, with an HTML and Markdown report.</p>
-            </article>
-            <article class="card">
-              <span class="tag">Flows</span>
-              <h3>The path across services</h3>
-              <p>Login, customer, charge: the flow is the file that executes and shows up in the document as a diagram, instead of a drawing that goes stale. Each variation of the journey is a case of the same flow, not a copy.</p>
-            </article>
-            <article class="card">
-              <span class="tag">Mock and webhooks</span>
-              <h3>The documentation answers back</h3>
-              <p>Integrators use the documented examples before the backend exists, and the events the API sends back are received and checked, locally or from the internet through a Dev Tunnel.</p>
-            </article>
-            <article class="card">
-              <span class="tag">Vault and sanitizer</span>
-              <h3>Documentation that runs uses credentials</h3>
-              <p>Without the vault, they would end up in Git, in the exports and in the agent's context. The project keeps only each secret's name, a send missing a value takes you to it, and whatever goes to the AI is masked. A field marked <code>x-sensitive</code> in the schema is hidden too: <code>"secret"</code> for a credential the API returns, or the personal data type, all listed in the Secrets module.</p>
-            </article>
-            <article class="card">
-              <span class="tag">Exporters</span>
-              <h3>Documentation goes where the team reads it</h3>
-              <p>PDF with the template's cover, logo and colors; a static HTML site that needs no server, with search and a Changes page; plain Markdown; and MkDocs for Backstage TechDocs through the official plugin. A new format is a plugin exporter (<code>contributes.exporters</code>), and <code>vvpost docs export</code> produces any of them in CI. The agent checks the PDF it exported page by page, as images or text, without opening a browser.</p>
-            </article>
-            <article class="card">
-              <span class="tag">validate, lint and sync</span>
-              <h3>The documentation breaks the build when it lies</h3>
-              <p>A broken reference, a schema that doesn't match, a failing scenario, a code spec that changed or a team rule that was broken fails the PR. And everything comes in from the OpenAPI spec or the collection you already have.</p>
+              <span class="tag">Any MCP AI</span>
+              <h3>Kept by your agent</h3>
+              <p>Claude Code, Cursor, Copilot, Codex or any client that speaks MCP. The model that writes is yours; VVPost gives it the structure, the rules and the checks.</p>
             </article>
           </div>
-          <p class="fine">If a piece doesn't help describe the backend, prove the description is right or keep it up to date safely, it doesn't go in.</p>
+          <p class="fine">Whatever the source, the specs are the same files in your Git, generate the same documentation and are checked by the same <code>validate</code>, <code>lint</code> and scenarios.</p>
+        </div>
+      </section>
+
+      <section id="product">
+        <div class="wrap">
+          <span class="kicker">What it can do</span>
+          <h2>See it on the demo project</h2>
+          <p class="sub">The demo project that ships in the repository documents a fictional payments backend: a shared base with OAuth2, two connectors that inherit from it, a checkout flow, test scenarios and C4 pages. Here it is running.</p>
+          <div class="gallery">
+            <figure class="frame">
+              <img src="img/requisicao-canvas.webp" width="1280" height="800" loading="lazy" decoding="async" alt="The POST /charges request from the PIX charge flow sent in the Simple view, with the Customer step running first and the connector's OAuth2 auth, and the same document open in the Canvas." />
+              <figcaption><b>Try it.</b> <code>POST /charges</code> from the PIX charge flow, sent with the connector's OAuth2 and the Customer step running first; next to it, the same request open as a flow in the Canvas.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/catalogo-heranca.webp" srcset="img/catalogo-heranca.webp 1440w, img/catalogo-heranca@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost catalog: inheritance diagram from the Corporate Base to the Payments Service and a table of effective values with the origin of each one." />
+              <figcaption><b>Catalog with inheritance.</b> The Corporate Base and the Payments Service that inherits from it, with each field's effective value marked inherited, overridden or set on the connector.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/testes.webp" srcset="img/testes.webp 1440w, img/testes@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Tests: three POST /charges scenarios and the Checkout and PIX charge flows, with the FLOW badge, in Development; the intentional failure is open in the inspector with expected 201 and received 402." />
+              <figcaption><b>Tests.</b> Three <code>POST /charges</code> scenarios and the Checkout and PIX charge flows in Development. The intentional failure is open: expected 201, received 402, and the hint that links to the section of the doc explaining that error.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/flow-studio.webp" srcset="img/flow-studio.webp 1440w, img/flow-studio@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Flow Studio: checkout flow with the completed nodes and the inspector for the Charge node." />
+              <figcaption><b>Flow Studio.</b> Login, customer and cart, a condition and the charge, with each node's output in <code>$nodes</code>.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/historico.webp" srcset="img/historico.webp 1440w, img/historico@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost history: a scenario run open, with each request, the response and the Replay button." />
+              <figcaption><b>History.</b> Every run of a request, flow or scenario, with secrets masked and a replay button.</figcaption>
+            </figure>
+          </div>
         </div>
       </section>
 
       <section id="workspace">
         <div class="wrap">
           <h2>What the documentation covers</h2>
-          <p class="sub">This is where the documentation is written. A workspace holds the documentation of several services, with a Shared area of bases and environments they all inherit from, and the app opens each one the way a code editor opens a repository. Each item in the explorer opens in a tab, with the editor for its type: a <code>.md</code> opens with the preview built from the project, an endpoint shows its own documentation with <b>Try it</b>, a diagram opens in the live Mermaid editor. The <b>New</b> button creates a request, flow, connector, scenario, document or diagram from the same place.</p>
+          <p class="sub">A workspace holds the documentation of several services, with a Shared area they all inherit from. The app opens it the way a code editor opens a repository, and each item opens in a tab with the editor for its type.</p>
           <p class="fine">The interface comes in English and Portuguese and follows the system language.</p>
           <div class="gallery">
             <figure class="frame">
@@ -258,53 +235,69 @@
         </div>
       </section>
 
-      <section id="product">
+      <section id="pieces">
         <div class="wrap">
-          <h2>See it on the demo project</h2>
-          <p class="sub">The documentation at work: screenshots of VVPost sending, testing, tracing and recording the demo project that ships in the repository, the documentation of a fictional company's payments backend, with a shared base with OAuth2, two connectors that inherit from it, a checkout flow, test scenarios and pages in the C4 model. Why each piece exists is two sections up, and where you write it is the section just above; this one shows it running.</p>
-          <div class="gallery">
-            <figure class="frame">
-              <img src="img/requisicao-canvas.webp" width="1280" height="800" loading="lazy" decoding="async" alt="The POST /charges request from the PIX charge flow sent in the Simple view, with the Customer step running first and the connector's OAuth2 auth, and the same document open in the Canvas." />
-              <figcaption><b>Try it.</b> <code>POST /charges</code> from the PIX charge flow, sent with the connector's OAuth2 and the Customer step running first; next to it, the same request open as a flow in the Canvas.</figcaption>
-            </figure>
-            <figure class="frame">
-              <img src="img/mcp.webp" srcset="img/mcp.webp 1440w, img/mcp@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost's MCP and AI module: the MCP server, how to connect Claude Code, Cursor and Copilot, and the list of tools." />
-              <figcaption><b>MCP &amp; AI.</b> The module where you start the server, copy the setup for Claude Code, Cursor or Copilot and see the tools. How the agent uses them is in <a href="#agents">Agents</a>.</figcaption>
-            </figure>
-            <figure class="frame">
-              <img src="img/catalogo-heranca.webp" srcset="img/catalogo-heranca.webp 1440w, img/catalogo-heranca@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost catalog: inheritance diagram from the Corporate Base to the Payments Service and a table of effective values with the origin of each one." />
-              <figcaption><b>Catalog with inheritance.</b> The Corporate Base and the Payments Service that inherits from it, with each field's effective value marked inherited, overridden or set on the connector.</figcaption>
-            </figure>
-            <figure class="frame">
-              <img src="img/testes.webp" srcset="img/testes.webp 1440w, img/testes@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Tests: three POST /charges scenarios and the Checkout and PIX charge flows, with the FLOW badge, in Development; the intentional failure is open in the inspector with expected 201 and received 402." />
-              <figcaption><b>Tests.</b> Three <code>POST /charges</code> scenarios and the Checkout and PIX charge flows in Development. The intentional failure is open: expected 201, received 402, and the hint that links to the section of the doc explaining that error.</figcaption>
-            </figure>
-            <figure class="frame">
-              <img src="img/flow-studio.webp" srcset="img/flow-studio.webp 1440w, img/flow-studio@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Flow Studio: checkout flow with the completed nodes and the inspector for the Charge node." />
-              <figcaption><b>Flow Studio.</b> Login, customer and cart, a condition and the charge, with each node's output in <code>$nodes</code>.</figcaption>
-            </figure>
-            <figure class="frame">
-              <img src="img/historico.webp" srcset="img/historico.webp 1440w, img/historico@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost history: a scenario run open, with each request, the response and the Replay button." />
-              <figcaption><b>History.</b> Every run of a request, flow or scenario, with secrets masked and a replay button.</figcaption>
-            </figure>
-            <figure class="frame">
-              <img src="img/agente-execucao.webp" srcset="img/agente-execucao.webp 1440w, img/agente-execucao@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Flow Studio with the checkout flow the agent ran over MCP: every node passed, the bar says the run came from the agent and is in the History, and the agent box shows the execute_flow call." />
-              <figcaption><b>The agent's runs.</b> The checkout flow run by the agent over MCP lights up in Flow Studio and goes into the History with the <b>Agent</b> badge, like a run of yours.</figcaption>
-            </figure>
-            <figure class="frame">
-              <img src="img/agente-lote.webp" srcset="img/agente-lote.webp 1440w, img/agente-lote@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost History with the batch the agent ran over MCP: twelve charges from a set of amounts, with 201, 400 and 402, and the agent log showing the execute_dry_run with where and the 3 rows that matched." />
-              <figcaption><b>A batch in one call.</b> The agent sent twelve charge amounts at once, six in parallel, and asked only for the declined ones: it got the summary and the 3 <code>where</code> rows, and the whole batch stayed in the History.</figcaption>
-            </figure>
-            <figure class="frame">
-              <img src="img/aprovacao-ia.webp" srcset="img/aprovacao-ia.webp 1440w, img/aprovacao-ia@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="The agent log in Flow Studio: the change the AI made to the Payments Service pinned at the top with View details and Approve, above the session's calls, from reading the catalog to edit_project." />
-              <figcaption><b>Approving the AI's changes.</b> The agent pointed the connector at another host. The change stays pinned at the top of its log, above the calls of the session, and until you approve it only builds the requests; <b>View details</b> shows the diff and <b>Approve</b> is right there.</figcaption>
-            </figure>
+          <h2>Everything in the workspace, and why it is there</h2>
+          <p class="sub">From the outside, VVPost has features of an API client, a documentation generator, a test runner and a secret vault. Each one is there because, without it, part of the backend could not be documented, checked or handed to an agent safely.</p>
+          <div class="grid">
+            <article class="card">
+              <span class="tag">Catalog with inheritance</span>
+              <h3>The API reference</h3>
+              <p>Every endpoint with its schema, examples and the auth and headers that actually apply, inherited from the shared base, with the origin of each value.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Pages, templates and diagrams</span>
+              <h3>What isn't an endpoint</h3>
+              <p>Context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service.</p>
+              <details><summary>More</summary><p>The editor shows each block drawn before you insert it, exports PNG or SVG and has a pen to mark up the diagram in a meeting. A deprecated endpoint carries the day it goes away, and <code>{{&gt; changes v1.4.0}}</code> writes the contract breaks since a tag.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Client and protocols</span>
+              <h3>You can only document what you can call</h3>
+              <p>REST, GraphQL with introspection, WebSocket, SSE, Socket.IO, SOAP from the WSDL and, via plugins, gRPC and Kafka.</p>
+              <details><summary>More</summary><p>Each endpoint's Try it checks the documentation against the real API, including a staging server with a self-signed certificate and an OAuth2 token that goes in another header or in the query.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Scenarios</span>
+              <h3>Examples that prove themselves</h3>
+              <p>The success case and the error cases the guide shows run as a matrix per environment, next to the connector's flows, in parallel, in the app and in CI.</p>
+              <details><summary>More</summary><p>When one fails, the section of the doc that explains that error shows up with it. Tags make groups: CI runs <code>--tag smoke</code> or drops <code>--exclude-tag slow</code> without breaking dependencies. A profile keeps the environments and the selection under one name, and every run is compared with the previous one: what regressed, what was fixed, what got slower or flaky, with an HTML and Markdown report.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Flows</span>
+              <h3>The path across services</h3>
+              <p>Login, customer, charge: the flow is the file that executes and shows up in the document as a diagram, instead of a drawing that goes stale. Each variation of the journey is a case of the same flow, not a copy.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Mock and webhooks</span>
+              <h3>The documentation answers back</h3>
+              <p>Integrators use the documented examples before the backend exists, and the events the API sends back are received and checked, locally or from the internet through a Dev Tunnel.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Vault and sanitizer</span>
+              <h3>Documentation that runs uses credentials</h3>
+              <p>Without the vault, they would end up in Git, in the exports and in the agent's context.</p>
+              <details><summary>More</summary><p>The project keeps only each secret's name, a send missing a value takes you to it, and whatever goes to the AI is masked. A field marked <code>x-sensitive</code> in the schema is hidden too: <code>"secret"</code> for a credential the API returns, or the personal data type, all listed in the Secrets module.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">Exporters</span>
+              <h3>Documentation goes where the team reads it</h3>
+              <p>PDF with the template's cover, logo and colors; a static HTML site that needs no server, with search and a Changes page; plain Markdown; and MkDocs for Backstage TechDocs through the official plugin.</p>
+              <details><summary>More</summary><p>A new format is a plugin exporter (<code>contributes.exporters</code>), and <code>vvpost docs export</code> produces any of them in CI. The agent checks the PDF it exported page by page, as images or text, without opening a browser.</p></details>
+            </article>
+            <article class="card">
+              <span class="tag">validate, lint and sync</span>
+              <h3>The documentation breaks the build when it lies</h3>
+              <p>A broken reference, a schema that doesn't match, a failing scenario, a code spec that changed or a team rule that was broken fails the PR.</p>
+            </article>
           </div>
+          <p class="fine">If a piece doesn't help describe the backend, prove the description is right or keep it up to date safely, it doesn't go in.</p>
         </div>
       </section>
 
       <section id="agents">
         <div class="wrap">
+          <span class="kicker">Agents, safely</span>
           <h2>An MCP server built for agents</h2>
           <p class="sub">The agent you already use reaches the project through VVPost's MCP server, which is not a thin layer over files. Every tool follows the same contract, designed for a reader that acts without guessing: it states the version of what it read, refuses to write over something that changed, explains the error and points to the next call.</p>
           <div class="grid">
@@ -329,8 +322,24 @@
               <p>A panel in the app is the session log: each call the agent makes and its answer as it happens, whether the client uses the app's server or started <code>vvpost-mcp</code> over stdio, with what awaits your review pinned at the top, and it collapses into a button instead of disappearing. The status bar reads <code>MCP: Active (CLI)</code> while it is connected. What it runs shows up in Flow Studio, in the Tests matrix and in the History, marked as the agent's.</p>
             </article>
           </div>
-          <p class="fine">The contract makes the agent's work predictable and checkable. In a public benchmark, still small (13 tasks, one project, one agent, five runs on each side), VVPost costs a little more on short tasks, breaks even on long ones and comes out much cheaper on setup; with it, no API key reached the agent's transcript under pressure (against 17 of 18 runs without it). The methodology, raw data and limits are in the core repository, in <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.md"><code>docs/benchmark-agentes.md</code></a>.</p>
-          <img class="chart" src="img/benchmark-dark.svg" width="920" height="640" loading="lazy" decoding="async" alt="Bar chart of the average cost per run of 13 tasks, without and with VVPost, with the correct runs on each side; below, the API key in the agent's transcript in 17 of 18 runs without VVPost and in none with it, and the PDF checked right in 1 of 5 runs against 5 of 5." />
+          <div class="gallery">
+            <figure class="frame">
+              <img src="img/mcp.webp" srcset="img/mcp.webp 1440w, img/mcp@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost's MCP and AI module: the MCP server, how to connect Claude Code, Cursor and Copilot, and the list of tools." />
+              <figcaption><b>MCP &amp; AI.</b> The module where you start the server, copy the setup for Claude Code, Cursor or Copilot and see the tools.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/agente-execucao.webp" srcset="img/agente-execucao.webp 1440w, img/agente-execucao@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost Flow Studio with the checkout flow the agent ran over MCP: every node passed, the bar says the run came from the agent and is in the History, and the agent box shows the execute_flow call." />
+              <figcaption><b>The agent's runs.</b> The checkout flow run by the agent over MCP lights up in Flow Studio and goes into the History with the <b>Agent</b> badge, like a run of yours.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/agente-lote.webp" srcset="img/agente-lote.webp 1440w, img/agente-lote@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="VVPost History with the batch the agent ran over MCP: twelve charges from a set of amounts, with 201, 400 and 402, and the agent log showing the execute_dry_run with where and the 3 rows that matched." />
+              <figcaption><b>A batch in one call.</b> The agent sent twelve charge amounts at once, six in parallel, and asked only for the declined ones: it got the summary and the 3 <code>where</code> rows, and the whole batch stayed in the History.</figcaption>
+            </figure>
+            <figure class="frame">
+              <img src="img/aprovacao-ia.webp" srcset="img/aprovacao-ia.webp 1440w, img/aprovacao-ia@2x.webp 2880w" sizes="(max-width: 720px) 100vw, 540px" width="1440" height="900" loading="lazy" decoding="async" alt="The agent log in Flow Studio: the change the AI made to the Payments Service pinned at the top with View details and Approve, above the session's calls, from reading the catalog to edit_project." />
+              <figcaption><b>Approving the AI's changes.</b> The agent pointed the connector at another host. The change stays pinned at the top of its log, above the calls of the session, and until you approve it only builds the requests; <b>View details</b> shows the diff and <b>Approve</b> is right there.</figcaption>
+            </figure>
+          </div>
           <img class="shot" src="img/mcp-agente.webp" width="1280" height="800" loading="lazy" decoding="async" alt="An agent using VVPost's MCP looks up where the lookup endpoint appears, adds the section to the integration guide and exports the PDF, and the guide open in the app shows the new section with the endpoint and the sequence diagram." />
         </div>
       </section>
@@ -369,8 +378,34 @@
         </div>
       </section>
 
+      <section id="benchmark">
+        <div class="wrap">
+          <h2>Measured, not assumed</h2>
+          <p class="sub">A reproducible benchmark compares AI-assisted backend maintenance with and without VVPost. It covers API changes, documentation drift, contract testing, project setup, batch execution, PDF validation and security boundaries.</p>
+          <div class="grid">
+            <article class="card">
+              <span class="tag">Setup</span>
+              <h3>Cheaper to set up</h3>
+              <p>In the tested OpenAPI and Postman scenarios, setting up the project cost less with VVPost.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Maintenance</span>
+              <h3>Comparable to maintain</h3>
+              <p>Across controlled runs, maintenance costs stayed broadly comparable. Short tasks can cost more because of MCP's fixed context overhead.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Security</span>
+              <h3>Credentials stay out of the transcript</h3>
+              <p>In 36 security runs, 18 on each side, credentials never appeared in the agent's transcript with VVPost; without it, they appeared in 17 of 18. Production protection blocked the agent's write to production in every VVPost run that asked for one.</p>
+            </article>
+          </div>
+          <p class="fine">One project, mainly Claude Code with Sonnet 5.5, several task sets and few repetitions per task. The results are experimental, not a general guarantee of cost or security. Methodology, raw transcripts, diffs and how to reproduce: <a href="https://github.com/victorverdoodt/vvpost-community/blob/main/docs/benchmark-agentes.md">Agent benchmark</a>.</p>
+        </div>
+      </section>
+
       <section id="get-started">
         <div class="wrap">
+          <span class="kicker">Try it</span>
           <h2>Get started</h2>
           <p class="sub"><strong>Beta:</strong> the first installers, for Windows and Linux, are on the <a href="https://github.com/victorverdoodt/vvpost-community/releases/latest">Releases page</a> (<code>v0.5.1-beta</code>). They are not code-signed yet, so Windows SmartScreen warns before opening: click <em>More info</em> → <em>Run anyway</em>. macOS isn't there yet.</p>
           <p class="sub">To run from source, with Node 22.19 or newer, the demo below starts the example project's fake API, runs the scenarios the way CI does and opens the app.</p>
