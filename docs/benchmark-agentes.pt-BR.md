@@ -327,6 +327,25 @@ das chamadas e a pedir um ToolSearch só. Refeitas as seis tarefas curtas com o 
 (diferença abaixo de US$ 0,005). O agente continuou chamando o ToolSearch uma vez por rodada em vez de
 chamar a ferramenta direto, então o custo fixo da sessão quase não mudou.
 
+### Agentes que carregam todas as ferramentas
+
+Para medir o caso dos agentes que mandam todas as definições em todo pedido (OpenCode, Cursor, clientes sem
+busca de ferramentas), três tarefas rodaram com a busca do Claude Code desligada (`--sem-busca`), 3 rodadas
+cada, as duas variantes juntas ([`2026-12-03-sem-busca`](../bench/agentes/resultados/2026-12-03-sem-busca/resumo.md)),
+e depois com o VVPost no modo `--nucleo` (três ferramentas inteiras e duas portas para as outras;
+[`2026-12-03-nucleo`](../bench/agentes/resultados/2026-12-03-nucleo/resumo.md)). "Sem cache" é o custo se todo
+token de contexto fosse cobrado como entrada.
+
+| Tarefa | Sem o VVPost | VVPost, lista inteira | VVPost, `--nucleo` | Sem cache: sem / inteira / núcleo |
+| --- | --- | --- | --- | --- |
+| Consultar a API | US$ 0,11 | US$ 0,13 | US$ 0,11 | 0,58 / 0,51 / 0,37 |
+| Renomear um serviço | US$ 0,15 (2/3) | US$ 0,18 | US$ 0,18 | 0,70 / 0,87 / 0,91 |
+| Quebrar o contrato | US$ 0,28 | US$ 0,30 | US$ 0,27 | 1,25 / 1,76 / 1,39 |
+
+Todas as rodadas com o VVPost acertaram (9/9 nos dois modos; 8/9 sem ele). Com o núcleo, consultar e
+quebrar o contrato empatam com o baseline, e a diferença total cai de +13% para +3%. Renomear continua mais
+caro e teve 1,7 erro de argumento por rodada pelas portas. Três rodadas por tarefa dão intervalos largos.
+
 Um modo enxuto, com menos ferramentas, foi medido e descartado: a consulta à API saiu mais cara
 (US$ 0,11 contra US$ 0,06), com o agente adivinhando schemas, e a mudança de auth acertou 2 de 6.
 

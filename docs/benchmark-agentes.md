@@ -331,6 +331,25 @@ shapes and ask for a single ToolSearch. The six short tasks were re-run with VVP
 (under US$ 0.005 apart). The agent still called ToolSearch once per run instead of calling the tool
 directly, so the fixed cost of the session barely moved.
 
+### Agents that load every tool
+
+To measure agents that send every definition on every request (OpenCode, Cursor, clients without tool
+search), three tasks ran with Claude Code's tool search off (`--sem-busca`), 3 runs each, both variants
+together ([`2026-12-03-sem-busca`](../bench/agentes/resultados/2026-12-03-sem-busca/resumo.md)), and then with
+VVPost in `--nucleo` mode (three tools in full and two gates for the rest;
+[`2026-12-03-nucleo`](../bench/agentes/resultados/2026-12-03-nucleo/resumo.md)). "No cache" is the cost if every
+context token were billed as input.
+
+| Task | Without VVPost | VVPost, full list | VVPost, `--nucleo` | No cache: without / full / core |
+| --- | --- | --- | --- | --- |
+| Query the API | US$ 0.11 | US$ 0.13 | US$ 0.11 | 0.58 / 0.51 / 0.37 |
+| Rename a service | US$ 0.15 (2/3) | US$ 0.18 | US$ 0.18 | 0.70 / 0.87 / 0.91 |
+| Break the contract | US$ 0.28 | US$ 0.30 | US$ 0.27 | 1.25 / 1.76 / 1.39 |
+
+Every VVPost run was correct (9/9 in both modes; 8/9 without it). With the core, querying and breaking the
+contract tie with the baseline, and the overall difference drops from +13% to +3%. Renaming still costs
+more and had 1.7 argument errors per run through the gates. Three runs per task give wide intervals.
+
 A lean mode, with fewer tools, was measured and dropped: querying the API got more expensive
 (US$ 0.11 against US$ 0.06), with the agent guessing schemas, and the auth change got 2 of 6 right.
 
