@@ -26,6 +26,7 @@ import { opsInWorkspaceFormat } from '../project/save-connector'
 import { lintAfterWrite } from './lint-tools'
 import { pdfViewRequest, withPdfView } from './pdf-view'
 import { sliceText } from './budget'
+import { expandRenames } from './rename'
 import { load, ToolError, type McpTool, type ToolContext } from './tools'
 import { expectSchema, fileVersions, safeRel, versionConflicts, versionOf, type Expected } from './versions'
 
@@ -35,13 +36,14 @@ const MAX_IMPORT_CHARS = 20 * 1024 * 1024
 const MAX_DOC_PAGES = 50
 
 /** Ops do edit_project que não são do catálogo: o MCP as resolve antes do lote (planReplace e as páginas). */
-const PAGE_OPS = ['replaceReferences', 'writePage'] as const
+const PAGE_OPS = ['replaceReferences', 'writePage', 'rename'] as const
 
 // Vai na descrição do edit_project: só as assinaturas. Os formatos inteiros ficam no get_schema.
 const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cenário valem num fluxo-base (gravam nos fluxos dele).
 - upsertConnector {connector, file?} · patchConnector {id, set: {name?, description?, version?, extends?, config?}} (null remove; config mescla por chave e headers por nome: {"Nome": "valor"})
 - moveConnector {id, newId?, extends?, file?} (filhos, fluxos, arquivos e páginas acompanham; extends null: raiz) · deleteConnector {id}
 - upsertEndpoint {connectorId, endpoint (requiresAuth?: false = público; deprecated?: true = obsoleto), keepScenarios?=true, index?} · moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?} · deleteEndpoint {connectorId, endpointId}
+- deprecateEndpoint {connectorId, endpointId, sunset: AAAA-MM-DD, successor?}: deprecated, nota e headers Deprecation/Sunset/Link nos exemplos 2xx
 - upsertScenario {connectorId, endpointId, scenario: {id, name, tags?, overrides?: {body?, headers?, query?, pathParams?, rawPathParams?}, assertions: [{target, operator, expected?}]}} · deleteScenario {connectorId, endpointId, scenarioId}
   target: status | responseTimeMs | body | body.<caminho> | headers.<nome>; operator: equals, notEquals, lessThan(OrEqual), greaterThan(OrEqual), contains, matches, exists, notExists, matchesSchema, matchesExample (body: o schema do exemplo do mesmo status)
 - setBodyField {connectorId, endpointId, path ("a.b", "itens[].sku"), field: {type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?} | null}
@@ -49,12 +51,13 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
   Schema compartilhado (schemas/<name>.schema.json): cite com {"$ref": "schema:<name>"} no bodySchema, num exemplo, no expected do matchesSchema ou em outro schema. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
 - setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo)}} · deleteExample {connectorId, endpointId, exampleId}
 - upsertEnvironment {environment: {id, name, description?, variables?}, overwriteValues?} · deleteEnvironment {id}
-- setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name}
+- setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name} · renameVariable {from, to, environmentId?} (secreta: o valor vai junto no cofre)
 - upsertFlow {flow, file?} · deleteFlow {id} · patchFlow {id, set} (topo do fluxo; null remove) · migrateConnector {id} (conector vira fluxos)
 - upsertFlowNode {flowId, node, after?} · deleteFlowNode {flowId, nodeId} · setFlowEdges {flowId, edges} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · setFlowDependsOn {flowId, caseId?, dependsOn}
 - setTestTags {tags, connectorId+endpointId+scenarioId | flowId+caseId?}
 - upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
+- rename {from, to, in?}: renomeia uma integração (conector, variáveis, todas as caixas do nome) e diz onde ele está no código
 - replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
 
@@ -431,12 +434,15 @@ const REPLACE_SCOPE_HINT =
  */
 async function editWithPages(
   ctx: ToolContext,
-  raw: Record<string, unknown>[],
+  given: Record<string, unknown>[],
   dryRun: boolean,
   expect: Expected | undefined,
   options: Parameters<typeof applyProjectOps>[2]
 ) {
   await assertExpected(ctx, expect)
+  // rename vira as ops comuns do lote; os erros apontam a op que o agente mandou.
+  const { ops: raw, from: sentAs, receipts } = await expandRenames(ctx, given)
+  const sent = (i: number) => (i >= 0 ? (sentAs[i] ?? i) : i)
   const docs = await import('@vvpost/core/docs')
   const scan: ReplaceScan = { count: 0, changes: [], nearMisses: [], skipped: [] }
   const replaced = new Map<string, ProjectOp>()
@@ -445,7 +451,7 @@ async function editWithPages(
   const renames: { from: string; to: string }[] = []
   const text = async (file: string) => pages.get(file)?.after ?? (await readFile(join(ctx.workspaceDir, file), 'utf8').catch(() => null))
   const fail = (i: number, message: string, code = 'INVALID_ARGS', hint?: string) => {
-    throw new ToolError(`ops[${i}] (${String(raw[i]!['op'])}): ${message}; nada foi gravado`, { code, ...(hint && { hint }) })
+    throw new ToolError(`ops[${sent(i)}] (${String(given[sent(i)]!['op'])}): ${message}; nada foi gravado`, { code, ...(hint && { hint }) })
   }
   // De que op do agente veio cada op do lote, para os erros apontarem ops[i] do que ele mandou.
   const origin = new Map<string, number>()
@@ -463,6 +469,7 @@ async function editWithPages(
       const count = scan.count
       const plan = await planReplace(ctx, from as string, to as string, scope, scan, text, replaced)
       if (scan.count === count) {
+        if (op['optional'] === true) continue
         fail(i, `"${String(from)}" não aparece como palavra inteira${scope ? ` em ${scope.join(', ')}` : ''}`, 'VALIDATION', REPLACE_SCOPE_HINT)
       }
       for (const o of plan.ops) {
@@ -522,13 +529,14 @@ async function editWithPages(
   const from = [...[...replaced.keys()].map((k) => origin.get(k)!), ...restOrigin]
   const batchReport = (result: ProjectApplyResult) =>
     report(
-      { ...result, errors: result.errors.map((e) => ({ ...e, op: from[e.op] ?? e.op })), warnings: result.warnings.map((e) => ({ ...e, op: from[e.op] ?? e.op })) },
-      raw as unknown as ProjectOp[]
+      { ...result, errors: result.errors.map((e) => ({ ...e, op: sent(from[e.op] ?? e.op) })), warnings: result.warnings.map((e) => ({ ...e, op: sent(from[e.op] ?? e.op) })) },
+      given as unknown as ProjectOp[]
     )
   const changed = [...pages].filter(([, p]) => p.before !== p.after)
   const leak = changed.find(([, p]) => ctx.sanitizer.leaks(p.after))
   if (leak) throw new ToolError(`${leak[0]} ficaria com o valor de uma credencial; nada foi gravado`, { code: 'VALIDATION' })
   const shown = {
+    ...(receipts.length && { renamed: receipts }),
     ...(scan.count && { replaced: scan.count }),
     ...(scan.nearMisses.length && { nearMisses: scan.nearMisses.slice(0, MAX_REPLACE_SHOWN) }),
     ...(scan.skipped.length && { skipped: scan.skipped.slice(0, MAX_REPLACE_SHOWN) })
@@ -747,7 +755,7 @@ const exportProject: McpTool = {
   name: 'export_project',
   title: 'Exportar o projeto (pacote do VVPost, Postman, OpenAPI ou .vvpost.zip)',
   description:
-    'Exporta o projeto ou uma seleção (connectors, endpoints "conector/endpoint", environments, flows). format: vvpost (pacote para import_bundle, padrão), postman (coleção v2.1 e ambientes) ou openapi (spec 3.1). Pais e conectores usados pelos fluxos vão junto. ' +
+    'Exporta o projeto ou uma seleção (connectors, endpoints "conector/endpoint", environments, flows). format: vvpost (pacote para import_bundle, padrão), postman (v2.1) ou openapi (3.1). Pais e conectores dos fluxos vão junto. ' +
     'format: "zip" grava a pasta do projeto como está (com documento, diagramas, schemas e dados de teste) num .vvpost.zip dentro do projeto (out, padrão dist/<pasta>.vvpost.zip); scope: "workspace" leva o workspace inteiro. Nenhum segredo sai: a auth vai como {{VAR}}, e a exportação é recusada se algum vazaria.',
   inputSchema: {
     type: 'object',
@@ -961,7 +969,7 @@ const findReferences: McpTool = {
   description:
     'Procura termos (um conector, um sistema, uma regra que saiu do código) em todo o projeto de uma vez: páginas e diagramas da documentação, documento do projeto, docs dos conectores e os campos dos fluxos e conectores (ids, nomes, descrições, URLs). ' +
     'Devolve arquivo, linha (ou caminho do campo) e o trecho, para corrigir com write_docs_page (edits) ou edit_project. Use antes de apagar ou renomear algo, e depois para conferir que nada ficou para trás. Não diferencia maiúsculas nem acentos. ' +
-    'Só o projeto do VVPost: no código e no README do repositório, procure com grep. exact diz, por termo, em que arquivos a op replaceReferences trocaria o termo (palavra inteira, mesma caixa, chaves incluídas): escolha o in por ele e grave direto, sem dryRun.',
+    'Só o projeto do VVPost (no código, grep). exact diz, por termo, em que arquivos o replaceReferences trocaria (palavra inteira, mesma caixa): escolha o in por ele e grave direto, sem dryRun.',
   inputSchema: {
     type: 'object',
     required: ['terms'],
@@ -1214,9 +1222,9 @@ const replaceReferences: McpTool = {
   name: 'replace_references',
   title: 'Trocar um nome em todo o projeto',
   description:
-    'Troca um nome (um campo renomeado, um sistema que mudou de nome) em todo o projeto num lote só, tudo ou nada: chaves e textos dos fluxos e conectores (schemas, exemplos, required, descrições, URLs), páginas e diagramas em docs/ e docs dos conectores. ' +
-    'Palavra inteira e com a mesma caixa ("cep" não pega "cepDestino" nem "CEP"); o que só parece o termo volta em nearMisses, sem trocar. Ids não mudam (moveConnector, moveEndpoint). ' +
-    'Schemas compartilhados (schemas/) entram junto. in limita a conectores (id), schemas (schema:<Nome>) ou arquivos (caminho ou pasta, como docs/guia.md, schemas/ ou docs/). Valida como o edit_project; dryRun mostra as trocas sem gravar.',
+    'Troca um nome (um campo renomeado) em todo o projeto, tudo ou nada: chaves e textos dos fluxos, conectores e schemas, páginas em docs/ e docs dos conectores. Integração que muda de nome: op rename do edit_project. ' +
+    'Palavra inteira e mesma caixa ("cep" não pega "cepDestino" nem "CEP"); o parecido volta em nearMisses. Ids não mudam (moveConnector, moveEndpoint). ' +
+    'in limita a conectores (id), schemas (schema:<Nome>) ou arquivos (caminho ou pasta). dryRun mostra as trocas sem gravar.',
   inputSchema: {
     type: 'object',
     required: ['from', 'to'],
@@ -2164,7 +2172,7 @@ const syncOpenApi: McpTool = {
   name: 'sync_openapi',
   title: 'Sincronizar com a spec OpenAPI do código',
   description:
-    'A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync, como corpo de cenário fora do schema novo). A spec ganha nos campos de contrato (nome, descrição, método, caminho, se exige auth, headers, query, bodySchema, corpo de exemplo); um endpoint público que passa a exigir auth é quebra; cenários, exemplos, scripts, docs, fluxos, ambientes e a config do conector ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto) e adota os endpoints com o mesmo método e caminho. Depois de mudar a API no código e regerar a spec, rode este e depois os cenários.',
+    'A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync, como corpo de cenário fora do schema novo). A spec ganha nos campos de contrato (nome, descrição, método, caminho, auth, headers, query, bodySchema, corpo); público que passa a exigir auth é quebra; cenários, exemplos, docs, fluxos, ambientes e config ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto) e adota os endpoints com o mesmo método e caminho. Mudou a API: regere a spec, rode este e os cenários.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,

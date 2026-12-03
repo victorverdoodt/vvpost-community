@@ -974,7 +974,17 @@ const messages: Catalog = {
   "--baseline last: não deu para ler o histórico em {path}: {message}": "--baseline last: couldn't read the history at {path}: {message}",
   "--baseline last: nenhuma execução anterior de \"{title}\" no histórico; nada a comparar (grave com --history)": "--baseline last: no earlier run of \"{title}\" in the history; nothing to compare (record runs with --history)",
   "use vvpost report compare <antes.json> <depois.json>": "use vvpost report compare <before.json> <after.json>",
-  "Histórico #{id}": "History #{id}"
+  "Histórico #{id}": "History #{id}",
+  "sunset é a data em que o endpoint sai do ar, AAAA-MM-DD": "sunset is the date the endpoint goes away, YYYY-MM-DD",
+  "successor é o endpoint ou a URL que substitui este": "successor is the endpoint or URL that replaces this one",
+  "Obsoleto: sai do ar em {date}. Use {successor}.": "Deprecated: goes away on {date}. Use {successor}.",
+  "Obsoleto: sai do ar em {date}.": "Deprecated: goes away on {date}.",
+  "Obsoleto: sai do ar em": "Deprecated: goes away on",
+  "\"{endpointId}\" não tem exemplo de sucesso: os headers de obsoleto não foram descritos": "\"{endpointId}\" has no success example: the deprecation headers were not described",
+  "nome de variável inválido: \"{name}\"": "invalid variable name: \"{name}\"",
+  "from e to são o mesmo nome": "from and to are the same name",
+  "variável \"{name}\" não existe em nenhum ambiente": "variable \"{name}\" does not exist in any environment",
+  "\"{environmentId}\" já tem a variável \"{name}\"": "\"{environmentId}\" already has the variable \"{name}\""
 }
 
 export default messages

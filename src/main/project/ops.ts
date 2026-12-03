@@ -95,6 +95,16 @@ export type ProjectOp =
       overwrite?: boolean
     }
   | { op: 'deleteVariable'; environmentId: string; name: string }
+  /**
+   * Marca o endpoint como obsoleto: deprecated, a nota com a data e o substituto na descrição e os
+   * headers Deprecation, Sunset e Link (RFC 8594) nos exemplos de sucesso. `sunset`: AAAA-MM-DD.
+   */
+  | { op: 'deprecateEndpoint'; connectorId: string; endpointId: string; sunset: string; successor?: string }
+  /**
+   * Muda o nome de uma variável em todos os ambientes que a têm (ou só em `environmentId`), na mesma
+   * posição. O valor de uma secreta muda de nome no cofre local sem sair dele.
+   */
+  | { op: 'renameVariable'; from: string; to: string; environmentId?: string }
   /** Cria ou substitui um fluxo. Sem `file`: flows/<id>.flow.vvpost.json (ou o arquivo atual). */
   | { op: 'upsertFlow'; flow: Flow; file?: string }
   | { op: 'deleteFlow'; id: string }
@@ -173,6 +183,8 @@ export const OP_NAMES: readonly ProjectOpName[] = [
   'deleteEnvironment',
   'setVariable',
   'deleteVariable',
+  'renameVariable',
+  'deprecateEndpoint',
   'upsertFlow',
   'deleteFlow',
   'upsertFlowCase',

@@ -39,7 +39,7 @@ import { normalizeName } from '@vvpost/core/secrets'
 import { endpointHash } from '../importers/spec-hash'
 import { diskText, versionOf } from '../workspace/file-version'
 import { describeLeaks, findSecretLeaks } from '../workspace/leak-guard'
-import { mergeSecrets, readSecretsStore, type SecretValue, type SecretsStore } from '../workspace/vault'
+import { mergeSecrets, readSecretsStore, renameSecrets, type SecretValue, type SecretsStore } from '../workspace/vault'
 import { aiGuard, connectorFingerprints, envSourcedConnectors, reviewOrigins, reviewReasons } from './guard'
 import { ProjectOpError, type ProjectApplyResult, type ProjectChange, type ProjectOp, type ProjectOpIssue } from './ops'
 import { addReviewMarks, clearReviewMarks, environmentHash, readAiEnvironments, readReviewMarks, recordAiEnvironments } from './review'
@@ -110,6 +110,8 @@ export interface Draft {
   invalidEnvironments: Map<string, string>
   /** Arquivos que o lote apagou. */
   deleted: Map<string, number>
+  /** Secretas renomeadas no lote: o valor muda de nome no cofre depois de gravar os arquivos. */
+  secretMoves?: { environmentId: string; from: string; to: string }[]
   /** Schemas apagados no lote (nome → op): as citações se conferem no fim, não na ordem das ops. */
   deletedSchemas?: Map<string, number>
   secrets: { value: SecretValue; overwrite: boolean; op: number }[]
@@ -209,6 +211,13 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     toStore.push(s.value)
   }
   result.secrets.stored = toStore.length
+  // Secreta renomeada: o valor acompanha o nome novo no cofre, sem passar pela IA.
+  for (const m of draft.secretMoves ?? []) {
+    const env = pending[m.environmentId]
+    if (!env || env[m.from] === undefined) continue
+    env[m.to] = env[m.from]!
+    delete env[m.from]
+  }
 
   const leaks = await findSecretLeaks(
     dir,
@@ -319,6 +328,7 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     if (left && left.length === 0) await rmdir(join(dir, folder)).catch(() => {})
   }
   if (toStore.length) await mergeSecrets(dir, toStore)
+  if (draft.secretMoves?.length) await renameSecrets(dir, draft.secretMoves)
   if (options.actor === 'ai') {
     const written = new Map(changes.map((c) => [c.path, c.after]))
     await recordAiEnvironments(dir, [...draft.environments.values()].filter((e) => e.dirty && typeof written.get(e.file) === 'string').map((e) => ({ id: e.doc.id, text: written.get(e.file)! })))
@@ -1137,6 +1147,47 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         })
       }
       touch(entry, i)
+      return
+    }
+    case 'deprecateEndpoint': {
+      const entry = connectorEntry(draft, op.connectorId)
+      const endpoint = endpointOf(draft, entry, op.endpointId)
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(op.sunset ?? '')
+      const day = m && new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59))
+      if (!m || !day || day.getUTCDate() !== Number(m[3])) throw new OpError(t('sunset é a data em que o endpoint sai do ar, AAAA-MM-DD'))
+      if (op.successor !== undefined && (typeof op.successor !== 'string' || !op.successor.trim())) throw new OpError(t('successor é o endpoint ou a URL que substitui este'))
+      endpoint.deprecated = true
+      const date = `${m[3]}/${m[2]}/${m[1]}`
+      const note = op.successor
+        ? t('Obsoleto: sai do ar em {date}. Use {successor}.', { date, successor: op.successor })
+        : t('Obsoleto: sai do ar em {date}.', { date })
+      const kept = (endpoint.description ?? '').split('\n\n').filter((p) => !p.startsWith(t('Obsoleto: sai do ar em')))
+      endpoint.description = [...kept.filter(Boolean), note].join('\n\n')
+      const headers: Record<string, string> = {
+        Deprecation: 'true',
+        Sunset: day.toUTCString(),
+        ...(op.successor && /^https?:\/\//.test(op.successor) && { Link: `<${op.successor}>; rel="successor-version"` })
+      }
+      const success = (endpoint.examples ?? []).filter((e) => e.status >= 200 && e.status < 300)
+      for (const example of success) example.headers = { ...example.headers, ...headers }
+      if (!success.length) warnings.push({ op: i, message: t('"{endpointId}" não tem exemplo de sucesso: os headers de obsoleto não foram descritos', { endpointId: op.endpointId }) })
+      touch(entry, i)
+      return
+    }
+    case 'renameVariable': {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(op.to ?? '')) throw new OpError(t('nome de variável inválido: "{name}"', { name: String(op.to) }))
+      if (op.from === op.to) throw new OpError(t('from e to são o mesmo nome'))
+      const entries = op.environmentId ? [environmentEntry(draft, op.environmentId)] : [...draft.environments.values()]
+      const having = entries.filter((e) => op.from in e.doc.variables)
+      if (!having.length && op.environmentId) throw new OpError(t('variável "{name}" não existe em "{environmentId}"', { name: op.from, environmentId: op.environmentId }))
+      if (!having.length) throw new OpError(t('variável "{name}" não existe em nenhum ambiente', { name: op.from }))
+      for (const entry of having) {
+        if (op.to in entry.doc.variables) throw new OpError(t('"{environmentId}" já tem a variável "{name}"', { environmentId: entry.doc.id, name: op.to }))
+        const vars = entry.doc.variables
+        entry.doc.variables = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k === op.from ? op.to : k, v])) as typeof vars
+        if (vars[op.from]?.isSecret) (draft.secretMoves ??= []).push({ environmentId: entry.doc.id, from: op.from, to: op.to })
+        touch(entry, i)
+      }
       return
     }
     case 'deleteVariable': {

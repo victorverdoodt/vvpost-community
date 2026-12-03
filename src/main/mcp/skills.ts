@@ -86,11 +86,12 @@ const SOURCES: readonly SkillSource[] = [
       'Renomeia um serviço ou integração no projeto do VVPost (conector, variáveis, hosts, páginas) e no código. Use quando uma API muda de nome.',
     body: `# Renomear uma integração
 
-1. \`find_references { terms: [<nome antigo e variações>] }\` uma vez, para saber onde ele aparece.
-2. Um \`edit_project\` só, sem \`dryRun\`: \`moveConnector { id, newId }\` (filhos, fluxos e páginas acompanham),
-   \`replaceReferences { from, to }\` para cada variação de caixa, \`setVariable\`/\`deleteVariable\` para as variáveis.
+1. **Uma** op: \`edit_project { ops: [{ op: "rename", from: "<Nome antigo>", to: "<Nome novo>" }] }\`, sem \`dryRun\` e sem
+   \`find_references\` antes. Ela muda o id do conector, as variáveis (o valor da secreta vai junto no cofre) e o nome em
+   todas as caixas (TransNorte, transnorte, TRANSNORTE) nos fluxos, schemas e páginas.
+2. No mesmo lote, o que não é só o nome: \`setVariable\` para um host novo, \`writePage\` para a nota "antiga X".
    O host novo pede revisão da pessoa: é esperado.
-3. O código: \`sed\` nos arquivos que o \`find_references\` não cobre (\`grep -rl\` no repositório).
+3. A resposta traz em \`renamed[].inCode\` os arquivos e linhas do repositório com o nome antigo: troque lá (\`sed\`, renomear arquivo).
 4. Não releia o catálogo depois: a resposta da escrita já diz o que mudou.
 `
   },
@@ -101,11 +102,10 @@ const SOURCES: readonly SkillSource[] = [
       'Marca um endpoint como obsoleto no VVPost (data de desligamento, substituto, headers) junto com o código. Use quando um endpoint vai sair do ar.',
     body: `# Deprecar um endpoint
 
-1. Um \`edit_project\` só: \`upsertEndpoint\` com \`deprecated: true\` (e a descrição com a data e o substituto),
-   \`upsertExample\` com os headers \`Deprecation\`, \`Sunset\` e \`Link\` na resposta, e \`writePage { file, edits }\`
-   nas páginas que citam o endpoint (\`find_references\` diz quais).
-2. Um cenário conferindo os headers novos (\`headers.<nome>\`).
-3. Código e testes do repositório no mesmo trabalho.
+1. Um \`edit_project\` só: \`deprecateEndpoint { connectorId, endpointId, sunset: "AAAA-MM-DD", successor }\` (marca, nota na
+   descrição e headers \`Deprecation\`, \`Sunset\` e \`Link\` nos exemplos de sucesso), um cenário conferindo os headers
+   (\`headers.<nome>\`) e \`writePage { file, edits }\` nas páginas que falam do endpoint sem a diretiva \`{{> endpoint}}\`.
+2. Código e testes do repositório no mesmo trabalho.
 `
   },
   {
