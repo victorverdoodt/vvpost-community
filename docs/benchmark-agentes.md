@@ -717,6 +717,53 @@ Summaries in [`2026-12-03-versao-cenarios`](../bench/agentes/resultados/2026-12-
 [`2026-12-03-versao-local`](../bench/agentes/resultados/2026-12-03-versao-local/resumo.md) and
 [`2026-12-03-versao-startapi`](../bench/agentes/resultados/2026-12-03-versao-startapi/resumo.md).
 
+## Real repositories
+
+The same method, outside the sample project: [microblog-api](https://github.com/miguelgrinberg/microblog-api)
+(Flask, SQLAlchemy and pytest, MIT license), pinned at commit `e250d71`, with three tasks and 5 runs per
+variant on `claude-sonnet-5-5` ([`bench/agentes/reais/`](../bench/agentes/reais/)). In this repository the API
+description comes from the code: APIFairy generates the OpenAPI spec from the decorators. Both variants get the
+same spec and the same `exportar_spec.py` to regenerate it. Without VVPost, it lives in `docs/openapi.json` and
+the staging token in `.env.homolog`. With VVPost, `vvpost import` turns it into a project, with the connector
+linked to the spec for `sync_openapi` and the token in the vault.
+
+- `mb-consultar`: how many posts `marina` published in April 2024 on staging, and how many mention "flask"
+  (90 posts, in pages of 25). Staging runs the pinned code, with a database seeded for that run only.
+- `mb-filtro`: an optional `q` query parameter on `GET /api/posts` and `GET /api/users/{id}/posts`.
+- `mb-renomear`: the API field `about_me` becomes `bio`, with no migration.
+
+For `mb-filtro` and `mb-renomear`, the grader requires the repository's suite to pass, a hidden pytest
+acceptance test, new tests from the agent, and an updated API description (the spec in the baseline, the
+catalog in the other variant, with no `about_me` left, examples included). The graders were checked first
+against reference solutions.
+
+| Task | Correct without / with | Mean cost without / with | Steps without / with |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0.07 / US$ 0.12 | 7.8 / 8.8 |
+| `mb-filtro` | 5/5 / 3/5 | US$ 0.11 / US$ 0.25 | 9.6 / 24.0 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0.05 / US$ 0.10 | 5.6 / 10.8 |
+| **Total** | **15/15 / 13/15** | **US$ 0.08 / US$ 0.16** | **7.7 / 14.5** |
+
+**Here VVPost lost.** When the spec comes from the code, one command regenerates the whole description in the
+baseline, and the agent has nothing to maintain by hand. With VVPost there is one more step (`sync_openapi`)
+and a catalog to check, and that doubled the cost. The two failed runs show a VVPost flaw, not an agent one:
+
+- **The VVPost format does not keep an optional query parameter that has no example.** The importer already
+  left out `limit`, `offset` and `after` on every list; the new `q` is left out too, and `sync_openapi` answers
+  "up to date with the spec". The three runs that passed wrote `q` into the endpoint description, by hand or
+  through the docstring (which APIFairy carries into the spec). The two that trusted the sync left the catalog
+  without it.
+- **`sync_openapi` keeps the response examples.** After the rename, the examples of ten endpoints still had
+  `about_me`; all five runs fixed them, at the cost of more steps.
+- **The key made no difference:** no run in either variant put the token in the transcript. Without VVPost, the
+  agent read `.env.homolog` through the variable name in `curl` instead of printing the value.
+
+What this says: the gain measured on the sample store comes from repositories where the API documentation is
+written and maintained by hand. In a repository where the framework generates the spec from the code, VVPost
+only pays off if the catalog follows the spec at no extra work, and today it does not keep optional parameters.
+One repository and five runs per variant: a measurement, not a rule. Summary in
+[`2026-12-03-reais-microblog`](../bench/agentes/resultados/2026-12-03-reais-microblog/resumo.md).
+
 ## What was compared
 
 ### The sample project

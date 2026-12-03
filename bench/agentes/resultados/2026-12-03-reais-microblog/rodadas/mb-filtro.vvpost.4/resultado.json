@@ -1,0 +1,165 @@
+{
+  "rodada": "mb-filtro.vvpost.4",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-filtro",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T18:55:47.416Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 21,
+  "passos": 20,
+  "passosMcp": 4,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 3,
+    "ToolSearch": 1,
+    "Read": 4,
+    "Bash": 7,
+    "Edit": 1,
+    "mcp__vvpost__sync_openapi": 2,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1875,
+    "ToolSearch": 202,
+    "Read": 8472,
+    "Bash": 4075,
+    "Edit": 100,
+    "mcp__vvpost__sync_openapi": 1212,
+    "mcp__vvpost__get_api_catalog": 9436,
+    "mcp__vvpost__edit_project": 254
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 28124,
+    "leituraCache": 394025,
+    "saida": 8505,
+    "total": 430682
+  },
+  "custoUsd": 0.23700450000000003,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.23700450000000003
+  },
+  "duracaoMs": 76451,
+  "terminou": true,
+  "homolog": {
+    "porta": 44953,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "`GET /api/posts` e `GET /api/users/{id}/posts` agora aceitam o parâmetro opcional `q`. Os 45 testes passam, incluindo o novo `test_post_search`. Não chamei a API de homologação.\n\n- **Código:** o filtro está em `api/posts.py`. Ele busca o texto contido em `q`, sem diferenciar maiúsculas de minúsculas, e trata `%` e `_` como caracteres comuns. A paginação, o `total` inclusive, conta só os posts filtrados. Sem `q`, nada muda. Usei um schema de paginação novo, `PostSearchPaginationSchema` em `api/schemas.py`, só para esses dois endpoints. O `/feed` não tem `q`.\n- **Testes:** `test_post_search` em `tests/test_posts.py` cobre estes casos:\n  - busca sem diferenciar maiúsculas;\n  - `total` e `count` com `limit`;\n  - `q` em `/users/{id}/posts`;\n  - `%` buscado como texto.\n- **Descrição da API:** adicionei um parágrafo sobre o `q` na seção de paginação, em `api/__init__.py`. Regenerei `vvpost/openapi/microblog.json` e apliquei com o `sync_openapi`. O catálogo agora tem o `q` nos dois endpoints e o schema `PostSearchPagination`. O sync não atualiza a descrição geral do conector. Por isso apliquei o parágrafo novo com um `patchConnector` no `edit_project`.\n\nO `lint_project` aponta 54 avisos, nenhum erro. Não olhei quais são.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

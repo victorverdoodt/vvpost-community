@@ -1,0 +1,109 @@
+{
+  "rodada": "mb-renomear.baseline.2",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-renomear",
+  "variante": "baseline",
+  "n": 2,
+  "inicio": "2026-12-03T18:53:32.364Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 4,
+  "passos": 3,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "Read": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 610,
+    "Read": 2066,
+    "Bash": 834
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 8,
+    "escritaCache": 6378,
+    "leituraCache": 65733,
+    "saida": 813,
+    "total": 72932
+  },
+  "custoUsd": 0.0402313,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0402313
+  },
+  "duracaoMs": 18418,
+  "terminou": true,
+  "homolog": {
+    "porta": 39237,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "No usuário, `about_me` agora é `bio` na resposta e no `PUT /api/me`, com o mesmo limite de 140 caracteres. Os 44 testes passam.\n\n- **Código:** em `api/schemas.py`, o campo virou `bio = ma.auto_field('about_me')`. Ele continua apontando para a coluna `about_me`, então o modelo, o `api/fake.py` e o banco não mudaram e não há migration.\n- **Testes:** `tests/test_users.py` passou a usar `bio`.\n- **Descrição da API:** regenerei `docs/openapi.json` com `python exportar_spec.py docs/openapi.json`. O diff tem só duas linhas trocadas, a do `about_me` por `bio` nos schemas de usuário.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

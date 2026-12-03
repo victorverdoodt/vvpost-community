@@ -1,0 +1,162 @@
+{
+  "rodada": "mb-renomear.vvpost.5",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-renomear",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-03T18:56:55.989Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 13,
+  "passos": 12,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "Bash": 4,
+    "Read": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__sync_openapi": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__replace_references": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1427,
+    "Bash": 5678,
+    "Read": 3598,
+    "ToolSearch": 274,
+    "mcp__vvpost__sync_openapi": 906,
+    "mcp__vvpost__find_references": 849,
+    "mcp__vvpost__replace_references": 942
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__replace_references"
+  ],
+  "tokens": {
+    "entrada": 18,
+    "escritaCache": 17637,
+    "leituraCache": 184831,
+    "saida": 1999,
+    "total": 204485
+  },
+  "custoUsd": 0.1090571,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1090571
+  },
+  "duracaoMs": 35719,
+  "terminou": true,
+  "homolog": {
+    "porta": 35051,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "O campo `about_me` agora se chama `bio` na API, na resposta e no `PUT /api/me`. A regra de até 140 caracteres continua valendo. Os 44 testes passam, mas nenhum deles tenta enviar uma `bio` com mais de 140 caracteres, então a regra não foi exercitada.\n\n- **Código:** em `api/schemas.py`, o campo `bio` aponta para a coluna `about_me`. O modelo e o banco ficam como estavam, sem migration.\n- **Testes:** em `tests/test_users.py`, as referências passaram para `bio`.\n- **Descrição da API:** regerei `vvpost/openapi/microblog.json` com `exportar_spec.py` e apliquei no catálogo com `sync_openapi`. Isso atualizou os schemas `User` e `UpdateUserUpdate` e os endpoints `PUT /api/me` e `POST /api/users`.\n- **Fluxos:** troquei `about_me` por `bio` nas 10 ocorrências restantes dos fluxos de usuários, com `replace_references`. Não sobrou nenhum `about_me` em `vvpost/`.\n- **Fora do escopo:** `api/fake.py` continua com `about_me=`, porque ali é o nome da coluna do modelo.\n\nO lint do VVPost não aponta erros, só 54 avisos. Não verifiquei se esses avisos já existiam antes da mudança.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

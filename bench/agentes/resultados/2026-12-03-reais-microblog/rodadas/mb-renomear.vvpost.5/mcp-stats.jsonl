@@ -1,0 +1,3 @@
+{"at":"2026-12-03T18:57:17.123Z","tool":"sync_openapi","ms":490,"inChars":14,"outChars":906}
+{"at":"2026-12-03T18:57:17.198Z","tool":"find_references","ms":41,"inChars":22,"outChars":849}
+{"at":"2026-12-03T18:57:18.896Z","tool":"replace_references","ms":294,"inChars":30,"outChars":942}

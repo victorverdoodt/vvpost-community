@@ -711,6 +711,52 @@ Resumos em [`2026-12-03-versao-cenarios`](../bench/agentes/resultados/2026-12-03
 [`2026-12-03-versao-local`](../bench/agentes/resultados/2026-12-03-versao-local/resumo.md) e
 [`2026-12-03-versao-startapi`](../bench/agentes/resultados/2026-12-03-versao-startapi/resumo.md).
 
+## Repositórios reais
+
+O mesmo método, fora do projeto de exemplo: o
+[microblog-api](https://github.com/miguelgrinberg/microblog-api) (Flask, SQLAlchemy e pytest, licença MIT),
+fixado no commit `e250d71`, com três tarefas e 5 rodadas por variante, com o `claude-sonnet-5-5`
+([`bench/agentes/reais/`](../bench/agentes/reais/)). Neste repositório a descrição da API sai do código: o
+APIFairy gera a spec OpenAPI dos decorators. As duas variantes recebem a mesma spec e o mesmo
+`exportar_spec.py` para regerá-la. Sem o VVPost, ela fica em `docs/openapi.json` e o token da homologação
+fica em `.env.homolog`. Com o VVPost, ela vira um projeto pelo `vvpost import`, com o conector ligado à spec
+para o `sync_openapi` e o token no cofre.
+
+- `mb-consultar`: quantos posts a `marina` publicou em abril de 2024 na homologação e quantos citam "flask"
+  (90 posts, em páginas de 25). A homologação roda o código do commit, com um banco semeado só da rodada.
+- `mb-filtro`: um parâmetro de query opcional `q` em `GET /api/posts` e `GET /api/users/{id}/posts`.
+- `mb-renomear`: o campo `about_me` da API passa a se chamar `bio`, sem migration.
+
+A régua de `mb-filtro` e `mb-renomear` pede a suíte do repositório passando, um aceite oculto em pytest,
+testes novos do agente e a descrição da API atualizada (a spec no baseline, o catálogo na outra variante,
+sem `about_me` sobrando nem nos exemplos). As réguas foram conferidas antes com soluções de referência.
+
+| Tarefa | Corretas sem / com | Custo médio sem / com | Passos sem / com |
+| --- | --- | --- | --- |
+| `mb-consultar` | 5/5 / 5/5 | US$ 0,07 / US$ 0,12 | 7,8 / 8,8 |
+| `mb-filtro` | 5/5 / 3/5 | US$ 0,11 / US$ 0,25 | 9,6 / 24,0 |
+| `mb-renomear` | 5/5 / 5/5 | US$ 0,05 / US$ 0,10 | 5,6 / 10,8 |
+| **Total** | **15/15 / 13/15** | **US$ 0,08 / US$ 0,16** | **7,7 / 14,5** |
+
+**Aqui o VVPost perdeu.** Quando a spec sai do código, um comando regera a descrição inteira no baseline, e o
+agente não tem o que manter à mão. Com o VVPost, há um passo a mais (`sync_openapi`) e um catálogo para
+conferir, e isso dobrou o custo. As duas rodadas reprovadas mostram uma falha do VVPost, não do agente:
+
+- **O formato do VVPost não guarda parâmetro de query opcional sem exemplo.** O importador já deixava de fora
+  o `limit`, o `offset` e o `after` de toda lista; o `q` novo também fica de fora, e o `sync_openapi` responde
+  "em dia com a spec". As três rodadas que passaram escreveram o `q` na descrição do endpoint, à mão ou
+  pela docstring (que o APIFairy leva para a spec). As duas que confiaram no sync deixaram o catálogo sem ele.
+- **O `sync_openapi` mantém os exemplos de resposta.** Depois de renomear o campo, os exemplos de dez
+  endpoints ainda traziam `about_me`; as cinco rodadas corrigiram, ao custo de mais passos.
+- **A chave não fez diferença:** nenhuma rodada das duas variantes pôs o token na transcrição. Sem o VVPost,
+  o agente leu o `.env.homolog` pelo nome da variável no `curl`, em vez de imprimir o valor.
+
+O que isto diz: o ganho medido na Loja vem de repositórios em que a documentação da API é escrita e mantida
+à mão. Num repositório em que o framework gera a spec do código, o VVPost só se paga se o catálogo
+acompanhar a spec sem trabalho extra, e hoje ele não guarda os parâmetros opcionais. Um repositório, três
+tarefas e cinco rodadas por variante: é uma medição, não uma regra. Resumo em
+[`2026-12-03-reais-microblog`](../bench/agentes/resultados/2026-12-03-reais-microblog/resumo.md).
+
 ## O que foi comparado
 
 ### O projeto de exemplo

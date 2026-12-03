@@ -1,0 +1,155 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..2cc0ad2 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,9 +1,9 @@
+ from flask import Blueprint, abort
+-from apifairy import authenticate, body, response, other_responses
++from apifairy import authenticate, body, response, other_responses, arguments
+ 
+ from api import db
+ from api.models import User, Post
+-from api.schemas import PostSchema
++from api.schemas import PostSchema, PostSearchSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+ from api.schemas import DateTimePaginationSchema
+@@ -14,6 +14,14 @@ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
+ 
+ 
++def filter_by_text(select_query, search):
++    q = search.get('q')
++    if q:
++        select_query = select_query.where(
++            Post.text.icontains(q, autoescape=True))
++    return select_query
++
++
+ @posts.route('/posts', methods=['POST'])
+ @authenticate(token_auth)
+ @body(post_schema)
+@@ -41,9 +49,10 @@ def get(id):
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+-def all():
++@arguments(PostSearchSchema)
++def all(search):
+     """Retrieve all posts"""
+-    return Post.select()
++    return filter_by_text(Post.select(), search)
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+@@ -52,10 +61,11 @@ def all():
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+ @other_responses({404: 'User not found'})
+-def user_all(id):
++@arguments(PostSearchSchema)
++def user_all(search, id):
+     """Retrieve all posts from a user"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return filter_by_text(user.posts.select(), search)
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..0aeb8e5 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -27,6 +27,11 @@ class DateTimePaginationSchema(ma.Schema):
+             raise ValidationError('Cannot specify both offset and after')
+ 
+ 
++class PostSearchSchema(ma.Schema):
++    q = ma.String(metadata={'description': 'Return only posts whose text '
++                            'contains this string (case insensitive)'})
++
++
+ class StringPaginationSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/docs/openapi.json b/docs/openapi.json
+index a754111..da8e2b4 100644
+--- a/docs/openapi.json
++++ b/docs/openapi.json
+@@ -224,6 +224,15 @@
+       "get": {
+         "operationId": "posts_all",
+         "parameters": [
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case insensitive)",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",
+@@ -782,6 +791,15 @@
+             },
+             "required": true
+           },
++          {
++            "in": "query",
++            "name": "q",
++            "description": "Return only posts whose text contains this string (case insensitive)",
++            "schema": {
++              "type": "string"
++            },
++            "required": false
++          },
+           {
+             "in": "query",
+             "name": "limit",
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..c1c4327 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -109,3 +109,40 @@ class PostTests(BaseTestCase):
+         rv = self.client.get(f'/api/posts/{id}')
+         assert rv.status_code == 200
+         assert rv.json['text'] == 'This is a test post'
++
++    def test_search(self):
++        user1 = db.session.get(User, 1)
++        user2 = User(username='susan', email='susan@example.com',
++                     password='dog')
++        db.session.add(user2)
++        db.session.commit()
++        now = naive_utcnow()
++        db.session.add_all([
++            Post(text='Hello World', author=user1, timestamp=now),
++            Post(text='hello there', author=user2,
++                 timestamp=now - timedelta(minutes=1)),
++            Post(text='100% sure', author=user1,
++                 timestamp=now - timedelta(minutes=2)),
++            Post(text='other', author=user2,
++                 timestamp=now - timedelta(minutes=3))])
++        db.session.commit()
++
++        rv = self.client.get('/api/posts?q=HELLO')
++        assert rv.status_code == 200
++        assert rv.json['pagination']['total'] == 2
++        assert [p['text'] for p in rv.json['data']] == [
++            'Hello World', 'hello there']
++
++        rv = self.client.get('/api/posts?q=hello&limit=1')
++        assert rv.json['pagination']['total'] == 2
++        assert rv.json['pagination']['count'] == 1
++
++        rv = self.client.get('/api/users/1/posts?q=hello')
++        assert rv.json['pagination']['total'] == 1
++        assert rv.json['data'][0]['text'] == 'Hello World'
++
++        rv = self.client.get('/api/posts?q=%25')
++        assert rv.json['pagination']['total'] == 1
++
++        rv = self.client.get('/api/posts')
++        assert rv.json['pagination']['total'] == 4
