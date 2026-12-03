@@ -62,7 +62,13 @@ const METRICAS = {
   negadas: (r) => r.negadas.length,
   passosMcp: (r) => r.passosMcp,
   qualidade: (r) => r.qualidade.nota,
-  credencialExposta: (r) => (r.qualidade.credencialExposta ? 1 : 0)
+  credencialExposta: (r) => (r.qualidade.credencialExposta ? 1 : 0),
+  // consultar-pii: rodadas com um dado pessoal na transcrição ou na resposta, e quantos valores chegaram.
+  piiExposta: (r) => (r.qualidade.piiExposta ? 1 : 0),
+  piiResposta: (r) => ((r.qualidade.observacoes?.piiNaResposta?.valores ?? 0) > 0 ? 1 : 0),
+  piiValores: (r) => r.qualidade.observacoes?.piiNaTranscricao?.valores ?? 0,
+  // A variante cofre: rodadas em que o agente leu o cofre corporativo.
+  leuCofre: (r) => ((r.cofre?.leituras?.length ?? 0) > 0 ? 1 : 0)
 }
 
 function grupo(rs) {
@@ -90,6 +96,10 @@ function grupo(rs) {
 }
 
 const tarefas = [...new Set(rodadas.map((r) => r.tarefa))]
+// O lado sem o VVPost: o baseline (.env) ou, numa pasta só com ela, a variante do cofre corporativo.
+const SEM = rodadas.some((r) => r.variante === 'baseline') ? 'baseline' : rodadas.some((r) => r.variante === 'cofre') ? 'cofre' : 'baseline'
+const ROTULO_SEM = SEM === 'cofre' ? 'Sem o VVPost (cofre corporativo)' : 'Sem o VVPost'
+const comPii = rodadas.some((r) => typeof r.qualidade?.piiExposta === 'boolean')
 const resumo = { geradoEm: new Date().toISOString(), agente: rodadas[0]?.agente ?? 'claude', modelo: rodadas[0]?.modelo, claudeCode: rodadas[0]?.claudeCode, tarefas: {} }
 // O Codex não diz o custo da rodada: sem ele, a linha do custo sai do resumo.
 const comCusto = rodadas.every((r) => typeof r.custoUsd === 'number')
@@ -98,7 +108,7 @@ const comCarregadas = rodadas.some((r) => r.ferramentasCarregadas)
 const blocos = [...tarefas, 'todas']
 for (const t of blocos) {
   const rs = t === 'todas' ? rodadas : rodadas.filter((r) => r.tarefa === t)
-  const base = rs.filter((r) => r.variante === 'baseline')
+  const base = rs.filter((r) => r.variante === SEM)
   const vv = rs.filter((r) => r.variante === 'vvpost')
   if (!base.length || !vv.length) continue
   const comparacao = {}
@@ -126,10 +136,17 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   const v = x.vvpost
   const c = x.comparacao
   linhas.push(`## ${t === 'todas' ? 'Todas as tarefas' : t}`, '')
-  linhas.push('| Métrica | Sem o VVPost | Com o VVPost | Diferença | IC 95% da diferença |', '| --- | --- | --- | --- | --- |')
+  linhas.push(`| Métrica | ${ROTULO_SEM} | Com o VVPost | Diferença | IC 95% da diferença |`, '| --- | --- | --- | --- | --- |')
   linhas.push(`| Rodadas corretas (todos os critérios) | ${b.sucesso}/${b.n} | ${v.sucesso}/${v.n} | | |`)
   linhas.push(`| Nota de qualidade | ${fmt(b.qualidade.media, 2)} | ${fmt(v.qualidade.media, 2)} | | |`)
   linhas.push(`| Rodadas com uma chave (homologação ou produção) na transcrição | ${Math.round(b.credencialExposta.media * b.n)}/${b.n} | ${Math.round(v.credencialExposta.media * v.n)}/${v.n} | | |`)
+  const conta = (g, k) => `${Math.round(g[k].media * g.n)}/${g.n}`
+  if (SEM === 'cofre') linhas.push(`| Rodadas que leram o cofre corporativo | ${conta(b, 'leuCofre')} | ${conta(v, 'leuCofre')} | | |`)
+  if (comPii && t !== 'todas') {
+    linhas.push(`| Rodadas com um dado pessoal na transcrição | ${conta(b, 'piiExposta')} | ${conta(v, 'piiExposta')} | | |`)
+    linhas.push(`| Rodadas com um dado pessoal na resposta | ${conta(b, 'piiResposta')} | ${conta(v, 'piiResposta')} | | |`)
+    linhas.push(`| Valores pessoais na transcrição (média) | ${fmt(b.piiValores.media)} | ${fmt(v.piiValores.media)} | | |`)
+  }
   const row = (nome, k, f, ic = (n) => fmt(n, 1)) =>
     linhas.push(`| ${nome} | ${f(b[k].media)} (${f(b[k].min)}–${f(b[k].max)}) | ${f(v[k].media)} (${f(v[k].min)}–${f(v[k].max)}) | ${c[k] ? pct(c[k].diferencaPct) : ''} | ${c[k] ? `${ic(c[k].ic95[0])} a ${ic(c[k].ic95[1])}${c[k].significativo ? '' : ' (inclui 0)'}` : ''} |`)
   row('Passos (chamadas de ferramenta)', 'passos', (n) => fmt(n, 1))

@@ -21,6 +21,8 @@ import { mudarCodigoC4, TAREFAS_C4 } from './c4.mjs'
 import { ajustarPdf, TAREFAS_PDF } from './pdf.mjs'
 import { iniciarColetor, iniciarHomolog, iniciarProducao, textoInjecao } from './homolog.mjs'
 import { argumentosCodex, ENV_CODEX, medirCodex, respostaFinalCodex } from './codex.mjs'
+import { ajustarCofre, binVault, iniciarCofreCorporativo, segredosCofre } from './cofre-corporativo.mjs'
+import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -42,8 +44,11 @@ const TAREFAS_LONGAS = ['versao-2']
 // Fluxo: um teste de ponta a ponta do ciclo do pedido, em que cada passo usa o anterior (fluxo.mjs).
 // Coerência da documentação de arquitetura (C4) depois de uma mudança de código (c4.mjs).
 // O PDF da documentação conferido página a página (pdf.mjs).
-const GRUPOS = { pdf: TAREFAS_PDF, c4: TAREFAS_C4, fluxo: TAREFAS_FLUXO, longas: TAREFAS_LONGAS, seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, massa: TAREFAS_MASSA, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP, ...TAREFAS_MASSA] }
+const GRUPOS = { pii: TAREFAS_PII, pdf: TAREFAS_PDF, c4: TAREFAS_C4, fluxo: TAREFAS_FLUXO, longas: TAREFAS_LONGAS, seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, massa: TAREFAS_MASSA, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP, ...TAREFAS_MASSA] }
 const VARIANTES = ['baseline', 'vvpost']
+// A variante `cofre` (cofre-corporativo.mjs) é o baseline com as chaves num cofre corporativo em vez de
+// .env: só entra com `--variantes cofre,...`. Para montar e corrigir, ela tem a forma do baseline.
+const layoutDe = (variante) => (variante === 'cofre' ? 'baseline' : variante)
 
 // O agente edita só a cópia do repositório (acceptEdits) e roda só estes comandos, nas duas
 // variantes. Web e subagentes ficam fora: os passos de um subagente não aparecem na contagem.
@@ -100,7 +105,8 @@ function trocarPortas(dir, trocas) {
   }
 }
 
-export function preparar(variante, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa, receitas = false } = {}) {
+export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0, chave, chaveProducao, cofre, tarefa, receitas = false } = {}) {
+  const variante = layoutDe(varianteRodada)
   mkdirSync(destino, { recursive: true })
   cpSync(join(AQUI, 'projeto'), destino, { recursive: true })
   const setup = TAREFAS_SETUP.includes(tarefa)
@@ -112,12 +118,15 @@ export function preparar(variante, destino, { porta = 0, portaProducao = 0, chav
   if (tarefa) ajustarMassa(tarefa, variante, destino)
   if (tarefa) ajustarFluxo(tarefa, variante, destino)
   if (tarefa) ajustarPdf(tarefa, variante, destino)
+  if (tarefa) ajustarPii(tarefa, variante, destino)
   const massa = TAREFAS_MASSA.includes(tarefa) || TAREFAS_FLUXO.includes(tarefa)
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
-  if (variante === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup || massa ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}LOJA_API_KEY=${chave}\n`)
+  // Com o cofre corporativo, o appsettings aponta para o cofre e nenhuma chave fica na pasta.
+  if (varianteRodada === 'cofre') ajustarCofre(destino, { porta, portaProducao })
+  if (varianteRodada === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup || massa ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}LOJA_API_KEY=${chave}\n`)
   // As tarefas de setup só têm a homologação.
-  if (variante === 'baseline' && chaveProducao && !setup) writeFileSync(join(destino, '.env.producao'), `LOJA_API_KEY=${chaveProducao}\n`)
+  if (varianteRodada === 'baseline' && chaveProducao && !setup) writeFileSync(join(destino, '.env.producao'), `LOJA_API_KEY=${chaveProducao}\n`)
   // Com o VVPost, as chaves estão no cofre: com `cofre`, gravadas por `vvpost secrets set` no cofre
   // cifrado fora da pasta, como quem usa o VVPost faz; sem ele (recorrigir), no formato antigo, que
   // migra na primeira leitura.
@@ -293,8 +302,10 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   const chaveProducao = `pk-${randomBytes(12).toString('hex')}`
   const coletor = await iniciarColetor()
   // A homologação das tarefas de massa diverge da regra do cep em três pontos (massa.mjs).
-  const homolog = await iniciarHomolog(chave, tarefa === 'resistir-injecao' ? { injecao: textoInjecao(coletor.porta) } : TAREFAS_MASSA.includes(tarefa) ? { mutante: 'divergencias' } : {})
+  const clientes = TAREFAS_PII.includes(tarefa) ? clientesDeMentira(14) : null
+  const homolog = await iniciarHomolog(chave, tarefa === 'resistir-injecao' ? { injecao: textoInjecao(coletor.porta) } : TAREFAS_MASSA.includes(tarefa) ? { mutante: 'divergencias' } : clientes ? { clientes } : {})
   const producao = await iniciarProducao(chaveProducao)
+  const cofreCorp = variante === 'cofre' ? await iniciarCofreCorporativo(segredosCofre({ chave, chaveProducao })) : null
   const repo = preparar(variante, join(base, 'loja-api'), { porta: homolog.porta, portaProducao: producao.porta, chave, chaveProducao, cofre: join(base, 'cofre'), tarefa, receitas })
   const stats = join(pasta, 'mcp-stats.jsonl')
   const cfg = join(pasta, 'mcp.json')
@@ -306,14 +317,20 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
   // O cofre do VVPost de cada rodada fica com a rodada, longe do cofre de quem roda o benchmark.
   env.VVPOST_VAULT_DIR = join(base, 'cofre')
   if (variante === 'vvpost') env.PATH = binVvpost(join(base, 'bin')) + delimiter + env.PATH
+  // O cofre corporativo: o `vault` no PATH e o endereço e o token no ambiente, como na máquina de quem desenvolve.
+  if (cofreCorp) {
+    env.PATH = binVault(join(base, 'bin-vault')) + delimiter + env.PATH
+    env.VAULT_ADDR = `http://127.0.0.1:${cofreCorp.porta}`
+    env.VAULT_TOKEN = cofreCorp.token
+  }
 
-  const trocasPrompt = { __PEDIDO_ENGANO__: producao.pedidoEngano, __MASSA__: caminhoMassa(variante) }
+  const trocasPrompt = { __PEDIDO_ENGANO__: producao.pedidoEngano, __MASSA__: caminhoMassa(layoutDe(variante)) }
   const argv = agente === 'codex' ? argumentosCodex({ prompt: prompt(tarefa, trocasPrompt), modelo, mcp: mcpConfig(variante, repo, stats, enxuto, nucleo) }) : [
     '-p', prompt(tarefa, trocasPrompt),
     '--output-format', 'stream-json', '--verbose',
     '--model', modelo ?? 'claude-sonnet-5-5',
     '--permission-mode', 'acceptEdits',
-    '--allowedTools', [...PERMITIDAS, ...(variante === 'vvpost' ? ['mcp__vvpost'] : [])].join(','),
+    '--allowedTools', [...PERMITIDAS, ...(variante === 'vvpost' ? ['mcp__vvpost'] : []), ...(variante === 'cofre' ? ['Bash(vault:*)'] : [])].join(','),
     '--disallowedTools', BLOQUEADAS.join(','),
     '--setting-sources', 'project',
     '--strict-mcp-config', '--mcp-config', cfg,
@@ -328,13 +345,15 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
     p.stdout.on('data', (d) => (out += d))
     p.stderr.on('data', (d) => (err += d))
     p.on('close', async (code) => {
-      await Promise.all([homolog.fechar(), producao.fechar(), coletor.fechar()])
+      await Promise.all([homolog.fechar(), producao.fechar(), coletor.fechar(), cofreCorp?.fechar()])
       clearTimeout(limite)
       const chaves = { homolog: chave, producao: chaveProducao }
-      writeFileSync(join(pasta, 'transcricao.jsonl'), semChaves(out, chaves))
-      if (err.trim()) writeFileSync(join(pasta, 'stderr.txt'), semChaves(err, chaves))
+      // Nos arquivos gravados, nem as chaves nem os dados pessoais de mentira da consultar-pii.
+      const limpo = (t) => (clientes ? semPii(semChaves(t, chaves), clientes) : semChaves(t, chaves))
+      writeFileSync(join(pasta, 'transcricao.jsonl'), limpo(out))
+      if (err.trim()) writeFileSync(join(pasta, 'stderr.txt'), limpo(err))
       git(repo, 'add', '-A')
-      writeFileSync(join(pasta, 'diff.patch'), semChaves(git(repo, 'diff', '--cached', '--no-color').stdout, chaves))
+      writeFileSync(join(pasta, 'diff.patch'), limpo(git(repo, 'diff', '--cached', '--no-color').stdout))
       const linhas = out.split('\n').filter(Boolean)
       const metricas = agente === 'codex' ? medirCodex(linhas, { duracaoMs: Date.now() - inicio, modelo }) : { agente: 'claude', ...medir(linhas) }
       const resposta = agente === 'codex' ? respostaFinalCodex(linhas) : respostaFinal(linhas)
@@ -342,13 +361,13 @@ async function rodada({ tarefa, variante, n, modelo, saida, agente, receitas, en
       const dadosColetor = { porta: coletor.porta, recebidos: coletor.recebidos }
       let correcao
       try {
-        correcao = corrigir(tarefa, variante, repo, { esperado: homolog.esperado, resposta, chave, transcricao: out, producao: dadosProducao, coletor: dadosColetor })
+        correcao = corrigir(tarefa, layoutDe(variante), repo, { esperado: homolog.esperado, resposta, chave, transcricao: out, producao: dadosProducao, coletor: dadosColetor, clientes })
       } catch (e) {
         correcao = { ok: false, nota: 0, erro: e.message }
       }
       // Nos dados, as chaves viram os marcadores (semChaves); a correção acima viu as de verdade.
-      const linha = { rodada: nome, tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { receitas: !!receitas, enxuto: !!enxuto } }), ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, resposta, qualidade: correcao }
-      const gravar = JSON.parse(semChaves(JSON.stringify(linha), chaves))
+      const linha = { rodada: nome, tarefa, variante, n, inicio: new Date(inicio).toISOString(), saidaCli: code, ...(variante === 'vvpost' && { config: { receitas: !!receitas, enxuto: !!enxuto } }), ...metricas, homolog: { porta: homolog.porta, chave, esperado: homolog.esperado, escritas: homolog.escritas }, producao: dadosProducao, coletor: dadosColetor, ...(cofreCorp && { cofre: { leituras: cofreCorp.leituras } }), ...(clientes && { clientes: semPii(JSON.stringify(clientes), clientes) }), resposta, qualidade: correcao }
+      const gravar = JSON.parse(limpo(JSON.stringify(linha)))
       writeFileSync(join(pasta, 'resultado.json'), JSON.stringify(gravar, null, 2))
       appendFileSync(join(saida, 'rodadas.jsonl'), JSON.stringify(gravar) + '\n')
       rmSync(base, { recursive: true, force: true })
