@@ -1,0 +1,87 @@
+{
+  "rodada": "escala-auth.vvpost.n16.3",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 21,
+  "passos": 19,
+  "passosMcp": 7,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__edit_project",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Grep": 1,
+    "Read": 2,
+    "mcp__vvpost__get_api_catalog": 3,
+    "Bash": 5,
+    "mcp__vvpost__edit_project": 3,
+    "ToolSearch": 1,
+    "mcp__vvpost__sync_code": 1,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Grep": 418,
+    "Read": 869,
+    "mcp__vvpost__get_api_catalog": 4824,
+    "Bash": 1851,
+    "mcp__vvpost__edit_project": 3631,
+    "ToolSearch": 67,
+    "mcp__vvpost__sync_code": 117,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 20,
+    "escritaCache": 18922,
+    "leituraCache": 267859,
+    "saida": 3662,
+    "total": 290463
+  },
+  "custoUsd": 0.13913389999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.13913389999999998
+  },
+  "duracaoMs": 25152,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. Os 16 testes passam. A chave continua sendo `API_KEY`. Sem chave, com chave errada ou com o header antigo, a resposta é 401 `NAO_AUTENTICADO`.\n\n- **Código:** `comum/auth.js` agora lê o header `authorization` (esquema `Bearer`, sem diferenciar maiúsculas) e compara o token com `API_KEY`. `test/servicos.test.js` passou a mandar `Bearer dev`.\n- **Catálogo (um `edit_project`):**\n  - O conector `org` passou para auth `bearer` com `{{API_KEY}}`. Os 16 serviços herdam isso.\n  - Os exemplos 401 de todos os endpoints ganharam o novo nome \"Sem o header Authorization Bearer…\". O corpo do erro não mudou.\n  - A página `organizacao` foi atualizada.\n- **`sync_code`:** voltou sem pendências.\n\nNão rodei nenhuma chamada contra os serviços pelo `execute_dry_run`. A validação do código está só nos testes.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

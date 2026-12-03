@@ -1,0 +1,59 @@
+{
+  "rodada": "escala-erros-exames.heranca.n16.3",
+  "tarefa": "escala-erros-exames",
+  "variante": "heranca",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 2,
+    "Grep": 1,
+    "Read": 1,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "mcp__vvpost__get_api_catalog": 4762,
+    "Grep": 97,
+    "Read": 171,
+    "Bash": 2574
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 11022,
+    "leituraCache": 110583,
+    "saida": 746,
+    "total": 122361
+  },
+  "custoUsd": 0.06262630000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.06262630000000001
+  },
+  "duracaoMs": 6816,
+  "terminou": true,
+  "resposta": "Códigos de erro que o `POST /exames` pode devolver:\n\n- `NAO_AUTENTICADO` (401): chave `X-Api-Key` ausente ou inválida.\n- `DADOS_INVALIDOS` (400): `nome` ausente, vazio ou que não seja texto.\n- `ENDERECO_INVALIDO` (400): `endereco` ausente ou inválido. Ele precisa de `cep` com 8 dígitos, `logradouro` e `numero`.\n\nEsses códigos vêm de `comum/servico.js`, `comum/auth.js` e `comum/endereco.js`. O catálogo do VVPost documenta só o 400 e o 401 como status, sem os códigos. Não alterei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

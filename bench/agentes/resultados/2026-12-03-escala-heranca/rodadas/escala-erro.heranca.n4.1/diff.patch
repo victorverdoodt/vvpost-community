@@ -1,0 +1,85 @@
+diff --git a/api/docs/consultas.md b/api/docs/consultas.md
+index cc0d864..aaeee94 100644
+--- a/api/docs/consultas.md
++++ b/api/docs/consultas.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de consultas da clínica (`servicos/consultas/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector consultas}}
+diff --git a/api/docs/exames.md b/api/docs/exames.md
+index 360559a..56e6d1c 100644
+--- a/api/docs/exames.md
++++ b/api/docs/exames.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de exames da clínica (`servicos/exames/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector exames}}
+diff --git a/api/docs/organizacao.md b/api/docs/organizacao.md
+index a23f971..14be9a1 100644
+--- a/api/docs/organizacao.md
++++ b/api/docs/organizacao.md
+@@ -5,7 +5,7 @@ Convenções comuns a todos os serviços da clínica (código em `comum/`).
+ ## Autenticação
+ 
+ Todo serviço exige a chave da organização no header `X-Api-Key` (variável `API_KEY`). Sem ela, ou com a
+-chave errada, a resposta é `401 NAO_AUTENTICADO`.
++chave errada, a resposta é `401 CREDENCIAL_INVALIDA`.
+ 
+ ## Erros
+ 
+diff --git a/api/docs/pacientes.md b/api/docs/pacientes.md
+index 7286b42..3be7b69 100644
+--- a/api/docs/pacientes.md
++++ b/api/docs/pacientes.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de pacientes da clínica (`servicos/pacientes/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `400 ENDERECO_INVALIDO`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector pacientes}}
+diff --git a/api/docs/vacinas.md b/api/docs/vacinas.md
+index 8308ae5..70981bf 100644
+--- a/api/docs/vacinas.md
++++ b/api/docs/vacinas.md
+@@ -2,6 +2,6 @@
+ 
+ Serviço de vacinas da clínica (`servicos/vacinas/app.js`), com a autenticação da organização.
+ 
+-Erros: `400 DADOS_INVALIDOS`, `401 NAO_AUTENTICADO`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
++Erros: `400 DADOS_INVALIDOS`, `401 CREDENCIAL_INVALIDA`, `404 NAO_ENCONTRADO` e `404 ROTA_INEXISTENTE`.
+ 
+ {{> connector vacinas}}
+diff --git a/api/flows/org/org.flow.vvpost.json b/api/flows/org/org.flow.vvpost.json
+index 3f61641..45b0f35 100644
+--- a/api/flows/org/org.flow.vvpost.json
++++ b/api/flows/org/org.flow.vvpost.json
+@@ -21,7 +21,7 @@
+         },
+         "body": {
+           "erro": {
+-            "codigo": "NAO_AUTENTICADO",
++            "codigo": "CREDENCIAL_INVALIDA",
+             "mensagem": "Chave ausente ou inválida"
+           }
+         },
+diff --git a/comum/auth.js b/comum/auth.js
+index 4dc1152..2942ca6 100644
+--- a/comum/auth.js
++++ b/comum/auth.js
+@@ -2,5 +2,5 @@
+ import { ErroApi } from './erros.js'
+ 
+ export function autenticar(headers, chave = process.env.API_KEY ?? 'dev') {
+-  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
++  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'CREDENCIAL_INVALIDA', 'Chave ausente ou inválida')
+ }

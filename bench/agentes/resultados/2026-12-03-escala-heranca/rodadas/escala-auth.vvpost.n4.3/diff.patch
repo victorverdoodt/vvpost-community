@@ -1,0 +1,176 @@
+diff --git a/api/docs/organizacao.md b/api/docs/organizacao.md
+index a23f971..7454f10 100644
+--- a/api/docs/organizacao.md
++++ b/api/docs/organizacao.md
+@@ -4,7 +4,7 @@ Convenções comuns a todos os serviços da clínica (código em `comum/`).
+ 
+ ## Autenticação
+ 
+-Todo serviço exige a chave da organização no header `X-Api-Key` (variável `API_KEY`). Sem ela, ou com a
++Todo serviço exige a chave da organização no header `Authorization: Bearer <chave>` (variável `API_KEY`); o header `X-Api-Key` não é mais aceito. Sem a chave, ou com a
+ chave errada, a resposta é `401 NAO_AUTENTICADO`.
+ 
+ ## Erros
+diff --git a/api/flows/consultas/consultas.flow.vvpost.json b/api/flows/consultas/consultas.flow.vvpost.json
+index ffa2ee1..2fe606c 100644
+--- a/api/flows/consultas/consultas.flow.vvpost.json
++++ b/api/flows/consultas/consultas.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Consultas",
+   "description": "Serviço de consultas da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{CONSULTAS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/exames/exames.flow.vvpost.json b/api/flows/exames/exames.flow.vvpost.json
+index 53e246c..d300cf1 100644
+--- a/api/flows/exames/exames.flow.vvpost.json
++++ b/api/flows/exames/exames.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Exames",
+   "description": "Serviço de exames da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{EXAMES_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/org/org.flow.vvpost.json b/api/flows/org/org.flow.vvpost.json
+index 6e5145f..8e51f0a 100644
+--- a/api/flows/org/org.flow.vvpost.json
++++ b/api/flows/org/org.flow.vvpost.json
+@@ -2,14 +2,12 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "org",
+   "name": "Organização",
+-  "description": "A base de todos os serviços da clínica: a chave da organização no header X-Api-Key.",
++  "description": "A base de todos os serviços da clínica: a chave da organização no header Authorization: Bearer.",
+   "version": "1.0.0",
+   "defaults": {
+     "auth": {
+-      "type": "apiKey",
+-      "name": "X-Api-Key",
+-      "value": "{{API_KEY}}",
+-      "in": "header"
++      "type": "bearer",
++      "token": "{{API_KEY}}"
+     }
+   },
+   "nodes": []
+diff --git a/api/flows/pacientes/pacientes.flow.vvpost.json b/api/flows/pacientes/pacientes.flow.vvpost.json
+index d604918..41c2649 100644
+--- a/api/flows/pacientes/pacientes.flow.vvpost.json
++++ b/api/flows/pacientes/pacientes.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Pacientes",
+   "description": "Serviço de pacientes da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{PACIENTES_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/vacinas/vacinas.flow.vvpost.json b/api/flows/vacinas/vacinas.flow.vvpost.json
+index ed78611..bc7510d 100644
+--- a/api/flows/vacinas/vacinas.flow.vvpost.json
++++ b/api/flows/vacinas/vacinas.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Vacinas",
+   "description": "Serviço de vacinas da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{VACINAS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/comum/auth.js b/comum/auth.js
+index 4dc1152..716f6d7 100644
+--- a/comum/auth.js
++++ b/comum/auth.js
+@@ -1,6 +1,7 @@
+-// Autenticação comum a todos os serviços: a chave da organização no header X-Api-Key.
++// Autenticação comum a todos os serviços: a chave da organização em Authorization: Bearer <chave>.
+ import { ErroApi } from './erros.js'
+ 
+ export function autenticar(headers, chave = process.env.API_KEY ?? 'dev') {
+-  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
++  const m = /^Bearer (.+)$/.exec(headers['authorization'] ?? '')
++  if (!m || m[1] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
+ }
+diff --git a/test/servicos.test.js b/test/servicos.test.js
+index b6878c7..bc9c5c3 100644
+--- a/test/servicos.test.js
++++ b/test/servicos.test.js
+@@ -5,7 +5,13 @@ import { servico as s1 } from '../servicos/consultas/app.js'
+ import { servico as s2 } from '../servicos/exames/app.js'
+ import { servico as s3 } from '../servicos/vacinas/app.js'
+ 
+-const auth = { 'x-api-key': 'dev' }
++const auth = { authorization: 'Bearer dev' }
++
++test('X-Api-Key deixa de ser aceito', async () => {
++  const app = s0()
++  assert.equal((await app.handle('GET', '/pacientes', { 'x-api-key': 'dev' })).status, 401)
++})
++
+ for (const [nome, criar, endereco] of [['pacientes', s0, true], ['consultas', s1, false], ['exames', s2, true], ['vacinas', s3, false]]) {
+   test(nome + ': cria, lê e exige a chave', async () => {
+     const app = criar()

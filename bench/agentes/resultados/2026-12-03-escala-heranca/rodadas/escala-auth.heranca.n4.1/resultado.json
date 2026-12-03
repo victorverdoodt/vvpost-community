@@ -1,0 +1,82 @@
+{
+  "rodada": "escala-auth.heranca.n4.1",
+  "tarefa": "escala-auth",
+  "variante": "heranca",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 14,
+  "passosMcp": 6,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 4,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 4,
+    "Write": 1,
+    "Edit": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 5228,
+    "ToolSearch": 67,
+    "mcp__vvpost__get_api_catalog": 1942,
+    "mcp__vvpost__edit_project": 1042,
+    "Write": 153,
+    "Edit": 95,
+    "mcp__vvpost__sync_code": 117
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 18043,
+    "leituraCache": 271103,
+    "saida": 4680,
+    "total": 293849
+  },
+  "custoUsd": 0.1461283,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1461283
+  },
+  "duracaoMs": 30257,
+  "terminou": true,
+  "resposta": "Os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. A chave continua sendo a `API_KEY`. Sem a chave ou com uma errada, a resposta segue sendo 401 `NAO_AUTENTICADO`. Os 4 testes passam e o `sync_code` não deixou nada pendente.\n\n- **Código:** `comum/auth.js` lê `authorization` e exige o formato `Bearer <chave>`. `test/servicos.test.js` passou a mandar `Bearer dev`. Não escrevi um teste que confirme que o `X-Api-Key` é recusado.\n- **Catálogo do VVPost** (só via `edit_project`):\n  - O conector `org`, que os outros quatro herdam, passou a usar auth bearer com `{{API_KEY}}`.\n  - Cada um dos 12 endpoints ganhou um exemplo 401 `NAO_AUTENTICADO`.\n  - O nome da resposta 401 padrão no `org` não cita mais o `X-Api-Key`.\n- **Docs:** a página `organizacao` descreve o header novo e diz que o antigo não é mais aceito.\n\nEscolhi o formato do bloco de auth (`type: \"bearer\"`, `token`) por palpite, depois de validar com `dryRun`. O `lint` do catálogo dá 0 erros e 24 avisos, que não examinei.\n\nOs clientes que ainda mandam `X-Api-Key` vão passar a receber 401.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

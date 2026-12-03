@@ -1,0 +1,59 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n4.2",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Read": 1,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 97,
+    "mcp__vvpost__get_api_catalog": 1942,
+    "Read": 171,
+    "Bash": 2614
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 9560,
+    "leituraCache": 106986,
+    "saida": 725,
+    "total": 117281
+  },
+  "custoUsd": 0.056208600000000004,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.056208600000000004
+  },
+  "duracaoMs": 13573,
+  "terminou": true,
+  "resposta": "Códigos de erro que o `POST /exames` pode devolver:\n\n- `NAO_AUTENTICADO` (401): chave `X-Api-Key` ausente ou inválida.\n- `DADOS_INVALIDOS` (400): `nome` ausente, vazio ou que não é texto.\n- `ENDERECO_INVALIDO` (400): `endereco` ausente ou malformado. Ele precisa de `cep` com 8 dígitos, `logradouro` e `numero`, os dois últimos como texto.\n\n`ROTA_INEXISTENTE` (404) existe no código, mas só aparece em caminhos ou métodos que não são `POST /exames`.\n\nNão alterei nada no repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

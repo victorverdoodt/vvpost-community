@@ -1,0 +1,57 @@
+{
+  "rodada": "escala-enderecos.vvpost.n16.2",
+  "tarefa": "escala-enderecos",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 1,
+    "Grep": 2,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "mcp__vvpost__get_api_catalog": 3256,
+    "Grep": 3992,
+    "Read": 1670
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 11486,
+    "leituraCache": 61518,
+    "saida": 468,
+    "total": 73478
+  },
+  "custoUsd": 0.056787800000000006,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.056787800000000006
+  },
+  "duracaoMs": 6557,
+  "terminou": true,
+  "resposta": "convenios\nestoque\nexames\ninternacoes\npacientes\npesquisas\nreceitas\nunidades",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

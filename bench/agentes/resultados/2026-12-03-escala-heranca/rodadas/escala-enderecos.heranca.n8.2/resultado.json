@@ -1,0 +1,63 @@
+{
+  "rodada": "escala-enderecos.heranca.n8.2",
+  "tarefa": "escala-enderecos",
+  "variante": "heranca",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 1,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 1,
+    "Glob": 1,
+    "Grep": 2,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Glob": 3578,
+    "mcp__vvpost__get_api_catalog": 3481,
+    "Grep": 1156,
+    "Bash": 186
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 11469,
+    "leituraCache": 114185,
+    "saida": 572,
+    "total": 126236
+  },
+  "custoUsd": 0.06303450000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.06303450000000001
+  },
+  "duracaoMs": 8235,
+  "terminou": true,
+  "resposta": "- convenios\n- exames\n- pacientes\n- receitas",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

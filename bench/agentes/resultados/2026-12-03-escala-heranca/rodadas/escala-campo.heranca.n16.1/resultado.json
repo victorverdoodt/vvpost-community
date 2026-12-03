@@ -1,0 +1,71 @@
+{
+  "rodada": "escala-campo.heranca.n16.1",
+  "tarefa": "escala-campo",
+  "variante": "heranca",
+  "n": 16,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 3,
+    "ToolSearch": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 7973,
+    "ToolSearch": 136,
+    "mcp__vvpost__find_references": 2114,
+    "mcp__vvpost__edit_project": 671
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 15353,
+    "leituraCache": 119401,
+    "saida": 1302,
+    "total": 136068
+  },
+  "custoUsd": 0.0863961,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0863961
+  },
+  "duracaoMs": 12263,
+  "terminou": true,
+  "resposta": "O campo `cep` do endereço compartilhado agora se chama `codigoPostal`. A regra continua sendo 8 dígitos, e `cep` deixa de ser aceito. O `npm test` passou com os 16 testes.\n\n- **Código:** `comum/endereco.js` valida e devolve `codigoPostal`. A mensagem do erro `ENDERECO_INVALIDO` e o comentário também usam o nome novo.\n- **Testes:** `test/servicos.test.js` manda `codigoPostal` no corpo.\n- **Catálogo:** fiz tudo num único `edit_project` com `replaceReferences`. Ele trocou o nome no schema `Endereco`, nos fluxos de criar, listar e obter dos 8 serviços que usam endereço e na página `organizacao`. Foram 35 trocas, e o lint não deu nenhum erro.\n\nUm ajuste não foi feito: a descrição do campo no schema ainda diz \"CEP só com dígitos\". Tentei trocá-la por \"Código postal (CEP) só com dígitos\", mas o texto não mudou. Ele continua correto e deixei como está.\n\nNão rodei o `sync_code`, porque a spec aqui é escrita à mão e o `replaceReferences` já levou a troca ao catálogo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

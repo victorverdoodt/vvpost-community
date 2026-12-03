@@ -1,0 +1,71 @@
+{
+  "rodada": "escala-erro.heranca.n8.2",
+  "tarefa": "escala-erro",
+  "variante": "heranca",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 304,
+    "ToolSearch": 136,
+    "mcp__vvpost__edit_project": 535,
+    "Bash": 237
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 10054,
+    "leituraCache": 86200,
+    "saida": 665,
+    "total": 96929
+  },
+  "custoUsd": 0.055506,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.055506
+  },
+  "duracaoMs": 6512,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços, e o status continua 401. Os 8 testes passam, e uma busca no repositório não achou mais nenhuma ocorrência de `NAO_AUTENTICADO`.\n\nFiz a troca com um único `edit_project` usando `replaceReferences` e `code: true`. Ele mudou:\n- `comum/auth.js`, no código;\n- o fluxo-base `org`, no catálogo;\n- as 9 páginas de documentação: consultas, convenios, exames, faturas, laudos, organizacao, pacientes, receitas e vacinas.\n\nO lint do projeto não mostrou erros, só avisos. Não chamei `sync_code`, porque a spec é escrita à mão e a troca já foi feita pelo `replaceReferences`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

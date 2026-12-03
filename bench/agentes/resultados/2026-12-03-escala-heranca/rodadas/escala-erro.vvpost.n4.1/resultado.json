@@ -1,0 +1,71 @@
+{
+  "rodada": "escala-erro.vvpost.n4.1",
+  "tarefa": "escala-erro",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 6,
+  "passos": 5,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 422,
+    "ToolSearch": 139,
+    "mcp__vvpost__edit_project": 717,
+    "Bash": 239
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__replace_references"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 10437,
+    "leituraCache": 86649,
+    "saida": 711,
+    "total": 97807
+  },
+  "custoUsd": 0.057542899999999994,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.057542899999999994
+  },
+  "duracaoMs": 7007,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços. O status continua 401.\n\nFiz a troca num único `edit_project` com `replaceReferences` e `code: true`. Ela mudou:\n- **Código:** `comum/auth.js`, que os serviços compartilham.\n- **Fluxos:** os de consultas, exames, pacientes e vacinas.\n- **Páginas:** consultas, exames, organizacao, pacientes e vacinas.\n\nUma busca depois da troca não achou mais nenhum `NAO_AUTENTICADO`, e `npm test` passou nos 4 testes. O lint do catálogo não apontou erros, só 24 avisos que não investiguei. Não rodei `sync_code`, porque a troca já atualizou o código, os fluxos e as páginas.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

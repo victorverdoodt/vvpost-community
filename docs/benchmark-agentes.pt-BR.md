@@ -1095,6 +1095,26 @@ exemplo) para cada endpoint. Com 16 serviços são 48 cópias, que o agente rees
 cobre a auth e a URL, mas não as respostas comuns. É isso que a frente de "objetos citáveis" precisa cobrir:
 respostas, erros e exemplos da organização citados, e não copiados para cada endpoint.
 
+**De novo, com a herança de respostas** (vvpost-community#130, mais 90 rodadas, US$ 7,5). A importação agora
+sobe para a raiz de cada serviço a resposta de erro que é igual em todas as operações, e um fluxo-base pode
+declarar `defaults.responses`, que todo endpoint herda. Dois braços: o VVPost com a importação nova (o 401 uma
+vez por serviço) e o VVPost com herança (o 401 uma vez só, no fluxo-base `org`). O documento publicado é o mesmo
+nos dois.
+
+| Custo médio (US$) | N = 4 | N = 8 | N = 16 |
+| --- | --- | --- | --- |
+| Sem o VVPost (rodada anterior), todas as tarefas | 0,061 | 0,062 | 0,077 |
+| VVPost com a importação nova, todas as tarefas | 0,089 | 0,081 | 0,087 |
+| VVPost com herança, todas as tarefas | 0,080 | 0,082 | 0,084 |
+| Sem o VVPost (rodada anterior), auth para Bearer | 0,123 | 0,124 | 0,167 |
+| VVPost com a importação nova, auth para Bearer | 0,172 | 0,142 | 0,169 |
+| VVPost com herança, auth para Bearer | 0,146 | 0,133 | 0,135 |
+
+As 90 acertaram, sem afirmação falsa. **O crescimento com N sumiu**: a troca da auth com 16 serviços caiu de
+US$ 0,288 para 0,169 só com a importação nova, e para 0,135 com a herança, abaixo dos 0,167 do lado sem o
+VVPost. No total, o VVPost ainda custa mais que o `sed` (+10% a +30%), mas o custo extra agora é fixo por
+sessão e não cresce com o número de serviços.
+
 ### Detecção: o CI pega a documentação esquecida?
 
 Sem agente nenhum: 16 mudanças de código plantadas na Loja com o backend, cada uma com o código e os testes
@@ -1143,7 +1163,8 @@ As 8 que passaram são lacunas do VVPost, e cada uma tem causa conhecida:
 5. **A spec em prosa no estilo do Spec Kit custa o dobro** do braço sem spec, com o mesmo código e a mesma
    documentação correta. O VVPost fica entre os dois.
 6. **O que cresce com o número de serviços é o que o VVPost copia**, não o que o agente escreve: as respostas
-   comuns copiadas para cada endpoint pelo importador. Herdar só a auth não basta.
+   comuns copiadas para cada endpoint pelo importador. Com a herança de respostas (#130), a troca da auth com 16
+   serviços caiu de US$ 0,288 para 0,135, abaixo do lado sem o VVPost.
 7. **Onde o VVPost se paga sem custo de agente é no CI**: 8 de 16 esquecimentos de documentação falham o
    `sync --code --check`, contra 0 do Redocly com os testes.
 
@@ -1153,7 +1174,8 @@ Dados em [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolon
 [`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md),
 [`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md),
 [`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md),
-[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md) e
+[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md),
+[`2026-12-03-escala-heranca`](../bench/agentes/resultados/2026-12-03-escala-heranca/resumo.md) e
 [`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md). Antes de corrigir as
 rodadas, o corretor passou a aceitar mais formas de nota de mudança: "não é aceito", "não … mais", "deixou de",
 "vira" e a frase que continua na linha de baixo. Antes ele reprovava, nos dois lados, notas corretas como "O

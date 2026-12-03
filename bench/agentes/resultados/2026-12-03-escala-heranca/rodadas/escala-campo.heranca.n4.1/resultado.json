@@ -1,0 +1,70 @@
+{
+  "rodada": "escala-campo.heranca.n4.1",
+  "tarefa": "escala-campo",
+  "variante": "heranca",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 2,
+    "mcp__vvpost__edit_project": 3,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 67,
+    "Grep": 1639,
+    "mcp__vvpost__edit_project": 2739,
+    "Bash": 1819
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 12864,
+    "leituraCache": 137675,
+    "saida": 1520,
+    "total": 152073
+  },
+  "custoUsd": 0.0804515,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0804515
+  },
+  "duracaoMs": 13460,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` no endereço compartilhado, e `cep` não é mais aceito. A regra de 8 dígitos continua a mesma, e os 4 testes passam.\n\n- **Código:** `comum/endereco.js` valida e devolve `codigoPostal`. Um endereço com `cep` falha com 400 `ENDERECO_INVALIDO`, porque agora falta `codigoPostal`. A mensagem de erro também cita o nome novo.\n- **Teste:** `test/servicos.test.js` usa `codigoPostal` no endereço de exemplo. Não criei um teste que confirme a recusa de `cep`.\n- **Catálogo:** o schema `Endereco` e os 6 fluxos de exames e pacientes trocaram o nome.\n- **Documentação:** a página `organizacao` descreve o campo novo. Mudei a descrição no schema para \"Código postal (CEP) só com dígitos\".\n\nFiz tudo num `edit_project` só, com `replaceReferences` e `code: true`. Não rodei `sync_code`, porque a spec é escrita à mão. O lint do catálogo não tem erros, só avisos.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

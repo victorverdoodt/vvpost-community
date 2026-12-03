@@ -1,0 +1,74 @@
+{
+  "rodada": "escala-campo.vvpost.n8.3",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 10,
+  "passos": 9,
+  "passosMcp": 3,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 4,
+    "ToolSearch": 1,
+    "Grep": 1,
+    "mcp__vvpost__edit_project": 3
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 6325,
+    "ToolSearch": 67,
+    "Grep": 1237,
+    "mcp__vvpost__edit_project": 1499
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 15057,
+    "leituraCache": 226114,
+    "saida": 2242,
+    "total": 243432
+  },
+  "custoUsd": 0.10529740000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.10529740000000001
+  },
+  "duracaoMs": 20591,
+  "terminou": true,
+  "resposta": "O campo `cep` agora é `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. `npm test` passou, com 8 testes ok e nenhum falhando. O nome antigo não é mais aceito: `validarEndereco` em `comum/endereco.js` exige `codigoPostal`, então um endereço só com `cep` volta `400 ENDERECO_INVALIDO`.\n\nFiz a troca com um único `edit_project` (`replaceReferences` com `code: true`), que mudou tudo de uma vez:\n- **Código:** `comum/endereco.js` (validação, retorno e mensagem de erro) e o endereço usado em `test/servicos.test.js`.\n- **Catálogo:** o schema `Endereco` (propriedade e lista de obrigatórios) e os fluxos de convênios, exames, pacientes e receitas, num total de 19 ocorrências.\n- **Documentação:** a página `organizacao`, na seção sobre o endereço.\n\nNão rodei `sync_code`, porque as specs deste projeto são escritas à mão.\n\nA descrição do campo no schema ainda diz \"CEP só com dígitos\". Tentei trocá-la pelo `setSchemaField`, mas a edição não pegou. É só um texto de descrição e \"CEP\" continua sendo o termo correto no Brasil, então deixei assim em vez de mexer no JSON no disco. Se você quiser outro texto, é uma edição pequena por `edit_project`.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "rodada": "escala-campo.vvpost.n8.2",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 2,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 136,
+    "Grep": 1959,
+    "mcp__vvpost__find_references": 1288,
+    "mcp__vvpost__edit_project": 547,
+    "Bash": 2739,
+    "mcp__vvpost__sync_code": 117
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 13267,
+    "leituraCache": 142840,
+    "saida": 1221,
+    "total": 157342
+  },
+  "custoUsd": 0.07959,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.07959
+  },
+  "duracaoMs": 11473,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` em todo o endereço compartilhado, com a mesma regra de 8 dígitos. O nome antigo deixou de ser aceito: um endereço com `cep` responde `400 ENDERECO_INVALIDO`. Os 8 testes passam, e o `sync_code` terminou sem pendências.\n\nFiz a troca com um `replaceReferences` com `code: true`, como o CLAUDE.md manda. Ele trocou as 19 ocorrências de uma vez:\n\n- **Código:** `comum/endereco.js` (validação, mensagem de erro e retorno) e `test/servicos.test.js`.\n- **Catálogo:** o schema `Endereco` e os fluxos criar, listar e obter dos serviços pacientes, exames, receitas e convênios.\n- **Documentação:** a página `organizacao`.\n\nDeixei de propósito a descrição do campo no schema, \"CEP só com dígitos\". Ela fala do conceito (o CEP), não do nome do campo.\n\nOs testes só conferem o caminho de sucesso com `codigoPostal`. Nenhum teste verifica a rejeição de `cep`; pelo código ela acontece porque a regex agora lê só `e.codigoPostal`.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

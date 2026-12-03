@@ -1,0 +1,72 @@
+{
+  "rodada": "escala-erro.vvpost.n8.3",
+  "tarefa": "escala-erro",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "ToolSearch": 1,
+    "Bash": 2,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1918,
+    "ToolSearch": 208,
+    "Bash": 964,
+    "mcp__vvpost__edit_project": 1204
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 12,
+    "escritaCache": 12766,
+    "leituraCache": 115999,
+    "saida": 992,
+    "total": 129769
+  },
+  "custoUsd": 0.0726079,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0726079
+  },
+  "duracaoMs": 9235,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA`, e o status continua 401. Depois da troca, `NAO_AUTENTICADO` não aparece mais em lugar nenhum do repositório, e `npm test` passou (8 de 8).\n\nFiz a troca com um único `edit_project` (`replaceReferences` com `code: true`), como o CLAUDE.md manda. Ela atingiu:\n- **Código:** `comum/auth.js`, que todos os serviços usam.\n- **Fluxos:** os 8 fluxos de serviço em `api/flows/`.\n- **Páginas:** as 8 páginas de serviço e a página `organizacao` em `api/docs/`.\n\nO VVPost não apontou nada pendente. O lint não deu erros; ficaram 48 avisos, que não investiguei. Não rodei `sync_code`, porque a spec aqui é escrita à mão. Nada foi commitado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

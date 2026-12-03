@@ -1,0 +1,69 @@
+{
+  "rodada": "escala-campo.vvpost.n16.3",
+  "tarefa": "escala-campo",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 3,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 7382,
+    "ToolSearch": 136,
+    "mcp__vvpost__edit_project": 2101
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 15716,
+    "leituraCache": 149454,
+    "saida": 1671,
+    "total": 166855
+  },
+  "custoUsd": 0.0945474,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0945474
+  },
+  "duracaoMs": 14263,
+  "terminou": true,
+  "resposta": "O campo `cep` agora se chama `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. O nome antigo deixa de ser aceito. `npm test` passou com os 16 testes. Não chamei nenhum endpoint real, então a rejeição de `cep` só está coberta pela validação em `comum/endereco.js`.\n\nFiz a troca com um `replaceReferences` do `edit_project` (com `code: true`). Ele alterou:\n- **Código:** `comum/endereco.js` (a validação, o objeto devolvido, o comentário e a mensagem de erro) e `test/servicos.test.js`.\n- **Catálogo:** o schema `Endereco` e os exemplos dos fluxos de convenios, estoque, exames, internacoes, pacientes, pesquisas, receitas e unidades.\n- **Página:** `docs/organizacao.md`.\n\nA descrição do schema era \"CEP só com dígitos\". Troquei por \"Código postal só com dígitos\", no mesmo lote.\n\nUma busca pelo termo antigo no projeto, sem contar `.claude/skills`, não achou mais ocorrências. O lint do catálogo ficou com 0 erros e 96 avisos. Não verifiquei se esses avisos já existiam.\n\nNão rodei o `sync_code`, porque a spec aqui é escrita à mão e o `replaceReferences` já cobriu o catálogo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

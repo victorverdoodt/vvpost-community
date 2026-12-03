@@ -1,0 +1,78 @@
+{
+  "rodada": "escala-auth.heranca.n8.3",
+  "tarefa": "escala-auth",
+  "variante": "heranca",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 15,
+  "passos": 13,
+  "passosMcp": 4,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Skill": 1,
+    "Grep": 2,
+    "Read": 1,
+    "Bash": 3,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3,
+    "Write": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Grep": 875,
+    "Read": 326,
+    "Bash": 2961,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 548,
+    "Write": 153,
+    "mcp__vvpost__sync_code": 117
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 14119,
+    "leituraCache": 164279,
+    "saida": 2609,
+    "total": 181024
+  },
+  "custoUsd": 0.0990279,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0990279
+  },
+  "duracaoMs": 17489,
+  "terminou": true,
+  "resposta": "Os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o header `X-Api-Key` deixou de ser aceito. Os 8 testes passam. O `sync_code` terminou sem pendências.\n\n- **Código:** em `comum/auth.js`, `autenticar` lê o `Authorization` no formato `Bearer <chave>` e compara com `API_KEY`. Sem o header ou com chave errada, devolve 401 `NAO_AUTENTICADO`, como antes.\n- **Testes:** em `test/servicos.test.js`, o header de teste passou a ser `authorization: 'Bearer dev'`. Não escrevi um teste que confirme que o `X-Api-Key` é rejeitado.\n- **Catálogo:** a auth mora no fluxo-base `org`, que todos os serviços herdam. Troquei-a por `bearer` com `{{API_KEY}}` e atualizei a descrição e o nome da resposta 401, tudo via `edit_project`.\n- **Documentação:** a página `organizacao` agora descreve o Bearer e diz que o `X-Api-Key` não é mais aceito.\n- **Exemplos 401:** não criei exemplos de 401 por endpoint. O 401 já está como resposta padrão no fluxo `org`, e o catálogo não tem cenários nem exemplos por endpoint.\n- **Lint:** o lint do catálogo mostra 0 erros e 48 avisos. Não olhei se algum aviso tem relação com esta mudança.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

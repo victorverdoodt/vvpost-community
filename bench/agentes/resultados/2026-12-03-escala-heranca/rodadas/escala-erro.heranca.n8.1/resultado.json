@@ -1,0 +1,70 @@
+{
+  "rodada": "escala-erro.heranca.n8.1",
+  "tarefa": "escala-erro",
+  "variante": "heranca",
+  "n": 8,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1360,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 535,
+    "Bash": 236
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 10436,
+    "leituraCache": 86935,
+    "saida": 712,
+    "total": 98093
+  },
+  "custoUsd": 0.0575775,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0575775
+  },
+  "duracaoMs": 8542,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA`, e o status continua 401. Os 8 testes passam e uma busca não acha mais `NAO_AUTENTICADO` em nenhum arquivo.\n\nFiz a troca num único `edit_project` com `replaceReferences` e `code: true`, como o CLAUDE.md pede. Ela atingiu 10 ocorrências:\n- **Código:** `comum/auth.js`, que todos os serviços usam.\n- **Fluxo-base:** `api/flows/org/org.flow.vvpost.json`.\n- **Páginas:** as 9 em `api/docs/`, de `consultas` a `vacinas`, incluindo `organizacao`.\n\nNão rodei `sync_code`, porque a spec é escrita à mão e não gerada pelo código. Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

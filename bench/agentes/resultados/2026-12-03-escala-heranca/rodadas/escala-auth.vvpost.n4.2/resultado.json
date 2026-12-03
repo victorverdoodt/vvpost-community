@@ -1,0 +1,86 @@
+{
+  "rodada": "escala-auth.vvpost.n4.2",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 23,
+  "passos": 21,
+  "passosMcp": 8,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 8,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 4,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__sync_code": 2,
+    "Write": 1,
+    "Read": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 7317,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 1353,
+    "mcp__vvpost__get_api_catalog": 2993,
+    "mcp__vvpost__sync_code": 234,
+    "Write": 153,
+    "Read": 1031,
+    "Edit": 161
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 30,
+    "escritaCache": 20028,
+    "leituraCache": 399442,
+    "saida": 4302,
+    "total": 423802
+  },
+  "custoUsd": 0.16313619999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.16313619999999998
+  },
+  "duracaoMs": 33379,
+  "terminou": true,
+  "resposta": "Os quatro serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o header `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`. Sem chave, com a chave errada ou só com `X-Api-Key`, a resposta é 401 `NAO_AUTENTICADO`. `npm test` passa (4 testes) e o `sync_code` não deixou pendências. Não commitei nada.\n\n- **Código:** `comum/auth.js` lê o header `authorization` no formato `Bearer <chave>`. Todos os serviços usam esse arquivo, então a mudança vale para os quatro.\n- **Testes:** `test/servicos.test.js` passa a mandar `Bearer dev`. Acrescentei dois casos de 401: um com `X-Api-Key` e um com um Bearer errado.\n- **Catálogo:** no conector `org`, a auth virou `bearer` com `{{API_KEY}}`, e todos os serviços herdam isso. A descrição do `org` também mudou.\n- **Respostas 401:** troquei o texto antigo (`401 Sem o header X-Api-Key…`) nos quatro conectores.\n- **Documentação:** a página `organizacao` agora descreve o Bearer e avisa que `X-Api-Key` não vale mais.\n\nOs exemplos `erro-401` dos endpoints vêm das respostas padrão dos conectores. Não precisei criar nem editar nenhum por endpoint.\n\nAs edições nos conectores e na página saíram por um único `edit_project`, e a troca do nome da resposta 401 por outro. Nada foi editado direto nos JSON.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

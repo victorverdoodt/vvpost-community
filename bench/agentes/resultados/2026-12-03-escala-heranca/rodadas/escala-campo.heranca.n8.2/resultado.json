@@ -1,0 +1,74 @@
+{
+  "rodada": "escala-campo.heranca.n8.2",
+  "tarefa": "escala-campo",
+  "variante": "heranca",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 10,
+  "passos": 9,
+  "passosMcp": 4,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 4,
+    "mcp__vvpost__replace_references": 1,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 208,
+    "Bash": 8524,
+    "mcp__vvpost__replace_references": 3806,
+    "mcp__vvpost__edit_project": 1023,
+    "mcp__vvpost__sync_code": 117
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__replace_references"
+  ],
+  "tokens": {
+    "entrada": 15,
+    "escritaCache": 17942,
+    "leituraCache": 186909,
+    "saida": 1670,
+    "total": 206536
+  },
+  "custoUsd": 0.1071889,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1071889
+  },
+  "duracaoMs": 17832,
+  "terminou": true,
+  "resposta": "O campo `cep` do endereço compartilhado agora se chama `codigoPostal`, com a mesma regra de 8 dígitos. O nome antigo deixou de ser aceito: um endereço só com `cep` responde `400 ENDERECO_INVALIDO`. Os 8 testes passam (`npm test`) e o `sync_code` voltou sem pendências. Uma busca por `cep` como palavra inteira não achou mais nada no repositório.\n\nA troca saiu num único `edit_project` com `replaceReferences` e `code: true`.\n- **Código:** `comum/endereco.js` (validação, retorno e mensagem de erro) e `test/servicos.test.js`.\n- **Catálogo:** o schema `Endereco` e os fluxos de pacientes, exames, receitas e convênios, incluindo os exemplos.\n- **Documentação:** a página `organizacao.md`.\n\nA descrição do campo no schema continua \"CEP só com dígitos\". Tentei mudar para \"Código postal (CEP) só com dígitos\", mas o `setSchemaField` não gravou. Ela segue correta e deixei assim.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

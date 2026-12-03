@@ -1,0 +1,84 @@
+{
+  "rodada": "escala-auth.heranca.n16.1",
+  "tarefa": "escala-auth",
+  "variante": "heranca",
+  "n": 16,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 14,
+  "passosMcp": 5,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Grep": 1,
+    "Bash": 4,
+    "mcp__vvpost__get_api_catalog": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__sync_code": 2,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Grep": 145,
+    "Bash": 6936,
+    "mcp__vvpost__get_api_catalog": 3256,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 473,
+    "mcp__vvpost__sync_code": 234,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 18,
+    "escritaCache": 18035,
+    "leituraCache": 211527,
+    "saida": 3122,
+    "total": 232702
+  },
+  "custoUsd": 0.12454870000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.12454870000000001
+  },
+  "duracaoMs": 20648,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. Os 16 testes passam e o `sync_code` final não deixou nada pendente.\n\n- **Código (`comum/auth.js`):** a chave continua sendo `API_KEY`. A falta dela, ou uma chave errada, continua dando 401 `NAO_AUTENTICADO`.\n- **Testes (`test/servicos.test.js`):** os testes agora mandam `Authorization: Bearer dev`. Não escrevi um teste que confirme que o `X-Api-Key` é recusado. Conferi só pelo código.\n- **VVPost:** um único `edit_project` mudou o conector `org`, que os outros 16 conectores herdam. A auth passou a `bearer` com `{{API_KEY}}`, o exemplo de 401 foi atualizado e a página `organizacao` agora descreve o Bearer.\n- **Exemplos 401 por endpoint:** não criei um por endpoint, como a receita sugere. O 401 já fica em `defaults.responses` do `org`, que os endpoints herdam.\n- **Lint:** o catálogo continua com 0 erros e 96 avisos do lint. Não olhei o que são.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "rodada": "escala-auth.vvpost.n16.2",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 20,
+  "passos": 18,
+  "passosMcp": 5,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 6,
+    "Read": 4,
+    "mcp__vvpost__edit_project": 4,
+    "mcp__vvpost__get_api_catalog": 1,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 10589,
+    "Read": 2090,
+    "mcp__vvpost__edit_project": 1650,
+    "mcp__vvpost__get_api_catalog": 1033,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 21084,
+    "leituraCache": 305625,
+    "saida": 6256,
+    "total": 332988
+  },
+  "custoUsd": 0.17750449999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.17750449999999998
+  },
+  "duracaoMs": 47852,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. O `npm test` passa com os 17 testes (os 16 serviços, mais um teste novo). Não chamei nenhuma API pelo `execute_dry_run`.\n\n- **Código:** `comum/auth.js` lê `Authorization: Bearer <chave>` e compara com `API_KEY`. Sem o header, com `X-Api-Key` ou com a chave errada, a resposta continua sendo 401 `NAO_AUTENTICADO`.\n- **Testes:** `test/servicos.test.js` passou a mandar o Bearer. O teste novo confere que `X-Api-Key` e um Bearer errado dão 401.\n- **Catálogo (só via `edit_project`):**\n  - O fluxo-base `org` agora usa auth `bearer` com `{{API_KEY}}`, e todos os conectores herdam dele.\n  - Troquei o nome da resposta 401 de cada um dos 16 conectores para \"401 Sem o header Authorization: Bearer ou com a chave errada\".\n- **Docs:** a seção de autenticação da página `organizacao` descreve o Bearer e avisa que o `X-Api-Key` não vale mais.\n\nNão rodei `sync_code`, porque a spec aqui é escrita à mão. Não mexi nos exemplos `erro-401` dos endpoints, porque o corpo do erro não mudou.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

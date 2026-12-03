@@ -1,0 +1,59 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n16.2",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "mcp__vvpost__get_api_catalog": 2,
+    "Read": 1,
+    "Bash": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 341,
+    "mcp__vvpost__get_api_catalog": 4762,
+    "Read": 171,
+    "Bash": 2614
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 11165,
+    "leituraCache": 110962,
+    "saida": 684,
+    "total": 122821
+  },
+  "custoUsd": 0.0626162,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0626162
+  },
+  "duracaoMs": 9866,
+  "terminou": true,
+  "resposta": "- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n\n`ROTA_INEXISTENTE` (404) só aparece se o método ou o caminho não casar com a rota. Um `POST /exames` bem formado não a recebe.\n\nLi isso em `comum/servico.js`, `comum/auth.js` e `comum/endereco.js`. O catálogo do VVPost lista só os exemplos 201, 400 e 401, sem os códigos de erro.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

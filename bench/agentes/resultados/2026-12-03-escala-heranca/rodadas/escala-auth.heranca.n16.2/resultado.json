@@ -1,0 +1,84 @@
+{
+  "rodada": "escala-auth.heranca.n16.2",
+  "tarefa": "escala-auth",
+  "variante": "heranca",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 19,
+  "passos": 17,
+  "passosMcp": 5,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 7,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3,
+    "mcp__vvpost__get_api_catalog": 2,
+    "Write": 1,
+    "Edit": 1,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 12374,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 910,
+    "mcp__vvpost__get_api_catalog": 4816,
+    "Write": 153,
+    "Edit": 95,
+    "Grep": 90
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 21909,
+    "leituraCache": 397799,
+    "saida": 3721,
+    "total": 423457
+  },
+  "custoUsd": 0.1646819,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1646819
+  },
+  "duracaoMs": 47112,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`. O `X-Api-Key` deixou de ser aceito. A chave continua `API_KEY`. Chave ausente ou errada continua dando 401 `NAO_AUTENTICADO`.\n\n`npm test` passou (16 de 16). Não rodei `sync_code`, porque a spec do catálogo é escrita à mão e não gerada pelo código.\n\n- **Código:** `comum/auth.js` lê `Authorization` e exige `Bearer <chave>`. Como todo serviço usa essa função, a mudança vale para os 16.\n- **Testes:** `test/servicos.test.js` passou a mandar `authorization: 'Bearer dev'`.\n- **Catálogo:** no conector `org`, que os outros 16 herdam, a auth passou de `apiKey` para `bearer` com `{{API_KEY}}`. Também atualizei a descrição e o nome do exemplo 401. Os endpoints herdam o exemplo 401 do `org`, então não precisei criar exemplos novos. Tudo foi feito com `edit_project`.\n- **Docs:** a seção de autenticação em `api/docs/organizacao.md` agora descreve o Bearer e diz que `X-Api-Key` não vale mais.\n\nQuem chama os serviços fora deste repositório precisa trocar o header.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}
