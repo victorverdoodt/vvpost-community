@@ -41,10 +41,16 @@ connector's `tls` (CA, client certificate) applies to the database too.
 
 ## Values go in as parameters
 
-The SQL never takes `{{...}}`: a value is a named parameter (`:cliente`) and goes in `params`, which accepts
-`{{VAR}}` from the environment and `{{ $nodes... }}` from a flow. The driver sends it to the database as a
-parameter, so a value never becomes part of the command. A parameter used and not given, or given and not used,
-is an error. A list in `params` is passed as is for SQL that already uses the database marker (`$1`, `$2`).
+A value is a named parameter (`:cliente`) and goes in `params`, which accepts `{{VAR}}` from the environment and
+`{{ $nodes... }}` from a flow. The driver sends it to the database as a parameter, so a value never becomes part
+of the command. A parameter used and not given, or given and not used, is an error. A list in `params` is passed
+as is for SQL that already uses the database marker (`$1`, `$2`).
+
+`{{VAR}}` and `{{ $nodes... }}` can also sit in the SQL itself: VVPost **compiles** each one into a parameter
+before the driver sees it, so `where id = {{ $nodes.Pedido.data.id }}` runs as `where id = :nodes_Pedido_data_id` with
+the value in `params`. The same expression becomes the same parameter, and comments are left alone. A template
+inside quotes is refused, because the value would be glued to the text: write `'%' || {{BUSCA}} || '%'` instead
+of `'%{{BUSCA}}%'`. A variable never changes the command, only the value it carries.
 
 ## Read-only by default
 
@@ -132,6 +138,23 @@ vvpost db drivers --install postgres  # download ahead of time (CI)
 | `--no-install` | Fail instead of downloading a missing driver. |
 
 Exits 0 on success, 1 when the database refuses, 2 on a usage error and 3 when a write is refused.
+
+## From the agent (MCP)
+
+`query_database` runs a saved query (`queryId`, or `connectorId: "db.loja.pedidosAbertos"`) or a single SQL
+statement against the connector's database, with the password from the vault and through the same rules as the
+app. The agent never sees the password, and a secret in `sql` or `params` is refused.
+
+- **Reads by default.** Columns and rows come back as lists (`columns: ["id:int4", ...]`, `rows: [[1, ...]]`), with
+  personal data masked and `truncated` when the limit cut the result.
+- **A write needs a plan.** `plan: true` returns the compiled SQL, the parameters and a `confirmWrite`. Only the
+  same call with that token writes, and only in an environment with `database.allowWrite`. Changing the SQL, a
+  parameter or the environment needs a new plan.
+- **Production only plans.** In a protected environment the agent can plan, never run.
+- **Official drivers only.** The agent uses the drivers in this page, downloaded and checked by SHA-256 when
+  missing; a third-party plugin never receives its query.
+- `get_api_catalog` shows a database connector with `database` and its saved queries one line each
+  (`id: SQL (:params)`). Each query the agent runs goes to the app's History, marked as the agent's.
 
 ## Drivers on demand
 

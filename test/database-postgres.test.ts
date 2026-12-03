@@ -140,6 +140,23 @@ describe.skipIf(!PG)('driver Postgres', () => {
     expect(linha?.output).toMatchObject({ data: { rows: [{ nome: 'P250' }] } })
   })
 
+  it('{{ $nodes }} e {{VAR}} direto no SQL viram parâmetros compilados', async () => {
+    const node = (id: string, name: string, sql: string): FlowNode => ({ id, name, type: 'plugin', plugin: { adapter: 'postgres', connector: 'db.app', config: { sql } } }) as FlowNode
+    const flow: Flow = {
+      id: 'flow.db2',
+      name: 'Banco compilado',
+      nodes: [
+        node('a', 'Maior', `select max(id) as id from ${table}`),
+        node('b', 'Linha', `select nome, {{DB_HOST}}::text as host from ${table} where id = {{ $nodes.Maior.data.rows[0].id }}`)
+      ],
+      edges: [{ from: 'a', to: 'b' }]
+    }
+    const report = await runFlow({ runId: 'r2', flow, environmentId: 'env.hml' }, { workspace: await loadWorkspace(ws), auth: createAuthEngine(), http, plugins: await manager.runner() })
+    const linha = report.results.find((r) => r.name === 'Linha')
+    expect(linha?.status, JSON.stringify(linha?.error)).toBe('success')
+    expect(linha?.output).toMatchObject({ data: { rows: [{ nome: 'P250', host: new URL(PG!).hostname }] } })
+  })
+
   describe('vvpost db', () => {
     let server: Server
     let mirror: string

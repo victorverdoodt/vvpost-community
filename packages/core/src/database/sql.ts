@@ -18,7 +18,7 @@ interface Token {
 }
 
 /** Tokens do SQL, sem comentários, strings e identificadores entre aspas (que viram `other`). */
-export function tokenize(sql: string): Token[] {
+export function tokenize(sql: string, comments?: [number, number][]): Token[] {
   const out: Token[] = []
   let i = 0
   const n = sql.length
@@ -31,6 +31,7 @@ export function tokenize(sql: string): Token[] {
     }
     if (c === '-' && sql[i + 1] === '-') {
       while (i < n && sql[i] !== '\n') i++
+      comments?.push([start, i])
       continue
     }
     if (c === '/' && sql[i + 1] === '*') {
@@ -46,6 +47,7 @@ export function tokenize(sql: string): Token[] {
           i += 2
         } else i++
       }
+      comments?.push([start, i])
       continue
     }
     if (c === "'" || c === '"' || c === '`') {
@@ -248,4 +250,59 @@ export function bindParams(sql: string, params: unknown, placeholder: Placeholde
   }
   out += sql.slice(last)
   return { sql: out, values: order.map((name) => given[name]) }
+}
+
+/** O SQL com cada {{...}} trocado por um parâmetro, e o texto do {{...}} de cada parâmetro. */
+export interface CompiledSql {
+  sql: string
+  /** Nome do parâmetro (sem os dois-pontos) → o {{...}} original, que o motor resolve como valor. */
+  templates: Record<string, string>
+}
+
+const TEMPLATE = /\{\{\s*([^{}]+?)\s*\}\}/g
+
+/**
+ * Compila os {{VAR}} e {{ $nodes... }} do SQL em parâmetros com nome: `where id = {{CLIENTE}}` vira
+ * `where id = :CLIENTE` e o valor segue ao banco como parâmetro, nunca como texto do comando. O mesmo
+ * {{...}} vira o mesmo parâmetro. Num comentário, fica como está; dentro de aspas (texto, dollar
+ * quoting, identificador) é erro, porque ali o valor viraria parte do comando: junte fora das aspas
+ * ('%' || {{TERMO}} || '%').
+ */
+export function compileSqlTemplates(sql: string): CompiledSql {
+  if (!sql.includes('{{')) return { sql, templates: {} }
+  const comments: [number, number][] = []
+  const tokens = tokenize(sql, comments)
+  const taken = new Set(tokens.filter((tok) => tok.type === 'param').map((tok) => tok.text))
+  const quoted = tokens.filter((tok) => tok.type === 'other' && tok.text.length > 1 && /^['"`[$]/.test(tok.text))
+  const inside = (spans: { start: number; end: number }[], at: number) => spans.some((s) => at >= s.start && at < s.end)
+  const templates: Record<string, string> = {}
+  const byExpr = new Map<string, string>()
+  let out = ''
+  let last = 0
+  for (const m of sql.matchAll(TEMPLATE)) {
+    const at = m.index
+    if (inside(comments.map(([start, end]) => ({ start, end })), at)) continue
+    if (inside(quoted, at)) {
+      throw new SqlParamError(
+        t("{template} está dentro de aspas: o valor entra como parâmetro, então junte fora delas (por exemplo '%' || {template} || '%')", { template: m[0] })
+      )
+    }
+    const expr = m[1]!
+    let name = byExpr.get(expr)
+    if (!name) {
+      const base = expr.replace(/^\$+/, '').replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'valor'
+      const start = /^[A-Za-z_]/.test(base) ? base : `v_${base}`
+      name = start
+      for (let n = 2; taken.has(name); n++) name = `${start}_${n}`
+      taken.add(name)
+      byExpr.set(expr, name)
+      templates[name] = m[0]
+    }
+    // Um espaço antes quando o {{...}} vem colado a uma palavra ou a dois-pontos (a::{{T}} não é parâmetro).
+    const glue = /[A-Za-z0-9_:]$/.test(sql.slice(0, at)) ? ' ' : ''
+    out += sql.slice(last, at) + glue + `:${name}`
+    last = at + m[0].length
+  }
+  out += sql.slice(last)
+  return { sql: out, templates }
 }
