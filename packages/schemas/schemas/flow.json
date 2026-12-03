@@ -124,7 +124,12 @@
           "description": "Auth que não é uma requisição à parte: digest, ntlm, awsSigV4 e oauth1 assinam ou negociam a própria requisição, e bearer, apiKey, basic e oauth2 como num conector. Um login próprio da API é um nó de requisição da base com cache, não um type login."
         },
         "tls": { "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/tls", "tsType": "import('./connector').ConnectorTls" },
-        "scripts": { "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/requestScripts", "tsType": "import('./connector').RequestScripts" }
+        "scripts": { "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/requestScripts", "tsType": "import('./connector').RequestScripts" },
+        "responses": {
+          "type": "array",
+          "description": "Respostas comuns a todos os endpoints deste conector e dos filhos (o 401 sem credencial, o 500 da organização): cada endpoint herda as que não tem com o mesmo status, e o mais próximo na cadeia vence. Um 401 ou 403 não chega a endpoint com requiresAuth false. A importação de uma spec sobe para cá a resposta que se repete igual em todos os endpoints.",
+          "items": { "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/responseExample", "tsType": "import('./connector').ResponseExample" }
+        }
       }
     },
     "cache": {

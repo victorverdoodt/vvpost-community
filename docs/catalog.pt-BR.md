@@ -19,6 +19,15 @@ como uma árvore pelo `extends`. Para cada conector há duas abas:
   por endpoint, a URL montada, a tabela de campos do `bodySchema` e o corpo padrão e o de
   cada cenário conferidos com o schema. Um campo de texto valida qualquer corpo colado.
 
+### Respostas comuns
+
+A resposta que vale para todo endpoint de um conector (o 401 sem credencial, o 500 da organização)
+fica uma vez só em `config.responses` do conector, ou em `defaults.responses` do fluxo-base, como
+a auth e a URL base. Cada endpoint dele e dos filhos herda as respostas cujo status ele não define,
+e o conector mais próximo na cadeia vence. O 401 e o 403 não chegam a endpoint público
+(`requiresAuth: false`). O mock, a validação dos cenários, a documentação e o MCP veem a lista
+completa de cada endpoint; o arquivo guarda a resposta uma vez.
+
 No Inspector, o painel **Lint** mostra os achados das [regras de estilo e dos erros comuns](lint.pt-BR.md)
 do projeto (o ruleset do time em `.vvpost/ruleset.yaml` ou o `vvpost:recommended`): endpoint sem
 descrição, sem exemplo ou sem cenário, resposta sem schema, caminho fora do padrão, credencial sem

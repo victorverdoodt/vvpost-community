@@ -119,6 +119,10 @@ export interface FlowDefaults {
   auth?: import('./connector').ConnectorAuth
   tls?: import('./connector').ConnectorTls
   scripts?: import('./connector').RequestScripts
+  /**
+   * Respostas comuns a todos os endpoints deste conector e dos filhos (o 401 sem credencial, o 500 da organização): cada endpoint herda as que não tem com o mesmo status, e o mais próximo na cadeia vence. Um 401 ou 403 não chega a endpoint com requiresAuth false. A importação de uma spec sobe para cá a resposta que se repete igual em todos os endpoints.
+   */
+  responses?: import('./connector').ResponseExample[]
 }
 export interface FlowRequestNode {
   id: FlowNodeId
