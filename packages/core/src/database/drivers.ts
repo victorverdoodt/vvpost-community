@@ -20,7 +20,7 @@ export interface OfficialDriver {
   protocol: string
   plugin: string
   version: string
-  /** Nome do pacote em drivers/dist/ e no espelho. */
+  /** Nome do pacote em drivers/pacotes/ e no espelho. */
   file: string
   sha256: string
   license: string
@@ -39,7 +39,7 @@ export const OFFICIAL_DRIVERS: readonly OfficialDriver[] = [
 ]
 
 /** De onde os pacotes vêm. `VVPOST_DRIVERS_URL` troca (o espelho de uma empresa, um servidor de teste). */
-export const DEFAULT_DRIVERS_URL = 'https://raw.githubusercontent.com/victorverdoodt/vvpost-community/main/drivers/dist/'
+export const DEFAULT_DRIVERS_URL = 'https://raw.githubusercontent.com/victorverdoodt/vvpost-community/main/drivers/pacotes/'
 
 export function driversBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   const url = env['VVPOST_DRIVERS_URL']?.trim() || DEFAULT_DRIVERS_URL
