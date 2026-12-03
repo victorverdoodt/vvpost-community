@@ -1,0 +1,70 @@
+{
+  "rodada": "escala-erro.heranca.n16.2",
+  "tarefa": "escala-erro",
+  "variante": "heranca",
+  "n": 16,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 67,
+    "Grep": 497,
+    "mcp__vvpost__edit_project": 769,
+    "Bash": 251
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 9920,
+    "leituraCache": 85760,
+    "saida": 750,
+    "total": 96440
+  },
+  "custoUsd": 0.055776,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.055776
+  },
+  "duracaoMs": 12159,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços. O status continua 401.\n\nFiz a troca com um `edit_project` (`replaceReferences` com `code: true`) e ela alterou:\n- **Código:** `comum/auth.js`, onde o erro é gerado.\n- **Catálogo:** o fluxo-base `api/flows/org/org.flow.vvpost.json`.\n- **Páginas:** as 17 de `api/docs/`, incluindo `organizacao.md`.\n\nUma busca no repositório não achou mais nenhuma ocorrência de `NAO_AUTENTICADO`, e os 16 testes de `npm test` passam. O lint do catálogo deu 0 erros, 96 avisos e 3 informações; não olhei esses avisos. Não rodei `sync_code`, porque a troca já foi feita pelo `edit_project` e não houve spec gerada pelo código.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

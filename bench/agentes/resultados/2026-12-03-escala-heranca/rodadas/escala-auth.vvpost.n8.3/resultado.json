@@ -1,0 +1,79 @@
+{
+  "rodada": "escala-auth.vvpost.n8.3",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 20,
+  "passos": 18,
+  "passosMcp": 10,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__edit_project",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 4,
+    "mcp__vvpost__edit_project": 7,
+    "mcp__vvpost__get_api_catalog": 3,
+    "Write": 1,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 7965,
+    "mcp__vvpost__edit_project": 4317,
+    "mcp__vvpost__get_api_catalog": 4975,
+    "Write": 153,
+    "Edit": 190
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 22,
+    "escritaCache": 19962,
+    "leituraCache": 308757,
+    "saida": 4304,
+    "total": 333045
+  },
+  "custoUsd": 0.1538077,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1538077
+  },
+  "duracaoMs": 30885,
+  "terminou": true,
+  "resposta": "Todos os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. `npm test` passa com 8 de 8 testes, incluindo um novo caso: `X-Api-Key: dev` retorna 401.\n\n- **Código:** `comum/auth.js` agora lê o header `Authorization` e exige o esquema `Bearer` com a chave `API_KEY` (padrão `dev`). Sem a chave, ou com chave errada, a resposta continua 401 `NAO_AUTENTICADO`. Os oito serviços usam essa mesma função.\n- **Testes:** `test/servicos.test.js` usa `Bearer dev` no lugar de `x-api-key`.\n- **Catálogo:** fiz tudo num único `edit_project`. A auth do conector `org`, que os outros oito herdam, virou `bearer` com `{{API_KEY}}`. O nome do exemplo 401 (que citava o `X-Api-Key`) foi trocado em oito conectores, e a descrição do `org` e a página `organizacao.md` foram atualizadas. A variável `API_KEY` não mudou.\n- **Não fiz `upsertExample` por endpoint:** os 24 endpoints já tinham o exemplo 401, herdado do padrão de cada conector, então só renomeei esse exemplo.\n- **Não rodei `sync_code`:** a spec é escrita à mão e o catálogo já foi editado direto.\n\nQuem chama os serviços com `X-Api-Key` passa a receber 401 até migrar para o `Authorization: Bearer`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

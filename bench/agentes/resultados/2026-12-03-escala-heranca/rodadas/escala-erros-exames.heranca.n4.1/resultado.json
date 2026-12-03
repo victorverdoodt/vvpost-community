@@ -1,0 +1,59 @@
+{
+  "rodada": "escala-erros-exames.heranca.n4.1",
+  "tarefa": "escala-erros-exames",
+  "variante": "heranca",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 2,
+    "Grep": 1,
+    "Read": 2,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "mcp__vvpost__get_api_catalog": 3448,
+    "Grep": 97,
+    "Read": 1841,
+    "Bash": 1001
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 10457,
+    "leituraCache": 108728,
+    "saida": 797,
+    "total": 119992
+  },
+  "custoUsd": 0.060690799999999996,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.060690799999999996
+  },
+  "duracaoMs": 8319,
+  "terminou": true,
+  "resposta": "- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)\n\nLi o código (`comum/servico.js`, `auth.js` e `endereco.js`) e não alterei nada. O catálogo do VVPost documenta só os status 400 e 401 para esse endpoint. Ele não lista `ENDERECO_INVALIDO` separado de `DADOS_INVALIDOS`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

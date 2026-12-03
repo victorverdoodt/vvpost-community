@@ -1,0 +1,73 @@
+{
+  "rodada": "escala-campo.heranca.n16.3",
+  "tarefa": "escala-campo",
+  "variante": "heranca",
+  "n": 16,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 13,
+  "passos": 12,
+  "passosMcp": 5,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Grep": 3,
+    "mcp__vvpost__edit_project": 5,
+    "Bash": 2,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 136,
+    "Grep": 2947,
+    "mcp__vvpost__edit_project": 2075,
+    "Bash": 4241,
+    "Read": 693
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 21,
+    "escritaCache": 16314,
+    "leituraCache": 265892,
+    "saida": 2346,
+    "total": 284573
+  },
+  "custoUsd": 0.1153472,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1153472
+  },
+  "duracaoMs": 20890,
+  "terminou": true,
+  "resposta": "`cep` agora se chama `codigoPostal` no endereço compartilhado, e `cep` deixou de ser aceito. A regra de 8 dígitos continua a mesma. Os 16 testes passam (`npm test`, rodado antes do último ajuste, que só mexeu na descrição do schema).\n\n- **Código:** `comum/endereco.js` valida e devolve `codigoPostal`. Um corpo com `cep` agora responde 400 `ENDERECO_INVALIDO`. A mensagem de erro e o teste em `test/servicos.test.js` usam o nome novo.\n- **Catálogo:** o schema `Endereco` usa `codigoPostal`, e os 24 fluxos (criar, listar e obter de cada serviço) foram atualizados com o mesmo nome.\n- **Página `organizacao`:** cita `codigoPostal` e avisa que o nome antigo deixou de ser aceito.\n- **Descrição do campo no schema:** troquei \"CEP só com dígitos\" por \"Código postal (antigo CEP), só com dígitos\".\n\nFiz tudo pelo `edit_project` do MCP, sem editar os JSON no disco.\n\nNão rodei `sync_code`, porque a spec aqui é escrita à mão, e o `replaceReferences` já trocou o nome no código e no catálogo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

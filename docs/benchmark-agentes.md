@@ -1106,6 +1106,26 @@ by one through `edit_project`, with 12.7k output tokens against 4.5k without VVP
 covers the auth and the URL, not the shared responses. That is what the "citable objects" work needs to
 cover: the organization's responses, errors and examples cited, not copied into each endpoint.
 
+**Again, with response inheritance** (vvpost-community#130, another 90 runs, US$ 7.5). The importer now lifts the
+error response that is the same in every operation to each service's root, and a base flow can declare
+`defaults.responses`, which every endpoint inherits. Two arms: VVPost with the new importer (the 401 once per
+service) and VVPost with inheritance (the 401 once, in the `org` base flow). The published document is the same
+in both.
+
+| Mean cost (US$) | N = 4 | N = 8 | N = 16 |
+| --- | --- | --- | --- |
+| Without VVPost (previous run), all tasks | 0.061 | 0.062 | 0.077 |
+| VVPost with the new importer, all tasks | 0.089 | 0.081 | 0.087 |
+| VVPost with inheritance, all tasks | 0.080 | 0.082 | 0.084 |
+| Without VVPost (previous run), auth to Bearer | 0.123 | 0.124 | 0.167 |
+| VVPost with the new importer, auth to Bearer | 0.172 | 0.142 | 0.169 |
+| VVPost with inheritance, auth to Bearer | 0.146 | 0.133 | 0.135 |
+
+All 90 were correct, with no false statement. **The growth with N is gone**: the auth change with 16 services
+fell from US$ 0.288 to 0.169 with the new importer alone, and to 0.135 with inheritance, below the 0.167 without
+VVPost. Overall VVPost still costs more than `sed` (+10% to +30%), but the extra cost is now fixed per session
+and does not grow with the number of services.
+
 ### Detection: does CI catch the forgotten docs?
 
 No agent at all: 16 code changes planted in the Loja with the backend, each with code and tests updated together
@@ -1153,7 +1173,8 @@ The 8 that got through are VVPost gaps, each with a known cause:
 5. **A Spec Kit style prose spec costs twice** the no-spec arm, with the same code and the same correct docs.
    VVPost sits between the two.
 6. **What grows with the number of services is what VVPost copies**, not what the agent writes: the shared
-   responses the importer copies into every endpoint. Inheriting only the auth is not enough.
+   responses the importer copies into every endpoint. With response inheritance (#130), the auth change with 16
+   services fell from US$ 0.288 to 0.135, below the side without VVPost.
 7. **Where VVPost pays off with no agent cost is CI**: 8 of 16 forgotten doc updates fail
    `sync --code --check`, against 0 for Redocly plus the tests.
 
@@ -1163,7 +1184,8 @@ Data in [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolong
 [`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md),
 [`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md),
 [`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md),
-[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md) and
+[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md),
+[`2026-12-03-escala-heranca`](../bench/agentes/resultados/2026-12-03-escala-heranca/resumo.md) and
 [`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md). Before grading these runs
 again, the grader started accepting more forms of change note: "não é aceito", "não … mais", "deixou de",
 "vira" and a sentence that continues on the next line. Before, it failed correct notes such as "the

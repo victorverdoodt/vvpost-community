@@ -1,0 +1,55 @@
+{
+  "rodada": "escala-enderecos.vvpost.n4.3",
+  "tarefa": "escala-enderecos",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 4,
+  "passos": 3,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 1,
+    "Grep": 2
+  },
+  "caracteresPorFerramenta": {
+    "mcp__vvpost__get_api_catalog": 1942,
+    "Grep": 1047
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 6,
+    "escritaCache": 8522,
+    "leituraCache": 60034,
+    "saida": 365,
+    "total": 68927
+  },
+  "custoUsd": 0.043753400000000005,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.043753400000000005
+  },
+  "duracaoMs": 3705,
+  "terminou": true,
+  "resposta": "- exames\n- pacientes",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

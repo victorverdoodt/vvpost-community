@@ -1,0 +1,69 @@
+{
+  "rodada": "escala-campo.heranca.n4.3",
+  "tarefa": "escala-campo",
+  "variante": "heranca",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 5,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 4,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 5
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 7658,
+    "ToolSearch": 136,
+    "mcp__vvpost__edit_project": 2598
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 16337,
+    "leituraCache": 207063,
+    "saida": 1934,
+    "total": 225351
+  },
+  "custoUsd": 0.10542829999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.10542829999999999
+  },
+  "duracaoMs": 16201,
+  "terminou": true,
+  "resposta": "`cep` agora se chama `codigoPostal` no endereço compartilhado, com a mesma regra de 8 dígitos. Um endereço que mande só `cep` falha na validação e responde `400 ENDERECO_INVALIDO`. Não testei esse caso de rejeição, e nenhum teste o cobre. Os 4 testes existentes passam com o campo novo.\n\n- **Código:** `comum/endereco.js` agora valida e devolve `codigoPostal`. A mensagem de erro e o comentário também usam o nome novo.\n- **Testes:** `test/servicos.test.js` usa `codigoPostal` no endereço do corpo.\n- **Documentação (VVPost):**\n  - O schema `Endereco` foi atualizado.\n  - Os exemplos de 6 fluxos de pacientes e exames foram atualizados.\n  - A página `organizacao.md` foi atualizada.\n  - A descrição do schema dizia \"CEP só com dígitos\". Troquei para \"Código postal só com dígitos (8)\".\n\nTudo isso passou pelo `edit_project`, com `replaceReferences` e `code: true`. Num passo intermediário, um `setSchemaField` meu criou por engano um bloco `properties` aninhado dentro do schema `Endereco`. Reescrevi o schema inteiro com `upsertSchema`, e o arquivo está limpo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

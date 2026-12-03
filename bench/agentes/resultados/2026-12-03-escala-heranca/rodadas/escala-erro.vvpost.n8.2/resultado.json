@@ -1,0 +1,70 @@
+{
+  "rodada": "escala-erro.vvpost.n8.2",
+  "tarefa": "escala-erro",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1987,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 1204,
+    "Bash": 237
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 11175,
+    "leituraCache": 88011,
+    "saida": 803,
+    "total": 99999
+  },
+  "custoUsd": 0.0615511,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0615511
+  },
+  "duracaoMs": 7975,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços da clínica, e o status continua 401.\n\nFiz a troca com um único `edit_project` (`replaceReferences` com `code: true`), que mudou tudo de uma vez:\n- **Código:** `comum/auth.js`, que todos os serviços usam.\n- **Fluxos:** os 8 `*.flow.vvpost.json`.\n- **Páginas de documentação:** as 8 páginas dos serviços e a `organizacao.md`.\n\nDepois, uma busca no repositório não achou mais nenhuma ocorrência de `NAO_AUTENTICADO`. `npm test` passou com 8 de 8. Não chamei `sync_code`, porque a spec aqui é escrita à mão.\n\nO lint do catálogo terminou com 0 erros, 48 avisos e 3 infos. Não olhei esses avisos.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

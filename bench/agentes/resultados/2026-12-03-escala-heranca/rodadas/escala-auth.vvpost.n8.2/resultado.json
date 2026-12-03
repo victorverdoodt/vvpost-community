@@ -1,0 +1,82 @@
+{
+  "rodada": "escala-auth.vvpost.n8.2",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 14,
+  "passosMcp": 3,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 6,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3,
+    "Write": 1,
+    "Edit": 1,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 8610,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 1374,
+    "Write": 153,
+    "Edit": 95,
+    "Grep": 468
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 25,
+    "escritaCache": 19519,
+    "leituraCache": 304417,
+    "saida": 5187,
+    "total": 329148
+  },
+  "custoUsd": 0.1604377,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1604377
+  },
+  "duracaoMs": 43414,
+  "terminou": true,
+  "resposta": "Os serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` deixou de ser aceito. A chave continua sendo `API_KEY`. Os 9 testes passam, mas não chamei nenhuma API pelo catálogo.\n\n- **Código:** `comum/auth.js` agora exige `Authorization: Bearer <chave>`. Sem o header, com um formato diferente ou com chave errada, a resposta continua sendo 401 `NAO_AUTENTICADO`. Como todos os serviços chamam esse arquivo, a mudança vale para os oito.\n- **Testes:** o `test/servicos.test.js` passou a mandar `authorization: Bearer dev`. Acrescentei um teste que confirma que `X-Api-Key` agora dá 401.\n- **Catálogo do VVPost:** fiz tudo num `edit_project` só.\n  - O fluxo-base `org` passou de `apiKey` no header `X-Api-Key` para `bearer` com `{{API_KEY}}`.\n  - Os 8 fluxos de serviço tiveram o nome da resposta 401 trocado para \"Sem o header Authorization Bearer ou com a chave errada\".\n  - A página `organizacao` descreve o novo header e diz que `X-Api-Key` não é mais aceito.\n- **Resíduos:** o `README` e as demais páginas não citavam o header, e o `X-Api-Key` só aparece agora nos textos que dizem que ele foi removido.\n\nO catálogo não tem cenários nem exemplos por endpoint, então a recomendação da skill de adicionar um exemplo 401 em cada endpoint não se aplica aqui. A resposta 401 já está em cada fluxo de serviço.\n\nFica um aviso: quem ainda manda `X-Api-Key` passa a receber 401. Os clientes dos serviços precisam migrar junto com o deploy.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

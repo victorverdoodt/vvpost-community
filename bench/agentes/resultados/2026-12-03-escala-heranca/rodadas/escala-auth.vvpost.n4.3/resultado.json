@@ -1,0 +1,80 @@
+{
+  "rodada": "escala-auth.vvpost.n4.3",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 15,
+  "passos": 13,
+  "passosMcp": 5,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 4,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 3,
+    "mcp__vvpost__get_api_catalog": 2,
+    "Write": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 6344,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 1140,
+    "mcp__vvpost__get_api_catalog": 2993,
+    "Write": 153,
+    "Edit": 95
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 21,
+    "escritaCache": 18436,
+    "leituraCache": 241572,
+    "saida": 4024,
+    "total": 264053
+  },
+  "custoUsd": 0.1381832,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1381832
+  },
+  "duracaoMs": 26682,
+  "terminou": true,
+  "resposta": "Os quatro serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, e o `X-Api-Key` não é mais aceito. Os 5 testes passam. Não rodei `sync_code`, porque a spec do catálogo é escrita à mão, e não chamei a API pelo `execute_dry_run`.\n\n- **Código:** `comum/auth.js` aceita só `Bearer <API_KEY>`. A chave continua `API_KEY`, e a falta dela ou uma chave errada continua sendo 401 `NAO_AUTENTICADO`.\n- **Testes:** os existentes passaram a usar o Bearer. Acrescentei um teste que confirma que `X-Api-Key` com a chave certa agora dá 401.\n- **Catálogo (um `edit_project`):** o conector `org`, que os quatro serviços herdam, passou a `bearer` com `{{API_KEY}}`. Reescrevi também o nome da resposta 401 nos conectores `consultas`, `exames`, `pacientes` e `vacinas`. A página `organizacao` descreve o novo header e diz que o antigo não vale mais. O lint do `edit_project` voltou sem erros, com 24 avisos que não olhei.\n\nOs exemplos 401 de cada endpoint já existiam com o mesmo corpo de erro, então não precisei criar novos.\n\nQuem chama esses serviços precisa trocar o header, senão passa a receber 401.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

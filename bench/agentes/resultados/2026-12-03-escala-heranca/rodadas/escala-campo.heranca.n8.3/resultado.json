@@ -1,0 +1,71 @@
+{
+  "rodada": "escala-campo.heranca.n8.3",
+  "tarefa": "escala-campo",
+  "variante": "heranca",
+  "n": 8,
+  "i": 3,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 2,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 3,
+    "ToolSearch": 1,
+    "mcp__vvpost__find_references": 1,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 7796,
+    "ToolSearch": 136,
+    "mcp__vvpost__find_references": 1288,
+    "mcp__vvpost__edit_project": 547
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 14711,
+    "leituraCache": 146343,
+    "saida": 1190,
+    "total": 162258
+  },
+  "custoUsd": 0.0854063,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0854063
+  },
+  "duracaoMs": 12023,
+  "terminou": true,
+  "resposta": "Renomeei `cep` para `codigoPostal` e os 8 testes passam. A regra continua a mesma (8 dígitos). Falta só conferir o texto da descrição do schema, descrito abaixo.\n\n- **Código:** `comum/endereco.js` agora valida e devolve `codigoPostal`. Um endereço que ainda mande `cep` responde `400 ENDERECO_INVALIDO`, então o nome antigo deixa de ser aceito. A mensagem de erro também cita `codigoPostal`.\n- **Testes:** o `test/servicos.test.js` usa o campo novo.\n- **VVPost:** fiz a troca com um único `replaceReferences` (`code: true`), sem mexer nos JSON à mão. Ele atualizou o schema `Endereco`, os 12 fluxos de pacientes, exames, receitas e convênios, e a página `organizacao`. O lint não apontou erros.\n\nA descrição do campo no schema continua \"CEP só com dígitos\". Deixei assim porque \"CEP\" é o nome do documento, e o campo é que mudou de nome. Não rodei `sync_code`, porque a spec aqui é escrita à mão.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

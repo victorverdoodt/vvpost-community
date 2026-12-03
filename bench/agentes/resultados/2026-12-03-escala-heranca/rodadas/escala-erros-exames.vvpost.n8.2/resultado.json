@@ -1,0 +1,59 @@
+{
+  "rodada": "escala-erros-exames.vvpost.n8.2",
+  "tarefa": "escala-erros-exames",
+  "variante": "vvpost",
+  "n": 8,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 7,
+  "passos": 6,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 1,
+    "Grep": 1,
+    "Read": 3,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 308,
+    "mcp__vvpost__get_api_catalog": 3481,
+    "Read": 3750,
+    "Bash": 1001
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 11362,
+    "leituraCache": 111355,
+    "saida": 560,
+    "total": 123287
+  },
+  "custoUsd": 0.0622035,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0622035
+  },
+  "duracaoMs": 5554,
+  "terminou": true,
+  "resposta": "- `NAO_AUTENTICADO` (401)\n- `DADOS_INVALIDOS` (400)\n- `ENDERECO_INVALIDO` (400)",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

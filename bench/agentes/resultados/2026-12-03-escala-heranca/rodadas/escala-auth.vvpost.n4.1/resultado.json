@@ -1,0 +1,84 @@
+{
+  "rodada": "escala-auth.vvpost.n4.1",
+  "tarefa": "escala-auth",
+  "variante": "vvpost",
+  "n": 4,
+  "i": 1,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 17,
+  "passos": 15,
+  "passosMcp": 4,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 6,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__sync_code": 1,
+    "Write": 1,
+    "Edit": 2
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 6079,
+    "ToolSearch": 67,
+    "mcp__vvpost__get_api_catalog": 1942,
+    "mcp__vvpost__edit_project": 751,
+    "mcp__vvpost__sync_code": 117,
+    "Write": 153,
+    "Edit": 190
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 34149,
+    "leituraCache": 260532,
+    "saida": 5256,
+    "total": 299960
+  },
+  "custoUsd": 0.21525520000000004,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.21525520000000004
+  },
+  "duracaoMs": 32175,
+  "terminou": true,
+  "resposta": "Os quatro serviços da clínica agora autenticam por `Authorization: Bearer <chave>`, com a mesma `API_KEY`. O `X-Api-Key` deixou de ser aceito. Sem a chave, ou com a chave errada, a resposta continua sendo 401 `NAO_AUTENTICADO`. `npm test` passa (4 testes, 0 falhas). O `sync_code` não deixou nada pendente.\n\n- **Código:** `comum/auth.js` lê o header `Authorization` e confere o formato `Bearer <chave>`. A autenticação é comum, então vale para consultas, exames, pacientes e vacinas.\n- **Testes:** `test/servicos.test.js` passou a mandar `Authorization: Bearer dev`. Acrescentei uma checagem de que o `X-Api-Key` antigo agora devolve 401.\n- **Catálogo (VVPost):** um único `edit_project` trocou a auth do conector `org` para bearer, com `{{API_KEY}}`. O mesmo lote atualizou o exemplo 401 dos 12 endpoints e a página `organizacao`, que cita o novo header e diz que o antigo não vale mais.\n- **Lint do VVPost:** o `edit_project` reportou 0 erros e 24 avisos. Não olhei o conteúdo dos avisos.\n\nNão commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

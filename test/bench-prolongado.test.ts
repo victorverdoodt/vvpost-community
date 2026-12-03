@@ -128,6 +128,15 @@ describe('da descrição ao serviço e escala', () => {
     expect(corrigirEscala('escala-enderecos', 'baseline', repo, { n: 4, resposta: 'pacientes e exames' }).ok).toBe(true)
     expect(corrigirEscala('escala-enderecos', 'baseline', repo, { n: 4, resposta: 'pacientes' }).ok).toBe(false)
   })
+
+  it('com herança, o 401 que a importação sobe para cada serviço fica uma vez só no fluxo-base org', async () => {
+    const { prepararEscala } = await carregarOutros()
+    const repo = prepararEscala('heranca', join(base, 'heranca'), 4)
+    const flows = join(repo, 'api', 'flows')
+    const com = readdirSync(flows).flatMap((d) => readdirSync(join(flows, d)).map((f) => join(flows, d, f))).filter((p) => readFileSync(p, 'utf8').includes('"responses"'))
+    expect(com.map((p) => p.slice(flows.length + 1).replace(/\\/g, '/'))).toEqual(['org/org.flow.vvpost.json'])
+    expect(readFileSync(com[0]!, 'utf8')).toContain('NAO_AUTENTICADO')
+  })
 })
 
 describe('detecção', () => {

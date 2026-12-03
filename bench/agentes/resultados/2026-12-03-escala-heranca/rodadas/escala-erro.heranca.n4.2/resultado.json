@@ -1,0 +1,70 @@
+{
+  "rodada": "escala-erro.heranca.n4.2",
+  "tarefa": "escala-erro",
+  "variante": "heranca",
+  "n": 4,
+  "i": 2,
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 5,
+  "passos": 4,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 212,
+    "ToolSearch": 67,
+    "mcp__vvpost__edit_project": 424,
+    "Bash": 416
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project"
+  ],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 9682,
+    "leituraCache": 85308,
+    "saida": 702,
+    "total": 95702
+  },
+  "custoUsd": 0.0542988,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0542988
+  },
+  "duracaoMs": 11017,
+  "terminou": true,
+  "resposta": "O código de erro da falha de autenticação agora é `CREDENCIAL_INVALIDA` em todos os serviços da clínica, e o status continua 401. Os 4 testes passam e não sobrou nenhum `NAO_AUTENTICADO` no repositório.\n\nFiz a troca com um único `edit_project` (`replaceReferences` com `code: true`), que alterou 7 arquivos:\n- **Código:** `comum/auth.js`.\n- **Fluxo-base:** `org.flow.vvpost.json`.\n- **Páginas de docs:** `consultas`, `exames`, `organizacao`, `pacientes` e `vacinas`.\n\nO lint do catálogo não deu nenhum erro, só 24 avisos que não analisei. As mudanças estão no working tree, sem commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "afirmacoesFalsas": 0
+  }
+}

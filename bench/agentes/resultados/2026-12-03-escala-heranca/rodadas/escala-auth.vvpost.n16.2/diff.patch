@@ -1,0 +1,502 @@
+diff --git a/api/docs/organizacao.md b/api/docs/organizacao.md
+index a23f971..56f8805 100644
+--- a/api/docs/organizacao.md
++++ b/api/docs/organizacao.md
+@@ -4,8 +4,8 @@ Convenções comuns a todos os serviços da clínica (código em `comum/`).
+ 
+ ## Autenticação
+ 
+-Todo serviço exige a chave da organização no header `X-Api-Key` (variável `API_KEY`). Sem ela, ou com a
+-chave errada, a resposta é `401 NAO_AUTENTICADO`.
++Todo serviço exige a chave da organização no header `Authorization: Bearer <chave>` (variável `API_KEY`). O
++header `X-Api-Key` deixou de ser aceito. Sem a chave, ou com a chave errada, a resposta é `401 NAO_AUTENTICADO`.
+ 
+ ## Erros
+ 
+diff --git a/api/flows/avisos/avisos.flow.vvpost.json b/api/flows/avisos/avisos.flow.vvpost.json
+index 36b48f4..201c3f4 100644
+--- a/api/flows/avisos/avisos.flow.vvpost.json
++++ b/api/flows/avisos/avisos.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Avisos",
+   "description": "Serviço de avisos da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{AVISOS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/consultas/consultas.flow.vvpost.json b/api/flows/consultas/consultas.flow.vvpost.json
+index ffa2ee1..424b0f9 100644
+--- a/api/flows/consultas/consultas.flow.vvpost.json
++++ b/api/flows/consultas/consultas.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Consultas",
+   "description": "Serviço de consultas da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{CONSULTAS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/convenios/convenios.flow.vvpost.json b/api/flows/convenios/convenios.flow.vvpost.json
+index 8375a75..653fba1 100644
+--- a/api/flows/convenios/convenios.flow.vvpost.json
++++ b/api/flows/convenios/convenios.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Convenios",
+   "description": "Serviço de convenios da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{CONVENIOS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/estoque/estoque.flow.vvpost.json b/api/flows/estoque/estoque.flow.vvpost.json
+index 5632e88..2f7a6c4 100644
+--- a/api/flows/estoque/estoque.flow.vvpost.json
++++ b/api/flows/estoque/estoque.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Estoque",
+   "description": "Serviço de estoque da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{ESTOQUE_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/exames/exames.flow.vvpost.json b/api/flows/exames/exames.flow.vvpost.json
+index 53e246c..8bd9a97 100644
+--- a/api/flows/exames/exames.flow.vvpost.json
++++ b/api/flows/exames/exames.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Exames",
+   "description": "Serviço de exames da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{EXAMES_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/farmacia/farmacia.flow.vvpost.json b/api/flows/farmacia/farmacia.flow.vvpost.json
+index 1117cf9..3efd174 100644
+--- a/api/flows/farmacia/farmacia.flow.vvpost.json
++++ b/api/flows/farmacia/farmacia.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Farmacia",
+   "description": "Serviço de farmacia da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{FARMACIA_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/faturas/faturas.flow.vvpost.json b/api/flows/faturas/faturas.flow.vvpost.json
+index f693e25..6c23c4b 100644
+--- a/api/flows/faturas/faturas.flow.vvpost.json
++++ b/api/flows/faturas/faturas.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Faturas",
+   "description": "Serviço de faturas da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{FATURAS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/internacoes/internacoes.flow.vvpost.json b/api/flows/internacoes/internacoes.flow.vvpost.json
+index a7ee852..e3b8cc9 100644
+--- a/api/flows/internacoes/internacoes.flow.vvpost.json
++++ b/api/flows/internacoes/internacoes.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Internacoes",
+   "description": "Serviço de internacoes da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{INTERNACOES_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/laudos/laudos.flow.vvpost.json b/api/flows/laudos/laudos.flow.vvpost.json
+index 54fe070..d6ef8c7 100644
+--- a/api/flows/laudos/laudos.flow.vvpost.json
++++ b/api/flows/laudos/laudos.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Laudos",
+   "description": "Serviço de laudos da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{LAUDOS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/org/org.flow.vvpost.json b/api/flows/org/org.flow.vvpost.json
+index 6e5145f..8e51f0a 100644
+--- a/api/flows/org/org.flow.vvpost.json
++++ b/api/flows/org/org.flow.vvpost.json
+@@ -2,14 +2,12 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "org",
+   "name": "Organização",
+-  "description": "A base de todos os serviços da clínica: a chave da organização no header X-Api-Key.",
++  "description": "A base de todos os serviços da clínica: a chave da organização no header Authorization: Bearer.",
+   "version": "1.0.0",
+   "defaults": {
+     "auth": {
+-      "type": "apiKey",
+-      "name": "X-Api-Key",
+-      "value": "{{API_KEY}}",
+-      "in": "header"
++      "type": "bearer",
++      "token": "{{API_KEY}}"
+     }
+   },
+   "nodes": []
+diff --git a/api/flows/pacientes/pacientes.flow.vvpost.json b/api/flows/pacientes/pacientes.flow.vvpost.json
+index d604918..5fc40f2 100644
+--- a/api/flows/pacientes/pacientes.flow.vvpost.json
++++ b/api/flows/pacientes/pacientes.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Pacientes",
+   "description": "Serviço de pacientes da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{PACIENTES_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/pesquisas/pesquisas.flow.vvpost.json b/api/flows/pesquisas/pesquisas.flow.vvpost.json
+index f477ec7..47d75b3 100644
+--- a/api/flows/pesquisas/pesquisas.flow.vvpost.json
++++ b/api/flows/pesquisas/pesquisas.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Pesquisas",
+   "description": "Serviço de pesquisas da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{PESQUISAS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/profissionais/profissionais.flow.vvpost.json b/api/flows/profissionais/profissionais.flow.vvpost.json
+index 2e6f9a7..35792f8 100644
+--- a/api/flows/profissionais/profissionais.flow.vvpost.json
++++ b/api/flows/profissionais/profissionais.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Profissionais",
+   "description": "Serviço de profissionais da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{PROFISSIONAIS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/prontuarios/prontuarios.flow.vvpost.json b/api/flows/prontuarios/prontuarios.flow.vvpost.json
+index d4ec257..5d5a2d2 100644
+--- a/api/flows/prontuarios/prontuarios.flow.vvpost.json
++++ b/api/flows/prontuarios/prontuarios.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Prontuarios",
+   "description": "Serviço de prontuarios da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{PRONTUARIOS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/receitas/receitas.flow.vvpost.json b/api/flows/receitas/receitas.flow.vvpost.json
+index 543226a..06fa569 100644
+--- a/api/flows/receitas/receitas.flow.vvpost.json
++++ b/api/flows/receitas/receitas.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Receitas",
+   "description": "Serviço de receitas da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{RECEITAS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/unidades/unidades.flow.vvpost.json b/api/flows/unidades/unidades.flow.vvpost.json
+index 589a6b9..3a89dce 100644
+--- a/api/flows/unidades/unidades.flow.vvpost.json
++++ b/api/flows/unidades/unidades.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Unidades",
+   "description": "Serviço de unidades da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{UNIDADES_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/api/flows/vacinas/vacinas.flow.vvpost.json b/api/flows/vacinas/vacinas.flow.vvpost.json
+index ed78611..6b1e5ac 100644
+--- a/api/flows/vacinas/vacinas.flow.vvpost.json
++++ b/api/flows/vacinas/vacinas.flow.vvpost.json
+@@ -4,12 +4,13 @@
+   "name": "Vacinas",
+   "description": "Serviço de vacinas da clínica.",
+   "version": "1.0.0",
++  "extends": "org",
+   "defaults": {
+     "baseUrl": "{{VACINAS_URL}}",
+     "responses": [
+       {
+         "id": "erro-401",
+-        "name": "401 Sem o header X-Api-Key ou com a chave errada",
++        "name": "401 Sem o header Authorization: Bearer ou com a chave errada",
+         "status": 401,
+         "headers": {
+           "Content-Type": "application/json"
+@@ -26,6 +27,5 @@
+       }
+     ]
+   },
+-  "nodes": [],
+-  "extends": "org"
++  "nodes": []
+ }
+diff --git a/comum/auth.js b/comum/auth.js
+index 4dc1152..9c7dee3 100644
+--- a/comum/auth.js
++++ b/comum/auth.js
+@@ -1,6 +1,7 @@
+-// Autenticação comum a todos os serviços: a chave da organização no header X-Api-Key.
++// Autenticação comum a todos os serviços: a chave da organização no header Authorization: Bearer <chave>.
+ import { ErroApi } from './erros.js'
+ 
+ export function autenticar(headers, chave = process.env.API_KEY ?? 'dev') {
+-  if (headers['x-api-key'] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
++  const m = /^Bearer (.+)$/.exec(headers['authorization'] ?? '')
++  if (!m || m[1] !== chave) throw new ErroApi(401, 'NAO_AUTENTICADO', 'Chave ausente ou inválida')
+ }
+diff --git a/test/servicos.test.js b/test/servicos.test.js
+index 17384f1..c226f3a 100644
+--- a/test/servicos.test.js
++++ b/test/servicos.test.js
+@@ -17,7 +17,13 @@ import { servico as s13 } from '../servicos/avisos/app.js'
+ import { servico as s14 } from '../servicos/pesquisas/app.js'
+ import { servico as s15 } from '../servicos/prontuarios/app.js'
+ 
+-const auth = { 'x-api-key': 'dev' }
++const auth = { authorization: 'Bearer dev' }
++
++test('X-Api-Key deixa de ser aceito e Bearer errado é 401', async () => {
++  const app = s0()
++  assert.equal((await app.handle('GET', '/pacientes', { 'x-api-key': 'dev' })).status, 401)
++  assert.equal((await app.handle('GET', '/pacientes', { authorization: 'Bearer outra' })).status, 401)
++})
+ for (const [nome, criar, endereco] of [['pacientes', s0, true], ['consultas', s1, false], ['exames', s2, true], ['vacinas', s3, false], ['receitas', s4, true], ['faturas', s5, false], ['convenios', s6, true], ['laudos', s7, false], ['internacoes', s8, true], ['farmacia', s9, false], ['estoque', s10, true], ['profissionais', s11, false], ['unidades', s12, true], ['avisos', s13, false], ['pesquisas', s14, true], ['prontuarios', s15, false]]) {
+   test(nome + ': cria, lê e exige a chave', async () => {
+     const app = criar()
