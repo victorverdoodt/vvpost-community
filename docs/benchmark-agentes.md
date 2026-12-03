@@ -342,6 +342,16 @@ from 3.4k to 1.6k characters. Re-run on the same day, 5 runs each
 US$ 0.078 without VVPost and US$ 0.085 with it (+8%, the interval includes 0; it was +47%), with fewer steps
 (6.6 against 8.0) and faster (15 s against 20 s).
 
+Querying the API and breaking the contract were the other two above the baseline. The catalog summary now
+carries each connector's routes (id, method, path and query) in a small catalog, a `select` that misses a field
+says the shape of the response (`{ pedidos: [{ id, status, ... }] }`), the instructions only mention
+`list_projects` in a folder with projects, and `upsertSchema` joined the ops described in full in `edit_project`.
+Re-run on the same day, 5 runs each ([`2026-12-03-curtas`](../bench/agentes/resultados/2026-12-03-curtas/resumo.md)
+and [`2026-12-03-consultar`](../bench/agentes/resultados/2026-12-03-consultar/resumo.md)): querying went from +29%
+to +14% (US$ 0.060 against US$ 0.053, 5/5 in both), and breaking the contract landed at US$ 0.255 against
+US$ 0.250 without VVPost (+2%, 4/5 with it and 5/5 without). What's left in querying is the session's fixed
+cost: the rule, the instructions and the recipe list (about 1.5k tokens on the first request) and the ToolSearch turn.
+
 ### Agents that load every tool
 
 To measure agents that send every definition on every request (OpenCode, Cursor, clients without tool

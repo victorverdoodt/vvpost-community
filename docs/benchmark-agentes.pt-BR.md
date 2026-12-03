@@ -338,6 +338,16 @@ mil caracteres. Refeito no mesmo dia, 5 rodadas cada
 US$ 0,078 sem o VVPost e US$ 0,085 com ele (+8%, o intervalo inclui 0; era +47%), com menos passos (6,6 contra
 8,0) e mais rápido (15 s contra 20 s).
 
+Consultar a API e quebrar o contrato eram as outras duas acima do baseline. O resumo do catálogo passou a
+trazer as rotas de cada conector (id, método, caminho e query) num catálogo pequeno, um `select` que não acha o
+campo diz a forma da resposta (`{ pedidos: [{ id, status, ... }] }`), as instruções só citam o `list_projects`
+numa pasta com projetos, e o `upsertSchema` entrou nas ops descritas por inteiro no `edit_project`. Refeito no
+mesmo dia, 5 rodadas cada ([`2026-12-03-curtas`](../bench/agentes/resultados/2026-12-03-curtas/resumo.md) e
+[`2026-12-03-consultar`](../bench/agentes/resultados/2026-12-03-consultar/resumo.md)): consultar foi de +29% para
++14% (US$ 0,060 contra US$ 0,053, 5/5 nas duas), e quebrar o contrato ficou em US$ 0,255 contra US$ 0,250 sem o
+VVPost (+2%, 4/5 com e 5/5 sem). O que sobra em consultar é o custo fixo da sessão: a regra, as instruções e a
+lista de receitas (cerca de 1,5 mil tokens no primeiro pedido) e o turno do ToolSearch.
+
 ### Agentes que carregam todas as ferramentas
 
 Para medir o caso dos agentes que mandam todas as definições em todo pedido (OpenCode, Cursor, clientes sem

@@ -88,11 +88,11 @@ export function opFormats(names: unknown[]): Record<string, string> {
  * sob pedido (help) ou no erro. Com o OPS_HELP inteiro passava de 4.096 caracteres, o corte do Claude Code para a
  * descrição carregada de início, e o fim (writePage, rename) se perdia.
  */
-const COMMON_OPS = ['patchConnector', 'upsertScenario', 'upsertExample', 'writePage', 'rename', 'replaceReferences']
+const COMMON_OPS = ['patchConnector', 'upsertScenario', 'upsertExample', 'upsertSchema', 'writePage', 'rename', 'replaceReferences']
 const EDIT_PROJECT_DESCRIPTION =
   'Edita o contrato da API e a documentação num lote atômico: conector, endpoint, schema, cenário (teste), exemplo, ambiente, variável, fluxo e página de docs. Valida antes de gravar; com erro nada muda. ' +
   'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Sem dryRun grava e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; mudar auth ou destino pede revisão.\n' +
-  'Formato: { ops: [{ op, ... }] }. Os campos de cada op: { help: ["upsertScenario", ...] } (não grava); o erro de validação também os traz. Comuns:\n' +
+  'Formato: { ops: [{ op, ... }] }. As comuns abaixo vêm completas; os campos das outras: { help: ["setSchemaField"] } (não grava) ou o erro de validação. Comuns:\n' +
   COMMON_OPS.map((n) => `- ${OP_FORMATS[n]!.replace('\n', '\n  ')}`).join('\n') +
   '\nAs outras: ' +
   Object.keys(OP_FORMATS)

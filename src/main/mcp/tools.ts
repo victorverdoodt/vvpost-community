@@ -235,6 +235,9 @@ function sharedSchemas(ws: LoadedWorkspace) {
   }))
 }
 
+/** Até quantos endpoints o resumo traz as rotas (acima disso, só a contagem por conector). */
+const SUMMARY_ROUTES_MAX = 40
+
 const getApiCatalog: McpTool = {
   name: 'get_api_catalog',
   title: 'Catálogo de APIs do VVPost',
@@ -248,7 +251,7 @@ const getApiCatalog: McpTool = {
       view: {
         enum: ['full', 'summary', 'issues'],
         description:
-          'Sem connectorId: full (padrão) traz tudo; summary, uma linha por conector (extends, baseUrl, auth, quantos endpoints) e os ids de ambientes e fluxos; issues, só os avisos do catálogo e as contagens.'
+          'Sem connectorId: full (padrão) traz tudo; summary, uma linha por conector (extends, baseUrl, auth, quantos endpoints e as rotas) e os ids de ambientes e fluxos; issues, só os avisos do catálogo e as contagens.'
       }
     }
   },
@@ -269,6 +272,13 @@ const getApiCatalog: McpTool = {
         issues: issues.length
       }
       if (view === 'issues') return { counts, ...(issues.length && { issues }) }
+      // Catálogo pequeno: as rotas de cada conector já no resumo (id, método, caminho e query), para o agente
+      // chamar o endpoint sem pedir o detalhe do conector antes.
+      const withRoutes = counts.endpoints <= SUMMARY_ROUTES_MAX
+      const route = (e: (typeof registry.connectors)[number]['endpoints'][number]) => {
+        const query = (e as { query?: { name: string }[] }).query?.map((q) => q.name) ?? []
+        return `${e.id}: ${e.method} ${e.path}${query.length ? `?${query.join('&')}` : ''}`
+      }
       return {
         counts,
         ...(ws.projects?.length && { project: ws.project?.id ?? null }),
@@ -279,6 +289,7 @@ const getApiCatalog: McpTool = {
           ...(c.resolved?.baseUrl && { baseUrl: c.resolved.baseUrl.value }),
           ...(c.resolved?.auth && { auth: c.resolved.auth.summary }),
           endpoints: c.endpoints.length,
+          ...(withRoutes && c.endpoints.length && { routes: c.endpoints.map(route) }),
           ...(c.error !== undefined && { error: c.error })
         })),
         environments: [...ws.environments.keys()],
@@ -990,8 +1001,21 @@ export function selectedBody(body: string, paths: string[]): { body?: unknown; s
   const text = JSON.stringify(picked ?? null)
   return {
     body: text.length > SELECTED_BODY_CHARS ? cut(text, SELECTED_BODY_CHARS) : (picked ?? null),
-    ...(missing.length && { selectError: `sem esses campos na resposta: ${missing.join(', ')}` })
+    ...(missing.length && { selectError: `sem esses campos na resposta: ${missing.join(', ')}; a resposta é ${shapeOf(parsed)}` })
   }
+}
+
+/** A forma do corpo em poucas palavras ({ pedidos: [{ id, status, ... }] }), para o select seguinte acertar o caminho. */
+function shapeOf(value: unknown, depth = 0): string {
+  if (Array.isArray(value)) return value.length ? `[${shapeOf(value[0], depth)}]` : '[]'
+  if (!value || typeof value !== 'object') return value === null ? 'null' : typeof value
+  const keys = Object.keys(value)
+  if (depth >= 2) return `{ ${keys.slice(0, 8).join(', ')}${keys.length > 8 ? ', ...' : ''} }`
+  const parts = keys.slice(0, 12).map((k) => {
+    const v = (value as Record<string, unknown>)[k]
+    return v && typeof v === 'object' ? `${k}: ${shapeOf(v, depth + 1)}` : k
+  })
+  return `{ ${parts.join(', ')}${keys.length > 12 ? ', ...' : ''} }`
 }
 
 /**

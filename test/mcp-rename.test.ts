@@ -182,3 +182,25 @@ describe('deprecateEndpoint', () => {
     expect(bad.errors[0]!.message).toMatch(/AAAA-MM-DD/)
   })
 })
+
+describe('consulta curta', () => {
+  it('o resumo do catálogo traz as rotas, e sem projetos as instruções não citam o list_projects', async () => {
+    const { project } = repo()
+    const s = createMcpServer({ workspaceDir: project, http: http as never, auth: createAuthEngine() })
+    const summary = await call(s, 'get_api_catalog', { view: 'summary' })
+    expect(summary.data.connectors[0].routes).toEqual(['cotar: POST /cotacoes'])
+    const init = (await s.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } })) as {
+      result: { instructions: string }
+    }
+    expect(init.result.instructions).not.toContain('list_projects')
+  })
+})
+
+describe('select que não acha o campo', () => {
+  it('diz a forma da resposta para o próximo select acertar o caminho', async () => {
+    const { selectedBody } = await import('../src/main/mcp/tools')
+    const r = selectedBody(JSON.stringify({ pedidos: [{ id: 'p1', status: 'cancelado', itens: [{ produtoId: 'x' }] }], total: 1 }), ['[].id', 'pedidos[].id'])
+    expect(r.body).toEqual({ pedidos: [{ id: 'p1' }] })
+    expect(r.selectError).toBe('sem esses campos na resposta: [].id; a resposta é { pedidos: [{ id, status, itens: [{ produtoId }] }], total }')
+  })
+})

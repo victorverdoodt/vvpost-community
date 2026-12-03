@@ -4,6 +4,7 @@ import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { createRequestGuard, MCP_POLICY_DEFAULTS, type RequestGuard, type RequestPolicy } from '@vvpost/core/policy/request-policy'
 import { createSecretSanitizer, type SecretSanitizer } from '@vvpost/core/sanitizer'
 import { createPiiMasker, type PiiMasker, type PiiOptions } from '@vvpost/core/pii'
+import { projectLayout } from '@vvpost/core/projects'
 import { effectiveAgentPolicy, toolCallEvent, type CentralAgentPolicy } from './central'
 import type { AgentPolicyState } from '../enterprise/control-plane'
 import { EDIT_TOOLS } from './edit-tools'
@@ -49,7 +50,7 @@ const INSTRUCTIONS_DETAIL =
   'Com documentErrors, corrija; com stalePdf, export_docs. ' +
   'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo"] } }, nunca curl: a auth sai do cofre; check_readiness diz o que falta. ' +
   'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Formato de uma op: edit_project { help: ["<op>"] }. ' +
-  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. Vários projetos: list_projects { open } troca o da sessão; project vale para uma chamada ("/": o Compartilhado). ' +
+  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOS' +
   'Docs no documento do projeto; não crie arquivos .md soltos; guia em vvpost://docs/guia. Receitas: skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md, skill://editar-fluxos-e-conectores/SKILL.md e skill://documentar-projeto/SKILL.md. Sem a regra no CLAUDE.md ou AGENTS.md, ofereça install_agent_rules { repo }. Com CONFLICT nada foi gravado.'
 
 /**
@@ -61,14 +62,17 @@ const INSTRUCTIONS_WITH_RULE =
   'Se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez. ' +
   'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }. ' +
   'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] } dá os campos). ' +
-  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. Vários projetos: list_projects { open } troca o da sessão; o argumento project de qualquer ferramenta vale para uma chamada ("/": o Compartilhado). Com CONFLICT nada foi gravado.'
+  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOSCom CONFLICT nada foi gravado.'
 
 /**
  * As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois.
  * Com withRule (o repositório da sessão já tem a regra atual), o detalhe dá lugar a uma linha.
  */
-export const serverInstructions = (repoWithoutRule?: string, withRule = false) =>
-  [INSTRUCTIONS_SUMMARY, ...(repoWithoutRule ? [ruleNotice(repoWithoutRule)] : []), withRule ? INSTRUCTIONS_WITH_RULE : INSTRUCTIONS_DETAIL].join('\n')
+export const serverInstructions = (repoWithoutRule?: string, withRule = false, multiProject = true) =>
+  [INSTRUCTIONS_SUMMARY, ...(repoWithoutRule ? [ruleNotice(repoWithoutRule)] : []), (withRule ? INSTRUCTIONS_WITH_RULE : INSTRUCTIONS_DETAIL).replace('PROJETOS', multiProject ? PROJECTS_NOTE : '')].join('\n')
+
+/** Só numa pasta com projetos: sem eles, a frase fazia o agente carregar o list_projects à toa. */
+const PROJECTS_NOTE = 'Vários projetos: list_projects { open } troca o da sessão; o argumento project de qualquer ferramenta vale para uma chamada ("/": o Compartilhado). '
 
 /**
  * Vai na recusa quando a política central está fora: é temporário, e o agente não deve contornar
@@ -304,7 +308,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   // (antes, --tools e --enxuto mandavam as instruções longas num repositório que já tinha a regra).
   const instructions = async () => {
     const repo = await missingRule()
-    return withGatesNote(serverInstructions(repo ?? undefined, !repo && (await repoHasRule())))
+    const layout = projectLayout(home)
+    return withGatesNote(serverInstructions(repo ?? undefined, !repo && (await repoHasRule()), layout.projects.length > 0 || !!layout.current))
   }
   let ruleHintSent = false
   const shownOnce = new Set<string>()
