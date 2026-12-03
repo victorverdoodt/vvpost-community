@@ -1,0 +1,185 @@
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 23c2a71..10773a4 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -4,7 +4,7 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
+ ## Criar um pedido
+ 
+-Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
++Mande os itens e o `cepDestino` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
+ devolve o pedido com o total.
+ 
+ ```http
+@@ -13,7 +13,7 @@ Content-Type: application/json
+ 
+ {
+   "itens": [{ "produtoId": "p-100", "quantidade": 2 }],
+-  "cep": "01310-100"
++  "cepDestino": "01310-100"
+ }
+ ```
+ 
+@@ -22,7 +22,7 @@ Content-Type: application/json
+   "id": "ped-1001",
+   "status": "aguardando_pagamento",
+   "itens": [{ "produtoId": "p-100", "quantidade": 2, "precoCentavos": 4990 }],
+-  "cep": "01310100",
++  "cepDestino": "01310100",
+   "subtotalCentavos": 9980,
+   "freteCentavos": 1990,
+   "totalCentavos": 11970,
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index bb314cb..1c9adf9 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -104,7 +104,7 @@ paths:
+               itens:
+                 - produtoId: p-100
+                   quantidade: 2
+-              cep: 01310-100
++              cepDestino: 01310-100
+       responses:
+         '201':
+           description: Pedido criado
+@@ -119,7 +119,7 @@ paths:
+                   - produtoId: p-100
+                     quantidade: 2
+                     precoCentavos: 4990
+-                cep: '01310100'
++                cepDestino: '01310100'
+                 subtotalCentavos: 9980
+                 freteCentavos: 1990
+                 totalCentavos: 11970
+@@ -209,7 +209,7 @@ components:
+       enum: [aguardando_pagamento, pago, enviado, cancelado]
+     NovoPedido:
+       type: object
+-      required: [itens, cep]
++      required: [itens, cepDestino]
+       properties:
+         itens:
+           type: array
+@@ -220,13 +220,13 @@ components:
+             properties:
+               produtoId: { type: string }
+               quantidade: { type: integer, minimum: 1, default: 1 }
+-        cep:
++        cepDestino:
+           type: string
+           pattern: '^\d{5}-?\d{3}$'
+           description: CEP de entrega, com ou sem hífen
+     Pedido:
+       type: object
+-      required: [id, status, itens, cep, subtotalCentavos, freteCentavos, totalCentavos, transportadora, criadoEm]
++      required: [id, status, itens, cepDestino, subtotalCentavos, freteCentavos, totalCentavos, transportadora, criadoEm]
+       properties:
+         id: { type: string }
+         status: { $ref: '#/components/schemas/StatusPedido' }
+@@ -238,7 +238,7 @@ components:
+               produtoId: { type: string }
+               quantidade: { type: integer }
+               precoCentavos: { type: integer }
+-        cep: { type: string, description: CEP de entrega só com dígitos }
++        cepDestino: { type: string, description: CEP de entrega só com dígitos }
+         subtotalCentavos: { type: integer }
+         freteCentavos: { type: integer }
+         totalCentavos: { type: integer }
+diff --git a/src/pedidos.js b/src/pedidos.js
+index cf912e9..caec9de 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -13,7 +13,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       if (!entrada || !Array.isArray(entrada.itens) || entrada.itens.length === 0) {
+         throw new ErroApi(400, 'ITENS_OBRIGATORIOS', 'Informe ao menos um item')
+       }
+-      if (typeof entrada.cep !== 'string' || !CEP.test(entrada.cep)) {
++      if (typeof entrada.cepDestino !== 'string' || !CEP.test(entrada.cepDestino)) {
+         throw new ErroApi(400, 'CEP_INVALIDO', 'CEP deve ter 8 dígitos')
+       }
+       let subtotal = 0
+@@ -26,7 +26,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+         peso += produto.pesoGramas * quantidade
+         return { produtoId: produto.id, quantidade, precoCentavos: produto.precoCentavos }
+       })
+-      const cepDestino = entrada.cep.replace('-', '')
++      const cepDestino = entrada.cepDestino.replace('-', '')
+       let cotacao
+       try {
+         cotacao = await frete.cotar({ cepDestino, pesoGramas: peso })
+@@ -38,7 +38,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+         id,
+         status: 'aguardando_pagamento',
+         itens,
+-        cep: cepDestino,
++        cepDestino,
+         subtotalCentavos: subtotal,
+         freteCentavos: cotacao.valorCentavos,
+         totalCentavos: subtotal + cotacao.valorCentavos,
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index d1d49d5..57a8762 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -8,37 +8,37 @@ const novoApp = (frete = freteFixo()) => criarApp({ frete, agora: agoraFixo })
+ test('POST /pedidos cria o pedido com frete e total', async () => {
+   const frete = freteFixo({ valorCentavos: 1990 })
+   const app = novoApp(frete)
+-  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100', quantidade: 2 }], cep: '01310-100' })
++  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100', quantidade: 2 }], cepDestino: '01310-100' })
+   assert.equal(r.status, 201)
+   assert.equal(r.body.subtotalCentavos, 9980)
+   assert.equal(r.body.freteCentavos, 1990)
+   assert.equal(r.body.totalCentavos, 11970)
+-  assert.equal(r.body.cep, '01310100')
++  assert.equal(r.body.cepDestino, '01310100')
+   assert.equal(r.body.status, 'aguardando_pagamento')
+   assert.deepEqual(frete.chamadas[0], { cepDestino: '01310100', pesoGramas: 700 })
+ })
+ 
+ test('POST /pedidos recusa CEP inválido', async () => {
+-  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '123' })
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '123' })
+   assert.equal(r.status, 400)
+   assert.equal(r.body.erro.codigo, 'CEP_INVALIDO')
+ })
+ 
+ test('POST /pedidos recusa pedido sem itens', async () => {
+-  const r = await novoApp().handle('POST', '/pedidos', { itens: [], cep: '01310100' })
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [], cepDestino: '01310100' })
+   assert.equal(r.status, 400)
+   assert.equal(r.body.erro.codigo, 'ITENS_OBRIGATORIOS')
+ })
+ 
+ test('POST /pedidos recusa produto inexistente', async () => {
+-  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-999' }], cep: '01310100' })
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-999' }], cepDestino: '01310100' })
+   assert.equal(r.status, 422)
+ })
+ 
+ test('GET /pedidos filtra por status', async () => {
+   const app = novoApp()
+-  const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
+-  await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200' }], cep: '01310100' })
++  const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
++  await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200' }], cepDestino: '01310100' })
+   await app.handle('POST', `/pedidos/${a.body.id}/cancelamento`, { motivo: 'desistiu' })
+   const r = await app.handle('GET', '/pedidos?status=cancelado')
+   assert.equal(r.body.pedidos.length, 1)
+@@ -48,7 +48,7 @@ test('GET /pedidos filtra por status', async () => {
+ test('GET /pedidos filtra por transportadora e combina com status', async () => {
+   const frete = freteFixo()
+   const app = novoApp(frete)
+-  const corpo = { itens: [{ produtoId: 'p-100' }], cep: '01310100' }
++  const corpo = { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' }
+   const a = await app.handle('POST', '/pedidos', corpo)
+   await app.handle('POST', '/pedidos', corpo)
+   const antigoCotar = frete.cotar
+@@ -91,7 +91,7 @@ test('GET /produtos/:id responde 404 se não existe', async () => {
+ 
+ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () => {
+   const frete = { cotar: async () => { throw new Error('fora do ar') } }
+-  const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++  const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+   assert.equal(r.status, 503)
+   assert.equal(r.body.erro.codigo, 'FRETE_INDISPONIVEL')
+ })

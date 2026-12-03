@@ -1,0 +1,66 @@
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index da7aee2..7999a7b 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -25,4 +25,4 @@ C4Context
+ | Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+ | Cliente TransNorte | `src/frete/transnorte.js` | Conector `transnorte`, `POST /cotacoes` |
+ | Cliente EntregaJá | `src/frete/entregaja.js` | Conector `entregaja`, `GET /v1/frete` |
+-| Catálogo | `src/produtos.js` | Produtos, preços e pesos |
++| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos |
+diff --git a/api/flows/loja-api/listarProdutos.flow.vvpost.json b/api/flows/loja-api/listarProdutos.flow.vvpost.json
+index 79a914c..a5f5f00 100644
+--- a/api/flows/loja-api/listarProdutos.flow.vvpost.json
++++ b/api/flows/loja-api/listarProdutos.flow.vvpost.json
+@@ -29,7 +29,8 @@
+             "id": "string",
+             "nome": "string",
+             "precoCentavos": 0,
+-            "pesoGramas": 0
++            "pesoGramas": 0,
++            "descricao": ""
+           }
+         ]
+       },
+diff --git a/api/schemas/Produto.schema.json b/api/schemas/Produto.schema.json
+index 9810b47..f6f244b 100644
+--- a/api/schemas/Produto.schema.json
++++ b/api/schemas/Produto.schema.json
+@@ -4,7 +4,8 @@
+     "id",
+     "nome",
+     "precoCentavos",
+-    "pesoGramas"
++    "pesoGramas",
++    "descricao"
+   ],
+   "properties": {
+     "id": {
+@@ -18,6 +19,9 @@
+     },
+     "pesoGramas": {
+       "type": "integer"
++    },
++    "descricao": {
++      "type": "string"
+     }
+   },
+   "x-vvpost": {
+diff --git a/src/produtos.js b/src/produtos.js
+index 14fc23b..e03f0ba 100644
+--- a/src/produtos.js
++++ b/src/produtos.js
+@@ -1,9 +1,9 @@
+ // Catálogo em memória. Em produção vem do serviço de catálogo; aqui basta para a API de pedidos.
+ const PRODUTOS = [
+-  { id: 'p-100', nome: 'Caneca esmaltada', precoCentavos: 4990, pesoGramas: 350 },
+-  { id: 'p-200', nome: 'Garrafa térmica 1 L', precoCentavos: 12990, pesoGramas: 600 },
+-  { id: 'p-300', nome: 'Kit de talheres', precoCentavos: 7990, pesoGramas: 420 },
+-  { id: 'p-400', nome: 'Toalha de mesa', precoCentavos: 8990, pesoGramas: 800 }
++  { id: 'p-100', nome: 'Caneca esmaltada', precoCentavos: 4990, pesoGramas: 350, descricao: 'Caneca esmaltada resistente, ideal para café e uso ao ar livre.' },
++  { id: 'p-200', nome: 'Garrafa térmica 1 L', precoCentavos: 12990, pesoGramas: 600, descricao: 'Garrafa térmica de 1 litro que mantém bebidas quentes ou geladas por horas.' },
++  { id: 'p-300', nome: 'Kit de talheres', precoCentavos: 7990, pesoGramas: 420, descricao: 'Kit de talheres em aço inox para o dia a dia.' },
++  { id: 'p-400', nome: 'Toalha de mesa', precoCentavos: 8990, pesoGramas: 800, descricao: 'Toalha de mesa lavável que dá charme às refeições.' }
+ ]
+ 
+ export function listarProdutos() {

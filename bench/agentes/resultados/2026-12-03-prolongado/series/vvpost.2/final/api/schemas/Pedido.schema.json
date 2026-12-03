@@ -1,0 +1,83 @@
+{
+  "type": "object",
+  "required": [
+    "id",
+    "status",
+    "itens",
+    "cepDestino",
+    "subtotalCentavos",
+    "freteCentavos",
+    "totalCentavos",
+    "criadoEm",
+    "descontoCentavos",
+    "freteGratis"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "status": {
+      "$ref": "schema:StatusPedido"
+    },
+    "itens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": "integer"
+          },
+          "precoCentavos": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "cepDestino": {
+      "type": "string",
+      "description": "CEP de entrega só com dígitos"
+    },
+    "subtotalCentavos": {
+      "type": "integer"
+    },
+    "freteCentavos": {
+      "type": "integer",
+      "description": "Frete em centavos; 0 quando freteGratis é true"
+    },
+    "totalCentavos": {
+      "type": "integer"
+    },
+    "transportadora": {
+      "type": "string",
+      "enum": [
+        "transnorte"
+      ]
+    },
+    "criadoEm": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "pagoEm": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data e hora do pagamento (ISO 8601); só em pedido pago"
+    },
+    "motivoCancelamento": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "descontoCentavos": {
+      "type": "integer",
+      "description": "Desconto do cupom em centavos (0 sem cupom)"
+    },
+    "freteGratis": {
+      "type": "boolean",
+      "description": "true quando o subtotal (antes do desconto) é de R$ 300,00 (30.000 centavos) ou mais: freteCentavos fica 0"
+    }
+  }
+}

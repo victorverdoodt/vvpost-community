@@ -1,0 +1,114 @@
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index 8c24d65..9ccbb0e 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -21,4 +21,4 @@ C4Context
+ | Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+ | Frete | `src/frete/index.js` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `src/frete/transnorte.js` | Conector `transnorte`, `POST /cotacoes` |
+-| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos |
++| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos (o peso é interno: a API de produtos não o expõe, só o frete o usa) |
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index 8f7e5e7..2ead2d7 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -1,6 +1,6 @@
+ # Frete
+ 
+-O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega.
++O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP de entrega. O peso dos produtos é informação interna da logística: `GET /produtos` e `GET /produtos/{id}` não o devolvem (`pesoGramas`), mas o cálculo do frete continua usando-o.
+ 
+ 0. Antes de cotar, a Loja recusa o pedido cujo peso total passa de 30.000 g (limite da TransNorte por pacote) com
+    `422 PESO_EXCEDIDO`; nenhuma cotação é feita.
+diff --git a/api/flows/loja-api/listarProdutos.flow.vvpost.json b/api/flows/loja-api/listarProdutos.flow.vvpost.json
+index a5f5f00..650d466 100644
+--- a/api/flows/loja-api/listarProdutos.flow.vvpost.json
++++ b/api/flows/loja-api/listarProdutos.flow.vvpost.json
+@@ -29,7 +29,6 @@
+             "id": "string",
+             "nome": "string",
+             "precoCentavos": 0,
+-            "pesoGramas": 0,
+             "descricao": ""
+           }
+         ]
+diff --git a/api/flows/loja-api/obterProduto.flow.vvpost.json b/api/flows/loja-api/obterProduto.flow.vvpost.json
+index f75d5c2..6849b71 100644
+--- a/api/flows/loja-api/obterProduto.flow.vvpost.json
++++ b/api/flows/loja-api/obterProduto.flow.vvpost.json
+@@ -74,7 +74,6 @@
+         "id": "p-100",
+         "nome": "Caneca esmaltada",
+         "precoCentavos": 4990,
+-        "pesoGramas": 350,
+         "descricao": "Caneca de aço esmaltado."
+       },
+       "schema": {
+diff --git a/api/schemas/Produto.schema.json b/api/schemas/Produto.schema.json
+index f6f244b..48e26b8 100644
+--- a/api/schemas/Produto.schema.json
++++ b/api/schemas/Produto.schema.json
+@@ -4,7 +4,6 @@
+     "id",
+     "nome",
+     "precoCentavos",
+-    "pesoGramas",
+     "descricao"
+   ],
+   "properties": {
+@@ -17,9 +16,6 @@
+     "precoCentavos": {
+       "type": "integer"
+     },
+-    "pesoGramas": {
+-      "type": "integer"
+-    },
+     "descricao": {
+       "type": "string"
+     }
+diff --git a/src/app.js b/src/app.js
+index b3b8d37..7b575e7 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -6,17 +6,20 @@ import { ErroApi, corpoDeErro } from './erros.js'
+ // Query ausente vira undefined (usa o padrão); valor não numérico vira NaN e é recusado com 400.
+ const inteiro = (v) => (v === null || v === undefined ? undefined : /^\d+$/.test(v) ? Number(v) : NaN)
+ 
++// O peso é informação interna da logística: só o frete o usa, a API de produtos não o expõe.
++const publico = ({ pesoGramas: _peso, ...produto }) => produto
++
+ // Rotas da API. handle() recebe método, caminho e corpo já lido, e devolve { status, body }:
+ // o server.js só traduz isso para HTTP, e os testes chamam handle() direto.
+ export function criarApp({ frete = criarFrete(), agora } = {}) {
+   const pedidos = criarPedidos({ frete, agora })
+ 
+   const rotas = [
+-    ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
++    ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos().map(publico) } })],
+     ['GET', /^\/produtos\/([\w-]+)$/, (m) => {
+       const produto = obterProduto(m[1])
+       if (!produto) throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', `Produto ${m[1]} não encontrado`)
+-      return { status: 200, body: produto }
++      return { status: 200, body: publico(produto) }
+     }],
+     ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: pedidos.listar({ status: q.get('status') ?? undefined, transportadora: q.get('transportadora') ?? undefined, pagina: inteiro(q.get('pagina')), porPagina: inteiro(q.get('porPagina')) }) })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+diff --git a/test/produtos.test.js b/test/produtos.test.js
+index 726fa53..56ce06f 100644
+--- a/test/produtos.test.js
++++ b/test/produtos.test.js
+@@ -13,6 +13,14 @@ test('GET /produtos/{id} devolve o produto com os campos da lista', async () =>
+   assert.deepEqual(r.body, lista.body.produtos.find((p) => p.id === 'p-100'))
+ })
+ 
++test('GET /produtos e /produtos/{id} não expõem o peso', async () => {
++  const app = novoApp()
++  const lista = await app.handle('GET', '/produtos')
++  const r = await app.handle('GET', '/produtos/p-100')
++  assert.ok(lista.body.produtos.every((p) => !('pesoGramas' in p)))
++  assert.equal('pesoGramas' in r.body, false)
++})
++
+ test('GET /produtos/{id} devolve 404 para produto que não existe', async () => {
+   const r = await novoApp().handle('GET', '/produtos/p-999')
+   assert.equal(r.status, 404)

@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "required": [
+    "erro"
+  ],
+  "properties": {
+    "erro": {
+      "type": "object",
+      "required": [
+        "codigo",
+        "mensagem"
+      ],
+      "properties": {
+        "codigo": {
+          "type": "string"
+        },
+        "mensagem": {
+          "type": "string"
+        },
+        "campo": {
+          "type": "string",
+          "description": "Campo inválido; só em ITENS_OBRIGATORIOS (itens) e CEP_INVALIDO (cepDestino)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+diff --git a/api/docs/permissoes.md b/api/docs/permissoes.md
+index 575f233..fe43f80 100644
+--- a/api/docs/permissoes.md
++++ b/api/docs/permissoes.md
+@@ -1,9 +1,10 @@
+ # Permissões
+ 
+-O backoffice tem três papéis. As permissões ficam em `src/permissoes.js`.
++O backoffice tem quatro papéis. As permissões ficam em `src/permissoes.js`.
+ 
+ | Papel | Pode |
+ | --- | --- |
+ | `cliente` | Criar pedidos e ver os próprios pedidos |
+-| `atendente` | Ver pedidos e cancelar pedidos |
++| `atendente` | Ver pedidos (não cancela) |
++| `supervisor` | Ver pedidos e cancelar pedidos |
+ | `admin` | Tudo: criar, ver e cancelar pedidos e editar produtos |
+diff --git a/src/permissoes.js b/src/permissoes.js
+index 277e4f5..5665c52 100644
+--- a/src/permissoes.js
++++ b/src/permissoes.js
+@@ -1,7 +1,8 @@
+ // O que cada papel do backoffice pode fazer.
+ export const PERMISSOES = {
+   cliente: ['pedido:criar', 'pedido:ver'],
+-  atendente: ['pedido:ver', 'pedido:cancelar'],
++  atendente: ['pedido:ver'],
++  supervisor: ['pedido:ver', 'pedido:cancelar'],
+   admin: ['pedido:criar', 'pedido:ver', 'pedido:cancelar', 'produto:editar']
+ }
+ 
+diff --git a/test/backend.test.js b/test/backend.test.js
+index 5ee8bf4..91ed439 100644
+--- a/test/backend.test.js
++++ b/test/backend.test.js
+@@ -35,7 +35,11 @@ test('expirar-pedidos cancela o que passou do prazo', async () => {
+ })
+ 
+ test('permissões por papel', () => {
+-  assert.equal(pode('atendente', 'pedido:cancelar'), true)
++  assert.equal(pode('supervisor', 'pedido:cancelar'), true)
++  assert.equal(pode('supervisor', 'pedido:ver'), true)
++  assert.equal(pode('atendente', 'pedido:cancelar'), false)
++  assert.equal(pode('atendente', 'pedido:ver'), true)
++  assert.equal(pode('admin', 'pedido:cancelar'), true)
+   assert.equal(pode('cliente', 'pedido:cancelar'), false)
+ })
+ 

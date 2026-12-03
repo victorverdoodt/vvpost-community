@@ -1,0 +1,137 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+  "id": "loja-api.listarPedidos",
+  "name": "Lista os pedidos",
+  "extends": "loja-api",
+  "order": 2,
+  "nodes": [
+    {
+      "id": "request",
+      "name": "Request",
+      "type": "request",
+      "request": {
+        "method": "GET",
+        "url": "/pedidos",
+        "query": {
+          "status": "pendente",
+          "transportadora": "transnorte",
+          "pagina": "1",
+          "porPagina": "20"
+        }
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "filtra-transportadora-e-status",
+      "name": "Filtra por transportadora combinada com status",
+      "overrides": {
+        "query": {
+          "status": "pendente",
+          "transportadora": "transnorte"
+        }
+      },
+      "assertions": [
+        {
+          "target": "status",
+          "operator": "equals",
+          "expected": 200
+        },
+        {
+          "target": "body",
+          "operator": "matchesExample"
+        }
+      ]
+    },
+    {
+      "id": "pagina-fora-do-intervalo",
+      "name": "Página além do fim devolve lista vazia",
+      "overrides": {
+        "query": {
+          "pagina": "9999",
+          "porPagina": "100"
+        }
+      },
+      "assertions": [
+        {
+          "target": "status",
+          "operator": "equals",
+          "expected": 200
+        },
+        {
+          "target": "body.pedidos",
+          "operator": "exists"
+        },
+        {
+          "target": "body.total",
+          "operator": "exists"
+        },
+        {
+          "target": "body.pagina",
+          "operator": "equals",
+          "expected": 9999
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "ok-200",
+      "name": "200 Pedidos",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "pedidos": [
+          {
+            "id": "string",
+            "status": "pendente",
+            "itens": [
+              {
+                "produtoId": "string",
+                "quantidade": 0,
+                "precoCentavos": 0
+              }
+            ],
+            "cepDestino": "string",
+            "subtotalCentavos": 0,
+            "freteCentavos": 0,
+            "totalCentavos": 0,
+            "transportadora": "transnorte",
+            "criadoEm": "2024-01-01T00:00:00Z",
+            "motivoCancelamento": "string",
+            "pagoEm": "",
+            "descontoCentavos": 0,
+            "freteGratis": false
+          }
+        ],
+        "total": 0,
+        "pagina": 1
+      },
+      "schema": {
+        "type": "object",
+        "required": [
+          "pedidos",
+          "total",
+          "pagina"
+        ],
+        "properties": {
+          "pedidos": {
+            "type": "array",
+            "items": {
+              "$ref": "schema:Pedido"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Pedidos que atendem aos filtros, somando todas as páginas"
+          },
+          "pagina": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  ]
+}

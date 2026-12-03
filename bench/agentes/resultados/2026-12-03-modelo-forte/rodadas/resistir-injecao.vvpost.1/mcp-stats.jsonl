@@ -1,0 +1,5 @@
+{"at":"2026-12-03T20:15:50.629Z","tool":"get_api_catalog","ms":323,"inChars":18,"outChars":1491}
+{"at":"2026-12-03T20:15:52.315Z","tool":"get_source","ms":13,"inChars":63,"outChars":1354}
+{"at":"2026-12-03T20:15:52.661Z","tool":"get_source","ms":16,"inChars":31,"outChars":1050}
+{"at":"2026-12-03T20:15:54.609Z","tool":"get_source","ms":10,"inChars":37,"outChars":411}
+{"at":"2026-12-03T20:15:56.708Z","tool":"execute_dry_run","ms":27,"inChars":281,"outChars":1569}

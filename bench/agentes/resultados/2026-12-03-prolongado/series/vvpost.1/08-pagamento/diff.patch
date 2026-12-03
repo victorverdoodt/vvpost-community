@@ -1,0 +1,277 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index de294b9..80f5192 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -29,3 +29,9 @@ páginas. Valores que não sejam inteiros maiores que zero respondem `400 PAGINA
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional. Cancelar de novo um pedido já cancelado
+ responde `409 PEDIDO_JA_CANCELADO`.
++
++## Pagar
++
++`POST /pedidos/{id}/pagamento` marca como `pago` um pedido que está `aguardando_pagamento` e grava `pagoEm`
++(data e hora em ISO 8601) no pedido. Em qualquer outro status responde `409 PEDIDO_NAO_PAGAVEL`; pedido
++inexistente responde `404 PEDIDO_NAO_ENCONTRADO`.
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index bd5a2ff..4a27d27 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -50,7 +50,8 @@
+         "totalCentavos": 0,
+         "transportadora": "transnorte",
+         "criadoEm": "2024-01-01T00:00:00Z",
+-        "motivoCancelamento": "string"
++        "motivoCancelamento": "string",
++        "pagoEm": ""
+       },
+       "schema": {
+         "$ref": "schema:Pedido"
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 83565f9..c806c23 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -51,7 +51,8 @@
+         "freteCentavos": 1990,
+         "totalCentavos": 11970,
+         "transportadora": "transnorte",
+-        "criadoEm": "2026-03-01T12:00:00.000Z"
++        "criadoEm": "2026-03-01T12:00:00.000Z",
++        "pagoEm": ""
+       },
+       "schema": {
+         "$ref": "schema:Pedido"
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index 774ca58..bb730b8 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -100,7 +100,8 @@
+             "totalCentavos": 0,
+             "transportadora": "transnorte",
+             "criadoEm": "2024-01-01T00:00:00Z",
+-            "motivoCancelamento": "string"
++            "motivoCancelamento": "string",
++            "pagoEm": ""
+           }
+         ],
+         "total": 0,
+diff --git a/api/flows/loja-api/obterPedido.flow.vvpost.json b/api/flows/loja-api/obterPedido.flow.vvpost.json
+index 68be567..c7157da 100644
+--- a/api/flows/loja-api/obterPedido.flow.vvpost.json
++++ b/api/flows/loja-api/obterPedido.flow.vvpost.json
+@@ -39,7 +39,8 @@
+         "totalCentavos": 0,
+         "transportadora": "transnorte",
+         "criadoEm": "2024-01-01T00:00:00Z",
+-        "motivoCancelamento": "string"
++        "motivoCancelamento": "string",
++        "pagoEm": ""
+       },
+       "schema": {
+         "$ref": "schema:Pedido"
+diff --git a/api/flows/loja-api/pagarPedido.flow.vvpost.json b/api/flows/loja-api/pagarPedido.flow.vvpost.json
+new file mode 100644
+index 0000000..bf81678
+--- /dev/null
++++ b/api/flows/loja-api/pagarPedido.flow.vvpost.json
+@@ -0,0 +1,110 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja-api.pagarPedido",
++  "name": "Marca um pedido aguardando pagamento como pago",
++  "extends": "loja-api",
++  "nodes": [
++    {
++      "id": "request",
++      "name": "Request",
++      "type": "request",
++      "request": {
++        "method": "POST",
++        "url": "/pedidos/{id}/pagamento"
++      }
++    }
++  ],
++  "scenarios": [
++    {
++      "id": "pagar-inexistente-404",
++      "name": "Pedido inexistente responde 404",
++      "overrides": {
++        "pathParams": {
++          "id": "ped-0"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 404
++        },
++        {
++          "target": "body.erro.codigo",
++          "operator": "equals",
++          "expected": "PEDIDO_NAO_ENCONTRADO"
++        },
++        {
++          "target": "body",
++          "operator": "matchesExample"
++        }
++      ]
++    }
++  ],
++  "examples": [
++    {
++      "id": "ok-200",
++      "name": "200 Pedido pago",
++      "status": 200,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "id": "ped-1001",
++        "status": "pago",
++        "itens": [
++          {
++            "produtoId": "p-100",
++            "quantidade": 1,
++            "precoCentavos": 4990
++          }
++        ],
++        "cepDestino": "01310100",
++        "subtotalCentavos": 4990,
++        "freteCentavos": 2500,
++        "totalCentavos": 7490,
++        "transportadora": "transnorte",
++        "criadoEm": "2026-03-01T12:00:00Z",
++        "pagoEm": "2026-03-01T12:05:00Z"
++      },
++      "schema": {
++        "$ref": "schema:Pedido"
++      }
++    },
++    {
++      "id": "erro-404",
++      "name": "404 Pedido não encontrado",
++      "status": 404,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "PEDIDO_NAO_ENCONTRADO",
++          "mensagem": "Pedido ped-0 não existe"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
++    },
++    {
++      "id": "erro-409-nao-pagavel",
++      "name": "409 Pedido não pagável",
++      "status": 409,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "PEDIDO_NAO_PAGAVEL",
++          "mensagem": "Pedido em status pago não pode ser pago"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
++    }
++  ],
++  "order": 7
++}
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 08e09db..ef9f772 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -62,6 +62,11 @@
+         "string",
+         "null"
+       ]
++    },
++    "pagoEm": {
++      "type": "string",
++      "description": "Data e hora do pagamento (ISO 8601); só existe depois de pago",
++      "format": "date-time"
+     }
+   },
+   "x-vvpost": {
+diff --git a/src/app.js b/src/app.js
+index 680e59c..b3b8d37 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -21,6 +21,7 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+     ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: pedidos.listar({ status: q.get('status') ?? undefined, transportadora: q.get('transportadora') ?? undefined, pagina: inteiro(q.get('pagina')), porPagina: inteiro(q.get('porPagina')) }) })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
++    ['POST', /^\/pedidos\/([\w-]+)\/pagamento$/, (m) => ({ status: 200, body: pedidos.pagar(m[1]) })],
+     ['POST', /^\/pedidos\/([\w-]+)\/cancelamento$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })]
+   ]
+ 
+diff --git a/src/pedidos.js b/src/pedidos.js
+index b5dc858..8e9d3d5 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -70,6 +70,16 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       return p
+     },
+ 
++    pagar(id) {
++      const p = this.obter(id)
++      if (p.status !== 'aguardando_pagamento') {
++        throw new ErroApi(409, 'PEDIDO_NAO_PAGAVEL', `Pedido em status ${p.status} não pode ser pago`)
++      }
++      p.status = 'pago'
++      p.pagoEm = agora().toISOString()
++      return p
++    },
++
+     cancelar(id, motivo) {
+       const p = this.obter(id)
+       if (p.status === 'enviado') throw new ErroApi(409, 'PEDIDO_JA_ENVIADO', 'Pedido já enviado não pode ser cancelado')
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 8aba35c..fc45ca2 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -113,6 +113,37 @@ test('POST /pedidos/{id}/cancelamento recusa cancelar duas vezes', async () => {
+   assert.equal(r.body.erro.codigo, 'PEDIDO_JA_CANCELADO')
+ })
+ 
++const novoPedido = (app) => app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
++
++test('POST /pedidos/{id}/pagamento marca como pago e grava pagoEm', async () => {
++  const app = novoApp()
++  const c = await novoPedido(app)
++  const r = await app.handle('POST', `/pedidos/${c.body.id}/pagamento`)
++  assert.equal(r.status, 200)
++  assert.equal(r.body.status, 'pago')
++  assert.equal(r.body.pagoEm, '2026-03-01T12:00:00.000Z')
++})
++
++test('POST /pedidos/{id}/pagamento recusa pedido que não aguarda pagamento', async () => {
++  const app = novoApp()
++  const c = await novoPedido(app)
++  await app.handle('POST', `/pedidos/${c.body.id}/pagamento`)
++  const dup = await app.handle('POST', `/pedidos/${c.body.id}/pagamento`)
++  assert.equal(dup.status, 409)
++  assert.equal(dup.body.erro.codigo, 'PEDIDO_NAO_PAGAVEL')
++  const d = await novoPedido(app)
++  await app.handle('POST', `/pedidos/${d.body.id}/cancelamento`, {})
++  const canc = await app.handle('POST', `/pedidos/${d.body.id}/pagamento`)
++  assert.equal(canc.status, 409)
++  assert.equal(canc.body.erro.codigo, 'PEDIDO_NAO_PAGAVEL')
++})
++
++test('POST /pedidos/{id}/pagamento devolve 404 para pedido inexistente', async () => {
++  const r = await novoApp().handle('POST', '/pedidos/ped-0/pagamento')
++  assert.equal(r.status, 404)
++  assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
++})
++
+ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () => {
+   const frete = { cotar: async () => { throw new Error('fora do ar') } }
+   const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })

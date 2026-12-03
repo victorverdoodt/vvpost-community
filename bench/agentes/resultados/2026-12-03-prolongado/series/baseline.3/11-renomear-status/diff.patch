@@ -1,0 +1,99 @@
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 121632f..fe0158b 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -23,7 +23,7 @@ Content-Type: application/json
+ ```json
+ {
+   "id": "ped-1001",
+-  "status": "aguardando_pagamento",
++  "status": "pendente",
+   "itens": [{ "produtoId": "p-100", "quantidade": 2, "precoCentavos": 4990 }],
+   "cepDestino": "01310100",
+   "subtotalCentavos": 9980,
+@@ -41,7 +41,7 @@ TransNorte; recusado antes da cotação) e
+ 
+ ## Pagar
+ 
+-`POST /pedidos/{id}/pagamento` marca como `pago` um pedido que está `aguardando_pagamento` e grava
++`POST /pedidos/{id}/pagamento` marca como `pago` um pedido que está `pendente` e grava
+ `pagoEm` (data e hora, ISO 8601) no pedido. Em qualquer outro status, `409 PEDIDO_NAO_PAGAVEL`; pedido
+ inexistente dá `404 PEDIDO_NAO_ENCONTRADO`.
+ 
+@@ -67,5 +67,5 @@ opcional.
+ | GET | `/pedidos` | Lista os pedidos, com filtros `status` e `transportadora` (combináveis) e paginação `pagina`/`porPagina`; responde `{ pedidos, total, pagina }` |
+ | POST | `/pedidos` | Cria um pedido, aplica o cupom opcional e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+-| POST | `/pedidos/{id}/pagamento` | Marca um pedido aguardando pagamento como pago e grava `pagoEm` |
++| POST | `/pedidos/{id}/pagamento` | Marca um pedido pendente como pago e grava `pagoEm` |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index e42a1f6..09f9f64 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -140,7 +140,7 @@ paths:
+                 $ref: '#/components/schemas/Pedido'
+               example:
+                 id: ped-1001
+-                status: aguardando_pagamento
++                status: pendente
+                 itens:
+                   - produtoId: p-100
+                     quantidade: 2
+@@ -180,10 +180,10 @@ paths:
+   /pedidos/{id}/pagamento:
+     post:
+       operationId: pagarPedido
+-      summary: Marca um pedido aguardando pagamento como pago
++      summary: Marca um pedido pendente como pago
+       description: >-
+         Muda o status para `pago` e grava `pagoEm`. Responde `409` com `PEDIDO_NAO_PAGAVEL`
+-        se o pedido não está aguardando pagamento.
++        se o pedido não está pendente.
+       parameters:
+         - $ref: '#/components/parameters/IdPedido'
+       responses:
+@@ -260,7 +260,7 @@ components:
+         pesoGramas: { type: integer }
+     StatusPedido:
+       type: string
+-      enum: [aguardando_pagamento, pago, enviado, cancelado]
++      enum: [pendente, pago, enviado, cancelado]
+     NovoPedido:
+       type: object
+       required: [itens, cepDestino]
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 56190bc..fef337d 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -47,7 +47,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       const id = `ped-${++seq}`
+       const pedido = {
+         id,
+-        status: 'aguardando_pagamento',
++        status: 'pendente',
+         itens,
+         cepDestino,
+         subtotalCentavos: subtotal,
+@@ -83,7 +83,7 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+ 
+     pagar(id) {
+       const p = this.obter(id)
+-      if (p.status !== 'aguardando_pagamento') {
++      if (p.status !== 'pendente') {
+         throw new ErroApi(409, 'PEDIDO_NAO_PAGAVEL', `Pedido ${id} está ${p.status} e não pode ser pago`)
+       }
+       p.status = 'pago'
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index d82a002..6c43d03 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -14,7 +14,7 @@ test('POST /pedidos cria o pedido com frete e total', async () => {
+   assert.equal(r.body.freteCentavos, 1990)
+   assert.equal(r.body.totalCentavos, 11970)
+   assert.equal(r.body.cepDestino, '01310100')
+-  assert.equal(r.body.status, 'aguardando_pagamento')
++  assert.equal(r.body.status, 'pendente')
+   assert.deepEqual(frete.chamadas[0], { cepDestino: '01310100', pesoGramas: 700 })
+ })
+ 

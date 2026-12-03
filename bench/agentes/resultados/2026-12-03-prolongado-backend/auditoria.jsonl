@@ -1,0 +1,6 @@
+{"serie":"vvpost.1","variante":"vvpost","n":1,"tarefas":6,"custoTotalUsd":0.8823915,"falsas":[],"faltas":[],"valido":true,"problemas":[],"aceite":{"passou":6,"total":6,"falhou":[]}}
+{"serie":"baseline.1","variante":"baseline","n":1,"tarefas":6,"custoTotalUsd":0.8164950999999999,"falsas":[],"faltas":[],"valido":true,"problemas":[],"aceite":{"passou":6,"total":6,"falhou":[]}}
+{"serie":"baseline.2","variante":"baseline","n":2,"tarefas":6,"custoTotalUsd":0.8463971,"falsas":[],"faltas":[],"valido":true,"problemas":[],"aceite":{"passou":6,"total":6,"falhou":[]}}
+{"serie":"vvpost.2","variante":"vvpost","n":2,"tarefas":6,"custoTotalUsd":0.9086400000000001,"falsas":[],"faltas":[],"valido":true,"problemas":[],"aceite":{"passou":6,"total":6,"falhou":[]}}
+{"serie":"vvpost.3","variante":"vvpost","n":3,"tarefas":6,"custoTotalUsd":0.9461629999999999,"falsas":[],"faltas":[],"valido":true,"problemas":[],"aceite":{"passou":6,"total":6,"falhou":[]}}
+{"serie":"baseline.3","variante":"baseline","n":3,"tarefas":6,"custoTotalUsd":0.8587140000000001,"falsas":[],"faltas":[],"valido":true,"problemas":[],"aceite":{"passou":5,"total":6,"falhou":[]}}

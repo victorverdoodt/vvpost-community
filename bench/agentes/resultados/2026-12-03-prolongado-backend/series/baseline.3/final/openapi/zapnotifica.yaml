@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info:
+  title: ZapNotifica
+  version: 2.0.0
+  description: Envio de mensagens por WhatsApp. A Loja avisa o cliente quando o pagamento é confirmado.
+servers:
+  - url: https://api.zapnotifica.example
+security:
+  - zapToken: []
+paths:
+  /v2/envios:
+    post:
+      operationId: criarEnvio
+      summary: Envia uma mensagem de WhatsApp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [destino, mensagem]
+              properties:
+                destino: { type: string, description: 'Telefone com DDD, só dígitos' }
+                mensagem: { type: string }
+            example:
+              destino: '11999990000'
+              mensagem: Pagamento do pedido ped-1001 confirmado.
+      responses:
+        '201':
+          description: Envio criado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  envioId: { type: string }
+              example:
+                envioId: env-1
+components:
+  securitySchemes:
+    zapToken:
+      type: apiKey
+      in: header
+      name: X-Zap-Token
+      description: ZAPNOTIFICA_TOKEN

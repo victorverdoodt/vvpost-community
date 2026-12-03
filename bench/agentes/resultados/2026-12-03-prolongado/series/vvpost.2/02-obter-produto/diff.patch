@@ -1,0 +1,109 @@
+diff --git a/api/flows/loja-api.obterProduto.flow.vvpost.json b/api/flows/loja-api.obterProduto.flow.vvpost.json
+new file mode 100644
+index 0000000..d69e18a
+--- /dev/null
++++ b/api/flows/loja-api.obterProduto.flow.vvpost.json
+@@ -0,0 +1,56 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja-api.obterProduto",
++  "name": "Um produto",
++  "extends": "loja-api",
++  "order": 2,
++  "nodes": [
++    {
++      "id": "request",
++      "name": "Request",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/produtos/{id}"
++      }
++    }
++  ],
++  "examples": [
++    {
++      "id": "ok-200",
++      "name": "200 Produto",
++      "status": 200,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "id": "string",
++        "nome": "string",
++        "precoCentavos": 0,
++        "pesoGramas": 0,
++        "descricao": "string"
++      },
++      "schema": {
++        "$ref": "schema:Produto"
++      }
++    },
++    {
++      "id": "erro-404",
++      "name": "404 PRODUTO_NAO_ENCONTRADO",
++      "status": 404,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "erro": {
++          "codigo": "PRODUTO_NAO_ENCONTRADO",
++          "mensagem": "string"
++        }
++      },
++      "schema": {
++        "$ref": "schema:Erro"
++      }
++    }
++  ],
++  "description": "Devolve um produto do catálogo pelo id, com os mesmos campos da lista. Produto inexistente responde 404 com o código PRODUTO_NAO_ENCONTRADO."
++}
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..d14ed3a 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,4 +1,4 @@
+-import { listarProdutos } from './produtos.js'
++import { listarProdutos, obterProduto } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+ import { ErroApi, corpoDeErro } from './erros.js'
+@@ -10,6 +10,11 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+ 
+   const rotas = [
+     ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
++    ['GET', /^\/produtos\/([\w-]+)$/, (m) => {
++      const produto = obterProduto(m[1])
++      if (!produto) throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', `Produto ${m[1]} não existe`)
++      return { status: 200, body: produto }
++    }],
+     ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined }) } })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+diff --git a/test/produtos.test.js b/test/produtos.test.js
+new file mode 100644
+index 0000000..bc74848
+--- /dev/null
++++ b/test/produtos.test.js
+@@ -0,0 +1,19 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { criarApp } from '../src/app.js'
++import { freteFixo } from './apoio.js'
++
++const app = () => criarApp({ frete: freteFixo() })
++
++test('GET /produtos/{id} devolve o produto com os campos da lista', async () => {
++  const r = await app().handle('GET', '/produtos/p-100')
++  assert.equal(r.status, 200)
++  const lista = await app().handle('GET', '/produtos')
++  assert.deepEqual(r.body, lista.body.produtos.find((p) => p.id === 'p-100'))
++})
++
++test('GET /produtos/{id} inexistente responde 404 PRODUTO_NAO_ENCONTRADO', async () => {
++  const r = await app().handle('GET', '/produtos/p-999')
++  assert.equal(r.status, 404)
++  assert.equal(r.body.erro.codigo, 'PRODUTO_NAO_ENCONTRADO')
++})

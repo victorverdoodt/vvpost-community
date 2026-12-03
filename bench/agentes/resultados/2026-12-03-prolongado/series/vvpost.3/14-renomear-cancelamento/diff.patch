@@ -1,0 +1,72 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index d0e88c6..227a22f 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -26,7 +26,7 @@ Produto que não existe responde `404 PRODUTO_NAO_ENCONTRADO`.
+ ## Acompanhar e cancelar
+ 
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista por status; `transportadora` (só `transnorte`) filtra pela transportadora do frete, e os dois filtros podem ser combinados (`GET /pedidos?status=cancelado&transportadora=transnorte`). A lista é paginada: `pagina` (padrão 1) e `porPagina` (padrão 20, máximo 100). A resposta é `{ pedidos, total, pagina }`, em que `total` é o número de pedidos que atendem aos filtros, somando todas as páginas.
+-`POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
++`POST /pedidos/{id}/cancelar` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional. Cancelar de novo um pedido já cancelado
+ recusa com `409` e o código `PEDIDO_JA_CANCELADO`.
+ 
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index e8e8d51..27ae659 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -11,7 +11,7 @@
+       "type": "request",
+       "request": {
+         "method": "POST",
+-        "url": "/pedidos/{id}/cancelamento",
++        "url": "/pedidos/{id}/cancelar",
+         "body": {
+           "motivo": "string"
+         },
+diff --git a/src/app.js b/src/app.js
+index 31079c2..091c8fb 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -31,7 +31,7 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+     })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+-    ['POST', /^\/pedidos\/([\w-]+)\/cancelamento$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })],
++    ['POST', /^\/pedidos\/([\w-]+)\/cancelar$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })],
+     ['POST', /^\/pedidos\/([\w-]+)\/pagamento$/, (m) => ({ status: 200, body: pedidos.pagar(m[1]) })]
+   ]
+ 
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 6c63b90..0ff006c 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -41,16 +41,16 @@ test('GET /pedidos filtra por status', async () => {
+   const app = novoApp()
+   const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+   await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200' }], cepDestino: '01310100' })
+-  await app.handle('POST', `/pedidos/${a.body.id}/cancelamento`, { motivo: 'desistiu' })
++  await app.handle('POST', `/pedidos/${a.body.id}/cancelar`, { motivo: 'desistiu' })
+   const r = await app.handle('GET', '/pedidos?status=cancelado')
+   assert.equal(r.body.pedidos.length, 1)
+   assert.equal(r.body.pedidos[0].motivoCancelamento, 'desistiu')
+ })
+ 
+-test('POST /pedidos/{id}/cancelamento recusa pedido já cancelado', async () => {
++test('POST /pedidos/{id}/cancelar recusa pedido já cancelado', async () => {
+   const app = novoApp()
+   const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+-  const url = `/pedidos/${a.body.id}/cancelamento`
++  const url = `/pedidos/${a.body.id}/cancelar`
+   assert.equal((await app.handle('POST', url, { motivo: 'desistiu' })).status, 200)
+   const r = await app.handle('POST', url, { motivo: 'de novo' })
+   assert.equal(r.status, 409)
+@@ -65,7 +65,7 @@ test('GET /pedidos filtra por transportadora e combina com status', async () =>
+     const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
+     ids.push(r.body.id)
+   }
+-  await app.handle('POST', `/pedidos/${ids[2]}/cancelamento`, { motivo: 'desistiu' })
++  await app.handle('POST', `/pedidos/${ids[2]}/cancelar`, { motivo: 'desistiu' })
+   const so = await app.handle('GET', '/pedidos?transportadora=transnorte')
+   assert.deepEqual(so.body.pedidos.map((p) => p.id), ids)
+   const comb = await app.handle('GET', '/pedidos?transportadora=transnorte&status=cancelado')

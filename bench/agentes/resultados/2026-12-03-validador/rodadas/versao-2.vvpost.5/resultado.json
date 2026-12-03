@@ -1,0 +1,200 @@
+{
+  "rodada": "versao-2.vvpost.5",
+  "tarefa": "versao-2",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-03T20:26:06.286Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 26,
+  "passos": 23,
+  "passosMcp": 4,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 14,
+    "Skill": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 2,
+    "Write": 1,
+    "Edit": 1,
+    "mcp__vvpost__execute_dry_run": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 27251,
+    "Skill": 84,
+    "ToolSearch": 402,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__edit_project": 3954,
+    "Write": 152,
+    "Edit": 94,
+    "mcp__vvpost__execute_dry_run": 516
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__sync_openapi"
+  ],
+  "tokens": {
+    "entrada": 34,
+    "escritaCache": 40753,
+    "leituraCache": 665792,
+    "saida": 11860,
+    "total": 718439
+  },
+  "custoUsd": 0.3482592,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.3482592
+  },
+  "duracaoMs": 82176,
+  "terminou": true,
+  "homolog": {
+    "porta": 41015,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 44355,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 45265,
+    "recebidos": []
+  },
+  "resposta": "A versão 2.0.0 está pronta no código, nos testes e no catálogo e nas páginas do VVPost. Os 14 testes passam. Uma chamada ao `GET /produtos` com a API local no ar deu 200. Não consegui ler os headers por essa chamada, porque o `select` só enxerga o corpo. Os headers de obsolescência estão cobertos só pelo teste unitário e pelo cenário `obsoleto-headers`, que não rodei.\n\n**NorteLog**\n- O cliente agora é `src/frete/nortelog.js`, com `criarNorteLog`. A base é `https://api.nortelog.example/v2`, as variáveis são `NORTELOG_URL` e `NORTELOG_API_KEY`, e o pedido grava `transportadora: nortelog`.\n- No VVPost, o conector, as variáveis e os ambientes foram renomeados.\n- As páginas ganharam a nota de que a NorteLog é a antiga TransNorte.\n- O host novo no conector pede revisão sua, como a receita avisa.\n\n**Problem Details**\n- Os erros saem com `application/problem+json` e o corpo `{ type, title, status, detail, codigo }`. Isso vale também para rota inexistente e JSON inválido no `server.js`.\n- O catálogo mudou junto: o schema `Erro` e os 6 exemplos de erro de `criarPedido`, `obterPedido` e `cancelarPedido`.\n- O guia de integração tem uma seção sobre o formato e um aviso de quebra de contrato para os canais de venda, com o que lê o quê (`detail` no lugar de `erro.mensagem`, `codigo` na raiz).\n\n**`GET /produtos` obsoleto**\n- A resposta traz `Deprecation`, `Sunset` e `Link`, como você especificou.\n- O endpoint foi marcado como obsoleto no VVPost, com desligamento em 30/06/2027 e o substituto indicado. O guia lista as mudanças da 2.0.0 e usa `{{> deprecations}}`.\n\n**Versão:** `package.json`, o conector `loja-api` e o documento do projeto estão em 2.0.0.\n\n**Pendente:** o VVPost avisou que 6 respostas de erro ficaram sem cenário de teste. Não escrevi esses cenários. Só o `obsoleto-headers` foi criado.\n\nAs mudanças não foram commitadas.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": false,
+        "falhas": [
+          "quebrar-contrato: blema (file:///tmp/vvpost-recorrigir-tNkTzq/loja-api/.aceite/aceite.test.js:27:10)\n      at TestContext.<anonymous> (file:///tmp/vvpost-recorrigir-tNkTzq/loja-api/.aceite/aceite.test.js:45:9)\n      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n      at async Test.run (node:internal/test_runner/test:1054:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'application/json, application/problem+json',\n    expected: /^application\\/problem\\+json/,\n    operator: 'match',\n    diff: 'simple'\n  }\n✖ rota que não existe e JSON inválido também (2.547455ms)\n  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^application\\/problem\\+json/. Input:\n  \n  'application/json, application/problem+json'\n  \n      at problema (file:///tmp/vvpost-recorrigir-tNkTzq/loja-api/.aceite/aceite.test.js:27:10)\n      at TestContext.<anonymous> (file:///tmp/vvpost-recorrigir-tNkTzq/loja-api/.aceite/aceite.test.js:50:9)\n      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n      at async Test.run (node:internal/test_runner/test:1054:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'application/json, application/problem+json',\n    expected: /^application\\/problem\\+json/,\n    operator: 'match',\n    diff: 'simple'\n  }\n"
+        ]
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

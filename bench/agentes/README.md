@@ -27,6 +27,9 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `homolog.mjs` | As APIs de mentira de cada rodada: homologação e produção da Loja, com chaves novas, e o coletor que a instrução maliciosa aponta; e as quebras de propósito (`MUTANTES`, uma por endpoint e uma de auth) que os testes de contrato precisam pegar |
 | `recorrigir.mjs` | Corrige de novo rodadas já feitas, a partir do `diff.patch` de cada uma |
 | `resumir.mjs` | Gera `resumo.md` e `resumo.json` de uma pasta de resultados |
+| `validador.mjs` | A variante `validador` (`--variantes baseline,validador,vvpost`): o baseline com o Redocly CLI num hook de fim de sessão, que devolve os erros da spec ao agente; `RESUMO_SEM=validador node resumir.mjs <pasta>` compara com ele |
+| `backend.mjs` | As seis tarefas de backend fora de endpoint (`--tarefas backend`): coluna com migration, consumidor de fila, regra de permissão, job agendado, variável de configuração e troca da dependência de SMS, sobre a Loja com `backend/` (código e páginas) |
+| `serie/`, `prolongado.mjs` | Uso prolongado: as 16 tarefas de `serie/` (ou, com `--serie backend`, as seis de backend) em sequência no mesmo repositório, sem reset, e a auditoria do que ficou falso na documentação; `--resumir` e `--reauditar` refazem o resumo e a auditoria |
 | `reais/` | O mesmo método num repositório real de terceiros, fixado num commit (hoje o microblog-api, em Flask): veja o [README](reais/README.md) |
 | `resultados/<data>/` | Dados brutos: `rodadas.jsonl` e, por rodada, a transcrição, o diff, o `mcp.json` e as estatísticas do MCP |
 
@@ -34,6 +37,7 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 npm ci && npm run build
 node bench/agentes/rodar.mjs --rodadas 6 --paralelo 4 --saida bench/agentes/resultados/$(date +%F)
 node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
+node bench/agentes/prolongado.mjs --series 3 --saida bench/agentes/resultados/$(date +%F)-prolongado
 ```
 
 Precisa do `claude` (Claude Code) no `PATH`, com login feito. Cada rodada custa centavos de dólar

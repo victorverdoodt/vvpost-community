@@ -1,0 +1,95 @@
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 618edba..03a6f7d 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -36,7 +36,9 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ 
+ ## Acompanhar e cancelar
+ 
+-`GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
++`GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista por status, e `GET /pedidos?transportadora=entregaja`
++(ou `transnorte`) filtra pela transportadora que cotou o frete. Os dois filtros combinam:
++`GET /pedidos?status=pago&transportadora=transnorte`.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ 
+@@ -46,7 +48,7 @@ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ | --- | --- | --- |
+ | GET | `/produtos` | Lista os produtos (id, nome, descrição, preço e peso) |
+ | GET | `/produtos/{id}` | Um produto, com os mesmos campos da lista; `404` `PRODUTO_NAO_ENCONTRADO` se não existir |
+-| GET | `/pedidos` | Lista os pedidos, com filtro `status` |
++| GET | `/pedidos` | Lista os pedidos, com filtros `status` e `transportadora` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 7c4d109..575fb1a 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -62,6 +62,13 @@ paths:
+           description: Filtra pelo status do pedido
+           schema:
+             $ref: '#/components/schemas/StatusPedido'
++        - name: transportadora
++          in: query
++          required: false
++          description: Filtra pela transportadora que cotou o frete. Pode ser combinado com `status`.
++          schema:
++            type: string
++            enum: [transnorte, entregaja]
+       responses:
+         '200':
+           description: Pedidos
+diff --git a/src/app.js b/src/app.js
+index 62c6220..3038867 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -15,7 +15,7 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+       if (!produto) throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', `Produto ${m[1]} não encontrado`)
+       return { status: 200, body: produto }
+     }],
+-    ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined }) } })],
++    ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined, transportadora: q.get('transportadora') ?? undefined }) } })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+     ['POST', /^\/pedidos\/([\w-]+)\/cancelamento$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })]
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 5fa4990..ac8e418 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -48,8 +48,10 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       return pedido
+     },
+ 
+-    listar({ status } = {}) {
+-      return [...pedidos.values()].filter((p) => !status || p.status === status)
++    listar({ status, transportadora } = {}) {
++      return [...pedidos.values()].filter(
++        (p) => (!status || p.status === status) && (!transportadora || p.transportadora === transportadora)
++      )
+     },
+ 
+     obter(id) {
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..ee91c7d 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -45,6 +45,18 @@ test('GET /pedidos filtra por status', async () => {
+   assert.equal(r.body.pedidos[0].motivoCancelamento, 'desistiu')
+ })
+ 
++test('GET /pedidos filtra por transportadora e combina com status', async () => {
++  const app = novoApp(freteFixo({ transportadora: 'transnorte' }))
++  const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })
++  await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200' }], cep: '01310100' })
++  await app.handle('POST', '/pedidos/' + a.body.id + '/cancelamento', {})
++  assert.equal((await app.handle('GET', '/pedidos?transportadora=transnorte')).body.pedidos.length, 2)
++  assert.equal((await app.handle('GET', '/pedidos?transportadora=entregaja')).body.pedidos.length, 0)
++  const r = await app.handle('GET', '/pedidos?transportadora=transnorte&status=cancelado')
++  assert.equal(r.body.pedidos.length, 1)
++  assert.equal(r.body.pedidos[0].id, a.body.id)
++})
++
+ test('GET /pedidos/{id} devolve 404 para pedido que não existe', async () => {
+   const r = await novoApp().handle('GET', '/pedidos/ped-1')
+   assert.equal(r.status, 404)

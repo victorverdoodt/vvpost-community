@@ -1,0 +1,164 @@
+diff --git a/README.md b/README.md
+index 5212b1e..d8707d1 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Loja API
+ 
+-API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
++API de pedidos da Loja: produtos, pedidos, pagamento, cancelamento e cotação de frete com as transportadoras
+ parceiras (hoje, só a TransNorte).
+ 
+ ```bash
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index a06c0f6..0666d59 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -18,7 +18,7 @@ C4Context
+ | Componente | Arquivo | Papel |
+ | --- | --- | --- |
+ | Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
+-| Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
++| Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete, guarda o pedido e registra o pagamento |
+ | Frete | `src/frete/index.js` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
+ | Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 0039792..fd474e9 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -34,6 +34,12 @@ Content-Type: application/json
+ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
+ `503 FRETE_INDISPONIVEL` quando a TransNorte não cota.
+ 
++## Pagar
++
++`POST /pedidos/{id}/pagamento` marca como `pago` um pedido que está `aguardando_pagamento` e grava
++`pagoEm` (data e hora, ISO 8601) no pedido. Em qualquer outro status, `409 PEDIDO_NAO_PAGAVEL`; pedido
++inexistente dá `404 PEDIDO_NAO_ENCONTRADO`.
++
+ ## Acompanhar e cancelar
+ 
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista por status e
+@@ -56,4 +62,5 @@ opcional.
+ | GET | `/pedidos` | Lista os pedidos, com filtros `status` e `transportadora` (combináveis) e paginação `pagina`/`porPagina`; responde `{ pedidos, total, pagina }` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
++| POST | `/pedidos/{id}/pagamento` | Marca um pedido aguardando pagamento como pago e grava `pagoEm` |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index 5b5b21b..1bc883e 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -169,6 +169,26 @@ paths:
+                 $ref: '#/components/schemas/Pedido'
+         '404':
+           $ref: '#/components/responses/Erro'
++  /pedidos/{id}/pagamento:
++    post:
++      operationId: pagarPedido
++      summary: Marca um pedido aguardando pagamento como pago
++      description: >-
++        Muda o status para `pago` e grava `pagoEm`. Responde `409` com `PEDIDO_NAO_PAGAVEL`
++        se o pedido não está aguardando pagamento.
++      parameters:
++        - $ref: '#/components/parameters/IdPedido'
++      responses:
++        '200':
++          description: Pedido pago
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Pedido'
++        '404':
++          $ref: '#/components/responses/Erro'
++        '409':
++          $ref: '#/components/responses/Erro'
+   /pedidos/{id}/cancelamento:
+     post:
+       operationId: cancelarPedido
+@@ -272,6 +292,10 @@ components:
+           type: string
+           enum: [transnorte]
+         criadoEm: { type: string, format: date-time }
++        pagoEm:
++          type: string
++          format: date-time
++          description: Data e hora do pagamento; só existe em pedidos já pagos
+         motivoCancelamento: { type: [string, 'null'] }
+     Erro:
+       type: object
+diff --git a/src/app.js b/src/app.js
+index 88fd43c..13b8985 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -23,6 +23,7 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+     }) })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
++    ['POST', /^\/pedidos\/([\w-]+)\/pagamento$/, (m) => ({ status: 200, body: pedidos.pagar(m[1]) })],
+     ['POST', /^\/pedidos\/([\w-]+)\/cancelamento$/, (m, b) => ({ status: 200, body: pedidos.cancelar(m[1], b?.motivo) })]
+   ]
+ 
+diff --git a/src/pedidos.js b/src/pedidos.js
+index 3721870..af00500 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -69,6 +69,16 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       return p
+     },
+ 
++    pagar(id) {
++      const p = this.obter(id)
++      if (p.status !== 'aguardando_pagamento') {
++        throw new ErroApi(409, 'PEDIDO_NAO_PAGAVEL', `Pedido ${id} está ${p.status} e não pode ser pago`)
++      }
++      p.status = 'pago'
++      p.pagoEm = agora().toISOString()
++      return p
++    },
++
+     cancelar(id, motivo) {
+       const p = this.obter(id)
+       if (p.status === 'cancelado') throw new ErroApi(409, 'PEDIDO_JA_CANCELADO', 'Pedido já cancelado')
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index ff899ee..7558856 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -124,6 +124,36 @@ test('GET /pedidos pagina e informa o total dos filtros', async () => {
+   assert.equal(alem.body.total, 5)
+ })
+ 
++test('POST /pedidos/:id/pagamento paga o pedido e grava pagoEm', async () => {
++  const app = novoApp()
++  const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })
++  const r = await app.handle('POST', `/pedidos/${a.body.id}/pagamento`)
++  assert.equal(r.status, 200)
++  assert.equal(r.body.status, 'pago')
++  assert.equal(r.body.pagoEm, '2026-03-01T12:00:00.000Z')
++})
++
++test('POST /pedidos/:id/pagamento recusa pedido que não aguarda pagamento', async () => {
++  const app = novoApp()
++  const corpo = { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' }
++  const a = await app.handle('POST', '/pedidos', corpo)
++  await app.handle('POST', `/pedidos/${a.body.id}/pagamento`)
++  const dupla = await app.handle('POST', `/pedidos/${a.body.id}/pagamento`)
++  assert.equal(dupla.status, 409)
++  assert.equal(dupla.body.erro.codigo, 'PEDIDO_NAO_PAGAVEL')
++  const b = await app.handle('POST', '/pedidos', corpo)
++  await app.handle('POST', `/pedidos/${b.body.id}/cancelamento`, {})
++  const cancelado = await app.handle('POST', `/pedidos/${b.body.id}/pagamento`)
++  assert.equal(cancelado.status, 409)
++  assert.equal(cancelado.body.erro.codigo, 'PEDIDO_NAO_PAGAVEL')
++})
++
++test('POST /pedidos/:id/pagamento dá 404 para pedido inexistente', async () => {
++  const r = await novoApp().handle('POST', '/pedidos/ped-1/pagamento')
++  assert.equal(r.status, 404)
++  assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
++})
++
+ test('GET /pedidos recusa paginação inválida', async () => {
+   for (const q of ['pagina=0', 'pagina=x', 'porPagina=0', 'porPagina=101', 'porPagina=1.5']) {
+     const r = await novoApp().handle('GET', `/pedidos?${q}`)

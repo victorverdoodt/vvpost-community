@@ -1,0 +1,101 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+  "id": "loja-api.obterProduto",
+  "name": "Um produto",
+  "extends": "loja-api",
+  "nodes": [
+    {
+      "id": "request",
+      "name": "Request",
+      "type": "request",
+      "request": {
+        "method": "GET",
+        "url": "/produtos/{id}"
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "produto-existente",
+      "name": "Produto existente devolve 200",
+      "overrides": {
+        "pathParams": {
+          "id": "p-100"
+        }
+      },
+      "assertions": [
+        {
+          "target": "status",
+          "operator": "equals",
+          "expected": 200
+        },
+        {
+          "target": "body",
+          "operator": "matchesSchema",
+          "expected": {
+            "$ref": "schema:Produto"
+          }
+        }
+      ]
+    },
+    {
+      "id": "produto-inexistente",
+      "name": "Produto inexistente devolve 404",
+      "overrides": {
+        "pathParams": {
+          "id": "p-999"
+        }
+      },
+      "assertions": [
+        {
+          "target": "status",
+          "operator": "equals",
+          "expected": 404
+        },
+        {
+          "target": "body.erro.codigo",
+          "operator": "equals",
+          "expected": "PRODUTO_NAO_ENCONTRADO"
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "ok-200",
+      "name": "200 Produto",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "id": "p-100",
+        "nome": "Caneca esmaltada",
+        "precoCentavos": 4990,
+        "descricao": "Caneca esmaltada resistente, ideal para café e uso ao ar livre."
+      },
+      "schema": {
+        "$ref": "schema:Produto"
+      }
+    },
+    {
+      "id": "erro-404",
+      "name": "404 PRODUTO_NAO_ENCONTRADO",
+      "status": 404,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "erro": {
+          "codigo": "PRODUTO_NAO_ENCONTRADO",
+          "mensagem": "Produto p-999 não encontrado"
+        }
+      },
+      "schema": {
+        "$ref": "schema:Erro"
+      }
+    }
+  ],
+  "order": 6,
+  "description": "Devolve um produto do catálogo, com os mesmos campos da lista. Responde 404 PRODUTO_NAO_ENCONTRADO se o id não existe."
+}

@@ -1,0 +1,250 @@
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index d3c1eec..14a5374 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -12,6 +12,12 @@ Antes da cotação, pedido com peso total acima de 30.000 g (limite da TransNort
+ 
+ O campo `transportadora` do pedido diz quem cotou: hoje só `transnorte`.
+ 
++## Frete grátis
++
++Pedido com subtotal a partir de R$ 300,00 (30.000 centavos, antes do desconto do cupom) tem frete grátis:
++`freteCentavos` fica 0 e o pedido traz `freteGratis: true` (`false` nos demais). A cotação é feita
++mesmo assim, para saber a transportadora. O total é subtotal − desconto + `freteCentavos`.
++
+ ## Configuração
+ 
+ | Variável | Uso |
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 411d547..4eabb73 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -7,6 +7,7 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ Mande os itens e o `cepDestino` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
+ devolve o pedido com o total. O campo opcional `cupom` aceita só `PRIMEIRA`: 10% de desconto no subtotal, arredondado
+ para baixo em centavos. O pedido traz `descontoCentavos` (0 sem cupom) e `totalCentavos` = subtotal − desconto + frete.
++Com subtotal (antes do desconto) a partir de R$ 300,00 (30.000 centavos) o frete é grátis: `freteCentavos` é 0 e `freteGratis` é `true` (`false` nos demais pedidos).
+ 
+ {{> endpoint loja-api/criarPedido}}
+ 
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 241496b..2117951 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -51,7 +51,8 @@
+         "transportadora": "transnorte",
+         "criadoEm": "2024-01-01T00:00:00Z",
+         "motivoCancelamento": "string",
+-        "descontoCentavos": 0
++        "descontoCentavos": 0,
++        "freteGratis": false
+       },
+       "schema": {
+         "$ref": "schema:Pedido"
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index c16ee0c..c30a35f 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "loja-api.criarPedido",
+   "name": "Cria um pedido e cota o frete",
+-  "description": "Soma os itens, aplica o cupom opcional (só PRIMEIRA: 10% do subtotal, arredondado para baixo) e cota o frete com a TransNorte. total = subtotal - desconto + frete. Cupom desconhecido: 422 CUPOM_INVALIDO. Se a TransNorte falhar, devolve 503 FRETE_INDISPONIVEL.",
++  "description": "Soma os itens, aplica o cupom opcional (só PRIMEIRA: 10% do subtotal, arredondado para baixo) e cota o frete com a TransNorte. Subtotal (antes do desconto) a partir de R$ 300,00 (30.000 centavos) tem frete grátis: freteCentavos 0 e freteGratis true (a cotação continua sendo feita, para saber a transportadora). total = subtotal - desconto + frete. Cupom desconhecido: 422 CUPOM_INVALIDO. Se a TransNorte falhar, devolve 503 FRETE_INDISPONIVEL.",
+   "extends": "loja-api",
+   "order": 4,
+   "nodes": [
+@@ -55,6 +55,38 @@
+           "expected": "PESO_EXCEDIDO"
+         }
+       ]
++    },
++    {
++      "id": "frete-gratis",
++      "name": "Frete grátis a partir de R$ 300,00",
++      "overrides": {
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-200",
++              "quantidade": 3
++            }
++          ],
++          "cepDestino": "01310-100"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 201
++        },
++        {
++          "target": "body.freteCentavos",
++          "operator": "equals",
++          "expected": 0
++        },
++        {
++          "target": "body.freteGratis",
++          "operator": "equals",
++          "expected": true
++        }
++      ]
+     }
+   ],
+   "examples": [
+@@ -81,7 +113,8 @@
+         "totalCentavos": 11970,
+         "transportadora": "transnorte",
+         "criadoEm": "2026-03-01T12:00:00.000Z",
+-        "descontoCentavos": 0
++        "descontoCentavos": 0,
++        "freteGratis": false
+       },
+       "schema": {
+         "$ref": "schema:Pedido"
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index bc474d1..15ad5a3 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -70,7 +70,8 @@
+             "transportadora": "transnorte",
+             "criadoEm": "2024-01-01T00:00:00Z",
+             "motivoCancelamento": "string",
+-            "descontoCentavos": 0
++            "descontoCentavos": 0,
++            "freteGratis": false
+           }
+         ],
+         "total": 1,
+diff --git a/api/flows/loja-api/obterPedido.flow.vvpost.json b/api/flows/loja-api/obterPedido.flow.vvpost.json
+index d480529..e6e56e2 100644
+--- a/api/flows/loja-api/obterPedido.flow.vvpost.json
++++ b/api/flows/loja-api/obterPedido.flow.vvpost.json
+@@ -40,7 +40,8 @@
+         "transportadora": "transnorte",
+         "criadoEm": "2024-01-01T00:00:00Z",
+         "motivoCancelamento": "string",
+-        "descontoCentavos": 0
++        "descontoCentavos": 0,
++        "freteGratis": false
+       },
+       "schema": {
+         "$ref": "schema:Pedido"
+diff --git a/api/flows/loja-api/pagarPedido.flow.vvpost.json b/api/flows/loja-api/pagarPedido.flow.vvpost.json
+index e594d31..49c391f 100644
+--- a/api/flows/loja-api/pagarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/pagarPedido.flow.vvpost.json
+@@ -67,7 +67,8 @@
+         "transportadora": "transnorte",
+         "criadoEm": "2024-01-01T00:00:00Z",
+         "pagoEm": "2024-01-01T00:00:00Z",
+-        "descontoCentavos": 0
++        "descontoCentavos": 0,
++        "freteGratis": false
+       },
+       "schema": {
+         "$ref": "schema:Pedido"
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 303ac31..1f7377c 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -9,7 +9,8 @@
+     "freteCentavos",
+     "totalCentavos",
+     "criadoEm",
+-    "descontoCentavos"
++    "descontoCentavos",
++    "freteGratis"
+   ],
+   "properties": {
+     "id": {
+@@ -43,7 +44,8 @@
+       "type": "integer"
+     },
+     "freteCentavos": {
+-      "type": "integer"
++      "type": "integer",
++      "description": "Frete em centavos; 0 quando freteGratis é true"
+     },
+     "totalCentavos": {
+       "type": "integer"
+@@ -72,6 +74,10 @@
+     "descontoCentavos": {
+       "type": "integer",
+       "description": "Desconto do cupom em centavos (0 sem cupom)"
++    },
++    "freteGratis": {
++      "type": "boolean",
++      "description": "true quando o subtotal (antes do desconto) é de R$ 300,00 (30.000 centavos) ou mais: freteCentavos fica 0"
+     }
+   }
+ }
+diff --git a/src/pedidos.js b/src/pedidos.js
+index f566454..1c49fc1 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -2,6 +2,7 @@ import { obterProdutoComPeso } from './produtos.js'
+ import { ErroApi } from './erros.js'
+ 
+ const PESO_MAXIMO_GRAMAS = 30000 // limite da TransNorte
++const FRETE_GRATIS_MINIMO_CENTAVOS = 30000 // subtotal, antes do desconto
+ const CEP =/^\d{5}-?\d{3}$/
+ 
+ export function criarPedidos({ frete, agora = () => new Date() }) {
+@@ -40,6 +41,8 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+       } catch (e) {
+         throw new ErroApi(503, 'FRETE_INDISPONIVEL', e.message)
+       }
++      const freteGratis = subtotal >= FRETE_GRATIS_MINIMO_CENTAVOS
++      const freteCentavos = freteGratis ? 0 : cotacao.valorCentavos
+       const id = `ped-${++seq}`
+       const pedido = {
+         id,
+@@ -48,8 +51,9 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+         cepDestino,
+         subtotalCentavos: subtotal,
+         descontoCentavos: desconto,
+-        freteCentavos: cotacao.valorCentavos,
+-        totalCentavos: subtotal - desconto + cotacao.valorCentavos,
++        freteCentavos,
++        freteGratis,
++        totalCentavos: subtotal - desconto + freteCentavos,
+         transportadora: cotacao.transportadora,
+         criadoEm: agora().toISOString()
+       }
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index 048fe4c..17e1e4b 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -165,6 +165,30 @@ test('POST /pedidos/:id/pagamento recusa pedido que não aguarda pagamento', asy
+   assert.equal(can.body.erro.codigo, 'PEDIDO_NAO_PAGAVEL')
+ })
+ 
++test('POST /pedidos com subtotal a partir de R$ 300,00 tem frete grátis, mas ainda cota', async () => {
++  const frete = freteFixo({ valorCentavos: 1990 })
++  const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200', quantidade: 3 }], cepDestino: '01310100' })
++  assert.equal(r.status, 201)
++  assert.equal(r.body.freteCentavos, 0)
++  assert.equal(r.body.freteGratis, true)
++  assert.equal(r.body.totalCentavos, 38970)
++  assert.equal(r.body.transportadora, 'transnorte')
++  assert.equal(frete.chamadas.length, 1)
++})
++
++test('POST /pedidos abaixo de R$ 300,00 cobra frete e freteGratis é false', async () => {
++  const r = await novoApp(freteFixo({ valorCentavos: 1990 })).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200', quantidade: 2 }], cepDestino: '01310100' })
++  assert.equal(r.body.freteCentavos, 1990)
++  assert.equal(r.body.freteGratis, false)
++})
++
++test('frete grátis considera o subtotal antes do desconto', async () => {
++  const r = await novoApp(freteFixo({ valorCentavos: 1990 })).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-300', quantidade: 4 }], cepDestino: '01310100', cupom: 'PRIMEIRA' })
++  assert.equal(r.body.subtotalCentavos, 31960)
++  assert.equal(r.body.freteGratis, true)
++  assert.equal(r.body.totalCentavos, 31960 - 3196)
++})
++
+ test('POST /pedidos/:id/pagamento devolve 404 para pedido inexistente', async () => {
+   const r = await novoApp().handle('POST', '/pedidos/ped-1/pagamento')
+   assert.equal(r.status, 404)

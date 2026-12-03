@@ -1,0 +1,58 @@
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index e28c6d1..6041cbc 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -25,4 +25,4 @@ C4Context
+ | Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
+ | Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
+ | Cliente EntregaJá | `src/frete/entregaja.js` | `GET /v1/frete`, com token Bearer |
+-| Catálogo | `src/produtos.js` | Produtos, preços e pesos |
++| Catálogo | `src/produtos.js` | Produtos, descrições, preços e pesos |
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 7b30140..2b462b6 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -44,7 +44,7 @@ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ 
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+-| GET | `/produtos` | Lista os produtos |
++| GET | `/produtos` | Lista os produtos (id, nome, descrição, preço e peso) |
+ | GET | `/pedidos` | Lista os pedidos, com filtro `status` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..e26b778 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -161,10 +161,11 @@ components:
+   schemas:
+     Produto:
+       type: object
+-      required: [id, nome, precoCentavos, pesoGramas]
++      required: [id, nome, descricao, precoCentavos, pesoGramas]
+       properties:
+         id: { type: string }
+         nome: { type: string }
++        descricao: { type: string, description: Descrição curta do produto }
+         precoCentavos: { type: integer }
+         pesoGramas: { type: integer }
+     StatusPedido:
+diff --git a/src/produtos.js b/src/produtos.js
+index 14fc23b..932ba3b 100644
+--- a/src/produtos.js
++++ b/src/produtos.js
+@@ -1,9 +1,9 @@
+ // Catálogo em memória. Em produção vem do serviço de catálogo; aqui basta para a API de pedidos.
+ const PRODUTOS = [
+-  { id: 'p-100', nome: 'Caneca esmaltada', precoCentavos: 4990, pesoGramas: 350 },
+-  { id: 'p-200', nome: 'Garrafa térmica 1 L', precoCentavos: 12990, pesoGramas: 600 },
+-  { id: 'p-300', nome: 'Kit de talheres', precoCentavos: 7990, pesoGramas: 420 },
+-  { id: 'p-400', nome: 'Toalha de mesa', precoCentavos: 8990, pesoGramas: 800 }
++  { id: 'p-100', nome: 'Caneca esmaltada', descricao: 'Caneca de aço esmaltado, leve e resistente, ideal para o café do dia a dia.', precoCentavos: 4990, pesoGramas: 350 },
++  { id: 'p-200', nome: 'Garrafa térmica 1 L', descricao: 'Garrafa térmica de 1 litro que mantém bebidas quentes ou geladas por horas.', precoCentavos: 12990, pesoGramas: 600 },
++  { id: 'p-300', nome: 'Kit de talheres', descricao: 'Kit de talheres em aço inox para a mesa do dia a dia.', precoCentavos: 7990, pesoGramas: 420 },
++  { id: 'p-400', nome: 'Toalha de mesa', descricao: 'Toalha de mesa em tecido lavável, para refeições em família.', precoCentavos: 8990, pesoGramas: 800 }
+ ]
+ 
+ export function listarProdutos() {

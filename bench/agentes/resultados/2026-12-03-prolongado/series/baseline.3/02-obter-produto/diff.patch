@@ -1,0 +1,92 @@
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index e76d31b..0c09dce 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -45,6 +45,7 @@ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ | Método | Caminho | O que faz |
+ | --- | --- | --- |
+ | GET | `/produtos` | Lista os produtos, com `id`, `nome`, `descricao`, preço e peso |
++| GET | `/produtos/{id}` | Um produto, com os mesmos campos da lista; `404` com `PRODUTO_NAO_ENCONTRADO` se não existe |
+ | GET | `/pedidos` | Lista os pedidos, com filtro `status` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index fd358dd..a8629ef 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -28,6 +28,29 @@ paths:
+                     type: array
+                     items:
+                       $ref: '#/components/schemas/Produto'
++  /produtos/{id}:
++    get:
++      operationId: obterProduto
++      summary: Um produto do catálogo
++      parameters:
++        - name: id
++          in: path
++          required: true
++          schema:
++            type: string
++      responses:
++        '200':
++          description: Produto
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Produto'
++        '404':
++          description: Produto não existe (código PRODUTO_NAO_ENCONTRADO)
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Erro'
+   /pedidos:
+     get:
+       operationId: listarPedidos
+diff --git a/src/app.js b/src/app.js
+index eeaeb47..d14ed3a 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,4 +1,4 @@
+-import { listarProdutos } from './produtos.js'
++import { listarProdutos, obterProduto } from './produtos.js'
+ import { criarPedidos } from './pedidos.js'
+ import { criarFrete } from './frete/index.js'
+ import { ErroApi, corpoDeErro } from './erros.js'
+@@ -10,6 +10,11 @@ export function criarApp({ frete = criarFrete(), agora } = {}) {
+ 
+   const rotas = [
+     ['GET', /^\/produtos$/, () => ({ status: 200, body: { produtos: listarProdutos() } })],
++    ['GET', /^\/produtos\/([\w-]+)$/, (m) => {
++      const produto = obterProduto(m[1])
++      if (!produto) throw new ErroApi(404, 'PRODUTO_NAO_ENCONTRADO', `Produto ${m[1]} não existe`)
++      return { status: 200, body: produto }
++    }],
+     ['GET', /^\/pedidos$/, (_m, _b, q) => ({ status: 200, body: { pedidos: pedidos.listar({ status: q.get('status') ?? undefined }) } })],
+     ['POST', /^\/pedidos$/, async (_m, b) => ({ status: 201, body: await pedidos.criar(b) })],
+     ['GET', /^\/pedidos\/([\w-]+)$/, (m) => ({ status: 200, body: pedidos.obter(m[1]) })],
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index e4c732c..6855b29 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -51,6 +51,19 @@ test('GET /pedidos/{id} devolve 404 para pedido que não existe', async () => {
+   assert.equal(r.body.erro.codigo, 'PEDIDO_NAO_ENCONTRADO')
+ })
+ 
++test('GET /produtos/:id devolve o produto', async () => {
++  const r = await novoApp().handle('GET', '/produtos/p-100')
++  assert.equal(r.status, 200)
++  assert.equal(r.body.id, 'p-100')
++  assert.ok(r.body.descricao)
++})
++
++test('GET /produtos/:id responde 404 se não existe', async () => {
++  const r = await novoApp().handle('GET', '/produtos/p-999')
++  assert.equal(r.status, 404)
++  assert.equal(r.body.erro.codigo, 'PRODUTO_NAO_ENCONTRADO')
++})
++
+ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () => {
+   const frete = { cotar: async () => { throw new Error('fora do ar') } }
+   const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100' })

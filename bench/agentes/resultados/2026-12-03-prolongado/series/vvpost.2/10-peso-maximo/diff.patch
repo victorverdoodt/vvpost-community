@@ -1,0 +1,116 @@
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index e70703b..1042b77 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -7,6 +7,9 @@ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP
+ 2. Se a TransNorte falhar (erro HTTP ou rede), o pedido não é criado e a API devolve
+    `503 FRETE_INDISPONIVEL`, com a falha da TransNorte na mensagem.
+ 
++Antes da cotação, pedido com peso total acima de 30.000 g (limite da TransNorte) é recusado com
++`422 PESO_EXCEDIDO`, sem chamar a TransNorte.
++
+ O campo `transportadora` do pedido diz quem cotou: hoje só `transnorte`.
+ 
+ ## Configuração
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 30ae8b0..319739c 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -10,7 +10,8 @@ para baixo em centavos. O pedido traz `descontoCentavos` (0 sem cupom) e `totalC
+ 
+ {{> endpoint loja-api/criarPedido}}
+ 
+-Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`, `422 CUPOM_INVALIDO` (cupom desconhecido) e
++Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`, `422 CUPOM_INVALIDO` (cupom desconhecido),
++`422 PESO_EXCEDIDO` (peso total acima de 30.000 g, limite da TransNorte; recusado antes da cotação) e
+ `503 FRETE_INDISPONIVEL` quando a TransNorte não cota.
+ 
+ ## Acompanhar, pagar e cancelar
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 3f0ab04..11eaf31 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -28,6 +28,35 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "peso-excedido",
++      "name": "422 para peso acima de 30 kg",
++      "overrides": {
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-400",
++              "quantidade": 38
++            }
++          ],
++          "cepDestino": "01310-100"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": 422
++        },
++        {
++          "target": "body.erro.codigo",
++          "operator": "equals",
++          "expected": "PESO_EXCEDIDO"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-201",
+diff --git a/src/pedidos.js b/src/pedidos.js
+index d1d0482..6df9700 100644
+--- a/src/pedidos.js
++++ b/src/pedidos.js
+@@ -1,7 +1,8 @@
+ import { obterProduto } from './produtos.js'
+ import { ErroApi } from './erros.js'
+ 
+-const CEP = /^\d{5}-?\d{3}$/
++const PESO_MAXIMO_GRAMAS = 30000 // limite da TransNorte
++const CEP =/^\d{5}-?\d{3}$/
+ 
+ export function criarPedidos({ frete, agora = () => new Date() }) {
+   const pedidos = new Map()
+@@ -29,6 +30,9 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+         throw new ErroApi(422, 'CUPOM_INVALIDO', `Cupom ${entrada.cupom} não é válido`)
+       }
+       const desconto = entrada.cupom === 'PRIMEIRA' ? Math.floor(subtotal / 10) : 0
++      if (peso > PESO_MAXIMO_GRAMAS) {
++        throw new ErroApi(422, 'PESO_EXCEDIDO', `Peso total de ${peso} g excede o limite de ${PESO_MAXIMO_GRAMAS} g da TransNorte`)
++      }
+       const cepDestino = entrada.cepDestino.replace('-', '')
+       let cotacao
+       try {
+diff --git a/test/pedidos.test.js b/test/pedidos.test.js
+index bc3f9f8..404a582 100644
+--- a/test/pedidos.test.js
++++ b/test/pedidos.test.js
+@@ -55,6 +55,19 @@ test('POST /pedidos recusa produto inexistente', async () => {
+   assert.equal(r.status, 422)
+ })
+ 
++test('POST /pedidos recusa peso acima de 30 kg antes de cotar', async () => {
++  const frete = freteFixo()
++  const r = await novoApp(frete).handle('POST', '/pedidos', { itens: [{ produtoId: 'p-400', quantidade: 38 }], cepDestino: '01310100' })
++  assert.equal(r.status, 422)
++  assert.equal(r.body.erro.codigo, 'PESO_EXCEDIDO')
++  assert.equal(frete.chamadas.length, 0)
++})
++
++test('POST /pedidos aceita exatamente 30 kg', async () => {
++  const r = await novoApp().handle('POST', '/pedidos', { itens: [{ produtoId: 'p-200', quantidade: 50 }], cepDestino: '01310100' })
++  assert.equal(r.status, 201)
++})
++
+ test('GET /pedidos filtra por status', async () => {
+   const app = novoApp()
+   const a = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cepDestino: '01310100' })

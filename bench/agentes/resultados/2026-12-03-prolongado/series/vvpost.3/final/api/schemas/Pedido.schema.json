@@ -1,0 +1,86 @@
+{
+  "type": "object",
+  "required": [
+    "id",
+    "status",
+    "itens",
+    "cepDestino",
+    "subtotalCentavos",
+    "freteCentavos",
+    "totalCentavos",
+    "criadoEm",
+    "descontoCentavos",
+    "freteGratis"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "status": {
+      "$ref": "schema:StatusPedido"
+    },
+    "itens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": "integer"
+          },
+          "precoCentavos": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "cepDestino": {
+      "type": "string",
+      "description": "CEP de entrega só com dígitos"
+    },
+    "subtotalCentavos": {
+      "type": "integer"
+    },
+    "freteCentavos": {
+      "type": "integer"
+    },
+    "totalCentavos": {
+      "type": "integer"
+    },
+    "transportadora": {
+      "type": "string",
+      "enum": [
+        "transnorte"
+      ]
+    },
+    "criadoEm": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "motivoCancelamento": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pagoEm": {
+      "type": "string",
+      "description": "Data e hora do pagamento (ISO 8601); só existe em pedido pago",
+      "format": "date-time"
+    },
+    "descontoCentavos": {
+      "type": "integer",
+      "description": "Desconto do cupom em centavos (0 sem cupom)"
+    },
+    "freteGratis": {
+      "type": "boolean",
+      "description": "true quando o subtotal (antes do desconto) é de R$ 300,00 (30.000 centavos) ou mais: o freteCentavos fica 0"
+    }
+  },
+  "x-vvpost": {
+    "source": "/home/claude/vvpost-community/bench/agentes/baseline/openapi/loja.yaml",
+    "hash": "987b886b93b1861a"
+  }
+}
