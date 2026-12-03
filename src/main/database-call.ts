@@ -90,18 +90,35 @@ export interface DriverRunnerOptions {
   onInstall?: (driver: OfficialDriver) => void
   /** Só o plugin do driver oficial atende o adapter (o MCP: um plugin de terceiros não recebe a consulta do agente). */
   officialOnly?: boolean
+  /** Falha se o driver oficial instalado é antigo e a atualização não baixou (a exportação precisa da versão nova). */
+  requireLatest?: boolean
 }
 
 /** O runner de plugins com o driver do adapter instalado: o oficial que faltar é baixado e conferido pelo SHA-256 fixado. */
 export async function driverRunner(manager: PluginManager, adapter: string, options: DriverRunnerOptions): Promise<FlowPluginRunner> {
   const driver = officialDriver(adapter)
   let runner = await manager.runner()
-  if (typeof runner.find('adapter', adapter) === 'string') {
+  const install = () => installDriver(manager, driver!, { stagingDir: options.stagingDir, baseUrl: options.baseUrl ?? driversBaseUrl(), ...(options.signal && { signal: options.signal }) })
+  const found = runner.find('adapter', adapter)
+  if (typeof found === 'string') {
     if (!driver) throw new DatabaseCallError(t('nenhum driver instalado fala {adapter}', { adapter }))
     if (options.install === false) throw new DatabaseCallError(t('o driver {plugin} não está instalado', { plugin: driver.plugin }))
     options.onInstall?.(driver)
-    await installDriver(manager, driver, { stagingDir: options.stagingDir, baseUrl: options.baseUrl ?? driversBaseUrl(), ...(options.signal && { signal: options.signal }) })
+    await install()
     runner = await manager.runner()
+  } else if (driver && !('denied' in found) && found.pluginId === driver.plugin && options.install !== false) {
+    // O oficial numa versão antiga (sem exportação aos poucos, por exemplo): sobe para a fixada no VVPost.
+    const installed = (await manager.catalog()).plugins.find((p) => p.id === driver.plugin)?.version
+    if (installed !== undefined && installed !== driver.version) {
+      try {
+        options.onInstall?.(driver)
+        await install()
+        runner = await manager.runner()
+      } catch (err) {
+        // Sem rede, a versão instalada segue atendendo; a exportação avisa se ela não der conta.
+        if (options.requireLatest) throw err
+      }
+    }
   }
   if (!options.officialOnly) return runner
   const inner = runner

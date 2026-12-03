@@ -1037,7 +1037,15 @@ const messages: Catalog = {
   "a baseUrl do conector {connector} não diz o banco (ex.: postgres://host:5432/banco)": "the baseUrl of connector {connector} doesn't name the database (e.g. postgres://host:5432/db)",
   "cortado no limite (use --limit ou database.rowLimit no ambiente)": "cut at the limit (use --limit or database.rowLimit in the environment)",
   "mascaradas: {columns}": "masked: {columns}",
-  '{n} linha': { one: '{n} row', other: '{n} rows' }
+  '{n} linha': { one: '{n} row', other: '{n} rows' },
+  "--format espera um de: {list}": "--format expects one of: {list}",
+  "xlsx é binário: informe o arquivo com --out": "xlsx is binary: give the file with --out",
+  "{n} linha exportada": {"one": "{n} row exported", "other": "{n} rows exported"},
+  "{n} linha ficou no arquivo antes do erro": {"one": "{n} row stayed in the file before the error", "other": "{n} rows stayed in the file before the error"},
+  "{n} linha em {file}": {"one": "{n} row in {file}", "other": "{n} rows in {file}"},
+  "formato de exportação desconhecido: {format}": "unknown export format: {format}",
+  "Exportar o resultado": "Export the result",
+  "{n} linha ficou no arquivo": {"one": "{n} row stayed in the file", "other": "{n} rows stayed in the file"},
 }
 
 export default messages

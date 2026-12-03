@@ -31,9 +31,9 @@ export const OFFICIAL_DRIVERS: readonly OfficialDriver[] = [
     engine: 'postgres',
     protocol: 'postgres',
     plugin: 'vvpost-driver-postgres',
-    version: '1.0.0',
-    file: 'vvpost-driver-postgres-1.0.0.zip',
-    sha256: '7cccb3f1204f0a92067d941b6eeef17d93772d1190d6ecd57252b434308b6044',
+    version: '1.1.0',
+    file: 'vvpost-driver-postgres-1.1.0.zip',
+    sha256: '4a1cd68227b6ebe9e2c44a29cf6314a9668eeeb53de7400767b95ceb4d6c80e2',
     license: 'Apache-2.0'
   }
 ]

@@ -197,17 +197,33 @@ describe.skipIf(!PG)('driver Postgres', () => {
     }
 
     it('baixa o driver na primeira consulta, mostra a tabela e não baixa de novo', async () => {
-      expect((await cli('drivers')).out).toMatch(/postgres\s+vvpost-driver-postgres@1\.0\.0\s+Apache-2\.0\s+não instalado/)
+      expect((await cli('drivers')).out).toMatch(/postgres\s+vvpost-driver-postgres@1\.1\.0\s+Apache-2\.0\s+não instalado/)
       const first = await cli('query', 'db.app', `select id, nome, cpf from ${table} where id <= :max order by id`, '--env', 'env.hml', '-p', 'max=2')
-      expect(first.err).toContain('baixando o driver vvpost-driver-postgres@1.0.0')
+      expect(first.err).toContain('baixando o driver vvpost-driver-postgres@1.1.0')
       expect(first.code, first.err).toBe(0)
       expect(first.out).toBe(
         ['id | nome | cpf', '---+------+-------------------', '1  | P1   | [REDACTED_PII:cpf]', '2  | P2   | [REDACTED_PII:cpf]', '(2 linhas; mascaradas: cpf)', ''].join('\n')
       )
       const json = await cli('query', 'db.app', `select count(*)::int as n from ${table}`, '--env', 'env.hml', '--json')
       expect(JSON.parse(json.out)).toMatchObject({ rows: [{ n: 250 }], truncated: false })
-      expect(downloads).toEqual(['/vvpost-driver-postgres-1.0.0.zip'])
-      expect((await cli('drivers')).out).toMatch(/vvpost-driver-postgres@1\.0\.0\s+Apache-2\.0\s+instalado/)
+      expect(downloads).toEqual(['/vvpost-driver-postgres-1.1.0.zip'])
+      expect((await cli('drivers')).out).toMatch(/vvpost-driver-postgres@1\.1\.0\s+Apache-2\.0\s+instalado/)
+    })
+
+    it('db export grava o resultado inteiro, além do limite do ambiente, e recusa o que escreve', async () => {
+      const file = join(cliData, 'pedidos.csv')
+      const done = await cli('export', 'db.app', `select id, nome, cpf from ${table} order by id`, '--env', 'env.hml', '--format', 'csv', '--out', file)
+      expect(done.code, done.err).toBe(0)
+      expect(done.err).toContain('250 linhas em')
+      expect(done.err).toContain('mascaradas: cpf')
+      const lines = readFileSync(file, 'utf8').trimEnd().split('\r\n')
+      expect(lines).toHaveLength(251)
+      expect(lines[1]).toBe('1,P1,[REDACTED_PII:cpf]')
+      const piped = await cli('export', 'db.app', `select id from ${table} where id <= 2 order by id`, '--env', 'env.hml', '--format', 'jsonl')
+      expect(piped.out).toBe('{"id":1}\n{"id":2}\n')
+      expect((await cli('export', 'db.app', 'select 1', '--env', 'env.hml', '--format', 'pdf')).code).toBe(2)
+      expect((await cli('export', 'db.app', 'select 1', '--env', 'env.hml', '--format', 'xlsx')).code).toBe(2)
+      expect((await cli('export', 'db.app', `delete from ${table}`, '--env', 'env.dev', '--format', 'csv', '--out', file)).code).toBe(1)
     })
 
     it('consulta com nome do conector, escrita recusada com código 3 e ambiente obrigatório quando há dois abertos', async () => {

@@ -126,6 +126,10 @@ export interface PluginDatabaseDriver {
    * Como o banco marca os parâmetros: $1, $2 (dollar, o padrão), ? (question) ou :nome (named).
    */
   placeholder?: 'dollar' | 'question' | 'named'
+  /**
+   * O driver exporta o resultado inteiro aos poucos: com ctx.database.stream, ele manda os lotes por ctx.emit({ fields }) e ctx.emit({ rows }), com cada linha como lista, e o VVPost grava o arquivo sem segurar o resultado na memória.
+   */
+  stream?: boolean
 }
 /**
  * Extensões do editor de diagramas da documentação: pacotes de ícones (usados como prefixo:nome nos diagramas Mermaid, ex.: aws:lambda) e blocos prontos da paleta. São só dados: nada do plugin roda para isso, e os SVG dos ícones passam pelo DOMPurify antes de entrar no diagrama.

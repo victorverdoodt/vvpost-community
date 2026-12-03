@@ -125,6 +125,8 @@ count as a legacy connector.
 ```bash
 vvpost db query db.loja "select id, status from pedidos where cliente_id = :c" --env hml -p c=42
 vvpost db query db.loja.pedidosAbertos --env hml -p cliente=7 --json
+vvpost db export db.loja.pedidosAbertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
+vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedidos.jsonl
 vvpost db drivers                     # official drivers and which are installed
 vvpost db drivers --install postgres  # download ahead of time (CI)
 ```
@@ -136,8 +138,33 @@ vvpost db drivers --install postgres  # download ahead of time (CI)
 | `--limit <n>` | Fewer rows than the environment's limit. |
 | `--json` | The whole result. |
 | `--no-install` | Fail instead of downloading a missing driver. |
+| `--format <f>` | `export`: csv, tsv, json, jsonl, xlsx, sql or markdown. |
+| `--out <file>` | `export`: the file (default: standard output; xlsx needs a file). |
+| `--table`, `--delimiter`, `--bom` | `export`: the INSERT table, the CSV separator and the UTF-8 BOM. |
 
 Exits 0 on success, 1 when the database refuses, 2 on a usage error and 3 when a write is refused.
+
+## Export the result
+
+The query editor's **Export** button and `vvpost db export` write the whole result to a file, without the grid's
+row limit. VVPost reads the database in batches of 2,000 rows inside a read-only transaction (a Postgres portal)
+and writes each batch before asking for the next, so a result of millions of rows uses the memory of one batch.
+The environment's `timeoutMs` applies to each batch, not to the whole export. Only a query that reads can be
+exported.
+
+| Format | File |
+| --- | --- |
+| CSV | `.csv`, comma; **CSV for Excel** uses a semicolon and a UTF-8 BOM, as Excel in Portuguese opens it |
+| Excel | `.xlsx`, a new sheet every 1,048,575 rows, header row frozen |
+| TSV | `.tsv` |
+| JSON | `.json`, a list of objects |
+| JSON Lines | `.jsonl`, one object per line |
+| SQL INSERT | `.sql`, one `INSERT INTO resultado (...) VALUES (...)` per row (`--table` changes the table) |
+| Markdown | `.md`, a table |
+
+Personal data columns go to the file masked, as in the grid. A database error in the middle stops the export
+and says how many rows were already written. The official driver from before version 1.1.0 doesn't export in
+batches: the app updates it on the first export.
 
 ## From the agent (MCP)
 
