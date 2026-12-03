@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" width="920" height="640" role="img" aria-labelledby="titulo desc" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
 <title id="titulo">Benchmark: the same agent with and without VVPost</title>
-<desc id="desc">Average cost per run (US$), 13 tasks, 5 runs on each side on the same day. Claude Code with Sonnet. Without VVPost / With VVPost. Query the API: 0.053 / 0.060 (+14%); Rename a service: 0.078 / 0.085 (+8%); Flow test (order lifecycle): 0.139 / 0.155 (+12%); Deprecate an endpoint: 0.150 / 0.150 (tie); Fix a doc that drifted: 0.160 / 0.180 (+14%); Remove a dependency: 0.212 / 0.188 (−11%); Change the authentication: 0.230 / 0.220 (−4%); Break the contract: 0.250 / 0.255 (+2%); C4 and docs after a code change: 0.304 / 0.323 (+6%); New endpoint: 0.322 / 0.300 (−7%); Version 2.0.0 (three changes together): 0.344 / 0.365 (+6%); Setup from OpenAPI: 0.360 / 0.160 (−54%); Setup from Postman: 0.500 / 0.390 (−22%).</desc>
+<desc id="desc">Average cost per run (US$) across 13 tasks, from the latest measurement on each side. Claude Code with Sonnet. Without VVPost / With VVPost. Query the API: 0.050 / 0.060 (+14%); Rename a service: 0.080 / 0.080 (+8%); Flow test (order lifecycle): 0.140 / 0.160 (+12%); Deprecate an endpoint: 0.150 / 0.130 (−11%); Fix a doc that drifted: 0.160 / 0.180 (+15%); Remove a dependency: 0.210 / 0.220 (+3%); Change the authentication: 0.230 / 0.220 (−2%); Break the contract: 0.250 / 0.280 (+12%); C4 and docs after a code change: 0.300 / 0.320 (+6%); New endpoint: 0.320 / 0.290 (−11%); Version 2.0.0 (three changes together): 0.340 / 0.390 (+14%); Setup from OpenAPI: 0.360 / 0.160 (−54%); Setup from Postman: 0.430 / 0.320 (−25%).</desc>
 <rect x="0.5" y="0.5" width="919" height="639" rx="8" fill="#ffffff" stroke="#d0d7de"/>
 <text x="24" y="38" font-size="18" font-weight="600" fill="#1f2330">Benchmark: the same agent with and without VVPost</text>
-<text x="24" y="60" font-size="12.5" fill="#5b6274">Average cost per run (US$), 13 tasks, 5 runs on each side on the same day. Claude Code with Sonnet.</text>
+<text x="24" y="60" font-size="12.5" fill="#5b6274">Average cost per run (US$) across 13 tasks, from the latest measurement on each side. Claude Code with Sonnet.</text>
 <rect x="24" y="77" width="12" height="10" rx="2" fill="#848c9c"/>
 <text x="42" y="86" font-size="12.5" fill="#1f2330">Without VVPost</text>
 <rect x="164" y="77" width="12" height="10" rx="2" fill="#6a58e6"/>
@@ -23,70 +23,70 @@
 <line x1="680" y1="108" x2="680" y2="502" stroke="#e6e8ee" stroke-width="1"/>
 <text x="680" y="518" font-size="11" fill="#5b6274" text-anchor="middle">0.50</text>
 <text x="300" y="129" font-size="12.5" fill="#1f2330" text-anchor="end">Query the API</text>
-<path d="M316 115h34.6a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-34.6z" fill="#848c9c"/>
+<path d="M316 115h32.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-32.4z" fill="#848c9c"/>
 <path d="M316 126h39.7a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-39.7z" fill="#6a58e6"/>
 <text x="750" y="129" font-size="12.5" fill="#1f2330" text-anchor="end">+14%</text>
 <text x="898" y="129" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="159" font-size="12.5" fill="#1f2330" text-anchor="end">Rename a service</text>
-<path d="M316 145h52.8a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-52.8z" fill="#848c9c"/>
-<path d="M316 156h57.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-57.9z" fill="#6a58e6"/>
+<path d="M316 145h54.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-54.2z" fill="#848c9c"/>
+<path d="M316 156h54.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-54.2z" fill="#6a58e6"/>
 <text x="750" y="159" font-size="12.5" fill="#1f2330" text-anchor="end">+8%</text>
 <text x="898" y="159" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="189" font-size="12.5" fill="#1f2330" text-anchor="end">Flow test (order lifecycle)</text>
-<path d="M316 175h97.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-97.2z" fill="#848c9c"/>
-<path d="M316 186h108.8a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-108.8z" fill="#6a58e6"/>
+<path d="M316 175h97.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-97.9z" fill="#848c9c"/>
+<path d="M316 186h112.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-112.5z" fill="#6a58e6"/>
 <text x="750" y="189" font-size="12.5" fill="#1f2330" text-anchor="end">+12%</text>
 <text x="898" y="189" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="219" font-size="12.5" fill="#1f2330" text-anchor="end">Deprecate an endpoint</text>
 <path d="M316 205h105.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-105.2z" fill="#848c9c"/>
-<path d="M316 216h105.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-105.2z" fill="#6a58e6"/>
-<text x="750" y="219" font-size="12.5" fill="#1f2330" text-anchor="end">tie</text>
+<path d="M316 216h90.6a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-90.6z" fill="#6a58e6"/>
+<text x="750" y="219" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−11%</text>
 <text x="898" y="219" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="249" font-size="12.5" fill="#1f2330" text-anchor="end">Fix a doc that drifted</text>
 <path d="M316 235h112.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-112.5z" fill="#848c9c"/>
 <path d="M316 246h127a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-127z" fill="#6a58e6"/>
-<text x="750" y="249" font-size="12.5" fill="#1f2330" text-anchor="end">+14%</text>
+<text x="750" y="249" font-size="12.5" fill="#1f2330" text-anchor="end">+15%</text>
 <text x="898" y="249" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="279" font-size="12.5" fill="#1f2330" text-anchor="end">Remove a dependency</text>
-<path d="M316 265h150.3a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-150.3z" fill="#848c9c"/>
-<path d="M316 276h132.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-132.9z" fill="#6a58e6"/>
-<text x="750" y="279" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−11%</text>
+<path d="M316 265h148.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-148.9z" fill="#848c9c"/>
+<path d="M316 276h156.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-156.2z" fill="#6a58e6"/>
+<text x="750" y="279" font-size="12.5" fill="#1f2330" text-anchor="end">+3%</text>
 <text x="898" y="279" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="309" font-size="12.5" fill="#1f2330" text-anchor="end">Change the authentication</text>
 <path d="M316 295h163.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-163.4z" fill="#848c9c"/>
 <path d="M316 306h156.2a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-156.2z" fill="#6a58e6"/>
-<text x="750" y="309" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−4%</text>
+<text x="750" y="309" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−2%</text>
 <text x="898" y="309" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="339" font-size="12.5" fill="#1f2330" text-anchor="end">Break the contract</text>
 <path d="M316 325h178a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-178z" fill="#848c9c"/>
-<path d="M316 336h181.6a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-181.6z" fill="#6a58e6"/>
-<text x="750" y="339" font-size="12.5" fill="#1f2330" text-anchor="end">+2%</text>
-<text x="898" y="339" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">4/5 · </tspan><tspan font-weight="700">5/5</tspan></text>
+<path d="M316 336h199.8a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-199.8z" fill="#6a58e6"/>
+<text x="750" y="339" font-size="12.5" fill="#1f2330" text-anchor="end">+12%</text>
+<text x="898" y="339" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="369" font-size="12.5" fill="#1f2330" text-anchor="end">C4 and docs after a code change</text>
-<path d="M316 355h217.3a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-217.3z" fill="#848c9c"/>
-<path d="M316 366h231.1a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-231.1z" fill="#6a58e6"/>
+<path d="M316 355h214.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-214.4z" fill="#848c9c"/>
+<path d="M316 366h229a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-229z" fill="#6a58e6"/>
 <text x="750" y="369" font-size="12.5" fill="#1f2330" text-anchor="end">+6%</text>
 <text x="898" y="369" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="399" font-size="12.5" fill="#1f2330" text-anchor="end">New endpoint</text>
-<path d="M316 385h230.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-230.4z" fill="#848c9c"/>
-<path d="M316 396h214.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-214.4z" fill="#6a58e6"/>
-<text x="750" y="399" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−7%</text>
+<path d="M316 385h229a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-229z" fill="#848c9c"/>
+<path d="M316 396h207.1a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-207.1z" fill="#6a58e6"/>
+<text x="750" y="399" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−11%</text>
 <text x="898" y="399" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="429" font-size="12.5" fill="#1f2330" text-anchor="end">Version 2.0.0 (three changes together)</text>
-<path d="M316 415h246.4a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-246.4z" fill="#848c9c"/>
-<path d="M316 426h261.7a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-261.7z" fill="#6a58e6"/>
-<text x="750" y="429" font-size="12.5" fill="#1f2330" text-anchor="end">+6%</text>
-<text x="898" y="429" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">0/5 · </tspan><tspan font-weight="700">3/5</tspan></text>
+<path d="M316 415h243.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-243.5z" fill="#848c9c"/>
+<path d="M316 426h279.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-279.9z" fill="#6a58e6"/>
+<text x="750" y="429" font-size="12.5" fill="#1f2330" text-anchor="end">+14%</text>
+<text x="898" y="429" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">0/5 · </tspan><tspan font-weight="700">5/5</tspan></text>
 <text x="300" y="459" font-size="12.5" fill="#1f2330" text-anchor="end">Setup from OpenAPI</text>
 <path d="M316 445h258.1a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-258.1z" fill="#848c9c"/>
 <path d="M316 456h112.5a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-112.5z" fill="#6a58e6"/>
 <text x="750" y="459" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−54%</text>
 <text x="898" y="459" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
 <text x="300" y="489" font-size="12.5" fill="#1f2330" text-anchor="end">Setup from Postman</text>
-<path d="M316 475h360a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-360z" fill="#848c9c"/>
-<path d="M316 486h279.9a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-279.9z" fill="#6a58e6"/>
-<text x="750" y="489" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−22%</text>
-<text x="898" y="489" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">5/5 · </tspan><tspan>5/5</tspan></text>
+<path d="M316 475h309a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-309z" fill="#848c9c"/>
+<path d="M316 486h229a4 4 0 0 1 4 4v1a4 4 0 0 1 -4 4h-229z" fill="#6a58e6"/>
+<text x="750" y="489" font-size="12.5" fill="#1f2330" text-anchor="end" font-weight="600">−25%</text>
+<text x="898" y="489" font-size="12.5" fill="#1f2330" text-anchor="end"><tspan fill="#5b6274">4/4 · </tspan><tspan>5/5</tspan></text>
 <rect x="24" y="536" width="428" height="84" rx="6" fill="#f5f6f9" stroke="#d0d7de"/>
 <text x="40" y="560" font-size="12.5" fill="#5b6274">API key in the agent's transcript</text>
 <rect x="40" y="580" width="12" height="10" rx="2" fill="#848c9c"/>

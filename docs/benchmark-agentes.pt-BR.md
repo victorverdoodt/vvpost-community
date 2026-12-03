@@ -7,6 +7,54 @@ a documentação da API), um agente de IA gasta menos passos, tokens e dinheiro 
 com os arquivos e as ferramentas comuns de um repositório? O código, as tarefas, o corretor e os
 dados brutos ficam em [`bench/agentes/`](../bench/agentes/), e qualquer pessoa pode rodar de novo.
 
+## O número de cada tarefa
+
+A medição mais recente de cada lado, das treze tarefas que o README e o site mostram. Esta tabela sai de
+`node bench/agentes/numeros.mjs`, que lê os `rodadas.jsonl` das pastas listadas em
+`bench/agentes/numeros.json`, e o gráfico sai dela (`npm run site:benchmark`). Um teste confere as duas
+coisas: nenhum número é copiado à mão.
+
+| Tarefa | Sem o VVPost | Com o VVPost | Diferença | Corretas (sem · com) |
+| --- | --- | --- | --- | --- |
+| Consultar a API | US$ 0,05 | US$ 0,06 | +14% | 5/5 · 5/5 |
+| Renomear um serviço | US$ 0,08 | US$ 0,08 | +8% | 5/5 · 5/5 |
+| Teste de fluxo (ciclo do pedido) | US$ 0,14 | US$ 0,16 | +12% | 5/5 · 5/5 |
+| Deprecar um endpoint | US$ 0,15 | US$ 0,13 | −11% | 5/5 · 5/5 |
+| Corrigir uma doc que divergia | US$ 0,16 | US$ 0,18 | +15% | 5/5 · 5/5 |
+| Remover uma dependência | US$ 0,21 | US$ 0,22 | +3% | 5/5 · 5/5 |
+| Mudar a autenticação | US$ 0,23 | US$ 0,22 | −2% | 5/5 · 5/5 |
+| Quebrar o contrato | US$ 0,25 | US$ 0,28 | +12% | 5/5 · 5/5 |
+| C4 e docs depois de uma mudança de código | US$ 0,30 | US$ 0,32 | +6% | 5/5 · 5/5 |
+| Novo endpoint | US$ 0,32 | US$ 0,29 | −11% | 5/5 · 5/5 |
+| Versão 2.0.0 (três mudanças juntas) | US$ 0,34 | US$ 0,39 | +14% | 0/5 · 5/5 |
+| Setup por OpenAPI | US$ 0,36 | US$ 0,16 | −54% | 5/5 · 5/5 |
+| Setup pelo Postman | US$ 0,43 | US$ 0,32 | −25% | 4/4 · 5/5 |
+
+No setup pelo Postman sem o VVPost, a quinta rodada parou por falha do runner, sem resultado; não conta
+como erro do agente.
+
+**A revisão de 3 de dezembro.** O README, o site e a tabela de [custo por tamanho de
+tarefa](#custo-por-tamanho-de-tarefa) traziam números copiados à mão que não batiam com os resultados:
+
+- *Setup pelo Postman* aparecia como 5/5 com o VVPost. No mesmo dia tinham sido 3/5 com ele e 4/5 sem, e
+  remedido agora deu 1/5 com ele e 4/4 sem
+  ([`2026-12-03-postman-hoje`](../bench/agentes/resultados/2026-12-03-postman-hoje/resumo.md)). A causa: a
+  coleção não traz schema, então o `derive` gravava o sucesso só com o status, e os testes não pegavam a
+  resposta que muda de formato (`/produtos` e `/pedidos`). Agora o `derive` confere o formato pelo corpo
+  salvo da coleção (os campos presentes, até três níveis; campo a mais não falha), e grava sem ele quando
+  a homologação não manda um campo do exemplo. A receita de setup também diz para não mexer no código
+  (uma rodada tinha trocado comentários do código). Remedido: 5/5, US$ 0,32
+  ([`2026-12-03-postman-formato`](../bench/agentes/resultados/2026-12-03-postman-formato/resumo.md)).
+- *Quebrar o contrato* aparecia como 4/5 sem e 5/5 com o VVPost; era o contrário (5/5 sem, 4/5 com: uma
+  rodada documentou o Problem Details sem dizer que era quebra). O `review` do `edit_project` passou a
+  trazer `breaking`: as quebras desde a última tag do Git que nenhuma página registra, com o
+  `{{> changes <tag>}}` sugerido. Remedido: 5/5, US$ 0,28. Nas cinco rodadas o agente registrou a quebra
+  antes de o aviso aparecer, então a nota subiu sem que o aviso tenha sido posto à prova.
+- *Versão 2.0.0* aparecia com 3/5 e US$ 0,37 com o VVPost; o número atual é 5/5 e US$ 0,39
+  ([o mock no lugar das dependências](#páginas-que-saem-do-catálogo-e-o-código-no-grafo)).
+- O gráfico dizia "5 rodadas de cada lado no mesmo dia", mas junta medições de dias diferentes; o texto
+  agora diz que é a medição mais recente de cada lado.
+
 ## Resultado
 
 O benchmark tem 5 tarefas e 2 variantes, com 6 rodadas de cada, num total de 60. Usa o Claude Code
@@ -411,12 +459,12 @@ variante no mesmo dia:
 | Corrigir uma doc que divergia | US$ 0,16 | US$ 0,18 | +14% | 5/5 / 5/5 |
 | Remover uma dependência | US$ 0,212 | US$ 0,188 | −11% | 5/5 / 5/5 |
 | Mudar a autenticação | US$ 0,23 | US$ 0,22 | −4% | 5/5 / 5/5 |
-| Quebrar o contrato | US$ 0,250 | US$ 0,255 | +2% | 4/5 / 5/5 |
+| Quebrar o contrato | US$ 0,250 | US$ 0,255 | +2% | 5/5 / 4/5 |
 | C4 e docs depois de uma mudança de código | US$ 0,304 | US$ 0,323 | +6% | 5/5 / 5/5 |
 | Novo endpoint | US$ 0,322 | US$ 0,300 | −7% | 5/5 / 5/5 |
 | Versão 2.0.0 (três mudanças juntas) | US$ 0,344 | US$ 0,365 | +6% | 0/5 / 3/5 |
 | Setup por OpenAPI | US$ 0,36 | US$ 0,16 | −54% | 5/5 / 5/5 |
-| Setup pelo Postman | US$ 0,50 | US$ 0,39 | −22% | 5/5 / 5/5 |
+| Setup pelo Postman | US$ 0,50 | US$ 0,39 | −22% | 4/5 / 3/5 |
 
 **Até uns US$ 0,20 por tarefa, o VVPost custa 8% a 14% a mais; daí para cima, fica entre −11% e +6%,
 e no setup sai bem mais barato.** O custo fixo pesa nas tarefas curtas e se dilui nas longas. A

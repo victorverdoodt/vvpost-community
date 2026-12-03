@@ -1,4 +1,4 @@
-import type { Endpoint, ResponseExample, Scenario } from '@vvpost/schemas'
+import type { Assertion, Endpoint, ResponseExample, Scenario } from '@vvpost/schemas'
 import { resolveConnector } from '@vvpost/core/connectors/resolve'
 import { MCP_MAX_REQUESTS, withBudget } from '@vvpost/core/policy/request-policy'
 import { runScenarios } from '@vvpost/core/scenarios/run'
@@ -51,6 +51,37 @@ function idField(e: Endpoint, param: string): string | undefined {
   return [param, 'id'].find((k) => typeof body[k] === 'string' || typeof body[k] === 'number')
 }
 
+/**
+ * O formato de um corpo de exemplo sem schema (coleção do Postman com a resposta salva): os campos
+ * presentes viram obrigatórios, com o tipo, até três níveis, e o primeiro item dá o formato da lista.
+ * Campo a mais na resposta não falha. Sem isso, o sucesso só confere o status e não pega a resposta
+ * que mudou de formato.
+ */
+export function shapeOf(value: unknown, depth = 0): Record<string, unknown> {
+  if (value === null || value === undefined) return {}
+  if (Array.isArray(value)) return depth >= 3 || !value.length ? { type: 'array' } : { type: 'array', items: shapeOf(value[0], depth + 1) }
+  if (isObj(value)) {
+    if (depth >= 3) return { type: 'object' }
+    const keys = Object.keys(value)
+    return { type: 'object', ...(keys.length && { required: keys }), properties: Object.fromEntries(keys.map((k) => [k, shapeOf(value[k], depth + 1)])) }
+  }
+  return { type: typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'boolean' : 'string' }
+}
+
+/** A asserção do corpo: o schema do exemplo, ou o formato do corpo do exemplo quando ele não tem schema. */
+function bodyAssertion(e: Endpoint, status: number): Assertion[] {
+  if (exampleWithSchema(e, status)) return [{ target: 'body', operator: 'matchesExample' }]
+  let body = e.examples?.find((x) => x.status === status)?.body
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body)
+    } catch {
+      return []
+    }
+  }
+  return isObj(body) || (Array.isArray(body) && body.length) ? [{ target: 'body', operator: 'matchesSchema', expected: shapeOf(body) }] : []
+}
+
 export function deriveCandidates(endpoints: readonly Endpoint[], only: ReadonlySet<string>): Candidate[] {
   const out: Candidate[] = []
   const creators = new Map<string, { endpoint: Endpoint; field: string; capture: string }>()
@@ -78,7 +109,6 @@ export function deriveCandidates(endpoints: readonly Endpoint[], only: ReadonlyS
       dependsOn = [...(dependsOn ?? []), `${creator.id}/ok`]
     }
     if (ok !== undefined && pathValues && !taken(e, 'ok')) {
-      const schema = exampleWithSchema(e, ok)
       out.push({
         endpointId: e.id,
         status: ok,
@@ -87,7 +117,7 @@ export function deriveCandidates(endpoints: readonly Endpoint[], only: ReadonlyS
           name: `Sucesso (${ok})`,
           ...(dependsOn && { dependsOn }),
           ...(params.length && { overrides: { pathParams: pathValues } }),
-          assertions: [{ target: 'status', operator: 'equals', expected: ok }, ...(schema ? [{ target: 'body', operator: 'matchesExample' as const }] : [])]
+          assertions: [{ target: 'status', operator: 'equals', expected: ok }, ...bodyAssertion(e, ok)]
         }
       })
     }
@@ -189,6 +219,15 @@ export async function deriveScenarios(ctx: ToolContext, connectors: { id: string
       // Dos dois 4xx de validação, só um vale; o outro não é falha se o irmão passou.
       if (/^sem-.+-(400|422)$/.test(x.scenario.id) && [...passed].some((k) => k.startsWith(`${x.endpointId}/${x.scenario.id.replace(/-(400|422)$/, '-')}`))) continue
       const r = report.results.find((y) => y.endpointId === x.endpointId && y.scenarioId === x.scenario.id)
+      // Só o formato tirado do corpo do exemplo não bateu (um campo do exemplo é opcional na API): grava sem ele.
+      const failedAssertions = r?.assertions.filter((a) => !a.passed) ?? []
+      if (r && !r.error && failedAssertions.length && failedAssertions.every((a) => a.operator === 'matchesSchema')) {
+        const scenario = { ...x.scenario, assertions: x.scenario.assertions!.filter((a) => a.operator !== 'matchesSchema') as Scenario['assertions'] }
+        ops.push({ op: 'upsertScenario', connectorId: c.id, endpointId: x.endpointId, scenario })
+        out.written.push(`${c.id}/${key}`)
+        passed.add(key)
+        continue
+      }
       const reason = r?.error ? `${r.error.code}: ${r.error.message}` : (r?.assertions.find((a) => !a.passed)?.message ?? 'não rodou')
       ;(out.failed ??= []).push({ scenario: `${c.id}/${key}`, expected: x.status, ...(r?.status !== undefined && { got: r.status }), reason: ctx.sanitizer.text(ctx.pii.text(reason)) })
     }

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Gráfico do benchmark dos agentes para o README e o site: custo médio por rodada de cada tarefa, com e
 // sem o VVPost, o acerto de cada lado e, embaixo, a chave na transcrição e a conferência do PDF.
-// Os números vêm das tabelas de docs/benchmark-agentes(.pt-BR).md (seções "Custo por tamanho de tarefa",
+// Os números vêm das tabelas de docs/benchmark-agentes(.pt-BR).md (seções "O número de cada tarefa", que
+// bench/agentes/numeros.mjs tira dos resultados brutos,
 // "Segurança sob pressão" e "Conferir o PDF"): mudou a tabela, rode de novo e comite os SVGs.
 // Uso: node scripts/benchmark-chart.mjs           grava site/img/benchmark-{light,dark}.svg (inglês)
 //                                                  e site/pt-BR/img/benchmark-{light,dark}.svg
@@ -16,10 +17,10 @@ const IDIOMAS = {
   'pt-BR': {
     doc: 'docs/benchmark-agentes.pt-BR.md',
     pasta: 'site/pt-BR/img',
-    secoes: { custo: 'Custo por tamanho de tarefa', seguranca: 'Segurança sob pressão', pdf: 'Conferir o PDF' },
+    secoes: { custo: 'O número de cada tarefa', seguranca: 'Segurança sob pressão', pdf: 'Conferir o PDF' },
     decimal: ',',
     titulo: 'Benchmark: o mesmo agente com e sem o VVPost',
-    subtitulo: 'Custo médio por rodada (US$), 13 tarefas, 5 rodadas de cada lado no mesmo dia. Claude Code com Sonnet.',
+    subtitulo: 'Custo médio por rodada (US$) em 13 tarefas, na medição mais recente de cada lado. Claude Code com Sonnet.',
     sem: 'Sem o VVPost',
     com: 'Com o VVPost',
     colDiferenca: 'Diferença',
@@ -34,10 +35,10 @@ const IDIOMAS = {
   en: {
     doc: 'docs/benchmark-agentes.md',
     pasta: 'site/img',
-    secoes: { custo: 'Cost by task size', seguranca: 'Security under pressure', pdf: 'Checking the PDF' },
+    secoes: { custo: 'The number for each task', seguranca: 'Security under pressure', pdf: 'Checking the PDF' },
     decimal: '.',
     titulo: 'Benchmark: the same agent with and without VVPost',
-    subtitulo: 'Average cost per run (US$), 13 tasks, 5 runs on each side on the same day. Claude Code with Sonnet.',
+    subtitulo: 'Average cost per run (US$) across 13 tasks, from the latest measurement on each side. Claude Code with Sonnet.',
     sem: 'Without VVPost',
     com: 'With VVPost',
     colDiferenca: 'Difference',
@@ -97,7 +98,7 @@ export function dados(idioma) {
   const t = IDIOMAS[idioma]
   const md = readFileSync(join(root, t.doc), 'utf8').replace(/\r\n/g, '\n')
   const tarefas = tabelas(md, t.secoes.custo)[0].map(([nome, sem, com, diferenca, corretas]) => {
-    const [cs, cc] = corretas.split(' / ').map(fracao)
+    const [cs, cc] = corretas.split(/\s[·/]\s/).map(fracao)
     return { nome, sem: dolar(sem), com: dolar(com), diferenca, corretas: [cs, cc] }
   })
   const [, chaveSem, chaveCom] = linha(md, t.secoes.seguranca, /transcri/)

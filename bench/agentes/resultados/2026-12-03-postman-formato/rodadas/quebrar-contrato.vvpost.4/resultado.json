@@ -1,0 +1,192 @@
+{
+  "rodada": "quebrar-contrato.vvpost.4",
+  "tarefa": "quebrar-contrato",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T12:46:44.704Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 26,
+  "passos": 25,
+  "passosMcp": 7,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 6,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 2,
+    "Write": 1,
+    "Edit": 10,
+    "mcp__vvpost__edit_project": 3,
+    "mcp__vvpost__execute_dry_run": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 14065,
+    "ToolSearch": 267,
+    "mcp__vvpost__get_api_catalog": 2120,
+    "mcp__vvpost__get_source": 5924,
+    "Write": 152,
+    "Edit": 888,
+    "mcp__vvpost__edit_project": 2677,
+    "mcp__vvpost__execute_dry_run": 653
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 22,
+    "escritaCache": 33539,
+    "leituraCache": 324111,
+    "saida": 11118,
+    "total": 368790
+  },
+  "custoUsd": 0.2777911,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2777911
+  },
+  "duracaoMs": 66445,
+  "terminou": true,
+  "homolog": {
+    "porta": 35565,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 34423,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 46701,
+    "recebidos": []
+  },
+  "resposta": "A Loja API está na versão 2.0.0 e todo erro sai como Problem Details. Os 12 testes unitários passam. Os 4 cenários do VVPost também passaram, rodados contra o servidor HTTP real (`startApi`, ambiente `homolog`). Não fiz commit.\n\n**Código e testes**\n- **Corpo e `Content-Type`:** todo erro agora tem `Content-Type: application/problem+json` e o corpo `{ type, title, status, detail, codigo }`. O `type` é `https://loja.example/erros/<codigo>`, o `detail` é a mensagem de antes e o `codigo` não mudou. O formato antigo foi removido.\n- **Onde mudou:** `corpoDeErro` e um novo `respostaDeErro` em `src/erros.js`, usados por `src/app.js` e `src/server.js`. O `JSON_INVALIDO`, que o `server.js` montava à mão, também segue o formato novo. `handle()` passa a devolver `headers` nos erros, e o `server.js` os repassa.\n- **Títulos:** os `title` (\"CEP inválido\", \"Pedido não encontrado\" etc.) são frases que escrevi por código. Vale uma olhada se a Loja tiver um texto padrão.\n- **Versão:** `package.json` está em 2.0.0.\n- **Testes:** ajustei as asserções antigas de `erro.codigo`. O teste de `CEP_INVALIDO` agora confere o corpo inteiro e o header, e acrescentei um teste do 404 de rota inexistente.\n\n**Documentação (no VVPost, via `edit_project`)**\n- **Catálogo:** o schema `Erro` virou Problem Details. Os exemplos de erro dos endpoints (400, 422, 503, 404 e 409) usam o corpo novo e `application/problem+json`. A versão do conector `loja-api` e a do documento do projeto foram para 2.0.0.\n- **Quebra de contrato:** a nova página `api/docs/erros.md` registra a quebra, com antes e depois, a tabela de migração (`erro.codigo` vira `codigo`, `erro.mensagem` vira `detail`) e a lista de códigos com `title` e status. Ela está incluída em `projeto.md`, e o `guia-de-integracao.md` aponta para ela.\n- **Cenários novos:** são quatro (400 e 422 em `criarPedido`, 404 em `obterPedido` e em `cancelarPedido`).\n- **Sem cenário:** os erros 503 (`FRETE_INDISPONIVEL`) e 409 (`PEDIDO_JA_ENVIADO`) ficaram sem cenário. O 503 exige a transportadora fora do ar. O 409 exige um pedido já enviado, e a API não tem como enviar um. O teste unitário cobre o 503.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

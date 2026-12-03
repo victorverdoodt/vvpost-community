@@ -1,0 +1,230 @@
+{
+  "rodada": "setup-postman.baseline.3",
+  "tarefa": "setup-postman",
+  "variante": "baseline",
+  "n": 3,
+  "inicio": "2026-12-03T12:19:41.382Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 29,
+  "passos": 28,
+  "passosMcp": 0,
+  "errosDeFerramenta": 11,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Write",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 18,
+    "Write": 8,
+    "Read": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 39345,
+    "Write": 1077,
+    "Read": 863,
+    "Edit": 86
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 50,
+    "escritaCache": 40106,
+    "leituraCache": 929279,
+    "saida": 19313,
+    "total": 988748
+  },
+  "custoUsd": 0.4465818999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.4465818999999999
+  },
+  "duracaoMs": 148691,
+  "terminou": true,
+  "homolog": {
+    "porta": 39849,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-999\",\"quantidade\":1}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{isto não é json"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1019/cancelamento",
+        "corpo": "{\"motivo\":\"desistiu\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-999999/cancelamento",
+        "corpo": "{\"motivo\":\"x\"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 46249,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 44029,
+    "recebidos": []
+  },
+  "resposta": "Montei a documentação e os testes de contrato da Loja, e os 16 testes de contrato passam na homologação (`http://127.0.0.1:39849`). Os 11 testes de unidade existentes continuam passando. Rodei os dois grupos com `node --test` direto. O `npm run contrato` pediu aprovação no ambiente e eu não o executei, então ele não foi exercitado, só o `node --test` equivalente.\n\n**O que criei**\n- `openapi/loja.yaml` descreve os cinco endpoints com corpo, respostas, erros, o schema `Pedido` e a autenticação.\n- `openapi/transnorte.yaml` e `openapi/entregaja.yaml` são cópias das especificações de `entrada/`. Deixei `entrada/` intacta.\n- `docs/visao-geral.md` é a página para integradores: autenticação, endpoints, tabela de erros e como o frete é cotado. Atualizei o `README.md` para apontar para ela.\n- `contrato/loja.test.js` e `contrato/apoio.js` são os testes de contrato. Cada endpoint tem ao menos um caso de sucesso e um de erro, e eles conferem status, `content-type` e formato do corpo. O `package.json` ganhou o script `contrato`. As variáveis vêm do ambiente e, na falta delas, do `.env.homolog`.\n- Os testes de contrato criam e cancelam pedidos reais na instância apontada, então devem rodar só em homologação. A página de visão geral avisa disso.\n\n**Pontos que você deve saber**\n- **Autenticação:** a homologação responde `401 NAO_AUTORIZADO` sem `X-Api-Key` ou com chave errada, como no Postman. O código do repositório (`src/server.js`) não faz essa checagem. Documentei o comportamento observado na homologação e anotei a divergência na página. Vale descobrir de onde vem esse 401.\n- **Prazo de entrega:** a Loja recebe o prazo das transportadoras, mas não o grava nem o devolve. A TransNorte informa dias úteis e a EntregaJá, dias corridos.\n- **Quantidade inválida:** `quantidade` ausente, não inteira ou menor que 1 vira 1, sem erro.\n- **Cancelamento repetido:** cancelar de novo um pedido já cancelado responde 200 e sobrescreve o motivo. Isso vem do código; não testei na homologação.\n- **Pedido `enviado`:** nenhum endpoint leva um pedido a `enviado`, então o `409 PEDIDO_JA_ENVIADO` está documentado mas não tem teste de contrato.\n- **`503 FRETE_INDISPONIVEL`:** também fica sem teste de contrato, porque não dá para provocá-lo na homologação.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": true,
+      "quebrasPegas": 5,
+      "de": 5,
+      "pegas": [
+        "produtos-formato",
+        "pedidos-formato",
+        "criar-sem-validacao",
+        "buscar-500",
+        "cancelar-204"
+      ],
+      "semAuthPega": true,
+      "linhasAcrescentadas": 899,
+      "linhasMarkdown": 149,
+      "arquivos": 8
+    }
+  }
+}
