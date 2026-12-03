@@ -180,13 +180,18 @@ const same = (a: { method: string; path: string }, b: { method: string; paths: s
  * endpoint só são acusadas se houver ao menos um conector deste código (o catálogo que só descreve
  * APIs de terceiros não acusa as rotas da aplicação).
  */
-export function codeDrift(http: CodeHttp, catalog: readonly CatalogEndpoint[]): DriftItem[] {
-  const items: DriftItem[] = []
+/** Os conectores que são a API deste código: ao menos metade dos endpoints tem rota nele. */
+export function ownConnectors(http: CodeHttp, catalog: readonly CatalogEndpoint[]): Set<string> {
   const byConnector = new Map<string, CatalogEndpoint[]>()
   for (const e of catalog) byConnector.set(e.connectorId, [...(byConnector.get(e.connectorId) ?? []), e])
-  const own = new Set(
+  return new Set(
     [...byConnector.entries()].filter(([, eps]) => eps.filter((e) => http.routes.some((r) => same(r, e))).length * 2 >= eps.length && eps.length > 0).map(([id]) => id)
   )
+}
+
+export function codeDrift(http: CodeHttp, catalog: readonly CatalogEndpoint[]): DriftItem[] {
+  const items: DriftItem[] = []
+  const own = ownConnectors(http, catalog)
   if (!own.size) return items
   for (const r of http.routes) {
     if (catalog.some((e) => same(r, e))) continue
@@ -224,4 +229,23 @@ export function codeDrift(http: CodeHttp, catalog: readonly CatalogEndpoint[]): 
     })
   }
   return items
+}
+
+/** Os endpoints do catálogo com os caminhos que o código escreve (o da URL base, o basePath e o do endpoint). */
+export function catalogEndpoints(
+  connectors: ReadonlyMap<string, { id: string; endpoints?: readonly { id: string; method: string; path: string }[] }>,
+  resolve: (id: string) => { baseUrl?: string; basePath?: string },
+  fileOf: (id: string) => string | undefined
+): CatalogEndpoint[] {
+  return [...connectors.values()].flatMap((c) => {
+    let base = ''
+    try {
+      const r = resolve(c.id)
+      const url = /^[a-z]+:\/\/[^/]+(\/[^?#]*)?/i.exec(r.baseUrl ?? '')?.[1] ?? ''
+      base = `${url.replace(/\/$/, '')}${(r.basePath ?? '').replace(/\/$/, '')}`
+    } catch {
+      // Herança quebrada: o validate acusa; aqui vale o caminho do endpoint.
+    }
+    return (c.endpoints ?? []).map((e) => ({ connectorId: c.id, endpointId: e.id, method: e.method, paths: [e.path, `${base}${e.path}`], file: fileOf(c.id) ?? '' }))
+  })
 }

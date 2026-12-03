@@ -171,7 +171,9 @@ ${TOOLS_FIRST}
    \`sync_openapi { apply: true }\` em vez de editar os endpoints à mão. Trate os \`breaks\` da resposta.
 3. O resto do contrato é um \`edit_project\` só: \`replaceReferences\` (escolha o \`in\` pelo que o \`find_references\` disse),
    \`setSchemaField { fillExamples: true }\` e \`writePage { file, edits }\` nas páginas de \`docs/\` que descrevem o que mudou.
-4. Rota ou regra nova ganha cenário no fluxo do endpoint. Nas páginas, cite em vez de copiar: \`{{> endpoint <conector>/<endpoint>}}\`,
+4. Rota ou regra nova ganha cenário no fluxo do endpoint; resposta ou header que mudou ganha asserção (\`headers.Content-Type\`, \`status\`).
+   Com \`review.runAgainstCode\` na resposta, rode os cenários contra a API antes de terminar:
+   \`execute_dry_run { connectorId, environmentIds, startApi: true }\` sobe o \`npm start\` numa porta livre, roda e para (o teste unitário não passa pelo servidor HTTP). Nas páginas, cite em vez de copiar: \`{{> endpoint <conector>/<endpoint>}}\`,
    \`{{> connector <id>}}\`, \`{{> map}}\`, \`{{> flows}}\`, e \`{{> codemap <pasta>}}\` para o mapa do código (a cópia no AGENTS.md
    leva \`<!-- vvpost:codemap <pasta> -->\` acima das linhas; o achado \`doc-code-map\` traz a linha certa).
    Frontend (tela, CSS, tema): use os tokens da marca do projeto, não cores escritas à mão; achados \`brand-*\` ou \`tokens-*\` se corrigem junto.

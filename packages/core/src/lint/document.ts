@@ -272,21 +272,11 @@ function requestFlowPointer(inner: JsonPathSegment[]): JsonPathSegment[] {
  * relativos ao workspace, como os outros achados (../src/app.js).
  */
 async function httpDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: string) => string | undefined): Promise<DriftItem[]> {
-  const { codeDrift, readCodeHttp } = await import('../docs/code-http')
+  const { catalogEndpoints, codeDrift, readCodeHttp } = await import('../docs/code-http')
   if (root === ws.dir) return []
   const http = await readCodeHttp(root, [ws.dir])
   if (!http.routes.length && !http.calls.length) return []
-  const catalog = [...ws.connectors.values()].flatMap((c) => {
-    let base = ''
-    try {
-      const r = resolveConnector(c.id, ws.connectors)
-      const url = /^[a-z]+:\/\/[^/]+(\/[^?#]*)?/i.exec(r.baseUrl ?? '')?.[1] ?? ''
-      base = `${url.replace(/\/$/, '')}${(r.basePath ?? '').replace(/\/$/, '')}`
-    } catch {
-      // Herança quebrada: o validate acusa; aqui vale o caminho do endpoint.
-    }
-    return (c.endpoints ?? []).map((e) => ({ connectorId: c.id, endpointId: e.id, method: e.method, paths: [e.path, `${base}${e.path}`], file: connectorFile(c.id) ?? '' }))
-  })
+  const catalog = catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), connectorFile)
   const fromWs = (file: string) => relative(ws.dir, join(root, file)).split(sep).join('/')
   return codeDrift(http, catalog).map((item) => (item.code === 'code-route-missing' ? item : { ...item, file: fromWs(item.file) }))
 }
