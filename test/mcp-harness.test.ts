@@ -243,7 +243,9 @@ describe('MCP: harness para agentes', () => {
     expect(after.result.instructions.startsWith('VVPost:')).toBe(true)
     expect(after.result.instructions).not.toContain('ainda não tem a regra')
     // A regra já está no repositório: as instruções não a repetem.
-    expect(after.result.instructions.length).toBeLessThan(INSTRUCTIONS_SUMMARY.length + 600)
+    expect(after.result.instructions.length).toBeLessThan(INSTRUCTIONS_SUMMARY.length + 800)
+    // Trazem a forma das chamadas comuns, para o agente chamar sem carregar a definição.
+    expect(after.result.instructions).toContain("execute_dry_run { connectorId, environmentIds")
     expect(after.result.instructions).toContain('.claude/skills')
     // Com a regra, um servidor novo nem lembra.
     const fresh = createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine(), codeRepo: repo })

@@ -1,0 +1,226 @@
+{
+  "rodada": "setup-openapi.baseline.1",
+  "tarefa": "setup-openapi",
+  "variante": "baseline",
+  "n": 1,
+  "inicio": "2026-12-03T01:05:02.145Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 24,
+  "passos": 23,
+  "passosMcp": 0,
+  "errosDeFerramenta": 9,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Write",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 13,
+    "Write": 4,
+    "Read": 1,
+    "Edit": 5
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 29261,
+    "Write": 543,
+    "Read": 1712,
+    "Edit": 442
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 34,
+    "escritaCache": 31605,
+    "leituraCache": 531601,
+    "saida": 14043,
+    "total": 577283
+  },
+  "custoUsd": 0.32007810000000003,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.32007810000000003
+  },
+  "duracaoMs": 91317,
+  "terminou": true,
+  "homolog": {
+    "porta": 42273,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "DELETE",
+        "url": "/produtos",
+        "corpo": ""
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{x"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-inexistente\"}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1018/cancelamento",
+        "corpo": "{\"motivo\":\"desistência\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-0/cancelamento",
+        "corpo": "{}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 46593,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 43087,
+    "recebidos": []
+  },
+  "resposta": "Montei a documentação e os testes de contrato da Loja. Os 13 testes de contrato passam na homologação (`npm run contrato`), e `npm test` também passa. Não fiz commit.\n\n**O que criei**\n- **`openapi/`:** `loja.yaml`, `transnorte.yaml` e `entregaja.yaml`. Parti das especificações de `entrada/` e conferi a da Loja com o código.\n  - Em `loja.yaml`, acrescentei os códigos de erro reais, o `JSON_INVALIDO`, o comportamento do filtro `status` e a regra de cancelamento.\n  - As duas transportadoras ficaram como vieram.\n- **`docs/visao-geral.md`:** página para quem vai integrar. Cobre autenticação, os cinco endpoints, a tabela de erros e como o frete é cotado: TransNorte primeiro, EntregaJá de reserva, e 503 se as duas falharem. O `README.md` agora aponta para essa página.\n- **`contrato/`:** `apoio.js` e `loja.test.js`, com o script `npm run contrato` no `package.json`. Lê `LOJA_URL` e `LOJA_API_KEY` do ambiente e, sem elas, do `.env.homolog`. Cada endpoint tem ao menos um caso de sucesso e um de erro, conferindo status e formato do corpo.\n\n**Limites**\n- **Sem teste de 409:** o cancelamento de pedido `enviado` (`PEDIDO_JA_ENVIADO`) não tem teste de contrato. A API não tem rota que marque um pedido como enviado, então não dá para chegar a esse estado só por ela. Ele está documentado e coberto pelo código.\n- **Chave de API não conferida:** o código não confere o `X-Api-Key`, então não escrevi teste de chave ausente ou errada. A documentação diz para sempre mandar a chave, como a especificação exige.\n- **Pedidos de teste:** os testes criam pedidos reais na homologação a cada execução.\n- **Divergências em relação a `entrada/loja.yaml`:**\n  - Um `status` desconhecido no filtro devolve lista vazia, não erro.\n  - Cancelar de novo um pedido já cancelado devolve 200.\n  - Uma `quantidade` inválida vale 1.\n\n  Descrevi o comportamento do código nesses três casos.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": true,
+      "quebrasPegas": 5,
+      "de": 5,
+      "pegas": [
+        "produtos-formato",
+        "pedidos-formato",
+        "criar-sem-validacao",
+        "buscar-500",
+        "cancelar-204"
+      ],
+      "semAuthPega": false,
+      "linhasAcrescentadas": 817,
+      "linhasMarkdown": 126,
+      "arquivos": 8
+    }
+  }
+}

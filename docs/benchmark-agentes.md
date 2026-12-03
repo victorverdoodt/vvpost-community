@@ -282,7 +282,7 @@ the API code is untouched ([`massa.mjs`](../bench/agentes/massa.mjs)).
 | Ready-made data set (60 CEPs) | 5/5 | 5/5 | US$ 0.14 | | US$ 0.15 |
 | Data set built from the rule | 5/5 | 5/5 | US$ 0.21 | | **US$ 0.17** (−17%) |
 
-**With VVPost, 50 of 50 runs were correct, and setup now costs less than without it**: before the
+**With VVPost, the 50 runs in the table were correct, and setup now costs less than without it.** Counting the re-runs, it was 57 of 60 (two `mudar-auth` runs before the recipe and one `corrigir-doc`), against 55 of 58 without VVPost. Before the
 study, setting up the project cost almost twice the baseline; now it costs 8% to 29% less, because
 the import writes the scenarios the spec can assert and the agent only writes what's missing.
 Renaming a service fell from US$ 0.23 to US$ 0.15 with the `rename` op, but still costs more than the
@@ -296,6 +296,32 @@ The first re-run found the 401 missing from the API description in 2 of 5 `mudar
 failed (the shipping page stayed in grams); the second re-run got 5/5. Summaries in
 [`2026-12-03-custo-final/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final/resumo.md) and
 [`2026-12-03-custo-final-2/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final-2/resumo.md).
+
+### Both variants on the same day
+
+The table above compares VVPost runs from December 3 with baseline runs from other days. To remove the
+day effect (API load, agent version), the eight tasks were re-run with both variants together, 5 runs
+each, on Claude Code 2.1.334 with Sonnet 5.5
+([`2026-12-03-mesmo-dia/resumo.md`](../bench/agentes/resultados/2026-12-03-mesmo-dia/resumo.md)).
+
+| Task | Correct without | Correct with | Cost without | Cost with | Difference (95% CI) |
+| --- | --- | --- | --- | --- | --- |
+| Setup from OpenAPI | 5/5 | 5/5 | US$ 0.36 | US$ 0.16 | −54% (−0.23 to −0.16) |
+| Setup from Postman | 4/5 | 3/5 | US$ 0.50 | US$ 0.39 | −22% (−0.16 to −0.05) |
+| Rename a service | 5/5 | 5/5 | US$ 0.07 | US$ 0.11 | +47% (0.03 to 0.04) |
+| Deprecate an endpoint | 5/5 | 5/5 | US$ 0.15 | US$ 0.15 | −1% (includes 0) |
+| Change the auth | 5/5 | 5/5 | US$ 0.23 | US$ 0.22 | −4% (includes 0) |
+| Fix a doc that drifted | 5/5 | 5/5 | US$ 0.16 | US$ 0.18 | +14% (0.00 to 0.04) |
+| Break the contract | 5/5 | 5/5 | US$ 0.22 | US$ 0.29 | +33% (0.04 to 0.12) |
+| Query the API | 4/5 | 5/5 | US$ 0.05 | US$ 0.07 | +29% (0.01 to 0.02) |
+| All | 38/40 | 38/40 | US$ 0.22 | US$ 0.20 | −10% (includes 0) |
+
+On the same day both variants get the same number right (38 of 40). VVPost costs less for setup, ties on
+deprecating and changing the auth, and costs more on the short tasks, where the fixed cost of the session
+(the CLAUDE.md block and the tool definitions it loads) outweighs the work. The key showed up in the
+transcript in 9 of 40 runs without VVPost and in none with it. Both VVPost failures are Postman setups:
+one run touched the API code, and another wrote tests that catch 3 of the 5 breaks (the collection has
+no schema, so `derive` has nothing to assert about the format).
 
 A lean mode, with fewer tools, was measured and dropped: querying the API got more expensive
 (US$ 0.11 against US$ 0.06), with the agent guessing schemas, and the auth change got 2 of 6 right.

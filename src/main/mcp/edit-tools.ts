@@ -62,6 +62,44 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
 
+/** As ops do OPS_HELP por nome: a linha de cada uma, com as linhas de continuação que vêm logo abaixo. */
+const OP_FORMATS: Record<string, string> = (() => {
+  const out: Record<string, string> = {}
+  let last: string[] = []
+  for (const line of OPS_HELP.split('\n').slice(1)) {
+    if (line.startsWith('- ')) {
+      last = []
+      for (const seg of line.slice(2).split(' · ')) {
+        const name = /^(\w+)/.exec(seg)?.[1]
+        if (name) (out[name] = seg.trim()), last.push(name)
+      }
+    } else if (line.startsWith('  ')) for (const n of last) out[n] += `\n${line.trim()}`
+  }
+  return out
+})()
+
+/** O formato das ops pedidas (nome desconhecido: a lista de nomes). */
+export function opFormats(names: unknown[]): Record<string, string> {
+  return Object.fromEntries(names.filter((n): n is string => typeof n === 'string').map((n) => [n, OP_FORMATS[n] ?? `op desconhecida; as ops: ${Object.keys(OP_FORMATS).join(', ')}`]))
+}
+
+/**
+ * A descrição do edit_project: os termos de busca e o uso na primeira frase, os nomes das ops, e o formato de cada uma
+ * sob pedido (help) ou no erro. Com o OPS_HELP inteiro passava de 4.096 caracteres, o corte do Claude Code para a
+ * descrição carregada de início, e o fim (writePage, rename) se perdia.
+ */
+const COMMON_OPS = ['patchConnector', 'upsertScenario', 'upsertExample', 'writePage', 'rename', 'replaceReferences']
+const EDIT_PROJECT_DESCRIPTION =
+  'Edita o contrato da API e a documentação num lote atômico: conector, endpoint, schema, cenário (teste), exemplo, ambiente, variável, fluxo e página de docs. Valida antes de gravar; com erro nada muda. ' +
+  'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Sem dryRun grava e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; mudar auth ou destino pede revisão.\n' +
+  'Formato: { ops: [{ op, ... }] }. Os campos de cada op: { help: ["upsertScenario", ...] } (não grava); o erro de validação também os traz. Comuns:\n' +
+  COMMON_OPS.map((n) => `- ${OP_FORMATS[n]!.replace('\n', '\n  ')}`).join('\n') +
+  '\nAs outras: ' +
+  Object.keys(OP_FORMATS)
+    .filter((n) => !COMMON_OPS.includes(n))
+    .join(', ') +
+  '.'
+
 const getSchema: McpTool = {
   name: 'get_schema',
   title: 'JSON Schema dos arquivos do VVPost',
@@ -298,6 +336,7 @@ function report(result: ProjectApplyResult, ops: ProjectOp[]) {
       ? { changes: changesByFolder(result.changes), changedFiles: result.changes.length }
       : { changes: result.changes.map((c) => ({ path: c.path, action: c.action, ...(written && c.after !== undefined && { version: versionOf(c.after) }) })) }),
     ...(result.errors.length && { errors: result.errors.map((e) => ({ at: where(e.op), message: e.message })) }),
+    ...(result.errors.length && { formats: opFormats([...new Set(result.errors.filter((e) => e.op >= 0).map((e) => ops[e.op]?.op))]) }),
     ...(result.warnings.length && { warnings: result.warnings.map((e) => ({ at: where(e.op), message: e.message })) }),
     ...(result.review.length && { review: reviewReport(result.review) }),
     ...(result.reviewCleared?.length && {
@@ -332,11 +371,7 @@ const flowReviewNote =
 const editProject: McpTool = {
   name: 'edit_project',
   title: 'Editar o projeto do VVPost',
-  description:
-    'Lote atômico e em ordem de mudanças em conectores, endpoints, cenários, ambientes, variáveis, fluxos e docs: valida schema, herança e credenciais antes de gravar; com erro nada muda. ' +
-    'Nunca edite esses JSON no disco: faltou uma op, diga à pessoa. ' +
-    'Sem dryRun valida e grava num passo e devolve o catálogo conferido. Credencial só como {{VAR}} secreta, na auth, no mTLS e em headers de credencial; mudar auth ou destino pede revisão.\n\n' +
-    OPS_HELP,
+  description: EDIT_PROJECT_DESCRIPTION,
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -346,6 +381,7 @@ const editProject: McpTool = {
         minItems: 1,
         items: { type: 'object', required: ['op'], properties: { op: { enum: [...OP_NAMES.filter((o) => o !== 'storeSecret'), ...PAGE_OPS] } } }
       },
+      help: { type: 'array', items: { type: 'string' }, description: 'Nomes de ops: devolve os campos de cada uma, sem gravar.' },
       dryRun: { type: 'boolean', description: 'true: só valida e mostra o que mudaria, e devolve planId.' },
       planId: {
         type: 'string',
@@ -361,6 +397,7 @@ const editProject: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
+    if (Array.isArray(args['help']) && args['ops'] === undefined && args['planId'] === undefined) return { formats: opFormats(args['help']) }
     writesBlocked(ctx)
     await load(ctx)
     let ops = args['ops'] as ProjectOp[] | undefined
@@ -454,7 +491,8 @@ async function editWithPages(
   const renames: { from: string; to: string }[] = []
   const text = async (file: string) => pages.get(file)?.after ?? (await readFile(join(ctx.workspaceDir, file), 'utf8').catch(() => null))
   const fail = (i: number, message: string, code = 'INVALID_ARGS', hint?: string) => {
-    throw new ToolError(`ops[${sent(i)}] (${String(given[sent(i)]!['op'])}): ${message}; nada foi gravado`, { code, ...(hint && { hint }) })
+    const name = String(given[sent(i)]!['op'])
+    throw new ToolError(`ops[${sent(i)}] (${name}): ${message}; nada foi gravado`, { code, ...(hint && { hint }), format: opFormats([name])[name] })
   }
   // De que op do agente veio cada op do lote, para os erros apontarem ops[i] do que ele mandou.
   const origin = new Map<string, number>()

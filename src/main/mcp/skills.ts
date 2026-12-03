@@ -60,6 +60,10 @@ const TOOLS_FIRST =
 const CREDENTIALS =
   'Credenciais: nunca peça nem escreva valores; use {{VAR}} de variável secreta, e a auth sai do cofre do VVPost.'
 
+/** A linha das receitas que diz quais ferramentas a tarefa usa: o agente chama direto ou carrega todas num ToolSearch só. */
+const tools = (...names: string[]) =>
+  `Chame direto nas formas abaixo (argumento errado: o erro traz o formato). Se precisar das definições, um ToolSearch só: \`select:${names.map((n) => `mcp__vvpost__${n}`).join(',')}\`.`
+
 const SOURCES: readonly SkillSource[] = [
   {
     name: 'montar-projeto',
@@ -67,6 +71,8 @@ const SOURCES: readonly SkillSource[] = [
     description:
       'Monta do zero o projeto do VVPost de uma API a partir de specs OpenAPI ou coleção do Postman: importa, escreve os testes de contrato e a página de visão geral. Use quando o projeto ainda não tem a API.',
     body: `# Montar o projeto a partir das specs
+
+${tools('import_openapi', 'import_postman', 'edit_project', 'execute_dry_run', 'write_docs_page')}
 
 1. **Não leia as specs nem a coleção antes**: o import lê. \`import_openapi { locations: ["../entrada/a.yaml", ...], detach: true, apply: true, derive: "<ambiente>" }\`
    numa chamada só (\`detach\`: o projeto não depende da pasta de entrada). Postman: \`import_postman { collection: "../entrada/x.json", apply: true, derive: "<ambiente>" }\`.
@@ -87,6 +93,8 @@ const SOURCES: readonly SkillSource[] = [
       'Renomeia um serviço ou integração no projeto do VVPost (conector, variáveis, hosts, páginas) e no código. Use quando uma API muda de nome.',
     body: `# Renomear uma integração
 
+${tools('edit_project')}
+
 1. **Uma** op: \`edit_project { ops: [{ op: "rename", from: "<Nome antigo>", to: "<Nome novo>" }] }\`, sem \`dryRun\` e sem
    \`find_references\` antes. Ela muda o id do conector, as variáveis (o valor da secreta vai junto no cofre) e o nome em
    todas as caixas (TransNorte, transnorte, TRANSNORTE) nos fluxos, schemas e páginas.
@@ -104,9 +112,11 @@ const SOURCES: readonly SkillSource[] = [
       'Marca um endpoint como obsoleto no VVPost (data de desligamento, substituto, headers) junto com o código. Use quando um endpoint vai sair do ar.',
     body: `# Deprecar um endpoint
 
+${tools('edit_project')}
+
 1. Um \`edit_project\` só: \`deprecateEndpoint { connectorId, endpointId, sunset: "AAAA-MM-DD", successor }\` (marca, nota na
    descrição e headers \`Deprecation\`, \`Sunset\` e \`Link\` nos exemplos de sucesso), um cenário conferindo os headers
-   (\`headers.<nome>\`) e \`writePage { file, edits }\` nas páginas que falam do endpoint sem a diretiva \`{{> endpoint}}\`.
+   (\`upsertScenario { connectorId, endpointId, scenario: { id, name, assertions: [{ target: "headers.Sunset", operator: "exists" }] } }\`) e \`writePage { file, edits }\` nas páginas que falam do endpoint sem a diretiva \`{{> endpoint}}\`.
 2. Código e testes do repositório no mesmo trabalho.
 `
   },
@@ -116,8 +126,10 @@ const SOURCES: readonly SkillSource[] = [
     description: 'Troca a autenticação de uma API no VVPost (chave por Bearer, header novo) junto com o código. Use quando a auth de uma API muda.',
     body: `# Mudar a autenticação
 
-1. Um \`edit_project\` só: \`patchConnector\` com o \`config.auth\` novo (credencial por \`{{VARIAVEL}}\`), \`renameVariable\` ou
-   \`setVariable\` da credencial (só o nome; o valor fica no cofre), um \`upsertExample { status: 401, body }\` com o erro de quem
+${tools('edit_project')}
+
+1. Um \`edit_project\` só: \`patchConnector { id, set: { config: { auth } } }\` com a auth nova (credencial por \`{{VARIAVEL}}\`), \`renameVariable { from, to }\` ou
+   \`setVariable\` da credencial (só o nome; o valor fica no cofre), um \`upsertExample { connectorId, endpointId, example: { id, name, status: 401, body } }\` com o erro de quem
    chega sem credencial em **cada** endpoint que exige auth, e \`writePage { file, edits }\` nas páginas que citam a auth antiga.
 2. Código e testes do repositório no mesmo trabalho.
 `
@@ -128,6 +140,8 @@ const SOURCES: readonly SkillSource[] = [
     description:
       'Testa um endpoint do VVPost com uma massa de dados (lista de CEPs, CPFs, payloads) numa chamada só e relata o que diverge. Use quando houver muitos casos do mesmo endpoint.',
     body: `# Testar com uma massa de dados
+
+${tools('execute_dry_run', 'generate_data', 'edit_project')}
 
 1. Nunca um cenário ou uma chamada por linha. **Uma** \`execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides }, data }\`:
    \`data\` é a lista de linhas ou o caminho de um CSV/JSON do projeto, e cada coluna entra em \`{{coluna}}\` nos overrides e nas asserções.

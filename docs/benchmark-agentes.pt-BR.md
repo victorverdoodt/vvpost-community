@@ -279,7 +279,7 @@ dígitos, recusar o hífen, não validar), e o código da API fica intacto ([`ma
 | Massa pronta (60 CEPs) | 5/5 | 5/5 | US$ 0,14 | | US$ 0,15 |
 | Massa gerada pela regra | 5/5 | 5/5 | US$ 0,21 | | **US$ 0,17** (−17%) |
 
-**Com o VVPost, 50 de 50 rodadas corretas, e o setup passou a custar menos que sem ele**: antes do
+**Com o VVPost, as 50 rodadas da tabela foram corretas, e o setup passou a custar menos que sem ele.** Contando as remedições, foram 57 de 60 (duas de `mudar-auth` antes da receita e uma de `corrigir-doc`), contra 55 de 58 sem o VVPost. Antes do
 estudo, montar o projeto custava quase o dobro do baseline; agora custa 8% a 29% menos, porque o
 import grava os cenários que a spec permite afirmar e o agente só escreve o que falta. Renomear um
 serviço caiu de US$ 0,23 para US$ 0,15 com a op `rename`, mas ainda custa mais que o `sed` do
@@ -292,6 +292,32 @@ receita `mudar-autenticacao` resolveu (5/5). Na `corrigir-doc`, o corretor recus
 verdade (a página de frete ficou em gramas); a segunda deu 5/5. Resumos em
 [`2026-12-03-custo-final/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final/resumo.md) e
 [`2026-12-03-custo-final-2/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final-2/resumo.md).
+
+### As duas variantes no mesmo dia
+
+A tabela acima compara rodadas com o VVPost de 3 de dezembro com rodadas sem ele de outros dias. Para
+tirar a diferença de dia (carga da API, versão do agente), as oito tarefas foram refeitas com as duas
+variantes juntas, 5 rodadas cada, no Claude Code 2.1.334 com o Sonnet 5.5
+([`2026-12-03-mesmo-dia/resumo.md`](../bench/agentes/resultados/2026-12-03-mesmo-dia/resumo.md)).
+
+| Tarefa | Corretas sem | Corretas com | Custo sem | Custo com | Diferença (IC 95%) |
+| --- | --- | --- | --- | --- | --- |
+| Setup por OpenAPI | 5/5 | 5/5 | US$ 0,36 | US$ 0,16 | −54% (−0,23 a −0,16) |
+| Setup pelo Postman | 4/5 | 3/5 | US$ 0,50 | US$ 0,39 | −22% (−0,16 a −0,05) |
+| Renomear um serviço | 5/5 | 5/5 | US$ 0,07 | US$ 0,11 | +47% (0,03 a 0,04) |
+| Deprecar um endpoint | 5/5 | 5/5 | US$ 0,15 | US$ 0,15 | −1% (inclui 0) |
+| Mudar a autenticação | 5/5 | 5/5 | US$ 0,23 | US$ 0,22 | −4% (inclui 0) |
+| Corrigir uma doc que divergia | 5/5 | 5/5 | US$ 0,16 | US$ 0,18 | +14% (0,00 a 0,04) |
+| Quebrar o contrato | 5/5 | 5/5 | US$ 0,22 | US$ 0,29 | +33% (0,04 a 0,12) |
+| Consultar a API | 4/5 | 5/5 | US$ 0,05 | US$ 0,07 | +29% (0,01 a 0,02) |
+| Todas | 38/40 | 38/40 | US$ 0,22 | US$ 0,20 | −10% (inclui 0) |
+
+No mesmo dia, as duas variantes acertam o mesmo (38 de 40), e o VVPost custa menos no setup, empata em
+deprecar e mudar a auth, e custa mais nas tarefas curtas, onde o custo fixo da sessão (o bloco do
+CLAUDE.md e as definições das ferramentas carregadas) pesa mais que o trabalho. A chave apareceu na
+transcrição em 9 de 40 rodadas sem o VVPost e em nenhuma com ele. As duas falhas com o VVPost são do
+setup pelo Postman: uma rodada mexeu no código da API, e outra escreveu testes que pegam 3 das 5
+quebras (a coleção não traz schema, e o `derive` não tem o que afirmar sobre o formato).
 
 Um modo enxuto, com menos ferramentas, foi medido e descartado: a consulta à API saiu mais cara
 (US$ 0,11 contra US$ 0,06), com o agente adivinhando schemas, e a mudança de auth acertou 2 de 6.

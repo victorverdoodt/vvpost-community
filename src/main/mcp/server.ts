@@ -59,9 +59,11 @@ const INSTRUCTIONS_DETAIL =
  * (eram 3.400 caracteres a mais em toda sessão), e ficam só o que a regra não diz.
  */
 const INSTRUCTIONS_WITH_RULE =
-  'O CLAUDE.md ou AGENTS.md do repositório tem a regra do VVPost; as receitas por tarefa estão em .claude/skills (vvpost-*) e em skill://. ' +
-  'Fluxos e conectores só pelo edit_project, nunca no JSON. Credenciais: nunca peça nem escreva; use {{VAR}} de variável secreta. ' +
-  'Vários projetos: list_projects { open }. Com CONFLICT nada foi gravado. Erros trazem code e hint.'
+  'Regra no CLAUDE.md; receitas em .claude/skills. Chame as ferramentas direto nestas formas (argumento errado: o erro traz o formato). ' +
+  'Se precisar das definições, carregue todas num ToolSearch só (select:mcp__vvpost__a,mcp__vvpost__b). ' +
+  'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }. ' +
+  'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] } dá os campos). ' +
+  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. Vários projetos: list_projects { open }. Com CONFLICT nada foi gravado.'
 
 /**
  * As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois.
