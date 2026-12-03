@@ -18,6 +18,9 @@ import { formatTokenValue, type BrandItem } from '../brand/tokens'
 import type { LintDocument, LintLocation } from './engine'
 import type { JsonPathSegment } from './jsonpath'
 import { t } from '../i18n'
+import { loadDocsProject } from '../docs/compose'
+import { loadPublishConfig } from '../docs/publish/config'
+import { globToRegExp } from './ruleset'
 
 /**
  * O documento que as regras do VVPost leem: os conectores do projeto como estão nos arquivos (sem
@@ -111,6 +114,7 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...codeMaps,
     ...(await hintDrift(ws.dir, connectors, flowEntries, connectorFile)),
     ...translationDrift([...docs, ...diagramFiles]),
+    ...(await outsideDocumentDrift(ws.dir, docs)),
     ...(await imageDrift(ws.dir, docs)),
     ...(await httpDrift(ws, root, connectorFile)),
     ...(await backendFactsDrift(ws, docs)),
@@ -336,6 +340,68 @@ async function imageDrift(dir: string, pages: readonly { file: string; text: str
     }
   }
   return items
+}
+
+/** Caminhos de .md citados numa página pelas diretivas ({{> include x.md}}, cell, extends): o que a liga a outra. */
+function citedPages(file: string, text: string): string[] {
+  const out: string[] = []
+  const dir = file.split('/').slice(0, -1).join('/')
+  const pieces = [...text.matchAll(/\{\{>[^}]*\}\}/g)].map((m) => m[0])
+  const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1]
+  if (front) pieces.push(...front.split('\n').filter((l) => /^\s*extends\s*:/.test(l)))
+  for (const piece of pieces) {
+    for (const m of piece.matchAll(/(?:\.{1,2}\/)?[\w\-./]+\.md\b/gi)) {
+      const path = m[0]
+      const rel = path.startsWith('./') || path.startsWith('../') ? normalize(join(dir, path)).split(sep).join('/') : path.replace(/^\/+/, '')
+      out.push(rel)
+    }
+  }
+  return out
+}
+
+/**
+ * Página de docs/ que nada leva ao documento do projeto: nenhuma página incluída a cita e o vvpost.publish.json
+ * não a publica. Ela não sai no PDF nem no site, e quem lê o documento não a vê (o agente costuma criar a página
+ * e esquecer de incluí-la). Traduções, modelos e o próprio documento-fonte ficam de fora.
+ */
+async function outsideDocumentDrift(dir: string, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {
+  const project = await loadDocsProject(dir).catch(() => null)
+  if (!project || project.source === null) return []
+  const byFile = new Map(pages.map((p) => [p.file, p.text]))
+  const reached = new Set<string>([project.sourceFile])
+  const queue = [project.sourceFile]
+  while (queue.length) {
+    const file = queue.shift()!
+    const text = file === project.sourceFile ? project.source : byFile.get(file)
+    if (text === undefined) continue
+    for (const rel of citedPages(file, text)) {
+      if (!reached.has(rel)) {
+        reached.add(rel)
+        queue.push(rel)
+      }
+    }
+  }
+  const publish = await loadPublishConfig(dir).catch(() => null)
+  const published: RegExp[] = []
+  const walk = (nodes: readonly unknown[] | undefined) => {
+    for (const node of nodes ?? []) {
+      const n = node as { source?: string; pages?: string; children?: unknown[] }
+      if (typeof n.pages === 'string') published.push(globToRegExp(n.pages))
+      if (typeof n.source === 'string' && /\.md(#|$)/i.test(n.source)) reached.add(n.source.split('#')[0]!.replace(/^\.\//, ''))
+      walk(n.children)
+    }
+  }
+  for (const target of publish?.config?.targets ?? []) walk((target as { structure?: unknown[] }).structure)
+  return pages
+    .filter((p) => !reached.has(p.file) && !parseTranslation(p.file) && !p.file.startsWith(`${DOCS_DIR}/templates/`) && !published.some((re) => re.test(p.file)))
+    .map((p) => ({
+      code: 'doc-page-outside' as const,
+      message: t('a página {file} não entra no documento do projeto: nada a inclui a partir de {source}', { file: p.file, source: project.sourceFile }),
+      hint: t('Ela não sai no PDF nem no site. Inclua com {{> include {file}}} em {source} (ou numa página incluída), ponha no vvpost.publish.json ou apague.', { file: p.file, source: project.sourceFile }),
+      file: p.file,
+      line: 1,
+      label: p.file
+    }))
 }
 
 function translationDrift(files: { file: string; text: string }[]): DriftItem[] {
