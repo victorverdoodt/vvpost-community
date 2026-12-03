@@ -2,6 +2,8 @@ import { endpointLine, endpointsByConnector, schemaLines } from '../cli/catalog-
 import { REQUIRED_SECRET, type Assertion, type Endpoint, type ExecutionProfile, type Flow, type Scenario } from '@vvpost/schemas'
 import type { HintMatch, HttpHeader, HttpResponseData, HttpResult, ScenarioResult } from '@shared/ipc'
 import type { AuthEngine } from '@vvpost/core/connectors/auth'
+import type { FlowPluginRunner } from '@vvpost/core/plugins/manager'
+import { databaseSummary } from '../database-call'
 import { ConfigError } from '@vvpost/core/connectors/errors'
 import { resolveUrl } from '@vvpost/core/connectors/auth'
 import { authHeaderName, mergeHeaders, sendHeadless } from '@vvpost/core/connectors/headless'
@@ -92,6 +94,13 @@ export interface ToolContext {
   once?(key: string): boolean
   /** Memória da sessão (some com ela): o resultado anterior, para a resposta seguinte trazer só o que mudou. */
   memo?: Map<string, unknown>
+  /** Os drivers de banco (query_database); ausente: as consultas só são montadas (plan). */
+  databases?: McpDatabases
+}
+
+export interface McpDatabases {
+  /** O runner só com o driver oficial do adapter, baixado e conferido pelo SHA-256 se faltar. */
+  runner(adapter: string, signal?: AbortSignal): Promise<FlowPluginRunner>
 }
 
 export interface McpWebhooks {
@@ -196,7 +205,7 @@ export async function load(ctx: ToolContext): Promise<LoadedWorkspace> {
 }
 
 /** Variáveis que a IA não pode referenciar em overrides: elas só entram pela auth do conector. */
-function secretVariables(ws: LoadedWorkspace): Set<string> {
+export function secretVariables(ws: LoadedWorkspace): Set<string> {
   const names = new Set<string>()
   for (const vars of Object.values(ws.secrets)) for (const name of Object.keys(vars)) names.add(name)
   for (const env of ws.environments.values()) {
@@ -209,7 +218,7 @@ function secretVariables(ws: LoadedWorkspace): Set<string> {
 
 const TEMPLATE_REF = /\{\{\s*([^{}]+?)\s*\}\}/g
 
-function assertNoSecretRefs(value: unknown, secrets: ReadonlySet<string>, where: string): void {
+export function assertNoSecretRefs(value: unknown, secrets: ReadonlySet<string>, where: string): void {
   const visit = (v: unknown, path: string): void => {
     if (typeof v === 'string') {
       for (const m of v.matchAll(TEMPLATE_REF)) {
@@ -300,7 +309,8 @@ const getApiCatalog: McpTool = {
         ...(c.resolved?.baseUrl && { baseUrl: c.resolved.baseUrl.value }),
         ...(c.resolved?.auth && { auth: c.resolved.auth.summary }),
         endpoints: c.endpoints.length,
-        ...(withRoutes && c.endpoints.length && { routes: c.endpoints.map((e) => route(c.id, e)) }),
+        ...(withRoutes && c.endpoints.length && !databaseSummary(ws, c.id) && { routes: c.endpoints.map((e) => route(c.id, e)) }),
+        ...(withRoutes && databaseSummary(ws, c.id)),
         ...(c.error !== undefined && { error: c.error })
       }))
       const schemaShapes = withRoutes ? schemaLines(ws, cited) : []
@@ -334,6 +344,8 @@ const getApiCatalog: McpTool = {
       const raw = ws.connectors.get(connectorId)
       const cited = ws.unresolved?.get(connectorId)
       const { diagrams: _diagrams, own, children, ...rest } = c
+      const database = databaseSummary(ws, connectorId)
+      if (database) return { id: c.id, name: c.name, ...(c.resolved?.baseUrl && { baseUrl: c.resolved.baseUrl.value }), ...(c.resolved?.auth && { auth: c.resolved.auth.summary }), ...database }
       return {
         ...rest,
         // Sem herança, own repete o resolved; listas vazias e a url (baseUrl + path) só gastam contexto.
@@ -399,6 +411,7 @@ const getApiCatalog: McpTool = {
         ...(c.resolved?.baseUrl && { baseUrl: c.resolved.baseUrl.value }),
         ...(c.resolved?.auth && { auth: c.resolved.auth.summary }),
         ...(c.error !== undefined && { error: c.error }),
+        ...databaseSummary(ws, c.id),
         endpoints: c.endpoints.map((e) => ({
           id: e.id,
           name: e.name,
@@ -1295,7 +1308,7 @@ const CENTRAL_REVIEW = 'a política da organização manda aprovar no console do
  * Ambiente protegido (produção, docs/security-model.md): a IA só lê e valida, nem com --allow-env.
  * Quem libera é o arquivo do ambiente, com "protected": false.
  */
-function refuseProtected(ws: LoadedWorkspace, environmentIds: readonly string[], ctx: Pick<ToolContext, 'protectedEnvironments'>) {
+export function refuseProtected(ws: LoadedWorkspace, environmentIds: readonly string[], ctx: Pick<ToolContext, 'protectedEnvironments'>) {
   // A política central protege por id e não é desfeita pelo "protected": false do arquivo.
   const hit = environmentIds.map((id) => ws.environments.get(id)).filter((e) => isProtectedEnvironment(e) || (!!e && !!ctx.protectedEnvironments?.has(e.id)))
   if (hit.length) {
@@ -1365,7 +1378,9 @@ async function runAdhoc(
   }
   // Como nos fluxos da IA, plugins não sobem pelo MCP: o guard dela não alcança o processo do plugin.
   if (endpoint.plugin) {
-    return { environmentId, outcome: 'error', error: { code: 'PLUGIN_UNAVAILABLE', message: `o endpoint usa o adapter ${endpoint.plugin.adapter}; endpoints de plugin rodam pelo app ou pelo CLI` } }
+    return { environmentId, outcome: 'error', error: databaseSummary(ws, connectorId)
+        ? { code: 'PLUGIN_UNAVAILABLE', message: `${endpoint.id} é uma consulta ao banco: use query_database { connectorId: "${connectorId}", queryId: "${endpoint.id}", params }` }
+        : { code: 'PLUGIN_UNAVAILABLE', message: `o endpoint usa o adapter ${endpoint.plugin.adapter}; endpoints de plugin rodam pelo app ou pelo CLI` } }
   }
   let built
   try {

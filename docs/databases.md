@@ -139,6 +139,23 @@ vvpost db drivers --install postgres  # download ahead of time (CI)
 
 Exits 0 on success, 1 when the database refuses, 2 on a usage error and 3 when a write is refused.
 
+## From the agent (MCP)
+
+`query_database` runs a saved query (`queryId`, or `connectorId: "db.loja.pedidosAbertos"`) or a single SQL
+statement against the connector's database, with the password from the vault and through the same rules as the
+app. The agent never sees the password, and a secret in `sql` or `params` is refused.
+
+- **Reads by default.** Columns and rows come back as lists (`columns: ["id:int4", ...]`, `rows: [[1, ...]]`), with
+  personal data masked and `truncated` when the limit cut the result.
+- **A write needs a plan.** `plan: true` returns the compiled SQL, the parameters and a `confirmWrite`. Only the
+  same call with that token writes, and only in an environment with `database.allowWrite`. Changing the SQL, a
+  parameter or the environment needs a new plan.
+- **Production only plans.** In a protected environment the agent can plan, never run.
+- **Official drivers only.** The agent uses the drivers in this page, downloaded and checked by SHA-256 when
+  missing; a third-party plugin never receives its query.
+- `get_api_catalog` shows a database connector with `database` and its saved queries one line each
+  (`id: SQL (:params)`). Each query the agent runs goes to the app's History, marked as the agent's.
+
 ## Drivers on demand
 
 | Database | Driver | License | Status |
