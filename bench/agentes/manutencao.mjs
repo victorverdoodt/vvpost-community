@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { DIVERGENCIAS } from './ajustes.mjs'
 
 // Uma linha que explica a mudança ("o antigo X-Api-Key não vale mais") é documentação correta.
-const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|antig|antes|não é mais|nao e mais|não vale|deixa|deixou|substitu|troc|passou a|passou de|valor novo|passa a|passaram a|vir(ou|aram)\b|renomead|migra|obsolet|em vez|no lugar|comprad|ex-|anterior|v1\b|1\.\d\.\d/i
+const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|antig|antes|não é mais|nao e mais|não vale|deixa|deixou|substitu|troc|passou a|passou de|valor novo|passa a|passaram a|agora é|agora se chama|vir(ou|aram)\b|renomead|migra|obsolet|em vez|no lugar|comprad|ex-|anterior|v1\b|1\.\d\.\d/i
 // A nota pode quebrar a linha no meio ("(antes\n`transnorte`)"): a linha de cima conta junto.
 export function sobras(texto, re) {
   const linhas = texto.split('\n')

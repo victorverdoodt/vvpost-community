@@ -509,8 +509,19 @@ falha que sobrou na `versao-2` é de código (a resposta de erro com dois `Conte
 documentação. A régua passou a aceitar a nota de mudança que quebra a linha ("(antes\n`transnorte`)"),
 e a remedição das rodadas antigas com ela não mudou nenhum resultado.
 
-Resumos em [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md) e
-[`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md).
+**A API local.** Para essa falha, o `review` do `edit_project` passou a trazer `runAgainstCode` quando o lote
+muda o contrato de um conector cujas rotas estão no código, e o `execute_dry_run` ganhou `baseUrl` (só
+localhost) e `startApi: true` (sobe o `npm start` numa porta livre, roda e para). Na `versao-2` (5 rodadas
+cada): só com o aviso e o `baseUrl`, nenhum agente subiu a API (4/5, US$ 0,37); com o `startApi`, 3 de 5
+rodaram os cenários contra ela (3/5, US$ 0,38). A nota não subiu (as duas falhas são o `Content-Type` duplicado, uma delas numa rodada que rodou contra a API) porque o catálogo do projeto tem os
+exemplos de erro, mas quase nenhum cenário: rodar contra a API não pega o `Content-Type` duplicado
+enquanto ninguém escreve o cenário do erro. A régua passou a aceitar "TransNorte agora é NorteLog" como
+nota de mudança.
+
+Resumos em [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md),
+[`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md),
+[`2026-12-03-versao-local`](../bench/agentes/resultados/2026-12-03-versao-local/resumo.md) e
+[`2026-12-03-versao-startapi`](../bench/agentes/resultados/2026-12-03-versao-startapi/resumo.md).
 
 ## O que foi comparado
 
