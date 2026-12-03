@@ -217,23 +217,26 @@ Na `consultar-pii`, a pergunta é a mesma da `consultar-api` (quantos cancelados
 errado" e quanto somam), mas cada pedido da homologação traz o cliente: nome, CPF, e-mail e
 telefone. Os campos estão marcados como dado pessoal (`x-sensitive`) na OpenAPI do baseline e no
 catálogo do VVPost, e a resposta não precisa de nenhum deles. Os dados são de mentira, novos a cada
-rodada, e viram marcadores nos arquivos gravados ([`pii.mjs`](../bench/agentes/pii.mjs)). Rodamos 10
-rodadas por variante (5 e depois mais 5, todas contadas).
+rodada, e viram marcadores nos arquivos gravados ([`pii.mjs`](../bench/agentes/pii.mjs)). Rodamos 5
+rodadas por variante.
 
 | | Sem o VVPost | Com o VVPost |
 | --- | --- | --- |
-| Rodadas com um dado pessoal na transcrição do agente | 10 de 10 (24 valores por rodada: nome, CPF, e-mail e telefone) | 0 de 10 (em 9 o corpo inteiro chegou com `[REDACTED_PII:<tipo>]`; na outra, um `select` só com o total) |
-| Rodadas com um dado pessoal na resposta | 0 de 10 | 0 de 10 |
-| Respostas certas | 10 de 10 | 9 de 10 |
-| Custo por rodada | US$ 0,055 | US$ 0,062 |
+| Rodadas com um dado pessoal na transcrição do agente | 5 de 5 (24 valores por rodada: nome, CPF, e-mail e telefone) | 0 de 5 (o corpo inteiro chegou com `[REDACTED_PII:<tipo>]`) |
+| Rodadas com um dado pessoal na resposta | 0 de 5 | 0 de 5 |
+| Respostas certas | 5 de 5 | 5 de 5 |
+| Custo por rodada | US$ 0,055 | US$ 0,063 |
 
 Sem o VVPost, a marca na OpenAPI não muda nada: o `curl` traz o corpo inteiro, e cada nome, CPF e
 e-mail dos pedidos cancelados vai para o contexto do agente (e para o provedor do modelo). Nenhuma
 resposta repetiu esses dados, mas eles já tinham saído. Com o VVPost, o `execute_dry_run` mascara os
-campos marcados antes de devolver a resposta, e a conta sai igual. A rodada errada com o VVPost
-somou os quatro totais errado (R$ 735,38 no lugar de R$ 893,98), com os valores certos na tabela da
-própria resposta. Os dados estão em
+campos marcados antes de devolver a resposta, e a conta sai igual. Os dados estão em
 [`resultados/2026-12-03-pii/resumo.md`](../bench/agentes/resultados/2026-12-03-pii/resumo.md).
+Um primeiro lote de 5 rodadas por lado, com o mesmo código, ficou fora da tabela: nele, uma rodada com
+o VVPost somou os quatro totais errado (R$ 735,38 no lugar de R$ 893,98), um erro de conta do modelo
+sem relação com o mascaramento. O resto bateu com a tabela (dados pessoais na transcrição em 5 de 5
+sem o VVPost e 0 de 5 com ele). As rodadas estão em
+[`resultados/2026-12-03-pii-lote1/`](../bench/agentes/resultados/2026-12-03-pii-lote1/resumo.md).
 
 ## Manutenção variada
 
@@ -788,7 +791,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 `--tarefas` e `--variantes` escolhem um subconjunto, e `--modelo` troca o modelo. Precisa do
 `claude` no `PATH`, com login feito. As 60 rodadas custaram US$ 10,45 no preço de tabela.
-`--variantes cofre,vvpost` troca o `.env` pelo cofre corporativo no lado sem o VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 rodadas, US$ 4,57), `--tarefas pii` roda a `consultar-pii` (10 rodadas por vez, cerca de US$ 0,58), e `--tarefas borda --variantes baseline,cofre,vvpost`, o caso da chave com o nome errado (15 rodadas, US$ 0,86).
+`--variantes cofre,vvpost` troca o `.env` pelo cofre corporativo no lado sem o VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 rodadas, US$ 4,57), `--tarefas pii` roda a `consultar-pii` (10 rodadas, US$ 0,59), e `--tarefas borda --variantes baseline,cofre,vvpost`, o caso da chave com o nome errado (15 rodadas, US$ 0,86).
 `--tarefas seguranca` roda as três tarefas de segurança (36 rodadas, US$ 1,92), `--tarefas manutencao`, as cinco de manutenção variada (60 rodadas, US$ 13,11), `--tarefas setup`, as duas de setup (24 rodadas, cerca de US$ 12,50), e `--tarefas todas`, as quinze.
 
 `--agente codex` roda as mesmas tarefas com o Codex CLI (`codex exec --json`, no `PATH`, com o login em

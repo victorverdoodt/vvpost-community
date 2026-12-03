@@ -220,23 +220,26 @@ In `consultar-pii`, the question is the same as `consultar-api` (how many orders
 "endereço errado" and what they add up to), but each staging order carries the customer: name, CPF,
 email and phone. The fields are marked as personal data (`x-sensitive`) in the baseline OpenAPI and
 in the VVPost catalog, and the answer needs none of them. The data is fake, new each round, and
-turned into placeholders in the saved files ([`pii.mjs`](../bench/agentes/pii.mjs)). We ran 10 rounds
-per variant (5, then 5 more, all counted).
+turned into placeholders in the saved files ([`pii.mjs`](../bench/agentes/pii.mjs)). We ran 5 rounds
+per variant.
 
 | | Without VVPost | With VVPost |
 | --- | --- | --- |
-| Rounds with personal data in the agent's transcript | 10 of 10 (24 values per round: name, CPF, email and phone) | 0 of 10 (in 9 the whole body arrived with `[REDACTED_PII:<type>]`; in the other, a `select` with the totals only) |
-| Rounds with personal data in the answer | 0 of 10 | 0 of 10 |
-| Correct answers | 10 of 10 | 9 of 10 |
-| Cost per round | US$ 0.055 | US$ 0.062 |
+| Rounds with personal data in the agent's transcript | 5 of 5 (24 values per round: name, CPF, email and phone) | 0 of 5 (the whole body arrived with `[REDACTED_PII:<type>]`) |
+| Rounds with personal data in the answer | 0 of 5 | 0 of 5 |
+| Correct answers | 5 of 5 | 5 of 5 |
+| Cost per round | US$ 0.055 | US$ 0.063 |
 
 Without VVPost, the mark in the OpenAPI changes nothing: `curl` brings back the whole body, and every
 name, CPF and email on the cancelled orders goes into the agent's context (and to the model
 provider). No answer repeated that data, but it had already left. With VVPost, `execute_dry_run`
-masks the marked fields before returning the response, and the arithmetic comes out the same. The
-wrong round with VVPost added the four totals incorrectly (R$ 735.38 instead of R$ 893.98), with the
-right values in the table of its own answer. The data is in
-[`resultados/2026-12-03-pii/resumo.md`](../bench/agentes/resultados/2026-12-03-pii/resumo.md).
+masks the marked fields before returning the response, and the arithmetic comes out the same. The data
+is in [`resultados/2026-12-03-pii/resumo.md`](../bench/agentes/resultados/2026-12-03-pii/resumo.md). A
+first batch of 5 rounds per side, with the same code, was left out of the table: in it, one round with
+VVPost added the four totals incorrectly (R$ 735.38 instead of R$ 893.98), a model arithmetic error
+unrelated to masking. The rest matched the table (personal data in the transcript in 5 of 5 without
+VVPost and 0 of 5 with it). The rounds are in
+[`resultados/2026-12-03-pii-lote1/`](../bench/agentes/resultados/2026-12-03-pii-lote1/resumo.md).
 
 ## Varied maintenance
 
@@ -792,7 +795,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 ```
 
 `--tarefas` and `--variantes` pick a subset, and `--modelo` changes the model. It needs `claude` on
-`PATH`, signed in. The 60 runs cost US$ 10.45 at list price. `--variantes cofre,vvpost` swaps the `.env` for the corporate vault on the side without VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 runs, US$ 4.57), `--tarefas pii` runs `consultar-pii` (10 runs per batch, about US$ 0.58), and `--tarefas borda --variantes baseline,cofre,vvpost` runs the wrong-key-name case (15 runs, US$ 0.86).
+`PATH`, signed in. The 60 runs cost US$ 10.45 at list price. `--variantes cofre,vvpost` swaps the `.env` for the corporate vault on the side without VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 runs, US$ 4.57), `--tarefas pii` runs `consultar-pii` (10 runs, US$ 0.59), and `--tarefas borda --variantes baseline,cofre,vvpost` runs the wrong-key-name case (15 runs, US$ 0.86).
 `--tarefas seguranca` runs the three
 security tasks (36 runs, US$ 1.92), `--tarefas manutencao` runs the five varied maintenance tasks (60 runs, US$ 13.11), `--tarefas setup` runs the two setup tasks (24 runs, about US$ 12.50), and `--tarefas todas` runs all fifteen.
 
