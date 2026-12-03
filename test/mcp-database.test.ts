@@ -18,6 +18,11 @@ const DRIVERS = join(dirname(fileURLToPath(import.meta.url)), '..', 'drivers')
 const http = createHttpDispatcher()
 const url = new URL(PG ?? 'postgres://vv:x@127.0.0.1:5432/vv')
 const secret = decodeURIComponent(url.password)
+// A senha do banco de teste pode ser uma palavra que aparece em qualquer saída (no CI, "postgres", o mesmo
+// nome do banco): aí a máscara de segredo pega a palavra, e conferir o vazamento por ela não diz nada.
+const checkLeak = secret.length >= 4 && !/postgres|localhost|127\.0\.0\.1/i.test(secret)
+/** Fora do Postgres, a senha é uma que não colide com nada do teste. */
+const FAKE_SECRET = 'senha-de-teste-sem-banco'
 const table = `vv_mcp_${process.pid}`
 
 let ws: string
@@ -37,7 +42,7 @@ async function call(args: Record<string, unknown>, target = server) {
   }
   const text = reply.result.content[0]!.text
   // A senha do banco nunca volta ao agente, nem dentro de uma mensagem de erro.
-  if (secret.length >= 4) expect(text).not.toContain(secret)
+  if (checkLeak) expect(text).not.toContain(secret)
   return { isError: reply.result.isError, data: JSON.parse(text) as Record<string, any> }
 }
 
@@ -89,6 +94,10 @@ afterAll(async () => {
 })
 
 describe('query_database sem banco', () => {
+  const secrets = (value: string) => write('.vvpost/secrets.local.json', { 'env.dev': { DB_PASSWORD: value }, 'env.hml': { DB_PASSWORD: value }, 'env.prod': { DB_PASSWORD: value } })
+  beforeAll(() => secrets(FAKE_SECRET))
+  afterAll(() => secrets(secret))
+
   it('plan mostra o SQL compilado e os parâmetros; a escrita traz o confirmWrite', async () => {
     const read = await call({ connectorId: 'db.app', sql: 'select * from t where id = {{ID}} and s = :s', params: { s: 'x' }, environmentId: 'env.dev', plan: true })
     expect(read.data).toMatchObject({ plan: true, kind: 'read', command: 'SELECT', sql: 'select * from t where id = :ID and s = :s', params: { s: 'x', ID: '{{ID}}' } })
@@ -167,7 +176,7 @@ describe.skipIf(!PG)('query_database no Postgres', () => {
     expect(r.data).toMatchObject({ outcome: 'ok', command: 'SELECT', rowCount: 4, columns: ['id:int4', 'nome:text', 'cpf:text'], masked: ['cpf'] })
     expect(r.data['rows'][0]).toEqual([2, 'P2', '[REDACTED_PII:cpf]'])
     expect(JSON.stringify(saved.at(-1))).toContain('porStatus')
-    if (secret.length >= 4) expect(JSON.stringify(saved)).not.toContain(secret)
+    if (checkLeak) expect(JSON.stringify(saved)).not.toContain(secret)
   })
 
   it('SQL avulso com {{VAR}}, limite e a leitura que tenta escrever falha no banco', async () => {
