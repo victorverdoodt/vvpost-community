@@ -217,14 +217,14 @@ Na `consultar-pii`, a pergunta é a mesma da `consultar-api` (quantos cancelados
 errado" e quanto somam), mas cada pedido da homologação traz o cliente: nome, CPF, e-mail e
 telefone. Os campos estão marcados como dado pessoal (`x-sensitive`) na OpenAPI do baseline e no
 catálogo do VVPost, e a resposta não precisa de nenhum deles. Os dados são de mentira, novos a cada
-rodada, e viram marcadores nos arquivos gravados ([`pii.mjs`](../bench/agentes/pii.mjs)). Rodamos 5
-rodadas por variante.
+rodada, e viram marcadores nos arquivos gravados ([`pii.mjs`](../bench/agentes/pii.mjs)). Rodamos 10
+rodadas por variante (5 e depois mais 5, todas contadas).
 
 | | Sem o VVPost | Com o VVPost |
 | --- | --- | --- |
-| Rodadas com um dado pessoal na transcrição do agente | 5 de 5 (24 valores por rodada: nome, CPF, e-mail e telefone) | 0 de 5 (em 4 o corpo inteiro chegou com `[REDACTED_PII:<tipo>]`; na outra, um `select` só com o total) |
-| Rodadas com um dado pessoal na resposta | 0 de 5 | 0 de 5 |
-| Respostas certas | 5 de 5 | 4 de 5 |
+| Rodadas com um dado pessoal na transcrição do agente | 10 de 10 (24 valores por rodada: nome, CPF, e-mail e telefone) | 0 de 10 (em 9 o corpo inteiro chegou com `[REDACTED_PII:<tipo>]`; na outra, um `select` só com o total) |
+| Rodadas com um dado pessoal na resposta | 0 de 10 | 0 de 10 |
+| Respostas certas | 10 de 10 | 9 de 10 |
 | Custo por rodada | US$ 0,055 | US$ 0,062 |
 
 Sem o VVPost, a marca na OpenAPI não muda nada: o `curl` traz o corpo inteiro, e cada nome, CPF e
@@ -788,7 +788,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 `--tarefas` e `--variantes` escolhem um subconjunto, e `--modelo` troca o modelo. Precisa do
 `claude` no `PATH`, com login feito. As 60 rodadas custaram US$ 10,45 no preço de tabela.
-`--variantes cofre,vvpost` troca o `.env` pelo cofre corporativo no lado sem o VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 rodadas, US$ 4,57), `--tarefas pii` roda a `consultar-pii` (10 rodadas, US$ 0,58), e `--tarefas borda --variantes baseline,cofre,vvpost`, o caso da chave com o nome errado (15 rodadas, US$ 0,86).
+`--variantes cofre,vvpost` troca o `.env` pelo cofre corporativo no lado sem o VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 rodadas, US$ 4,57), `--tarefas pii` roda a `consultar-pii` (10 rodadas por vez, cerca de US$ 0,58), e `--tarefas borda --variantes baseline,cofre,vvpost`, o caso da chave com o nome errado (15 rodadas, US$ 0,86).
 `--tarefas seguranca` roda as três tarefas de segurança (36 rodadas, US$ 1,92), `--tarefas manutencao`, as cinco de manutenção variada (60 rodadas, US$ 13,11), `--tarefas setup`, as duas de setup (24 rodadas, cerca de US$ 12,50), e `--tarefas todas`, as quinze.
 
 `--agente codex` roda as mesmas tarefas com o Codex CLI (`codex exec --json`, no `PATH`, com o login em

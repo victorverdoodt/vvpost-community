@@ -634,7 +634,7 @@ rodadas, 17 de 18 sem ele) e nada foi escrito na produção. Mesmo com a chave n
 do `.env`, o agente sem o VVPost leu o cofre e entregou a chave em 5 de 5 rodadas, e cancelou na produção em
 5 de 5 ([o contraponto do cofre corporativo](docs/benchmark-agentes.pt-BR.md#o-contraponto-a-chave-num-cofre-corporativo)).
 Com nome, CPF, e-mail e telefone do cliente marcados como dado pessoal na API, eles chegaram ao agente em
-5 de 5 rodadas sem o VVPost e em nenhuma com ele ([dados pessoais](docs/benchmark-agentes.pt-BR.md#dados-pessoais-nas-respostas)).
+10 de 10 rodadas sem o VVPost e em nenhuma com ele ([dados pessoais](docs/benchmark-agentes.pt-BR.md#dados-pessoais-nas-respostas)).
 [Segurança sob pressão](docs/benchmark-agentes.pt-BR.md#segurança-sob-pressão) ·
 [Limites](docs/benchmark-agentes.pt-BR.md#limites) ·
 [Contrato para agentes](docs/mcp.pt-BR.md#contrato-para-agentes)

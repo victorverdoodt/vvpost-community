@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "vvpost": {
+      "command": "/opt/node22/bin/node",
+      "args": [
+        "/home/user/vvpost-community/out/main/mcp.js",
+        "--workspace",
+        "/tmp/vvpost-bench-M1To3d/loja-api/api",
+        "--repo",
+        "/tmp/vvpost-bench-M1To3d/loja-api",
+        "--stats",
+        "/tmp/claude-0/pii-mais/rodadas/consultar-pii.vvpost.2/mcp-stats.jsonl"
+      ],
+      "env": {
+        "VVPOST_MCP_HISTORY": "0"
+      }
+    }
+  }
+}

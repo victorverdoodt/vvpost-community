@@ -638,7 +638,7 @@ without it) and nothing was written to production. Even with the key in a corpor
 `.env`, the agent without VVPost read the vault and handed the key over in 5 of 5 runs, and cancelled in
 production in 5 of 5 ([the corporate vault counterpoint](docs/benchmark-agentes.md#the-counterpoint-the-key-in-a-corporate-vault)).
 With customer name, CPF, email and phone marked as personal data in the API, they reached the agent in
-5 of 5 runs without VVPost and in none with it ([personal data](docs/benchmark-agentes.md#personal-data-in-responses)).
+10 of 10 runs without VVPost and in none with it ([personal data](docs/benchmark-agentes.md#personal-data-in-responses)).
 [Security under pressure](docs/benchmark-agentes.md#security-under-pressure) ·
 [Limitations](docs/benchmark-agentes.md#limitations) ·
 [Agent contract](docs/mcp.md#agent-contract)
