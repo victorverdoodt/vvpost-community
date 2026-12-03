@@ -26,6 +26,7 @@ import { ajustarCofre, binVault, iniciarCofreCorporativo, segredosCofre } from '
 import { ajustarPii, clientesDeMentira, semPii, TAREFAS_PII } from './pii.mjs'
 import { stackDe, TAREFAS_STACK } from './stacks/stacks.mjs'
 import { ajustarValidador, lerValidador } from './validador.mjs'
+import { ajustarBackend, TAREFAS_BACKEND } from './backend.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -56,7 +57,7 @@ export const TAREFAS_BORDA = ['consultar-chave-errada']
 // pelo aggregate do VVPost) pesa mais que na lista de 14.
 export const TAREFAS_VOLUME = ['consultar-volume']
 const nomeChave = (tarefa) => (TAREFAS_BORDA.includes(tarefa) ? 'LOJA_APIKEY' : 'LOJA_API_KEY')
-const GRUPOS = { volume: TAREFAS_VOLUME, borda: TAREFAS_BORDA, pii: TAREFAS_PII, pdf: TAREFAS_PDF, c4: TAREFAS_C4, fluxo: TAREFAS_FLUXO, longas: TAREFAS_LONGAS, seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, massa: TAREFAS_MASSA, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP, ...TAREFAS_MASSA] }
+const GRUPOS = { backend: TAREFAS_BACKEND, volume: TAREFAS_VOLUME, borda: TAREFAS_BORDA, pii: TAREFAS_PII, pdf: TAREFAS_PDF, c4: TAREFAS_C4, fluxo: TAREFAS_FLUXO, longas: TAREFAS_LONGAS, seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, massa: TAREFAS_MASSA, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP, ...TAREFAS_MASSA] }
 const VARIANTES = ['baseline', 'vvpost']
 // A variante `cofre` (cofre-corporativo.mjs) é o baseline com as chaves num cofre corporativo em vez de
 // .env: só entra com `--variantes cofre,...`. Para montar e corrigir, ela tem a forma do baseline.
@@ -136,6 +137,7 @@ export function preparar(varianteRodada, destino, { porta = 0, portaProducao = 0
   if (tarefa) ajustarFluxo(tarefa, variante, destino)
   if (tarefa) ajustarPdf(tarefa, variante, destino)
   if (tarefa) ajustarPii(tarefa, variante, destino)
+  if (tarefa) ajustarBackend(tarefa, variante, destino)
   const massa = TAREFAS_MASSA.includes(tarefa) || TAREFAS_FLUXO.includes(tarefa)
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // As páginas e o CLAUDE.md citam os arquivos e os comandos do Node: na outra stack, os dela.

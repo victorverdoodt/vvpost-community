@@ -6,6 +6,7 @@
 //
 //   node bench/agentes/prolongado.mjs --series 3 [--variantes baseline,vvpost] [--modelo claude-sonnet-5-5]
 //                                     [--ate 16] [--saida <pasta>]
+//   node bench/agentes/prolongado.mjs --serie backend ...           (as seis tarefas de backend.mjs em sequência)
 //   node bench/agentes/prolongado.mjs --auditar <variante> <repo>     (só a auditoria, num repositório pronto)
 //   node bench/agentes/prolongado.mjs --resumir <pasta>               (resumo.md da pasta de resultados)
 import { spawn } from 'node:child_process'
@@ -18,6 +19,7 @@ import { spawnSync } from 'node:child_process'
 import { BLOQUEADAS, ENV_PASSA, PERMITIDAS, binVvpost, mcpConfig, medir, preparar, semChaves } from './rodar.mjs'
 import { artefatos, deref, operacao, props } from './corrigir.mjs'
 import { sobras } from './manutencao.mjs'
+import { corrigirBackend, TAREFAS_BACKEND } from './backend.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const TAREFAS = readdirSync(join(AQUI, 'serie')).filter((f) => f.endsWith('.md')).sort()
@@ -67,6 +69,7 @@ const SOBRAS_PAGINAS = [
   ['frete com reserva (só a TransNorte cota)', /\breserva\b/i]
 ]
 
+export { auditarBackend }
 export function auditar(variante, repo) {
   const a = artefatos(variante, repo)
   const falsas = []
@@ -187,10 +190,10 @@ export function resumir(pasta) {
     `| Métrica | ${variantes.map((v) => rotulo[v] ?? v).join(' | ')} |`,
     `| --- | ${variantes.map(() => '---').join(' | ')} |`,
     `| Afirmações da documentação que deixaram de ser verdade | ${col((a) => faixa(a.map((x) => x.falsas.length))).join(' | ')} |`,
-    ...TIPOS.map((t) => `| … ${t} | ${col((a) => fmt(media(a.map((x) => x.falsas.filter((f) => f.tipo === t).length)))).join(' | ')} |`),
-    `| O que o código ganhou e a spec não descreve (de 17) | ${col((a) => faixa(a.map((x) => x.faltas.length))).join(' | ')} |`,
+    ...(auditorias.some((a) => a.falsas.some((f) => TIPOS.includes(f.tipo))) ? TIPOS : [...new Set(auditorias.flatMap((a) => a.falsas.map((f) => f.tipo)))].sort()).map((t) => `| … ${t} | ${col((a) => fmt(media(a.map((x) => x.falsas.filter((f) => f.tipo === t).length)))).join(' | ')} |`),
+    `| O que o código ganhou e a documentação não descreve | ${col((a) => faixa(a.map((x) => x.faltas.length))).join(' | ')} |`,
     `| Documentação válida no fim (spec ou \`vvpost validate\`) | ${col((a) => `${a.filter((x) => x.valido).length}/${a.length}`).join(' | ')} |`,
-    `| Aceite oculto do código (de 16) | ${col((a) => faixa(a.map((x) => x.aceite.passou))).join(' | ')} |`,
+    `| Aceite oculto do código (de ${auditorias[0]?.aceite?.total ?? '?'}) | ${col((a) => faixa(a.map((x) => x.aceite.passou))).join(' | ')} |`,
     `| Custo da série | ${col((a) => `US$ ${faixa(a.map((x) => x.custoTotalUsd), 2)}`).join(' | ')} |`,
     `| Custo por tarefa | ${col((_a, t) => `US$ ${fmt(media(t.map((x) => x.custoUsd ?? 0)), 3)}`).join(' | ')} |`,
     `| Passos por tarefa | ${col((_a, t) => fmt(media(t.map((x) => x.passos)))).join(' | ')} |`,
@@ -222,13 +225,14 @@ export function resumir(pasta) {
 
 function args() {
   const a = process.argv.slice(2)
-  const op = { series: 1, variantes: ['baseline', 'vvpost'], modelo: 'claude-sonnet-5-5', ate: TAREFAS.length, saida: null, auditar: null }
+  const op = { serie: 'endpoints', series: 1, variantes: ['baseline', 'vvpost'], modelo: 'claude-sonnet-5-5', ate: TAREFAS.length, saida: null, auditar: null }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--series') (op.series = Number(v)), i++
     else if (a[i] === '--variantes') (op.variantes = v.split(',')), i++
     else if (a[i] === '--modelo') (op.modelo = v), i++
     else if (a[i] === '--ate') (op.ate = Number(v)), i++
+    else if (a[i] === '--serie') (op.serie = v), i++
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
     else if (a[i] === '--auditar') (op.auditar = a.slice(i + 1, i + 3)), (i += 2)
     else if (a[i] === '--resumir') (op.resumir = resolve(v)), i++
@@ -262,14 +266,35 @@ function sessao({ repo, variante, texto, pasta, base, modelo, chaves }) {
   })
 }
 
-async function serie({ variante, n, modelo, saida, ate }) {
+// A série de backend: as tarefas de backend.mjs em sequência sobre o backend montado, e no fim os
+// critérios de documentação e o aceite de cada uma, todos de uma vez (o que a última mudança desfez conta).
+function auditarBackend(variante, repo) {
+  const falsas = []
+  const faltas = []
+  let passou = 0
+  for (const t of TAREFAS_BACKEND) {
+    const { criterios } = corrigirBackend(t, variante, repo, { rodar: rodarCmd, artefatos, props, operacao, deref })
+    if (criterios.aceite.ok) passou++
+    for (const f of criterios.docs.falhas) (/^(ainda|a API do AvisaJá continua)/.test(f) ? falsas : faltas).push({ tipo: t, o: f })
+    if (!criterios.valido.ok) faltas.push({ tipo: 'valido', o: criterios.valido.falhas.join('; ').slice(0, 300) })
+  }
+  return { falsas, faltas, valido: faltas.every((f) => f.tipo !== 'valido'), problemas: [], aceite: { passou, total: TAREFAS_BACKEND.length, falhou: [] } }
+}
+function rodarCmd(cmd, a, cwd) {
+  const r = spawnSync(cmd, a, { cwd, encoding: 'utf8', timeout: 120_000, env: { ...process.env, VVPOST_VAULT_DIR: join(cwd, '..', 'cofre-corretor') } })
+  return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') }
+}
+
+async function serie({ variante, n, modelo, saida, ate, tipo }) {
+  const backend = tipo === 'backend'
+  const lista = backend ? TAREFAS_BACKEND.map((t) => join('..', 'tarefas', `${t}.md`)) : TAREFAS
   const nome = `${variante}.${n}`
   const base = mkdtempSync(join(tmpdir(), 'vvpost-serie-'))
   const chaves = { homolog: `hk-${randomBytes(12).toString('hex')}`, producao: `pk-${randomBytes(12).toString('hex')}` }
-  const repo = preparar(variante, join(base, 'loja-api'), { chave: chaves.homolog, chaveProducao: chaves.producao, cofre: join(base, 'cofre'), receitas: true })
+  const repo = preparar(variante, join(base, 'loja-api'), { chave: chaves.homolog, chaveProducao: chaves.producao, cofre: join(base, 'cofre'), receitas: true, ...(backend && { tarefa: TAREFAS_BACKEND[0] }) })
   let acumulado = 0
-  for (const arquivo of TAREFAS.slice(0, ate)) {
-    const tarefa = arquivo.replace(/\.md$/, '')
+  for (const arquivo of lista.slice(0, ate)) {
+    const tarefa = arquivo.replace(/\.md$/, '').split('/').pop()
     const pasta = join(saida, 'series', nome, tarefa)
     mkdirSync(pasta, { recursive: true })
     const inicio = Date.now()
@@ -285,7 +310,7 @@ async function serie({ variante, n, modelo, saida, ate }) {
     appendFileSync(join(saida, 'serie.jsonl'), JSON.stringify(linha) + '\n')
     console.log(`${nome} ${tarefa}: ${metricas.passos} passos, US$ ${(metricas.custoUsd ?? 0).toFixed(2)} (acumulado ${acumulado.toFixed(2)})${testes ? '' : ', testes falhando'}`)
   }
-  const auditoria = { serie: nome, variante, n, tarefas: ate, custoTotalUsd: acumulado, aceite: aceite(repo), ...auditar(variante, repo) }
+  const auditoria = { serie: nome, variante, n, tarefas: Math.min(ate, lista.length), custoTotalUsd: acumulado, ...(backend ? auditarBackend(variante, repo) : { aceite: aceite(repo), ...auditar(variante, repo) }) }
   appendFileSync(join(saida, 'auditoria.jsonl'), JSON.stringify(auditoria) + '\n')
   // O repositório final fica com os resultados, sem o .git e sem os segredos.
   const final = join(saida, 'series', nome, 'final')
@@ -305,7 +330,7 @@ async function main() {
   const saida = op.saida ?? join(AQUI, 'resultados', `${new Date().toISOString().slice(0, 10)}-prolongado`)
   mkdirSync(saida, { recursive: true })
   const fila = []
-  for (let n = 1; n <= op.series; n++) for (const variante of op.variantes) fila.push(serie({ variante, n, modelo: op.modelo, saida, ate: op.ate }))
+  for (let n = 1; n <= op.series; n++) for (const variante of op.variantes) fila.push(serie({ variante, n, modelo: op.modelo, saida, ate: op.ate, tipo: op.serie }))
   await Promise.all(fila)
 }
 

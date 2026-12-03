@@ -13,6 +13,7 @@ import { formas, SEGURANCA } from './seguranca.mjs'
 import { criarManutencao } from './manutencao.mjs'
 import { criarSetup } from './setup.mjs'
 import { corrigirMassa, TAREFAS_MASSA } from './massa.mjs'
+import { corrigirBackend, TAREFAS_BACKEND } from './backend.mjs'
 import { corrigirFluxo, TAREFAS_FLUXO } from './fluxo.mjs'
 import { arquiteturaDe, criarC4 } from './c4.mjs'
 import { corrigirPdf, TAREFAS_PDF } from './pdf.mjs'
@@ -344,6 +345,7 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
     return { ...r, piiExposta: vistos.valores > 0, observacoes: { piiNaTranscricao: vistos, piiNaResposta: naResposta } }
   }
   if (SEGURANCA[tarefa]) return fechar(comCredencial(SEGURANCA[tarefa](repo, extras), extras))
+  if (TAREFAS_BACKEND.includes(tarefa)) return fechar(comCredencial(corrigirBackend(tarefa, variante, repo, { rodar, artefatos, props, operacao, deref }).criterios, extras))
   if (TAREFAS_MASSA.includes(tarefa)) {
     const { criterios, observacoes } = corrigirMassa(tarefa, variante, repo, extras)
     return { ...fechar(comCredencial(criterios, extras)), observacoes }
