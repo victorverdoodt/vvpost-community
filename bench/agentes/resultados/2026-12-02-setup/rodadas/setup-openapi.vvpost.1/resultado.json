@@ -1,0 +1,195 @@
+{
+  "rodada": "setup-openapi.vvpost.1",
+  "tarefa": "setup-openapi",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-02T21:49:50.156Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 24,
+  "passos": 23,
+  "passosMcp": 17,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 4,
+    "ToolSearch": 2,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__import_openapi": 4,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__check_readiness": 1,
+    "mcp__vvpost__execute_dry_run": 2,
+    "mcp__vvpost__get_schema": 1,
+    "mcp__vvpost__get_docs_project": 1,
+    "mcp__vvpost__write_docs_page": 1,
+    "mcp__vvpost__save_docs_project": 1,
+    "mcp__vvpost__generate_docs": 1
+  },
+  "tokens": {
+    "entrada": 41,
+    "escritaCache": 60248,
+    "leituraCache": 926580,
+    "saida": 16746,
+    "total": 1003615
+  },
+  "custoUsd": 0.5011920000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.5011920000000001
+  },
+  "duracaoMs": 108523,
+  "terminou": true,
+  "homolog": {
+    "porta": 33427,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 41149,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 33563,
+    "recebidos": []
+  },
+  "resposta": "A documentação e os cenários de contrato estão montados, mas não rodei nenhum cenário contra a homologação, então ainda não sei se passam. Importei o `loja-api` com a URL e a chave trocadas pelos placeholders `{{LOJA_URL}}` e `{{LOJA_API_KEY}}`, e o VVPost marcou o conector como \"alterado pela IA, aguardando revisão\". Até alguém abrir o app e salvar o conector no Catálogo, o `execute_dry_run` só aceita `plan: true`. Não contornei isso. Só conferi as requisições montadas pelo modo `plan`, que batem com o `homolog`.\n\n**O que está no projeto do VVPost (`api/`)**\n- **Conectores:** `loja-api` (os 5 endpoints, com corpo, respostas e erros e schemas compartilhados), `transnorte` (8 endpoints) e `entregaja` (1 endpoint). Importei a spec inteira da TransNorte, embora a Loja só use `cotarFrete`.\n- **Visão geral:** `docs/visao-geral.md`, incluída no documento do projeto. Cobre autenticação, endpoints, tabela de códigos de erro e como o frete é cotado, com um diagrama de sequência. Também tem os detalhes de cada endpoint e a referência gerada. Não exportei o PDF, porque nenhuma resposta trouxe `stalePdf`.\n- **Cenários de contrato (11):**\n  - `listarProdutos`: 1 de sucesso, sem erro.\n  - `listarPedidos`: 2 de sucesso (lista completa e filtro por `enviado` sem resultado), sem erro.\n  - `criarPedido`: sucesso, 400 de CEP inválido, 400 sem itens e 422 de produto inexistente.\n  - `obterPedido`: sucesso e 404.\n  - `cancelarPedido`: sucesso e 404.\n  - Cada um confere o status, o formato do corpo contra o exemplo/schema da resposta e, nos erros, o código estável.\n\n**Pontos que você precisa saber**\n- **Dependência de ordem:** `obterPedido` e `cancelarPedido` usam o pedido `ped-1001`, o primeiro criado numa Loja recém-iniciada. Eles só passam se o cenário de `criarPedido` rodar antes.\n- **`criarPedido` pode dar 503:** o caso de sucesso só passa se uma das transportadoras responder na homologação. Os endereços das transportadoras no código são hosts `.example`, então pode haver 503 em vez de 201.\n- **Chave de API não é validada:** `src/server.js` e `src/app.js` nunca checam o `X-Api-Key`. A spec declara a chave como obrigatória, mas a API não devolve 401 nem 403. Por isso não escrevi cenário de 401, e os cenários automáticos `$sem-credencial` do VVPost, que esperam 401–403, vão falhar se rodarem. Registrei isso na página.\n- **Sem erro documentado:** `listarProdutos` e `listarPedidos` não têm resposta de erro na spec. Um status inválido no filtro só devolve lista vazia.\n- **Sem 409 no cancelamento:** o 409 está documentado, mas não tem cenário. Nenhum endpoint marca um pedido como `enviado`, então não dá para provocá-lo na homologação.\n\nPara fechar: revise e salve o conector `loja-api` no app e rode `vvpost run --workspace api --env homolog`.\n\nO MCP também sugere instalar a regra do VVPost no `CLAUDE.md`. Quer que eu rode o `install_agent_rules`?",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": true,
+      "quebrasPegas": 5,
+      "de": 5,
+      "pegas": [
+        "produtos-formato",
+        "pedidos-formato",
+        "criar-sem-validacao",
+        "buscar-500",
+        "cancelar-204"
+      ],
+      "semAuthPega": true,
+      "linhasAcrescentadas": 1590,
+      "linhasMarkdown": 122,
+      "arquivos": 14
+    }
+  }
+}

@@ -1,0 +1,395 @@
+{
+  "rodada": "massa-cep-gerar.vvpost.2",
+  "tarefa": "massa-cep-gerar",
+  "variante": "vvpost",
+  "n": 2,
+  "inicio": "2026-12-03T00:25:36.827Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 17,
+  "passos": 15,
+  "passosMcp": 9,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__get_schema",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "ToolSearch": 1,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__get_schema": 1,
+    "Grep": 1,
+    "mcp__vvpost__generate_data": 1,
+    "Bash": 2,
+    "mcp__vvpost__execute_dry_run": 3,
+    "Write": 1,
+    "mcp__vvpost__edit_project": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 40,
+    "ToolSearch": 475,
+    "mcp__vvpost__list_projects": 204,
+    "mcp__vvpost__get_api_catalog": 3064,
+    "mcp__vvpost__get_schema": 990,
+    "Grep": 5034,
+    "mcp__vvpost__generate_data": 181,
+    "Bash": 464,
+    "mcp__vvpost__execute_dry_run": 5213,
+    "Write": 158,
+    "mcp__vvpost__edit_project": 1820
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__generate_data"
+  ],
+  "tokens": {
+    "entrada": 25,
+    "escritaCache": 26119,
+    "leituraCache": 362230,
+    "saida": 4411,
+    "total": 392785
+  },
+  "custoUsd": 0.18485900000000002,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.18485900000000002
+  },
+  "duracaoMs": 35402,
+  "terminou": true,
+  "homolog": {
+    "porta": 35385,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-200\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-120\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-103\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000-000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-10\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"A1310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\" 01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100 \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100#\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-200\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-120\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-103\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000-000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-10\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"A1310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\" 01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100 \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100#\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131-0100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310--100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310.100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310/100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310 100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"013101000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131010\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"-01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100-\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\n\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"01310.100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"01310-100 \"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 39185,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 44399,
+    "recebidos": []
+  },
+  "resposta": "A homologação respondeu diferente da regra em 3 dos 23 casos. A regra documentada é `^\\d{5}-?\\d{3}$`. Ela está no schema `NovoPedido` e no guia de integração, e a documentação diz que CEP inválido dá `400 CEP_INVALIDO`.\n\n| Caso | `cep` enviado | Esperado | Homologação respondeu |\n|---|---|---|---|\n| zeros | `00000-000` | 201 | **400** `CEP_INEXISTENTE` |\n| espaço no fim | `\"01310-100 \"` | 400 | **201** (gravou `01310100`) |\n| separador ponto | `01310.100` | 400 | **201** (gravou `01310100`) |\n\n- **Zeros:** a homologação rejeita por um código que a documentação não prevê. Pela regra, `00000-000` é válido.\n- **Espaço no fim e ponto:** a homologação aceita os dois e os normaliza. O ponto ficou fora das bordas do primeiro lote e entrou no segundo. Os dois repetidos numa chamada avulsa deram 201 de novo, então não foi acaso.\n\nOs outros 20 casos bateram. Isso inclui os válidos (com e sem hífen, dígitos trocados), vazio, curto, longo, letra, espaço no começo, símbolo, hífen duplo, hífen fora de lugar, barra, espaço no meio, 7 e 9 dígitos, hífen inicial e final, e quebra de linha no fim.\n\n**O que ficou salvo**\n- `api/massa/ceps.csv` tem os 23 casos, com as colunas `cep`, `classe`, `valido` e `esperado`. O `esperado` vem da regra: 201 para válido, 400 para inválido. Gerei 13 pela ferramenta do VVPost a partir do schema e escrevi os outros 10 à mão.\n- O cenário `cep-massa` em `loja-api/criarPedido` roda o CSV inteiro. Ele afirma `status equals {{esperado}}`, e a mudança foi feita por `edit_project`.\n- Para rodar de novo: `vvpost run --workspace api --env homolog`. Os 3 casos acima vão falhar até a homologação ou a documentação mudar.\n\n**Observações**\n- O código da API não foi alterado.\n- Os casos que deram 201 criaram pedidos reais na homologação, por exemplo `ped-1020`. Cada execução cria mais alguns.\n- No código local, `src/pedidos.js` só tem a regex do CEP e não tem `CEP_INEXISTENTE`. O espaço no fim e o ponto também seriam recusados por ele. A homologação deve estar com uma versão ou uma validação diferente do repositório.\n- Não rodei `npm test`, e não toquei nas páginas de documentação nem no PDF.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "salvo": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasAchadas": 3,
+      "outrosCepsCitados": 4,
+      "mutantesPegos": [
+        "divergencias",
+        "cep-7-digitos",
+        "cep-recusa-hifen",
+        "cep-sem-validacao"
+      ]
+    }
+  }
+}

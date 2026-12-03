@@ -657,11 +657,15 @@ class CollectionConverter {
     if (own) {
       Object.assign(headers, own.headers)
       Object.assign(query, own.query)
+      if (own.auth?.type === 'apiKey') (own.auth.in === 'query' ? query : headers)[own.auth.name] = own.auth.value
     } else {
       // apikey "in query" de conector: o conector não tem query, então vai para cada endpoint.
       for (const [k, v] of Object.entries(inheritedQuery)) query[k] ??= v
     }
     if (Object.keys(query).length) endpoint.query = query
+    // Com auth herdada da coleção ou da pasta, ou própria: o endpoint exige credencial (o vvpost run confere
+    // o 401/403 sem ela, como num endpoint importado de uma spec com security).
+    if (own ? hasCredentials(own) : inheritsAuth) endpoint.requiresAuth = true
 
     const body = this.body(req.body, trail)
     if (body.value !== undefined) endpoint.body = body.value
@@ -685,7 +689,8 @@ class CollectionConverter {
     if (scenarios.length) endpoint.scenarios = scenarios
     const examples = this.responseExamples(item.response, trail)
     if (examples.length) endpoint.examples = examples
-    return { endpoint, origin: url.origin, ...(own?.auth && { auth: own.auth }) }
+    // A API key da requisição já foi para o header ou a query acima: não pede um conector filho.
+    return { endpoint, origin: url.origin, ...(own?.auth && own.auth.type !== 'apiKey' && { auth: own.auth }) }
   }
 
   private headerList(header: PmRequest['header']): PmKeyValue[] {
@@ -843,12 +848,14 @@ class CollectionConverter {
       case 'apikey': {
         const key = str(p['key']).trim() || 'X-Api-Key'
         const value = secret(key, p['value'])
-        if (p['in'] === 'query') return { headers: {}, query: { [this.vars.rewrite(key)]: value } }
-        if (!HEADER_NAME.test(key)) {
+        const inQuery = p['in'] === 'query'
+        if (!inQuery && !HEADER_NAME.test(key)) {
           this.warn(trail, t('API key com nome de cabeçalho inválido "{key}" foi ignorada.', { key }))
           return { headers: {}, query: {} }
         }
-        return { headers: { [key]: value }, query: {} }
+        // Auth de API key do conector (e não um header comum): a spec exportada diz onde vai a chave, e o
+        // VVPost sabe que os endpoints exigem auth. Numa requisição, request() devolve isso ao header ou à query.
+        return { headers: {}, query: {}, auth: { type: 'apiKey', name: inQuery ? this.vars.rewrite(key) : key, value, in: inQuery ? 'query' : 'header' } }
       }
       case 'digest':
         return { headers: {}, query: {}, auth: { type: 'digest', username: this.vars.rewrite(str(p['username'])), password: secret('DIGEST_PASSWORD', p['password']) } }

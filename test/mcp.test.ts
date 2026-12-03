@@ -435,6 +435,7 @@ describe('protocolo MCP', () => {
       'find_references',
       'replace_references',
       'export_docs',
+      'generate_data',
       'lint_project',
       'get_brand',
       'list_webhook_events',
@@ -527,7 +528,7 @@ describe('get_api_catalog', () => {
 
 describe('execute_dry_run sem vazar segredos', () => {
   it.each(['billing', 'keyed', 'session', 'legacy'])('cenários de %s: a API reflete credenciais e nada sai', async (connectorId) => {
-    const { data, text } = await call('execute_dry_run', { connectorId, environmentIds: ['dev'] })
+    const { data, text } = await call('execute_dry_run', { connectorId, environmentIds: ['dev'], detail: true })
     expect(data.mode).toBe('scenarios')
     expect(data.totals).toEqual({ passed: 4, failed: 0, error: 0 })
     expect(text).toContain(REDACTED)
@@ -538,7 +539,7 @@ describe('execute_dry_run sem vazar segredos', () => {
   })
 
   it('segredo que cruza o limite do corte do corpo não sai pela metade', async () => {
-    const { data } = await call('execute_dry_run', { connectorId: 'keyed', environmentIds: ['dev'], endpointId: 'long' })
+    const { data } = await call('execute_dry_run', { connectorId: 'keyed', environmentIds: ['dev'], endpointId: 'long', detail: true })
     const body: string = data.results[0].body
     expect(body.length).toBeLessThanOrEqual(4001)
     expect(body).not.toContain(API_KEY.slice(0, 5))
@@ -563,7 +564,7 @@ describe('execute_dry_run sem vazar segredos', () => {
   })
 
   it('Set-Cookie devolvido pela API e o cookie reenviado ficam mascarados', async () => {
-    const { data } = await call('execute_dry_run', { connectorId: 'billing', environmentIds: ['dev'], endpointId: 'cookie' })
+    const { data } = await call('execute_dry_run', { connectorId: 'billing', environmentIds: ['dev'], endpointId: 'cookie', detail: true })
     expect(data.results[0].responseHeaders.find((h: { name: string }) => h.name === 'set-cookie').value).toBe(REDACTED)
   })
 

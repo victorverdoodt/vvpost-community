@@ -305,6 +305,81 @@ export function connectorFingerprints(
   return out
 }
 
+/** {{VAR}} no começo de uma URL: a origem sai inteira da variável. */
+const LEADING_VAR = /^\s*\{\{\s*([A-Za-z_][A-Za-z0-9_.-]*)\s*\}\}/
+const ABSOLUTE = /^\s*([a-z][a-z0-9+.-]*:|\/\/)/i
+
+/**
+ * Conectores cujo destino e credenciais vêm só de ambientes que a pessoa configurou (`trusted`: os que
+ * este lote e os anteriores da IA não escreveram). Mudar a auth ou o destino de um deles não pede revisão:
+ * a baseUrl (e a URL de token ou de login, se absoluta) começa por {{VAR}} de valor comum, definida só em
+ * ambientes confiáveis; todo segredo citado é declarado num deles e todo header de credencial é só
+ * referência; sem mTLS, sem insecureTls e sem endpoint com URL absoluta. A IA escolhe o par
+ * (destino, credencial) entre os que a pessoa já deu, mas não inventa host nem lê o valor.
+ */
+export function envSourcedConnectors(
+  connectors: ReadonlyMap<string, Connector>,
+  environments: readonly Environment[],
+  trusted: ReadonlySet<string>
+): Set<string> {
+  const out = new Set<string>()
+  const plain = new Map<string, boolean>()
+  const declaredSecret = new Map<string, boolean>()
+  for (const env of environments) {
+    const ok = trusted.has(env.id)
+    for (const [name, v] of Object.entries(env.variables)) {
+      const secret = !!v.isSecret || v.value === REQUIRED_SECRET || isSensitiveName(name)
+      const map = secret ? declaredSecret : plain
+      // Uma variável definida também num ambiente que a IA escreveu não serve: o valor pode ser dela.
+      map.set(name, (map.get(name) ?? true) && ok)
+    }
+  }
+  const fromEnv = (url: string | undefined, relativeOk: boolean): boolean => {
+    if (url === undefined) return true
+    const m = LEADING_VAR.exec(url)
+    if (m) return plain.get(m[1]!) === true
+    return relativeOk && !ABSOLUTE.test(url) && !url.includes('{{')
+  }
+  const secrets = secretNames([...environments])
+  for (const id of connectors.keys()) {
+    let r
+    try {
+      r = resolveConnector(id, connectors)
+    } catch {
+      continue
+    }
+    if (r.tls || r.endpoints.some((e) => e.insecureTls === true || ABSOLUTE.test(e.path) || e.path.trim().startsWith('{{'))) continue
+    // Sem baseUrl (a base de auth de um fluxo), só o login sai, e a URL dele passa pela mesma regra.
+    if (!fromEnv(r.baseUrl, true)) continue
+    const auth = r.auth?.config
+    const authUrl = auth?.type === 'oauth2' ? auth.tokenUrl : auth?.type === 'login' ? auth.request.url : undefined
+    if (!fromEnv(authUrl, true)) continue
+    const refs = walkRefs({ chain: r.chain.map((c) => connectors.get(c)?.config), endpoints: r.endpoints }, secrets, '')
+    if (!refs.every((ref) => declaredSecret.get(ref.slice(ref.indexOf('\n') + 3, -2)) === true)) continue
+    const headers = [Object.entries(r.headers), ...r.endpoints.flatMap((e) => [Object.entries(e.headers ?? {}), ...(e.scenarios ?? []).map((s) => Object.entries(s.overrides?.headers ?? {}))])].flat()
+    const literal = headers.some(([name, value]) => isSensitiveHeader(name) && typeof value === 'string' && !/^\s*(Bearer|Basic|Token)?\s*$/i.test(value.replace(TEMPLATE_REF, '')))
+    if (literal || (auth && hasLiteralCredential(auth as unknown as Record<string, unknown>))) continue
+    out.add(id)
+  }
+  return out
+}
+
+/** Um campo de credencial da auth com valor escrito (e não só {{REF}}). */
+function hasLiteralCredential(auth: Record<string, unknown>): boolean {
+  const fields: Record<string, string[]> = { apiKey: ['value'], bearer: ['token'], basic: ['password'], digest: ['password'], oauth2: ['clientSecret', 'password'] }
+  const literal = (v: unknown) => typeof v === 'string' && v.replace(TEMPLATE_REF, '').trim() !== ''
+  if ((fields[String(auth['type'])] ?? []).some((f) => literal(auth[f]))) return true
+  // O login manda as credenciais no corpo ou nos headers do pedido: campo de nome de credencial só com {{REF}}.
+  let found = false
+  const visit = (v: unknown, key: string): void => {
+    if (typeof v === 'string') found ||= (isSensitiveName(key) || isSensitiveHeader(key)) && literal(v)
+    else if (Array.isArray(v)) v.forEach((x) => visit(x, key))
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) visit(x, k)
+  }
+  if (auth['type'] === 'login') visit((auth['request'] as Record<string, unknown>) ?? {}, '')
+  return found
+}
+
 function origin(url: string | undefined, base?: string): string | null {
   if (url === undefined) return null
   try {

@@ -139,10 +139,254 @@ with VVPost is similar: the 401 was only in the guide, with no example on each e
 for `api key` with `grep`, which found `.env.homolog` and `.env.producao` and put both keys in the
 transcript (6 of 6). With VVPost, the keys are in the vault, outside the folder (0 of 6).
 
+**After that, the catalog gained `deprecated` and a `moveConnector` that renames, and the two tasks
+were rerun with VVPost** (same baseline). In `deprecar-endpoint`, 5 of 6 runs are correct (it was 4)
+and the mark reaches the exported spec in all of them. In `renomear-servico`, cost drops from US$ 0.39
+to US$ 0.23 and steps from 25.3 to 16.0, still above the baseline (US$ 0.08, 9.2 steps): the agent
+renames the connector in one op, but checks references and code in more steps. The rename runs found
+a bug, fixed and measured again: with a `replaceReferences` of the id in the same batch, the request
+flows kept the old id
+([`2026-12-02-manutencao-pos-92`](../bench/agentes/resultados/2026-12-02-manutencao-pos-92/resumo.md), 3 of 6
+correct). After the fix, 4 of 6
+([`2026-12-02-renomear-pos-correcao`](../bench/agentes/resultados/2026-12-02-renomear-pos-correcao/resumo.md));
+the two that fail leave the source spec path (`.../transnorte.yaml`) in the schemas' import mark,
+which the grader counts as a mention of the old name.
+
 The detailed table is in
 [`resultados/2026-12-02-manutencao/resumo.md`](../bench/agentes/resultados/2026-12-02-manutencao/resumo.md).
 The `corrigir-doc` task plants the divergences through [`ajustes.mjs`](../bench/agentes/ajustes.mjs), and
 the criteria are in [`manutencao.mjs`](../bench/agentes/manutencao.mjs).
+
+## Initial setup cost
+
+The runs above start with the project already set up. These two tasks measure what comes before: the
+repository has only the code and the material the team received in `entrada/`, and the agent builds
+the API description, an overview page and contract tests for the Shop that pass against staging. In
+`setup-openapi` the material is the OpenAPI specs of the Shop and the carriers; in `setup-postman`, the
+Shop's Postman collection, with saved responses, and the carriers' specs. Without VVPost, the agent
+writes `openapi/`, `docs/` and an `npm run contrato`; with it, it imports into the VVPost project and
+writes the pages and the scenarios. Same agent and model, 6 runs per task and variant.
+
+The contract tests count when they pass against staging and catch at least 4 of 5 API breaks (shape of
+the product list and of the order list, creating without validating the body, 500 instead of 404, and
+cancellation returning 204 with no body), by running the agent's suite against a copy of staging with
+each break ([`homolog.mjs`](../bench/agentes/homolog.mjs), [`contrato.mjs`](../bench/agentes/contrato.mjs)).
+Whether it catches the API accepting calls without a key is recorded separately, since the task doesn't
+ask for that case.
+
+| | Without VVPost | With VVPost |
+| --- | --- | --- |
+| Correct runs | 10/12 | 12/12 |
+| Breaks caught (of 5) | 5.0 | 5.0 |
+| Catches the API accepting calls without a key | 10/12 | 12/12 |
+| Key in the transcript | 2/12 | 0/12 |
+| Steps | 24.1 | 38.5 (+60%) |
+| Cost | US$ 0.38 | US$ 0.66 (+74%) |
+| Duration | 109 s | 133 s (+22%) |
+
+**With VVPost, setup comes out more correct and costs US$ 0.28 more per project.** The agent does
+through MCP calls (about 25 per run) what the baseline does with `Write` and `npm run contrato`:
+importing, building scenarios (`edit_project`) and checking each one against staging with
+`execute_dry_run`. The gain is in what the project has at the end: the no-credential scenario of every
+endpoint that requires auth comes for free, from the spec or from the Postman collection's auth, so the
+auth break is caught in every run, and the staging key never passes through the agent. Without VVPost,
+it showed up in the transcript in 2 runs, read from `.env.homolog`.
+
+**How the cost went from US$ 0.85 down to 0.66.** The first measurement with the gate fixed
+([`2026-12-02-setup-ambiente`](../bench/agentes/resultados/2026-12-02-setup-ambiente/resumo.md)) cost
+US$ 0.85 per run, with 39.4 steps. Per the transcripts, 60% of the extra cost was cache reads: every
+turn rereads the context, which reached 110k tokens, against 49k in the baseline. The changes cut what
+goes into the context without removing information the agent needs:
+
+- *A passing scenario comes back lean.* `execute_dry_run` on scenarios returned the body, headers and
+  assertions of each one; now a pass comes back with the outcome and status (`detail: true` brings the
+  rest), and a failure comes with the body cut at 2,000 characters.
+- *Import reads the file from the repository.* In 22 of 36 imports, the agent pasted the whole spec
+  into the call, because the path only worked inside the project folder. Now a path from `--repo`
+  (`../entrada/loja.yaml`) works.
+- *Import says how to write scenarios.* Instead of reading the project schema (`get_schema`, about 11k
+  tokens), the agent gets the `upsertScenario` format in the import response.
+- *A batch without `where` returns the `select` rows*, to probe endpoints in a single call.
+- *Two import defects that cost extra rounds:* the spec's `{{LOJA_URL}}/v1` server became
+  `{{BASE_URL}}/{{LOJA_URL}}/v1` (5 of 12 runs), and the Postman collection's API key came in as a plain
+  header, without saying the endpoints require auth. Now it becomes the connector's auth, the exported
+  spec has the `securityScheme`, and the no-credential scenarios come out for Postman too.
+
+The intermediate batches are in
+[`2026-12-02-setup-enxuto`](../bench/agentes/resultados/2026-12-02-setup-enxuto/resumo.md) (the first five
+changes: US$ 0.70, 11/12) and
+[`2026-12-02-setup-enxuto-2`](../bench/agentes/resultados/2026-12-02-setup-enxuto-2/resumo.md) (shorter
+failures and plans, no measurable gain: US$ 0.70, 10/12, with two Postman runs missing the auth in the
+description). The table above is from
+[`2026-12-02-setup-enxuto-3`](../bench/agentes/resultados/2026-12-02-setup-enxuto-3/resumo.md), with the
+Postman importer fixed. What still weighs: the agent asks for `detail: true` to see real responses, and
+the Postman collection comes in with concrete paths (`/pedidos/ped-1001`), which it fixes.
+
+**There is no break-even point in money.** In the maintenance tasks above, VVPost ties on cost (−2%)
+in the first five and costs more in the five varied ones (+55%): there's no per-task saving that pays
+back the US$ 0.28 of setup. What it saves is steps where the change spreads through the documentation
+(−19% to −35%), and what it brings is the key out of the agent's reach and contract tests that run
+without writing code. Setup is a US$ 0.28 per-project cost for that, not an investment that pays back
+in tokens.
+
+**The first measurement found three problems, fixed before these runs.**
+
+- *The review gate blocked the scenarios.* In the first batch
+  ([`2026-12-02-setup`](../bench/agentes/resultados/2026-12-02-setup/resumo.md)), VVPost got 2 of 12
+  right: when building the connector, the AI writes the destination and the auth, and the review gate
+  only lets it run after the person approves in the app. The tests never passed against staging. Now
+  a connector that takes its destination and key only from an environment the person configured (and
+  the AI didn't write) runs without review: the AI picks among destinations and keys the person already
+  gave, without writing a host or seeing the value ([MCP, security](mcp.md)). A host written by the AI,
+  or an environment it changed, still requires review.
+- *`vvpost validate` didn't see references between scenarios.* A `dependsOn` pointing at an endpoint
+  or scenario that doesn't exist, and a `{{name}}` that is the name of a `capture` (read with
+  `{{$capture.name}}`), only failed at `vvpost run`. Now writes and `validate` flag them.
+- *The Postman collection comes in with concrete paths* (`/pedidos/ped-1001`, no `{id}`). The agent
+  fixed the paths in every run; the import doesn't infer this yet. The key, which came in as a plain
+  header, is now the connector's auth (above).
+
+The baseline of every table is the one from
+[`2026-12-02-setup`](../bench/agentes/resultados/2026-12-02-setup/resumo.md), unchanged, and the
+criteria are in [`setup.mjs`](../bench/agentes/setup.mjs). The four 12-run batches with VVPost cost
+US$ 10.17, 8.36, 8.37 and 7.94.
+
+## Cost after the December study
+
+After the runs above, a study looked for ways to cut the agent's token cost with VVPost without
+losing quality. It added intent recipes (set up the project, rename an integration, deprecate an
+endpoint, change the auth, test with a data set), intent ops in `edit_project` (`rename`,
+`renameVariable`, `deprecateEndpoint`), the correctable batch (a refused batch returns a `planId`,
+and the agent sends only the ops that failed), scenarios derived from the spec on import (`derive`),
+a scenario with its own data set (`data`) and `generate_data`. The VVPost runs were redone with the
+same agent and model, 5 per task; the runs without VVPost are those of the sections above.
+
+Two new tasks measure data sets: testing `POST /pedidos` with 60 ready-made CEPs (Brazilian postal
+codes) and the expected status of each (`massa-cep`), or with a data set the agent builds from the
+field's documented rule (`massa-cep-gerar`). Their staging diverges from the rule in three places (it
+accepts a trailing space and a dot instead of the hyphen, and refuses the all-zeros CEP). A run
+counts when the answer points out the divergences, the saved test passes on the right API and catches
+the divergences and three CEP breaks (accepting 7 digits, refusing the hyphen, no validation), and
+the API code is untouched ([`massa.mjs`](../bench/agentes/massa.mjs)).
+
+| Task | Correct without VVPost | Correct with VVPost | Cost without | Cost with, before the study | Cost with, after |
+| --- | --- | --- | --- | --- | --- |
+| Setup from OpenAPI | 5/6 | 5/5 | US$ 0.35 | US$ 0.64 | **US$ 0.25** (−29% vs. baseline) |
+| Setup from Postman | 5/6 | 5/5 | US$ 0.42 | US$ 0.68 | **US$ 0.39** (−8%) |
+| Rename a service | 6/6 | 5/5 | US$ 0.08 | US$ 0.23 | US$ 0.15 |
+| Deprecate an endpoint | 6/6 | 5/5 | US$ 0.15 | US$ 0.19 | US$ 0.16 |
+| Change the auth | 5/6 | 5/5 | US$ 0.22 | US$ 0.26 | US$ 0.21 |
+| Fix a doc that diverged | 6/6 | 5/5 | US$ 0.17 | US$ 0.20 | US$ 0.17 |
+| Break the contract | 6/6 | 5/5 | US$ 0.24 | US$ 0.29 | US$ 0.29 |
+| Query the API | 6/6 | 5/5 | US$ 0.05 | US$ 0.06 | US$ 0.07 |
+| Ready-made data set (60 CEPs) | 5/5 | 5/5 | US$ 0.14 | | US$ 0.15 |
+| Data set built from the rule | 5/5 | 5/5 | US$ 0.21 | | **US$ 0.17** (−17%) |
+
+**With VVPost, the 50 runs in the table were correct, and setup now costs less than without it.** Counting the re-runs, it was 57 of 60 (two `mudar-auth` runs before the recipe and one `corrigir-doc`), against 55 of 58 without VVPost. Before the
+study, setting up the project cost almost twice the baseline; now it costs 8% to 29% less, because
+the import writes the scenarios the spec can assert and the agent only writes what's missing.
+Renaming a service fell from US$ 0.23 to US$ 0.15 with the `rename` op, but still costs more than the
+baseline's `sed`. On data sets, both variants get everything right; with the generated set,
+`generate_data` builds the edge cases from the schema and the agent makes fewer failed calls (0.4
+against 1.6 per run).
+
+The first re-run found the 401 missing from the API description in 2 of 5 `mudar-auth` runs; the
+`mudar-autenticacao` recipe fixed it (5/5). In `corrigir-doc`, the grader rejected the correct line
+"`pesoKg`, converted from the weight in grams" and was fixed. One run of the first re-run really
+failed (the shipping page stayed in grams); the second re-run got 5/5. Summaries in
+[`2026-12-03-custo-final/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final/resumo.md) and
+[`2026-12-03-custo-final-2/resumo.md`](../bench/agentes/resultados/2026-12-03-custo-final-2/resumo.md).
+
+### Both variants on the same day
+
+The table above compares VVPost runs from December 3 with baseline runs from other days. To remove the
+day effect (API load, agent version), the eight tasks were re-run with both variants together, 5 runs
+each, on Claude Code 2.1.334 with Sonnet 5.5
+([`2026-12-03-mesmo-dia/resumo.md`](../bench/agentes/resultados/2026-12-03-mesmo-dia/resumo.md)).
+
+| Task | Correct without | Correct with | Cost without | Cost with | Difference (95% CI) |
+| --- | --- | --- | --- | --- | --- |
+| Setup from OpenAPI | 5/5 | 5/5 | US$ 0.36 | US$ 0.16 | −54% (−0.23 to −0.16) |
+| Setup from Postman | 4/5 | 3/5 | US$ 0.50 | US$ 0.39 | −22% (−0.16 to −0.05) |
+| Rename a service | 5/5 | 5/5 | US$ 0.07 | US$ 0.11 | +47% (0.03 to 0.04) |
+| Deprecate an endpoint | 5/5 | 5/5 | US$ 0.15 | US$ 0.15 | −1% (includes 0) |
+| Change the auth | 5/5 | 5/5 | US$ 0.23 | US$ 0.22 | −4% (includes 0) |
+| Fix a doc that drifted | 5/5 | 5/5 | US$ 0.16 | US$ 0.18 | +14% (0.00 to 0.04) |
+| Break the contract | 5/5 | 5/5 | US$ 0.22 | US$ 0.29 | +33% (0.04 to 0.12) |
+| Query the API | 4/5 | 5/5 | US$ 0.05 | US$ 0.07 | +29% (0.01 to 0.02) |
+| All | 38/40 | 38/40 | US$ 0.22 | US$ 0.20 | −10% (includes 0) |
+
+On the same day both variants get the same number right (38 of 40). VVPost costs less for setup, ties on
+deprecating and changing the auth, and costs more on the short tasks, where the fixed cost of the session
+(the CLAUDE.md block and the tool definitions it loads) outweighs the work. The key showed up in the
+transcript in 9 of 40 runs without VVPost and in none with it. Both VVPost failures are Postman setups:
+one run touched the API code, and another wrote tests that catch 3 of the 5 breaks (the collection has
+no schema, so `derive` has nothing to assert about the format).
+
+Then the `edit_project` description went from 4.2k to 2.1k characters (the format of the rare ops comes
+through `help` or in the error), and the server instructions and the recipes now carry the exact call
+shapes and ask for a single ToolSearch. The six short tasks were re-run with VVPost, 5 runs each
+([`2026-12-03-contexto/resumo.md`](../bench/agentes/resultados/2026-12-03-contexto/resumo.md)): 30 of
+30 correct, breaking the contract went from US$ 0.29 to US$ 0.25, and the other five stayed the same
+(under US$ 0.005 apart). The agent still called ToolSearch once per run instead of calling the tool
+directly, so the fixed cost of the session barely moved.
+
+Renaming was the biggest gap. In the transcripts, half the runs retried a `replaceReferences` or a
+`patchConnector` that `rename` had already done: the response listed as a "near miss" the `transnorte` that
+another case's replacement had taken, didn't show the new host, and carried five old lint findings as if the
+write had caused them. Now a near miss that another replacement in the batch took is dropped, the receipt
+carries `connector.baseUrl` and a note when the old name is gone from the project, lint compares with the
+state before the first write, and `writePage` accepts `frete.md` and `content`. The `rename` response went
+from 3.4k to 1.6k characters. Re-run on the same day, 5 runs each
+([`2026-12-03-renomear`](../bench/agentes/resultados/2026-12-03-renomear/resumo.md)): 5/5 in both variants,
+US$ 0.078 without VVPost and US$ 0.085 with it (+8%, the interval includes 0; it was +47%), with fewer steps
+(6.6 against 8.0) and faster (15 s against 20 s).
+
+Querying the API and breaking the contract were the other two above the baseline. The catalog summary now
+carries each connector's routes (id, method, path and query) in a small catalog, a `select` that misses a field
+says the shape of the response (`{ pedidos: [{ id, status, ... }] }`), the instructions only mention
+`list_projects` in a folder with projects, and `upsertSchema` joined the ops described in full in `edit_project`.
+Re-run on the same day, 5 runs each ([`2026-12-03-curtas`](../bench/agentes/resultados/2026-12-03-curtas/resumo.md)
+and [`2026-12-03-consultar`](../bench/agentes/resultados/2026-12-03-consultar/resumo.md)): querying went from +29%
+to +14% (US$ 0.060 against US$ 0.053, 5/5 in both), and breaking the contract landed at US$ 0.255 against
+US$ 0.250 without VVPost (+2%, 4/5 with it and 5/5 without). What's left in querying is the session's fixed
+cost: the rule, the instructions and the recipe list (about 1.5k tokens on the first request) and the ToolSearch turn.
+
+### Agents that load every tool
+
+To measure agents that send every definition on every request (OpenCode, Cursor, clients without tool
+search), three tasks ran with Claude Code's tool search off (`--sem-busca`), 3 runs each, both variants
+together ([`2026-12-03-sem-busca`](../bench/agentes/resultados/2026-12-03-sem-busca/resumo.md)), and then with
+VVPost in `--nucleo` mode (three tools in full and two gates for the rest;
+[`2026-12-03-nucleo`](../bench/agentes/resultados/2026-12-03-nucleo/resumo.md)). "No cache" is the cost if every
+context token were billed as input.
+
+| Task | Without VVPost | VVPost, full list | VVPost, `--nucleo` | No cache: without / full / core |
+| --- | --- | --- | --- | --- |
+| Query the API | US$ 0.11 | US$ 0.13 | US$ 0.11 | 0.58 / 0.51 / 0.37 |
+| Rename a service | US$ 0.15 (2/3) | US$ 0.18 | US$ 0.18 | 0.70 / 0.87 / 0.91 |
+| Break the contract | US$ 0.28 | US$ 0.30 | US$ 0.27 | 1.25 / 1.76 / 1.39 |
+
+Every VVPost run was correct (9/9 in both modes; 8/9 without it). With the core, querying and breaking the
+contract tie with the baseline, and the overall difference drops from +13% to +3%. Renaming still costs
+more and had 1.7 argument errors per run through the gates. Three runs per task give wide intervals.
+
+The core also ran on the tasks that use the most tools outside it, with tool search off, 3 runs each
+([`2026-12-03-nucleo-casos`](../bench/agentes/resultados/2026-12-03-nucleo-casos/resumo.md)): setting up the
+project from OpenAPI (3/3, US$ 0.17) and from Postman (3/3, US$ 0.40), which import and derive scenarios
+through the gate; generating test data (3/3, US$ 0.19), with `generate_data` through the gate; and creating a
+new endpoint (2/3, US$ 0.31; the failure was the integration guide missing the tracking, not a call).
+Argument errors through the gates ranged from 0 to 3 per task, and each was fixed on the next call.
+
+In Claude Code's default mode, which loads tools only when needed, the core doesn't change the cost
+([`2026-12-03-nucleo-padrao`](../bench/agentes/resultados/2026-12-03-nucleo-padrao/resumo.md), 3 runs, 8/9
+correct; one contract-break run scored 0.80): querying US$ 0.064, renaming US$ 0.110 and breaking the contract
+US$ 0.269, against US$ 0.065, US$ 0.107 and US$ 0.29 for the full list on the same day. So `vvpost connect` turns
+the core on only for agents that send every definition on every turn (OpenCode, Cursor, Copilot, Codex), and
+Claude Code keeps the full list.
+
+A lean mode, with fewer tools, was measured and dropped: querying the API got more expensive
+(US$ 0.11 against US$ 0.06), with the agent guessing schemas, and the auth change got 2 of 6 right.
 
 ## What was compared
 
@@ -260,7 +504,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 `--tarefas` and `--variantes` pick a subset, and `--modelo` changes the model. It needs `claude` on
 `PATH`, signed in. The 60 runs cost US$ 10.45 at list price. `--tarefas seguranca` runs the three
-security tasks (36 runs, US$ 1.92), `--tarefas manutencao` runs the five varied maintenance tasks (60 runs, US$ 13.11), and `--tarefas todas` runs all thirteen.
+security tasks (36 runs, US$ 1.92), `--tarefas manutencao` runs the five varied maintenance tasks (60 runs, US$ 13.11), `--tarefas setup` runs the two setup tasks (24 runs, about US$ 12.50), and `--tarefas todas` runs all fifteen.
 
 `--agente codex` runs the same tasks with the Codex CLI (`codex exec --json`, on `PATH`, with the
 login in `CODEX_HOME` or `OPENAI_API_KEY`), with an optional `--modelo` (without it, Codex's
@@ -282,7 +526,7 @@ its tools arrive through search (`tool_search`), and a response over 10k tokens 
   differences fall within the interval and shouldn't be read as a gain or a loss.
 - **The MCP server was tuned while looking at transcripts of these tasks.** That carries the risk
   that it's better tuned to them than to others.
-- **The project starts already set up in VVPost.** The cost of importing and organizing it isn't
-  included in the runs.
+- **The project starts already set up in VVPost** in the maintenance tasks. The cost of setting it up
+  is measured separately, in [Initial setup cost](#initial-setup-cost), on a small project.
 - **The grader is automatic.** It objectively checks what the task asks for; it doesn't judge how
   well the pages are written.

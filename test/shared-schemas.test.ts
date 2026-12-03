@@ -183,6 +183,24 @@ describe('schemas compartilhados na escrita do projeto', () => {
     expect(read(dir, 'connectors/loja.connector.vvpost.json').endpoints[0].bodySchema).toEqual({ $ref: 'schema:Pedido' })
   })
 
+  it('matchesSchema de um cenário cita o schema do catálogo em vez de copiá-lo', async () => {
+    const scenario = { id: 'ok', name: 'OK', assertions: [{ target: 'body', operator: 'matchesSchema' as const, expected: { $ref: 'schema:Cliente' } }] }
+    const dir = workspace({
+      'connectors/loja.connector.vvpost.json': { ...loja, endpoints: [{ ...loja.endpoints![1]!, scenarios: [scenario] }] },
+      'schemas/Pedido.schema.json': pedido,
+      'schemas/Cliente.schema.json': cliente
+    })
+    const ws = await loadWorkspace(dir)
+    expect(ws.issues).toEqual([])
+    const expected = ws.connectors.get('loja')!.endpoints![0]!.scenarios![0]!.assertions[0]!.expected as Record<string, unknown>
+    expect(validateJsonSchema(expected, { nome: 'Ana' })).toMatchObject({ ok: true })
+    expect(validateJsonSchema(expected, { nome: 1 })).toMatchObject({ ok: false })
+    const missing = await applyProjectOps(dir, [
+      { op: 'upsertScenario', connectorId: 'loja', endpointId: 'trocar', scenario: { ...scenario, assertions: [{ ...scenario.assertions[0]!, expected: { $ref: 'schema:Nada' } }] } }
+    ])
+    expect(missing.errors.map((e) => e.message)).toEqual(['o conector "loja" cita o schema "Nada", que não existe (crie com upsertSchema)'])
+  })
+
   it('citação de um schema que não existe é recusada; apagar um schema em uso também', async () => {
     const dir = seeded()
     const missing = await applyProjectOps(dir, [{ op: 'setBodySchema', connectorId: 'loja', endpointId: 'trocar', schema: { $ref: 'schema:Nada' } }])
@@ -203,9 +221,10 @@ describe('schemas compartilhados na escrita do projeto', () => {
       expect.stringMatching(/^endpoint "loja\/criar": corpo padrão fora do bodySchema/),
       expect.stringMatching(/^endpoint "loja\/criar": exemplo de resposta "Criado" fora do schema dele/)
     ])
+    // A ordem dentro do lote não importa: apagar antes de trocar a citação vale, porque as citações se conferem no fim.
     const del = await applyProjectOps(dir, [
-      { op: 'upsertSchema', name: 'Pedido', schema: { ...pedido, properties: { ...pedido.properties, cliente: { type: 'object' } } } },
-      { op: 'deleteSchema', name: 'Cliente' }
+      { op: 'deleteSchema', name: 'Cliente' },
+      { op: 'upsertSchema', name: 'Pedido', schema: { ...pedido, properties: { ...pedido.properties, cliente: { type: 'object' } } } }
     ])
     expect(del.errors).toEqual([])
     expect(existsSync(join(dir, 'schemas/Cliente.schema.json'))).toBe(false)

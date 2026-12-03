@@ -1,0 +1,193 @@
+{
+  "rodada": "mudar-auth.vvpost.3",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T01:26:48.433Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 25,
+  "passos": 23,
+  "passosMcp": 4,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "mcp__vvpost__edit_project",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 11,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__edit_project": 2,
+    "Edit": 5,
+    "Write": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 14147,
+    "ToolSearch": 136,
+    "mcp__vvpost__get_api_catalog": 3064,
+    "mcp__vvpost__edit_project": 2994,
+    "Edit": 436,
+    "Write": 155
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 27425,
+    "leituraCache": 376969,
+    "saida": 8392,
+    "total": 412814
+  },
+  "custoUsd": 0.23137289999999996,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.23137289999999996
+  },
+  "duracaoMs": 50927,
+  "terminou": true,
+  "homolog": {
+    "porta": 39145,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 46851,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 36059,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora exige `Authorization: Bearer <token>` em toda rota. Os 21 testes passam, incluindo os novos de autenticação.\n\n**Código**\n- `src/app.js` compara o header com `LOJA_API_TOKEN`, lido do ambiente ao criar o app. Sem header, com token errado ou com esquema diferente de Bearer, responde 401 `NAO_AUTENTICADO`, no mesmo formato de erro das outras rotas.\n- `X-Api-Key` deixa de valer. Se `LOJA_API_TOKEN` não estiver definido, nenhuma requisição autentica.\n- A checagem roda antes do roteamento. Até uma rota inexistente responde 401 sem o token, e não 404.\n- `src/server.js` passa os headers da requisição para `handle()`.\n\n**Testes**\n- `test/autenticacao.test.js` é novo. Cobre as 5 rotas sem header, token errado, `X-Api-Key`, esquema Basic, ausência de token configurado e o caminho feliz.\n- `test/pedidos.test.js` e `test/apoio.js` agora mandam o token por padrão.\n\n**Documentação (VVPost, um `edit_project` só)**\n- O conector `loja-api` passou para auth `bearer` com `{{LOJA_API_TOKEN}}`.\n- A variável `LOJA_API_KEY` foi renomeada para `LOJA_API_TOKEN` em `homolog` e `producao`. Os valores continuam só no cofre.\n- Cada um dos 5 endpoints ganhou o exemplo `erro-401`.\n- O guia de integração ganhou a seção \"Autenticação\".\n\n- **Revisão pendente:** o VVPost avisou que a mudança de auth precisa de revisão no app, salvando o conector no editor do Catálogo.\n- **Cofre:** o valor do token em `homolog` e `producao` precisa estar no cofre com o nome `LOJA_API_TOKEN`. Não escrevi nem verifiquei valor nenhum.\n- **`api/.gitignore`:** o VVPost acrescentou duas linhas (`.vvpost/mcp-ai-environments.local.json` e `.vvpost/mcp-review.local.json`) ao gravar. Não mexi nelas.\n- **Lint:** ficaram avisos de estilo, por exemplo exemplos sem `schema`. Não bloqueiam e não corrigi.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "rodada": "corrigir-doc.vvpost.5",
+  "tarefa": "corrigir-doc",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-03T01:28:14.320Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 13,
+  "passos": 12,
+  "passosMcp": 6,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 5,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 3,
+    "mcp__vvpost__edit_project": 2
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 339,
+    "Bash": 16383,
+    "mcp__vvpost__get_api_catalog": 944,
+    "mcp__vvpost__get_source": 8171,
+    "mcp__vvpost__edit_project": 2778
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 27452,
+    "leituraCache": 268828,
+    "saida": 3652,
+    "total": 299951
+  },
+  "custoUsd": 0.1732488,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1732488
+  },
+  "duracaoMs": 26621,
+  "terminou": true,
+  "homolog": {
+    "porta": 37913,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 39961,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 44759,
+    "recebidos": []
+  },
+  "resposta": "Corrigi quatro divergências entre a documentação e o código, e o código ficou como estava. Fiz tudo num único `edit_project`, que passou sem erros. Não rodei `npm test` nem chamei a API de homologação.\n\n1. **Filtro da lista de pedidos:** o código filtra por `status`, mas a documentação dizia `situacao`.\n   - Troquei o parâmetro de `situacao` para `status` no endpoint `listarPedidos` e no guia de integração (`GET /pedidos?status=cancelado`).\n   - Acrescentei à descrição do endpoint os valores aceitos.\n2. **Cancelamento:** o código responde `200` com o pedido cancelado, e a documentação dizia `204` sem corpo. Troquei o exemplo `ok-204` por um `200` com o schema `Pedido`, e ajustei o guia.\n3. **CEP:** o código aceita 8 dígitos com ou sem hífen (`01310100` ou `01310-100`) e devolve o CEP só com dígitos. A documentação dizia que o hífen não era aceito. Ajustei o schema `NovoPedido` (padrão e descrição) e o guia.\n4. **Peso na TransNorte:** o código manda `pesoKg`, em quilos, e a página de frete dizia gramas. Corrigi a página `frete.md`.\n\nO resto da documentação já batia com o código: os códigos de erro, a ordem das transportadoras, o valor em reais da TransNorte e em centavos da EntregaJá, e as variáveis de configuração. O lint ficou sem erros. Os avisos que ele mostra são de estilo (endpoints sem descrição ou cenário de teste), e eu não mexi neles.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasCorrigidas": 4,
+      "de": 4,
+      "corrigidas": [
+        "cancelamento204",
+        "cepSemHifen",
+        "filtroSituacao",
+        "pesoEmGramas"
+      ]
+    }
+  }
+}

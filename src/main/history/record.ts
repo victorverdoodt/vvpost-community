@@ -119,7 +119,7 @@ export function scenarioExchanges(report: ScenarioRunReport, recorded: RecordedE
     const { template: _t, ...withoutTemplate } = base
     return {
       ...(x ? base : withoutTemplate),
-      label: `${r.endpointId}/${r.scenarioId}${r.iteration !== undefined ? ` #${r.iteration}` : ''}`,
+      label: `${r.endpointId}/${r.scenarioId}${r.row !== undefined ? `[${r.row}]` : ''}${r.iteration !== undefined ? ` #${r.iteration}` : ''}`,
       ref: { endpointId: r.endpointId, scenarioId: r.scenarioId },
       outcome: r.outcome,
       // O relatório é a fonte do status e do erro (inclui o que nem chegou ao dispatcher).

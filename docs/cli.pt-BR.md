@@ -48,6 +48,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | `vvpost secrets list \| set \| rm` | Os valores das variáveis secretas no [cofre local](security-model.pt-BR.md#cofre-local), sem o app ([abaixo](#vvpost-secrets)). |
 | `vvpost login <url>` | VVPost Enterprise: registra a organização pelo endereço do Control Plane, confirma o host e confere o login ([abaixo](#vvpost-login)). |
 | `vvpost docs agents` | Mostra o trecho de `CLAUDE.md`/`AGENTS.md` que manda a IA documentar no VVPost; com `--out <arquivo>`, acrescenta ao arquivo uma vez só. |
+| `vvpost docs skills --out <repositório>` | Grava as receitas do VVPost (montar o projeto, renomear uma integração, deprecar um endpoint, testar com massa) em `.claude/skills` do repositório; o Claude Code lista nome e descrição e carrega a receita quando a tarefa bate. O `vvpost connect` e o `install_agent_rules` também gravam. |
 
 Todos os comandos aceitam `--workspace <pasta>` (padrão: `$VVPOST_WORKSPACE` ou a pasta atual) e
 `--project <id>` (padrão: `$VVPOST_PROJECT`). Num workspace com [projetos](git-workspace.pt-BR.md#projetos),
@@ -231,8 +232,13 @@ o código ("remova a rota X") também atualiza o catálogo, as páginas e o PDF.
 | `cursor` | `.cursor/mcp.json` do repositório | `AGENTS.md` |
 | `vscode` (Copilot) | `.vscode/mcp.json` do repositório | `AGENTS.md` |
 | `codex` | `codex mcp add` | `AGENTS.md` |
+| `opencode` | `opencode.json` do repositório (chave `mcp`) | `AGENTS.md` |
 
-Sem `--client`, vale o que o repositório e a máquina já usam (pastas `.cursor`, `.vscode`, os CLIs
+Fora do Claude Code, que já carrega as ferramentas do MCP só quando precisa, o servidor sobe com `--nucleo`:
+esses clientes mandam todas as definições em todo pedido, e o núcleo corta a lista de 44 mil para 13 mil
+caracteres (veja `docs/mcp.pt-BR.md`).
+
+Sem `--client`, vale o que o repositório e a máquina já usam (pastas `.cursor`, `.vscode`, o `opencode.json`, os CLIs
 `claude` e `codex`); sem nenhum, o Claude Code. O servidor sobe por stdio, ao lado do CLI, com
 `--workspace`, `--project` e `--repo`; com `--http <url>` (ex.: `http://127.0.0.1:4470`), o cliente
 usa o servidor do app, e com `$VVPOST_MCP_TOKEN` definido o arquivo do cliente lê o token do

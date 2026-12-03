@@ -163,8 +163,9 @@ export function summarizeReport(input: RunReportInput): ReportSummary {
     if (batch.error !== undefined) configErrors.push(`${batch.connectorId}: ${batch.error}`)
     for (const r of batch.results) {
       const iteration = r.iteration !== undefined ? `#${r.iteration}` : ''
-      const label = `${batch.connectorId}/${r.endpointId}/${r.scenarioId}${iteration ? ` ${iteration}` : ''}`
-      const key = `scenario:${batch.connectorId}/${r.endpointId}/${r.scenarioId}${iteration}`
+      const scenario = `${r.scenarioId}${r.row !== undefined ? `[${r.row}]` : ''}`
+      const label = `${batch.connectorId}/${r.endpointId}/${scenario}${iteration ? ` ${iteration}` : ''}`
+      const key = `scenario:${batch.connectorId}/${r.endpointId}/${scenario}${iteration}`
       row(key, 'scenario', label).results[r.environmentId] = { outcome: r.outcome, durationMs: r.durationMs, ...(r.status !== undefined && { status: r.status }) }
       const e = envOf(r.environmentId)
       e.scenarios[r.outcome]++

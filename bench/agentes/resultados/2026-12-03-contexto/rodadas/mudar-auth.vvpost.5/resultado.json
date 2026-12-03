@@ -1,0 +1,194 @@
+{
+  "rodada": "mudar-auth.vvpost.5",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-03T01:28:22.277Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 25,
+  "passos": 23,
+  "passosMcp": 3,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Skill": 1,
+    "Bash": 9,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__edit_project": 1,
+    "Edit": 7,
+    "Grep": 1,
+    "Write": 1
+  },
+  "caracteresPorFerramenta": {
+    "Skill": 42,
+    "Bash": 14638,
+    "ToolSearch": 136,
+    "mcp__vvpost__get_api_catalog": 3064,
+    "mcp__vvpost__edit_project": 2716,
+    "Edit": 604,
+    "Grep": 1348,
+    "Write": 147
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog"
+  ],
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 27619,
+    "leituraCache": 384982,
+    "saida": 7920,
+    "total": 420549
+  },
+  "custoUsd": 0.22823019999999994,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.22823019999999994
+  },
+  "duracaoMs": 47640,
+  "terminou": true,
+  "homolog": {
+    "porta": 42759,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 35767,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 32847,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora confere o `Authorization: Bearer <token>` em toda rota, e o `X-Api-Key` deixou de valer. Os 25 testes passam. Não chamei a API de homologação pelo `execute_dry_run`, então a mudança só foi testada contra o código, não contra o ambiente.\n\n**Código**\n- **`src/app.js`:** `handle()` recebe os headers e compara o token com `LOJA_API_TOKEN`, usando `timingSafeEqual`. Sem header, esquema diferente de Bearer ou token errado, devolve `401 NAO_AUTENTICADO` no formato de erro das outras rotas. Se `LOJA_API_TOKEN` não estiver definido, toda rota responde 401.\n- **`src/server.js`:** repassa `req.headers` para o `handle()`.\n\n**Testes**\n- **`test/auth.test.js` (novo):** cobre 401 sem header e com token errado nas 5 rotas, `X-Api-Key` recusado, esquema Basic recusado, servidor sem token configurado e o caso do token certo.\n- **`test/pedidos.test.js` e `test/apoio.js`:** os testes de pedidos agora mandam o token de teste.\n\n**Documentação no VVPost** (um `edit_project` só, aplicado inteiro)\n- O conector `loja-api` passou para auth `bearer` com `{{LOJA_API_TOKEN}}`.\n- A variável `LOJA_API_KEY` virou `LOJA_API_TOKEN` em `homolog` e `producao`.\n- Cada um dos 5 endpoints ganhou o exemplo `erro-401` com o schema `Erro`.\n- O guia de integração ganhou uma seção \"Autenticação\" e o `401 NAO_AUTENTICADO` entrou na lista de erros.\n\n**Pendências**\n- O VVPost marcou o conector `loja-api` para revisão: alguém precisa abrir o Catálogo no app e salvar o conector.\n- O valor de `LOJA_API_TOKEN` fica no cofre do VVPost, com o placeholder `__REQUIRED_SECRET__`. Preencha nos dois ambientes e defina a mesma variável no servidor da Loja.\n- Os testes do VVPost (cenários) não foram criados. O lint já apontava endpoints sem cenário antes desta mudança.\n- Algo no VVPost acrescentou duas linhas ao `api/.gitignore` (`mcp-ai-environments.local.json` e `mcp-review.local.json`). Não pedi essa alteração.\n- Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

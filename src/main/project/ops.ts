@@ -95,6 +95,16 @@ export type ProjectOp =
       overwrite?: boolean
     }
   | { op: 'deleteVariable'; environmentId: string; name: string }
+  /**
+   * Marca o endpoint como obsoleto: deprecated, a nota com a data e o substituto na descrição e os
+   * headers Deprecation, Sunset e Link (RFC 8594) nos exemplos de sucesso. `sunset`: AAAA-MM-DD.
+   */
+  | { op: 'deprecateEndpoint'; connectorId: string; endpointId: string; sunset: string; successor?: string }
+  /**
+   * Muda o nome de uma variável em todos os ambientes que a têm (ou só em `environmentId`), na mesma
+   * posição. O valor de uma secreta muda de nome no cofre local sem sair dele.
+   */
+  | { op: 'renameVariable'; from: string; to: string; environmentId?: string }
   /** Cria ou substitui um fluxo. Sem `file`: flows/<id>.flow.vvpost.json (ou o arquivo atual). */
   | { op: 'upsertFlow'; flow: Flow; file?: string }
   | { op: 'deleteFlow'; id: string }
@@ -173,6 +183,8 @@ export const OP_NAMES: readonly ProjectOpName[] = [
   'deleteEnvironment',
   'setVariable',
   'deleteVariable',
+  'renameVariable',
+  'deprecateEndpoint',
   'upsertFlow',
   'deleteFlow',
   'upsertFlowCase',
@@ -214,6 +226,11 @@ export interface ProjectApplyResult {
   secrets: { stored: number; skipped: number }
   /** Conectores cuja auth, destino ou credenciais mudaram por uma escrita da IA: só disparam depois de revisados no app. */
   review: string[]
+  /**
+   * Conectores marcados antes que agora tiram destino e credencial só de ambientes que a pessoa
+   * configurou: a marca saiu, porque o que pedia revisão não está mais lá.
+   */
+  reviewCleared?: string[]
   /**
    * Arquivos que mudaram no disco por fora do lote (a pessoa gravou no app, outro agente): o
    * conteúdo esperado (`expect`, ou o que o lote leu) não é mais o do disco, e nada foi gravado.

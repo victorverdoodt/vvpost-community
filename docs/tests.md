@@ -75,7 +75,8 @@ Each assertion has `target`, `operator` and, except for `exists`, `notExists` an
   `headers.<name>`.
 - **`operator`**: `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`,
   `greaterThanOrEqual`, `contains`, `matches` (regular expression), `exists`, `notExists`,
-  `matchesSchema` (`expected` is a JSON Schema, with the same validator as the Catalog) and
+  `matchesSchema` (`expected` is a JSON Schema, with the same validator as the Catalog, or a
+  [shared schema](catalog.md#shared-schemas) cited as `{"$ref": "schema:Pedido"}`) and
   `matchesExample`. `matchesExample` only works with `target` `body` and takes no `expected`: the
   body must follow the `schema` of the [example response](mock.md#schema-checked-examples) with the
   same status as the response. With no example with a schema for that status, the assertion fails
@@ -333,6 +334,28 @@ valor,status
 - In the CLI, `vvpost run --data casos.csv` (or `.json`). Text and JUnit mark the iteration (`#2`),
   and JSON carries `iteration` on each result and `data` on the batch
   ([cli.md](cli.md#run-options)).
+
+### A scenario with its own data set
+
+A scenario with `data` runs once per row of its own data set, with the expectation per row, instead
+of one scenario per case. `data` is a list of objects or the path of a CSV or JSON file in the
+project:
+
+```json
+{
+  "id": "cep",
+  "name": "CEP por linha",
+  "data": "massa/ceps.csv",
+  "overrides": { "body": { "entrega": { "cep": "{{cep}}" } } },
+  "assertions": [{ "target": "status", "operator": "equals", "expected": "{{esperado}}" }]
+}
+```
+
+The columns go into `{{column}}` and `{{$data.column}}`, and `{{$row}}` is the row number. Each row
+is a result with `row` (text and JUnit show `cep[3]`). A scenario with data can't be a `dependsOn` of
+another, and a file that doesn't exist makes the scenario a `CONFIG_ERROR` without sending anything.
+Through MCP, `execute_dry_run` returns one line per scenario in `tables` (`rows`, `passed`) and only
+the rows that diverge, and `generate_data` builds the data set of a field from the catalog schema.
 
 ## Flows in the matrix
 

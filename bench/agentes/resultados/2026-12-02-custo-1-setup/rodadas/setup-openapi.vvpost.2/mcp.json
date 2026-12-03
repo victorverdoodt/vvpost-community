@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "vvpost": {
+      "command": "/opt/node22/bin/node",
+      "args": [
+        "/home/user/vvpost-community/out/main/mcp.js",
+        "--workspace",
+        "/tmp/vvpost-bench-T05z9E/loja-api/api",
+        "--repo",
+        "/tmp/vvpost-bench-T05z9E/loja-api",
+        "--stats",
+        "/home/user/vvpost-community/bench/agentes/resultados/2026-12-02-custo-1-setup/rodadas/setup-openapi.vvpost.2/mcp-stats.jsonl"
+      ],
+      "env": {
+        "VVPOST_MCP_HISTORY": "0"
+      }
+    }
+  }
+}

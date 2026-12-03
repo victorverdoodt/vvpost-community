@@ -162,7 +162,12 @@ describe('MCP: harness para agentes', () => {
     expect(text).toContain('<!-- vvpost:docs -->')
     expect(text).toContain('projeto `estoque`')
     expect(text).toContain('Código e documentação andam juntos')
-    expect((await call(s, 'install_agent_rules', { project: 'estoque', repo })).data.action).toBe('unchanged')
+    // As receitas por família de tarefa vão para o .claude/skills, que o Claude Code lista pelo nome.
+    expect(done.data.recipes.files).toContain('vvpost-montar-projeto/SKILL.md')
+    expect(readFileSync(join(repo, '.claude/skills/vvpost-testar-com-massa/SKILL.md'), 'utf8')).toContain('name: vvpost-testar-com-massa')
+    const again = await call(s, 'install_agent_rules', { project: 'estoque', repo })
+    expect(again.data.action).toBe('unchanged')
+    expect(again.data.recipes).toBeUndefined()
     expect((await call(s, 'install_agent_rules', { repo: 'relativo' })).data.code).toBe('INVALID_ARGS')
   })
 
@@ -237,9 +242,31 @@ describe('MCP: harness para agentes', () => {
     const after = (await s.handle({ jsonrpc: '2.0', id: 2, method: 'initialize', params: {} })) as { result: { instructions: string } }
     expect(after.result.instructions.startsWith('VVPost:')).toBe(true)
     expect(after.result.instructions).not.toContain('ainda não tem a regra')
+    // A regra já está no repositório: as instruções não a repetem.
+    expect(after.result.instructions.length).toBeLessThan(INSTRUCTIONS_SUMMARY.length + 800)
+    // Trazem a forma das chamadas comuns, para o agente chamar sem carregar a definição.
+    expect(after.result.instructions).toContain("execute_dry_run { connectorId, environmentIds")
+    expect(after.result.instructions).toContain('.claude/skills')
     // Com a regra, um servidor novo nem lembra.
     const fresh = createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine(), codeRepo: repo })
     expect((await call(fresh, 'list_projects', {})).data.agentRules).toBeUndefined()
+  })
+
+  it('respostas curtas: find_references traz o trecho das 20 primeiras e o resto por arquivo; edit_project com muitas mudanças resume por pasta', async () => {
+    const dir = workspace()
+    mkdirSync(join(dir, 'docs'), { recursive: true })
+    for (let i = 1; i <= 6; i++) writeFileSync(join(dir, `docs/p${i}.md`), Array.from({ length: 5 }, (_, n) => `TransNorte linha ${n}`).join('\n'))
+    const s = server(dir)
+    const refs = await call(s, 'find_references', { terms: ['transnorte'] })
+    expect(refs.data.count).toBe(30)
+    expect(refs.data.matches).toHaveLength(20)
+    expect(refs.data.more.flatMap((m: { at: unknown[] }) => m.at)).toHaveLength(10)
+    const many = await call(s, 'edit_project', {
+      ops: Array.from({ length: 13 }, (_, i) => ({ op: 'upsertEnvironment', environment: { id: `amb${i}`, name: `Ambiente ${i}`, variables: {} } }))
+    })
+    expect(many.data.ok, many.text).toBe(true)
+    expect(many.data.changedFiles).toBe(13)
+    expect(many.data.changes).toEqual({ environments: { create: 13 } })
   })
 
   it('find_references acha um nome nas páginas e nos campos dos conectores, sem acento nem caixa', async () => {
@@ -335,6 +362,23 @@ describe('MCP: harness para agentes', () => {
     const dry2 = await call(s, 'edit_project', { ops: [other], dryRun: true })
     writeFileSync(join(dir, CONNECTOR), readFileSync(join(dir, CONNECTOR), 'utf8').replace('"API"', '"Mudou"'))
     expect((await call(s, 'edit_project', { planId: dry2.data.planId })).data.code).toBe('CONFLICT')
+  })
+
+  it('lote recusado vira plano: o agente manda só o conserto da op errada', async () => {
+    const dir = workspace()
+    const s = server(dir)
+    const ping = { op: 'upsertEndpoint', connectorId: 'api', endpoint: { id: 'ping', name: 'Ping', method: 'GET', path: '/ping' } }
+    const wrong = { op: 'upsertEndpoint', connectorId: 'nao-existe', endpoint: { id: 'x', name: 'X', method: 'GET', path: '/x' } }
+    const refused = await call(s, 'edit_project', { ops: [ping, wrong, health] })
+    expect(refused.data).toMatchObject({ ok: false, code: 'VALIDATION', planId: expect.any(String) })
+    expect(refused.data.errors[0].at).toMatch(/^ops\[1\]/)
+    expect(refused.data.note).toMatch(/fix/)
+    expect((await call(s, 'edit_project', { planId: refused.data.planId, fix: [{ at: 7, op: null }] })).data.code).toBe('INVALID_ARGS')
+    const fixed = await call(s, 'edit_project', { planId: refused.data.planId, fix: [{ at: 1, op: { ...wrong, connectorId: 'api' } }] })
+    expect(fixed.data.ok).toBe(true)
+    const saved = JSON.parse(readFileSync(join(dir, CONNECTOR), 'utf8'))
+    expect(saved.endpoints.map((e: { id: string }) => e.id)).toEqual(expect.arrayContaining(['ping', 'x']))
+    expect((await call(s, 'edit_project', { ops: [ping], fix: [{ at: 0, op: null }] })).data.code).toBe('INVALID_ARGS')
   })
 
   it('write_docs_page troca trechos com edits, sem reenviar a página', async () => {

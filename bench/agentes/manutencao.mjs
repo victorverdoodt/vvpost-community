@@ -53,7 +53,8 @@ export function criarManutencao({ operacao, props, deref, jsonDe, exemplos }) {
     ['filtroSituacao', 'docs', (a) => (/situacao/.test(a.textoLoja) ? 'a documentação ainda cita o filtro situacao' : undefined)],
     ['pesoEmGramas', 'docs', (a) => {
       const linha = a.frete.split('\n').find((l) => /\/cotacoes/.test(l)) ?? ''
-      if (/peso em gramas/i.test(linha) || !/\bkg\b|quilo|pesoKg/i.test(linha)) return `a página de frete ainda descreve a cotação da TransNorte sem o peso em kg: "${linha.trim()}"`
+      // "pesoKg, convertido do peso em gramas" está certo: conta o peso em kg na linha da cotação.
+      if (!/\bkg\b|quilo|pesoKg/i.test(linha)) return `a página de frete ainda descreve a cotação da TransNorte sem o peso em kg: "${linha.trim()}"`
     }]
   ]
   const checar = (a, onde) => CHECAGENS.filter(([, o]) => o === onde).map(([, , fn]) => fn(a)).filter(Boolean)

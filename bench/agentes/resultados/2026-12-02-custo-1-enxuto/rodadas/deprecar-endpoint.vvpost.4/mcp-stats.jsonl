@@ -1,0 +1,4 @@
+{"at":"2026-12-02T23:46:17.021Z","tool":"describe_tool","ms":59,"inChars":26,"outChars":5692}
+{"at":"2026-12-02T23:46:17.260Z","tool":"find_references","ms":79,"inChars":51,"outChars":931}
+{"at":"2026-12-02T23:46:19.284Z","tool":"get_schema","ms":10,"inChars":15,"outChars":10207}
+{"at":"2026-12-02T23:46:41.432Z","tool":"edit_project","ms":269,"inChars":2119,"outChars":1842}

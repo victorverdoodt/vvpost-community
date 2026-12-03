@@ -727,6 +727,9 @@ const messages: Catalog = {
   'não passou': 'did not pass',
   'depende de {dependency}, que {what}; não rodou': 'depends on {dependency}, which {what}; did not run',
   '{x1} depende de {key}, que não existe em "{connectorId}"': '{x1} depends on {key}, which doesn\'t exist in "{connectorId}"',
+  'cenário {at}: dependsOn "{dep}" cita o endpoint "{endpointId}", que não existe em "{connectorId}" (é <endpoint>/<cenário> do mesmo conector)': 'scenario {at}: dependsOn "{dep}" names the endpoint "{endpointId}", which doesn\'t exist in "{connectorId}" (it is <endpoint>/<scenario> in the same connector)',
+  'cenário {at}: dependsOn "{dep}" cita o cenário "{scenarioId}", que não existe no endpoint "{endpointId}"': 'scenario {at}: dependsOn "{dep}" names the scenario "{scenarioId}", which doesn\'t exist in the endpoint "{endpointId}"',
+  'cenário {at}: {variable} não é variável de nenhum ambiente; o valor capturado se lê com {capture}': 'scenario {at}: {variable} isn\'t a variable of any environment; the captured value is read with {capture}',
   'depende de {x1}, que {x2}; não foi enviado': 'depends on {x1}, which {x2}; not sent',
   'deu erro': 'errored',
   'Keychain do macOS': 'the macOS Keychain',
@@ -843,7 +846,11 @@ const messages: Catalog = {
   "{n} mais lento": { one: "{n} slower", other: "{n} slower" },
   "{n} instável": { one: "{n} flaky", other: "{n} flaky" },
   "{n} novo": { one: "{n} new", other: "{n} new" },
-  "{n} removido": { one: "{n} removed", other: "{n} removed" }
+  "{n} removido": { one: "{n} removed", other: "{n} removed" },
+  "data \"{file}\": o arquivo da massa precisa estar dentro da pasta do projeto": "data \"{file}\": the data file must be inside the project folder",
+  "data \"{file}\": o arquivo não existe": "data \"{file}\": the file does not exist",
+  "data \"{file}\": {message}": "data \"{file}\": {message}",
+  "{key} depende de {dep}, que tem massa (data): cenário com massa não é dependência": "{key} depends on {dep}, which has a data set (data): a scenario with data can't be a dependency"
 }
 
 export default messages

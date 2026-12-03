@@ -42,6 +42,20 @@ export async function mergeSecrets(dir: string, values: SecretValue[]): Promise<
   return []
 }
 
+/** Muda o nome de segredos no cofre local, com o valor indo junto sem sair do cofre. */
+export async function renameSecrets(dir: string, moves: { environmentId: string; from: string; to: string }[]): Promise<void> {
+  if (moves.length === 0) return
+  await updateVault(dir, (store) => {
+    for (const m of moves) {
+      if (UNSAFE_KEYS.has(m.to)) continue
+      const env = store[m.environmentId]
+      if (!env || env[m.from] === undefined) continue
+      env[m.to] = env[m.from]!
+      delete env[m.from]
+    }
+  })
+}
+
 /** Acrescenta a linha ao .gitignore se ela ainda não estiver lá. Devolve true se mudou o arquivo. */
 export async function ensureGitignored(dir: string, entry: string): Promise<boolean> {
   const path = join(dir, '.gitignore')

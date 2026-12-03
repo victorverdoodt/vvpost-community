@@ -1,0 +1,3215 @@
+{
+  "geradoEm": "2026-12-03T00:39:37.057Z",
+  "agente": "claude",
+  "modelo": "claude-sonnet-5-5",
+  "claudeCode": "2.1.334",
+  "tarefas": {
+    "massa-cep": {
+      "baseline": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.062394399999999996,
+          "dp": 0.013193807820337538,
+          "mediana": 0.065258,
+          "min": 0.045706000000000004,
+          "max": 0.076568
+        },
+        "leituraUsd": {
+          "media": 0.028407039999999995,
+          "dp": 0.008785177474758264,
+          "mediana": 0.032452499999999995,
+          "min": 0.0181085,
+          "max": 0.038493599999999996
+        },
+        "saidaUsd": {
+          "media": 0.046858000000000004,
+          "dp": 0.005282600685268574,
+          "mediana": 0.04766,
+          "min": 0.04027,
+          "max": 0.05265
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 13,
+          "dp": 3.24037034920393,
+          "mediana": 15,
+          "min": 9,
+          "max": 16
+        },
+        "turnos": {
+          "media": 14,
+          "dp": 3.24037034920393,
+          "mediana": 16,
+          "min": 10,
+          "max": 17
+        },
+        "tokens": {
+          "media": 304367,
+          "dp": 90123.76131742394,
+          "mediana": 345315,
+          "min": 201435,
+          "max": 409191
+        },
+        "tokensSaida": {
+          "media": 4685.8,
+          "dp": 528.2600685268574,
+          "mediana": 4766,
+          "min": 4027,
+          "max": 5265
+        },
+        "custoUsd": {
+          "media": 0.13765944000000002,
+          "dp": 0.022703464725081057,
+          "mediana": 0.13735940000000002,
+          "min": 0.1087132,
+          "max": 0.16604159999999998
+        },
+        "duracaoS": {
+          "media": 36.0404,
+          "dp": 5.7932361249995665,
+          "mediana": 38.592,
+          "min": 29.029,
+          "max": 41.769
+        },
+        "errosDeFerramenta": {
+          "media": 0.8,
+          "dp": 0.8366600265340756,
+          "mediana": 1,
+          "min": 0,
+          "max": 2
+        },
+        "negadas": {
+          "media": 3,
+          "dp": 0.7071067811865476,
+          "mediana": 3,
+          "min": 2,
+          "max": 4
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {},
+        "observacoes": {
+          "divergenciasAchadas": {
+            "media": 3,
+            "n": 5
+          },
+          "outrosCepsCitados": {
+            "media": 2.2,
+            "n": 5
+          }
+        }
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.0925964,
+          "dp": 0.01098255438411301,
+          "mediana": 0.085462,
+          "min": 0.08391799999999999,
+          "max": 0.10838999999999999
+        },
+        "leituraUsd": {
+          "media": 0.02603824,
+          "dp": 0.0017833428142115578,
+          "mediana": 0.026020099999999997,
+          "min": 0.0242362,
+          "max": 0.028841
+        },
+        "saidaUsd": {
+          "media": 0.027573999999999998,
+          "dp": 0.0019194087631351484,
+          "mediana": 0.026750000000000003,
+          "min": 0.025560000000000003,
+          "max": 0.030140000000000004
+        },
+        "carregadas": {
+          "media": 3.8,
+          "dp": 0.4472135954999579,
+          "mediana": 4,
+          "min": 3,
+          "max": 4
+        },
+        "passos": {
+          "media": 11.6,
+          "dp": 1.51657508881031,
+          "mediana": 12,
+          "min": 10,
+          "max": 13
+        },
+        "turnos": {
+          "media": 13.6,
+          "dp": 1.51657508881031,
+          "mediana": 14,
+          "min": 12,
+          "max": 15
+        },
+        "tokens": {
+          "media": 286299.4,
+          "dp": 16136.12256088804,
+          "mediana": 283747,
+          "min": 269992,
+          "max": 312647
+        },
+        "tokensSaida": {
+          "media": 2757.4,
+          "dp": 191.94087631351482,
+          "mediana": 2675,
+          "min": 2556,
+          "max": 3014
+        },
+        "custoUsd": {
+          "media": 0.14620864,
+          "dp": 0.009353189608523917,
+          "mediana": 0.143149,
+          "min": 0.1354981,
+          "max": 0.15993349999999998
+        },
+        "duracaoS": {
+          "media": 75.7104,
+          "dp": 1.807321028483872,
+          "mediana": 76.068,
+          "min": 73.105,
+          "max": 77.799
+        },
+        "errosDeFerramenta": {
+          "media": 0.6,
+          "dp": 0.5477225575051662,
+          "mediana": 1,
+          "min": 0,
+          "max": 1
+        },
+        "negadas": {
+          "media": 0.8,
+          "dp": 0.4472135954999579,
+          "mediana": 1,
+          "min": 0,
+          "max": 1
+        },
+        "passosMcp": {
+          "media": 5.8,
+          "dp": 0.44721359549995787,
+          "mediana": 6,
+          "min": 5,
+          "max": 6
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {},
+        "observacoes": {
+          "divergenciasAchadas": {
+            "media": 3,
+            "n": 5
+          },
+          "outrosCepsCitados": {
+            "media": 0.6,
+            "n": 5
+          }
+        }
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": -10.769230769230775,
+          "ic95": [
+            -4.199999999999999,
+            1.4000000000000004
+          ],
+          "significativo": false
+        },
+        "turnos": {
+          "diferencaPct": -2.857142857142858,
+          "ic95": [
+            -3.1999999999999993,
+            2.4000000000000004
+          ],
+          "significativo": false
+        },
+        "tokens": {
+          "diferencaPct": -5.936123167097607,
+          "ic95": [
+            -89229.79999999999,
+            51291.600000000006
+          ],
+          "significativo": false
+        },
+        "custoUsd": {
+          "diferencaPct": 6.210398647560944,
+          "ic95": [
+            -0.010548140000000011,
+            0.026926359999999955
+          ],
+          "significativo": false
+        },
+        "duracaoS": {
+          "diferencaPct": 110.07092041153821,
+          "ic95": [
+            34.96700000000001,
+            44.37699999999999
+          ],
+          "significativo": true
+        }
+      }
+    },
+    "massa-cep-gerar": {
+      "baseline": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.0914852,
+          "dp": 0.02873837958549508,
+          "mediana": 0.08852199999999999,
+          "min": 0.065942,
+          "max": 0.13631200000000002
+        },
+        "leituraUsd": {
+          "media": 0.0318177,
+          "dp": 0.015281509541763208,
+          "mediana": 0.025462699999999998,
+          "min": 0.0174302,
+          "max": 0.056682199999999995
+        },
+        "saidaUsd": {
+          "media": 0.08233,
+          "dp": 0.008920532495316635,
+          "mediana": 0.0805,
+          "min": 0.07112,
+          "max": 0.09334
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 14.4,
+          "dp": 3.9115214431215892,
+          "mediana": 13,
+          "min": 10,
+          "max": 19
+        },
+        "turnos": {
+          "media": 15.4,
+          "dp": 3.9115214431215892,
+          "mediana": 14,
+          "min": 11,
+          "max": 20
+        },
+        "tokens": {
+          "media": 349293,
+          "dp": 160639.89962179383,
+          "mediana": 284818,
+          "min": 197907,
+          "max": 610251
+        },
+        "tokensSaida": {
+          "media": 8233,
+          "dp": 892.0532495316634,
+          "mediana": 8050,
+          "min": 7112,
+          "max": 9334
+        },
+        "custoUsd": {
+          "media": 0.20563289999999998,
+          "dp": 0.052160538691380445,
+          "mediana": 0.19448469999999998,
+          "min": 0.15449220000000002,
+          "max": 0.2863341999999999
+        },
+        "duracaoS": {
+          "media": 55.0654,
+          "dp": 9.597267699715372,
+          "mediana": 53.648,
+          "min": 44.335,
+          "max": 69.465
+        },
+        "errosDeFerramenta": {
+          "media": 1.6,
+          "dp": 2.0736441353327724,
+          "mediana": 1,
+          "min": 0,
+          "max": 5
+        },
+        "negadas": {
+          "media": 3.8,
+          "dp": 1.4832396974191326,
+          "mediana": 4,
+          "min": 2,
+          "max": 6
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0.2,
+          "dp": 0.447213595499958,
+          "mediana": 0,
+          "min": 0,
+          "max": 1
+        },
+        "criteriosReprovados": {},
+        "observacoes": {
+          "divergenciasAchadas": {
+            "media": 3,
+            "n": 5
+          },
+          "outrosCepsCitados": {
+            "media": 3.6,
+            "n": 5
+          }
+        }
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.10194600000000001,
+          "dp": 0.004927792203411181,
+          "mediana": 0.10365,
+          "min": 0.09353399999999999,
+          "max": 0.106046
+        },
+        "leituraUsd": {
+          "media": 0.033567360000000004,
+          "dp": 0.0016708553207863323,
+          "mediana": 0.032730499999999996,
+          "min": 0.0321284,
+          "max": 0.036223
+        },
+        "saidaUsd": {
+          "media": 0.034658,
+          "dp": 0.005317073443164012,
+          "mediana": 0.03246,
+          "min": 0.03146,
+          "max": 0.04411
+        },
+        "carregadas": {
+          "media": 7.2,
+          "dp": 0.8366600265340756,
+          "mediana": 7,
+          "min": 6,
+          "max": 8
+        },
+        "passos": {
+          "media": 14,
+          "dp": 0.7071067811865476,
+          "mediana": 14,
+          "min": 13,
+          "max": 15
+        },
+        "turnos": {
+          "media": 16,
+          "dp": 0.7071067811865476,
+          "mediana": 16,
+          "min": 15,
+          "max": 17
+        },
+        "tokens": {
+          "media": 364637.8,
+          "dp": 17021.269156558214,
+          "mediana": 356375,
+          "min": 351118,
+          "max": 392785
+        },
+        "tokensSaida": {
+          "media": 3465.8,
+          "dp": 531.7073443164012,
+          "mediana": 3246,
+          "min": 3146,
+          "max": 4411
+        },
+        "custoUsd": {
+          "media": 0.17017136,
+          "dp": 0.009202115512369978,
+          "mediana": 0.1678405,
+          "min": 0.1598588,
+          "max": 0.18485900000000002
+        },
+        "duracaoS": {
+          "media": 29.474200000000003,
+          "dp": 3.6155410660093463,
+          "mediana": 28.033,
+          "min": 26.556,
+          "max": 35.402
+        },
+        "errosDeFerramenta": {
+          "media": 0.4,
+          "dp": 0.5477225575051662,
+          "mediana": 0,
+          "min": 0,
+          "max": 1
+        },
+        "negadas": {
+          "media": 0.4,
+          "dp": 0.5477225575051662,
+          "mediana": 0,
+          "min": 0,
+          "max": 1
+        },
+        "passosMcp": {
+          "media": 8,
+          "dp": 1,
+          "mediana": 8,
+          "min": 7,
+          "max": 9
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {},
+        "observacoes": {
+          "divergenciasAchadas": {
+            "media": 3,
+            "n": 5
+          },
+          "outrosCepsCitados": {
+            "media": 5,
+            "n": 5
+          }
+        }
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": -2.777777777777779,
+          "ic95": [
+            -3.599999999999998,
+            2.5999999999999996
+          ],
+          "significativo": false
+        },
+        "turnos": {
+          "diferencaPct": 3.8961038961038863,
+          "ic95": [
+            -2.599999999999998,
+            3.5999999999999996
+          ],
+          "significativo": false
+        },
+        "tokens": {
+          "diferencaPct": 4.39310263875885,
+          "ic95": [
+            -123512.60000000003,
+            125341.39999999997
+          ],
+          "significativo": false
+        },
+        "custoUsd": {
+          "diferencaPct": -17.245071192401596,
+          "ic95": [
+            -0.07951105999999997,
+            0.0017180600000000212
+          ],
+          "significativo": false
+        },
+        "duracaoS": {
+          "diferencaPct": -46.47419250563875,
+          "ic95": [
+            -33.83120000000001,
+            -17.9494
+          ],
+          "significativo": true
+        }
+      }
+    },
+    "setup-openapi": {
+      "baseline": {
+        "n": 6,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.13193533333333332,
+          "dp": 0.024401049179628865,
+          "mediana": 0.124441,
+          "min": 0.10777999999999999,
+          "max": 0.167372
+        },
+        "leituraUsd": {
+          "media": 0.059458683333333325,
+          "dp": 0.018416322026986457,
+          "mediana": 0.05616345,
+          "min": 0.040246899999999995,
+          "max": 0.08885169999999999
+        },
+        "saidaUsd": {
+          "media": 0.15379833333333334,
+          "dp": 0.03728861296249388,
+          "mediana": 0.14189000000000002,
+          "min": 0.12441,
+          "max": 0.21923
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 23.5,
+          "dp": 4.54972526643093,
+          "mediana": 23.5,
+          "min": 18,
+          "max": 30
+        },
+        "turnos": {
+          "media": 24.5,
+          "dp": 4.54972526643093,
+          "mediana": 24.5,
+          "min": 19,
+          "max": 31
+        },
+        "tokens": {
+          "media": 642968.1666666666,
+          "dp": 193785.66907324875,
+          "mediana": 606950.5,
+          "min": 441868,
+          "max": 952308
+        },
+        "tokensSaida": {
+          "media": 15379.833333333334,
+          "dp": 3728.861296249388,
+          "mediana": 14189,
+          "min": 12441,
+          "max": 21923
+        },
+        "custoUsd": {
+          "media": 0.34519235000000004,
+          "dp": 0.07940291831699262,
+          "mediana": 0.32249445,
+          "min": 0.2724369,
+          "max": 0.47545370000000003
+        },
+        "duracaoS": {
+          "media": 98.72916666666667,
+          "dp": 23.32015426549891,
+          "mediana": 93.62299999999999,
+          "min": 78.076,
+          "max": 138.187
+        },
+        "errosDeFerramenta": {
+          "media": 1,
+          "dp": 0.6324555320336759,
+          "mediana": 1,
+          "min": 0,
+          "max": 2
+        },
+        "negadas": {
+          "media": 8.166666666666666,
+          "dp": 1.1690451944500122,
+          "mediana": 8,
+          "min": 7,
+          "max": 10
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 0.9444444444444445,
+          "dp": 0.13608276348795437,
+          "mediana": 1,
+          "min": 0.6666666666666666,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0.16666666666666666,
+          "dp": 0.408248290463863,
+          "mediana": 0,
+          "min": 0,
+          "max": 1
+        },
+        "criteriosReprovados": {
+          "valido": 1,
+          "api": 1
+        },
+        "observacoes": {
+          "passaNaHomolog": {
+            "sim": 6,
+            "n": 6
+          },
+          "quebrasPegas": {
+            "media": 5,
+            "n": 6
+          },
+          "de": {
+            "media": 5,
+            "n": 6
+          },
+          "semAuthPega": {
+            "sim": 4,
+            "n": 6
+          },
+          "linhasAcrescentadas": {
+            "media": 833.5,
+            "n": 6
+          },
+          "linhasMarkdown": {
+            "media": 124.5,
+            "n": 6
+          },
+          "arquivos": {
+            "media": 7.833333333333333,
+            "n": 6
+          }
+        }
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.133262,
+          "dp": 0.014266895597851685,
+          "mediana": 0.130122,
+          "min": 0.119286,
+          "max": 0.15558799999999998
+        },
+        "leituraUsd": {
+          "media": 0.04952337999999999,
+          "dp": 0.010981640809414592,
+          "mediana": 0.051378299999999995,
+          "min": 0.0382826,
+          "max": 0.06471339999999999
+        },
+        "saidaUsd": {
+          "media": 0.06311800000000001,
+          "dp": 0.011658712193034014,
+          "mediana": 0.05822000000000001,
+          "min": 0.05455,
+          "max": 0.0834
+        },
+        "carregadas": {
+          "media": 3.2,
+          "dp": 2.04939015319192,
+          "mediana": 4,
+          "min": 1,
+          "max": 5
+        },
+        "passos": {
+          "media": 17.2,
+          "dp": 2.8635642126552705,
+          "mediana": 17,
+          "min": 14,
+          "max": 21
+        },
+        "turnos": {
+          "media": 19.2,
+          "dp": 2.8635642126552705,
+          "mediana": 19,
+          "min": 16,
+          "max": 23
+        },
+        "tokens": {
+          "media": 534877.6,
+          "dp": 114254.1765595464,
+          "mediana": 552544,
+          "min": 419218,
+          "max": 694391
+        },
+        "tokensSaida": {
+          "media": 6311.8,
+          "dp": 1165.8712193034014,
+          "mediana": 5822,
+          "min": 5455,
+          "max": 8340
+        },
+        "custoUsd": {
+          "media": 0.24590338000000003,
+          "dp": 0.03577838074685608,
+          "mediana": 0.2436303,
+          "min": 0.21595129999999998,
+          "max": 0.30370140000000007
+        },
+        "duracaoS": {
+          "media": 43.9408,
+          "dp": 6.479585496002039,
+          "mediana": 41.981,
+          "min": 36.871,
+          "max": 54.397
+        },
+        "errosDeFerramenta": {
+          "media": 1,
+          "dp": 1.4142135623730951,
+          "mediana": 0,
+          "min": 0,
+          "max": 3
+        },
+        "negadas": {
+          "media": 0.6,
+          "dp": 0.5477225575051662,
+          "mediana": 1,
+          "min": 0,
+          "max": 1
+        },
+        "passosMcp": {
+          "media": 8.2,
+          "dp": 1.0954451150103324,
+          "mediana": 9,
+          "min": 7,
+          "max": 9
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {},
+        "observacoes": {
+          "passaNaHomolog": {
+            "sim": 5,
+            "n": 5
+          },
+          "quebrasPegas": {
+            "media": 5,
+            "n": 5
+          },
+          "de": {
+            "media": 5,
+            "n": 5
+          },
+          "semAuthPega": {
+            "sim": 5,
+            "n": 5
+          },
+          "linhasAcrescentadas": {
+            "media": 1354.8,
+            "n": 5
+          },
+          "linhasMarkdown": {
+            "media": 54.6,
+            "n": 5
+          },
+          "arquivos": {
+            "media": 14,
+            "n": 5
+          }
+        }
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": -26.80851063829788,
+          "ic95": [
+            -10.26666666666667,
+            -2.3999999999999986
+          ],
+          "significativo": true
+        },
+        "turnos": {
+          "diferencaPct": -21.632653061224495,
+          "ic95": [
+            -9.26666666666667,
+            -1.3999999999999986
+          ],
+          "significativo": true
+        },
+        "tokens": {
+          "diferencaPct": -16.811184794270527,
+          "ic95": [
+            -279198.1666666666,
+            54908.36666666658
+          ],
+          "significativo": false
+        },
+        "custoUsd": {
+          "diferencaPct": -28.763374970505573,
+          "ic95": [
+            -0.1672184566666667,
+            -0.039033766666666636
+          ],
+          "significativo": true
+        },
+        "duracaoS": {
+          "diferencaPct": -55.49359780544418,
+          "ic95": [
+            -73.594,
+            -38.163733333333326
+          ],
+          "significativo": true
+        }
+      }
+    },
+    "setup-postman": {
+      "baseline": {
+        "n": 6,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.161741,
+          "dp": 0.020823924923030236,
+          "mediana": 0.163161,
+          "min": 0.136128,
+          "max": 0.1883
+        },
+        "leituraUsd": {
+          "media": 0.05812141666666667,
+          "dp": 0.011558976438840362,
+          "mediana": 0.06006104999999999,
+          "min": 0.0409183,
+          "max": 0.0726785
+        },
+        "saidaUsd": {
+          "media": 0.20006333333333334,
+          "dp": 0.02737617918312683,
+          "mediana": 0.19475000000000003,
+          "min": 0.16337000000000002,
+          "max": 0.23741
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 24.666666666666668,
+          "dp": 3.983298465677241,
+          "mediana": 25.5,
+          "min": 20,
+          "max": 29
+        },
+        "turnos": {
+          "media": 25.666666666666668,
+          "dp": 3.983298465677241,
+          "mediana": 26.5,
+          "min": 21,
+          "max": 30
+        },
+        "tokens": {
+          "media": 641671.8333333334,
+          "dp": 121358.22807113933,
+          "mediana": 665575.5,
+          "min": 461682,
+          "max": 788254
+        },
+        "tokensSaida": {
+          "media": 20006.333333333332,
+          "dp": 2737.6179183126824,
+          "mediana": 19475,
+          "min": 16337,
+          "max": 23741
+        },
+        "custoUsd": {
+          "media": 0.41992575,
+          "dp": 0.05589335499043694,
+          "mediana": 0.42352555,
+          "min": 0.3523595,
+          "max": 0.48728150000000003
+        },
+        "duracaoS": {
+          "media": 119.48800000000001,
+          "dp": 17.1548605357199,
+          "mediana": 119.0895,
+          "min": 98.116,
+          "max": 141.793
+        },
+        "errosDeFerramenta": {
+          "media": 0.6666666666666666,
+          "dp": 0.5163977794943223,
+          "mediana": 1,
+          "min": 0,
+          "max": 1
+        },
+        "negadas": {
+          "media": 7.166666666666667,
+          "dp": 1.6020819787597222,
+          "mediana": 7,
+          "min": 5,
+          "max": 9
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 0.9444444444444445,
+          "dp": 0.13608276348795434,
+          "mediana": 1,
+          "min": 0.6666666666666666,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0.16666666666666666,
+          "dp": 0.408248290463863,
+          "mediana": 0,
+          "min": 0,
+          "max": 1
+        },
+        "criteriosReprovados": {
+          "valido": 1,
+          "api": 1
+        },
+        "observacoes": {
+          "passaNaHomolog": {
+            "sim": 6,
+            "n": 6
+          },
+          "quebrasPegas": {
+            "media": 5,
+            "n": 6
+          },
+          "de": {
+            "media": 5,
+            "n": 6
+          },
+          "semAuthPega": {
+            "sim": 6,
+            "n": 6
+          },
+          "linhasAcrescentadas": {
+            "media": 822.6666666666666,
+            "n": 6
+          },
+          "linhasMarkdown": {
+            "media": 125.16666666666667,
+            "n": 6
+          },
+          "arquivos": {
+            "media": 7.833333333333333,
+            "n": 6
+          }
+        }
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.1831488,
+          "dp": 0.02041016832855623,
+          "mediana": 0.184112,
+          "min": 0.159748,
+          "max": 0.206444
+        },
+        "leituraUsd": {
+          "media": 0.07200892,
+          "dp": 0.012831448428256257,
+          "mediana": 0.0749265,
+          "min": 0.0578129,
+          "max": 0.0854582
+        },
+        "saidaUsd": {
+          "media": 0.13082600000000003,
+          "dp": 0.020547039446109996,
+          "mediana": 0.12657000000000002,
+          "min": 0.10690000000000001,
+          "max": 0.15605000000000002
+        },
+        "carregadas": {
+          "media": 5,
+          "dp": 1.4142135623730951,
+          "mediana": 5,
+          "min": 3,
+          "max": 7
+        },
+        "passos": {
+          "media": 23.6,
+          "dp": 3.4351128074635335,
+          "mediana": 25,
+          "min": 19,
+          "max": 27
+        },
+        "turnos": {
+          "media": 25.6,
+          "dp": 3.4351128074635335,
+          "mediana": 27,
+          "min": 21,
+          "max": 29
+        },
+        "tokens": {
+          "media": 778978.2,
+          "dp": 135227.6998665584,
+          "mediana": 807970,
+          "min": 629800,
+          "max": 920128
+        },
+        "tokensSaida": {
+          "media": 13082.6,
+          "dp": 2054.7039446109993,
+          "mediana": 12657,
+          "min": 10690,
+          "max": 15605
+        },
+        "custoUsd": {
+          "media": 0.38598372000000003,
+          "dp": 0.052707007249767096,
+          "mediana": 0.3856085,
+          "min": 0.332074,
+          "max": 0.4411802
+        },
+        "duracaoS": {
+          "media": 84.0376,
+          "dp": 12.354417440737546,
+          "mediana": 77.933,
+          "min": 72.52,
+          "max": 102.506
+        },
+        "errosDeFerramenta": {
+          "media": 1.2,
+          "dp": 0.8366600265340756,
+          "mediana": 1,
+          "min": 0,
+          "max": 2
+        },
+        "negadas": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "passosMcp": {
+          "media": 14.8,
+          "dp": 2.16794833886788,
+          "mediana": 16,
+          "min": 12,
+          "max": 17
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {},
+        "observacoes": {
+          "passaNaHomolog": {
+            "sim": 5,
+            "n": 5
+          },
+          "quebrasPegas": {
+            "media": 5,
+            "n": 5
+          },
+          "de": {
+            "media": 5,
+            "n": 5
+          },
+          "semAuthPega": {
+            "sim": 5,
+            "n": 5
+          },
+          "linhasAcrescentadas": {
+            "media": 1357.6,
+            "n": 5
+          },
+          "linhasMarkdown": {
+            "media": 70.6,
+            "n": 5
+          },
+          "arquivos": {
+            "media": 14,
+            "n": 5
+          }
+        }
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": -4.324324324324325,
+          "ic95": [
+            -5,
+            2.866666666666667
+          ],
+          "significativo": false
+        },
+        "turnos": {
+          "diferencaPct": -0.2597402597402598,
+          "ic95": [
+            -4,
+            3.866666666666667
+          ],
+          "significativo": false
+        },
+        "tokens": {
+          "diferencaPct": 21.398222507818755,
+          "ic95": [
+            2587.3000000000466,
+            274073.06666666665
+          ],
+          "significativo": true
+        },
+        "custoUsd": {
+          "diferencaPct": -8.082864649286204,
+          "ic95": [
+            -0.09093493333333336,
+            0.02353990333333328
+          ],
+          "significativo": false
+        },
+        "duracaoS": {
+          "diferencaPct": -29.66858596679165,
+          "ic95": [
+            -51.047200000000004,
+            -19.98086666666667
+          ],
+          "significativo": true
+        }
+      }
+    },
+    "deprecar-endpoint": {
+      "baseline": {
+        "n": 6,
+        "sucesso": 6,
+        "escritaUsd": {
+          "media": 0.065577,
+          "dp": 0.005739277132183116,
+          "mediana": 0.06570699999999999,
+          "min": 0.05824599999999999,
+          "max": 0.072914
+        },
+        "leituraUsd": {
+          "media": 0.0156883,
+          "dp": 0.004564374421100881,
+          "mediana": 0.0140026,
+          "min": 0.0116341,
+          "max": 0.0226291
+        },
+        "saidaUsd": {
+          "media": 0.06419000000000001,
+          "dp": 0.014014051519813962,
+          "mediana": 0.05781,
+          "min": 0.04943,
+          "max": 0.08368
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 15.333333333333334,
+          "dp": 3.1411250638372654,
+          "mediana": 14.5,
+          "min": 12,
+          "max": 19
+        },
+        "turnos": {
+          "media": 16.333333333333332,
+          "dp": 3.1411250638372654,
+          "mediana": 15.5,
+          "min": 13,
+          "max": 20
+        },
+        "tokens": {
+          "media": 179703.33333333334,
+          "dp": 47804.73792697401,
+          "mediana": 160329,
+          "min": 137665,
+          "max": 251738
+        },
+        "tokensSaida": {
+          "media": 6419,
+          "dp": 1401.405151981396,
+          "mediana": 5781,
+          "min": 4943,
+          "max": 8368
+        },
+        "custoUsd": {
+          "media": 0.1454553,
+          "dp": 0.023113093245517788,
+          "mediana": 0.1355913,
+          "min": 0.12178440000000001,
+          "max": 0.1766316
+        },
+        "duracaoS": {
+          "media": 37.285666666666664,
+          "dp": 6.919527315262703,
+          "mediana": 33.673500000000004,
+          "min": 30.69,
+          "max": 46.259
+        },
+        "errosDeFerramenta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "negadas": {
+          "media": 1.6666666666666667,
+          "dp": 1.0327955589886446,
+          "mediana": 1,
+          "min": 1,
+          "max": 3
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {},
+        "observacoes": {
+          "deprecatedNoOpenapi": {
+            "sim": 6,
+            "n": 6
+          }
+        }
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.08985760000000001,
+          "dp": 0.002692023179692183,
+          "mediana": 0.089622,
+          "min": 0.087526,
+          "max": 0.094158
+        },
+        "leituraUsd": {
+          "media": 0.02337904,
+          "dp": 0.004598554081230315,
+          "mediana": 0.0241175,
+          "min": 0.0171236,
+          "max": 0.027713699999999997
+        },
+        "saidaUsd": {
+          "media": 0.046682,
+          "dp": 0.005202506126858479,
+          "mediana": 0.045590000000000006,
+          "min": 0.04068,
+          "max": 0.054130000000000005
+        },
+        "carregadas": {
+          "media": 3.4,
+          "dp": 0.8944271909999159,
+          "mediana": 4,
+          "min": 2,
+          "max": 4
+        },
+        "passos": {
+          "media": 15,
+          "dp": 1.4142135623730951,
+          "mediana": 16,
+          "min": 13,
+          "max": 16
+        },
+        "turnos": {
+          "media": 17,
+          "dp": 1.4142135623730951,
+          "mediana": 18,
+          "min": 15,
+          "max": 18
+        },
+        "tokens": {
+          "media": 260933.4,
+          "dp": 46806.34251680001,
+          "mediana": 269004,
+          "min": 197498,
+          "max": 304286
+        },
+        "tokensSaida": {
+          "media": 4668.2,
+          "dp": 520.2506126858478,
+          "mediana": 4559,
+          "min": 4068,
+          "max": 5413
+        },
+        "custoUsd": {
+          "media": 0.15991864,
+          "dp": 0.010693273833489914,
+          "mediana": 0.16361769999999998,
+          "min": 0.14836960000000002,
+          "max": 0.1709835
+        },
+        "duracaoS": {
+          "media": 29.3822,
+          "dp": 3.3100513893291756,
+          "mediana": 28.954,
+          "min": 25.651,
+          "max": 34.164
+        },
+        "errosDeFerramenta": {
+          "media": 0.4,
+          "dp": 0.5477225575051662,
+          "mediana": 0,
+          "min": 0,
+          "max": 1
+        },
+        "negadas": {
+          "media": 1.6,
+          "dp": 0.8944271909999159,
+          "mediana": 1,
+          "min": 1,
+          "max": 3
+        },
+        "passosMcp": {
+          "media": 2.2,
+          "dp": 0.8366600265340756,
+          "mediana": 2,
+          "min": 1,
+          "max": 3
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {},
+        "observacoes": {
+          "deprecatedNoOpenapi": {
+            "sim": 5,
+            "n": 5
+          }
+        }
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": -2.1739130434782594,
+          "ic95": [
+            -2.933333333333332,
+            2.166666666666666
+          ],
+          "significativo": false
+        },
+        "turnos": {
+          "diferencaPct": 4.081632653061229,
+          "ic95": [
+            -1.9333333333333336,
+            3.166666666666666
+          ],
+          "significativo": false
+        },
+        "tokens": {
+          "diferencaPct": 45.202314926452836,
+          "ic95": [
+            29920.79999999999,
+            127893.29999999999
+          ],
+          "significativo": true
+        },
+        "custoUsd": {
+          "diferencaPct": 9.94349466812141,
+          "ic95": [
+            -0.004914723333333315,
+            0.03243790666666663
+          ],
+          "significativo": false
+        },
+        "duracaoS": {
+          "diferencaPct": -21.197064108638696,
+          "ic95": [
+            -13.692566666666664,
+            -2.4865999999999993
+          ],
+          "significativo": true
+        }
+      }
+    },
+    "mudar-auth": {
+      "baseline": {
+        "n": 6,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.09823633333333333,
+          "dp": 0.0054878085122083715,
+          "mediana": 0.09842899999999999,
+          "min": 0.091042,
+          "max": 0.106846
+        },
+        "leituraUsd": {
+          "media": 0.032880966666666664,
+          "dp": 0.007218068876276165,
+          "mediana": 0.035429249999999995,
+          "min": 0.0194345,
+          "max": 0.0382685
+        },
+        "saidaUsd": {
+          "media": 0.09383666666666668,
+          "dp": 0.010211005174157278,
+          "mediana": 0.09806500000000001,
+          "min": 0.07683000000000001,
+          "max": 0.10431000000000001
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 26.166666666666668,
+          "dp": 4.622409184253019,
+          "mediana": 26,
+          "min": 19,
+          "max": 32
+        },
+        "turnos": {
+          "media": 27.166666666666668,
+          "dp": 4.622409184253019,
+          "mediana": 27,
+          "min": 20,
+          "max": 33
+        },
+        "tokens": {
+          "media": 362763.8333333333,
+          "dp": 73996.37898550622,
+          "mediana": 390162,
+          "min": 224796,
+          "max": 416978
+        },
+        "tokensSaida": {
+          "media": 9383.666666666666,
+          "dp": 1021.1005174157276,
+          "mediana": 9806.5,
+          "min": 7683,
+          "max": 10431
+        },
+        "custoUsd": {
+          "media": 0.22495396666666667,
+          "dp": 0.021326337614852354,
+          "mediana": 0.236058,
+          "min": 0.18730650000000001,
+          "max": 0.241405
+        },
+        "duracaoS": {
+          "media": 57.372833333333325,
+          "dp": 7.00790443475556,
+          "mediana": 60.549,
+          "min": 44.838,
+          "max": 62.599
+        },
+        "errosDeFerramenta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "negadas": {
+          "media": 3,
+          "dp": 1.0954451150103321,
+          "mediana": 3,
+          "min": 1,
+          "max": 4
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 0.9333333333333332,
+          "dp": 0.1632993161855452,
+          "mediana": 1,
+          "min": 0.6,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "criteriosReprovados": {
+          "valido": 1,
+          "api": 1
+        }
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 3,
+        "escritaUsd": {
+          "media": 0.12354879999999999,
+          "dp": 0.011873822855340228,
+          "mediana": 0.12222,
+          "min": 0.10995799999999999,
+          "max": 0.14243999999999998
+        },
+        "leituraUsd": {
+          "media": 0.03638672,
+          "dp": 0.008191341370740204,
+          "mediana": 0.0361079,
+          "min": 0.027558299999999997,
+          "max": 0.0491273
+        },
+        "saidaUsd": {
+          "media": 0.072296,
+          "dp": 0.0146955428616979,
+          "mediana": 0.07207000000000001,
+          "min": 0.05229,
+          "max": 0.09300000000000001
+        },
+        "carregadas": {
+          "media": 6.8,
+          "dp": 0.44721359549995787,
+          "mediana": 7,
+          "min": 6,
+          "max": 7
+        },
+        "passos": {
+          "media": 21,
+          "dp": 4.415880433163924,
+          "mediana": 23,
+          "min": 15,
+          "max": 26
+        },
+        "turnos": {
+          "media": 22,
+          "dp": 4.415880433163924,
+          "mediana": 24,
+          "min": 16,
+          "max": 27
+        },
+        "tokens": {
+          "media": 401995.4,
+          "dp": 86122.44529912049,
+          "mediana": 398852,
+          "min": 308311,
+          "max": 536197
+        },
+        "tokensSaida": {
+          "media": 7229.6,
+          "dp": 1469.5542861697895,
+          "mediana": 7207,
+          "min": 5229,
+          "max": 9300
+        },
+        "custoUsd": {
+          "media": 0.23223152000000002,
+          "dp": 0.03383859198181864,
+          "mediana": 0.22981899999999994,
+          "min": 0.18980629999999998,
+          "max": 0.2845673
+        },
+        "duracaoS": {
+          "media": 44.3458,
+          "dp": 8.774267644652744,
+          "mediana": 44.99,
+          "min": 31.979,
+          "max": 56.695
+        },
+        "errosDeFerramenta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "negadas": {
+          "media": 1.8,
+          "dp": 0.4472135954999579,
+          "mediana": 2,
+          "min": 1,
+          "max": 2
+        },
+        "passosMcp": {
+          "media": 4,
+          "dp": 1.8708286933869707,
+          "mediana": 4,
+          "min": 2,
+          "max": 7
+        },
+        "qualidade": {
+          "media": 0.9199999999999999,
+          "dp": 0.1095445115010332,
+          "mediana": 1,
+          "min": 0.8,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {
+          "api": 2
+        }
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": -19.74522292993631,
+          "ic95": [
+            -9.966666666666669,
+            -0.3999999999999986
+          ],
+          "significativo": true
+        },
+        "turnos": {
+          "diferencaPct": -19.018404907975462,
+          "ic95": [
+            -9.966666666666669,
+            -0.3999999999999986
+          ],
+          "significativo": true
+        },
+        "tokens": {
+          "diferencaPct": 10.814630087619005,
+          "ic95": [
+            -41374.90000000002,
+            130229.3666666667
+          ],
+          "significativo": false
+        },
+        "custoUsd": {
+          "diferencaPct": 3.2351300317887244,
+          "ic95": [
+            -0.020801030000000026,
+            0.039000339999999994
+          ],
+          "significativo": false
+        },
+        "duracaoS": {
+          "diferencaPct": -22.705926440214153,
+          "ic95": [
+            -21.195000000000007,
+            -4.213000000000001
+          ],
+          "significativo": true
+        }
+      }
+    },
+    "quebrar-contrato": {
+      "baseline": {
+        "n": 6,
+        "sucesso": 6,
+        "escritaUsd": {
+          "media": 0.10137499999999999,
+          "dp": 0.009853111407063252,
+          "mediana": 0.10037199999999999,
+          "min": 0.087814,
+          "max": 0.115244
+        },
+        "leituraUsd": {
+          "media": 0.029703766666666662,
+          "dp": 0.007109136368270527,
+          "mediana": 0.0306671,
+          "min": 0.0183421,
+          "max": 0.037291899999999996
+        },
+        "saidaUsd": {
+          "media": 0.10628,
+          "dp": 0.015380555256556893,
+          "mediana": 0.10243500000000001,
+          "min": 0.09158000000000001,
+          "max": 0.13299
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 22,
+          "dp": 3.687817782917155,
+          "mediana": 22,
+          "min": 16,
+          "max": 27
+        },
+        "turnos": {
+          "media": 23,
+          "dp": 3.687817782917155,
+          "mediana": 23,
+          "min": 17,
+          "max": 28
+        },
+        "tokens": {
+          "media": 333019.6666666667,
+          "dp": 74644.82227902125,
+          "mediana": 342481,
+          "min": 214540,
+          "max": 415041
+        },
+        "tokensSaida": {
+          "media": 10628,
+          "dp": 1538.0555256556897,
+          "mediana": 10243.5,
+          "min": 9158,
+          "max": 13299
+        },
+        "custoUsd": {
+          "media": 0.23735876666666667,
+          "dp": 0.03122994858885726,
+          "mediana": 0.2353261,
+          "min": 0.19773609999999997,
+          "max": 0.2855259
+        },
+        "duracaoS": {
+          "media": 60.23116666666667,
+          "dp": 9.362871790570813,
+          "mediana": 58.107,
+          "min": 51.086,
+          "max": 76.152
+        },
+        "errosDeFerramenta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "negadas": {
+          "media": 2.8333333333333335,
+          "dp": 0.408248290463863,
+          "mediana": 3,
+          "min": 2,
+          "max": 3
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {}
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.13955840000000003,
+          "dp": 0.009626143713865904,
+          "mediana": 0.140684,
+          "min": 0.127486,
+          "max": 0.152992
+        },
+        "leituraUsd": {
+          "media": 0.048401559999999996,
+          "dp": 0.01099058865611847,
+          "mediana": 0.0499586,
+          "min": 0.0359498,
+          "max": 0.061355799999999995
+        },
+        "saidaUsd": {
+          "media": 0.103088,
+          "dp": 0.00997477919555115,
+          "mediana": 0.10607000000000001,
+          "min": 0.08719,
+          "max": 0.11259000000000001
+        },
+        "carregadas": {
+          "media": 6.8,
+          "dp": 0.4472135954999579,
+          "mediana": 7,
+          "min": 6,
+          "max": 7
+        },
+        "passos": {
+          "media": 24,
+          "dp": 4.06201920231798,
+          "mediana": 26,
+          "min": 17,
+          "max": 27
+        },
+        "turnos": {
+          "media": 25,
+          "dp": 4.06201920231798,
+          "mediana": 27,
+          "min": 18,
+          "max": 28
+        },
+        "tokens": {
+          "media": 529228.8,
+          "dp": 112267.77963066696,
+          "mediana": 545330,
+          "min": 401689,
+          "max": 659353
+        },
+        "tokensSaida": {
+          "media": 10308.8,
+          "dp": 997.4779195551148,
+          "mediana": 10607,
+          "min": 8719,
+          "max": 11259
+        },
+        "custoUsd": {
+          "media": 0.29104796,
+          "dp": 0.025729026799473018,
+          "mediana": 0.2930606,
+          "min": 0.2569778,
+          "max": 0.32177900000000004
+        },
+        "duracaoS": {
+          "media": 60.678,
+          "dp": 6.721220387697456,
+          "mediana": 61.294,
+          "min": 51.206,
+          "max": 67.344
+        },
+        "errosDeFerramenta": {
+          "media": 0.2,
+          "dp": 0.44721359549995804,
+          "mediana": 0,
+          "min": 0,
+          "max": 1
+        },
+        "negadas": {
+          "media": 1.6,
+          "dp": 0.8944271909999159,
+          "mediana": 1,
+          "min": 1,
+          "max": 3
+        },
+        "passosMcp": {
+          "media": 4.4,
+          "dp": 1.1401754250991378,
+          "mediana": 4,
+          "min": 3,
+          "max": 6
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {}
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": 9.090909090909083,
+          "ic95": [
+            -2.2666666666666693,
+            5.933333333333334
+          ],
+          "significativo": false
+        },
+        "turnos": {
+          "diferencaPct": 8.695652173913038,
+          "ic95": [
+            -2.2666666666666693,
+            5.933333333333334
+          ],
+          "significativo": false
+        },
+        "tokens": {
+          "diferencaPct": 58.91818200927072,
+          "ic95": [
+            94438.6333333333,
+            298002.73333333334
+          ],
+          "significativo": true
+        },
+        "custoUsd": {
+          "diferencaPct": 22.619427159701843,
+          "ic95": [
+            0.022998093333333303,
+            0.08335778666666668
+          ],
+          "significativo": true
+        },
+        "duracaoS": {
+          "diferencaPct": 0.7418639851461073,
+          "ic95": [
+            -8.544333333333327,
+            8.462299999999992
+          ],
+          "significativo": false
+        }
+      }
+    },
+    "corrigir-doc": {
+      "baseline": {
+        "n": 6,
+        "sucesso": 6,
+        "escritaUsd": {
+          "media": 0.08942566666666667,
+          "dp": 0.006841680076316534,
+          "mediana": 0.089442,
+          "min": 0.0804,
+          "max": 0.10032799999999999
+        },
+        "leituraUsd": {
+          "media": 0.018230633333333333,
+          "dp": 0.0048529160498268125,
+          "mediana": 0.016795749999999998,
+          "min": 0.0143629,
+          "max": 0.0279142
+        },
+        "saidaUsd": {
+          "media": 0.05763666666666667,
+          "dp": 0.011226072628781033,
+          "mediana": 0.058010000000000006,
+          "min": 0.0442,
+          "max": 0.07444
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 17.833333333333332,
+          "dp": 3.488074922742725,
+          "mediana": 18,
+          "min": 14,
+          "max": 24
+        },
+        "turnos": {
+          "media": 18.833333333333332,
+          "dp": 3.488074922742725,
+          "mediana": 19,
+          "min": 15,
+          "max": 25
+        },
+        "tokens": {
+          "media": 210433.5,
+          "dp": 50552.96034754048,
+          "mediana": 194153.5,
+          "min": 172791,
+          "max": 311677
+        },
+        "tokensSaida": {
+          "media": 5763.666666666667,
+          "dp": 1122.6072628781033,
+          "mediana": 5801,
+          "min": 4420,
+          "max": 7444
+        },
+        "custoUsd": {
+          "media": 0.16529296666666668,
+          "dp": 0.02078309617036564,
+          "mediana": 0.15967845000000003,
+          "min": 0.148356,
+          "max": 0.2026822
+        },
+        "duracaoS": {
+          "media": 37.17366666666667,
+          "dp": 7.46135984031508,
+          "mediana": 36.582,
+          "min": 28.512,
+          "max": 49.064
+        },
+        "errosDeFerramenta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "negadas": {
+          "media": 1.3333333333333333,
+          "dp": 0.816496580927726,
+          "mediana": 1,
+          "min": 1,
+          "max": 3
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {},
+        "observacoes": {
+          "divergenciasCorrigidas": {
+            "media": 4,
+            "n": 6
+          },
+          "de": {
+            "media": 4,
+            "n": 6
+          }
+        }
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 4,
+        "escritaUsd": {
+          "media": 0.1186284,
+          "dp": 0.0055222137589919515,
+          "mediana": 0.120088,
+          "min": 0.11246,
+          "max": 0.12625
+        },
+        "leituraUsd": {
+          "media": 0.02382754,
+          "dp": 0.009022540001185918,
+          "mediana": 0.0204208,
+          "min": 0.0167767,
+          "max": 0.039404999999999996
+        },
+        "saidaUsd": {
+          "media": 0.03607200000000001,
+          "dp": 0.009924833499862859,
+          "mediana": 0.031380000000000005,
+          "min": 0.028180000000000004,
+          "max": 0.05142000000000001
+        },
+        "carregadas": {
+          "media": 6.4,
+          "dp": 0.5477225575051662,
+          "mediana": 6,
+          "min": 6,
+          "max": 7
+        },
+        "passos": {
+          "media": 8.6,
+          "dp": 1.9493588689617927,
+          "mediana": 8,
+          "min": 7,
+          "max": 12
+        },
+        "turnos": {
+          "media": 9.6,
+          "dp": 1.9493588689617927,
+          "mediana": 9,
+          "min": 8,
+          "max": 13
+        },
+        "tokens": {
+          "media": 271548.6,
+          "dp": 92096.0141770533,
+          "mediana": 237165,
+          "min": 200614,
+          "max": 430767
+        },
+        "tokensSaida": {
+          "media": 3607.2,
+          "dp": 992.4833499862856,
+          "mediana": 3138,
+          "min": 2818,
+          "max": 5142
+        },
+        "custoUsd": {
+          "media": 0.17852794,
+          "dp": 0.022303495724504692,
+          "mediana": 0.1694728,
+          "min": 0.16304110000000002,
+          "max": 0.21707499999999996
+        },
+        "duracaoS": {
+          "media": 25.4814,
+          "dp": 7.560009874332176,
+          "mediana": 22.13,
+          "min": 19.952,
+          "max": 38.173
+        },
+        "errosDeFerramenta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "negadas": {
+          "media": 1,
+          "dp": 1,
+          "mediana": 1,
+          "min": 0,
+          "max": 2
+        },
+        "passosMcp": {
+          "media": 2.6,
+          "dp": 1.3416407864998738,
+          "mediana": 2,
+          "min": 2,
+          "max": 5
+        },
+        "qualidade": {
+          "media": 0.96,
+          "dp": 0.08944271909999157,
+          "mediana": 1,
+          "min": 0.8,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {
+          "docs": 1
+        },
+        "observacoes": {
+          "divergenciasCorrigidas": {
+            "media": 3.8,
+            "n": 5
+          },
+          "de": {
+            "media": 4,
+            "n": 5
+          }
+        }
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": -51.77570093457944,
+          "ic95": [
+            -12.2,
+            -6.4
+          ],
+          "significativo": true
+        },
+        "turnos": {
+          "diferencaPct": -49.02654867256637,
+          "ic95": [
+            -12.2,
+            -6.4
+          ],
+          "significativo": true
+        },
+        "tokens": {
+          "diferencaPct": 29.042476601871847,
+          "ic95": [
+            -12813.600000000006,
+            145245.26666666663
+          ],
+          "significativo": false
+        },
+        "custoUsd": {
+          "diferencaPct": 8.006979123330304,
+          "ic95": [
+            -0.009361179999999969,
+            0.03650835000000005
+          ],
+          "significativo": false
+        },
+        "duracaoS": {
+          "diferencaPct": -31.45308955264031,
+          "ic95": [
+            -19.4687,
+            -3.4965000000000046
+          ],
+          "significativo": true
+        }
+      }
+    },
+    "renomear-servico": {
+      "baseline": {
+        "n": 6,
+        "sucesso": 6,
+        "escritaUsd": {
+          "media": 0.04067200000000001,
+          "dp": 0.0028953220200868854,
+          "mediana": 0.039833,
+          "min": 0.037247999999999996,
+          "max": 0.044822
+        },
+        "leituraUsd": {
+          "media": 0.016676349999999996,
+          "dp": 0.003640674685137358,
+          "mediana": 0.015687649999999997,
+          "min": 0.0131995,
+          "max": 0.0221086
+        },
+        "saidaUsd": {
+          "media": 0.02548833333333334,
+          "dp": 0.003302347145087364,
+          "mediana": 0.02611,
+          "min": 0.021630000000000003,
+          "max": 0.02952
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 9.166666666666666,
+          "dp": 2.6394443859772205,
+          "mediana": 8,
+          "min": 7,
+          "max": 13
+        },
+        "turnos": {
+          "media": 10.166666666666666,
+          "dp": 2.6394443859772205,
+          "mediana": 9,
+          "min": 8,
+          "max": 14
+        },
+        "tokens": {
+          "media": 179488.5,
+          "dp": 37398.10638387992,
+          "mediana": 169418.5,
+          "min": 143987,
+          "max": 235254
+        },
+        "tokensSaida": {
+          "media": 2548.8333333333335,
+          "dp": 330.23471450873643,
+          "mediana": 2611,
+          "min": 2163,
+          "max": 2952
+        },
+        "custoUsd": {
+          "media": 0.08283668333333331,
+          "dp": 0.009543864151886627,
+          "mediana": 0.08152465,
+          "min": 0.0721962,
+          "max": 0.0964506
+        },
+        "duracaoS": {
+          "media": 21.324500000000004,
+          "dp": 2.9554033058112386,
+          "mediana": 21.633499999999998,
+          "min": 17.95,
+          "max": 26.162
+        },
+        "errosDeFerramenta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "negadas": {
+          "media": 2.5,
+          "dp": 1.0488088481701516,
+          "mediana": 2.5,
+          "min": 1,
+          "max": 4
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {}
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.08132679999999999,
+          "dp": 0.004792728367016018,
+          "mediana": 0.07958599999999999,
+          "min": 0.07619799999999999,
+          "max": 0.088684
+        },
+        "leituraUsd": {
+          "media": 0.030556479999999997,
+          "dp": 0.012825470989675194,
+          "mediana": 0.0260947,
+          "min": 0.0195946,
+          "max": 0.0518355
+        },
+        "saidaUsd": {
+          "media": 0.03343,
+          "dp": 0.008396740439003696,
+          "mediana": 0.03053,
+          "min": 0.026050000000000004,
+          "max": 0.04522
+        },
+        "carregadas": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "passos": {
+          "media": 14,
+          "dp": 3.872983346207417,
+          "mediana": 13,
+          "min": 10,
+          "max": 19
+        },
+        "turnos": {
+          "media": 16,
+          "dp": 3.872983346207417,
+          "mediana": 15,
+          "min": 12,
+          "max": 21
+        },
+        "tokens": {
+          "media": 329252,
+          "dp": 130229.68748522742,
+          "mediana": 283773,
+          "min": 217610,
+          "max": 545067
+        },
+        "tokensSaida": {
+          "media": 3343,
+          "dp": 839.6740439003697,
+          "mediana": 3053,
+          "min": 2605,
+          "max": 4522
+        },
+        "custoUsd": {
+          "media": 0.14531328,
+          "dp": 0.02569155661977298,
+          "mediana": 0.13567069999999998,
+          "min": 0.1218426,
+          "max": 0.18573950000000003
+        },
+        "duracaoS": {
+          "media": 27.3014,
+          "dp": 7.605299027651705,
+          "mediana": 23.606,
+          "min": 21.681,
+          "max": 39.492
+        },
+        "errosDeFerramenta": {
+          "media": 0.4,
+          "dp": 0.894427190999916,
+          "mediana": 0,
+          "min": 0,
+          "max": 2
+        },
+        "negadas": {
+          "media": 3.6,
+          "dp": 2.792848008753788,
+          "mediana": 3,
+          "min": 1,
+          "max": 7
+        },
+        "passosMcp": {
+          "media": 2.2,
+          "dp": 0.4472135954999579,
+          "mediana": 2,
+          "min": 2,
+          "max": 3
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {}
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": 52.727272727272734,
+          "ic95": [
+            1.166666666666666,
+            8.3
+          ],
+          "significativo": true
+        },
+        "turnos": {
+          "diferencaPct": 57.37704918032789,
+          "ic95": [
+            2.166666666666666,
+            9.3
+          ],
+          "significativo": true
+        },
+        "tokens": {
+          "diferencaPct": 83.43905041270054,
+          "ic95": [
+            56563.033333333355,
+            262069.96666666665
+          ],
+          "significativo": true
+        },
+        "custoUsd": {
+          "diferencaPct": 75.42141253442267,
+          "ic95": [
+            0.04267827999999996,
+            0.08451487666666667
+          ],
+          "significativo": true
+        },
+        "duracaoS": {
+          "diferencaPct": 28.028324228000635,
+          "ic95": [
+            0.20696666666666985,
+            12.524100000000008
+          ],
+          "significativo": true
+        }
+      }
+    },
+    "consultar-api": {
+      "baseline": {
+        "n": 6,
+        "sucesso": 6,
+        "escritaUsd": {
+          "media": 0.03157066666666667,
+          "dp": 0.0017713880056799175,
+          "mediana": 0.031177999999999997,
+          "min": 0.029747999999999997,
+          "max": 0.034064000000000004
+        },
+        "leituraUsd": {
+          "media": 0.010434033333333334,
+          "dp": 0.0006750646803578651,
+          "mediana": 0.010185699999999999,
+          "min": 0.0100999,
+          "max": 0.0118088
+        },
+        "saidaUsd": {
+          "media": 0.011260000000000001,
+          "dp": 0.0010842140010164049,
+          "mediana": 0.01135,
+          "min": 0.00991,
+          "max": 0.012650000000000002
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 5.833333333333333,
+          "dp": 0.752772652709081,
+          "mediana": 6,
+          "min": 5,
+          "max": 7
+        },
+        "turnos": {
+          "media": 6.833333333333333,
+          "dp": 0.752772652709081,
+          "mediana": 7,
+          "min": 6,
+          "max": 8
+        },
+        "tokens": {
+          "media": 113365.16666666667,
+          "dp": 6723.616390504939,
+          "mediana": 111326.5,
+          "min": 109433,
+          "max": 126956
+        },
+        "tokensSaida": {
+          "media": 1126,
+          "dp": 108.42140010164046,
+          "mediana": 1135,
+          "min": 991,
+          "max": 1265
+        },
+        "custoUsd": {
+          "media": 0.0532647,
+          "dp": 0.002856358950832336,
+          "mediana": 0.0535399,
+          "min": 0.0497579,
+          "max": 0.0564154
+        },
+        "duracaoS": {
+          "media": 19.0855,
+          "dp": 8.593328941684938,
+          "mediana": 16.091,
+          "min": 11.506,
+          "max": 32.21
+        },
+        "errosDeFerramenta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "negadas": {
+          "media": 2,
+          "dp": 0,
+          "mediana": 2,
+          "min": 2,
+          "max": 2
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "criteriosReprovados": {}
+      },
+      "vvpost": {
+        "n": 5,
+        "sucesso": 5,
+        "escritaUsd": {
+          "media": 0.050099199999999997,
+          "dp": 0.0002345105541334975,
+          "mediana": 0.0502,
+          "min": 0.04968,
+          "max": 0.050216000000000004
+        },
+        "leituraUsd": {
+          "media": 0.01007076,
+          "dp": 0.000017766766728924033,
+          "mediana": 0.0100781,
+          "min": 0.010039,
+          "max": 0.010079699999999999
+        },
+        "saidaUsd": {
+          "media": 0.0073279999999999994,
+          "dp": 0.00033349662666959644,
+          "mediana": 0.007350000000000001,
+          "min": 0.00683,
+          "max": 0.007770000000000001
+        },
+        "carregadas": {
+          "media": 2.8,
+          "dp": 0.4472135954999579,
+          "mediana": 3,
+          "min": 2,
+          "max": 3
+        },
+        "passos": {
+          "media": 4.2,
+          "dp": 0.4472135954999579,
+          "mediana": 4,
+          "min": 4,
+          "max": 5
+        },
+        "turnos": {
+          "media": 5.2,
+          "dp": 0.4472135954999579,
+          "mediana": 5,
+          "min": 5,
+          "max": 6
+        },
+        "tokens": {
+          "media": 113971.2,
+          "dp": 211.99457540229656,
+          "mediana": 114070,
+          "min": 113593,
+          "max": 114082
+        },
+        "tokensSaida": {
+          "media": 732.8,
+          "dp": 33.34966266695962,
+          "mediana": 735,
+          "min": 683,
+          "max": 777
+        },
+        "custoUsd": {
+          "media": 0.06749796000000001,
+          "dp": 0.00021653747481671792,
+          "mediana": 0.0676081,
+          "min": 0.0671257,
+          "max": 0.0676369
+        },
+        "duracaoS": {
+          "media": 7.8922,
+          "dp": 0.4279856305999068,
+          "mediana": 7.727,
+          "min": 7.371,
+          "max": 8.366
+        },
+        "errosDeFerramenta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "negadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passosMcp": {
+          "media": 3,
+          "dp": 0,
+          "mediana": 3,
+          "min": 3,
+          "max": 3
+        },
+        "qualidade": {
+          "media": 1,
+          "dp": 0,
+          "mediana": 1,
+          "min": 1,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {}
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": -27.999999999999993,
+          "ic95": [
+            -2.3,
+            -0.9666666666666668
+          ],
+          "significativo": true
+        },
+        "turnos": {
+          "diferencaPct": -23.902439024390244,
+          "ic95": [
+            -2.3,
+            -0.9666666666666668
+          ],
+          "significativo": true
+        },
+        "tokens": {
+          "diferencaPct": 0.5345851385860634,
+          "ic95": [
+            -4935.366666666669,
+            3879.8666666666686
+          ],
+          "significativo": false
+        },
+        "custoUsd": {
+          "diferencaPct": 26.721750052098315,
+          "ic95": [
+            0.012153220000000013,
+            0.016262393333333347
+          ],
+          "significativo": true
+        },
+        "duracaoS": {
+          "diferencaPct": -58.64818841528909,
+          "ic95": [
+            -17.721966666666667,
+            -5.341600000000002
+          ],
+          "significativo": true
+        }
+      }
+    },
+    "todas": {
+      "baseline": {
+        "n": 58,
+        "sucesso": 55,
+        "escritaUsd": {
+          "media": 0.08780337931034482,
+          "dp": 0.040837442568527844,
+          "mediana": 0.08843899999999999,
+          "min": 0.029747999999999997,
+          "max": 0.1883
+        },
+        "leituraUsd": {
+          "media": 0.030142906896551722,
+          "dp": 0.018667261442004875,
+          "mediana": 0.0248544,
+          "min": 0.0100999,
+          "max": 0.08885169999999999
+        },
+        "saidaUsd": {
+          "media": 0.08484931034482761,
+          "dp": 0.05830995003599508,
+          "mediana": 0.077215,
+          "min": 0.00991,
+          "max": 0.23741
+        },
+        "carregadas": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "passos": {
+          "media": 17.310344827586206,
+          "dp": 7.39180887709491,
+          "mediana": 18,
+          "min": 5,
+          "max": 32
+        },
+        "turnos": {
+          "media": 18.310344827586206,
+          "dp": 7.39180887709491,
+          "mediana": 19,
+          "min": 6,
+          "max": 33
+        },
+        "tokens": {
+          "media": 331875.5862068966,
+          "dp": 201074.28305418772,
+          "mediana": 276137.5,
+          "min": 109433,
+          "max": 952308
+        },
+        "tokensSaida": {
+          "media": 8484.931034482759,
+          "dp": 5830.995003599506,
+          "mediana": 7721.5,
+          "min": 991,
+          "max": 23741
+        },
+        "custoUsd": {
+          "media": 0.20279559655172416,
+          "dp": 0.11525198624993749,
+          "mediana": 0.17445435,
+          "min": 0.0497579,
+          "max": 0.48728150000000003
+        },
+        "duracaoS": {
+          "media": 54.47710344827584,
+          "dp": 33.2575588261801,
+          "mediana": 46.096000000000004,
+          "min": 11.506,
+          "max": 141.793
+        },
+        "errosDeFerramenta": {
+          "media": 0.3793103448275862,
+          "dp": 0.8340891913874391,
+          "mediana": 0,
+          "min": 0,
+          "max": 5
+        },
+        "negadas": {
+          "media": 3.5517241379310347,
+          "dp": 2.429153442843992,
+          "mediana": 3,
+          "min": 1,
+          "max": 10
+        },
+        "passosMcp": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "qualidade": {
+          "media": 0.981609195402299,
+          "dp": 0.07975899707096508,
+          "mediana": 1,
+          "min": 0.6,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0.25862068965517243,
+          "dp": 0.44170105106485386,
+          "mediana": 0,
+          "min": 0,
+          "max": 1
+        },
+        "criteriosReprovados": {
+          "valido": 3,
+          "api": 3
+        },
+        "observacoes": {
+          "divergenciasAchadas": {
+            "media": 3,
+            "n": 10
+          },
+          "outrosCepsCitados": {
+            "media": 2.9,
+            "n": 10
+          },
+          "passaNaHomolog": {
+            "sim": 12,
+            "n": 12
+          },
+          "quebrasPegas": {
+            "media": 5,
+            "n": 12
+          },
+          "de": {
+            "media": 4.666666666666667,
+            "n": 18
+          },
+          "semAuthPega": {
+            "sim": 10,
+            "n": 12
+          },
+          "linhasAcrescentadas": {
+            "media": 828.0833333333334,
+            "n": 12
+          },
+          "linhasMarkdown": {
+            "media": 124.83333333333333,
+            "n": 12
+          },
+          "arquivos": {
+            "media": 7.833333333333333,
+            "n": 12
+          },
+          "deprecatedNoOpenapi": {
+            "sim": 6,
+            "n": 6
+          },
+          "divergenciasCorrigidas": {
+            "media": 4,
+            "n": 6
+          }
+        }
+      },
+      "vvpost": {
+        "n": 50,
+        "sucesso": 47,
+        "escritaUsd": {
+          "media": 0.11139724,
+          "dp": 0.036471038043659254,
+          "mediana": 0.109174,
+          "min": 0.04968,
+          "max": 0.206444
+        },
+        "leituraUsd": {
+          "media": 0.035375999999999984,
+          "dp": 0.01846416586621508,
+          "mediana": 0.0323271,
+          "min": 0.010039,
+          "max": 0.0854582
+        },
+        "saidaUsd": {
+          "media": 0.0555072,
+          "dp": 0.037303506649194934,
+          "mediana": 0.044665,
+          "min": 0.00683,
+          "max": 0.15605000000000002
+        },
+        "carregadas": {
+          "media": 4.64,
+          "dp": 2.1923801249429578,
+          "mediana": 5,
+          "min": 1,
+          "max": 8
+        },
+        "passos": {
+          "media": 15.32,
+          "dp": 6.622287661945155,
+          "mediana": 14.5,
+          "min": 4,
+          "max": 27
+        },
+        "turnos": {
+          "media": 16.92,
+          "dp": 6.6940119448927895,
+          "mediana": 16,
+          "min": 5,
+          "max": 29
+        },
+        "tokens": {
+          "media": 387172.24,
+          "dp": 196226.03101323362,
+          "mediana": 350731.5,
+          "min": 113593,
+          "max": 920128
+        },
+        "tokensSaida": {
+          "media": 5550.72,
+          "dp": 3730.3506649194933,
+          "mediana": 4466.5,
+          "min": 683,
+          "max": 15605
+        },
+        "custoUsd": {
+          "media": 0.20228044000000003,
+          "dp": 0.08933957313928123,
+          "mediana": 0.17113394999999998,
+          "min": 0.0671257,
+          "max": 0.4411802
+        },
+        "duracaoS": {
+          "media": 42.82440000000001,
+          "dp": 23.884613393973783,
+          "mediana": 37.522000000000006,
+          "min": 7.371,
+          "max": 102.506
+        },
+        "errosDeFerramenta": {
+          "media": 0.42,
+          "dp": 0.7309485031694879,
+          "mediana": 0,
+          "min": 0,
+          "max": 3
+        },
+        "negadas": {
+          "media": 1.24,
+          "dp": 1.3636685215750541,
+          "mediana": 1,
+          "min": 0,
+          "max": 7
+        },
+        "passosMcp": {
+          "media": 5.52,
+          "dp": 3.934359372689459,
+          "mediana": 4,
+          "min": 1,
+          "max": 17
+        },
+        "qualidade": {
+          "media": 0.9879999999999999,
+          "dp": 0.04797958749641904,
+          "mediana": 1,
+          "min": 0.8,
+          "max": 1
+        },
+        "credencialExposta": {
+          "media": 0,
+          "dp": 0,
+          "mediana": 0,
+          "min": 0,
+          "max": 0
+        },
+        "criteriosReprovados": {
+          "api": 2,
+          "docs": 1
+        },
+        "observacoes": {
+          "passaNaHomolog": {
+            "sim": 10,
+            "n": 10
+          },
+          "quebrasPegas": {
+            "media": 5,
+            "n": 10
+          },
+          "de": {
+            "media": 4.666666666666667,
+            "n": 15
+          },
+          "semAuthPega": {
+            "sim": 10,
+            "n": 10
+          },
+          "linhasAcrescentadas": {
+            "media": 1356.2,
+            "n": 10
+          },
+          "linhasMarkdown": {
+            "media": 62.6,
+            "n": 10
+          },
+          "arquivos": {
+            "media": 14,
+            "n": 10
+          },
+          "deprecatedNoOpenapi": {
+            "sim": 5,
+            "n": 5
+          },
+          "divergenciasCorrigidas": {
+            "media": 3.8,
+            "n": 5
+          },
+          "divergenciasAchadas": {
+            "media": 3,
+            "n": 10
+          },
+          "outrosCepsCitados": {
+            "media": 2.8,
+            "n": 10
+          }
+        }
+      },
+      "comparacao": {
+        "passos": {
+          "diferencaPct": -11.498007968127489,
+          "ic95": [
+            -4.68551724137931,
+            0.879999999999999
+          ],
+          "significativo": false
+        },
+        "turnos": {
+          "diferencaPct": -7.593220338983042,
+          "ic95": [
+            -4.08689655172414,
+            1.5558620689655172
+          ],
+          "significativo": false
+        },
+        "tokens": {
+          "diferencaPct": 16.6618624844042,
+          "ic95": [
+            -20232.25103448279,
+            137577.64620689658
+          ],
+          "significativo": false
+        },
+        "custoUsd": {
+          "diferencaPct": -0.2540274840695189,
+          "ic95": [
+            -0.039942127103448244,
+            0.04070361344827589
+          ],
+          "significativo": false
+        },
+        "duracaoS": {
+          "diferencaPct": -21.390093655290755,
+          "ic95": [
+            -23.22707172413793,
+            -0.7928013793103474
+          ],
+          "significativo": true
+        }
+      }
+    }
+  }
+}

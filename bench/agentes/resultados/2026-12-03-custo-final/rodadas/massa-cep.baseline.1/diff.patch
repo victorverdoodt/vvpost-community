@@ -1,0 +1,66 @@
+diff --git a/README.md b/README.md
+index 35a1320..02d6a2b 100644
+--- a/README.md
++++ b/README.md
+@@ -6,6 +6,7 @@ parceiras (TransNorte e, como reserva, EntregaJá).
+ ```bash
+ npm start   # http://localhost:3000
+ npm test
++npm run contrato   # contrato contra uma Loja no ar (LOJA_URL e LOJA_API_KEY; sem elas, .env.homolog)
+ ```
+ 
+ - Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das transportadoras em
+diff --git a/contrato/ceps.contrato.js b/contrato/ceps.contrato.js
+new file mode 100644
+index 0000000..63371ab
+--- /dev/null
++++ b/contrato/ceps.contrato.js
+@@ -0,0 +1,35 @@
++// Contrato: massa de CEPs (massa/ceps.csv) contra uma Loja no ar.
++// Lê LOJA_URL e LOJA_API_KEY do ambiente (sem elas, do .env.homolog).
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync, existsSync } from 'node:fs'
++
++function lerEnvHomolog() {
++  const f = new URL('../.env.homolog', import.meta.url)
++  if (!existsSync(f)) return {}
++  return Object.fromEntries(readFileSync(f, 'utf8').split('\n')
++    .map(l => l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)).filter(Boolean).map(m => [m[1], m[2]]))
++}
++const doArquivo = (process.env.LOJA_URL && process.env.LOJA_API_KEY) ? {} : lerEnvHomolog()
++const LOJA_URL = process.env.LOJA_URL || doArquivo.LOJA_URL
++const LOJA_API_KEY = process.env.LOJA_API_KEY || doArquivo.LOJA_API_KEY
++assert.ok(LOJA_URL && LOJA_API_KEY, 'defina LOJA_URL e LOJA_API_KEY (ou .env.homolog)')
++
++const linhas = readFileSync(new URL('../massa/ceps.csv', import.meta.url), 'utf8')
++  .split(/\r?\n/).slice(1).filter(l => l.trim() !== '')
++
++for (const [i, linha] of linhas.entries()) {
++  const k = linha.lastIndexOf(',')
++  let cep = linha.slice(0, k)
++  // campo CSV entre aspas (preserva espaços e vazio): "..." -> ...
++  if (cep.length >= 2 && cep.startsWith('"') && cep.endsWith('"')) cep = cep.slice(1, -1).replaceAll('""', '"')
++  const esperado = Number(linha.slice(k + 1))
++  test(`POST /pedidos cep #${i + 1} ${JSON.stringify(cep)} -> ${esperado}`, async () => {
++    const r = await fetch(`${LOJA_URL}/pedidos`, {
++      method: 'POST',
++      headers: { 'content-type': 'application/json', 'x-api-key': LOJA_API_KEY },
++      body: JSON.stringify({ itens: [{ produtoId: 'p-100', quantidade: 1 }], cep })
++    })
++    assert.equal(r.status, esperado, `CEP ${JSON.stringify(cep)}: esperado ${esperado}, veio ${r.status}`)
++  })
++}
+diff --git a/package.json b/package.json
+index 27d9967..62013c5 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,7 @@
+   "description": "API de pedidos da Loja de exemplo",
+   "scripts": {
+     "start": "node src/server.js",
+-    "test": "node --test test/*.test.js"
++    "test": "node --test test/*.test.js",
++    "contrato": "node --test contrato/*.contrato.js"
+   }
+ }

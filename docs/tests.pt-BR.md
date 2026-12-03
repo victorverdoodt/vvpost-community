@@ -73,7 +73,8 @@ Cada asserção tem `target`, `operator` e, menos em `exists`, `notExists` e `ma
   `headers.<nome>`.
 - **`operator`**: `equals`, `notEquals`, `lessThan`, `lessThanOrEqual`, `greaterThan`,
   `greaterThanOrEqual`, `contains`, `matches` (expressão regular), `exists`, `notExists` e
-  `matchesSchema` (o `expected` é um JSON Schema, com o mesmo validador do Catálogo) e
+  `matchesSchema` (o `expected` é um JSON Schema, com o mesmo validador do Catálogo, ou um
+  [schema compartilhado](catalog.pt-BR.md#schemas-compartilhados) citado com `{"$ref": "schema:Pedido"}`) e
   `matchesExample`. `matchesExample` só vale com `target` `body` e não leva `expected`: o corpo
   segue o `schema` do [exemplo de resposta](mock.pt-BR.md#exemplo-conferido-pelo-schema) do mesmo status
   da resposta. Sem exemplo com schema para aquele status, a asserção falha e diz por quê.
@@ -326,6 +327,27 @@ valor,status
 - No CLI, `vvpost run --data casos.csv` (ou `.json`). O texto e o JUnit marcam a iteração
   (`#2`), e o JSON traz `iteration` em cada resultado e `data` no lote
   ([cli.md](cli.pt-BR.md#opções-de-run)).
+
+### Cenário com a própria massa
+
+Um cenário com `data` roda uma vez por linha da massa dele, com a expectativa por linha, em vez de
+um cenário por caso. `data` é uma lista de objetos ou o caminho de um CSV ou JSON do projeto:
+
+```json
+{
+  "id": "cep",
+  "name": "CEP por linha",
+  "data": "massa/ceps.csv",
+  "overrides": { "body": { "entrega": { "cep": "{{cep}}" } } },
+  "assertions": [{ "target": "status", "operator": "equals", "expected": "{{esperado}}" }]
+}
+```
+
+As colunas entram em `{{coluna}}` e `{{$data.coluna}}`, e `{{$row}}` é o número da linha. Cada
+linha é um resultado com `row` (o texto e o JUnit mostram `cep[3]`). Cenário com massa não é
+`dependsOn` de outro, e um arquivo que não existe deixa o cenário em `CONFIG_ERROR` sem enviar nada.
+Pelo MCP, o `execute_dry_run` devolve uma linha por cenário em `tables` (`rows`, `passed`) e só as
+linhas que divergem, e o `generate_data` monta a massa de um campo pelo schema do catálogo.
 
 ## Fluxos na matriz
 

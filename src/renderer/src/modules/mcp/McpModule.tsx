@@ -39,7 +39,8 @@ const REPO_CLIENTS: { id: McpClientId; label: string }[] = [
   { id: 'claude', label: t('Claude Code') },
   { id: 'cursor', label: t('Cursor') },
   { id: 'vscode', label: t('Copilot (VS Code)') },
-  { id: 'codex', label: t('Codex') }
+  { id: 'codex', label: t('Codex') },
+  { id: 'opencode', label: t('OpenCode') }
 ]
 
 const STEP_TEXT: Record<'created' | 'updated' | 'unchanged' | 'manual', string> = {

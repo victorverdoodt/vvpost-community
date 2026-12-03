@@ -1,0 +1,120 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index f23080e..c58dbb4 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -4,7 +4,7 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
+ 
+ ## Criar um pedido
+ 
+-Mande os itens e o `cep` de entrega, só com os 8 dígitos, sem hífen. A API soma os itens, cota o frete e
++Mande os itens e o `cep` de entrega, com 8 dígitos, com ou sem hífen (`01310100` ou `01310-100`); o pedido guarda só os dígitos. A API soma os itens, cota o frete e
+ devolve o pedido com o total.
+ 
+ {{> endpoint loja-api/criarPedido}}
+@@ -14,6 +14,6 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ 
+ ## Acompanhar e cancelar
+ 
+-`GET /pedidos/{id}` devolve o pedido. `GET /pedidos?situacao=cancelado` filtra a lista.
++`GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+-PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional, e responde `204`, sem corpo.
++PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional, e responde `200` com o pedido já cancelado.
+diff --git a/api/flows/loja-api/cancelarPedido.flow.vvpost.json b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+index 5d7f4f0..9c57f29 100644
+--- a/api/flows/loja-api/cancelarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/cancelarPedido.flow.vvpost.json
+@@ -27,11 +27,6 @@
+     }
+   ],
+   "examples": [
+-    {
+-      "id": "ok-204",
+-      "name": "204 Pedido cancelado, sem corpo",
+-      "status": 204
+-    },
+     {
+       "id": "erro-404",
+       "name": "404 Erro com código estável",
+@@ -65,6 +60,35 @@
+       "schema": {
+         "$ref": "schema:Erro"
+       }
++    },
++    {
++      "id": "ok-200",
++      "name": "200 Pedido cancelado",
++      "status": 200,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "body": {
++        "id": "ped-1001",
++        "status": "cancelado",
++        "itens": [
++          {
++            "produtoId": "p-100",
++            "quantidade": 2,
++            "precoCentavos": 4990
++          }
++        ],
++        "cep": "01310100",
++        "subtotalCentavos": 9980,
++        "freteCentavos": 1990,
++        "totalCentavos": 11970,
++        "transportadora": "transnorte",
++        "criadoEm": "2026-03-01T12:00:00.000Z",
++        "motivoCancelamento": "string"
++      },
++      "schema": {
++        "$ref": "schema:Pedido"
++      }
+     }
+   ]
+ }
+diff --git a/api/flows/loja-api/listarPedidos.flow.vvpost.json b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+index 1b4c7d5..3a04981 100644
+--- a/api/flows/loja-api/listarPedidos.flow.vvpost.json
++++ b/api/flows/loja-api/listarPedidos.flow.vvpost.json
+@@ -2,6 +2,7 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "loja-api.listarPedidos",
+   "name": "Lista os pedidos",
++  "description": "Filtro opcional pelo query param `status` (aguardando_pagamento, pago, enviado, cancelado).",
+   "extends": "loja-api",
+   "order": 2,
+   "nodes": [
+@@ -13,7 +14,7 @@
+         "method": "GET",
+         "url": "/pedidos",
+         "query": {
+-          "situacao": "aguardando_pagamento"
++          "status": "aguardando_pagamento"
+         }
+       }
+     }
+diff --git a/api/schemas/NovoPedido.schema.json b/api/schemas/NovoPedido.schema.json
+index aa793c0..9756f63 100644
+--- a/api/schemas/NovoPedido.schema.json
++++ b/api/schemas/NovoPedido.schema.json
+@@ -1,8 +1,7 @@
+ {
+   "type": "object",
+   "required": [
+-    "itens",
+-    "cep"
++    "itens"
+   ],
+   "properties": {
+     "itens": {
+@@ -27,8 +26,8 @@
+     },
+     "cep": {
+       "type": "string",
+-      "pattern": "^\\d{8}$",
+-      "description": "CEP de entrega, só os 8 dígitos, sem hífen"
++      "description": "CEP de entrega, 8 dígitos, com ou sem hífen (ex.: 01310100 ou 01310-100); o pedido guarda só os dígitos",
++      "pattern": "^\\d{5}-?\\d{3}$"
+     }
+   },
+   "x-vvpost": {

@@ -17,6 +17,7 @@ import { readVault, VAULT_LABEL, VaultError } from '../vault'
 import { ConfigError } from './errors'
 import type { VariableScope } from './template'
 import { literalSecrets } from './literal-secrets'
+import { scenarioRefIssues } from './scenario-refs'
 import { sharedConnectorsProvider, type SharedConnector } from './shared'
 import { resolveConnectorSchemas, SCHEMA_NAME, SCHEMA_SUFFIX, SCHEMAS_DIR, schemaFile, type SharedSchema } from './shared-schemas'
 import { t } from '../i18n'
@@ -256,6 +257,11 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
       ws.environments.set(id, own ? { ...env, ...own, variables: { ...env.variables, ...own.variables } } : env)
     }
     for (const [envId, vars] of Object.entries(base.secrets)) ws.secrets[envId] = { ...vars }
+  }
+
+  for (const issue of scenarioRefIssues(ws.connectors.values(), ws.environments.values())) {
+    const file = ws.flowSources?.get(`${issue.connectorId}/${issue.endpointId}`) ?? ws.connectorFiles.get(issue.connectorId) ?? issue.connectorId
+    ws.issues.push({ file, message: issue.message })
   }
 
   // O cofre local (vault.ts), fora da pasta; o .vvpost/secrets.local.json antigo migra na leitura.

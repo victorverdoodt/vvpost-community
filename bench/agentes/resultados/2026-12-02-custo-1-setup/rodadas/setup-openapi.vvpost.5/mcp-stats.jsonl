@@ -1,0 +1,13 @@
+{"at":"2026-12-02T23:42:41.881Z","tool":"import_openapi","ms":243,"inChars":122,"outChars":2850}
+{"at":"2026-12-02T23:42:45.673Z","tool":"edit_project","ms":3,"inChars":232,"outChars":184,"error":"INVALID_ARGS"}
+{"at":"2026-12-02T23:42:48.392Z","tool":"edit_project","ms":29,"inChars":189,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-02T23:42:50.158Z","tool":"edit_project","ms":25,"inChars":128,"outChars":91}
+{"at":"2026-12-02T23:42:53.366Z","tool":"edit_project","ms":31,"inChars":180,"outChars":91}
+{"at":"2026-12-02T23:42:56.414Z","tool":"edit_project","ms":98,"inChars":178,"outChars":1967}
+{"at":"2026-12-02T23:43:10.610Z","tool":"edit_project","ms":76,"inChars":3874,"outChars":246}
+{"at":"2026-12-02T23:43:11.825Z","tool":"execute_dry_run","ms":117,"inChars":55,"outChars":2929}
+{"at":"2026-12-02T23:43:14.066Z","tool":"edit_project","ms":108,"inChars":422,"outChars":246}
+{"at":"2026-12-02T23:43:14.953Z","tool":"execute_dry_run","ms":52,"inChars":55,"outChars":1512}
+{"at":"2026-12-02T23:43:20.723Z","tool":"write_docs_page","ms":47,"inChars":1545,"outChars":253}
+{"at":"2026-12-02T23:43:21.368Z","tool":"get_docs_project","ms":11,"inChars":2,"outChars":5028}
+{"at":"2026-12-02T23:43:22.357Z","tool":"save_docs_project","ms":52,"inChars":141,"outChars":185}

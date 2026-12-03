@@ -145,9 +145,14 @@ export function resolveSchemaRefs(
   return root
 }
 
-/** Onde um endpoint cita schemas: o bodySchema e o schema de cada exemplo de resposta. */
+/** O schema esperado de uma asserção matchesSchema (que pode citar o catálogo: {"$ref": "schema:Pedido"}). */
+const assertionSchema = (a: { operator?: string; expected?: unknown }): Obj | undefined =>
+  a.operator === 'matchesSchema' && isObject(a.expected) ? a.expected : undefined
+
+/** Onde um endpoint cita schemas: o bodySchema, o schema de cada exemplo e o matchesSchema dos cenários. */
 function endpointSchemas(e: Endpoint): Obj[] {
-  return [e.bodySchema, ...(e.examples ?? []).map((x) => x.schema)].filter(isObject)
+  const scenarios = (e.scenarios ?? []).flatMap((s) => (s.assertions ?? []).map(assertionSchema))
+  return [e.bodySchema, ...(e.examples ?? []).map((x) => x.schema), ...scenarios].filter(isObject)
 }
 
 /**
@@ -177,7 +182,14 @@ export function resolveConnectorSchemas(
       return {
         ...e,
         ...(e.bodySchema && { bodySchema: resolve(e.bodySchema, at) }),
-        ...(e.examples && { examples: e.examples.map((x) => (x.schema ? { ...x, schema: resolve(x.schema, `${at}#${x.id}`) } : x)) })
+        ...(e.examples && { examples: e.examples.map((x) => (x.schema ? { ...x, schema: resolve(x.schema, `${at}#${x.id}`) } : x)) }),
+        ...(e.scenarios && {
+          scenarios: e.scenarios.map((s) =>
+            s.assertions?.some((a) => assertionSchema(a) && schemaRefs(assertionSchema(a)!).size)
+              ? { ...s, assertions: s.assertions.map((a) => (assertionSchema(a) ? { ...a, expected: resolve(assertionSchema(a)!, `${at}/${s.id}`) } : a)) as typeof s.assertions }
+              : s
+          )
+        })
       }
     })
   }

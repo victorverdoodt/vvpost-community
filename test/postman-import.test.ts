@@ -70,6 +70,7 @@ describe('convertPostman', () => {
       name: 'Criar cobrança',
       method: 'POST',
       path: '/charges',
+      requiresAuth: true,
       query: { expand: 'items' },
       headers: { 'X-Tenant': '{{tenant}}', 'Content-Type': 'application/json' },
       body: { amount: 150.5, customerId: '{{customer_id}}', method: 'PIX' },
@@ -91,7 +92,7 @@ describe('convertPostman', () => {
   it('auth de pasta vai para o conector da pasta e segredo literal vira variável', () => {
     const r = importAll()
     const webhooks = connector(r, `${CHARGES}.webhooks-legados`)
-    expect(webhooks.config).toEqual({ headers: { 'X-Api-Key': '{{X_API_KEY}}' } })
+    expect(webhooks.config).toEqual({ auth: { type: 'apiKey', name: 'X-Api-Key', value: '{{X_API_KEY}}', in: 'header' } })
     expect(webhooks.endpoints![0]).toMatchObject({
       payload: {
         mode: 'urlencoded',
@@ -243,16 +244,17 @@ describe('convertPostman', () => {
     ])
     expect(validateImport(r)).toEqual([])
     const root = connector(r, 'connector.legado')
-    expect(root.config).toEqual({ baseUrl: 'https://legado.exemplo.com' })
-    // apikey em query não cabe no conector: vai para cada endpoint.
+    // apikey em query vira a auth do conector, que põe a chave na query de cada chamada.
+    expect(root.config).toEqual({ baseUrl: 'https://legado.exemplo.com', auth: { type: 'apiKey', name: 'token', value: '{{apiToken}}', in: 'query' } })
     expect(root.endpoints).toEqual([
-      { id: 'listar', name: 'Listar', method: 'GET', path: '/itens', query: { token: '{{apiToken}}' } },
+      // A chave da coleção vale para todos: cada um ganha o $sem-credencial.
+      { id: 'listar', name: 'Listar', method: 'GET', path: '/itens', requiresAuth: true },
       {
         id: 'criar',
         name: 'Criar',
         method: 'POST',
         path: '/itens',
-        query: { token: '{{apiToken}}' },
+        requiresAuth: true,
         headers: { 'Content-Type': 'text/plain', 'X-Trace': '1' },
         body: 'olá'
       }

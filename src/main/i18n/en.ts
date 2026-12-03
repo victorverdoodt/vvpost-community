@@ -372,6 +372,7 @@ const messages: Catalog = {
   'flow precisa de um id': 'flow needs an id',
   '"{id}" foi editado como conector neste lote; mande o fluxo em outro lote': '"{id}" was edited as a connector in this batch; send the flow in another batch',
   'fluxo "{flowId}" não existe': 'flow "{flowId}" doesn\'t exist',
+  '"{id}" é um conector: {fields} vão pelo patchConnector': '"{id}" is a connector: {fields} go through patchConnector',
   'caso "{caseId}" não existe em "{flowId}"': 'case "{caseId}" doesn\'t exist in "{flowId}"',
   'patchFlow não muda {fields}: os nós vão por upsertFlowNode, as arestas por setFlowEdges e os casos por upsertFlowCase': 'patchFlow doesn\'t change {fields}: nodes go through upsertFlowNode, edges through setFlowEdges and cases through upsertFlowCase',
   'o fluxo precisa de um name': 'the flow needs a name',
@@ -740,6 +741,9 @@ const messages: Catalog = {
   'Pronto: {repo} está ligado ao VVPost (projeto {project}). Reinicie a sessão do agente para ele ver o servidor e a regra.': 'Done: {repo} is connected to VVPost (project {project}). Restart the agent session so it sees the server and the rule.',
   'Pronto: {repo} está ligado ao VVPost. Reinicie a sessão do agente para ele ver o servidor e a regra.': 'Done: {repo} is connected to VVPost. Restart the agent session so it sees the server and the rule.',
   '{target} já tem o trecho de documentação do VVPost': '{target} already has the VVPost documentation snippet',
+  'diga o repositório com --out <pasta>': 'name the repository with --out <folder>',
+  '{n} receita(s) gravada(s) em {dir}': '{n} recipe(s) written to {dir}',
+  '{dir} já tem as receitas': '{dir} already has the recipes',
   'Trecho de documentação do VVPost acrescentado a {target}': 'VVPost documentation snippet appended to {target}',
   'Trecho de documentação do VVPost atualizado em {target} (regra de editar fluxos e conectores só pelo MCP)': 'VVPost documentation snippet updated in {target} (rule to edit flows and connectors only through MCP)',
   'Trecho de documentação do VVPost gravado em {target}': 'VVPost documentation snippet written to {target}',
@@ -971,7 +975,17 @@ const messages: Catalog = {
   "--baseline last: não deu para ler o histórico em {path}: {message}": "--baseline last: couldn't read the history at {path}: {message}",
   "--baseline last: nenhuma execução anterior de \"{title}\" no histórico; nada a comparar (grave com --history)": "--baseline last: no earlier run of \"{title}\" in the history; nothing to compare (record runs with --history)",
   "use vvpost report compare <antes.json> <depois.json>": "use vvpost report compare <before.json> <after.json>",
-  "Histórico #{id}": "History #{id}"
+  "Histórico #{id}": "History #{id}",
+  "sunset é a data em que o endpoint sai do ar, AAAA-MM-DD": "sunset is the date the endpoint goes away, YYYY-MM-DD",
+  "successor é o endpoint ou a URL que substitui este": "successor is the endpoint or URL that replaces this one",
+  "Obsoleto: sai do ar em {date}. Use {successor}.": "Deprecated: goes away on {date}. Use {successor}.",
+  "Obsoleto: sai do ar em {date}.": "Deprecated: goes away on {date}.",
+  "Obsoleto: sai do ar em": "Deprecated: goes away on",
+  "\"{endpointId}\" não tem exemplo de sucesso: os headers de obsoleto não foram descritos": "\"{endpointId}\" has no success example: the deprecation headers were not described",
+  "nome de variável inválido: \"{name}\"": "invalid variable name: \"{name}\"",
+  "from e to são o mesmo nome": "from and to are the same name",
+  "variável \"{name}\" não existe em nenhum ambiente": "variable \"{name}\" does not exist in any environment",
+  "\"{environmentId}\" já tem a variável \"{name}\"": "\"{environmentId}\" already has the variable \"{name}\""
 }
 
 export default messages

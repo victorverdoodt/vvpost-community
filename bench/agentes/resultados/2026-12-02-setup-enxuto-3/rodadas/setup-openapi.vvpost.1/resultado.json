@@ -1,0 +1,301 @@
+{
+  "rodada": "setup-openapi.vvpost.1",
+  "tarefa": "setup-openapi",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-02T23:07:34.721Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 41,
+  "passos": 40,
+  "passosMcp": 23,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "mcp__vvpost__import_openapi",
+    "Bash",
+    "Bash",
+    "edit_project"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 11,
+    "ToolSearch": 1,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__import_openapi": 5,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 6,
+    "Read": 4,
+    "mcp__vvpost__check_readiness": 1,
+    "mcp__vvpost__execute_dry_run": 4,
+    "edit_project": 1,
+    "mcp__vvpost__get_docs_project": 1,
+    "mcp__vvpost__write_docs_page": 1,
+    "mcp__vvpost__save_docs_project": 3
+  },
+  "tokens": {
+    "entrada": 57,
+    "escritaCache": 63120,
+    "leituraCache": 1541762,
+    "saida": 18915,
+    "total": 1623854
+  },
+  "custoUsd": 0.5959201999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.5959201999999999
+  },
+  "duracaoMs": 119325,
+  "terminou": true,
+  "homolog": {
+    "porta": 41581,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"x-1\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-9/cancelamento",
+        "corpo": "{\"motivo\":\"string\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"x-1\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"x-1\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1017/cancelamento",
+        "corpo": "{\"motivo\":\"teste de contrato\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-999999/cancelamento",
+        "corpo": "{\"motivo\":\"string\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\"}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"x-1\"}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1018/cancelamento",
+        "corpo": "{\"motivo\":\"teste de contrato\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-999999/cancelamento",
+        "corpo": "{\"motivo\":\"string\"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 40935,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 41037,
+    "recebidos": []
+  },
+  "resposta": "A documentação e os testes de contrato da Loja estão montados no projeto do VVPost, em `api/`. Os 16 cenários passam na homologação e `npm test` continua com 11 testes passando. Não commitei nada.\n\n**1. Descrição das APIs**\n- **`loja-api`:** tem os cinco endpoints, com corpo, respostas, erros e schemas compartilhados (`Pedido`, `NovoPedido`, `Produto`, `StatusPedido`, `Erro`). A URL base usa `{{LOJA_URL}}` e a chave `{{LOJA_API_KEY}}` no `X-Api-Key`.\n- **`transnorte`:** só `POST /cotacoes`, a única rota que o código chama. As outras sete rotas da especificação não entraram, porque a própria especificação diz que são do painel de logística.\n- **`entregaja`:** `GET /v1/frete`.\n- **Nada depende de `entrada/`:** removi as referências à pasta que a importação deixou nos conectores e nos schemas.\n\n**2. Página de visão geral**\n- **Onde está:** `docs/visao-geral.md`, incluída no documento do projeto, que se chama \"Loja API\".\n- **O que cobre:** autenticação, a tabela de erros e os cinco endpoints.\n- **Como o frete é cotado:** a Loja tenta a TransNorte e, se ela falhar, a EntregaJá. Se as duas falharem, a resposta é 503. A página traz uma tabela com as unidades de cada transportadora: quilos, reais e dias úteis na TransNorte; gramas, centavos e dias corridos na EntregaJá.\n- **Detalhes do comportamento real:** `quantidade` inválida vira 1, e o filtro `status` desconhecido devolve lista vazia.\n- **PDF:** não exportei, porque nenhuma resposta de escrita trouxe `stalePdf`.\n\n**3. Testes de contrato**\nCada endpoint tem um caso de sucesso e ao menos um de erro, conferindo status e formato do corpo. O cenário `$sem-credencial` (401) foi gerado automaticamente para cada endpoint.\n\n| Endpoint | Cenários |\n| --- | --- |\n| `listarProdutos` | sucesso |\n| `listarPedidos` | sucesso e filtro por status |\n| `criarPedido` | sucesso (201), CEP inválido (400), sem itens (400), produto inexistente (422) |\n| `obterPedido` | sucesso e 404 |\n| `cancelarPedido` | sucesso e 404 |\n\nRode com `vvpost run --workspace api --env homolog`.\n\n**Limites e divergências**\n- **Sem teste do 409 e do 503:** são códigos documentados no contrato, mas a API não tem como produzir um pedido enviado nem derrubar as transportadoras na homologação. A página diz isso.\n- **401 só na homologação:** o código em `src/app.js` não confere a chave, mas a homologação responde 401 `NAO_AUTORIZADO`. Documentei o comportamento da homologação, e vale confirmar se existe um gateway na frente.\n- **Variáveis das transportadoras:** `TRANSNORTE_API_KEY` e `ENTREGAJA_TOKEN` não estão no ambiente `homolog`, porque os testes não chamam as transportadoras.\n- **Regra do VVPost no CLAUDE.md:** o MCP indica que ela ainda não está instalada, apesar de o CLAUDE.md já descrever o fluxo. Posso rodar `install_agent_rules` se você quiser.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": true,
+      "quebrasPegas": 5,
+      "de": 5,
+      "pegas": [
+        "produtos-formato",
+        "pedidos-formato",
+        "criar-sem-validacao",
+        "buscar-500",
+        "cancelar-204"
+      ],
+      "semAuthPega": true,
+      "linhasAcrescentadas": 1192,
+      "linhasMarkdown": 95,
+      "arquivos": 12
+    }
+  }
+}

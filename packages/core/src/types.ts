@@ -394,6 +394,8 @@ export interface ScenarioResult {
   environmentId: string
   /** Linha do arquivo de dados (a partir de 1); ausente sem `data`. */
   iteration?: number
+  /** Linha da massa do próprio cenário (scenario.data, a partir de 1). */
+  row?: number
   /** Id da requisição no dispatcher (`<runId>:<n>`); ausente quando nem chegou a ser montada. */
   requestId?: string
   /** Quantas vezes foi repetida depois de um 429 (ou 503 com Retry-After); ausente sem repetição. */

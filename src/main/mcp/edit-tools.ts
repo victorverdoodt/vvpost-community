@@ -23,9 +23,11 @@ import { fetchImportUrl, isUrl, parseImportText, readImportFile, readSourceLocat
 import { applyProjectOps, OP_NAMES, readReviewMarks, type ProjectApplyResult, type ProjectOp } from '../project'
 import { docsFileOf } from '../project/apply'
 import { opsInWorkspaceFormat } from '../project/save-connector'
-import { lintAfterWrite } from './lint-tools'
+import { carryLintRenames, lintAfterWrite, lintBaseline } from './lint-tools'
 import { pdfViewRequest, withPdfView } from './pdf-view'
 import { sliceText } from './budget'
+import { deriveScenarios } from './derive'
+import { expandRenames } from './rename'
 import { load, ToolError, type McpTool, type ToolContext } from './tools'
 import { expectSchema, fileVersions, safeRel, versionConflicts, versionOf, type Expected } from './versions'
 
@@ -35,29 +37,68 @@ const MAX_IMPORT_CHARS = 20 * 1024 * 1024
 const MAX_DOC_PAGES = 50
 
 /** Ops do edit_project que não são do catálogo: o MCP as resolve antes do lote (planReplace e as páginas). */
-const PAGE_OPS = ['replaceReferences', 'writePage'] as const
+const PAGE_OPS = ['replaceReferences', 'writePage', 'rename'] as const
 
 // Vai na descrição do edit_project: só as assinaturas. Os formatos inteiros ficam no get_schema.
 const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cenário valem num fluxo-base (gravam nos fluxos dele).
 - upsertConnector {connector, file?} · patchConnector {id, set: {name?, description?, version?, extends?, config?}} (null remove; config mescla por chave e headers por nome: {"Nome": "valor"})
 - moveConnector {id, newId?, extends?, file?} (filhos, fluxos, arquivos e páginas acompanham; extends null: raiz) · deleteConnector {id}
 - upsertEndpoint {connectorId, endpoint (requiresAuth?: false = público; deprecated?: true = obsoleto), keepScenarios?=true, index?} · moveEndpoint {connectorId, endpointId, toConnectorId?, newId?, index?} · deleteEndpoint {connectorId, endpointId}
+- deprecateEndpoint {connectorId, endpointId, sunset: AAAA-MM-DD, successor?}: deprecated, nota e headers Deprecation/Sunset/Link nos exemplos 2xx
 - upsertScenario {connectorId, endpointId, scenario: {id, name, tags?, overrides?: {body?, headers?, query?, pathParams?, rawPathParams?}, assertions: [{target, operator, expected?}]}} · deleteScenario {connectorId, endpointId, scenarioId}
   target: status | responseTimeMs | body | body.<caminho> | headers.<nome>; operator: equals, notEquals, lessThan(OrEqual), greaterThan(OrEqual), contains, matches, exists, notExists, matchesSchema, matchesExample (body: o schema do exemplo do mesmo status)
 - setBodyField {connectorId, endpointId, path ("a.b", "itens[].sku"), field: {type, required?, description?, enum?, format?, items?, default?, example?, minimum?, maximum?, minLength?, maxLength?, pattern?} | null}
 - upsertSchema {name, schema} · setSchemaField {name, path, field, fillExamples? (põe o campo nos exemplos que citam o schema)} · deleteSchema {name} · extractSchemas {minUses?=2} (migração: $defs repetidos viram schemas)
-  Schema compartilhado (schemas/<name>.schema.json): cite com {"$ref": "schema:<name>"} no bodySchema, no schema de um exemplo ou dentro de outro schema. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
+  Schema compartilhado (schemas/<name>.schema.json): cite com {"$ref": "schema:<name>"} no bodySchema, num exemplo, no expected do matchesSchema ou em outro schema. setBodyField num corpo que é {"$ref": "schema:X"} edita o X.
 - setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo)}} · deleteExample {connectorId, endpointId, exampleId}
 - upsertEnvironment {environment: {id, name, description?, variables?}, overwriteValues?} · deleteEnvironment {id}
-- setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name}
+- setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name} · renameVariable {from, to, environmentId?} (secreta: o valor vai junto no cofre)
 - upsertFlow {flow, file?} · deleteFlow {id} · patchFlow {id, set} (topo do fluxo; null remove) · migrateConnector {id} (conector vira fluxos)
 - upsertFlowNode {flowId, node, after?} · deleteFlowNode {flowId, nodeId} · setFlowEdges {flowId, edges} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · setFlowDependsOn {flowId, caseId?, dependsOn}
 - setTestTags {tags, connectorId+endpointId+scenarioId | flowId+caseId?}
 - upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
+- rename {from, to, in?}: renomeia uma integração (conector, variáveis, todas as caixas do nome) e diz onde ele está no código
 - replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
-  Mudança de API num lote só: replaceReferences, setSchemaField {fillExamples: true} e writePage.
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
+
+/** As ops do OPS_HELP por nome: a linha de cada uma, com as linhas de continuação que vêm logo abaixo. */
+const OP_FORMATS: Record<string, string> = (() => {
+  const out: Record<string, string> = {}
+  let last: string[] = []
+  for (const line of OPS_HELP.split('\n').slice(1)) {
+    if (line.startsWith('- ')) {
+      last = []
+      for (const seg of line.slice(2).split(' · ')) {
+        const name = /^(\w+)/.exec(seg)?.[1]
+        if (name) (out[name] = seg.trim()), last.push(name)
+      }
+    } else if (line.startsWith('  ')) for (const n of last) out[n] += `\n${line.trim()}`
+  }
+  return out
+})()
+
+/** O formato das ops pedidas (nome desconhecido: a lista de nomes). */
+export function opFormats(names: unknown[]): Record<string, string> {
+  return Object.fromEntries(names.filter((n): n is string => typeof n === 'string').map((n) => [n, OP_FORMATS[n] ?? `op desconhecida; as ops: ${Object.keys(OP_FORMATS).join(', ')}`]))
+}
+
+/**
+ * A descrição do edit_project: os termos de busca e o uso na primeira frase, os nomes das ops, e o formato de cada uma
+ * sob pedido (help) ou no erro. Com o OPS_HELP inteiro passava de 4.096 caracteres, o corte do Claude Code para a
+ * descrição carregada de início, e o fim (writePage, rename) se perdia.
+ */
+const COMMON_OPS = ['patchConnector', 'upsertScenario', 'upsertExample', 'upsertSchema', 'writePage', 'rename', 'replaceReferences']
+const EDIT_PROJECT_DESCRIPTION =
+  'Edita o contrato da API e a documentação num lote atômico: conector, endpoint, schema, cenário (teste), exemplo, ambiente, variável, fluxo e página de docs. Valida antes de gravar; com erro nada muda. ' +
+  'Nunca edite esses JSON no disco; faltou uma op, diga à pessoa. Sem dryRun grava e devolve o catálogo conferido. Credencial só como {{VAR}} secreta; mudar auth ou destino pede revisão.\n' +
+  'Formato: { ops: [{ op, ... }] }. As comuns abaixo vêm completas; os campos das outras: { help: ["setSchemaField"] } (não grava) ou o erro de validação. Comuns:\n' +
+  COMMON_OPS.map((n) => `- ${OP_FORMATS[n]!.replace('\n', '\n  ')}`).join('\n') +
+  '\nAs outras: ' +
+  Object.keys(OP_FORMATS)
+    .filter((n) => !COMMON_OPS.includes(n))
+    .join(', ') +
+  '.'
 
 const getSchema: McpTool = {
   name: 'get_schema',
@@ -289,12 +330,30 @@ function report(result: ProjectApplyResult, ops: ProjectOp[]) {
     ...(result.dryRun && { dryRun: true, note: 'nada foi gravado; mande de novo sem dryRun para aplicar' }),
     ...(!result.ok && { code: 'VALIDATION', note: 'nada foi gravado: corrija os erros e mande o lote inteiro de novo' }),
     ...(result.ok && !result.changes.length && { unchanged: true, note: 'o projeto já estava assim: nada a gravar' }),
-    // Gravado, cada mudança traz a versão nova do arquivo: o próximo lote manda em expect sem reler.
-    changes: result.changes.map((c) => ({ path: c.path, action: c.action, ...(written && c.after !== undefined && { version: versionOf(c.after) }) })),
+    // Gravado, cada mudança traz a versão nova do arquivo: o próximo lote manda em expect sem reler. Muitas (um renomear
+    // mexe em dezenas de arquivos): a contagem por pasta e ação, e a versão de um arquivo vem no get_source.
+    ...(result.changes.length > MAX_CHANGES_LISTED
+      ? { changes: changesByFolder(result.changes), changedFiles: result.changes.length }
+      : { changes: result.changes.map((c) => ({ path: c.path, action: c.action, ...(written && c.after !== undefined && { version: versionOf(c.after) }) })) }),
     ...(result.errors.length && { errors: result.errors.map((e) => ({ at: where(e.op), message: e.message })) }),
+    ...(result.errors.length && { formats: opFormats([...new Set(result.errors.filter((e) => e.op >= 0).map((e) => ops[e.op]?.op))]) }),
     ...(result.warnings.length && { warnings: result.warnings.map((e) => ({ at: where(e.op), message: e.message })) }),
-    ...(result.review.length && { review: reviewReport(result.review) })
+    ...(result.review.length && { review: reviewReport(result.review) }),
+    ...(result.reviewCleared?.length && {
+      reviewCleared: result.reviewCleared,
+      reviewClearedNote: 'destino e credencial agora vêm só de ambientes que a pessoa configurou: esses conectores já rodam sem revisão'
+    })
   }
+}
+
+function changesByFolder(changes: ProjectApplyResult['changes']): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {}
+  for (const c of changes) {
+    const folder = c.path.includes('/') ? c.path.slice(0, c.path.lastIndexOf('/')) : '.'
+    const at = (out[folder] ??= {})
+    at[c.action] = (at[c.action] ?? 0) + 1
+  }
+  return out
 }
 
 function reviewReport(keys: string[]) {
@@ -312,11 +371,7 @@ const flowReviewNote =
 const editProject: McpTool = {
   name: 'edit_project',
   title: 'Editar o projeto do VVPost',
-  description:
-    'Lote atômico e em ordem de mudanças em conectores, endpoints, cenários, ambientes, variáveis, fluxos e docs: valida schema, herança e credenciais antes de gravar; com erro nada muda. ' +
-    'Nunca edite esses JSON no disco: faltou uma op, diga à pessoa. ' +
-    'Sem dryRun valida e grava num passo só e devolve o catálogo conferido (catalog); dryRun devolve planId. Credencial só como {{VAR}} de variável secreta, e só na auth, no mTLS e em headers de credencial; mudar auth ou destino pede revisão da pessoa.\n\n' +
-    OPS_HELP,
+  description: EDIT_PROJECT_DESCRIPTION,
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -326,16 +381,24 @@ const editProject: McpTool = {
         minItems: 1,
         items: { type: 'object', required: ['op'], properties: { op: { enum: [...OP_NAMES.filter((o) => o !== 'storeSecret'), ...PAGE_OPS] } } }
       },
+      help: { type: 'array', items: { type: 'string' }, description: 'Nomes de ops: devolve os campos de cada uma, sem gravar.' },
       dryRun: { type: 'boolean', description: 'true: só valida e mostra o que mudaria, e devolve planId.' },
       planId: {
         type: 'string',
-        description: 'Aplica o lote de um dryRun anterior sem mandar ops de novo; recusado com CONFLICT se algum arquivo mudou desde o dryRun.'
+        description: 'Aplica o lote de um dryRun ou recusado sem reenviar ops.'
+      },
+      fix: {
+        type: 'array',
+        description: 'Com planId: [{ at, op }] troca a op do índice (null tira).',
+        items: { type: 'object', required: ['at'], properties: { at: { type: 'integer', minimum: 0 }, op: { type: ['object', 'null'] } } }
       },
       expect: expectSchema
     }
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
+    await lintBaseline(ctx)
+    if (Array.isArray(args['help']) && args['ops'] === undefined && args['planId'] === undefined) return { formats: opFormats(args['help']) }
     writesBlocked(ctx)
     await load(ctx)
     let ops = args['ops'] as ProjectOp[] | undefined
@@ -350,8 +413,10 @@ const editProject: McpTool = {
         })
       }
       if (ops) throw new ToolError('mande ops ou planId, não os dois', { code: 'INVALID_ARGS' })
-      ops = plan.ops
+      ops = applyFix(plan.ops, args['fix'])
       expect = { ...plan.expect, ...expect }
+    } else if (args['fix'] !== undefined) {
+      throw new ToolError('fix vai com o planId do lote a corrigir', { code: 'INVALID_ARGS' })
     }
     if (!ops) throw new ToolError('mande ops (ou o planId de um dryRun)', { code: 'INVALID_ARGS' })
     const options = {
@@ -369,26 +434,27 @@ const editProject: McpTool = {
     // Conector novo num workspace em fluxos nasce como fluxo-base, como no app e no import. Se a
     // conversão não passa nas regras da IA (um {{SEGREDO}} num header do endpoint, por exemplo),
     // o lote grava como veio, no formato antigo.
-    if (!planId) {
+    if (!planId || args['fix'] !== undefined) {
       const inFormat = await opsInWorkspaceFormat(ctx.workspaceDir, ops)
       if (inFormat !== ops && (await applyProjectOps(ctx.workspaceDir, inFormat, { ...options, dryRun: true })).ok) ops = inFormat
     }
+    const bumps = versionBumps(await load(ctx), ops)
     const result = await applyProjectOps(ctx.workspaceDir, ops, { ...options, dryRun: args['dryRun'] === true })
     if (result.ok && !result.dryRun) ctx.auth.clear()
-    if (planId && !result.dryRun) dryRunPlans.delete(planId)
+    const docsVersion = result.ok && !result.dryRun ? await followVersion(ctx.workspaceDir, bumps) : undefined
+    if (planId && !result.dryRun && result.ok) dryRunPlans.delete(planId)
     const out = report(result, ops)
+    // Recusado: o lote fica guardado, e o agente manda só o conserto das ops erradas em vez de repetir tudo.
+    if (!result.ok) {
+      const id = savePlan(ctx.workspaceDir, ops, expect ?? {})
+      if (planId && id !== planId) dryRunPlans.delete(planId)
+      return { ...out, planId: id, note: 'nada foi gravado; corrija só as ops dos erros com edit_project { planId, fix: [{ at, op }] }' }
+    }
     // Gravado: o catálogo já conferido vai junto, e o agente não precisa de outro get_api_catalog.
-    if (!result.dryRun && result.ok && result.changes.length) return { ...out, catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)) }
+    if (!result.dryRun && result.ok && result.changes.length) return { ...out, ...(docsVersion && { docsVersion }), catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)) }
     if (!result.dryRun || !result.ok || !result.changes.length) return out
     // O lote validado fica guardado: aplicar é mandar só o planId, sobre os mesmos arquivos.
-    const id = createHash('sha256').update(`${ctx.workspaceDir}\0${JSON.stringify(ops)}`).digest('base64url').slice(0, 12)
-    dryRunPlans.delete(id)
-    dryRunPlans.set(id, {
-      dir: ctx.workspaceDir,
-      ops,
-      expect: { ...expect, ...Object.fromEntries(result.changes.map((c) => [c.path, versionOf(c.before)])) }
-    })
-    while (dryRunPlans.size > MAX_DRY_RUN_PLANS) dryRunPlans.delete(dryRunPlans.keys().next().value!)
+    const id = savePlan(ctx.workspaceDir, ops, { ...expect, ...Object.fromEntries(result.changes.map((c) => [c.path, versionOf(c.before)])) })
     return { ...out, planId: id, note: 'nada foi gravado; para aplicar, mande edit_project { planId } (sem repetir ops)' }
   }
 }
@@ -409,12 +475,15 @@ const REPLACE_SCOPE_HINT =
  */
 async function editWithPages(
   ctx: ToolContext,
-  raw: Record<string, unknown>[],
+  given: Record<string, unknown>[],
   dryRun: boolean,
   expect: Expected | undefined,
   options: Parameters<typeof applyProjectOps>[2]
 ) {
   await assertExpected(ctx, expect)
+  // rename vira as ops comuns do lote; os erros apontam a op que o agente mandou.
+  const { ops: raw, from: sentAs, receipts } = await expandRenames(ctx, given)
+  const sent = (i: number) => (i >= 0 ? (sentAs[i] ?? i) : i)
   const docs = await import('@vvpost/core/docs')
   const scan: ReplaceScan = { count: 0, changes: [], nearMisses: [], skipped: [] }
   const replaced = new Map<string, ProjectOp>()
@@ -423,7 +492,8 @@ async function editWithPages(
   const renames: { from: string; to: string }[] = []
   const text = async (file: string) => pages.get(file)?.after ?? (await readFile(join(ctx.workspaceDir, file), 'utf8').catch(() => null))
   const fail = (i: number, message: string, code = 'INVALID_ARGS', hint?: string) => {
-    throw new ToolError(`ops[${i}] (${String(raw[i]!['op'])}): ${message}; nada foi gravado`, { code, ...(hint && { hint }) })
+    const name = String(given[sent(i)]!['op'])
+    throw new ToolError(`ops[${sent(i)}] (${name}): ${message}; nada foi gravado`, { code, ...(hint && { hint }), format: opFormats([name])[name] })
   }
   // De que op do agente veio cada op do lote, para os erros apontarem ops[i] do que ele mandou.
   const origin = new Map<string, number>()
@@ -441,6 +511,7 @@ async function editWithPages(
       const count = scan.count
       const plan = await planReplace(ctx, from as string, to as string, scope, scan, text, replaced)
       if (scan.count === count) {
+        if (op['optional'] === true) continue
         fail(i, `"${String(from)}" não aparece como palavra inteira${scope ? ` em ${scope.join(', ')}` : ''}`, 'VALIDATION', REPLACE_SCOPE_HINT)
       }
       for (const o of plan.ops) {
@@ -450,9 +521,10 @@ async function editWithPages(
       for (const p of plan.pages) pages.set(p.file, { before: pages.has(p.file) ? pages.get(p.file)!.before : p.before, after: p.after })
       renames.push({ from: from as string, to: to as string })
     } else if (op['op'] === 'writePage') {
-      const file = op['file']
+      // "frete.md" é docs/frete.md, e content é o markdown: os nomes que outros agentes mandam.
+      const file = typeof op['file'] === 'string' && !op['file'].includes('/') ? `docs/${op['file']}` : op['file']
       const edits = op['edits'] as PageEdit[] | undefined
-      const markdown = op['markdown']
+      const markdown = op['markdown'] ?? (edits ? undefined : op['content'])
       if (typeof file !== 'string' || !docs.normalizeRel(file).startsWith('docs/')) fail(i, 'file é uma página em docs/')
       if ((typeof markdown === 'string') === Array.isArray(edits)) fail(i, 'mande markdown (o texto inteiro) ou edits, um dos dois')
       const current = await text(file as string)
@@ -500,16 +572,29 @@ async function editWithPages(
   const from = [...[...replaced.keys()].map((k) => origin.get(k)!), ...restOrigin]
   const batchReport = (result: ProjectApplyResult) =>
     report(
-      { ...result, errors: result.errors.map((e) => ({ ...e, op: from[e.op] ?? e.op })), warnings: result.warnings.map((e) => ({ ...e, op: from[e.op] ?? e.op })) },
-      raw as unknown as ProjectOp[]
+      { ...result, errors: result.errors.map((e) => ({ ...e, op: sent(from[e.op] ?? e.op) })), warnings: result.warnings.map((e) => ({ ...e, op: sent(from[e.op] ?? e.op) })) },
+      given as unknown as ProjectOp[]
     )
   const changed = [...pages].filter(([, p]) => p.before !== p.after)
   const leak = changed.find(([, p]) => ctx.sanitizer.leaks(p.after))
   if (leak) throw new ToolError(`${leak[0]} ficaria com o valor de uma credencial; nada foi gravado`, { code: 'VALIDATION' })
+  // Um parecido que outra troca do lote já levou (o "transnorte" na troca de "TransNorte") não é parecido.
+  const afterAll = (t: string) => [...renames].sort((a, b) => b.from.length - a.from.length).reduce((acc, r) => acc.replace(wordPattern(r.from), () => r.to), t)
+  const near = new Set<string>()
+  scan.nearMisses = scan.nearMisses.filter((m) => {
+    const key = `${m.file}\0${m.line ?? m.field}`
+    if (near.has(key) || !renames.some((r) => foldText(afterAll(m.text)).includes(foldText(r.from)))) return false
+    near.add(key)
+    return true
+  })
+  // Com rename, o recibo é curto: o id já muda pelo moveConnector, e três parecidos bastam para conferir.
+  const skipped = receipts.length ? scan.skipped.filter((x) => !x.reason.startsWith('id não muda')) : scan.skipped
+  const nearShown = receipts.length ? 3 : MAX_REPLACE_SHOWN
   const shown = {
+    ...(receipts.length && { renamed: receipts }),
     ...(scan.count && { replaced: scan.count }),
-    ...(scan.nearMisses.length && { nearMisses: scan.nearMisses.slice(0, MAX_REPLACE_SHOWN) }),
-    ...(scan.skipped.length && { skipped: scan.skipped.slice(0, MAX_REPLACE_SHOWN) })
+    ...(scan.nearMisses.length && { nearMisses: scan.nearMisses.slice(0, nearShown), ...(scan.nearMisses.length > nearShown && { moreNearMisses: scan.nearMisses.length - nearShown }) }),
+    ...(skipped.length && { skipped: skipped.slice(0, MAX_REPLACE_SHOWN) })
   }
   const pageList = changed.map(([file, p]) => ({ file, ...(p.after === '' && { deleted: true }) }))
   const checked = ops.length ? await applyProjectOps(ctx.workspaceDir, ops, { ...options, dryRun: true }) : undefined
@@ -532,19 +617,53 @@ async function editWithPages(
     if (err instanceof docs.DocsError) throw new ToolError(`${err.message}; nada foi gravado`, { code: 'VALIDATION' })
     throw err
   }
+  const versions = versionBumps(ws, ops)
   const applied = ops.length ? await applyProjectOps(ctx.workspaceDir, ops, options) : undefined
   if (applied && (!applied.ok || applied.conflicts?.length)) {
     await undo()
     return { ...batchReport(applied), ...shown }
   }
   if (applied) ctx.auth.clear()
+  carryLintRenames(ctx.workspaceDir, [...renames, ...receipts.flatMap((r) => (r.connector ? [r.connector] : []))])
+  if (receipts.length) {
+    // O destino depois da troca, para o agente não abrir o conector só para conferir o host.
+    const after = await load(ctx)
+    for (const r of receipts) {
+      const baseUrl = r.connector && (after.connectors.get(r.connector.to) as { config?: { baseUrl?: unknown } } | undefined)?.config?.baseUrl
+      if (r.connector && typeof baseUrl === 'string') r.connector.baseUrl = ctx.sanitizer.text(baseUrl)
+    }
+    if (!scan.nearMisses.length) Object.assign(shown, { note: `o nome antigo não aparece mais no projeto do VVPost${receipts.some((r) => r.codeCommand) ? '; no código, rode o codeCommand' : ''}` })
+  }
+  const docsVersion = applied ? await followVersion(ctx.workspaceDir, versions) : undefined
   return {
     ...(applied ? batchReport(applied) : { ok: true }),
     pages: pageList,
     ...shown,
+    ...(docsVersion && { docsVersion }),
     catalog: await catalogCheck(ctx),
     ...(await afterWrite(ctx))
   }
+}
+
+/** A versão do documento que era a da API acompanha a nova (sem um save_docs_project à parte). */
+function versionBumps(ws: { connectors: Map<string, { version?: string }> }, ops: readonly unknown[]): { from: string; to: string }[] {
+  return ops.flatMap((o) => {
+    const op = o as { op: string; id?: string; set?: { version?: unknown } }
+    const before = op.id ? ws.connectors.get(op.id)?.version : undefined
+    return (op.op === 'patchConnector' || op.op === 'patchFlow') && typeof op.set?.version === 'string' && before ? [{ from: before, to: op.set.version }] : []
+  })
+}
+
+async function followVersion(dir: string, bumps: { from: string; to: string }[]): Promise<{ from: string; to: string } | undefined> {
+  if (bumps.length !== 1) return undefined
+  const v = bumps[0]!
+  const file = join(dir, 'vvpost.docs.json')
+  const text = await readFile(file, 'utf8').catch(() => null)
+  if (!text) return undefined
+  const config = JSON.parse(text) as Record<string, unknown>
+  if (config['version'] !== v.from) return undefined
+  await writeFile(file, `${JSON.stringify({ ...config, version: v.to }, null, 2)}\n`)
+  return v
 }
 
 /** As contagens e os avisos do catálogo depois de uma escrita (o que o get_api_catalog { view: "issues" } diria). */
@@ -588,22 +707,51 @@ async function afterWrite(ctx: ToolContext, checkDocs = true) {
 
 /** Lotes validados por dryRun, para aplicar pelo planId sem a IA reenviar as operações. */
 const dryRunPlans = new Map<string, { dir: string; ops: ProjectOp[]; expect: Expected }>()
+
+function savePlan(dir: string, ops: ProjectOp[], expect: Expected): string {
+  const id = createHash('sha256').update(`${dir}\0${JSON.stringify(ops)}`).digest('base64url').slice(0, 12)
+  dryRunPlans.delete(id)
+  dryRunPlans.set(id, { dir, ops, expect })
+  while (dryRunPlans.size > MAX_DRY_RUN_PLANS) dryRunPlans.delete(dryRunPlans.keys().next().value!)
+  return id
+}
+
+/** Troca (ou tira, com op null) as ops apontadas pelo índice do lote guardado; o resto fica como estava. */
+function applyFix(ops: ProjectOp[], fix: unknown): ProjectOp[] {
+  if (fix === undefined) return ops
+  if (!Array.isArray(fix) || !fix.length) throw new ToolError('fix é uma lista de { at, op }', { code: 'INVALID_ARGS' })
+  const out: (ProjectOp | null)[] = [...ops]
+  for (const f of fix as { at?: unknown; op?: unknown }[]) {
+    const at = f?.at
+    if (typeof at !== 'number' || !Number.isInteger(at) || at < 0 || at >= ops.length) {
+      throw new ToolError(`fix: at ${String(at)} fora do lote (0 a ${ops.length - 1})`, { code: 'INVALID_ARGS' })
+    }
+    if (f.op !== null && (typeof f.op !== 'object' || typeof (f.op as { op?: unknown }).op !== 'string')) {
+      throw new ToolError(`fix[at ${at}]: op é a op inteira ({ op: "...", ... }) ou null para tirar`, { code: 'INVALID_ARGS' })
+    }
+    out[at] = f.op as ProjectOp | null
+  }
+  const left = out.filter((o): o is ProjectOp => o !== null)
+  if (!left.length) throw new ToolError('fix tirou todas as ops do lote', { code: 'INVALID_ARGS' })
+  return left
+}
 const MAX_DRY_RUN_PLANS = 20
 
 const importPostman: McpTool = {
   name: 'import_postman',
   title: 'Converter uma coleção do Postman',
   description:
-    'Converte uma coleção do Postman (v2.0/v2.1) e ambientes em operações do edit_project (conector por pasta, endpoints, ambientes); sem apply devolve as operações para ajustar, com apply: true grava (onConflict para o que já existe). Segredos viram __REQUIRED_SECRET__ para a pessoa preencher.',
+    'Converte uma coleção do Postman (v2.0/v2.1) e ambientes (conector por pasta, endpoints, ambientes); sem apply devolve as operações do edit_project, com apply: true grava (onConflict para o que já existe). Segredos viram __REQUIRED_SECRET__.',
   inputSchema: {
     type: 'object',
     required: ['collection'],
     additionalProperties: false,
     properties: {
-      collection: { description: 'A coleção do Postman: objeto JSON ou o texto do arquivo.' },
+      collection: { description: 'Caminho, objeto ou texto da coleção.' },
       environments: { type: 'array', items: {}, description: 'Ambientes exportados do Postman (objetos ou textos).' },
-      apply: { type: 'boolean', description: 'true: aplica as operações (com dryRun, só valida).' },
+      apply: { type: 'boolean', description: 'Grava (com dryRun, só valida).' },
       dryRun: { type: 'boolean' },
+      derive: { type: 'string', description: 'Como no import_openapi.' },
       onConflict: {
         enum: ['error', 'merge', 'replace'],
         description:
@@ -613,26 +761,34 @@ const importPostman: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
-    const parse = (v: unknown, what: string): unknown => {
+    const parse = async (v: unknown, what: string): Promise<unknown> => {
       if (typeof v !== 'string') return v
       if (v.length > MAX_IMPORT_CHARS) throw new ToolError(`${what} maior que ${MAX_IMPORT_CHARS / 1024 / 1024} MB`)
+      // Um caminho (ou URL), em vez do texto: o agente não cola a coleção na chamada.
+      const text = v.trim()
+      if (text && !/^[{[]/.test(text)) {
+        try {
+          return isUrl(text) ? await fetchImportUrl(text) : await readImportFile(importPath(ctx, text, what))
+        } catch (err) {
+          if (err instanceof ToolError) throw err
+          throw new ToolError(`${what}: ${(err as Error).message}`)
+        }
+      }
       try {
         return JSON.parse(v)
       } catch (err) {
         throw new ToolError(`${what}: JSON inválido (${(err as Error).message})`)
       }
     }
-    const sources: PostmanSource[] = [
-      { file: 'collection.json', data: parse(args['collection'], 'collection') },
-      ...((args['environments'] as unknown[] | undefined) ?? []).map((e, i) => ({
-        file: `environment-${i + 1}.json`,
-        data: parse(e, `environments[${i}]`)
-      }))
-    ]
+    const sources: PostmanSource[] = [{ file: 'collection.json', data: await parse(args['collection'], 'collection') }]
+    for (const [i, e] of ((args['environments'] as unknown[] | undefined) ?? []).entries()) {
+      sources.push({ file: `environment-${i + 1}.json`, data: await parse(e, `environments[${i}]`) })
+    }
     const converted = convertPostman(sources)
     // Os valores tirados da coleção não voltam para a IA nem em mensagens de erro.
     for (const s of converted.secrets) ctx.sanitizer.add(s.value)
     const ws = await load(ctx)
+    const adopted = adoptEnvironmentVariables(converted.connectors, ws.environments.values())
     const onConflict = (args['onConflict'] as 'error' | 'merge' | 'replace' | undefined) ?? 'error'
     const ops: ProjectOp[] = []
     const conflicts: string[] = []
@@ -662,6 +818,8 @@ const importPostman: McpTool = {
         }
       }),
       ...(converted.warnings.length && { warnings: converted.warnings }),
+      ...(adopted.credentials.length && { credentialsFromEnvironment: adopted.credentials }),
+      ...(adopted.baseUrls.length && { baseUrlFromEnvironment: adopted.baseUrls }),
       ...(converted.errors.length && { errors: converted.errors })
     }
     if (args['apply'] !== true) {
@@ -682,7 +840,12 @@ const importPostman: McpTool = {
       checkText: (_path, content) => (ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real' : undefined)
     })
     if (result.ok && !result.dryRun) ctx.auth.clear()
-    return { ...summary, ...report(result, ops) }
+    const fresh = result.ok && !result.dryRun
+    const derived =
+      fresh && typeof args['derive'] === 'string'
+        ? await deriveScenarios(ctx, converted.connectors.map((c) => ({ id: c.id, newEndpoints: (c.endpoints ?? []).map((e) => e.id) })), args['derive'])
+        : undefined
+    return { ...summary, ...report(result, ops), ...(derived && { derived }) }
   }
 }
 
@@ -690,7 +853,7 @@ const exportProject: McpTool = {
   name: 'export_project',
   title: 'Exportar o projeto (pacote do VVPost, Postman, OpenAPI ou .vvpost.zip)',
   description:
-    'Exporta o projeto ou uma seleção (connectors, endpoints "conector/endpoint", environments, flows). format: vvpost (pacote para import_bundle, padrão), postman (coleção v2.1 e ambientes) ou openapi (spec 3.1). Pais e conectores usados pelos fluxos vão junto. ' +
+    'Exporta o projeto ou uma seleção (connectors, endpoints "conector/endpoint", environments, flows). format: vvpost (pacote para import_bundle, padrão), postman (v2.1) ou openapi (3.1). Pais e conectores dos fluxos vão junto. ' +
     'format: "zip" grava a pasta do projeto como está (com documento, diagramas, schemas e dados de teste) num .vvpost.zip dentro do projeto (out, padrão dist/<pasta>.vvpost.zip); scope: "workspace" leva o workspace inteiro. Nenhum segredo sai: a auth vai como {{VAR}}, e a exportação é recusada se algum vazaria.',
   inputSchema: {
     type: 'object',
@@ -893,6 +1056,10 @@ function outlineOf(markdown: string) {
 
 /** Ocorrências devolvidas por find_references (o agente refina os termos se passar disto). */
 const MAX_REFERENCES = 100
+/** Destas, as que vêm com o trecho; as outras vêm só com o arquivo e a linha (ou o campo). */
+const REFERENCES_WITH_TEXT = 20
+/** Mudanças listadas uma a uma, com a versão; passou disto, o resumo por pasta. */
+const MAX_CHANGES_LISTED = 12
 
 const findReferences: McpTool = {
   name: 'find_references',
@@ -900,7 +1067,7 @@ const findReferences: McpTool = {
   description:
     'Procura termos (um conector, um sistema, uma regra que saiu do código) em todo o projeto de uma vez: páginas e diagramas da documentação, documento do projeto, docs dos conectores e os campos dos fluxos e conectores (ids, nomes, descrições, URLs). ' +
     'Devolve arquivo, linha (ou caminho do campo) e o trecho, para corrigir com write_docs_page (edits) ou edit_project. Use antes de apagar ou renomear algo, e depois para conferir que nada ficou para trás. Não diferencia maiúsculas nem acentos. ' +
-    'Só o projeto do VVPost: no código e no README do repositório, procure com grep. exact diz, por termo, em que arquivos a op replaceReferences trocaria o termo (palavra inteira, mesma caixa, chaves incluídas): escolha o in por ele e grave direto, sem dryRun.',
+    'Só o projeto do VVPost (no código, grep). exact diz, por termo, em que arquivos o replaceReferences trocaria (palavra inteira, mesma caixa): escolha o in por ele e grave direto, sem dryRun.',
   inputSchema: {
     type: 'object',
     required: ['terms'],
@@ -951,11 +1118,17 @@ const findReferences: McpTool = {
       for (const c of scan.changes) perFile.set(c.file, (perFile.get(c.file) ?? 0) + 1)
       exact[term] = { count: scan.count, files: [...perFile].map(([file, count]) => ({ file, count })) }
     }
+    // Muitas ocorrências: o trecho só das primeiras; das outras, o arquivo e onde (a linha ou o campo).
+    const shown = matches.slice(0, MAX_REFERENCES)
+    const rest = shown.slice(REFERENCES_WITH_TEXT)
+    const byFile = new Map<string, (number | string)[]>()
+    for (const m of rest) byFile.set(m.file, [...(byFile.get(m.file) ?? []), m.line ?? m.field!])
     return {
       count: matches.length,
       ...(matches.length > MAX_REFERENCES && { note: `mostrando ${MAX_REFERENCES} de ${matches.length}: use termos mais específicos` }),
       ...(Object.keys(exact).length && { exact }),
-      matches: matches.slice(0, MAX_REFERENCES)
+      matches: shown.slice(0, REFERENCES_WITH_TEXT),
+      ...(byFile.size && { more: [...byFile].map(([file, at]) => ({ file, at })) })
     }
   }
 }
@@ -1147,9 +1320,9 @@ const replaceReferences: McpTool = {
   name: 'replace_references',
   title: 'Trocar um nome em todo o projeto',
   description:
-    'Troca um nome (um campo renomeado, um sistema que mudou de nome) em todo o projeto num lote só, tudo ou nada: chaves e textos dos fluxos e conectores (schemas, exemplos, required, descrições, URLs), páginas e diagramas em docs/ e docs dos conectores. ' +
-    'Palavra inteira e com a mesma caixa ("cep" não pega "cepDestino" nem "CEP"); o que só parece o termo volta em nearMisses, sem trocar. Ids não mudam (moveConnector, moveEndpoint). ' +
-    'Schemas compartilhados (schemas/) entram junto. in limita a conectores (id), schemas (schema:<Nome>) ou arquivos (caminho ou pasta, como docs/guia.md, schemas/ ou docs/). Valida como o edit_project; dryRun mostra as trocas sem gravar.',
+    'Troca um nome (um campo renomeado) em todo o projeto, tudo ou nada: chaves e textos dos fluxos, conectores e schemas, páginas em docs/ e docs dos conectores. Integração que muda de nome: op rename do edit_project. ' +
+    'Palavra inteira e mesma caixa ("cep" não pega "cepDestino" nem "CEP"); o parecido volta em nearMisses. Ids não mudam (moveConnector, moveEndpoint). ' +
+    'in limita a conectores (id), schemas (schema:<Nome>) ou arquivos (caminho ou pasta). dryRun mostra as trocas sem gravar.',
   inputSchema: {
     type: 'object',
     required: ['from', 'to'],
@@ -1164,6 +1337,7 @@ const replaceReferences: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
+    await lintBaseline(ctx)
     writesBlocked(ctx)
     const from = String(unquote(args['from']))
     const to = String(unquote(args['to']))
@@ -1422,15 +1596,21 @@ const getDocsProject: McpTool = {
   name: 'get_docs_project',
   title: 'Ler o documento do projeto',
   description:
-    'O documento do projeto: o modelo vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}} (summary, map, connector <id>, endpoint <c>/<e>, include <md>#<seção>, cell <md>#<seção> <chave> numa célula...), as páginas em docs/ com seções e versão, as imagens, os modelos (builtin:c4, arc42, diataxis, adr e os do projeto) e diagnósticos por linha. Sem documento, source vem null e starter traz um começo.',
+    'O documento do projeto: o modelo vvpost.docs.json, o Markdown-fonte, as diretivas {{> ...}} (connector <id>, endpoint <c>/<e>, include <md>#<seção>...), as páginas em docs/ com versão, as imagens e diagnósticos por linha. Sem documento, source vem null e starter traz um começo.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
-    properties: { offset: { type: 'integer', minimum: 0, description: 'De que caractere continuar o source longo (o sourceTruncated.next.offset da resposta anterior).' } }
+    properties: {
+      offset: { type: 'integer', minimum: 0, description: 'De que caractere continuar o source longo (o sourceTruncated.next.offset da resposta anterior).' },
+      reference: { type: 'boolean', description: 'Uso das diretivas e modelos.' }
+    }
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
   async call(args, ctx) {
     const docs = await import('@vvpost/core/docs')
+    // O uso de cada diretiva e os modelos são iguais em toda chamada (4,5 mil caracteres): vêm com reference, ou
+    // quando ainda não há documento (é quando o agente monta um).
+    const loadReference = args['reference'] === true
     const [project, files, templates] = await Promise.all([
       docs.loadDocsProject(ctx.workspaceDir),
       docs.listDocsFiles(ctx.workspaceDir),
@@ -1460,14 +1640,18 @@ const getDocsProject: McpTool = {
         ? { source: null }
         : (({ text, truncated }) => ({ source: text, ...(truncated && { sourceTruncated: truncated }) }))(sliceText(project.source, Number(args['offset'] ?? 0)))),
       ...(project.source === null && { starter: docs.DOCS_STARTER_SOURCE }),
-      directives: docs.DOC_DIRECTIVES,
-      // hide= no fim de um trecho do catálogo esconde partes: {{> endpoint c/e hide=description,scenarios}}.
-      hideParts: docs.DOC_HIDE_PARTS,
+      ...(loadReference || project.source === null
+        ? {
+            directives: docs.DOC_DIRECTIVES,
+            // hide= no fim de um trecho do catálogo esconde partes: {{> endpoint c/e hide=description,scenarios}}.
+            hideParts: docs.DOC_HIDE_PARTS
+          }
+        : { directives: docs.DOC_DIRECTIVES.map((d) => d.usage), reference: 'o que cada diretiva faz e os modelos: get_docs_project { reference: true }' }),
       // As páginas em docs/ com a versão, para editar com write_docs_page { edits, expect } sem reler o texto.
       markdownFiles: await withPageVersions(ctx, files.markdown),
       images: files.images,
       diagrams: files.diagrams,
-      templates: templates.templates.map((t) => ({ id: t.id, name: t.name, description: t.description, origin: t.origin })),
+      ...((loadReference || project.source === null) && { templates: templates.templates.map((t) => ({ id: t.id, name: t.name, description: t.description, origin: t.origin })) }),
       ...(templates.issues.length && { templateIssues: templates.issues }),
       ...(compiled instanceof Error
         ? { compileError: compiled.message }
@@ -1615,6 +1799,7 @@ const writeDocsPage: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
+    await lintBaseline(ctx)
     writesBlocked(ctx)
     type Page = { file: string; markdown?: string; edits?: { find: string; replace: string }[] }
     const pages: Page[] | null = Array.isArray(args['pages'])
@@ -1722,6 +1907,7 @@ const fixDiagrams: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
+    await lintBaseline(ctx)
     const apply = args['apply'] === true
     if (apply) writesBlocked(ctx)
     const ws = await load(ctx)
@@ -1919,9 +2105,75 @@ async function markImportedForReview(dir: string): Promise<string[]> {
  * Plano e gravação de um import já preparado (pacote do VVPost ou spec OpenAPI), pelo
  * mesmo planImport da revisão do app. A IA nunca grava valor de segredo.
  */
+const CREDENTIAL_SUFFIXES = ['CLIENT_SECRET', 'CLIENT_ID', 'API_KEY', 'TOKEN', 'USERNAME', 'PASSWORD']
+
+export interface AdoptedVariable {
+  connector: string
+  /** O que o import escreveu: a variável que nenhum ambiente declara, ou a URL da spec. */
+  from: string
+  to: string
+}
+
+/** O nome do serviço do conector, para casar com o prefixo das variáveis do ambiente: "loja-api" e "connector.loja.x" → LOJA. */
+const serviceOf = (id: string) => id.replace(/^connector\./, '').split(/[.\-_\s]/)[0]!.toUpperCase()
+
+/**
+ * O import escreve a auth com {{<TÍTULO>_API_KEY}} e a base com a URL da spec (ou o {{baseUrl}} da coleção). Quando o
+ * ambiente já tem as variáveis do serviço com outro nome (LOJA_API_KEY e LOJA_URL para a "Loja API"), o conector passa a
+ * citar as do ambiente; sem isso nada roda, nem o derive, até o agente trocar à mão. Só variável com o prefixo do
+ * próprio serviço: a chave de uma API nunca vai para o host de outra. Os ambientes são os do projeto, não os que o
+ * import traz (o {{baseUrl}} da coleção vem num ambiente dela, que não é onde a API roda).
+ */
+export function adoptEnvironmentVariables(
+  connectors: readonly { id: string; config?: { baseUrl?: string; auth?: unknown } }[],
+  environments: Iterable<{ variables?: Record<string, unknown> }>
+): { credentials: AdoptedVariable[]; baseUrls: AdoptedVariable[] } {
+  const envs = [...environments]
+  const declared = new Set(envs.flatMap((e) => Object.keys(e.variables ?? {})))
+  const entries = envs.flatMap((e) => Object.entries(e.variables ?? {}))
+  const secrets = [...new Set(entries.filter(([, v]) => (v as { isSecret?: boolean })?.isSecret).map(([k]) => k))]
+  const plain = [...new Set(entries.filter(([, v]) => !(v as { isSecret?: boolean })?.isSecret).map(([k]) => k))]
+  const credentials: AdoptedVariable[] = []
+  const baseUrls: AdoptedVariable[] = []
+  for (const c of connectors) {
+    if (!c.config) continue
+    const service = serviceOf(c.id)
+    const own = (k: string) => k.startsWith(`${service}_`)
+    if (c.config.auth) {
+      let text = JSON.stringify(c.config.auth)
+      for (const from of new Set([...text.matchAll(/\{\{([A-Za-z0-9_]+)\}\}/g)].map((m) => m[1]!))) {
+        if (declared.has(from)) continue
+        // apiKey (da coleção) conta como API_KEY.
+        const upper = from.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase()
+        const suffix = CREDENTIAL_SUFFIXES.find((x) => upper === x || upper.endsWith(`_${x}`))
+        const found = suffix ? secrets.filter((k) => own(k) && k.endsWith(`_${suffix}`)) : []
+        if (found.length !== 1) continue
+        text = text.split(`{{${from}}}`).join(`{{${found[0]}}}`)
+        credentials.push({ connector: c.id, from, to: found[0]! })
+      }
+      c.config.auth = JSON.parse(text) as never
+    }
+    const base = c.config.baseUrl
+    if (base === undefined) continue
+    const cited = base.match(/^\{\{([A-Za-z0-9_.-]+)\}\}/)?.[1]
+    // Já cita uma variável do ambiente: fica como está.
+    if (cited && declared.has(cited)) continue
+    const found = plain.filter((k) => own(k) && /_(BASE_)?URL$/.test(k))
+    if (found.length !== 1) continue
+    // A URL da spec vira a variável inteira; o {{baseUrl}} da coleção, só a variável (o resto do caminho fica).
+    const to = cited ? base.replace(`{{${cited}}}`, `{{${found[0]}}}`) : `{{${found[0]}}}`
+    if (!cited && !/^https?:\/\/[^/]+\/?$/i.test(base)) continue
+    c.config.baseUrl = to
+    baseUrls.push({ connector: c.id, from: base, to })
+  }
+  return { credentials, baseUrls }
+}
+
 async function importPrepared(prepared: PreparedImport, args: Record<string, unknown>, ctx: ToolContext, what: string) {
   for (const s of prepared.result.secrets) ctx.sanitizer.add(s.value)
-  await load(ctx)
+  const ws = await load(ctx)
+  const adopted = adoptEnvironmentVariables(prepared.result.connectors, ws.environments.values())
+  for (const w of prepared.result.warnings) for (const x of adopted.credentials) w.message = w.message.split(x.from).join(x.to)
   const input: ImportPlanInput = {
     adjustments: (args['adjustments'] as ImportPlanInput['adjustments']) ?? [],
     conflicts: (args['conflicts'] as Record<string, ImportConflictMode>) ?? {},
@@ -1965,6 +2217,8 @@ async function importPrepared(prepared: PreparedImport, args: Record<string, unk
       }
     }),
     ...(prepared.result.warnings.length && { warnings: prepared.result.warnings }),
+    ...(adopted.credentials.length && { credentialsFromEnvironment: adopted.credentials }),
+      ...(adopted.baseUrls.length && { baseUrlFromEnvironment: adopted.baseUrls }),
     ...(plan.notes.length && { notes: plan.notes }),
     ...(plan.errors.length && { adjustmentErrors: plan.errors }),
     ...(errors.length && { errors })
@@ -1982,21 +2236,65 @@ async function importPrepared(prepared: PreparedImport, args: Record<string, unk
     checkText: (_path, content) => (ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real' : undefined)
   })
   if (result.ok && !result.dryRun) ctx.auth.clear()
-  return { ...summary, ...report(result, ops), ...(!apply && { ops, note: 'nada foi gravado: mande de novo com apply: true (ou ajuste as ops e use edit_project)' }) }
+  // Endpoints novos ainda sem cenários: o formato vai junto, para o agente não buscar o schema inteiro no get_schema.
+  const fresh = result.ok && !result.dryRun && summary.connectors.some((c) => c.newEndpoints.length)
+  // derive: os cenários que a spec permite afirmar rodam no ambiente e os que passam ficam gravados.
+  const derived =
+    fresh && typeof args['derive'] === 'string' ? await deriveScenarios(ctx, summary.connectors.map((c) => ({ id: c.id, newEndpoints: c.newEndpoints })), args['derive']) : undefined
+  return {
+    ...summary,
+    ...report(result, ops),
+    // As ops do plano só quando há o que ajustar à mão (conflito, ajuste recusado): sem isso, eram 8 mil
+    // caracteres que o agente não usa antes do apply.
+    ...(!apply &&
+      (summary.connectors.some((c) => c.conflict) || plan.errors.length || !result.ok
+        ? { ops, note: 'nada foi gravado: mande de novo com apply: true (ou ajuste as ops e use edit_project)' }
+        : { note: 'nada foi gravado: mande de novo com apply: true (adjustments e conflicts mudam o plano)' })),
+    ...(fresh && (ctx.once?.('scenario-format') ?? true) && { scenarios: SCENARIO_FORMAT }),
+    ...(derived && { derived })
+  }
 }
+
+/**
+ * Caminho de um arquivo para importar: dentro da pasta do projeto ou do repositório de código (--repo),
+ * como "../entrada/loja.yaml". O agente lê a spec do repositório pelo caminho em vez de colar o texto
+ * dela na chamada. Fora dos dois, recusa.
+ */
+function importPath(ctx: ToolContext, location: string, what: string): string {
+  const full = resolve(ctx.workspaceDir, location)
+  const inside = (root: string) => {
+    const rel = relative(root, full)
+    return !!rel && !rel.startsWith('..') && !isAbsolute(rel)
+  }
+  if (!inside(ctx.workspaceDir) && !(ctx.codeRepo && inside(ctx.codeRepo))) {
+    throw new ToolError(`${what}: o caminho precisa estar dentro da pasta do projeto${ctx.codeRepo ? ' ou do repositório' : ''} (ou use uma URL)`, {
+      ...(ctx.codeRepo && { hint: `relativo à pasta do projeto: ${relative(ctx.workspaceDir, ctx.codeRepo).split(sep).join('/') || '.'}/<caminho no repositório>` })
+    })
+  }
+  return full
+}
+
+/** O formato de um cenário, na resposta do import: o próximo passo costuma ser escrever os cenários. */
+const SCENARIO_FORMAT =
+  'edit_project { op: "upsertScenario", connectorId, endpointId, scenario: { id, name, overrides?: { pathParams, query, headers, body }, ' +
+  'assertions: [{ target: "status" | "body" | "body.<caminho>" | "headers.<nome>", operator: equals | notEquals | exists | notExists | contains | matches | lessThan | greaterThan | matchesSchema | matchesExample, expected }], ' +
+  'dependsOn?: ["<endpoint>/<cenário>"], capture?: { nome: "body.<caminho>" } } }; o capturado se lê com {{$capture.nome}}. Vários numa chamada só; ' +
+  'rode com execute_dry_run { connectorId, environmentIds } (sem request). Endpoint com auth ganha sozinho o cenário $sem-credencial (401/403).'
 
 const importOpenApi: McpTool = {
   name: 'import_openapi',
   title: 'Importar ou reimportar uma spec OpenAPI',
   description:
-    'Importa ou reimporta uma spec OpenAPI 3.x/Swagger 2.0 (JSON ou YAML) de location (URL ou caminho no projeto) ou de spec: conector raiz com a URL do servidor e a auth em {{VAR}}, um filho por tag, um endpoint por operação. Na reimportação, specSync mostra atualizados, em conflito e removidos, e syncDecisions ("spec" ou "keep" por "<conector>/<endpoint>") decide. conflicts e adjustments como no import_bundle. Sem apply mostra o plano; com apply: true grava.',
+    'Importa ou reimporta specs OpenAPI 3.x/Swagger 2.0 de location(s) (URL ou caminho) ou de spec (conector por tag, endpoint por operação). Na reimportação, specSync mostra o que mudou e syncDecisions ("spec"|"keep" por "<conector>/<endpoint>") decide. conflicts e adjustments como no import_bundle. Sem apply mostra o plano.',
   inputSchema: {
     type: 'object',
-    required: ['location'],
     additionalProperties: false,
     properties: {
-      location: { type: 'string', description: 'URL da spec, ou caminho relativo à pasta do projeto.' },
-      spec: { description: 'Opcional: a spec já lida (objeto ou texto JSON/YAML), no lugar de ler de location.' },
+      location: { type: 'string', description: 'URL ou caminho (../entrada/x.yaml vale).' },
+      locations: { type: 'array', items: { type: 'string' }, description: 'Várias.' },
+      spec: { description: 'A spec já lida (objeto ou texto), no lugar de location.' },
+      detach: { type: 'boolean', description: 'Sem vínculo à origem.' },
+      derive: { type: 'string', description: 'Ambiente: grava os cenários da spec que passam ali; gaps: o que falta.' },
       syncDecisions: { type: 'object', additionalProperties: { enum: ['spec', 'keep'] } },
       adjustments: { type: 'array', items: { type: 'object', required: ['op'] } },
       conflicts: CONFLICT_ENUM,
@@ -2006,38 +2304,49 @@ const importOpenApi: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
   async call(args, ctx) {
-    const location = typeof args['location'] === 'string' ? args['location'].trim() : ''
-    if (!location) throw new ToolError('location: diga a URL ou o caminho da spec')
-    let stored = location
-    if (!isUrl(location)) {
-      const full = resolve(ctx.workspaceDir, location)
-      const rel = relative(ctx.workspaceDir, full)
-      if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new ToolError('location: o caminho precisa estar dentro da pasta do projeto (ou use uma URL)')
-      stored = rel.split(sep).join('/')
-    }
-    let data = args['spec']
-    try {
-      if (typeof data === 'string') {
-        if (data.length > MAX_IMPORT_CHARS) throw new ToolError(`spec maior que ${MAX_IMPORT_CHARS / 1024 / 1024} MB`)
-        data = parseImportText(data, basename(stored))
-      } else if (data === undefined) {
-        data = await readSourceLocation(stored, ctx.workspaceDir)
+    const list = [...(typeof args['location'] === 'string' ? [args['location']] : []), ...((args['locations'] as unknown[] | undefined) ?? [])]
+      .map((l) => (typeof l === 'string' ? l.trim() : ''))
+      .filter(Boolean)
+    if (!list.length) throw new ToolError('location: diga a URL ou o caminho da spec (ou locations, para várias)')
+    if (args['spec'] !== undefined && list.length > 1) throw new ToolError('spec vale com uma location só')
+    const sources = []
+    for (const location of [...new Set(list)]) {
+      const stored = isUrl(location) ? location : relative(ctx.workspaceDir, importPath(ctx, location, 'location')).split(sep).join('/')
+      let data = args['spec']
+      try {
+        if (typeof data === 'string') {
+          if (data.length > MAX_IMPORT_CHARS) throw new ToolError(`spec maior que ${MAX_IMPORT_CHARS / 1024 / 1024} MB`)
+          data = parseImportText(data, basename(stored))
+        } else if (data === undefined) {
+          data = await readSourceLocation(stored, ctx.workspaceDir)
+        }
+      } catch (err) {
+        if (err instanceof ToolError) throw err
+        throw new ToolError(`${location}: ${(err as Error).message}`)
       }
-    } catch (err) {
-      if (err instanceof ToolError) throw err
-      throw new ToolError(`spec: ${(err as Error).message}`)
+      if (!isOpenApi(data)) throw new ToolError(`${location}: não é uma spec OpenAPI 3.x nem Swagger 2.0 (falta "openapi": "3.x" ou "swagger": "2.0")`)
+      sources.push({ file: basename(stored.replace(/[?#].*$/, '')) || stored, data, location: stored })
     }
-    if (!isOpenApi(data)) throw new ToolError('não é uma spec OpenAPI 3.x nem Swagger 2.0 (falta "openapi": "3.x" ou "swagger": "2.0")')
-    const file = basename(stored.replace(/[?#].*$/, '')) || stored
-    return importPrepared(prepareSources([{ file, data, location: stored }]), args, ctx, 'a spec')
+    const prepared = prepareSources(sources)
+    if (args['detach'] === true) detachSources(prepared)
+    return importPrepared(prepared, args, ctx, sources.length > 1 ? 'as specs' : 'a spec')
   }
+}
+
+/**
+ * Import sem vínculo com a origem: o conector não guarda a location (sem sync_openapi) e os schemas não guardam a
+ * marca x-vvpost. Para quando a spec é só o material recebido, e o projeto não deve depender dela.
+ */
+function detachSources(prepared: PreparedImport): void {
+  for (const c of prepared.result.connectors) delete (c as { source?: unknown }).source
+  for (const schema of Object.values(prepared.result.schemas ?? {})) delete (schema as Record<string, unknown>)['x-vvpost']
 }
 
 const syncOpenApi: McpTool = {
   name: 'sync_openapi',
   title: 'Sincronizar com a spec OpenAPI do código',
   description:
-    'A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync, como corpo de cenário fora do schema novo). A spec ganha nos campos de contrato (nome, descrição, método, caminho, se exige auth, headers, query, bodySchema, corpo de exemplo); um endpoint público que passa a exigir auth é quebra; cenários, exemplos, scripts, docs, fluxos, ambientes e a config do conector ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto) e adota os endpoints com o mesmo método e caminho. Depois de mudar a API no código e regerar a spec, rode este e depois os cenários.',
+    'A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync, como corpo de cenário fora do schema novo). A spec ganha nos campos de contrato (nome, descrição, método, caminho, auth, headers, query, bodySchema, corpo); público que passa a exigir auth é quebra; cenários, exemplos, docs, fluxos, ambientes e config ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto) e adota os endpoints com o mesmo método e caminho. Mudou a API: regere a spec, rode este e os cenários.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -2064,8 +2373,7 @@ const syncOpenApi: McpTool = {
       if (!location) throw new ToolError('link: a URL da spec, ou o caminho dela no projeto')
       if (connectors.length !== 1) throw new ToolError('link: diga em connector qual conector vincular')
       if (!isUrl(location)) {
-        const rel = relative(ctx.workspaceDir, resolve(ctx.workspaceDir, location))
-        if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new ToolError('link: o caminho precisa estar dentro da pasta do projeto (ou use uma URL)')
+        importPath(ctx, location, 'link')
       }
       link = { connector: connectors[0]!, location: isUrl(location) ? location : resolve(ctx.workspaceDir, location) }
     }
@@ -2120,10 +2428,7 @@ const importCollection: McpTool = {
         if (!location) throw new ToolError('diga de onde importar: location (URL ou caminho no projeto) ou content')
         if (isUrl(location)) data = await fetchImportUrl(location)
         else {
-          const full = resolve(ctx.workspaceDir, location)
-          const rel = relative(ctx.workspaceDir, full)
-          if (rel.startsWith('..') || isAbsolute(rel)) throw new ToolError('location: o caminho precisa estar dentro da pasta do projeto (ou use uma URL)')
-          data = await readImportFile(full)
+          data = await readImportFile(importPath(ctx, location, 'location'))
         }
         file ||= basename(location.replace(/[?#].*$/, '')) || location
       }

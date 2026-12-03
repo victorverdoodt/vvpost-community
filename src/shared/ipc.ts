@@ -1976,7 +1976,7 @@ export interface McpServerState {
 }
 
 /** Clientes de IA que o app configura (vvpost connect). */
-export type McpClientId = 'claude' | 'cursor' | 'vscode' | 'codex'
+export type McpClientId = 'claude' | 'cursor' | 'vscode' | 'codex' | 'opencode'
 
 export type ConnectRepoResult =
   | {

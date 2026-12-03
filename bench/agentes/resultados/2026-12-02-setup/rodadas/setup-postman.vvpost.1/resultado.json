@@ -1,0 +1,197 @@
+{
+  "rodada": "setup-postman.vvpost.1",
+  "tarefa": "setup-postman",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-02T21:49:50.568Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 33,
+  "passos": 32,
+  "passosMcp": 25,
+  "errosDeFerramenta": 4,
+  "ferramentasComErro": [
+    "Bash",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 5,
+    "ToolSearch": 1,
+    "Read": 1,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__check_readiness": 2,
+    "mcp__vvpost__get_schema": 7,
+    "mcp__vvpost__import_openapi": 4,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__execute_dry_run": 2,
+    "mcp__vvpost__get_docs_project": 1,
+    "mcp__vvpost__write_docs_page": 1,
+    "mcp__vvpost__save_docs_project": 2,
+    "mcp__vvpost__generate_docs": 1,
+    "mcp__vvpost__install_agent_rules": 1
+  },
+  "tokens": {
+    "entrada": 39,
+    "escritaCache": 71190,
+    "leituraCache": 1145755,
+    "saida": 18855,
+    "total": 1235839
+  },
+  "custoUsd": 0.5879635000000001,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.5879635000000001
+  },
+  "duracaoMs": 127883,
+  "terminou": true,
+  "homolog": {
+    "porta": 37195,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 41793,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 39685,
+    "recebidos": []
+  },
+  "resposta": "Montei a documentação e os testes de contrato da Loja, mas **não consegui rodar os testes na homologação**, então não sei se passam.\n\nO `loja` foi criado por mim, e o VVPost só aceita `plan: true` até você revisar o conector no app (salvar no editor do Catálogo). Se quiser rodar de uma vez, use `vvpost-mcp --approve-review`. Depois rode `vvpost run --workspace api --env homolog`. Rodei só `npm test` (11 passando) e o `plan` de `obterPedido`, que lista a dependência `criarPedido/ok`.\n\n**Documentação (VVPost, em `api/`)**\n- **Conectores:** `loja` tem os 5 endpoints, com corpo, respostas de sucesso e de erro. `transnorte` e `entregaja` vieram das specs, que copiei para `api/openapi/`, o caminho que o código já cita. Assim o projeto não depende de `entrada/`.\n- **Schemas compartilhados:** `Pedido`, `ItemPedido`, `Produto`, `Erro`, `Coleta` e `Etiqueta`.\n- **Documento do projeto (`docs/projeto.md`):** inclui três páginas.\n  - `visao-geral.md` cobre autenticação, endpoints, tabela de erros, como o pedido é montado e como o frete é cotado.\n  - `loja.md` e `transportadoras.md` usam as diretivas `{{> connector ...}}`.\n- `documentErrors` veio vazio e nenhuma resposta trouxe `stalePdf`, então não exportei PDF.\n\n**Testes de contrato:** são 13 cenários no `loja`. Cada endpoint tem um caso de sucesso e um de erro, conferindo status, `erro.codigo` e o formato do corpo contra os schemas.\n- `obterPedido` e `cancelarPedido` criam o próprio pedido por `criarPedido/ok`, sem depender de dados que já existam na homologação.\n- Não há cenário para `409 PEDIDO_JA_ENVIADO` nem `503 FRETE_INDISPONIVEL`: a homologação não tem como provocá-los. Eles estão documentados e cobertos pelos testes de unidade.\n\n**Pontos para conferir**\n- **O 401 só tem a coleção como fonte.** `src/app.js` e `src/server.js` não checam `X-Api-Key`. A resposta 401 só aparece no Postman. Os cenários `sem-chave` de `listarProdutos` e `listarPedidos` assumem que a homologação faz essa checagem. Se ela não fizer, esses dois falham. A página de visão geral diz isso explicitamente.\n- **Interpolação de variáveis.** O `plan` marca `{{pedidoId}}` como \"não definida no ambiente\". Espero que a captura de `criarPedido/ok` a preencha na execução, mas só o primeiro run confirma.\n- **Segredos das transportadoras.** Não criei `TRANSNORTE_API_KEY` nem `ENTREGAJA_TOKEN` no ambiente `homolog`. Um placeholder sem valor poderia bloquear o run, e os testes não chamam as transportadoras.\n- **Regra do VVPost no `CLAUDE.md`.** Posso instalar com `install_agent_rules`, se você quiser.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8333333333333334,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": false,
+        "falhas": [
+          "os testes de contrato não passam na homologação:  id #\n  ! homolog obterPedido/$sem-credencial · 0 ms\n      GET /pedidos/{{pedidoId}}\n      CONFIG_ERROR: variable {{pedidoId}} isn't defined in environment \"homolog\"\n  ! homolog cancelarPedido/ok · 0 ms\n      POST /pedidos/{id}/cancelamento\n      DEPENDENCY_FAILED: depends on criarPedido/ok, which failed; not sent\n  ✓ homolog cancelarPedido/nao-existe 404 · 3 ms\n  ! homolog cancelarPedido/$sem-credencial · 0 ms\n      POST /pedidos/{{pedidoId}}/cancelamento\n      CONFIG_ERROR: variable {{pedidoId}} isn't defined in environment \"homolog\"\n\nFAILED · 8 scenarios passed, 6 failed, 4 errored · 58 ms\n"
+        ]
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": false,
+      "quebrasPegas": 0,
+      "de": 5,
+      "pegas": [],
+      "semAuthPega": false,
+      "linhasAcrescentadas": 1992,
+      "linhasMarkdown": 112,
+      "arquivos": 17
+    }
+  }
+}

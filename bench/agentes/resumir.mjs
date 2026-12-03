@@ -1,10 +1,21 @@
 // Resume as rodadas de uma pasta de resultados em resumo.md e resumo.json.
-//   node bench/agentes/resumir.mjs bench/agentes/resultados/<data>
+//   node bench/agentes/resumir.mjs bench/agentes/resultados/<data> [outra pasta...]
+// As outras pastas completam o que falta nesta: uma rodada nova só com o VVPost compara com o
+// baseline de antes. Só entram tarefas que estão aqui, e não a tarefa e variante que já está aqui.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const saida = resolve(process.argv[2])
-const rodadas = readFileSync(join(saida, 'rodadas.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+const ler = (pasta) => readFileSync(join(resolve(pasta), 'rodadas.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+const rodadas = ler(saida)
+const proprias = new Set(rodadas.map((r) => `${r.tarefa}.${r.variante}`))
+const daqui = new Set(rodadas.map((r) => r.tarefa))
+const emprestadas = []
+for (const pasta of process.argv.slice(3)) {
+  const fora = ler(pasta).filter((r) => daqui.has(r.tarefa) && !proprias.has(`${r.tarefa}.${r.variante}`))
+  if (fora.length) emprestadas.push(`${[...new Set(fora.map((r) => r.variante))].join(', ')} de \`${resolve(pasta).split('/').pop()}\``)
+  rodadas.push(...fora)
+}
 
 const media = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length
 const dp = (xs) => {
@@ -28,12 +39,24 @@ function bootstrap(a, b, n = 10_000) {
   return [difs[Math.floor(n * 0.025)], difs[Math.floor(n * 0.975)]]
 }
 
+// Preço por token que reproduz o total_cost_usd do Claude Code (claude-sonnet-5-5): entrada, escrita de cache,
+// leitura de cache e saída. Com ele, o custo se divide no que entra no contexto, no que é relido e no que o modelo
+// escreve. Só vale quando a soma bate com o custo da rodada (outro modelo, outro preço: a divisão sai do resumo).
+const PRECO = { entrada: 2e-6, escritaCache: 4e-6, leituraCache: 1e-7, saida: 1e-5 }
+const parteUsd = (r, k) => r.tokens[k] * PRECO[k]
+const precoBate = (r) => typeof r.custoUsd === 'number' && r.custoUsd > 0 && Math.abs(Object.keys(PRECO).reduce((a, k) => a + parteUsd(r, k), 0) - r.custoUsd) / r.custoUsd < 0.01
+
 const METRICAS = {
+  escritaUsd: (r) => parteUsd(r, 'escritaCache') + parteUsd(r, 'entrada'),
+  leituraUsd: (r) => parteUsd(r, 'leituraCache'),
+  saidaUsd: (r) => parteUsd(r, 'saida'),
+  carregadas: (r) => r.ferramentasCarregadas?.length ?? 0,
   passos: (r) => r.passos,
   turnos: (r) => r.turnos,
   tokens: (r) => r.tokens.total,
   tokensSaida: (r) => r.tokens.saida,
   custoUsd: (r) => r.custoUsd,
+  semCacheUsd: (r) => (r.tokens.entrada + r.tokens.escritaCache + r.tokens.leituraCache) * PRECO.entrada + r.tokens.saida * PRECO.saida,
   duracaoS: (r) => r.duracaoMs / 1000,
   errosDeFerramenta: (r) => r.errosDeFerramenta - r.negadas.length,
   negadas: (r) => r.negadas.length,
@@ -46,6 +69,7 @@ function grupo(rs) {
   const out = { n: rs.length, sucesso: rs.filter((r) => r.qualidade.ok).length }
   for (const [k, f] of Object.entries(METRICAS)) {
     if (k === 'custoUsd' && !comCusto) continue
+    if (['escritaUsd', 'leituraUsd', 'saidaUsd'].includes(k) && !comDivisao) continue
     const xs = rs.map(f)
     out[k] = { media: media(xs), dp: dp(xs), mediana: mediana(xs), min: Math.min(...xs), max: Math.max(...xs) }
   }
@@ -69,6 +93,8 @@ const tarefas = [...new Set(rodadas.map((r) => r.tarefa))]
 const resumo = { geradoEm: new Date().toISOString(), agente: rodadas[0]?.agente ?? 'claude', modelo: rodadas[0]?.modelo, claudeCode: rodadas[0]?.claudeCode, tarefas: {} }
 // O Codex não diz o custo da rodada: sem ele, a linha do custo sai do resumo.
 const comCusto = rodadas.every((r) => typeof r.custoUsd === 'number')
+const comDivisao = comCusto && rodadas.every(precoBate)
+const comCarregadas = rodadas.some((r) => r.ferramentasCarregadas)
 const blocos = [...tarefas, 'todas']
 for (const t of blocos) {
   const rs = t === 'todas' ? rodadas : rodadas.filter((r) => r.tarefa === t)
@@ -92,7 +118,7 @@ const pct = (x) => `${x > 0 ? '+' : ''}${fmt(x, 0)}%`
 const linhas = [
   `# Resultados de ${saida.split('/').pop()}`,
   '',
-  `${resumo.agente === 'codex' ? 'Codex CLI' : `Claude Code ${resumo.claudeCode}`}, modelo \`${resumo.modelo ?? 'padrão da CLI'}\`, ${rodadas.length} rodadas. Média (mín.–máx.); a diferença é do VVPost em relação ao baseline, com o intervalo de 95% por bootstrap. Gerado por \`resumir.mjs\`.`,
+  `${resumo.agente === 'codex' ? 'Codex CLI' : `Claude Code ${resumo.claudeCode}`}, modelo \`${resumo.modelo ?? 'padrão da CLI'}\`, ${rodadas.length} rodadas. Média (mín.–máx.); a diferença é do VVPost em relação ao baseline, com o intervalo de 95% por bootstrap. Gerado por \`resumir.mjs\`.${emprestadas.length ? ` As rodadas ${emprestadas.join('; ')} vêm de outra pasta.` : ''}`,
   ''
 ]
 for (const [t, x] of Object.entries(resumo.tarefas)) {
@@ -110,6 +136,15 @@ for (const [t, x] of Object.entries(resumo.tarefas)) {
   row('Turnos', 'turnos', (n) => fmt(n, 1))
   row('Tokens (entrada, cache e saída)', 'tokens', (n) => fmt(n / 1000, 0) + ' mil', (n) => fmt(n / 1000, 0) + ' mil')
   if (comCusto) row('Custo', 'custoUsd', usd, usd)
+  // O custo se o agente não usasse cache: todo token de contexto pelo preço de entrada (agentes e provedores sem cache).
+  if (comCusto) row('Custo sem cache (todo contexto como entrada)', 'semCacheUsd', usd, usd)
+  if (comDivisao) {
+    const usd3 = (x) => `US$ ${fmt(x, 3)}`
+    linhas.push(`| … texto novo no contexto (entrada e escrita de cache) | ${usd3(b.escritaUsd.media)} | ${usd3(v.escritaUsd.media)} | | |`)
+    linhas.push(`| … releitura do contexto (leitura de cache) | ${usd3(b.leituraUsd.media)} | ${usd3(v.leituraUsd.media)} | | |`)
+    linhas.push(`| … saída do modelo (raciocínio, argumentos e texto) | ${usd3(b.saidaUsd.media)} | ${usd3(v.saidaUsd.media)} | | |`)
+  }
+  if (comCarregadas) linhas.push(`| Ferramentas do MCP carregadas pelo ToolSearch | ${fmt(b.carregadas.media)} | ${fmt(v.carregadas.media)} | | |`)
   row('Duração (s)', 'duracaoS', (n) => fmt(n, 0), (n) => fmt(n, 0))
   linhas.push(`| Chamadas ao MCP | ${fmt(b.passosMcp.media)} | ${fmt(v.passosMcp.media)} | | |`)
   linhas.push(`| Erros de ferramenta (sem contar as negadas) | ${fmt(b.errosDeFerramenta.media)} | ${fmt(v.errosDeFerramenta.media)} | | |`)

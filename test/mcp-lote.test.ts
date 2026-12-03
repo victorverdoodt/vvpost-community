@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -209,6 +209,127 @@ describe('execute_dry_run em lote', () => {
     expect(data.totals, text).toEqual({ passed: 2, failed: 0, error: 0 })
     expect(http.sent.map((s) => new URL(s.url).pathname)).toEqual(['/login', '/pedidos'])
     expect(data.rows.find((r: { item: string }) => r.item === 'pedidos').values).toEqual({ total: 2 })
+  })
+
+  it('sem where, os itens com select voltam com os campos escolhidos: sondar vários endpoints numa chamada', async () => {
+    const http = fakeApi()
+    const server = createMcpServer({ workspaceDir: workspace(), http, auth: createAuthEngine() })
+    const { data, text } = await call(server, {
+      connectorId: 'crm',
+      environmentIds: ['dev'],
+      requests: [
+        { id: 'um', ...porId, overrides: { query: { id: '1' } }, select: ['nome', 'status'] },
+        { id: 'invalido', ...porId, overrides: { query: { id: '9' } }, select: ['erro'] },
+        { id: 'sem-select', endpointId: 'login' }
+      ]
+    })
+    expect(data.rows.map((r: { item: string; status: number; values: unknown }) => [r.item, r.status, r.values]), text).toEqual([
+      ['um', 200, { nome: 'Cliente 1', status: 'ativo' }],
+      ['invalido', 422, { erro: 'cliente inválido' }]
+    ])
+    expect(data.matched).toBeUndefined()
+    expect(text).not.toContain(SECRET)
+  })
+
+  it('cenários: o que passou volta numa linha, o detalhe só das falhas (ou de tudo com detail)', async () => {
+    const http = fakeApi()
+    const status = (expected: number) => [{ target: 'status', operator: 'equals', expected }]
+    const dir = workspace({
+      'connectors/crm.connector.vvpost.json': {
+        id: 'crm',
+        name: 'CRM',
+        version: '1.0.0',
+        config: { baseUrl: '{{BASE_URL}}', headers: { 'x-api-key': '{{API_KEY}}' } },
+        endpoints: [
+          {
+            id: 'cliente',
+            name: 'Cliente',
+            method: 'GET',
+            path: '/clientes',
+            scenarios: [
+              { id: 'ok', name: 'ok', overrides: { query: { id: '1' } }, assertions: status(200) },
+              { id: 'errado', name: 'errado', overrides: { query: { id: '9' } }, assertions: status(200) }
+            ]
+          }
+        ]
+      }
+    })
+    const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine() })
+    const { data, text } = await call(server, { connectorId: 'crm', environmentIds: ['dev'] })
+    expect(data.totals, text).toEqual({ passed: 1, failed: 1, error: 0 })
+    expect(data.results.find((r: { scenarioId: string }) => r.scenarioId === 'ok')).toEqual({ endpointId: 'cliente', scenarioId: 'ok', outcome: 'passed', status: 200 })
+    expect(data.results.find((r: { scenarioId: string }) => r.scenarioId === 'errado')).toMatchObject({ outcome: 'failed', status: 422, assertions: [{ passed: false }] })
+    const full = await call(server, { connectorId: 'crm', environmentIds: ['dev'], detail: true })
+    expect(full.data.results.find((r: { scenarioId: string }) => r.scenarioId === 'ok')).toMatchObject({ assertions: [{ passed: true }] })
+    expect(full.text).not.toContain(SECRET)
+  })
+
+  it('cenários: a falha traz só as asserções que falharam; detail por chave; de novo, o que seguiu passando não volta', async () => {
+    const http = fakeApi()
+    const dir = workspace({
+      'connectors/crm.connector.vvpost.json': {
+        id: 'crm',
+        name: 'CRM',
+        version: '1.0.0',
+        config: { baseUrl: '{{BASE_URL}}', headers: { 'x-api-key': '{{API_KEY}}' } },
+        endpoints: [
+          {
+            id: 'cliente',
+            name: 'Cliente',
+            method: 'GET',
+            path: '/clientes',
+            scenarios: [
+              { id: 'ok', name: 'ok', overrides: { query: { id: '1' } }, assertions: [{ target: 'status', operator: 'equals', expected: 200 }] },
+              {
+                id: 'errado',
+                name: 'errado',
+                overrides: { query: { id: '9' } },
+                assertions: [
+                  { target: 'status', operator: 'exists' },
+                  { target: 'status', operator: 'equals', expected: 200 }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    })
+    const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine() })
+    const first = await call(server, { connectorId: 'crm', environmentIds: ['dev'] })
+    const errado = first.data.results.find((r: { scenarioId: string }) => r.scenarioId === 'errado')
+    expect(errado.assertions, first.text).toEqual([expect.objectContaining({ operator: 'equals', passed: false })])
+    expect(errado).not.toHaveProperty('responseHeaders')
+    expect(errado).not.toHaveProperty('auth')
+    // Pedido por chave: a falha vem inteira, com a asserção que passou.
+    const one = await call(server, { connectorId: 'crm', environmentIds: ['dev'], detail: ['cliente/errado'] })
+    expect(one.data.results.find((r: { scenarioId: string }) => r.scenarioId === 'errado').assertions).toHaveLength(2)
+    // Rodando de novo: o "ok" seguiu passando e não é listado, só contado.
+    const again = await call(server, { connectorId: 'crm', environmentIds: ['dev'] })
+    expect(again.data.unchangedPassed).toBe(1)
+    expect(again.data.results.map((r: { scenarioId: string }) => r.scenarioId)).toEqual(['errado'])
+    expect(again.text).not.toContain(SECRET)
+  })
+
+  it('cenário com massa: uma linha por cenário com a contagem e só as linhas que divergem', async () => {
+    const http = fakeApi()
+    const dir = workspace()
+    const file = join(dir, 'connectors/crm.connector.vvpost.json')
+    const crm = JSON.parse(readFileSync(file, 'utf8'))
+    crm.endpoints[0].scenarios = [
+      {
+        id: 'por-id',
+        name: 'Status por id',
+        data: Array.from({ length: 10 }, (_, i) => ({ cid: i + 1, esperado: i + 1 > 8 ? 422 : 200 })).map((r) => (r.cid === 4 ? { ...r, esperado: 201 } : r)),
+        overrides: { query: { id: '{{cid}}' } },
+        assertions: [{ target: 'status', operator: 'equals', expected: '{{esperado}}' }]
+      }
+    ]
+    writeFileSync(file, JSON.stringify(crm))
+    const server = createMcpServer({ workspaceDir: dir, http, auth: createAuthEngine() })
+    const { data, text } = await call(server, { connectorId: 'crm', environmentIds: ['dev'] })
+    expect(data.results, text).toEqual([])
+    expect(data.tables).toEqual([{ endpointId: 'cliente', scenarioId: 'por-id', rows: 10, passed: 9, diverging: [{ row: 4, status: 200, failed: ['esperado 201, recebido 200'] }] }])
+    expect(text).not.toContain(SECRET)
   })
 
   it('a massa num arquivo do projeto: cada linha que bate volta com os valores dela', async () => {

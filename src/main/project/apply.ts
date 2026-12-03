@@ -30,6 +30,7 @@ import {
   type SharedSchema
 } from '@vvpost/core/connectors/shared-schemas'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
+import { scenarioRefIssues } from '@vvpost/core/connectors/scenario-refs'
 import { chainBasePath, compileFlows, connectorToFlows, isBaseFlow, requestFlowToEndpoint } from '@vvpost/core/flows/inherit'
 import { literalFlowSecrets, loadFlows, FLOW_SUFFIX } from '@vvpost/core/flows/workspace'
 import { isProjectDir } from '@vvpost/core/projects'
@@ -38,10 +39,10 @@ import { normalizeName } from '@vvpost/core/secrets'
 import { endpointHash } from '../importers/spec-hash'
 import { diskText, versionOf } from '../workspace/file-version'
 import { describeLeaks, findSecretLeaks } from '../workspace/leak-guard'
-import { mergeSecrets, readSecretsStore, type SecretValue, type SecretsStore } from '../workspace/vault'
-import { aiGuard, connectorFingerprints, reviewOrigins, reviewReasons } from './guard'
+import { mergeSecrets, readSecretsStore, renameSecrets, type SecretValue, type SecretsStore } from '../workspace/vault'
+import { aiGuard, connectorFingerprints, envSourcedConnectors, reviewOrigins, reviewReasons } from './guard'
 import { ProjectOpError, type ProjectApplyResult, type ProjectChange, type ProjectOp, type ProjectOpIssue } from './ops'
-import { addReviewMarks } from './review'
+import { addReviewMarks, clearReviewMarks, environmentHash, readAiEnvironments, readReviewMarks, recordAiEnvironments } from './review'
 import { t } from '../i18n'
 import { TEST_TAG, testTags } from '@vvpost/core/scenarios/filter'
 import { deleteProfile, PROFILES_FILE, ProfileError, upsertProfile } from '@vvpost/core/scenarios/profiles'
@@ -109,6 +110,10 @@ export interface Draft {
   invalidEnvironments: Map<string, string>
   /** Arquivos que o lote apagou. */
   deleted: Map<string, number>
+  /** Secretas renomeadas no lote: o valor muda de nome no cofre depois de gravar os arquivos. */
+  secretMoves?: { environmentId: string; from: string; to: string }[]
+  /** Schemas apagados no lote (nome → op): as citações se conferem no fim, não na ordem das ops. */
+  deletedSchemas?: Map<string, number>
   secrets: { value: SecretValue; overwrite: boolean; op: number }[]
   /** Conectores renomeados no lote: id novo → id antigo. */
   renamed: Map<string, string>
@@ -206,6 +211,13 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     toStore.push(s.value)
   }
   result.secrets.stored = toStore.length
+  // Secreta renomeada: o valor acompanha o nome novo no cofre, sem passar pela IA.
+  for (const m of draft.secretMoves ?? []) {
+    const env = pending[m.environmentId]
+    if (!env || env[m.from] === undefined) continue
+    env[m.to] = env[m.from]!
+    delete env[m.from]
+  }
 
   const leaks = await findSecretLeaks(
     dir,
@@ -221,6 +233,7 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
       if (reason) result.errors.push({ op: touchedBy(draft, c.path), message: `${c.path}: ${reason}` })
     }
   }
+  let fromEnv = new Set<string>()
   if (options.actor === 'ai') {
     // Tirar a marca x-sensitive (dado pessoal ou credencial) é decisão do usuário: com ela, o valor
     // não chega à IA.
@@ -260,9 +273,18 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
       withBases(new Map([...draft.connectors].map(([id, e]) => [id, e.doc])), [...draft.flows.values()].map((e) => e.doc)),
       [...draft.environments.values()].map((e) => e.doc)
     )
+    // Destino e credencial que só citam ambientes que a pessoa configurou (que a IA não escreveu, neste
+    // lote nem antes) não pedem revisão: a IA não inventa host nem vê o valor (envSourcedConnectors).
+    const aiEnvs = await readAiEnvironments(dir)
+    const originalEnvs = new Set(original.environments.map((env) => env.id))
+    const trusted = new Set(
+      [...draft.environments].filter(([id, e]) => !e.dirty && originalEnvs.has(id) && aiEnvs[id] !== environmentHash(draft.originals.get(e.file) ?? '')).map(([id]) => id)
+    )
+    const draftConnectors = withBases(new Map([...draft.connectors].map(([id, e]) => [id, e.doc])), [...draft.flows.values()].map((e) => e.doc))
+    fromEnv = envSourcedConnectors(draftConnectors, [...draft.environments.values()].map((e) => e.doc), trusted)
     for (const [id, fp] of after) {
       const was = before.get(draft.renamed.get(id) ?? id)
-      if (fp !== null && fp !== was) result.review.push(id)
+      if (fp !== null && fp !== was && !fromEnv.has(id)) result.review.push(id)
     }
   }
 
@@ -306,6 +328,18 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     if (left && left.length === 0) await rmdir(join(dir, folder)).catch(() => {})
   }
   if (toStore.length) await mergeSecrets(dir, toStore)
+  if (draft.secretMoves?.length) await renameSecrets(dir, draft.secretMoves)
+  if (options.actor === 'ai') {
+    const written = new Map(changes.map((c) => [c.path, c.after]))
+    await recordAiEnvironments(dir, [...draft.environments.values()].filter((e) => e.dirty && typeof written.get(e.file) === 'string').map((e) => ({ id: e.doc.id, text: written.get(e.file)! })))
+  }
+  if (fromEnv.size) {
+    // Uma marca de antes (um host que veio da spec importada, por exemplo) perde o motivo quando o conector
+    // passa a tirar destino e credencial só de ambientes da pessoa. Pedido aberto no console fica.
+    const marks = await readReviewMarks(dir)
+    const stale = [...fromEnv].filter((id) => marks[id] && marks[id].request === undefined && !result.review.includes(id))
+    if (stale.length) result.reviewCleared = await clearReviewMarks(dir, stale)
+  }
   if (result.review.length) {
     await addReviewMarks(dir, result.review, new Date(), reviewReasons(draft, result.review), reviewOrigins(draft, result.review, changes))
   }
@@ -988,9 +1022,8 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'deleteSchema': {
       const entry = schemaEntry(draft, op.name)
-      const users = schemaUsers(draft, op.name)
-      if (users.length) throw new OpError(t('o schema "{name}" é citado por {x2}; troque as citações antes de apagar', { name: op.name, x2: users.join(', ') }))
       draft.schemas.delete(op.name)
+      ;(draft.deletedSchemas ??= new Map()).set(op.name, i)
       draft.deleted.set(entry.file, i)
       return
     }
@@ -1116,6 +1149,47 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       touch(entry, i)
       return
     }
+    case 'deprecateEndpoint': {
+      const entry = connectorEntry(draft, op.connectorId)
+      const endpoint = endpointOf(draft, entry, op.endpointId)
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(op.sunset ?? '')
+      const day = m && new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59))
+      if (!m || !day || day.getUTCDate() !== Number(m[3])) throw new OpError(t('sunset é a data em que o endpoint sai do ar, AAAA-MM-DD'))
+      if (op.successor !== undefined && (typeof op.successor !== 'string' || !op.successor.trim())) throw new OpError(t('successor é o endpoint ou a URL que substitui este'))
+      endpoint.deprecated = true
+      const date = `${m[3]}/${m[2]}/${m[1]}`
+      const note = op.successor
+        ? t('Obsoleto: sai do ar em {date}. Use {successor}.', { date, successor: op.successor })
+        : t('Obsoleto: sai do ar em {date}.', { date })
+      const kept = (endpoint.description ?? '').split('\n\n').filter((p) => !p.startsWith(t('Obsoleto: sai do ar em')))
+      endpoint.description = [...kept.filter(Boolean), note].join('\n\n')
+      const headers: Record<string, string> = {
+        Deprecation: 'true',
+        Sunset: day.toUTCString(),
+        ...(op.successor && /^https?:\/\//.test(op.successor) && { Link: `<${op.successor}>; rel="successor-version"` })
+      }
+      const success = (endpoint.examples ?? []).filter((e) => e.status >= 200 && e.status < 300)
+      for (const example of success) example.headers = { ...example.headers, ...headers }
+      if (!success.length) warnings.push({ op: i, message: t('"{endpointId}" não tem exemplo de sucesso: os headers de obsoleto não foram descritos', { endpointId: op.endpointId }) })
+      touch(entry, i)
+      return
+    }
+    case 'renameVariable': {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(op.to ?? '')) throw new OpError(t('nome de variável inválido: "{name}"', { name: String(op.to) }))
+      if (op.from === op.to) throw new OpError(t('from e to são o mesmo nome'))
+      const entries = op.environmentId ? [environmentEntry(draft, op.environmentId)] : [...draft.environments.values()]
+      const having = entries.filter((e) => op.from in e.doc.variables)
+      if (!having.length && op.environmentId) throw new OpError(t('variável "{name}" não existe em "{environmentId}"', { name: op.from, environmentId: op.environmentId }))
+      if (!having.length) throw new OpError(t('variável "{name}" não existe em nenhum ambiente', { name: op.from }))
+      for (const entry of having) {
+        if (op.to in entry.doc.variables) throw new OpError(t('"{environmentId}" já tem a variável "{name}"', { environmentId: entry.doc.id, name: op.to }))
+        const vars = entry.doc.variables
+        entry.doc.variables = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k === op.from ? op.to : k, v])) as typeof vars
+        if (vars[op.from]?.isSecret) (draft.secretMoves ??= []).push({ environmentId: entry.doc.id, from: op.from, to: op.to })
+        touch(entry, i)
+      }
+      return
+    }
     case 'deleteVariable': {
       const entry = environmentEntry(draft, op.environmentId)
       if (!(op.name in entry.doc.variables)) throw new OpError(t('variável "{name}" não existe em "{environmentId}"', { name: op.name, environmentId: op.environmentId }))
@@ -1215,6 +1289,13 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       return
     }
     case 'patchFlow': {
+      // O fluxo-base de um conector ("loja-api") é o conector: nome, descrição e versão vão pelo patchConnector.
+      if (!draft.flows.has(op.id) && (draft.connectors.has(op.id) || openFlowBase(draft, op.id))) {
+        const set = (op.set ?? {}) as Record<string, unknown>
+        const unknown = Object.keys(set).filter((k) => !['name', 'description', 'version'].includes(k))
+        if (unknown.length) throw new OpError(t('"{id}" é um conector: {fields} vão pelo patchConnector', { id: op.id, fields: unknown.join(', ') }))
+        return applyOp(draft, { op: 'patchConnector', id: op.id, set } as ProjectOp, i, warnings)
+      }
       const entry = flowEntry(draft, op.id)
       const set = (op.set ?? {}) as Record<string, unknown>
       const allowed = ['name', 'description', 'version', 'extends', 'order', 'defaults', 'hints', 'requiresAuth', 'deprecated', 'tags']
@@ -1457,6 +1538,23 @@ function renameFlowBase(draft: Draft, entry: Entry<Connector>, from: string, to:
     touch(request, op)
     moveFile(draft, request, target(request.file))
   }
+  // Um fluxo de requisição que já apontava para o id novo antes do rename (um replaceReferences
+  // "transnorte" → "nortelog" no mesmo lote troca o extends) não está entre os requests: vai junto igual.
+  const handled = new Set<Entry<Flow>>(backing.requests.values())
+  for (const [id, flow] of [...draft.flows]) {
+    if (handled.has(flow) || flow.doc.extends !== to || isBaseFlow(flow.doc)) continue
+    const renamed = id.startsWith(`${from}.`) ? `${to}.${id.slice(from.length + 1)}` : id
+    if (renamed !== id && draft.flows.has(renamed)) continue
+    if (renamed !== id) {
+      flow.doc = { ...flow.doc, id: renamed }
+      draft.flows.delete(id)
+      draft.flows.set(renamed, flow)
+    }
+    const file = target(flow.file)
+    if (renamed === id && file === flow.file) continue
+    touch(flow, op)
+    moveFile(draft, flow, file)
+  }
 }
 
 function renameConnectorInFlow(flow: Flow, from: string, to: string): boolean {
@@ -1537,6 +1635,17 @@ function basesOutside(draft: Draft, flows: Iterable<Flow>): Map<string, Connecto
   return new Map([...draft.flowBases].filter(([id]) => !own.has(id)))
 }
 
+/** Os conectores com os endpoints dos fluxos de requisição, como o catálogo os lê. */
+function withEndpoints(connectors: Map<string, Connector>, compiled: ReturnType<typeof compileFlows>): Map<string, Connector> {
+  const out = new Map(connectors)
+  for (const { connector } of compiled.bases) if (!out.has(connector.id)) out.set(connector.id, { ...connector, endpoints: [] })
+  for (const { connectorId, endpoint } of compiled.endpoints) {
+    const parent = out.get(connectorId)
+    if (parent) out.set(connectorId, { ...parent, endpoints: [...(parent.endpoints ?? []), endpoint] })
+  }
+  return out
+}
+
 function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyResult): void {
   const fmt = (issues: { path: string; message: string }[]) =>
     issues.slice(0, 5).map((x) => `${x.path || '/'}: ${x.message}`).join('; ')
@@ -1580,6 +1689,15 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
     if (withFlowBases.has(connector.id)) continue
     const endpoints = compiled.endpoints.filter((x) => x.connectorId === connector.id).map((x) => x.endpoint)
     withFlowBases.set(connector.id, { ...connector, endpoints })
+  }
+  // Referências entre cenários que o run só acharia rodando (dependsOn sem alvo, capture lida como
+  // variável): só as que o lote criou viram erro.
+  const refsBefore = withEndpoints(original.connectors, compileFlows([...original.flows.values()].map((flow) => ({ flow, file: '' })), basesOutside(draft, original.flows.values())))
+  const known = new Set(scenarioRefIssues(refsBefore.values(), original.environments).map((i) => i.message))
+  for (const issue of scenarioRefIssues(withFlowBases.values(), [...draft.environments.values()].map((e) => e.doc))) {
+    if (known.has(issue.message)) continue
+    const flow = draft.flows.get(`${issue.connectorId}.${issue.endpointId}`)
+    result.errors.push({ op: flow?.dirty ? flow.op : (draft.connectors.get(issue.connectorId)?.op ?? draft.flows.get(issue.connectorId)?.op ?? -1), message: issue.message })
   }
   const dirtyByFile = new Map([...draft.flows.values()].filter((e) => e.dirty).map((e) => [e.file, e] as const))
   for (const issue of compiled.issues) {
@@ -1628,9 +1746,20 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
     const why = broken && (/Maximum call stack/.test(broken.message) ? t('as citações de schema fecham um ciclo sem conteúdo') : broken.message.replace(/^schema inválido: /, ''))
     if (broken) result.errors.push({ op: e.op, message: `schema "${name}" inválido: ${why}` })
   }
+  // Um schema apagado não pode ficar citado por nada do projeto, nem pelo que o lote não tocou; a ordem
+  // das ops não importa (apagar antes de trocar a citação, no mesmo lote, vale).
+  const stillCited = new Set<string>()
+  for (const [name, op] of draft.deletedSchemas ?? []) {
+    if (draft.schemas.has(name)) continue
+    const users = schemaUsers(draft, name)
+    if (users.length) {
+      stillCited.add(name)
+      result.errors.push({ op, message: t('o schema "{name}" é citado por {x2}; troque as citações antes de apagar', { name, x2: users.join(', ') }) })
+    }
+  }
   const cites = (what: string, refs: Set<string>, op: number) => {
     for (const name of refs) {
-      if (!lookup(name)) result.errors.push({ op, message: t('{what} cita o schema "{name}", que não existe (crie com upsertSchema)', { what, name }) })
+      if (!lookup(name) && !stillCited.has(name)) result.errors.push({ op, message: t('{what} cita o schema "{name}", que não existe (crie com upsertSchema)', { what, name }) })
     }
   }
   for (const [id, e] of draft.connectors) if (e.dirty) cites(`o conector "${id}"`, schemaRefs(e.doc.endpoints), e.op)

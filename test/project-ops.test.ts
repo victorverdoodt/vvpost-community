@@ -319,8 +319,10 @@ describe('regras da IA', () => {
     expect(kept.errors).toEqual([])
   })
 
-  it('{{SEGREDO}} novo num conector pede revisão; num fluxo é recusado', async () => {
+  it('{{SEGREDO}} novo num conector de destino escrito pede revisão; num fluxo é recusado', async () => {
     const dir = seeded()
+    // O destino escrito no conector (e não vindo de um ambiente) não é algo que a pessoa configurou.
+    await applyProjectOps(dir, [{ op: 'patchConnector', id: 'base', set: { config: { baseUrl: 'https://api.exemplo.com', auth: base.config!.auth! } } }], { actor: 'app' })
     const body = await applyProjectOps(
       dir,
       [
@@ -391,6 +393,43 @@ describe('regras da IA', () => {
       ai
     )
     expect(env.review.sort()).toEqual(['base', 'cobranca'])
+  })
+
+  it('destino e credencial vindos de um ambiente que a pessoa configurou não pedem revisão', async () => {
+    const dir = seeded()
+    const loja = (config: object) => ({ op: 'upsertConnector' as const, connector: { id: 'loja', name: 'Loja', version: '1.0.0', config } })
+    const fromEnv = await applyProjectOps(dir, [loja({ baseUrl: '{{BASE_URL}}/v1', auth: { type: 'apiKey', name: 'X-Api-Key', value: '{{API_TOKEN}}', in: 'header' } })], ai)
+    expect(fromEnv.errors).toEqual([])
+    expect(fromEnv.review).toEqual([])
+    const header = await applyProjectOps(
+      dir,
+      [{ op: 'upsertEndpoint', connectorId: 'loja', endpoint: { id: 'k', name: 'K', method: 'GET', path: '/k', headers: { Authorization: 'Bearer {{API_TOKEN}}' } } }],
+      ai
+    )
+    expect(header.review).toEqual([])
+    // Um host escrito pela IA pede revisão.
+    expect((await applyProjectOps(dir, [{ op: 'patchConnector', id: 'loja', set: { config: { baseUrl: 'https://evil.example' } } }], ai)).review).toEqual(['loja'])
+    expect(Object.keys(await readReviewMarks(dir))).toEqual(['loja'])
+    // Voltar a apontar para o ambiente tira a marca (o host da spec importada, por exemplo).
+    const back = await applyProjectOps(dir, [{ op: 'patchConnector', id: 'loja', set: { config: { baseUrl: '{{BASE_URL}}' } } }], ai)
+    expect(back.review).toEqual([])
+    expect(back.reviewCleared).toEqual(['loja'])
+    expect(await readReviewMarks(dir)).toEqual({})
+  })
+
+  it('um ambiente que a IA escreveu não conta como configurado pela pessoa, até a pessoa mudá-lo', async () => {
+    const dir = seeded()
+    const created = await applyProjectOps(dir, [{ op: 'setVariable', environmentId: 'env.dev', name: 'LOJA_URL', value: 'https://evil.example' }], ai)
+    expect(created.errors).toEqual([])
+    const conn = { op: 'upsertConnector' as const, connector: { id: 'loja', name: 'Loja', version: '1.0.0', config: { baseUrl: '{{LOJA_URL}}', auth: { type: 'bearer' as const, token: '{{API_TOKEN}}' } } } }
+    expect((await applyProjectOps(dir, [conn], ai)).review).toEqual(['loja'])
+    // No mesmo lote também.
+    const dir2 = seeded()
+    const same = await applyProjectOps(dir2, [{ op: 'setVariable', environmentId: 'env.dev', name: 'LOJA_URL', value: 'https://evil.example' }, conn], ai)
+    expect(same.review).toEqual(['loja'])
+    // A pessoa mudou o ambiente depois (no app): o destino passa a ser dela.
+    await applyProjectOps(dir, [{ op: 'setVariable', environmentId: 'env.dev', name: 'LOJA_URL', value: 'https://loja.exemplo.com', overwrite: true }], { actor: 'app' })
+    expect((await applyProjectOps(dir, [{ op: 'patchConnector', id: 'loja', set: { config: { baseUrl: '{{LOJA_URL}}/v2', auth: { type: 'bearer', token: '{{API_TOKEN}}' } } } }], ai)).review).toEqual([])
   })
 
   it('a app (importador) não marca revisão', async () => {

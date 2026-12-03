@@ -43,6 +43,9 @@ import { hideSensitiveCaptures, BATCH_DEADLINE_MS, BATCH_MAX_CONCURRENCY, BATCH_
 const BODY_PREVIEW_CHARS = 4000
 /** Corpo devolvido com select: só os campos pedidos, então cabe uma lista inteira. */
 const SELECTED_BODY_CHARS = 20_000
+/** Nos cenários: o corpo de cada resultado mostrado e o actual de uma asserção, cortados. */
+const SCENARIO_BODY_CHARS = 2000
+const ACTUAL_CHARS = 200
 /** Espera máxima de um nó webhook num fluxo rodado pela IA. */
 const MCP_WEBHOOK_WAIT_MS = 120_000
 
@@ -50,6 +53,8 @@ export interface ToolContext {
   workspaceDir: string
   /** A pasta em que o servidor abriu (a que vale sem project nem projeto aberto); ausente: workspaceDir. */
   home?: string
+  /** O repositório de código do cliente (--repo): um import lê specs e coleções de dentro dele também. */
+  codeRepo?: string
   /** O projeto que o agente abriu na sessão (list_projects { open }); "/" é o Compartilhado. */
   opened?: string
   /** Abre um projeto na sessão: as chamadas seguintes sem project vão para ele. Projeto que não existe lança. */
@@ -81,6 +86,10 @@ export interface ToolContext {
   signal?: AbortSignal
   /** As execuções vão para o app como as dele: Histórico, Flow Studio e Testes (agent-runs.ts). */
   runs?: AgentRunSink
+  /** true só na primeira vez que a sessão pergunta por esta chave: uma dica que já foi não volta em toda resposta. */
+  once?(key: string): boolean
+  /** Memória da sessão (some com ela): o resultado anterior, para a resposta seguinte trazer só o que mudou. */
+  memo?: Map<string, unknown>
 }
 
 export interface McpWebhooks {
@@ -226,6 +235,9 @@ function sharedSchemas(ws: LoadedWorkspace) {
   }))
 }
 
+/** Até quantos endpoints o resumo traz as rotas (acima disso, só a contagem por conector). */
+const SUMMARY_ROUTES_MAX = 40
+
 const getApiCatalog: McpTool = {
   name: 'get_api_catalog',
   title: 'Catálogo de APIs do VVPost',
@@ -239,7 +251,7 @@ const getApiCatalog: McpTool = {
       view: {
         enum: ['full', 'summary', 'issues'],
         description:
-          'Sem connectorId: full (padrão) traz tudo; summary, uma linha por conector (extends, baseUrl, auth, quantos endpoints) e os ids de ambientes e fluxos; issues, só os avisos do catálogo e as contagens.'
+          'Sem connectorId: full (padrão) traz tudo; summary, uma linha por conector (extends, baseUrl, auth, quantos endpoints e as rotas) e os ids de ambientes e fluxos; issues, só os avisos do catálogo e as contagens.'
       }
     }
   },
@@ -260,6 +272,13 @@ const getApiCatalog: McpTool = {
         issues: issues.length
       }
       if (view === 'issues') return { counts, ...(issues.length && { issues }) }
+      // Catálogo pequeno: as rotas de cada conector já no resumo (id, método, caminho e query), para o agente
+      // chamar o endpoint sem pedir o detalhe do conector antes.
+      const withRoutes = counts.endpoints <= SUMMARY_ROUTES_MAX
+      const route = (e: (typeof registry.connectors)[number]['endpoints'][number]) => {
+        const query = (e as { query?: { name: string }[] }).query?.map((q) => q.name) ?? []
+        return `${e.id}: ${e.method} ${e.path}${query.length ? `?${query.join('&')}` : ''}`
+      }
       return {
         counts,
         ...(ws.projects?.length && { project: ws.project?.id ?? null }),
@@ -270,6 +289,7 @@ const getApiCatalog: McpTool = {
           ...(c.resolved?.baseUrl && { baseUrl: c.resolved.baseUrl.value }),
           ...(c.resolved?.auth && { auth: c.resolved.auth.summary }),
           endpoints: c.endpoints.length,
+          ...(withRoutes && c.endpoints.length && { routes: c.endpoints.map(route) }),
           ...(c.error !== undefined && { error: c.error })
         })),
         environments: [...ws.environments.keys()],
@@ -530,14 +550,14 @@ const selectSchema = {
   minItems: 1,
   maxItems: 20,
   items: { type: 'string' },
-  description: `Só estes campos do corpo JSON ("pedidos[].id", "total"; [] percorre a lista): até ${SELECTED_BODY_CHARS / 1000} mil caracteres em vez de ${BODY_PREVIEW_CHARS / 1000} mil.`
+  description: `Só estes campos do corpo JSON ("pedidos[].id"; [] percorre a lista): até ${SELECTED_BODY_CHARS / 1000} mil caracteres.`
 } as const
 
 const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   title: 'Executar testes pelo motor do VVPost',
   description:
-    'Roda requisições (herança e auth) sem gravar nada. Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile, baseline). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): volta um resumo (totais, status, tempos, falhas), sem as respostas. plan: true só monta. A IA nunca vê credenciais e overrides não citam variáveis secretas. Dado pessoal marcado vem como [REDACTED_PII:<tipo>], e as asserções veem a resposta mascarada.',
+    'Roda requisições (herança e auth). Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile, baseline). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): um resumo (status, tempos, falhas) e os campos do select de cada item. Cenários: só falhas e mudanças. plan: true só monta. Overrides não citam segredos. PII vem como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['connectorId'],
@@ -554,12 +574,13 @@ const executeDryRun: McpTool = {
       profile: profileSchema,
       baseline: baselineSchema,
       scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários do endpoint ($sem-credencial: o gate de acesso, 401/403 sem credencial).' },
-      request: { $ref: '#/$defs/req', description: 'Requisição avulsa de um endpoint.' },
+      request: { $ref: '#/$defs/req', description: 'Requisição avulsa.' },
       requests: { type: 'array', items: { $ref: '#/$defs/req' }, description: 'Lote de request; id, capture e dependsOn só aqui.' },
       data: { type: ['array', 'string'], description: 'Massa (objetos ou CSV/JSON do projeto): roda por linha, com {{coluna}}.' },
       where: { type: 'array', items: { $ref: '#/$defs/assert' }, description: 'Condição na resposta mascarada: só o que bate volta, com o select.' },
       concurrency: { type: 'integer', description: `Padrão 4, até ${BATCH_MAX_CONCURRENCY}.` },
       stopOnFailure: { type: 'boolean' },
+      detail: { type: ['boolean', 'array'], items: { type: 'string' }, description: 'true ou ["<endpoint>/<cenário>"].' },
       plan: { type: 'boolean' }
     },
     // Uma definição por formato, citada por request, requests e where: o schema inteiro sem repetir no tools/list.
@@ -821,6 +842,75 @@ const executeDryRun: McpTool = {
       })
     }
     const compared = await toolComparison(ctx, base, { startedAt: report.startedAt, durationMs: report.durationMs, environments: environmentIds, scenarios: [report], flows: [], canceled: report.canceled })
+    // detail: true (tudo) ou as chaves "<endpoint>/<cenário>" (ou só "<endpoint>") que vêm inteiras.
+    const detailKeys = Array.isArray(args['detail']) ? new Set((args['detail'] as unknown[]).map(String)) : null
+    const detailed = (r: ScenarioResult) => args['detail'] === true || !!detailKeys?.has(`${r.endpointId}/${r.scenarioId}`) || !!detailKeys?.has(r.endpointId)
+    // A rodada anterior dos mesmos cenários na sessão: o que continuou passando não volta linha por linha.
+    const keyOf = (r: ScenarioResult) => `${r.endpointId}/${r.scenarioId}${r.environmentId ? `@${r.environmentId}` : ''}`
+    const memoKey = `scenarios:${connectorId}`
+    const before = ctx.memo?.get(memoKey) as Map<string, ScenarioResult['outcome']> | undefined
+    const now = new Map(report.results.map((r) => [keyOf(r), r.outcome]))
+    ctx.memo?.set(memoKey, new Map([...(before ?? []), ...now]))
+    let unchanged = 0
+    const fixed: string[] = []
+    // Cenário com massa (data): uma linha por cenário com a contagem, e só as linhas que divergem.
+    const tables = new Map<string, { endpointId: string; scenarioId: string; environmentId?: string; rows: number; passed: number; diverging: Record<string, unknown>[] }>()
+    for (const r of report.results) {
+      if (r.row === undefined) continue
+      const key = keyOf(r)
+      const table = tables.get(key) ?? { endpointId: r.endpointId, scenarioId: r.scenarioId, ...(environmentIds.length > 1 && { environmentId: r.environmentId }), rows: 0, passed: 0, diverging: [] }
+      tables.set(key, table)
+      table.rows++
+      if (r.outcome === 'passed') table.passed++
+      else if (table.diverging.length < MAX_DIVERGING_ROWS) {
+        table.diverging.push({
+          row: r.row,
+          ...(r.status !== undefined && { status: r.status }),
+          ...(r.error && { error: ctx.sanitizer.text(ctx.pii.text(`${r.error.code}: ${r.error.message}`)) }),
+          failed: r.assertions.filter((a) => !a.passed).map((a) => ctx.sanitizer.text(ctx.pii.text(a.message)))
+        })
+      }
+    }
+    const tableLines = [...tables.values()].map(({ diverging, ...t }) => ({
+      ...t,
+      ...(t.rows - t.passed > diverging.length && { moreDiverging: t.rows - t.passed - diverging.length }),
+      ...(diverging.length && { diverging })
+    }))
+    const results = report.results.flatMap((r): Record<string, unknown>[] => {
+      if (r.row !== undefined) return []
+      const was = before?.get(keyOf(r))
+      if (r.outcome === 'passed' && !detailed(r)) {
+        if (was === 'passed') {
+          unchanged++
+          return []
+        }
+        if (was) fixed.push(keyOf(r))
+        return [
+          {
+            endpointId: r.endpointId,
+            scenarioId: r.scenarioId,
+            ...(environmentIds.length > 1 && { environmentId: r.environmentId }),
+            outcome: r.outcome,
+            ...(r.status !== undefined && { status: r.status }),
+            ...(r.captures && { captured: Object.keys(r.captures) })
+          }
+        ]
+      }
+      const last = r.requestId ? ctx.http.lastResponse?.(r.requestId) : undefined
+      const scenario = connector.endpoints.find((e) => e.id === r.endpointId)?.scenarios?.find((x) => x.id === r.scenarioId)
+      const full: ReturnType<typeof withPreview> & { body?: string } = withPreview(maskResult(r, ctx.pii, scenario?.capture), last?.ok ? last.response : undefined, ctx.sanitizer, ctx.pii)
+      const cutActual = (a: (typeof full.assertions)[number]) => (typeof a.actual === 'string' && a.actual.length > ACTUAL_CHARS ? { ...a, actual: `${a.actual.slice(0, ACTUAL_CHARS)}…` } : a)
+      // Falha sem detail: as asserções que falharam, o status e o corpo cortado; headers e auth só a pedido.
+      const { requestId: _id, responseHeaders: _h, auth: _a, ...lean } = full
+      const shown = detailed(r)
+        ? { ...omitRequestId(full), ...(full.body !== undefined && { body: cut(full.body, SCENARIO_BODY_CHARS) }), assertions: full.assertions.map(cutActual) }
+        : {
+            ...lean,
+            ...(full.body !== undefined && { body: cut(full.body, SCENARIO_BODY_CHARS) }),
+            assertions: full.assertions.filter((a) => !a.passed).map(cutActual)
+          }
+      return [r.hints ? { ...shown, hints: aiHints(r.hints, seenHints, ctx) } : shown]
+    })
     return {
       mode: 'scenarios',
       connectorId,
@@ -830,15 +920,19 @@ const executeDryRun: McpTool = {
       ...(excluded?.length && { excluded }),
       ...(report.error !== undefined && { error: ctx.pii.text(report.error) }),
       ...(report.canceled && { canceled: true }),
-      results: report.results.map((r) => {
-        const last = r.requestId ? ctx.http.lastResponse?.(r.requestId) : undefined
-        const scenario = connector.endpoints.find((e) => e.id === r.endpointId)?.scenarios?.find((s) => s.id === r.scenarioId)
-        const shown = withPreview(maskResult(r, ctx.pii, scenario?.capture), last?.ok ? last.response : undefined, ctx.sanitizer, ctx.pii)
-        return r.hints ? { ...shown, hints: aiHints(r.hints, seenHints, ctx) } : shown
-      })
+      ...(unchanged && { unchangedPassed: unchanged, note: `${unchanged} cenário(s) seguem passando como na rodada anterior e não foram listados` }),
+      ...(fixed.length && { fixed }),
+      // Passou: uma linha. O detalhe (headers, corpo, todas as asserções) só com detail; a falha traz o que falhou.
+      results,
+      ...(tableLines.length && { tables: tableLines })
     }
   }
 }
+
+/** Linhas divergentes de um cenário com massa que vêm na resposta; o resto só contado. */
+const MAX_DIVERGING_ROWS = 20
+
+const omitRequestId = <T extends { requestId?: unknown }>({ requestId: _id, ...rest }: T) => rest
 
 /**
  * Dicas vivas devolvidas à IA: a prévia (sanitizada e curta) só na primeira vez que a mesma
@@ -907,8 +1001,21 @@ export function selectedBody(body: string, paths: string[]): { body?: unknown; s
   const text = JSON.stringify(picked ?? null)
   return {
     body: text.length > SELECTED_BODY_CHARS ? cut(text, SELECTED_BODY_CHARS) : (picked ?? null),
-    ...(missing.length && { selectError: `sem esses campos na resposta: ${missing.join(', ')}` })
+    ...(missing.length && { selectError: `sem esses campos na resposta: ${missing.join(', ')}; a resposta é ${shapeOf(parsed)}` })
   }
+}
+
+/** A forma do corpo em poucas palavras ({ pedidos: [{ id, status, ... }] }), para o select seguinte acertar o caminho. */
+function shapeOf(value: unknown, depth = 0): string {
+  if (Array.isArray(value)) return value.length ? `[${shapeOf(value[0], depth)}]` : '[]'
+  if (!value || typeof value !== 'object') return value === null ? 'null' : typeof value
+  const keys = Object.keys(value)
+  if (depth >= 2) return `{ ${keys.slice(0, 8).join(', ')}${keys.length > 8 ? ', ...' : ''} }`
+  const parts = keys.slice(0, 12).map((k) => {
+    const v = (value as Record<string, unknown>)[k]
+    return v && typeof v === 'object' ? `${k}: ${shapeOf(v, depth + 1)}` : k
+  })
+  return `{ ${parts.join(', ')}${keys.length > 12 ? ', ...' : ''} }`
 }
 
 /**
@@ -1596,7 +1703,7 @@ const installAgentRules: McpTool = {
   name: 'install_agent_rules',
   title: 'Instalar a regra do VVPost no repositório de código',
   description:
-    'Grava no AGENTS.md (ou CLAUDE.md) de um repositório de código o trecho do VVPost: a documentação dele fica no VVPost e, ao mudar o código, o agente atualiza junto o catálogo, as páginas e o PDF. ' +
+    'Grava no AGENTS.md (ou CLAUDE.md) de um repositório de código o trecho do VVPost (a documentação fica no VVPost e anda junto com o código) e as receitas por tarefa em .claude/skills. ' +
     'Idempotente. Proponha à pessoa antes de instalar.',
   inputSchema: {
     type: 'object',
@@ -1626,12 +1733,15 @@ const installAgentRules: McpTool = {
     )
     // O CLAUDE.md importa o AGENTS.md: uma regra só, lida pelo Claude Code e pelo Codex.
     const claudeImport = 'claudeImport' in target && target.claudeImport ? await docs.ensureClaudeImportsAgents(repo, { dryRun }) : undefined
+    // As receitas por família de tarefa: o agente segue o caminho curto em vez de explorar.
+    const recipes = await (await import('./skills')).installRecipes(repo, { dryRun })
     return {
       ok: true,
       ...result,
+      ...(recipes.written.length && { recipes: { dir: recipes.dir, files: recipes.written } }),
       ...(claudeImport && claudeImport !== 'unchanged' && { claudeImport: { file: join(repo, 'CLAUDE.md'), action: claudeImport } }),
       ...('note' in target && target.note && { hint: target.note }),
-      ...(dryRun && (result.action !== 'unchanged' || (claudeImport && claudeImport !== 'unchanged')) && { dryRun: true, note: 'nada foi gravado' })
+      ...(dryRun && (result.action !== 'unchanged' || recipes.written.length || (claudeImport && claudeImport !== 'unchanged')) && { dryRun: true, note: 'nada foi gravado' })
     }
   }
 }

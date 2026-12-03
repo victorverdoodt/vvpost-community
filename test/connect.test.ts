@@ -49,16 +49,19 @@ describe('vvpost connect', () => {
       ['vscode', 'created'],
       ['codex', 'created'],
       ['rule', 'created'],
+      ['rule', 'created'],
+      // As receitas em .claude/skills, para o Claude Code.
       ['rule', 'created']
     ])
+    expect(readFileSync(join(dir, '.claude/skills/vvpost-montar-projeto/SKILL.md'), 'utf8')).toMatch(/^---\nname: vvpost-montar-projeto\n/)
     expect(calls).toContain('claude mcp add --scope local vvpost -- /usr/bin/node /app/mcp.js --workspace /ws --project estoque --repo /code')
-    expect(calls).toContain('codex mcp add vvpost -- /usr/bin/node /app/mcp.js --workspace /ws --project estoque --repo /code')
+    expect(calls).toContain('codex mcp add vvpost -- /usr/bin/node /app/mcp.js --workspace /ws --project estoque --repo /code --nucleo')
     // O servidor que a pessoa já tinha no Cursor fica.
     expect(JSON.parse(readFileSync(join(dir, '.cursor/mcp.json'), 'utf8')).mcpServers).toEqual({
       outro: { command: 'x' },
-      vvpost: { command: '/usr/bin/node', args: stdio.args }
+      vvpost: { command: '/usr/bin/node', args: [...stdio.args, '--nucleo'] }
     })
-    expect(JSON.parse(readFileSync(join(dir, '.vscode/mcp.json'), 'utf8')).servers.vvpost).toEqual({ type: 'stdio', command: '/usr/bin/node', args: stdio.args })
+    expect(JSON.parse(readFileSync(join(dir, '.vscode/mcp.json'), 'utf8')).servers.vvpost).toEqual({ type: 'stdio', command: '/usr/bin/node', args: [...stdio.args, '--nucleo'] })
     for (const file of ['CLAUDE.md', 'AGENTS.md']) {
       const text = readFileSync(join(dir, file), 'utf8')
       expect(text).toContain('<!-- vvpost:docs -->')
@@ -128,11 +131,25 @@ describe('vvpost connect pelo CLI', () => {
     expect(stdout).toContain('Pronto')
     expect(JSON.parse(readFileSync(join(code, '.cursor/mcp.json'), 'utf8')).mcpServers.vvpost).toEqual({
       command: '/usr/bin/node',
-      args: [join('/app/out/main', 'mcp.js'), '--workspace', ws, '--repo', code]
+      args: [join('/app/out/main', 'mcp.js'), '--workspace', ws, '--repo', code, '--nucleo']
     })
     expect(readFileSync(join(code, 'AGENTS.md'), 'utf8')).toContain(`workspace VVPost \`${ws}\``)
     expect(await main(['connect', ws, '--client', 'cursor'], io)).toBe(2)
     expect(stderr).toContain('mesma pasta')
     expect(await main(['connect', code, '--client', 'zed'], io)).toBe(2)
+  })
+})
+
+describe('vvpost connect: OpenCode e o núcleo', () => {
+  it('grava o opencode.json com o servidor no núcleo, e o Claude Code segue com a lista inteira', async () => {
+    const { connectRepo } = await import('../src/main/mcp/connect')
+    const dir = mkdtempSync(join(tmpdir(), 'vvpost-connect-oc-'))
+    const endpoint = { transport: 'stdio' as const, command: '/usr/bin/node', args: ['/app/mcp.js', '--workspace', '/ws'] }
+    const calls: string[] = []
+    await connectRepo({ repo: dir, workspace: '/ws', clients: ['opencode', 'claude'], endpoint, run: async (c, a) => (calls.push(`${c} ${a.join(' ')}`), { code: a[1] === 'get' ? 1 : 0, stdout: '' }) })
+    const oc = JSON.parse(readFileSync(join(dir, 'opencode.json'), 'utf8'))
+    expect(oc.mcp.vvpost).toEqual({ type: 'local', command: ['/usr/bin/node', '/app/mcp.js', '--workspace', '/ws', '--nucleo'], enabled: true })
+    expect(readFileSync(join(dir, 'AGENTS.md'), 'utf8')).toContain('VVPost')
+    expect(calls.find((c) => c.startsWith('claude mcp add'))).not.toContain('--nucleo')
   })
 })

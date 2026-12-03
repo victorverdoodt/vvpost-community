@@ -4,9 +4,11 @@ import type { HttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { createRequestGuard, MCP_POLICY_DEFAULTS, type RequestGuard, type RequestPolicy } from '@vvpost/core/policy/request-policy'
 import { createSecretSanitizer, type SecretSanitizer } from '@vvpost/core/sanitizer'
 import { createPiiMasker, type PiiMasker, type PiiOptions } from '@vvpost/core/pii'
+import { projectLayout } from '@vvpost/core/projects'
 import { effectiveAgentPolicy, toolCallEvent, type CentralAgentPolicy } from './central'
 import type { AgentPolicyState } from '../enterprise/control-plane'
 import { EDIT_TOOLS } from './edit-tools'
+import { generateData } from './generate-data'
 import { DOC_PROMPTS, DOC_RESOURCES, PromptError, promptArguments } from './harness'
 import { resolveProject, SHARED_PROJECT, type ProjectTarget } from '../workspace/references'
 import { load, TOOL_IMAGES, TOOLS, ToolError, type McpTool, type McpWebhooks, type ToolContext, type ToolImage } from './tools'
@@ -22,6 +24,7 @@ import { summarizeArgs, summarizeResult } from './activity'
 import { createAgentRunSink, type AgentHistory } from './agent-runs'
 import { createExchangeRecorder } from '@vvpost/core/recorder'
 import type { McpActivityEvent } from '@shared/ipc'
+import { GATES, gateTools, NUCLEO, openGate } from './nucleo'
 import { createSkillCatalog, SKILLS_CAPABILITY, SKILLS_EXTENSION, type SkillCatalog } from './skills'
 import { withLocale } from '../i18n'
 import { createExternalEditTracker } from '../workspace/external-edits'
@@ -39,23 +42,37 @@ export const INSTRUCTIONS_SUMMARY =
   'Chamar uma API: execute_dry_run, nunca curl: a credencial sai do cofre.'
 export const INSTRUCTIONS_FIRST_LINE_MAX = 250
 
+// Sem a regra no repositório: o essencial dela, curto (no OpenCode as instruções vão em todo turno; no Codex contam
+// os primeiros 512 caracteres). O passo a passo de cada tarefa fica nas receitas (skill://) e no formato de cada op.
 const INSTRUCTIONS_DETAIL =
-  'Fluxos, conectores, ambientes, variáveis e schemas (*.vvpost.json, schemas/) mudam só pelas ferramentas (edit_project: patchFlow, upsertFlowNode, setFlowEdges, setFlowDependsOn, upsertFlowCase...), nunca editando o arquivo no disco: a edição à mão pula a validação, a revisão de auth e de código e o histórico, e o app a acusa. Segredo só pelo app (cofre). Se faltar uma operação, diga à pessoa em vez de editar o JSON. ' +
-  'Leia junto (get_api_catalog { view: "summary" }, get_source { ids }) e grave direto, sem dryRun: edit_project e write_docs_page validam, gravam tudo ou nada e devolvem o resultado conferido; não reconsulte depois. ' +
-  'Ao mudar o código de um sistema daqui, atualize no mesmo trabalho o catálogo e as páginas que descrevem a mudança. Uma mudança de API é um edit_project só: replaceReferences (find_references { terms } diz em exact onde ela troca; escolha o in por ele), setSchemaField { fillExamples: true } e writePage { file, edits }. ' +
-  'Conector que segue uma spec OpenAPI gerada pelo código (source): depois de regerar a spec, sync_openapi { apply: true } em vez de editar os endpoints. ' +
-  'Com documentErrors na resposta, corrija as diretivas; com stalePdf, rode export_docs. Sem stalePdf, não exporte. Para conferir o PDF, export_docs { pages, as } devolve as páginas (imagem no tamanho real, texto ou HTML); não abra no navegador nem tire print. ' +
-  'Traduções: docs/pagina.<idioma>.md; grave com write_docs_page { file: <nativa>, lang }, e com staleTranslations na resposta atualize-as na mesma mudança. ' +
-  'Para chamar uma API do catálogo use execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides, select } }, não curl nem script: a auth sai do cofre. Antes do primeiro disparo, ou quando ele falhar sem motivo claro, check_readiness { flowId } ou { connectorId, endpointId } diz o que impede aquele teste de rodar; o que falta em outros conectores não o impede. ' +
-  'Sem o trecho do VVPost (<!-- vvpost:docs -->) no CLAUDE.md ou AGENTS.md do repositório, ofereça install_agent_rules { repo }. ' +
-  'Credenciais: nunca peça nem escreva; use {{VAR}} de variável secreta. Vários projetos: list_projects { open } troca o projeto da sessão ("/": o Compartilhado); project vale para uma chamada. ' +
-  'Documente pelo documento do projeto (save_docs_project, páginas em docs/ com {{> include}}); não crie arquivos .md soltos; guia em vvpost://docs/guia. ' +
-  'Passo a passos (skills): skill://editar-fluxos-e-conectores/SKILL.md, skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md e skill://documentar-projeto/SKILL.md. ' +
-  'Com a pessoa editando no app, mande expect {caminho: versão}; com CONFLICT nada foi gravado. Erros trazem code e hint.'
+  'Fluxos, conectores, ambientes, variáveis e schemas mudam só pelo edit_project, nunca editando o JSON no disco (pula validação, revisão e histórico); faltou uma op, diga à pessoa. ' +
+  'Mudou o código de uma API: no mesmo trabalho, um edit_project só com replaceReferences, setSchemaField { fillExamples: true } e writePage { file, edits }; spec gerada pelo código: sync_openapi { apply: true }. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
+  'Com documentErrors, corrija; com stalePdf, export_docs. ' +
+  'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo"] } }, nunca curl: a auth sai do cofre; check_readiness diz o que falta. ' +
+  'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Formato de uma op: edit_project { help: ["<op>"] }. ' +
+  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOS' +
+  'Docs no documento do projeto; não crie arquivos .md soltos; guia em vvpost://docs/guia. Receitas: skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md, skill://editar-fluxos-e-conectores/SKILL.md e skill://documentar-projeto/SKILL.md. Sem a regra no CLAUDE.md ou AGENTS.md, ofereça install_agent_rules { repo }. Com CONFLICT nada foi gravado.'
 
-/** As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois. */
-export const serverInstructions = (repoWithoutRule?: string) =>
-  [INSTRUCTIONS_SUMMARY, ...(repoWithoutRule ? [ruleNotice(repoWithoutRule)] : []), INSTRUCTIONS_DETAIL].join('\n')
+/**
+ * Com a regra do VVPost já no CLAUDE.md ou AGENTS.md do repositório, o agente a lê de lá: as instruções não a repetem
+ * (eram 3.400 caracteres a mais em toda sessão), e ficam só o que a regra não diz.
+ */
+const INSTRUCTIONS_WITH_RULE =
+  'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e em skill://. Chame as ferramentas direto nestas formas (argumento errado: o erro traz o formato). ' +
+  'Se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez. ' +
+  'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }. ' +
+  'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] } dá os campos). ' +
+  'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOSCom CONFLICT nada foi gravado.'
+
+/**
+ * As instruções do initialize: o resumo na primeira linha, o aviso da regra (quando falta) e o detalhe depois.
+ * Com withRule (o repositório da sessão já tem a regra atual), o detalhe dá lugar a uma linha.
+ */
+export const serverInstructions = (repoWithoutRule?: string, withRule = false, multiProject = true) =>
+  [INSTRUCTIONS_SUMMARY, ...(repoWithoutRule ? [ruleNotice(repoWithoutRule)] : []), (withRule ? INSTRUCTIONS_WITH_RULE : INSTRUCTIONS_DETAIL).replace('PROJETOS', multiProject ? PROJECTS_NOTE : '')].join('\n')
+
+/** Só numa pasta com projetos: sem eles, a frase fazia o agente carregar o list_projects à toa. */
+const PROJECTS_NOTE = 'Vários projetos: list_projects { open } troca o da sessão; o argumento project de qualquer ferramenta vale para uma chamada ("/": o Compartilhado). '
 
 /**
  * Vai na recusa quando a política central está fora: é temporário, e o agente não deve contornar
@@ -129,6 +146,12 @@ export interface McpServerOptions {
    * describe_tool devolve o resto quando a IA vai usá-la. A validação continua com o schema inteiro.
    */
   enxuto?: boolean
+  /**
+   * Núcleo (--nucleo): o tools/list traz inteiras só as ferramentas de NUCLEO e duas portas, vvpost_consultar (as de
+   * leitura) e vvpost_operar (as outras), que chamam qualquer outra pelo nome, com a mesma validação, as mesmas travas e
+   * o mesmo sanitizer. Para os agentes que mandam todas as definições em todo turno.
+   */
+  nucleo?: boolean
   sanitizer?: SecretSanitizer
   pii?: PiiMasker
   /**
@@ -193,10 +216,8 @@ export interface McpServer {
  * entregam mensagens aqui. Toda saída de ferramenta, inclusive mensagens de erro,
  * passa pelo Secret Sanitizer, e o texto final passa de novo como rede de segurança.
  */
-const PROJECT_ARG = {
-  type: 'string',
-  description: 'Projeto do workspace (list_projects; /: o Compartilhado). Ausente: o aberto na sessão.'
-}
+// Igual nas 31 ferramentas: só o tipo; o que ela quer dizer vai uma vez nas instruções (eram 4 mil caracteres no tools/list).
+const PROJECT_ARG = { type: 'string' }
 
 /** Toda ferramenta aceita project: o schema publicado e o validado ganham a propriedade. */
 function withProject(schema: Record<string, unknown>): Record<string, unknown> {
@@ -232,8 +253,11 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const sanitizer = options.sanitizer ?? createSecretSanitizer()
   // A detecção do servidor (--pii-detect, política Enterprise) só soma com a do workspace.
   const pii = options.pii ?? createPiiMasker({ detect: options.piiDetect ?? false })
-  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, ...LINT_TOOLS, ...BRAND_TOOLS, ...WEBHOOK_TOOLS]
-  const tools = options.toolNames ? allTools.filter((t) => options.toolNames!.has(t.name)) : [...allTools]
+  const allTools = options.tools ?? [...TOOLS, ...READINESS_TOOLS, ...EDIT_TOOLS, generateData, ...LINT_TOOLS, ...BRAND_TOOLS, ...WEBHOOK_TOOLS]
+  const selected = options.toolNames ? allTools.filter((t) => options.toolNames!.has(t.name)) : [...allTools]
+  // No núcleo, o anunciado é o núcleo e as portas; as outras continuam atendendo por elas.
+  const behindGates = options.nucleo ? selected.filter((t) => !NUCLEO.includes(t.name)) : []
+  const tools = options.nucleo ? [...selected.filter((t) => NUCLEO.includes(t.name)), ...gateTools(behindGates)] : selected
   if (options.enxuto) {
     tools.push({
       name: 'describe_tool',
@@ -260,8 +284,11 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       }
     })
   }
+  // No núcleo, as ferramentas citadas nas instruções e nas receitas que não estão no núcleo vão pelas portas.
+  const withGatesNote = (text: string) =>
+    options.nucleo ? `${text}\nNeste servidor, as ferramentas fora de get_api_catalog, execute_dry_run e edit_project vão por vvpost_consultar (leitura) ou vvpost_operar: { tool: "<nome>", args: {...} }.` : text
   // Sem install_agent_rules no perfil, o agente não tem como instalar a regra: não pede.
-  const offersRule = tools.some((t) => t.name === 'install_agent_rules')
+  const offersRule = [...tools, ...behindGates].some((t) => t.name === 'install_agent_rules')
   // O gravador fica por fora do sanitizer (como no app): guarda modelo, envio e resposta de cada requisição
   // para a entrada do histórico, que o store mascara ao gravar.
   /** A pasta em que o servidor abriu (o app troca com setWorkspaceDir) e o projeto que o agente abriu nela. */
@@ -271,12 +298,22 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   const http = recorder?.http ?? sanitizer.track(options.http)
   const log = options.log ?? (() => {})
   /** O repositório de código a oferecer a regra, ou null quando já a tem (ou não há um). */
-  const missingRule = async (): Promise<string | null> => {
-    if (!options.codeRepo || !offersRule) return null
+  const repoHasRule = async (): Promise<boolean> => {
+    if (!options.codeRepo) return false
     const { agentSnippetFile } = await import('@vvpost/core/docs')
-    return (await agentSnippetFile(options.codeRepo, { current: true })) ? null : options.codeRepo
+    return !!(await agentSnippetFile(options.codeRepo, { current: true }))
+  }
+  const missingRule = async (): Promise<string | null> => (options.codeRepo && offersRule && !(await repoHasRule()) ? options.codeRepo : null)
+  // As instruções curtas valem sempre que o repositório já tem a regra, mesmo num perfil sem install_agent_rules
+  // (antes, --tools e --enxuto mandavam as instruções longas num repositório que já tinha a regra).
+  const instructions = async () => {
+    const repo = await missingRule()
+    const layout = projectLayout(home)
+    return withGatesNote(serverInstructions(repo ?? undefined, !repo && (await repoHasRule()), layout.projects.length > 0 || !!layout.current))
   }
   let ruleHintSent = false
+  const shownOnce = new Set<string>()
+  const memo = new Map<string, unknown>()
   // Fluxos e conectores editados fora do VVPost entre uma chamada e outra (o agente escreveu o JSON no disco): a
   // resposta seguinte diz quais e o que ficou inválido, uma vez por versão do arquivo.
   const editTrackers = new Map<string, ReturnType<typeof createExternalEditTracker>>()
@@ -352,9 +389,14 @@ export function createMcpServer(options: McpServerOptions): McpServer {
 
   async function callTool(params: Record<string, unknown>, signal?: AbortSignal) {
     const name = params['name']
-    const tool = tools.find((t) => t.name === name)
-    if (!tool) return null
-    const args = (params['arguments'] ?? {}) as Record<string, unknown>
+    const asked = tools.find((t) => t.name === name)
+    if (!asked) return null
+    const sent = (params['arguments'] ?? {}) as Record<string, unknown>
+    // Porta do núcleo: a ferramenta de verdade, pelo nome, e os argumentos dela; daqui em diante é a chamada comum.
+    const gate = options.nucleo && GATES.has(asked.name) ? openGate(asked.name, sent, behindGates) : null
+    if (gate && 'reply' in gate) return { content: [{ type: 'text', text: sanitizer.text(JSON.stringify(gate.reply)) }], isError: gate.isError }
+    const tool = gate ? gate.tool : asked
+    const args = gate ? gate.args : sent
     const started = Date.now()
     // Atividade ao vivo no app: o início leva só o nome da ferramenta. Os argumentos vão no fim, depois de a
     // ferramenta ler o workspace e o Secret Sanitizer conhecer os segredos dele (o agente pode mandar um).
@@ -440,7 +482,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const valid = validateJsonSchema(withProject(tool.inputSchema), args)
     if (!valid.ok) {
       return toolResult(
-        { error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, hint: `confira o inputSchema de ${tool.name} em ${options.enxuto ? 'describe_tool' : 'tools/list'}` },
+        gate
+          ? { error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, inputSchema: tool.inputSchema }
+          : { error: 'argumentos inválidos', code: 'INVALID_ARGS', issues: valid.issues, hint: `confira o inputSchema de ${tool.name} em ${options.enxuto ? 'describe_tool' : 'tools/list'}` },
         true
       )
     }
@@ -466,6 +510,7 @@ export function createMcpServer(options: McpServerOptions): McpServer {
     const ctx: ToolContext = {
       workspaceDir,
       home: base,
+      ...(options.codeRepo && { codeRepo: options.codeRepo }),
       ...(opened !== null && { opened }),
       async openProject(id) {
         const target = await resolveProject(base, id)
@@ -477,6 +522,8 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       pii,
       auth: options.auth,
       http,
+      once: (key) => !shownOnce.has(key) && !!shownOnce.add(key),
+      memo,
       guard: guardFor(policy),
       ...(options.maxRequests !== undefined && { maxRequests: options.maxRequests }),
       ...(policy.readOnly && { readOnly: true }),
@@ -609,20 +656,18 @@ export function createMcpServer(options: McpServerOptions): McpServer {
       case 'initialize': {
         const asked = String(params['protocolVersion'] ?? '')
         const protocolVersion = (LEGACY_VERSIONS as readonly string[]).includes(asked) ? asked : LEGACY_VERSIONS[0]
-        const repo = await missingRule()
         return ok(id, {
           protocolVersion,
           capabilities,
           serverInfo: SERVER_INFO,
-          instructions: serverInstructions(repo ?? undefined)
+          instructions: await instructions()
         })
       }
       case 'server/discover': {
-        const repo = await missingRule()
         return ok(id, {
           supportedVersions: SUPPORTED_VERSIONS,
           capabilities,
-          instructions: serverInstructions(repo ?? undefined),
+          instructions: await instructions(),
           ttlMs: 60_000,
           cacheScope: 'private'
         })

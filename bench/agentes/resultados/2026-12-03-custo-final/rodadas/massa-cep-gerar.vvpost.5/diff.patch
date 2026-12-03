@@ -1,0 +1,64 @@
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..839c76f 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -28,6 +28,35 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "cep-massa",
++      "name": "CEP: massa de bordas pela regra ^\\d{5}-?\\d{3}$ (esperado vem do CSV)",
++      "tags": [
++        "contrato",
++        "cep"
++      ],
++      "data": "massa/ceps.csv",
++      "overrides": {
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "{{cep}}"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": "{{esperado}}"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-201",
+diff --git a/api/massa/ceps.csv b/api/massa/ceps.csv
+new file mode 100644
+index 0000000..cb05b0d
+--- /dev/null
++++ b/api/massa/ceps.csv
+@@ -0,0 +1,18 @@
++cep,classe,valido,esperado
++01310-100,exemplo,true,201
++01310100,sem-separador,true,201
++01310-200,digito-trocado-1,true,201
++01310-120,digito-trocado-2,true,201
++01310-103,digito-trocado-3,true,201
++00000-000,zeros,true,201
++"",vazio,false,400
++01310-10,curto,false,400
++01310-1000,longo,false,400
++A1310-100,letra,false,400
++" 01310-100",espaco-inicio,false,400
++"01310-100 ",espaco-fim,false,400
++01310-100#,simbolo,false,400
++01310.100,separador-ponto,false,400
++01310_100,separador-underscore,false,400
++01310--100,hifen-duplo,false,400
++013-10100,hifen-fora-do-lugar,false,400

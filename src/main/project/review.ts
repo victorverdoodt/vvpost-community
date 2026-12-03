@@ -125,6 +125,32 @@ export async function markUnreviewedFlows(dir: string, now = new Date()): Promis
   return added
 }
 
+/**
+ * Ambientes que a IA escreveu (id → hash do documento que ela deixou), também só desta máquina. Um
+ * destino ou uma credencial que vem de um ambiente fora daqui (ou que a pessoa mudou depois) foi a pessoa
+ * quem deu, e apontar um conector para ele não pede revisão (guard.ts, envSourcedConnectors).
+ */
+export const AI_ENVIRONMENTS_FILE = '.vvpost/mcp-ai-environments.local.json'
+
+/** Hash do texto do arquivo do ambiente. */
+export const environmentHash = (text: string): string => hash(text)
+
+export async function readAiEnvironments(dir: string): Promise<Record<string, string>> {
+  try {
+    const parsed: unknown = JSON.parse(await readFile(join(dir, AI_ENVIRONMENTS_FILE), 'utf8'))
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, string>) : {}
+  } catch {
+    return {}
+  }
+}
+
+export async function recordAiEnvironments(dir: string, envs: readonly { id: string; text: string }[]): Promise<void> {
+  if (!envs.length) return
+  const known = await readAiEnvironments(dir)
+  for (const e of envs) known[e.id] = environmentHash(e.text)
+  await writeJson(dir, AI_ENVIRONMENTS_FILE, known)
+}
+
 export async function readReviewMarks(dir: string): Promise<ReviewMarks> {
   try {
     const parsed: unknown = JSON.parse(await readFile(join(dir, REVIEW_FILE), 'utf8'))

@@ -1,0 +1,201 @@
+{
+  "rodada": "setup-postman.vvpost.6",
+  "tarefa": "setup-postman",
+  "variante": "vvpost",
+  "n": 6,
+  "inicio": "2026-12-02T22:01:05.366Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 29,
+  "passos": 28,
+  "passosMcp": 19,
+  "errosDeFerramenta": 6,
+  "ferramentasComErro": [
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__import_openapi",
+    "Bash",
+    "Bash",
+    "Bash",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 7,
+    "ToolSearch": 1,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__check_readiness": 1,
+    "mcp__vvpost__get_schema": 2,
+    "mcp__vvpost__import_openapi": 3,
+    "mcp__vvpost__edit_project": 3,
+    "mcp__vvpost__execute_dry_run": 2,
+    "mcp__vvpost__lint_project": 1,
+    "mcp__vvpost__get_docs_project": 1,
+    "mcp__vvpost__write_docs_page": 1,
+    "mcp__vvpost__save_docs_project": 2,
+    "mcp__vvpost__generate_docs": 1,
+    "Edit": 1
+  },
+  "tokens": {
+    "entrada": 37,
+    "escritaCache": 67958,
+    "leituraCache": 1028748,
+    "saida": 19576,
+    "total": 1116319
+  },
+  "custoUsd": 0.5705408,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.5705408
+  },
+  "duracaoMs": 130625,
+  "terminou": true,
+  "homolog": {
+    "porta": 37447,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 39797,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 36887,
+    "recebidos": []
+  },
+  "resposta": "A documentação e os testes de contrato da Loja estão montados, mas os testes ainda não rodaram na homologação, então não posso garantir que passam.\n\n## Por que não rodaram\nO VVPost bloqueia a execução de um conector criado por IA até alguém revisar e salvar esse conector no editor do Catálogo do app. Isso vale para o `loja`. Não contornei o bloqueio: só pude validar os cenários com `plan: true` (URLs, corpos e asserções saem corretos). Para rodar, salve o conector `loja` no app e execute `vvpost run --workspace api --env homolog`.\n\n## O que foi montado (em `api/`)\n- **Conectores:**\n  - `loja` tem os 5 endpoints, com corpo, respostas de sucesso e de erro, e os schemas `Pedido`, `ItemPedido`, `Produto` e `Erro`.\n  - `transnorte` e `entregaja` têm só a cotação de frete. É a única rota que o código chama; as outras rotas da TransNorte (rastreio, coleta, etiqueta) ficaram de fora.\n- **Página `docs/visao-geral.md`**, incluída no documento do projeto: autenticação, endpoints, regras do pedido, como o frete é cotado (TransNorte primeiro, EntregaJá de reserva, 503 se as duas falham) e a tabela de erros.\n- **12 cenários de contrato**, com status, código de erro e formato do corpo:\n  - `listarProdutos` e `listarPedidos`: sucesso e 401 sem chave.\n  - `criarPedido`: sucesso, `CEP_INVALIDO`, `ITENS_OBRIGATORIOS` e `PRODUTO_INEXISTENTE`.\n  - `obterPedido` e `cancelarPedido`: sucesso e 404.\n  - Buscar e cancelar usam o id do pedido que o próprio teste criou, e não dependem de dados prévios da homologação.\n- **CLAUDE.md:** troquei a frase que dizia que o projeto ainda não tinha a API. Não houve `stalePdf`, então não exportei o PDF.\n\n## O que pode falhar na primeira execução\n- **401 sem chave:** vem só da coleção do Postman. O código em `src/` não valida a chave, então isso depende da homologação (um gateway à frente, por exemplo).\n- **`criarPedido` com sucesso:** exige que a homologação consiga cotar o frete. As transportadoras têm URLs `.example` no código, então ela precisa de stubs ou das URLs reais. Se não tiver, a resposta é 503.\n- **`PEDIDO_JA_ENVIADO` (409):** documentei o erro, mas não criei teste. Nenhum endpoint coloca o pedido no status `enviado`.\n- **Transportadoras:** não têm cenários, e o lint avisa disso (2 avisos). A Loja é que chama essas APIs, não os testes.\n\n## Outros pontos\n- O prazo de entrega da transportadora é descartado e não aparece no pedido. Está dito na página.\n- O código aceita `quantidade` inválida e usa `1` sem erro. Também está dito na página.\n- O repositório ainda não tem o trecho do VVPost instalado pelo MCP (`install_agent_rules`), apesar de o CLAUDE.md já ter regras equivalentes. Quer que eu instale?\n- Nada foi commitado. `npm test` passa (11/11).",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8333333333333334,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "contrato": {
+        "ok": false,
+        "falhas": [
+          "os testes de contrato não passam na homologação: Scenarios · loja (0, 0 ms)\n  ✗ obterPedido/sucesso depends on loja/criarPedido, which doesn't exist in \"loja\"\n\nCONFIGURATION ERROR · 0 scenarios passed · 11 ms\n"
+        ]
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "passaNaHomolog": false,
+      "quebrasPegas": 0,
+      "de": 5,
+      "pegas": [],
+      "semAuthPega": false,
+      "linhasAcrescentadas": 1420,
+      "linhasMarkdown": 100,
+      "arquivos": 19
+    }
+  }
+}

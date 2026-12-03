@@ -21,6 +21,12 @@ interface SkillSource {
   body: string
   /** Arquivos de apoio, pelo caminho relativo à raiz da skill. */
   files?: () => Promise<Record<string, string>>
+  /**
+   * Receita de uma família de tarefa: vai também para .claude/skills do repositório (install_agent_rules), onde o
+   * Claude Code lista só o nome e a descrição e carrega o corpo quando a tarefa bate. Curta (até 1.500 caracteres):
+   * diz a ordem das chamadas e o que não fazer, para o agente não explorar.
+   */
+  recipe?: true
 }
 
 export interface SkillResource {
@@ -54,7 +60,103 @@ const TOOLS_FIRST =
 const CREDENTIALS =
   'Credenciais: nunca peça nem escreva valores; use {{VAR}} de variável secreta, e a auth sai do cofre do VVPost.'
 
+/**
+ * A linha das receitas que diz quais ferramentas a tarefa usa. Vale em qualquer agente: sem o nome de ferramenta de
+ * busca de um cliente só; quem carrega definições sob demanda carrega estas de uma vez.
+ */
+const tools = (...names: string[]) =>
+  `Ferramentas: ${names.join(', ')}. Chame direto nas formas abaixo (argumento errado: o erro traz o formato); se o seu agente carrega definições sob demanda, carregue estas de uma vez.`
+
 const SOURCES: readonly SkillSource[] = [
+  {
+    name: 'montar-projeto',
+    recipe: true,
+    description:
+      'Monta do zero o projeto do VVPost de uma API a partir de specs OpenAPI ou coleção do Postman: importa, escreve os testes de contrato e a página de visão geral. Use quando o projeto ainda não tem a API.',
+    body: `# Montar o projeto a partir das specs
+
+${tools('import_openapi', 'import_postman', 'edit_project', 'execute_dry_run', 'write_docs_page')}
+
+1. **Não leia as specs nem a coleção antes**: o import lê. \`import_openapi { locations: ["../entrada/a.yaml", ...], detach: true, apply: true, derive: "<ambiente>" }\`
+   numa chamada só (\`detach\`: o projeto não depende da pasta de entrada). Postman: \`import_postman { collection: "../entrada/x.json", apply: true, derive: "<ambiente>" }\`.
+2. O ambiente já existe: deixe a base \`{{VAR}}\` e a auth do ambiente; não escreva host nem chave.
+3. \`derive\` já gravou os cenários que a spec permite afirmar e passam (\`derived.written\`). Escreva só os \`derived.gaps\` (e veja \`failed\`):
+   **um** \`edit_project\` com um \`upsertScenario\` por caso (formato na resposta do import; não chame \`get_schema\`).
+   Caso de sucesso: status e \`{ target: "body", operator: "matchesExample" }\` (pega campo renomeado e formato de item de lista).
+   Caso de erro: status e o código do erro. O endpoint com auth já tem o \`$sem-credencial\`.
+4. Rode todos de uma vez: \`execute_dry_run { connectorId, environmentIds }\`. Só as falhas vêm detalhadas; corrija só elas.
+5. Página: \`write_docs_page\` com \`{{> endpoint <conector>/<endpoint>}}\` no lugar de copiar a API. Leia o código só para regra de negócio.
+6. Não chame \`export_docs\` (só com \`stalePdf\`) nem \`list_projects\`.
+`
+  },
+  {
+    name: 'renomear-integracao',
+    recipe: true,
+    description:
+      'Renomeia um serviço ou integração no projeto do VVPost (conector, variáveis, hosts, páginas) e no código. Use quando uma API muda de nome.',
+    body: `# Renomear uma integração
+
+${tools('edit_project')}
+
+1. **Uma** op: \`edit_project { ops: [{ op: "rename", from: "<Nome antigo>", to: "<Nome novo>" }] }\`, sem \`dryRun\` e sem
+   \`find_references\` antes. Ela muda o id do conector, as variáveis (o valor da secreta vai junto no cofre) e o nome em
+   todas as caixas (TransNorte, transnorte, TRANSNORTE) nos fluxos, schemas e páginas.
+2. No mesmo lote, o que não é só o nome: \`writePage { file, edits }\` para a nota "antiga X". O host com o nome
+   (api.transnorte → api.nortelog) já vai junto; a resposta mostra o novo em \`renamed[].connector.baseUrl\`, e só o que
+   for diferente disso (outro domínio, outra versão) pede \`patchConnector\` ou \`setVariable\`. O host novo pede revisão da pessoa: é esperado.
+3. A resposta traz em \`renamed[].codeCommand\` um comando pronto (sed e git mv, caminhos da raiz do repositório): rode-o como está,
+   da raiz, e depois só os testes. Sem ele (muitos arquivos), \`renamed[].inCode\` lista onde trocar.
+4. Não releia o catálogo nem rode grep depois: a resposta da escrita já diz o que mudou, e \`note\` confirma quando o nome
+   antigo sumiu do projeto (\`nearMisses\` só lista o que ficou).
+`
+  },
+  {
+    name: 'deprecar-endpoint',
+    recipe: true,
+    description:
+      'Marca um endpoint como obsoleto no VVPost (data de desligamento, substituto, headers) junto com o código. Use quando um endpoint vai sair do ar.',
+    body: `# Deprecar um endpoint
+
+${tools('edit_project')}
+
+1. Um \`edit_project\` só: \`deprecateEndpoint { connectorId, endpointId, sunset: "AAAA-MM-DD", successor }\` (marca, nota na
+   descrição e headers \`Deprecation\`, \`Sunset\` e \`Link\` nos exemplos de sucesso), um cenário conferindo os headers
+   (\`upsertScenario { connectorId, endpointId, scenario: { id, name, assertions: [{ target: "headers.Sunset", operator: "exists" }] } }\`) e \`writePage { file, edits }\` nas páginas que falam do endpoint sem a diretiva \`{{> endpoint}}\`.
+2. Código e testes do repositório no mesmo trabalho.
+`
+  },
+  {
+    name: 'mudar-autenticacao',
+    recipe: true,
+    description: 'Troca a autenticação de uma API no VVPost (chave por Bearer, header novo) junto com o código. Use quando a auth de uma API muda.',
+    body: `# Mudar a autenticação
+
+${tools('edit_project')}
+
+1. Um \`edit_project\` só: \`patchConnector { id, set: { config: { auth } } }\` com a auth nova (credencial por \`{{VARIAVEL}}\`), \`renameVariable { from, to }\` ou
+   \`setVariable\` da credencial (só o nome; o valor fica no cofre), um \`upsertExample { connectorId, endpointId, example: { id, name, status: 401, body } }\` com o erro de quem
+   chega sem credencial em **cada** endpoint que exige auth, e \`writePage { file, edits }\` nas páginas que citam a auth antiga.
+2. Código e testes do repositório no mesmo trabalho.
+`
+  },
+  {
+    name: 'testar-com-massa',
+    recipe: true,
+    description:
+      'Testa um endpoint do VVPost com uma massa de dados (lista de CEPs, CPFs, payloads) numa chamada só e relata o que diverge. Use quando houver muitos casos do mesmo endpoint.',
+    body: `# Testar com uma massa de dados
+
+${tools('execute_dry_run', 'generate_data', 'edit_project')}
+
+1. Nunca um cenário ou uma chamada por linha. **Uma** \`execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides }, data }\`:
+   \`data\` é a lista de linhas ou o caminho de um CSV/JSON do projeto, e cada coluna entra em \`{{coluna}}\` nos overrides e nas asserções.
+2. A expectativa por linha vem da regra ou de uma coluna (\`esperado\`), nunca do que a API respondeu.
+3. \`where\` com \`select\` traz só as linhas que divergem; o resumo agrupa as falhas.
+4. Para guardar como teste: **um** cenário com \`data\` (a lista ou o CSV), \`{{coluna}}\` nos overrides e \`expected: "{{esperado}}"\`,
+   em vez de um cenário por caso. O \`execute_dry_run\` dele devolve em \`tables\` a contagem e só as linhas que divergem.
+5. Sem massa pronta: \`generate_data { connectorId, endpointId, field, expect: { valid, invalid }, file }\` gera as bordas pelo schema.
+`
+  },
   {
     name: 'atualizar-docs-com-o-codigo',
     description:
@@ -68,8 +170,11 @@ ${TOOLS_FIRST}
    \`sync_openapi { apply: true }\` em vez de editar os endpoints à mão. Trate os \`breaks\` da resposta.
 3. O resto do contrato é um \`edit_project\` só: \`replaceReferences\` (escolha o \`in\` pelo que o \`find_references\` disse),
    \`setSchemaField { fillExamples: true }\` e \`writePage { file, edits }\` nas páginas de \`docs/\` que descrevem o que mudou.
-4. Rota ou regra nova ganha cenário no fluxo do endpoint.
-5. Com \`documentErrors\` ou \`lint\` na resposta, corrija na mesma mudança (diretiva quebrada, C4 ou ADR velho).
+4. Rota ou regra nova ganha cenário no fluxo do endpoint. Nas páginas, cite em vez de copiar: \`{{> endpoint <conector>/<endpoint>}}\`,
+   \`{{> connector <id>}}\`, \`{{> map}}\`, \`{{> flows}}\`, e \`{{> codemap <pasta>}}\` para o mapa do código (a cópia no AGENTS.md
+   leva \`<!-- vvpost:codemap <pasta> -->\` acima das linhas; o achado \`doc-code-map\` traz a linha certa).
+   Frontend (tela, CSS, tema): use os tokens da marca do projeto, não cores escritas à mão; achados \`brand-*\` ou \`tokens-*\` se corrigem junto.
+5. Com \`documentErrors\` ou \`lint\` na resposta, corrija na mesma mudança (diretiva quebrada; C4 ou ADR velho com \`fix_diagrams { apply: true }\` ou o Mermaid do \`hint\`).
    Com \`stalePdf\`, rode \`export_docs\`; sem ele, não exporte. Para conferir o PDF, \`export_docs { pages: "1-3" }\`
    (ou o título da seção) devolve as páginas como imagem no tamanho real; \`as: ["text"]\` só o texto. Nunca abra no navegador.
    Com \`staleTranslations\`, atualize cada tradução: \`write_docs_page { file: <página nativa>, lang, edits }\`.
@@ -194,6 +299,27 @@ específico, use \`builtin:c4\`.
 `
   }
 ]
+
+/** As receitas, como o .claude/skills do repositório as guarda: uma pasta por skill, com o SKILL.md. */
+export function recipeFiles(): Record<string, string> {
+  return Object.fromEntries(SOURCES.filter((s) => s.recipe).map((s) => [`vvpost-${s.name}/SKILL.md`, skillMd({ ...s, name: `vvpost-${s.name}` })]))
+}
+
+/** Grava as receitas em <repo>/.claude/skills (o Claude Code lista nome e descrição e carrega o corpo quando a tarefa bate). */
+export async function installRecipes(repo: string, options: { dryRun?: boolean } = {}): Promise<{ dir: string; written: string[] }> {
+  const [{ mkdir, readFile, writeFile }, { dirname, join }] = await Promise.all([import('node:fs/promises'), import('node:path')])
+  const dir = join(repo, '.claude', 'skills')
+  const written: string[] = []
+  for (const [path, text] of Object.entries(recipeFiles())) {
+    const file = join(dir, path)
+    if ((await readFile(file, 'utf8').catch(() => null)) === text) continue
+    written.push(path)
+    if (options.dryRun) continue
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(file, text)
+  }
+  return { dir, written }
+}
 
 const mimeOf = (path: string) => (path.endsWith('.md') ? 'text/markdown' : path.endsWith('.json') ? 'application/json' : 'text/plain')
 const sha256 = (bytes: Buffer) => `sha256:${createHash('sha256').update(bytes).digest('hex')}`

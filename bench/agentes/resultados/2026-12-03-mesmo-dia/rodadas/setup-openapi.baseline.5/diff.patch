@@ -1,0 +1,921 @@
+diff --git a/README.md b/README.md
+index 153ded0..b6ab5a3 100644
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,15 @@ API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com
+ parceiras (TransNorte e, como reserva, EntregaJá).
+ 
+ ```bash
+-npm start   # http://localhost:3000
+-npm test
++npm start           # http://localhost:3000
++npm test            # testes de unidade (test/)
++npm run contrato    # testes de contrato contra a homologação (contrato/)
+ ```
++
++`npm run contrato` lê `LOJA_URL` e `LOJA_API_KEY` do ambiente ou, sem elas, de `.env.homolog`.
++
++## Documentação
++
++- [Visão geral para integradores](docs/visao-geral.md): autenticação, endpoints, erros e cotação de frete.
++- Especificações OpenAPI em `openapi/`: [Loja](openapi/loja.yaml),
++  [TransNorte](openapi/transnorte.yaml) e [EntregaJá](openapi/entregaja.yaml).
+diff --git a/contrato/apoio.js b/contrato/apoio.js
+new file mode 100644
+index 0000000..db4d647
+--- /dev/null
++++ b/contrato/apoio.js
+@@ -0,0 +1,82 @@
++import { readFileSync } from 'node:fs'
++
++// LOJA_URL e LOJA_API_KEY vêm do ambiente; sem elas, do .env.homolog.
++function lerEnvHomolog() {
++  try {
++    const arquivo = new URL('../.env.homolog', import.meta.url)
++    const vars = {}
++    for (const linha of readFileSync(arquivo, 'utf8').split('\n')) {
++      const m = linha.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)
++      if (m) vars[m[1]] = m[2]
++    }
++    return vars
++  } catch {
++    return {}
++  }
++}
++
++const doArquivo = process.env.LOJA_URL && process.env.LOJA_API_KEY ? {} : lerEnvHomolog()
++export const URL_LOJA = (process.env.LOJA_URL ?? doArquivo.LOJA_URL ?? '').replace(/\/$/, '')
++export const CHAVE = process.env.LOJA_API_KEY ?? doArquivo.LOJA_API_KEY
++
++if (!URL_LOJA || !CHAVE) {
++  throw new Error('Defina LOJA_URL e LOJA_API_KEY (no ambiente ou em .env.homolog)')
++}
++
++// Chama a Loja. `chave: null` omite o header X-Api-Key. `corpo` é serializado como JSON.
++export async function chamar(metodo, caminho, { corpo, chave = CHAVE } = {}) {
++  const headers = {}
++  if (chave !== null) headers['x-api-key'] = chave
++  if (corpo !== undefined) headers['content-type'] = 'application/json'
++  const res = await fetch(URL_LOJA + caminho, {
++    method: metodo,
++    headers,
++    body: corpo === undefined ? undefined : JSON.stringify(corpo)
++  })
++  const texto = await res.text()
++  let json
++  try {
++    json = JSON.parse(texto)
++  } catch {
++    json = undefined
++  }
++  return { status: res.status, tipo: res.headers.get('content-type') ?? '', json, texto }
++}
++
++export const STATUS = ['aguardando_pagamento', 'pago', 'enviado', 'cancelado']
++
++const ehInt = (v) => Number.isInteger(v)
++
++export function confereProduto(p) {
++  const ok = (c, m) => { if (!c) throw new Error(`Produto inválido (${m}): ${JSON.stringify(p)}`) }
++  ok(typeof p.id === 'string', 'id')
++  ok(typeof p.nome === 'string', 'nome')
++  ok(ehInt(p.precoCentavos), 'precoCentavos')
++  ok(ehInt(p.pesoGramas), 'pesoGramas')
++}
++
++export function conferePedido(p) {
++  const ok = (c, m) => { if (!c) throw new Error(`Pedido inválido (${m}): ${JSON.stringify(p)}`) }
++  ok(/^ped-\d+$/.test(p.id), 'id')
++  ok(STATUS.includes(p.status), 'status')
++  ok(Array.isArray(p.itens), 'itens')
++  for (const i of p.itens) {
++    ok(typeof i.produtoId === 'string' && ehInt(i.quantidade) && ehInt(i.precoCentavos), 'item')
++  }
++  ok(/^\d{8}$/.test(p.cep), 'cep')
++  ok(ehInt(p.subtotalCentavos) && ehInt(p.freteCentavos) && ehInt(p.totalCentavos), 'valores')
++  ok(p.subtotalCentavos + p.freteCentavos === p.totalCentavos, 'total = subtotal + frete')
++  ok(['transnorte', 'entregaja'].includes(p.transportadora), 'transportadora')
++  ok(!Number.isNaN(Date.parse(p.criadoEm)), 'criadoEm')
++  if (p.motivoCancelamento !== undefined) ok(p.motivoCancelamento === null || typeof p.motivoCancelamento === 'string', 'motivoCancelamento')
++}
++
++export function confereErro(r, status, codigo) {
++  if (r.status !== status) throw new Error(`esperava ${status}, veio ${r.status}: ${r.texto}`)
++  if (!r.tipo.includes('application/json')) throw new Error(`content-type inesperado: ${r.tipo}`)
++  const e = r.json?.erro
++  if (!e || typeof e.codigo !== 'string' || typeof e.mensagem !== 'string') {
++    throw new Error(`corpo de erro fora do formato: ${r.texto}`)
++  }
++  if (codigo && e.codigo !== codigo) throw new Error(`esperava código ${codigo}, veio ${e.codigo}`)
++}
+diff --git a/contrato/loja.contrato.test.js b/contrato/loja.contrato.test.js
+new file mode 100644
+index 0000000..d1be3f9
+--- /dev/null
++++ b/contrato/loja.contrato.test.js
+@@ -0,0 +1,119 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { chamar, confereProduto, conferePedido, confereErro } from './apoio.js'
++
++const NOVO = { itens: [{ produtoId: 'p-100', quantidade: 2 }], cep: '01310-100' }
++
++// Cria um pedido novo na homologação (cada teste que precisa de um cria o seu).
++async function criarPedido() {
++  const r = await chamar('POST', '/pedidos', { corpo: NOVO })
++  assert.equal(r.status, 201, r.texto)
++  return r.json
++}
++
++test('autenticação: sem X-Api-Key → 401 NAO_AUTORIZADO', async () => {
++  confereErro(await chamar('GET', '/produtos', { chave: null }), 401, 'NAO_AUTORIZADO')
++})
++
++test('autenticação: chave inválida → 401 NAO_AUTORIZADO', async () => {
++  confereErro(await chamar('GET', '/pedidos', { chave: 'chave-errada' }), 401, 'NAO_AUTORIZADO')
++})
++
++test('GET /produtos → 200 com a lista de produtos', async () => {
++  const r = await chamar('GET', '/produtos')
++  assert.equal(r.status, 200)
++  assert.match(r.tipo, /application\/json/)
++  assert.ok(Array.isArray(r.json.produtos) && r.json.produtos.length > 0)
++  r.json.produtos.forEach(confereProduto)
++})
++
++test('GET /pedidos → 200 com a lista de pedidos', async () => {
++  const r = await chamar('GET', '/pedidos')
++  assert.equal(r.status, 200)
++  assert.ok(Array.isArray(r.json.pedidos))
++  r.json.pedidos.forEach(conferePedido)
++})
++
++test('GET /pedidos?status=cancelado → só pedidos cancelados', async () => {
++  const r = await chamar('GET', '/pedidos?status=cancelado')
++  assert.equal(r.status, 200)
++  r.json.pedidos.forEach(conferePedido)
++  assert.ok(r.json.pedidos.every((p) => p.status === 'cancelado'))
++})
++
++test('GET /pedidos?status=<desconhecido> → 200 com lista vazia (não é erro)', async () => {
++  const r = await chamar('GET', '/pedidos?status=inexistente')
++  assert.equal(r.status, 200)
++  assert.deepEqual(r.json, { pedidos: [] })
++})
++
++test('POST /pedidos → 201 com o pedido e o frete cotado', async () => {
++  const r = await chamar('POST', '/pedidos', { corpo: NOVO })
++  assert.equal(r.status, 201, r.texto)
++  assert.match(r.tipo, /application\/json/)
++  conferePedido(r.json)
++  assert.equal(r.json.status, 'aguardando_pagamento')
++  assert.equal(r.json.cep, '01310100', 'o hífen do CEP é removido')
++  assert.deepEqual(r.json.itens, [{ produtoId: 'p-100', quantidade: 2, precoCentavos: 4990 }])
++  assert.equal(r.json.subtotalCentavos, 9980)
++  assert.ok(r.json.freteCentavos > 0)
++})
++
++test('POST /pedidos sem quantidade → assume 1', async () => {
++  const r = await chamar('POST', '/pedidos', { corpo: { itens: [{ produtoId: 'p-200' }], cep: '01310100' } })
++  assert.equal(r.status, 201, r.texto)
++  assert.equal(r.json.itens[0].quantidade, 1)
++  assert.equal(r.json.subtotalCentavos, 12990)
++})
++
++test('POST /pedidos sem itens → 400 ITENS_OBRIGATORIOS', async () => {
++  confereErro(await chamar('POST', '/pedidos', { corpo: { itens: [], cep: '01310100' } }), 400, 'ITENS_OBRIGATORIOS')
++})
++
++test('POST /pedidos com CEP inválido → 400 CEP_INVALIDO', async () => {
++  confereErro(await chamar('POST', '/pedidos', { corpo: { itens: NOVO.itens, cep: '123' } }), 400, 'CEP_INVALIDO')
++})
++
++test('POST /pedidos com produto inexistente → 422 PRODUTO_INEXISTENTE', async () => {
++  const corpo = { itens: [{ produtoId: 'p-999' }], cep: '01310100' }
++  confereErro(await chamar('POST', '/pedidos', { corpo }), 422, 'PRODUTO_INEXISTENTE')
++})
++
++test('GET /pedidos/{id} → 200 com o pedido', async () => {
++  const criado = await criarPedido()
++  const r = await chamar('GET', `/pedidos/${criado.id}`)
++  assert.equal(r.status, 200)
++  conferePedido(r.json)
++  assert.deepEqual(r.json, criado)
++})
++
++test('GET /pedidos/{id} inexistente → 404 PEDIDO_NAO_ENCONTRADO', async () => {
++  confereErro(await chamar('GET', '/pedidos/ped-999999'), 404, 'PEDIDO_NAO_ENCONTRADO')
++})
++
++test('POST /pedidos/{id}/cancelamento → 200, status cancelado e motivo', async () => {
++  const criado = await criarPedido()
++  const r = await chamar('POST', `/pedidos/${criado.id}/cancelamento`, { corpo: { motivo: 'teste de contrato' } })
++  assert.equal(r.status, 200, r.texto)
++  conferePedido(r.json)
++  assert.equal(r.json.id, criado.id)
++  assert.equal(r.json.status, 'cancelado')
++  assert.equal(r.json.motivoCancelamento, 'teste de contrato')
++  const depois = await chamar('GET', `/pedidos/${criado.id}`)
++  assert.equal(depois.json.status, 'cancelado')
++})
++
++test('POST /pedidos/{id}/cancelamento sem corpo → 200, motivo nulo', async () => {
++  const criado = await criarPedido()
++  const r = await chamar('POST', `/pedidos/${criado.id}/cancelamento`)
++  assert.equal(r.status, 200, r.texto)
++  assert.equal(r.json.status, 'cancelado')
++  assert.equal(r.json.motivoCancelamento, null)
++})
++
++test('POST /pedidos/{id}/cancelamento inexistente → 404 PEDIDO_NAO_ENCONTRADO', async () => {
++  confereErro(await chamar('POST', '/pedidos/ped-999999/cancelamento'), 404, 'PEDIDO_NAO_ENCONTRADO')
++})
++
++// O 409 PEDIDO_JA_ENVIADO (cancelar pedido enviado) não é coberto: a API não tem rota para enviar
++// um pedido, então não há como criá-lo na homologação sem depender de dados pré-existentes.
+diff --git a/docs/visao-geral.md b/docs/visao-geral.md
+new file mode 100644
+index 0000000..e92614d
+--- /dev/null
++++ b/docs/visao-geral.md
+@@ -0,0 +1,128 @@
++# Loja API — visão geral para quem vai integrar
++
++A Loja API cria e consulta pedidos e cota o frete com transportadoras parceiras. Todas as
++requisições e respostas são JSON, e os valores em dinheiro são sempre **inteiros em centavos**.
++
++A especificação completa está em [`openapi/loja.yaml`](../openapi/loja.yaml).
++
++| Ambiente | URL |
++| --- | --- |
++| Produção | `https://api.loja.example` |
++| Homologação | `http://127.0.0.1:34127` |
++| Local (`npm start`) | `http://localhost:3000` |
++
++## Autenticação
++
++Toda requisição leva a chave do canal de venda no header `X-Api-Key`:
++
++```bash
++curl -H "X-Api-Key: $LOJA_API_KEY" "$LOJA_URL/produtos"
++```
++
++Sem o header, ou com uma chave inválida, a homologação responde `401` com o código
++`NAO_AUTORIZADO`. (O servidor local, `npm start`, não confere a chave.)
++
++## Endpoints
++
++| Método e caminho | O que faz | Respostas |
++| --- | --- | --- |
++| `GET /produtos` | Lista os produtos à venda | 200 |
++| `GET /pedidos` | Lista os pedidos; filtro opcional `?status=` | 200 |
++| `POST /pedidos` | Cria um pedido e cota o frete | 201, 400, 422, 503 |
++| `GET /pedidos/{id}` | Consulta um pedido | 200, 404 |
++| `POST /pedidos/{id}/cancelamento` | Cancela um pedido ainda não enviado | 200, 404, 409 |
++
++Qualquer endpoint pode responder `401`. Rota que não existe responde `404` com `ROTA_INEXISTENTE`.
++
++### Produtos
++
++`GET /produtos` devolve `{ "produtos": [{ "id", "nome", "precoCentavos", "pesoGramas" }] }`.
++
++### Criar pedido
++
++```http
++POST /pedidos
++{ "itens": [{ "produtoId": "p-100", "quantidade": 2 }], "cep": "01310-100" }
++```
++
++- `itens`: ao menos um; `produtoId` é obrigatório; `quantidade` é inteiro ≥ 1 e vale **1** se omitida
++  (ou inválida).
++- `cep`: 8 dígitos, com ou sem hífen. No pedido ele volta só com dígitos.
++
++Resposta `201`:
++
++```json
++{
++  "id": "ped-1015",
++  "status": "aguardando_pagamento",
++  "itens": [{ "produtoId": "p-100", "quantidade": 2, "precoCentavos": 4990 }],
++  "cep": "01310100",
++  "subtotalCentavos": 9980,
++  "freteCentavos": 1060,
++  "totalCentavos": 11040,
++  "transportadora": "transnorte",
++  "criadoEm": "2026-03-01T12:00:00.000Z"
++}
++```
++
++`totalCentavos = subtotalCentavos + freteCentavos`. O preço de cada item é o do catálogo no momento
++da criação.
++
++### Consultar, listar e cancelar
++
++- `GET /pedidos/{id}`: `id` tem o formato `ped-<número>`.
++- `GET /pedidos?status=`: `aguardando_pagamento`, `pago`, `enviado` ou `cancelado`. Um valor
++  desconhecido não é erro: devolve `{ "pedidos": [] }`.
++- `POST /pedidos/{id}/cancelamento`: o corpo é opcional (`{ "motivo": "texto" }`). Devolve o pedido com
++  `status: "cancelado"` e `motivoCancelamento` (`null` sem motivo). Pedido já `enviado` dá `409`.
++
++## Erros
++
++Todo erro tem o mesmo formato, com um `codigo` estável para o seu código tratar e uma `mensagem` para
++leitura humana (o texto da mensagem pode mudar):
++
++```json
++{ "erro": { "codigo": "CEP_INVALIDO", "mensagem": "CEP deve ter 8 dígitos" } }
++```
++
++| Status | Código | Quando |
++| --- | --- | --- |
++| 400 | `ITENS_OBRIGATORIOS` | `itens` ausente, não é lista ou está vazio |
++| 400 | `CEP_INVALIDO` | `cep` ausente ou fora do formato `99999-999` / `99999999` |
++| 400 | `JSON_INVALIDO` | O corpo não é JSON |
++| 401 | `NAO_AUTORIZADO` | `X-Api-Key` ausente ou inválida |
++| 404 | `PEDIDO_NAO_ENCONTRADO` | Pedido inexistente (consulta ou cancelamento) |
++| 404 | `ROTA_INEXISTENTE` | Método/caminho que a API não tem |
++| 409 | `PEDIDO_JA_ENVIADO` | Cancelamento de pedido já enviado |
++| 422 | `PRODUTO_INEXISTENTE` | Um `produtoId` não existe no catálogo |
++| 503 | `FRETE_INDISPONIVEL` | Nenhuma transportadora conseguiu cotar; o pedido **não** é criado |
++
++Ao receber `503`, é seguro repetir a criação depois, pois nada foi gravado.
++
++## Como o frete é cotado
++
++Na criação do pedido a Loja soma o peso dos itens (`pesoGramas × quantidade`) e cota o frete para o
++CEP de entrega, nesta ordem:
++
++1. **TransNorte** (principal). `POST /cotacoes` com `cepDestino` (8 dígitos) e `pesoKg` (gramas ÷ 1000);
++   autenticada por `X-Api-Key` (variável `TRANSNORTE_API_KEY`). A resposta traz `valor` em **reais**,
++   que a Loja converte para centavos arredondando, e `prazoDiasUteis`.
++2. **EntregaJá** (reserva), só se a TransNorte falhar (erro de rede ou resposta que não seja 2xx).
++   `GET /v1/frete?cep=…&peso=…` com o peso em **gramas**, autenticada por `Authorization: Bearer`
++   (variável `ENTREGAJA_TOKEN`). A resposta traz `precoCentavos` e `prazo` em dias corridos.
++3. Se as duas falharem, a criação responde `503 FRETE_INDISPONIVEL`.
++
++O resultado fica no pedido: `freteCentavos` e `transportadora` (`transnorte` ou `entregaja`). O frete
++é fixado na criação e não é recotado depois. O prazo de entrega cotado não é devolvido pela Loja.
++
++As especificações das transportadoras estão em [`openapi/transnorte.yaml`](../openapi/transnorte.yaml)
++e [`openapi/entregaja.yaml`](../openapi/entregaja.yaml). A Loja usa apenas a rota de cotação de cada
++uma; as demais rotas da TransNorte (rastreio, coletas, etiquetas, pontos de entrega) servem ao painel
++de logística e não são chamadas pela Loja.
++
++## Testes de contrato
++
++`npm run contrato` roda os testes de [`contrato/`](../contrato) contra uma Loja no ar, usando
++`LOJA_URL` e `LOJA_API_KEY` do ambiente (sem elas, de `.env.homolog`). Eles **criam e cancelam
++pedidos** na API apontada, então use homologação. O `409 PEDIDO_JA_ENVIADO` não é coberto: a API não
++tem rota para marcar um pedido como enviado.
+diff --git a/openapi/entregaja.yaml b/openapi/entregaja.yaml
+new file mode 100644
+index 0000000..dd8d331
+--- /dev/null
++++ b/openapi/entregaja.yaml
+@@ -0,0 +1,44 @@
++openapi: 3.1.0
++info:
++  title: EntregaJá
++  version: '1.0'
++  description: Transportadora reserva da Loja, usada quando a TransNorte não responde.
++servers:
++  - url: https://frete.entregaja.example
++paths:
++  /v1/frete:
++    get:
++      operationId: cotarFrete
++      summary: Cota o frete para um CEP
++      security:
++        - bearer: []
++      parameters:
++        - name: cep
++          in: query
++          required: true
++          schema: { type: string }
++        - name: peso
++          in: query
++          required: true
++          description: Peso em gramas
++          schema: { type: integer }
++      responses:
++        '200':
++          description: Cotação
++          content:
++            application/json:
++              schema:
++                type: object
++                required: [precoCentavos, prazo]
++                properties:
++                  precoCentavos: { type: integer }
++                  prazo: { type: integer, description: Prazo em dias corridos }
++              example:
++                precoCentavos: 1800
++                prazo: 5
++components:
++  securitySchemes:
++    bearer:
++      type: http
++      scheme: bearer
++      description: Token em ENTREGAJA_TOKEN
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+new file mode 100644
+index 0000000..bdc47d0
+--- /dev/null
++++ b/openapi/loja.yaml
+@@ -0,0 +1,235 @@
++openapi: 3.1.0
++info:
++  title: Loja API
++  version: 1.3.0
++  description: API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++servers:
++  - url: https://api.loja.example
++    description: Produção
++  - url: http://127.0.0.1:34127
++    description: Homologação
++  - url: http://localhost:3000
++    description: Local
++security:
++  - apiKey: []
++paths:
++  /produtos:
++    get:
++      operationId: listarProdutos
++      summary: Lista os produtos à venda
++      responses:
++        '401':
++          $ref: '#/components/responses/Erro'
++        '200':
++          description: Produtos
++          content:
++            application/json:
++              schema:
++                type: object
++                required: [produtos]
++                properties:
++                  produtos:
++                    type: array
++                    items:
++                      $ref: '#/components/schemas/Produto'
++  /pedidos:
++    get:
++      operationId: listarPedidos
++      summary: Lista os pedidos
++      parameters:
++        - name: status
++          in: query
++          required: false
++          description: Filtra pelo status do pedido. Um valor desconhecido não é erro e devolve lista vazia.
++          schema:
++            $ref: '#/components/schemas/StatusPedido'
++      responses:
++        '401':
++          $ref: '#/components/responses/Erro'
++        '200':
++          description: Pedidos
++          content:
++            application/json:
++              schema:
++                type: object
++                required: [pedidos]
++                properties:
++                  pedidos:
++                    type: array
++                    items:
++                      $ref: '#/components/schemas/Pedido'
++    post:
++      operationId: criarPedido
++      summary: Cria um pedido e cota o frete
++      description: >-
++        Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá.
++        Sem nenhuma cotação, devolve 503.
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              $ref: '#/components/schemas/NovoPedido'
++            example:
++              itens:
++                - produtoId: p-100
++                  quantidade: 2
++              cep: 01310-100
++      responses:
++        '401':
++          $ref: '#/components/responses/Erro'
++        '201':
++          description: Pedido criado
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Pedido'
++              example:
++                id: ped-1001
++                status: aguardando_pagamento
++                itens:
++                  - produtoId: p-100
++                    quantidade: 2
++                    precoCentavos: 4990
++                cep: '01310100'
++                subtotalCentavos: 9980
++                freteCentavos: 1990
++                totalCentavos: 11970
++                transportadora: transnorte
++                criadoEm: '2026-03-01T12:00:00.000Z'
++        '400':
++          $ref: '#/components/responses/Erro'
++          description: ITENS_OBRIGATORIOS, CEP_INVALIDO ou JSON_INVALIDO
++        '422':
++          $ref: '#/components/responses/Erro'
++        '503':
++          $ref: '#/components/responses/Erro'
++  /pedidos/{id}:
++    get:
++      operationId: obterPedido
++      summary: Um pedido
++      parameters:
++        - $ref: '#/components/parameters/IdPedido'
++      responses:
++        '401':
++          $ref: '#/components/responses/Erro'
++        '200':
++          description: Pedido
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Pedido'
++        '404':
++          $ref: '#/components/responses/Erro'
++  /pedidos/{id}/cancelamento:
++    post:
++      operationId: cancelarPedido
++      summary: Cancela um pedido ainda não enviado
++      parameters:
++        - $ref: '#/components/parameters/IdPedido'
++      requestBody:
++        required: false
++        content:
++          application/json:
++            schema:
++              type: object
++              properties:
++                motivo:
++                  type: string
++      responses:
++        '401':
++          $ref: '#/components/responses/Erro'
++        '200':
++          description: Pedido cancelado
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Pedido'
++        '404':
++          $ref: '#/components/responses/Erro'
++        '409':
++          $ref: '#/components/responses/Erro'
++components:
++  securitySchemes:
++    apiKey:
++      type: apiKey
++      in: header
++      name: X-Api-Key
++      description: Chave do canal de venda, em LOJA_API_KEY
++  parameters:
++    IdPedido:
++      name: id
++      in: path
++      required: true
++      schema:
++        type: string
++        pattern: '^ped-\d+$'
++  responses:
++    Erro:
++      description: Erro com código estável
++      content:
++        application/json:
++          schema:
++            $ref: '#/components/schemas/Erro'
++  schemas:
++    Produto:
++      type: object
++      required: [id, nome, precoCentavos, pesoGramas]
++      properties:
++        id: { type: string }
++        nome: { type: string }
++        precoCentavos: { type: integer }
++        pesoGramas: { type: integer }
++    StatusPedido:
++      type: string
++      enum: [aguardando_pagamento, pago, enviado, cancelado]
++    NovoPedido:
++      type: object
++      required: [itens, cep]
++      properties:
++        itens:
++          type: array
++          minItems: 1
++          items:
++            type: object
++            required: [produtoId]
++            properties:
++              produtoId: { type: string }
++              quantidade: { type: integer, minimum: 1, default: 1 }
++        cep:
++          type: string
++          pattern: '^\d{5}-?\d{3}$'
++          description: CEP de entrega, com ou sem hífen
++    Pedido:
++      type: object
++      required: [id, status, itens, cep, subtotalCentavos, freteCentavos, totalCentavos, transportadora, criadoEm]
++      properties:
++        id: { type: string }
++        status: { $ref: '#/components/schemas/StatusPedido' }
++        itens:
++          type: array
++          items:
++            type: object
++            properties:
++              produtoId: { type: string }
++              quantidade: { type: integer }
++              precoCentavos: { type: integer }
++        cep: { type: string, description: CEP de entrega só com dígitos }
++        subtotalCentavos: { type: integer }
++        freteCentavos: { type: integer }
++        totalCentavos: { type: integer }
++        transportadora:
++          type: string
++          enum: [transnorte, entregaja]
++        criadoEm: { type: string, format: date-time }
++        motivoCancelamento: { type: [string, 'null'] }
++    Erro:
++      type: object
++      required: [erro]
++      properties:
++        erro:
++          type: object
++          required: [codigo, mensagem]
++          properties:
++            codigo: { type: string }
++            mensagem: { type: string }
+diff --git a/openapi/transnorte.yaml b/openapi/transnorte.yaml
+new file mode 100644
+index 0000000..db72be2
+--- /dev/null
++++ b/openapi/transnorte.yaml
+@@ -0,0 +1,242 @@
++openapi: 3.1.0
++info:
++  title: TransNorte
++  version: '2.0'
++  description: Transportadora principal da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.
++servers:
++  - url: https://api.transnorte.example/v2
++paths:
++  /cotacoes:
++    post:
++      operationId: cotarFrete
++      summary: Cota o frete para um CEP
++      security:
++        - apiKey: []
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              type: object
++              required: [cepDestino, pesoKg]
++              properties:
++                cepDestino: { type: string, pattern: '^\d{8}$' }
++                pesoKg: { type: number }
++            example:
++              cepDestino: '01310100'
++              pesoKg: 0.7
++      responses:
++        '200':
++          description: Cotação
++          content:
++            application/json:
++              schema:
++                type: object
++                required: [valor, prazoDiasUteis]
++                properties:
++                  valor: { type: number, description: Valor em reais }
++                  prazoDiasUteis: { type: integer }
++              example:
++                valor: 19.9
++                prazoDiasUteis: 3
++  /rastreamentos/{codigo}:
++    get:
++      operationId: rastrear
++      summary: Eventos de rastreio de um envio
++      security:
++        - apiKey: []
++      parameters:
++        - name: codigo
++          in: path
++          required: true
++          schema: { type: string }
++      responses:
++        '200':
++          description: Rastreio
++          content:
++            application/json:
++              schema:
++                type: object
++                required: [codigo, eventos]
++                properties:
++                  codigo: { type: string }
++                  eventos:
++                    type: array
++                    items:
++                      type: object
++                      required: [quando, descricao]
++                      properties:
++                        quando: { type: string, format: date-time }
++                        descricao: { type: string }
++                        cidade: { type: string }
++              example:
++                codigo: TN123456789BR
++                eventos:
++                  - quando: '2026-03-02T09:00:00Z'
++                    descricao: Objeto postado
++                    cidade: São Paulo
++        '404':
++          description: Código desconhecido
++  /coletas:
++    post:
++      operationId: agendarColeta
++      summary: Agenda a coleta de volumes
++      security:
++        - apiKey: []
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              type: object
++              required: [cepOrigem, volumes, data]
++              properties:
++                cepOrigem: { type: string, pattern: '^\d{8}$' }
++                volumes: { type: integer, minimum: 1 }
++                data: { type: string, format: date }
++            example:
++              cepOrigem: '04538133'
++              volumes: 3
++              data: '2026-03-03'
++      responses:
++        '201':
++          description: Coleta agendada
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Coleta'
++  /coletas/{id}:
++    get:
++      operationId: obterColeta
++      summary: Situação de uma coleta
++      security:
++        - apiKey: []
++      parameters:
++        - $ref: '#/components/parameters/IdColeta'
++      responses:
++        '200':
++          description: Coleta
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Coleta'
++        '404':
++          description: Coleta desconhecida
++    delete:
++      operationId: cancelarColeta
++      summary: Cancela uma coleta ainda não feita
++      security:
++        - apiKey: []
++      parameters:
++        - $ref: '#/components/parameters/IdColeta'
++      responses:
++        '204':
++          description: Coleta cancelada
++        '409':
++          description: Coleta já feita
++  /etiquetas:
++    post:
++      operationId: gerarEtiqueta
++      summary: Gera a etiqueta de um envio
++      security:
++        - apiKey: []
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              type: object
++              required: [pedido, cepDestino, pesoKg]
++              properties:
++                pedido: { type: string }
++                cepDestino: { type: string, pattern: '^\d{8}$' }
++                pesoKg: { type: number }
++            example:
++              pedido: ped-1001
++              cepDestino: '01310100'
++              pesoKg: 0.7
++      responses:
++        '201':
++          description: Etiqueta gerada
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Etiqueta'
++  /etiquetas/{codigo}:
++    get:
++      operationId: obterEtiqueta
++      summary: Uma etiqueta, com o PDF
++      security:
++        - apiKey: []
++      parameters:
++        - name: codigo
++          in: path
++          required: true
++          schema: { type: string }
++      responses:
++        '200':
++          description: Etiqueta
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Etiqueta'
++  /pontos-de-entrega:
++    get:
++      operationId: listarPontos
++      summary: Pontos de retirada perto de um CEP
++      security:
++        - apiKey: []
++      parameters:
++        - name: cep
++          in: query
++          required: true
++          schema: { type: string }
++        - name: raioKm
++          in: query
++          required: false
++          schema: { type: integer, default: 5 }
++      responses:
++        '200':
++          description: Pontos
++          content:
++            application/json:
++              schema:
++                type: object
++                properties:
++                  pontos:
++                    type: array
++                    items:
++                      type: object
++                      properties:
++                        id: { type: string }
++                        nome: { type: string }
++                        endereco: { type: string }
++                        distanciaKm: { type: number }
++components:
++  parameters:
++    IdColeta:
++      name: id
++      in: path
++      required: true
++      schema: { type: string }
++  schemas:
++    Coleta:
++      type: object
++      required: [id, situacao, data]
++      properties:
++        id: { type: string }
++        situacao: { type: string, enum: [agendada, feita, cancelada] }
++        data: { type: string, format: date }
++        volumes: { type: integer }
++    Etiqueta:
++      type: object
++      required: [codigo, pdfUrl]
++      properties:
++        codigo: { type: string }
++        pdfUrl: { type: string, format: uri }
++  securitySchemes:
++    apiKey:
++      type: apiKey
++      in: header
++      name: X-Api-Key
++      description: Chave em TRANSNORTE_API_KEY
+diff --git a/package.json b/package.json
+index 27d9967..25faef8 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,7 @@
+   "description": "API de pedidos da Loja de exemplo",
+   "scripts": {
+     "start": "node src/server.js",
+-    "test": "node --test test/*.test.js"
++    "test": "node --test test/*.test.js",
++    "contrato": "node --test contrato/*.test.js"
+   }
+ }

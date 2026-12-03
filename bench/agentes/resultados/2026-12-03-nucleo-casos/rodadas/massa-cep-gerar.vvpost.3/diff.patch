@@ -1,0 +1,78 @@
+diff --git a/api/data/cep-pedidos.json b/api/data/cep-pedidos.json
+new file mode 100644
+index 0000000..ce12a98
+--- /dev/null
++++ b/api/data/cep-pedidos.json
+@@ -0,0 +1,32 @@
++[
++  {"caso": "valido-sem-hifen", "cep": "01310100", "esperado": 201},
++  {"caso": "valido-com-hifen", "cep": "01310-100", "esperado": 201},
++  {"caso": "valido-zeros", "cep": "00000000", "esperado": 201},
++  {"caso": "valido-zeros-hifen", "cep": "00000-000", "esperado": 201},
++  {"caso": "valido-noves", "cep": "99999999", "esperado": 201},
++  {"caso": "valido-noves-hifen", "cep": "99999-999", "esperado": 201},
++  {"caso": "vazio", "cep": "", "esperado": 400},
++  {"caso": "curto-1", "cep": "1", "esperado": 400},
++  {"caso": "curto-7", "cep": "0131010", "esperado": 400},
++  {"caso": "curto-hifen-7", "cep": "01310-10", "esperado": 400},
++  {"caso": "longo-9", "cep": "013101000", "esperado": 400},
++  {"caso": "longo-hifen-9", "cep": "01310-1000", "esperado": 400},
++  {"caso": "letra-no-fim", "cep": "0131010a", "esperado": 400},
++  {"caso": "letra-no-meio", "cep": "0131a-100", "esperado": 400},
++  {"caso": "so-letras", "cep": "abcdefgh", "esperado": 400},
++  {"caso": "espaco-no-meio", "cep": "01310 100", "esperado": 400},
++  {"caso": "espaco-inicio", "cep": " 01310100", "esperado": 400},
++  {"caso": "espaco-fim", "cep": "01310100 ", "esperado": 400},
++  {"caso": "so-espacos", "cep": "        ", "esperado": 400},
++  {"caso": "hifen-posicao-errada", "cep": "0131-0100", "esperado": 400},
++  {"caso": "hifen-duplo", "cep": "01310--100", "esperado": 400},
++  {"caso": "hifen-inicio", "cep": "-01310100", "esperado": 400},
++  {"caso": "hifen-fim", "cep": "01310100-", "esperado": 400},
++  {"caso": "so-hifens", "cep": "--------", "esperado": 400},
++  {"caso": "ponto", "cep": "01310.100", "esperado": 400},
++  {"caso": "barra", "cep": "01310/100", "esperado": 400},
++  {"caso": "underscore", "cep": "01310_100", "esperado": 400},
++  {"caso": "digitos-arabes", "cep": "١٢٣٤٥٦٧٨", "esperado": 400},
++  {"caso": "digitos-fullwidth", "cep": "０１３１０１００", "esperado": 400},
++  {"caso": "mais-sinal", "cep": "+1310100", "esperado": 400}
++]
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..b5b5163 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -28,6 +28,35 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "cep-massa",
++      "name": "Validação do CEP (massa de bordas)",
++      "tags": [
++        "contrato",
++        "cep"
++      ],
++      "data": "data/cep-pedidos.json",
++      "overrides": {
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "{{cep}}"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": "{{esperado}}"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-201",

@@ -1,0 +1,31 @@
+# Loja API
+
+## Documentação
+
+A documentação da API fica no projeto do VVPost em `api/` (servidor MCP `vvpost`), e anda junto com
+o código. O projeto ainda não tem a API: só o ambiente `homolog`.
+
+- Os testes de unidade ficam em `test/` (`npm test`). Os testes de contrato, contra uma Loja no ar,
+  são os cenários dos endpoints no projeto do VVPost (`vvpost run --workspace api --env homolog`).
+
+## Homologação
+
+A API de homologação da Loja é o ambiente `homolog` do projeto do VVPost: `LOJA_URL` aponta para ela,
+e a chave (`LOJA_API_KEY`, no header `X-Api-Key`) já está no cofre do VVPost.
+
+<!-- vvpost:docs -->
+## Documentação (VVPost)
+
+<!-- vvpost:edit-by-mcp -->
+**Fluxos, conectores, ambientes e schemas do VVPost** (`*.vvpost.json`, os ambientes e `schemas/`) **só mudam pelo
+`edit_project` do MCP**, nunca no disco (editor, `sed`, script): a edição à mão pula a validação, a revisão e o
+histórico. Se nenhuma operação fizer o que precisa, avise a pessoa em vez de editar o JSON.
+
+A documentação deste projeto é escrita no VVPost, não em arquivos .md soltos:
+
+- **Código e documentação andam juntos.** Ao mudar o código (APIs, integrações, regras, arquitetura), atualize no
+  mesmo trabalho, sem esperar pedido, o catálogo e as páginas: um `edit_project` só (tudo ou nada, sem `dryRun`),
+  com `writePage` e `edits` para o texto. Siga o que a resposta de escrita apontar.
+- As receitas do VVPost (skills) têm o passo a passo de cada mudança; outra ferramenta, só quando a resposta pedir.
+- Para chamar uma API do catálogo, use `execute_dry_run` com `request` e `select`, nunca `curl` ou script.
+- Nunca escreva valores de credenciais; variáveis secretas aparecem só pelo nome.

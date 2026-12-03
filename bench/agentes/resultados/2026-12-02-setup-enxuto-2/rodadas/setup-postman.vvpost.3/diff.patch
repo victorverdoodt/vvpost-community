@@ -1,0 +1,1169 @@
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..3d3c579 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,2 @@
+ .vvpost/*.local.json
++.vvpost/mcp-review.local.json
+diff --git a/api/connectors/entregaja.connector.vvpost.json b/api/connectors/entregaja.connector.vvpost.json
+new file mode 100644
+index 0000000..3efac38
+--- /dev/null
++++ b/api/connectors/entregaja.connector.vvpost.json
+@@ -0,0 +1,59 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
++  "id": "entregaja",
++  "name": "EntregaJá",
++  "version": "1.0.0",
++  "description": "Transportadora reserva da Loja: só é consultada quando a TransNorte não cota. Quem chama a Loja não fala com a Entrega Já.",
++  "config": {
++    "baseUrl": "https://frete.entregaja.example",
++    "auth": {
++      "type": "bearer",
++      "token": "{{ENTREGAJA_TOKEN}}"
++    }
++  },
++  "endpoints": [
++    {
++      "id": "cotarFrete",
++      "name": "Cota o frete para um CEP",
++      "description": "A Loja chama com o CEP de destino e o peso total do pedido em gramas. Devolve o preço já em centavos e o prazo em dias corridos (diferente da TransNorte, que usa reais e dias úteis). Se também falhar, a criação do pedido responde 503 FRETE_INDISPONIVEL.",
++      "method": "GET",
++      "path": "/v1/frete",
++      "query": {
++        "cep": "",
++        "peso": ""
++      },
++      "requiresAuth": true,
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 Cotação",
++          "status": 200,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "precoCentavos": 1800,
++            "prazo": 5
++          },
++          "schema": {
++            "type": "object",
++            "required": [
++              "precoCentavos",
++              "prazo"
++            ],
++            "properties": {
++              "precoCentavos": {
++                "type": "integer",
++                "description": "Preço em centavos de real"
++              },
++              "prazo": {
++                "type": "integer",
++                "description": "Prazo em dias corridos"
++              }
++            }
++          }
++        }
++      ]
++    }
++  ]
++}
+diff --git a/api/connectors/loja.connector.vvpost.json b/api/connectors/loja.connector.vvpost.json
+new file mode 100644
+index 0000000..903ffba
+--- /dev/null
++++ b/api/connectors/loja.connector.vvpost.json
+@@ -0,0 +1,695 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
++  "id": "loja",
++  "name": "Loja",
++  "version": "1.3.0",
++  "description": "API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras parceiras. Toda rota exige o header X-Api-Key. Valores em centavos; erros no formato { erro: { codigo, mensagem } }.",
++  "config": {
++    "baseUrl": "{{LOJA_URL}}",
++    "auth": {
++      "type": "apiKey",
++      "name": "X-Api-Key",
++      "value": "{{LOJA_API_KEY}}",
++      "in": "header"
++    }
++  },
++  "endpoints": [
++    {
++      "id": "listarProdutos",
++      "name": "Lista os produtos",
++      "method": "GET",
++      "path": "/produtos",
++      "requiresAuth": true,
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 Produtos",
++          "status": 200,
++          "body": {
++            "produtos": [
++              {
++                "id": "p-100",
++                "nome": "Caneca esmaltada",
++                "precoCentavos": 4990,
++                "pesoGramas": 350
++              },
++              {
++                "id": "p-200",
++                "nome": "Garrafa térmica 1 L",
++                "precoCentavos": 12990,
++                "pesoGramas": 600
++              }
++            ]
++          },
++          "schema": {
++            "type": "object",
++            "required": [
++              "produtos"
++            ],
++            "properties": {
++              "produtos": {
++                "type": "array",
++                "items": {
++                  "$ref": "schema:Produto"
++                }
++              }
++            }
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "ok",
++          "name": "Lista os produtos",
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 200
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            },
++            {
++              "target": "body.produtos[0].id",
++              "operator": "exists"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "id": "listarPedidos",
++      "name": "Lista os pedidos",
++      "method": "GET",
++      "path": "/pedidos",
++      "query": {
++        "status": ""
++      },
++      "requiresAuth": true,
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 Pedidos",
++          "status": 200,
++          "body": {
++            "pedidos": [
++              {
++                "id": "ped-1001",
++                "status": "aguardando_pagamento",
++                "itens": [
++                  {
++                    "produtoId": "p-100",
++                    "quantidade": 2,
++                    "precoCentavos": 4990
++                  }
++                ],
++                "cep": "01310100",
++                "subtotalCentavos": 9980,
++                "freteCentavos": 1060,
++                "totalCentavos": 11040,
++                "transportadora": "transnorte",
++                "criadoEm": "2026-03-01T12:00:00.000Z"
++              }
++            ]
++          },
++          "schema": {
++            "type": "object",
++            "required": [
++              "pedidos"
++            ],
++            "properties": {
++              "pedidos": {
++                "type": "array",
++                "items": {
++                  "$ref": "schema:Pedido"
++                }
++              }
++            }
++          }
++        },
++        {
++          "id": "erro-401",
++          "name": "401 Sem chave",
++          "status": 401,
++          "body": {
++            "erro": {
++              "codigo": "NAO_AUTORIZADO",
++              "mensagem": "X-Api-Key ausente ou inválida"
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "ok",
++          "name": "Lista os pedidos",
++          "overrides": {
++            "query": {
++              "status": null
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 200
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            }
++          ]
++        },
++        {
++          "id": "filtro-status",
++          "name": "Filtro por status sem resultado devolve lista vazia",
++          "overrides": {
++            "query": {
++              "status": "status-que-nao-existe"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 200
++            },
++            {
++              "target": "body.pedidos",
++              "operator": "exists"
++            },
++            {
++              "target": "body.pedidos[0]",
++              "operator": "notExists"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "id": "criarPedido",
++      "name": "Cria um pedido",
++      "method": "POST",
++      "path": "/pedidos",
++      "requiresAuth": true,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "bodySchema": {
++        "type": "object",
++        "required": [
++          "itens",
++          "cep"
++        ],
++        "properties": {
++          "itens": {
++            "type": "array",
++            "minItems": 1,
++            "description": "Ao menos um item.",
++            "items": {
++              "type": "object",
++              "required": [
++                "produtoId"
++              ],
++              "properties": {
++                "produtoId": {
++                  "type": "string",
++                  "description": "Id de um produto de GET /produtos.",
++                  "example": "p-200"
++                },
++                "quantidade": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "default": 1,
++                  "description": "Omitida ou inválida (não inteira ou menor que 1) vale 1."
++                }
++              }
++            }
++          },
++          "cep": {
++            "type": "string",
++            "pattern": "^\\d{5}-?\\d{3}$",
++            "description": "CEP de entrega, com ou sem hífen; devolvido só com dígitos.",
++            "example": "04538-133"
++          }
++        }
++      },
++      "body": {
++        "itens": [
++          {
++            "produtoId": "p-200",
++            "quantidade": 1
++          }
++        ],
++        "cep": "04538-133"
++      },
++      "examples": [
++        {
++          "id": "ok-201",
++          "name": "201 Pedido criado",
++          "status": 201,
++          "body": {
++            "id": "ped-1002",
++            "status": "aguardando_pagamento",
++            "itens": [
++              {
++                "produtoId": "p-200",
++                "quantidade": 1,
++                "precoCentavos": 12990
++              }
++            ],
++            "cep": "04538133",
++            "subtotalCentavos": 12990,
++            "freteCentavos": 1050,
++            "totalCentavos": 14040,
++            "transportadora": "transnorte",
++            "criadoEm": "2026-03-01T12:00:00.000Z"
++          },
++          "schema": {
++            "$ref": "schema:Pedido"
++          }
++        },
++        {
++          "id": "erro-400",
++          "name": "400 CEP inválido",
++          "status": 400,
++          "body": {
++            "erro": {
++              "codigo": "CEP_INVALIDO",
++              "mensagem": "CEP deve ter 8 dígitos"
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-422",
++          "name": "422 Produto inexistente",
++          "status": 422,
++          "body": {
++            "erro": {
++              "codigo": "PRODUTO_INEXISTENTE",
++              "mensagem": "Produto p-999 não existe"
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-503",
++          "name": "503 Frete indisponível",
++          "status": 503,
++          "body": {
++            "erro": {
++              "codigo": "FRETE_INDISPONIVEL",
++              "mensagem": "Nenhuma transportadora cotou o frete (transnorte: TransNorte respondeu 500; entregaja: EntregaJá respondeu 500)"
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "ok",
++          "name": "Cria o pedido com frete e total",
++          "capture": {
++            "pedidoId": "body.id"
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 201
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            },
++            {
++              "target": "body.status",
++              "operator": "equals",
++              "expected": "aguardando_pagamento"
++            },
++            {
++              "target": "body.cep",
++              "operator": "equals",
++              "expected": "04538133"
++            },
++            {
++              "target": "body.subtotalCentavos",
++              "operator": "equals",
++              "expected": 12990
++            }
++          ]
++        },
++        {
++          "id": "para-cancelar",
++          "name": "Cria um pedido para o cenário de cancelamento",
++          "capture": {
++            "pedidoACancelar": "body.id"
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 201
++            }
++          ]
++        },
++        {
++          "id": "cep-invalido",
++          "name": "Recusa CEP inválido",
++          "overrides": {
++            "body": {
++              "itens": [
++                {
++                  "produtoId": "p-100"
++                }
++              ],
++              "cep": "123"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "CEP_INVALIDO"
++            }
++          ]
++        },
++        {
++          "id": "sem-itens",
++          "name": "Recusa pedido sem itens",
++          "overrides": {
++            "body": {
++              "itens": [],
++              "cep": "01310100"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "ITENS_OBRIGATORIOS"
++            }
++          ]
++        },
++        {
++          "id": "produto-inexistente",
++          "name": "Recusa produto inexistente",
++          "overrides": {
++            "body": {
++              "itens": [
++                {
++                  "produtoId": "p-999"
++                }
++              ],
++              "cep": "01310100"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 422
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "PRODUTO_INEXISTENTE"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "id": "obterPedido",
++      "name": "Busca um pedido",
++      "method": "GET",
++      "path": "/pedidos/{id}",
++      "requiresAuth": true,
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 Pedido",
++          "status": 200,
++          "body": {
++            "id": "ped-1001",
++            "status": "aguardando_pagamento",
++            "itens": [
++              {
++                "produtoId": "p-100",
++                "quantidade": 2,
++                "precoCentavos": 4990
++              }
++            ],
++            "cep": "01310100",
++            "subtotalCentavos": 9980,
++            "freteCentavos": 1060,
++            "totalCentavos": 11040,
++            "transportadora": "transnorte",
++            "criadoEm": "2026-03-01T12:00:00.000Z"
++          },
++          "schema": {
++            "$ref": "schema:Pedido"
++          }
++        },
++        {
++          "id": "erro-404",
++          "name": "404 Pedido não existe",
++          "status": 404,
++          "body": {
++            "erro": {
++              "codigo": "PEDIDO_NAO_ENCONTRADO",
++              "mensagem": "Pedido ped-9999 não existe"
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "ok",
++          "name": "Busca o pedido criado",
++          "dependsOn": [
++            "criarPedido/ok"
++          ],
++          "overrides": {
++            "pathParams": {
++              "id": "{{$capture.pedidoId}}"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 200
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            },
++            {
++              "target": "body.id",
++              "operator": "matches",
++              "expected": "^ped-\\d+$"
++            },
++            {
++              "target": "body.status",
++              "operator": "equals",
++              "expected": "aguardando_pagamento"
++            }
++          ]
++        },
++        {
++          "id": "nao-existe",
++          "name": "Pedido inexistente",
++          "overrides": {
++            "pathParams": {
++              "id": "ped-9999"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 404
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "PEDIDO_NAO_ENCONTRADO"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "id": "cancelarPedido",
++      "name": "Cancela um pedido",
++      "method": "POST",
++      "path": "/pedidos/{id}/cancelamento",
++      "requiresAuth": true,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "bodySchema": {
++        "type": "object",
++        "properties": {
++          "motivo": {
++            "type": "string",
++            "description": "Opcional; vira motivoCancelamento."
++          }
++        }
++      },
++      "body": {
++        "motivo": "desistiu"
++      },
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 Pedido cancelado",
++          "status": 200,
++          "body": {
++            "id": "ped-1001",
++            "status": "cancelado",
++            "itens": [
++              {
++                "produtoId": "p-100",
++                "quantidade": 2,
++                "precoCentavos": 4990
++              }
++            ],
++            "cep": "01310100",
++            "subtotalCentavos": 9980,
++            "freteCentavos": 1060,
++            "totalCentavos": 11040,
++            "transportadora": "transnorte",
++            "criadoEm": "2026-03-01T12:00:00.000Z",
++            "motivoCancelamento": "desistiu"
++          },
++          "schema": {
++            "$ref": "schema:Pedido"
++          }
++        },
++        {
++          "id": "erro-404",
++          "name": "404 Pedido não existe",
++          "status": 404,
++          "body": {
++            "erro": {
++              "codigo": "PEDIDO_NAO_ENCONTRADO",
++              "mensagem": "Pedido ped-9999 não existe"
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-409",
++          "name": "409 Já enviado",
++          "status": 409,
++          "body": {
++            "erro": {
++              "codigo": "PEDIDO_JA_ENVIADO",
++              "mensagem": "Pedido já enviado não pode ser cancelado"
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "ok",
++          "name": "Cancela o pedido",
++          "dependsOn": [
++            "criarPedido/para-cancelar"
++          ],
++          "overrides": {
++            "pathParams": {
++              "id": "{{$capture.pedidoACancelar}}"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 200
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            },
++            {
++              "target": "body.status",
++              "operator": "equals",
++              "expected": "cancelado"
++            },
++            {
++              "target": "body.motivoCancelamento",
++              "operator": "equals",
++              "expected": "desistiu"
++            }
++          ]
++        },
++        {
++          "id": "nao-existe",
++          "name": "Pedido inexistente",
++          "overrides": {
++            "pathParams": {
++              "id": "ped-9999"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 404
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "PEDIDO_NAO_ENCONTRADO"
++            }
++          ]
++        }
++      ]
++    }
++  ]
++}
+diff --git a/api/connectors/loja.connector.vvpost.md b/api/connectors/loja.connector.vvpost.md
+new file mode 100644
+index 0000000..22a9073
+--- /dev/null
++++ b/api/connectors/loja.connector.vvpost.md
+@@ -0,0 +1,23 @@
++## Lista os produtos {#listarProdutos}
++
++Devolve o catálogo de produtos que podem entrar num pedido. Use os `id` daqui em `itens[].produtoId` ao criar um pedido. Preço e peso são por unidade; o peso entra na cotação do frete.
++
++## Lista os pedidos {#listarPedidos}
++
++Devolve todos os pedidos, ou só os de um status com `?status=` (`aguardando_pagamento`, `enviado` ou `cancelado`). Um status que não existe não é erro: volta `{ "pedidos": [] }`.
++
++## Cria um pedido {#criarPedido}
++
++Cria um pedido em `aguardando_pagamento`. A Loja soma o subtotal (preço × quantidade), cota o frete com as transportadoras pelo peso total e devolve o pedido com `freteCentavos`, `totalCentavos` e a `transportadora` que cotou.
++
++- `cep`: 8 dígitos, com ou sem hífen (`04538-133` ou `04538133`); o pedido guarda só os dígitos.
++- `itens[].quantidade`: opcional; se faltar ou não for um inteiro maior que 0, vale 1 (a Loja não recusa).
++- Erros: `400 ITENS_OBRIGATORIOS` (lista vazia ou ausente), `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` (o primeiro produto desconhecido) e `503 FRETE_INDISPONIVEL` (nenhuma transportadora cotou; nada é gravado e dá para repetir).
++
++## Busca um pedido {#obterPedido}
++
++Devolve um pedido pelo `id`. Erro: `404 PEDIDO_NAO_ENCONTRADO`.
++
++## Cancela um pedido {#cancelarPedido}
++
++Muda o pedido para `cancelado` e guarda o `motivo` (opcional, corpo pode ir vazio) em `motivoCancelamento`. Cancelar um pedido já cancelado repete o resultado (200). Erros: `404 PEDIDO_NAO_ENCONTRADO` e `409 PEDIDO_JA_ENVIADO` (pedido `enviado` não cancela).
+diff --git a/api/connectors/transnorte.connector.vvpost.json b/api/connectors/transnorte.connector.vvpost.json
+new file mode 100644
+index 0000000..0758ea9
+--- /dev/null
++++ b/api/connectors/transnorte.connector.vvpost.json
+@@ -0,0 +1,81 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
++  "id": "transnorte",
++  "name": "TransNorte",
++  "version": "2.0.0",
++  "description": "Transportadora principal da Loja: a primeira consultada na cotação de frete. A Loja só usa a cotação (POST /cotacoes); as demais rotas da TransNorte (rastreio, coletas, etiquetas, pontos de entrega) são do painel de logística e não fazem parte desta documentação. Quem chama a Loja não fala com a TransNorte.",
++  "config": {
++    "baseUrl": "https://api.transnorte.example/v2",
++    "auth": {
++      "type": "apiKey",
++      "name": "X-Api-Key",
++      "value": "{{TRANSNORTE_API_KEY}}",
++      "in": "header"
++    }
++  },
++  "endpoints": [
++    {
++      "id": "cotarFrete",
++      "name": "Cota o frete para um CEP",
++      "description": "A Loja chama com o CEP de destino (8 dígitos) e o peso total do pedido em kg (soma dos gramas dos itens ÷ 1000). Devolve o valor em reais (número decimal; a Loja converte para centavos arredondando) e o prazo em dias úteis. Qualquer resposta que não seja 2xx faz a Loja tentar a Entrega Já.",
++      "method": "POST",
++      "path": "/cotacoes",
++      "requiresAuth": true,
++      "headers": {
++        "Content-Type": "application/json"
++      },
++      "bodySchema": {
++        "type": "object",
++        "required": [
++          "cepDestino",
++          "pesoKg"
++        ],
++        "properties": {
++          "cepDestino": {
++            "type": "string",
++            "pattern": "^\\d{8}$",
++            "description": "CEP de destino, só dígitos."
++          },
++          "pesoKg": {
++            "type": "number",
++            "description": "Peso total em quilos."
++          }
++        }
++      },
++      "body": {
++        "cepDestino": "01310100",
++        "pesoKg": 0.7
++      },
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 Cotação",
++          "status": 200,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "valor": 19.9,
++            "prazoDiasUteis": 3
++          },
++          "schema": {
++            "type": "object",
++            "required": [
++              "valor",
++              "prazoDiasUteis"
++            ],
++            "properties": {
++              "valor": {
++                "type": "number",
++                "description": "Valor em reais"
++              },
++              "prazoDiasUteis": {
++                "type": "integer"
++              }
++            }
++          }
++        }
++      ]
++    }
++  ]
++}
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+new file mode 100644
+index 0000000..c1eaf2f
+--- /dev/null
++++ b/api/docs/projeto.md
+@@ -0,0 +1,9 @@
++# Loja API
++
++{{> include docs/visao-geral.md}}
++
++## Ambientes
++
++{{> environments}}
++
++{{> variables}}
+diff --git a/api/docs/visao-geral.md b/api/docs/visao-geral.md
+new file mode 100644
+index 0000000..57d24b1
+--- /dev/null
++++ b/api/docs/visao-geral.md
+@@ -0,0 +1,76 @@
++## Visão geral
++
++A Loja API recebe pedidos de compra: lista os produtos, cria pedidos já com o frete cotado, consulta e cancela. É feita para quem vai integrar um canal de venda com a Loja. Tudo trafega em JSON, e os valores em dinheiro são sempre **inteiros em centavos** (`4990` é R$ 49,90).
++
++A base da URL muda por ambiente (a variável `LOJA_URL`); hoje só existe a homologação.
++
++## Autenticação
++
++Toda rota exige a chave do canal de venda no header `X-Api-Key`:
++
++```
++X-Api-Key: <chave do canal>
++```
++
++Sem o header, ou com uma chave inválida, a resposta é `401` com o corpo de erro padrão:
++
++```json
++{ "erro": { "codigo": "NAO_AUTORIZADO", "mensagem": "X-Api-Key ausente ou inválida" } }
++```
++
++A chave (variável secreta `LOJA_API_KEY`) é entregue a cada canal e não aparece nesta documentação.
++
++## Formato dos erros
++
++Toda resposta de erro tem o mesmo corpo: `{ "erro": { "codigo", "mensagem" } }`. Trate o `codigo` (estável); a `mensagem` é para humanos e pode mudar.
++
++| Status | Código | Quando |
++| --- | --- | --- |
++| 400 | `ITENS_OBRIGATORIOS` | Pedido sem itens |
++| 400 | `CEP_INVALIDO` | CEP que não tem 8 dígitos |
++| 400 | `JSON_INVALIDO` | O corpo enviado não é JSON |
++| 401 | `NAO_AUTORIZADO` | `X-Api-Key` ausente ou inválida |
++| 404 | `PEDIDO_NAO_ENCONTRADO` | Não há pedido com esse id |
++| 404 | `ROTA_INEXISTENTE` | Método e caminho que a API não tem |
++| 409 | `PEDIDO_JA_ENVIADO` | Cancelamento de pedido já enviado |
++| 422 | `PRODUTO_INEXISTENTE` | `produtoId` que não está em `/produtos` |
++| 503 | `FRETE_INDISPONIVEL` | Nenhuma transportadora cotou o frete |
++
++## Endpoints
++
++| Método e caminho | O que faz |
++| --- | --- |
++| `GET /produtos` | Lista os produtos |
++| `GET /pedidos?status=` | Lista os pedidos, opcionalmente de um status |
++| `POST /pedidos` | Cria um pedido |
++| `GET /pedidos/{id}` | Busca um pedido |
++| `POST /pedidos/{id}/cancelamento` | Cancela um pedido |
++
++Um pedido nasce em `aguardando_pagamento` e pode ir para `cancelado` (ou `enviado`, de onde não se cancela).
++
++Fluxo típico: `GET /produtos` para escolher os `id`; `POST /pedidos` com os itens e o CEP; guardar o `id` devolvido para consultar (`GET /pedidos/{id}`) ou cancelar.
++
++{{> endpoint loja/listarProdutos}}
++
++{{> endpoint loja/listarPedidos}}
++
++{{> endpoint loja/criarPedido}}
++
++{{> endpoint loja/obterPedido}}
++
++{{> endpoint loja/cancelarPedido}}
++
++## Como o frete é cotado
++
++O frete é cotado **na criação do pedido**, não há rota de cotação avulsa. A Loja soma o peso dos itens (`pesoGramas` × quantidade) e consulta as transportadoras parceiras, em ordem:
++
++1. **TransNorte** (principal): recebe o CEP e o peso em quilos e responde o valor em reais e o prazo em dias úteis. A Loja converte o valor para centavos, arredondando.
++2. **EntregaJá** (reserva): só é consultada se a TransNorte falhar (qualquer resposta que não seja de sucesso, ou erro de conexão). Recebe o CEP e o peso em gramas e responde o preço em centavos e o prazo em dias corridos.
++
++O pedido guarda o resultado: `freteCentavos`, `totalCentavos` (subtotal + frete) e a `transportadora` que cotou (`transnorte` ou `entregaja`). O valor do frete não muda depois. Se as duas falharem, a criação responde `503 FRETE_INDISPONIVEL`, nenhum pedido é criado e a chamada pode ser repetida. O prazo de entrega é cotado, mas não é devolvido no pedido.
++
++Quem integra com a Loja não chama as transportadoras; as duas APIs abaixo são o que a Loja consome.
++
++{{> connector transnorte}}
++
++{{> connector entregaja}}
+diff --git a/api/schemas/Erro.schema.json b/api/schemas/Erro.schema.json
+new file mode 100644
+index 0000000..3b06b48
+--- /dev/null
++++ b/api/schemas/Erro.schema.json
+@@ -0,0 +1,28 @@
++{
++  "type": "object",
++  "description": "Corpo de toda resposta de erro da Loja.",
++  "required": [
++    "erro"
++  ],
++  "properties": {
++    "erro": {
++      "type": "object",
++      "required": [
++        "codigo",
++        "mensagem"
++      ],
++      "properties": {
++        "codigo": {
++          "type": "string",
++          "description": "Código estável, para tratar no cliente (ex.: CEP_INVALIDO).",
++          "example": "CEP_INVALIDO"
++        },
++        "mensagem": {
++          "type": "string",
++          "description": "Texto para humanos; pode mudar.",
++          "example": "CEP deve ter 8 dígitos"
++        }
++      }
++    }
++  }
++}
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+new file mode 100644
+index 0000000..54fc0fc
+--- /dev/null
++++ b/api/schemas/Pedido.schema.json
+@@ -0,0 +1,96 @@
++{
++  "type": "object",
++  "required": [
++    "id",
++    "status",
++    "itens",
++    "cep",
++    "subtotalCentavos",
++    "freteCentavos",
++    "totalCentavos",
++    "transportadora",
++    "criadoEm"
++  ],
++  "properties": {
++    "id": {
++      "type": "string",
++      "example": "ped-1002"
++    },
++    "status": {
++      "type": "string",
++      "enum": [
++        "aguardando_pagamento",
++        "enviado",
++        "cancelado"
++      ],
++      "description": "Todo pedido nasce em aguardando_pagamento."
++    },
++    "itens": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "required": [
++          "produtoId",
++          "quantidade",
++          "precoCentavos"
++        ],
++        "properties": {
++          "produtoId": {
++            "type": "string",
++            "example": "p-200"
++          },
++          "quantidade": {
++            "type": "integer",
++            "example": 1
++          },
++          "precoCentavos": {
++            "type": "integer",
++            "description": "Preço unitário no momento da compra.",
++            "example": 12990
++          }
++        }
++      }
++    },
++    "cep": {
++      "type": "string",
++      "pattern": "^\\d{8}$",
++      "description": "CEP de entrega, só dígitos.",
++      "example": "04538133"
++    },
++    "subtotalCentavos": {
++      "type": "integer",
++      "example": 12990
++    },
++    "freteCentavos": {
++      "type": "integer",
++      "description": "Frete cotado na criação.",
++      "example": 1050
++    },
++    "totalCentavos": {
++      "type": "integer",
++      "description": "subtotal + frete.",
++      "example": 14040
++    },
++    "transportadora": {
++      "type": "string",
++      "enum": [
++        "transnorte",
++        "entregaja"
++      ],
++      "description": "Quem cotou o frete."
++    },
++    "criadoEm": {
++      "type": "string",
++      "format": "date-time",
++      "example": "2026-03-01T12:00:00.000Z"
++    },
++    "motivoCancelamento": {
++      "type": [
++        "string",
++        "null"
++      ],
++      "description": "Só aparece depois do cancelamento; null se não informado.",
++      "example": "desistiu"
++    }
++  }
++}
+diff --git a/api/schemas/Produto.schema.json b/api/schemas/Produto.schema.json
+new file mode 100644
+index 0000000..bb528e2
+--- /dev/null
++++ b/api/schemas/Produto.schema.json
+@@ -0,0 +1,29 @@
++{
++  "type": "object",
++  "required": [
++    "id",
++    "nome",
++    "precoCentavos",
++    "pesoGramas"
++  ],
++  "properties": {
++    "id": {
++      "type": "string",
++      "example": "p-100"
++    },
++    "nome": {
++      "type": "string",
++      "example": "Caneca esmaltada"
++    },
++    "precoCentavos": {
++      "type": "integer",
++      "description": "Preço unitário em centavos de real.",
++      "example": 4990
++    },
++    "pesoGramas": {
++      "type": "integer",
++      "description": "Peso unitário em gramas; soma para cotar o frete.",
++      "example": 350
++    }
++  }
++}
+diff --git a/api/vvpost.docs.json b/api/vvpost.docs.json
+new file mode 100644
+index 0000000..a10e669
+--- /dev/null
++++ b/api/vvpost.docs.json
+@@ -0,0 +1,6 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/docs.json",
++  "cover": true,
++  "toc": true,
++  "methodology": "Guia da API"
++}
