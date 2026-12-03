@@ -1,6 +1,7 @@
 // Fora do index do design system: marked, DOMPurify e Mermaid só entram nos chunks dos
 // módulos que mostram documentação (Catálogo e a documentação rica), nunca no cold start.
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { blankHeader } from '@vvpost/core/docs/page-header'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { isWorkspaceLink } from '@vvpost/core/docs/publish/blocks'
@@ -324,11 +325,11 @@ export function Markdown({ source, className = '', lines = false }: { source: st
   editRef.current = edit
   // lines: cada bloco leva a linha do texto (data-line), para o editor ligar a prévia ao texto.
   // As tabelas vão num div.md-table, onde o content-visibility (styles.css) poupa as que estão fora da tela.
-  const html = useMemo(
-    () =>
-      wrapTables(DOMPurify.sanitize(lines ? markdownWithLines(source) : (marked.parse(source, { async: false, gfm: true }) as string))),
-    [source, lines]
-  )
+  // O cabeçalho da página (--- tipo, id, herda... ---) é do objeto, não do texto: some, sem mudar a numeração das linhas.
+  const html = useMemo(() => {
+    const text = blankHeader(source)
+    return wrapTables(DOMPurify.sanitize(lines ? markdownWithLines(text) : (marked.parse(text, { async: false, gfm: true }) as string)))
+  }, [source, lines])
 
   // Cada ```mermaid vira um lugar reservado que só ganha o SVG perto da tela (lazy-diagrams.ts).
   useEffect(() => {

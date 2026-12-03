@@ -30,6 +30,8 @@ export {
   type DocsProject
 } from './compose'
 export type * from './model'
+export { extendsOf, mergeExtends, ExtendsError, type MergedPage, type PageSection, type SectionOrigin } from './extends'
+export { blankHeader, headerList, pageHeader, type PageHeader } from './page-header'
 export { contentHash, isStaleTranslation, stampTranslation } from './translation-mark'
 export { createTranslation, markTranslationCurrent, type CreateTranslationInput } from './translations'
 export {
