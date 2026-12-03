@@ -581,8 +581,16 @@ async function editWithPages(
       if (after !== current) pages.set(file, { before: pages.has(file) ? pages.get(file)!.before : current, after })
     }
   }
+  // Conector novo num workspace em fluxos nasce como fluxo-base também no lote com páginas, como no lote sem elas:
+  // o migrateConnector do fim conta como a op do upsertConnector que o criou. Se a conversão não passa, grava como veio.
   const converted = await opsInWorkspaceFormat(ctx.workspaceDir, rest)
-  if (converted.length === rest.length) rest = converted
+  if (converted !== rest && (await applyProjectOps(ctx.workspaceDir, [...replaced.values(), ...converted], { ...options, dryRun: true })).ok) {
+    for (const op of converted.slice(rest.length)) {
+      const at = rest.findIndex((o) => o.op === 'upsertConnector' && o.connector?.id === (op as { id?: string }).id)
+      restOrigin.push(restOrigin[at] ?? restOrigin[restOrigin.length - 1] ?? 0)
+    }
+    rest = converted
+  }
   const ops = [...replaced.values(), ...rest]
   const from = [...[...replaced.keys()].map((k) => origin.get(k)!), ...restOrigin]
   const batchReport = (result: ProjectApplyResult) =>
