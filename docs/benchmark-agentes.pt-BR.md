@@ -499,7 +499,7 @@ Duas ideias do estudo de dezembro, medidas com o VVPost nas tarefas que elas toc
 | Deprecar um endpoint | US$ 0,15 | US$ 0,135 | 5/5 / 5/5 |
 | Novo endpoint | US$ 0,300 | US$ 0,287 | 5/5 / 5/5 |
 | Remover uma dependência | US$ 0,188 | US$ 0,218 | 5/5 / 5/5 |
-| Versão 2.0.0 (três mudanças juntas) | US$ 0,365 | US$ 0,394 | 3/5 / 4/5 |
+| Versão 2.0.0 (três mudanças juntas) | US$ 0,365 | US$ 0,395 | 3/5 / 5/5 |
 
 A medição achou duas lacunas, corrigidas antes das linhas da tabela: o `deprecateEndpoint` recusava o
 endpoint guardado como fluxo de requisição (o prazo sumia da documentação: 0/5 na primeira medida), e o
@@ -509,8 +509,25 @@ falha que sobrou na `versao-2` é de código (a resposta de erro com dois `Conte
 documentação. A régua passou a aceitar a nota de mudança que quebra a linha ("(antes\n`transnorte`)"),
 e a remedição das rodadas antigas com ela não mudou nenhum resultado.
 
-Resumos em [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md) e
-[`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md).
+**A API local.** Para essa falha, o `review` do `edit_project` passou a trazer `runAgainstCode` quando o lote
+muda o contrato de um conector cujas rotas estão no código, e o `execute_dry_run` ganhou `baseUrl` (só
+localhost) e `startApi: true` (sobe o `npm start` numa porta livre, roda e para). Na `versao-2` (5 rodadas
+cada): só com o aviso e o `baseUrl`, nenhum agente subiu a API (4/5, US$ 0,37); com o `startApi`, 3 de 5
+rodaram os cenários contra ela (3/5, US$ 0,38). A nota não subiu (as duas falhas são o `Content-Type` duplicado, uma delas numa rodada que rodou contra a API) porque o catálogo do projeto tem os
+exemplos de erro, mas quase nenhum cenário: rodar contra a API não pega o `Content-Type` duplicado
+enquanto ninguém escreve o cenário do erro. A régua passou a aceitar "TransNorte agora é NorteLog" como
+nota de mudança.
+
+**As respostas sem cenário.** O `review` passou a listar em `runAgainstCode.untested` as respostas que o lote
+mudou (`upsertExample`) e que nenhum cenário do endpoint confere pelo status, e a receita pede um
+`upsertScenario` para cada uma antes de rodar. Com isso, a `versao-2` foi a 5/5 (US$ 0,39): as 5 rodadas
+escreveram os cenários dos erros e rodaram contra a API com o `startApi`, e o `Content-Type` duplicado
+não passou.
+
+Resumos em [`2026-12-03-versao-cenarios`](../bench/agentes/resultados/2026-12-03-versao-cenarios/resumo.md), [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md),
+[`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md),
+[`2026-12-03-versao-local`](../bench/agentes/resultados/2026-12-03-versao-local/resumo.md) e
+[`2026-12-03-versao-startapi`](../bench/agentes/resultados/2026-12-03-versao-startapi/resumo.md).
 
 ## O que foi comparado
 

@@ -501,7 +501,7 @@ Two ideas from the December study, measured with VVPost on the tasks they touch:
 | Deprecate an endpoint | US$ 0.15 | US$ 0.135 | 5/5 / 5/5 |
 | New endpoint | US$ 0.300 | US$ 0.287 | 5/5 / 5/5 |
 | Remove a dependency | US$ 0.188 | US$ 0.218 | 5/5 / 5/5 |
-| Version 2.0.0 (three changes together) | US$ 0.365 | US$ 0.394 | 3/5 / 4/5 |
+| Version 2.0.0 (three changes together) | US$ 0.365 | US$ 0.395 | 3/5 / 5/5 |
 
 The measurement found two gaps, fixed before the table's rows: `deprecateEndpoint` refused an endpoint
 stored as a request flow (the deadline vanished from the documentation: 0/5 on the first measurement), and
@@ -511,8 +511,25 @@ failure left in `versao-2` is in the code (an error response with two `Content-T
 documentation. The grader now accepts a change note that wraps the line ("(antes\n`transnorte`)"), and
 re-grading the older runs with it changed no result.
 
-Summaries in [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md) and
-[`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md).
+**The local API.** For that failure, the `edit_project` `review` now carries `runAgainstCode` when the batch
+changes the contract of a connector whose routes are in the code, and `execute_dry_run` gained `baseUrl`
+(localhost only) and `startApi: true` (runs `npm start` on a free port, runs against it and stops it). On
+`versao-2` (5 runs each): with only the hint and `baseUrl`, no agent started the API (4/5, US$ 0.37); with
+`startApi`, 3 of 5 ran the scenarios against it (3/5, US$ 0.38). The score didn't rise (both failures are the duplicate `Content-Type`, one of them in a run that did run against the API) because the project's
+catalog has the error examples but almost no scenarios: running against the API doesn't catch the duplicate
+`Content-Type` while nobody writes the error scenario. The grader now accepts "TransNorte agora é NorteLog"
+as a change note.
+
+**Responses without a scenario.** The `review` now lists in `runAgainstCode.untested` the responses the batch
+changed (`upsertExample`) that no scenario of the endpoint checks by status, and the recipe asks for one
+`upsertScenario` for each before running. With that, `versao-2` reached 5/5 (US$ 0.39): all 5 runs wrote
+the error scenarios and ran against the API with `startApi`, and the duplicate `Content-Type` didn't get
+through.
+
+Summaries in [`2026-12-03-versao-cenarios`](../bench/agentes/resultados/2026-12-03-versao-cenarios/resumo.md), [`2026-12-03-ideias-3-4`](../bench/agentes/resultados/2026-12-03-ideias-3-4/resumo.md),
+[`2026-12-03-remover-3`](../bench/agentes/resultados/2026-12-03-remover-3/resumo.md),
+[`2026-12-03-versao-local`](../bench/agentes/resultados/2026-12-03-versao-local/resumo.md) and
+[`2026-12-03-versao-startapi`](../bench/agentes/resultados/2026-12-03-versao-startapi/resumo.md).
 
 ## What was compared
 
