@@ -19,7 +19,7 @@ export interface Review {
   stillMentioned?: { connector: string; docs?: { file: string; lines: number[] }[]; catalog?: { file: string; lines: number[] }[]; code?: { file: string; lines: number[] }[]; moreInCode?: number }[]
   docsToReview?: { endpoint: string; pages: string[] }[]
   /** O contrato da API deste código mudou: os cenários contra a API local, que os testes unitários não cobrem. */
-  runAgainstCode?: { connectors: string[]; how: string }
+  runAgainstCode?: { connectors: string[]; how: string; untested?: string[] }
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -109,8 +109,46 @@ async function contractTouched(ctx: ToolContext, ops: readonly Op[], review: Rev
   if (!http.routes.length) return
   const own = [...ownConnectors(http, catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), () => ''))]
   if (!own.length) return
+  const untested = untestedExamples(ops, own, (id) => resolveConnector(id, ws.connectors))
   review.runAgainstCode = {
     connectors: own,
-    how: `rode os cenários contra a API do repositório antes de terminar: execute_dry_run { connectorId: "${own[0]}", environmentIds: [<ambiente>], startApi: true } sobe a API (npm start), roda e para; com a API já no ar, baseUrl: "http://localhost:<porta>". O teste unitário não passa pelo servidor HTTP; resposta ou header novo ganha asserção no cenário (headers.Content-Type, status)`
+    ...(untested.length && { untested }),
+    how: `rode os cenários contra a API do repositório antes de terminar: execute_dry_run { connectorId: "${own[0]}", environmentIds: [<ambiente>], startApi: true } sobe a API (npm start), roda e para; com a API já no ar, baseUrl: "http://localhost:<porta>". O teste unitário não passa pelo servidor HTTP; resposta ou header novo ganha asserção no cenário (headers.Content-Type, status)${untested.length ? '. Em untested, as respostas que mudaram sem cenário que chegue nelas: um upsertScenario por resposta (os overrides que levam a esse status, asserções de status e headers.Content-Type), antes de rodar' : ''}`
   }
+}
+
+const UNTESTED_MAX = 12
+
+/**
+ * As respostas que o lote mudou (upsertExample, os exemplos de um upsertEndpoint) e que nenhum cenário
+ * do endpoint confere pelo status: rodar contra a API não pega o erro de uma resposta que nenhum
+ * cenário provoca.
+ */
+function untestedExamples(ops: readonly Op[], own: readonly string[], resolve: (id: string) => { endpoints: { id: string; examples?: { status?: number; headers?: Record<string, string> }[]; scenarios?: { assertions?: { target?: string; expected?: unknown }[] }[] }[] }): string[] {
+  const touched: { connectorId: string; endpointId: string; status: number; contentType?: string }[] = []
+  const contentType = (h?: Record<string, string>) => Object.entries(h ?? {}).find(([k]) => k.toLowerCase() === 'content-type')?.[1]
+  for (const o of ops) {
+    const connectorId = String(o['connectorId'] ?? '')
+    if (!own.includes(connectorId)) continue
+    if (o['op'] === 'upsertExample') {
+      const x = o['example'] as { status?: number; headers?: Record<string, string> } | undefined
+      if (typeof x?.status === 'number') touched.push({ connectorId, endpointId: String(o['endpointId']), status: x.status, contentType: contentType(x.headers) })
+    } else if (o['op'] === 'upsertEndpoint') {
+      const e = o['endpoint'] as { id?: string; examples?: { status?: number; headers?: Record<string, string> }[] } | undefined
+      for (const x of e?.examples ?? []) if (e?.id && typeof x.status === 'number') touched.push({ connectorId, endpointId: e.id, status: x.status, contentType: contentType(x.headers) })
+    }
+  }
+  const out = new Set<string>()
+  for (const t of touched) {
+    let endpoint
+    try {
+      endpoint = resolve(t.connectorId).endpoints.find((e) => e.id === t.endpointId)
+    } catch {
+      continue
+    }
+    if (!endpoint) continue
+    const covered = (endpoint.scenarios ?? []).some((sc) => (sc.assertions ?? []).some((a) => a.target === 'status' && Number(a.expected) === t.status))
+    if (!covered) out.add(`${t.connectorId}/${t.endpointId} ${t.status}${t.contentType ? ` ${t.contentType}` : ''}`)
+  }
+  return [...out].slice(0, UNTESTED_MAX)
 }

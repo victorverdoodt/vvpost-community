@@ -124,5 +124,15 @@ describe('cenários contra a API local', () => {
     expect(res.isError, res.text).toBe(false)
     expect(res.data.review?.runAgainstCode?.connectors).toEqual(['loja'])
     expect(res.data.review.runAgainstCode.how).toContain('startApi: true')
+    // A resposta mudou e nenhum cenário chega nela: rodar contra a API não pegaria o erro dela.
+    expect(res.data.review.runAgainstCode.untested).toEqual(['loja/listar 200 application/json'])
+    const coberto = await call(s, 'edit_project', {
+      ops: [
+        { op: 'upsertScenario', connectorId: 'loja', endpointId: 'listar', scenario: { id: 'lista', name: 'Lista', assertions: [{ target: 'status', operator: 'equals', expected: 200 }] } },
+        { op: 'upsertExample', connectorId: 'loja', endpointId: 'listar', example: { id: 'ok', name: 'Lista', status: 200, headers: { 'Content-Type': 'application/json' }, body: [] } }
+      ]
+    })
+    expect(coberto.isError, coberto.text).toBe(false)
+    expect(coberto.data.review.runAgainstCode.untested).toBeUndefined()
   })
 })
