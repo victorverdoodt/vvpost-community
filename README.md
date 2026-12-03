@@ -99,12 +99,14 @@ are checked by the same `validate`, `lint` and scenarios.
 ## Why the workspace has all of this
 
 From the outside, VVPost looks like three tools you may already have. An **API client** executes
-requests. **API documentation** describes the contracts. **API testing** checks the behavior. Kept
-apart, each one drifts from the others: the collection calls an endpoint the spec no longer has, the
-guide shows an example no test runs, and the test checks a field nobody documented. VVPost isn't one
-more of the three; it is the project where they are the same files, so the documented endpoint is the
-one you send, the guide's example is the scenario CI runs, and people and agents keep all of it in
-sync through the same rules. Each piece below is there because without it, some part of the backend
+requests and manages collections. **API documentation** describes contracts and behavior. **API
+testing** verifies responses and regressions. Good tools in each category import specs and run
+assertions; the usual pain is that each one keeps its own representation of the same API, and over
+time they drift: the collection calls an endpoint the spec no longer has, the guide shows an example
+no test runs, and the test checks a field nobody documented. VVPost connects contracts,
+documentation, execution and tests in one versioned model, shared between the app, CI and agents and
+checked by the same validation, so the documented endpoint is the one you send and the guide's
+example is the scenario CI runs. Each piece below is there because without it, some part of the backend
 could not be documented, verified or handed to an agent safely:
 
 | Piece | What it does for the documentation |
