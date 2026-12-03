@@ -1,0 +1,5 @@
+{"at":"2026-12-03T16:18:42.003Z","tool":"list_projects","ms":63,"inChars":2,"outChars":204}
+{"at":"2026-12-03T16:18:44.089Z","tool":"get_api_catalog","ms":68,"inChars":18,"outChars":1491}
+{"at":"2026-12-03T16:18:46.640Z","tool":"get_source","ms":27,"inChars":31,"outChars":1050}
+{"at":"2026-12-03T16:18:46.855Z","tool":"get_source","ms":13,"inChars":37,"outChars":411}
+{"at":"2026-12-03T16:18:48.275Z","tool":"execute_dry_run","ms":45,"inChars":262,"outChars":1423}

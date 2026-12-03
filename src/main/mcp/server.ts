@@ -48,7 +48,7 @@ const INSTRUCTIONS_DETAIL =
   'Fluxos, conectores, ambientes, variáveis e schemas mudam só pelo edit_project, nunca editando o JSON no disco (pula validação, revisão e histórico); faltou uma op, diga à pessoa. ' +
   'Mudou o código de uma API: no mesmo trabalho, um edit_project só com replaceReferences, setSchemaField { fillExamples: true } e writePage { file, edits }; spec gerada pelo código: sync_openapi { apply: true }. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
   'Com documentErrors, corrija; com stalePdf, export_docs. ' +
-  'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo"] } }, nunca curl: a auth sai do cofre; check_readiness diz o que falta. ' +
+  'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo"] } } (conta: aggregate), nunca curl: a auth sai do cofre; check_readiness diz o que falta. ' +
   'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Formato de uma op: edit_project { help: ["<op>"] }. ' +
   'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOS' +
   'Docs no documento do projeto; não crie arquivos .md soltos; guia em vvpost://docs/guia. Receitas: skill://atualizar-docs-com-o-codigo/SKILL.md, skill://chamar-api/SKILL.md, skill://editar-fluxos-e-conectores/SKILL.md e skill://documentar-projeto/SKILL.md. Sem a regra no CLAUDE.md ou AGENTS.md, ofereça install_agent_rules { repo }. Com CONFLICT nada foi gravado.'
@@ -60,7 +60,7 @@ const INSTRUCTIONS_DETAIL =
 const INSTRUCTIONS_WITH_RULE =
   'Regra no CLAUDE.md ou AGENTS.md; receitas em .claude/skills e em skill://. Chame as ferramentas direto nestas formas (argumento errado: o erro traz o formato). ' +
   'Se o seu agente carrega definições sob demanda, carregue as da tarefa de uma vez. ' +
-  'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }. ' +
+  'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo", "itens[].id"] } }; conta (soma, quantos, por grupo) no aggregate, sem somar de cabeça. ' +
   'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Editar: edit_project { ops: [{ op, ... }] } ({ help: ["<op>"] } dá os campos). ' +
   'Credenciais: nunca peça nem escreva; {{VAR}} secreta. PROJETOSCom CONFLICT nada foi gravado.'
 

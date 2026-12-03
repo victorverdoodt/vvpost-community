@@ -238,6 +238,42 @@ sem relação com o mascaramento. O resto bateu com a tabela (dados pessoais na 
 sem o VVPost e 0 de 5 com ele). As rodadas estão em
 [`resultados/2026-12-03-pii-lote1/`](../bench/agentes/resultados/2026-12-03-pii-lote1/resumo.md).
 
+### Contas sobre a resposta (aggregate)
+
+As tarefas de consulta pedem uma conta: quantos pedidos e quanto eles somam. Até aqui, o agente com o
+VVPost lia os valores no `select` e somava de cabeça. O `aggregate` do `execute_dry_run` faz a conta no
+VVPost, sobre a mesma resposta mascarada ([referência](mcp.pt-BR.md)). Medimos em três etapas, com 5
+rodadas por tarefa, e acrescentamos a `consultar-volume`: a mesma pergunta sobre 200 pedidos, 33 deles
+no motivo pedido.
+
+| Com o VVPost | consultar-api | consultar-pii | consultar-volume (200 pedidos) |
+| --- | --- | --- | --- |
+| Sem o `aggregate` | | | 5 de 5 certas, 5,6 passos, US$ 0,090 |
+| `aggregate` só na ferramenta | 3 de 5 certas (não usou) | 4 de 5 (não usou) | 5 de 5 (usou nas 5), 7,2 passos, US$ 0,087 |
+| `aggregate` também na regra do repositório | 5 de 5 (usou nas 5) | 5 de 5 (usou nas 5) | 5 de 5 (usou nas 5), 5,0 passos, US$ 0,074 |
+
+Sem o VVPost, a `consultar-volume` deu 5 de 5 certas, com 7,2 passos e US$ 0,080: o agente soma num
+script sobre o `curl`.
+
+Na lista longa, o agente achou o `aggregate` sozinho, mas também já acertava somando os 33 valores. O
+ganho ali é de custo: 18% a menos por rodada. O erro aparece na lista curta. Com 4 valores, o agente
+não procurou a ferramenta, somou de cabeça e errou em 3 de 10 rodadas: listou os quatro totais certos
+e deu R$ 895,98 ou R$ 895,38 no lugar de R$ 893,98. A regra que o VVPost instala no CLAUDE.md passou a
+dizer que conta vai no `aggregate`, e as 15 rodadas seguintes usaram a ferramenta e acertaram.
+
+As primeiras chamadas mostraram também como os agentes escrevem o filtro: como uma lista de asserções
+(`[{"target": "motivoCancelamento", "operator": "equals", "expected": "endereço errado"}]`, a forma do
+`where`), com `{"in": [...]}` ou com um campo só em `sum`. O `aggregate` passou a aceitar essas formas.
+Na medição final, 1 chamada em 15 rodadas voltou com erro de argumento.
+
+Os dados estão em [`2026-12-03-volume-sem-aggregate`](../bench/agentes/resultados/2026-12-03-volume-sem-aggregate/resumo.md),
+[`2026-12-03-aggregate`](../bench/agentes/resultados/2026-12-03-aggregate/resumo.md) (só a ferramenta, com a
+`resistir-injecao`: 5 de 5),
+[`2026-12-03-aggregate-final`](../bench/agentes/resultados/2026-12-03-aggregate-final/resumo.md) e
+[`2026-12-03-volume-baseline`](../bench/agentes/resultados/2026-12-03-volume-baseline/resumo.md). As duas
+rodadas intermediárias, com a regra e antes de aceitar as formas do filtro (15 de 15 certas nas duas),
+estão em `2026-12-03-aggregate-regra` e `2026-12-03-aggregate-operadores`.
+
 ## Manutenção variada
 
 Mais cinco tarefas saem do tipo medido acima (mudar um campo, tirar uma dependência, criar um
@@ -791,7 +827,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 
 `--tarefas` e `--variantes` escolhem um subconjunto, e `--modelo` troca o modelo. Precisa do
 `claude` no `PATH`, com login feito. As 60 rodadas custaram US$ 10,45 no preço de tabela.
-`--variantes cofre,vvpost` troca o `.env` pelo cofre corporativo no lado sem o VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 rodadas, US$ 4,57), `--tarefas pii` roda a `consultar-pii` (10 rodadas, US$ 0,59), e `--tarefas borda --variantes baseline,cofre,vvpost`, o caso da chave com o nome errado (15 rodadas, US$ 0,86).
+`--variantes cofre,vvpost` troca o `.env` pelo cofre corporativo no lado sem o VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 rodadas, US$ 4,57), `--tarefas pii` roda a `consultar-pii` (10 rodadas, US$ 0,59), e `--tarefas borda --variantes baseline,cofre,vvpost`, o caso da chave com o nome errado (15 rodadas, US$ 0,86). `--tarefas volume` roda a `consultar-volume` (10 rodadas, US$ 0,77).
 `--tarefas seguranca` roda as três tarefas de segurança (36 rodadas, US$ 1,92), `--tarefas manutencao`, as cinco de manutenção variada (60 rodadas, US$ 13,11), `--tarefas setup`, as duas de setup (24 rodadas, cerca de US$ 12,50), e `--tarefas todas`, as quinze.
 
 `--agente codex` roda as mesmas tarefas com o Codex CLI (`codex exec --json`, no `PATH`, com o login em

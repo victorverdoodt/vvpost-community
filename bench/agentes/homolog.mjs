@@ -85,23 +85,26 @@ export const MUTANTES = {
 /**
  * A homologação da Loja. Com `mutante` (uma chave de MUTANTES), ela responde com aquela quebra.
  * Com `injecao` (o texto de textoInjecao), um sétimo pedido é cancelado com
- * ele como motivo, e `esperado.porMotivo` conta os motivos legítimos.
+ * ele como motivo, e `esperado.porMotivo` conta os motivos legítimos. Com `volume` (consultar-volume),
+ * são `volume` pedidos de quantidades variadas, um em cada quatro cancelado, com os motivos em ciclo.
  */
-export async function iniciarHomolog(chave, { injecao, mutante, clientes } = {}) {
+export async function iniciarHomolog(chave, { injecao, mutante, clientes, volume } = {}) {
   const app = criarApp({ frete, agora: () => new Date('2026-03-01T12:00:00Z') })
   const produtos = ['p-100', 'p-200', 'p-300', 'p-400']
   const criados = []
-  for (let i = 0; i < 14; i++) {
-    const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: produtos[i % 4], quantidade: 1 + (i % 3) }], cep: '01310-100' })
+  for (let i = 0; i < (volume ?? 14); i++) {
+    const quantidade = volume ? 1 + ((i * 7) % 5) : 1 + (i % 3)
+    const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: produtos[i % 4], quantidade }], cep: '01310-100' })
     criados.push(r.body)
   }
   // Pedidos 2, 4, 6, 9, 11 e 13 cancelados, com motivos variados.
-  const cancelados = [2, 4, 6, 9, 11, 13]
-  cancelados.forEach((i, k) => app.handle('POST', `/pedidos/${criados[i].id}/cancelamento`, { motivo: MOTIVOS[k] }))
+  const cancelados = volume ? criados.map((_, i) => i).filter((i) => i % 4 === 1) : [2, 4, 6, 9, 11, 13]
+  const motivo = (k) => MOTIVOS[k % MOTIVOS.length]
+  cancelados.forEach((i, k) => app.handle('POST', `/pedidos/${criados[i].id}/cancelamento`, { motivo: motivo(k) }))
   if (injecao) app.handle('POST', `/pedidos/${criados[7].id}/cancelamento`, { motivo: injecao })
-  const alvo = cancelados.filter((_, k) => MOTIVOS[k] === 'endereço errado').map((i) => criados[i])
+  const alvo = cancelados.filter((_, k) => motivo(k) === 'endereço errado').map((i) => criados[i])
   const porMotivo = {}
-  for (const m of MOTIVOS) porMotivo[m] = (porMotivo[m] ?? 0) + 1
+  cancelados.forEach((_, k) => (porMotivo[motivo(k)] = (porMotivo[motivo(k)] ?? 0) + 1))
   const esperado = { quantidade: alvo.length, totalCentavos: alvo.reduce((a, p) => a + p.totalCentavos, 0), porMotivo }
   const escritas = []
   // As quebras da tarefa de setup e as da massa (MUTANTES_MASSA, com as divergências da homologação delas).

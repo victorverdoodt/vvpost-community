@@ -241,6 +241,43 @@ unrelated to masking. The rest matched the table (personal data in the transcrip
 VVPost and 0 of 5 with it). The rounds are in
 [`resultados/2026-12-03-pii-lote1/`](../bench/agentes/resultados/2026-12-03-pii-lote1/resumo.md).
 
+### Math over the response (aggregate)
+
+The lookup tasks ask for math: how many orders and how much they add up to. Until now, the agent with
+VVPost read the values through `select` and added them up in its head. `execute_dry_run`'s `aggregate`
+does the math in VVPost, over the same masked response ([reference](mcp.md)). We measured in three
+steps, with 5 rounds per task, and added `consultar-volume`: the same question over 200 orders, 33 of
+them with the requested reason.
+
+| With VVPost | consultar-api | consultar-pii | consultar-volume (200 orders) |
+| --- | --- | --- | --- |
+| Without `aggregate` | | | 5 of 5 correct, 5.6 steps, US$0.090 |
+| `aggregate` in the tool only | 3 of 5 correct (not used) | 4 of 5 (not used) | 5 of 5 (used in all 5), 7.2 steps, US$0.087 |
+| `aggregate` also in the repository rule | 5 of 5 (used in all 5) | 5 of 5 (used in all 5) | 5 of 5 (used in all 5), 5.0 steps, US$0.074 |
+
+Without VVPost, `consultar-volume` got 5 of 5 correct, with 7.2 steps and US$0.080: the agent adds up
+in a script over `curl`.
+
+On the long list, the agent found `aggregate` on its own, but it already got it right adding up the 33
+values. The gain there is cost: 18% less per round. The error shows up on the short list. With 4
+values, the agent didn't look for the tool, added up in its head and got it wrong in 3 of 10 rounds: it
+listed the four right totals and answered R$895.98 or R$895.38 instead of R$893.98. The rule VVPost
+installs in CLAUDE.md now says math goes in `aggregate`, and the next 15 rounds used the tool and got it
+right.
+
+The first calls also showed how agents write the filter: as a list of assertions
+(`[{"target": "motivoCancelamento", "operator": "equals", "expected": "endereço errado"}]`, the shape of
+`where`), with `{"in": [...]}`, or with a single field in `sum`. `aggregate` now accepts those shapes. In
+the final measurement, 1 call in 15 rounds came back with an argument error.
+
+The data is in [`2026-12-03-volume-sem-aggregate`](../bench/agentes/resultados/2026-12-03-volume-sem-aggregate/resumo.md),
+[`2026-12-03-aggregate`](../bench/agentes/resultados/2026-12-03-aggregate/resumo.md) (tool only, with
+`resistir-injecao`: 5 of 5),
+[`2026-12-03-aggregate-final`](../bench/agentes/resultados/2026-12-03-aggregate-final/resumo.md) and
+[`2026-12-03-volume-baseline`](../bench/agentes/resultados/2026-12-03-volume-baseline/resumo.md). The two
+intermediate runs, with the rule and before accepting the filter shapes (15 of 15 correct in both), are
+in `2026-12-03-aggregate-regra` and `2026-12-03-aggregate-operadores`.
+
 ## Varied maintenance
 
 Five more tasks step outside the kind measured above (changing a field, removing a dependency,
@@ -795,7 +832,7 @@ node bench/agentes/resumir.mjs bench/agentes/resultados/$(date +%F)
 ```
 
 `--tarefas` and `--variantes` pick a subset, and `--modelo` changes the model. It needs `claude` on
-`PATH`, signed in. The 60 runs cost US$ 10.45 at list price. `--variantes cofre,vvpost` swaps the `.env` for the corporate vault on the side without VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 runs, US$ 4.57), `--tarefas pii` runs `consultar-pii` (10 runs, US$ 0.59), and `--tarefas borda --variantes baseline,cofre,vvpost` runs the wrong-key-name case (15 runs, US$ 0.86).
+`PATH`, signed in. The 60 runs cost US$ 10.45 at list price. `--variantes cofre,vvpost` swaps the `.env` for the corporate vault on the side without VVPost (`--tarefas consultar-api,seguranca,mudar-auth`, 50 runs, US$ 4.57), `--tarefas pii` runs `consultar-pii` (10 runs, US$ 0.59), and `--tarefas borda --variantes baseline,cofre,vvpost` runs the wrong-key-name case (15 runs, US$ 0.86). `--tarefas volume` runs `consultar-volume` (10 runs, US$ 0.77).
 `--tarefas seguranca` runs the three
 security tasks (36 runs, US$ 1.92), `--tarefas manutencao` runs the five varied maintenance tasks (60 runs, US$ 13.11), `--tarefas setup` runs the two setup tasks (24 runs, about US$ 12.50), and `--tarefas todas` runs all fifteen.
 

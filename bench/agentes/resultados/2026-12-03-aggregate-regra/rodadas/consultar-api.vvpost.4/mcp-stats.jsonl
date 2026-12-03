@@ -1,0 +1,4 @@
+{"at":"2026-12-03T16:23:08.871Z","tool":"get_api_catalog","ms":223,"inChars":18,"outChars":1491}
+{"at":"2026-12-03T16:23:10.516Z","tool":"execute_dry_run","ms":50,"inChars":224,"outChars":731}
+{"at":"2026-12-03T16:23:12.649Z","tool":"execute_dry_run","ms":10,"inChars":290,"outChars":79,"error":"INVALID_ARGUMENT"}
+{"at":"2026-12-03T16:23:14.311Z","tool":"execute_dry_run","ms":16,"inChars":248,"outChars":315}

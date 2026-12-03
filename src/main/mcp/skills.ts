@@ -208,6 +208,8 @@ o VVPost a aplica sem que ela passe pela conversa.
    \`{ connectorId, endpointId }\` ou \`{ flowId }\`: só o que ele usa conta, como quando a pessoa roda no app.
 3. Dispare com \`execute_dry_run { connectorId, environmentIds, request: { endpointId, overrides, select } }\`.
    Use \`select\` para trazer só os campos da resposta que interessam.
+   Conta (quantos, soma, média, por grupo): \`aggregate: { from: "pedidos[]", filter: { status: "cancelado" }, groupBy, sum: ["total"] }\`.
+   O VVPost faz a conta sobre a resposta inteira, sem você somar de cabeça; no lote, soma as páginas.
    Várias chamadas ou uma massa de dados: **uma** chamada em lote, nunca uma por item. \`requests: [...]\` junta
    endpoints; \`data\` (lista de objetos ou CSV/JSON do projeto) roda uma vez por linha, com as colunas em \`{{coluna}}\`;
    \`concurrency\` e \`stopOnFailure\` controlam o ritmo. Volta um resumo (totais, status, falhas agrupadas). Para achar
