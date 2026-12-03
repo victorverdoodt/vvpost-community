@@ -350,6 +350,13 @@ Every VVPost run was correct (9/9 in both modes; 8/9 without it). With the core,
 contract tie with the baseline, and the overall difference drops from +13% to +3%. Renaming still costs
 more and had 1.7 argument errors per run through the gates. Three runs per task give wide intervals.
 
+The core also ran on the tasks that use the most tools outside it, with tool search off, 3 runs each
+([`2026-12-03-nucleo-casos`](../bench/agentes/resultados/2026-12-03-nucleo-casos/resumo.md)): setting up the
+project from OpenAPI (3/3, US$ 0.17) and from Postman (3/3, US$ 0.40), which import and derive scenarios
+through the gate; generating test data (3/3, US$ 0.19), with `generate_data` through the gate; and creating a
+new endpoint (2/3, US$ 0.31; the failure was the integration guide missing the tracking, not a call).
+Argument errors through the gates ranged from 0 to 3 per task, and each was fixed on the next call.
+
 A lean mode, with fewer tools, was measured and dropped: querying the API got more expensive
 (US$ 0.11 against US$ 0.06), with the agent guessing schemas, and the auth change got 2 of 6 right.
 

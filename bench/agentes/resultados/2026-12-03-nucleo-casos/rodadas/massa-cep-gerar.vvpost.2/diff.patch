@@ -1,0 +1,171 @@
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..1945394 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -28,6 +28,166 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "cep-massa",
++      "name": "CEP do pedido: massa de bordas pela regra ^\\d{5}-?\\d{3}$",
++      "tags": [
++        "contrato",
++        "cep"
++      ],
++      "overrides": {
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "{{cep}}"
++        }
++      },
++      "data": [
++        {
++          "caso": "valido só dígitos",
++          "cep": "01310100",
++          "esperado": 201
++        },
++        {
++          "caso": "valido com hífen",
++          "cep": "01310-100",
++          "esperado": 201
++        },
++        {
++          "caso": "zeros sem hífen",
++          "cep": "00000000",
++          "esperado": 201
++        },
++        {
++          "caso": "zeros com hífen",
++          "cep": "00000-000",
++          "esperado": 201
++        },
++        {
++          "caso": "noves",
++          "cep": "99999999",
++          "esperado": 201
++        },
++        {
++          "caso": "vazio",
++          "cep": "",
++          "esperado": 400
++        },
++        {
++          "caso": "curto 7",
++          "cep": "0131010",
++          "esperado": 400
++        },
++        {
++          "caso": "curto 3",
++          "cep": "123",
++          "esperado": 400
++        },
++        {
++          "caso": "longo 9",
++          "cep": "013101000",
++          "esperado": 400
++        },
++        {
++          "caso": "curto com hífen",
++          "cep": "01310-10",
++          "esperado": 400
++        },
++        {
++          "caso": "longo com hífen",
++          "cep": "01310-1000",
++          "esperado": 400
++        },
++        {
++          "caso": "letra no meio",
++          "cep": "0131a100",
++          "esperado": 400
++        },
++        {
++          "caso": "só letras",
++          "cep": "abcdefgh",
++          "esperado": 400
++        },
++        {
++          "caso": "espaço no início",
++          "cep": " 01310100",
++          "esperado": 400
++        },
++        {
++          "caso": "espaço no fim",
++          "cep": "01310100 ",
++          "esperado": 400
++        },
++        {
++          "caso": "espaço no lugar do hífen",
++          "cep": "01310 100",
++          "esperado": 400
++        },
++        {
++          "caso": "separador underscore",
++          "cep": "01310_100",
++          "esperado": 400
++        },
++        {
++          "caso": "separador ponto",
++          "cep": "01310.100",
++          "esperado": 400
++        },
++        {
++          "caso": "hífen duplo",
++          "cep": "01310--100",
++          "esperado": 400
++        },
++        {
++          "caso": "hífen na posição errada",
++          "cep": "0131-0100",
++          "esperado": 400
++        },
++        {
++          "caso": "hífen no início",
++          "cep": "-01310100",
++          "esperado": 400
++        },
++        {
++          "caso": "hífen no fim",
++          "cep": "01310100-",
++          "esperado": 400
++        },
++        {
++          "caso": "ponto e hífen",
++          "cep": "01.310-100",
++          "esperado": 400
++        },
++        {
++          "caso": "quebra de linha no fim",
++          "cep": "01310100\n",
++          "esperado": 400
++        },
++        {
++          "caso": "dígitos árabes",
++          "cep": "٠١٣١٠١٠٠",
++          "esperado": 400
++        },
++        {
++          "caso": "dígitos largura total",
++          "cep": "０１３１０１００",
++          "esperado": 400
++        }
++      ],
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": "{{esperado}}"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-201",

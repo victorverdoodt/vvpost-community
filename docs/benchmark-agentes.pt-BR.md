@@ -346,6 +346,13 @@ Todas as rodadas com o VVPost acertaram (9/9 nos dois modos; 8/9 sem ele). Com o
 quebrar o contrato empatam com o baseline, e a diferença total cai de +13% para +3%. Renomear continua mais
 caro e teve 1,7 erro de argumento por rodada pelas portas. Três rodadas por tarefa dão intervalos largos.
 
+O núcleo também rodou nas tarefas que mais usam ferramentas fora dele, com a busca desligada, 3 rodadas cada
+([`2026-12-03-nucleo-casos`](../bench/agentes/resultados/2026-12-03-nucleo-casos/resumo.md)): montar o projeto
+por OpenAPI (3/3, US$ 0,17) e pelo Postman (3/3, US$ 0,40), que importam e derivam cenários pela porta;
+gerar massa de dados (3/3, US$ 0,19), com o `generate_data` pela porta; e criar um endpoint novo (2/3,
+US$ 0,31; a falha foi o guia de integração sem o rastreio, não uma chamada). Os erros de argumento pelas
+portas ficaram entre 0 e 3 por tarefa, e todos se corrigiram na chamada seguinte.
+
 Um modo enxuto, com menos ferramentas, foi medido e descartado: a consulta à API saiu mais cara
 (US$ 0,11 contra US$ 0,06), com o agente adivinhando schemas, e a mudança de auth acertou 2 de 6.
 
