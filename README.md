@@ -382,7 +382,11 @@ diagrams can also be edited visually, by drag and drop, with the code following 
 into the Markdown block or into its own `.mmd`, and the editor refuses to overwrite a file that
 changed on disk. In the PDF, diagrams use the template's colors and fit on the page: a tall
 flowchart written in stages becomes one diagram per stage, with connectors linking each stage to the
-next. [Diagrams](docs/documentation.md#diagrams)
+next. In C4, lines run under the boxes and labels don't sit on other text. The palette shows each
+block drawn before you insert it; **Export** saves PNG or SVG, in the light or dark theme, with a
+background color or a transparent one; and the **pen** marks up the preview like a meeting
+whiteboard, with the drawing saved in the diagram itself and in the PDF.
+[Diagrams](docs/documentation.md#diagrams)
 
 ![Mermaid diagram editor with a block palette and live preview](docs/assets/screenshots/en/diagrama.png)
 
@@ -394,7 +398,10 @@ area of bases and environments that every project inherits from
 ([Projects](docs/git-workspace.md#projects)). Each connector has Markdown documentation alongside,
 JSON Schema body validation and a generated reference with auth, schemas, examples, scenarios and
 sequence diagrams. An imported OpenAPI spec can be reimported, and the review shows what changed in
-each endpoint before anything is written. [Catalog](docs/catalog.md)
+each endpoint before anything is written. A deprecated endpoint carries the day it goes away and
+where to migrate; in a page, `{{> deprecations}}` lists the deprecated ones and `{{> changes v1.4.0}}`
+writes the contract changes since a Git tag, breaking ones first.
+[Catalog](docs/catalog.md) · [Directives](docs/documentation.md#directives)
 
 ![Catalog with a connector's effective inheritance](docs/assets/screenshots/en/catalogo.png)
 
@@ -439,7 +446,10 @@ list and matrix, with a **FLOW** badge, and run in parallel up to the limit you 
 and in `vvpost run`. Scenarios, flows and cases take tags, and CI picks groups (`--tag smoke`), drops
 groups or single tests (`--exclude-tag slow`, `--skip orders/cancel`) or uses an expression like
 `dotnet test --filter`, without breaking `dependsOn`; the MCP filters the same way.
-[Guide](docs/tests.md) · [Flows in the matrix](docs/tests.md#flows-in-the-matrix) · [Groups and filters](docs/tests.md#groups-and-filters)
+An execution profile keeps the environments, selection, concurrency and data set under one name
+(`vvpost run --profile smoke`), the same in the app, the CLI and MCP.
+[Guide](docs/tests.md) · [Flows in the matrix](docs/tests.md#flows-in-the-matrix) · [Groups and filters](docs/tests.md#groups-and-filters) ·
+[Profiles](docs/tests.md#execution-profiles)
 
 When a result fails, the documentation explains it. The section that lists the known errors (a
 `422 SALDO_INSUFICIENTE` row in a table: the campaign has no balance, top it up) is cited by the
@@ -474,7 +484,10 @@ after it, in the same environment, and is skipped if the dependency fails. [Guid
   `vvpost webhooks --tunnel`, and flows read it from `{{$webhookUrl}}`. [Guide](docs/webhooks.md) ·
   [Dev Tunnels](docs/dev-tunnels.md)
 - **History**: every run with the built and the sent request, response, timings, auth and
-  assertions, to reopen and reproduce. [Guide](docs/quick-request.md#history)
+  assertions, to reopen and reproduce. **Compare with…** shows, test by test, what regressed, what was
+  fixed and what got slower or flaky since the previous run, and **Export report** writes HTML or
+  Markdown. [Guide](docs/quick-request.md#history) ·
+  [Run comparison](docs/tests.md#run-comparison-and-regressions)
 - **Secret Manager emulator** (Azure Key Vault, AWS Secrets Manager and HashiCorp Vault) on
   `localhost:4460`, so the documented backend runs locally with the official SDKs.
   [Guide](docs/secret-engine.md)
@@ -527,6 +540,15 @@ in the MCP & AI module) registers the server in Claude Code, Cursor, Copilot or 
 rule in one step; in a repository that doesn't have it yet, the server tells the agent, which offers
 `install_agent_rules`. [Code and docs together](docs/mcp.md#code-and-documentation-together)
 
+Lint also reads the routes and HTTP calls in the repository's code (Express, Fastify, ASP.NET, Spring,
+FastAPI, Flask and Go) and flags a route no endpoint describes, an endpoint the code no longer has
+and an outbound call with no connector. When the agent changes the contract of an endpoint in that
+code, the write's `review` brings the call ready to run the scenarios against the API started on the
+machine (`startApi` runs `npm start` on a free port, with the third-party APIs answered by VVPost's
+mock, no network and no key) and lists the changed responses with no scenario:
+the duplicated `Content-Type` a unit test doesn't see shows up before the merge.
+[Lint](docs/lint.md#default-ruleset-vvpostrecommended) · [Tools](docs/mcp.md#tools)
+
 To document from scratch, the server ships ready-made prompts (`documentar_projeto`,
 `documentar_conector`, `aplicar_template`) and the guide at `vvpost://docs/guia`, and the agent writes
 into the project document, with the team's directives and template, instead of scattering loose
@@ -567,7 +589,12 @@ Every tool follows the same contract, so the agent can read and act without gues
   [Tools](docs/mcp.md#tools)
 - **`export_docs`.** The agent produces the exports itself: the PDF with the template's cover, logo,
   colors and diagrams, the static site or the Markdown. To check the PDF, `pages` returns the pages it
-  asks for as images at the page's real size, text or HTML, without opening a browser. [Project document](docs/documentation.md#from-ai-mcp)
+  asks for as images at the page's real size, text or HTML, without opening a browser, and `defects`
+  already points at a C4 with a broken macro and a missing image. [Project document](docs/documentation.md#from-ai-mcp)
+- **A short tool list.** `--nucleo` advertises in full only the three most used tools and serves the
+  others through two gates, with the same validation and the same locks: `tools/list` drops from 44k
+  to 13k characters, for clients that send every definition on every turn.
+  [Agent contract](docs/mcp.md#agent-contract)
 
 In a [public benchmark](docs/benchmark-agentes.md#both-variants-on-the-same-day), the same agent (Claude
 Code with Sonnet) did thirteen tasks on a small project, with and without VVPost, five runs on each side on the
@@ -599,7 +626,7 @@ without VVPost and in none with it. With one project, one agent and five runs pe
 15% are within the noise. On the short tasks VVPost costs a little more because of its fixed cost in the
 session (the rule, the server instructions and the tool definitions); on the long ones that cost is
 diluted and the work it saves shows. On version 2.0.0, no run without VVPost got everything right,
-against 3 of 5 with it ([cost by task size](docs/benchmark-agentes.md#cost-by-task-size)).
+against 3 of 5 with it, and 5 of 5 once the agent ran the scenarios against the local API (`startApi`) ([cost by task size](docs/benchmark-agentes.md#cost-by-task-size)).
 To check a PDF before sending it to a partner (a broken C4 and a missing image), 5 of 5 runs with VVPost got it
 right, against 1 of 5 without it ([checking the PDF](docs/benchmark-agentes.md#checking-the-pdf)).
 

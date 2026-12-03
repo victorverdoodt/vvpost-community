@@ -190,7 +190,7 @@
             <article class="card">
               <span class="tag">Páginas, modelos e diagramas</span>
               <h3>O que não é endpoint</h3>
-              <p>Contexto e containers (C4), arc42, decisões (ADR), guias (Diátaxis) e diagramas Mermaid, com a mesma cara em todos os serviços.</p>
+              <p>Contexto e containers (C4), arc42, decisões (ADR), guias (Diátaxis) e diagramas Mermaid, com a mesma cara em todos os serviços. O editor mostra cada bloco desenhado antes de inserir, exporta PNG ou SVG e tem uma caneta para riscar por cima do diagrama numa reunião. Um endpoint obsoleto leva a data em que sai do ar, e <code>{{&gt; changes v1.4.0}}</code> escreve as quebras de contrato desde uma tag.</p>
             </article>
             <article class="card">
               <span class="tag">Cliente e protocolos</span>
@@ -200,7 +200,7 @@
             <article class="card">
               <span class="tag">Cenários</span>
               <h3>Exemplos que se provam</h3>
-              <p>O caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, junto com os fluxos do conector, em paralelo, no app e no CI. Quando um falha, a seção da doc que explica aquele erro aparece junto. Tags separam os grupos: o CI roda <code>--tag smoke</code> ou tira <code>--exclude-tag lento</code> sem quebrar as dependências.</p>
+              <p>O caso de sucesso e os de erro que o guia mostra rodam em matriz por ambiente, junto com os fluxos do conector, em paralelo, no app e no CI. Quando um falha, a seção da doc que explica aquele erro aparece junto. Tags separam os grupos: o CI roda <code>--tag smoke</code> ou tira <code>--exclude-tag lento</code> sem quebrar as dependências. Um perfil guarda os ambientes e a seleção num nome, e cada execução se compara com a anterior: o que regrediu, o que foi corrigido, o que ficou mais lento ou instável, com relatório em HTML e Markdown.</p>
             </article>
             <article class="card">
               <span class="tag">Fluxos</span>
@@ -342,12 +342,17 @@
             <article class="card">
               <span class="tag">Exportação</span>
               <h3>As exportações saem pelo agente</h3>
-              <p><code>export_docs</code> gera o PDF com a capa, o logo, as cores e os diagramas do modelo, o site estático ou o Markdown, e cada escrita avisa quando um PDF exportado ficou desatualizado.</p>
+              <p><code>export_docs</code> gera o PDF com a capa, o logo, as cores e os diagramas do modelo, o site estático ou o Markdown, e cada escrita avisa quando um PDF exportado ficou desatualizado. Antes de mandar o PDF, <code>defects</code> aponta o C4 com uma macro quebrada e a imagem que falta.</p>
             </article>
             <article class="card">
               <span class="tag">Diagramas</span>
               <h3>Diagrama grande, dividido por etapa</h3>
               <p>Um fluxograma escrito em etapas sai no PDF como um diagrama por etapa, com pontas que dizem de onde cada passo vem e para onde segue. Um fluxograma grande sem etapas gera um aviso na linha dele, para quem escreve dividir.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Código</span>
+              <h3>O código no grafo</h3>
+              <p>O lint lê as rotas e as chamadas HTTP do código (Express, ASP.NET, Spring, FastAPI, Go) e acusa a rota sem documentação e o endpoint que o código não tem mais. Quando o agente muda um contrato do próprio código, roda os cenários contra a API subida na máquina antes do merge, com as APIs de terceiros no mock do VVPost.</p>
             </article>
             <article class="card">
               <span class="tag">Produção</span>

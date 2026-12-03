@@ -190,7 +190,7 @@
             <article class="card">
               <span class="tag">Pages, templates and diagrams</span>
               <h3>What isn't an endpoint</h3>
-              <p>Context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service.</p>
+              <p>Context and containers (C4), arc42, decisions (ADR), guides (Diátaxis) and Mermaid diagrams, with the same look across every service. The editor shows each block drawn before you insert it, exports PNG or SVG and has a pen to mark up the diagram in a meeting. A deprecated endpoint carries the day it goes away, and <code>{{&gt; changes v1.4.0}}</code> writes the contract breaks since a tag.</p>
             </article>
             <article class="card">
               <span class="tag">Client and protocols</span>
@@ -200,7 +200,7 @@
             <article class="card">
               <span class="tag">Scenarios</span>
               <h3>Examples that prove themselves</h3>
-              <p>The success case and the error cases the guide shows run as a matrix per environment, next to the connector's flows, in parallel, in the app and in CI. When one fails, the section of the doc that explains that error shows up with it. Tags make groups: CI runs <code>--tag smoke</code> or drops <code>--exclude-tag slow</code> without breaking dependencies.</p>
+              <p>The success case and the error cases the guide shows run as a matrix per environment, next to the connector's flows, in parallel, in the app and in CI. When one fails, the section of the doc that explains that error shows up with it. Tags make groups: CI runs <code>--tag smoke</code> or drops <code>--exclude-tag slow</code> without breaking dependencies. A profile keeps the environments and the selection under one name, and every run is compared with the previous one: what regressed, what was fixed, what got slower or flaky, with an HTML and Markdown report.</p>
             </article>
             <article class="card">
               <span class="tag">Flows</span>
@@ -343,12 +343,17 @@
             <article class="card">
               <span class="tag">Export</span>
               <h3>The agent ships the exports</h3>
-              <p><code>export_docs</code> produces the PDF with the template's cover, logo, colors and diagrams, the static site or the Markdown, and every write warns when an exported PDF has gone stale.</p>
+              <p><code>export_docs</code> produces the PDF with the template's cover, logo, colors and diagrams, the static site or the Markdown, and every write warns when an exported PDF has gone stale. Before the PDF goes out, <code>defects</code> points at a C4 with a broken macro and a missing image.</p>
             </article>
             <article class="card">
               <span class="tag">Diagrams</span>
               <h3>Large diagrams, split by stage</h3>
               <p>A flowchart written in stages comes out in the PDF as one diagram per stage, with ends that say where each step comes from and where it goes next. A large flowchart without stages gets a warning on its line, so the author splits it.</p>
+            </article>
+            <article class="card">
+              <span class="tag">Code</span>
+              <h3>The code in the graph</h3>
+              <p>Lint reads the routes and HTTP calls in the code (Express, ASP.NET, Spring, FastAPI, Go) and flags a route with no documentation and an endpoint the code no longer has. When the agent changes a contract in that code, it runs the scenarios against the API started on the machine before the merge, with the third-party APIs on VVPost's mock.</p>
             </article>
             <article class="card">
               <span class="tag">Production</span>
