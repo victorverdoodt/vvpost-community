@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { HttpRequestInput, HttpResult } from '@shared/ipc'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
+import { updateVault } from '@vvpost/core/vault'
 import { createMcpServer, type McpServer } from '../src/main/mcp/server'
 
 // import_openapi com derive: os cenários que a spec permite afirmar, rodados e gravados só se passam.
@@ -122,6 +123,46 @@ describe('import_openapi com derive', () => {
       { endpointId: expect.stringMatching(/obterPedido$/), statuses: [409] }
     ])
     expect(JSON.stringify(scenariosOnDisk(dir))).toContain('sem-cep-400')
+  })
+
+  it('a auth importada usa a credencial que o ambiente já tem, e o derive roda com ela', async () => {
+    const dir = workspace()
+    const env = JSON.parse(readFileSync(join(dir, 'environments/homolog.env.json'), 'utf8'))
+    env.variables.LOJA_API_KEY = { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true }
+    writeFileSync(join(dir, 'environments/homolog.env.json'), JSON.stringify(env))
+    const comAuth = { ...spec, info: { title: 'Loja API', version: '1.0.0' }, security: [{ chave: [] }], components: { securitySchemes: { chave: { type: 'apiKey', in: 'header', name: 'X-Api-Key' } } } }
+    writeFileSync(join(dir, 'specs/loja.json'), JSON.stringify(comAuth))
+    await updateVault(dir, (store) => {
+      store['homolog'] = { LOJA_API_KEY: 'chave-de-teste' }
+    })
+    const http = fakeApi('certo')
+    const s = createMcpServer({ workspaceDir: dir, http: http as never, auth: createAuthEngine() })
+    const { data, text } = await call(s, { location: 'specs/loja.json', apply: true, derive: 'homolog' })
+    expect(data.credentialsFromEnvironment, text).toEqual([{ connector: expect.any(String), from: 'LOJA_API_API_KEY', to: 'LOJA_API_KEY' }])
+    expect(data.derived.failed, text).toBeUndefined()
+    expect(data.derived.written.length).toBe(4)
+    expect(http.sent.every((r) => JSON.stringify(r.headers).includes('chave-de-teste'))).toBe(true)
+    expect(text).not.toContain('chave-de-teste')
+  })
+
+  it('import_postman com derive grava o sucesso que a resposta salva documenta', async () => {
+    const dir = workspace()
+    const collection = {
+      info: { name: 'Loja', schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json' },
+      item: [
+        {
+          name: 'Obter pedido',
+          request: { method: 'GET', url: '{{LOJA_URL}}/pedidos/ped-7' },
+          response: [{ name: 'OK', code: 200, status: 'OK', header: [{ key: 'Content-Type', value: 'application/json' }], body: '{"id":"ped-7","status":"novo"}' }]
+        }
+      ]
+    }
+    const s = createMcpServer({ workspaceDir: dir, http: fakeApi('certo') as never, auth: createAuthEngine() })
+    const res = (await s.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'import_postman', arguments: { collection, apply: true, derive: 'homolog' } } })) as {
+      result: { content: { text: string }[] }
+    }
+    const data = JSON.parse(res.result.content[0]!.text)
+    expect(data.derived, res.result.content[0]!.text).toMatchObject({ environmentId: 'homolog', written: [expect.stringMatching(/\/ok$/)] })
   })
 
   it('a API fora do formato da spec: o sucesso não é gravado e volta em failed', async () => {

@@ -69,7 +69,7 @@ const SOURCES: readonly SkillSource[] = [
     body: `# Montar o projeto a partir das specs
 
 1. **Não leia as specs nem a coleção antes**: o import lê. \`import_openapi { locations: ["../entrada/a.yaml", ...], detach: true, apply: true, derive: "<ambiente>" }\`
-   numa chamada só (\`detach\`: o projeto não depende da pasta de entrada). Postman: \`import_postman { collection: "../entrada/x.json", apply: true }\`.
+   numa chamada só (\`detach\`: o projeto não depende da pasta de entrada). Postman: \`import_postman { collection: "../entrada/x.json", apply: true, derive: "<ambiente>" }\`.
 2. O ambiente já existe: deixe a base \`{{VAR}}\` e a auth do ambiente; não escreva host nem chave.
 3. \`derive\` já gravou os cenários que a spec permite afirmar e passam (\`derived.written\`). Escreva só os \`derived.gaps\` (e veja \`failed\`):
    **um** \`edit_project\` com um \`upsertScenario\` por caso (formato na resposta do import; não chame \`get_schema\`).

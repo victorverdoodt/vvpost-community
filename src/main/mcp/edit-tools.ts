@@ -653,7 +653,7 @@ const importPostman: McpTool = {
   name: 'import_postman',
   title: 'Converter uma coleção do Postman',
   description:
-    'Converte uma coleção do Postman (v2.0/v2.1) e ambientes em operações do edit_project (conector por pasta, endpoints, ambientes); sem apply devolve as operações para ajustar, com apply: true grava (onConflict para o que já existe). Segredos viram __REQUIRED_SECRET__ para a pessoa preencher.',
+    'Converte uma coleção do Postman (v2.0/v2.1) e ambientes (conector por pasta, endpoints, ambientes); sem apply devolve as operações do edit_project, com apply: true grava (onConflict para o que já existe). Segredos viram __REQUIRED_SECRET__.',
   inputSchema: {
     type: 'object',
     required: ['collection'],
@@ -661,8 +661,9 @@ const importPostman: McpTool = {
     properties: {
       collection: { description: 'Caminho, objeto ou texto da coleção.' },
       environments: { type: 'array', items: {}, description: 'Ambientes exportados do Postman (objetos ou textos).' },
-      apply: { type: 'boolean', description: 'true: aplica as operações (com dryRun, só valida).' },
+      apply: { type: 'boolean', description: 'Grava (com dryRun, só valida).' },
       dryRun: { type: 'boolean' },
+      derive: { type: 'string', description: 'Como no import_openapi.' },
       onConflict: {
         enum: ['error', 'merge', 'replace'],
         description:
@@ -699,6 +700,7 @@ const importPostman: McpTool = {
     // Os valores tirados da coleção não voltam para a IA nem em mensagens de erro.
     for (const s of converted.secrets) ctx.sanitizer.add(s.value)
     const ws = await load(ctx)
+    const adopted = adoptEnvironmentCredentials(converted.connectors, [...ws.environments.values(), ...converted.environments])
     const onConflict = (args['onConflict'] as 'error' | 'merge' | 'replace' | undefined) ?? 'error'
     const ops: ProjectOp[] = []
     const conflicts: string[] = []
@@ -728,6 +730,7 @@ const importPostman: McpTool = {
         }
       }),
       ...(converted.warnings.length && { warnings: converted.warnings }),
+      ...(adopted.length && { credentialsFromEnvironment: adopted }),
       ...(converted.errors.length && { errors: converted.errors })
     }
     if (args['apply'] !== true) {
@@ -748,7 +751,12 @@ const importPostman: McpTool = {
       checkText: (_path, content) => (ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real' : undefined)
     })
     if (result.ok && !result.dryRun) ctx.auth.clear()
-    return { ...summary, ...report(result, ops) }
+    const fresh = result.ok && !result.dryRun
+    const derived =
+      fresh && typeof args['derive'] === 'string'
+        ? await deriveScenarios(ctx, converted.connectors.map((c) => ({ id: c.id, newEndpoints: (c.endpoints ?? []).map((e) => e.id) })), args['derive'])
+        : undefined
+    return { ...summary, ...report(result, ops), ...(derived && { derived }) }
   }
 }
 
@@ -2005,9 +2013,43 @@ async function markImportedForReview(dir: string): Promise<string[]> {
  * Plano e gravação de um import já preparado (pacote do VVPost ou spec OpenAPI), pelo
  * mesmo planImport da revisão do app. A IA nunca grava valor de segredo.
  */
+const CREDENTIAL_SUFFIXES = ['CLIENT_SECRET', 'CLIENT_ID', 'API_KEY', 'TOKEN', 'USERNAME', 'PASSWORD']
+
+/**
+ * A auth importada cita {{<PREFIXO>_API_KEY}} pelo título da spec; se o ambiente já tem a credencial com outro nome
+ * (LOJA_API_KEY para a spec "Loja API"), o conector passa a citar a do ambiente: uma secreta só, com o mesmo sufixo e,
+ * havendo mais de uma, a que começa como a variável importada. Sem isso, nada roda (nem o derive) até o agente trocar à mão.
+ */
+type Credentialed = { id: string; config?: { auth?: unknown } }
+export function adoptEnvironmentCredentials(connectors: readonly Credentialed[], environments: Iterable<{ variables?: Record<string, unknown> }>): { connector: string; from: string; to: string }[] {
+  const envs = [...environments]
+  const declared = new Set(envs.flatMap((e) => Object.keys(e.variables ?? {})))
+  const secrets = [...new Set(envs.flatMap((e) => Object.entries(e.variables ?? {}).filter(([, v]) => (v as { isSecret?: boolean })?.isSecret).map(([k]) => k)))]
+  const adopted: { connector: string; from: string; to: string }[] = []
+  for (const c of connectors) {
+    const auth = c.config?.auth
+    if (!auth) continue
+    let text = JSON.stringify(auth)
+    for (const from of new Set([...text.matchAll(/\{\{([A-Z0-9_]+)\}\}/g)].map((m) => m[1]!))) {
+      if (declared.has(from)) continue
+      const suffix = CREDENTIAL_SUFFIXES.find((x) => from.endsWith(`_${x}`))
+      if (!suffix) continue
+      let found = secrets.filter((k) => k === suffix || k.endsWith(`_${suffix}`))
+      if (found.length > 1) found = found.filter((k) => k.split('_')[0] === from.split('_')[0])
+      if (found.length !== 1) continue
+      text = text.split(`{{${from}}}`).join(`{{${found[0]}}}`)
+      adopted.push({ connector: c.id, from, to: found[0]! })
+    }
+    if (adopted.some((x) => x.connector === c.id)) c.config!.auth = JSON.parse(text) as never
+  }
+  return adopted
+}
+
 async function importPrepared(prepared: PreparedImport, args: Record<string, unknown>, ctx: ToolContext, what: string) {
   for (const s of prepared.result.secrets) ctx.sanitizer.add(s.value)
-  await load(ctx)
+  const ws = await load(ctx)
+  const adopted = adoptEnvironmentCredentials(prepared.result.connectors, [...ws.environments.values(), ...prepared.result.environments])
+  for (const w of prepared.result.warnings) for (const x of adopted) w.message = w.message.split(x.from).join(x.to)
   const input: ImportPlanInput = {
     adjustments: (args['adjustments'] as ImportPlanInput['adjustments']) ?? [],
     conflicts: (args['conflicts'] as Record<string, ImportConflictMode>) ?? {},
@@ -2051,6 +2093,7 @@ async function importPrepared(prepared: PreparedImport, args: Record<string, unk
       }
     }),
     ...(prepared.result.warnings.length && { warnings: prepared.result.warnings }),
+    ...(adopted.length && { credentialsFromEnvironment: adopted }),
     ...(plan.notes.length && { notes: plan.notes }),
     ...(plan.errors.length && { adjustmentErrors: plan.errors }),
     ...(errors.length && { errors })
