@@ -2,7 +2,7 @@ import { connect } from 'node:net'
 import { resolveUrl } from './connectors/auth'
 import { resolveConnector, type ResolvedConnector } from './connectors/resolve'
 import { environmentValues, variableEnvironments, type LoadedWorkspace } from './connectors/workspace'
-import { missingVariableMessage } from './connectors/template'
+import { missingVariableMessage, similarVariable } from './connectors/template'
 import { proxyFor, type ProxyConfig } from './http/proxy'
 import { namesInScripts, referencedVariables } from './connectors/references'
 import { connectorVariables } from './connectors/used-variables'
@@ -244,7 +244,7 @@ export async function checkReadiness(ws: LoadedWorkspace, options: ReadinessOpti
             severity: 'blocker',
             connector: connector.id,
             variable: name,
-            message: `${connector.id}: ${missingVariableMessage(name, envId, elsewhere)}`,
+            message: `${connector.id}: ${missingVariableMessage(name, envId, elsewhere, similarVariable(name, [...values.keys(), ...missingSecrets]))}`,
             hint: envId
               ? t('acrescente {name} ao ambiente (upsertEnvironment no edit_project)', { name })
               : elsewhere.length
