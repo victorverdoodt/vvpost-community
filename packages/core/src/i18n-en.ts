@@ -766,6 +766,9 @@ const messages: Catalog = {
   'Atualize a tradução com o que mudou em {native}; gravar pelo MCP com lang (ou pelo app) renova a marca.': 'Bring the translation up to date with what changed in {native}; saving through MCP with lang (or from the app) renews the mark.',
   'Tradução (pagina.<idioma>.md) em dia com a página nativa': 'Translation (page.<language>.md) up to date with the native page',
   'Tradução com a página nativa ao lado': 'Translation has its native page next to it',
+  'Página de docs/ que entra no documento do projeto ou no vvpost.publish.json': 'Page in docs/ that is part of the project document or of vvpost.publish.json',
+  'a página {file} não entra no documento do projeto: nada a inclui a partir de {source}': 'page {file} is not part of the project document: nothing includes it from {source}',
+  'Ela não sai no PDF nem no site. Inclua com {{> include {file}}} em {source} (ou numa página incluída), ponha no vvpost.publish.json ou apague.': 'It does not show up in the PDF or on the site. Include it with {{> include {file}}} in {source} (or in an included page), add it to vvpost.publish.json, or delete it.',
 
   '{option} "{tag}": tag usa letras, números e . _ : - (e * para qualquer trecho)': '{option} "{tag}": a tag uses letters, digits and . _ : - (and * for any text)',
   'tag {tag} excluída': 'tag {tag} excluded',

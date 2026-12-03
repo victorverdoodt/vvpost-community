@@ -350,6 +350,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
 | `doc-translation-orphan` | aviso | Tradução (`pagina.<idioma>.md`) sem a página nativa ao lado. |
+| `doc-page-outside` | aviso | Página de `docs/` que nada inclui a partir do documento-fonte (`{{> include}}`, `cell`, `extends`) e que o `vvpost.publish.json` não publica. Traduções e `docs/templates/` não contam. |
 | `doc-unknown-reference` | aviso | Em qualquer página (ADRs também), uma citação em código inline que não existe mais: `` `conector/endpoint` `` ou `` `conector/endpoint/cenário` `` de um conector que existe, ou um id com o prefixo dos ids do projeto (`connector.x`) que nenhum conector ou fluxo tem. As diretivas `{{> ...}}` o `vvpost validate` já confere. |
 
 O achado aponta para a linha do diagrama ou da página: no app, o painel **Lint** abre o arquivo;

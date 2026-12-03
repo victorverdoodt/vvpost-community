@@ -351,6 +351,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
 | `doc-translation-stale` | warning | A translation whose native page changed after it was translated (the hash in its `vvpost:translation-of` mark no longer matches). |
 | `doc-translation-orphan` | warning | A translation (`page.<language>.md`) with no native page next to it. |
+| `doc-page-outside` | warning | A page in `docs/` that nothing includes from the document source (`{{> include}}`, `cell`, `extends`) and `vvpost.publish.json` doesn't publish. Translations and `docs/templates/` don't count. |
 | `doc-unknown-reference` | warning | In any page (ADRs included), an inline-code reference that no longer exists: `` `connector/endpoint` `` or `` `connector/endpoint/scenario` `` of a connector that exists, or an id with the project's id prefix (`connector.x`) that no connector or flow has. `vvpost validate` already checks `{{> ...}}` directives. |
 
 The finding points to the line in the diagram or page: in the app, the **Lint** panel opens the

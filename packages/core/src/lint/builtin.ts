@@ -177,6 +177,7 @@ const vvpostRules = () => ({
   ...drift('hint-doc-missing', t('Dica (hints) que aponta para uma página e uma seção que existem em docs/'), 'warn'),
   ...drift('doc-translation-stale', t('Tradução (pagina.<idioma>.md) em dia com a página nativa'), 'warn'),
   ...drift('doc-translation-orphan', t('Tradução com a página nativa ao lado'), 'warn'),
+  ...drift('doc-page-outside', t('Página de docs/ que entra no documento do projeto ou no vvpost.publish.json'), 'warn'),
   ...drift('doc-stale-since-change', t('Página de arquitetura revisada depois da última mudança estrutural do que ela mostra'), 'info'),
   ...drift('doc-code-pending', t('Documentação em dia com o que mudou no código desde o último sync (vvpost sync)'), 'warn'),
   // --- Perfis de execução (.vvpost/profiles.json, docs/tests.md) ---

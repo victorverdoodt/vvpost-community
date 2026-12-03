@@ -53,6 +53,7 @@ the team's ruleset can change it.
 | `hint-doc-missing` | warning | A hint (`hints` on an endpoint or flow) whose page or anchor doesn't exist: the hint would have no preview and no target. |
 | `doc-translation-stale` | warning | A translation (`page.<language>.md`, `diagram.<language>.mmd`) whose native page changed after it was translated. See [documentation.md](documentation.md#documentation-in-more-than-one-language). |
 | `doc-translation-orphan` | warning | A translation whose native page doesn't exist. |
+| `doc-page-outside` | warning | A page in `docs/` that nothing includes in the project document and `vvpost.publish.json` doesn't publish: it shows up in neither the PDF nor the site. |
 | `doc-unknown-reference` | warning | A page that cites, in inline code, an endpoint, scenario, connector or flow that no longer exists. |
 | `profile-stale-reference` | warning | An [execution profile](tests.md#execution-profiles) that cites an environment, connector, flow, tag or `skip` that no longer exists, or that sets a secret variable in `vars`. |
 | `profile-selects-nothing` | warning | An execution profile whose selection picks no test. |

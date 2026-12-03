@@ -96,6 +96,7 @@ export type DriftCode =
   | 'hint-doc-missing'
   | 'doc-translation-stale'
   | 'doc-translation-orphan'
+  | 'doc-page-outside'
   | 'profile-stale-reference'
   | 'profile-selects-nothing'
 
