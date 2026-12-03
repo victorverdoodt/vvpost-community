@@ -27,7 +27,7 @@ import { carryLintRenames, lintAfterWrite, lintBaseline } from './lint-tools'
 import { pdfViewRequest, withPdfView } from './pdf-view'
 import { sliceText } from './budget'
 import { deriveScenarios } from './derive'
-import { expandRenames } from './rename'
+import { expandRenames, replaceInCode } from './rename'
 import { reviewAfterBatch } from './review'
 import { load, ToolError, type McpTool, type ToolContext } from './tools'
 import { expectSchema, fileVersions, safeRel, versionConflicts, versionOf, type Expected } from './versions'
@@ -64,7 +64,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
 - rename {from, to, in?}: renomeia uma integração (conector, variáveis, todas as caixas do nome) e diz onde ele está no código
-- replaceReferences {from, to, in?} (como replace_references; roda antes das outras ops) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
+- replaceReferences {from, to, in?, code?} (como replace_references; roda antes das outras ops; code: true: também no código) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
 
 /** As ops do OPS_HELP por nome: a linha de cada uma, com as linhas de continuação que vêm logo abaixo. */
@@ -496,6 +496,8 @@ async function editWithPages(
   let rest: ProjectOp[] = []
   const pages = new Map<string, { before: string | null; after: string }>()
   const renames: { from: string; to: string }[] = []
+  // replaceReferences { code: true }: os arquivos do repositório com o termo, caminho relativo à raiz.
+  const code = new Map<string, { before: string; after: string }>()
   const text = async (file: string) => pages.get(file)?.after ?? (await readFile(join(ctx.workspaceDir, file), 'utf8').catch(() => null))
   const fail = (i: number, message: string, code = 'INVALID_ARGS', hint?: string) => {
     const name = String(given[sent(i)]!['op'])
@@ -516,7 +518,12 @@ async function editWithPages(
       const scope = Array.isArray(op['in']) ? (op['in'] as string[]) : undefined
       const count = scan.count
       const plan = await planReplace(ctx, from as string, to as string, scope, scan, text, replaced)
-      if (scan.count === count) {
+      let inCode = 0
+      if (op['code'] === true) {
+        if (!ctx.codeRepo) fail(i, 'code: true precisa do repositório do código (o projeto do VVPost dentro de um repositório Git)')
+        inCode = await replaceInCode(ctx.codeRepo!, ctx.workspaceDir, wordPattern(from as string), to as string, code)
+      }
+      if (scan.count === count && !inCode) {
         if (op['optional'] === true) continue
         fail(i, `"${String(from)}" não aparece como palavra inteira${scope ? ` em ${scope.join(', ')}` : ''}`, 'VALIDATION', REPLACE_SCOPE_HINT)
       }
@@ -603,6 +610,10 @@ async function editWithPages(
     ...(skipped.length && { skipped: skipped.slice(0, MAX_REPLACE_SHOWN) })
   }
   const pageList = changed.map(([file, p]) => ({ file, ...(p.after === '' && { deleted: true }) }))
+  const codeChanged = [...code].filter(([, f]) => f.before !== f.after)
+  const codeLeak = codeChanged.find(([, f]) => ctx.sanitizer.leaks(f.after))
+  if (codeLeak) throw new ToolError(`${codeLeak[0]} ficaria com o valor de uma credencial; nada foi gravado`, { code: 'VALIDATION' })
+  if (codeChanged.length) Object.assign(shown, { code: codeChanged.map(([file]) => file) })
   const checked = ops.length ? await applyProjectOps(ctx.workspaceDir, ops, { ...options, dryRun: true }) : undefined
   if (checked && !checked.ok) return { ...batchReport(checked), ...shown }
   if (dryRun) {
@@ -617,6 +628,11 @@ async function editWithPages(
     for (const [file, p] of changed) {
       await docs.writeDocsPage(ws, file, p.after)
       written.push({ path: join(ctx.workspaceDir, docs.normalizeRel(file)), before: p.before })
+    }
+    for (const [file, f] of codeChanged) {
+      const path = join(ctx.codeRepo!, file)
+      await writeFile(path, f.after)
+      written.push({ path, before: f.before })
     }
   } catch (err) {
     await undo()

@@ -150,6 +150,16 @@ Data: [`2026-12-03-python`](../bench/agentes/resultados/2026-12-03-python/resumo
   (US$ 0.26). In Node and Java, the agent without VVPost edited file by file, and the difference went away. The
   quality gain VVPost brings on long tasks (version 2.0.0) didn't show up here: the tasks are short and the
   script gets them right.
+- **Batch replace in `edit_project`, measured again.** To compete with that script, `replaceReferences` gained
+  `code: true`: the rename reaches the code, the tests and the README in the same all-or-nothing call as the
+  catalog and the pages. Remeasured with VVPost only, 5 runs per task, all correct: changing the endpoint went
+  from US$ 0.26 to 0.20 (18.6 to 13.6 steps), removing the dependency from US$ 0.21 to 0.17. Without VVPost it
+  is still cheaper (US$ 0.09 and 0.10). In the first remeasurement no run used the batch replace
+  ([`2026-12-03-python-lote`](../bench/agentes/resultados/2026-12-03-python-lote/resumo.md)); with the rule in
+  the generated `CLAUDE.md`, all 5 endpoint runs used it on the catalog, but only 1 passed `code: true`: the
+  others had already edited the code by hand
+  ([`2026-12-03-python-lote-regra`](../bench/agentes/resultados/2026-12-03-python-lote-regra/resumo.md)). So
+  the cost drop can't be credited to the option alone.
 - **The staging key** showed up in the agent's transcript in all 5 query runs without VVPost, in both languages,
   and in none with it.
 

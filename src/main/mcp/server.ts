@@ -46,7 +46,7 @@ export const INSTRUCTIONS_FIRST_LINE_MAX = 250
 // os primeiros 512 caracteres). O passo a passo de cada tarefa fica nas receitas (skill://) e no formato de cada op.
 const INSTRUCTIONS_DETAIL =
   'Fluxos, conectores, ambientes, variáveis e schemas mudam só pelo edit_project, nunca editando o JSON no disco (pula validação, revisão e histórico); faltou uma op, diga à pessoa. ' +
-  'Mudou o código de uma API: no mesmo trabalho, um edit_project só com replaceReferences, setSchemaField { fillExamples: true } e writePage { file, edits }; spec gerada pelo código: sync_openapi { apply: true }. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
+  'Mudou o código de uma API: no mesmo trabalho, um edit_project só com replaceReferences (code: true troca também no código, nos testes e no README), setSchemaField { fillExamples: true } e writePage { file, edits }; spec gerada pelo código: sync_openapi { apply: true }. Grave direto, sem dryRun, e não reconsulte: a resposta já vem conferida. ' +
   'Com documentErrors, corrija; com stalePdf, export_docs. ' +
   'Chamar a API: execute_dry_run { connectorId, environmentIds: ["<amb>"], request: { endpointId, overrides: { query, body, pathParams }, select: ["campo"] } } (conta: aggregate), nunca curl: a auth sai do cofre; check_readiness diz o que falta. ' +
   'Ler: get_api_catalog { view: "summary" }, get_source { ids }. Formato de uma op: edit_project { help: ["<op>"] }. ' +
