@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { readFile, stat } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { load, ToolError, type ToolContext } from './tools'
@@ -21,6 +21,8 @@ export interface RenameReceipt {
   /** Onde o nome ainda aparece no repositório de código (leitura: o agente troca lá). */
   inCode?: { file: string; lines: number[] }[]
   moreInCode?: number
+  /** Um comando para trocar o nome no código: sed nos arquivos de inCode e git mv nos que têm o nome no caminho. */
+  codeCommand?: string
 }
 
 export interface Expanded {
@@ -71,10 +73,13 @@ export async function expandRenames(ctx: ToolContext, given: RawOp[]): Promise<E
     const variables = [...names].map((name) => ({ from: name, to: name.replace(word, (_m, head: string) => `${head}${upper(to)}`) }))
     for (const v of variables) push({ op: 'renameVariable', from: v.from, to: v.to }, i)
     if (variables.length) receipt.variables = variables
+    // Nomes com o nome como palavra que não são variável de ambiente (TRANSNORTE_URL numa tabela de página): trocados igual.
+    const loose = [...(await wordsInProject(ctx.workspaceDir, word))].filter((n) => !names.has(n)).map((n): [string, string] => [n, n.replace(word, (_m, head: string) => `${head}${upper(to)}`)])
 
     // O texto, em cada caixa em que o nome costuma aparecer: TransNorte, transnorte, TRANSNORTE, trans-norte.
     const pairs: [string, string][] = [
       ...variables.map((v): [string, string] => [v.from, v.to]),
+      ...loose,
       [from, to],
       [from.toLowerCase(), to.toLowerCase()],
       [from.toUpperCase(), to.toUpperCase()],
@@ -87,7 +92,10 @@ export async function expandRenames(ctx: ToolContext, given: RawOp[]): Promise<E
       seen.add(a)
       push({ op: 'replaceReferences', from: a, to: b, ...(scope && { in: scope }), optional: true }, i)
     }
-    if (ctx.codeRepo) Object.assign(receipt, await findInCode(ctx.codeRepo, ctx.workspaceDir, [...seen]))
+    if (ctx.codeRepo) {
+      Object.assign(receipt, await findInCode(ctx.codeRepo, ctx.workspaceDir, [...seen]))
+      if (receipt.inCode?.length && !receipt.moreInCode) receipt.codeCommand = codeCommand(receipt.inCode.map((h) => h.file), pairs.filter(([a, b]) => a !== b), slug(from), slug(to))
+    }
     out.receipts.push(receipt)
   }
   return out
@@ -103,7 +111,7 @@ async function findInCode(repo: string, workspaceDir: string, terms: string[]): 
   const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'))
   const hits: { file: string; lines: number[] }[] = []
   for (const file of files) {
-    if (inProject(file)) continue
+    if (inProject(file) || /^\.(claude|vvpost)\//.test(file) || file.includes('/.vvpost/')) continue
     const path = join(repo, file)
     const size = await stat(path).then((s) => s.size).catch(() => Infinity)
     if (size > 1024 * 1024) continue
@@ -113,4 +121,37 @@ async function findInCode(repo: string, workspaceDir: string, terms: string[]): 
     if (lines.length) hits.push({ file, lines: lines.slice(0, 20) })
   }
   return hits.length ? { inCode: hits.slice(0, MAX_CODE_FILES), ...(hits.length > MAX_CODE_FILES && { moreInCode: hits.length - MAX_CODE_FILES }) } : {}
+}
+
+/** Palavras em MAIÚSCULAS com o nome (TRANSNORTE_URL) nas páginas e no catálogo do projeto, fora de .vvpost. */
+async function wordsInProject(dir: string, word: RegExp): Promise<Set<string>> {
+  const found = new Set<string>()
+  const walk = async (d: string, depth: number): Promise<void> => {
+    if (depth > 6) return
+    for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) {
+      if (e.name.startsWith('.') || e.name === 'node_modules') continue
+      const p = join(d, e.name)
+      if (e.isDirectory()) await walk(p, depth + 1)
+      else if (/\.(md|json)$/.test(e.name)) {
+        const text = await readFile(p, 'utf8').catch(() => '')
+        for (const m of text.matchAll(/\b[A-Z][A-Z0-9_]*\b/g)) if (m[0].includes('_') && word.test(m[0])) found.add(m[0])
+      }
+    }
+  }
+  await walk(dir, 0)
+  return found
+}
+
+const shellQuote = (s: string) => `'${s.replace(/'/g, "'\\''")}'`
+const sedEscape = (s: string) => s.replace(/[\\/&.*[\]^$]/g, '\\$&')
+
+/** Um comando só, com caminhos relativos à raiz do repositório (sem cd, glob nem variável): o sed e o git mv. */
+function codeCommand(files: string[], pairs: [string, string][], fromSlug: string, toSlug: string): string {
+  const longest = [...new Map(pairs).entries()].sort((a, b) => b[0].length - a[0].length)
+  const sed = `sed -i ${longest.map(([a, b]) => `-e ${shellQuote(`s/${sedEscape(a)}/${sedEscape(b)}/g`)}`).join(' ')} ${files.map(shellQuote).join(' ')}`
+  const flat = fromSlug.replace(/-/g, '')
+  const moves = files
+    .filter((f) => f.toLowerCase().includes(flat) || f.toLowerCase().includes(fromSlug))
+    .map((f) => `git mv ${shellQuote(f)} ${shellQuote(f.replace(new RegExp(`${flat}|${fromSlug}`, 'gi'), (m) => (m.includes('-') ? toSlug : toSlug.replace(/-/g, ''))))}`)
+  return [sed, ...moves].join(' && ')
 }

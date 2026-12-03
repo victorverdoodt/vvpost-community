@@ -400,8 +400,10 @@ const editProject: McpTool = {
       const inFormat = await opsInWorkspaceFormat(ctx.workspaceDir, ops)
       if (inFormat !== ops && (await applyProjectOps(ctx.workspaceDir, inFormat, { ...options, dryRun: true })).ok) ops = inFormat
     }
+    const bumps = versionBumps(await load(ctx), ops)
     const result = await applyProjectOps(ctx.workspaceDir, ops, { ...options, dryRun: args['dryRun'] === true })
     if (result.ok && !result.dryRun) ctx.auth.clear()
+    const docsVersion = result.ok && !result.dryRun ? await followVersion(ctx.workspaceDir, bumps) : undefined
     if (planId && !result.dryRun && result.ok) dryRunPlans.delete(planId)
     const out = report(result, ops)
     // Recusado: o lote fica guardado, e o agente manda só o conserto das ops erradas em vez de repetir tudo.
@@ -411,7 +413,7 @@ const editProject: McpTool = {
       return { ...out, planId: id, note: 'nada foi gravado; corrija só as ops dos erros com edit_project { planId, fix: [{ at, op }] }' }
     }
     // Gravado: o catálogo já conferido vai junto, e o agente não precisa de outro get_api_catalog.
-    if (!result.dryRun && result.ok && result.changes.length) return { ...out, catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)) }
+    if (!result.dryRun && result.ok && result.changes.length) return { ...out, ...(docsVersion && { docsVersion }), catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)) }
     if (!result.dryRun || !result.ok || !result.changes.length) return out
     // O lote validado fica guardado: aplicar é mandar só o planId, sobre os mesmos arquivos.
     const id = savePlan(ctx.workspaceDir, ops, { ...expect, ...Object.fromEntries(result.changes.map((c) => [c.path, versionOf(c.before)])) })
@@ -536,11 +538,14 @@ async function editWithPages(
   const changed = [...pages].filter(([, p]) => p.before !== p.after)
   const leak = changed.find(([, p]) => ctx.sanitizer.leaks(p.after))
   if (leak) throw new ToolError(`${leak[0]} ficaria com o valor de uma credencial; nada foi gravado`, { code: 'VALIDATION' })
+  // Com rename, o recibo é curto: o id já muda pelo moveConnector, e três parecidos bastam para conferir.
+  const skipped = receipts.length ? scan.skipped.filter((x) => !x.reason.startsWith('id não muda')) : scan.skipped
+  const nearShown = receipts.length ? 3 : MAX_REPLACE_SHOWN
   const shown = {
     ...(receipts.length && { renamed: receipts }),
     ...(scan.count && { replaced: scan.count }),
-    ...(scan.nearMisses.length && { nearMisses: scan.nearMisses.slice(0, MAX_REPLACE_SHOWN) }),
-    ...(scan.skipped.length && { skipped: scan.skipped.slice(0, MAX_REPLACE_SHOWN) })
+    ...(scan.nearMisses.length && { nearMisses: scan.nearMisses.slice(0, nearShown), ...(scan.nearMisses.length > nearShown && { moreNearMisses: scan.nearMisses.length - nearShown }) }),
+    ...(skipped.length && { skipped: skipped.slice(0, MAX_REPLACE_SHOWN) })
   }
   const pageList = changed.map(([file, p]) => ({ file, ...(p.after === '' && { deleted: true }) }))
   const checked = ops.length ? await applyProjectOps(ctx.workspaceDir, ops, { ...options, dryRun: true }) : undefined
@@ -563,19 +568,43 @@ async function editWithPages(
     if (err instanceof docs.DocsError) throw new ToolError(`${err.message}; nada foi gravado`, { code: 'VALIDATION' })
     throw err
   }
+  const versions = versionBumps(ws, ops)
   const applied = ops.length ? await applyProjectOps(ctx.workspaceDir, ops, options) : undefined
   if (applied && (!applied.ok || applied.conflicts?.length)) {
     await undo()
     return { ...batchReport(applied), ...shown }
   }
   if (applied) ctx.auth.clear()
+  const docsVersion = applied ? await followVersion(ctx.workspaceDir, versions) : undefined
   return {
     ...(applied ? batchReport(applied) : { ok: true }),
     pages: pageList,
     ...shown,
+    ...(docsVersion && { docsVersion }),
     catalog: await catalogCheck(ctx),
     ...(await afterWrite(ctx))
   }
+}
+
+/** A versão do documento que era a da API acompanha a nova (sem um save_docs_project à parte). */
+function versionBumps(ws: { connectors: Map<string, { version?: string }> }, ops: readonly unknown[]): { from: string; to: string }[] {
+  return ops.flatMap((o) => {
+    const op = o as { op: string; id?: string; set?: { version?: unknown } }
+    const before = op.id ? ws.connectors.get(op.id)?.version : undefined
+    return (op.op === 'patchConnector' || op.op === 'patchFlow') && typeof op.set?.version === 'string' && before ? [{ from: before, to: op.set.version }] : []
+  })
+}
+
+async function followVersion(dir: string, bumps: { from: string; to: string }[]): Promise<{ from: string; to: string } | undefined> {
+  if (bumps.length !== 1) return undefined
+  const v = bumps[0]!
+  const file = join(dir, 'vvpost.docs.json')
+  const text = await readFile(file, 'utf8').catch(() => null)
+  if (!text) return undefined
+  const config = JSON.parse(text) as Record<string, unknown>
+  if (config['version'] !== v.from) return undefined
+  await writeFile(file, `${JSON.stringify({ ...config, version: v.to }, null, 2)}\n`)
+  return v
 }
 
 /** As contagens e os avisos do catálogo depois de uma escrita (o que o get_api_catalog { view: "issues" } diria). */

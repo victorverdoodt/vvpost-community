@@ -372,6 +372,7 @@ const messages: Catalog = {
   'flow precisa de um id': 'flow needs an id',
   '"{id}" foi editado como conector neste lote; mande o fluxo em outro lote': '"{id}" was edited as a connector in this batch; send the flow in another batch',
   'fluxo "{flowId}" não existe': 'flow "{flowId}" doesn\'t exist',
+  '"{id}" é um conector: {fields} vão pelo patchConnector': '"{id}" is a connector: {fields} go through patchConnector',
   'caso "{caseId}" não existe em "{flowId}"': 'case "{caseId}" doesn\'t exist in "{flowId}"',
   'patchFlow não muda {fields}: os nós vão por upsertFlowNode, as arestas por setFlowEdges e os casos por upsertFlowCase': 'patchFlow doesn\'t change {fields}: nodes go through upsertFlowNode, edges through setFlowEdges and cases through upsertFlowCase',
   'o fluxo precisa de um name': 'the flow needs a name',

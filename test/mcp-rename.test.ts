@@ -49,7 +49,7 @@ function repo(): { root: string; project: string } {
         TRANSNORTE_TIMEOUT: { type: 'string', value: '30' }
       }
     },
-    'docs/frete.md': '# Frete\n\nA TransNorte cota o frete. Chave em `TRANSNORTE_API_KEY`.\n'
+    'docs/frete.md': '# Frete\n\nA TransNorte cota o frete. Chave em `TRANSNORTE_API_KEY`, endereço em `TRANSNORTE_URL`.\n'
   })
   execFileSync('git', ['init', '-q'], { cwd: root })
   execFileSync('git', ['add', '-A'], { cwd: root })
@@ -86,16 +86,21 @@ describe('edit_project: rename', () => {
         inCode: [
           { file: 'README.md', lines: [3] },
           { file: 'src/frete/transnorte.js', lines: [1, 2] }
-        ]
+        ],
+        codeCommand: expect.any(String)
       }
     ])
+    // O comando pronto troca o nome no código e move o arquivo, rodado da raiz do repositório.
+    execFileSync('sh', ['-c', res.data.renamed[0].codeCommand], { cwd: root })
+    expect(readFileSync(join(root, 'src/frete/nortelog.js'), 'utf8')).toBe('export function criarNorteLog() {\n  return process.env.NORTELOG_API_KEY\n}\n')
+    expect(readFileSync(join(root, 'README.md'), 'utf8')).toBe('# Loja\n\nFrete pela NorteLog.\n')
     const connector = JSON.parse(readFileSync(join(project, 'connectors/nortelog.connector.vvpost.json'), 'utf8'))
     expect(JSON.stringify(connector)).not.toMatch(/trans\s*norte/i)
     expect(connector).toMatchObject({ id: 'nortelog', name: 'NorteLog', config: { auth: { value: '{{NORTELOG_API_KEY}}' } } })
     const env = JSON.parse(readFileSync(join(project, 'environments/homolog.env.json'), 'utf8'))
     expect(Object.keys(env.variables)).toEqual(['LOJA_URL', 'NORTELOG_API_KEY', 'NORTELOG_TIMEOUT'])
     expect((await readVault(project))['homolog']).toEqual({ NORTELOG_API_KEY: 'chave-de-teste' })
-    expect(readFileSync(join(project, 'docs/frete.md'), 'utf8')).toBe('# Frete\n\nA NorteLog cota o frete. Chave em `NORTELOG_API_KEY`.\n')
+    expect(readFileSync(join(project, 'docs/frete.md'), 'utf8')).toBe('# Frete\n\nA NorteLog cota o frete. Chave em `NORTELOG_API_KEY`, endereço em `NORTELOG_URL`.\n')
     // A chave nunca aparece na resposta.
     expect(JSON.stringify(res.data)).not.toContain('chave-de-teste')
   })

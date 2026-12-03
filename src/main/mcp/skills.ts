@@ -92,8 +92,9 @@ const SOURCES: readonly SkillSource[] = [
    todas as caixas (TransNorte, transnorte, TRANSNORTE) nos fluxos, schemas e páginas.
 2. No mesmo lote, o que não é só o nome: \`setVariable\` para um host novo, \`writePage\` para a nota "antiga X".
    O host novo pede revisão da pessoa: é esperado.
-3. A resposta traz em \`renamed[].inCode\` os arquivos e linhas do repositório com o nome antigo: troque lá (\`sed\`, renomear arquivo).
-4. Não releia o catálogo depois: a resposta da escrita já diz o que mudou.
+3. A resposta traz em \`renamed[].codeCommand\` um comando pronto (sed e git mv, caminhos da raiz do repositório): rode-o como está,
+   da raiz, e depois só os testes. Sem ele (muitos arquivos), \`renamed[].inCode\` lista onde trocar.
+4. Não releia o catálogo nem rode grep depois: a resposta da escrita já diz o que mudou.
 `
   },
   {
@@ -150,8 +151,11 @@ ${TOOLS_FIRST}
    \`sync_openapi { apply: true }\` em vez de editar os endpoints à mão. Trate os \`breaks\` da resposta.
 3. O resto do contrato é um \`edit_project\` só: \`replaceReferences\` (escolha o \`in\` pelo que o \`find_references\` disse),
    \`setSchemaField { fillExamples: true }\` e \`writePage { file, edits }\` nas páginas de \`docs/\` que descrevem o que mudou.
-4. Rota ou regra nova ganha cenário no fluxo do endpoint.
-5. Com \`documentErrors\` ou \`lint\` na resposta, corrija na mesma mudança (diretiva quebrada, C4 ou ADR velho).
+4. Rota ou regra nova ganha cenário no fluxo do endpoint. Nas páginas, cite em vez de copiar: \`{{> endpoint <conector>/<endpoint>}}\`,
+   \`{{> connector <id>}}\`, \`{{> map}}\`, \`{{> flows}}\`, e \`{{> codemap <pasta>}}\` para o mapa do código (a cópia no AGENTS.md
+   leva \`<!-- vvpost:codemap <pasta> -->\` acima das linhas; o achado \`doc-code-map\` traz a linha certa).
+   Frontend (tela, CSS, tema): use os tokens da marca do projeto, não cores escritas à mão; achados \`brand-*\` ou \`tokens-*\` se corrigem junto.
+5. Com \`documentErrors\` ou \`lint\` na resposta, corrija na mesma mudança (diretiva quebrada; C4 ou ADR velho com \`fix_diagrams { apply: true }\` ou o Mermaid do \`hint\`).
    Com \`stalePdf\`, rode \`export_docs\`; sem ele, não exporte. Para conferir o PDF, \`export_docs { pages: "1-3" }\`
    (ou o título da seção) devolve as páginas como imagem no tamanho real; \`as: ["text"]\` só o texto. Nunca abra no navegador.
    Com \`staleTranslations\`, atualize cada tradução: \`write_docs_page { file: <página nativa>, lang, edits }\`.

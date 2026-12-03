@@ -1289,6 +1289,13 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       return
     }
     case 'patchFlow': {
+      // O fluxo-base de um conector ("loja-api") é o conector: nome, descrição e versão vão pelo patchConnector.
+      if (!draft.flows.has(op.id) && (draft.connectors.has(op.id) || openFlowBase(draft, op.id))) {
+        const set = (op.set ?? {}) as Record<string, unknown>
+        const unknown = Object.keys(set).filter((k) => !['name', 'description', 'version'].includes(k))
+        if (unknown.length) throw new OpError(t('"{id}" é um conector: {fields} vão pelo patchConnector', { id: op.id, fields: unknown.join(', ') }))
+        return applyOp(draft, { op: 'patchConnector', id: op.id, set } as ProjectOp, i, warnings)
+      }
       const entry = flowEntry(draft, op.id)
       const set = (op.set ?? {}) as Record<string, unknown>
       const allowed = ['name', 'description', 'version', 'extends', 'order', 'defaults', 'hints', 'requiresAuth', 'deprecated', 'tags']
