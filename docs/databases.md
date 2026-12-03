@@ -41,10 +41,16 @@ connector's `tls` (CA, client certificate) applies to the database too.
 
 ## Values go in as parameters
 
-The SQL never takes `{{...}}`: a value is a named parameter (`:cliente`) and goes in `params`, which accepts
-`{{VAR}}` from the environment and `{{ $nodes... }}` from a flow. The driver sends it to the database as a
-parameter, so a value never becomes part of the command. A parameter used and not given, or given and not used,
-is an error. A list in `params` is passed as is for SQL that already uses the database marker (`$1`, `$2`).
+A value is a named parameter (`:cliente`) and goes in `params`, which accepts `{{VAR}}` from the environment and
+`{{ $nodes... }}` from a flow. The driver sends it to the database as a parameter, so a value never becomes part
+of the command. A parameter used and not given, or given and not used, is an error. A list in `params` is passed
+as is for SQL that already uses the database marker (`$1`, `$2`).
+
+`{{VAR}}` and `{{ $nodes... }}` can also sit in the SQL itself: VVPost **compiles** each one into a parameter
+before the driver sees it, so `where id = {{ $nodes.Pedido.data.id }}` runs as `where id = :nodes_Pedido_data_id` with
+the value in `params`. The same expression becomes the same parameter, and comments are left alone. A template
+inside quotes is refused, because the value would be glued to the text: write `'%' || {{BUSCA}} || '%'` instead
+of `'%{{BUSCA}}%'`. A variable never changes the command, only the value it carries.
 
 ## Read-only by default
 

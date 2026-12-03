@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bindParams, checkSql } from '@vvpost/core/database/sql'
-import { finishDatabaseResult, prepareDatabaseCall, sensitiveColumn, DatabaseDenied } from '@vvpost/core/database/gate'
+import { bindParams, checkSql, compileSqlTemplates } from '@vvpost/core/database/sql'
+import { compileDatabaseConfig, finishDatabaseResult, prepareDatabaseCall, sensitiveColumn, DatabaseDenied } from '@vvpost/core/database/gate'
 import { ConfigError } from '@vvpost/core/connectors/errors'
 import type { Environment } from '@vvpost/schemas'
 
@@ -68,7 +68,33 @@ describe('porta do driver de banco', () => {
     expect(prepare('select 1').call).toMatchObject({ rowLimit: 200, timeoutMs: 10_000 })
   })
 
-  it('{{...}} no texto do SQL, mais de um comando e SQL vazio são erro de configuração', () => {
+  it('{{VAR}} no SQL compila em parâmetro: o valor vai ao banco à parte, nunca no texto do comando', () => {
+    const { call } = prepare('select * from pacientes where clinica_id = {{CLINICA}} and status = :s', { s: 'ativo' })
+    expect(call.sql).toBe('select * from pacientes where clinica_id = $1 and status = $2')
+    expect(call.values).toEqual(['7', 'ativo'])
+    // Um valor que parece SQL continua sendo só um valor.
+    const evil = { ...scope, values: new Map([['CLINICA', "1; drop table pacientes"]]) }
+    const r = prepareDatabaseCall({ driver: { engine: 'postgres' }, config: { sql: 'select * from p where id = {{CLINICA}}' }, environment: env(), scope: evil, tainted: new Set() })
+    expect(r.call).toMatchObject({ sql: 'select * from p where id = $1', values: ['1; drop table pacientes'], readOnly: true })
+    expect(() => prepare('select {{CLINICA}}', [1])).toThrow(/não uma lista/)
+  })
+
+  it('compilação: mesmo {{...}} vira o mesmo parâmetro, nome sem colidir, comentário intacto, aspas recusadas', () => {
+    expect(compileSqlTemplates('select 1')).toEqual({ sql: 'select 1', templates: {} })
+    expect(compileSqlTemplates('select * from t where a = {{ ID }} or b = {{ID}} and c = :ID -- {{NADA}}')).toEqual({
+      sql: 'select * from t where a = :ID_2 or b = :ID_2 and c = :ID -- {{NADA}}',
+      templates: { ID_2: '{{ ID }}' }
+    })
+    expect(compileSqlTemplates('select x from t where id = {{ $nodes.Login.data.rows[0].id }}').templates).toEqual({ nodes_Login_data_rows_0_id: '{{ $nodes.Login.data.rows[0].id }}' })
+    expect(compileSqlTemplates('select a={{X}}').sql).toBe('select a=:X')
+    for (const sql of ["select * from t where nome like '%{{TERMO}}%'", 'select $$ {{X}} $$', 'select "{{COL}}" from t']) {
+      expect(() => compileSqlTemplates(sql), sql).toThrow(/dentro de aspas/)
+    }
+    expect(compileDatabaseConfig({ sql: 'select {{A}}', params: '{"b": 1}' })).toEqual({ sql: 'select :A', params: { b: 1, A: '{{A}}' } })
+    expect(compileDatabaseConfig({ sql: 'select 1' })).toEqual({ sql: 'select 1' })
+  })
+
+  it('{{...}} entre aspas no SQL, mais de um comando e SQL vazio são erro de configuração', () => {
     expect(() => prepare("select * from t where id = '{{ID}}'")).toThrow(ConfigError)
     expect(() => prepare('select 1; select 2')).toThrow(/um comando por consulta/)
     expect(() => prepare('  -- nada\n')).toThrow(/não tem SQL/)

@@ -5,7 +5,7 @@ import { resolveConnection, sendHeadless, type ConnectorConnection } from '../co
 import { resolveConnector } from '../connectors/resolve'
 import { interpolate } from '../connectors/template'
 import { environmentScope, environmentValues } from '../connectors/workspace'
-import { DatabaseDenied, finishDatabaseResult, prepareDatabaseCall, type DatabaseCall } from '../database/gate'
+import { compileDatabaseConfig, DatabaseDenied, finishDatabaseResult, prepareDatabaseCall, type DatabaseCall } from '../database/gate'
 import { createPiiMasker } from '../pii'
 import { callNetworkRules } from '../sandbox/network-rules'
 import type { FlowPluginRunner } from '../plugins/manager'
@@ -156,9 +156,9 @@ export async function runPluginNode(
   const tainted = new Set<string>()
   collectTemplated(nodes, tainted)
   for (const text of options.tainted ?? []) collectTemplated(text, tainted)
-  const config = buildPluginConfig(found.contribution.fields, p.config, nodes, elsewhere, tainted)
   // Driver de banco: o host confere o SQL e decide transação, limite e tempo (database/gate.ts).
   const driver = kind === 'adapter' ? found.contribution.database : undefined
+  const config = buildPluginConfig(found.contribution.fields, driver ? compileDatabaseConfig(p.config) : p.config, nodes, elsewhere, tainted)
   let database: DatabaseCall | undefined
   if (driver) {
     try {
