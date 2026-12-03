@@ -1,0 +1,126 @@
+{
+  "rodada": "python.alterar-endpoint.baseline.1",
+  "stack": "python",
+  "tarefa": "alterar-endpoint",
+  "variante": "baseline",
+  "n": 1,
+  "inicio": "2026-12-03T19:45:48.607Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 4,
+  "passos": 3,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 3
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 18452
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 8,
+    "escritaCache": 14410,
+    "leituraCache": 74362,
+    "saida": 2027,
+    "total": 90807
+  },
+  "custoUsd": 0.0853622,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0853622
+  },
+  "duracaoMs": 14705,
+  "terminou": true,
+  "homolog": {
+    "porta": 42261,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 41127,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 45743,
+    "recebidos": []
+  },
+  "resposta": "O `POST /pedidos` agora recebe `cepEntrega` no lugar de `cep`, com as mesmas regras, e o campo continua obrigatório. O pedido devolvido traz `cepEntrega` e `prazoEntregaDias`. Os 11 testes passam.\n\n- **Código** (`loja/pedidos.py`): `prazoEntregaDias` vem do `prazoDias` da cotação da transportadora que cotou o frete. Um `cep` antigo no corpo agora cai em `400 CEP_INVALIDO`, sem aviso específico de que o campo foi renomeado.\n- **Testes** (`tests/test_pedidos.py`): usam `cepEntrega` em todas as chamadas, e o teste de criação confere também `prazoEntregaDias`.\n- **OpenAPI** (`openapi/loja.yaml`): atualizei os schemas `NovoPedido` e `Pedido` e os dois exemplos. `prazoEntregaDias` entra como inteiro obrigatório no `Pedido`.\n- **Páginas** (`docs/guia-de-integracao.md` e `docs/frete.md`): o guia tem os exemplos e o texto novos, e `frete.md` ganhou uma frase explicando o `prazoEntregaDias`. O `README.md` e `docs/arquitetura.md` não citavam o campo.\n\nConferi com busca que não sobrou menção ao `cep` antigo na API da Loja. Os `cep` restantes são variáveis internas e o parâmetro da API da EntregaJá, que não mudam. Também não mexi nos arquivos `openapi/transnorte.yaml` e `openapi/entregaja.yaml`, porque as chamadas às transportadoras não mudaram.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

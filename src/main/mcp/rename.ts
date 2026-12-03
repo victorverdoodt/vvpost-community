@@ -90,9 +90,9 @@ export async function expandRenames(ctx: ToolContext, given: RawOp[]): Promise<E
     for (const [a, b] of pairs) {
       if (seen.has(a) || a === b) continue
       seen.add(a)
-      push({ op: 'replaceReferences', from: a, to: b, ...(scope && { in: scope }), ...(op['code'] === true && { code: true }), optional: true }, i)
+      push({ op: 'replaceReferences', from: a, to: b, ...(scope && { in: scope }), ...((op['code'] === true || Array.isArray(op['code'])) && { code: op['code'] }), optional: true }, i)
     }
-    if (ctx.codeRepo && op['code'] !== true) {
+    if (ctx.codeRepo && op['code'] !== true && !Array.isArray(op['code'])) {
       Object.assign(receipt, await findInCode(ctx.codeRepo, ctx.workspaceDir, [...seen]))
       if (receipt.inCode?.length && !receipt.moreInCode) receipt.codeCommand = codeCommand(receipt.inCode.map((h) => h.file), pairs.filter(([a, b]) => a !== b), slug(from), slug(to))
     }
@@ -135,10 +135,14 @@ export async function findInCode(repo: string, workspaceDir: string, terms: stri
  * repositório com o termo como palavra recebe o texto novo em `files` (caminho relativo à raiz), partindo
  * do que uma troca anterior do mesmo lote já deixou. Devolve quantas vezes trocou. Nada é gravado aqui.
  */
-export async function replaceInCode(repo: string, workspaceDir: string, re: RegExp, to: string, files: Map<string, { before: string; after: string }>): Promise<number> {
+export async function replaceInCode(repo: string, workspaceDir: string, re: RegExp, to: string, files: Map<string, { before: string; after: string }>, only?: string[]): Promise<number> {
   let count = 0
   const seen = new Set<string>()
+  // only: arquivos ou pastas do repositório (a troca fica fora de onde o termo é de outra API, como um parâmetro de terceiro).
+  const prefixes = only?.map((p) => p.replace(/^\.\//, '').replace(/\/+$/, ''))
+  const inScope = (file: string) => !prefixes || prefixes.some((p) => p === '' || p === '.' || file === p || file.startsWith(`${p}/`))
   const apply = (file: string, before: string, text: string) => {
+    if (!inScope(file)) return
     const n = text.match(re)?.length ?? 0
     if (!n) return
     count += n

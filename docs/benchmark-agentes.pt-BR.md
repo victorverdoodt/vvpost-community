@@ -150,15 +150,19 @@ Dados: [`2026-12-03-python`](../bench/agentes/resultados/2026-12-03-python/resum
   ganho de qualidade que o VVPost traz nas tarefas longas (a versão 2.0.0) não apareceu aqui: as tarefas são
   curtas e o script acerta.
 - **A troca em lote no `edit_project`, medida de novo.** Para competir com esse script, o `replaceReferences`
-  ganhou `code: true`: a troca chega ao código, aos testes e ao README na mesma chamada, tudo ou nada, que o
-  catálogo e as páginas. Na nova medição, só com o VVPost, 5 rodadas por tarefa, todas corretas: alterar o
-  endpoint foi de US$ 0,26 para 0,20 (18,6 para 13,6 passos), e remover a dependência de US$ 0,21 para 0,17. Sem
-  o VVPost continua mais barato (US$ 0,09 e 0,10). Na primeira medição nenhuma rodada usou a troca em lote
-  ([`2026-12-03-python-lote`](../bench/agentes/resultados/2026-12-03-python-lote/resumo.md)); com a regra no
-  `CLAUDE.md` gerado, as 5 rodadas de alterar o endpoint usaram a troca no catálogo, mas só 1 passou
-  `code: true`: as outras já tinham editado o código à mão
-  ([`2026-12-03-python-lote-regra`](../bench/agentes/resultados/2026-12-03-python-lote-regra/resumo.md)). Por
-  isso a queda de custo não é só da opção nova.
+  ganhou `code: true` (ou uma lista de pastas): a troca chega ao código, aos testes e ao README na mesma chamada,
+  tudo ou nada, que o catálogo e as páginas. Nas primeiras medições o agente quase não a usou
+  ([`2026-12-03-python-lote`](../bench/agentes/resultados/2026-12-03-python-lote/resumo.md),
+  [`2026-12-03-python-lote-regra`](../bench/agentes/resultados/2026-12-03-python-lote-regra/resumo.md)): `cep` é
+  também o parâmetro da EntregaJá, então trocar no código inteiro quebraria a integração, e o agente editava o
+  código à mão antes. O `setSchemaField` também recusava, duas vezes por rodada, o formato que os agentes tentam
+  primeiro (`path: "properties"`, `field: { name, schema }`). Com a lista de pastas, esse formato aceito e a regra
+  "comece pela troca", as quatro tarefas de código rodaram de novo dos dois lados, 5 rodadas cada, 40/40 corretas
+  ([`2026-12-03-python-refeito`](../bench/agentes/resultados/2026-12-03-python-refeito/resumo.md)): as 5 rodadas
+  de alterar o endpoint usaram o `code`, e as chamadas recusadas do `edit_project` caíram de 6 para 1. O total das
+  quatro tarefas foi de +52% para +19% com o VVPost (US$ 0,69 contra 0,58). Alterar o endpoint segue mais caro
+  (US$ 0,19 contra 0,09: carregar as ferramentas e ler o catálogo custa mais que o script), e o endpoint novo sai
+  mais barato com o VVPost (US$ 0,20 contra 0,30).
 - **A chave da homologação** apareceu na transcrição do agente nas 5 rodadas de consulta sem o VVPost, nas duas
   linguagens, e em nenhuma com ele.
 

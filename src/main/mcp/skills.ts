@@ -172,7 +172,7 @@ ${TOOLS_FIRST}
 2. Conector que segue uma spec OpenAPI gerada pelo código (\`source\`): regere a spec (o build do projeto) e rode
    \`sync_openapi { apply: true }\` em vez de editar os endpoints à mão. Trate os \`breaks\` da resposta.
 3. O resto do contrato é um \`edit_project\` só: \`replaceReferences\` (escolha o \`in\` pelo que o \`find_references\` disse;
-   campo renomeado: \`code: true\` troca no código, nos testes e no README na mesma chamada, sem script à parte),
+   campo renomeado: \`code: true\` (ou \`code: [arquivos]\`) troca no código, nos testes e no README na mesma chamada; comece por ela, sem trocar antes à mão),
    \`setSchemaField { fillExamples: true }\` e \`writePage { file, edits }\` nas páginas de \`docs/\` que descrevem o que mudou.
 4. Rota ou regra nova ganha cenário no fluxo do endpoint; resposta ou header que mudou ganha asserção (\`headers.Content-Type\`, \`status\`).
    Com \`review.runAgainstCode\` na resposta, rode os cenários contra a API antes de terminar:

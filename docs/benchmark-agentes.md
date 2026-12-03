@@ -151,15 +151,19 @@ Data: [`2026-12-03-python`](../bench/agentes/resultados/2026-12-03-python/resumo
   quality gain VVPost brings on long tasks (version 2.0.0) didn't show up here: the tasks are short and the
   script gets them right.
 - **Batch replace in `edit_project`, measured again.** To compete with that script, `replaceReferences` gained
-  `code: true`: the rename reaches the code, the tests and the README in the same all-or-nothing call as the
-  catalog and the pages. Remeasured with VVPost only, 5 runs per task, all correct: changing the endpoint went
-  from US$ 0.26 to 0.20 (18.6 to 13.6 steps), removing the dependency from US$ 0.21 to 0.17. Without VVPost it
-  is still cheaper (US$ 0.09 and 0.10). In the first remeasurement no run used the batch replace
-  ([`2026-12-03-python-lote`](../bench/agentes/resultados/2026-12-03-python-lote/resumo.md)); with the rule in
-  the generated `CLAUDE.md`, all 5 endpoint runs used it on the catalog, but only 1 passed `code: true`: the
-  others had already edited the code by hand
-  ([`2026-12-03-python-lote-regra`](../bench/agentes/resultados/2026-12-03-python-lote-regra/resumo.md)). So
-  the cost drop can't be credited to the option alone.
+  `code: true` (or a list of folders): the rename reaches the code, the tests and the README in the same
+  all-or-nothing call as the catalog and the pages. In the first remeasurements the agent barely used it
+  ([`2026-12-03-python-lote`](../bench/agentes/resultados/2026-12-03-python-lote/resumo.md),
+  [`2026-12-03-python-lote-regra`](../bench/agentes/resultados/2026-12-03-python-lote-regra/resumo.md)): `cep`
+  is also the EntregaJá query parameter, so swapping it in the whole code would break the integration, and the
+  agent edited the code by hand first. `setSchemaField` also refused, twice per run, the shape agents try first
+  (`path: "properties"`, `field: { name, schema }`). With the folder list, that shape accepted and the rule "start
+  with the replace", the four code tasks ran again on both sides, 5 runs each, 40/40 correct
+  ([`2026-12-03-python-refeito`](../bench/agentes/resultados/2026-12-03-python-refeito/resumo.md)): all 5 endpoint
+  runs used `code`, and refused `edit_project` calls fell from 6 to 1. The total of the four tasks went from +52%
+  to +19% with VVPost (US$ 0.69 against 0.58). Changing the endpoint is still more expensive (US$ 0.19 against
+  0.09: loading the tools and reading the catalog cost more than the script), and the new endpoint is cheaper with
+  VVPost (US$ 0.20 against 0.30).
 - **The staging key** showed up in the agent's transcript in all 5 query runs without VVPost, in both languages,
   and in none with it.
 

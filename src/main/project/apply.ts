@@ -17,7 +17,7 @@ import {
   type ProfilesConfig,
   type ResponseExample
 } from '@vvpost/schemas'
-import { BodySchemaError, bodyValue, inferBodySchema, setBodyField, type BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
+import { BodySchemaError, bodyValue, inferBodySchema, normalizeFieldOp, setBodyField, type BodyFieldSpec } from '@vvpost/core/connectors/body-schema'
 import { literalSecrets } from '@vvpost/core/connectors/edit'
 import { checkBody, checkExample } from '@vvpost/core/connectors/registry'
 import {
@@ -978,6 +978,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       return
     }
     case 'setBodyField': {
+      Object.assign(op, normalizeFieldOp(op.path, op.field))
       const entry = connectorEntry(draft, op.connectorId)
       const endpoint = endpointOf(draft, entry, op.endpointId)
       // O corpo é um schema compartilhado: o campo muda nele, para todos os endpoints que o citam.
@@ -1028,6 +1029,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       return
     }
     case 'setSchemaField': {
+      Object.assign(op, normalizeFieldOp(op.path, op.field))
       const entry = schemaEntry(draft, op.name)
       try {
         entry.doc = setBodyField(entry.doc, op.path, op.field) ?? { type: 'object' }
