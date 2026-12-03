@@ -312,6 +312,12 @@ comes out masked (`x-sensitive` and `.vvpost/privacy.json`), the Control Plane p
 environment (production) only takes `--plan`: firing stays with the person, in the app. Exits 0 on a 2xx or 3xx
 response, 1 on 4xx, 5xx or a failed assertion, 2 on a usage error and 3 when the policy refuses.
 
+### `vvpost db`
+
+Queries against a connector's database, with the password from the vault and the driver downloaded on the first
+use; read-only by default, writes only where the environment allows and never in a protected one. Options,
+exit codes and the guards: [Databases](databases.md#from-the-terminal).
+
 ### `vvpost secrets`
 
 The values of `isSecret` variables in the folder's local vault (the project's, with `--project` or from inside

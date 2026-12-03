@@ -1,0 +1,48 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/plugin.json",
+  "id": "vvpost-driver-postgres",
+  "name": "Postgres",
+  "version": "1.0.0",
+  "description": "Driver de banco do Postgres, baixado sob demanda: roda uma consulta (SQL com parâmetros :nome) no banco do conector. O VVPost confere o SQL, abre a transação só leitura quando o comando só lê, aplica o limite de linhas e o tempo do ambiente e mascara as colunas de dados pessoais.",
+  "author": "VVPost",
+  "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
+  "main": "index.js",
+  "apiVersion": 1,
+  "permissions": {
+    "network": ["connector"],
+    "connectorCredentials": true
+  },
+  "contributes": {
+    "adapters": [
+      {
+        "protocol": "postgres",
+        "title": "Postgres",
+        "description": "Consulta no Postgres (9.6 ou mais novo). A baseUrl do conector é postgres://host:porta/banco (sslmode=disable, prefer, require, verify-ca ou verify-full na query; padrão prefer) e a auth basic dá o usuário e a senha (SCRAM-SHA-256, MD5 ou texto). A saída tem data: { rows, fields, rowCount, truncated, command }.",
+        "database": { "engine": "postgres", "placeholder": "dollar" },
+        "fields": [
+          {
+            "key": "sql",
+            "label": "SQL",
+            "type": "code",
+            "required": true,
+            "templates": false,
+            "placeholder": "select id, status from pedidos where cliente_id = :cliente",
+            "description": "Um comando. Valores entram por parâmetro (:nome), nunca no texto do SQL."
+          },
+          {
+            "key": "params",
+            "label": "Parâmetros",
+            "type": "json",
+            "description": "Objeto { \"nome\": valor } para os :nome do SQL (aceita {{VAR}} do ambiente e {{ $nodes... }}), ou uma lista para $1, $2."
+          },
+          {
+            "key": "rowLimit",
+            "label": "Linhas no máximo",
+            "type": "number",
+            "description": "Menor que o limite do ambiente (padrão 200)."
+          }
+        ]
+      }
+    ]
+  }
+}

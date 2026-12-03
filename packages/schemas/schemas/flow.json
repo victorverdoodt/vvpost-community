@@ -113,8 +113,8 @@
       "properties": {
         "baseUrl": {
           "type": "string",
-          "description": "URL base absoluta. Aceita variáveis {{VAR}}.",
-          "pattern": "^(https?://|\\{\\{)"
+          "description": "URL base absoluta. Aceita variáveis {{VAR}} O esquema é http ou https; um conector de plugin usa o do protocolo (grpc://, kafka://, postgres://).",
+          "pattern": "^([a-z][a-z0-9+.-]*://|\\{\\{)"
         },
         "basePath": { "type": "string", "description": "Prefixo de caminho somado ao basePath herdado.", "pattern": "^/" },
         "headers": { "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/headers", "tsType": "import('./connector').HttpHeaders" },

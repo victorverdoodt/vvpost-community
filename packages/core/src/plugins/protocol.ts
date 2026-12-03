@@ -13,6 +13,8 @@ export interface InvocationContext {
   connector?: string
   /** Conexão resolvida do conector, só para plugins com permissions.connectorCredentials. */
   connection?: import('../connectors/headless').ConnectorConnection
+  /** Num driver de banco: o SQL conferido pelo host, os valores, a transação e os limites (database/gate.ts). */
+  database?: import('../database/gate').DatabaseCall
   /** Regras de rede desta chamada (o host do conector, os hosts de um campo); não chegam ao ctx. */
   network?: string[]
   /** Num exportador: o pacote da documentação (bundle), o histórico (changelog) e a exportação anterior (previous). */

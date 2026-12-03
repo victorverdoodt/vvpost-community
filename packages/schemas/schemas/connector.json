@@ -125,8 +125,8 @@
       "properties": {
         "baseUrl": {
           "type": "string",
-          "description": "URL base absoluta. Normalmente definida no conector raiz e herdada pelos filhos. Aceita variáveis {{VAR}}.",
-          "pattern": "^(https?://|\\{\\{)"
+          "description": "URL base absoluta. Normalmente definida no conector raiz e herdada pelos filhos. Aceita variáveis {{VAR}} O esquema é http ou https; um conector de plugin usa o do protocolo (grpc://, kafka://, postgres://).",
+          "pattern": "^([a-z][a-z0-9+.-]*://|\\{\\{)"
         },
         "basePath": {
           "type": "string",

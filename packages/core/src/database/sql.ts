@@ -1,0 +1,251 @@
+import { t } from '../i18n'
+
+/**
+ * Leitura do SQL antes de ir ao banco: quantos comandos há, se algum escreve e onde estão os
+ * parâmetros com nome. Não é um parser de SQL: um tokenizador que respeita strings, identificadores
+ * entre aspas, comentários e o dollar quoting do Postgres, o bastante para as três perguntas. A
+ * transação só leitura do próprio banco é a outra camada (docs/databases.md).
+ */
+
+export type Placeholder = 'dollar' | 'question' | 'named'
+
+interface Token {
+  /** word: palavra ou identificador sem aspas; param: :nome; semi: ponto e vírgula; other: o resto. */
+  type: 'word' | 'param' | 'semi' | 'other'
+  text: string
+  start: number
+  end: number
+}
+
+/** Tokens do SQL, sem comentários, strings e identificadores entre aspas (que viram `other`). */
+export function tokenize(sql: string): Token[] {
+  const out: Token[] = []
+  let i = 0
+  const n = sql.length
+  while (i < n) {
+    const c = sql[i]!
+    const start = i
+    if (/\s/.test(c)) {
+      i++
+      continue
+    }
+    if (c === '-' && sql[i + 1] === '-') {
+      while (i < n && sql[i] !== '\n') i++
+      continue
+    }
+    if (c === '/' && sql[i + 1] === '*') {
+      // Comentários de bloco aninham no Postgres.
+      let depth = 1
+      i += 2
+      while (i < n && depth > 0) {
+        if (sql[i] === '/' && sql[i + 1] === '*') {
+          depth++
+          i += 2
+        } else if (sql[i] === '*' && sql[i + 1] === '/') {
+          depth--
+          i += 2
+        } else i++
+      }
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      i++
+      while (i < n) {
+        if (sql[i] === c) {
+          if (sql[i + 1] === c) i += 2
+          else {
+            i++
+            break
+          }
+        } else if (sql[i] === '\\' && c === "'" && /[eE]/.test(sql[start - 1] ?? '')) i += 2
+        else i++
+      }
+      out.push({ type: 'other', text: sql.slice(start, i), start, end: i })
+      continue
+    }
+    if (c === '[') {
+      // Identificador do SQL Server.
+      const close = sql.indexOf(']', i)
+      i = close < 0 ? n : close + 1
+      out.push({ type: 'other', text: sql.slice(start, i), start, end: i })
+      continue
+    }
+    if (c === '$') {
+      const tag = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i))
+      if (tag) {
+        const close = sql.indexOf(tag[0], i + tag[0].length)
+        i = close < 0 ? n : close + tag[0].length
+        out.push({ type: 'other', text: sql.slice(start, i), start, end: i })
+        continue
+      }
+    }
+    if (c === ':' && sql[i + 1] === ':') {
+      // Cast do Postgres (valor::int): não é parâmetro.
+      i += 2
+      out.push({ type: 'other', text: '::', start, end: i })
+      continue
+    }
+    if (c === ':' && /[A-Za-z_]/.test(sql[i + 1] ?? '') && sql[i - 1] !== ':') {
+      i++
+      while (i < n && /[A-Za-z0-9_]/.test(sql[i]!)) i++
+      out.push({ type: 'param', text: sql.slice(start + 1, i), start, end: i })
+      continue
+    }
+    if (c === ';') {
+      i++
+      out.push({ type: 'semi', text: ';', start, end: i })
+      continue
+    }
+    if (/[A-Za-z_]/.test(c)) {
+      i++
+      while (i < n && /[A-Za-z0-9_$]/.test(sql[i]!)) i++
+      out.push({ type: 'word', text: sql.slice(start, i), start, end: i })
+      continue
+    }
+    i++
+    out.push({ type: 'other', text: c, start, end: i })
+  }
+  return out
+}
+
+/** Comandos que só leem, pelo primeiro verbo. `WITH` e `EXPLAIN` são olhados por dentro. */
+const READ_VERBS = new Set(['select', 'values', 'table', 'show', 'describe', 'desc', 'explain', 'with', 'pragma'])
+/** Palavras que, em qualquer ponto do comando, mudam dados, schema ou sessão. */
+const WRITE_WORDS = new Set([
+  'insert',
+  'update',
+  'delete',
+  'merge',
+  'upsert',
+  'replace',
+  'truncate',
+  'create',
+  'alter',
+  'drop',
+  'grant',
+  'revoke',
+  'comment',
+  'vacuum',
+  'analyze',
+  'reindex',
+  'cluster',
+  'copy',
+  'call',
+  'exec',
+  'execute',
+  'do',
+  'lock',
+  'refresh',
+  'set',
+  'reset',
+  'discard',
+  'begin',
+  'start',
+  'commit',
+  'rollback',
+  'savepoint',
+  'release',
+  'prepare',
+  'deallocate',
+  'listen',
+  'notify',
+  'unlisten',
+  'load',
+  'attach',
+  'detach',
+  'import'
+])
+
+export interface SqlCheck {
+  /** Comandos (sem contar o ; do fim). */
+  statements: number
+  /** O verbo do comando, em minúsculas (select, insert...). */
+  verb: string
+  /** read: só lê; write: escreve ou muda a sessão. */
+  kind: 'read' | 'write'
+  /** Por que é escrita (a palavra que decidiu), para a mensagem. */
+  reason?: string
+  /** Parâmetros com nome, na ordem em que aparecem (repetidos uma vez só). */
+  params: string[]
+}
+
+/** Classifica o SQL: um comando só lê se o verbo é de leitura e nenhuma palavra de escrita aparece nele. */
+export function checkSql(sql: string): SqlCheck {
+  const tokens = tokenize(sql)
+  let statements = 0
+  let open = false
+  for (const tok of tokens) {
+    if (tok.type === 'semi') {
+      if (open) statements++
+      open = false
+    } else open = true
+  }
+  if (open) statements++
+  const words = tokens.filter((tok) => tok.type === 'word').map((tok) => tok.text.toLowerCase())
+  const verb = words[0] ?? ''
+  const params = [...new Set(tokens.filter((tok) => tok.type === 'param').map((tok) => tok.text))]
+  if (!READ_VERBS.has(verb)) return { statements, verb, kind: 'write', reason: verb.toUpperCase() || 'SQL', params }
+  // EXPLAIN ANALYZE roda o comando de verdade.
+  if (verb === 'explain' && words.includes('analyze')) return { statements, verb, kind: 'write', reason: 'EXPLAIN ANALYZE', params }
+  // SELECT ... INTO cria tabela; FOR UPDATE/SHARE trava linhas.
+  const into = words.indexOf('into')
+  if (verb === 'select' && into > 0) return { statements, verb, kind: 'write', reason: 'SELECT INTO', params }
+  for (let i = 1; i < words.length; i++) {
+    const w = words[i]!
+    if (w === 'for' && ['update', 'share', 'no'].includes(words[i + 1] ?? '')) return { statements, verb, kind: 'write', reason: `FOR ${words[i + 1]!.toUpperCase()}`, params }
+    // "set" e "analyze" também aparecem em leituras comuns (ex.: nomes de coluna): só contam no verbo.
+    if (w === 'set' || w === 'analyze' || w === 'do' || w === 'start' || w === 'release' || w === 'load' || w === 'import' || w === 'comment' || w === 'replace') continue
+    if (WRITE_WORDS.has(w) && !isColumnLike(tokens, w)) return { statements, verb, kind: 'write', reason: w.toUpperCase(), params }
+  }
+  return { statements, verb, kind: 'read', params }
+}
+
+/** "update" e cia. usados como nome (alias, coluna) logo depois de um ponto ou como `as update`: não contam. */
+function isColumnLike(tokens: Token[], word: string): boolean {
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i]!
+    if (tok.type !== 'word' || tok.text.toLowerCase() !== word) continue
+    const prev = tokens[i - 1]
+    if (prev && prev.type === 'other' && prev.text === '.') continue
+    if (prev && prev.type === 'word' && prev.text.toLowerCase() === 'as') continue
+    return false
+  }
+  return true
+}
+
+export class SqlParamError extends Error {}
+
+export interface BoundSql {
+  sql: string
+  values: unknown[]
+}
+
+/**
+ * Troca os parâmetros com nome (:nome) pelo marcador do banco e devolve os valores na ordem.
+ * Com `params` em lista, o SQL já usa o marcador do banco ($1, ?) e nada muda. Parâmetro usado e
+ * não informado é erro; informado e não usado também, para um nome errado não passar em silêncio.
+ */
+export function bindParams(sql: string, params: unknown, placeholder: Placeholder = 'dollar'): BoundSql {
+  if (Array.isArray(params)) return { sql, values: params }
+  const given = params && typeof params === 'object' ? (params as Record<string, unknown>) : {}
+  const tokens = tokenize(sql).filter((tok) => tok.type === 'param')
+  const missing = [...new Set(tokens.map((tok) => tok.text).filter((name) => !Object.hasOwn(given, name)))]
+  if (missing.length) throw new SqlParamError(t('parâmetro sem valor: {names}', { names: missing.map((m) => `:${m}`).join(', ') }))
+  const unused = Object.keys(given).filter((name) => !tokens.some((tok) => tok.text === name))
+  if (unused.length) throw new SqlParamError(t('parâmetro informado e não usado no SQL: {names}', { names: unused.join(', ') }))
+  if (placeholder === 'named') return { sql, values: tokens.length ? [given] : [] }
+  const order: string[] = []
+  let out = ''
+  let last = 0
+  for (const tok of tokens) {
+    let index = order.indexOf(tok.text)
+    if (placeholder === 'question' || index < 0) {
+      order.push(tok.text)
+      index = order.length - 1
+    }
+    out += sql.slice(last, tok.start) + (placeholder === 'question' ? '?' : `$${index + 1}`)
+    last = tok.end
+  }
+  out += sql.slice(last)
+  return { sql: out, values: order.map((name) => given[name]) }
+}

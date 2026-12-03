@@ -869,7 +869,19 @@ const messages: Catalog = {
   "data \"{file}\": o arquivo da massa precisa estar dentro da pasta do projeto": "data \"{file}\": the data file must be inside the project folder",
   "data \"{file}\": o arquivo não existe": "data \"{file}\": the file does not exist",
   "data \"{file}\": {message}": "data \"{file}\": {message}",
-  "{key} depende de {dep}, que tem massa (data): cenário com massa não é dependência": "{key} depends on {dep}, which has a data set (data): a scenario with data can't be a dependency"
+  "{key} depende de {dep}, que tem massa (data): cenário com massa não é dependência": "{key} depends on {dep}, which has a data set (data): a scenario with data can't be a dependency",
+  "não baixou o driver {plugin} de {url}: {message}": "could not download the {plugin} driver from {url}: {message}",
+  "o pacote baixado de {url} não confere com o SHA-256 do driver {plugin}: nada foi instalado": "the package downloaded from {url} doesn't match the SHA-256 of the {plugin} driver: nothing was installed",
+  "o driver {plugin} não pôde ser instalado: {problems}": "the {plugin} driver could not be installed: {problems}",
+  "pacote diferente do esperado": "a different package than expected",
+  "a consulta não tem SQL": "the query has no SQL",
+  "o SQL não aceita {{...}}: use um parâmetro (:nome) e passe o valor em params, para o valor nunca virar parte do comando": "the SQL doesn't take {{...}}: use a parameter (:name) and pass the value in params, so a value never becomes part of the command",
+  "um comando por consulta (este SQL tem {count})": "one command per query (this SQL has {count})",
+  "o ambiente \"{env}\" é protegido: o banco só aceita leitura fora do app ({reason} escreve)": "environment \"{env}\" is protected: the database only takes reads outside the app ({reason} writes)",
+  "{reason} escreve no banco e o ambiente não libera escrita (database.allowWrite no ambiente)": "{reason} writes to the database and the environment doesn't allow writes (database.allowWrite in the environment)",
+  "params precisa ser um objeto JSON ({ \"nome\": valor }) ou uma lista": "params must be a JSON object ({ \"name\": value }) or a list",
+  "parâmetro sem valor: {names}": "parameter without a value: {names}",
+  "parâmetro informado e não usado no SQL: {names}": "parameter given and not used in the SQL: {names}"
 }
 
 export default messages
