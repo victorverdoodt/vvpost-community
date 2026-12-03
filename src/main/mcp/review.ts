@@ -18,6 +18,8 @@ const MAX_LINES = 5
 export interface Review {
   stillMentioned?: { connector: string; docs?: { file: string; lines: number[] }[]; catalog?: { file: string; lines: number[] }[]; code?: { file: string; lines: number[] }[]; moreInCode?: number }[]
   docsToReview?: { endpoint: string; pages: string[] }[]
+  /** O contrato da API deste código mudou: os cenários contra a API local, que os testes unitários não cobrem. */
+  runAgainstCode?: { connectors: string[]; how: string }
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -56,6 +58,7 @@ export async function reviewAfterBatch(ctx: ToolContext, before: { connectors: M
     if (!connector || typeof e?.id !== 'string' || connector.endpoints?.some((x) => x.id === e.id)) return []
     return [{ connector, id: e.id, path: typeof e.path === 'string' ? e.path : undefined }]
   })
+  await contractTouched(ctx, ops, review)
   if (!deleted.length && !added.length) return review
   const all = await pages(ctx.workspaceDir)
 
@@ -89,4 +92,25 @@ export async function reviewAfterBatch(ctx: ToolContext, before: { connectors: M
     if (hits.length) (review.docsToReview ??= []).push({ endpoint: `${e.connector.id}/${e.id}`, pages: hits.slice(0, MAX_PAGES) })
   }
   return review
+}
+
+const CONTRACT_OPS = new Set(['upsertEndpoint', 'upsertExample', 'deleteExample', 'setSchemaField', 'deprecateEndpoint', 'moveEndpoint', 'patchConnector', 'upsertFlow', 'patchFlow', 'upsertFlowNode', 'rename'])
+
+/**
+ * Um lote que mexe no contrato da API que o próprio repositório implementa pede os cenários contra a
+ * API local: o teste unitário chama o handler direto e não vê o servidor HTTP (header duplicado,
+ * Content-Type, status trocado no caminho).
+ */
+async function contractTouched(ctx: ToolContext, ops: readonly Op[], review: Review): Promise<void> {
+  if (!ctx.codeRepo || !ops.some((o) => CONTRACT_OPS.has(String(o['op'])))) return
+  const [{ catalogEndpoints, ownConnectors, readCodeHttp }, { resolveConnector }] = await Promise.all([import('@vvpost/core/docs/code-http'), import('@vvpost/core/connectors/resolve')])
+  const ws = await load(ctx)
+  const http = await readCodeHttp(ctx.codeRepo, [ctx.workspaceDir])
+  if (!http.routes.length) return
+  const own = [...ownConnectors(http, catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), () => ''))]
+  if (!own.length) return
+  review.runAgainstCode = {
+    connectors: own,
+    how: `rode os cenários contra a API do repositório antes de terminar: execute_dry_run { connectorId: "${own[0]}", environmentIds: [<ambiente>], startApi: true } sobe a API (npm start), roda e para; com a API já no ar, baseUrl: "http://localhost:<porta>". O teste unitário não passa pelo servidor HTTP; resposta ou header novo ganha asserção no cenário (headers.Content-Type, status)`
+  }
 }

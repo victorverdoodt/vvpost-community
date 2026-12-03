@@ -553,11 +553,55 @@ const selectSchema = {
   description: `Só estes campos do corpo JSON ("pedidos[].id"; [] percorre a lista): até ${SELECTED_BODY_CHARS / 1000} mil caracteres.`
 } as const
 
+/**
+ * baseUrl do execute_dry_run: os cenários contra a API que o agente subiu na máquina, para conferir o
+ * código antes de ele chegar a um ambiente. Só endereço local: a credencial do ambiente vai junto, e
+ * nunca sai para um host que o agente escolheu.
+ */
+export function withLocalBaseUrl(ws: LoadedWorkspace, connectorId: string, value: unknown): LoadedWorkspace {
+  let url: URL
+  try {
+    url = new URL(String(value))
+  } catch {
+    throw new ToolError(`baseUrl inválida: "${String(value)}"`, { code: 'INVALID_ARGUMENT', hint: 'ex.: http://localhost:3000' })
+  }
+  if (!/^https?:$/.test(url.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) {
+    throw new ToolError('baseUrl só aceita a API local (localhost, 127.0.0.1 ou [::1]): a credencial do ambiente não vai para outro host', { code: 'INVALID_ARGUMENT' })
+  }
+  const c = ws.connectors.get(connectorId)
+  if (!c) return ws
+  const connectors = new Map(ws.connectors)
+  connectors.set(connectorId, { ...c, config: { ...c.config, baseUrl: url.href.replace(/\/$/, '') } })
+  return { ...ws, connectors }
+}
+
+/** execute_dry_run { startApi: true }: a API do repositório sobe numa porta livre só durante a chamada. */
+async function withLocalApi(args: Record<string, unknown>, ctx: ToolContext, run: (args: Record<string, unknown>) => Promise<unknown>): Promise<unknown> {
+  const { startLocalApi, LocalApiError } = await import('./local-api')
+  if (args['baseUrl'] !== undefined) throw new ToolError('use startApi ou baseUrl, não os dois', { code: 'INVALID_ARGUMENT' })
+  if (args['plan'] === true || ctx.readOnly) throw new ToolError('startApi roda a API: não vale com plan nem com o servidor só de leitura', { code: 'INVALID_ARGUMENT' })
+  if (!ctx.codeRepo) throw new ToolError('startApi precisa do repositório do código (o workspace dentro de um repositório Git)', { code: 'INVALID_ARGUMENT', hint: 'suba a API e passe a URL em baseUrl' })
+  let api
+  try {
+    api = await startLocalApi(ctx.codeRepo)
+  } catch (err) {
+    if (err instanceof LocalApiError) throw new ToolError(err.message, { code: 'START_FAILED', hint: 'corrija e chame de novo, ou suba a API e passe baseUrl' })
+    throw err
+  }
+  try {
+    const { startApi: _drop, ...rest } = args
+    const out = await run({ ...rest, baseUrl: api.baseUrl })
+    return out && typeof out === 'object' && !Array.isArray(out) ? { localApi: { command: api.command, baseUrl: api.baseUrl }, ...out } : out
+  } finally {
+    await api.stop()
+  }
+}
+
 const executeDryRun: McpTool = {
   name: 'execute_dry_run',
   title: 'Executar testes pelo motor do VVPost',
   description:
-    'Roda requisições (herança e auth). Sem request: os cenários do conector (endpointId, scenarioIds, filter, profile, baseline). Com request: um endpoint com overrides e assertions. Lote (requests, data, where): um resumo (status, tempos, falhas) e os campos do select de cada item. Cenários: só falhas e mudanças. plan: true só monta. Overrides não citam segredos. PII vem como [REDACTED_PII:<tipo>].',
+    'Roda requisições (herança e auth). Sem request: os cenários do conector. Com request: um endpoint com overrides e assertions. Lote (requests, data, where): resumo e o select de cada item. Cenários: só falhas e mudanças. plan: true só monta. Overrides não citam segredos. PII vem como [REDACTED_PII:<tipo>].',
   inputSchema: {
     type: 'object',
     required: ['connectorId'],
@@ -576,12 +620,14 @@ const executeDryRun: McpTool = {
       scenarioIds: { type: 'array', items: { type: 'string' }, description: 'Só estes cenários do endpoint ($sem-credencial: o gate de acesso, 401/403 sem credencial).' },
       request: { $ref: '#/$defs/req', description: 'Requisição avulsa.' },
       requests: { type: 'array', items: { $ref: '#/$defs/req' }, description: 'Lote de request; id, capture e dependsOn só aqui.' },
-      data: { type: ['array', 'string'], description: 'Massa (objetos ou CSV/JSON do projeto): roda por linha, com {{coluna}}.' },
-      where: { type: 'array', items: { $ref: '#/$defs/assert' }, description: 'Condição na resposta mascarada: só o que bate volta, com o select.' },
+      data: { type: ['array', 'string'], description: 'Massa (objetos ou CSV/JSON): roda por linha, com {{coluna}}.' },
+      where: { type: 'array', items: { $ref: '#/$defs/assert' }, description: 'Só volta o que bate (resposta mascarada).' },
       concurrency: { type: 'integer', description: `Padrão 4, até ${BATCH_MAX_CONCURRENCY}.` },
       stopOnFailure: { type: 'boolean' },
       detail: { type: ['boolean', 'array'], items: { type: 'string' }, description: 'true ou ["<endpoint>/<cenário>"].' },
-      plan: { type: 'boolean' }
+      plan: { type: 'boolean' },
+      baseUrl: { type: 'string', description: 'API local (http://localhost:3000).' },
+      startApi: { type: 'boolean', description: 'Sobe a API (npm start), roda e para.' }
     },
     // Uma definição por formato, citada por request, requests e where: o schema inteiro sem repetir no tools/list.
     $defs: {
@@ -604,6 +650,7 @@ const executeDryRun: McpTool = {
   },
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   async call(args, ctx) {
+    if (args['startApi'] === true) return withLocalApi(args, ctx, (a) => executeDryRun.call(a, ctx))
     let ws = await load(ctx)
     const connectorId = String(args['connectorId'])
     // Um perfil entra como os argumentos que ele resume; os da chamada valem por cima (o filter soma).
@@ -629,6 +676,7 @@ const executeDryRun: McpTool = {
         ...(args['data'] === undefined && profile.data !== undefined && { data: profile.data })
       }
     }
+    if (args['baseUrl'] !== undefined) ws = withLocalBaseUrl(ws, connectorId, args['baseUrl'])
     let connector
     try {
       connector = resolveConnector(connectorId, ws.connectors)
