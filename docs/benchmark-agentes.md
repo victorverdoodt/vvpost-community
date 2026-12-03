@@ -1134,6 +1134,39 @@ by one through `edit_project`, with 12.7k output tokens against 4.5k without VVP
 covers the auth and the URL, not the shared responses. That is what the "citable objects" work needs to
 cover: the organization's responses, errors and examples cited, not copied into each endpoint.
 
+### Detection: does CI catch the forgotten docs?
+
+No agent at all: 16 code changes planted in the Loja with the backend, each with code and tests updated together
+and the docs forgotten, as in a real PR. Without VVPost, the best common gate is the Redocly CLI (recommended
+rules) on the `openapi/` specs plus the tests. With VVPost, `vvpost validate --lint`,
+`vvpost sync --code --check` and the tests. A change counts as detected when a gate that passed starts failing.
+
+| Kind | Mutations | Without VVPost | VVPost |
+| --- | --- | --- | --- |
+| New, removed and renamed route | 3 | 0 | 3 |
+| Renamed response field and error code | 2 | 0 | 0 |
+| New outbound call and removed dependency | 2 | 0 | 2 |
+| Auth of a dependency (X-Api-Key → Bearer) and new npm package | 2 | 0 | 0 |
+| Renamed variable and new variable | 2 | 0 | 1 |
+| Migration with a column and new table | 2 | 0 | 2 |
+| New queue consumer, job and permission role | 3 | 0 | 0 |
+| **Total** | **16** | **0** | **8** |
+
+**The gate without VVPost sees nothing, by construction.** Redocly checks the spec against itself and the tests
+check the code against itself; neither reads the docs against the code. VVPost caught 8 of 16, always through
+`sync --code --check`, with the file and line of the page that went stale. `validate --lint` only warns,
+without failing CI.
+
+The 8 that got through are VVPost gaps, each with a known cause:
+
+- the new variable read as `env.LIMITE_ITENS_PEDIDO`, with `env = process.env` as a parameter: the configuration
+  fact source only recognizes `process.env.X`;
+- queue, job and permission written in the repository's own style (a map of consumers, a list of jobs, an object
+  of roles): the fact sources cover BullMQ, Agenda, Hangfire, ASP.NET and Django, not home-grown code;
+- response field, error code and a dependency's auth: there is no code fact for them. Only a contract generated
+  from the code (the build's OpenAPI, with `vvpost sync --check`) would catch them;
+- the new package in `package.json`: sync only flags the version of a package that a page cites.
+
 ### What this says about cost
 
 1. **VVPost's cost is fixed per session**, not per error avoided. In 2 of the 3 code measurements it costs more
@@ -1149,14 +1182,17 @@ cover: the organization's responses, errors and examples cited, not copied into 
    VVPost sits between the two.
 6. **What grows with the number of services is what VVPost copies**, not what the agent writes: the shared
    responses the importer copies into every endpoint. Inheriting only the auth is not enough.
+7. **Where VVPost pays off with no agent cost is CI**: 8 of 16 forgotten doc updates fail
+   `sync --code --check`, against 0 for Redocly plus the tests.
 
 Data in [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolongado/resumo.md),
 [`2026-12-03-prolongado-backend`](../bench/agentes/resultados/2026-12-03-prolongado-backend/resumo.md),
 [`2026-12-03-validador`](../bench/agentes/resultados/2026-12-03-validador/resumo-validador.md),
 [`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md),
 [`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md),
-[`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md) and
-[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md). Before grading these runs
+[`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md),
+[`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md) and
+[`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md). Before grading these runs
 again, the grader started accepting more forms of change note: "não é aceito", "não … mais", "deixou de",
 "vira" and a sentence that continues on the next line. Before, it failed correct notes such as "the
 `X-Api-Key` header is not accepted" on both sides. Folders from earlier days were not graded again.
