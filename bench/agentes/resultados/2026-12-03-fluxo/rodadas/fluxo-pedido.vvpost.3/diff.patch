@@ -1,0 +1,194 @@
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..3d3c579 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,2 @@
+ .vvpost/*.local.json
++.vvpost/mcp-review.local.json
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 609bf13..be99ec6 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -8,6 +8,10 @@
+ 
+ {{> connector loja-api}}
+ 
++# Testes de contrato
++
++O fluxo `ciclo-pedido-loja` cobre o ciclo do pedido contra a Loja: cria o pedido, confere `aguardando_pagamento` e o `totalCentavos`, cancela com o motivo `teste de fluxo`, confere `cancelado` e o motivo gravado, e confere que o pedido aparece em `GET /pedidos?status=cancelado`. Rode com `vvpost run --workspace api --env homolog`.
++
+ # Transportadoras
+ 
+ {{> connector transnorte}}
+diff --git a/api/flows/ciclo-pedido-loja.flow.vvpost.json b/api/flows/ciclo-pedido-loja.flow.vvpost.json
+new file mode 100644
+index 0000000..1f62368
+--- /dev/null
++++ b/api/flows/ciclo-pedido-loja.flow.vvpost.json
+@@ -0,0 +1,166 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "ciclo-pedido-loja",
++  "name": "Ciclo do pedido (criar, conferir, cancelar)",
++  "description": "Teste de contrato de ponta a ponta na Loja: cria um pedido, confere que aguarda pagamento, cancela com o motivo `teste de fluxo`, confere o cancelamento e a presença na listagem de cancelados. Cada passo usa o id devolvido pela criação.",
++  "tags": [
++    "contrato",
++    "e2e"
++  ],
++  "nodes": [
++    {
++      "id": "criar",
++      "name": "Criar",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "criarPedido",
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "01310-100"
++        }
++      }
++    },
++    {
++      "id": "conferir",
++      "name": "Conferir",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "obterPedido",
++        "pathParams": {
++          "id": "{{ $nodes.Criar.data.id }}"
++        }
++      }
++    },
++    {
++      "id": "cancelar",
++      "name": "Cancelar",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "cancelarPedido",
++        "pathParams": {
++          "id": "{{ $nodes.Criar.data.id }}"
++        },
++        "body": {
++          "motivo": "teste de fluxo"
++        }
++      }
++    },
++    {
++      "id": "conferirCancelado",
++      "name": "ConferirCancelado",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "obterPedido",
++        "pathParams": {
++          "id": "{{ $nodes.Criar.data.id }}"
++        }
++      }
++    },
++    {
++      "id": "listar",
++      "name": "Listar",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "listarPedidos",
++        "query": {
++          "status": "cancelado"
++        }
++      }
++    }
++  ],
++  "edges": [
++    {
++      "from": "criar",
++      "to": "conferir"
++    },
++    {
++      "from": "conferir",
++      "to": "cancelar"
++    },
++    {
++      "from": "cancelar",
++      "to": "conferirCancelado"
++    },
++    {
++      "from": "conferirCancelado",
++      "to": "listar"
++    }
++  ],
++  "cases": [
++    {
++      "id": "ciclo-completo",
++      "name": "Pedido criado, cancelado e listado como cancelado",
++      "assertions": [
++        {
++          "target": "$nodes.Criar.status",
++          "operator": "equals",
++          "expected": 201
++        },
++        {
++          "target": "$nodes.Conferir.data.status",
++          "operator": "equals",
++          "expected": "aguardando_pagamento"
++        },
++        {
++          "target": "$nodes.Conferir.data.totalCentavos",
++          "operator": "equals",
++          "expected": "{{ $nodes.Criar.data.totalCentavos }}"
++        },
++        {
++          "target": "$nodes.Cancelar.status",
++          "operator": "equals",
++          "expected": 200
++        },
++        {
++          "target": "$nodes.ConferirCancelado.data.status",
++          "operator": "equals",
++          "expected": "cancelado"
++        },
++        {
++          "target": "$nodes.ConferirCancelado.data.motivoCancelamento",
++          "operator": "equals",
++          "expected": "teste de fluxo"
++        },
++        {
++          "target": "$nodes.Listar.data",
++          "operator": "matchesSchema",
++          "expected": {
++            "type": "object",
++            "required": [
++              "pedidos"
++            ],
++            "properties": {
++              "pedidos": {
++                "type": "array",
++                "contains": {
++                  "type": "object",
++                  "properties": {
++                    "id": {
++                      "const": "{{ $nodes.Criar.data.id }}"
++                    },
++                    "status": {
++                      "const": "cancelado"
++                    }
++                  },
++                  "required": [
++                    "id"
++                  ]
++                }
++              }
++            }
++          }
++        }
++      ]
++    }
++  ]
++}

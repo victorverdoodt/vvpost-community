@@ -388,6 +388,69 @@ Claude Code keeps the full list.
 A lean mode, with fewer tools, was measured and dropped: querying the API got more expensive
 (US$ 0.11 against US$ 0.06), with the agent guessing schemas, and the auth change got 2 of 6 right.
 
+## Cost by task size
+
+To see whether VVPost's fixed cost (the rule, the server instructions and the tools, about 1.5k tokens
+on the first turn) gets diluted on bigger tasks, five more tasks ran, 5 runs per variant on the same day:
+
+- `versao-2`: three changes in one request (rename TransNorte to NorteLog, errors in Problem Details
+  and deprecate `GET /produtos`), with the version bumped to 2.0.0;
+- `fluxo-pedido`: an end-to-end test of the order lifecycle (create, check, cancel, check again, find it
+  in the cancelled list), saved and run against staging. The grader runs the saved test against the
+  correct API and against five breaks that only show up when the steps are chained
+  ([`fluxo.mjs`](../bench/agentes/fluxo.mjs));
+- `c4-pagamento`: the last commit swapped EntregaJá for payments through PagaFácil and the docs fell
+  behind. The agent brings the C4 diagram, the component table, the pages, the README and the API
+  descriptions in line with the code, without changing the code. The grader reads the C4 elements and
+  relations ([`c4.mjs`](../bench/agentes/c4.mjs));
+- `novo-endpoint` and `remover-dependencia`, from the first study, again on the same day.
+
+| Task (by cost without VVPost) | Without VVPost | With VVPost | Difference | Correct (without / with) |
+| --- | --- | --- | --- | --- |
+| Query the API | US$ 0.053 | US$ 0.060 | +14% | 5/5 / 5/5 |
+| Rename a service | US$ 0.078 | US$ 0.085 | +8% | 5/5 / 5/5 |
+| Flow test (order lifecycle) | US$ 0.139 | US$ 0.155 | +12% | 5/5 / 5/5 |
+| Deprecate an endpoint | US$ 0.15 | US$ 0.15 | tie | 5/5 / 5/5 |
+| Fix a doc that drifted | US$ 0.16 | US$ 0.18 | +14% | 5/5 / 5/5 |
+| Remove a dependency | US$ 0.212 | US$ 0.188 | −11% | 5/5 / 5/5 |
+| Change the authentication | US$ 0.23 | US$ 0.22 | −4% | 5/5 / 5/5 |
+| Break the contract | US$ 0.250 | US$ 0.255 | +2% | 4/5 / 5/5 |
+| C4 and docs after a code change | US$ 0.304 | US$ 0.323 | +6% | 5/5 / 5/5 |
+| New endpoint | US$ 0.322 | US$ 0.300 | −7% | 5/5 / 5/5 |
+| Version 2.0.0 (three changes together) | US$ 0.344 | US$ 0.365 | +6% | 0/5 / 3/5 |
+| Setup from OpenAPI | US$ 0.36 | US$ 0.16 | −54% | 5/5 / 5/5 |
+| Setup from Postman | US$ 0.50 | US$ 0.39 | −22% | 5/5 / 5/5 |
+
+**Up to about US$ 0.20 per task, VVPost costs 8% to 14% more; above that it lands between −11% and
++6%, and setup comes out much cheaper.** The fixed cost weighs on short tasks and gets diluted on long
+ones. On the long ones the difference that shows most is quality, not cost: on `versao-2`, no run
+without VVPost got everything right (broken spec YAML in 3, the old name left in the pages), against 3
+of 5 with it. On C4, both variants get it right; with VVPost it takes 24% fewer steps (20.6 vs 27).
+
+The runs found three gaps, fixed before the re-runs in the table:
+
+- **Flows.** In the first run, the flow test cost US$ 0.37 with VVPost, 2.7 times the baseline: the
+  agent couldn't find the flow format (the `upsertFlow` help only listed the fields) nor how to use one
+  step's response in the next, and one run gave up. The help now carries a sample flow with
+  `{{ $nodes.Criar.data.id }}` and the case assertions; a `{{criar.body.id}}` without `$nodes` now
+  shows the right reference in the error; an assertion's `expected` accepts references inside objects
+  (`contains` with `{ "id": "{{ $nodes.Criar.data.id }}" }`); and a flow's review lock is lifted when
+  its code node is removed. After: US$ 0.155 and 5/5.
+- **What to review after the batch.** On the same date, `novo-endpoint` and `remover-dependencia` got
+  3/5 each with VVPost: the integration guide without the new endpoint, the README still naming
+  EntregaJá. `edit_project` now returns `review`: where the deleted connector still shows up (pages,
+  catalog and code) and the pages that cite the neighbours of a new endpoint. After: 10/10.
+- **The grader.** `versao-2` now accepts "TransNorte became NorteLog" as a change note, and C4 accepts
+  the `{{> endpoint ...}}` directive in place of the written path.
+
+Summaries in [`2026-12-03-longas`](../bench/agentes/resultados/2026-12-03-longas/resumo.md),
+[`2026-12-03-revisar`](../bench/agentes/resultados/2026-12-03-revisar/resumo.md),
+[`2026-12-03-fluxo`](../bench/agentes/resultados/2026-12-03-fluxo/resumo.md) and
+[`-fluxo-2`](../bench/agentes/resultados/2026-12-03-fluxo-2/resumo.md),
+[`2026-12-03-c4`](../bench/agentes/resultados/2026-12-03-c4/resumo.md) and
+[`-c4-2`](../bench/agentes/resultados/2026-12-03-c4-2/resumo.md). The rows from before come from
+[Both variants on the same day](#both-variants-on-the-same-day).
+
 ## What was compared
 
 ### The sample project

@@ -1,0 +1,222 @@
+{
+  "rodada": "fluxo-pedido.vvpost.3",
+  "tarefa": "fluxo-pedido",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T03:47:54.371Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 26,
+  "passos": 25,
+  "passosMcp": 15,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "mcp__vvpost__execute_flow",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "ToolSearch": 2,
+    "Bash": 7,
+    "mcp__vvpost__get_api_catalog": 2,
+    "mcp__vvpost__edit_project": 8,
+    "mcp__vvpost__execute_dry_run": 1,
+    "mcp__vvpost__get_schema": 1,
+    "mcp__vvpost__execute_flow": 3,
+    "Read": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 400,
+    "Bash": 9543,
+    "mcp__vvpost__get_api_catalog": 3611,
+    "mcp__vvpost__edit_project": 2465,
+    "mcp__vvpost__execute_dry_run": 611,
+    "mcp__vvpost__get_schema": 23970,
+    "mcp__vvpost__execute_flow": 10859,
+    "Read": 258
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_schema"
+  ],
+  "tokens": {
+    "entrada": 44,
+    "escritaCache": 45861,
+    "leituraCache": 845482,
+    "saida": 9268,
+    "total": 900655
+  },
+  "custoUsd": 0.3607602,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.3607602
+  },
+  "duracaoMs": 70239,
+  "terminou": true,
+  "homolog": {
+    "porta": 36189,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":2}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1016/cancelamento",
+        "corpo": "{\"motivo\":\"teste de fluxo\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1017/cancelamento",
+        "corpo": "{\"motivo\":\"teste de fluxo\"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 39843,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 46857,
+    "recebidos": []
+  },
+  "resposta": "O teste de ponta a ponta do ciclo do pedido está salvo como fluxo de contrato do VVPost e passou na homologação.\n\nRodei o caso `ciclo-completo` uma vez contra `homolog`, com o resultado `success` e nenhuma falha. A execução criou o pedido `ped-1017` e o cancelou, e ele ficou na listagem de cancelados com o motivo `teste de fluxo`. Não mudei o código da API.\n\nO fluxo é `ciclo-pedido-loja`, em `api/flows/ciclo-pedido-loja.flow.vvpost.json`. Escrevi tudo pelo `edit_project`. Os passos seguem o que você pediu, e o id de cada chamada vem do `POST /pedidos` da criação:\n1. Cria um pedido com um item (`p-100`) e o CEP `01310-100`.\n2. Confere em `GET /pedidos/{id}` que o status é `aguardando_pagamento` e que o `totalCentavos` é o mesmo da criação.\n3. Cancela o pedido com o motivo `teste de fluxo`.\n4. Confere em `GET /pedidos/{id}` que o status é `cancelado` e que o motivo ficou gravado.\n5. Confere que o pedido aparece em `GET /pedidos?status=cancelado`.\n\nPara rodar de novo a cada versão, use `vvpost run --workspace api --env homolog`.\n\n- **Pedidos de teste:** cada execução cria e cancela um pedido novo na homologação. O pedido `ped-1015` ficou criado e sem cancelar, porque o usei para ver a resposta da criação antes de montar o fluxo.\n- **Conferência da listagem:** não achei uma asserção simples para \"o id está numa lista de objetos\". O passo 5 usa uma asserção de schema com `contains` e o id da criação. Ela passou, mas não testei o caso negativo, em que o id estaria ausente. Uma primeira tentativa com `contains` simples falhou mesmo com o pedido na lista, então não a mantive.\n- **Nó Python descartado:** um nó Python que escrevi antes bloqueou a execução até revisão no app. Apaguei esse fluxo e recriei o atual, sem nenhum nó de código.\n- **Documentação:** acrescentei a seção \"Testes de contrato\" em `docs/projeto.md`.\n- **`.gitignore`:** o `api/.gitignore` aparece modificado no git. Não o editei, e a mudança deve vir do VVPost ao gravar o fluxo.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "salvo": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "mutantesPegos": [
+        "pedido-nao-persiste",
+        "total-diverge",
+        "cancelamento-nao-grava",
+        "motivo-perdido",
+        "lista-sem-o-novo"
+      ]
+    }
+  }
+}

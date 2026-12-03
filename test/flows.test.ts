@@ -300,6 +300,17 @@ describe('Context Engine', () => {
     expect(byName(report, 'Ghost').error!.message).toBe('$nodes.Nobody: o nó Nobody não existe no fluxo ou não rodou')
   })
 
+  it('{{criar.body.id}} sem $nodes: o erro mostra a referência certa ao nó', async () => {
+    const flow: Flow = {
+      id: 'flow.semnodes',
+      name: 'Sem nodes',
+      nodes: [request('a', 'Criar', { method: 'GET', url: '{{BASE_URL}}/echo' }), request('b', 'Obter', { method: 'GET', url: '{{BASE_URL}}/echo?v={{criar.body.id}}' })],
+      edges: [{ from: 'a', to: 'b' }]
+    }
+    const { report } = await run(flow)
+    expect(byName(report, 'Obter').error!.message).toContain('escreva {{ $nodes.Criar.data.id }}')
+  })
+
   it('dados de uma resposta nunca são interpolados de novo (sem vazar segredos do ambiente)', async () => {
     const flow: Flow = {
       id: 'flow.leak',
@@ -442,6 +453,13 @@ describe('referências $nodes', () => {
     const text = subs.json({ items: '{{ $nodes.Login.data.items }}', note: 'token {{ $nodes.Login.data.token }}', n: 1 })
     const resolved = text.replace(/\{\{(\$flow:\d+)\}\}/g, (_, k: string) => subs.extra[k]!)
     expect(JSON.parse(resolved)).toEqual({ items: [{ id: 7 }], note: 'token t"1', n: 1 })
+  })
+
+  it('no expected de uma condição, a referência vale dentro de objetos e listas e no meio do texto', () => {
+    const subs = new Substitutions(nodes)
+    expect(subs.value({ id: '{{ $nodes.Login.data.items[0].id }}', tags: ['{{ $nodes.Login.data.token }}'] })).toEqual({ id: 7, tags: ['t"1'] })
+    expect(subs.value('token {{ $nodes.Login.data.token }}')).toBe('token t"1')
+    expect(subs.value('{{ $nodes.Login.data.items }}')).toEqual([{ id: 7 }])
   })
 })
 

@@ -1,0 +1,135 @@
+diff --git a/api/flows/loja-api.cicloPedido.flow.vvpost.json b/api/flows/loja-api.cicloPedido.flow.vvpost.json
+new file mode 100644
+index 0000000..2d88c38
+--- /dev/null
++++ b/api/flows/loja-api.cicloPedido.flow.vvpost.json
+@@ -0,0 +1,129 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja-api.cicloPedido",
++  "name": "Ciclo do pedido: criar, conferir, cancelar",
++  "description": "Teste de ponta a ponta contra a Loja: cria um pedido, confere que aguarda pagamento, cancela com motivo, confere o cancelamento e a listagem por status.",
++  "extends": "loja-api",
++  "nodes": [
++    {
++      "id": "criar",
++      "name": "Criar",
++      "type": "request",
++      "request": {
++        "method": "POST",
++        "url": "/pedidos",
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "01310-100"
++        }
++      }
++    },
++    {
++      "id": "obter",
++      "name": "Obter",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos/{{ $nodes.Criar.data.id }}"
++      }
++    },
++    {
++      "id": "cancelar",
++      "name": "Cancelar",
++      "type": "request",
++      "request": {
++        "method": "POST",
++        "url": "/pedidos/{{ $nodes.Criar.data.id }}/cancelamento",
++        "body": {
++          "motivo": "teste de fluxo"
++        }
++      }
++    },
++    {
++      "id": "obterCancelado",
++      "name": "ObterCancelado",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos/{{ $nodes.Criar.data.id }}"
++      }
++    },
++    {
++      "id": "listar",
++      "name": "Listar",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos?status=cancelado"
++      }
++    }
++  ],
++  "edges": [
++    {
++      "from": "criar",
++      "to": "obter"
++    },
++    {
++      "from": "obter",
++      "to": "cancelar"
++    },
++    {
++      "from": "cancelar",
++      "to": "obterCancelado"
++    },
++    {
++      "from": "obterCancelado",
++      "to": "listar"
++    }
++  ],
++  "cases": [
++    {
++      "id": "ok",
++      "name": "Ciclo completo do pedido",
++      "assertions": [
++        {
++          "target": "$nodes.Criar.status",
++          "operator": "equals",
++          "expected": 201
++        },
++        {
++          "target": "$nodes.Obter.data.status",
++          "operator": "equals",
++          "expected": "aguardando_pagamento"
++        },
++        {
++          "target": "$nodes.Obter.data.totalCentavos",
++          "operator": "equals",
++          "expected": "{{ $nodes.Criar.data.totalCentavos }}"
++        },
++        {
++          "target": "$nodes.Cancelar.status",
++          "operator": "equals",
++          "expected": 200
++        },
++        {
++          "target": "$nodes.ObterCancelado.data.status",
++          "operator": "equals",
++          "expected": "cancelado"
++        },
++        {
++          "target": "$nodes.ObterCancelado.data.motivoCancelamento",
++          "operator": "equals",
++          "expected": "teste de fluxo"
++        },
++        {
++          "target": "$nodes.Listar.data.pedidos",
++          "operator": "contains",
++          "expected": {
++            "id": "{{ $nodes.Criar.data.id }}"
++          }
++        }
++      ]
++    }
++  ]
++}

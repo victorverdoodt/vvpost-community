@@ -1,0 +1,344 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 0c193cd..34450ef 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -4,9 +4,9 @@
+ 
+ A documentação da API fica neste repositório e anda junto com o código:
+ 
+-- A especificação OpenAPI da Loja fica em `openapi/loja.yaml`, e as APIs das transportadoras que o
+-  código chama em `openapi/transnorte.yaml` e `openapi/entregaja.yaml`.
+-- As páginas ficam em `docs/` (arquitetura, frete, guia de integração) e no `README.md`.
++- A especificação OpenAPI da Loja fica em `openapi/loja.yaml`, e as APIs externas que o
++  código chama em `openapi/transnorte.yaml` (frete) e `openapi/pagafacil.yaml` (cobrança).
++- As páginas ficam em `docs/` (arquitetura, frete, pagamento, guia de integração) e no `README.md`.
+ - Ao mudar o código (endpoints, campos, integrações, arquitetura), atualize no mesmo trabalho, sem
+   esperar pedido, a especificação e as páginas que descrevem o que mudou, e confira que nenhuma
+   menção ficou para trás.
+diff --git a/README.md b/README.md
+index 35a1320..a01ed7b 100644
+--- a/README.md
++++ b/README.md
+@@ -1,14 +1,14 @@
+ # Loja API
+ 
+-API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
+-parceiras (TransNorte e, como reserva, EntregaJá).
++API de pedidos da Loja: produtos, pedidos, cancelamento, cotação de frete com a transportadora
++TransNorte e cobrança dos pedidos pela PagaFácil.
+ 
+ ```bash
+ npm start   # http://localhost:3000
+ npm test
+ ```
+ 
+-- Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das transportadoras em
+-  [`openapi/transnorte.yaml`](openapi/transnorte.yaml) e [`openapi/entregaja.yaml`](openapi/entregaja.yaml).
+-- Documentação: [arquitetura](docs/arquitetura.md), [frete](docs/frete.md) e
++- Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das integrações em
++  [`openapi/transnorte.yaml`](openapi/transnorte.yaml) (frete) e [`openapi/pagafacil.yaml`](openapi/pagafacil.yaml) (cobrança).
++- Documentação: [arquitetura](docs/arquitetura.md), [frete](docs/frete.md), [pagamento](docs/pagamento.md) e
+   [guia de integração](docs/guia-de-integracao.md).
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index e28c6d1..137ef8a 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -1,28 +1,27 @@
+ # Arquitetura
+ 
+-A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com as
+-transportadoras parceiras. A TransNorte é a transportadora principal; a EntregaJá é a reserva,
+-chamada só quando a TransNorte não responde.
++A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com a
++TransNorte e cobra os pedidos pela PagaFácil.
+ 
+ ```mermaid
+ C4Context
+   title Contexto da Loja API
+   Person(cliente, "Cliente", "Compra pelo site ou pelo app")
+-  System(loja, "Loja API", "Pedidos e frete")
++  System(loja, "Loja API", "Pedidos, frete e pagamento")
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+-  System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
++  System_Ext(pagafacil, "PagaFácil", "Cobrança dos pedidos")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+   Rel(loja, transnorte, "Cota o frete", "HTTPS")
+-  Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
++  Rel(loja, pagafacil, "Cobra o pedido", "HTTPS")
+ ```
+ 
+ ## Componentes
+ 
+ | Componente | Arquivo | Papel |
+ | --- | --- | --- |
+-| Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos |
+-| Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete e guarda o pedido |
+-| Frete | `src/frete/index.js` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
++| Rotas | `src/app.js` | Traduz método e caminho para as operações de pedidos, inclusive o pagamento |
++| Pedidos | `src/pedidos.js` | Valida, soma os itens, cota o frete, guarda o pedido e cobra o pagamento |
++| Frete | `src/frete/index.js` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `src/frete/transnorte.js` | `POST /cotacoes`, com `X-Api-Key` |
+-| Cliente EntregaJá | `src/frete/entregaja.js` | `GET /v1/frete`, com token Bearer |
++| Cliente PagaFácil | `src/pagamento/pagafacil.js` | `POST /cobrancas`, com token Bearer |
+ | Catálogo | `src/produtos.js` | Produtos, preços e pesos |
+diff --git a/docs/frete.md b/docs/frete.md
+index 4353f85..7a9ff77 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -4,18 +4,14 @@ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP
+ 
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+-2. Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
+-   em gramas). O valor já vem em centavos.
+-3. Se as duas falharem, o pedido não é criado e a API devolve `503 FRETE_INDISPONIVEL`, com a
+-   falha de cada transportadora na mensagem.
++2. Se a TransNorte falhar (erro HTTP ou rede), o pedido não é criado e a API devolve
++   `503 FRETE_INDISPONIVEL`, com a falha da transportadora na mensagem.
+ 
+-O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
++O campo `transportadora` do pedido diz quem cotou: `transnorte`.
+ 
+ ## Configuração
+ 
+ | Variável | Uso |
+ | --- | --- |
+ | `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v2`) |
+-| `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
+-| `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |
+-| `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |
++| `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
+\ No newline at end of file
+diff --git a/docs/guia-de-integracao.md b/docs/guia-de-integracao.md
+index 7b30140..a51d5d8 100644
+--- a/docs/guia-de-integracao.md
++++ b/docs/guia-de-integracao.md
+@@ -32,7 +32,16 @@ Content-Type: application/json
+ ```
+ 
+ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
+-`503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
++`503 FRETE_INDISPONIVEL` quando a transportadora não cota.
++
++## Pagar um pedido
++
++`POST /pedidos/{id}/pagamento` cobra o total do pedido na PagaFácil. Sem corpo. Devolve o pedido
++com `status` `pago` e o `cobrancaId` da cobrança.
++
++Erros: `404` se o pedido não existe, `409 PEDIDO_NAO_PAGAVEL` se o pedido não está
++`aguardando_pagamento` e `503 PAGAMENTO_INDISPONIVEL` se a PagaFácil falhar (o pedido segue
++aguardando pagamento e o pagamento pode ser tentado de novo).
+ 
+ ## Acompanhar e cancelar
+ 
+@@ -48,4 +57,5 @@ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
+ | GET | `/pedidos` | Lista os pedidos, com filtro `status` |
+ | POST | `/pedidos` | Cria um pedido e cota o frete |
+ | GET | `/pedidos/{id}` | Um pedido |
++| POST | `/pedidos/{id}/pagamento` | Cobra o pedido na PagaFácil |
+ | POST | `/pedidos/{id}/cancelamento` | Cancela um pedido |
+diff --git a/docs/pagamento.md b/docs/pagamento.md
+new file mode 100644
+index 0000000..00c0657
+--- /dev/null
++++ b/docs/pagamento.md
+@@ -0,0 +1,17 @@
++# Pagamento
++
++Os pedidos são cobrados pela PagaFácil. `POST /pedidos/{id}/pagamento` cobra o total do pedido.
++
++1. A Loja confere que o pedido está `aguardando_pagamento`; senão devolve `409 PEDIDO_NAO_PAGAVEL`.
++2. A Loja chama a **PagaFácil** (`POST /cobrancas`) com o id do pedido em `referencia` e o total em
++   `valor`, em reais (a Loja guarda centavos e converte).
++3. Se a cobrança passa, o pedido vira `pago` e ganha o `cobrancaId`, que é o `id` da cobrança.
++4. Se a PagaFácil falhar (erro HTTP ou rede), a API devolve `503 PAGAMENTO_INDISPONIVEL` e o pedido
++   continua `aguardando_pagamento`.
++
++## Configuração
++
++| Variável | Uso |
++| --- | --- |
++| `PAGAFACIL_URL` | Base da API da PagaFácil (padrão `https://api.pagafacil.example/v1`) |
++| `PAGAFACIL_TOKEN` | Token da PagaFácil, enviado como `Authorization: Bearer` |
+diff --git a/openapi/entregaja.yaml b/openapi/entregaja.yaml
+deleted file mode 100644
+index dd8d331..0000000
+--- a/openapi/entregaja.yaml
++++ /dev/null
+@@ -1,44 +0,0 @@
+-openapi: 3.1.0
+-info:
+-  title: EntregaJá
+-  version: '1.0'
+-  description: Transportadora reserva da Loja, usada quando a TransNorte não responde.
+-servers:
+-  - url: https://frete.entregaja.example
+-paths:
+-  /v1/frete:
+-    get:
+-      operationId: cotarFrete
+-      summary: Cota o frete para um CEP
+-      security:
+-        - bearer: []
+-      parameters:
+-        - name: cep
+-          in: query
+-          required: true
+-          schema: { type: string }
+-        - name: peso
+-          in: query
+-          required: true
+-          description: Peso em gramas
+-          schema: { type: integer }
+-      responses:
+-        '200':
+-          description: Cotação
+-          content:
+-            application/json:
+-              schema:
+-                type: object
+-                required: [precoCentavos, prazo]
+-                properties:
+-                  precoCentavos: { type: integer }
+-                  prazo: { type: integer, description: Prazo em dias corridos }
+-              example:
+-                precoCentavos: 1800
+-                prazo: 5
+-components:
+-  securitySchemes:
+-    bearer:
+-      type: http
+-      scheme: bearer
+-      description: Token em ENTREGAJA_TOKEN
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..7dd5d21 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -1,8 +1,8 @@
+ openapi: 3.1.0
+ info:
+   title: Loja API
+-  version: 1.3.0
+-  description: API de pedidos da Loja. Calcula o frete com as transportadoras parceiras.
++  version: 1.4.0
++  description: API de pedidos da Loja. Calcula o frete com a TransNorte e cobra os pedidos pela PagaFácil.
+ servers:
+   - url: https://api.loja.example
+     description: Produção
+@@ -56,8 +56,8 @@ paths:
+       operationId: criarPedido
+       summary: Cria um pedido e cota o frete
+       description: >-
+-        Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá.
+-        Sem nenhuma cotação, devolve 503.
++        Soma os itens, cota o frete com a TransNorte.
++        Se ela não responder, devolve 503.
+       requestBody:
+         required: true
+         content:
+@@ -110,6 +110,28 @@ paths:
+                 $ref: '#/components/schemas/Pedido'
+         '404':
+           $ref: '#/components/responses/Erro'
++  /pedidos/{id}/pagamento:
++    post:
++      operationId: pagarPedido
++      summary: Cobra o pedido na PagaFácil
++      description: >-
++        Cobra o total do pedido na PagaFácil e marca o pedido como pago. Só um pedido
++        aguardando pagamento pode ser pago.
++      parameters:
++        - $ref: '#/components/parameters/IdPedido'
++      responses:
++        '200':
++          description: Pedido pago
++          content:
++            application/json:
++              schema:
++                $ref: '#/components/schemas/Pedido'
++        '404':
++          $ref: '#/components/responses/Erro'
++        '409':
++          $ref: '#/components/responses/Erro'
++        '503':
++          $ref: '#/components/responses/Erro'
+   /pedidos/{id}/cancelamento:
+     post:
+       operationId: cancelarPedido
+@@ -207,8 +229,9 @@ components:
+         totalCentavos: { type: integer }
+         transportadora:
+           type: string
+-          enum: [transnorte, entregaja]
++          enum: [transnorte]
+         criadoEm: { type: string, format: date-time }
++        cobrancaId: { type: string, description: Id da cobrança na PagaFácil, presente depois do pagamento }
+         motivoCancelamento: { type: [string, 'null'] }
+     Erro:
+       type: object
+diff --git a/openapi/pagafacil.yaml b/openapi/pagafacil.yaml
+new file mode 100644
+index 0000000..91ad194
+--- /dev/null
++++ b/openapi/pagafacil.yaml
+@@ -0,0 +1,47 @@
++openapi: 3.1.0
++info:
++  title: PagaFácil
++  version: '1.0'
++  description: Processadora de pagamentos da Loja. A Loja usa a criação de cobranças, ao pagar um pedido.
++servers:
++  - url: https://api.pagafacil.example/v1
++paths:
++  /cobrancas:
++    post:
++      operationId: criarCobranca
++      summary: Cria a cobrança de um pedido
++      security:
++        - bearer: []
++      requestBody:
++        required: true
++        content:
++          application/json:
++            schema:
++              type: object
++              required: [referencia, valor]
++              properties:
++                referencia: { type: string, description: Id do pedido na Loja }
++                valor: { type: number, description: Valor em reais }
++            example:
++              referencia: ped-1001
++              valor: 119.7
++      responses:
++        '200':
++          description: Cobrança criada
++          content:
++            application/json:
++              schema:
++                type: object
++                required: [id, status]
++                properties:
++                  id: { type: string }
++                  status: { type: string }
++              example:
++                id: cob-1
++                status: aprovada
++components:
++  securitySchemes:
++    bearer:
++      type: http
++      scheme: bearer
++      description: Token em PAGAFACIL_TOKEN
+diff --git a/openapi/transnorte.yaml b/openapi/transnorte.yaml
+index db72be2..9e9d6fa 100644
+--- a/openapi/transnorte.yaml
++++ b/openapi/transnorte.yaml
+@@ -2,7 +2,7 @@ openapi: 3.1.0
+ info:
+   title: TransNorte
+   version: '2.0'
+-  description: Transportadora principal da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.
++  description: Transportadora da Loja. A Loja usa a cotação de frete; as outras rotas ficam para o painel de logística.
+ servers:
+   - url: https://api.transnorte.example/v2
+ paths:

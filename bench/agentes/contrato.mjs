@@ -5,12 +5,13 @@
 //   node bench/agentes/contrato.mjs <repo> <baseline|vvpost> [conectores da Loja...]
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { iniciarHomolog, MUTANTES } from './homolog.mjs'
 import { MUTANTES_MASSA } from './massa.mjs'
+import { MUTANTES_FLUXO } from './fluxo.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const CLI = join(resolve(AQUI, '../..'), 'out/main/cli.js')
@@ -52,14 +53,25 @@ async function suite(porta, chave) {
   if (s.status !== 0) return { code: null, out: `vvpost secrets set: ${s.stderr || s.stdout}` }
   // Só os cenários da Loja: os das transportadoras chamariam as APIs delas, que não estão no ar.
   if (!lojaIds.length) return { code: null, out: 'nenhum conector com os endpoints da Loja' }
-  return executar(process.execPath, [CLI, 'run', '--workspace', join(repo, 'api'), '--env', 'homolog', ...lojaIds.flatMap((id) => ['--connector', id])], vault)
+  // Na tarefa de fluxo, também os fluxos que o agente criou (os que não vieram no projeto), que não
+  // são cenário de endpoint e o --connector não pega.
+  const proprios = process.env.CONTRATO_MUTANTES === 'fluxo' ? fluxosNovos() : []
+  return executar(process.execPath, [CLI, 'run', '--workspace', join(repo, 'api'), '--env', 'homolog', ...lojaIds.flatMap((id) => ['--connector', id]), ...proprios.flatMap((f) => ['--flow', f])], vault)
+}
+
+/** Os arquivos de fluxo do repositório que não estão no workspace de partida (vvpost/api). */
+function fluxosNovos() {
+  const listar = (raiz) => (existsSync(raiz) ? readdirSync(raiz, { recursive: true }).map(String).filter((f) => f.endsWith('.flow.vvpost.json')) : [])
+  const base = new Set(listar(join(AQUI, 'vvpost/api/flows')))
+  return listar(join(repo, 'api/flows')).filter((f) => !base.has(f)).map((f) => resolve(repo, 'api/flows', f))
 }
 
 const originais = { [ENV_FILE]: existsSync(ENV_FILE) && readFileSync(ENV_FILE), [DOTENV]: existsSync(DOTENV) && readFileSync(DOTENV) }
 const resultado = { correta: null, mutantes: {} }
 try {
   // CONTRATO_MUTANTES=massa: as quebras do teste da massa de CEPs (massa.mjs).
-  const quebras = process.env.CONTRATO_MUTANTES === 'massa' ? MUTANTES_MASSA : MUTANTES
+  // CONTRATO_MUTANTES=fluxo: as quebras do ciclo do pedido (fluxo.mjs).
+  const quebras = { massa: MUTANTES_MASSA, fluxo: MUTANTES_FLUXO }[process.env.CONTRATO_MUTANTES] ?? MUTANTES
   for (const mutante of [undefined, ...Object.keys(quebras)]) {
     const chave = `hk-${randomBytes(12).toString('hex')}`
     const api = await iniciarHomolog(chave, { mutante })

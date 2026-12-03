@@ -22,7 +22,7 @@ import { sendWithScripts } from '@vvpost/core/flows/scripted-send'
 import { accessCheckScenario } from '@vvpost/core/scenarios/access'
 import { runScenarios } from '@vvpost/core/scenarios/run'
 import { applyFilter, compileFilter, filterFlowRows, scenarioItem, TestFilterError, type CompiledFilter, type TestFilter, type TestItem } from '@vvpost/core/scenarios/filter'
-import { flowReviewKey, markUnreviewedFlows, readReviewMarks } from '../project/review'
+import { clearReviewMarks, codeFingerprint, flowReviewKey, markUnreviewedFlows, readReviewMarks } from '../project/review'
 import { findProfile, mergeTestFilters, ProfileError, profileTestFilter } from '@vvpost/core/scenarios/profiles'
 import type { FlowCatalog } from '@vvpost/core/types'
 import { loadProfiles, profileSummary, withProfileVars } from '../profiles'
@@ -1431,6 +1431,9 @@ const executeFlow: McpTool = {
     // Fluxos com código de antes da revisão (ou vindos do Git) também passam pela revisão do usuário.
     await markUnreviewedFlows(ctx.workspaceDir)
     const marks = await readReviewMarks(ctx.workspaceDir)
+    // A marca de um fluxo que não tem mais código (o nó Python saiu) não tem o que revisar.
+    const stale = involved.filter((f) => marks[flowReviewKey(f.id)] && codeFingerprint(f) === '').map((f) => flowReviewKey(f.id))
+    if (stale.length) for (const k of await clearReviewMarks(ctx.workspaceDir, stale)) delete marks[k]
     for (const f of involved) {
       if (marks[flowReviewKey(f.id)]) {
         throw new ToolError(

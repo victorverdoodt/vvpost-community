@@ -1,0 +1,195 @@
+{
+  "rodada": "novo-endpoint.vvpost.3",
+  "tarefa": "novo-endpoint",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T03:37:27.799Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 22,
+  "passos": 21,
+  "passosMcp": 7,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 6,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 3,
+    "Edit": 6,
+    "Read": 1,
+    "mcp__vvpost__edit_project": 3
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 15709,
+    "ToolSearch": 336,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__get_source": 5369,
+    "Edit": 535,
+    "Read": 700,
+    "mcp__vvpost__edit_project": 1550
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__list_projects"
+  ],
+  "tokens": {
+    "entrada": 23,
+    "escritaCache": 34310,
+    "leituraCache": 367850,
+    "saida": 10831,
+    "total": 413014
+  },
+  "custoUsd": 0.282381,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.282381
+  },
+  "duracaoMs": 60030,
+  "terminou": true,
+  "homolog": {
+    "porta": 40491,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 38005,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 45817,
+    "recebidos": []
+  },
+  "resposta": "Adicionei o endpoint `GET /pedidos/{id}/rastreio`. Os 16 testes passam (`npm test`). Não rodei o cenário de teste do VVPost contra a API de homologação, então ele só foi gravado.\n\n**Código**\n- `src/frete/transnorte.js`: o cliente da TransNorte ganhou `rastrear(codigo)`, que chama `GET /rastreamentos/{codigo}`. Ele devolve `null` quando a TransNorte responde 404 e lança erro nos outros status de erro.\n- `src/app.js`: a nova rota busca o pedido, o que dá `404 PEDIDO_NAO_ENCONTRADO` sem consultar a TransNorte. Depois chama `rastrear(pedido.id)` e devolve o corpo dela como veio, `{ codigo, eventos }`. Se a TransNorte devolver 404, a resposta é `404 RASTREIO_NAO_ENCONTRADO`. O `criarApp` aceita um parâmetro `rastreio`, usado nos testes.\n- **Extra que você não pediu:** se a TransNorte falhar por erro HTTP ou de rede, a rota devolve `503 RASTREIO_INDISPONIVEL`. Sem isso o erro viraria uma exceção não tratada.\n\n**Testes**\n- `test/pedidos.test.js`: quatro testes novos, para sucesso, pedido inexistente, rastreio não encontrado e 503.\n- `test/frete.test.js`: um teste novo do `rastrear` da TransNorte, para a URL, o 404 e o erro 500.\n\n**Documentação (VVPost)**\n- Fiz tudo em um `edit_project`, mais um segundo para a descrição e o cenário que o lint apontou.\n- No conector `loja-api` criei o endpoint `rastrearPedido`, com exemplos 200, 404 e 503 e um cenário de teste: pedido inexistente devolve 404 `PEDIDO_NAO_ENCONTRADO`.\n- Em `docs/frete.md` adicionei a seção \"Rastreio\", com a tabela de respostas.\n- Em `docs/arquitetura.md` atualizei o diagrama e a tabela de componentes.\n- O catálogo continua sem erros de lint.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": false,
+        "falhas": [
+          "o guia de integração não fala do rastreio"
+        ]
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

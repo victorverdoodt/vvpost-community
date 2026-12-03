@@ -771,12 +771,14 @@ describe('execute_flow', () => {
     expect(missing.data.error).toMatch(/fluxo "nada" não existe \(flow.cobranca\)/)
     write('.vvpost/mcp-review.local.json', { 'flow:flow.cobranca': { at: new Date().toISOString() } })
     try {
-      const pending = await call('execute_flow', { flowId: 'flow.cobranca', environmentId: 'dev' })
-      expect(pending.data.error).toMatch(/nós de código escritos ou mudados pela IA/)
       const catalog = await call('get_api_catalog', {})
       expect(catalog.data.flows[0].review).toMatch(/aguardando revisão/)
+      // A marca de um fluxo sem código (o nó Python saiu) não tem o que revisar: cai na execução.
+      const run = await call('execute_flow', { flowId: 'flow.cobranca', environmentId: 'dev' })
+      expect(run.data.error ?? '').not.toMatch(/nós de código escritos ou mudados pela IA/)
+      expect((await readReviewMarks(dir))['flow:flow.cobranca']).toBeUndefined()
     } finally {
-      rmSync(join(dir, '.vvpost/mcp-review.local.json'))
+      rmSync(join(dir, '.vvpost/mcp-review.local.json'), { force: true })
     }
   })
 

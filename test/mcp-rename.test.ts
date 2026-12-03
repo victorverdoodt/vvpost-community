@@ -204,3 +204,42 @@ describe('select que não acha o campo', () => {
     expect(r.selectError).toBe('sem esses campos na resposta: [].id; a resposta é { pedidos: [{ id, status, itens: [{ produtoId }] }], total }')
   })
 })
+
+describe('edit_project: o que revisar depois do lote', () => {
+  it('o conector apagado que ainda aparece nas páginas e no código, e as páginas que citam os vizinhos de um endpoint novo', async () => {
+    const { root, project } = repo()
+    write(project, {
+      'connectors/loja.connector.vvpost.json': {
+        id: 'loja',
+        name: 'Loja',
+        version: '1.0.0',
+        endpoints: [
+          { id: 'obterPedido', name: 'Obter', method: 'GET', path: '/pedidos/{id}' },
+          { id: 'cancelar', name: 'Cancelar', method: 'POST', path: '/pedidos/{id}/cancelamento' }
+        ]
+      },
+      'docs/guia.md': '# Guia\n\n`GET /pedidos/{id}` devolve o pedido.\n',
+      'docs/geral.md': '# Geral\n\n{{> connector loja}}\n'
+    })
+    const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: http as never, auth: createAuthEngine() })
+    const novo = await call(s, 'edit_project', { ops: [{ op: 'upsertEndpoint', connectorId: 'loja', endpoint: { id: 'rastrear', name: 'Rastrear', method: 'GET', path: '/pedidos/{id}/rastreio' } }] })
+    expect(novo.data.ok).toBe(true)
+    // O guia cita uma rota vizinha; a página que só tem {{> connector loja}} já lista o novo sozinha.
+    expect(novo.data.review.docsToReview).toEqual([{ endpoint: 'loja/rastrear', pages: ['docs/guia.md'] }])
+
+    const apagado = await call(s, 'edit_project', { ops: [{ op: 'deleteConnector', id: 'transnorte' }] })
+    expect(apagado.data.ok).toBe(true)
+    expect(apagado.data.review.stillMentioned).toEqual([
+      {
+        connector: 'transnorte',
+        docs: [{ file: 'docs/frete.md', lines: [3] }],
+        catalog: [{ file: 'environments/homolog.env.json', lines: [9, 14] }],
+        code: [
+          { file: 'README.md', lines: [3] },
+          { file: 'src/frete/transnorte.js', lines: [1, 2] }
+        ]
+      }
+    ])
+    expect(apagado.data.review.hint).toMatch(/no mesmo trabalho/)
+  })
+})

@@ -1391,9 +1391,12 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       return
     }
     case 'deleteFlow': {
-      const entry = draft.flows.get(op.id)
-      if (!entry) throw new OpError(t('fluxo "{id}" não existe', { id: op.id }))
-      draft.flows.delete(op.id)
+      // flowId, como nas outras ops de fluxo, também vale.
+      const id = op.id ?? (op as { flowId?: string }).flowId
+      if (typeof id !== 'string') throw new OpError(t('deleteFlow pede id (o id do fluxo)'))
+      const entry = draft.flows.get(id)
+      if (!entry) throw new OpError(t('fluxo "{id}" não existe', { id }))
+      draft.flows.delete(id)
       draft.deleted.set(entry.file, i)
       return
     }

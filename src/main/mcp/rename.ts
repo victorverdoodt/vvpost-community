@@ -102,13 +102,13 @@ export async function expandRenames(ctx: ToolContext, given: RawOp[]): Promise<E
 }
 
 /** Onde os termos aparecem nos arquivos versionados do repositório, fora da pasta do projeto do VVPost. */
-async function findInCode(repo: string, workspaceDir: string, terms: string[]): Promise<Pick<RenameReceipt, 'inCode' | 'moreInCode'>> {
+export async function findInCode(repo: string, workspaceDir: string, terms: string[], flags = ''): Promise<Pick<RenameReceipt, 'inCode' | 'moreInCode'>> {
   const files = await promisify(execFile)('git', ['ls-files', '-z'], { cwd: repo, maxBuffer: 32 * 1024 * 1024 })
     .then((r) => r.stdout.split('\0').filter(Boolean))
     .catch(() => [] as string[])
   const project = relative(repo, workspaceDir).split(sep).join('/')
   const inProject = (f: string) => project && !project.startsWith('..') && (f === project || f.startsWith(`${project}/`))
-  const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'))
+  const re = new RegExp(terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), flags)
   const hits: { file: string; lines: number[] }[] = []
   for (const file of files) {
     if (inProject(file) || /^\.(claude|vvpost)\//.test(file) || file.includes('/.vvpost/')) continue

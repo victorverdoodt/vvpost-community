@@ -1,0 +1,197 @@
+{
+  "rodada": "fluxo-pedido.vvpost.5",
+  "tarefa": "fluxo-pedido",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-03T03:53:53.141Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 11,
+  "passos": 10,
+  "passosMcp": 6,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 3,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 2,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__execute_flow": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 335,
+    "Bash": 4560,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__get_source": 7020,
+    "mcp__vvpost__edit_project": 1414,
+    "mcp__vvpost__execute_flow": 5090
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "tokens": {
+    "entrada": 15,
+    "escritaCache": 23979,
+    "leituraCache": 177075,
+    "saida": 2780,
+    "total": 203849
+  },
+  "custoUsd": 0.1414535,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1414535
+  },
+  "duracaoMs": 28708,
+  "terminou": true,
+  "homolog": {
+    "porta": 35925,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1015/cancelamento",
+        "corpo": "{\"motivo\":\"teste de fluxo\"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 35265,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 35831,
+    "recebidos": []
+  },
+  "resposta": "O teste de ponta a ponta do ciclo do pedido está salvo e **passou** na homologação. Rodei o caso `ciclo-ok` uma vez com `execute_flow`, no ambiente `homolog`, e ele não teve nenhuma falha. Não mudei o código da API.\n\nO teste é o fluxo `loja-api.cicloPedido`, em `api/flows/loja-api.cicloPedido.flow.vvpost.json`. Criei esse arquivo pelo `edit_project`, como o CLAUDE.md pede. Os passos, cada um usando o que o anterior devolveu:\n\n1. **Criar:** `POST /pedidos` com o item `p-100` (quantidade 1) e o CEP `01310-100`. Devolveu 201.\n2. **Obter:** `GET /pedidos/{id}` com o id devolvido. O status é `aguardando_pagamento` e o `totalCentavos` é igual ao da criação.\n3. **Cancelar:** `POST /pedidos/{id}/cancelamento` com o motivo `teste de fluxo`. Devolveu 200.\n4. **Obter de novo:** o status virou `cancelado` e o `motivoCancelamento` ficou gravado como `teste de fluxo`.\n5. **Listar:** `GET /pedidos?status=cancelado` contém o id do pedido criado.\n\nNa rodada, o pedido criado foi o `ped-1015`, com total de 6015 centavos.\n\n- **Como rodar de novo:** o CLAUDE.md indica `vvpost run --workspace api --env homolog`. Eu só rodei pelo `execute_flow` do MCP e não tentei o comando de terminal.\n- **Pedidos de teste:** cada execução cria e cancela um pedido novo na homologação. A lista de cancelados vai crescer com o tempo, mas a verificação procura o id do pedido criado naquela execução, então isso não atrapalha.\n- **Documentação:** não editei nenhuma página de docs.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "salvo": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "mutantesPegos": [
+        "pedido-nao-persiste",
+        "total-diverge",
+        "cancelamento-nao-grava",
+        "motivo-perdido",
+        "lista-sem-o-novo"
+      ]
+    }
+  }
+}

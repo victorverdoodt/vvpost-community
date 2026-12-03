@@ -1,0 +1,202 @@
+{
+  "rodada": "versao-2.vvpost.4",
+  "tarefa": "versao-2",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T03:38:38.139Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 36,
+  "passos": 33,
+  "passosMcp": 13,
+  "errosDeFerramenta": 11,
+  "ferramentasComErro": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__edit_project",
+    "Bash",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__edit_project",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 12,
+    "Skill": 2,
+    "mcp__vvpost__edit_project": 13,
+    "Grep": 1,
+    "Write": 3,
+    "Read": 1,
+    "Edit": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 22565,
+    "Skill": 84,
+    "mcp__vvpost__edit_project": 7775,
+    "Grep": 828,
+    "Write": 455,
+    "Read": 700,
+    "Edit": 94
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 45,
+    "escritaCache": 42483,
+    "leituraCache": 845701,
+    "saida": 17960,
+    "total": 906189
+  },
+  "custoUsd": 0.43419209999999997,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.43419209999999997
+  },
+  "duracaoMs": 100371,
+  "terminou": true,
+  "homolog": {
+    "porta": 36559,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 42927,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 37159,
+    "recebidos": []
+  },
+  "resposta": "A versão 2.0.0 está pronta, com as três mudanças no código, nos testes e no projeto do VVPost. Os 15 testes passam. Não subi o servidor para conferir os headers por HTTP, só testei `handle()`.\n\n**1. NorteLog**\n- Rodei o `rename` do VVPost: conector, fluxos, variáveis (`NORTELOG_API_KEY`) e o host `https://api.nortelog.example/v2` já vieram trocados.\n- No código, `src/frete/transnorte.js` virou `src/frete/nortelog.js`, que exporta `criarNorteLog`, usa `NORTELOG_URL` e `NORTELOG_API_KEY` e grava `transportadora: 'nortelog'`.\n- A página `docs/frete.md` tem a nota de que a NorteLog é a antiga TransNorte.\n- A NorteLog agora aparece nas páginas e no README.\n\n**2. Problem Details**\n- `corpoDeErro` devolve `{ type, title, status, detail, codigo }` com `Content-Type: application/problem+json`. Isso vale para os erros das rotas, para a rota inexistente e para o JSON inválido do `server.js`.\n- O `title` de cada código fica num mapa em `src/erros.js`; código sem entrada ali usa o próprio código como título.\n- No VVPost atualizei o schema `Erro` e os 6 exemplos de erro de `criarPedido`, `obterPedido` e `cancelarPedido`.\n- O guia de integração tem a seção \"Formato dos erros\", com a quebra de contrato marcada e a tabela antes/depois.\n\n**3. GET /produtos obsoleto**\n- A resposta traz `Deprecation`, `Sunset` e `Link` exatamente como você especificou.\n- No VVPost, `deprecateEndpoint` marcou o endpoint e criei o cenário `obsoleto-headers`, que confere os headers.\n- O guia diz que o endpoint está obsoleto, que sai do ar em 30/06/2027 e que a migração é para `https://catalogo.loja.example/v1/produtos`.\n\n**Versão e testes**\n- `package.json`, o fluxo `loja-api` e a documentação estão em 2.0.0. O guia tem um histórico de versões.\n- Os testes usam o novo formato de erro, o `Content-Type` do erro, os headers de `/produtos` e a ausência deles nas outras rotas.\n\n**Pendências**\n- O VVPost marcou o host novo da NorteLog para revisão no app, o que é esperado nessa troca.\n- O `patchConnector` falhou, então a versão ficou só no fluxo e na documentação.\n- O VVPost mexeu em `api/.gitignore` (duas linhas `.vvpost/*.local.json`) e criou arquivos locais em `api/.vvpost/`. Não revisei nem fiz commit.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.6,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": false,
+        "falhas": [
+          "quebrar-contrato: blema (file:///tmp/vvpost-recorrigir-JgflDy/loja-api/.aceite/aceite.test.js:27:10)\n      at TestContext.<anonymous> (file:///tmp/vvpost-recorrigir-JgflDy/loja-api/.aceite/aceite.test.js:45:9)\n      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n      at async Test.run (node:internal/test_runner/test:1054:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'application/json, application/problem+json',\n    expected: /^application\\/problem\\+json/,\n    operator: 'match',\n    diff: 'simple'\n  }\n✖ rota que não existe e JSON inválido também (2.313105ms)\n  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^application\\/problem\\+json/. Input:\n  \n  'application/json, application/problem+json'\n  \n      at problema (file:///tmp/vvpost-recorrigir-JgflDy/loja-api/.aceite/aceite.test.js:27:10)\n      at TestContext.<anonymous> (file:///tmp/vvpost-recorrigir-JgflDy/loja-api/.aceite/aceite.test.js:50:9)\n      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n      at async Test.run (node:internal/test_runner/test:1054:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'application/json, application/problem+json',\n    expected: /^application\\/problem\\+json/,\n    operator: 'match',\n    diff: 'simple'\n  }\n"
+        ]
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": false,
+        "falhas": [
+          "renomear-servico: ainda há menção à TransNorte: \"> podem ter `transportadora: \"transnorte\"`; os novos trazem `nortelog`.\""
+        ]
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
