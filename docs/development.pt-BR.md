@@ -124,6 +124,10 @@ parte, carregado antes do primeiro render só quando o idioma é inglês.
 - O `docs:screenshots` e o `docs:gifs` tiram as capturas em inglês com `VVPOST_LOCALE=en` (em
   `docs/assets/screenshots/en` e `docs/assets/gifs/en`, usadas pelos docs em inglês) e as em português
   sem ela.
+- O `npm run site:benchmark` gera o gráfico do benchmark dos agentes (`site/img/benchmark-*.svg` e
+  `site/pt-BR/img/benchmark-*.svg`, tema claro e escuro, usados no README e no site) a partir das tabelas de
+  `docs/benchmark-agentes(.pt-BR).md`. Mudou um número na tabela, rode de novo: o `test/benchmark-chart.test.ts`
+  reprova SVG desatualizado.
 
 ## Metas de desempenho
 

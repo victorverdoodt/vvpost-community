@@ -129,6 +129,10 @@ separate chunk, loaded before the first render only when the language is English
 - `docs:screenshots` and `docs:gifs` take the English captures with `VVPOST_LOCALE=en` (into
   `docs/assets/screenshots/en` and `docs/assets/gifs/en`, used by the English docs) and the
   Portuguese ones without it.
+- `npm run site:benchmark` draws the agent benchmark chart (`site/img/benchmark-*.svg` and
+  `site/pt-BR/img/benchmark-*.svg`, light and dark, used by the README and the site) from the tables in
+  `docs/benchmark-agentes(.pt-BR).md`. Changed a number in the table? Run it again:
+  `test/benchmark-chart.test.ts` fails on an outdated SVG.
 
 ## Performance budgets
 

@@ -571,6 +571,11 @@ Num [benchmark público](docs/benchmark-agentes.pt-BR.md#as-duas-variantes-no-me
 (Claude Code com Sonnet) fez treze tarefas num projeto pequeno, com e sem o VVPost, cinco rodadas de cada lado
 no mesmo dia. Custo médio por rodada:
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/pt-BR/img/benchmark-dark.svg" />
+  <img src="site/pt-BR/img/benchmark-light.svg" width="920" alt="Gráfico de barras com o custo médio por rodada de 13 tarefas, sem e com o VVPost: até uns US$ 0,20 o VVPost custa 8% a 14% a mais, nas maiores fica entre −11% e +6% e no setup sai 54% e 22% mais barato. A chave da API apareceu na transcrição do agente em 17 de 18 rodadas sem o VVPost e em nenhuma com ele, e o PDF foi conferido certo em 5 de 5, contra 1 de 5." />
+</picture>
+
 | Tarefa | Sem o VVPost | Com o VVPost | Diferença |
 | --- | --- | --- | --- |
 | Montar o projeto a partir de uma spec OpenAPI | US$ 0,36 | US$ 0,16 | −54% |

@@ -573,6 +573,11 @@ In a [public benchmark](docs/benchmark-agentes.md#both-variants-on-the-same-day)
 Code with Sonnet) did thirteen tasks on a small project, with and without VVPost, five runs on each side on the
 same day. Average cost per run:
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/img/benchmark-dark.svg" />
+  <img src="site/img/benchmark-light.svg" width="920" alt="Bar chart of the average cost per run of 13 tasks, without and with VVPost: up to about US$ 0.20 VVPost costs 8% to 14% more, on the larger ones it lands between −11% and +6%, and on setup it comes out 54% and 22% cheaper. The API key showed up in the agent's transcript in 17 of 18 runs without VVPost and in none with it, and the PDF was checked right in 5 of 5 runs, against 1 of 5." />
+</picture>
+
 | Task | Without VVPost | With VVPost | Difference |
 | --- | --- | --- | --- |
 | Set up the project from an OpenAPI spec | US$ 0.36 | US$ 0.16 | −54% |
