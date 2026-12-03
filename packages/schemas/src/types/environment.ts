@@ -14,6 +14,23 @@ export interface Environment {
   name: string
   description?: string
   /**
+   * Como os conectores de banco (adapters com database no manifesto do plugin) se comportam neste ambiente. Sem o bloco, toda consulta roda numa transação só leitura.
+   */
+  database?: {
+    /**
+     * Libera comandos que escrevem (INSERT, UPDATE, DELETE, DDL) neste ambiente. Nunca vale num ambiente protegido: lá o banco é sempre só leitura fora do app. Padrão: false.
+     */
+    allowWrite?: boolean
+    /**
+     * Quantas linhas uma consulta devolve no máximo (o resto é cortado, com truncated: true). Padrão: 200.
+     */
+    rowLimit?: number
+    /**
+     * Tempo máximo de uma consulta no banco (statement_timeout). Padrão: 10000.
+     */
+    timeoutMs?: number
+  }
+  /**
    * Ambiente protegido (produção): a IA pelo MCP e os hooks de webhook só montam o plano e validam, sem disparar, e todo disparo pelo app pede confirmação. Sem o campo, vale true quando o id ou o nome parecem de produção (prod, prd, production, producao, produção, live); false libera explicitamente.
    */
   protected?: boolean

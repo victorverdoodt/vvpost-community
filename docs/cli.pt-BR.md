@@ -312,6 +312,12 @@ mascarados (`x-sensitive` e `.vvpost/privacy.json`), a política do Control Plan
 (produção) só aceita `--plan`: o disparo fica com a pessoa, no app. Sai com 0 na resposta 2xx ou 3xx, 1 em
 4xx, 5xx ou asserção reprovada, 2 em erro de uso e 3 quando a política recusa.
 
+### `vvpost db`
+
+Consultas no banco de um conector, com a senha do cofre e o driver baixado no primeiro uso; só leitura por
+padrão, escrita só onde o ambiente libera e nunca num protegido. Opções, códigos de saída e as travas:
+[Bancos de dados](databases.pt-BR.md#pelo-terminal).
+
 ### `vvpost secrets`
 
 Os valores das variáveis `isSecret` no cofre local da pasta (do projeto, com `--project` ou dentro

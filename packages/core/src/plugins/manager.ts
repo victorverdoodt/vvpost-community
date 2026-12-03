@@ -153,7 +153,8 @@ const toContributions = (manifest: PluginManifest): PluginContribution[] => [
     name: a.protocol,
     title: a.title,
     ...(a.description && { description: a.description }),
-    fields: a.fields ?? []
+    fields: a.fields ?? [],
+    ...(a.database && { database: a.database })
   }))
 ]
 
@@ -310,10 +311,11 @@ export class PluginManager {
   }
 
   /** Extrai um .zip/.tgz numa pasta temporária e mostra o que seria instalado. */
-  async previewArchive(file: string): Promise<PluginInstallPreview> {
+  async previewArchive(file: string, from?: PluginOrigin): Promise<PluginInstallPreview> {
     assertFeature('plugins')
     const path = resolve(file)
-    const origin: PluginOrigin = { kind: 'archive', location: path }
+    // Um pacote baixado (o driver de banco sob demanda) guarda a URL de onde veio, não o arquivo temporário.
+    const origin: PluginOrigin = from ?? { kind: 'archive', location: path }
     let root: string
     try {
       root = await this.extract(path)

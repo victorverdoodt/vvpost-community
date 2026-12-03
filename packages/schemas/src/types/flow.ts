@@ -105,7 +105,7 @@ export interface Flow {
  */
 export interface FlowDefaults {
   /**
-   * URL base absoluta. Aceita variáveis {{VAR}}.
+   * URL base absoluta. Aceita variáveis {{VAR}} O esquema é http ou https; um conector de plugin usa o do protocolo (grpc://, kafka://, postgres://).
    */
   baseUrl?: string
   /**
