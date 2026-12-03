@@ -218,3 +218,21 @@ pre.cmd { margin: 0; padding: 16px 20px; overflow-x: auto; background: var(--pan
 .card details { margin-top: 8px; font-size: 14px; color: var(--muted); }
 .card details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
 .card details p { margin-top: 6px; }
+
+/* Código real, dependências no mock: o caminho do agente até a API local, com os terceiros simulados. */
+.arch { margin: 0 0 24px; display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.arch-node, .arch-check { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px; font-size: 13px; color: var(--muted); }
+.arch-node b, .arch-check b { display: block; color: var(--fg); font-size: 14px; margin-bottom: 4px; }
+.arch-node:not(:nth-child(4))::after { content: '→'; position: absolute; right: -14px; top: 50%; transform: translateY(-50%); color: var(--accent); font-weight: 600; }
+.arch-node.core { border-color: var(--accent); }
+.arch-node.real { border-color: var(--accent); background: linear-gradient(180deg, rgb(139 124 255 / 0.12), var(--panel)); }
+.arch-node.mock { border-style: dashed; }
+.arch-check { grid-column: 2 / 4; text-align: center; }
+.flow-steps { counter-reset: fs; list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 14px; color: var(--muted); }
+.flow-steps li { counter-increment: fs; border-top: 2px solid var(--border); padding-top: 10px; }
+.flow-steps li::before { content: counter(fs); font: 600 12px var(--mono); color: var(--accent); margin-right: 6px; }
+@media (max-width: 720px) {
+  .arch, .flow-steps { grid-template-columns: 1fr; }
+  .arch-node:not(:nth-child(4))::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -16px; transform: translateX(-50%); }
+  .arch-check { grid-column: auto; }
+}
