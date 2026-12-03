@@ -473,6 +473,32 @@ describe('exports', () => {
     expectClean(text, 'saída do MCP')
   })
 
+  it('CLI (vvpost call): lista, chamada, --json e --plan não trazem segredo do vault nem token obtido', async () => {
+    const dir = tmp('vvpost-leak-call-')
+    seedWorkspace(dir)
+    write(dir, SECRETS_FILE, { 'env.dev': { CLIENT_SECRET, API_TOKEN, PASSWORD } })
+    const env = JSON.parse(readFileSync(join(dir, 'environments/dev.env.json'), 'utf8'))
+    for (const name of ['CLIENT_SECRET', 'API_TOKEN', 'PASSWORD']) env.variables[name].value = '__REQUIRED_SECRET__'
+    write(dir, 'environments/dev.env.json', env)
+    let terminal = ''
+    const io = {
+      stdout: (t: string) => void (terminal += t),
+      stderr: (t: string) => void (terminal += t),
+      env: { VVPOST_LOCALE: 'pt-BR', VVPOST_MCP_HISTORY: '0', VVPOST_MCP_ACTIVITY: '0', VVPOST_USER_DATA: join(dir, 'user-data') },
+      cwd: dir,
+      isTTY: false,
+      appDir: dir,
+      http: fakeApi()
+    }
+    await vvpostCli(['call'], io)
+    expect(await vvpostCli(['call', 'api.me', '--env', 'env.dev', '-q', 'q=1'], io)).toBe(0)
+    await vvpostCli(['call', 'api.me', '--env', 'env.dev', '--json'], io)
+    await vvpostCli(['call', 'api.me', '--env', 'env.dev', '--plan', '--json'], io)
+    expect(terminal).toContain('200 GET')
+    expectClean(terminal, 'saída do vvpost call')
+    expectClean(filesOf(dir), 'workspace depois do vvpost call')
+  })
+
   it('CLI (vvpost run): terminal, JUnit e JSON não trazem segredo, token obtido nem segredo do CI', async () => {
     const dir = tmp('vvpost-leak-cli-')
     seedWorkspace(dir)

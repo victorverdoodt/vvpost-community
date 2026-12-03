@@ -36,6 +36,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | `vvpost import <arquivo \| pasta \| URL>...` | Importa pacotes do VVPost, coleções/ambientes do Postman, specs OpenAPI 3.x/Swagger 2.0 (JSON ou YAML, arquivo ou URL), exportações do Insomnia, coleções do Bruno (pasta, `.bru` ou JSON), HAR e WSDL ([formatos](import-export.pt-BR.md#importar-do-insomnia-do-bruno-de-har-e-de-wsdl)) no workspace, e abre um `.zip` do VVPost como workspace ou projeto ([abaixo](#zip-do-workspace-ou-do-projeto)), pela mesma camada de escrita do app. Com `--reimport <conector>`, relê a spec de onde o conector veio e mescla o que mudou ([Reimportar a spec](import-export.pt-BR.md#reimportar-a-spec)). Sai com 2 se algum arquivo tiver problema (nada é gravado). |
 | `vvpost sync` | Sincroniza o projeto com a spec OpenAPI gerada pelo código, com `--check` para o CI ([abaixo](#vvpost-sync)). |
 | `vvpost webhooks` | Liga o [servidor local de webhooks](webhooks.pt-BR.md) até o `Ctrl+C`: escreve uma linha por evento e por disparo e roda os disparos dos hooks. Opções: `--port`, `--env` (ambiente das assinaturas e dos disparos), `--secrets` e `--var` como no `run`, `--json -` (NDJSON, sem headers nem corpo) e `--tunnel` / `--tunnel-id <id\|auto>` (URL pública por um [Dev Tunnel](dev-tunnels.pt-BR.md)). |
+| `vvpost call [<endpoint>]` | Chama um endpoint do catálogo pelo terminal, com a credencial do cofre e as travas do servidor MCP ([abaixo](#vvpost-call)). Sem argumentos, lista os ambientes, os endpoints e os schemas. |
 | `vvpost mock` | Liga o [mock server](mock.pt-BR.md) até o `Ctrl+C`: cada endpoint responde com os exemplos de resposta salvos nele, em `basePath` + `path`. Opções: `--port` (padrão `$VVPOST_MOCK_PORT` ou `4490`), `--connector` (repetível) e `--json -` (NDJSON). Escreve as rotas no stderr e uma linha por requisição no stdout. |
 | `vvpost guard` | O leak guard do commit pelo app para commits feitos fora dele: confere o que está no index do Git (o próximo commit) contra os vaults de todos os projetos do workspace, em qualquer codificação, e recusa credencial literal num conector ou fluxo, chave privada PEM e o `.vvpost/secrets.local.json` do formato antigo. Sai com 1 se achar, citando arquivo e variável, nunca o valor. `--all` confere todos os arquivos versionados (para o CI ou a primeira vez), `--json -` devolve em JSON e `--install` instala o hook de pre-commit no repositório (o mesmo do menu do Git no app), que usa o `vvpost` do PATH ou, sem ele, o CLI de quem instalou. Um pre-commit que não é do VVPost não é sobrescrito: a mensagem mostra a linha a acrescentar. |
 | `vvpost plugin <subcomando>` | Para quem publica plugins: `keygen --out <arquivo.key>` cria a chave Ed25519, `sign <pasta> --key <arquivo.key>` grava `vvpost-plugin.sig.json`, `pack <pasta> [--key] [--out]` gera o `.zip` (assinando antes) e mostra o SHA-256 e a entrada do registro, e `verify <pasta\|pacote>` confere a assinatura (0 válida, 1 sem assinatura ou inválida). Não precisa de workspace. Veja [Publicar um plugin](plugins.pt-BR.md#publicar-um-plugin). |
@@ -274,6 +275,35 @@ vvpost schema loja/criar_pedido --set entrega:string --required --enum normal,ex
 vvpost schema loja/criar_pedido --set 'itens[].sku:string' --required --description "Código do produto"
 vvpost schema loja/criar_pedido --remove observacao --json -
 ```
+
+### `vvpost call`
+
+O `execute_dry_run` do [MCP](mcp.pt-BR.md) pelo terminal: para a pessoa consultar uma API sem montar a
+requisição, e para o agente de IA chamar a API sem carregar ferramenta do MCP (um turno a menos por consulta).
+Dentro de um repositório, acha o workspace em `api/` ou `vvpost/` sozinho.
+
+```bash
+vvpost call                                             # ambientes, endpoints (query e resposta) e schemas
+vvpost call loja-api.listarPedidos -q status=cancelado --select 'pedidos[].id'
+vvpost call listarPedidos -q status=cancelado --where motivoCancelamento="endereço errado" --count --sum totalCentavos
+vvpost call GET /pedidos/ped-1001 --env homolog
+```
+
+| Opção | Efeito |
+| --- | --- |
+| `<endpoint>` | `<conector>.<endpoint>`, só `<endpoint>` quando é único, ou `GET /caminho` (os parâmetros de rota saem do caminho). |
+| `--env <id>` | O ambiente. Sem ele, o único que não é protegido. |
+| `-q k=v`, `-p k=v`, `-H k=v` | Query, parâmetro de rota e header (repetíveis). `-q k=` tira a query padrão do endpoint. |
+| `--body <json\|@arquivo>` | O corpo da requisição. |
+| `--select a,b` | Só estes campos do corpo (`pedidos[].id`). |
+| `--count`, `--sum`, `--avg`, `--min`, `--max`, `--distinct`, `--group-by`, `--where k=v`, `--from` | A conta feita pelo VVPost (o `aggregate`), sobre a única lista da resposta ou a de `--from`. `--aggregate <json>` passa a conta inteira. |
+| `--plan` | Só monta a requisição. |
+| `--json` | A resposta inteira em JSON. |
+
+As travas são as do servidor MCP: a credencial vem do cofre e é mascarada na saída, os dados pessoais saem
+mascarados (`x-sensitive` e `.vvpost/privacy.json`), a política do Control Plane vale, e um ambiente protegido
+(produção) só aceita `--plan`: o disparo fica com a pessoa, no app. Sai com 0 na resposta 2xx ou 3xx, 1 em
+4xx, 5xx ou asserção reprovada, 2 em erro de uso e 3 quando a política recusa.
 
 ### `vvpost secrets`
 

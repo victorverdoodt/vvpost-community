@@ -68,6 +68,7 @@ Commands:
   schema     Show and edit an endpoint's body fields (the typed form): vvpost schema <connector>/<endpoint>
              (vvpost schema --help for the options)
   webhooks   Start the local webhook server until Ctrl+C: shows each event and runs the hooks' triggers
+  call       Call a catalog endpoint with the credential from the vault (no arguments: list): vvpost call --help
   mock       Start the mock server until Ctrl+C: each endpoint answers with its saved response examples
   guard      Check what is in the Git index (the next commit): no vault values, literal credentials
              in a connector or flow, PEM private keys or local secret files; exits with 1 if it finds any.

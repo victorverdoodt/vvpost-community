@@ -1,6 +1,5 @@
-import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, statSync } from 'node:fs'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import type { HttpMethod } from '@shared/ipc'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
@@ -9,15 +8,9 @@ import { featureDenial } from '@vvpost/core/policy/features'
 import { MCP_MAX_REQUESTS, MCP_POLICY_DEFAULTS } from '@vvpost/core/policy/request-policy'
 import { DETECTABLE, type DetectablePii } from '@vvpost/core/pii'
 import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
-import { setSharedConnectors, type SharedConnector } from '@vvpost/core/connectors/shared'
-import { readCatalogFile } from '../cli/catalog'
-import { sharedConnectors, type AgentSession } from '../enterprise/control-plane'
-import { safeOpen } from '../enterprise/identity'
-import { applyFeaturePolicy, openFeaturePolicy } from '../enterprise/features'
-import { readOrganization } from '../enterprise/organization'
-import { loadEnterpriseModule } from '../secret-engine/backend'
 import { clearReviewMarks, markUnreviewedFlows } from '../project/review'
-import { centralAgentPolicy, effectiveAgentPolicy, openAgentSession, unavailableSession } from './central'
+import { effectiveAgentPolicy } from './central'
+import { openAgentPolicy, type AgentPolicy } from './agent-policy'
 import { createMcpServer } from './server'
 import type { McpWebhooks } from './tools'
 import { DEFAULT_MCP_PORT, serveHttp, serveStdio } from './transports'
@@ -159,38 +152,16 @@ async function main(): Promise<void> {
     process.exitCode = 2
     return
   }
-  // Conectores compartilhados: os do --catalog e o catálogo central do módulo Enterprise, que o
-  // módulo sincroniza depois do login (até lá, a última cópia em disco).
-  const fromFiles: SharedConnector[] = []
+  // Conectores compartilhados, política do agente do Control Plane e recursos desligados: o mesmo do vvpost call.
+  let policy: AgentPolicy
   try {
-    for (const path of values.catalog ?? []) fromFiles.push(...(await readCatalogFile(resolve(path))))
+    policy = await openAgentPolicy(workspaceDir, { ...(values.catalog && { catalog: values.catalog }), log })
   } catch (err) {
     log((err as Error).message)
     process.exitCode = 2
     return
   }
-  setSharedConnectors(async () => [...fromFiles, ...(await sharedConnectors().catch(() => []))])
-  // A organização que o workspace declara (.vvpost/organization.json): o projeto vence a raiz.
-  let declared
-  try {
-    declared = await readOrganization([...new Set([workspaceDir, enclosingProjectDir(workspaceDir) === workspaceDir ? dirname(workspaceDir) : workspaceDir])])
-  } catch (err) {
-    log((err as Error).message)
-    process.exitCode = 2
-    return
-  }
-  // Política do agente do Control Plane, quando a organização usa um (módulo Enterprise).
-  let session: AgentSession | null
-  try {
-    session = await openAgentSession({ surface: 'stdio', openExternal: safeOpen(openInBrowser(log)) }, loadEnterpriseModule, declared)
-  } catch (err) {
-    session = unavailableSession(`módulo Enterprise: ${(err as Error).message}`)
-  }
-  const central = session ? centralAgentPolicy(session, log) : null
-  // Recursos desligados pela organização (o próprio MCP, webhooks, nó Python...): segue o login acima.
-  const features = await openFeaturePolicy({ surface: 'stdio' }, loadEnterpriseModule, declared)
-  applyFeaturePolicy(features)
-  await features?.ready()
+  const { session, central, features } = policy
   if (values['approve-review']) {
     // Comando do usuário, não da IA: confirma as alterações de auth, destino e código que a IA fez.
     // Inclui os fluxos com código ainda não revisado (migração das marcas de fluxo).
@@ -360,21 +331,6 @@ async function main(): Promise<void> {
   const stop = () => void running.close().then(() => Promise.all([http.close(), closeWebhooks(), session?.close(), features?.close()])).finally(() => process.exit(0))
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
-}
-
-/** O login corporativo do stdio: a URL vai para o log (o cliente de IA mostra) e o navegador padrão abre. */
-function openInBrowser(log: (line: string) => void): (url: string) => Promise<void> {
-  return async (url) => {
-    log(`login corporativo do VVPost Enterprise: ${url}`)
-    const [cmd, args] =
-      // rundll32 no Windows: o cmd /c start interpretaria os & da query.
-      process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url]] : [process.platform === 'darwin' ? 'open' : 'xdg-open', [url]]
-    try {
-      spawn(cmd, args as string[], { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => {}).unref()
-    } catch {
-      // sem navegador: a URL ficou no log
-    }
-  }
 }
 
 main().catch((err: Error) => {

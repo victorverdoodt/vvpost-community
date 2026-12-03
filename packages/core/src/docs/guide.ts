@@ -150,8 +150,10 @@ A documentação deste projeto é escrita no VVPost, não em arquivos .md soltos
   se o termo também for de outra API), que troca no código, nos testes, no README, no catálogo e nas páginas de
   uma vez; não troque antes à mão nem por script.
 - As receitas do VVPost (skills) têm o passo a passo de cada mudança; outra ferramenta, só quando a resposta pedir.
-- Para chamar uma API do catálogo, use \`execute_dry_run\` com \`request\` e \`select\`, nunca \`curl\` ou script. Conta
-  (soma, contagem, média, por grupo) vai no \`aggregate\`, que o VVPost calcula: não some de cabeça.
+- Para chamar uma API do catálogo, use \`vvpost call\` no terminal, nunca \`curl\` ou script: a credencial sai do cofre.
+  \`vvpost call\` sozinho lista endpoints, campos e ambientes; \`vvpost call <conector>.<endpoint> --env <amb> -q k=v
+  --select campo\` chama. Conta (soma, contagem, média, por grupo) vai em \`--count\`, \`--sum\`, \`--group-by\` e
+  \`--where k=v\`, que o VVPost calcula: não some de cabeça. Pelo MCP, o mesmo é o \`execute_dry_run\` com \`aggregate\`.
 - Nunca escreva valores de credenciais; variáveis secretas aparecem só pelo nome.
 `
 }
