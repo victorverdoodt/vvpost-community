@@ -284,9 +284,11 @@ async function runNode(
     error: { code, message },
     ...extra
   })
-  const located = (result: FlowNodeResult): FlowNodeResult => {
+  const located = (found: FlowNodeResult): FlowNodeResult => {
+    const hint = found.error?.code === 'CONFIG_ERROR' ? nodeReferenceHint(found.error.message, flow) : ''
+    const result = hint ? { ...found, error: { ...found.error!, message: found.error!.message + hint } } : found
     if (!result.error || result.error.property) return result
-    const property = locateProperty(node, result.error.code, result.error.message)
+    const property = locateProperty(node, result.error.code, found.error!.message)
     return property ? { ...result, error: { ...result.error, property } } : result
   }
   return located(await runNodeIn(node, nodes, ancestors, requestId, environmentId, flow, ctx, webhookRun, base, fail, elapsed))
@@ -809,4 +811,19 @@ async function runPythonNode(
 function rawAware(params: Record<string, string>, raw: string[] | undefined, fill: (value: string, raw: boolean) => string): Record<string, string> {
   const set = new Set(raw ?? [])
   return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, fill(v, set.has(k))]))
+}
+
+/**
+ * {{criar.body.id}} parece a saída de um nó, mas sem $nodes é uma variável de ambiente: a mensagem
+ * mostra a forma certa, com o nome do nó quando ele existe no fluxo.
+ */
+function nodeReferenceHint(message: string, flow: Flow): string {
+  const variable = /\{\{\s*([A-Za-z_][\w-]*(?:\.[\w[\]-]+)+)\s*\}\}/.exec(message)?.[1]
+  if (!variable) return ''
+  const [head, ...rest] = variable.split('.')
+  const node = flow.nodes.find((n) => n.name.toLowerCase() === head!.toLowerCase() || n.id.toLowerCase() === head!.toLowerCase())
+  const field = rest.filter((p) => !['body', 'data', 'response'].includes(p)).join('.') || 'campo'
+  return t('; para usar a saída de um nó anterior, escreva {ref} (data é o corpo da resposta; status e headers também)', {
+    ref: `{{ $nodes.${node?.name ?? 'NomeDoNo'}.data.${field} }}`
+  })
 }

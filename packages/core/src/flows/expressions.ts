@@ -145,10 +145,17 @@ export class Substitutions {
     return value
   }
 
-  /** Valor tipado para a condição: um texto que é só uma referência vira o valor. */
+  /**
+   * Valor tipado para a condição: um texto que é só uma referência vira o valor, uma no meio do texto
+   * entra como texto, e dentro de objetos e listas também ({ "id": "{{ $nodes.Criar.data.id }}" }
+   * num contains).
+   */
   value(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map((v) => this.value(v))
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, this.value(v)]))
     if (typeof value !== 'string') return value
     const exact = exactReference(value)
-    return exact === undefined ? value : readPath(exact, this.nodes, this.elsewhere)
+    if (exact !== undefined) return readPath(exact, this.nodes, this.elsewhere)
+    return value.replace(TEMPLATE, (whole, inner: string) => (inner.trim().startsWith('$nodes') ? stringify(readPath(inner, this.nodes, this.elsewhere)) : whole))
   }
 }

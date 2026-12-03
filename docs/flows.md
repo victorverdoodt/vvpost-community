@@ -294,7 +294,7 @@ runs in full once per case:
   the middle of a text, or in the URL and headers, it goes in as text. Case variables take precedence over the
   environment's and also reach the connector's headers. Secrets don't go in `vars`: use an environment
   `{{VAR}}`.
-- **`assertions`:** checked at the end, against the output of any node, with the same syntax as conditions.
+- **`assertions`:** checked at the end, against the output of any node, with the same syntax as conditions. In `expected`, a `{{ $nodes... }}` reference works anywhere: the whole value, inside text, or inside an object or list (`"contains"` with `{ "id": "{{ $nodes.Create.data.id }}" }` finds the item the flow created).
   They also apply to a node that failed with an HTTP error status (the response stays in the output).
 - **`expectError`:** the case expects this node to fail (with the `code`, if given). The case passes if it
   fails; the nodes after it are skipped. Without `expectError`, any node with an error fails the case.

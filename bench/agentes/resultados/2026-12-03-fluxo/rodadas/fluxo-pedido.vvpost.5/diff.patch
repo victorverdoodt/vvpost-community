@@ -1,0 +1,202 @@
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..58373be 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -17,3 +17,11 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
++
++## Teste de ponta a ponta do ciclo do pedido
++
++O fluxo `loja-api.cicloPedido` roda contra a homologação (`homolog`) a cada versão: cria um pedido,
++confere em `GET /pedidos/{id}` o status `aguardando_pagamento` e o mesmo `totalCentavos`, cancela com o
++motivo `teste de fluxo`, confere `cancelado` e o motivo gravado, e confere que o pedido está em
++`GET /pedidos?status=cancelado`. Cada passo usa o id devolvido pela criação. Cada execução deixa um
++pedido cancelado na homologação.
+diff --git a/api/flows/loja-api.cicloPedido.flow.vvpost.json b/api/flows/loja-api.cicloPedido.flow.vvpost.json
+new file mode 100644
+index 0000000..2756840
+--- /dev/null
++++ b/api/flows/loja-api.cicloPedido.flow.vvpost.json
+@@ -0,0 +1,180 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja-api.cicloPedido",
++  "name": "Ciclo de vida de um pedido",
++  "description": "Teste de ponta a ponta na homologação: cria, confere, cancela, confere o cancelamento e a listagem. Cada passo usa o id devolvido pela criação.",
++  "extends": "loja-api",
++  "order": 10,
++  "nodes": [
++    {
++      "id": "criar",
++      "name": "criar",
++      "type": "request",
++      "request": {
++        "method": "POST",
++        "url": "/pedidos",
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "01310-100"
++        }
++      }
++    },
++    {
++      "id": "criou",
++      "name": "criou",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.criar.status",
++        "operator": "equals",
++        "expected": 201
++      }
++    },
++    {
++      "id": "obter1",
++      "name": "obter1",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos/{{$nodes.criar.data.id}}"
++      }
++    },
++    {
++      "id": "statusInicial",
++      "name": "statusInicial",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.obter1.data.status",
++        "operator": "equals",
++        "expected": "aguardando_pagamento"
++      }
++    },
++    {
++      "id": "totalIgual",
++      "name": "totalIgual",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.obter1.data.totalCentavos",
++        "operator": "equals",
++        "expected": "{{$nodes.criar.data.totalCentavos}}"
++      }
++    },
++    {
++      "id": "cancelar",
++      "name": "cancelar",
++      "type": "request",
++      "request": {
++        "method": "POST",
++        "url": "/pedidos/{{$nodes.criar.data.id}}/cancelamento",
++        "body": {
++          "motivo": "teste de fluxo"
++        }
++      }
++    },
++    {
++      "id": "obter2",
++      "name": "obter2",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos/{{$nodes.criar.data.id}}"
++      }
++    },
++    {
++      "id": "statusCancelado",
++      "name": "statusCancelado",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.obter2.data.status",
++        "operator": "equals",
++        "expected": "cancelado"
++      }
++    },
++    {
++      "id": "motivoGravado",
++      "name": "motivoGravado",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.obter2.data.motivoCancelamento",
++        "operator": "equals",
++        "expected": "teste de fluxo"
++      }
++    },
++    {
++      "id": "listar",
++      "name": "listar",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos",
++        "query": {
++          "status": "cancelado"
++        }
++      }
++    },
++    {
++      "id": "naLista",
++      "name": "naLista",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.listar.data.pedidos",
++        "operator": "contains",
++        "expected": {
++          "id": "{{$nodes.criar.data.id}}"
++        }
++      }
++    }
++  ],
++  "edges": [
++    {
++      "from": "criar",
++      "to": "criou"
++    },
++    {
++      "from": "criou",
++      "to": "obter1"
++    },
++    {
++      "from": "obter1",
++      "to": "statusInicial"
++    },
++    {
++      "from": "statusInicial",
++      "to": "totalIgual"
++    },
++    {
++      "from": "totalIgual",
++      "to": "cancelar"
++    },
++    {
++      "from": "cancelar",
++      "to": "obter2"
++    },
++    {
++      "from": "obter2",
++      "to": "statusCancelado"
++    },
++    {
++      "from": "statusCancelado",
++      "to": "motivoGravado"
++    },
++    {
++      "from": "motivoGravado",
++      "to": "listar"
++    },
++    {
++      "from": "listar",
++      "to": "naLista"
++    }
++  ]
++}

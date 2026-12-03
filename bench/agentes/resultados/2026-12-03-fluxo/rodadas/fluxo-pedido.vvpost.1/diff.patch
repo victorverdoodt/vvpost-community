@@ -1,0 +1,197 @@
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..3d3c579 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,2 @@
+ .vvpost/*.local.json
++.vvpost/mcp-review.local.json
+diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
+index 1495748..d501cc4 100644
+--- a/api/docs/guia-de-integracao.md
++++ b/api/docs/guia-de-integracao.md
+@@ -17,3 +17,7 @@ Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE`
+ `GET /pedidos/{id}` devolve o pedido. `GET /pedidos?status=cancelado` filtra a lista.
+ `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409
+ PEDIDO_JA_ENVIADO` se já foi), com um `motivo` opcional.
++
++## Teste de contrato do ciclo do pedido
++
++O fluxo `loja-api.cicloPedido` roda o ciclo inteiro contra a Loja (`vvpost run --workspace api --env homolog`): cria um pedido, confere em `GET /pedidos/{id}` o status `aguardando_pagamento` e o mesmo `totalCentavos`, cancela com o motivo `teste de fluxo`, confere `cancelado` e o motivo gravado, e confere que o pedido aparece em `GET /pedidos?status=cancelado`.
+diff --git a/api/flows/loja-api/cicloPedido.flow.vvpost.json b/api/flows/loja-api/cicloPedido.flow.vvpost.json
+new file mode 100644
+index 0000000..6f27aa8
+--- /dev/null
++++ b/api/flows/loja-api/cicloPedido.flow.vvpost.json
+@@ -0,0 +1,172 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja-api.cicloPedido",
++  "name": "Ciclo do pedido: criar, conferir, cancelar",
++  "description": "Teste de contrato de ponta a ponta contra a Loja: cria um pedido, confere aguardando_pagamento e o total, cancela com motivo, confere cancelado e o motivo, e confere que aparece na lista de cancelados.",
++  "extends": "loja-api",
++  "order": 10,
++  "nodes": [
++    {
++      "id": "criar",
++      "name": "criar",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "criarPedido",
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "01310-100"
++        }
++      }
++    },
++    {
++      "id": "obter1",
++      "name": "obter1",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "obterPedido",
++        "pathParams": {
++          "id": "{{$nodes.criar.data.id}}"
++        }
++      }
++    },
++    {
++      "id": "statusAguardando",
++      "name": "statusAguardando",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.obter1.data.status",
++        "operator": "equals",
++        "expected": "aguardando_pagamento"
++      }
++    },
++    {
++      "id": "totalIgual",
++      "name": "totalIgual",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.obter1.data.totalCentavos",
++        "operator": "equals",
++        "expected": "{{$nodes.criar.data.totalCentavos}}"
++      }
++    },
++    {
++      "id": "cancelar",
++      "name": "cancelar",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "cancelarPedido",
++        "pathParams": {
++          "id": "{{$nodes.criar.data.id}}"
++        },
++        "body": {
++          "motivo": "teste de fluxo"
++        }
++      }
++    },
++    {
++      "id": "obter2",
++      "name": "obter2",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "obterPedido",
++        "pathParams": {
++          "id": "{{$nodes.criar.data.id}}"
++        }
++      }
++    },
++    {
++      "id": "statusCancelado",
++      "name": "statusCancelado",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.obter2.data.status",
++        "operator": "equals",
++        "expected": "cancelado"
++      }
++    },
++    {
++      "id": "motivoGravado",
++      "name": "motivoGravado",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.obter2.data.motivoCancelamento",
++        "operator": "equals",
++        "expected": "teste de fluxo"
++      }
++    },
++    {
++      "id": "listar",
++      "name": "listar",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "listarPedidos",
++        "query": {
++          "status": "cancelado"
++        }
++      }
++    },
++    {
++      "id": "naLista",
++      "name": "naLista",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.listar.data.pedidos",
++        "operator": "contains",
++        "expected": "{{$nodes.obter2.data}}"
++      }
++    }
++  ],
++  "edges": [
++    {
++      "from": "criar",
++      "to": "obter1"
++    },
++    {
++      "from": "obter1",
++      "to": "statusAguardando"
++    },
++    {
++      "from": "statusAguardando",
++      "to": "totalIgual"
++    },
++    {
++      "from": "totalIgual",
++      "to": "cancelar"
++    },
++    {
++      "from": "cancelar",
++      "to": "obter2"
++    },
++    {
++      "from": "obter2",
++      "to": "statusCancelado"
++    },
++    {
++      "from": "statusCancelado",
++      "to": "motivoGravado"
++    },
++    {
++      "from": "motivoGravado",
++      "to": "listar"
++    },
++    {
++      "from": "listar",
++      "to": "naLista"
++    }
++  ]
++}

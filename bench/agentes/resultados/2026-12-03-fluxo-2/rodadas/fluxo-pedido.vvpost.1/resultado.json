@@ -1,0 +1,198 @@
+{
+  "rodada": "fluxo-pedido.vvpost.1",
+  "tarefa": "fluxo-pedido",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-03T03:53:47.985Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 10,
+  "passos": 9,
+  "passosMcp": 6,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "ToolSearch": 1,
+    "Bash": 2,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 2,
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__execute_flow": 1
+  },
+  "caracteresPorFerramenta": {
+    "ToolSearch": 402,
+    "Bash": 8412,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__get_source": 8410,
+    "mcp__vvpost__edit_project": 1414,
+    "mcp__vvpost__execute_flow": 5150
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 14,
+    "escritaCache": 26379,
+    "leituraCache": 159778,
+    "saida": 2641,
+    "total": 188812
+  },
+  "custoUsd": 0.1479318,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1479318
+  },
+  "duracaoMs": 18850,
+  "terminou": true,
+  "homolog": {
+    "porta": 36253,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos/ped-1015/cancelamento",
+        "corpo": "{\"motivo\":\"teste de fluxo\"}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 36575,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 38927,
+    "recebidos": []
+  },
+  "resposta": "Salvei o teste e rodei contra a homologação. **Passou** (1 caso, 0 falhas).\n\n**Onde está:** é o fluxo `loja-api.cicloPedido`, no projeto do VVPost em `api/`. Criei pelo `edit_project`, sem mexer em JSON no disco nem no código da API. O fluxo foi o formato de teste de contrato que permite um passo usar o resultado do anterior. Os cenários por endpoint não permitem isso.\n\n**O que ele faz:**\n1. Cria um pedido com o produto `p-100`, quantidade 1 e CEP `01310-100`. Confere que a resposta é 201.\n2. Busca o pedido pelo id devolvido na criação. Confere que o status é `aguardando_pagamento` e que o `totalCentavos` é igual ao da criação.\n3. Cancela o pedido com o motivo `teste de fluxo`. Confere que a resposta é 200.\n4. Busca o pedido de novo. Confere que o status é `cancelado` e que o `motivoCancelamento` é `teste de fluxo`.\n5. Lista `GET /pedidos?status=cancelado` e confere que o id criado aparece na lista.\n\n**Na execução:** o pedido criado foi o `ped-1015`, com total de 6015 centavos. Ele ficou cancelado e apareceu na listagem.\n\n**Como rodar de novo:** `vvpost run --workspace api --env homolog`. Rodei só pelo MCP (`execute_flow`, ambiente `homolog`), e a execução pelo CLI não foi testada.\n\nCada execução cria e cancela um pedido na homologação. Não atualizei nenhuma página de documentação.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "salvo": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "mutantesPegos": [
+        "pedido-nao-persiste",
+        "total-diverge",
+        "cancelamento-nao-grava",
+        "motivo-perdido",
+        "lista-sem-o-novo"
+      ]
+    }
+  }
+}

@@ -1,0 +1,224 @@
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..3d3c579 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,2 @@
+ .vvpost/*.local.json
++.vvpost/mcp-review.local.json
+diff --git a/api/flows/loja-api.ciclo-pedido.flow.vvpost.json b/api/flows/loja-api.ciclo-pedido.flow.vvpost.json
+new file mode 100644
+index 0000000..d906d03
+--- /dev/null
++++ b/api/flows/loja-api.ciclo-pedido.flow.vvpost.json
+@@ -0,0 +1,211 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja-api.ciclo-pedido",
++  "name": "Ciclo do pedido: criar, conferir, cancelar, listar",
++  "description": "Teste de contrato de ponta a ponta do ciclo de um pedido. Cria o pedido, confere aguardando_pagamento e o total, cancela com o motivo 'teste de fluxo', confere cancelado e o motivo gravado, e confere que ele aparece em GET /pedidos?status=cancelado. Cada passo usa o id devolvido pelo anterior.",
++  "extends": "loja-api",
++  "tags": [
++    "contrato",
++    "ciclo-pedido"
++  ],
++  "nodes": [
++    {
++      "id": "criar",
++      "name": "Criar",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "criarPedido",
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "01310-100"
++        }
++      }
++    },
++    {
++      "id": "criar-ok",
++      "name": "CriarOk",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.Criar.status",
++        "operator": "equals",
++        "expected": 201
++      }
++    },
++    {
++      "id": "obter-antes",
++      "name": "ObterAntes",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "obterPedido",
++        "pathParams": {
++          "id": "{{ $nodes.Criar.data.id }}"
++        }
++      }
++    },
++    {
++      "id": "status-aguardando",
++      "name": "StatusAguardando",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.ObterAntes.data.status",
++        "operator": "equals",
++        "expected": "aguardando_pagamento"
++      }
++    },
++    {
++      "id": "total-igual",
++      "name": "TotalIgual",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.ObterAntes.data.totalCentavos",
++        "operator": "equals",
++        "expected": "{{ $nodes.Criar.data.totalCentavos }}"
++      }
++    },
++    {
++      "id": "cancelar",
++      "name": "Cancelar",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "cancelarPedido",
++        "pathParams": {
++          "id": "{{ $nodes.Criar.data.id }}"
++        },
++        "body": {
++          "motivo": "teste de fluxo"
++        }
++      }
++    },
++    {
++      "id": "obter-depois",
++      "name": "ObterDepois",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "obterPedido",
++        "pathParams": {
++          "id": "{{ $nodes.Criar.data.id }}"
++        }
++      }
++    },
++    {
++      "id": "status-cancelado",
++      "name": "StatusCancelado",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.ObterDepois.data.status",
++        "operator": "equals",
++        "expected": "cancelado"
++      }
++    },
++    {
++      "id": "motivo-gravado",
++      "name": "MotivoGravado",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.ObterDepois.data.motivoCancelamento",
++        "operator": "equals",
++        "expected": "teste de fluxo"
++      }
++    },
++    {
++      "id": "listar",
++      "name": "Listar",
++      "type": "request",
++      "request": {
++        "connector": "loja-api",
++        "endpoint": "listarPedidos",
++        "query": {
++          "status": "cancelado"
++        }
++      }
++    },
++    {
++      "id": "aparece-na-lista",
++      "name": "ApareceNaLista",
++      "type": "condition",
++      "failWhenFalse": true,
++      "condition": {
++        "target": "$nodes.Listar.data",
++        "operator": "matchesSchema",
++        "expected": {
++          "type": "object",
++          "required": [
++            "pedidos"
++          ],
++          "properties": {
++            "pedidos": {
++              "type": "array",
++              "contains": {
++                "type": "object",
++                "required": [
++                  "id"
++                ],
++                "properties": {
++                  "id": {
++                    "const": "{{ $nodes.Criar.data.id }}"
++                  }
++                }
++              }
++            }
++          }
++        }
++      }
++    }
++  ],
++  "edges": [
++    {
++      "from": "criar",
++      "to": "criar-ok"
++    },
++    {
++      "from": "criar-ok",
++      "to": "obter-antes"
++    },
++    {
++      "from": "obter-antes",
++      "to": "status-aguardando"
++    },
++    {
++      "from": "status-aguardando",
++      "to": "total-igual"
++    },
++    {
++      "from": "total-igual",
++      "to": "cancelar"
++    },
++    {
++      "from": "cancelar",
++      "to": "obter-depois"
++    },
++    {
++      "from": "obter-depois",
++      "to": "status-cancelado"
++    },
++    {
++      "from": "status-cancelado",
++      "to": "motivo-gravado"
++    },
++    {
++      "from": "motivo-gravado",
++      "to": "listar"
++    },
++    {
++      "from": "listar",
++      "to": "aparece-na-lista"
++    }
++  ]
++}

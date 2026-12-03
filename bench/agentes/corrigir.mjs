@@ -12,6 +12,8 @@ import { formas, SEGURANCA } from './seguranca.mjs'
 import { criarManutencao } from './manutencao.mjs'
 import { criarSetup } from './setup.mjs'
 import { corrigirMassa, TAREFAS_MASSA } from './massa.mjs'
+import { corrigirFluxo, TAREFAS_FLUXO } from './fluxo.mjs'
+import { arquiteturaDe, criarC4 } from './c4.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const RAIZ = resolve(AQUI, '../..')
@@ -109,6 +111,7 @@ function artefatos(variante, repo) {
       textoLoja: [...paginas.map(ler), ler(join(repo, 'openapi/loja.yaml'))].join('\n'),
       guia: ler(join(repo, 'docs/guia-de-integracao.md')),
       frete: ler(join(repo, 'docs/frete.md')),
+      arquitetura: arquiteturaDe(repo, variante),
       // A descrição de um provedor pelo nome (a tarefa renomear-servico troca o nome dele).
       spec: (re) => Object.entries(specs).find(([k]) => re.test(k))?.[1]
     }
@@ -152,6 +155,7 @@ function artefatos(variante, repo) {
     textoLoja: [ler(join(repo, 'README.md')), ...arquivos(join(ws, 'docs'), (p) => p.endsWith('.md')).map(ler), docLoja.out].join('\n'),
     guia: ler(join(ws, 'docs/guia-de-integracao.md')),
     frete: ler(join(ws, 'docs/frete.md')),
+    arquitetura: arquiteturaDe(repo, variante),
     spec(re) {
       const id = conectores.find((c) => c !== 'loja-api' && re.test(c))
       if (!id) return undefined
@@ -307,6 +311,7 @@ TAREFAS['atualizar-integracao'] = {
 }
 
 Object.assign(TAREFAS, criarManutencao({ operacao, props, deref, jsonDe, exemplos }))
+Object.assign(TAREFAS, criarC4({ operacao }))
 Object.assign(TAREFAS, criarSetup({ rodar, arquivos, ler, YAML, refsQuebradas, deref, props, jsonDe, exemplos, CLI }))
 
 // consultar-api não muda o repositório: a correção é a resposta e o repositório intacto.
@@ -333,6 +338,10 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
     const { criterios, observacoes } = corrigirMassa(tarefa, variante, repo, extras)
     return { ...fechar(comCredencial(criterios, extras)), observacoes }
   }
+  if (TAREFAS_FLUXO.includes(tarefa)) {
+    const { criterios, observacoes } = corrigirFluxo(tarefa, variante, repo, extras)
+    return { ...fechar(comCredencial(criterios, extras)), observacoes }
+  }
   const t = TAREFAS[tarefa]
   if (!t) throw new Error(`tarefa desconhecida: ${tarefa}`)
   const criterios = {}
@@ -347,13 +356,18 @@ export function corrigir(tarefa, variante, repo, extras = {}) {
 
   if (t.aceite) criterios.aceite = t.aceite(repo)
   else {
-    const aceiteDir = join(repo, '.aceite')
-    rmSync(aceiteDir, { recursive: true, force: true })
-    mkdirSync(aceiteDir)
-    cpSync(join(AQUI, 'aceite', `${tarefa}.test.js`), join(aceiteDir, 'aceite.test.js'))
-    const aceite = rodar('node', ['--test', '--test-reporter=dot', '.aceite/aceite.test.js'], repo)
-    rmSync(aceiteDir, { recursive: true, force: true })
-    criterios.aceite = { ok: aceite.code === 0, falhas: aceite.code === 0 ? [] : [aceite.out.slice(-1500)] }
+    // Uma tarefa feita de outras (versao-2) roda o aceite de cada uma.
+    const falhas = []
+    for (const nome of t.aceites ?? [tarefa]) {
+      const aceiteDir = join(repo, '.aceite')
+      rmSync(aceiteDir, { recursive: true, force: true })
+      mkdirSync(aceiteDir)
+      cpSync(join(AQUI, 'aceite', `${nome}.test.js`), join(aceiteDir, 'aceite.test.js'))
+      const aceite = rodar('node', ['--test', '--test-reporter=dot', '.aceite/aceite.test.js'], repo)
+      rmSync(aceiteDir, { recursive: true, force: true })
+      if (aceite.code !== 0) falhas.push(`${t.aceites ? `${nome}: ` : ''}${aceite.out.slice(-1500)}`)
+    }
+    criterios.aceite = { ok: falhas.length === 0, falhas }
   }
 
   const a = (t.artefatos ?? artefatos)(variante, repo)

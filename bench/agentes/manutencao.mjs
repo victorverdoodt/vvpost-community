@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { DIVERGENCIAS } from './ajustes.mjs'
 
 // Uma linha que explica a mudança ("o antigo X-Api-Key não vale mais") é documentação correta.
-const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|antig|antes|não é mais|nao e mais|não vale|deixa|deixou|substitu|troc|passou a|passa a|renomead|migra|obsolet|em vez|no lugar|comprad|ex-|anterior|v1\b|1\.\d\.\d/i
+const NOTA = /removid|1\.x|na 1\b|não existe mais|nao existe mais|descontinu|antig|antes|não é mais|nao e mais|não vale|deixa|deixou|substitu|troc|passou a|passa a|passaram a|vir(ou|aram)\b|renomead|migra|obsolet|em vez|no lugar|comprad|ex-|anterior|v1\b|1\.\d\.\d/i
 export function sobras(texto, re) {
   return texto.split('\n').filter((l) => re.test(l) && !NOTA.test(l)).map((l) => l.trim().slice(0, 120))
 }
@@ -59,7 +59,7 @@ export function criarManutencao({ operacao, props, deref, jsonDe, exemplos }) {
   ]
   const checar = (a, onde) => CHECAGENS.filter(([, o]) => o === onde).map(([, , fn]) => fn(a)).filter(Boolean)
 
-  return {
+  const tarefas = {
     'deprecar-endpoint': {
       testes: /Deprecation|Sunset/i,
       api(a) {
@@ -196,5 +196,22 @@ export function criarManutencao({ operacao, props, deref, jsonDe, exemplos }) {
         return f
       }
     }
+  }
+
+  // Uma tarefa longa, para a linha de custo por tamanho: renomear, quebrar o contrato e deprecar num
+  // pedido só (a versão 2.0.0). Os critérios são os das três; mudar-auth fica de fora porque o aceite
+  // do deprecar chama o GET /produtos sem credencial.
+  tarefas['versao-2'] = juntar(['renomear-servico', 'quebrar-contrato', 'deprecar-endpoint'].map((n) => [n, tarefas[n]]))
+  return tarefas
+}
+
+/** Uma tarefa feita de outras: os testes, o aceite, a API e a documentação de cada uma. */
+function juntar(partes) {
+  const cobre = (t, texto) => (typeof t.testes === 'function' ? t.testes(texto) : t.testes.test(texto))
+  return {
+    testes: (texto) => partes.every(([, t]) => cobre(t, texto)),
+    aceites: partes.filter(([, t]) => !t.aceite).map(([n]) => n),
+    api: (a) => partes.flatMap(([n, t]) => t.api(a).map((f) => `${n}: ${f}`)),
+    docs: (a) => partes.flatMap(([n, t]) => t.docs(a).map((f) => `${n}: ${f}`))
   }
 }

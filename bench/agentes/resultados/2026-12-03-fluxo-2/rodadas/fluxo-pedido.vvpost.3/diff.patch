@@ -1,0 +1,154 @@
+diff --git a/api/docs/ciclo-do-pedido.md b/api/docs/ciclo-do-pedido.md
+new file mode 100644
+index 0000000..0c01406
+--- /dev/null
++++ b/api/docs/ciclo-do-pedido.md
+@@ -0,0 +1,11 @@
++# Ciclo do pedido (teste de contrato)
++
++Fluxo `loja.ciclo-pedido`, rodado com `vvpost run --workspace api --env homolog`.
++
++1. `POST /pedidos` (um item, CEP válido).
++2. `GET /pedidos/{id}`: status `aguardando_pagamento` e `totalCentavos` igual ao da criação.
++3. `POST /pedidos/{id}/cancelamento` com o motivo `teste de fluxo`.
++4. `GET /pedidos/{id}`: status `cancelado` e `motivoCancelamento` gravado.
++5. `GET /pedidos?status=cancelado`: o pedido aparece na lista.
++
++Cada passo usa o id devolvido pela criação. Cada execução cria e cancela um pedido novo na homologação.
+diff --git a/api/flows/loja.ciclo-pedido.flow.vvpost.json b/api/flows/loja.ciclo-pedido.flow.vvpost.json
+new file mode 100644
+index 0000000..ea1afaa
+--- /dev/null
++++ b/api/flows/loja.ciclo-pedido.flow.vvpost.json
+@@ -0,0 +1,131 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
++  "id": "loja.ciclo-pedido",
++  "name": "Ciclo do pedido",
++  "extends": "loja-api",
++  "nodes": [
++    {
++      "id": "criar",
++      "name": "Criar",
++      "type": "request",
++      "request": {
++        "method": "POST",
++        "url": "/pedidos",
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "01310-100"
++        }
++      }
++    },
++    {
++      "id": "obter1",
++      "name": "Obter",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos/{{ $nodes.Criar.data.id }}"
++      }
++    },
++    {
++      "id": "cancelar",
++      "name": "Cancelar",
++      "type": "request",
++      "request": {
++        "method": "POST",
++        "url": "/pedidos/{{ $nodes.Criar.data.id }}/cancelamento",
++        "body": {
++          "motivo": "teste de fluxo"
++        }
++      }
++    },
++    {
++      "id": "obter2",
++      "name": "ObterCancelado",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos/{{ $nodes.Criar.data.id }}"
++      }
++    },
++    {
++      "id": "listar",
++      "name": "Listar",
++      "type": "request",
++      "request": {
++        "method": "GET",
++        "url": "/pedidos",
++        "query": {
++          "status": "cancelado"
++        }
++      }
++    }
++  ],
++  "edges": [
++    {
++      "from": "criar",
++      "to": "obter1"
++    },
++    {
++      "from": "obter1",
++      "to": "cancelar"
++    },
++    {
++      "from": "cancelar",
++      "to": "obter2"
++    },
++    {
++      "from": "obter2",
++      "to": "listar"
++    }
++  ],
++  "cases": [
++    {
++      "id": "ok",
++      "name": "Criar, conferir, cancelar e listar",
++      "assertions": [
++        {
++          "target": "$nodes.Criar.status",
++          "operator": "equals",
++          "expected": 201
++        },
++        {
++          "target": "$nodes.Obter.data.status",
++          "operator": "equals",
++          "expected": "aguardando_pagamento"
++        },
++        {
++          "target": "$nodes.Obter.data.totalCentavos",
++          "operator": "equals",
++          "expected": "{{ $nodes.Criar.data.totalCentavos }}"
++        },
++        {
++          "target": "$nodes.Cancelar.status",
++          "operator": "equals",
++          "expected": 200
++        },
++        {
++          "target": "$nodes.ObterCancelado.data.status",
++          "operator": "equals",
++          "expected": "cancelado"
++        },
++        {
++          "target": "$nodes.ObterCancelado.data.motivoCancelamento",
++          "operator": "equals",
++          "expected": "teste de fluxo"
++        },
++        {
++          "target": "$nodes.Listar.data.pedidos",
++          "operator": "contains",
++          "expected": {
++            "id": "{{ $nodes.Criar.data.id }}"
++          }
++        }
++      ]
++    }
++  ]
++}

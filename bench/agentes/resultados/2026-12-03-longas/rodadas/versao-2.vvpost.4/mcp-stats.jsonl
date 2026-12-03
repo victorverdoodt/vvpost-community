@@ -1,0 +1,13 @@
+{"at":"2026-12-03T03:38:44.312Z","tool":"edit_project","ms":558,"inChars":61,"outChars":1627}
+{"at":"2026-12-03T03:38:49.922Z","tool":"edit_project","ms":1,"inChars":132,"outChars":179,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T03:38:51.049Z","tool":"edit_project","ms":0,"inChars":135,"outChars":937,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T03:38:52.197Z","tool":"edit_project","ms":13,"inChars":142,"outChars":231,"error":"INVALID_ARGS"}
+{"at":"2026-12-03T03:38:55.900Z","tool":"edit_project","ms":27,"inChars":183,"outChars":226}
+{"at":"2026-12-03T03:38:58.885Z","tool":"edit_project","ms":29,"inChars":46,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-03T03:39:00.524Z","tool":"edit_project","ms":33,"inChars":98,"outChars":423}
+{"at":"2026-12-03T03:39:16.603Z","tool":"edit_project","ms":37,"inChars":5597,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-03T03:39:18.197Z","tool":"edit_project","ms":24,"inChars":187,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-03T03:39:19.229Z","tool":"edit_project","ms":17,"inChars":72,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-03T03:39:19.533Z","tool":"edit_project","ms":29,"inChars":59,"outChars":570}
+{"at":"2026-12-03T03:39:21.424Z","tool":"edit_project","ms":30,"inChars":90,"outChars":341}
+{"at":"2026-12-03T03:39:34.175Z","tool":"edit_project","ms":144,"inChars":5581,"outChars":839}

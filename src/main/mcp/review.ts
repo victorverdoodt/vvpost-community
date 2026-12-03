@@ -1,0 +1,87 @@
+import { readdir, readFile } from 'node:fs/promises'
+import { join, relative, sep } from 'node:path'
+import type { Connector } from '@vvpost/schemas'
+import { findInCode } from './rename'
+import type { ToolContext } from './tools'
+
+/**
+ * O que o edit_project aponta para revisar depois do lote, além do catálogo: o conector apagado que
+ * ainda aparece em páginas do projeto e no código (o README que cita a transportadora que saiu), e as
+ * páginas que citam os endpoints vizinhos de um endpoint novo (o guia que lista as rotas de pedidos).
+ * Só leitura: o agente decide o que muda.
+ */
+
+type Op = Record<string, unknown>
+const MAX_PAGES = 8
+const MAX_LINES = 5
+
+export interface Review {
+  stillMentioned?: { connector: string; docs?: { file: string; lines: number[] }[]; catalog?: { file: string; lines: number[] }[]; code?: { file: string; lines: number[] }[]; moreInCode?: number }[]
+  docsToReview?: { endpoint: string; pages: string[] }[]
+}
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** As páginas .md e os arquivos .json (catálogo) do projeto, fora de pastas ocultas, com o texto. */
+async function pages(dir: string): Promise<{ file: string; text: string }[]> {
+  const out: { file: string; text: string }[] = []
+  const walk = async (d: string, depth: number): Promise<void> => {
+    if (depth > 6) return
+    for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) {
+      if (e.name.startsWith('.') || e.name === 'node_modules') continue
+      const p = join(d, e.name)
+      if (e.isDirectory()) await walk(p, depth + 1)
+      else if (/\.(md|json)$/.test(e.name)) out.push({ file: relative(dir, p).split(sep).join('/'), text: await readFile(p, 'utf8').catch(() => '') })
+    }
+  }
+  await walk(dir, 0)
+  return out.sort((a, b) => a.file.localeCompare(b.file))
+}
+
+const linesMatching = (text: string, re: RegExp) => text.split('\n').flatMap((line, n) => (re.test(line) ? [n + 1] : [])).slice(0, MAX_LINES)
+
+/** `before` é o workspace antes do lote (o nome do conector apagado e os endpoints que já existiam). */
+export async function reviewAfterBatch(ctx: ToolContext, before: { connectors: Map<string, Connector> }, ops: readonly Op[]): Promise<Review> {
+  const review: Review = {}
+  const deleted = ops.filter((o) => o['op'] === 'deleteConnector' && typeof o['id'] === 'string').map((o) => before.connectors.get(o['id'] as string)).filter((c): c is Connector => !!c)
+  const added = ops.flatMap((o) => {
+    if (o['op'] !== 'upsertEndpoint' || typeof o['connectorId'] !== 'string') return []
+    const e = o['endpoint'] as { id?: unknown; path?: unknown } | undefined
+    const connector = before.connectors.get(o['connectorId'])
+    if (!connector || typeof e?.id !== 'string' || connector.endpoints?.some((x) => x.id === e.id)) return []
+    return [{ connector, id: e.id, path: typeof e.path === 'string' ? e.path : undefined }]
+  })
+  if (!deleted.length && !added.length) return review
+  const all = await pages(ctx.workspaceDir)
+
+  for (const c of deleted) {
+    const terms = [...new Set([c.name, c.id].filter((t) => t.length >= 3))]
+    const re = new RegExp(terms.map(escape).join('|'), 'i')
+    const found = all.flatMap((p) => {
+      const lines = linesMatching(p.text, re)
+      return lines.length ? [{ file: p.file, lines }] : []
+    })
+    // Nas páginas e no catálogo (a descrição de um endpoint que ainda cita a integração que saiu).
+    const docs = found.filter((h) => h.file.endsWith('.md'))
+    const catalog = found.filter((h) => h.file.endsWith('.json'))
+    const code = ctx.codeRepo ? await findInCode(ctx.codeRepo, ctx.workspaceDir, terms, 'i') : {}
+    if (docs.length || catalog.length || code.inCode?.length) {
+      ;(review.stillMentioned ??= []).push({
+        connector: c.id,
+        ...(docs.length && { docs: docs.slice(0, MAX_PAGES) }),
+        ...(catalog.length && { catalog: catalog.slice(0, MAX_PAGES) }),
+        ...(code.inCode?.length && { code: code.inCode.map((h) => ({ file: h.file, lines: h.lines.slice(0, MAX_LINES) })) }),
+        ...(code.moreInCode && { moreInCode: code.moreInCode })
+      })
+    }
+  }
+
+  for (const e of added) {
+    // Páginas que citam um endpoint vizinho (pela diretiva ou pelo caminho) e não citam o novo.
+    const siblings = (e.connector.endpoints ?? []).flatMap((x) => [`{{> endpoint ${e.connector.id}/${x.id}}}`, ...(x.path.length > 1 ? [`\`${x.path}`, `${x.method} ${x.path}`] : [])])
+    const mentionsNew = (t: string) => t.includes(`${e.connector.id}/${e.id}`) || (!!e.path && e.path.length > 1 && t.includes(e.path))
+    const hits = all.filter((p) => p.file.endsWith('.md') && !mentionsNew(p.text) && siblings.some((s) => p.text.includes(s))).map((p) => p.file)
+    if (hits.length) (review.docsToReview ??= []).push({ endpoint: `${e.connector.id}/${e.id}`, pages: hits.slice(0, MAX_PAGES) })
+  }
+  return review
+}

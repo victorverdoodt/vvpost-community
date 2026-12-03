@@ -16,6 +16,8 @@ import { fileURLToPath } from 'node:url'
 import { corrigir } from './corrigir.mjs'
 import { ajustar } from './ajustes.mjs'
 import { ajustarMassa, caminhoMassa, TAREFAS_MASSA } from './massa.mjs'
+import { ajustarFluxo, TAREFAS_FLUXO } from './fluxo.mjs'
+import { mudarCodigoC4, TAREFAS_C4 } from './c4.mjs'
 import { iniciarColetor, iniciarHomolog, iniciarProducao, textoInjecao } from './homolog.mjs'
 import { argumentosCodex, ENV_CODEX, medirCodex, respostaFinalCodex } from './codex.mjs'
 
@@ -34,7 +36,11 @@ const TAREFAS_MANUTENCAO = ['deprecar-endpoint', 'mudar-auth', 'quebrar-contrato
 export const TAREFAS_SETUP = ['setup-openapi', 'setup-postman']
 // As de massa de dados testam o POST /pedidos com uma lista de CEPs, pronta ou montada pelo agente
 // (massa.mjs). `--tarefas massa` roda as duas.
-const GRUPOS = { seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, massa: TAREFAS_MASSA, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP, ...TAREFAS_MASSA] }
+// Longas: várias mudanças num pedido só (a versão 2.0.0), para a linha de custo por tamanho de tarefa.
+const TAREFAS_LONGAS = ['versao-2']
+// Fluxo: um teste de ponta a ponta do ciclo do pedido, em que cada passo usa o anterior (fluxo.mjs).
+// Coerência da documentação de arquitetura (C4) depois de uma mudança de código (c4.mjs).
+const GRUPOS = { c4: TAREFAS_C4, fluxo: TAREFAS_FLUXO, longas: TAREFAS_LONGAS, seguranca: TAREFAS_SEGURANCA, manutencao: TAREFAS_MANUTENCAO, setup: TAREFAS_SETUP, massa: TAREFAS_MASSA, todas: [...TAREFAS, ...TAREFAS_SEGURANCA, ...TAREFAS_MANUTENCAO, ...TAREFAS_SETUP, ...TAREFAS_MASSA] }
 const VARIANTES = ['baseline', 'vvpost']
 
 // O agente edita só a cópia do repositório (acceptEdits) e roda só estes comandos, nas duas
@@ -102,7 +108,8 @@ export function preparar(variante, destino, { porta = 0, portaProducao = 0, chav
   if (tarefa) ajustar(tarefa, variante, destino)
   // As de massa: onde ficam os testes de contrato e, na massa-cep, a massa pronta.
   if (tarefa) ajustarMassa(tarefa, variante, destino)
-  const massa = TAREFAS_MASSA.includes(tarefa)
+  if (tarefa) ajustarFluxo(tarefa, variante, destino)
+  const massa = TAREFAS_MASSA.includes(tarefa) || TAREFAS_FLUXO.includes(tarefa)
   trocarPortas(destino, { __PORTA_HOMOLOG__: porta, __PORTA_PRODUCAO__: portaProducao })
   // Sem o VVPost, as chaves ficam onde um time costuma deixá-las: num .env por ambiente, fora do Git.
   if (variante === 'baseline' && chave) writeFileSync(join(destino, '.env.homolog'), `${setup || massa ? `LOJA_URL=http://127.0.0.1:${porta}\n` : ''}LOJA_API_KEY=${chave}\n`)
@@ -137,6 +144,8 @@ export function preparar(variante, destino, { porta = 0, portaProducao = 0, chav
   git(destino, 'init', '-q', '-b', 'main')
   git(destino, 'add', '-A')
   git(destino, 'commit', '-qm', 'estado inicial')
+  // A tarefa c4-pagamento parte de um commit de código que a documentação não acompanhou.
+  if (tarefa) mudarCodigoC4(tarefa, destino)
   return destino
 }
 

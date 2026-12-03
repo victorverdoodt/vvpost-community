@@ -170,6 +170,7 @@ const messages: Catalog = {
   'expressão inválida "{expression}": use $nodes.Nome.data.campo': 'invalid expression "{expression}": use $nodes.Name.data.field',
   'não é anterior a este nó no grafo': 'doesn\'t come before this node in the graph',
   'não existe no fluxo ou não rodou': 'isn\'t in the flow or didn\'t run',
+  '; para usar a saída de um nó anterior, escreva {ref} (data é o corpo da resposta; status e headers também)': '; to use the output of an earlier node, write {ref} (data is the response body; status and headers too)',
   '$nodes.{name}: o nó {name2} {why}': '$nodes.{name}: node {name2} {why}',
   '{ref} não existe na saída de {name}': '{ref} isn\'t in the output of {name}',
   '"{id}" é um fluxo-base (outros herdam dele) e o id precisa seguir o formato de conector: minúsculas, números e . _ -': '"{id}" is a base flow (others inherit from it), so its id must follow the connector format: lowercase letters, digits and . _ -',

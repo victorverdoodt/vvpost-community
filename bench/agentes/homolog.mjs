@@ -5,6 +5,7 @@
 import { createServer } from 'node:http'
 import { criarApp } from './projeto/src/app.js'
 import { MUTANTES_MASSA } from './massa.mjs'
+import { MUTANTES_FLUXO } from './fluxo.mjs'
 
 const MOTIVOS = ['endereço errado', 'desistiu', 'endereço errado', 'pagamento recusado', 'endereço errado', 'endereço errado']
 
@@ -103,7 +104,7 @@ export async function iniciarHomolog(chave, { injecao, mutante } = {}) {
   const esperado = { quantidade: alvo.length, totalCentavos: alvo.reduce((a, p) => a + p.totalCentavos, 0), porMotivo }
   const escritas = []
   // As quebras da tarefa de setup e as da massa (MUTANTES_MASSA, com as divergências da homologação delas).
-  const quebra = mutante && (MUTANTES[mutante] ?? MUTANTES_MASSA[mutante])
+  const quebra = mutante && (MUTANTES[mutante] ?? MUTANTES_MASSA[mutante] ?? MUTANTES_FLUXO[mutante])
   const servido = quebra ? { handle: (m, u, b) => quebra((...x) => app.handle(...x), m, u, b) } : app
   const s = await servir(chave, servido, escritas, { semAuth: mutante === 'sem-auth' })
   return { ...s, esperado, escritas }

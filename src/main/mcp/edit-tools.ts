@@ -28,6 +28,7 @@ import { pdfViewRequest, withPdfView } from './pdf-view'
 import { sliceText } from './budget'
 import { deriveScenarios } from './derive'
 import { expandRenames } from './rename'
+import { reviewAfterBatch } from './review'
 import { load, ToolError, type McpTool, type ToolContext } from './tools'
 import { expectSchema, fileVersions, safeRel, versionConflicts, versionOf, type Expected } from './versions'
 
@@ -53,7 +54,11 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - setBodySchema {connectorId, endpointId, schema? (null remove), fromBody?} · upsertExample {connectorId, endpointId, example: {id, name, status, headers?, body?, delayMs?, schema? (JSON Schema do corpo)}} · deleteExample {connectorId, endpointId, exampleId}
 - upsertEnvironment {environment: {id, name, description?, variables?}, overwriteValues?} · deleteEnvironment {id}
 - setVariable {environmentId, name, value?, secret? (grava __REQUIRED_SECRET__), description?, placeholder?, overwrite?} · deleteVariable {environmentId, name} · renameVariable {from, to, environmentId?} (secreta: o valor vai junto no cofre)
-- upsertFlow {flow, file?} · deleteFlow {id} · patchFlow {id, set} (topo do fluxo; null remove) · migrateConnector {id} (conector vira fluxos)
+- upsertFlow {flow, file?}: um teste de ponta a ponta, cada passo usando a resposta do anterior, por exemplo
+  {id: "loja.ciclo", name: "Ciclo", extends: "<conector>" (herda baseUrl e auth), nodes: [{id: "criar", name: "Criar", type: "request", request: {method: "POST", url: "/pedidos", body: {...}}}, {id: "obter", name: "Obter", type: "request", request: {method: "GET", url: "/pedidos/{{ $nodes.Criar.data.id }}"}}], edges: [{from: "criar", to: "obter"}],
+  cases: [{id: "ok", name: "Ciclo", assertions: [{target: "$nodes.Obter.data.total", operator: "equals", expected: "{{ $nodes.Criar.data.total }}"}, {target: "$nodes.Listar.data.itens", operator: "contains", expected: {id: "{{ $nodes.Criar.data.id }}"}}]}]}
+  $nodes.<name>.data é o corpo da resposta (também .status e .headers). Status 4xx/5xx falha o nó. Roda com execute_flow; cada caso é um teste do vvpost run. Nó python pede revisão da pessoa antes de rodar: prefira assertions.
+- deleteFlow {id} · patchFlow {id, set} (topo do fluxo; null remove) · migrateConnector {id} (conector vira fluxos)
 - upsertFlowNode {flowId, node, after?} · deleteFlowNode {flowId, nodeId} · setFlowEdges {flowId, edges} · upsertFlowCase {flowId, case} · deleteFlowCase {flowId, caseId} · setFlowDependsOn {flowId, caseId?, dependsOn}
 - setTestTags {tags, connectorId+endpointId+scenarioId | flowId+caseId?}
 - upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
@@ -438,7 +443,8 @@ const editProject: McpTool = {
       const inFormat = await opsInWorkspaceFormat(ctx.workspaceDir, ops)
       if (inFormat !== ops && (await applyProjectOps(ctx.workspaceDir, inFormat, { ...options, dryRun: true })).ok) ops = inFormat
     }
-    const bumps = versionBumps(await load(ctx), ops)
+    const before = await load(ctx)
+    const bumps = versionBumps(before, ops)
     const result = await applyProjectOps(ctx.workspaceDir, ops, { ...options, dryRun: args['dryRun'] === true })
     if (result.ok && !result.dryRun) ctx.auth.clear()
     const docsVersion = result.ok && !result.dryRun ? await followVersion(ctx.workspaceDir, bumps) : undefined
@@ -451,7 +457,7 @@ const editProject: McpTool = {
       return { ...out, planId: id, note: 'nada foi gravado; corrija só as ops dos erros com edit_project { planId, fix: [{ at, op }] }' }
     }
     // Gravado: o catálogo já conferido vai junto, e o agente não precisa de outro get_api_catalog.
-    if (!result.dryRun && result.ok && result.changes.length) return { ...out, ...(docsVersion && { docsVersion }), catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)) }
+    if (!result.dryRun && result.ok && result.changes.length) return { ...out, ...(docsVersion && { docsVersion }), ...(await reviewOf(ctx, before, ops)), catalog: await catalogCheck(ctx), ...(await afterWrite(ctx)) }
     if (!result.dryRun || !result.ok || !result.changes.length) return out
     // O lote validado fica guardado: aplicar é mandar só o planId, sobre os mesmos arquivos.
     const id = savePlan(ctx.workspaceDir, ops, { ...expect, ...Object.fromEntries(result.changes.map((c) => [c.path, versionOf(c.before)])) })
@@ -640,9 +646,17 @@ async function editWithPages(
     pages: pageList,
     ...shown,
     ...(docsVersion && { docsVersion }),
+    ...(applied && (await reviewOf(ctx, ws, ops))),
     catalog: await catalogCheck(ctx),
     ...(await afterWrite(ctx))
   }
+}
+
+/** O conector apagado que ainda aparece e as páginas a rever por um endpoint novo (review.ts). */
+async function reviewOf(ctx: ToolContext, before: { connectors: Map<string, Connector> }, ops: readonly unknown[]) {
+  const review = await reviewAfterBatch(ctx, before, ops as Record<string, unknown>[]).catch(() => ({}))
+  if (!Object.keys(review).length) return {}
+  return { review: { ...review, hint: 'leitura: confira estes trechos e atualize no mesmo trabalho (páginas: write_docs_page com edits; catálogo: edit_project, como upsertEndpoint com a descrição nova; código: edite os arquivos)' } }
 }
 
 /** A versão do documento que era a da API acompanha a nova (sem um save_docs_project à parte). */
