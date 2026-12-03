@@ -64,7 +64,7 @@ const OPS_HELP = `Ops (campo op; ? = opcional). As de conector, endpoint e cená
 - upsertProfile {profile} · deleteProfile {id} (perfil de execução, .vvpost/profiles.json; get_schema profiles)
 - writeDoc {connectorId, markdown} (seção: título com {#endpointId}; "" apaga)
 - rename {from, to, in?}: renomeia uma integração (conector, variáveis, todas as caixas do nome) e diz onde ele está no código
-- replaceReferences {from, to, in?, code?} (como replace_references; roda antes das outras ops; code: true: também no código) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
+- replaceReferences {from, to, in?, code?} (como replace_references, antes das outras ops; code: true|[pastas]: e no código) · writePage {file, edits: [{find, replace}] | markdown} (página em docs/, como write_docs_page)
 Formato de uma peça: get_schema { name: "connector", part: "scenario" } (ou endpoint, responseExample, hint: dica de erro em endpoint.hints/flow.hints; no flow, requestNode).`
 
 /** As ops do OPS_HELP por nome: a linha de cada uma, com as linhas de continuação que vêm logo abaixo. */
@@ -519,9 +519,10 @@ async function editWithPages(
       const count = scan.count
       const plan = await planReplace(ctx, from as string, to as string, scope, scan, text, replaced)
       let inCode = 0
-      if (op['code'] === true) {
-        if (!ctx.codeRepo) fail(i, 'code: true precisa do repositório do código (o projeto do VVPost dentro de um repositório Git)')
-        inCode = await replaceInCode(ctx.codeRepo!, ctx.workspaceDir, wordPattern(from as string), to as string, code)
+      const codeScope = op['code']
+      if (codeScope === true || Array.isArray(codeScope)) {
+        if (!ctx.codeRepo) fail(i, 'code precisa do repositório do código (o projeto do VVPost dentro de um repositório Git)')
+        inCode = await replaceInCode(ctx.codeRepo!, ctx.workspaceDir, wordPattern(from as string), to as string, code, Array.isArray(codeScope) ? codeScope.map(String) : undefined)
       }
       if (scan.count === count && !inCode) {
         if (op['optional'] === true) continue

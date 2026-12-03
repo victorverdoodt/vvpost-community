@@ -89,6 +89,26 @@ describe('edit_project: replaceReferences com code', () => {
     expect(so.data.code).toContain('loja/pedidos.py')
   })
 
+  it('code com pastas troca só nelas', async () => {
+    const { root, project } = repo()
+    const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: http as never, auth: createAuthEngine() })
+    const res = await call(s, { ops: [{ op: 'replaceReferences', from: 'cep', to: 'cepEntrega', code: ['loja/'] }] })
+    expect(res.data.ok).toBe(true)
+    expect(res.data.code).toEqual(['loja/pedidos.py'])
+    expect(readFileSync(join(root, 'tests/test_pedidos.py'), 'utf8')).toContain('{"cep": "01310100"}')
+  })
+
+  it('setSchemaField aceita o campo com name e schema dentro', async () => {
+    const { project } = repo()
+    write(project, { 'schemas/Pedido.schema.json': { type: 'object', properties: { id: { type: 'string' } } } })
+    const s = createMcpServer({ workspaceDir: project, http: http as never, auth: createAuthEngine() })
+    const res = await call(s, { ops: [{ op: 'setSchemaField', name: 'Pedido', path: 'properties', field: { name: 'prazoEntregaDias', required: true, schema: { type: 'integer' } } }] })
+    expect(res.data.ok).toBe(true)
+    const doc = JSON.parse(readFileSync(join(project, 'schemas/Pedido.schema.json'), 'utf8'))
+    expect(doc.properties.prazoEntregaDias).toEqual({ type: 'integer' })
+    expect(doc.required).toEqual(['prazoEntregaDias'])
+  })
+
   it('o lote recusado não grava o código', async () => {
     const { root, project } = repo()
     const s = createMcpServer({ workspaceDir: project, codeRepo: root, http: http as never, auth: createAuthEngine() })

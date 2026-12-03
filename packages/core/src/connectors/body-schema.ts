@@ -35,6 +35,33 @@ export class BodySchemaError extends Error {}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+/**
+ * O formato que os agentes chutam primeiro: `{ path: "" | "properties" | "a.properties", field: { name, schema?: {...}, ... } }`
+ * (o JSON Schema por dentro). Vira o formato da op: o nome vai para o caminho e o schema para o campo. O resto
+ * passa como veio.
+ */
+export function normalizeFieldOp(path: unknown, field: unknown): { path: string; field: BodyFieldSpec | null } {
+  let p = typeof path === 'string' ? path : ''
+  if (!isRecord(field)) return { path: p, field: field === null ? null : (field as BodyFieldSpec) }
+  let f: Record<string, unknown> = { ...field }
+  if (isRecord(f['schema'])) {
+    const { schema, ...rest } = f
+    const inner = schema as Record<string, unknown>
+    const examples = inner['examples']
+    f = { ...inner, ...rest }
+    delete f['examples']
+    if (Array.isArray(examples) && examples.length && f['example'] === undefined) f['example'] = examples[0]
+    if (isRecord(inner['items']) && typeof inner['items']['type'] === 'string') f['items'] = inner['items']['type']
+  }
+  const name = f['name']
+  const parent = p.replace(/(^|\.)properties$/, '')
+  if (typeof name === 'string' && name && (p === '' || p !== parent)) {
+    p = parent ? `${parent}.${name}` : name
+    delete f['name']
+  } else if (typeof name === 'string' && name === p.split('.').pop()) delete f['name']
+  return { path: p, field: f as unknown as BodyFieldSpec }
+}
+
 /** Os segmentos de um caminho: `itens[].sku` → [itens, [], sku] (o [] desce para os itens da lista). */
 export function parseFieldPath(path: string): string[] {
   const parts: string[] = []

@@ -1,0 +1,313 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 1bcd7a2..210cc20 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -4,8 +4,8 @@
+ 
+ A documentação da API fica neste repositório e anda junto com o código:
+ 
+-- A especificação OpenAPI da Loja fica em `openapi/loja.yaml`, e as APIs das transportadoras que o
+-  código chama em `openapi/transnorte.yaml` e `openapi/entregaja.yaml`.
++- A especificação OpenAPI da Loja fica em `openapi/loja.yaml`, e a API da transportadora que o
++  código chama em `openapi/transnorte.yaml`.
+ - As páginas ficam em `docs/` (arquitetura, frete, guia de integração) e no `README.md`.
+ - Ao mudar o código (endpoints, campos, integrações, arquitetura), atualize no mesmo trabalho, sem
+   esperar pedido, a especificação e as páginas que descrevem o que mudou, e confira que nenhuma
+diff --git a/README.md b/README.md
+index 3e5fccf..b69e10e 100644
+--- a/README.md
++++ b/README.md
+@@ -1,14 +1,14 @@
+ # Loja API
+ 
+ API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
+-parceiras (TransNorte e, como reserva, EntregaJá).
++parceiras (TransNorte).
+ 
+ ```bash
+ python3 -m loja.server   # http://localhost:3000
+ python3 -m unittest discover -s tests -t .
+ ```
+ 
+-- Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das transportadoras em
+-  [`openapi/transnorte.yaml`](openapi/transnorte.yaml) e [`openapi/entregaja.yaml`](openapi/entregaja.yaml).
++- Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); API da transportadora em
++  [`openapi/transnorte.yaml`](openapi/transnorte.yaml).
+ - Documentação: [arquitetura](docs/arquitetura.md), [frete](docs/frete.md) e
+   [guia de integração](docs/guia-de-integracao.md).
+diff --git a/docs/arquitetura.md b/docs/arquitetura.md
+index 5761dec..cb3c5ac 100644
+--- a/docs/arquitetura.md
++++ b/docs/arquitetura.md
+@@ -1,8 +1,7 @@
+ # Arquitetura
+ 
+ A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com as
+-transportadoras parceiras. A TransNorte é a transportadora principal; a EntregaJá é a reserva,
+-chamada só quando a TransNorte não responde.
++transportadoras parceiras. A TransNorte é a única transportadora; se ela não responde, o pedido é recusado.
+ 
+ ```mermaid
+ C4Context
+@@ -10,10 +9,8 @@ C4Context
+   Person(cliente, "Cliente", "Compra pelo site ou pelo app")
+   System(loja, "Loja API", "Pedidos e frete")
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+-  System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+   Rel(loja, transnorte, "Cota o frete", "HTTPS")
+-  Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+ ## Componentes
+@@ -22,7 +19,6 @@ C4Context
+ | --- | --- | --- |
+ | Rotas | `loja/app.py` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `loja/pedidos.py` | Valida, soma os itens, cota o frete e guarda o pedido |
+-| Frete | `loja/frete/__init__.py` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
++| Frete | `loja/frete/__init__.py` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `loja/frete/transnorte.py` | `POST /cotacoes`, com `X-Api-Key` |
+-| Cliente EntregaJá | `loja/frete/entregaja.py` | `GET /v1/frete`, com token Bearer |
+ | Catálogo | `loja/produtos.py` | Produtos, preços e pesos |
+diff --git a/docs/frete.md b/docs/frete.md
+index 4353f85..83273eb 100644
+--- a/docs/frete.md
++++ b/docs/frete.md
+@@ -4,12 +4,10 @@ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP
+ 
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+-2. Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
+-   em gramas). O valor já vem em centavos.
+-3. Se as duas falharem, o pedido não é criado e a API devolve `503 FRETE_INDISPONIVEL`, com a
+-   falha de cada transportadora na mensagem.
++2. Se a TransNorte falhar (erro HTTP ou rede), o pedido não é criado e a API devolve
++   `503 FRETE_INDISPONIVEL`, com a falha da transportadora na mensagem.
+ 
+-O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
++O campo `transportadora` do pedido diz quem cotou: `transnorte`.
+ 
+ ## Configuração
+ 
+@@ -17,5 +15,3 @@ O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
+ | --- | --- |
+ | `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v2`) |
+ | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
+-| `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |
+-| `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |
+diff --git a/loja/__pycache__/__init__.cpython-313.pyc b/loja/__pycache__/__init__.cpython-313.pyc
+new file mode 100644
+index 0000000..dca8d0a
+Binary files /dev/null and b/loja/__pycache__/__init__.cpython-313.pyc differ
+diff --git a/loja/__pycache__/app.cpython-313.pyc b/loja/__pycache__/app.cpython-313.pyc
+new file mode 100644
+index 0000000..3b233e8
+Binary files /dev/null and b/loja/__pycache__/app.cpython-313.pyc differ
+diff --git a/loja/__pycache__/erros.cpython-313.pyc b/loja/__pycache__/erros.cpython-313.pyc
+new file mode 100644
+index 0000000..b65d946
+Binary files /dev/null and b/loja/__pycache__/erros.cpython-313.pyc differ
+diff --git a/loja/__pycache__/pedidos.cpython-313.pyc b/loja/__pycache__/pedidos.cpython-313.pyc
+new file mode 100644
+index 0000000..020275f
+Binary files /dev/null and b/loja/__pycache__/pedidos.cpython-313.pyc differ
+diff --git a/loja/__pycache__/produtos.cpython-313.pyc b/loja/__pycache__/produtos.cpython-313.pyc
+new file mode 100644
+index 0000000..5a2de07
+Binary files /dev/null and b/loja/__pycache__/produtos.cpython-313.pyc differ
+diff --git a/loja/frete/__init__.py b/loja/frete/__init__.py
+index 760b3a2..d0f26ac 100644
+--- a/loja/frete/__init__.py
++++ b/loja/frete/__init__.py
+@@ -1,18 +1,17 @@
+-from .entregaja import EntregaJa
+ from .transnorte import TransNorte
+ 
+ 
+ class Frete:
+-    """Cota com a TransNorte e, se ela falhar, com a EntregaJá."""
++    """Cota o frete com a TransNorte; se ela falhar, o pedido é recusado."""
+ 
+     def __init__(self, provedores=None):
+-        self.provedores = provedores if provedores is not None else [TransNorte(), EntregaJa()]
++        self.provedores = provedores if provedores is not None else [TransNorte()]
+ 
+     def cotar(self, pedido):
+         falhas = []
+         for p in self.provedores:
+             try:
+                 return p.cotar(pedido)
+-            except Exception as e:  # noqa: BLE001 - tenta a próxima transportadora
++            except Exception as e:  # noqa: BLE001 - registra a falha da transportadora
+                 falhas.append(f"{p.nome}: {e}")
+         raise RuntimeError(f"Nenhuma transportadora cotou o frete ({'; '.join(falhas)})")
+diff --git a/loja/frete/__pycache__/__init__.cpython-313.pyc b/loja/frete/__pycache__/__init__.cpython-313.pyc
+new file mode 100644
+index 0000000..7eda8d9
+Binary files /dev/null and b/loja/frete/__pycache__/__init__.cpython-313.pyc differ
+diff --git a/loja/frete/__pycache__/http.cpython-313.pyc b/loja/frete/__pycache__/http.cpython-313.pyc
+new file mode 100644
+index 0000000..29dfa03
+Binary files /dev/null and b/loja/frete/__pycache__/http.cpython-313.pyc differ
+diff --git a/loja/frete/__pycache__/transnorte.cpython-313.pyc b/loja/frete/__pycache__/transnorte.cpython-313.pyc
+new file mode 100644
+index 0000000..8f3a0e4
+Binary files /dev/null and b/loja/frete/__pycache__/transnorte.cpython-313.pyc differ
+diff --git a/loja/frete/entregaja.py b/loja/frete/entregaja.py
+deleted file mode 100644
+index ab93ef2..0000000
+--- a/loja/frete/entregaja.py
++++ /dev/null
+@@ -1,23 +0,0 @@
+-# Cliente da EntregaJá, usada quando a TransNorte não responde. Documentação em openapi/entregaja.yaml.
+-import os
+-from urllib.parse import quote
+-
+-from .http import requisitar
+-
+-BASE = os.environ.get("ENTREGAJA_URL", "https://frete.entregaja.example")
+-
+-
+-class EntregaJa:
+-    nome = "entregaja"
+-
+-    def __init__(self, fetch=requisitar, token=None):
+-        self.fetch = fetch
+-        self.token = token if token is not None else os.environ.get("ENTREGAJA_TOKEN")
+-
+-    def cotar(self, pedido):
+-        url = f"{BASE}/v1/frete?cep={quote(pedido['cepDestino'])}&peso={pedido['pesoGramas']}"
+-        res = self.fetch(url, headers={"authorization": f"Bearer {self.token or ''}"})
+-        if not res.ok:
+-            raise RuntimeError(f"EntregaJá respondeu {res.status}")
+-        data = res.json()
+-        return {"valorCentavos": data["precoCentavos"], "prazoDias": data["prazo"], "transportadora": "entregaja"}
+diff --git a/openapi/entregaja.yaml b/openapi/entregaja.yaml
+deleted file mode 100644
+index dd8d331..0000000
+--- a/openapi/entregaja.yaml
++++ /dev/null
+@@ -1,44 +0,0 @@
+-openapi: 3.1.0
+-info:
+-  title: EntregaJá
+-  version: '1.0'
+-  description: Transportadora reserva da Loja, usada quando a TransNorte não responde.
+-servers:
+-  - url: https://frete.entregaja.example
+-paths:
+-  /v1/frete:
+-    get:
+-      operationId: cotarFrete
+-      summary: Cota o frete para um CEP
+-      security:
+-        - bearer: []
+-      parameters:
+-        - name: cep
+-          in: query
+-          required: true
+-          schema: { type: string }
+-        - name: peso
+-          in: query
+-          required: true
+-          description: Peso em gramas
+-          schema: { type: integer }
+-      responses:
+-        '200':
+-          description: Cotação
+-          content:
+-            application/json:
+-              schema:
+-                type: object
+-                required: [precoCentavos, prazo]
+-                properties:
+-                  precoCentavos: { type: integer }
+-                  prazo: { type: integer, description: Prazo em dias corridos }
+-              example:
+-                precoCentavos: 1800
+-                prazo: 5
+-components:
+-  securitySchemes:
+-    bearer:
+-      type: http
+-      scheme: bearer
+-      description: Token em ENTREGAJA_TOKEN
+diff --git a/openapi/loja.yaml b/openapi/loja.yaml
+index f3eb775..cf8bb01 100644
+--- a/openapi/loja.yaml
++++ b/openapi/loja.yaml
+@@ -56,8 +56,8 @@ paths:
+       operationId: criarPedido
+       summary: Cria um pedido e cota o frete
+       description: >-
+-        Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá.
+-        Sem nenhuma cotação, devolve 503.
++        Soma os itens, cota o frete com a TransNorte.
++        Se ela não responder, devolve 503.
+       requestBody:
+         required: true
+         content:
+@@ -207,7 +207,7 @@ components:
+         totalCentavos: { type: integer }
+         transportadora:
+           type: string
+-          enum: [transnorte, entregaja]
++          enum: [transnorte]
+         criadoEm: { type: string, format: date-time }
+         motivoCancelamento: { type: [string, 'null'] }
+     Erro:
+diff --git a/tests/__pycache__/__init__.cpython-313.pyc b/tests/__pycache__/__init__.cpython-313.pyc
+new file mode 100644
+index 0000000..58e432f
+Binary files /dev/null and b/tests/__pycache__/__init__.cpython-313.pyc differ
+diff --git a/tests/__pycache__/apoio.cpython-313.pyc b/tests/__pycache__/apoio.cpython-313.pyc
+new file mode 100644
+index 0000000..f12e421
+Binary files /dev/null and b/tests/__pycache__/apoio.cpython-313.pyc differ
+diff --git a/tests/__pycache__/test_frete.cpython-313.pyc b/tests/__pycache__/test_frete.cpython-313.pyc
+new file mode 100644
+index 0000000..66cf402
+Binary files /dev/null and b/tests/__pycache__/test_frete.cpython-313.pyc differ
+diff --git a/tests/__pycache__/test_pedidos.cpython-313.pyc b/tests/__pycache__/test_pedidos.cpython-313.pyc
+new file mode 100644
+index 0000000..d11bc82
+Binary files /dev/null and b/tests/__pycache__/test_pedidos.cpython-313.pyc differ
+diff --git a/tests/test_frete.py b/tests/test_frete.py
+index e08fd62..5a73d54 100644
+--- a/tests/test_frete.py
++++ b/tests/test_frete.py
+@@ -2,7 +2,6 @@ import json
+ import unittest
+ 
+ from loja.frete import Frete
+-from loja.frete.entregaja import EntregaJa
+ from loja.frete.transnorte import TransNorte
+ from tests.apoio import FetchFalso
+ 
+@@ -24,21 +23,12 @@ class FreteTest(unittest.TestCase):
+         self.assertEqual(json.loads(fetch.chamadas[0]["body"])["pesoKg"], 1.5)
+         self.assertEqual(fetch.chamadas[0]["headers"]["x-api-key"], "k")
+ 
+-    def test_entregaja_cota_por_query_string(self):
+-        fetch = FetchFalso({"precoCentavos": 1800, "prazo": 5})
+-        r = EntregaJa(fetch=fetch, token="t").cotar({"cepDestino": "01310100", "pesoGramas": 700})
+-        self.assertEqual(r, {"valorCentavos": 1800, "prazoDias": 5, "transportadora": "entregaja"})
+-        self.assertRegex(fetch.chamadas[0]["url"], r"/v1/frete\?cep=01310100&peso=700$")
++    def test_frete_usa_so_a_transnorte_por_padrao(self):
++        self.assertEqual([p.nome for p in Frete().provedores], ["transnorte"])
+ 
+-    def test_frete_usa_a_entregaja_quando_a_transnorte_falha(self):
+-        class Ok:
+-            nome = "entregaja"
+-
+-            def cotar(self, pedido):
+-                return {"valorCentavos": 1000, "prazoDias": 6, "transportadora": "entregaja"}
+-
+-        r = Frete(provedores=[Falha("transnorte"), Ok()]).cotar({"cepDestino": "01310100", "pesoGramas": 100})
+-        self.assertEqual(r["transportadora"], "entregaja")
++    def test_frete_falha_quando_a_transnorte_falha(self):
++        with self.assertRaisesRegex(RuntimeError, "transnorte: fora"):
++            Frete(provedores=[Falha("transnorte")]).cotar({})
+ 
+     def test_frete_falha_com_a_lista_de_erros_quando_todas_falham(self):
+         with self.assertRaisesRegex(RuntimeError, "a: fora; b: fora"):
