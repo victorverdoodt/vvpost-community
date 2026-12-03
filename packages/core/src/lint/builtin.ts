@@ -175,6 +175,7 @@ const vvpostRules = () => ({
   ...drift('doc-translation-stale', t('Tradução (pagina.<idioma>.md) em dia com a página nativa'), 'warn'),
   ...drift('doc-translation-orphan', t('Tradução com a página nativa ao lado'), 'warn'),
   ...drift('doc-stale-since-change', t('Página de arquitetura revisada depois da última mudança estrutural do que ela mostra'), 'info'),
+  ...drift('doc-code-pending', t('Documentação em dia com o que mudou no código desde o último sync (vvpost sync)'), 'warn'),
   // --- Perfis de execução (.vvpost/profiles.json, docs/tests.md) ---
   ...drift('profile-stale-reference', t('Perfil de execução citando ambiente, conector, fluxo, tag, teste ou massa que existe'), 'warn'),
   ...drift('profile-selects-nothing', t('Perfil de execução que escolhe ao menos um teste'), 'warn'),

@@ -885,7 +885,8 @@ o [`recorrigir.mjs`](../bench/agentes/reais/recorrigir.mjs) corrigiu de novo a p
 Um parecer externo levantou quatro hipóteses: a documentação diverge com o tempo sem o VVPost; um validador
 de spec comum recupera boa parte do ganho de acerto; um modelo mais forte apaga a diferença de acerto, mas não
 a de segurança; e o VVPost ganharia nas tarefas de backend que não são endpoint. Todas foram medidas no mesmo
-dia, com o Claude Code 2.1.335, 322 rodadas e US$ 78 no preço de tabela. A pergunta principal foi o custo.
+dia, com o Claude Code 2.1.335, 322 rodadas e US$ 78 no preço de tabela. A pergunta principal foi o custo. O VVPost medido é o do commit
+`65dcdf4`, antes do `vvpost call` e do sync pelo diff do código (#119 a #123), que mexem justamente no custo.
 
 **Resumo.** Nenhuma das hipóteses a favor do VVPost se confirmou no custo. A de segurança se confirmou de
 novo, também com o modelo mais forte. A de divergência não se confirmou: com a regra no `CLAUDE.md`, nenhum

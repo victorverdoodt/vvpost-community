@@ -35,6 +35,7 @@ import { inLocale, mainHelpEn } from './help-en'
 import { t, withLocale } from '../i18n'
 import { resolveLocale, type Locale } from '@shared/locale'
 import { syncCommand } from './sync'
+import { callCommand } from './call'
 import { docsExportCommand, DOCS_EXPORT_HELP_OPTIONS } from './docs-export'
 import { lintCommand, LINT_HELP_OPTIONS } from './lint'
 import { applyCiValues, readSecretsFile, secretsFromProcessEnv, SECRET_ENV_PREFIX, type CiValues } from './secrets'
@@ -92,13 +93,16 @@ Comandos:
   schema     Mostra e edita os campos do corpo de um endpoint (o formulário tipado): vvpost schema <conector>/<endpoint>
              (vvpost schema --help para as opções)
   webhooks   Liga o servidor local de webhooks até o Ctrl+C: mostra cada evento e roda os disparos dos hooks
+  call       Chama um endpoint do catálogo com a credencial do cofre (sem argumentos, lista): vvpost call --help
   mock       Liga o mock server até o Ctrl+C: cada endpoint responde com os exemplos de resposta salvos nele
   guard      Confere o que está no index do Git (o próximo commit): nenhum valor do vault, credencial literal
              num conector ou fluxo, chave privada PEM ou arquivo de segredos locais; sai com 1 se achar.
              --all confere todos os arquivos versionados; --install instala como hook de pre-commit
   sync       A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado e aplica
              o que mudou (a spec ganha nos campos de contrato; cenários, exemplos, docs, fluxos e ambientes
-             ficam). --check só confere e sai com 1 se houver drift, para o CI; --link vincula um conector
+             ficam). --check só confere e sai com 1 se houver drift, para o CI; --link vincula um conector.
+             Sem opção, lê também o diff do Git: troca nas páginas o nome que mudou no código e lista o
+             que sobrou; --code faz só isso, --done marca a documentação em dia
   connect    Liga um repositório de código ao VVPost num passo: registra o servidor MCP nos clientes de IA
              (Claude Code, Cursor, Copilot, Codex) e grava a regra do VVPost no CLAUDE.md / AGENTS.md dele,
              para o agente atualizar a documentação junto com o código: vvpost connect <repositório>
@@ -241,6 +245,11 @@ Opções de sync (vvpost sync [--check]; guia em docs/openapi-sync.md):
   --keep-edits          Endpoint editado no VVPost fica com a edição (padrão: a spec ganha)
   --dry-run             Mostra o que mudaria, sem gravar e sem falhar
   --json -              Relatório em JSON no stdout
+  --code                Só o diff do código desde o último sync concluído (rotas, chamadas, dependências e os
+                        fatos das fontes dos plugins): troca nas páginas e diagramas o nome que mudou e lista o
+                        que sobrou, com o arquivo e a linha; com --check, sai com 1 se sobrou algo
+  --since <ref>         Com --code: compara com este commit, tag ou branch (padrão: o último --done, ou o HEAD)
+  --done                Marca a documentação em dia: a próxima comparação parte do commit de agora
 
 Opções de guard:
   --all                 Todos os arquivos versionados, como estão no disco (no lugar do index)
@@ -333,6 +342,9 @@ const OPTIONS = {
   'dry-run': { type: 'boolean' },
   reimport: { type: 'string' },
   check: { type: 'boolean' },
+  code: { type: 'boolean' },
+  done: { type: 'boolean' },
+  since: { type: 'string' },
   link: { type: 'string' },
   'keep-edits': { type: 'boolean' },
   'fail-on': { type: 'string' },
@@ -386,6 +398,8 @@ export function main(argv: string[], io: Io): Promise<number> {
 }
 
 async function cli(argv: string[], io: Io): Promise<number> {
+  // vvpost call tem as opções dele (-q, -p, -H...): não passa pelo parse dos outros comandos.
+  if (argv[0] === 'call') return callCommand(argv.slice(1), io)
   let parsed
   try {
     parsed = parse(argv)

@@ -427,6 +427,7 @@ describe('protocolo MCP', () => {
       'import_bundle',
       'import_openapi',
       'sync_openapi',
+      'sync_code',
       'import_collection',
       'generate_docs',
       'get_docs_project',

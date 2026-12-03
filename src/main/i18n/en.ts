@@ -316,6 +316,11 @@ const messages: Catalog = {
   'não deu para ler o ruleset {path}: {message}': 'couldn\'t read the ruleset {path}: {message}',
   '{path}: YAML/JSON inválido ({message})': '{path}: invalid YAML/JSON ({message})',
   'o histórico do Git não foi lido para doc-stale-since-change ({message})': 'Git history wasn\'t read for doc-stale-since-change ({message})',
+  'o sync pelo diff precisa de um repositório Git acima do workspace': 'the diff sync needs a Git repository above the workspace',
+  '--done precisa de um repositório Git com ao menos um commit': '--done needs a Git repository with at least one commit',
+  'Sync concluído: a próxima comparação parte de {commit} ({file})': 'Sync done: the next comparison starts from {commit} ({file})',
+  'o diff do Git não foi lido para doc-code-pending ({message})': 'The Git diff wasn\'t read for doc-code-pending ({message})',
+  'vvpost sync (ou sync_code no MCP) troca sozinho o nome renomeado; o resto é escrever. Depois, vvpost sync --done marca o sync como concluído.': 'vvpost sync (or sync_code in the MCP) swaps a renamed name on its own; the rest needs writing. Then vvpost sync --done marks the sync as done.',
   'as regras de OpenAPI não rodaram: a spec não foi exportada ({message})': 'the OpenAPI rules didn\'t run: the spec wasn\'t exported ({message})',
   'spec OpenAPI': 'OpenAPI spec',
   '{label} (OpenAPI {x2} {x3})': '{label} (OpenAPI {x2} {x3})',
@@ -986,7 +991,24 @@ const messages: Catalog = {
   "nome de variável inválido: \"{name}\"": "invalid variable name: \"{name}\"",
   "from e to são o mesmo nome": "from and to are the same name",
   "variável \"{name}\" não existe em nenhum ambiente": "variable \"{name}\" does not exist in any environment",
-  "\"{environmentId}\" já tem a variável \"{name}\"": "\"{environmentId}\" already has the variable \"{name}\""
+  "\"{environmentId}\" já tem a variável \"{name}\"": "\"{environmentId}\" already has the variable \"{name}\"",
+  "Use vvpost call --help para ver as opções.": "Use vvpost call --help to see the options.",
+  "{flag} espera chave=valor (recebeu \"{value}\")": "{flag} expects key=value (got \"{value}\")",
+  "--aggregate espera um objeto JSON ({\"from\":\"pedidos[]\",\"sum\":[\"total\"]})": "--aggregate expects a JSON object ({\"from\":\"orders[]\",\"sum\":[\"total\"]})",
+  "escolha o ambiente com --env: {envs}": "choose the environment with --env: {envs}",
+  "nenhum endpoint {method} {path} no catálogo (vvpost call lista)": "no {method} {path} endpoint in the catalog (vvpost call lists them)",
+  "argumento inesperado \"{arg}\" (query vai em -q k=v, rota em -p k=v)": "unexpected argument \"{arg}\" (query goes in -q k=v, path in -p k=v)",
+  "\"{id}\" existe em {list}: use <conector>.{id}": "\"{id}\" exists in {list}: use <connector>.{id}",
+  "endpoint \"{ref}\" não existe": "endpoint \"{ref}\" does not exist",
+  "parecidos": "similar",
+  "vvpost call lista todos": "vvpost call lists them all",
+  "Ambientes": "Environments",
+  "protegido: só --plan": "protected: --plan only",
+  "nenhum": "none",
+  "padrão": "default",
+  "Schemas": "Schemas",
+  "Chamar: vvpost call <conector>.<endpoint> --env <amb> -q k=v --select campo --count --sum campo --where k=v": "Call: vvpost call <connector>.<endpoint> --env <env> -q k=v --select field --count --sum field --where k=v",
+  "sem resposta": "no response"
 }
 
 export default messages

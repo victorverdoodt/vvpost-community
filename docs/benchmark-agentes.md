@@ -893,7 +893,8 @@ The first grading of this measurement failed all five because of a grader bug th
 An outside review raised four hypotheses: docs drift over time without VVPost; a plain spec validator recovers
 most of the accuracy gain; a stronger model erases the accuracy difference but not the security one; and VVPost
 would win on backend tasks that aren't endpoints. All were measured on the same day, with Claude Code 2.1.335,
-322 runs and US$ 78 at list price. The main question was cost.
+322 runs and US$ 78 at list price. The main question was cost. The VVPost measured is commit `65dcdf4`, before
+`vvpost call` and the sync from the code diff (#119 to #123), which change exactly the cost.
 
 **Summary.** None of the hypotheses in VVPost's favor held up on cost. The security one held again, with the
 stronger model too. The drift one didn't hold: with the rule in `CLAUDE.md`, neither side left a false
