@@ -148,6 +148,33 @@ try {
   assert.ok((await left()) > columnLeft, 'a coluna do texto não abriu espaço para o sumário fixo')
   console.log('sumário fixo entrou; bloco no alto:', entered)
 
+  // O sumário fixo acompanha a rolagem: o item destacado é a seção em leitura e fica à vista na
+  // barra (a lista é mais alta que a tela; o destaque descia para fora dela). No fim do documento,
+  // a última seção fica destacada mesmo sem o título subir até o alto.
+  const spy = async (where) => {
+    await scroll.evaluate((el, where) => {
+      const heading = [...el.querySelectorAll('.markdown h2')].find((h) => h.textContent === where)
+      el.scrollTop = heading ? el.scrollTop + heading.getBoundingClientRect().top - el.getBoundingClientRect().top - 8 : el.scrollHeight
+    }, where)
+    await win.waitForTimeout(400)
+    return outline.evaluate((nav) => {
+      const current = nav.querySelector('[aria-current]')
+      if (!current) return { current: null }
+      const box = nav.getBoundingClientRect()
+      const item = current.getBoundingClientRect()
+      return { current: current.textContent, inView: item.top >= box.top && item.bottom <= box.bottom }
+    })
+  }
+  for (const section of ['Seção 3', 'Seção 18', 'Seção 29', 'Seção 7']) {
+    const state = await spy(section)
+    assert.equal(state.current, section, `o sumário fixo destaca ${state.current} com ${section} no alto da tela`)
+    assert.ok(state.inView, `o destaque de ${section} ficou fora da área visível do sumário fixo`)
+  }
+  const end = await spy('fim')
+  assert.equal(end.current, 'Tabela larga', `no fim do documento o sumário fixo destaca ${end.current}`)
+  assert.ok(end.inView, 'no fim do documento o destaque ficou fora da área visível do sumário fixo')
+  console.log('sumário fixo acompanha a rolagem')
+
   // A janela em si nunca rola: o Mermaid mede o diagrama num rascunho fora da prévia, e se esse
   // rascunho fizesse o body transbordar, uma segunda barra de rolagem piscaria por cima da prévia.
   await win.evaluate(() => {

@@ -101,17 +101,20 @@ export function DocsOutline({ scroller, content, source }: { scroller: RefObject
     return () => observer.disconnect()
   }, [summary, scroller])
 
-  // A seção em leitura: o último título que já passou da linha de leitura.
+  // A seção em leitura: o último título que já passou da linha de leitura. No fim do documento as
+  // últimas seções não sobem até a linha: ali vale o último título que aparece na tela.
   useEffect(() => {
     const root = scroller.current
     if (!root || !items.length) return
     let frame = 0
     const update = () => {
       frame = 0
-      const top = root.getBoundingClientRect().top + READING_LINE
+      const box = root.getBoundingClientRect()
+      const end = root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 2
+      const line = end ? box.bottom : box.top + READING_LINE
       let current = -1
       for (const [i, item] of items.entries()) {
-        if (item.el.getBoundingClientRect().top <= top) current = i
+        if (item.el.getBoundingClientRect().top <= line) current = i
         else break
       }
       setActive(current)
@@ -130,6 +133,20 @@ export function DocsOutline({ scroller, content, source }: { scroller: RefObject
   const go = useCallback((el: Element) => el.scrollIntoView({ block: 'start' }), [])
 
   const show = items.length >= 2 && (summary ? !summaryVisible : long)
+  // O item da seção em leitura fica à vista na barra: num documento longo a lista do sumário passa da
+  // altura da tela, e o destaque descia (ou subia) para fora dela enquanto o texto rolava.
+  const list = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const button = list.current?.querySelector<HTMLElement>('[aria-current]')
+    const nav = list.current?.closest('nav')
+    if (!button || !nav) return
+    const box = nav.getBoundingClientRect()
+    const item = button.getBoundingClientRect()
+    const margin = item.height * 2
+    if (item.top < box.top + margin) nav.scrollTop -= box.top + margin - item.top
+    else if (item.bottom > box.bottom - margin) nav.scrollTop += item.bottom - (box.bottom - margin)
+  }, [active, items, show])
+
   // A barra entra (ou sai) no meio da rolagem quando o sumário do texto sai (ou volta) da tela: a
   // coluna do texto muda de largura e a página se refaz. Não há espaço reservado para ela (ficava um
   // vão vazio ao lado do texto enquanto o sumário estava na tela); em vez disso, o bloco que estava no
@@ -170,7 +187,7 @@ export function DocsOutline({ scroller, content, source }: { scroller: RefObject
         )
       }
     >
-      <ul className="flex flex-col gap-0.5">
+      <ul ref={list} className="flex flex-col gap-0.5">
         {items.map((item, i) => (
           <li key={i}>
             <button
