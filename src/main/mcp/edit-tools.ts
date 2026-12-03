@@ -2549,6 +2549,20 @@ const syncCode: McpTool = {
       out['files'] = result.files
       if (result.applied.length) out['applied'] = result.applied
       pending.push(...result.pending)
+      // Spec escrita à mão (nenhum comando a regenerou): o campo do catálogo que saiu do código fica pendente.
+      if (!regen.ran.length) {
+        const { catalogFields, codeFieldsGone } = await import('./code-fields')
+        const ws = await load(ctx).catch(() => undefined)
+        const gone = ws ? await codeFieldsGone(repoRoot(ctx.workspaceDir), ctx.workspaceDir, result.base, catalogFields(ws)) : []
+        for (const g of gone) {
+          pending.push({
+            kind: 'field',
+            name: g.field,
+            files: g.files,
+            action: `virou ${g.to} no código e segue no catálogo: edit_project { ops: [{ op: "replaceReferences", from: "${g.field}", to: "${g.to}" }] } troca nos fluxos, schemas, exemplos e páginas`
+          })
+        }
+      }
     } else if (!spec?.results.length) throw new ToolError('o sync pelo diff precisa de um repositório Git acima do workspace')
     return {
       ...out,
