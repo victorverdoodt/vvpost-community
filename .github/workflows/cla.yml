@@ -5,15 +5,16 @@ name: CLA
 # até o mantenedor criar a variável de repositório CLA_ENABLED=true (docs/CLA.md, docs/packaging.md).
 # A branch cla-signatures precisa existir antes do primeiro PR (o workflow não a cria). A allowlist tem o
 # mantenedor e o agente dele (os commits dos PRs que o Claude abre a pedido do mantenedor saem como "claude").
-# Só usa ações do próprio GitHub (actions/github-script): com a política de Actions do repositório
-# restrita a elas, uma ação de terceiros derruba a execução antes de o job avaliar o `if` (startup_failure
-# em todo PR, mesmo com o CLA desligado). Também evita código de terceiros com token de escrita no
-# pull_request_target.
+# Não usa pull_request_target: desde 02/12/2026 o GitHub bloqueia esse evento por padrão em repositório
+# público (toda execução terminava em startup_failure, antes do `if`). O status entra pelo workflow_run do
+# CI, que roda em todo PR (também de fork) e recebe token de escrita sem executar o código do PR; a
+# assinatura entra pelo issue_comment. Só usa ações do próprio GitHub (actions/github-script).
 on:
   issue_comment:
     types: [created]
-  pull_request_target:
-    types: [opened, closed, synchronize]
+  workflow_run:
+    workflows: [CI]
+    types: [requested]
 
 permissions:
   contents: write
@@ -25,7 +26,7 @@ jobs:
     name: CLA
     if: >-
       vars.CLA_ENABLED == 'true' &&
-      (github.event_name == 'pull_request_target' ||
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
        (github.event.issue.pull_request &&
         (github.event.comment.body == 'Li o CLA e concordo com os termos.' || github.event.comment.body == 'recheck')))
     runs-on: ubuntu-latest
@@ -41,11 +42,21 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const env = process.env;
-            const numero = context.payload.pull_request?.number ?? context.payload.issue.number;
+            let numero = context.payload.issue?.number;
+            if (context.eventName === 'workflow_run') {
+              // De fork, o workflow_run vem sem pull_requests: acha o PR aberto pelo commit.
+              const run = context.payload.workflow_run;
+              numero = run.pull_requests?.[0]?.number;
+              if (!numero) {
+                const abertos = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+                numero = abertos.find((p) => p.head.sha === run.head_sha)?.number;
+              }
+              if (!numero) return;
+            }
             const documento = `https://github.com/${owner}/${repo}/blob/main/docs/CLA.md`;
             const marca = '<!-- vvpost-cla -->';
             const pr = (await github.rest.pulls.get({ owner, repo, pull_number: numero })).data;
-            if (context.eventName === 'pull_request_target' && pr.state === 'closed') return;
+            if (pr.state === 'closed') return;
 
             const permitidos = new Set(env.PERMITIDOS.split(',').map((n) => n.trim().toLowerCase()));
             const commits = await github.paginate(github.rest.pulls.listCommits, { owner, repo, pull_number: numero, per_page: 100 });
