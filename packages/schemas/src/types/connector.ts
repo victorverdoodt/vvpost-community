@@ -83,6 +83,10 @@ export interface ConnectorConfig {
   auth?: ConnectorAuth
   tls?: ConnectorTls
   scripts?: RequestScripts
+  /**
+   * Respostas comuns a todos os endpoints deste conector e dos filhos (o 401 sem credencial, o 500 da organização): cada endpoint herda as que não tem com o mesmo status, e o mais próximo na cadeia vence. Um 401 ou 403 não chega a endpoint com requiresAuth false. A importação de uma spec sobe para cá a resposta que se repete igual em todos os endpoints.
+   */
+  responses?: ResponseExample[]
 }
 export interface HttpHeaders {
   [k: string]: string
@@ -315,6 +319,28 @@ export interface RequestScripts {
    * Roda com a resposta em vv.response: declara testes com vv.test(nome, fn) e vv.expect, que entram no resultado como asserções, e define variáveis.
    */
   post?: string
+}
+/**
+ * Resposta de exemplo salva no endpoint, servida pelo mock server (vvpost mock).
+ */
+export interface ResponseExample {
+  id: LocalId
+  name: string
+  description?: string
+  status: number
+  headers?: HttpHeaders
+  /**
+   * Corpo da resposta: texto ou JSON. No mock, {{$path.<nome>}}, {{$query.<nome>}} e as variáveis dinâmicas ($uuid, $timestamp...) são trocadas.
+   */
+  body?: unknown
+  /**
+   * Atraso antes de o mock responder, para simular latência.
+   */
+  delayMs?: number
+  /**
+   * JSON Schema do corpo desta resposta (o import de OpenAPI preenche). O vvpost validate reprova o exemplo fora dele, e a asserção matchesExample confere a resposta real com o schema do exemplo do mesmo status.
+   */
+  schema?: Record<string, unknown>
 }
 export interface Endpoint {
   id: LocalId
@@ -551,28 +577,6 @@ export interface Assertion {
    * @minItems 1
    */
   environments?: [string, ...string[]]
-}
-/**
- * Resposta de exemplo salva no endpoint, servida pelo mock server (vvpost mock).
- */
-export interface ResponseExample {
-  id: LocalId
-  name: string
-  description?: string
-  status: number
-  headers?: HttpHeaders
-  /**
-   * Corpo da resposta: texto ou JSON. No mock, {{$path.<nome>}}, {{$query.<nome>}} e as variáveis dinâmicas ($uuid, $timestamp...) são trocadas.
-   */
-  body?: unknown
-  /**
-   * Atraso antes de o mock responder, para simular latência.
-   */
-  delayMs?: number
-  /**
-   * JSON Schema do corpo desta resposta (o import de OpenAPI preenche). O vvpost validate reprova o exemplo fora dele, e a asserção matchesExample confere a resposta real com o schema do exemplo do mesmo status.
-   */
-  schema?: Record<string, unknown>
 }
 /**
  * Dica viva: o texto mora numa seção da documentação (doc), e o when diz em que resultado ela aparece. Sem when, numa seção com tabela, a dica aparece quando uma linha cita o resultado: num erro, uma célula igual ao status, ao código do erro ou a um valor da resposta; num sucesso, pela coluna que nomeia o campo (Status, statusCode). field fixa o campo do corpo.

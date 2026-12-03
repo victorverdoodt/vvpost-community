@@ -19,6 +19,15 @@ Each connector has two tabs:
   endpoint, the assembled URL, the `bodySchema` field table, and the default body and each
   scenario's body checked against the schema. A text field validates any pasted body.
 
+### Common responses
+
+A response that applies to every endpoint of a connector (the 401 without credentials, the
+organization's 500) is stored once in the connector's `config.responses`, or in the base flow's
+`defaults.responses`, like auth and the base URL. Each endpoint of that connector and its children
+inherits the responses whose status it does not define, and the nearest connector in the chain
+wins. The 401 and 403 do not reach public endpoints (`requiresAuth: false`). The mock, scenario
+validation, documentation and MCP see each endpoint's full list; the file stores the response once.
+
 In the Inspector, the **Lint** panel shows the findings of the project's
 [style and common-mistake rules](lint.md) (the team ruleset in `.vvpost/ruleset.yaml` or
 `vvpost:recommended`): an endpoint without a description, example or scenario, a response without

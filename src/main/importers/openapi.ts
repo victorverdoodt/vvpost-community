@@ -1,5 +1,6 @@
 import type { Connector, ConnectorAuth, ConnectorConfig, Endpoint, HttpMethod, PayloadFormField, QueryParam, RequestPayload, ResponseExample } from '@vvpost/schemas'
 import { checkExample } from '@vvpost/core/connectors/registry'
+import { hoistSharedResponses } from '@vvpost/core/connectors/responses'
 import { schemaRef } from '@vvpost/core/connectors/shared-schemas'
 import { isMark, SENSITIVE_KEYWORD } from '@vvpost/core/schema-marks'
 import type { ImportSourceResult } from './bundle'
@@ -145,6 +146,7 @@ class Converter {
     }
 
     if (rootEndpoints.length) root.endpoints = rootEndpoints
+    const firstOfSpec = this.out.connectors.length
     this.out.connectors.push(root)
     const connectorIds = new UniqueIds([rootId])
     for (const [tag, tagDescription] of tagInfo) {
@@ -161,6 +163,10 @@ class Converter {
       }
       this.out.connectors.push(child)
     }
+
+    // A resposta igual em todos os endpoints da spec (o 401 do securityScheme, o erro padrão) fica uma vez só, no
+    // conector-raiz, e os endpoints herdam.
+    hoistSharedResponses(root, this.out.connectors.slice(firstOfSpec))
 
     // Cada componente usado vira um schema compartilhado do catálogo, citado pelos endpoints.
     this.out.schemas = {}

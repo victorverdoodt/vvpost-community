@@ -191,7 +191,8 @@ function baseToConnector(flow: Flow): { connector: Connector; login?: FlowReques
     ...(d.headers && { headers: { ...d.headers } }),
     ...(d.auth && { auth: structuredClone(d.auth) }),
     ...(d.tls && { tls: structuredClone(d.tls) }),
-    ...(d.scripts && { scripts: { ...d.scripts } })
+    ...(d.scripts && { scripts: { ...d.scripts } }),
+    ...(d.responses?.length && { responses: structuredClone(d.responses) })
   }
   const login = flow.nodes.find((n): n is FlowRequestNode => n.type === 'request')
   const oauth2 = flow.nodes.find((n): n is FlowOAuth2Node => n.type === 'oauth2')
@@ -401,7 +402,8 @@ export function connectorToFlows(connector: Connector, basePath = ''): Connector
     ...(Object.keys(headers).length && { headers }),
     ...(auth && { auth }),
     ...(c.tls && { tls: c.tls }),
-    ...(c.scripts && { scripts: c.scripts })
+    ...(c.scripts && { scripts: c.scripts }),
+    ...(c.responses?.length && { responses: c.responses })
   }
   const base: Flow = {
     id: connector.id,

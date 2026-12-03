@@ -9,6 +9,7 @@ import {
   type Environment,
   type Flow
 } from '@vvpost/schemas'
+import { inheritConnectorResponses } from './responses'
 import { compileFlows } from '../flows/inherit'
 import { literalFlowSecrets, loadFlows } from '../flows/workspace'
 import { PROJECT_FILE, projectLayout, splitProjectRef, type WorkspaceProject } from '../projects'
@@ -233,6 +234,7 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     ws.connectors.set(connectorId, { ...parent, endpoints: [...(parent.endpoints ?? []), endpoint] })
     ws.flowSources!.set(`${connectorId}/${endpoint.id}`, file)
   }
+  inheritResponses(ws)
   resolveSchemas(ws)
 
   const envDir = join(dir, 'environments')
@@ -299,6 +301,17 @@ async function loadSchemas(dir: string, ws: LoadedWorkspace, rel: (path: string)
  * Troca as citações "schema:<Nome>" dos endpoints pelos schemas (shared-schemas.ts). Os conectores
  * que vieram prontos (do Compartilhado, de outro projeto) já chegam resolvidos e não mudam aqui.
  */
+/** Respostas comuns da cadeia (config.responses) copiadas para os endpoints; o conector do arquivo fica em ws.unresolved. */
+function inheritResponses(ws: LoadedWorkspace): void {
+  const files = new Map(ws.connectors)
+  for (const [id, connector] of files) {
+    const inherited = inheritConnectorResponses(connector, files)
+    if (!inherited) continue
+    ;(ws.unresolved ??= new Map()).set(id, connector)
+    ws.connectors.set(id, inherited)
+  }
+}
+
 function resolveSchemas(ws: LoadedWorkspace): void {
   const schemas = ws.schemas ?? new Map<string, SharedSchema>()
   const uses = new Map<string, string[]>()
@@ -314,7 +327,8 @@ function resolveSchemas(ws: LoadedWorkspace): void {
       (name, where) => uses.set(name, [...(uses.get(name) ?? []), where])
     )
     if (!resolved) continue
-    ;(ws.unresolved ??= new Map()).set(id, connector)
+    // A herança das respostas já guardou o conector como está no arquivo.
+    if (!ws.unresolved?.has(id)) (ws.unresolved ??= new Map()).set(id, connector)
     ws.connectors.set(id, resolved)
   }
   if (uses.size) ws.schemaUses = uses

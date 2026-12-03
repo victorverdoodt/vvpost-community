@@ -159,6 +159,10 @@ references to other files show up as warnings, with the operations. A spec examp
 credential name (`api_key`, `password`, `client_secret`...) or a credential format (JWT, AWS
 key) doesn't go into the versioned file: it becomes `{{<API>_<FIELD>}}` for the environment to fill in.
 
+An error response (4xx or 5xx) that is identical in every operation it applies to, like the 401 of
+a whole API, goes up to the root connector's [common responses](catalog.md#common-responses)
+instead of becoming one copy per endpoint. The endpoints still see the response, inherited.
+
 The root connector remembers where the spec came from (`source.location`: the URL, or the path relative to the
 project folder when the file is inside it) and each endpoint stores the operation and a hash
 of what came from the spec (`source.operation` and `source.hash`).
