@@ -231,8 +231,11 @@ up a whiteboard in a meeting: pen, highlighter, six colors, two thicknesses, an 
 stroke), undo and clear. The strokes go into the diagram's code as a comment line that Mermaid
 ignores (`%% vvpost-desenho [...]`), in the diagram's coordinates: saving the diagram saves the
 drawing, `Ctrl+Z` in the code undoes it, and it shows wherever the app draws the diagram (preview,
-PDF, exported images). **Export**
-saves the diagram as PNG (1×, 2× or 3×) or SVG, in the light or dark theme, with a background color
+PDF, exported images). With the pen on, `Ctrl+Z` undoes the last stroke, `Ctrl+Shift+Z` (or
+`Ctrl+Y`) redoes it, `Delete` clears and `Esc` turns the pen off; with the focus in the code, the keys
+stay with the editor. To leave more room to see and draw on small screens, the buttons at the start
+of the preview bar hide the palette (`Ctrl+B`) and the code (`Ctrl+J`); the choice is remembered.
+**Export** saves the diagram as PNG (1×, 2× or 3×) or SVG, in the light or dark theme, with a background color
 of your choice or a transparent background.
 
 ## C4 diagrams that don't go stale

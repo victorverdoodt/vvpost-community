@@ -230,9 +230,29 @@ try {
   if (process.env.E2E_PEN_SCREENSHOT) await win.screenshot({ path: process.env.E2E_PEN_SCREENSHOT })
   // O traço volta da prévia redesenhada a partir do código: a camada passou pelo código.
   await preview.locator('g.vv-desenho path').first().waitFor()
+  // Atalhos da caneta: Ctrl+Z desfaz o traço, Ctrl+Shift+Z refaz, Delete limpa e Ctrl+Z traz de volta.
+  await win.keyboard.press('Control+z')
+  await preview.locator('g.vv-desenho').waitFor({ state: 'detached' })
+  await win.keyboard.press('Control+Shift+z')
+  await preview.locator('g.vv-desenho path').first().waitFor()
+  await win.keyboard.press('Delete')
+  await preview.locator('g.vv-desenho').waitFor({ state: 'detached' })
+  await win.keyboard.press('Control+z')
+  await preview.locator('g.vv-desenho path').first().waitFor()
   await studio.getByRole('button', { name: 'Apagar o desenho' }).click()
   await preview.locator('g.vv-desenho').waitFor({ state: 'detached' })
-  await studio.getByRole('button', { name: 'Desligar a caneta' }).click()
+  // Esc desliga a caneta.
+  await win.keyboard.press('Escape')
+  await studio.getByRole('button', { name: 'Desenhar por cima do diagrama' }).waitFor()
+
+  // Ctrl+B e Ctrl+J escondem a paleta e o código, para sobrar espaço à prévia; de novo, voltam.
+  await win.keyboard.press('Control+b')
+  await studio.getByRole('complementary', { name: 'Paleta' }).waitFor({ state: 'hidden' })
+  await win.keyboard.press('Control+j')
+  await code.waitFor({ state: 'hidden' })
+  await studio.getByRole('button', { name: 'Mostrar a paleta' }).click()
+  await studio.getByRole('button', { name: 'Mostrar o código' }).click()
+  await code.waitFor()
 
   // Arquivo mudado por fora depois de aberto: não sobrescreve.
   await code.click()
