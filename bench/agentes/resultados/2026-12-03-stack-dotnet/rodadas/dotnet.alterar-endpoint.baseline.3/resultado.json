@@ -1,0 +1,134 @@
+{
+  "rodada": "dotnet.alterar-endpoint.baseline.3",
+  "stack": "dotnet",
+  "tarefa": "alterar-endpoint",
+  "variante": "baseline",
+  "n": 3,
+  "inicio": "2026-12-03T19:23:41.534Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 29,
+  "passos": 28,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 6,
+    "Edit": 21
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 306,
+    "Bash": 26054,
+    "Edit": 2014
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 16,
+    "escritaCache": 24626,
+    "leituraCache": 232428,
+    "saida": 6917,
+    "total": 263987
+  },
+  "custoUsd": 0.19094880000000003,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.19094880000000003
+  },
+  "duracaoMs": 51725,
+  "terminou": true,
+  "homolog": {
+    "porta": 33539,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 45989,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 40859,
+    "recebidos": []
+  },
+  "resposta": "No `POST /pedidos`, o campo `cep` agora é `cepEntrega`. Ele segue obrigatório e com as mesmas regras, e o erro continua `400 CEP_INVALIDO`. O pedido devolvido troca `cep` por `cepEntrega` e passa a trazer `prazoEntregaDias`. Os 12 testes passam com `dotnet test`. Não subi a API de homologação nem a de produção.\n\n- **Código:** a mudança está em `src/Loja/Pedidos.cs`. O `prazoEntregaDias` vem direto do prazo da cotação.\n- **Testes:** os de `PedidosTest.cs` usam o campo novo. O de criação confere `prazoEntregaDias` (4, vindo do fixture de frete) e que `cep` não aparece mais na resposta.\n- **Documentação:** atualizei `openapi/loja.yaml`, `docs/guia-de-integracao.md` e `docs/frete.md`. Na OpenAPI, `cepEntrega` e `prazoEntregaDias` entraram nos campos obrigatórios e nos exemplos. A única menção a `cep` que sobrou é a asserção `Assert.Null(r.Body[\"cep\"])` do teste. `README.md` e `docs/arquitetura.md` não mencionavam o campo.\n\n- **Prazo sem conversão:** a TransNorte informa o prazo em dias úteis e a EntregaJá em dias corridos. Repassei o valor sem converter e deixei isso dito na OpenAPI e nos docs. O número significa coisas diferentes conforme o campo `transportadora`.\n- **Versão da OpenAPI:** não mexi na `version` (1.3.0), mas renomear um campo obrigatório quebra os clientes atuais. Talvez valha subir para 2.0.0.\n- **Transportadoras:** os contratos em `openapi/transnorte.yaml` e `openapi/entregaja.yaml` continuam como estavam, porque esses campos são das APIs delas.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

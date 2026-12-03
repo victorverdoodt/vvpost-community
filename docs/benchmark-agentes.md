@@ -153,8 +153,25 @@ Data: [`2026-12-03-python`](../bench/agentes/resultados/2026-12-03-python/resumo
 - **The staging key** showed up in the agent's transcript in all 5 query runs without VVPost, in both languages,
   and in none with it.
 
-The Loja in .NET (`stacks/dotnet`) is ready in the repository but hasn't been measured yet: the environment of
-this measurement didn't have the .NET SDK.
+### .NET
+
+The same Loja in .NET 10 (`stacks/dotnet`, ASP.NET Core Minimal API and xUnit), measured later with SDK
+10.0.115 and `dotnet` allowed for the agent, by the same method:
+
+| Task | .NET without · with | Correct | Steps without · with |
+| --- | --- | --- | --- |
+| Change an endpoint | US$ 0.17 · 0.24 (+44%) | 5/5 · 5/5 | 21.0 · 18.0 |
+| Remove a dependency | US$ 0.20 · 0.20 (−1%) | 4/5 · 5/5 | 28.6 · 19.0 |
+| New endpoint | US$ 0.31 · 0.31 (+1%) | 5/5 · 5/5 | 26.8 · 23.8 |
+| Query the API | US$ 0.05 · 0.07 (+27%) | 4/5 · 5/5 | 5.4 · 6.0 |
+| Update an integration | US$ 0.16 · 0.15 (−7%) | 5/5 · 5/5 | 18.4 · 14.2 |
+| **All** | US$ 0.18 · 0.20 (**+9%**) | **23/25 · 25/25** | 20.0 · 16.2 |
+
+Data: [`2026-12-03-stack-dotnet`](../bench/agentes/resultados/2026-12-03-stack-dotnet/resumo.md).
+
+.NET sides with Java and Node: cost close (+9%, with the interval including zero), 19% fewer steps and all 25
+runs correct with VVPost. Without it, one run of removing EntregaJá left a mention of it in `CLAUDE.md`, and one
+query got the total wrong. The staging key showed up in all 5 queries without VVPost and in none with it.
 
 ## More repetitions
 
@@ -987,7 +1004,7 @@ its tools arrive through search (`tool_search`), and a response over 10k tokens 
 
 ## Limitations
 
-- **Three languages, one small project.** The Loja runs in Node, Python and Java ([other languages](#other-languages-python-and-java)); .NET is ready and not measured yet. Real third-party repositories are not measured yet.
+- **Four languages, one small project.** The Loja runs in Node, Python, Java ([other languages](#other-languages-python-and-java)) and .NET ([.NET](#net)). Only one real third-party repository ([Real repositories](#real-repositories)).
 - **Five tasks, one small project.** In a bigger project, with more endpoints and more pages, the
   generated documentation may tip further in VVPost's favor, because there's more hand-copied text
   to maintain. The benchmark doesn't measure that yet.

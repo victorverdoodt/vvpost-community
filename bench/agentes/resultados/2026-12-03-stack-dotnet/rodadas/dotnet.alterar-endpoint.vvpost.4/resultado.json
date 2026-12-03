@@ -1,0 +1,179 @@
+{
+  "rodada": "dotnet.alterar-endpoint.vvpost.4",
+  "stack": "dotnet",
+  "tarefa": "alterar-endpoint",
+  "variante": "vvpost",
+  "n": 4,
+  "inicio": "2026-12-03T19:25:31.995Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 18,
+  "passos": 17,
+  "passosMcp": 8,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Bash": 8,
+    "ToolSearch": 1,
+    "mcp__vvpost__edit_project": 8
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 25717,
+    "ToolSearch": 269,
+    "mcp__vvpost__edit_project": 5945
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__execute_dry_run"
+  ],
+  "tokens": {
+    "entrada": 34,
+    "escritaCache": 32338,
+    "leituraCache": 597347,
+    "saida": 6759,
+    "total": 636478
+  },
+  "custoUsd": 0.2567447,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2567447
+  },
+  "duracaoMs": 57055,
+  "terminou": true,
+  "homolog": {
+    "porta": 46425,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 43863,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 36719,
+    "recebidos": []
+  },
+  "resposta": "`POST /pedidos` agora recebe `cepEntrega` (obrigatório, mesma regra de 8 dígitos). O pedido devolvido traz `cepEntrega` no lugar de `cep` e ganhou `prazoEntregaDias`. Os 12 testes passam com `dotnet test`. Não chamei a API de homologação; a verificação foi só pelos testes e pelo lint do VVPost, que fechou sem erros.\n\n- **Código:** em `src/Loja/Pedidos.cs`, o campo lido e o devolvido são `cepEntrega`. O `prazoEntregaDias` vem do `PrazoDias` da cotação da transportadora que cotou o frete. O código de erro continua `CEP_INVALIDO`.\n- **Testes:** `tests/Loja.Tests/PedidosTest.cs` usa `cepEntrega` e confere `prazoEntregaDias` (4, o valor do frete falso).\n- **Documentação:** tudo foi feito num `edit_project` só, sem editar o JSON à mão.\n  - Os schemas `NovoPedido` e `Pedido` foram atualizados.\n  - O corpo padrão do fluxo `criarPedido` e os exemplos de resposta de `criarPedido`, `obterPedido`, `listarPedidos` e `cancelarPedido` também.\n  - A página `guia-de-integracao.md` descreve os campos novos.\n- **Fora do escopo:** os fluxos `transnorte/listarPontos` e `entregaja/cotarFrete` têm um `cep` próprio, que é da API da transportadora, e não mexi neles.\n- **Prazo:** a TransNorte informa `prazoDiasUteis` (dias úteis) e a EntregaJá informa `prazo`. O código repassa os dois como `prazoEntregaDias`, sem converter. Se a diferença importar para quem consome a API, vale deixar isso explícito na documentação.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

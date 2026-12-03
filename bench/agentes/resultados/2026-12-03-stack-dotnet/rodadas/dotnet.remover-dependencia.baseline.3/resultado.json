@@ -1,0 +1,140 @@
+{
+  "rodada": "dotnet.remover-dependencia.baseline.3",
+  "stack": "dotnet",
+  "tarefa": "remover-dependencia",
+  "variante": "baseline",
+  "n": 3,
+  "inicio": "2026-12-03T19:24:12.688Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 34,
+  "passos": 33,
+  "passosMcp": 0,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 1,
+    "Bash": 8,
+    "Read": 7,
+    "Edit": 17
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 238,
+    "Bash": 16192,
+    "Read": 4320,
+    "Edit": 2204
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 20,
+    "escritaCache": 25426,
+    "leituraCache": 273102,
+    "saida": 9447,
+    "total": 307995
+  },
+  "custoUsd": 0.22352419999999998,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.22352419999999998
+  },
+  "duracaoMs": 64605,
+  "terminou": true,
+  "homolog": {
+    "porta": 45769,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 33061,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 39623,
+    "recebidos": []
+  },
+  "resposta": "Removi a integração com a EntregaJá, e o frete agora é cotado só pela TransNorte. Se ela falhar, o pedido continua sendo recusado com `503 FRETE_INDISPONIVEL`. Os 10 testes passam em `dotnet test`. Não fiz commit.\n\n- **Código:** apaguei `src/Loja/Frete/EntregaJa.cs`. O `Frete` agora usa só a `TransNorte`.\n- **Testes:** em `FreteTest.cs`, removi os dois testes da EntregaJá. Troquei o teste \"todas falham\" por um que confere que a falha da TransNorte vira erro.\n- **OpenAPI:** apaguei `openapi/entregaja.yaml`. Em `openapi/loja.yaml`, o `enum` de `transportadora` agora é só `transnorte`, e atualizei as descrições do `POST` de pedidos e da API.\n- **Páginas e referências:**\n  - Atualizei `docs/frete.md`: tirei o passo de reserva e as variáveis `ENTREGAJA_URL` e `ENTREGAJA_TOKEN`.\n  - Atualizei `docs/arquitetura.md`: o diagrama, a tabela de componentes e o texto.\n  - Atualizei `docs/guia-de-integracao.md`, `README.md` e as referências do `CLAUDE.md`.\n- **Conferência:** busquei por \"EntregaJá\", \"entregaja\" e \"reserva\" no repositório e não sobrou nenhuma menção.\n\nA mensagem do 503 agora traz a falha da TransNorte, no formato `Nenhuma transportadora cotou o frete (transnorte: …)`. Mantive essa classe de propósito para não mexer na estrutura do `Frete`.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

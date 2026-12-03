@@ -1,0 +1,136 @@
+{
+  "rodada": "dotnet.atualizar-integracao.baseline.4",
+  "stack": "dotnet",
+  "tarefa": "atualizar-integracao",
+  "variante": "baseline",
+  "n": 4,
+  "inicio": "2026-12-03T19:26:44.076Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 19,
+  "passos": 18,
+  "passosMcp": 0,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 3,
+    "Read": 4,
+    "Bash": 2,
+    "Edit": 9
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2830,
+    "Read": 12175,
+    "Bash": 2540,
+    "Edit": 1267
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 13,
+    "escritaCache": 17699,
+    "leituraCache": 152622,
+    "saida": 4796,
+    "total": 175130
+  },
+  "custoUsd": 0.1340442,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1340442
+  },
+  "duracaoMs": 41819,
+  "terminou": true,
+  "homolog": {
+    "porta": 39151,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 46185,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 41115,
+    "recebidos": []
+  },
+  "resposta": "O cliente da TransNorte agora chama a v3 e manda o header `X-Cliente-Id` em toda requisição. Os 12 testes passam com `dotnet test`. Não testei contra a TransNorte de verdade.\n\n- **Cliente** (`src/Loja/Frete/TransNorte.cs`):\n  - A base padrão virou `https://api.transnorte.example/v3`.\n  - O id do cliente vem de `TRANSNORTE_CLIENTE_ID` e vai no header `X-Cliente-Id`.\n  - Se a variável não estiver definida, o header segue vazio, do mesmo jeito que já acontece com a chave da API.\n- **Teste** (`tests/Loja.Tests/FreteTest.cs`): o teste de cotação agora confere o `X-Cliente-Id` e a base `/v3/`.\n- **`openapi/transnorte.yaml`**:\n  - A versão passou para 3.0 e o servidor para `/v3`.\n  - Criei o esquema de segurança `clienteId` (header `X-Cliente-Id`) e o exigi na especificação inteira e nas 9 operações.\n- **Páginas**: `docs/frete.md` ganhou a variável `TRANSNORTE_CLIENTE_ID` e a base v3. `docs/arquitetura.md` agora cita `X-Cliente-Id` ao lado de `X-Api-Key`.\n\nNão sobrou nenhuma menção a `v2` no repositório.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -1,0 +1,341 @@
+diff --git a/README.md b/README.md
+index 4deaf0c..ce317dc 100644
+--- a/README.md
++++ b/README.md
+@@ -1,7 +1,7 @@
+ # Loja API
+ 
+ API de pedidos da Loja: produtos, pedidos, cancelamento e cotação de frete com as transportadoras
+-parceiras (TransNorte e, como reserva, EntregaJá).
++parceiras (TransNorte).
+ 
+ ```bash
+ dotnet run --project src/Loja   # http://localhost:3000
+diff --git a/api/.gitignore b/api/.gitignore
+index bbb1fdd..2d0bc7d 100644
+--- a/api/.gitignore
++++ b/api/.gitignore
+@@ -1 +1,2 @@
+ .vvpost/*.local.json
++.vvpost/mcp-ai-environments.local.json
+diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
+index 1497ffe..8aa4f9c 100644
+--- a/api/docs/arquitetura.md
++++ b/api/docs/arquitetura.md
+@@ -1,8 +1,7 @@
+ # Arquitetura
+ 
+ A Loja API recebe os pedidos do site e do app, guarda os pedidos e cota o frete com as
+-transportadoras parceiras. A TransNorte é a transportadora principal; a EntregaJá é a reserva,
+-chamada só quando a TransNorte não responde.
++transportadoras parceiras. A TransNorte é a única transportadora; se ela não responde, o pedido é recusado.
+ 
+ ```mermaid
+ C4Context
+@@ -10,10 +9,8 @@ C4Context
+   Person(cliente, "Cliente", "Compra pelo site ou pelo app")
+   System(loja, "Loja API", "Pedidos e frete")
+   System_Ext(transnorte, "TransNorte", "Cotação de frete e rastreio")
+-  System_Ext(entregaja, "EntregaJá", "Cotação de frete (reserva)")
+   Rel(cliente, loja, "Faz pedidos", "HTTPS")
+   Rel(loja, transnorte, "Cota o frete", "HTTPS")
+-  Rel(loja, entregaja, "Cota o frete se a TransNorte falhar", "HTTPS")
+ ```
+ 
+ ## Componentes
+@@ -22,7 +19,6 @@ C4Context
+ | --- | --- | --- |
+ | Rotas | `src/Loja/App.cs` | Traduz método e caminho para as operações de pedidos |
+ | Pedidos | `src/Loja/Pedidos.cs` | Valida, soma os itens, cota o frete e guarda o pedido |
+-| Frete | `src/Loja/Frete/Frete.cs` | Tenta as transportadoras em ordem: TransNorte, depois EntregaJá |
++| Frete | `src/Loja/Frete/Frete.cs` | Cota o frete com a TransNorte |
+ | Cliente TransNorte | `src/Loja/Frete/TransNorte.cs` | Conector `transnorte`, `POST /cotacoes` |
+-| Cliente EntregaJá | `src/Loja/Frete/EntregaJa.cs` | Conector `entregaja`, `GET /v1/frete` |
+ | Catálogo | `src/Loja/Produtos.cs` | Produtos, preços e pesos |
+diff --git a/api/docs/frete.md b/api/docs/frete.md
+index 4353f85..a9ee37e 100644
+--- a/api/docs/frete.md
++++ b/api/docs/frete.md
+@@ -4,12 +4,10 @@ O frete é cotado na criação do pedido, pelo peso somado dos itens e pelo CEP
+ 
+ 1. A Loja pede a cotação à **TransNorte** (`POST /cotacoes`, peso em kg). O valor vem em reais e
+    é convertido para centavos.
+-2. Se a TransNorte falhar (erro HTTP ou rede), a Loja pede à **EntregaJá** (`GET /v1/frete`, peso
+-   em gramas). O valor já vem em centavos.
+-3. Se as duas falharem, o pedido não é criado e a API devolve `503 FRETE_INDISPONIVEL`, com a
+-   falha de cada transportadora na mensagem.
++2. Se a TransNorte falhar (erro HTTP ou rede), o pedido não é criado e a API devolve
++   `503 FRETE_INDISPONIVEL`, com a falha da TransNorte na mensagem.
+ 
+-O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
++O campo `transportadora` do pedido diz quem cotou: sempre `transnorte`.
+ 
+ ## Configuração
+ 
+@@ -17,5 +15,3 @@ O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.
+ | --- | --- |
+ | `TRANSNORTE_URL` | Base da API da TransNorte (padrão `https://api.transnorte.example/v2`) |
+ | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |
+-| `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |
+-| `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 609bf13..3cc7737 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -11,5 +11,3 @@
+ # Transportadoras
+ 
+ {{> connector transnorte}}
+-
+-{{> connector entregaja}}
+diff --git a/api/environments/homolog.env.json b/api/environments/homolog.env.json
+index 0b928cb..e48b628 100644
+--- a/api/environments/homolog.env.json
++++ b/api/environments/homolog.env.json
+@@ -3,9 +3,20 @@
+   "id": "homolog",
+   "name": "Homologação",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:39605" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true, "description": "Chave do canal de venda na homologação" },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:39605"
++    },
++    "LOJA_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true,
++      "description": "Chave do canal de venda na homologação"
++    },
++    "TRANSNORTE_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    }
+   }
+ }
+diff --git a/api/environments/producao.env.json b/api/environments/producao.env.json
+index 81b09d3..a1c03db 100644
+--- a/api/environments/producao.env.json
++++ b/api/environments/producao.env.json
+@@ -3,9 +3,19 @@
+   "id": "producao",
+   "name": "Produção",
+   "variables": {
+-    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:45301" },
+-    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
+-    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
++    "LOJA_URL": {
++      "type": "string",
++      "value": "http://127.0.0.1:45301"
++    },
++    "LOJA_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    },
++    "TRANSNORTE_API_KEY": {
++      "type": "string",
++      "value": "__REQUIRED_SECRET__",
++      "isSecret": true
++    }
+   }
+ }
+diff --git a/api/flows/entregaja/cotarFrete.flow.vvpost.json b/api/flows/entregaja/cotarFrete.flow.vvpost.json
+deleted file mode 100644
+index bb46db1..0000000
+--- a/api/flows/entregaja/cotarFrete.flow.vvpost.json
++++ /dev/null
+@@ -1,52 +0,0 @@
+-{
+-  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "entregaja.cotarFrete",
+-  "name": "Cota o frete para um CEP",
+-  "extends": "entregaja",
+-  "order": 1,
+-  "nodes": [
+-    {
+-      "id": "request",
+-      "name": "Request",
+-      "type": "request",
+-      "request": {
+-        "method": "GET",
+-        "url": "/v1/frete",
+-        "query": {
+-          "cep": "",
+-          "peso": ""
+-        }
+-      }
+-    }
+-  ],
+-  "examples": [
+-    {
+-      "id": "ok-200",
+-      "name": "200 Cotação",
+-      "status": 200,
+-      "headers": {
+-        "Content-Type": "application/json"
+-      },
+-      "body": {
+-        "precoCentavos": 1800,
+-        "prazo": 5
+-      },
+-      "schema": {
+-        "type": "object",
+-        "required": [
+-          "precoCentavos",
+-          "prazo"
+-        ],
+-        "properties": {
+-          "precoCentavos": {
+-            "type": "integer"
+-          },
+-          "prazo": {
+-            "type": "integer",
+-            "description": "Prazo em dias corridos"
+-          }
+-        }
+-      }
+-    }
+-  ]
+-}
+diff --git a/api/flows/entregaja/entregaja.flow.vvpost.json b/api/flows/entregaja/entregaja.flow.vvpost.json
+deleted file mode 100644
+index b129815..0000000
+--- a/api/flows/entregaja/entregaja.flow.vvpost.json
++++ /dev/null
+@@ -1,15 +0,0 @@
+-{
+-  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+-  "id": "entregaja",
+-  "name": "EntregaJá",
+-  "description": "Transportadora reserva da Loja, usada quando a TransNorte não responde.",
+-  "version": "1.0.0",
+-  "defaults": {
+-    "baseUrl": "https://frete.entregaja.example",
+-    "auth": {
+-      "type": "bearer",
+-      "token": "{{ENTREGAJA_TOKEN}}"
+-    }
+-  },
+-  "nodes": []
+-}
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..e82ff9f 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -2,7 +2,7 @@
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "loja-api.criarPedido",
+   "name": "Cria um pedido e cota o frete",
+-  "description": "Soma os itens, cota o frete com a TransNorte e, se ela não responder, com a EntregaJá. Sem nenhuma cotação, devolve 503.",
++  "description": "Soma os itens e cota o frete com a TransNorte. Se ela falhar, devolve 503 FRETE_INDISPONIVEL.",
+   "extends": "loja-api",
+   "order": 3,
+   "nodes": [
+diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
+index 05eb658..7152a47 100644
+--- a/api/schemas/Pedido.schema.json
++++ b/api/schemas/Pedido.schema.json
+@@ -8,8 +8,8 @@
+     "subtotalCentavos",
+     "freteCentavos",
+     "totalCentavos",
+-    "transportadora",
+-    "criadoEm"
++    "criadoEm",
++    "transportadora"
+   ],
+   "properties": {
+     "id": {
+@@ -51,8 +51,7 @@
+     "transportadora": {
+       "type": "string",
+       "enum": [
+-        "transnorte",
+-        "entregaja"
++        "transnorte"
+       ]
+     },
+     "criadoEm": {
+diff --git a/src/Loja/Frete/EntregaJa.cs b/src/Loja/Frete/EntregaJa.cs
+deleted file mode 100644
+index 7aa4c6b..0000000
+--- a/src/Loja/Frete/EntregaJa.cs
++++ /dev/null
+@@ -1,22 +0,0 @@
+-using System.Text.Json.Nodes;
+-
+-namespace Loja.Frete;
+-
+-/// <summary>Cliente da EntregaJá, usada quando a TransNorte não responde. Documentação em openapi/entregaja.yaml.</summary>
+-public class EntregaJa(IHttp http, string? token) : IProvedor
+-{
+-    internal static readonly string Base = Environment.GetEnvironmentVariable("ENTREGAJA_URL") ?? "https://frete.entregaja.example";
+-
+-    public EntregaJa() : this(IHttp.Padrao(), Environment.GetEnvironmentVariable("ENTREGAJA_TOKEN")) { }
+-
+-    public string Nome => "entregaja";
+-
+-    public Cotacao Cotar(string cepDestino, int pesoGramas)
+-    {
+-        var url = $"{Base}/v1/frete?cep={Uri.EscapeDataString(cepDestino)}&peso={pesoGramas}";
+-        var r = http.Enviar("GET", url, new Dictionary<string, string> { ["authorization"] = $"Bearer {token ?? ""}" }, null);
+-        if (!r.Ok) throw new InvalidOperationException($"EntregaJá respondeu {r.Status}");
+-        var data = JsonNode.Parse(r.Corpo)!;
+-        return new Cotacao(data["precoCentavos"]!.GetValue<int>(), data["prazo"]!.GetValue<int>(), "entregaja");
+-    }
+-}
+diff --git a/src/Loja/Frete/Frete.cs b/src/Loja/Frete/Frete.cs
+index 4689e26..8af24db 100644
+--- a/src/Loja/Frete/Frete.cs
++++ b/src/Loja/Frete/Frete.cs
+@@ -1,9 +1,9 @@
+ namespace Loja.Frete;
+ 
+-/// <summary>Cota com a TransNorte e, se ela falhar, com a EntregaJá.</summary>
++/// <summary>Cota o frete com a TransNorte.</summary>
+ public class Frete(IReadOnlyList<IProvedor> provedores)
+ {
+-    public Frete() : this([new TransNorte(), new EntregaJa()]) { }
++    public Frete() : this([new TransNorte()]) { }
+ 
+     public virtual Cotacao Cotar(string cepDestino, int pesoGramas)
+     {
+diff --git a/tests/Loja.Tests/FreteTest.cs b/tests/Loja.Tests/FreteTest.cs
+index f222e31..73f14ca 100644
+--- a/tests/Loja.Tests/FreteTest.cs
++++ b/tests/Loja.Tests/FreteTest.cs
+@@ -23,25 +23,9 @@ public class FreteTest
+     }
+ 
+     [Fact]
+-    public void EntregaJaCotaPorQueryString()
++    public void FreteFalhaQuandoATransNorteFalha()
+     {
+-        var http = new Apoio.HttpFalso("{\"precoCentavos\": 1800, \"prazo\": 5}");
+-        var r = new EntregaJa(http, "t").Cotar("01310100", 700);
+-        Assert.Equal(new Cotacao(1800, 5, "entregaja"), r);
+-        Assert.EndsWith("/v1/frete?cep=01310100&peso=700", http.Chamadas[0].Url);
+-    }
+-
+-    [Fact]
+-    public void FreteUsaAEntregaJaQuandoATransNorteFalha()
+-    {
+-        var frete = new Frete.Frete([new Provedor("transnorte"), new Provedor("entregaja", new Cotacao(1000, 6, "entregaja"))]);
+-        Assert.Equal("entregaja", frete.Cotar("01310100", 100).Transportadora);
+-    }
+-
+-    [Fact]
+-    public void FreteFalhaComAListaDeErrosQuandoTodasFalham()
+-    {
+-        var e = Assert.Throws<InvalidOperationException>(() => new Frete.Frete([new Provedor("a"), new Provedor("b")]).Cotar("01310100", 100));
+-        Assert.Contains("a: fora; b: fora", e.Message);
++        var e = Assert.Throws<InvalidOperationException>(() => new Frete.Frete([new Provedor("transnorte")]).Cotar("01310100", 100));
++        Assert.Contains("transnorte: fora", e.Message);
+     }
+ }

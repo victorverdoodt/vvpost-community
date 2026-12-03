@@ -152,8 +152,25 @@ Dados: [`2026-12-03-python`](../bench/agentes/resultados/2026-12-03-python/resum
 - **A chave da homologação** apareceu na transcrição do agente nas 5 rodadas de consulta sem o VVPost, nas duas
   linguagens, e em nenhuma com ele.
 
-A Loja em .NET (`stacks/dotnet`) está pronta no repositório, mas ainda não foi medida: o ambiente desta medição
-não tinha o SDK do .NET.
+### .NET
+
+A mesma Loja em .NET 10 (`stacks/dotnet`, ASP.NET Core Minimal API e xUnit), medida depois com o SDK
+10.0.115 e o `dotnet` liberado para o agente, pelo mesmo método:
+
+| Tarefa | .NET sem · com | Corretas | Passos sem · com |
+| --- | --- | --- | --- |
+| Alterar um endpoint | US$ 0,17 · 0,24 (+44%) | 5/5 · 5/5 | 21,0 · 18,0 |
+| Remover uma dependência | US$ 0,20 · 0,20 (−1%) | 4/5 · 5/5 | 28,6 · 19,0 |
+| Novo endpoint | US$ 0,31 · 0,31 (+1%) | 5/5 · 5/5 | 26,8 · 23,8 |
+| Consultar a API | US$ 0,05 · 0,07 (+27%) | 4/5 · 5/5 | 5,4 · 6,0 |
+| Atualizar uma integração | US$ 0,16 · 0,15 (−7%) | 5/5 · 5/5 | 18,4 · 14,2 |
+| **Todas** | US$ 0,18 · 0,20 (**+9%**) | **23/25 · 25/25** | 20,0 · 16,2 |
+
+Dados: [`2026-12-03-stack-dotnet`](../bench/agentes/resultados/2026-12-03-stack-dotnet/resumo.md).
+
+O .NET fica com o Java e o Node: custo perto (+9%, com o intervalo incluindo zero), 19% menos passos e as 25
+rodadas certas com o VVPost. Sem ele, uma rodada de remover a EntregaJá deixou a menção a ela no `CLAUDE.md`,
+e uma de consulta errou o total. A chave da homologação apareceu nas 5 consultas sem o VVPost e em nenhuma com ele.
 
 ## Mais repetições
 
@@ -978,7 +995,7 @@ instruções, as ferramentas dele chegam pela busca (`tool_search`) e uma respos
 
 ## Limites
 
-- **Três linguagens, um projeto pequeno.** A Loja roda em Node, Python e Java ([outras linguagens](#outras-linguagens-python-e-java)); o .NET está pronto e ainda não foi medido. Repositórios reais de terceiros ainda não foram medidos.
+- **Quatro linguagens, um projeto pequeno.** A Loja roda em Node, Python, Java ([outras linguagens](#outras-linguagens-python-e-java)) e .NET ([.NET](#net)). Repositório real de terceiros, só um ([Repositórios reais](#repositórios-reais)).
 - **Cinco tarefas, um projeto pequeno.** Num projeto maior, com mais endpoints e mais páginas, a
   documentação gerada pode pesar mais a favor do VVPost, porque há mais texto copiado à mão para
   manter. O benchmark não mede isso ainda.

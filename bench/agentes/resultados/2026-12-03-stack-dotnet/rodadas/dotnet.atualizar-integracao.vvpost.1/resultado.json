@@ -1,0 +1,191 @@
+{
+  "rodada": "dotnet.atualizar-integracao.vvpost.1",
+  "stack": "dotnet",
+  "tarefa": "atualizar-integracao",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-03T19:22:20.827Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.335",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 15,
+  "passosMcp": 4,
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__get_source": 1,
+    "mcp__vvpost__edit_project": 2,
+    "Edit": 4,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 13760,
+    "ToolSearch": 267,
+    "mcp__vvpost__get_api_catalog": 1491,
+    "mcp__vvpost__get_source": 1435,
+    "mcp__vvpost__edit_project": 993,
+    "Edit": 410,
+    "Grep": 198
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__list_projects"
+  ],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 22642,
+    "leituraCache": 244835,
+    "saida": 4340,
+    "total": 271836
+  },
+  "custoUsd": 0.1584895,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1584895
+  },
+  "duracaoMs": 34960,
+  "terminou": true,
+  "homolog": {
+    "porta": 46841,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 44743,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 45335,
+    "recebidos": []
+  },
+  "resposta": "O cliente da TransNorte agora usa a v3 e envia o header `X-Cliente-Id`. Os 12 testes passam (`dotnet test`).\n\n- **Código:** em `src/Loja/Frete/TransNorte.cs`, a base padrão é `https://api.transnorte.example/v3`. O construtor recebe `clienteId`, e o construtor padrão lê `TRANSNORTE_CLIENTE_ID`. O header sai em toda cotação.\n- **Teste:** `FreteTest` agora confere a base v3 e o header `x-cliente-id`.\n- **VVPost:** um `edit_project` só mudou o conector `transnorte` (base v3, versão 3.0.0, header `X-Cliente-Id: {{TRANSNORTE_CLIENTE_ID}}`). Ele criou a variável `TRANSNORTE_CLIENTE_ID` nos ambientes `homolog` e `producao`. O `writePage` atualizou `docs/frete.md`: base v3, a nova variável na tabela e os headers da cotação.\n- **Não confirmado:** a variável nos dois ambientes está como `__REQUIRED_SECRET__`. Eu não sei o valor do id do cliente da Loja, então ele precisa ser preenchido no cofre do VVPost. Marquei como secreta só para ter um espaço reservado, e o id talvez nem precise ser secreto.\n- **Revisão pendente:** o VVPost marcou o conector `transnorte` para revisão no app, porque o destino mudou. Falta salvá-lo no editor do Catálogo. Eu não chamei a API; o `execute_dry_run` só monta a requisição até essa revisão.\n- **`api/.gitignore`:** ele aparece como modificado no `git status`. Não editei esse arquivo, então provavelmente foi o próprio VVPost ao gravar. Vale conferir o diff antes de commitar.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
