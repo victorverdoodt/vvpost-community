@@ -112,7 +112,8 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await hintDrift(ws.dir, connectors, flowEntries, connectorFile)),
     ...translationDrift([...docs, ...diagramFiles]),
     ...(await imageDrift(ws.dir, docs)),
-    ...(await httpDrift(ws, root, connectorFile))
+    ...(await httpDrift(ws, root, connectorFile)),
+    ...(await backendFactsDrift(ws, docs))
   ]
   const auth = connectorAuth(connectors, ws.connectors)
   const brandLoad = await loadBrand(ws.dir, { ...(ws.root && { root: ws.root }), scan: true })
@@ -279,6 +280,17 @@ async function httpDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: 
   const catalog = catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), connectorFile)
   const fromWs = (file: string) => relative(ws.dir, join(root, file)).split(sep).join('/')
   return codeDrift(http, catalog).map((item) => (item.code === 'code-route-missing' ? item : { ...item, file: fromWs(item.file) }))
+}
+
+/**
+ * Os fatos do backend nas páginas: a citação `<tipo>:<nome>` que o código não tem mais (doc-fact-missing) e o nome de
+ * um fato escrito à mão em vez de citado (doc-fact-copied). O código só é lido quando há página.
+ */
+async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {
+  if (!pages.length) return []
+  const { factsDrift, workspaceFacts } = await import('../docs/facts/docs')
+  const facts = await workspaceFacts(ws)
+  return pages.flatMap((p) => factsDrift(p.file, p.text, facts))
 }
 
 const IMAGE_REF = /!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|<img\b[^>]*\bsrc=["']([^"']+)["']/g

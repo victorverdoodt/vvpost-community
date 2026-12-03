@@ -156,6 +156,8 @@ export function projectMap(input: {
   return lines.join('\n')
 }
 
+const MAX_QUEUES = 8
+
 /** Texto curto para a descrição de um elemento C4. */
 const brief = (text: string, max = 70) => (text.length > max ? `${text.slice(0, max - 3)}...` : text)
 
@@ -168,6 +170,8 @@ export function c4Context(input: {
   projectName: string
   connectors: { id: string; name: string; description?: string; extends?: string; endpoints: number }[]
   flows: { name: string; connectors: string[] }[]
+  /** Os bancos e as filas que o código do repositório usa (fatos do backend). */
+  stores?: { kind: 'database' | 'queue'; name: string; detail?: string; tables?: number }[]
 }, T: DocText = docText()): string {
   const lines = ['C4Context', `  title ${label(T('Integrações de {name}', { name: input.projectName }))}`, `  System(projeto, "${label(input.projectName)}", "${label(T('Chama as APIs do catálogo'))}")`]
   const ids = new Set(input.connectors.map((c) => c.id))
@@ -200,6 +204,18 @@ export function c4Context(input: {
     const by = input.flows.filter((f) => f.connectors.includes(c.id)).map((f) => f.name)
     const text = by.length ? brief(by.join(', '), 60) : T('Chama')
     lines.push(`  Rel(projeto, ${alias.get(c.id)}, "${label(text)}", "HTTPS")`)
+  }
+  // Bancos e filas do código: o que a API guarda e o que ela processa em segundo plano.
+  const stores = input.stores ?? []
+  stores.filter((s) => s.kind === 'database').forEach((s, i) => {
+    lines.push(`  SystemDb(db${i}, "${label(s.detail ?? s.name)}", "${label(s.tables ? T('{n} tabela(s)', { n: s.tables }) : s.name)}")`, `  Rel(projeto, db${i}, "${label(T('Lê e grava'))}")`)
+  })
+  const queues = stores.filter((s) => s.kind === 'queue')
+  queues.slice(0, MAX_QUEUES).forEach((s, i) => {
+    lines.push(`  SystemQueue(q${i}, "${label(s.name)}", "${label(brief(s.detail ?? ''))}")`, `  Rel(projeto, q${i}, "${label(T('Enfileira e consome'))}")`)
+  })
+  if (queues.length > MAX_QUEUES) {
+    lines.push(`  SystemQueue(qmais, "${label(T('+{n} filas', { n: queues.length - MAX_QUEUES }))}", "")`, `  Rel(projeto, qmais, "${label(T('Enfileira e consome'))}")`)
   }
   return lines.join('\n')
 }

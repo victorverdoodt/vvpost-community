@@ -1,5 +1,6 @@
 // Sem node:*: o sync pelo diff, o lint e o app leem os fatos do mesmo jeito, do texto dos arquivos.
 import { httpInText } from './code-http'
+import { BUILTIN_FACT_SOURCES } from './facts'
 
 
 /**
@@ -81,7 +82,24 @@ export function registerFactSource(source: FactSource): () => void {
 }
 
 export function factSources(): FactSource[] {
-  return [HTTP_FACTS, DEPENDENCY_FACTS, ...registered]
+  return [HTTP_FACTS, DEPENDENCY_FACTS, ...BUILTIN_FACT_SOURCES, ...registered]
+}
+
+/** Os tipos de fato de todas as fontes (route, call, dependency, table, config...). */
+export function factKinds(sources: readonly FactSource[] = factSources()): string[] {
+  return [...new Set(sources.flatMap((s) => s.kinds))].sort()
+}
+
+/**
+ * A citação explícita de um fato numa página, em código inline: `<tipo>:<nome>` (`table:fila`, `config:Smtp:Host`,
+ * `permission:equipe.gerir`), quando o tipo é de uma fonte. É a forma que o validate confere contra o código.
+ */
+export function parseFactCitation(token: string, kinds: readonly string[] = factKinds()): { kind: string; name: string } | null {
+  const at = token.indexOf(':')
+  if (at <= 0) return null
+  const kind = token.slice(0, at)
+  const name = token.slice(at + 1).trim()
+  return name && kinds.includes(kind) && !/\s/.test(name) ? { kind, name } : null
 }
 
 /** Os fatos de um arquivo, por todas as fontes que o leem. */
@@ -150,6 +168,16 @@ export interface FactChange {
 export function compareFacts(before: readonly BackendFact[], after: readonly BackendFact[], sources: readonly FactSource[] = factSources()): FactChange[] {
   const renameable = new Set(sources.flatMap((s) => s.renameable ?? []))
   const key = (f: BackendFact) => `${f.kind}\u0000${f.id ?? f.name}`
+  // Duas fontes que leem o mesmo fato (a embutida e a de um plugin) contam uma vez só.
+  const once = (list: readonly BackendFact[]) => {
+    const seen = new Set<string>()
+    return list.filter((f) => {
+      const k = `${key(f)}\u0000${f.file}`
+      return !seen.has(k) && !!seen.add(k)
+    })
+  }
+  before = once(before)
+  after = once(after)
   const beforeKeys = new Map(before.map((f) => [key(f), f]))
   const afterKeys = new Map(after.map((f) => [key(f), f]))
   const removed = before.filter((f) => !afterKeys.has(key(f)))

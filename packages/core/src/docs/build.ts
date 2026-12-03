@@ -66,6 +66,8 @@ export async function generateDocumentation(
   // Fluxos-base e de requisição se documentam como os conectores e endpoints que são.
   flows = { ...flows, flows: plainFlows(flows, ws.flowSources) }
   const [registry, nativeLang] = await Promise.all([buildRegistry(ws, options.lang ? { lang: options.lang } : {}), projectDocsLanguage(ws.dir)])
+  // Bancos e filas do código do repositório, para o {{> c4}}: só no projeto, e o que não der para ler fica de fora.
+  const stores = scope.kind === 'project' ? await codeStores(ws) : []
   // Daqui até o fim é síncrono: o texto do documento sai no idioma pedido ou no nativo.
   const lang = options.lang ?? options.textLang ?? nativeLang
   T = docText(lang)
@@ -188,7 +190,8 @@ export async function generateDocumentation(
               endpoints: c.endpoints.length
             }
           }),
-          flows: flowList
+          flows: flowList,
+          stores
         }, T)
       }),
       flowList: relevantFlows
@@ -469,4 +472,20 @@ function flowConnectors(flow: Flow): Set<string> {
     if (n.type === 'plugin' && n.plugin.connector) out.add(n.plugin.connector)
   }
   return out
+}
+
+/** Os bancos (com o número de tabelas) e as filas que o código do repositório do workspace usa. */
+async function codeStores(ws: LoadedWorkspace): Promise<{ kind: 'database' | 'queue'; name: string; detail?: string; tables?: number }[]> {
+  try {
+    const { workspaceFacts } = await import('./facts/docs')
+    const { facts } = await workspaceFacts(ws)
+    const tables = facts.filter((f) => f.kind === 'table').length
+    const dbs = facts.filter((f) => f.kind === 'database')
+    return [
+      ...dbs.map((f) => ({ kind: 'database' as const, name: f.name, ...(f.detail && { detail: f.detail }), ...(dbs.length === 1 && tables && { tables }) })),
+      ...facts.filter((f) => f.kind === 'queue').map((f) => ({ kind: 'queue' as const, name: f.name, ...(f.detail && { detail: f.detail }) }))
+    ]
+  } catch {
+    return []
+  }
 }

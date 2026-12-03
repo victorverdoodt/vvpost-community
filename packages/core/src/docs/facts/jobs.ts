@@ -1,0 +1,28 @@
+import type { FactSource } from '../backend-facts'
+import { citeByName, CODE, scan } from './shared'
+
+/**
+ * Jobs em segundo plano e agendados: .NET (`BackgroundService`, `IHostedService`, Quartz `IJob`, Hangfire
+ * `RecurringJob.AddOrUpdate`), Spring (`@Scheduled`), Agenda (`agenda.define`), APScheduler (`add_job`,
+ * `@scheduled_job`) e Celery (`@shared_task`, `@app.task`). O nome é a classe ou a função, que é o id.
+ */
+export const jobsSource: FactSource = {
+  id: 'jobs',
+  kinds: ['job'],
+  matches: (file) => CODE.test(file),
+  facts(file, text) {
+    const seen = new Set<string>()
+    return scan(file, text, 'job', [
+      { re: /\bclass\s+(\w+)[^{;]*?:\s*[^{;]*?\bBackgroundService\b/g, name: (m) => m[1], detail: () => 'BackgroundService' },
+      { re: /\bclass\s+(\w+)[^{;]*?:\s*[^{;]*?\bIHostedService\b/g, name: (m) => m[1], detail: () => 'IHostedService' },
+      { re: /\bclass\s+(\w+)[^{;]*?:\s*[^{;]*?\bIJob\b/g, name: (m) => m[1], detail: () => 'Quartz' },
+      { re: /\bRecurringJob\.AddOrUpdate(?:<(\w+)>)?\(\s*(?:"([^"]+)")?/g, name: (m) => m[2] ?? m[1], detail: () => 'Hangfire' },
+      { re: /@Scheduled\(([^)]*)\)\s*(?:public\s+|protected\s+|private\s+)?(?:\w+\s+)*?void\s+(\w+)/g, name: (m) => m[2], detail: (m) => /(?:cron|fixedRate|fixedDelay)\s*=\s*"?([^",)]+)/.exec(m[1]!)?.[1] },
+      { re: /\bagenda\.define\(\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
+      { re: /\.add_job\(\s*(\w+)/g, name: (m) => m[1], detail: () => 'APScheduler' },
+      { re: /@\w+\.scheduled_job\([^)]*\)\s*(?:async\s+)?def\s+(\w+)/g, name: (m) => m[1], detail: () => 'APScheduler' },
+      { re: /@(?:shared_task|\w+\.task)\b[^\n]*\n\s*(?:async\s+)?def\s+(\w+)/g, name: (m) => m[1], detail: () => 'Celery' }
+    ]).filter((f) => !seen.has(f.name) && seen.add(f.name))
+  },
+  citation: (f) => citeByName('job', f.name)
+}

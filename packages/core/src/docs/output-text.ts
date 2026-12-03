@@ -179,6 +179,10 @@ const EN: Record<string, string> = {
   'Integrações de {name}': '{name} integrations',
   'Chama as APIs do catálogo': 'Calls the catalog APIs',
   Chama: 'Calls',
+  'Lê e grava': 'Reads and writes',
+  'Enfileira e consome': 'Enqueues and consumes',
+  '+{n} filas': '+{n} queues',
+  '{n} tabela(s)': '{n} table(s)',
   herda: 'inherits',
   usa: 'uses',
 

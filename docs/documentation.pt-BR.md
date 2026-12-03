@@ -34,7 +34,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | --- | --- |
 | `{{> summary}}` | Resumo do projeto (conectores, endpoints, fluxos, ambientes). |
 | `{{> map}}` | Mapa do projeto em Mermaid. |
-| `{{> c4}}` | Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores (dentro da fronteira do conector-base) e os fluxos que chamam cada um. |
+| `{{> c4}}` | Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores (dentro da fronteira do conector-base) e os fluxos que chamam cada um, e o banco e as filas do código ([fatos do backend](#fatos-do-backend)). |
 | `{{> environments}}`, `{{> variables}}` | Ambientes e variáveis por ambiente (segredos só pelo nome). |
 | `{{> flows}}` | Os fluxos com os diagramas. |
 | `{{> reference}}` | A referência gerada inteira (todos os conectores). |
@@ -48,6 +48,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> cell <arquivo.md>#<seção> <chave> [coluna]}}` | O texto de uma linha de tabela pela chave, no meio da linha e dentro de outra tabela (veja [Referência a uma célula](#referência-a-uma-célula)). |
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
+| `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos ou dependências, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
 | `{{> tokens <grupo>}}` | Os tokens da [marca](brand.pt-BR.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
 | `{{> contrast}}` | Os pares de contraste da [marca](brand.pt-BR.md) em cada modo, com a razão WCAG e se passam. |
 
@@ -99,6 +100,29 @@ vale no meio da linha; dentro de código inline fica como está. A prévia, o PD
 texto de agora: mudou a tabela de origem, a prévia remonta sozinha. Chave, coluna ou seção que
 não existe vira erro com a linha e um aviso dentro da própria célula. No editor, a dica do mouse
 mostra o texto e o `Ctrl+clique` abre a tabela de origem.
+
+### Fatos do backend
+
+O VVPost lê do código, sem rodar nada, os objetos que a documentação de um backend costuma citar, cada um com um
+nome estável:
+
+| Tipo | O que é | De onde vem |
+| --- | --- | --- |
+| `table` | Tabela | EF Core (`ToTable`, `[Table]` e o snapshot das migrations), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails e `CREATE TABLE` |
+| `migration` | Migration, com as tabelas que ela cria | Arquivos das pastas de migrations (EF Core, Alembic, Knex, Rails, Flyway) |
+| `config` | Chave de configuração (só o nome, nunca o valor) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
+| `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila, RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
+| `job` | Job em segundo plano ou agendado | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, APScheduler, Celery |
+| `permission` | Permissão ou política de acesso, com o rótulo | Constantes de uma classe de permissões, `AddPolicy`, permissões do Django |
+| `database` | Banco de dados | O driver ou o provedor (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
+| `dependency` | Pacote | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
+
+No texto, cite o fato em código inline com o tipo na frente: `` `table:pacientes` ``, `` `config:Smtp:Host` ``,
+`` `permission:equipe.gerir` ``. O documento mostra só o nome (`pacientes`), e a citação passa a ser conferida: quando o
+objeto some do código (a tabela saiu do modelo, a chave mudou de nome), a montagem e o `vvpost validate` dão erro na
+linha, com o nome parecido que existe. O lint `doc-fact-copied` aponta o nome de um fato escrito à mão sem o tipo
+(`` `equipe.gerir` ``) e traz a citação no hint. O `{{> c4}}` desenha o banco (com o número de tabelas) e as filas do
+código ao lado dos conectores.
 
 ## No app
 
@@ -295,6 +319,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `c4-element-ambiguous` | dica | Elemento com o nome de mais de um item do catálogo: diga qual com `vvpost:bind`. |
 | `doc-stale-since-change` | info | Num repositório Git, página com diagrama ligado ao catálogo, ou ADR, cujo conector ou fluxo mudou de estrutura (endpoint novo ou removido, `baseUrl`, `basePath`, auth, herança, o que o fluxo chama) depois do último commit da página. A mensagem diz o que mudou. Página com mudança ainda não commitada conta como revista; depois de revisar, qualquer mudança commitada na página (por exemplo `<!-- vvpost:revisado 2026-10-26 -->`) tira o aviso. |
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
+| `doc-fact-missing` | erro | Citação de fato do backend (`` `table:x` ``, `` `config:x` ``...) que o código não tem mais. O hint traz o nome parecido que existe. |
+| `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
 | `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
 | `doc-translation-orphan` | aviso | Tradução (`pagina.<idioma>.md`) sem a página nativa ao lado. |
