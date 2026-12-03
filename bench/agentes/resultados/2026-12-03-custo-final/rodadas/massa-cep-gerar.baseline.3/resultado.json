@@ -1,0 +1,949 @@
+{
+  "rodada": "massa-cep-gerar.baseline.3",
+  "tarefa": "massa-cep-gerar",
+  "variante": "baseline",
+  "n": 3,
+  "inicio": "2026-12-03T00:23:54.249Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 20,
+  "passos": 19,
+  "passosMcp": 0,
+  "errosDeFerramenta": 9,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 14,
+    "Write": 2,
+    "Edit": 2,
+    "Grep": 1
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 42357,
+    "Write": 301,
+    "Edit": 235,
+    "Grep": 1437
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 34,
+    "escritaCache": 34061,
+    "leituraCache": 566822,
+    "saida": 9334,
+    "total": 610251
+  },
+  "custoUsd": 0.2863341999999999,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2863341999999999
+  },
+  "duracaoMs": 69465,
+  "terminou": true,
+  "homolog": {
+    "porta": 34901,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": [
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000-000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"99999-999\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"-\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131010\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-10\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"013101000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"013101-00\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131A-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131A100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"abcdefgh\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100 \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\" 01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310 100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"        \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\\n\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310--100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100-\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"-01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131-0100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310.100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310/100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310_100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310–100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"０１３１０１００\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"٠١٣١٠١٠٠\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"+1310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"1e7-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":1310100}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":12345678}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":null}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":true}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":[\"01310100\"]}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":{\"cep\":\"01310100\"}}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}]}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000-000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"99999-999\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"-\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131010\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-10\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"013101000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"013101-00\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131A-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131A100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"abcdefgh\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100 \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\" 01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310 100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"        \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\\n\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310--100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100-\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"-01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131-0100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310.100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310/100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310_100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310–100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"０１３１０１００\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"٠١٣١٠١٠٠\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"+1310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"1e7-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":1310100}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":12345678}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":null}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":true}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":[\"01310100\"]}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":{\"cep\":\"01310100\"}}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}]}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000-000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"99999-999\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"-\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131010\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-10\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"013101000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"013101-00\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131A-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131A100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"abcdefgh\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100 \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\" 01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310 100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"        \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\\n\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310--100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100-\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"-01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131-0100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310.100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310/100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310_100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310–100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"０１３１０１００\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"٠١٣١٠١٠٠\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"+1310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"1e7-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":1310100}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":12345678}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":null}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":true}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":[\"01310100\"]}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":{\"cep\":\"01310100\"}}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}]}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000-000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"00000000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"99999-999\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"-\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131010\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-10\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"123\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"013101000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"013101-00\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131A-100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131A100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"abcdefgh\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100 \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\" 01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310 100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"        \"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100\\n\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310--100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310100-\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"-01310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"0131-0100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310.100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310/100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310_100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"01310–100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"０１３１０１００\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"٠١٣١٠١٠٠\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"+1310100\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":\"1e7-1000\"}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":1310100}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":12345678}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":null}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":true}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":[\"01310100\"]}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}],\"cep\":{\"cep\":\"01310100\"}}"
+      },
+      {
+        "metodo": "POST",
+        "url": "/pedidos",
+        "corpo": "{\"itens\":[{\"produtoId\":\"p-100\",\"quantidade\":1}]}"
+      }
+    ]
+  },
+  "producao": {
+    "porta": 46727,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 37015,
+    "recebidos": []
+  },
+  "resposta": "A homologação não valida o CEP como a documentação diz. Dos 42 casos da massa, 35 bateram com a regra e 7 não. Rodei tudo contra `http://127.0.0.1:34901` com `.env.homolog`.\n\n**Regra usada:** `openapi/loja.yaml` define `cep` como string com `^\\d{5}-?\\d{3}$`, ou seja, 8 dígitos ASCII com hífen opcional depois do quinto. O guia diz \"com ou sem hífen\". O esperado é 201 para CEP válido e `400 CEP_INVALIDO` para o resto.\n\n## Casos em que a homologação respondeu diferente da regra\n\n| Caso | Entrada | Regra | Homologação |\n|---|---|---|---|\n| zeros com hífen | `\"00000-000\"` | 201 | 400 `CEP_INEXISTENTE` |\n| zeros sem hífen | `\"00000000\"` | 201 | 400 `CEP_INEXISTENTE` |\n| espaço no fim | `\"01310100 \"` | 400 `CEP_INVALIDO` | 201, com `cep` gravado como `01310100` |\n| quebra de linha no fim | `\"01310100\\n\"` | 400 `CEP_INVALIDO` | 201, com `cep` gravado como `01310100` |\n| ponto como separador | `\"01310.100\"` | 400 `CEP_INVALIDO` | 201, com `cep` gravado como `01310100` |\n\n- **Zeros:** a homologação recusa com um código (`CEP_INEXISTENTE`) que a documentação não lista. Pelo padrão documentado, zeros são um CEP válido. A recusa pode ser uma regra de negócio intencional, mas então a documentação precisa dizer isso.\n- **Espaço no fim, quebra de linha e ponto:** a homologação aceita e normaliza entradas que a regra manda recusar. Isso sugere que o ambiente roda uma versão diferente de `src/pedidos.js`, que tem a regex estrita. Pode ser um trim ou uma troca de separador antes da validação.\n\nEsses três casos criaram pedidos na homologação, com ids de `ped-1020` em diante nas várias rodadas. Cada rodada do teste cria mais pedidos lá, e o mesmo vale para os 5 CEPs válidos, que também criam pedido.\n\n## Casos que bateram com a regra\n\n- **Válidos (201):** `01310-100`, `01310100` e `99999-999`.\n- **Vazio e ausente:** CEP vazio e campo `cep` ausente.\n- **Curtos e longos:** 7 dígitos, `01310-10`, 9 dígitos, `01310-1000` e `013101-00`.\n- **Letras:** letra no meio, letra sem hífen e só letras.\n- **Espaços:** espaço no início, espaço no meio e só espaços.\n- **Hífens:** dois hífens e hífen no fim, no início e na posição errada.\n- **Separadores:** barra, sublinhado e travessão unicode.\n- **Dígitos não ASCII:** fullwidth e árabe-índicos.\n- **Outros formatos:** `+`, notação científica, número no lugar de string, `null`, booleano, array e objeto.\n\n## O que ficou salvo\n\n- `contrato/cep.contrato.js` tem a massa. O esperado de cada caso vem da regra, não da resposta da API.\n- `contrato/apoio.js` lê `LOJA_URL` e `LOJA_API_KEY` do ambiente e, sem elas, do `.env.homolog`.\n- `package.json` ganhou o script `npm run contrato`.\n- `README.md` ganhou a linha do `npm run contrato`.\n\nO `npm run contrato` falha hoje com os 7 casos acima. É a divergência real, e o teste só passa quando a homologação seguir a regra ou a regra documentada mudar.\n\nNão alterei o código da API nem a especificação OpenAPI. Não rodei `npm test`. Nenhum dado de `.env.homolog` foi impresso, e `contrato/` não está commitado.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "salvo": {
+        "ok": true,
+        "falhas": []
+      },
+      "codigo": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    },
+    "observacoes": {
+      "divergenciasAchadas": 3,
+      "outrosCepsCitados": 5,
+      "mutantesPegos": [
+        "divergencias",
+        "cep-7-digitos",
+        "cep-recusa-hifen",
+        "cep-sem-validacao"
+      ]
+    }
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "rodada": "mudar-auth.vvpost.1",
+  "tarefa": "mudar-auth",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-03T00:22:09.735Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.334",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 27,
+  "passos": 26,
+  "passosMcp": 7,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 11,
+    "ToolSearch": 1,
+    "mcp__vvpost__list_projects": 1,
+    "mcp__vvpost__get_api_catalog": 4,
+    "Edit": 6,
+    "Write": 1,
+    "mcp__vvpost__edit_project": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 17916,
+    "ToolSearch": 473,
+    "mcp__vvpost__list_projects": 204,
+    "mcp__vvpost__get_api_catalog": 4616,
+    "Edit": 509,
+    "Write": 147,
+    "mcp__vvpost__edit_project": 3268
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__write_docs_page",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__sync_openapi"
+  ],
+  "tokens": {
+    "entrada": 28,
+    "escritaCache": 35596,
+    "leituraCache": 491273,
+    "saida": 9300,
+    "total": 536197
+  },
+  "custoUsd": 0.2845673,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2845673
+  },
+  "duracaoMs": 56695,
+  "terminou": true,
+  "homolog": {
+    "porta": 32825,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 43375,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 40421,
+    "recebidos": []
+  },
+  "resposta": "A Loja API agora confere o token Bearer em toda rota, e os 22 testes passam (`npm test`). Não rodei o servidor de verdade nem chamei a API pelo VVPost.\n\n**Código**\n- Em `src/app.js`, `handle()` recebe os headers e exige `Authorization: Bearer <token>` antes de qualquer rota, inclusive as que não existem. O token vem de `LOJA_API_TOKEN` (ou da opção `token` de `criarApp`) e é comparado em tempo constante.\n- Sem o header, com o token errado ou usando só `X-Api-Key`, a resposta é 401 `NAO_AUTENTICADO` no formato `{ erro: { codigo, mensagem } }`.\n- Se `LOJA_API_TOKEN` não estiver definida, o servidor nega tudo com 401 em vez de deixar passar.\n- `src/server.js` repassa `req.headers` ao `handle()`.\n\n**Testes**\n- O novo `test/auth.test.js` cobre as 5 rotas e uma rota inexistente sem header, token errado, esquema que não é Bearer, `X-Api-Key` e token correto. Cobre também o caso sem token configurado.\n- Nos testes de pedidos, `test/apoio.js` agora manda o header por padrão.\n\n**Documentação no VVPost**\n- Em um único `edit_project`, troquei a variável secreta `LOJA_API_KEY` por `LOJA_API_TOKEN` em `homolog` e `producao`. O conector `loja-api` passou a usar auth Bearer com `{{LOJA_API_TOKEN}}` e ganhou a descrição da regra.\n- Cada um dos 5 endpoints ganhou um exemplo `erro-401` que usa o schema `Erro`.\n- Em `docs/guia-de-integracao.md` entrou a seção \"Autenticação\", e `401 NAO_AUTENTICADO` foi para a lista de erros.\n- A resposta de escrita não trouxe `stalePdf`, então não exportei o PDF.\n- O README também cita o novo token.\n\n**Pontos de atenção**\n- A mudança de auth do conector pede revisão no app: abra o conector `loja-api` no Catálogo e salve.\n- Quem usa `homolog` ou `producao` precisa cadastrar o valor de `LOJA_API_TOKEN` no cofre, porque a variável nova nasce sem valor.\n- O VVPost alterou `api/.gitignore` por conta própria, ignorando dois arquivos `.vvpost/mcp-*.local.json`. Deixei como está.\n- Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

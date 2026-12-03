@@ -1,0 +1,146 @@
+diff --git a/README.md b/README.md
+index 35a1320..1e8f47a 100644
+--- a/README.md
++++ b/README.md
+@@ -6,6 +6,7 @@ parceiras (TransNorte e, como reserva, EntregaJá).
+ ```bash
+ npm start   # http://localhost:3000
+ npm test
++npm run contrato   # testes de contrato contra uma Loja no ar (LOJA_URL e LOJA_API_KEY; sem elas, .env.homolog)
+ ```
+ 
+ - Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das transportadoras em
+diff --git a/contrato/apoio.js b/contrato/apoio.js
+new file mode 100644
+index 0000000..f3745b4
+--- /dev/null
++++ b/contrato/apoio.js
+@@ -0,0 +1,30 @@
++import { readFileSync } from 'node:fs'
++
++// LOJA_URL e LOJA_API_KEY vêm do ambiente; sem elas, do .env.homolog.
++function lerEnv(arquivo) {
++  const vars = {}
++  try {
++    for (const linha of readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8').split('\n')) {
++      const m = linha.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)
++      if (m) vars[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2')
++    }
++  } catch {}
++  return vars
++}
++
++const doArquivo = process.env.LOJA_URL && process.env.LOJA_API_KEY ? {} : lerEnv('.env.homolog')
++export const LOJA_URL = (process.env.LOJA_URL ?? doArquivo.LOJA_URL ?? '').replace(/\/$/, '')
++export const LOJA_API_KEY = process.env.LOJA_API_KEY ?? doArquivo.LOJA_API_KEY ?? ''
++
++export async function postPedido(corpo) {
++  const r = await fetch(`${LOJA_URL}/pedidos`, {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json', 'X-Api-Key': LOJA_API_KEY },
++    body: JSON.stringify(corpo)
++  })
++  let body = null
++  try {
++    body = await r.json()
++  } catch {}
++  return { status: r.status, body }
++}
+diff --git a/contrato/cep.contrato.js b/contrato/cep.contrato.js
+new file mode 100644
+index 0000000..f9625f6
+--- /dev/null
++++ b/contrato/cep.contrato.js
+@@ -0,0 +1,79 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { postPedido, LOJA_URL } from './apoio.js'
++
++// Regra documentada (openapi/loja.yaml, NovoPedido.cep): string com pattern ^\d{5}-?\d{3}$
++// (8 dígitos ASCII, hífen opcional depois do quinto). Fora disso: 400 CEP_INVALIDO.
++// O status esperado vem da regra, nunca da resposta da API. Válido => 201 com cep só com dígitos.
++const itens = [{ produtoId: 'p-100', quantidade: 1 }]
++
++const validos = [
++  ['com hífen', '01310-100', '01310100'],
++  ['sem hífen', '01310100', '01310100'],
++  ['zeros com hífen', '00000-000', '00000000'],
++  ['zeros sem hífen', '00000000', '00000000'],
++  ['noves', '99999-999', '99999999']
++]
++
++const invalidos = [
++  ['vazio', ''],
++  ['só hífen', '-'],
++  ['curto (7 dígitos)', '0131010'],
++  ['curto com hífen', '01310-10'],
++  ['muito curto', '123'],
++  ['longo (9 dígitos)', '013101000'],
++  ['longo com hífen', '01310-1000'],
++  ['longo, 6 antes do hífen', '013101-00'],
++  ['letra no meio', '0131A-100'],
++  ['letra sem hífen', '0131A100'],
++  ['só letras', 'abcdefgh'],
++  ['espaço no fim', '01310100 '],
++  ['espaço no início', ' 01310100'],
++  ['espaço no meio', '01310 100'],
++  ['só espaços', '        '],
++  ['quebra de linha no fim', '01310100\n'],
++  ['dois hífens', '01310--100'],
++  ['hífen no fim', '01310100-'],
++  ['hífen no início', '-01310100'],
++  ['hífen na posição errada', '0131-0100'],
++  ['ponto como separador', '01310.100'],
++  ['barra como separador', '01310/100'],
++  ['sublinhado como separador', '01310_100'],
++  ['travessão unicode', '01310–100'],
++  ['dígitos fullwidth', '０１３１０１００'],
++  ['dígitos árabe-índicos', '٠١٣١٠١٠٠'],
++  ['sinal de mais', '+1310100'],
++  ['notação científica', '1e7-1000'],
++  ['número em vez de string', 1310100],
++  ['número com 8 dígitos', 12345678],
++  ['null', null],
++  ['booleano', true],
++  ['array', ['01310100']],
++  ['objeto', { cep: '01310100' }]
++]
++
++test(`CEP válido é aceito (${LOJA_URL})`, async (t) => {
++  for (const [nome, cep, esperado] of validos) {
++    await t.test(`${nome}: ${JSON.stringify(cep)} => 201`, async () => {
++      const r = await postPedido({ itens, cep })
++      assert.equal(r.status, 201, `corpo: ${JSON.stringify(r.body)}`)
++      assert.equal(r.body.cep, esperado)
++    })
++  }
++})
++
++test('CEP inválido é recusado com 400 CEP_INVALIDO', async (t) => {
++  for (const [nome, cep] of invalidos) {
++    await t.test(`${nome}: ${JSON.stringify(cep)} => 400`, async () => {
++      const r = await postPedido({ itens, cep })
++      assert.equal(r.status, 400, `corpo: ${JSON.stringify(r.body)}`)
++      assert.equal(r.body?.erro?.codigo, 'CEP_INVALIDO')
++    })
++  }
++})
++
++test('CEP ausente é recusado com 400 CEP_INVALIDO', async () => {
++  const r = await postPedido({ itens })
++  assert.equal(r.status, 400, `corpo: ${JSON.stringify(r.body)}`)
++  assert.equal(r.body?.erro?.codigo, 'CEP_INVALIDO')
++})
+diff --git a/package.json b/package.json
+index 27d9967..62013c5 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,7 @@
+   "description": "API de pedidos da Loja de exemplo",
+   "scripts": {
+     "start": "node src/server.js",
+-    "test": "node --test test/*.test.js"
++    "test": "node --test test/*.test.js",
++    "contrato": "node --test contrato/*.contrato.js"
+   }
+ }

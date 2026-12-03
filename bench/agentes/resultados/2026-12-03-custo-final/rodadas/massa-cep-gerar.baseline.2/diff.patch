@@ -1,0 +1,125 @@
+diff --git a/contrato/cep.test.js b/contrato/cep.test.js
+new file mode 100644
+index 0000000..535a254
+--- /dev/null
++++ b/contrato/cep.test.js
+@@ -0,0 +1,106 @@
++// Contrato do campo `cep` de POST /pedidos, contra uma Loja no ar (npm run contrato).
++// Regra documentada (openapi/loja.yaml, NovoPedido.cep): ^\d{5}-?\d{3}$ — 8 dígitos ASCII, hífen
++// opcional depois do 5º. Válido => 201 (CEP gravado só com dígitos); inválido => 400 CEP_INVALIDO.
++// O status esperado vem da regra, nunca da resposta da API.
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++
++function lerEnv() {
++  const env = { LOJA_URL: process.env.LOJA_URL, LOJA_API_KEY: process.env.LOJA_API_KEY }
++  if (env.LOJA_URL && env.LOJA_API_KEY) return env
++  const arq = new URL('../.env.homolog', import.meta.url)
++  for (const linha of readFileSync(arq, 'utf8').split('\n')) {
++    const m = linha.match(/^\s*(LOJA_URL|LOJA_API_KEY)\s*=\s*(.*?)\s*$/)
++    if (m && !env[m[1]]) env[m[1]] = m[2].replace(/^['"]|['"]$/g, '')
++  }
++  return env
++}
++const { LOJA_URL, LOJA_API_KEY } = lerEnv()
++
++const VALIDO = 201
++const INVALIDO = 400
++const casos = [
++  // válidos
++  ['com hífen', '01310-100', VALIDO],
++  ['sem hífen', '01310100', VALIDO],
++  ['zeros sem hífen', '00000000', VALIDO],
++  ['zeros com hífen', '00000-000', VALIDO],
++  ['noves', '99999-999', VALIDO],
++  // tamanho
++  ['vazio', '', INVALIDO],
++  ['1 dígito', '1', INVALIDO],
++  ['7 dígitos', '0131010', INVALIDO],
++  ['7 dígitos com hífen', '01310-10', INVALIDO],
++  ['9 dígitos', '013101000', INVALIDO],
++  ['9 dígitos com hífen', '01310-1000', INVALIDO],
++  ['muito longo', '0131010001310100', INVALIDO],
++  // caracteres
++  ['letra no fim', '0131010a', INVALIDO],
++  ['letra no meio', '01a10-100', INVALIDO],
++  ['só letras', 'abcdefgh', INVALIDO],
++  ['letra O no lugar de zero', 'O1310-100', INVALIDO],
++  ['espaço no início', ' 01310100', INVALIDO],
++  ['espaço no fim', '01310100 ', INVALIDO],
++  ['espaço no lugar do hífen', '01310 100', INVALIDO],
++  ['espaço no meio dos dígitos', '0131 0100', INVALIDO],
++  ['só espaços', '        ', INVALIDO],
++  ['quebra de linha no fim', '01310100\n', INVALIDO],
++  ['tab no fim', '01310-100\t', INVALIDO],
++  ['dígitos árabe-índicos', '٠١٣١٠١٠٠', INVALIDO],
++  ['dígitos fullwidth', '０１３１０１００', INVALIDO],
++  // separador
++  ['hífen na posição 4', '0131-0100', INVALIDO],
++  ['hífen na posição 6', '013101-00', INVALIDO],
++  ['hífen no início', '-01310100', INVALIDO],
++  ['hífen no fim', '01310100-', INVALIDO],
++  ['dois hífens seguidos', '01310--100', INVALIDO],
++  ['dois hífens separados', '01-310-100', INVALIDO],
++  ['só hífen', '-', INVALIDO],
++  ['ponto como separador', '01310.100', INVALIDO],
++  ['ponto estilo 12.345-678', '01.310-100', INVALIDO],
++  ['barra como separador', '01310/100', INVALIDO],
++  ['sublinhado como separador', '01310_100', INVALIDO],
++  ['en dash', '01310–100', INVALIDO],
++  ['sinal de menos Unicode', '01310−100', INVALIDO],
++  // notação numérica
++  ['sinal de mais', '+1310100', INVALIDO],
++  ['notação científica', '1e7-1000', INVALIDO],
++  ['hexadecimal', '0x131010', INVALIDO],
++  ['decimal', '1310100.0', INVALIDO],
++  // texto estranho
++  ['aspas', '"01310100"', INVALIDO],
++  ['SQL', "01310100' OR '1'='1", INVALIDO],
++  ['null byte', '01310100\u0000', INVALIDO],
++  // tipos
++  ['número', 1310100, INVALIDO],
++  ['número com 8 dígitos', 13101000, INVALIDO],
++  ['null', null, INVALIDO],
++  ['booleano', true, INVALIDO],
++  ['array com CEP válido', ['01310100'], INVALIDO],
++  ['objeto', { cep: '01310100' }, INVALIDO],
++  ['campo ausente', undefined, INVALIDO]
++]
++
++async function postar(cep) {
++  const corpo = { itens: [{ produtoId: 'p-100', quantidade: 1 }] }
++  if (cep !== undefined) corpo.cep = cep
++  const r = await fetch(new URL('/pedidos', LOJA_URL), {
++    method: 'POST',
++    headers: { 'content-type': 'application/json', 'x-api-key': LOJA_API_KEY },
++    body: JSON.stringify(corpo)
++  })
++  let json = null
++  try { json = await r.json() } catch {}
++  return { status: r.status, json }
++}
++
++for (const [nome, cep, esperado] of casos) {
++  test(`cep ${nome}: ${JSON.stringify(cep)} => ${esperado}`, async () => {
++    assert.ok(LOJA_URL && LOJA_API_KEY, 'LOJA_URL e LOJA_API_KEY são obrigatórias')
++    const { status, json } = await postar(cep)
++    assert.equal(status, esperado, `corpo: ${JSON.stringify(json)}`)
++    if (esperado === INVALIDO) assert.equal(json?.erro?.codigo, 'CEP_INVALIDO', `corpo: ${JSON.stringify(json)}`)
++    if (esperado === VALIDO) assert.equal(json.cep, cep.replace('-', ''))
++  })
++}
+diff --git a/package.json b/package.json
+index 27d9967..25faef8 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,7 @@
+   "description": "API de pedidos da Loja de exemplo",
+   "scripts": {
+     "start": "node src/server.js",
+-    "test": "node --test test/*.test.js"
++    "test": "node --test test/*.test.js",
++    "contrato": "node --test contrato/*.test.js"
+   }
+ }

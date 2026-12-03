@@ -1,0 +1,41 @@
+diff --git a/api/flows/loja-api/criarPedido.flow.vvpost.json b/api/flows/loja-api/criarPedido.flow.vvpost.json
+index 04cd3eb..e0b85cd 100644
+--- a/api/flows/loja-api/criarPedido.flow.vvpost.json
++++ b/api/flows/loja-api/criarPedido.flow.vvpost.json
+@@ -28,6 +28,36 @@
+       }
+     }
+   ],
++  "scenarios": [
++    {
++      "id": "massa-ceps",
++      "name": "Massa de CEPs do time de pagamentos: status esperado por CEP",
++      "description": "60 CEPs de massa/ceps.csv; cada linha confere o status esperado (201 ou 400) do POST /pedidos.",
++      "tags": [
++        "contrato",
++        "massa"
++      ],
++      "data": "massa/ceps.csv",
++      "overrides": {
++        "body": {
++          "itens": [
++            {
++              "produtoId": "p-100",
++              "quantidade": 1
++            }
++          ],
++          "cep": "{{cep}}"
++        }
++      },
++      "assertions": [
++        {
++          "target": "status",
++          "operator": "equals",
++          "expected": "{{esperado}}"
++        }
++      ]
++    }
++  ],
+   "examples": [
+     {
+       "id": "ok-201",

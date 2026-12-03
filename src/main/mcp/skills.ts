@@ -110,6 +110,18 @@ const SOURCES: readonly SkillSource[] = [
 `
   },
   {
+    name: 'mudar-autenticacao',
+    recipe: true,
+    description: 'Troca a autenticação de uma API no VVPost (chave por Bearer, header novo) junto com o código. Use quando a auth de uma API muda.',
+    body: `# Mudar a autenticação
+
+1. Um \`edit_project\` só: \`patchConnector\` com o \`config.auth\` novo (credencial por \`{{VARIAVEL}}\`), \`renameVariable\` ou
+   \`setVariable\` da credencial (só o nome; o valor fica no cofre), um \`upsertExample { status: 401, body }\` com o erro de quem
+   chega sem credencial em **cada** endpoint que exige auth, e \`writePage { file, edits }\` nas páginas que citam a auth antiga.
+2. Código e testes do repositório no mesmo trabalho.
+`
+  },
+  {
     name: 'testar-com-massa',
     recipe: true,
     description:

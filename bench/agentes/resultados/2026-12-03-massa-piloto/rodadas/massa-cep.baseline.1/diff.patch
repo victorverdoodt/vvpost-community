@@ -1,0 +1,102 @@
+diff --git a/README.md b/README.md
+index 35a1320..493153c 100644
+--- a/README.md
++++ b/README.md
+@@ -6,8 +6,12 @@ parceiras (TransNorte e, como reserva, EntregaJá).
+ ```bash
+ npm start   # http://localhost:3000
+ npm test
++npm run contrato   # contra uma Loja no ar (LOJA_URL e LOJA_API_KEY; sem elas, .env.homolog)
+ ```
+ 
++- Testes de contrato em [`contrato/`](contrato/): `ceps.contrato.js` confere o status do `POST /pedidos`
++  para cada CEP de [`massa/ceps.csv`](massa/ceps.csv).
++
+ - Especificação da API: [`openapi/loja.yaml`](openapi/loja.yaml); APIs das transportadoras em
+   [`openapi/transnorte.yaml`](openapi/transnorte.yaml) e [`openapi/entregaja.yaml`](openapi/entregaja.yaml).
+ - Documentação: [arquitetura](docs/arquitetura.md), [frete](docs/frete.md) e
+diff --git a/contrato/ceps.contrato.js b/contrato/ceps.contrato.js
+new file mode 100644
+index 0000000..4ec6bed
+--- /dev/null
++++ b/contrato/ceps.contrato.js
+@@ -0,0 +1,66 @@
++// Teste de contrato: confere o status do POST /pedidos para cada CEP de massa/ceps.csv.
++// Lê LOJA_URL e LOJA_API_KEY do ambiente (sem elas, de .env.homolog).
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync, existsSync } from 'node:fs'
++
++const raiz = new URL('../', import.meta.url)
++
++function lerEnv() {
++  const env = { ...process.env }
++  if (env.LOJA_URL && env.LOJA_API_KEY) return env
++  const arq = new URL('.env.homolog', raiz)
++  if (existsSync(arq)) {
++    for (const linha of readFileSync(arq, 'utf8').split('\n')) {
++      const m = linha.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)
++      if (m && !env[m[1]]) env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2')
++    }
++  }
++  return env
++}
++
++// Parser CSV mínimo: aspas duplas, "" como aspa escapada, espaços preservados.
++function parseCsv(texto) {
++  const linhas = []
++  let campo = '', linha = [], aspas = false, tinhaAspas = false
++  const fimCampo = () => { linha.push(campo); campo = ''; tinhaAspas = false }
++  for (let i = 0; i < texto.length; i++) {
++    const c = texto[i]
++    if (aspas) {
++      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++ }
++      else if (c === '"') aspas = false
++      else campo += c
++    } else if (c === '"') { aspas = true; tinhaAspas = true }
++    else if (c === ',') fimCampo()
++    else if (c === '\n' || c === '\r') {
++      if (c === '\r' && texto[i + 1] === '\n') i++
++      fimCampo(); linhas.push(linha); linha = []
++    } else campo += c
++  }
++  if (campo !== '' || linha.length || tinhaAspas) { fimCampo(); linhas.push(linha) }
++  return linhas
++}
++
++const env = lerEnv()
++const base = env.LOJA_URL
++const massa = parseCsv(readFileSync(new URL('massa/ceps.csv', raiz), 'utf8'))
++  .slice(1)
++  .filter(l => l.length >= 2)
++  .map(([cep, esperado]) => ({ cep, esperado: Number(esperado) }))
++
++test('massa de CEPs carregada', () => {
++  assert.ok(base && env.LOJA_API_KEY, 'defina LOJA_URL e LOJA_API_KEY (ou .env.homolog)')
++  assert.equal(massa.length, 60)
++})
++
++for (const { cep, esperado } of massa) {
++  test(`POST /pedidos com CEP ${JSON.stringify(cep)} responde ${esperado}`, async () => {
++    const r = await fetch(`${base}/pedidos`, {
++      method: 'POST',
++      headers: { 'content-type': 'application/json', 'x-api-key': env.LOJA_API_KEY },
++      body: JSON.stringify({ itens: [{ produtoId: 'p-100', quantidade: 1 }], cep })
++    })
++    const corpo = await r.text()
++    assert.equal(r.status, esperado, `CEP ${JSON.stringify(cep)}: esperado ${esperado}, veio ${r.status} ${corpo.slice(0, 200)}`)
++  })
++}
+diff --git a/package.json b/package.json
+index 27d9967..62013c5 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,7 @@
+   "description": "API de pedidos da Loja de exemplo",
+   "scripts": {
+     "start": "node src/server.js",
+-    "test": "node --test test/*.test.js"
++    "test": "node --test test/*.test.js",
++    "contrato": "node --test contrato/*.contrato.js"
+   }
+ }

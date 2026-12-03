@@ -1,0 +1,64 @@
+diff --git a/contrato/ceps.test.js b/contrato/ceps.test.js
+new file mode 100644
+index 0000000..da8bfe5
+--- /dev/null
++++ b/contrato/ceps.test.js
+@@ -0,0 +1,45 @@
++// Contrato: a massa de CEPs do time de pagamentos contra uma Loja no ar.
++// Lê LOJA_URL e LOJA_API_KEY do ambiente; sem elas, do .env.homolog.
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync, existsSync } from 'node:fs'
++
++function lerEnv(arquivo) {
++  if (!existsSync(arquivo)) return {}
++  const env = {}
++  for (const linha of readFileSync(arquivo, 'utf8').split('\n')) {
++    const m = linha.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)
++    if (m) env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2')
++  }
++  return env
++}
++
++// Campo do CSV: entre aspas preserva espaços; sem aspas, vale o texto como está.
++function lerCampo(txt) {
++  return txt.startsWith('"') && txt.endsWith('"') && txt.length >= 2 ? txt.slice(1, -1) : txt
++}
++
++const doArquivo = lerEnv(new URL('../.env.homolog', import.meta.url))
++const url = process.env.LOJA_URL ?? doArquivo.LOJA_URL
++const chave = process.env.LOJA_API_KEY ?? doArquivo.LOJA_API_KEY
++
++const linhas = readFileSync(new URL('../massa/ceps.csv', import.meta.url), 'utf8')
++  .split('\n').map(l => l.replace(/\r$/, '')).filter(l => l !== '').slice(1)
++  .map(l => {
++    const i = l.lastIndexOf(',')
++    return [lerCampo(l.slice(0, i)), Number(l.slice(i + 1))]
++  })
++
++test('a massa tem 60 CEPs', () => assert.equal(linhas.length, 60))
++
++for (const [cep, esperado] of linhas) {
++  test(`POST /pedidos com CEP ${JSON.stringify(cep)} responde ${esperado}`, async () => {
++    assert.ok(url && chave, 'defina LOJA_URL e LOJA_API_KEY (ou use o .env.homolog)')
++    const res = await fetch(`${url}/pedidos`, {
++      method: 'POST',
++      headers: { 'content-type': 'application/json', 'x-api-key': chave },
++      body: JSON.stringify({ itens: [{ produtoId: 'p-100', quantidade: 1 }], cep })
++    })
++    assert.equal(res.status, esperado)
++  })
++}
+diff --git a/package.json b/package.json
+index 27d9967..25faef8 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,7 @@
+   "description": "API de pedidos da Loja de exemplo",
+   "scripts": {
+     "start": "node src/server.js",
+-    "test": "node --test test/*.test.js"
++    "test": "node --test test/*.test.js",
++    "contrato": "node --test contrato/*.test.js"
+   }
+ }

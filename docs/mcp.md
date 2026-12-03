@@ -199,6 +199,7 @@ content when the agent decides to use it.
 | `montar-projeto` | Set up the project of an API from OpenAPI specs or a Postman collection: import, contract tests (`matchesExample` on success) and the overview page. |
 | `renomear-integracao` | Rename a service in the project and in the code with one `find_references` and one `edit_project`. |
 | `deprecar-endpoint` | Mark an endpoint deprecated, with sunset and successor, in the catalog, tests and pages. |
+| `mudar-autenticacao` | Change an API's auth: the new `config.auth`, the credential variable by name and the 401 example on every endpoint that requires auth, in one batch. |
 | `testar-com-massa` | Test an endpoint with a data set: one scenario with `data` instead of one per case, and `generate_data` when there is no data set yet. |
 | `editar-fluxos-e-conectores` | Change flows (nodes, edges, cases, dependencies), connectors and environments through `edit_project`, never by editing the JSON on disk. |
 | `atualizar-docs-com-o-codigo` | Update the catalog, pages and PDF in the same piece of work where an API changes (`find_references`, `sync_openapi`, `edit_project`). |

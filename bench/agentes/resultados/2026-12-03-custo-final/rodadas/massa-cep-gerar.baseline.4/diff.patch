@@ -1,0 +1,132 @@
+diff --git a/contrato/apoio.js b/contrato/apoio.js
+new file mode 100644
+index 0000000..aa379e1
+--- /dev/null
++++ b/contrato/apoio.js
+@@ -0,0 +1,31 @@
++import { readFileSync } from 'node:fs'
++
++// LOJA_URL e LOJA_API_KEY vêm do ambiente; sem elas, do .env.homolog.
++export function config() {
++  let url = process.env.LOJA_URL
++  let chave = process.env.LOJA_API_KEY
++  if (!url || !chave) {
++    const arq = new URL('../.env.homolog', import.meta.url)
++    for (const linha of readFileSync(arq, 'utf8').split('\n')) {
++      const m = linha.match(/^\s*(LOJA_URL|LOJA_API_KEY)\s*=\s*(.*?)\s*$/)
++      if (!m) continue
++      if (m[1] === 'LOJA_URL') url ||= m[2]
++      else chave ||= m[2]
++    }
++  }
++  if (!url || !chave) throw new Error('Defina LOJA_URL e LOJA_API_KEY (ou .env.homolog)')
++  return { url: url.replace(/\/$/, ''), chave }
++}
++
++export async function postPedido(corpo) {
++  const { url, chave } = config()
++  const res = await fetch(`${url}/pedidos`, {
++    method: 'POST',
++    headers: { 'content-type': 'application/json', 'x-api-key': chave },
++    body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo)
++  })
++  const texto = await res.text()
++  let json
++  try { json = JSON.parse(texto) } catch { json = null }
++  return { status: res.status, json, texto }
++}
+diff --git a/contrato/cep.contrato.js b/contrato/cep.contrato.js
+new file mode 100644
+index 0000000..0d196af
+--- /dev/null
++++ b/contrato/cep.contrato.js
+@@ -0,0 +1,76 @@
++// Massa do campo `cep` de POST /pedidos, montada a partir da regra documentada
++// (openapi/loja.yaml, NovoPedido.cep): pattern '^\d{5}-?\d{3}$' — 8 dígitos ASCII,
++// com hífen opcional entre o 5º e o 6º. Válido => 201; inválido => 400 CEP_INVALIDO.
++// O esperado vem da regra, nunca da resposta da API.
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { postPedido } from './apoio.js'
++
++const VALIDO = 201
++const INVALIDO = 400
++
++// [descrição, valor do cep (qualquer tipo JSON), esperado, cep normalizado esperado no 201]
++const casos = [
++  ['válido com hífen', '01310-100', VALIDO, '01310100'],
++  ['válido sem hífen', '01310100', VALIDO, '01310100'],
++  ['zeros sem hífen (8 dígitos)', '00000000', VALIDO, '00000000'],
++  ['zeros com hífen', '00000-000', VALIDO, '00000000'],
++  ['noves', '99999-999', VALIDO, '99999999'],
++  ['vazio', '', INVALIDO],
++  ['só espaços', '        ', INVALIDO],
++  ['só hífen', '-', INVALIDO],
++  ['1 dígito', '1', INVALIDO],
++  ['curto: 7 dígitos', '0131010', INVALIDO],
++  ['curto: 7 dígitos com hífen', '01310-10', INVALIDO],
++  ['curto: 4+3 com hífen', '0131-100', INVALIDO],
++  ['longo: 9 dígitos', '013101000', INVALIDO],
++  ['longo: 9 dígitos com hífen', '01310-1000', INVALIDO],
++  ['longo: 6+3 com hífen', '013101-100', INVALIDO],
++  ['letra no meio', '0131A100', INVALIDO],
++  ['letra no meio com hífen', '01310-1A0', INVALIDO],
++  ['só letras', 'abcdefgh', INVALIDO],
++  ['letra O no lugar de zero', 'O1310100', INVALIDO],
++  ['espaço no início', ' 01310100', INVALIDO],
++  ['espaço no fim', '01310100 ', INVALIDO],
++  ['espaço no meio', '01310 100', INVALIDO],
++  ['espaço em volta do hífen', '01310 - 100', INVALIDO],
++  ['quebra de linha no fim', '01310-100\n', INVALIDO],
++  ['tab no fim', '01310100\t', INVALIDO],
++  ['separador ponto', '01310.100', INVALIDO],
++  ['separador barra', '01310/100', INVALIDO],
++  ['separador underscore', '01310_100', INVALIDO],
++  ['separador vírgula', '01310,100', INVALIDO],
++  ['dois hífens', '01310--100', INVALIDO],
++  ['hífen no início', '-01310100', INVALIDO],
++  ['hífen no fim', '01310100-', INVALIDO],
++  ['hífen na posição errada', '0131-0100', INVALIDO],
++  ['hífen Unicode (U+2010)', '01310‐100', INVALIDO],
++  ['travessão (U+2013)', '01310–100', INVALIDO],
++  ['dígitos fullwidth', '０１３１０１００', INVALIDO],
++  ['dígitos árabe-índicos', '٠١٣١٠١٠٠', INVALIDO],
++  ['sinal de mais', '+1310100', INVALIDO],
++  ['notação científica', '1e7', INVALIDO],
++  ['número JSON (8 dígitos)', 1310100, INVALIDO],
++  ['número JSON (13101000)', 13101000, INVALIDO],
++  ['null', null, INVALIDO],
++  ['booleano', true, INVALIDO],
++  ['array com CEP válido', ['01310100'], INVALIDO],
++  ['objeto', { cep: '01310100' }, INVALIDO]
++]
++
++for (const [nome, cep, esperado, normalizado] of casos) {
++  test(`cep ${nome}: ${JSON.stringify(cep)} => ${esperado}`, async () => {
++    const r = await postPedido({ itens: [{ produtoId: 'p-100', quantidade: 1 }], cep })
++    assert.equal(r.status, esperado, `corpo: ${r.texto}`)
++    if (esperado === INVALIDO) {
++      assert.equal(r.json?.erro?.codigo ?? r.json?.codigo, 'CEP_INVALIDO', `corpo: ${r.texto}`)
++    } else {
++      assert.equal(r.json.cep, normalizado)
++    }
++  })
++}
++
++test('cep ausente => 400 CEP_INVALIDO', async () => {
++  const r = await postPedido({ itens: [{ produtoId: 'p-100', quantidade: 1 }] })
++  assert.equal(r.status, INVALIDO, `corpo: ${r.texto}`)
++})
+diff --git a/package.json b/package.json
+index 27d9967..62013c5 100644
+--- a/package.json
++++ b/package.json
+@@ -6,6 +6,7 @@
+   "description": "API de pedidos da Loja de exemplo",
+   "scripts": {
+     "start": "node src/server.js",
+-    "test": "node --test test/*.test.js"
++    "test": "node --test test/*.test.js",
++    "contrato": "node --test contrato/*.contrato.js"
+   }
+ }

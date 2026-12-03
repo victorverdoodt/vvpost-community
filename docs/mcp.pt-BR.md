@@ -199,6 +199,7 @@ conteúdo quando o agente decide usá-la.
 | `montar-projeto` | Montar o projeto de uma API a partir de specs OpenAPI ou coleção do Postman: import, testes de contrato (`matchesExample` no sucesso) e a página de visão geral. |
 | `renomear-integracao` | Renomear um serviço no projeto e no código com um `find_references` e um `edit_project`. |
 | `deprecar-endpoint` | Marcar um endpoint como obsoleto, com data de desligamento e sucessor, no catálogo, nos testes e nas páginas. |
+| `mudar-autenticacao` | Trocar a auth de uma API: o `config.auth` novo, a variável da credencial pelo nome e o exemplo 401 em cada endpoint que exige auth, num lote só. |
 | `testar-com-massa` | Testar um endpoint com uma massa: um cenário com `data` em vez de um por caso, e o `generate_data` quando ainda não há massa. |
 | `editar-fluxos-e-conectores` | Mudar fluxos (nós, arestas, casos, dependências), conectores e ambientes pelo `edit_project`, nunca editando o JSON no disco. |
 | `atualizar-docs-com-o-codigo` | Atualizar catálogo, páginas e PDF no mesmo trabalho em que uma API muda (`find_references`, `sync_openapi`, `edit_project`). |
