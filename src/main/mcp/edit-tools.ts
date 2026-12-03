@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import connectorSchema from '@vvpost/schemas/schemas/connector.json' with { type: 'json' }
@@ -2398,7 +2399,7 @@ const syncOpenApi: McpTool = {
   name: 'sync_openapi',
   title: 'Sincronizar com a spec OpenAPI do código',
   description:
-    'A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync, como corpo de cenário fora do schema novo). A spec ganha nos campos de contrato (nome, descrição, método, caminho, auth, headers, query, bodySchema, corpo); público que passa a exigir auth é quebra; cenários, exemplos, docs, fluxos, ambientes e config ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto) e adota os endpoints com o mesmo método e caminho. Mudou a API: regere a spec, rode este e os cenários.',
+    'A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync). A spec ganha nos campos de contrato; cenários, exemplos, docs, fluxos, ambientes e config ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto).',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -2444,6 +2445,51 @@ const syncOpenApi: McpTool = {
       ...report,
       inSync: report.results.every((r) => !r.drift),
       ...(!apply && report.results.some((r) => r.changes.length) && { note: 'nada foi gravado: mande de novo com apply: true' })
+    }
+  }
+}
+
+const syncCode: McpTool = {
+  name: 'sync_code',
+  title: 'Sync pelo diff do código',
+  description:
+    'O diff do Git na documentação. Troca nas páginas e diagramas o nome que mudou no código (rota, variável, tabela...) desde o último sync e devolve em pending só o que sobrou, com arquivo e linha; done: true marca o sync.',
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    properties: { apply: { type: 'boolean' }, since: { type: 'string' }, done: { type: 'boolean' } }
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  async call(args, ctx) {
+    const { diffSync, markDocsSynced } = await import('@vvpost/core/docs/diff-sync')
+    const { repoRoot } = await import('@vvpost/core/docs/codemap')
+    if (!existsSync(join(repoRoot(ctx.workspaceDir), '.git'))) throw new ToolError('o sync pelo diff precisa de um repositório Git acima do workspace')
+    // Carrega o workspace: os segredos dele entram no sanitizer, e uma página citada com um deles sai mascarada.
+    await load(ctx).catch(() => undefined)
+    if (args['done'] === true) {
+      writesBlocked(ctx)
+      const head = await markDocsSynced(ctx.workspaceDir)
+      if (!head) throw new ToolError('done: o repositório ainda não tem commit')
+      return { done: true, base: head }
+    }
+    if (args['since'] !== undefined && (typeof args['since'] !== 'string' || !args['since'].trim())) throw new ToolError('since: um commit, tag ou branch')
+    const apply = args['apply'] !== false
+    if (apply) writesBlocked(ctx)
+    let result
+    try {
+      result = await diffSync(ctx.workspaceDir, { apply, ...(typeof args['since'] === 'string' && { base: args['since'].trim() }) })
+    } catch (err) {
+      throw new ToolError((err as Error).message)
+    }
+    const pending: object[] = [...result.pending]
+    const spec = await syncSpecSources(ctx.workspaceDir, { apply: false }).catch(() => null)
+    for (const r of spec?.results ?? []) if (r.drift) pending.push({ kind: 'spec', name: r.connector, action: `a spec ${r.location} mudou: sync_openapi { apply: true, connector: "${r.connector}" }` })
+    return {
+      base: result.base.slice(0, 12),
+      files: result.files,
+      ...(result.applied.length && { applied: result.applied }),
+      pending,
+      ...(!pending.length ? { note: 'nada pendente: com o código commitado, done: true marca o sync' } : { note: 'resolva o pending (write_docs_page, edit_project) e chame de novo; sem pendência, done: true' })
     }
   }
 }
@@ -2508,6 +2554,7 @@ export const EDIT_TOOLS: readonly McpTool[] = [
   importBundle,
   importOpenApi,
   syncOpenApi,
+  syncCode,
   importCollection,
   generateDocs,
   getDocsProject,

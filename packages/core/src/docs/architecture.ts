@@ -88,6 +88,7 @@ export type DriftCode =
   | 'code-route-missing'
   | 'code-call-undocumented'
   | 'doc-stale-since-change'
+  | 'doc-code-pending'
   | 'doc-code-map'
   | 'hint-doc-missing'
   | 'doc-translation-stale'

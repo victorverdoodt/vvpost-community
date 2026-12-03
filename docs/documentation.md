@@ -399,6 +399,31 @@ workspace and the project. With it, when changing the code, the agent updates th
 affected pages and diagrams and regenerates the PDF
 ([code and documentation together](mcp.md#code-and-documentation-together)).
 
+### Sync from the code diff
+
+A backend is more than endpoints: tables, queues, jobs, configuration variables, permissions, dependencies and
+modules show up in pages and diagrams too. The diff sync reads what changed in the code since the last finished
+sync (`git diff` against the base saved in `.vvpost/docs-base`, or `HEAD`, plus new files), takes each file's
+facts before and after, and:
+
+- **swaps on its own** the name that changed in every `.md` page and `.mmd` diagram in the workspace (and in the
+  root `AGENTS.md`, `CLAUDE.md` and `README.md`) that cites it. For a route, the page's parameter names stay
+  (`GET /pedidos/{id}` becomes `GET /encomendas/{id}`);
+- **returns only what's left**, with file and line: a page citing something that left the code, a new route
+  outside the catalog, an outgoing call no connector describes, a catalog endpoint with the old path, a new fact
+  no page cites, a package version a page cites.
+
+Routes, HTTP calls, manifest dependencies (package.json, requirements, csproj, pom, go.mod, Gradle, pyproject) and
+modules (a code folder that appeared or disappeared) come from VVPost; other kinds come from plugin fact sources,
+with a stable id (a table renamed by a migration is the same table). Tests, generated folders and the workspace
+itself are left out. Nothing runs the code or calls an AI model.
+
+It's the same list in three places: `vvpost sync` in the terminal (no options; `--code` for only this),
+`sync_code` over MCP (one call after changing the code) and the `doc-code-pending` finding in the lint, which the
+app shows in the lint panel without changing anything. With the pending items resolved and the code
+committed, `vvpost sync --done` (or `sync_code { done: true }`) marks the docs up to date, and the next comparison
+starts from there; committing `.vvpost/docs-base` shares that base with the team.
+
 ## From the terminal
 
 ```bash

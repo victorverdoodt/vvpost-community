@@ -58,6 +58,7 @@ ruleset do time troca.
 | `profile-selects-nothing` | aviso | Perfil de execução cuja seleção não escolhe nenhum teste. |
 | `c4-relation-stale` | info | Relação de um fluxo com um conector que ele não chama mais. |
 | `doc-stale-since-change` | info | Página de arquitetura (diagrama ligado ao catálogo, ou ADR) cujo conector ou fluxo mudou de estrutura depois do último commit dela, pelo histórico do Git. |
+| `doc-code-pending` | warn | O que o [sync pelo diff](documentation.pt-BR.md#sync-pelo-diff-do-código) deixaria pendente: página que cita um fato do código (rota, dependência, variável, tabela...) que saiu ou mudou de nome desde o último sync concluído, ou fato novo que nenhuma página cita. O lint não troca nada; o `vvpost sync` troca o nome renomeado. |
 | `tokens-invalid` | erro | Arquivo de tokens da [marca](brand.pt-BR.md) fora do formato DTCG: alias que não resolve, ciclo, tipo ou valor inválido, `$extensions.vvpost` malformado. |
 | `tokens-contrast` | erro | Par de cores de `$extensions.vvpost.contrast` abaixo do mínimo, em cada modo. |
 | `brand-code-drift` | erro | Variável CSS ou chave do `createTheme` mapeada em `$extensions.vvpost.code` com valor diferente do token. |
@@ -123,7 +124,7 @@ O `given` é um JSONPath sobre o projeto, como está nos arquivos (sem a heranç
 | `$.docs[*]` | Página `.md` de `docs/` (sem `docs/export`): `file`, `title`, `headings`, `text`, `directives`, `references.connectors`, `references.endpoints` |
 | `$.diagrams[*]` | Diagrama de arquitetura de `docs/` (C4, ou fluxograma e `architecture-beta` com `%% vvpost:`) (bloco ` ```mermaid ` ou `.mmd`): `file`, `line`, `type`, `title`, `elements` (`alias`, `macro`, `kind`, `external`, `label`, `technology`, `description`, `parent`, `line`), `relations` (`from`, `to`, `label`, `technology`, `line`), `bindings`, `covers`, `ignores` |
 | `$.auth[*]` | Auth de cada conector com a herança: `connector`, `auth` (o tipo, ou `null`), `from`, `authHeader`, e por endpoint (`id`) os `credentialHeaders` que ele manda por conta própria, com os dos cenários (`scenarios[].credentialHeaders`); a regra `connector-auth-consistent` lê daqui com a função `authConsistency` |
-| `$.drift[*]` | Divergência entre a documentação e o catálogo: `code`, `message`, `hint`, `file`, `line` (as regras `c4-*`, `doc-unknown-reference`, `doc-image-missing`, `code-*`, `doc-code-map`, `doc-stale-since-change`, `hint-doc-missing` e `doc-translation-*` leem daqui com a função `drift`) |
+| `$.drift[*]` | Divergência entre a documentação e o catálogo: `code`, `message`, `hint`, `file`, `line` (as regras `c4-*`, `doc-unknown-reference`, `doc-image-missing`, `code-*`, `doc-code-map`, `doc-stale-since-change`, `doc-code-pending`, `hint-doc-missing` e `doc-translation-*` leem daqui com a função `drift`) |
 | `$.tokens[*]` | Token da [marca](brand.pt-BR.md): `name`, `type`, `value` (resolvido, em texto: `#bd948a`, `8px`), `modes`, `description`, `file`, `line` |
 | `$.brand[*]` | Achado da marca: `code`, `message`, `hint`, `file`, `line`, `label`, `token` (as regras `tokens-*` e `brand-*` leem daqui com a função `drift`) |
 

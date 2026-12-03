@@ -34,7 +34,7 @@ How it's built and published is in [packaging.md](packaging.md#cli-npm-package-n
 | `vvpost lint` | Checks the project's [style rules and common mistakes](lint.md): those in the team ruleset at `.vvpost/ruleset.yaml` (Spectral format, JSONPath rules) or in `vvpost:recommended`, plus OpenAPI rules on the exported spec when the ruleset asks. Output as text, JSON, JUnit and SARIF ([below](#vvpost-lint)). Exits with 2 on an `error`-level finding or an invalid ruleset. It complements `validate`: `vvpost validate --lint` runs both, and lint errors fail it too. |
 | `vvpost export` | Writes the VVPost bundle (`.vvpost.bundle.json`) of the workspace or a selection, or, with `--format`, a Postman collection (with the Postman environments next to it) or an OpenAPI 3.1 spec ([formats](import-export.md#exporting-to-postman-and-openapi)), or, with `--format zip`, the project folder or the whole workspace as a `.vvpost.zip` ([below](#workspace-or-project-zip)), without any secret value. Exits with 1 if the export is refused because of a secret. |
 | `vvpost import <file \| folder \| URL>...` | Imports VVPost bundles, Postman collections/environments, OpenAPI 3.x/Swagger 2.0 specs (JSON or YAML, file or URL), Insomnia exports, Bruno collections (folder, `.bru` or JSON), HAR and WSDL ([formats](import-export.md#importing-from-insomnia-bruno-har-and-wsdl)) into the workspace, and opens a VVPost `.zip` as a workspace or project ([below](#workspace-or-project-zip)), through the same write layer as the app. With `--reimport <connector>`, it rereads the spec the connector came from and merges what changed ([Reimporting the spec](import-export.md#reimporting-the-spec)). Exits with 2 if any file has a problem (nothing is written). |
-| `vvpost sync` | Syncs the project with the OpenAPI spec generated from code, with `--check` for CI ([below](#vvpost-sync)). |
+| `vvpost sync` | Syncs the project with the OpenAPI spec generated from code, with `--check` for CI, and the docs with the code diff ([below](#vvpost-sync)). |
 | `vvpost webhooks` | Starts the [local webhook server](webhooks.md) until `Ctrl+C`: writes one line per event and per trigger and runs the hooks' triggers. Options: `--port`, `--env` (the environment for signatures and triggers), `--secrets` and `--var` as in `run`, `--json -` (NDJSON, without headers or body) and `--tunnel` / `--tunnel-id <id\|auto>` (a public URL through a [Dev Tunnel](dev-tunnels.md)). |
 | `vvpost call [<endpoint>]` | Calls a catalog endpoint from the terminal, with the credential from the vault and the MCP server's guards ([below](#vvpost-call)). With no arguments, lists the environments, endpoints and schemas. |
 | `vvpost mock` | Starts the [mock server](mock.md) until `Ctrl+C`: each endpoint answers with the response examples saved on it, at `basePath` + `path`. Options: `--port` (default `$VVPOST_MOCK_PORT` or `4490`), `--connector` (repeatable) and `--json -` (NDJSON). Writes the routes to stderr and one line per request to stdout. |
@@ -172,6 +172,13 @@ vvpost sync --check --fail-on breaking                       # CI: only when som
 | `--keep-edits` | What was edited in VVPost stays (default: the spec wins). |
 | `--dry-run` | Shows what would change, without writing and without failing. |
 | `--json -` | The report as JSON. |
+| `--code` | Only the [diff sync](documentation.md#sync-from-the-code-diff); with `--check`, exits with 1 if anything is left. |
+| `--since <ref>` | With `--code`: compare with this commit, tag or branch (default: the last `--done`, or `HEAD`). |
+| `--done` | Marks the docs up to date: the next comparison starts from the current commit. |
+
+Without options, `vvpost sync` also reads the Git diff ([diff sync](documentation.md#sync-from-the-code-diff)):
+it swaps in pages and diagrams the name that changed in the code and lists what's left, with file and line. With
+no connector linked to a spec, that's all it does. `--check` still covers only the spec, for existing CI setups.
 
 ### Workspace or project zip
 

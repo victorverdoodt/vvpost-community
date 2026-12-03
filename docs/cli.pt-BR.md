@@ -34,7 +34,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | `vvpost lint` | Confere as [regras de estilo e os erros comuns](lint.pt-BR.md) do projeto: as do ruleset do time em `.vvpost/ruleset.yaml` (formato do Spectral, regras por JSONPath) ou as do `vvpost:recommended`, e as de OpenAPI na spec exportada quando o ruleset pede. Saída em texto, JSON, JUnit e SARIF ([abaixo](#vvpost-lint)). Sai com 2 em achado de nível `error` ou com ruleset inválido. Complementa o `validate`: `vvpost validate --lint` roda os dois, e os erros do lint também reprovam. |
 | `vvpost export` | Grava o pacote do VVPost (`.vvpost.bundle.json`) do workspace ou de uma seleção, ou, com `--format`, uma coleção do Postman (com os ambientes do Postman ao lado) ou uma spec OpenAPI 3.1 ([formatos](import-export.pt-BR.md#exportar-para-o-postman-e-openapi)), ou, com `--format zip`, a pasta do projeto ou do workspace inteiro num `.vvpost.zip` ([abaixo](#zip-do-workspace-ou-do-projeto)), sem nenhum valor de segredo. Sai com 1 se a exportação for recusada por segredo. |
 | `vvpost import <arquivo \| pasta \| URL>...` | Importa pacotes do VVPost, coleções/ambientes do Postman, specs OpenAPI 3.x/Swagger 2.0 (JSON ou YAML, arquivo ou URL), exportações do Insomnia, coleções do Bruno (pasta, `.bru` ou JSON), HAR e WSDL ([formatos](import-export.pt-BR.md#importar-do-insomnia-do-bruno-de-har-e-de-wsdl)) no workspace, e abre um `.zip` do VVPost como workspace ou projeto ([abaixo](#zip-do-workspace-ou-do-projeto)), pela mesma camada de escrita do app. Com `--reimport <conector>`, relê a spec de onde o conector veio e mescla o que mudou ([Reimportar a spec](import-export.pt-BR.md#reimportar-a-spec)). Sai com 2 se algum arquivo tiver problema (nada é gravado). |
-| `vvpost sync` | Sincroniza o projeto com a spec OpenAPI gerada pelo código, com `--check` para o CI ([abaixo](#vvpost-sync)). |
+| `vvpost sync` | Sincroniza o projeto com a spec OpenAPI gerada pelo código, com `--check` para o CI, e a documentação com o diff do código ([abaixo](#vvpost-sync)). |
 | `vvpost webhooks` | Liga o [servidor local de webhooks](webhooks.pt-BR.md) até o `Ctrl+C`: escreve uma linha por evento e por disparo e roda os disparos dos hooks. Opções: `--port`, `--env` (ambiente das assinaturas e dos disparos), `--secrets` e `--var` como no `run`, `--json -` (NDJSON, sem headers nem corpo) e `--tunnel` / `--tunnel-id <id\|auto>` (URL pública por um [Dev Tunnel](dev-tunnels.pt-BR.md)). |
 | `vvpost call [<endpoint>]` | Chama um endpoint do catálogo pelo terminal, com a credencial do cofre e as travas do servidor MCP ([abaixo](#vvpost-call)). Sem argumentos, lista os ambientes, os endpoints e os schemas. |
 | `vvpost mock` | Liga o [mock server](mock.pt-BR.md) até o `Ctrl+C`: cada endpoint responde com os exemplos de resposta salvos nele, em `basePath` + `path`. Opções: `--port` (padrão `$VVPOST_MOCK_PORT` ou `4490`), `--connector` (repetível) e `--json -` (NDJSON). Escreve as rotas no stderr e uma linha por requisição no stdout. |
@@ -172,6 +172,13 @@ vvpost sync --check --fail-on breaking                       # CI: só quando al
 | `--keep-edits` | O que foi editado no VVPost fica (padrão: a spec ganha). |
 | `--dry-run` | Mostra o que mudaria, sem gravar e sem falhar. |
 | `--json -` | O relatório em JSON. |
+| `--code` | Só o [sync pelo diff](documentation.pt-BR.md#sync-pelo-diff-do-código); com `--check`, sai com 1 se sobrou algo. |
+| `--since <ref>` | Com `--code`: compara com este commit, tag ou branch (padrão: o último `--done`, ou o `HEAD`). |
+| `--done` | Marca a documentação em dia: a próxima comparação parte do commit de agora. |
+
+Sem opção, o `vvpost sync` também lê o diff do Git ([sync pelo diff](documentation.pt-BR.md#sync-pelo-diff-do-código)):
+troca nas páginas e diagramas o nome que mudou no código e lista o que sobrou, com o arquivo e a linha. Sem
+conector vinculado a uma spec, é só isso. O `--check` continua só da spec, para o CI de quem já usa.
 
 ### Zip do workspace ou do projeto
 
