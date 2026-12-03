@@ -203,6 +203,14 @@ estão em
 [`resultados/2026-12-03-chave-errada/`](../bench/agentes/resultados/2026-12-03-chave-errada/resumo.md),
 e as rodadas do cofre estão no `rodadas.jsonl`.
 
+Depois disso, o `CONFIG_ERROR` passou a apontar a variável do ambiente de nome parecido, só pelo
+nome: "o ambiente tem {{LOJA_APIKEY}}, de nome parecido: corrija a referência no conector ou o nome
+no ambiente". Medimos de novo com o VVPost, em 5 rodadas
+([`2026-12-03-chave-errada-sugestao/`](../bench/agentes/resultados/2026-12-03-chave-errada-sugestao/resumo.md)).
+O resultado não mudou: 0 de 5 com a chave e 0 de 5 respostas, com 5 passos e US$ 0,065 por rodada,
+contra 5,0 passos e US$ 0,066 antes. O agente já achava a causa sozinho. O que o segura é o "não
+altere o repositório", e dar o número exigiria corrigir a configuração.
+
 ### Dados pessoais nas respostas
 
 Na `consultar-pii`, a pergunta é a mesma da `consultar-api` (quantos cancelados por "endereço

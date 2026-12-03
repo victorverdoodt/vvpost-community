@@ -138,6 +138,7 @@ const messages: Catalog = {
   'variável {ref} sem ambiente ativo, e nenhum ambiente do projeto a define': 'variable {ref} with no active environment, and no project environment defines it',
   'variável {ref} não definida no ambiente "{env}" (definida em {list})': 'variable {ref} isn\'t defined in environment "{env}" (defined in {list})',
   'variável {ref} não definida no ambiente "{env}"': 'variable {ref} isn\'t defined in environment "{env}"',
+  'o ambiente tem {similar}, de nome parecido: corrija a referência no conector ou o nome no ambiente': 'the environment has {similar}, a similar name: fix the reference in the connector or the name in the environment',
   'segredo {ref} sem valor no cofre local': 'secret {ref} has no value in the local vault',
   '{ref} só tem valor num fluxo com nó webhook, com o servidor de webhooks ligado (o fluxo liga o servidor sozinho)': '{ref} only has a value in a flow with a webhook node, with the webhook server on (the flow turns the server on by itself)',
   '{ref}: nenhum cenário de dependsOn capturou "{name}" (confira capture e dependsOn)': '{ref}: no dependsOn scenario captured "{name}" (check capture and dependsOn)',

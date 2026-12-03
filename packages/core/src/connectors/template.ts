@@ -62,15 +62,52 @@ function unresolved(name: string, scope: VariableScope): UnresolvedVariableError
   if (scope.missingSecrets?.has(name)) return new UnresolvedVariableError(name, t('segredo {ref} sem valor no cofre local', { ref }))
   // Escopo montado à mão (sem ambiente conhecido): a mensagem genérica.
   if (scope.environment === undefined) return new UnresolvedVariableError(name)
-  return new UnresolvedVariableError(name, missingVariableMessage(name, scope.environment, scope.definedIn?.get(name) ?? []))
+  const similar = similarVariable(name, [...scope.values.keys(), ...(scope.missingSecrets ?? [])])
+  return new UnresolvedVariableError(name, missingVariableMessage(name, scope.environment, scope.definedIn?.get(name) ?? [], similar))
+}
+
+const squash = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+function distance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1))
+    prev = cur
+  }
+  return prev[b.length]!
+}
+
+/**
+ * A variável do ambiente com nome parecido com a que falta (LOJA_APIKEY para {{LOJA_API_KEY}}): igual
+ * sem caixa, `_` e `-`, ou a até 2 letras de distância num nome de 6 ou mais. Só o nome, nunca o valor.
+ */
+export function similarVariable(name: string, candidates: Iterable<string>): string | undefined {
+  const target = squash(name)
+  let best: { name: string; d: number } | undefined
+  for (const c of candidates) {
+    if (c === name || c.startsWith('$')) continue
+    const sc = squash(c)
+    const d = sc === target ? 0 : target.length >= 6 ? distance(sc, target) : Infinity
+    if (d <= 2 && (!best || d < best.d)) best = { name: c, d }
+  }
+  return best?.name
 }
 
 /**
  * A mensagem da variável que o ambiente ativo não define, a mesma no envio e na prontidão: diz se
  * falta escolher o ambiente ou em quais ambientes do projeto a variável existe.
  */
-export function missingVariableMessage(name: string, environment: string | undefined, definedIn: readonly string[]): string {
+export function missingVariableMessage(name: string, environment: string | undefined, definedIn: readonly string[], similar?: string): string {
   const ref = `{{${name}}}`
+  const base = missingVariableBase(ref, environment, definedIn)
+  // O nome parecido vem antes de qualquer outra saída: corrigir a referência ou o nome é o que resolve, sem ir atrás do valor.
+  return similar && environment
+    ? `${base}; ${t('o ambiente tem {similar}, de nome parecido: corrija a referência no conector ou o nome no ambiente', { similar: `{{${similar}}}` })}`
+    : base
+}
+
+function missingVariableBase(ref: string, environment: string | undefined, definedIn: readonly string[]): string {
   const list = definedIn.map((id) => `"${id}"`).join(', ')
   if (!environment) {
     return definedIn.length
