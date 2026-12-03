@@ -113,7 +113,8 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...translationDrift([...docs, ...diagramFiles]),
     ...(await imageDrift(ws.dir, docs)),
     ...(await httpDrift(ws, root, connectorFile)),
-    ...(await backendFactsDrift(ws, docs))
+    ...(await backendFactsDrift(ws, docs)),
+    ...(await extendsDrift(ws.dir, docs))
   ]
   const auth = connectorAuth(connectors, ws.connectors)
   const brandLoad = await loadBrand(ws.dir, { ...(ws.root && { root: ws.root }), scan: true })
@@ -291,6 +292,12 @@ async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: st
   const { factsDrift, workspaceFacts } = await import('../docs/facts/docs')
   const facts = await workspaceFacts(ws)
   return pages.flatMap((p) => factsDrift(p.file, p.text, facts))
+}
+
+/** Herança de páginas: a seção órfã e a base quebrada (docs/extends.ts). */
+async function extendsDrift(dir: string, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {
+  const [{ extendsDrift: drift }, { readWorkspaceText }] = await Promise.all([import('../docs/extends'), import('../docs/compose')])
+  return drift(pages, (rel) => readWorkspaceText(dir, rel))
 }
 
 const IMAGE_REF = /!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|<img\b[^>]*\bsrc=["']([^"']+)["']/g

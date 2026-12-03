@@ -125,6 +125,32 @@ line, with the similar name that exists. The `doc-fact-copied` lint points at a 
 kind (`` `team.manage` ``) and has the citation in the hint. `{{> c4}}` draws the code's database (with the table
 count) and queues next to the connectors.
 
+### Page header and inheritance
+
+A page can start with a header, which makes it a documentation object. It does not show in the document:
+
+```markdown
+---
+type: guide
+id: orders-service
+extends: docs/templates/service.md
+status: in use
+affects: connector:orders, table:orders
+---
+```
+
+Keys work in English or Portuguese (`type`/`tipo`, `extends`/`herda`, `affects`/`afeta`, `date`/`data`,
+`supersedes`/`substitui`). With `extends`, the page is the base page with the sections it rewrites: each top-level
+section of the base is inherited, unless the page has a section with the same title or the same `{#id}`, which takes
+its place. A section the base doesn't have goes at the end, and the text before the first heading replaces the base's
+when there is any. The base can extend another one (up to 8 levels); a cycle or a missing base is an error.
+
+What several pages share (the template of a service, an ADR, an integration) lives in one place, and changing the base
+changes all of them. In the editor, the **Section origins** panel shows each section as inherited (with the file),
+overridden here or only on this page; a click goes to the line or opens the base at that section. The
+`doc-extends-orphan` lint warns about a section with `{#id}` that overrides a section the base no longer has (it now
+goes at the end, probably by accident).
+
 ## In the app
 
 ![Editor with the Markdown source and the PDF preview, rebuilt while typing](assets/gifs/en/documentacao-pdf.gif)
@@ -321,6 +347,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |
 | `doc-fact-missing` | error | Backend fact citation (`` `table:x` ``, `` `config:x` ``...) the code no longer has. The hint has the similar name that exists. |
 | `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
+| `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has, or a base that doesn't exist or closes a cycle. |
 | `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
 | `doc-translation-stale` | warning | A translation whose native page changed after it was translated (the hash in its `vvpost:translation-of` mark no longer matches). |
 | `doc-translation-orphan` | warning | A translation (`page.<language>.md`) with no native page next to it. |

@@ -502,6 +502,8 @@ export interface DocsCompileResult {
   lang?: string
   /** Páginas e diagramas incluídos que não têm tradução no idioma: entraram no nativo. */
   untranslated?: string[]
+  /** O documento-fonte estende uma página-base: cada seção do nível de cima com a origem. */
+  sections?: { title: string; key: string; origin: 'inherited' | 'overridden' | 'own'; file: string; line: number }[]
 }
 
 export type {

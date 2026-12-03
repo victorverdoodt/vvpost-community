@@ -124,6 +124,31 @@ linha, com o nome parecido que existe. O lint `doc-fact-copied` aponta o nome de
 (`` `equipe.gerir` ``) e traz a citação no hint. O `{{> c4}}` desenha o banco (com o número de tabelas) e as filas do
 código ao lado dos conectores.
 
+### Cabeçalho e herança de páginas
+
+Uma página pode começar com um cabeçalho, que faz dela um objeto da documentação. Ele não sai no documento:
+
+```markdown
+---
+tipo: guia
+id: servico-pedidos
+herda: docs/modelos/servico.md
+status: em uso
+afeta: connector:pedidos, table:pedidos
+---
+```
+
+As chaves valem em português ou em inglês (`tipo`/`type`, `herda`/`extends`, `afeta`/`affects`, `data`/`date`,
+`substitui`/`supersedes`). Com `herda`, a página é a página-base com as seções que ela reescreve: cada seção do nível
+de cima da base vem herdada, a não ser que a página tenha uma seção com o mesmo título ou o mesmo `{#id}`, que entra
+no lugar dela. Seção que a base não tem entra no fim, e o texto antes do primeiro título troca o da base quando
+existe. A base pode herdar de outra (até 8 níveis); ciclo e base que não existe são erro.
+
+Assim o que é comum a várias páginas (o modelo de um serviço, de um ADR, de uma integração) fica num lugar só, e
+mudar a base muda todas. No editor, o painel **Origem das seções** mostra cada seção como herdada (com o arquivo),
+reescrita aqui ou só desta página; o clique leva à linha ou abre a base na seção. O lint `doc-extends-orphan` avisa a
+seção com `{#id}` que reescreve uma seção que a base não tem mais (ela passa a entrar no fim, provavelmente sem querer).
+
 ## No app
 
 ![Editor com a fonte em Markdown e a prévia em PDF, remontada ao digitar](assets/gifs/documentacao-pdf.gif)
@@ -321,6 +346,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
 | `doc-fact-missing` | erro | Citação de fato do backend (`` `table:x` ``, `` `config:x` ``...) que o código não tem mais. O hint traz o nome parecido que existe. |
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
+| `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais, ou base que não existe ou fecha um ciclo. |
 | `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
 | `doc-translation-orphan` | aviso | Tradução (`pagina.<idioma>.md`) sem a página nativa ao lado. |

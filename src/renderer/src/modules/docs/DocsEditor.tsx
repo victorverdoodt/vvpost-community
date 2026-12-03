@@ -495,6 +495,16 @@ export default function DocsEditor(props: {
               onPickMethodology={(anchor) => menu.open(anchor, t('Modelos de documentação'), templateEntries())}
             />
           )}
+          {compiled?.sections && compiled.sections.length > 0 && (
+            <SectionOrigins
+              sections={compiled.sections}
+              sourceFile={sourceFile}
+              onJump={(line) => {
+                setPane('source')
+                editor.current?.revealLine(line)
+              }}
+            />
+          )}
           <DiagnosticsLog
             diagnostics={diagnostics}
             status={status}
@@ -613,6 +623,34 @@ function SourceEditor(props: {
       {!ready && (
         <CodeEditor value={props.value} onChange={props.onChange} language="text" ariaLabel={t('Documento-fonte em Markdown')} />
       )}
+    </div>
+  )
+}
+
+/**
+ * A herança do documento ({{> extends base.md}}): cada seção com a origem. A reescrita e a só desta página levam à
+ * linha no editor; a herdada abre a página-base na seção.
+ */
+function SectionOrigins(props: { sections: NonNullable<DocsCompileResult['sections']>; sourceFile: string; onJump(line: number): void }) {
+  const label = (s: NonNullable<DocsCompileResult['sections']>[number]) =>
+    s.origin === 'inherited' ? t('herdada de {file}', { file: s.file }) : s.origin === 'overridden' ? t('reescrita aqui') : t('só desta página')
+  return (
+    <div className="max-h-36 shrink-0 overflow-auto border-t border-border text-xs" aria-label={t('Origem das seções')}>
+      <div className="sticky top-0 border-b border-border-subtle bg-panel px-3 py-1 font-medium text-fg">{t('Origem das seções')}</div>
+      <ul className="flex flex-col py-1">
+        {props.sections.map((s) => (
+          <li key={`${s.key}-${s.line}`}>
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 px-3 py-0.5 text-left hover:bg-elevated"
+              onClick={() => (s.file === props.sourceFile ? props.onJump(s.line) : openDoc({ kind: 'markdown', file: s.file, section: s.key }))}
+            >
+              <Badge tone={s.origin === 'inherited' ? 'neutral' : s.origin === 'overridden' ? 'info' : 'success'}>{label(s)}</Badge>
+              <span className="min-w-0 truncate">{s.title}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

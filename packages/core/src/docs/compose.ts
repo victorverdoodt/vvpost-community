@@ -14,6 +14,8 @@ import { DOC_HIDE_PARTS, HIDE_KINDS, splitDirectiveOptions } from './directive-o
 import { docText, type DocText } from './output-text'
 import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguage, stripTranslationMark, translationPath } from './languages'
 import { isStaleTranslation } from './translation-mark'
+import { ExtendsError, extendsOf, mergeExtends, type PageSection } from './extends'
+import { blankHeader } from './page-header'
 import type { ApiDocument } from './model'
 
 /** Modelo da documentação do projeto, na raiz do workspace (schema docs.json). */
@@ -369,6 +371,11 @@ export interface ComposedDocs {
    * texto, como o data-line da prévia de Markdown do VS Code.
    */
   sourceLines?: number[]
+  /**
+   * O documento-fonte estende uma página-base ({{> extends base.md}}): cada seção do nível de cima com a origem
+   * (herdada da base, reescrita aqui ou só desta página) e o arquivo de onde o texto veio. O app mostra no editor.
+   */
+  sections?: PageSection[]
 }
 
 export interface ComposeOptions extends GenerateDocsOptions {
@@ -483,6 +490,8 @@ export async function composeDocumentation(
   const doc = generated.document
   const diagnostics: DocDiagnostic[] = []
   const includes = new Set<string>()
+  /** As seções do documento-fonte com a origem, quando ele estende uma página-base. */
+  const sections: PageSection[] = []
 
   let brand: Promise<import('../brand/load').BrandLoad> | undefined
   const origin = (file: string, line?: number) => `${DIAGRAM_ORIGIN}${file}${line ? `:${line}` : ''}`
@@ -499,19 +508,41 @@ export async function composeDocumentation(
     let fence: string | null = null
     // Nível do último título: o trecho incluído fica abaixo dele.
     let context = baseLevel
+    // Página com `herda: base.md` no cabeçalho: a base com as seções que a página reescreve; cada linha sabe de onde
+    // veio. O cabeçalho (tipo, id, status...) é da página e não sai no documento.
+    let map: { file: string; line: number }[] | undefined
+    const ext = extendsOf(text)
+    if (ext) {
+      try {
+        const merged = await mergeExtends(text, file, (rel) => (rel === sourceFile ? Promise.resolve(source) : readLocalized(rel)))
+        text = merged.text
+        map = merged.lines
+        for (const b of merged.bases) includes.add(b)
+        if (file === sourceFile && !offset) sections.push(...merged.sections)
+      } catch (err) {
+        if (!(err instanceof ExtendsError)) throw err
+        problem(file, ext.line, 'error', err.message, out, true)
+      }
+    }
+    if (!map) text = blankHeader(text)
     const lines = text.replace(/\r\n?/g, '\n').split('\n')
-    let mermaid: { line: number; lines: string[] } | null = null
+    let mermaid: { file: string; line: number; lines: string[] } | null = null
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!
-      // O que sai daqui até a próxima linha veio desta linha do documento-fonte.
-      track?.(out.length, i + 1)
+      // De onde a linha veio: deste arquivo ou, numa página com extends, da base.
+      const at = map?.[i]
+      const lf = at?.file ?? file
+      const pl = at ? at.line : i + 1
+      const ol = at ? at.line : offset + i + 1
+      // O que sai daqui até a próxima linha veio desta linha do documento-fonte (a herdada não tem linha nele).
+      if (lf === file) track?.(out.length, pl)
       const f = FENCE.exec(line)
       if (fence) {
         if (f && f[1]![0] === fence[0] && f[1]!.length >= fence.length) {
           fence = null
           // Diagrama escrito que não cabe numa página: o aviso aponta a linha dele.
           const big = mermaid && oversizedDiagram(mermaid.lines.join('\n'))
-          if (big) problem(file, mermaid!.line, 'warning', big, out, false)
+          if (big) problem(mermaid!.file, mermaid!.line, 'warning', big, out, false)
           mermaid = null
         } else mermaid?.lines.push(line)
         out.push(line)
@@ -519,9 +550,9 @@ export async function composeDocumentation(
       }
       if (f) {
         fence = f[1]!
-        if (MERMAID_FENCE.test(line)) mermaid = { line: offset + i + 1, lines: [] }
+        if (MERMAID_FENCE.test(line)) mermaid = { file: lf, line: ol, lines: [] }
         out.push(line)
-        if (options.diagramOrigins && MERMAID_FENCE.test(line)) out.push(origin(file, offset + i + 1))
+        if (options.diagramOrigins && MERMAID_FENCE.test(line)) out.push(origin(lf, ol))
         continue
       }
       const h = HEADING.exec(line)
@@ -533,11 +564,11 @@ export async function composeDocumentation(
       const d = DIRECTIVE.exec(line)
       if (!d || d[1]!.toLowerCase() === 'cell') {
         // {{> cell ...}} vale no meio da linha (numa célula de tabela); fora do código inline.
-        const filled = /\{\{>\s*cell\b/.test(line) ? await fillCells(line, file, i + 1) : line
+        const filled = /\{\{>\s*cell\b/.test(line) ? await fillCells(line, lf, pl) : line
         if (LOOSE_DIRECTIVE.test(filled.replace(/(`+)[\s\S]*?\1/g, ''))) {
-          problem(file, i + 1, 'warning', 'diretiva {{> ...}} precisa ficar sozinha na linha; o texto ficou como está', out, false)
+          problem(lf, pl, 'warning', 'diretiva {{> ...}} precisa ficar sozinha na linha; o texto ficou como está', out, false)
         }
-        out.push(await citeFacts(filled, file, i + 1, out))
+        out.push(await citeFacts(filled, lf, pl, out))
         continue
       }
       const kind = d[1]!.toLowerCase()
@@ -553,13 +584,14 @@ export async function composeDocumentation(
             )
           }
         }
+        if (kind === 'extends') throw new DocsError('a herança vai no cabeçalho da página: --- / herda: <base.md> / ---')
         if (kind === 'include') {
-          const piece = await include(arg, file, stack)
+          const piece = await include(arg, lf, stack)
           out.push(...(await expand(shiftHeadings(piece.text, target), piece.file, [...stack, piece.key], target - 1, piece.offset)))
           continue
         }
         if (kind === 'diagram') {
-          const rel = diagramPath(arg, file)
+          const rel = diagramPath(arg, lf)
           const code = await readDiagramText(rel)
           includes.add(rel)
           const big = oversizedDiagram(code)
@@ -626,7 +658,7 @@ export async function composeDocumentation(
         if (md) out.push('', shiftHeadings(md, target), '')
       } catch (err) {
         if (!(err instanceof DocsError)) throw err
-        problem(file, i + 1, 'error', err.message, out, true)
+        problem(lf, pl, 'error', err.message, out, true)
       }
     }
     return out
@@ -722,6 +754,15 @@ export async function composeDocumentation(
       throw new DocsError(`não deu para ler "${rel}": ${(err as Error).message}`)
     }
     includes.add(rel)
+    // Uma seção de página com extends pode ser herdada: procura no texto já resolvido (a página inteira o expand resolve).
+    if (section && extendsOf(text)) {
+      try {
+        text = (await mergeExtends(text, rel, (r) => (r === sourceFile ? Promise.resolve(source) : readLocalized(r)))).text
+      } catch (err) {
+        if (err instanceof ExtendsError) throw new DocsError(err.message)
+        throw err
+      }
+    }
     const body = section ? sectionOf(text, section) : { text, start: 0 }
     if (body === null) throw new DocsError(`seção "${section}" não existe em "${rel}"`)
     return { text: body.text, file: rel, key, offset: body.start }
@@ -772,7 +813,7 @@ export async function composeDocumentation(
     diagnostics.push({ file: sourceFile, line: 1, severity: 'warning', message: 'o texto tinha valores com cara de segredo; saíram mascarados no documento' })
   }
   const sourceLines = options.sourceMap ? mapSourceLines(pieces, marks, printMarkdown) : undefined
-  return { title, markdown, printMarkdown, diagnostics, includes: [...includes], lang: lang ?? nativeLang, untranslated: [...untranslated], ...(sourceLines && { sourceLines }) }
+  return { title, markdown, printMarkdown, diagnostics, includes: [...includes], lang: lang ?? nativeLang, untranslated: [...untranslated], ...(sourceLines && { sourceLines }), ...(sections.length && { sections }) }
 }
 
 /**
