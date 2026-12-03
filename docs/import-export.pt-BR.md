@@ -159,6 +159,10 @@ referências a outros arquivos aparecem como aviso, com as operações. Um exemp
 credencial (`api_key`, `password`, `client_secret`...) ou com formato de credencial (JWT, chave da
 AWS) não vai para o arquivo versionado: vira `{{<API>_<CAMPO>}}` para o ambiente preencher.
 
+Uma resposta de erro (4xx ou 5xx) igual em todas as operações a que se aplica, como o 401 de uma
+API inteira, sobe para as [respostas comuns](catalog.pt-BR.md#respostas-comuns) do conector raiz
+em vez de virar uma cópia por endpoint. Os endpoints continuam vendo a resposta, herdada.
+
 O conector raiz guarda de onde a spec veio (`source.location`: a URL, ou o caminho relativo à
 pasta do projeto quando o arquivo está dentro dela) e cada endpoint guarda a operação e um hash
 do que veio da spec (`source.operation` e `source.hash`).
