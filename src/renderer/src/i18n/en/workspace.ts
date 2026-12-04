@@ -1031,7 +1031,17 @@ const messages: Catalog = {
   "{name} ({type}): ordenar": "{name} ({type}): sort",
   "{n} linha": { one: "{n} row", other: "{n} rows" },
   "{reason} muda dados de {db} no ambiente {env}. Só roda onde o ambiente libera escrita (database.allowWrite), e nunca num ambiente protegido.": "{reason} changes data in {db} in the {env} environment. It only runs where the environment allows writes (database.allowWrite), and never in a protected environment.",
-  "{shown} de {total}": "{shown} of {total}"
+  "{shown} de {total}": "{shown} of {total}",
+  "Exportar vale só para consulta que lê ({reason} escreve).": "Export only works for a query that reads ({reason} writes).",
+  "Mascaradas: {columns}.": "Masked: {columns}.",
+  "{n} linha exportada para {file}.": {"one": "{n} row exported to {file}.", "other": "{n} rows exported to {file}."},
+  "Parar a exportação ({n})": "Stop the export ({n})",
+  "O resultado inteiro num arquivo, sem o limite de linhas da grade": "The whole result in a file, without the grid's row limit",
+  "CSV para o Excel (;)": "CSV for Excel (;)",
+  "Excel": "Excel",
+  "JSON Lines": "JSON Lines",
+  "INSERT do SQL": "SQL INSERT",
+  "Tabela Markdown": "Markdown table",
 }
 
 export default messages

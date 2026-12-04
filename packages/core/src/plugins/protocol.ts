@@ -26,6 +26,8 @@ export interface InvocationContext {
   target?: unknown
   plan?: unknown
   approval?: unknown
+  /** O host recebe a saída aos poucos: o ctx ganha emit(data), que espera o host gravar antes de seguir. */
+  stream?: boolean
 }
 
 /** Requisição já normalizada pelo processo do plugin a partir de ctx.http.send. */
@@ -57,6 +59,7 @@ export type HostToWorker =
   | { type: 'invoke'; id: number; kind: ContributionKind; name: string; context: InvocationContext }
   | { type: 'cancel'; id: number }
   | { type: 'http-result'; callId: number; result: PluginHttpResult }
+  | { type: 'chunk-ack'; seq: number; error?: string }
 
 export type WorkerToHost =
   | { type: 'ready'; nodes: string[]; adapters: string[]; exporters?: string[]; publishers?: string[] }
@@ -64,6 +67,7 @@ export type WorkerToHost =
   | { type: 'fatal'; message: string }
   | { type: 'log'; level: string; text: string }
   | { type: 'http'; id: number; callId: number; request: PluginHttpRequest }
+  | { type: 'chunk'; id: number; seq: number; data: unknown }
   | ({ type: 'result'; id: number; logs: string } & (
       | { ok: true; value: unknown }
       | { ok: false; error: { message: string; code?: string } }

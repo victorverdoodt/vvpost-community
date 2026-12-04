@@ -452,6 +452,102 @@ async function run(c, db) {
   }
 }
 
+/** Lê a RowDescription (T): nome e oid de cada coluna. @param {Buffer} body */
+function fieldsOf(body) {
+  const count = body.readInt16BE(0)
+  let i = 2
+  const fields = []
+  for (let f = 0; f < count; f++) {
+    const end = body.indexOf(0, i)
+    const name = body.subarray(i, end).toString('utf8')
+    i = end + 1
+    const oid = body.readInt32BE(i + 6)
+    i += 18
+    fields.push({ name, oid })
+  }
+  return fields
+}
+
+/** Uma DataRow (D) como lista, na ordem das colunas. @param {Buffer} body @param {{ oid: number }[]} fields */
+function rowOf(body, fields) {
+  const count = body.readInt16BE(0)
+  let i = 2
+  const row = []
+  for (let f = 0; f < count; f++) {
+    const len = body.readInt32BE(i)
+    i += 4
+    if (len < 0) row.push(null)
+    else {
+      row.push(parseValue(body.subarray(i, i + len).toString('utf8'), (fields[f] || { oid: 25 }).oid))
+      i += len
+    }
+  }
+  return row
+}
+
+/**
+ * Exportação: o resultado inteiro, aos poucos. Numa transação só leitura, o portal entrega
+ * db.stream.batchRows linhas por Execute (com Flush, sem Sync, para o portal seguir aberto), e cada
+ * lote vai ao host por ctx.emit, que só volta depois de o host gravar: a memória fica num lote.
+ * @param {Connection} c @param {any} db @param {any} ctx
+ */
+async function stream(c, db, ctx) {
+  const batch = Math.max(1, Math.floor(db.stream.batchRows || 1000))
+  c.write(message('Q', [cstr('BEGIN TRANSACTION READ ONLY')]))
+  const begun = await c.drain()
+  if (begun) throw begun
+  const values = (db.values || []).map(paramText)
+  const execute = Buffer.concat([message('E', [cstr(''), int32(batch)]), message('H', [])])
+  c.write(
+    Buffer.concat([
+      message('P', [cstr(''), cstr(db.sql), int16(0)]),
+      message('B', [
+        cstr(''),
+        cstr(''),
+        int16(0),
+        int16(values.length),
+        ...values.flatMap((/** @type {string | null} */ v) => (v === null ? [int32(-1)] : [int32(Buffer.byteLength(v)), Buffer.from(v, 'utf8')])),
+        int16(0)
+      ]),
+      message('D', [Buffer.from('P'), cstr('')]),
+      execute
+    ])
+  )
+  /** @type {{ name: string, oid: number }[]} */
+  let fields = []
+  let total = 0
+  /** @type {unknown[][]} */
+  let rows = []
+  /** @type {PgError | null} */
+  let error = null
+  for (;;) {
+    c.limits.deadline = Date.now() + ctx.timeoutMs
+    const msg = await c.expect()
+    if (msg.type === 'T') {
+      fields = fieldsOf(msg.body)
+      await ctx.emit({ fields: fields.map((f) => ({ name: f.name, type: TYPES[f.oid] || `oid:${f.oid}` })) })
+    } else if (msg.type === 'D') rows.push(rowOf(msg.body, fields))
+    else if (msg.type === 's' || msg.type === 'C') {
+      if (rows.length) {
+        total += rows.length
+        await ctx.emit({ rows })
+        rows = []
+      }
+      if (msg.type === 's') c.write(execute)
+      else break
+    } else if (msg.type === 'E') {
+      error = errorFrom(msg.body)
+      break
+    }
+  }
+  c.write(message('S', []))
+  await c.drain()
+  c.write(message('Q', [cstr('ROLLBACK')]))
+  await c.drain()
+  if (error) throw error
+  return { rows: [], fields: fields.map((f) => ({ name: f.name, type: TYPES[f.oid] || `oid:${f.oid}` })), rowCount: total, truncated: false, command: 'SELECT' }
+}
+
 /** @type {import('@vvpost/plugin-sdk').PluginModule} */
 module.exports = {
   adapters: {
@@ -475,7 +571,7 @@ module.exports = {
           if (db.readOnly) options.push('-c default_transaction_read_only=on')
           await startup(c, t, { options: options.join(' ') })
           const started = Date.now()
-          const data = await run(c, db)
+          const data = db.stream ? await stream(c, db, ctx) : await run(c, db)
           ctx.log(`${data.command || 'consulta'}: ${data.rowCount} linha(s) em ${Date.now() - started} ms`)
           return { data, status: 200, headers: {} }
         } finally {

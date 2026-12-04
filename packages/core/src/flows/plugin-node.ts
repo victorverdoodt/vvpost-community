@@ -5,7 +5,7 @@ import { resolveConnection, sendHeadless, type ConnectorConnection } from '../co
 import { resolveConnector } from '../connectors/resolve'
 import { interpolate } from '../connectors/template'
 import { environmentScope, environmentValues } from '../connectors/workspace'
-import { compileDatabaseConfig, DatabaseDenied, finishDatabaseResult, prepareDatabaseCall, type DatabaseCall } from '../database/gate'
+import { compileDatabaseConfig, databaseChunkMasker, DatabaseDenied, finishDatabaseResult, prepareDatabaseCall, type DatabaseCall, type DatabaseChunk } from '../database/gate'
 import { createPiiMasker } from '../pii'
 import { callNetworkRules } from '../sandbox/network-rules'
 import type { FlowPluginRunner } from '../plugins/manager'
@@ -142,7 +142,11 @@ export async function runPluginNode(
   ctx: FlowRunContext,
   fail: (code: FlowErrorCode, message: string, extra?: Partial<FlowNodeResult>) => FlowNodeResult,
   /** Textos vindos de respostas que já estão na config (capture de um cenário): também não viram {{VAR}} no envio. */
-  options: { tainted?: Iterable<string> } = {}
+  options: {
+    tainted?: Iterable<string>
+    /** Exportação de um driver de banco: cada lote, já com as colunas de dado pessoal mascaradas (database/gate.ts). */
+    stream?: (chunk: DatabaseChunk & { masked?: string[] }) => Promise<void>
+  } = {}
 ): Promise<FlowNodeResult> {
   const p = node.plugin
   const kind = p.node ? 'node' : 'adapter'
@@ -160,6 +164,9 @@ export async function runPluginNode(
   const driver = kind === 'adapter' ? found.contribution.database : undefined
   const config = buildPluginConfig(found.contribution.fields, driver ? compileDatabaseConfig(p.config) : p.config, nodes, elsewhere, tainted)
   let database: DatabaseCall | undefined
+  if (options.stream && !driver?.stream) {
+    return fail('PLUGIN_UNAVAILABLE', driver ? t('o driver {plugin} não exporta aos poucos: atualize o driver', { plugin: found.pluginId }) : t('{name} não é um driver de banco', { name }))
+  }
   if (driver) {
     try {
       database = prepareDatabaseCall({
@@ -167,7 +174,8 @@ export async function runPluginNode(
         config,
         environment: environmentId ? ctx.workspace.environments.get(environmentId) : undefined,
         scope: environmentScope(ctx.workspace, environmentId),
-        tainted
+        tainted,
+        ...(options.stream && { stream: true })
       }).call
     } catch (err) {
       if (err instanceof DatabaseDenied) return fail('POLICY_DENIED', err.message)
@@ -258,10 +266,12 @@ export async function runPluginNode(
       ...(connector && { connector: connector.id }),
       ...(network && { network }),
       ...(connection && { connection }),
-      ...(database && { database })
+      ...(database && { database }),
+      ...(options.stream && { stream: true })
     },
     ...(ctx.signal && { signal: ctx.signal }),
-    onHttp
+    onHttp,
+    ...(options.stream && { onChunk: streamChunks(ctx, options.stream) })
   })
   const extra: Partial<FlowNodeResult> = {
     ...(outcome.logs && { logs: outcome.logs }),
@@ -299,4 +309,12 @@ export async function runPluginNode(
     return { ...fail('HTTP_STATUS', `HTTP ${status}`, { ...extra, output }), durationMs: outcome.durationMs }
   }
   return { ...base, output }
+}
+
+/** Os lotes da exportação passam pela máscara de dado pessoal (nome da coluna e x-sensitive do projeto) antes de quem grava. */
+function streamChunks(ctx: FlowRunContext, write: (chunk: DatabaseChunk & { masked?: string[] }) => Promise<void>): (data: unknown) => Promise<void> {
+  const masker = createPiiMasker()
+  masker.addWorkspace(ctx.workspace)
+  const mask = databaseChunkMasker(masker.fields)
+  return (data) => write(mask(data))
 }
