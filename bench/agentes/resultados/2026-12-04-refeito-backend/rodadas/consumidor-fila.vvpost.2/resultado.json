@@ -3,7 +3,7 @@
   "tarefa": "consumidor-fila",
   "variante": "vvpost",
   "n": 2,
-  "inicio": "2026-12-04T19:27:30.558Z",
+  "inicio": "2026-12-04T20:04:06.995Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,50 +87,54 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 19,
-  "passos": 18,
-  "passosMcp": 5,
-  "errosDeFerramenta": 1,
+  "turnos": 18,
+  "passos": 17,
+  "passosMcp": 4,
+  "errosDeFerramenta": 2,
   "ferramentasComErro": [
+    "Bash",
     "Bash"
   ],
   "negadas": [
+    "Bash",
     "Bash"
   ],
   "porFerramenta": {
-    "Bash": 8,
+    "Bash": 6,
     "Write": 2,
-    "Edit": 2,
-    "mcp__vvpost__sync_code": 3,
+    "Edit": 3,
+    "Read": 1,
     "ToolSearch": 1,
-    "mcp__vvpost__edit_project": 2
+    "mcp__vvpost__edit_project": 2,
+    "mcp__vvpost__sync_code": 2
   },
   "caracteresPorFerramenta": {
-    "Bash": 13708,
-    "Write": 396,
-    "Edit": 243,
-    "mcp__vvpost__sync_code": 865,
+    "Bash": 10298,
+    "Write": 394,
+    "Edit": 363,
+    "Read": 1487,
     "ToolSearch": 67,
-    "mcp__vvpost__edit_project": 2244
+    "mcp__vvpost__edit_project": 1084,
+    "mcp__vvpost__sync_code": 433
   },
   "ferramentasCarregadas": [
     "mcp__vvpost__edit_project"
   ],
   "tokens": {
-    "entrada": 27,
-    "escritaCache": 21306,
-    "leituraCache": 404547,
-    "saida": 4444,
-    "total": 430324
+    "entrada": 21,
+    "escritaCache": 19230,
+    "leituraCache": 297070,
+    "saida": 3907,
+    "total": 320228
   },
-  "custoUsd": 0.17017269999999998,
+  "custoUsd": 0.14573899999999998,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.17017269999999998
+    "claude-sonnet-5-5": 0.14573899999999998
   },
-  "duracaoMs": 44129,
+  "duracaoMs": 37265,
   "terminou": true,
   "homolog": {
-    "porta": 44313,
+    "porta": 48850,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -144,16 +148,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44314,
+    "porta": 48851,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44312,
+    "porta": 48849,
     "recebidos": []
   },
-  "resposta": "O consumidor `pedido.enviado` está pronto e os testes passam (16 de 16). O `sync_code` terminou sem `pending`.\n\n- **Consumidor:** `src/fila/pedido-enviado.js` marca o pedido como `enviado` e grava `codigoRastreio`. Ele está registrado em `src/fila/index.js`.\n- **Migration:** `0003_adicionar_codigo_rastreio.sql` adiciona a coluna `codigo_rastreio` em `pedidos`.\n- **Teste:** `test/backend.test.js` cobre o consumidor novo.\n- **Docs:** `eventos.md` ganhou a linha do evento, e `dados.md` ganhou a coluna e a migration.\n\n- **Como editei `eventos.md`:** fiz a edição direto no disco, com um `printf >>`. O `dados.md` passou pelo `writePage` do `edit_project`. O CLAUDE.md só exige o MCP para fluxos, conectores, ambientes e schemas, e o `sync_code` aceitou as páginas.\n- **`codigoRastreio` no schema:** não adicionei o campo no schema `Pedido` do VVPost, porque esse schema vem de uma spec OpenAPI externa. O `Pedido` da API não declara `codigoRastreio`. Se `GET /pedidos` passar a devolvê-lo, vale incluir o campo na spec e rodar `sync_openapi`.",
+  "resposta": "O consumidor de `pedido.enviado` está criado e registrado na fila. Ele marca o pedido como `enviado` e guarda o `codigoRastreio` nele. `npm test` passou com 16 testes, incluindo um novo para esse evento. Não rodei os cenários do VVPost contra a API, porque o catálogo não tem nenhum (`scenarios: 0`).\n\n- **Consumidor:** `src/fila/pedido-enviado.js`, registrado em `src/fila/index.js`.\n- **Banco:** nova migration `0003_codigo_rastreio_pedidos.sql`, que adiciona a coluna `codigo_rastreio` em `pedidos`.\n- **Documentação:** passou pelo `edit_project`.\n  - Atualizei as páginas `eventos.md` e `dados.md`.\n  - Adicionei `codigoRastreio` ao schema `Pedido`.\n- **Sync:** o `sync_code` terminou sem pendências.\n\nSe o pedido não existir, o consumidor lança `PEDIDO_NAO_ENCONTRADO` (404), como o `pagamento.confirmado` já faz. Ele também não confere o status atual: um pedido cancelado que receba o evento vira `enviado`.\n\nNão fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

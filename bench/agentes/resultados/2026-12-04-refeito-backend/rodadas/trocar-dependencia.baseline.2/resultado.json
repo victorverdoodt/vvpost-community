@@ -3,7 +3,7 @@
   "tarefa": "trocar-dependencia",
   "variante": "baseline",
   "n": 2,
-  "inicio": "2026-12-04T19:28:52.686Z",
+  "inicio": "2026-12-04T20:06:07.237Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -40,48 +40,44 @@
     "Write"
   ],
   "mcp": [],
-  "turnos": 27,
-  "passos": 26,
+  "turnos": 26,
+  "passos": 25,
   "passosMcp": 0,
-  "errosDeFerramenta": 1,
-  "ferramentasComErro": [
-    "Bash"
-  ],
-  "negadas": [
-    "Bash"
-  ],
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
   "porFerramenta": {
     "Grep": 2,
     "Glob": 1,
-    "Read": 6,
-    "Bash": 4,
+    "Read": 7,
     "Write": 2,
+    "Bash": 2,
     "Edit": 11
   },
   "caracteresPorFerramenta": {
+    "Glob": 3764,
     "Grep": 4606,
-    "Glob": 377,
-    "Read": 6421,
-    "Bash": 2176,
+    "Read": 7165,
     "Write": 372,
-    "Edit": 1867
+    "Bash": 481,
+    "Edit": 1933
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 14,
-    "escritaCache": 20051,
-    "leituraCache": 204294,
-    "saida": 7890,
-    "total": 232249
+    "entrada": 10,
+    "escritaCache": 19326,
+    "leituraCache": 151549,
+    "saida": 5534,
+    "total": 176419
   },
-  "custoUsd": 0.17956139999999998,
+  "custoUsd": 0.1478189,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.17956139999999998
+    "claude-sonnet-5-5": 0.1478189
   },
-  "duracaoMs": 51468,
+  "duracaoMs": 35025,
   "terminou": true,
   "homolog": {
-    "porta": 44429,
+    "porta": 49089,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -95,16 +91,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44430,
+    "porta": 49090,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44428,
+    "porta": 49088,
     "recebidos": []
   },
-  "resposta": "Os avisos ao cliente agora saem pelo ZapNotifica, e o AvisaJá não aparece mais em nenhum arquivo do projeto. `npm test` passou com 15 de 15 testes. Uma busca por \"avisaja\" e \"sms\" no repositório não achou nenhuma menção que sobrou. Não fiz commit.\n\n- **Cliente novo:** `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com o corpo `{ destino, mensagem }` e o token no header `X-Zap-Token`. Se a resposta não for ok, lança erro \"ZapNotifica respondeu <status>\".\n- **Cliente antigo:** apaguei `src/notificacao/avisaja.js` e `openapi/avisaja.yaml`. Criei `openapi/zapnotifica.yaml` no lugar, com a resposta `201 { envioId }`.\n- **Configuração:** `src/config.js` agora lê `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`. As propriedades passaram a se chamar `zapNotificaUrl` e `zapNotificaToken`. Nenhum código fora do `config.js` e dos testes lia as antigas.\n- **Documentação:** atualizei `README.md`, `docs/arquitetura.md` (diagrama e tabela de componentes), `docs/configuracao.md` e `docs/eventos.md`. O comentário em `src/fila/pagamento-confirmado.js` agora diz WhatsApp em vez de SMS.\n- **Testes:** o teste do cliente conferiu a URL, o header `x-zap-token` e o corpo enviado.\n\nO texto da mensagem não mudou (\"Pagamento do pedido … confirmado.\"). Também não encontrei no código onde o cliente é montado e injetado como `notificador`, então a ligação com `lerConfig` fica por sua conta, se existir fora deste repositório.",
+  "resposta": "Troquei o AvisaJá pelo ZapNotifica. Os 15 testes passam e uma busca no repositório não achou mais nenhuma menção a \"avisaja\" nem a \"sms\". Não pesquisei nos arquivos `.env.*`, então o AvisaJá pode continuar lá.\n\n- **Cliente:** o novo `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`.\n  - Ele faz `POST {url}/v2/envios` com o corpo `{ destino, mensagem }` e o token no header `X-Zap-Token`.\n  - Ele devolve o JSON da resposta (`{ envioId }`) e lança erro se o status não for ok.\n- **AvisaJá removido:** apaguei `src/notificacao/avisaja.js` e `openapi/avisaja.yaml`.\n- **Configuração:** `src/config.js` agora lê `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`. As chaves de configuração `avisaJaUrl` e `avisaJaToken` viraram `zapNotificaUrl` e `zapNotificaToken`.\n- **Especificação:** criei `openapi/zapnotifica.yaml` com o `POST /v2/envios`, a resposta `201 { envioId }` e o header `X-Zap-Token`.\n- **Documentação:** atualizei `README.md`, `docs/arquitetura.md` (diagrama e tabela de componentes), `docs/configuracao.md` e `docs/eventos.md`. Troquei também os comentários do código que falavam em SMS.\n- **Testes:** em `test/backend.test.js`, o teste do cliente agora checa a URL `/v2/envios`.\n\nNada no código chama `criarZapNotifica` nem lê as variáveis novas. O `src/server.js` não montava o AvisaJá antes e continua sem montar o notificador. Se ele deveria ser ligado na subida da API, isso fica como próximo passo.\n\nNão fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

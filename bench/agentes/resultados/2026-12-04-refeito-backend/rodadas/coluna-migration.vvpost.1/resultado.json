@@ -3,7 +3,7 @@
   "tarefa": "coluna-migration",
   "variante": "vvpost",
   "n": 1,
-  "inicio": "2026-12-04T19:24:14.137Z",
+  "inicio": "2026-12-04T19:59:43.316Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,52 +87,58 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 24,
-  "passos": 23,
-  "passosMcp": 9,
-  "errosDeFerramenta": 2,
+  "turnos": 21,
+  "passos": 20,
+  "passosMcp": 4,
+  "errosDeFerramenta": 3,
   "ferramentasComErro": [
     "Bash",
-    "Bash"
+    "Bash",
+    "mcp__vvpost__execute_dry_run"
   ],
   "negadas": [
     "Bash",
     "Bash"
   ],
   "porFerramenta": {
-    "Bash": 8,
+    "Bash": 9,
     "Edit": 4,
     "Write": 1,
-    "mcp__vvpost__sync_code": 3,
+    "mcp__vvpost__sync_code": 2,
     "ToolSearch": 1,
-    "mcp__vvpost__edit_project": 6
+    "Grep": 1,
+    "mcp__vvpost__edit_project": 1,
+    "mcp__vvpost__execute_dry_run": 1
   },
   "caracteresPorFerramenta": {
-    "Bash": 13641,
+    "Bash": 13479,
     "Edit": 474,
     "Write": 214,
-    "mcp__vvpost__sync_code": 1224,
-    "ToolSearch": 67,
-    "mcp__vvpost__edit_project": 5149
+    "mcp__vvpost__sync_code": 615,
+    "ToolSearch": 131,
+    "Grep": 301,
+    "mcp__vvpost__edit_project": 1032,
+    "mcp__vvpost__execute_dry_run": 124
   },
   "ferramentasCarregadas": [
-    "mcp__vvpost__edit_project"
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source"
   ],
   "tokens": {
-    "entrada": 35,
-    "escritaCache": 25253,
-    "leituraCache": 580340,
-    "saida": 7437,
-    "total": 613065
+    "entrada": 26,
+    "escritaCache": 21732,
+    "leituraCache": 441852,
+    "saida": 5215,
+    "total": 468825
   },
-  "custoUsd": 0.23348599999999997,
+  "custoUsd": 0.18331519999999998,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.23348599999999997
+    "claude-sonnet-5-5": 0.18331519999999998
   },
-  "duracaoMs": 60288,
+  "duracaoMs": 50091,
   "terminou": true,
   "homolog": {
-    "porta": 44102,
+    "porta": 48500,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -146,16 +152,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44106,
+    "porta": 48503,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44098,
+    "porta": 48497,
     "recebidos": []
   },
-  "resposta": "A `observacao` está implementada, com a migration e a documentação atualizada. `npm test` passou com 17 testes, incluindo 2 novos. O `sync_code` terminou sem `pending`.\n\n- **Código:** `src/pedidos.js` aceita `observacao` opcional no `POST /pedidos` e devolve o campo no pedido (`null` quando não enviada). Com mais de 500 caracteres, responde `400 OBSERVACAO_LONGA`.\n- **Migration:** `src/db/migrations/0003_adicionar_observacao_pedidos.sql` adiciona a coluna `observacao varchar(500)` em `pedidos`. Ela é nula por padrão, então linhas antigas não são afetadas. Não apliquei a migration em nenhum banco.\n- **Testes:** em `test/pedidos.test.js`, um cobre o caso feliz e outro o `OBSERVACAO_LONGA`.\n- **Documentação (VVPost):** os schemas `NovoPedido` e `Pedido` ganharam o campo. As páginas `dados.md` (coluna e migration) e `guia-de-integracao.md` (campo e erros) foram atualizadas.\n\nAcrescentei por conta própria o erro `400 OBSERVACAO_INVALIDA`, para quando a `observacao` não é texto. Se preferir não ter esse código, é só remover o bloco correspondente em `src/pedidos.js` e a menção na página.\n\nNo schema `Pedido`, o campo ficou como `string` com `maxLength`. A op do VVPost não aceita tipo `[\"string\",\"null\"]`, então a descrição diz que vem `null` quando não enviada.\n\nNão rodei os cenários contra a API HTTP com `execute_dry_run`. O catálogo não tem cenários cadastrados (`scenarios: 0`).\n\nNão fiz commit.",
+  "resposta": "O pedido agora aceita `observacao` no `POST /pedidos` e a devolve. Os 17 testes passam. Não rodei a API pelo servidor HTTP: o catálogo não tem cenários, então o `execute_dry_run` não encontrou nada para executar.\n\n- **Validação:** a observação é opcional e aceita até 500 caracteres. Acima disso, ou se não for texto, a API devolve `400 OBSERVACAO_LONGA`. Sem observação, o pedido devolve `null`. A mudança está em `src/pedidos.js`.\n- **Migration:** `src/db/migrations/0003_adicionar_observacao_pedidos.sql` adiciona a coluna `observacao varchar(500)` em `pedidos`.\n- **Testes:** em `test/pedidos.test.js`, um teste cobre criar e obter o pedido com a observação. Outro cobre o limite, com 500 caracteres aceitos e 501 recusados.\n- **Documentação:**\n  - Os schemas `NovoPedido` e `Pedido` ganharam o campo.\n  - Atualizei `guia-de-integracao.md` e `dados.md` (coluna e migration).\n  - Fiz as edições pelo `edit_project` e finalizei com o `sync_code`, sem pendências.\n\nNão commitei nada.",
   "qualidade": {
     "ok": true,
     "nota": 1,

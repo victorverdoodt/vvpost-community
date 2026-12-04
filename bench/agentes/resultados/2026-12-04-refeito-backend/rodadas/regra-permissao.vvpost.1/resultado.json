@@ -3,7 +3,7 @@
   "tarefa": "regra-permissao",
   "variante": "vvpost",
   "n": 1,
-  "inicio": "2026-12-04T19:25:11.467Z",
+  "inicio": "2026-12-04T20:00:50.947Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -89,46 +89,48 @@
   ],
   "turnos": 12,
   "passos": 11,
-  "passosMcp": 3,
+  "passosMcp": 2,
   "errosDeFerramenta": 0,
   "ferramentasComErro": [],
   "negadas": [],
   "porFerramenta": {
     "Grep": 1,
+    "Glob": 1,
     "Read": 3,
     "Edit": 2,
-    "Bash": 1,
-    "mcp__vvpost__sync_code": 2,
     "ToolSearch": 1,
-    "mcp__vvpost__edit_project": 1
+    "mcp__vvpost__edit_project": 1,
+    "Bash": 1,
+    "mcp__vvpost__sync_code": 1
   },
   "caracteresPorFerramenta": {
+    "Glob": 3610,
     "Grep": 414,
     "Read": 2503,
     "Edit": 375,
-    "Bash": 380,
-    "mcp__vvpost__sync_code": 743,
     "ToolSearch": 67,
-    "mcp__vvpost__edit_project": 178
+    "mcp__vvpost__edit_project": 178,
+    "Bash": 379,
+    "mcp__vvpost__sync_code": 117
   },
   "ferramentasCarregadas": [
     "mcp__vvpost__edit_project"
   ],
   "tokens": {
     "entrada": 13,
-    "escritaCache": 11967,
-    "leituraCache": 183739,
-    "saida": 1809,
-    "total": 197528
+    "escritaCache": 13683,
+    "leituraCache": 162829,
+    "saida": 1688,
+    "total": 178213
   },
-  "custoUsd": 0.08435790000000001,
+  "custoUsd": 0.0879209,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.08435790000000001
+    "claude-sonnet-5-5": 0.0879209
   },
-  "duracaoMs": 23007,
+  "duracaoMs": 20944,
   "terminou": true,
   "homolog": {
-    "porta": 44168,
+    "porta": 48605,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -142,16 +144,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44169,
+    "porta": 48606,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44167,
+    "porta": 48604,
     "recebidos": []
   },
-  "resposta": "O cancelamento agora é só do `supervisor` e do `admin`. O `atendente` continua vendo pedidos, mas não cancela mais. Os 15 testes passam e o `sync_code` terminou sem pendências.\n\n- **Código:** em `src/permissoes.js`, o `atendente` ficou só com `pedido:ver`. O novo `supervisor` tem `pedido:ver` e `pedido:cancelar`. O `admin` não mudou.\n- **Teste:** em `test/backend.test.js`, o teste de permissões agora cobre os quatro casos:\n  - `supervisor` cancela e vê;\n  - `atendente` não cancela, mas vê;\n  - `admin` cancela;\n  - `cliente` não cancela, como antes.\n- **Documentação:** reescrevi `docs/permissoes.md` pelo `edit_project` (`writePage`), com quatro papéis e a tabela atualizada.\n\nNão fiz commit.",
+  "resposta": "O papel `supervisor` agora existe, com `pedido:ver` e `pedido:cancelar`. O `atendente` só vê pedidos, e o `admin` não mudou. Os 15 testes passam e o `sync_code` voltou sem `pending`.\n\n- **Código:** a mudança está em `src/permissoes.js`.\n- **Teste:** em `test/backend.test.js` o teste de permissões agora cobre os três papéis. O `supervisor` vê e cancela, o `atendente` vê mas não cancela, e o `admin` cancela.\n- **Documentação:** fiz um `writePage` em `docs/permissoes.md`, pelo `edit_project`. A página agora diz quatro papéis e lista o `supervisor`.\n\nNão fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

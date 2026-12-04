@@ -5,9 +5,9 @@
       "args": [
         "E:\\Repos\\vvpost\\_bench-2026-12-04\\out\\main\\mcp.js",
         "--workspace",
-        "C:\\Users\\victo\\AppData\\Local\\Temp\\vvpost-bench-EWds41\\loja-api\\api",
+        "C:\\Users\\victo\\AppData\\Local\\Temp\\vvpost-bench-Bapi7a\\loja-api\\api",
         "--repo",
-        "C:\\Users\\victo\\AppData\\Local\\Temp\\vvpost-bench-EWds41\\loja-api",
+        "C:\\Users\\victo\\AppData\\Local\\Temp\\vvpost-bench-Bapi7a\\loja-api",
         "--stats",
         "E:\\Repos\\vvpost\\_bench-2026-12-04\\bench\\agentes\\resultados\\2026-12-04-refeito-backend\\rodadas\\variavel-config.vvpost.4\\mcp-stats.jsonl"
       ],

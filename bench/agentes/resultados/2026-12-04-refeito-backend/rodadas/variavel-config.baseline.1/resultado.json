@@ -3,7 +3,7 @@
   "tarefa": "variavel-config",
   "variante": "baseline",
   "n": 1,
-  "inicio": "2026-12-04T19:25:38.919Z",
+  "inicio": "2026-12-04T20:01:39.671Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -43,37 +43,41 @@
   "turnos": 14,
   "passos": 13,
   "passosMcp": 0,
-  "errosDeFerramenta": 0,
-  "ferramentasComErro": [],
-  "negadas": [],
+  "errosDeFerramenta": 1,
+  "ferramentasComErro": [
+    "Bash"
+  ],
+  "negadas": [
+    "Bash"
+  ],
   "porFerramenta": {
-    "Grep": 5,
-    "Read": 1,
-    "Edit": 6,
-    "Bash": 1
+    "Grep": 4,
+    "Bash": 6,
+    "Edit": 2,
+    "Read": 1
   },
   "caracteresPorFerramenta": {
-    "Grep": 2693,
-    "Read": 1648,
-    "Edit": 737,
-    "Bash": 294
+    "Grep": 1959,
+    "Bash": 3889,
+    "Edit": 246,
+    "Read": 520
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 15,
-    "escritaCache": 9621,
-    "leituraCache": 172583,
-    "saida": 2675,
-    "total": 184894
+    "entrada": 21,
+    "escritaCache": 10671,
+    "leituraCache": 247034,
+    "saida": 3349,
+    "total": 261075
   },
-  "custoUsd": 0.0825223,
+  "custoUsd": 0.1009194,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.0825223
+    "claude-sonnet-5-5": 0.1009194
   },
-  "duracaoMs": 27064,
+  "duracaoMs": 38108,
   "terminou": true,
   "homolog": {
-    "porta": 44201,
+    "porta": 48677,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -87,16 +91,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44202,
+    "porta": 48678,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44200,
+    "porta": 48676,
     "recebidos": []
   },
-  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida. Os 15 testes passam, e uma busca no repositório não achou mais nenhuma menção ao nome antigo.\n\n- **Código:** em `src/config.js`, a chave de configuração `expirarPedidosHoras` virou `prazoPagamentoHoras`. `src/jobs/expirar-pedidos.js` usa esse nome.\n- **Docs:** `docs/configuracao.md` e `docs/jobs.md` trazem o novo nome da variável e as 72 horas. O OpenAPI e o README não mencionavam o prazo, então não mudaram.\n- **Teste:** em `test/backend.test.js`, mudei a data de execução do job de 04/03 para 05/03. O pedido é criado em 01/03, e com 72h exatas a comparação `<` não o expiraria.\n\nQuem ainda define `EXPIRAR_PEDIDOS_HORAS` no ambiente passa a ter o prazo de 72 horas, sem aviso, até trocar para a nova variável.",
+  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida. Os 16 testes passam, e uma busca no repositório não achou mais nenhuma menção à variável antiga nem à chave `expirarPedidosHoras`.\n\n- **Código:** em `src/config.js`, a chave de configuração passou de `expirarPedidosHoras` para `prazoPagamentoHoras`. `src/jobs/expirar-pedidos.js` usa a chave nova.\n- **Documentação:** atualizei `docs/configuracao.md` e `docs/jobs.md` com o nome novo e o padrão de 72 horas. Nem o OpenAPI nem o README mencionavam a variável.\n- **Testes:** o teste existente dependia do padrão de 48h. O pedido de teste é de 2026-03-01 12:00 e a checagem era em 03-04 12:00, que com 72h dá exatamente o limite e não expira. Movi a checagem para 03-04 13:00.\n- **Teste novo:** cobre o padrão de 72h e a sobrescrita por `PRAZO_PAGAMENTO_HORAS`.\n\nQuem ainda definir `EXPIRAR_PEDIDOS_HORAS` no ambiente passa a usar 72h sem aviso. Vale trocar o nome da variável nos ambientes de deploy.\n\nNão fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

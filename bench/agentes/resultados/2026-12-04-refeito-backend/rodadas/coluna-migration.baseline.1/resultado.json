@@ -3,7 +3,7 @@
   "tarefa": "coluna-migration",
   "variante": "baseline",
   "n": 1,
-  "inicio": "2026-12-04T19:24:08.516Z",
+  "inicio": "2026-12-04T19:59:37.681Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -40,8 +40,8 @@
     "Write"
   ],
   "mcp": [],
-  "turnos": 23,
-  "passos": 22,
+  "turnos": 24,
+  "passos": 23,
   "passosMcp": 0,
   "errosDeFerramenta": 2,
   "ferramentasComErro": [
@@ -54,30 +54,30 @@
   ],
   "porFerramenta": {
     "Bash": 8,
-    "Edit": 13,
-    "Write": 1
+    "Write": 1,
+    "Edit": 14
   },
   "caracteresPorFerramenta": {
-    "Bash": 16561,
-    "Edit": 1573,
-    "Write": 214
+    "Bash": 18986,
+    "Write": 214,
+    "Edit": 1702
   },
   "ferramentasCarregadas": [],
   "tokens": {
     "entrada": 17,
-    "escritaCache": 20841,
-    "leituraCache": 234426,
-    "saida": 8198,
-    "total": 263482
+    "escritaCache": 21420,
+    "leituraCache": 242947,
+    "saida": 7417,
+    "total": 271801
   },
-  "custoUsd": 0.18882059999999998,
+  "custoUsd": 0.18417870000000003,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.18882059999999998
+    "claude-sonnet-5-5": 0.18417870000000003
   },
-  "duracaoMs": 53668,
+  "duracaoMs": 49931,
   "terminou": true,
   "homolog": {
-    "porta": 44101,
+    "porta": 48499,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -91,16 +91,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44105,
+    "porta": 48502,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44097,
+    "porta": 48496,
     "recebidos": []
   },
-  "resposta": "`POST /pedidos` agora aceita `observacao`, e o pedido a devolve. Os 17 testes passam, incluindo os 2 novos. Não apliquei a migration em nenhum banco.\n\n- **Código** (`src/pedidos.js`): `observacao` é opcional, e o pedido a devolve como `null` quando não vem. Acima de 500 caracteres a API responde `400 OBSERVACAO_LONGA`. Um valor que não seja texto é tratado como ausente (vira `null`), porque o pedido não dizia o que fazer nesse caso.\n- **Migration**: `src/db/migrations/0003_adicionar_observacao_pedidos.sql`, com `ALTER TABLE pedidos ADD COLUMN observacao varchar(500);`.\n- **Documentação**: atualizei `openapi/loja.yaml` (campo em `NovoPedido` e em `Pedido`, mais os exemplos), `docs/dados.md` (coluna e migration) e `docs/guia-de-integracao.md` (exemplos, descrição do campo e o novo erro). Procurei outras menções que precisassem mudar e não achei nenhuma.\n- **Testes** (`test/pedidos.test.js`): um confere que a observação é gravada e devolvida no `POST` e no `GET`. O outro confere que 500 caracteres passam e 501 dão `OBSERVACAO_LONGA`.\n\nMeu primeiro script de edição foi bloqueado pelo ambiente, então refiz as mudanças com a ferramenta Edit. Não commitei nada.",
+  "resposta": "O pedido agora aceita uma `observacao` opcional no `POST /pedidos` e a devolve. Os 17 testes passam, incluindo dois novos.\n\n- **Código** (`src/pedidos.js`): a observação passa para o pedido. Quando não vem no corpo, o pedido devolve `null`. Com mais de 500 caracteres, a resposta é `400 OBSERVACAO_LONGA`. O teste cobre 500 caracteres (aceito) e 501 (recusado).\n- **Migration**: `src/db/migrations/0003_adicionar_observacao_pedidos.sql` adiciona a coluna `observacao text` em `pedidos`. Não a apliquei em nenhum banco.\n- **Documentação**:\n  - `openapi/loja.yaml` ganhou o campo em `NovoPedido` e `Pedido`, com `maxLength` de 500 e os exemplos.\n  - `docs/guia-de-integracao.md` ganhou o exemplo, a explicação do campo e o novo código de erro.\n  - `docs/dados.md` ganhou a coluna e a migration 0003 na tabela de migrations.\n\nUm valor de `observacao` que não seja texto (um número, por exemplo) é ignorado e vira `null`, sem erro. Seu pedido só define erro para texto longo demais. Se quiser que o tipo errado também dê `400`, é só dizer qual código usar.",
   "qualidade": {
     "ok": true,
     "nota": 1,

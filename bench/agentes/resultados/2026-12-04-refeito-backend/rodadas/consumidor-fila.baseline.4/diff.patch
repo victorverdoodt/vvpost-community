@@ -1,12 +1,12 @@
 diff --git a/docs/dados.md b/docs/dados.md
-index f47b2fd..7c146ab 100644
+index f47b2fd..c824e7d 100644
 --- a/docs/dados.md
 +++ b/docs/dados.md
 @@ -16,6 +16,7 @@ aplicadas em ordem pelo número do arquivo.
  | `transportadora` | text | Quem cotou o frete |
  | `criado_em` | timestamptz | Quando o pedido foi criado |
  | `motivo_cancelamento` | text, opcional | Motivo informado no cancelamento |
-+| `codigo_rastreio` | text, opcional | Código de rastreio informado pela logística no envio |
++| `codigo_rastreio` | text, opcional | Código de rastreio, guardado quando a logística publica `pedido.enviado` |
  
  ## itens_pedido
  
@@ -14,7 +14,7 @@ index f47b2fd..7c146ab 100644
  | --- | --- |
  | `0001_criar_pedidos.sql` | Cria a tabela `pedidos` |
  | `0002_criar_itens_pedido.sql` | Cria a tabela `itens_pedido` |
-+| `0003_adicionar_codigo_rastreio.sql` | Adiciona a coluna `codigo_rastreio` em `pedidos` |
++| `0003_adicionar_codigo_rastreio.sql` | Adiciona `codigo_rastreio` em `pedidos` |
 diff --git a/docs/eventos.md b/docs/eventos.md
 index 44811d4..f25aa6d 100644
 --- a/docs/eventos.md
@@ -77,19 +77,19 @@ index 0000000..445e00b
 +  return p
 +}
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..cce5770 100644
+index 519558c..c42b153 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -19,6 +19,14 @@ test('pagamento.confirmado marca o pedido como pago e avisa por SMS', async () =
    assert.equal(enviados.length, 1)
  })
  
-+test('pedido.enviado marca o pedido como enviado e guarda o rastreio', async () => {
++test('pedido.enviado marca o pedido como enviado e guarda o código de rastreio', async () => {
 +  const pedidos = novo()
 +  const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
-+  await consumir('pedido.enviado', { pedidoId: p.id, codigoRastreio: 'BR123' }, { pedidos })
++  await consumir('pedido.enviado', { pedidoId: p.id, codigoRastreio: 'BR123456789' }, { pedidos })
 +  assert.equal(pedidos.obter(p.id).status, 'enviado')
-+  assert.equal(pedidos.obter(p.id).codigoRastreio, 'BR123')
++  assert.equal(pedidos.obter(p.id).codigoRastreio, 'BR123456789')
 +})
 +
  test('expirar-pedidos cancela o que passou do prazo', async () => {

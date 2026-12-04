@@ -3,7 +3,7 @@
   "tarefa": "variavel-config",
   "variante": "vvpost",
   "n": 4,
-  "inicio": "2026-12-04T19:34:20.687Z",
+  "inicio": "2026-12-04T20:12:40.205Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,48 +87,40 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 17,
-  "passos": 16,
+  "turnos": 11,
+  "passos": 10,
   "passosMcp": 3,
-  "errosDeFerramenta": 1,
-  "ferramentasComErro": [
-    "Bash"
-  ],
-  "negadas": [
-    "Bash"
-  ],
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
   "porFerramenta": {
-    "Grep": 2,
+    "Grep": 1,
     "mcp__vvpost__search_docs": 1,
-    "Read": 2,
-    "Edit": 4,
-    "Bash": 5,
+    "Bash": 6,
     "mcp__vvpost__sync_code": 2
   },
   "caracteresPorFerramenta": {
-    "Grep": 1025,
+    "Grep": 404,
     "mcp__vvpost__search_docs": 1588,
-    "Read": 2157,
-    "Edit": 617,
-    "Bash": 2083,
-    "mcp__vvpost__sync_code": 418
+    "Bash": 5099,
+    "mcp__vvpost__sync_code": 234
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 19,
-    "escritaCache": 12353,
-    "leituraCache": 270790,
-    "saida": 2384,
-    "total": 285546
+    "entrada": 15,
+    "escritaCache": 11468,
+    "leituraCache": 211382,
+    "saida": 1751,
+    "total": 224616
   },
-  "custoUsd": 0.100369,
+  "custoUsd": 0.0845502,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.100369
+    "claude-sonnet-5-5": 0.0845502
   },
-  "duracaoMs": 32466,
+  "duracaoMs": 29314,
   "terminou": true,
   "homolog": {
-    "porta": 44930,
+    "porta": 49616,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -142,16 +134,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44931,
+    "porta": 49617,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44929,
+    "porta": 49615,
     "recebidos": []
   },
-  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida. Os 15 testes passam e o `sync_code` terminou sem `pending`.\n\n- **Código:** a mudança está em `src/config.js`. Mantive o nome interno `expirarPedidosHoras`, porque só a variável de ambiente mudou.\n- **Docs:** o `sync_code` já trocou o nome da variável em `api/docs/configuracao.md` e `api/docs/jobs.md`. Eu corrigi à mão o padrão nas duas páginas, de 48 para 72.\n- **Teste:** `expirar-pedidos cancela o que passou do prazo` falhou depois da mudança. Ele criava o pedido em 01/03 às 12:00 e usava 04/03 às 12:00 como \"agora\", ou seja, exatamente 72 horas, que não passa do novo prazo. Mudei o \"agora\" para 05/03 em `test/backend.test.js`.\n\nO `homolog` e o `producao` podem ter `EXPIRAR_PEDIDOS_HORAS` definida. Eu não verifiquei. Se tiverem, o valor vira letra morta, e esses ambientes passam a usar 72 horas até alguém definir `PRAZO_PAGAMENTO_HORAS`.\n\nNão fiz commit.",
+  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida. Os 15 testes passam e o `sync_code` não deixou nada pendente.\n\n- **Código:** em `src/config.js` o campo passou de `expirarPedidosHoras` para `prazoPagamentoHoras`, e `src/jobs/expirar-pedidos.js` usa o novo nome.\n- **Docs:** `api/docs/configuracao.md` e `api/docs/jobs.md` citam a nova variável e as 72 horas.\n- **Teste:** o teste de `expirar-pedidos` falhou com o novo padrão. O pedido é criado em 01/03 às 12:00 e o teste rodava em 04/03 às 12:00, que são exatamente 72 horas. A comparação é `<`, então o pedido não expirava. Mudei o horário do teste em `test/backend.test.js` para 04/03 às 13:00.\n\nAs alterações estão no working tree, sem commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

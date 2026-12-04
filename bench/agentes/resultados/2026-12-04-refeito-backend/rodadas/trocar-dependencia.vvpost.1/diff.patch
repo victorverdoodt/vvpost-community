@@ -1,10 +1,9 @@
 diff --git a/api/.gitignore b/api/.gitignore
-index bbb1fdd..c6a6fba 100644
+index bbb1fdd..3d3c579 100644
 --- a/api/.gitignore
 +++ b/api/.gitignore
-@@ -1 +1,3 @@
+@@ -1 +1,2 @@
  .vvpost/*.local.json
-+.vvpost/mcp-ai-environments.local.json
 +.vvpost/mcp-review.local.json
 diff --git a/api/docs/arquitetura.md b/api/docs/arquitetura.md
 index a35ef83..75f8bd2 100644
@@ -63,85 +62,6 @@ index 2c9f45f..0cf7f8c 100644
  
 -{{> connector avisaja}}
 +{{> connector zapnotifica}}
-diff --git a/api/environments/homolog.env.json b/api/environments/homolog.env.json
-index 9c93821..0016fd5 100644
---- a/api/environments/homolog.env.json
-+++ b/api/environments/homolog.env.json
-@@ -3,9 +3,31 @@
-   "id": "homolog",
-   "name": "Homologação",
-   "variables": {
--    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:44254" },
--    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true, "description": "Chave do canal de venda na homologação" },
--    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
--    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
-+    "LOJA_URL": {
-+      "type": "string",
-+      "value": "http://127.0.0.1:44254"
-+    },
-+    "LOJA_API_KEY": {
-+      "type": "string",
-+      "value": "__REQUIRED_SECRET__",
-+      "isSecret": true,
-+      "description": "Chave do canal de venda na homologação"
-+    },
-+    "TRANSNORTE_API_KEY": {
-+      "type": "string",
-+      "value": "__REQUIRED_SECRET__",
-+      "isSecret": true
-+    },
-+    "ENTREGAJA_TOKEN": {
-+      "type": "string",
-+      "value": "__REQUIRED_SECRET__",
-+      "isSecret": true
-+    },
-+    "ZAPNOTIFICA_TOKEN": {
-+      "type": "string",
-+      "value": "__REQUIRED_SECRET__",
-+      "isSecret": true,
-+      "description": "Token do ZapNotifica na homologação"
-+    }
-   }
- }
-diff --git a/api/environments/producao.env.json b/api/environments/producao.env.json
-index b058ee3..11e7675 100644
---- a/api/environments/producao.env.json
-+++ b/api/environments/producao.env.json
-@@ -3,9 +3,30 @@
-   "id": "producao",
-   "name": "Produção",
-   "variables": {
--    "LOJA_URL": { "type": "string", "value": "http://127.0.0.1:44255" },
--    "LOJA_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
--    "TRANSNORTE_API_KEY": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true },
--    "ENTREGAJA_TOKEN": { "type": "string", "value": "__REQUIRED_SECRET__", "isSecret": true }
-+    "LOJA_URL": {
-+      "type": "string",
-+      "value": "http://127.0.0.1:44255"
-+    },
-+    "LOJA_API_KEY": {
-+      "type": "string",
-+      "value": "__REQUIRED_SECRET__",
-+      "isSecret": true
-+    },
-+    "TRANSNORTE_API_KEY": {
-+      "type": "string",
-+      "value": "__REQUIRED_SECRET__",
-+      "isSecret": true
-+    },
-+    "ENTREGAJA_TOKEN": {
-+      "type": "string",
-+      "value": "__REQUIRED_SECRET__",
-+      "isSecret": true
-+    },
-+    "ZAPNOTIFICA_TOKEN": {
-+      "type": "string",
-+      "value": "__REQUIRED_SECRET__",
-+      "isSecret": true,
-+      "description": "Token do ZapNotifica em produção"
-+    }
-   }
- }
 diff --git a/api/flows/avisaja/avisaja.flow.vvpost.json b/api/flows/avisaja/avisaja.flow.vvpost.json
 deleted file mode 100644
 index 5426ba1..0000000
@@ -163,26 +83,26 @@ index 5426ba1..0000000
 -  },
 -  "nodes": []
 -}
-diff --git a/api/flows/avisaja/enviarMensagem.flow.vvpost.json b/api/flows/zapnotifica/enviarEnvio.flow.vvpost.json
-similarity index 60%
+diff --git a/api/flows/avisaja/enviarMensagem.flow.vvpost.json b/api/flows/zapnotifica/enviarMensagem.flow.vvpost.json
+similarity index 61%
 rename from api/flows/avisaja/enviarMensagem.flow.vvpost.json
-rename to api/flows/zapnotifica/enviarEnvio.flow.vvpost.json
-index e7fd8eb..0fad656 100644
+rename to api/flows/zapnotifica/enviarMensagem.flow.vvpost.json
+index e7fd8eb..f80d1a4 100644
 --- a/api/flows/avisaja/enviarMensagem.flow.vvpost.json
-+++ b/api/flows/zapnotifica/enviarEnvio.flow.vvpost.json
++++ b/api/flows/zapnotifica/enviarMensagem.flow.vvpost.json
 @@ -1,8 +1,8 @@
  {
    "$schema": "https://vvpost.dev/schemas/v1/flow.json",
 -  "id": "avisaja.enviarMensagem",
 -  "name": "Envia um SMS",
 -  "extends": "avisaja",
-+  "id": "zapnotifica.enviarEnvio",
-+  "name": "Envia um WhatsApp",
++  "id": "zapnotifica.enviarMensagem",
++  "name": "Envia uma mensagem de WhatsApp",
 +  "extends": "zapnotifica",
    "order": 1,
    "nodes": [
      {
-@@ -11,47 +11,45 @@
+@@ -11,25 +11,24 @@
        "type": "request",
        "request": {
          "method": "POST",
@@ -216,10 +136,8 @@ index e7fd8eb..0fad656 100644
              }
            }
          }
-       }
-     }
-   ],
--  "requiresAuth": true,
+@@ -39,19 +38,19 @@
+   "requiresAuth": true,
    "examples": [
      {
 -      "id": "ok-202",
@@ -245,20 +163,23 @@ index e7fd8eb..0fad656 100644
          }
 diff --git a/api/flows/zapnotifica/zapnotifica.flow.vvpost.json b/api/flows/zapnotifica/zapnotifica.flow.vvpost.json
 new file mode 100644
-index 0000000..8dda5af
+index 0000000..4641332
 --- /dev/null
 +++ b/api/flows/zapnotifica/zapnotifica.flow.vvpost.json
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,17 @@
 +{
 +  "$schema": "https://vvpost.dev/schemas/v1/flow.json",
 +  "id": "zapnotifica",
 +  "name": "ZapNotifica",
-+  "description": "Envio de WhatsApp. A Loja avisa o cliente quando o pagamento é confirmado.",
++  "description": "Envio de mensagens por WhatsApp. A Loja avisa o cliente quando o pagamento é confirmado.",
 +  "version": "1.0.0",
 +  "defaults": {
 +    "baseUrl": "https://api.zapnotifica.example",
-+    "headers": {
-+      "X-Zap-Token": "{{ZAPNOTIFICA_TOKEN}}"
++    "auth": {
++      "type": "apiKey",
++      "in": "header",
++      "name": "X-Zap-Token",
++      "value": "{{ZAPNOTIFICA_TOKEN}}"
 +    }
 +  },
 +  "nodes": []
@@ -311,11 +232,11 @@ index 0a67e5c..0000000
 -}
 diff --git a/src/notificacao/zapnotifica.js b/src/notificacao/zapnotifica.js
 new file mode 100644
-index 0000000..30fc4c6
+index 0000000..68a5d48
 --- /dev/null
 +++ b/src/notificacao/zapnotifica.js
 @@ -0,0 +1,14 @@
-+// Cliente do ZapNotifica (WhatsApp). POST /v2/envios, token no header X-Zap-Token.
++// Cliente do ZapNotifica (WhatsApp): POST /v2/envios com o token em X-Zap-Token.
 +export function criarZapNotifica({ fetch = globalThis.fetch, url, token } = {}) {
 +  return {
 +    async enviar({ telefone, texto }) {
@@ -330,7 +251,7 @@ index 0000000..30fc4c6
 +  }
 +}
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..33078cf 100644
+index 519558c..dbe1715 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -5,12 +5,12 @@ import { consumir } from '../src/fila/index.js'
@@ -348,7 +269,7 @@ index 519558c..33078cf 100644
    const pedidos = novo()
    const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
    const enviados = []
-@@ -31,8 +31,11 @@ test('permissões por papel', () => {
+@@ -31,8 +31,8 @@ test('permissões por papel', () => {
    assert.equal(pode('cliente', 'pedido:cancelar'), false)
  })
  
@@ -357,10 +278,7 @@ index 519558c..33078cf 100644
 -  await criarAvisaJa({ fetch, url: 'http://sms', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 -  assert.equal(fetch.chamadas[0].url, 'http://sms/v1/mensagens')
 +test('ZapNotifica envia o WhatsApp', async () => {
-+  const fetch = fetchFalso({ envioId: 'e-1' }, { status: 201 })
-+  const r = await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
++  const fetch = fetchFalso({ envioId: 'e-1' })
++  await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 +  assert.equal(fetch.chamadas[0].url, 'http://zap/v2/envios')
-+  assert.equal(fetch.chamadas[0].init.headers['x-zap-token'], 't')
-+  assert.deepEqual(JSON.parse(fetch.chamadas[0].init.body), { destino: '11', mensagem: 'oi' })
-+  assert.equal(r.envioId, 'e-1')
  })

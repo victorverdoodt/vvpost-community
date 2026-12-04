@@ -3,7 +3,7 @@
   "tarefa": "coluna-migration",
   "variante": "vvpost",
   "n": 3,
-  "inicio": "2026-12-04T19:29:29.591Z",
+  "inicio": "2026-12-04T20:06:52.139Z",
   "saidaCli": 0,
   "config": {
     "receitas": true,
@@ -87,9 +87,9 @@
       "source": "dynamic"
     }
   ],
-  "turnos": 26,
-  "passos": 25,
-  "passosMcp": 8,
+  "turnos": 20,
+  "passos": 19,
+  "passosMcp": 5,
   "errosDeFerramenta": 2,
   "ferramentasComErro": [
     "Bash",
@@ -100,43 +100,46 @@
     "Bash"
   ],
   "porFerramenta": {
-    "Bash": 8,
-    "mcp__vvpost__sync_code": 4,
-    "Edit": 3,
+    "Bash": 6,
+    "mcp__vvpost__sync_code": 3,
+    "Edit": 4,
     "Write": 1,
-    "Read": 3,
-    "Grep": 1,
+    "Read": 1,
     "ToolSearch": 1,
-    "mcp__vvpost__edit_project": 4
+    "Grep": 1,
+    "mcp__vvpost__get_source": 1,
+    "mcp__vvpost__edit_project": 1
   },
   "caracteresPorFerramenta": {
-    "Bash": 12181,
-    "mcp__vvpost__sync_code": 1341,
-    "Edit": 357,
+    "Bash": 14648,
+    "mcp__vvpost__sync_code": 961,
+    "Edit": 474,
     "Write": 214,
-    "Read": 2274,
-    "Grep": 291,
-    "ToolSearch": 67,
-    "mcp__vvpost__edit_project": 5034
+    "Read": 295,
+    "ToolSearch": 131,
+    "Grep": 263,
+    "mcp__vvpost__get_source": 5345,
+    "mcp__vvpost__edit_project": 1032
   },
   "ferramentasCarregadas": [
-    "mcp__vvpost__edit_project"
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source"
   ],
   "tokens": {
-    "entrada": 28,
-    "escritaCache": 25616,
-    "leituraCache": 454574,
-    "saida": 6866,
-    "total": 487084
+    "entrada": 20,
+    "escritaCache": 25596,
+    "leituraCache": 330899,
+    "saida": 5597,
+    "total": 362112
   },
-  "custoUsd": 0.21663739999999998,
+  "custoUsd": 0.19148389999999998,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.21663739999999998
+    "claude-sonnet-5-5": 0.19148389999999998
   },
-  "duracaoMs": 60908,
+  "duracaoMs": 46116,
   "terminou": true,
   "homolog": {
-    "porta": 44490,
+    "porta": 49143,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -150,16 +153,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44491,
+    "porta": 49144,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44489,
+    "porta": 49142,
     "recebidos": []
   },
-  "resposta": "O pedido agora aceita uma `observacao` opcional no `POST /pedidos` e a devolve. Os testes passam (17 de 17, incluindo 2 novos). O `sync_code` terminou sem pendências. Não rodei os cenários do VVPost contra a API real.\n\n- **Código:** em `src/pedidos.js`, uma `observacao` acima de 500 caracteres devolve `400 OBSERVACAO_LONGA`. Quando não é informada, o pedido devolve `observacao: null`.\n- **Migration:** `src/db/migrations/0003_adicionar_observacao_pedidos.sql` faz `ALTER TABLE pedidos ADD COLUMN observacao varchar(500)`. A coluna aceita nulo.\n- **Testes:** em `test/pedidos.test.js`, um cobre o envio e a devolução da `observacao` (e o `null` quando ela falta). O outro cobre o erro `OBSERVACAO_LONGA` com 501 caracteres.\n- **Documentação:** pelo `edit_project`, os schemas `NovoPedido` e `Pedido` ganharam o campo. Atualizei também as páginas `dados.md` e `guia-de-integracao.md`.\n\nDuas coisas além do pedido:\n- Se a `observacao` não for texto, a API devolve `400 OBSERVACAO_INVALIDA`. Esse código é novo e está documentado no guia.\n- No schema `Pedido` do VVPost, a `observacao` está como `string`. O VVPost rejeitou `string` ou `null`, então o `null` ficou só na descrição do campo.",
+  "resposta": "O pedido agora aceita `observacao` no `POST /pedidos` e a devolve nas respostas. Os 17 testes passam, incluindo dois novos. O `sync_code` terminou sem `pending`.\n\n- **Validação** (`src/pedidos.js`): a observação é opcional e vale até 500 caracteres. Com 501 ou mais, o `POST` devolve `400 OBSERVACAO_LONGA`. O pedido devolve `observacao`, ou `null` quando ela não foi enviada.\n- **Código extra:** acrescentei `400 OBSERVACAO_INVALIDA` para quando o valor não é texto. O pedido não pedia isso, então remova se não quiser.\n- **Migration** (`src/db/migrations/0003_adicionar_observacao_pedidos.sql`): `ALTER TABLE pedidos ADD COLUMN observacao varchar(500);`. Não a executei em nenhum banco.\n- **Testes** (`test/pedidos.test.js`): um confere que a observação é gravada e devolvida no `POST` e no `GET`. O outro confere que 500 caracteres passa e 501 dá `OBSERVACAO_LONGA`. Não rodei os cenários do VVPost contra a API em execução.\n- **Documentação:** pelo `edit_project`, atualizei os schemas `NovoPedido` e `Pedido`. Nas páginas `dados.md` e `guia-de-integracao.md`, documentei a coluna, a migration e os novos erros.",
   "qualidade": {
     "ok": true,
     "nota": 1,

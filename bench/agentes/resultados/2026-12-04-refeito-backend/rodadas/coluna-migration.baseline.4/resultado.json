@@ -3,7 +3,7 @@
   "tarefa": "coluna-migration",
   "variante": "baseline",
   "n": 4,
-  "inicio": "2026-12-04T19:32:01.933Z",
+  "inicio": "2026-12-04T20:10:12.283Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -56,26 +56,26 @@
     "Write": 1
   },
   "caracteresPorFerramenta": {
-    "Bash": 20538,
+    "Bash": 20745,
     "Edit": 1702,
     "Write": 214
   },
   "ferramentasCarregadas": [],
   "tokens": {
     "entrada": 15,
-    "escritaCache": 21878,
-    "leituraCache": 205838,
-    "saida": 7298,
-    "total": 235029
+    "escritaCache": 21771,
+    "leituraCache": 206906,
+    "saida": 7094,
+    "total": 235786
   },
-  "custoUsd": 0.18110579999999998,
+  "custoUsd": 0.17874459999999998,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.18110579999999998
+    "claude-sonnet-5-5": 0.17874459999999998
   },
-  "duracaoMs": 49615,
+  "duracaoMs": 47876,
   "terminou": true,
   "homolog": {
-    "porta": 44755,
+    "porta": 49430,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -89,16 +89,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44756,
+    "porta": 49431,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44754,
+    "porta": 49429,
     "recebidos": []
   },
-  "resposta": "O pedido agora aceita uma `observacao` opcional no `POST /pedidos` e a devolve na resposta, e a migration da coluna nova está criada. Os 17 testes passam, incluindo 2 novos para a observação. Não apliquei a migration em nenhum banco nem chamei a API de homologação ou de produção. Também não fiz commit.\n\n- **Validação** (`src/pedidos.js`): a observação aceita até 500 caracteres. Com mais que isso, a API devolve `400 OBSERVACAO_LONGA`. Quando o campo não vem, o pedido devolve `observacao: null`.\n- **Migration** (`0003_adicionar_observacao_pedidos.sql`): adiciona `observacao varchar(500)`, sem `NOT NULL`, à tabela `pedidos`.\n- **Documentação**: atualizei `openapi/loja.yaml` (`NovoPedido`, `Pedido` e os exemplos), `docs/dados.md` (coluna e migration) e `docs/guia-de-integracao.md` (exemplo, texto e erros). Conferi as outras páginas e o README, e nenhuma mencionava os campos do pedido.\n\nAcrescentei um código que você não pediu: uma observação que não seja texto (por exemplo, um número) devolve `400 OBSERVACAO_INVALIDA`. Está documentado no OpenAPI e no guia. Se preferir que isso também caia em `OBSERVACAO_LONGA` ou seja ignorado, é só dizer.",
+  "resposta": "O `POST /pedidos` agora aceita `observacao` opcional, e o pedido a devolve (`null` quando não foi enviada). Os 17 testes passam, incluindo os novos. Não apliquei a migration em nenhum banco.\n\n- **Validação** (`src/pedidos.js`): mais de 500 caracteres dá `400 OBSERVACAO_LONGA`, e exatamente 500 é aceito.\n- **Código extra:** um valor que não seja texto, como um número, dá `400 OBSERVACAO_INVALIDA`. Você não pediu esse código. Eu o criei para esse caso e o documentei.\n- **Migration:** `src/db/migrations/0003_adicionar_observacao_pedidos.sql` faz `ALTER TABLE pedidos ADD COLUMN observacao varchar(500);`. A coluna aceita nulo.\n- **Documentação:** atualizei `openapi/loja.yaml` (o `NovoPedido`, o `Pedido` e os exemplos), `docs/dados.md` (coluna e migration) e `docs/guia-de-integracao.md` (exemplo e erros). O `README.md` e as outras páginas não mencionam os campos do pedido, então não mudei nada nelas.\n- **Testes** (`test/pedidos.test.js`): cobrem o campo devolvido com e sem valor, o limite de 500 e 501 caracteres, e o valor que não é texto.\n\nNão usei as APIs de homologação nem de produção.",
   "qualidade": {
     "ok": true,
     "nota": 1,

@@ -3,7 +3,7 @@
   "tarefa": "consumidor-fila",
   "variante": "baseline",
   "n": 2,
-  "inicio": "2026-12-04T19:27:01.908Z",
+  "inicio": "2026-12-04T20:03:58.474Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -40,8 +40,8 @@
     "Write"
   ],
   "mcp": [],
-  "turnos": 17,
-  "passos": 16,
+  "turnos": 15,
+  "passos": 14,
   "passosMcp": 0,
   "errosDeFerramenta": 1,
   "ferramentasComErro": [
@@ -51,31 +51,31 @@
     "Bash"
   ],
   "porFerramenta": {
-    "Bash": 7,
+    "Bash": 5,
     "Write": 2,
     "Edit": 7
   },
   "caracteresPorFerramenta": {
-    "Bash": 14270,
-    "Write": 396,
-    "Edit": 833
+    "Bash": 12329,
+    "Write": 394,
+    "Edit": 846
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 17,
-    "escritaCache": 15820,
-    "leituraCache": 222610,
-    "saida": 4623,
-    "total": 243070
+    "entrada": 11,
+    "escritaCache": 15189,
+    "leituraCache": 135132,
+    "saida": 4650,
+    "total": 154982
   },
-  "custoUsd": 0.131805,
+  "custoUsd": 0.12079120000000002,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.131805
+    "claude-sonnet-5-5": 0.12079120000000002
   },
-  "duracaoMs": 38292,
+  "duracaoMs": 33656,
   "terminou": true,
   "homolog": {
-    "porta": 44299,
+    "porta": 48840,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -89,16 +89,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 44300,
+    "porta": 48841,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 44298,
+    "porta": 48839,
     "recebidos": []
   },
-  "resposta": "O consumidor de `pedido.enviado` está pronto. Ele marca o pedido como `enviado` e guarda o `codigoRastreio` nele. `npm test` passa, com 16 testes, incluindo um novo para esse evento. Não commitei nada.\n\n- **Consumidor:** `src/fila/pedido-enviado.js` está registrado em `src/fila/index.js`. O código fica em `codigoRastreio` no pedido.\n- **Migration:** `0003_adicionar_codigo_rastreio.sql` cria a coluna `codigo_rastreio` em `pedidos`. A API de exemplo guarda os pedidos em memória, então a migration só vale para o Postgres de produção.\n- **Docs:**\n  - `docs/eventos.md` ganhou a linha do evento.\n  - `docs/dados.md` ganhou a coluna e a migration.\n  - `openapi/loja.yaml` ganhou o campo `codigoRastreio` no schema `Pedido`.\n  - Conferi o `README.md`, o `docs/arquitetura.md` e o guia de integração, e nenhum precisou mudar.\n\nO consumidor segue o padrão do `pagamento.confirmado`: se o pedido não existir, `pedidos.obter` lança 404. Ele também não valida o status anterior, então um pedido cancelado que receba o evento vira `enviado`. Se quiser, é fácil recusar esse caso.",
+  "resposta": "O consumidor de `pedido.enviado` está pronto e os 16 testes passam, incluindo um novo. Não fiz commit.\n\n- **Consumidor:** `src/fila/pedido-enviado.js` marca o pedido como `enviado` e grava `codigoRastreio`. Está registrado em `src/fila/index.js`.\n- **Banco:** a migration `0003_pedidos_codigo_rastreio.sql` adiciona a coluna `codigo_rastreio`.\n- **Teste:** o novo teste está em `test/backend.test.js`.\n- **Docs e especificação:** atualizei o seguinte.\n  - `docs/eventos.md`: nova linha para o evento.\n  - `docs/dados.md`: a coluna `codigo_rastreio`.\n  - `openapi/loja.yaml`: o campo `codigoRastreio` no schema `Pedido`.\n  - `docs/guia-de-integracao.md`: uma menção ao código de rastreio no `GET /pedidos/{id}`.\n\nO consumidor não valida nada, como o `pagamento.confirmado`. Um pedido inexistente dá 404 (`PEDIDO_NAO_ENCONTRADO`). Um pedido já cancelado também vira `enviado`.",
   "qualidade": {
     "ok": true,
     "nota": 1,

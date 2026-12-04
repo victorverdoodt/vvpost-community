@@ -1,12 +1,5 @@
-diff --git a/api/.vvpost/docs-base b/api/.vvpost/docs-base
-new file mode 100644
-index 0000000..a474134
---- /dev/null
-+++ b/api/.vvpost/docs-base
-@@ -0,0 +1 @@
-+70c7eac78f52c0e3d4ccc1e14f9f8e89335e2d8e
 diff --git a/api/docs/dados.md b/api/docs/dados.md
-index f47b2fd..33c1883 100644
+index f47b2fd..4d3b2ae 100644
 --- a/api/docs/dados.md
 +++ b/api/docs/dados.md
 @@ -16,6 +16,7 @@ aplicadas em ordem pelo número do arquivo.
@@ -21,23 +14,24 @@ index f47b2fd..33c1883 100644
  | --- | --- |
  | `0001_criar_pedidos.sql` | Cria a tabela `pedidos` |
  | `0002_criar_itens_pedido.sql` | Cria a tabela `itens_pedido` |
-+| `0003_adicionar_observacao_pedidos` (`src/db/migrations/0003_adicionar_observacao_pedidos.sql`) | Adiciona a coluna `observacao` à tabela `pedidos` |
++| `0003_adicionar_observacao_pedidos.sql` | Adiciona a coluna `observacao` em `pedidos` |
 diff --git a/api/docs/guia-de-integracao.md b/api/docs/guia-de-integracao.md
-index 1495748..9dcb3b5 100644
+index 1495748..a41a2b0 100644
 --- a/api/docs/guia-de-integracao.md
 +++ b/api/docs/guia-de-integracao.md
-@@ -4,12 +4,12 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
+@@ -4,12 +4,13 @@ Este guia mostra como um canal de venda cria e acompanha um pedido.
  
  ## Criar um pedido
  
 -Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e
-+Mande os itens e o `cep` de entrega (com ou sem hífen), e, se quiser, uma `observacao` de até 500 caracteres, que o pedido devolve. A API soma os itens, cota o frete e
++Mande os itens e o `cep` de entrega (com ou sem hífen), e opcionalmente uma `observacao` de até
++500 caracteres, que o pedido devolve. A API soma os itens, cota o frete e
  devolve o pedido com o total.
  
  {{> endpoint loja-api/criarPedido}}
  
 -Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e
-+Erros: `400 ITENS_OBRIGATORIOS`, `400 CEP_INVALIDO` ou `400 OBSERVACAO_LONGA` (observação acima de 500 caracteres), `422 PRODUTO_INEXISTENTE` e
++Erros: `400 ITENS_OBRIGATORIOS`, `400 CEP_INVALIDO` ou `400 OBSERVACAO_LONGA` (acima de 500 caracteres), `422 PRODUTO_INEXISTENTE` e
  `503 FRETE_INDISPONIVEL` quando nenhuma transportadora cota.
  
  ## Acompanhar e cancelar
@@ -58,17 +52,20 @@ index 00901c6..d47be46 100644
    },
    "x-vvpost": {
 diff --git a/api/schemas/Pedido.schema.json b/api/schemas/Pedido.schema.json
-index 05eb658..465ca17 100644
+index 05eb658..2078406 100644
 --- a/api/schemas/Pedido.schema.json
 +++ b/api/schemas/Pedido.schema.json
-@@ -64,6 +64,11 @@
+@@ -64,6 +64,14 @@
          "string",
          "null"
        ]
 +    },
 +    "observacao": {
-+      "type": "string",
-+      "description": "Observação informada na criação do pedido; null quando não informada",
++      "type": [
++        "string",
++        "null"
++      ],
++      "description": "Observação informada na criação do pedido",
 +      "maxLength": 500
      }
    },
@@ -81,42 +78,32 @@ index 0000000..d8534b2
 @@ -0,0 +1 @@
 +ALTER TABLE pedidos ADD COLUMN observacao varchar(500);
 diff --git a/src/pedidos.js b/src/pedidos.js
-index 5fa4990..3e95f71 100644
+index 5fa4990..ff7d0b4 100644
 --- a/src/pedidos.js
 +++ b/src/pedidos.js
-@@ -2,6 +2,7 @@ import { obterProduto } from './produtos.js'
- import { ErroApi } from './erros.js'
- 
- const CEP = /^\d{5}-?\d{3}$/
-+const OBSERVACAO_MAX = 500
- 
- export function criarPedidos({ frete, agora = () => new Date() }) {
-   const pedidos = new Map()
-@@ -15,6 +16,12 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+@@ -15,6 +15,10 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
        if (typeof entrada.cep !== 'string' || !CEP.test(entrada.cep)) {
          throw new ErroApi(400, 'CEP_INVALIDO', 'CEP deve ter 8 dígitos')
        }
-+      const { observacao } = entrada
-+      if (observacao !== undefined && observacao !== null) {
-+        if (typeof observacao !== 'string' || observacao.length > OBSERVACAO_MAX) {
-+          throw new ErroApi(400, 'OBSERVACAO_LONGA', `Observação deve ser texto de até ${OBSERVACAO_MAX} caracteres`)
-+        }
++      const observacao = entrada.observacao ?? null
++      if (observacao !== null && (typeof observacao !== 'string' || observacao.length > 500)) {
++        throw new ErroApi(400, 'OBSERVACAO_LONGA', 'Observação deve ter no máximo 500 caracteres')
 +      }
        let subtotal = 0
        let peso = 0
        const itens = entrada.itens.map((i) => {
-@@ -42,7 +49,8 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
+@@ -42,7 +46,8 @@ export function criarPedidos({ frete, agora = () => new Date() }) {
          freteCentavos: cotacao.valorCentavos,
          totalCentavos: subtotal + cotacao.valorCentavos,
          transportadora: cotacao.transportadora,
 -        criadoEm: agora().toISOString()
 +        criadoEm: agora().toISOString(),
-+        observacao: observacao ?? null
++        observacao
        }
        pedidos.set(id, pedido)
        return pedido
 diff --git a/test/pedidos.test.js b/test/pedidos.test.js
-index e4c732c..0d12c3e 100644
+index e4c732c..94437ee 100644
 --- a/test/pedidos.test.js
 +++ b/test/pedidos.test.js
 @@ -57,3 +57,21 @@ test('POST /pedidos devolve 503 quando nenhuma transportadora cota', async () =>
@@ -133,11 +120,11 @@ index e4c732c..0d12c3e 100644
 +  assert.equal(g.body.observacao, 'Deixar na portaria')
 +})
 +
-+test('POST /pedidos aceita observação de 500 e recusa de 501 caracteres', async () => {
-+  const app = novoApp()
-+  const ok = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'a'.repeat(500) })
++test('POST /pedidos recusa observação acima de 500 caracteres', async () => {
++  const corpo = { itens: [{ produtoId: 'p-100' }], cep: '01310100' }
++  const ok = await novoApp().handle('POST', '/pedidos', { ...corpo, observacao: 'a'.repeat(500) })
 +  assert.equal(ok.status, 201)
-+  const r = await app.handle('POST', '/pedidos', { itens: [{ produtoId: 'p-100' }], cep: '01310100', observacao: 'a'.repeat(501) })
++  const r = await novoApp().handle('POST', '/pedidos', { ...corpo, observacao: 'a'.repeat(501) })
 +  assert.equal(r.status, 400)
 +  assert.equal(r.body.erro.codigo, 'OBSERVACAO_LONGA')
 +})

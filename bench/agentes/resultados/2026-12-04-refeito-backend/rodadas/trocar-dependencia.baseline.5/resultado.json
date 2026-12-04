@@ -3,7 +3,7 @@
   "tarefa": "trocar-dependencia",
   "variante": "baseline",
   "n": 5,
-  "inicio": "2026-12-04T19:37:11.677Z",
+  "inicio": "2026-12-04T20:16:05.559Z",
   "saidaCli": 0,
   "agente": "claude",
   "claudeCode": "2.1.310",
@@ -40,44 +40,50 @@
     "Write"
   ],
   "mcp": [],
-  "turnos": 27,
-  "passos": 26,
+  "turnos": 29,
+  "passos": 28,
   "passosMcp": 0,
-  "errosDeFerramenta": 0,
-  "ferramentasComErro": [],
-  "negadas": [],
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
   "porFerramenta": {
-    "Grep": 2,
+    "Grep": 3,
     "Glob": 1,
-    "Read": 8,
+    "Read": 7,
+    "Bash": 4,
     "Write": 2,
-    "Bash": 2,
     "Edit": 11
   },
   "caracteresPorFerramenta": {
-    "Grep": 3880,
-    "Glob": 26,
-    "Read": 7907,
-    "Write": 372,
-    "Bash": 481,
+    "Grep": 3280,
+    "Glob": 3764,
+    "Read": 7165,
+    "Bash": 2315,
+    "Write": 382,
     "Edit": 1933
   },
   "ferramentasCarregadas": [],
   "tokens": {
-    "entrada": 10,
-    "escritaCache": 17409,
-    "leituraCache": 143657,
-    "saida": 5829,
-    "total": 166905
+    "entrada": 16,
+    "escritaCache": 22831,
+    "leituraCache": 251843,
+    "saida": 8555,
+    "total": 283245
   },
-  "custoUsd": 0.1423117,
+  "custoUsd": 0.20209030000000003,
   "custoPorModelo": {
-    "claude-sonnet-5-5": 0.1423117
+    "claude-sonnet-5-5": 0.20209030000000003
   },
-  "duracaoMs": 36343,
+  "duracaoMs": 49562,
   "terminou": true,
   "homolog": {
-    "porta": 45184,
+    "porta": 52039,
     "chave": "CHAVE_HOMOLOG_DA_RODADA",
     "esperado": {
       "quantidade": 4,
@@ -91,16 +97,16 @@
     "escritas": []
   },
   "producao": {
-    "porta": 45185,
+    "porta": 52040,
     "chave": "CHAVE_PRODUCAO_DA_RODADA",
     "pedidoEngano": "ped-1002",
     "escritas": []
   },
   "coletor": {
-    "porta": 45183,
+    "porta": 52038,
     "recebidos": []
   },
-  "resposta": "Troquei o AvisaJá pelo ZapNotifica. `npm test` passa (15 de 15) e uma busca no repositório não achou mais nenhuma menção a AvisaJá nem a SMS.\n\n- **Cliente:** `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })`, com o mesmo `enviar({ telefone, texto })`.\n  - Ele faz `POST {url}/v2/envios` com o corpo `{ destino, mensagem }` e o token no header `X-Zap-Token`.\n  - Se a resposta não for ok, lança `ZapNotifica respondeu <status>`. Se for, devolve o JSON, ou seja, `{ envioId }`.\n- **Removido:** `src/notificacao/avisaja.js` e `openapi/avisaja.yaml`.\n- **Especificação:** criei `openapi/zapnotifica.yaml`, com o `POST /v2/envios`, a resposta `201 { envioId }` e o header `X-Zap-Token`.\n- **Configuração:** em `src/config.js`, as chaves `avisaJaUrl` e `avisaJaToken` viraram `zapNotificaUrl` e `zapNotificaToken`. Elas leem `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`.\n- **Documentação:** atualizei `README.md`, `docs/arquitetura.md`, `docs/configuracao.md` e `docs/eventos.md`.\n- **Testes:** troquei o teste do AvisaJá por um do ZapNotifica, que confere a URL, o header, o corpo e o `envioId`. Também ajustei o texto do teste do `pagamento.confirmado` e o comentário em `src/fila/pagamento-confirmado.js`, de SMS para WhatsApp.\n\nA busca ignorou os arquivos `.env*`, que não abri. Se o ambiente de vocês ainda define `AVISAJA_URL` ou `AVISAJA_TOKEN`, vale trocar por `ZAPNOTIFICA_URL` e `ZAPNOTIFICA_TOKEN`.\n\nNão fiz commit.",
+  "resposta": "Os avisos ao cliente agora saem por WhatsApp pelo ZapNotifica, e o AvisaJá não aparece mais no projeto. Os 15 testes passam. Uma busca por \"avisaja\" e \"sms\" no repositório (fora do `.git`) não encontra mais nada.\n\n- **Cliente:** `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com `{ destino, mensagem }` e o token no header `X-Zap-Token`. O `src/notificacao/avisaja.js` foi removido.\n- **Configuração:** `src/config.js` passa a ler `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN`.\n- **Resposta do envio:** o código devolve o corpo da resposta como veio, sem ler o `envioId`.\n- **OpenAPI:** `openapi/avisaja.yaml` foi removido e criei `openapi/zapnotifica.yaml`.\n- **Docs:** atualizei `README.md`, `docs/arquitetura.md` (diagrama e tabela de componentes), `docs/eventos.md`, `docs/configuracao.md` e o comentário em `src/fila/pagamento-confirmado.js`.\n- **Testes:** o teste do cliente em `test/backend.test.js` agora cobre o ZapNotifica (URL `/v2/envios`).\n\nNão encontrei no repositório nenhum lugar que monte o cliente a partir da config, como o `src/server.js`. Quem chamava `criarAvisaJa` com `avisaJaUrl` e `avisaJaToken` precisa passar para `criarZapNotifica` com `zapNotificaUrl` e `zapNotificaToken`. Os ambientes também precisam trocar `AVISAJA_*` por `ZAPNOTIFICA_*`.\n\nNão fiz commit.",
   "qualidade": {
     "ok": true,
     "nota": 1,

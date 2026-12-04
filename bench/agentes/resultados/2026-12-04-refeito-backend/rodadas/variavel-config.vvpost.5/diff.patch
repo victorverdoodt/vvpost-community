@@ -31,7 +31,7 @@ index 7773fbd..0ad6d64 100644
    }
  }
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..eafb302 100644
+index 519558c..544c6f0 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -22,7 +22,7 @@ test('pagamento.confirmado marca o pedido como pago e avisa por SMS', async () =
@@ -39,7 +39,7 @@ index 519558c..eafb302 100644
    const pedidos = novo()
    const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
 -  const ids = expirarPedidos({ pedidos, config: lerConfig({}), agora: () => new Date('2026-03-04T12:00:00Z') })
-+  const ids = expirarPedidos({ pedidos, config: lerConfig({}), agora: () => new Date('2026-03-05T12:00:00Z') })
++  const ids = expirarPedidos({ pedidos, config: lerConfig({}), agora: () => new Date('2026-03-04T13:00:00Z') })
    assert.deepEqual(ids, [p.id])
  })
  

@@ -9,7 +9,7 @@ index 0ce2fad..f1dd7ee 100644
 -  [guia de integração](docs/guia-de-integracao.md), [dados](docs/dados.md), [eventos](docs/eventos.md), [permissoes](docs/permissoes.md), [jobs](docs/jobs.md), [configuracao](docs/configuracao.md); API do AvisaJá em [`openapi/avisaja.yaml`](openapi/avisaja.yaml).
 +  [guia de integração](docs/guia-de-integracao.md), [dados](docs/dados.md), [eventos](docs/eventos.md), [permissoes](docs/permissoes.md), [jobs](docs/jobs.md), [configuracao](docs/configuracao.md); API do ZapNotifica em [`openapi/zapnotifica.yaml`](openapi/zapnotifica.yaml).
 diff --git a/docs/arquitetura.md b/docs/arquitetura.md
-index 225e663..8093f79 100644
+index 225e663..95f0e2c 100644
 --- a/docs/arquitetura.md
 +++ b/docs/arquitetura.md
 @@ -11,11 +11,11 @@ C4Context
@@ -31,7 +31,7 @@ index 225e663..8093f79 100644
  | Configuração | `src/config.js` | Variáveis de ambiente (página de configuração) |
  | Migrations | `src/db/migrations/` | Esquema do Postgres (página de dados) |
 -| Cliente AvisaJá | `src/notificacao/avisaja.js` | `POST /v1/mensagens`, com token Bearer |
-+| Cliente ZapNotifica | `src/notificacao/zapnotifica.js` | `POST /v2/envios`, com token no header `X-Zap-Token` |
++| Cliente ZapNotifica | `src/notificacao/zapnotifica.js` | `POST /v2/envios`, com `X-Zap-Token` |
 diff --git a/docs/configuracao.md b/docs/configuracao.md
 index 18c0a66..9422218 100644
 --- a/docs/configuracao.md
@@ -107,14 +107,14 @@ index 3fb76cb..0000000
 -      description: AVISAJA_TOKEN
 diff --git a/openapi/zapnotifica.yaml b/openapi/zapnotifica.yaml
 new file mode 100644
-index 0000000..fe77ddb
+index 0000000..9e8e9f3
 --- /dev/null
 +++ b/openapi/zapnotifica.yaml
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,46 @@
 +openapi: 3.1.0
 +info:
 +  title: ZapNotifica
-+  version: 2.0.0
++  version: '2.0'
 +  description: Envio de mensagens por WhatsApp. A Loja avisa o cliente quando o pagamento é confirmado.
 +servers:
 +  - url: https://api.zapnotifica.example
@@ -123,7 +123,7 @@ index 0000000..fe77ddb
 +paths:
 +  /v2/envios:
 +    post:
-+      operationId: criarEnvio
++      operationId: enviarMensagem
 +      summary: Envia uma mensagem por WhatsApp
 +      requestBody:
 +        required: true
@@ -145,6 +145,7 @@ index 0000000..fe77ddb
 +            application/json:
 +              schema:
 +                type: object
++                required: [envioId]
 +                properties:
 +                  envioId: { type: string }
 +              example:
@@ -155,7 +156,7 @@ index 0000000..fe77ddb
 +      type: apiKey
 +      in: header
 +      name: X-Zap-Token
-+      description: ZAPNOTIFICA_TOKEN
++      description: Token em ZAPNOTIFICA_TOKEN
 diff --git a/src/config.js b/src/config.js
 index 7773fbd..d2d67a6 100644
 --- a/src/config.js
@@ -223,7 +224,7 @@ index 0000000..5ea55da
 +  }
 +}
 diff --git a/test/backend.test.js b/test/backend.test.js
-index 519558c..a877513 100644
+index 519558c..629ade6 100644
 --- a/test/backend.test.js
 +++ b/test/backend.test.js
 @@ -5,12 +5,12 @@ import { consumir } from '../src/fila/index.js'
@@ -241,7 +242,7 @@ index 519558c..a877513 100644
    const pedidos = novo()
    const p = await pedidos.criar({ itens: [{ produtoId: 'p-100' }], cep: '01310100' })
    const enviados = []
-@@ -31,8 +31,10 @@ test('permissões por papel', () => {
+@@ -31,8 +31,8 @@ test('permissões por papel', () => {
    assert.equal(pode('cliente', 'pedido:cancelar'), false)
  })
  
@@ -249,10 +250,8 @@ index 519558c..a877513 100644
 -  const fetch = fetchFalso({ id: 'm-1' })
 -  await criarAvisaJa({ fetch, url: 'http://sms', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 -  assert.equal(fetch.chamadas[0].url, 'http://sms/v1/mensagens')
-+test('ZapNotifica envia o WhatsApp', async () => {
-+  const fetch = fetchFalso({ envioId: 'e-1' }, { status: 201 })
++test('ZapNotifica envia a mensagem', async () => {
++  const fetch = fetchFalso({ envioId: 'e-1' })
 +  await criarZapNotifica({ fetch, url: 'http://zap', token: 't' }).enviar({ telefone: '11', texto: 'oi' })
 +  assert.equal(fetch.chamadas[0].url, 'http://zap/v2/envios')
-+  assert.equal(fetch.chamadas[0].init.headers['x-zap-token'], 't')
-+  assert.deepEqual(JSON.parse(fetch.chamadas[0].init.body), { destino: '11', mensagem: 'oi' })
  })
