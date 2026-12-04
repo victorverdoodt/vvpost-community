@@ -44,11 +44,20 @@ export const OFFICIAL_DRIVERS: readonly OfficialDriver[] = [
     file: 'vvpost-driver-mysql-1.0.0.zip',
     sha256: '3f7866f9712431bb5cb231bc6de200842dd7d70bb3f285ebb370910201e00854',
     license: 'Apache-2.0'
+  },
+  {
+    engine: 'sqlserver',
+    protocol: 'sqlserver',
+    plugin: 'vvpost-driver-sqlserver',
+    version: '1.0.0',
+    file: 'vvpost-driver-sqlserver-1.0.0.zip',
+    sha256: '0940955dffd36598a0f843392ec321480b5a3b2d50c3158fb35e8870c4613232',
+    license: 'Apache-2.0'
   }
 ]
 
 /** Outros nomes do mesmo banco (o esquema da baseUrl): o MariaDB fala o protocolo do MySQL. */
-const ALIASES: Readonly<Record<string, string>> = { postgresql: 'postgres', mariadb: 'mysql' }
+const ALIASES: Readonly<Record<string, string>> = { postgresql: 'postgres', mariadb: 'mysql', mssql: 'sqlserver' }
 
 /** De onde os pacotes vêm. `VVPOST_DRIVERS_URL` troca (o espelho de uma empresa, um servidor de teste). */
 export const DEFAULT_DRIVERS_URL = 'https://raw.githubusercontent.com/victorverdoodt/vvpost-community/main/drivers/pacotes/'
@@ -58,7 +67,7 @@ export function driversBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   return url.endsWith('/') ? url : `${url}/`
 }
 
-/** O driver oficial de um banco ou protocolo (postgres, postgresql, mysql, mariadb). */
+/** O driver oficial de um banco ou protocolo (postgres, postgresql, mysql, mariadb, sqlserver, mssql). */
 export function officialDriver(name: string): OfficialDriver | undefined {
   const key = ALIASES[name.toLowerCase()] ?? name.toLowerCase()
   return OFFICIAL_DRIVERS.find((d) => d.engine === key || d.protocol === key || d.plugin === key)

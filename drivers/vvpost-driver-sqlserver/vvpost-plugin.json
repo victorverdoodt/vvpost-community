@@ -1,0 +1,55 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/plugin.json",
+  "id": "vvpost-driver-sqlserver",
+  "name": "SQL Server",
+  "version": "1.0.0",
+  "description": "Driver de banco do SQL Server, baixado sob demanda: roda uma consulta (SQL com parâmetros :nome) no banco do conector. O VVPost confere o SQL, roda a leitura numa transação desfeita no fim, aplica o limite de linhas e o tempo do ambiente e mascara as colunas de dados pessoais.",
+  "author": "VVPost",
+  "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
+  "main": "index.js",
+  "apiVersion": 1,
+  "permissions": {
+    "network": [
+      "connector"
+    ],
+    "connectorCredentials": true
+  },
+  "contributes": {
+    "adapters": [
+      {
+        "protocol": "sqlserver",
+        "title": "SQL Server",
+        "description": "Consulta no SQL Server (2012 ou mais novo) e no Azure SQL, pelo TDS 7.4. A baseUrl do conector é sqlserver://host:porta/banco (encrypt=true, o padrão, ou false; trustServerCertificate=true aceita o certificado próprio do servidor) e a auth basic dá o usuário e a senha do SQL Server. A saída tem data: { rows, fields, rowCount, truncated, command }.",
+        "database": {
+          "engine": "sqlserver",
+          "placeholder": "at",
+          "stream": true,
+          "sessions": true
+        },
+        "fields": [
+          {
+            "key": "sql",
+            "label": "SQL",
+            "type": "code",
+            "required": true,
+            "templates": false,
+            "placeholder": "select id, status from pedidos where cliente_id = :cliente",
+            "description": "Um comando. Valores entram por parâmetro (:nome), nunca no texto do SQL."
+          },
+          {
+            "key": "params",
+            "label": "Parâmetros",
+            "type": "json",
+            "description": "Objeto { \"nome\": valor } para os :nome do SQL (aceita {{VAR}} do ambiente e {{ $nodes... }}), ou uma lista para @p1, @p2."
+          },
+          {
+            "key": "rowLimit",
+            "label": "Linhas no máximo",
+            "type": "number",
+            "description": "Menor que o limite do ambiente (padrão 200)."
+          }
+        ]
+      }
+    ]
+  }
+}

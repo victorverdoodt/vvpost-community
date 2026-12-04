@@ -89,6 +89,16 @@ describe('SQL conferido antes do banco', () => {
   it('dialeto SQL Server: [colchetes] são identificador, com ]] dentro', () => {
     expect(checkSql('select [delete] from [t]]; drop table x]', 'sqlserver')).toMatchObject({ kind: 'read', statements: 1 })
     expect(checkSql('select [a]; delete from t', 'sqlserver').statements).toBe(2)
+    // Sem ponto e vírgula, outro comando no T-SQL: SHUTDOWN, SET, USE no meio de uma leitura são escrita.
+    expect(checkSql('select 1 as a shutdown', 'sqlserver')).toMatchObject({ kind: 'write', reason: 'SHUTDOWN' })
+    expect(checkSql('select 1 set identity_insert t on', 'sqlserver')).toMatchObject({ kind: 'write', reason: 'SET' })
+    expect(checkSql('select * from openquery(srv, \'select 1\')', 'sqlserver')).toMatchObject({ kind: 'write', reason: 'OPENQUERY' })
+    // @variavel e #temporaria são nomes: @update não é UPDATE.
+    expect(checkSql('select @update, @@rowcount, x from #delete', 'sqlserver').kind).toBe('read')
+    expect(bindParams('select * from t where a = :a and b = :b or a = :a', { a: 1, b: 'x' }, 'at', 'sqlserver')).toEqual({
+      sql: 'select * from t where a = @p1 and b = @p2 or a = @p1',
+      values: [1, 'x']
+    })
     // Fora do SQL Server o colchete não esconde nada.
     expect(checkSql('select a[1]; delete from t').statements).toBe(2)
   })
