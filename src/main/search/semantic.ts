@@ -228,15 +228,17 @@ function index(env: NodeJS.ProcessEnv, file: string, cache: VectorCache, texts: 
     if (!todo.length) return void onProgress?.({ phase: 'ready', done, total })
     if (!loaded) onProgress?.({ phase: 'model', done, total })
     const e = await embedder(env)
-    for (let i = 0; i < todo.length; i += 64) {
+    const keep = new Set(keys)
+    // Lotes de 16 (o andamento anda a cada ~1,5 s); grava a cada 64, para outro processo aproveitar.
+    for (let i = 0; i < todo.length; i += 16) {
       onProgress?.({ phase: 'indexing', done, total })
-      const part = todo.slice(i, i + 64)
+      const part = todo.slice(i, i + 16)
       const vs = await e.embed(part.map((j) => texts[j]!))
       part.forEach((j, n) => cache.set(keys[j]!, vs[n]!))
       done += part.length
-      cache.save(new Set(keys))
+      if ((i / 16) % 4 === 3) cache.save(keep)
     }
-    cache.save(new Set(keys))
+    cache.save(keep)
     onProgress?.({ phase: 'ready', done: total, total })
   })
   // O erro chega a quem espera `next`; a fila só não pode derrubar o processo com uma rejeição sem dono.
