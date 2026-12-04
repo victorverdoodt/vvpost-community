@@ -503,7 +503,8 @@ facts before and after, and:
   (`GET /pedidos/{id}` becomes `GET /encomendas/{id}`);
 - **returns only what's left**, with file and line: a page citing something that left the code, a new route
   outside the catalog, an outgoing call no connector describes, a catalog endpoint with the old path, a new fact
-  no page cites, a package version a page cites.
+  no page cites (a new package only when it is a production one: one in `devDependencies` or `testImplementation`
+  needs no page), a package version a page cites.
 
 Routes, HTTP calls, manifest dependencies (package.json, requirements, csproj, pom, go.mod, Gradle, pyproject) and
 modules (a code folder that appeared or disappeared) come from VVPost; other kinds come from plugin fact sources,

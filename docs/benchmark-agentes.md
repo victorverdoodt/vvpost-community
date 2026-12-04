@@ -1187,6 +1187,11 @@ The 8 that got through are VVPost gaps, each with a known cause:
   from the code (the build's OpenAPI, with `vvpost sync --check`) would catch them;
 - the new package in `package.json`: sync only flags the version of a package that a page cites.
 
+Measured again on 12/04 ([`2026-12-04-deteccao`](../bench/agentes/resultados/2026-12-04-deteccao/resumo.md)): 11 of
+16. The new variable read through `env.X` and the job in the home-grown list became code facts, and a new production
+package that no page cites is now pending in `sync --code --check` (a development one, in `devDependencies` or
+`testImplementation`, is not). Left: home-grown queue and permission, field, error code and a dependency's auth.
+
 ### What this says about cost
 
 1. **VVPost's cost is fixed per session**, not per error avoided. In 2 of the 3 code measurements it costs more

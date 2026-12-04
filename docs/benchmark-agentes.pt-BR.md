@@ -1176,6 +1176,12 @@ As 8 que passaram são lacunas do VVPost, e cada uma tem causa conhecida:
   contrato gerado pelo código (a OpenAPI do build, com `vvpost sync --check`) pegaria;
 - o pacote novo no `package.json`: o sync só acusa a versão de um pacote que a página cita.
 
+Medida de novo em 04/12 ([`2026-12-04-deteccao`](../bench/agentes/resultados/2026-12-04-deteccao/resumo.md)): 11 de
+16. A variável nova lida por `env.X` e o job da lista caseira passaram a ser fatos do código, e o pacote novo de
+produção que nenhuma página cita agora fica pendente no `sync --code --check` (o de desenvolvimento, em
+`devDependencies` ou `testImplementation`, não). Sobram fila e permissão caseiras, campo, código de erro e auth de
+dependência.
+
 ### O que isso diz sobre custo
 
 1. **O custo do VVPost é fixo por sessão**, não por erro evitado. Em 2 das 3 medições de código ele custa mais

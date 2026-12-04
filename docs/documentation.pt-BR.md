@@ -499,7 +499,8 @@ tira os fatos de cada arquivo antes e depois e:
   (`GET /pedidos/{id}` vira `GET /encomendas/{id}`);
 - **devolve só o que sobrou**, com o arquivo e a linha: a página que cita algo que saiu do código, a rota nova
   fora do catálogo, a chamada para fora que nenhum conector descreve, o endpoint do catálogo com o caminho de
-  antes, o fato novo que nenhuma página cita, a versão de um pacote que a página cita.
+  antes, o fato novo que nenhuma página cita (o pacote novo só quando é de produção: o de `devDependencies` ou
+  `testImplementation` não pede página), a versão de um pacote que a página cita.
 
 Rotas, chamadas HTTP, dependências dos manifestos (package.json, requirements, csproj, pom, go.mod, Gradle,
 pyproject) e módulos (a pasta de código nova ou que sumiu) vêm do VVPost; os outros tipos entram pelas fontes de

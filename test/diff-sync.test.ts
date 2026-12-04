@@ -111,6 +111,17 @@ describe('sync pelo diff', () => {
     expect(text).not.toContain('so-no-teste')
   })
 
+  it('pacote novo de produção que nenhuma página cita fica pendente; o de desenvolvimento e o citado não', async () => {
+    const dir = loja()
+    write(dir, {
+      'package.json': JSON.stringify({ dependencies: { express: '4.21.0', 'entregaja-sdk': '1.0.0', pg: '8.13.0', zod: '3.23.0' }, devDependencies: { vitest: '3.0.0' } }),
+      'api/docs/validacao.md': '# Validação\n\nO corpo é conferido pelo `dependency:zod`.\n'
+    })
+    const r = await diffSync(join(dir, 'api'))
+    expect(r.pending.map((p) => `${p.kind} ${p.name}: ${p.action}`)).toEqual([expect.stringMatching(/^dependency pg: pacote novo e nenhuma página cita: diga para que ele serve \(`dependency:pg`/)])
+    expect(r.pending[0]!.code).toEqual({ file: 'package.json', line: 1 })
+  })
+
   it('depois de marcar o sync como concluído, a comparação parte do commit novo', async () => {
     const dir = loja()
     write(dir, { 'src/novo.js': "app.get('/novidade', h)\n" })
