@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vvpost.dev/schemas/v1/plugin-index.json",
+  "title": "PluginIndex",
+  "description": "O índice publicado de uma fonte do catálogo de plugins (index.json), gerado das entradas plugins/<id>.json do repositório do índice e assinado pela curadoria (index.sig.json).",
+  "type": "object",
+  "required": ["version", "name", "generatedAt", "plugins"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 2, "description": "2: índice de fontes Git. O 1 é o vvpost-registry.json de pacotes prontos." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "generatedAt": { "type": "string", "description": "Instante da publicação (ISO 8601)." },
+    "commit": { "type": "string", "description": "Commit do repositório do índice que gerou este arquivo.", "pattern": "^[0-9a-f]{40}$" },
+    "plugins": {
+      "type": "array",
+      "items": { "$ref": "https://vvpost.dev/schemas/v1/plugin-index-entry.json", "tsType": "import('./plugin-index-entry').PluginIndexEntry" }
+    },
+    "revoked": {
+      "type": "array",
+      "description": "Versões revogadas por segurança: o app desliga a versão instalada e mostra o motivo.",
+      "items": {
+        "title": "PluginIndexRevocation",
+        "type": "object",
+        "required": ["id", "version", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "version": { "type": "string", "description": "A versão, ou * para todas." },
+          "reason": { "type": "string", "minLength": 1 },
+          "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+        }
+      }
+    }
+  }
+}

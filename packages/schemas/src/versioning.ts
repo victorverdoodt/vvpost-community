@@ -1,7 +1,7 @@
 import type { ValidationIssue } from './validate.ts'
 
 /** Tipos de arquivo do workspace com schema próprio. O nome é o do arquivo em schemas/. */
-export type SchemaKind = 'connector' | 'environment' | 'secrets-engine' | 'flow' | 'plugin' | 'bundle' | 'webhooks' | 'privacy' | 'docs' | 'publish' | 'project' | 'workspace-plugins' | 'profiles'
+export type SchemaKind = 'connector' | 'environment' | 'secrets-engine' | 'flow' | 'plugin' | 'bundle' | 'webhooks' | 'privacy' | 'docs' | 'publish' | 'project' | 'workspace-plugins' | 'profiles' | 'plugin-index' | 'plugin-index-entry'
 
 /**
  * Versão major atual de cada schema (o "v1" da URL). Sobe só com mudança
@@ -21,7 +21,9 @@ export const CURRENT_SCHEMA_VERSION: Readonly<Record<SchemaKind, number>> = {
   publish: 1,
   project: 1,
   'workspace-plugins': 1,
-  profiles: 1
+  profiles: 1,
+  'plugin-index': 1,
+  'plugin-index-entry': 1
 }
 
 /** URL canônica do schema, a que vai no campo "$schema" dos arquivos. */
@@ -49,7 +51,9 @@ export const MIGRATIONS: Readonly<Record<SchemaKind, readonly SchemaMigration[]>
   publish: [],
   project: [],
   'workspace-plugins': [],
-  profiles: []
+  profiles: [],
+  'plugin-index': [],
+  'plugin-index-entry': []
 }
 
 const CANONICAL = /^https:\/\/vvpost\.dev\/schemas\/v(\d+)\/([a-z][a-z-]*)\.json$/

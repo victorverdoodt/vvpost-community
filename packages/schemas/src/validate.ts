@@ -12,6 +12,8 @@ import workspacePluginsSchema from '../schemas/workspace-plugins.json' with { ty
 import docsSchema from '../schemas/docs.json' with { type: 'json' }
 import publishSchema from '../schemas/publish.json' with { type: 'json' }
 import profilesSchema from '../schemas/profiles.json' with { type: 'json' }
+import pluginIndexSchema from '../schemas/plugin-index.json' with { type: 'json' }
+import pluginIndexEntrySchema from '../schemas/plugin-index-entry.json' with { type: 'json' }
 import type { Connector, Hint } from './types/connector.ts'
 import type { Environment } from './types/environment.ts'
 import type { SecretsEngineConfig } from './types/secrets-engine.ts'
@@ -25,6 +27,8 @@ import type { WorkspacePlugins } from './types/workspace-plugins.ts'
 import type { DocsConfig } from './types/docs.ts'
 import type { PublishConfig, PublishNode } from './types/publish.ts'
 import type { ProfilesConfig } from './types/profiles.ts'
+import type { PluginIndex } from './types/plugin-index.ts'
+import type { PluginIndexEntry } from './types/plugin-index-entry.ts'
 import { checkSchemaVersion, type SchemaKind } from './versioning.ts'
 
 export interface ValidationIssue {
@@ -54,6 +58,9 @@ function getAjv(): Ajv2020 {
     ajv.addKeyword({ keyword: 'tsType', schemaType: 'string' })
     // O fluxo reusa partes do conector (auth, tls, cenários) pelo $id dele.
     ajv.addSchema(connectorSchema)
+    // A entrada do índice de plugins reusa as permissões do manifesto, e o índice, a entrada.
+    ajv.addSchema(pluginSchema)
+    ajv.addSchema(pluginIndexEntrySchema)
   }
   return ajv
 }
@@ -67,7 +74,9 @@ const connectorValidator = (): ValidateFunction<Connector> => getAjv().getSchema
 const environmentValidator = lazy<Environment>(environmentSchema)
 const secretsEngineValidator = lazy<SecretsEngineConfig>(secretsEngineSchema)
 const flowValidator = lazy<Flow>(flowSchema)
-const pluginValidator = lazy<PluginManifest>(pluginSchema)
+const pluginValidator = (): ValidateFunction<PluginManifest> => getAjv().getSchema<PluginManifest>(pluginSchema.$id)!
+const pluginIndexEntryValidator = (): ValidateFunction<PluginIndexEntry> => getAjv().getSchema<PluginIndexEntry>(pluginIndexEntrySchema.$id)!
+const pluginIndexValidator = lazy<PluginIndex>(pluginIndexSchema)
 const bundleValidator = lazy<Bundle>(bundleSchema)
 const webhooksValidator = lazy<WebhooksConfig>(webhooksSchema)
 const privacyValidator = lazy<PrivacyConfig>(privacySchema)
@@ -601,6 +610,29 @@ export function validateProject(data: unknown): ValidationResult<Project> {
 /** vvpost.plugins.json: os plugins que o workspace usa, com a versão aceita de cada um. */
 export function validateWorkspacePlugins(data: unknown): ValidationResult<WorkspacePlugins> {
   return run('workspace-plugins', workspacePluginsValidator, data)
+}
+
+/** plugins/<id>.json de um índice do catálogo de plugins: um plugin, com as versões presas a commits. */
+export function validatePluginIndexEntry(data: unknown): ValidationResult<PluginIndexEntry> {
+  return run('plugin-index-entry', pluginIndexEntryValidator, data, pluginIndexEntryRules)
+}
+
+/** index.json publicado por um índice do catálogo de plugins. */
+export function validatePluginIndex(data: unknown): ValidationResult<PluginIndex> {
+  return run('plugin-index', pluginIndexValidator, data, (index) => [
+    ...index.plugins.flatMap((entry, i) => pluginIndexEntryRules(entry).map((issue) => ({ ...issue, path: `/plugins/${i}${issue.path}` }))),
+    ...duplicates(index.plugins.map((p) => p.id)).map((i) => ({ path: `/plugins/${i}/id`, message: 'id repetido no índice' }))
+  ])
+}
+
+function pluginIndexEntryRules(entry: PluginIndexEntry): ValidationIssue[] {
+  return duplicates(entry.versions.map((v) => v.version)).map((i) => ({ path: `/versions/${i}/version`, message: 'versão repetida' }))
+}
+
+/** Os índices dos valores que já apareceram antes na lista. */
+function duplicates(values: readonly string[]): number[] {
+  const seen = new Set<string>()
+  return values.flatMap((v, i) => (seen.has(v) ? [i] : (seen.add(v), [])))
 }
 
 function projectRules(project: Project): ValidationIssue[] {

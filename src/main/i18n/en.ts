@@ -1066,7 +1066,20 @@ const messages: Catalog = {
   "{n} linha ficou no arquivo": {"one": "{n} row stayed in the file", "other": "{n} rows stayed in the file"},
   "{n} tabela em {file}": {"one": "{n} table in {file}", "other": "{n} tables in {file}"},
   "{file} já estava em dia ({n} tabela)": {"one": "{file} was already up to date ({n} table)", "other": "{file} was already up to date ({n} tables)"},
-  "schema lê o banco inteiro: vvpost db schema <conector>": "schema reads the whole database: vvpost db schema <connector>"
+  "schema lê o banco inteiro: vvpost db schema <conector>": "schema reads the whole database: vvpost db schema <connector>",
+  "Montado: {plugin} em {dir} (receita {recipe}, {n} arquivos)": "Built: {plugin} in {dir} ({recipe} recipe, {n} files)",
+  "Assinado: {file}": "Signed: {file}",
+  "Scripts de instalação que não rodaram: {names}": "Install scripts that didn't run: {names}",
+  "Sem commit: faça o commit e rode de novo para a entrada do índice ter o commit.": "No commit: commit and run it again so the index entry gets the commit.",
+  "Versão para plugins/{id}.json no índice:": "Version for plugins/{id}.json in the index:",
+  "{field}: a entrada diz {declared}, o manifesto no commit diz {actual}": "{field}: the entry says {declared}, the manifest at the commit says {actual}",
+  "o pacote montado tem SHA-256 {actual}, a entrada diz {declared}: a montagem não reproduziu": "the built package has SHA-256 {actual}, the entry says {declared}: the build didn't reproduce",
+  "a entrada tem publicKey, mas falta a assinatura signatures/{id}/{version}.sig.json": "the entry has a publicKey, but signature signatures/{id}/{version}.sig.json is missing",
+  "assinatura: {reason}": "signature: {reason}",
+  "a versão foi assinada por {fingerprint}, não pela publicKey da entrada": "the version was signed by {fingerprint}, not by the entry's publicKey",
+  "informe o arquivo da entrada (plugins/<id>.json)": "give the entry file (plugins/<id>.json)",
+  "a entrada não tem a versão {version}": "the entry has no version {version}",
+  "confere ({sha})": "matches ({sha})"
 }
 
 export default messages
