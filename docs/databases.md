@@ -89,6 +89,36 @@ In a flow the driver's output is `$nodes.<node>.data`:
 Numbers, booleans and `json`/`jsonb` come typed; `numeric`, dates and the rest come as text, exactly as the
 database writes them.
 
+## In flows and scenarios
+
+A query node is a plugin node with the database adapter and connector. It takes the SQL, or a saved query of
+the connector by `query` (the SQL comes from it, and `config.params` adds to or replaces its parameters):
+
+```json
+{ "id": "conta", "name": "Conta", "type": "plugin",
+  "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidosAbertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
+```
+
+A saved query's scenarios assert on the rows like any endpoint's (`body.rows[0].status`, `body.rowCount`,
+`body.truncated`), and `overrides.config.params` changes the parameters of one scenario.
+
+### Test transaction
+
+With `"database": { "rollback": true }` in the flow, the query nodes of each database connector run in a single
+transaction, and the flow undoes it at the end, even when a node fails or the run is canceled. The flow prepares
+test data and checks it without leaving anything in the database:
+
+- Each command runs in its own savepoint: a node that fails doesn't break the transaction, and the next ones see
+  what the earlier ones wrote.
+- What only reads still runs read-only. Writing still needs `database.allowWrite` in the environment, and never
+  in a protected one.
+- If the connection drops, the database itself undoes the transaction, and the next nodes fail instead of going
+  on without what came before.
+- The run report lists the connectors undone in `database.rolledBack`.
+
+Each flow (and each case of a flow) has its own transaction: a flow in `dependsOn` doesn't see the data of another
+one. It needs driver 1.2.0 or newer.
+
 ## In the app
 
 **New → Query** opens the query editor, and the explorer has a **Databases** section: every database in the
@@ -187,7 +217,21 @@ connection. Only the structure goes into the file, never a data row. With no cha
 | `{{> schema db.loja/relatorios}}` | The same, only with the tables of one schema. |
 | `{{> schema db.loja/pedidos}}` | The table (or `relatorios.vendas`, with the schema): the columns, the keys and the diagram with the tables linked to it. |
 
-In the diagram, a nullable foreign key shows as optional (`|o--o{`).
+In the diagram, a nullable foreign key shows as optional (`|o--o{`). A column with personal data by its name (`cpf`,
+`email`, `telefone`...) is marked `pii` in the saved schema and in the table, and its values are masked in every result.
+
+The saved schema also becomes citable facts: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` and
+`` `column:pedidos.status` `` on a page are checked against it, and `{{> facts column pedidos.}}` lists the columns.
+The lint crosses code and database: `db-table-missing` when the code model maps a table the database doesn't have,
+and `db-table-unmapped` (info) when the database has a table with no entity in the code. With EF Core, the
+migrations' model snapshot (`*ModelSnapshot.cs`) is compared column by column: `db-column-drift` when a column of
+the model is missing in the database or has another type. Reading the schema also records the last migration the
+database applied (from `__EFMigrationsHistory`, `knex_migrations`, `schema_migrations`, `_prisma_migrations` or
+`alembic_version`), and `db-snapshot-stale` warns when the code already has a newer migration than the saved schema:
+apply it and refresh the schema.
+
+In `{{> c4}}`, a database connector shows as the system's database (`SystemDb`), with the number of tables of the
+saved schema, in place of the database found in the code for the same engine.
 
 ## From the agent (MCP)
 

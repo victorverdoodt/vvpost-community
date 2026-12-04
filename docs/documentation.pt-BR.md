@@ -110,7 +110,9 @@ nome estável:
 
 | Tipo | O que é | De onde vem |
 | --- | --- | --- |
-| `table` | Tabela | EF Core (`ToTable`, `[Table]` e o snapshot das migrations), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails e `CREATE TABLE` |
+| `table` | Tabela | EF Core (`ToTable`, `[Table]` e o snapshot das migrations), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails e `CREATE TABLE`; e as do banco de verdade, pelo schema guardado em `databases/` ([Bancos de dados](databases.pt-BR.md#o-schema)) |
+| `view` | Visão do banco | O schema guardado em `databases/` (fora do esquema `public`, com o esquema: `relatorios.vendas`) |
+| `column` | Coluna do banco, `<tabela>.<coluna>`, com o tipo | O schema guardado em `databases/` |
 | `migration` | Migration, com as tabelas que ela cria | Arquivos das pastas de migrations (EF Core, Alembic, Knex, Rails, Flyway) |
 | `config` | Chave de configuração (só o nome, nunca o valor) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
 | `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila, RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
@@ -347,6 +349,10 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-stale-since-change` | info | Num repositório Git, página com diagrama ligado ao catálogo, ou ADR, cujo conector ou fluxo mudou de estrutura (endpoint novo ou removido, `baseUrl`, `basePath`, auth, herança, o que o fluxo chama) depois do último commit da página. A mensagem diz o que mudou. Página com mudança ainda não commitada conta como revista; depois de revisar, qualquer mudança commitada na página (por exemplo `<!-- vvpost:revisado 2026-10-26 -->`) tira o aviso. |
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
 | `doc-fact-missing` | erro | Citação de fato do backend (`` `table:x` ``, `` `config:x` ``...) que o código não tem mais. O hint traz o nome parecido que existe. |
+| `db-table-missing` | aviso | Tabela que o modelo do código mapeia e que nenhum schema guardado em `databases/` tem: falta a migration no banco, ou o schema guardado está velho. |
+| `db-table-unmapped` | info | Tabela do banco (pelo schema guardado) sem entidade no código; as tabelas das ferramentas de migration ficam de fora. Só com tabela no código. |
+| `db-column-drift` | aviso | Coluna do modelo do EF Core (o snapshot das migrations) que o banco não tem, ou tem com outro tipo. |
+| `db-snapshot-stale` | aviso | O schema guardado de um banco é mais velho que a migration mais nova do código (pela tabela de migrations do banco): aplique e atualize o schema. |
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
 | `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais, ou base que não existe ou fecha um ciclo. |
 | `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |

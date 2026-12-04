@@ -10,6 +10,11 @@
  * conector (TLS pelo sslmode), autentica (SCRAM-SHA-256, MD5 ou texto), roda o comando pelo
  * protocolo estendido e devolve { rows, fields, rowCount, truncated, command }. Leitura roda
  * dentro de BEGIN READ ONLY e termina em ROLLBACK, com default_transaction_read_only na sessão.
+ *
+ * Transação de teste (ctx.database.session, do database.rollback do fluxo): os comandos do mesmo id
+ * rodam numa conexão só, aberta com BEGIN, um de cada vez, cada um no seu savepoint (o que só lê, com
+ * transaction_read_only no savepoint). session.end faz ROLLBACK e fecha. A conexão que cai, ou fica
+ * parada além de SESSION_IDLE_MS, é desfeita pelo próprio banco.
  */
 
 const crypto = require('node:crypto')
@@ -548,6 +553,144 @@ async function stream(c, db, ctx) {
   return { rows: [], fields: fields.map((f) => ({ name: f.name, type: TYPES[f.oid] || `oid:${f.oid}` })), rowCount: total, truncated: false, command: 'SELECT' }
 }
 
+/** Comando simples (Query); erro vira exceção. @param {Connection} c @param {string} sql */
+async function simple(c, sql) {
+  c.write(message('Q', [cstr(sql)]))
+  const err = await c.drain()
+  if (err) throw err
+}
+
+/** Sessão parada além disso: o driver desfaz e fecha (o fluxo que a abriu caiu sem dizer). */
+const SESSION_IDLE_MS = 5 * 60_000
+
+/**
+ * As transações de teste abertas, pelo id da sessão.
+ * @type {Map<string, { socket: net.Socket, c: Connection, queue: Promise<unknown>, n: number, timer: NodeJS.Timeout | null, closed: boolean }>}
+ */
+const sessions = new Map()
+
+/** Sessões que caíram antes do fim: o resto do fluxo falha, em vez de seguir numa transação nova sem o que veio antes. */
+const dead = new Set()
+
+/** @param {string} id @param {boolean} [ended] */
+function closeSession(id, ended) {
+  const s = sessions.get(id)
+  if (!s) return
+  sessions.delete(id)
+  if (!ended) {
+    dead.add(id)
+    if (dead.size > 1000) dead.delete(dead.values().next().value)
+  }
+  s.closed = true
+  if (s.timer) clearTimeout(s.timer)
+  try {
+    if (!s.c.failure) s.socket.write(message('X', []))
+  } catch {
+    // a conexão já caiu
+  }
+  s.socket.destroy()
+}
+
+/** Conecta e autentica. @param {any} conn @param {any} db @param {{ deadline: number, signal?: AbortSignal }} limits */
+async function connect(conn, db, limits, readOnly) {
+  const t = target(conn)
+  const raw = await openSocket(t, limits)
+  /** @type {net.Socket} */
+  let socket = raw
+  try {
+    socket = await upgrade(raw, t)
+    const c = new Connection(socket, limits)
+    const options = [`-c statement_timeout=${Math.max(1, Math.floor(db.timeoutMs))}`]
+    if (readOnly) options.push('-c default_transaction_read_only=on')
+    await startup(c, t, { options: options.join(' ') })
+    return { socket, c }
+  } catch (err) {
+    socket.destroy()
+    throw err
+  }
+}
+
+/**
+ * Um comando dentro da transação de teste: um de cada vez na conexão da sessão, no seu savepoint.
+ * @param {any} ctx @param {any} db @param {{ deadline: number, signal?: AbortSignal }} limits
+ */
+async function runInSession(ctx, db, limits) {
+  const id = String(db.session.id)
+  if (dead.has(id)) throw new PgError('a transação de teste caiu (a conexão com o banco fechou ou ficou parada): o que ela fez já foi desfeito', 'NETWORK_ERROR')
+  let s = sessions.get(id)
+  if (!s) {
+    const conn = ctx.connection
+    if (!conn) throw new PgError('escolha um conector com a baseUrl do banco (ex.: postgres://localhost:5432/app)', 'CONFIG_ERROR')
+    const opened = await connect(conn, db, limits, false)
+    if (sessions.has(id)) {
+      // Outro nó abriu a mesma sessão enquanto esta conectava: fica a primeira.
+      opened.socket.destroy()
+    } else {
+      // Sem BEGIN, nada roda na sessão: um comando fora da transação não seria desfeito.
+      const begin = simple(opened.c, 'BEGIN').catch((err) => {
+        closeSession(id)
+        throw err
+      })
+      sessions.set(id, { ...opened, queue: begin, n: 0, timer: null, closed: false })
+      opened.socket.on('close', () => {
+        if (sessions.get(id)?.socket === opened.socket) closeSession(id)
+      })
+    }
+    s = /** @type {any} */ (sessions.get(id))
+  }
+  const session = /** @type {NonNullable<typeof s>} */ (s)
+  const work = session.queue.then(async () => {
+    if (session.closed || session.c.failure) throw new PgError('a transação de teste caiu (a conexão com o banco fechou): o que ela fez já foi desfeito', 'NETWORK_ERROR')
+    if (session.timer) clearTimeout(session.timer)
+    session.c.limits = limits
+    const sp = `vv_${++session.n}`
+    await simple(session.c, `SAVEPOINT ${sp}`)
+    if (db.readOnly) await simple(session.c, 'SET LOCAL transaction_read_only = on')
+    try {
+      const data = await run(session.c, { ...db, readOnly: false })
+      if (db.readOnly) await simple(session.c, `ROLLBACK TO SAVEPOINT ${sp}`)
+      await simple(session.c, `RELEASE SAVEPOINT ${sp}`)
+      return data
+    } catch (err) {
+      if (!session.c.failure) {
+        await simple(session.c, `ROLLBACK TO SAVEPOINT ${sp}`)
+        await simple(session.c, `RELEASE SAVEPOINT ${sp}`)
+      }
+      throw err
+    } finally {
+      session.timer = setTimeout(() => closeSession(id), SESSION_IDLE_MS)
+      session.timer.unref()
+    }
+  })
+  // A fila segue mesmo quando um comando falha; a sessão que caiu falha nos próximos.
+  session.queue = work.catch(() => undefined)
+  try {
+    return await work
+  } catch (err) {
+    if (session.c.failure) closeSession(id)
+    throw err
+  }
+}
+
+/** Fim da transação de teste: ROLLBACK e fecha. @param {any} db @param {number} timeoutMs */
+async function endSession(db, timeoutMs) {
+  const id = String(db.session.id)
+  dead.delete(id)
+  const s = sessions.get(id)
+  if (!s) return { rows: [], fields: [], rowCount: 0, truncated: false, command: 'ROLLBACK' }
+  try {
+    await s.queue.catch(() => undefined)
+    if (!s.c.failure) {
+      s.c.limits = { deadline: Date.now() + timeoutMs }
+      await simple(s.c, 'ROLLBACK')
+    }
+  } finally {
+    closeSession(id, true)
+    dead.delete(id)
+  }
+  return { rows: [], fields: [], rowCount: 0, truncated: false, command: 'ROLLBACK' }
+}
+
 /** @type {import('@vvpost/plugin-sdk').PluginModule} */
 module.exports = {
   adapters: {
@@ -555,6 +698,17 @@ module.exports = {
       async send(ctx) {
         const db = /** @type {any} */ (ctx).database
         if (!db) throw new PgError('o driver só roda pelo VVPost (falta ctx.database)', 'CONFIG_ERROR')
+        if (db.session?.end) {
+          const data = await endSession(db, ctx.timeoutMs)
+          ctx.log('transação de teste desfeita (ROLLBACK)')
+          return { data, status: 200, headers: {} }
+        }
+        if (db.session && !db.stream) {
+          const started = Date.now()
+          const data = await runInSession(ctx, db, { deadline: Date.now() + ctx.timeoutMs, signal: ctx.signal })
+          ctx.log(`${data.command || 'consulta'}: ${data.rowCount} linha(s) em ${Date.now() - started} ms, na transação de teste`)
+          return { data, status: 200, headers: {} }
+        }
         const conn = ctx.connection
         if (!conn) throw new PgError('escolha um conector com a baseUrl do banco (ex.: postgres://localhost:5432/app)', 'CONFIG_ERROR')
         const t = target(conn)

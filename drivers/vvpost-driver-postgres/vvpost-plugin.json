@@ -2,7 +2,7 @@
   "$schema": "https://vvpost.dev/schemas/v1/plugin.json",
   "id": "vvpost-driver-postgres",
   "name": "Postgres",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Driver de banco do Postgres, baixado sob demanda: roda uma consulta (SQL com parâmetros :nome) no banco do conector. O VVPost confere o SQL, abre a transação só leitura quando o comando só lê, aplica o limite de linhas e o tempo do ambiente e mascara as colunas de dados pessoais.",
   "author": "VVPost",
   "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
@@ -18,7 +18,7 @@
         "protocol": "postgres",
         "title": "Postgres",
         "description": "Consulta no Postgres (9.6 ou mais novo). A baseUrl do conector é postgres://host:porta/banco (sslmode=disable, prefer, require, verify-ca ou verify-full na query; padrão prefer) e a auth basic dá o usuário e a senha (SCRAM-SHA-256, MD5 ou texto). A saída tem data: { rows, fields, rowCount, truncated, command }.",
-        "database": { "engine": "postgres", "placeholder": "dollar", "stream": true },
+        "database": { "engine": "postgres", "placeholder": "dollar", "stream": true, "sessions": true },
         "fields": [
           {
             "key": "sql",

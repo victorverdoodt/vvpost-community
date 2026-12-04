@@ -24,7 +24,7 @@ import type { FlowPluginRunner } from '../plugins/manager'
 import { evaluateAssertion, toSubject } from '../scenarios/assert'
 import { buildScenarioRequest } from '../scenarios/request'
 import { deepFreeze, ExpressionError, Substitutions, type NodeOutput, type NodesTree } from './expressions'
-import { headerRecord, runPluginNode } from './plugin-node'
+import { DatabaseSessions, endDatabaseSessions, headerRecord, runPluginNode } from './plugin-node'
 import { scriptEnvironment, scriptFlow, scriptResult, scriptSteps, REQUEST_NODE, type ScriptRequest } from './request-scripts'
 import { runPython, type PythonRunOptions } from './python'
 import { featureDenial } from '../policy/features'
@@ -66,6 +66,8 @@ export interface FlowRunContext {
   onHttpResult?: (nodeId: string, result: HttpResult) => void
   /** Saída de nós de fora deste fluxo que os nós dele enxergam (o fluxo de scripts de um nó de requisição). */
   parentNodes?: NodesTree
+  /** Transação de teste (database.rollback): as sessões abertas pelos nós de consulta deste fluxo. */
+  databaseSessions?: DatabaseSessions
 }
 
 /** Eventos de webhook da execução: desde quando valem e quais já serviram a um nó. */
@@ -163,6 +165,27 @@ async function runPlain(input: FlowRunInput, ctx: FlowRunContext): Promise<FlowR
     return report()
   }
   const flow = inheritConnector(validation.value)
+  if (!flow.database?.rollback) return runGraph(input, flow, environmentId, ctx, report, results)
+  // Transação de teste: os nós de consulta rodam numa transação por conector, desfeita no fim, mesmo com falha.
+  const sessions = new DatabaseSessions()
+  let database: FlowRunReport['database']
+  try {
+    await runGraph(input, flow, environmentId, { ...ctx, databaseSessions: sessions }, report, results)
+  } finally {
+    const ended = await endDatabaseSessions(sessions, ctx.plugins)
+    database = { rolledBack: ended.rolledBack, ...(ended.failed.length && { failed: ended.failed }) }
+  }
+  return report({ database })
+}
+
+async function runGraph(
+  input: FlowRunInput,
+  flow: Flow,
+  environmentId: string | undefined,
+  ctx: FlowRunContext,
+  report: (extra?: Partial<FlowRunReport>) => FlowRunReport,
+  results: FlowNodeResult[]
+): Promise<FlowRunReport> {
   const hintDocs = await loadHintDocs(ctx.workspace.dir, [...(flow.hints ?? []), ...flow.nodes.flatMap((n) => endpointHints(n, ctx.workspace) ?? [])])
 
   const graph = buildGraph(flow)
