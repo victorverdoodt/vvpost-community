@@ -890,6 +890,8 @@ const messages: Catalog = {
   "{name} não é um driver de banco": "{name} is not a database driver",
   "ler o schema ainda não vale para o banco \"{adapter}\"": "reading the schema doesn't work yet for the \"{adapter}\" database",
   "{file} não é um schema de banco do VVPost": "{file} is not a VVPost database schema",
+  "Tabela mapeada no código que o banco tem (pelo schema guardado em databases/)": "Table mapped in the code that the database has (by the schema saved in databases/)",
+  "Tabela do banco com entidade no código": "Database table with an entity in the code",
 }
 
 export default messages

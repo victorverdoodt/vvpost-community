@@ -189,6 +189,11 @@ connection. Only the structure goes into the file, never a data row. With no cha
 
 In the diagram, a nullable foreign key shows as optional (`|o--o{`).
 
+The saved schema also becomes citable facts: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` and
+`` `column:pedidos.status` `` on a page are checked against it, and `{{> facts column pedidos.}}` lists the columns.
+The lint crosses code and database: `db-table-missing` when the code model maps a table the database doesn't have,
+and `db-table-unmapped` (info) when the database has a table with no entity in the code.
+
 ## From the agent (MCP)
 
 `query_database` runs a saved query (`queryId`, or `connectorId: "db.loja.pedidosAbertos"`) or a single SQL
