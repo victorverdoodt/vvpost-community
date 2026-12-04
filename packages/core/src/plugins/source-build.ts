@@ -94,7 +94,8 @@ function run(cmd: string, args: string[], options: { cwd?: string; env?: NodeJS.
       args,
       { cwd: options.cwd, env: options.env, signal: options.signal, maxBuffer: options.maxBuffer ?? 16 * 1024 * 1024, windowsHide: true, shell: process.platform === 'win32' && /\.cmd$/i.test(cmd) },
       (err, stdout, stderr) => {
-        if (err) reject(new SourceBuildError(`${cmd}: ${(stderr || err.message).trim().split('\n').slice(-3).join(' ')}`))
+        if ((err as NodeJS.ErrnoException | null)?.code === 'ENOENT') reject(new SourceBuildError(t('{cmd} não foi encontrado: instale-o para montar plugins da fonte', { cmd })))
+        else if (err) reject(new SourceBuildError(`${cmd}: ${(stderr || err.message).trim().split('\n').slice(-3).join(' ')}`))
         else resolvePromise(stdout)
       }
     )

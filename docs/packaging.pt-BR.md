@@ -91,7 +91,7 @@ O CLI vem junto do app e roda no Electron dele em modo Node, sem precisar de Nod
 
 O app empacotado usa a mesma pasta de dados do desenvolvimento e do CLI (`~/.config/vvpost`,
 `%APPDATA%\vvpost`, `~/Library/Application Support/vvpost`), então os plugins instalados no
-Extensions Hub valem para os dois.
+Extensões e Plugins valem para os dois.
 
 ## Pacote npm do CLI (`npx vvpost`)
 

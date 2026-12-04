@@ -167,8 +167,8 @@ de plugin sai pelo CLI, e os publicadores remotos seguem só no app.
 
 ## MkDocs e Backstage TechDocs
 
-O plugin oficial **MkDocs e Backstage TechDocs** (`vvpost-plugin-mkdocs`, ligado no Extensions
-Hub) traz o exportador `mkdocs`: o `mkdocs.yml` com a navegação da estrutura e uma página Markdown
+O plugin oficial **MkDocs e Backstage TechDocs** (`vvpost-plugin-mkdocs`, ligado na aba Extensões e
+Plugins) traz o exportador `mkdocs`: o `mkdocs.yml` com a navegação da estrutura e uma página Markdown
 por página em `docs/`, com os diagramas e as imagens em `docs/assets/`, os alertas como
 admonitions e a página Mudanças. É o formato que o Backstage TechDocs gera.
 

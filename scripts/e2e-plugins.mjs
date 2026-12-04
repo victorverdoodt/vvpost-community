@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Teste ponta a ponta do Plugin SDK no app real (build de produção em out/): o
-// Extensions Hub lista os plugins oficiais, instala um plugin de uma pasta com prévia, e
+// Teste ponta a ponta do Plugin SDK no app real (build de produção em out/): a aba
+// Extensões e Plugins acha e instala um plugin do catálogo (montado da fonte, de um repositório
+// Git local, conferido pelo hash do índice), lista os plugins oficiais, instala um plugin de uma pasta com prévia, e
 // o Flow Studio roda um fluxo com o nó JavaScript, o adapter GraphQL (auth herdada do
 // conector, sem o token passar pelo plugin) e o nó do plugin instalado. Também instala um
 // plugin assinado de um .zip (feito pelo `vvpost plugin pack`) e a versão nova dele de um
@@ -16,7 +17,7 @@ import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { _electron } from 'playwright-core'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -119,7 +120,7 @@ put(workspace, 'flows/users.flow.vvpost.json', {
   ]
 })
 
-// Plugin de terceiro, instalado pelo Extensions Hub a partir desta pasta.
+// Plugin de terceiro, instalado pela aba Extensões e Plugins a partir desta pasta.
 const pluginSrc = mkdtempSync(join(tmpdir(), 'vvpost-plugin-src-'))
 put(pluginSrc, 'vvpost-plugin.json', {
   id: 'acme-greeter',
@@ -175,10 +176,51 @@ registryFiles.set(
   })
 )
 
+// Catálogo: o plugin no repositório Git do autor e o índice da "Comunidade" servido aqui (o app lê
+// VVPOST_PLUGIN_INDEX_URL). O hash vem do `vvpost plugin build` no repositório, como o autor faria.
+const catalogRepo = mkdtempSync(join(tmpdir(), 'vvpost-plugin-catalog-'))
+put(catalogRepo, 'vvpost-plugin.json', {
+  id: 'acme-catalog',
+  name: 'Acme Catalog',
+  version: '1.0.0',
+  main: 'index.js',
+  apiVersion: 1,
+  contributes: { nodes: [{ type: 'acme.catalog', title: 'Catalog' }] }
+})
+put(catalogRepo, 'index.js', "module.exports = { nodes: { 'acme.catalog': { run: () => 'do catálogo' } } }")
+const git = (...args) => execFileSync('git', ['-c', 'user.name=e2e', '-c', 'user.email=e2e@vvpost.dev', '-c', 'commit.gpgsign=false', ...args], { cwd: catalogRepo, encoding: 'utf8' })
+git('init', '-q', '-b', 'main')
+git('config', 'uploadpack.allowAnySHA1InWant', 'true')
+git('add', '-A')
+git('commit', '-qm', 'plugin')
+const built = JSON.parse(execFileSync(process.execPath, [join(root, 'out/main/cli.js'), 'plugin', 'build', '--out', join(tmpdir(), `vvpost-catalog-build-${process.pid}`), '--json', '-'], { cwd: catalogRepo, encoding: 'utf8' }))
+rmSync(join(tmpdir(), `vvpost-catalog-build-${process.pid}`), { recursive: true, force: true })
+registryFiles.set(
+  '/community/index.json',
+  JSON.stringify({
+    version: 2,
+    name: 'Comunidade',
+    generatedAt: new Date().toISOString(),
+    plugins: [
+      {
+        id: 'acme-catalog',
+        name: 'Acme Catalog',
+        summary: 'Plugin de teste montado da fonte.',
+        author: { name: 'Acme' },
+        repository: pathToFileURL(catalogRepo).href,
+        license: 'MIT',
+        categories: ['no'],
+        versions: [built.version]
+      }
+    ]
+  })
+)
+
 const userData = mkdtempSync(join(tmpdir(), 'vvpost-e2e-'))
 const app = await _electron.launch({
   executablePath: electronBin,
-  args: [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), `--user-data-dir=${userData}`, root]
+  args: [...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), `--user-data-dir=${userData}`, root],
+  env: { ...process.env, VVPOST_PLUGIN_INDEX_URL: `${origin}/community/index.json`, VVPOST_PLUGIN_SOURCE_LOCAL: '1' }
 })
 let runMs
 try {
@@ -195,9 +237,26 @@ try {
   ])
   await win.getByRole('button', { name: 'Quick Request', exact: true }).waitFor()
 
-  // Extensions Hub: os dois oficiais, ligados e com o processo parado.
-  await win.getByRole('button', { name: 'Extensions Hub' }).click()
+  // Extensões e Plugins abre em Explorar: o plugin do catálogo, com a tag da fonte, montado da fonte.
+  await win.getByRole('button', { name: 'Extensões e Plugins' }).click()
   const hub = win.locator('main > div:not([hidden])')
+  await hub.getByLabel('Buscar plugins').fill('catalog')
+  const card = hub.getByRole('article', { name: 'Acme Catalog em Comunidade' })
+  await card.getByText('Comunidade', { exact: true }).waitFor()
+  await card.getByRole('button', { name: 'Instalar: Acme Catalog' }).click()
+  const fromCatalog = hub.getByRole('dialog', { name: 'Instalar plugin' })
+  await fromCatalog.getByText('Instalar Acme Catalog 1.0.0').waitFor()
+  await fromCatalog.getByText(`commit ${built.version.commit.slice(0, 12)}`).waitFor()
+  await fromCatalog.getByText(/confere com o índice/).waitFor()
+  await fromCatalog.getByRole('button', { name: 'Instalar' }).click()
+  await hub.getByText('Acme Catalog 1.0.0 instalado.').waitFor()
+  await card.getByRole('button', { name: 'Instalado: Acme Catalog' }).waitFor()
+  const record = JSON.parse(readFileSync(join(userData, 'plugins/acme-catalog/.vvpost-install.json'), 'utf8'))
+  assert.equal(record.origin.kind, 'catalog')
+  assert.equal(record.origin.commit, built.version.commit)
+
+  // Instalados: os dois oficiais, ligados e com o processo parado.
+  await hub.getByRole('tab', { name: 'Instalados' }).click()
   const js = hub.getByRole('article', { name: 'Plugin JavaScript' })
   const gql = hub.getByRole('article', { name: 'Plugin GraphQL' })
   await js.waitFor()
@@ -232,7 +291,9 @@ try {
   assert.equal(await signed.getByLabel('Assinatura').textContent(), `Assinatura: assinado por Acme Labs (${fingerprint})`)
   await hub.getByRole('region', { name: 'Chaves confiáveis' }).getByText(fingerprint).waitFor()
 
-  // Registro local: a versão 1.1.0, com a chave fixada pelo registro.
+  // Registro local (em Fontes): a versão 1.1.0, com a chave fixada pelo registro.
+  await hub.getByRole('tab', { name: 'Fontes' }).click()
+  await hub.getByRole('listitem', { name: 'Fonte Comunidade' }).getByText('1 plugin', { exact: true }).waitFor()
   await hub.getByLabel('URL do registro').fill(`${origin}/registry/vvpost-registry.json`)
   await hub.getByRole('button', { name: 'Adicionar registro' }).click()
   const registry = hub.getByRole('article', { name: 'Registro Acme Registry' })
@@ -340,7 +401,8 @@ try {
   assert.deepEqual(JSON.parse(seen.find((s) => s.path === '/api/graphql').body).variables, { id: 8 })
 
   // Processos ativos depois da execução; desligar o JavaScript deixa o nó indisponível.
-  await win.getByRole('button', { name: 'Extensions Hub' }).click()
+  await win.getByRole('button', { name: 'Extensões e Plugins' }).click()
+  await hub.getByRole('tab', { name: 'Instalados' }).click()
   await win.evaluate(() => window.dispatchEvent(new Event('focus')))
   await js.getByText('processo ativo').waitFor()
   await js.getByLabel('Ligar JavaScript').click()
@@ -348,13 +410,14 @@ try {
   await win.getByRole('button', { name: 'Flow Studio' }).click()
   await panel.getByRole('button', { name: 'Rodar fluxo' }).click()
   await summary.getByText('Fluxo com erro: 1 ok, 1 com erro, 3 pulados').waitFor()
-  await panel.getByTestId('flow-node-NextId').getByText(/desligado no Extensions Hub/).waitFor()
+  await panel.getByTestId('flow-node-NextId').getByText(/desligado em Extensões e Plugins/).waitFor()
   await panel.getByTestId('flow-node-NextId').getByText('Plugin indisponível').waitFor()
 
   const html = await win.content()
   assert.ok(!html.includes(API_TOKEN), 'o token do ambiente chegou ao renderer')
   if (screenshot) {
-    await win.getByRole('button', { name: 'Extensions Hub' }).click()
+    await win.getByRole('button', { name: 'Extensões e Plugins' }).click()
+    await hub.getByRole('tab', { name: 'Instalados' }).click()
     await js.getByLabel('Ligar JavaScript').click()
     await js.getByText('processo parado').waitFor()
     await win.screenshot({ path: screenshot })
@@ -368,4 +431,5 @@ rmSync(userData, { recursive: true, force: true })
 rmSync(workspace, { recursive: true, force: true })
 rmSync(pluginSrc, { recursive: true, force: true })
 rmSync(signedDir, { recursive: true, force: true })
-console.log(`E2E do Plugin SDK: ok (Extensions Hub, instalação de pasta, de .zip assinado e de registro, JavaScript + GraphQL + plugin instalado em ${runMs} ms, GraphQL no Quick Request e num cenário)`)
+rmSync(catalogRepo, { recursive: true, force: true })
+console.log(`E2E do Plugin SDK: ok (Extensões e Plugins: catálogo montado da fonte, instalação de pasta, de .zip assinado e de registro, JavaScript + GraphQL + plugin instalado em ${runMs} ms, GraphQL no Quick Request e num cenário)`)

@@ -1,0 +1,197 @@
+import { execFile } from 'node:child_process'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { verify } from 'node:crypto'
+import type { PluginIndex, PluginIndexEntry, PluginIndexVersion } from '@vvpost/schemas'
+import { validatePluginIndex, validatePluginIndexEntry } from '@vvpost/schemas'
+import { t } from '../i18n'
+import type { PluginCatalogSource } from '../types'
+import { checkRegistryUrl, compareVersions, defaultFetcher, RegistryError, type Fetcher } from './registry'
+import { satisfiesVersion } from './requirements'
+import { publicKeyObject } from './signature'
+
+/**
+ * Catálogo de plugins: as fontes (o índice da Comunidade e os que a pessoa acrescenta) e a leitura de
+ * cada índice. Um índice é o index.json publicado (com o index.sig.json da curadoria ao lado) ou o
+ * próprio repositório Git do índice (plugins/<id>.json), para índices privados, com as credenciais do
+ * git da pessoa.
+ */
+
+/** O índice da Comunidade (victorverdoodt/vvpost-plugins). VVPOST_PLUGIN_INDEX_URL aponta para um espelho. */
+export const COMMUNITY_INDEX_URL = 'https://victorverdoodt.github.io/vvpost-plugins/index.json'
+/**
+ * Chave da curadoria que assina o index.json da Comunidade. Enquanto não estiver fixada, a assinatura é
+ * conferida se existir, mas não exigida.
+ */
+export const COMMUNITY_INDEX_KEY: string | undefined = undefined
+
+const INDEX_CONTEXT = 'vvpost-plugin-index:v1\n'
+const MAX_INDEX_BYTES = 5 * 1024 * 1024
+const MAX_SIGNATURE_BYTES = 4 * 1024 * 1024
+/** As versões do Plugin SDK que este VVPost carrega. */
+export const SUPPORTED_API_VERSIONS = [1]
+
+export function communitySource(env: NodeJS.ProcessEnv = process.env): { name: string; url: string; builtin: true } {
+  return { name: t('Comunidade'), url: env['VVPOST_PLUGIN_INDEX_URL'] || COMMUNITY_INDEX_URL, builtin: true }
+}
+
+/** Fontes na ordem da aba: a Comunidade, depois as da pessoa. */
+export function catalogSources(state: { sources: { name: string; url: string }[]; disabledSources: string[] }, env: NodeJS.ProcessEnv = process.env): PluginCatalogSource[] {
+  const community = communitySource(env)
+  return [community, ...state.sources.map((s) => ({ ...s, builtin: false }))].map((s) => ({ ...s, enabled: !state.disabledSources.includes(s.url) }))
+}
+
+/** Um índice publicado por HTTPS (termina em .json) ou um repositório Git de índice. */
+export function sourceKind(url: string): 'http' | 'git' {
+  return /^https?:\/\/[^?#]+\.json([?#].*)?$/i.test(url) ? 'http' : 'git'
+}
+
+export function checkSourceUrl(url: string, allowLocal = process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] === '1'): string {
+  const text = url.trim()
+  if (sourceKind(text) === 'http') return checkRegistryUrl(text).toString()
+  if (/^https:\/\/[^\s@]+$/.test(text) || /^git@[A-Za-z0-9.-]+:[^\s]+$/.test(text)) return text
+  if (allowLocal && text && !text.startsWith('-')) return text
+  throw new RegistryError(t('fonte recusada: {url} (use o index.json por https:// ou o repositório do índice por https:// ou git@)', { url: text }))
+}
+
+export interface LoadedIndex {
+  index: PluginIndex
+  indexSignature: 'pinned' | 'valid' | 'unsigned'
+  /** A assinatura do autor de uma versão (signatures/<id>/<versão>.sig.json), ou null. */
+  signatureOf(id: string, version: string): Promise<Buffer | null>
+  dispose(): Promise<void>
+}
+
+export interface LoadOptions {
+  fetcher?: Fetcher
+  /** Chave da curadoria que precisa ter assinado o index.json. */
+  pinnedKey?: string
+  name?: string
+  allowLocal?: boolean
+}
+
+function checkIndexSignature(bytes: Buffer, sigText: Buffer | null, pinnedKey: string | undefined): 'pinned' | 'valid' | 'unsigned' {
+  if (!sigText) {
+    if (pinnedKey) throw new RegistryError(t('o índice não está assinado, e a fonte exige a assinatura da curadoria'))
+    return 'unsigned'
+  }
+  let sig: { version?: number; algorithm?: string; publicKey?: string; signature?: string }
+  try {
+    sig = JSON.parse(sigText.toString('utf8')) as typeof sig
+  } catch {
+    throw new RegistryError(t('index.sig.json não é JSON'))
+  }
+  if (sig.version !== 1 || sig.algorithm !== 'ed25519' || typeof sig.publicKey !== 'string' || typeof sig.signature !== 'string') throw new RegistryError(t('index.sig.json num formato desconhecido'))
+  let ok = false
+  try {
+    ok = verify(null, Buffer.concat([Buffer.from(INDEX_CONTEXT), bytes]), publicKeyObject(sig.publicKey), Buffer.from(sig.signature, 'base64'))
+  } catch {
+    ok = false
+  }
+  if (!ok) throw new RegistryError(t('a assinatura do índice não confere'))
+  if (pinnedKey && sig.publicKey !== pinnedKey) throw new RegistryError(t('o índice foi assinado por outra chave, não pela da curadoria'))
+  return pinnedKey ? 'pinned' : 'valid'
+}
+
+function parseIndex(bytes: Buffer, where: string): PluginIndex {
+  let doc: unknown
+  try {
+    doc = JSON.parse(bytes.toString('utf8'))
+  } catch (err) {
+    throw new RegistryError(t('{where}: JSON inválido ({message})', { where, message: (err as Error).message }))
+  }
+  const result = validatePluginIndex(doc)
+  if (!result.ok) throw new RegistryError(`${where}: ${result.issues.slice(0, 3).map((i) => `${i.path || '/'}: ${i.message}`).join('; ')}`)
+  return result.value
+}
+
+function git(args: string[], cwd?: string): Promise<string> {
+  return new Promise((resolvePromise, reject) => {
+    execFile('git', args, { cwd, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) =>
+      err ? reject(new RegistryError(t('git: {message}', { message: (stderr || err.message).trim().split('\n').slice(-2).join(' ') }))) : resolvePromise(stdout)
+    )
+  })
+}
+
+/** Lê o índice de uma fonte. O chamador chama dispose() quando terminar (apaga o clone do índice Git). */
+export async function loadIndex(url: string, options: LoadOptions = {}): Promise<LoadedIndex> {
+  const allowLocal = options.allowLocal ?? process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] === '1'
+  checkSourceUrl(url, allowLocal)
+  if (sourceKind(url) === 'http') {
+    const fetcher = options.fetcher ?? defaultFetcher
+    const bytes = await fetcher(url, { maxBytes: MAX_INDEX_BYTES })
+    const sig = await fetcher(new URL('index.sig.json', url).toString(), { maxBytes: 64 * 1024 }).catch(() => null)
+    const indexSignature = checkIndexSignature(bytes, sig, options.pinnedKey)
+    const index = parseIndex(bytes, url)
+    return {
+      index,
+      indexSignature,
+      signatureOf: (id, version) => fetcher(new URL(`signatures/${id}/${version}.sig.json`, url).toString(), { maxBytes: MAX_SIGNATURE_BYTES }).catch(() => null),
+      dispose: async () => {}
+    }
+  }
+  // Repositório Git do índice: só leitura de JSON, sem hooks nem submódulos, com as credenciais do git da pessoa.
+  const dir = await mkdtemp(join(tmpdir(), 'vvpost-index-'))
+  try {
+    await git(['-c', 'core.hooksPath=/dev/null', '-c', `protocol.file.allow=${allowLocal ? 'always' : 'never'}`, '-c', 'protocol.ext.allow=never', 'clone', '-q', '--depth', '1', '--no-recurse-submodules', '--', url, dir])
+    const head = (await git(['rev-parse', 'HEAD'], dir)).trim()
+    const plugins: PluginIndexEntry[] = []
+    const files = (await readdir(join(dir, 'plugins')).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).sort()
+    for (const file of files) {
+      let doc: unknown
+      try {
+        doc = JSON.parse(await readFile(join(dir, 'plugins', file), 'utf8'))
+      } catch (err) {
+        throw new RegistryError(t('{where}: JSON inválido ({message})', { where: `plugins/${file}`, message: (err as Error).message }))
+      }
+      const entry = validatePluginIndexEntry(doc)
+      if (!entry.ok) throw new RegistryError(`${['plugins', file].join('/')}: ${entry.issues.slice(0, 3).map((i) => `${i.path || '/'}: ${i.message}`).join('; ')}`)
+      const { $schema: _schema, ...value } = entry.value
+      plugins.push(value as PluginIndexEntry)
+    }
+    const revokedDoc = JSON.parse(await readFile(join(dir, 'revoked.json'), 'utf8').catch(() => '{}')) as { revoked?: PluginIndex['revoked'] }
+    const index = parseIndex(
+      Buffer.from(JSON.stringify({ version: 2, name: options.name ?? url, generatedAt: new Date().toISOString(), commit: head, plugins, ...(revokedDoc.revoked?.length && { revoked: revokedDoc.revoked }) })),
+      url
+    )
+    return {
+      index,
+      indexSignature: 'unsigned',
+      signatureOf: async (id, version) => readFile(join(dir, 'signatures', id, `${version}.sig.json`)).catch(() => null),
+      dispose: () => rm(dir, { recursive: true, force: true })
+    }
+  } catch (err) {
+    await rm(dir, { recursive: true, force: true })
+    throw err
+  }
+}
+
+/** Por que uma versão não roda neste VVPost (ou null). */
+export function incompatibility(v: PluginIndexVersion, appVersion: string | undefined): string | null {
+  if (!SUPPORTED_API_VERSIONS.includes(v.apiVersion)) return t('usa o Plugin SDK {apiVersion}, e este VVPost carrega o {supported}', { apiVersion: v.apiVersion, supported: SUPPORTED_API_VERSIONS.join(', ') })
+  if (v.vvpost && appVersion && !satisfiesVersion(appVersion.replace(/-.*$/, ''), v.vvpost)) return t('pede o VVPost {range}', { range: v.vvpost })
+  return null
+}
+
+/** A versão estável mais nova, não retirada, que roda neste VVPost; com `version`, essa (se existir). */
+export function pickVersion(entry: PluginIndexEntry, appVersion: string | undefined, version?: string): { version?: PluginIndexVersion; reason?: string } {
+  if (version) {
+    const exact = entry.versions.find((v) => v.version === version)
+    if (!exact) return { reason: t('a fonte não tem {id}@{version}', { id: entry.id, version }) }
+    const why = incompatibility(exact, appVersion)
+    return why ? { reason: why } : { version: exact }
+  }
+  const sorted = [...entry.versions].filter((v) => !v.yanked && !v.version.includes('-')).sort((a, b) => compareVersions(b.version, a.version))
+  const ok = sorted.find((v) => !incompatibility(v, appVersion))
+  if (ok) return { version: ok }
+  return { reason: sorted[0] ? incompatibility(sorted[0], appVersion)! : t('nenhuma versão estável') }
+}
+
+/** Revogação que vale para a versão (ou null). */
+export function revocation(index: PluginIndex, id: string, version: string): string | null {
+  const hit = (index.revoked ?? []).find((r) => r.id === id && (r.version === '*' || r.version === version))
+  return hit ? hit.reason : null
+}
+
+export { compareVersions }

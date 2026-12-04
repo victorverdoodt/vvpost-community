@@ -7,6 +7,7 @@ import { sha256Hex } from '@vvpost/core/plugins/registry'
 import { generateSigningKey, listPluginFiles, signPluginDir, SIGNATURE_FILE, verifyPluginDir } from '@vvpost/core/plugins/signature'
 import type { Io } from './index'
 import { pluginBuild, pluginCheckEntry } from './plugin-source'
+import { pluginCatalogCommand } from './plugin-catalog'
 import { inLocale, PLUGIN_HELP_EN } from './help-en'
 import { t } from '../i18n'
 
@@ -33,6 +34,18 @@ Catálogo de plugins:
   check-entry <plugins/id.json> [versão...] [--signatures <pasta>] [--json -]
                                       Busca o commit de cada versão, monta e confere hash, manifesto e
                                       assinatura contra a entrada (o CI do índice roda este)
+
+Instalar pelo catálogo (fontes em userData/plugins.json, as mesmas da aba Extensões e Plugins):
+  search [texto] [--source <nome>] [--json -]
+                                      Busca nas fontes ligadas por nome, resumo e o que o plugin contribui
+  info <id> [--source <nome>] [--json -]
+                                      Versões, permissões, repositório e a fonte de um plugin
+  install <id>[@versão] [--source <nome>] [--yes] [--json -]
+                                      Busca o commit fixado, monta, confere o hash do índice e a assinatura do
+                                      autor e mostra a prévia; só instala com --yes
+  sources [list|add <url> [--name <nome>]|remove <nome>|enable <nome>|disable <nome>]
+                                      Fontes de índice: a Comunidade vem com o VVPost (só desliga); acrescente um
+                                      index.json publicado (https) ou o repositório Git de um índice privado
 `
 
 const pluginHelp = (): string => inLocale(PLUGIN_HELP_PT, PLUGIN_HELP_EN)
@@ -45,7 +58,11 @@ async function manifestOf(dir: string) {
   return read.manifest
 }
 
-export async function pluginCommand(io: Io, args: string[], values: { key?: string; out?: string; json?: string; signatures?: string }): Promise<number> {
+export async function pluginCommand(
+  io: Io,
+  args: string[],
+  values: { key?: string; out?: string; json?: string; signatures?: string; source?: string; name?: string; yes?: boolean }
+): Promise<number> {
   const [sub, target, ...rest] = args
   const path = (p: string) => resolve(io.cwd, p)
   try {
@@ -87,6 +104,7 @@ export async function pluginCommand(io: Io, args: string[], values: { key?: stri
     }
     if (sub === 'build') return await pluginBuild(io, target, values)
     if (sub === 'check-entry') return await pluginCheckEntry(io, target, rest, values)
+    if (sub === 'search' || sub === 'info' || sub === 'install' || sub === 'sources') return await pluginCatalogCommand(io, sub, target === undefined ? rest : [target, ...rest], values)
     if (sub === 'verify') {
       if (!target) throw new Error(`verify: ${t('informe a pasta ou o pacote')}`)
       const source = path(target)

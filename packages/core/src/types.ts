@@ -772,11 +772,65 @@ export interface PluginSignatureInfo {
 }
 
 export interface PluginOrigin {
-  kind: 'folder' | 'archive' | 'registry'
-  /** Pasta, arquivo ou URL do pacote. */
+  kind: 'folder' | 'archive' | 'registry' | 'catalog'
+  /** Pasta, arquivo, URL do pacote ou, do catálogo, repositório@commit. */
   location: string
-  /** URL do índice, quando veio de um registro. */
+  /** URL do índice, quando veio de um registro ou de uma fonte do catálogo. */
   registry?: string
+  /** Do catálogo: o nome da fonte, o repositório do autor e o commit montado. */
+  source?: string
+  repository?: string
+  commit?: string
+}
+
+/** Uma fonte do catálogo de plugins: o índice da Comunidade ou um índice que a pessoa acrescentou. */
+export interface PluginCatalogSource {
+  name: string
+  /** index.json publicado (https) ou o repositório Git do índice (https, git@). */
+  url: string
+  /** A fonte Comunidade, que vem com o app: pode ser desligada, não removida. */
+  builtin: boolean
+  enabled: boolean
+}
+
+/** Um plugin de uma fonte do catálogo, como a aba Extensões e Plugins mostra. */
+export interface PluginCatalogItem {
+  source: { name: string; url: string; builtin: boolean }
+  id: string
+  name: string
+  summary: string
+  author: { name: string; github?: string }
+  repository: string
+  homepage?: string
+  license: string
+  categories: string[]
+  /** A versão estável mais nova que roda neste VVPost; sem ela, `incompatible` diz por quê. */
+  latest?: string
+  incompatible?: string
+  versions: string[]
+  /** Da versão `latest` (ou da mais nova): rede declarada e se recebe as credenciais do conector. */
+  network: string[]
+  connectorCredentials: boolean
+  contributes: Record<string, string[]>
+  /** A entrada fixa a chave do autor: toda versão vem assinada por ela. */
+  signed: boolean
+  unmaintained?: boolean
+  /** Versão instalada (de qualquer origem) e se veio desta fonte. */
+  installed?: string
+  installedFromHere?: boolean
+  /** O id é de um plugin oficial e não pode ser instalado. */
+  official?: boolean
+  /** A versão instalada foi revogada por esta fonte: o motivo. */
+  revoked?: string
+}
+
+/** O que uma fonte oferece (ou o erro ao lê-la). */
+export interface PluginCatalogListing {
+  source: PluginCatalogSource
+  /** pinned: assinado pela chave que o app fixa; valid: assinado, chave não fixada; unsigned: sem assinatura. */
+  indexSignature: 'pinned' | 'valid' | 'unsigned'
+  error?: string
+  plugins: PluginCatalogItem[]
 }
 
 /** Chave pública em que o usuário confia para assinaturas de plugins. */
@@ -821,6 +875,8 @@ export interface PluginCatalog {
   trustedKeys: TrustedPluginKey[]
   /** URLs dos registros de plugins configurados. */
   registries: string[]
+  /** Fontes do catálogo de plugins (a Comunidade primeiro). */
+  sources: PluginCatalogSource[]
 }
 
 /** O que a instalação (de pasta, arquivo ou registro) vai copiar, mostrado antes de o usuário confirmar. */
@@ -840,6 +896,22 @@ export interface PluginInstallPreview {
   canInstall: boolean
   files: number
   sizeBytes: number
+  /** Do catálogo: como foi montado da fonte. */
+  build?: PluginBuildInfo
+}
+
+/** Etapas da instalação pelo catálogo, na ordem. */
+export type PluginCatalogStep = 'index' | 'fetch' | 'build' | 'verify'
+
+/** Como um plugin do catálogo foi montado: receita, commit e o hash conferido com o índice. */
+export interface PluginBuildInfo {
+  recipe: 'none' | 'npm'
+  commit: string
+  artifactSha256: string
+  /** Pacotes que pediam scripts de instalação (não rodaram: o npm roda com --ignore-scripts). */
+  installScripts: string[]
+  /** A fonte revogou esta versão: o motivo. */
+  revoked?: string
 }
 
 /** Conector do workspace como escrito no arquivo, para o editor. */

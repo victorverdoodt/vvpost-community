@@ -142,13 +142,13 @@ describe('catálogo de plugins', () => {
     const report = await run({ id: 'flow.x', name: 'X', nodes: [js('a', 'A', 'return 1')] })
     expect(byName(report, 'A').error).toEqual({
       code: 'PLUGIN_UNAVAILABLE',
-      message: 'o tipo de nó javascript.script é do plugin JavaScript, que está desligado no Extensions Hub'
+      message: 'o tipo de nó javascript.script é do plugin JavaScript, que está desligado em Extensões e Plugins'
     })
     await manager.setEnabled('vvpost-plugin-javascript', true)
     expect(byName(await run({ id: 'flow.x', name: 'X', nodes: [js('a', 'A', 'return 1')] }), 'A').output).toEqual({ data: 1 })
   })
 
-  it('nó de um plugin que não existe aponta o Extensions Hub', async () => {
+  it('nó de um plugin que não existe aponta Extensões e Plugins', async () => {
     const node = { id: 'a', name: 'A', type: 'plugin', plugin: { node: 'acme.nothing' } } as FlowNode
     const report = await run({ id: 'flow.x', name: 'X', nodes: [node] })
     expect(byName(report, 'A').error?.code).toBe('PLUGIN_UNAVAILABLE')

@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type {
   PluginCatalog,
+  PluginCatalogItem,
+  PluginCatalogListing,
+  PluginCatalogSource,
+  PluginCatalogStep,
   PluginContribution,
   PluginInfo,
   PluginInstallPreview,
@@ -15,9 +19,11 @@ import {
   useContextMenu,
   useMenuCommands,
   usePromptDialog,
+  Tabs,
   type ContextMenuEntries
 } from '../../design-system'
 import { t, tr } from '../../i18n'
+import { CatalogSteps, ExploreView, SourcesView, SourceTag } from './CatalogView'
 
 const buttonClass = buttonClassFor('secondary', 'sm')
 const primaryClass = buttonClassFor('primary', 'sm')
@@ -34,14 +40,18 @@ type Signature = NonNullable<PluginInfo['signature']>
 const ORIGIN_LABEL: Record<NonNullable<PluginInfo['origin']>['kind'], string> = {
   folder: t('pasta'),
   archive: t('arquivo'),
-  registry: t('registro')
+  registry: t('registro'),
+  catalog: t('catálogo')
 }
 
+type View = 'explore' | 'installed' | 'sources'
+
 /**
- * Extensions Hub (Plugin SDK): os plugins oficiais e os instalados, o que
- * cada um contribui ao Flow Studio, ligar e desligar, e instalar de uma pasta, de um
- * pacote (.zip, .tgz) ou de um registro, com uma prévia (permissões e assinatura) antes
- * de copiar. O código de um plugin só roda quando um nó dele roda.
+ * Extensões e Plugins (Plugin SDK): Explorar busca nas fontes do catálogo (a Comunidade e os índices
+ * que a pessoa acrescenta) e instala montando da fonte; Instalados tem os oficiais e os instalados, o
+ * que cada um contribui, ligar, desligar e as atualizações; Fontes tem os índices e os registros.
+ * Toda instalação passa por uma prévia (permissões e assinatura) antes de copiar. O código de um
+ * plugin só roda quando um nó dele roda.
  */
 export default function ExtensionsModule() {
   const [catalog, setCatalog] = useState<PluginCatalog | null>(null)
@@ -51,6 +61,9 @@ export default function ExtensionsModule() {
   const [trustKey, setTrustKey] = useState(false)
   const [registries, setRegistries] = useState<PluginRegistryListing[] | null>(null)
   const [registryUrl, setRegistryUrl] = useState('')
+  const [view, setView] = useState<View>('explore')
+  const [listings, setListings] = useState<PluginCatalogListing[] | null>(null)
+  const [preparing, setPreparing] = useState<{ name: string; step: PluginCatalogStep | null } | null>(null)
 
   const apply = useCallback((result: WorkspaceResult<PluginCatalog>, info?: string) => {
     if (!result.ok) return setMessage({ kind: 'error', text: result.message })
@@ -92,6 +105,50 @@ export default function ExtensionsModule() {
   const pickArchive = () => run(async () => showPreview(await window.vvpost.previewPluginArchive()))
   const pickFromRegistry = (url: string, id: string) => run(async () => showPreview(await window.vvpost.previewPluginFromRegistry(url, id)))
 
+  // Catálogo: lido ao abrir a aba e depois de mudar as fontes ou instalar.
+  const browseCatalog = useCallback(
+    () =>
+      void window.vvpost.browsePluginCatalog().then((r) => (r.ok ? setListings(r.value) : setMessage({ kind: 'error', text: r.message }))),
+    []
+  )
+  useEffect(() => {
+    browseCatalog()
+  }, [browseCatalog])
+  useEffect(() => window.vvpost.onPluginCatalogStep((step) => setPreparing((p) => p && { ...p, step })), [])
+  const pickFromCatalog = (item: PluginCatalogItem, version?: string) =>
+    run(async () => {
+      setPreview(null)
+      setPreparing({ name: item.name, step: null })
+      try {
+        showPreview(await window.vvpost.previewPluginFromCatalog(item.source.url, item.id, version))
+      } finally {
+        setPreparing(null)
+      }
+    })
+  const addSource = async (url: string, name: string): Promise<boolean> => {
+    let ok = false
+    await run(async () => {
+      const result = await window.vvpost.addPluginSource(url, name || undefined)
+      apply(result, t('Fonte adicionada.'))
+      ok = result.ok
+      if (ok) browseCatalog()
+    })
+    return ok
+  }
+  const removeSource = async (source: PluginCatalogSource) => {
+    const confirmed = await dialog.confirm({ title: t('Remover a fonte {name}?', { name: source.name }), message: t('Os plugins instalados dela continuam instalados, mas deixam de receber atualizações.'), confirmLabel: t('Remover'), danger: true })
+    if (confirmed)
+      await run(async () => {
+        apply(await window.vvpost.removePluginSource(source.url), t('Fonte removida.'))
+        browseCatalog()
+      })
+  }
+  const toggleSource = (source: PluginCatalogSource, enabled: boolean) =>
+    void run(async () => {
+      apply(await window.vvpost.setPluginSourceEnabled(source.url, enabled))
+      browseCatalog()
+    })
+
   const browse = useCallback(
     () =>
       void window.vvpost.browsePluginRegistries().then((r) => (r.ok ? setRegistries(r.value) : setMessage({ kind: 'error', text: r.message }))),
@@ -130,6 +187,7 @@ export default function ExtensionsModule() {
       apply(result, `${name} instalado.`)
       setPreview(null)
       if (result.ok && registryCount) browse()
+      if (result.ok) browseCatalog()
     })
 
   // Menu de contexto de cada plugin (o mesmo do cartão, mais copiar e revelar).
@@ -166,12 +224,19 @@ export default function ExtensionsModule() {
   const plugins = catalog?.plugins ?? []
   const official = plugins.filter((p) => p.source === 'official')
   const user = plugins.filter((p) => p.source === 'user')
+  // Atualização e revogação de cada instalado, pela fonte de onde ele veio.
+  const fromCatalog = new Map<string, PluginCatalogItem>()
+  for (const l of listings ?? []) for (const item of l.plugins) if (item.installedFromHere) fromCatalog.set(item.id, item)
+  const updates = user.filter((p) => {
+    const item = fromCatalog.get(p.id)
+    return item?.latest && item.latest !== p.version
+  }).length
 
   return (
     <div className="flex h-full flex-col overflow-auto p-6">
       <header className="flex items-start gap-4">
         <div className="flex-1">
-          <h1 className="text-base font-semibold">{t('Extensions Hub')}</h1>
+          <h1 className="text-base font-semibold">{t('Extensões e Plugins')}</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {t('Plugins acrescentam tipos de nó ao Flow Studio e protocolos ao Quick Request e aos cenários. Cada plugin roda num processo próprio, com as permissões que declara, que sobe quando é usado e para depois de um minuto sem uso.')}
           </p>
@@ -197,6 +262,8 @@ export default function ExtensionsModule() {
         </p>
       )}
 
+      {preparing && <CatalogSteps name={preparing.name} step={preparing.step} />}
+
       {preview && (
         <InstallPreview
           preview={preview}
@@ -208,98 +275,135 @@ export default function ExtensionsModule() {
         />
       )}
 
-      <Section title={t('Oficiais')} empty="Nenhum plugin oficial encontrado.">
-        {official.map((p) => (
-          <PluginCard
-            key={p.id}
-            plugin={p}
-            busy={busy}
-            onToggle={(enabled) => toggle(p, enabled)}
-            menu={ctx.bind(t('Plugin {name}', { name: p.name }), () => pluginEntries(p))}
-          />
-        ))}
-      </Section>
+      <Tabs<View>
+        className="mt-4"
+        label={t('Extensões e Plugins')}
+        value={view}
+        onChange={setView}
+        tabs={[
+          { id: 'explore', label: t('Explorar') },
+          { id: 'installed', label: updates ? t('Instalados ({n} atualização)', { n: updates, plural: 'Instalados ({n} atualizações)' }) : t('Instalados'), title: t('Instalados') },
+          { id: 'sources', label: t('Fontes') }
+        ]}
+      />
 
-      <Section
-        title={t('Instalados')}
-        empty={t('Nenhum plugin instalado. Instale de um registro, de um pacote .zip/.tgz ou da pasta de um plugin (com vvpost-plugin.json).')}
-      >
-        {user.map((p) => (
-          <PluginCard
-            key={p.id}
-            plugin={p}
-            busy={busy}
-            onToggle={(enabled) => toggle(p, enabled)}
-            onRemove={() => void remove(p)}
-            menu={ctx.bind(t('Plugin {name}', { name: p.name }), () => pluginEntries(p))}
-          />
-        ))}
-      </Section>
+      {view === 'explore' && <ExploreView listings={listings} busy={busy} onInstall={(item, version) => void pickFromCatalog(item, version)} onReload={browseCatalog} />}
 
-      <section aria-label={t('Registros')} className="mt-6">
-        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{t('Registros')}</h2>
-        <form
-          className="flex max-w-3xl gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void addRegistry()
-          }}
-        >
-          <input
-            aria-label={t('URL do registro')}
-            className="min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1 text-xs"
-            placeholder="https://plugins.example.com/vvpost-registry.json"
-            value={registryUrl}
-            onChange={(e) => setRegistryUrl(e.target.value)}
-          />
-          <button type="submit" className={buttonClass} disabled={busy || !registryUrl.trim()}>
-            {t('Adicionar registro')}
-          </button>
-        </form>
-        {!registryCount && (
-          <p className="mt-2 text-sm text-muted">
-            {t('Nenhum registro. Um registro é um índice JSON (vvpost-registry.json) com os plugins, as versões e o SHA-256 de cada pacote, e pode fixar a chave que assina cada plugin.')}
-          </p>
-        )}
-        {(registries ?? []).map((r) => (
-          <RegistryCard key={r.url} registry={r} busy={busy} onInstall={(id) => void pickFromRegistry(r.url, id)} onRemove={() => void removeRegistry(r.url)} />
-        ))}
-      </section>
-
-      {!!catalog?.trustedKeys.length && (
-        <section aria-label={t('Chaves confiáveis')} className="mt-6 text-xs">
-          <h2 className="mb-2 font-semibold uppercase tracking-wide text-muted">{t('Chaves confiáveis')}</h2>
-          <ul className="flex max-w-3xl flex-col gap-1">
-            {catalog.trustedKeys.map((k) => (
-              <li key={k.publicKey} className="flex items-center gap-2">
-                <span className="font-medium">{k.name}</span>
-                <span className="font-mono text-muted">{k.fingerprint}</span>
-                <button
-                  type="button"
-                  className="ml-auto text-danger hover:underline disabled:opacity-40"
-                  disabled={busy}
-                  aria-label={t('Deixar de confiar na chave de {name}', { name: k.name })}
-                  onClick={() => void untrust(k.publicKey, k.name)}
-                >
-                  {t('Deixar de confiar')}
-                </button>
-              </li>
+      {view === 'sources' && (
+        <SourcesView
+          sources={catalog?.sources ?? []}
+          listings={listings}
+          registries={registries}
+          busy={busy}
+          onAdd={addSource}
+          onRemove={(s) => void removeSource(s)}
+          onToggle={toggleSource}
+          registrySlot={
+          <section aria-label={t('Registros')} className="mt-6">
+            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{t('Registros')}</h2>
+            <form
+              className="flex max-w-3xl gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void addRegistry()
+              }}
+            >
+              <input
+                aria-label={t('URL do registro')}
+                className="min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1 text-xs"
+                placeholder="https://plugins.example.com/vvpost-registry.json"
+                value={registryUrl}
+                onChange={(e) => setRegistryUrl(e.target.value)}
+              />
+              <button type="submit" className={buttonClass} disabled={busy || !registryUrl.trim()}>
+                {t('Adicionar registro')}
+              </button>
+            </form>
+            {!registryCount && (
+              <p className="mt-2 text-sm text-muted">
+                {t('Nenhum registro. Um registro é um índice JSON (vvpost-registry.json) com os plugins, as versões e o SHA-256 de cada pacote, e pode fixar a chave que assina cada plugin.')}
+              </p>
+            )}
+            {(registries ?? []).map((r) => (
+              <RegistryCard key={r.url} registry={r} busy={busy} onInstall={(id) => void pickFromRegistry(r.url, id)} onRemove={() => void removeRegistry(r.url)} />
             ))}
-          </ul>
-        </section>
+          </section>
+          }
+        />
       )}
 
-      {!!catalog?.issues.length && (
-        <section aria-label={t('Pastas ignoradas')} className="mt-6 text-xs">
-          <h2 className="mb-2 font-semibold uppercase tracking-wide text-muted">{t('Pastas ignoradas')}</h2>
-          <ul className="flex flex-col gap-1 text-warning">
-            {catalog.issues.map((i) => (
-              <li key={i.dir}>
-                <span className="font-mono">{i.dir}</span>: {i.message}
-              </li>
+      {view === 'installed' && (
+        <>
+          <Section title={t('Oficiais')} empty="Nenhum plugin oficial encontrado.">
+            {official.map((p) => (
+              <PluginCard
+                key={p.id}
+                plugin={p}
+                busy={busy}
+                onToggle={(enabled) => toggle(p, enabled)}
+                menu={ctx.bind(t('Plugin {name}', { name: p.name }), () => pluginEntries(p))}
+              />
             ))}
-          </ul>
-        </section>
+          </Section>
+
+          <Section
+            title={t('Instalados')}
+            empty={t('Nenhum plugin instalado. Instale de um registro, de um pacote .zip/.tgz ou da pasta de um plugin (com vvpost-plugin.json).')}
+          >
+            {user.map((p) => (
+              <PluginCard
+                key={p.id}
+                plugin={p}
+                busy={busy}
+                onToggle={(enabled) => toggle(p, enabled)}
+                onRemove={() => void remove(p)}
+                {...(fromCatalog.get(p.id) && { fromCatalog: fromCatalog.get(p.id)! })}
+                onUpdate={() => {
+                  const item = fromCatalog.get(p.id)
+                  if (item) void pickFromCatalog(item)
+                }}
+                menu={ctx.bind(t('Plugin {name}', { name: p.name }), () => pluginEntries(p))}
+              />
+            ))}
+          </Section>
+
+
+          {!!catalog?.trustedKeys.length && (
+            <section aria-label={t('Chaves confiáveis')} className="mt-6 text-xs">
+              <h2 className="mb-2 font-semibold uppercase tracking-wide text-muted">{t('Chaves confiáveis')}</h2>
+              <ul className="flex max-w-3xl flex-col gap-1">
+                {catalog.trustedKeys.map((k) => (
+                  <li key={k.publicKey} className="flex items-center gap-2">
+                    <span className="font-medium">{k.name}</span>
+                    <span className="font-mono text-muted">{k.fingerprint}</span>
+                    <button
+                      type="button"
+                      className="ml-auto text-danger hover:underline disabled:opacity-40"
+                      disabled={busy}
+                      aria-label={t('Deixar de confiar na chave de {name}', { name: k.name })}
+                      onClick={() => void untrust(k.publicKey, k.name)}
+                    >
+                      {t('Deixar de confiar')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {!!catalog?.issues.length && (
+            <section aria-label={t('Pastas ignoradas')} className="mt-6 text-xs">
+              <h2 className="mb-2 font-semibold uppercase tracking-wide text-muted">{t('Pastas ignoradas')}</h2>
+              <ul className="flex flex-col gap-1 text-warning">
+                {catalog.issues.map((i) => (
+                  <li key={i.dir}>
+                    <span className="font-mono">{i.dir}</span>: {i.message}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
       {catalog && (
         <p className="mt-6 text-xs text-muted">
@@ -471,14 +575,20 @@ function PluginCard({
   busy,
   onToggle,
   onRemove,
+  onUpdate,
+  fromCatalog,
   menu
 }: {
   plugin: PluginInfo
   busy: boolean
   onToggle(enabled: boolean): void
   onRemove?(): void
+  onUpdate?(): void
+  /** O plugin na fonte de onde veio: atualização disponível e revogação. */
+  fromCatalog?: PluginCatalogItem
   menu: ReturnType<ReturnType<typeof useContextMenu>['bind']>
 }) {
+  const update = fromCatalog?.latest && fromCatalog.latest !== plugin.version ? fromCatalog.latest : null
   return (
     <article aria-label={t('Plugin {name}', { name: plugin.name })} {...menu} className="rounded-md border border-border bg-panel p-3">
       <div className="flex items-start gap-3">
@@ -510,6 +620,20 @@ function PluginCard({
           {t('Ligado')}
         </label>
       </div>
+      {fromCatalog?.revoked && (
+        <p role="alert" className="mt-2 rounded border border-danger/40 bg-danger/5 p-2 text-xs text-danger">
+          {t('A fonte {source} revogou esta versão: {reason}. Desligue ou remova o plugin.', { source: fromCatalog.source.name, reason: fromCatalog.revoked })}
+        </p>
+      )}
+      {fromCatalog?.unmaintained && <p className="mt-2 text-xs text-warning">{t('O autor marcou o plugin como sem manutenção.')}</p>}
+      {update && onUpdate && (
+        <div className="mt-2 flex items-center gap-2 text-xs">
+          <span className="text-accent">{t('Versão {latest} disponível', { latest: update })}</span>
+          <button type="button" className={buttonClass} disabled={busy} onClick={onUpdate}>
+            {t('Atualizar')}
+          </button>
+        </div>
+      )}
       {plugin.error && <p className="mt-2 text-xs text-danger">{plugin.error}</p>}
       {plugin.lastError && !plugin.error && (
         <p className="mt-2 text-xs text-warning">{t('Última falha do processo: {lastError}', { lastError: plugin.lastError })}</p>
@@ -517,7 +641,13 @@ function PluginCard({
       <Contributions items={plugin.contributions} {...(plugin.exporters && { exporters: plugin.exporters })} {...(plugin.publishers && { publishers: plugin.publishers })} />
       <Permissions summary={plugin.permissions.summary} />
       {plugin.signature && <SignatureLine signature={plugin.signature} />}
-      {plugin.origin && (
+      {plugin.origin && plugin.origin.kind === 'catalog' && (
+        <p className="mt-1 flex items-center gap-2 truncate text-[11px] text-muted" title={plugin.origin.location}>
+          <SourceTag source={{ name: plugin.origin.source ?? '', builtin: !!fromCatalog?.source.builtin }} />
+          <span className="truncate font-mono">{plugin.origin.location.replace(/@([0-9a-f]{12})[0-9a-f]{28}$/, '@$1')}</span>
+        </p>
+      )}
+      {plugin.origin && plugin.origin.kind !== 'catalog' && (
         <p className="mt-1 truncate text-[11px] text-muted" title={plugin.origin.location}>
           {tr('Instalado de {x}: {span}', { x: ORIGIN_LABEL[plugin.origin.kind], span: <span className="font-mono">{plugin.origin.registry ?? plugin.origin.location}</span> })}
         </p>
@@ -564,9 +694,23 @@ function InstallPreview({
         {p ? t('Instalar {name} {version}', { name: p.name, version: p.version }) : t('Não foi possível ler o plugin')}
         {preview.replaces && <span className="font-normal text-muted">{' '}{t('(substitui a versão {replaces})', { replaces: preview.replaces })}</span>}
       </h2>
-      <p className="mt-1 break-all font-mono text-[11px] text-muted">
-        {ORIGIN_LABEL[preview.origin.kind]}: {preview.origin.location}
-      </p>
+      {preview.origin.kind === 'catalog' ? (
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+          {preview.origin.source && <SourceTag source={{ name: preview.origin.source, builtin: false }} />}
+          <span className="break-all font-mono">{preview.origin.repository ?? preview.origin.location}</span>
+          {preview.origin.commit && <span className="font-mono">{t('commit {commit}', { commit: preview.origin.commit.slice(0, 12) })}</span>}
+        </div>
+      ) : (
+        <p className="mt-1 break-all font-mono text-[11px] text-muted">
+          {ORIGIN_LABEL[preview.origin.kind]}: {preview.origin.location}
+        </p>
+      )}
+      {preview.build && (
+        <p className="mt-1 text-[11px] text-muted">
+          {t('Montado da fonte ({recipe}); SHA-256 {sha} confere com o índice.', { recipe: preview.build.recipe === 'npm' ? t('dependências pelo npm, sem scripts') : t('sem dependências'), sha: preview.build.artifactSha256.slice(0, 16) })}
+          {!!preview.build.installScripts.length && ` ${t('Pacotes que pediam scripts de instalação (não rodaram): {list}.', { list: preview.build.installScripts.join(', ') })}`}
+        </p>
+      )}
       {p && (
         <>
           <p className="mt-1 text-xs text-muted">

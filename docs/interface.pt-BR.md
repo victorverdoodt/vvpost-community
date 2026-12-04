@@ -110,7 +110,7 @@ documentação, e formas para diagrama. O grafo de nós aparece só onde algo ab
 | Projeto | Documentação ([guia](catalog.pt-BR.md)) | sidebar e paleta |
 | Projeto | Importar e exportar ([guia](import-export.pt-BR.md)) | `Ctrl+8` |
 | Integrações | MCP & IA ([guia](mcp.pt-BR.md#módulo-mcp--ia)) | sidebar e paleta |
-| Integrações | Extensions Hub ([guia](plugins.pt-BR.md)) | `Ctrl+7` |
+| Integrações | Extensões e Plugins ([guia](plugins.pt-BR.md)) | `Ctrl+7` |
 | Integrações | Webhooks ([guia](webhooks.pt-BR.md)) | `Ctrl+0` |
 | Integrações | Configurações | sidebar e paleta |
 
@@ -143,7 +143,7 @@ o atalho de cada comando; nada roda só por receber foco.
 
 O botão direito (ou `Shift+F10`, ou a tecla de menu) abre o menu do item em todos os módulos:
 o explorador, abas e campos do Quick Request, a resposta, a árvore do Catálogo, a matriz dos cenários, os nós do
-Flow Studio, o Histórico, os segredos, o Git e o Extensions Hub. Os campos de texto têm o menu de
+Flow Studio, o Histórico, os segredos, o Git e a aba Extensões e Plugins. Os campos de texto têm o menu de
 edição (desfazer, recortar, copiar, colar). Algumas ações que só existem ali:
 
 - Copiar como cURL, fetch, Python ou HTTPie, e colar um cURL como requisição.

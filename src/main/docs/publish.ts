@@ -102,7 +102,7 @@ export function createPublishService(deps: PublishDeps) {
     const target = loaded.config.targets.find((tt) => tt.id === targetId)
     if (!target) throw new Error(t('destino "{targetId}" não existe em {PUBLISH_CONFIG_FILE}', { targetId, PUBLISH_CONFIG_FILE }))
     const publisher = (await publishers(deps)).find((p) => p.id === target.provider)
-    if (!publisher) throw new Error(t('Nenhum publicador "{provider}" disponível: vem do VVPost Enterprise ou de um plugin (Extensions Hub).', { provider: target.provider }))
+    if (!publisher) throw new Error(t('Nenhum publicador "{provider}" disponível: vem do VVPost Enterprise ou de um plugin (Extensões e Plugins).', { provider: target.provider }))
     const ref = { id: target.id, name: target.name ?? target.id, provider: target.provider, destination: target.destination, diagrams: diagramFormat(target) }
     return { dir, loaded, target, ref, publisher }
   }
