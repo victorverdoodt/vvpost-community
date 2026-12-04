@@ -296,6 +296,13 @@ Schema of its `attributes`; it is citable, listed by `{{> facts outbox}}` and co
 source can bring a kind the same way (`kindSchemas`). The built-in `integration` (`technology`, `base`) and `schedule`
 (`expression`, `timezone`, `target`) kinds have their attributes checked too.
 
+`vvpost backend init` writes `vvpost.backend.json` with what the code has today (`origin: extracted`; `--kind` to
+pick kinds, otherwise everything but routes, calls, dependencies, migrations and columns), to start writing `summary`
+and `links` on top. `vvpost backend sync` refreshes the extracted objects (attributes and place), adds the new ones of
+the kinds the contract has, renames what changed name in the same file and points out what is gone; what was written
+by hand (`origin: declared`, summary, description, links) is never rewritten. `--check` only reports and exits with 1
+when the contract is behind the code: the CI gate.
+
 Lint: `backend-invalid` (error) for invalid JSON, schema or attributes; `backend-stale` (error) for an object recorded
 from the code (`"origin": "extracted"` with `source`) that the code no longer has; `backend-drift` (warning) for an
 extracted attribute that differs from the code (change `origin` to `"declared"` when the contract is right);

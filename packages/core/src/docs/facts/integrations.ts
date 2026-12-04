@@ -131,7 +131,9 @@ export const integrationsSource: FactSource = {
         const chain = text.slice((m.index ?? 0) + m[0].length - 1, (m.index ?? 0) + m[0].length - 1 + args.length + 600).split(';')[0]!
         const named = /^\(\s*"([^"]+)"/.exec(args)?.[1]
         const name = named ?? m[2]
-        if (!name || !/BaseAddress/.test(chain)) continue
+        // O nomeado conta mesmo sem a base no registro (o destino vem de quem chama CreateClient("x") ou de dados,
+        // como os fluxos de enriquecimento da Porto); o tipado sem base já entra pela classe.
+        if (!name || (!named && !/BaseAddress/.test(chain))) continue
         add(name, m[1] === 'RefitClient' ? 'Refit' : 'HttpClient', m.index ?? 0, integrationBases(chain))
       }
     }

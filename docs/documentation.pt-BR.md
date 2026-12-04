@@ -297,6 +297,13 @@ dos `attributes`; ele é citável, listado pelo `{{> facts outbox}}` e contado n
 traz um tipo do mesmo jeito (`kindSchemas`). Os tipos embutidos `integration` (`technology`, `base`) e `schedule`
 (`expression`, `timezone`, `target`) também têm os attributes conferidos.
 
+`vvpost backend init` grava o `vvpost.backend.json` com o que o código tem hoje (`origin: extracted`; `--kind` escolhe
+os tipos, senão tudo menos rotas, chamadas, dependências, migrations e colunas), para começar a escrever `summary` e
+`links` em cima. `vvpost backend sync` atualiza os objetos extraídos (atributos e lugar), acrescenta os novos dos tipos
+que o contrato tem, renomeia o que mudou de nome no mesmo arquivo e aponta o que sumiu; o que foi escrito à mão
+(`origin: declared`, summary, description, links) nunca é reescrito. `--check` só relata e sai com 1 quando o contrato
+está atrás do código: o gate do CI.
+
 Lint: `backend-invalid` (erro) para JSON, esquema ou attributes inválidos; `backend-stale` (erro) para o objeto gravado
 do código (`"origin": "extracted"` com `source`) que o código não tem mais; `backend-drift` (aviso) para o atributo
 extraído que difere do código (troque `origin` para `"declared"` quando o contrato é que está certo);

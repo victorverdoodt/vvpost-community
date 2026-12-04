@@ -55,7 +55,7 @@ export async function workspaceFactSources(dir: string): Promise<ProjectFactSour
 const citableOf = (facts?: Pick<RepoFacts, 'kinds'>): string[] => [...CITABLE_KINDS, ...(facts?.kinds ?? [])]
 
 /** Os arquivos do contrato do backend na pasta do projeto: vvpost.backend.json e backend/*.backend.json. */
-async function contractFiles(dir: string): Promise<{ rel: string; text: string }[]> {
+export async function contractFiles(dir: string): Promise<{ rel: string; text: string }[]> {
   const names = ['vvpost.backend.json', ...(await readdir(join(dir, 'backend')).catch(() => [] as string[])).filter((n) => n.endsWith('.backend.json')).sort().map((n) => `backend/${n}`)]
   const out: { rel: string; text: string }[] = []
   for (const rel of names) {
@@ -87,12 +87,12 @@ const sourceKinds = (sources: readonly FactSource[]) => {
  * projeto, fundidos com o contrato do backend (vvpost.backend.json) no modelo efetivo. Com os conectores, a ligação
  * `connector:x` de um objeto do contrato é conferida.
  */
-export async function workspaceFacts(ws: { dir: string; root?: string; connectors?: ReadonlyMap<string, unknown> }): Promise<RepoFacts & { root: string }> {
+export async function workspaceFacts(ws: { dir: string; root?: string; connectors?: ReadonlyMap<string, unknown> }, options: { contract?: boolean } = {}): Promise<RepoFacts & { root: string }> {
   const root = repoRoot(ws.root ?? ws.dir)
   const inside = resolve(root) === resolve(ws.dir)
   const project = await workspaceFactSources(ws.dir)
   const fromSources = sourceKinds(project.sources)
-  const contractRead = await contractFiles(ws.dir)
+  const contractRead = options.contract === false ? [] : await contractFiles(ws.dir)
   const prefix = inside ? '' : relative(root, ws.dir).split(sep).join('/')
   const files: ContractFile[] = contractRead.map((f) => ({ file: prefix ? `${prefix}/${f.rel}` : f.rel, text: f.text }))
   const contract = loadContract(files, fromSources.schemas)
