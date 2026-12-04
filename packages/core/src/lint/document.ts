@@ -121,7 +121,8 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await backendFactsDrift(ws, docs)),
     ...(await (await import('../docs/facts/db-drift')).databaseDrift(ws)),
     ...(await (await import('../docs/facts/db-drift')).modelDrift(ws)),
-    ...(await extendsDrift(ws.dir, docs))
+    ...(await extendsDrift(ws.dir, docs)),
+    ...(await requirementsDrift(ws, docs, flowEntries, connectorFile))
   ]
   const auth = connectorAuth(connectors, ws.connectors)
   const brandLoad = await loadBrand(ws.dir, { ...(ws.root && { root: ws.root }), scan: true })
@@ -309,6 +310,28 @@ async function extendsDrift(dir: string, pages: readonly { file: string; text: s
     const file = await locateDocFile(dir, rel)
     return { text: await readDocText(dir, file), file }
   })
+}
+
+/** Requisitos (docs/requirements.ts): o sem prova, o id repetido e a citação de um id que não existe. */
+async function requirementsDrift(
+  ws: LoadedWorkspace,
+  pages: readonly { file: string; text: string }[],
+  flows: FlowCatalog['flows'],
+  connectorFile: (id: string) => string | undefined
+): Promise<DriftItem[]> {
+  const m = await import('../docs/requirements')
+  // Os testes de um fluxo de requisição já entram pelo conector que ele vira: o arquivo é o do fluxo.
+  const connectors = [...ws.connectors.values()].filter((c) => !ws.shared?.has(c.id))
+  const proofs = m.requirementProofs(connectors, flows, connectorFile)
+  // A linha do id no arquivo do teste, para o achado de um id que não existe apontar para ela.
+  const texts = new Map<string, Promise<string[]>>()
+  for (const p of proofs) {
+    if (!p.file || p.file.startsWith('shared:') || p.file.startsWith('../')) continue
+    if (!texts.has(p.file)) texts.set(p.file, readFile(join(ws.dir, p.file), 'utf8').then((t) => t.split(/\r?\n/), () => []))
+    const at = (await texts.get(p.file)!).findIndex((l) => l.includes(JSON.stringify(p.requirement)))
+    if (at >= 0) p.line = at + 1
+  }
+  return m.requirementsDrift(pages, proofs)
 }
 
 const IMAGE_REF = /!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)|<img\b[^>]*\bsrc=["']([^"']+)["']/g

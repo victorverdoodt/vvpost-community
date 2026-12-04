@@ -51,6 +51,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
 | `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos ou dependências, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
+| `{{> req <id>}}` | Um [requisito](#requisitos): o título, o enunciado e os cenários e fluxos que o provam, ou o aviso de que nada o prova ainda. |
 | `{{> tokens <grupo>}}` | Os tokens da [marca](brand.pt-BR.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
 | `{{> contrast}}` | Os pares de contraste da [marca](brand.pt-BR.md) em cada modo, com a razão WCAG e se passam. |
 
@@ -188,6 +189,36 @@ projeto quando ele tem um. Fora de um workspace com projetos, `/docs/x.md` é `d
 No painel **Origem das seções**, a seção que veio do Compartilhado diz isso, e o clique troca para o Compartilhado e
 abre a base. O lint de cada projeto avisa a seção que sumiu da base comum (`doc-extends-orphan`), e o `write_docs_page`
 numa base do Compartilhado devolve `inheritedBy` com as páginas dos projetos que herdam dela e mudaram junto.
+
+### Requisitos
+
+Um requisito é uma página com `tipo: requisito` (ou `type: requirement`) e um `id` no cabeçalho. O primeiro título é o
+nome dele e o primeiro parágrafo, o enunciado; o resto da página é texto livre (o porquê, exemplos, decisões):
+
+```markdown
+---
+tipo: requisito
+id: req-login-bloqueio
+status: aceito
+---
+# Bloquear o login depois de 5 senhas erradas
+
+A sexta tentativa em 15 minutos devolve 429 e não confere a senha.
+```
+
+Um teste prova o requisito citando o id em `requirements`: um cenário de endpoint, um caso de fluxo ou o fluxo inteiro
+(o caso soma à lista do fluxo).
+
+```json
+{ "id": "bloqueia", "name": "Sexta tentativa", "requirements": ["req-login-bloqueio"], "assertions": [{ "target": "status", "operator": "equals", "expected": 429 }] }
+```
+
+Outra página cita o requisito com `{{> req req-login-bloqueio}}`: o título, o enunciado e os testes que o provam
+(`auth/login/bloqueia`, `flow.cadastro#bloqueio`) são montados ali, então o texto não se descola da página e a lista de
+provas vem do catálogo. O lint acusa o requisito que nenhum teste prova (`doc-req-unproven`) e o id que não existe, no
+`{{> req}}` de uma página ou no `requirements` de um teste, ou que duas páginas usam (`doc-req-missing`, com o id
+parecido no hint). O requisito é uma página, não um formato à parte: versiona, passa por revisão e herda como as
+outras, e os requisitos do projeto são só as páginas desse tipo.
 
 ## No app
 
@@ -391,6 +422,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `db-snapshot-stale` | aviso | O schema guardado de um banco é mais velho que a migration mais nova do código (pela tabela de migrations do banco): aplique e atualize o schema. |
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
 | `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais, ou base que não existe ou fecha um ciclo. |
+| `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `tipo: requisito`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
+| `doc-req-missing` | erro | Um `{{> req id}}` ou o `requirements` de um teste com um id que nenhuma página de requisito tem, ou o mesmo id em duas páginas. O hint traz o id parecido. |
 | `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
 | `doc-translation-orphan` | aviso | Tradução (`pagina.<idioma>.md`) sem a página nativa ao lado. |

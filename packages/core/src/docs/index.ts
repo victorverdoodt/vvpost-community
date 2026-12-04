@@ -35,6 +35,7 @@ export {
 export type * from './model'
 export { extendsOf, extendsPath, isSharedPath, mergeExtends, ExtendsError, type ExtendsRead, type MergedPage, type PageSection, type SectionOrigin } from './extends'
 export { blankHeader, headerList, pageHeader, type PageHeader } from './page-header'
+export { loadRequirements, renderRequirementMarkdown, requirementOf, requirementProofs, requirementsDrift, requirementsOf, type Requirement, type RequirementProof } from './requirements'
 export { contentHash, isStaleTranslation, stampTranslation } from './translation-mark'
 export { createTranslation, markTranslationCurrent, type CreateTranslationInput } from './translations'
 export {

@@ -97,6 +97,8 @@ export type DriftCode =
   | 'db-column-drift'
   | 'db-snapshot-stale'
   | 'doc-extends-orphan'
+  | 'doc-req-unproven'
+  | 'doc-req-missing'
   | 'hint-doc-missing'
   | 'doc-translation-stale'
   | 'doc-translation-orphan'

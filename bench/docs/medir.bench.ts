@@ -2,8 +2,8 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { it } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
-import { loadFlows } from '@vvpost/core/flows/workspace'
-import { locateDocFile, mergeExtends, parseTranslation, readDocText } from '@vvpost/core/docs'
+import { locateDocFile, mergeExtends, parseTranslation, readDocText, requirementOf, requirementProofs } from '@vvpost/core/docs'
+import { loadFlows, plainFlows } from '@vvpost/core/flows/workspace'
 import { projectLayout } from '@vvpost/core/projects'
 import { pageCoverage, routeKey, sumCoverage, type CoverageCatalog } from '@vvpost/core/docs/coverage'
 import { workspaceFacts } from '@vvpost/core/docs/facts/docs'
@@ -33,7 +33,7 @@ it('mede a documentação', async () => {
     [
       `páginas: ${pages.length}`,
       `linhas: ${total.lines.cited} citadas, ${total.lines.inherited} herdadas, ${total.lines.written} escritas à mão (do projeto: ${pct(total.fromProject)})`,
-      `seções: ${total.sections.proven} provadas por cenário, ${total.sections.cited} citadas ou herdadas, ${total.sections.written} só escritas à mão`
+      `seções: ${total.sections.proven} provadas por cenário ou requisito provado, ${total.sections.cited} citadas ou herdadas, ${total.sections.written} só escritas à mão`
     ].join('\n')
   )
 })
@@ -59,7 +59,8 @@ async function measure(dir: string) {
     connectors: new Set(ws.connectors.keys()),
     flows: new Set(flows.flows.map((f) => f.flow.id)),
     facts: new Set(facts.facts.map((f) => `${f.kind}:${f.name}`)),
-    routes
+    routes,
+    requirements: new Map(requirementProofs(ws.connectors.values(), plainFlows(flows, ws.flowSources)).map((p) => [p.requirement, true]))
   }
   const files: string[] = []
   const walk = async (d: string) => {
@@ -79,7 +80,8 @@ async function measure(dir: string) {
       const at = await locateDocFile(dir, rel)
       return { text: await readDocText(dir, at), file: at }
     })
-    pages.push(pageCoverage(file, merged.text, catalog, (i) => merged.lines[i]?.file === file))
+    const req = requirementOf(file, text)
+    pages.push(pageCoverage(file, merged.text, catalog, (i) => merged.lines[i]?.file === file, { proven: !!req && catalog.requirements!.has(req.id) }))
   }
   return pages
 }
