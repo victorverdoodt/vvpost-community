@@ -260,7 +260,7 @@ requirements or services is never written by hand:
 A filter is `key=value` with the header key in English or Portuguese (`type`/`tipo`, `date`/`data`...): `a|b` is
 either, `*` means the page has the key, `key!=value` leaves pages out, and a list in the header (`affects: a, b`)
 matches any of its items. Values ignore case, and `type` treats synonyms as one (`requirement`/`requisito`,
-`adr`/`decisão`, `guide`/`guia`). Besides the header there are `file` (matches the start of the path), `title` and,
+`adr`/`decisão`, `guide`/`guia`/`how-to`, `explanation`/`explicação`/`concept`/`conceito`, `tutorial`, `template`/`modelo`, `proposal`/`proposta`). Besides the header there are `file` (matches the start of the path), `title` and,
 for requirements, `proven` (`yes` or `no`). `sort=<key>` orders (`-` for descending; without it, by file) and
 `columns=` picks the columns; by default the table has the title plus id, status and date when any page has them. A
 value with spaces goes in quotes (`status="in use"`). Translations are left out, and a filter that matches nothing
@@ -566,9 +566,9 @@ In the app:
 | --- | --- |
 | `api-guide` | API guide: overview, authentication, environments, reference. |
 | `c4` | C4 architecture: context, containers, components (`C4Context`/`C4Container` diagrams). |
-| `arc42` | The 12 arc42 sections. |
-| `diataxis` | Tutorials, how-to guides, reference and explanation. |
-| `adr` | Architecture decision records. |
+| `arc42` | The 12 arc42 sections; 9 assembled from the project: context (`{{> c4}}`), building blocks, runtime, deployment, and the concept, ADR and requirement pages listed by `{{> pages}}`. |
+| `diataxis` | Tutorials, how-to guides, reference and explanation; each quadrant lists its pages by `type:` (`tutorial`, `guide`, `explanation`). |
+| `adr` | Architecture decision records, with the index of the `type: adr` pages. |
 
 Applying a template swaps the text and format, keeping the title, subtitle, organization, version,
 logo and source file. Project templates live in `docs/templates/` and go to Git; personal ones live

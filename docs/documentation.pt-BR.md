@@ -258,7 +258,7 @@ requisitos ou serviços nunca é escrito à mão:
 Filtro é `chave=valor` com a chave do cabeçalho em português ou inglês (`tipo`/`type`, `data`/`date`...): `a|b` é um
 ou outro, `*` é a página ter a chave, `chave!=valor` tira páginas, e uma lista do cabeçalho (`afeta: a, b`) casa com
 qualquer item. Os valores não diferenciam maiúsculas, e `tipo` junta os sinônimos (`requisito`/`requirement`,
-`adr`/`decisão`, `guia`/`guide`). Além do cabeçalho há `arquivo` (casa pelo começo do caminho), `titulo` e, nos
+`adr`/`decisão`, `guia`/`guide`/`how-to`, `explicação`/`explanation`/`conceito`/`concept`, `tutorial`, `modelo`/`template`, `proposta`/`proposal`). Além do cabeçalho há `arquivo` (casa pelo começo do caminho), `titulo` e, nos
 requisitos, `provado` (`sim` ou `não`). `ordem=<chave>` ordena (`-` para decrescente; sem ela, pelo arquivo) e
 `colunas=` escolhe as colunas; sem ela, a tabela traz o título e o id, o status e a data quando alguma página tem. Valor
 com espaço vai entre aspas (`status="em uso"`). As traduções ficam de fora, e o filtro que não casa com nada diz isso em
@@ -562,9 +562,9 @@ No app:
 | --- | --- |
 | `api-guide` | Guia de API: visão geral, autenticação, ambientes, referência. |
 | `c4` | Arquitetura C4: contexto, contêineres, componentes (diagramas `C4Context`/`C4Container`). |
-| `arc42` | As 12 seções do arc42. |
-| `diataxis` | Tutoriais, guias práticos, referência e explicação. |
-| `adr` | Registro de decisões de arquitetura. |
+| `arc42` | As 12 seções do arc42; 9 montadas do projeto: contexto (`{{> c4}}`), blocos, execução, implantação e as páginas de conceito, ADR e requisito listadas pelo `{{> pages}}`. |
+| `diataxis` | Tutoriais, guias práticos, referência e explicação; cada quadrante lista as páginas pelo `tipo:` (`tutorial`, `guia`, `explicação`). |
+| `adr` | Registro de decisões de arquitetura, com o índice das páginas `tipo: adr`. |
 
 Aplicar um modelo troca o texto e o formato, mantendo título, subtítulo, organização, versão,
 logo e o arquivo da fonte. Modelos do projeto ficam em `docs/templates/` e vão para o Git; os

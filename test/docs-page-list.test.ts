@@ -82,3 +82,24 @@ describe('{{> pages}}: as páginas pelo cabeçalho', () => {
     expect(DOC_DIRECTIVES.some((d) => d.kind === 'pages')).toBe(true)
   })
 })
+
+describe('os modelos de metodologia listam as páginas pelo tipo', () => {
+  it('arc42 e Diátaxis montam a lista de conceitos, ADRs, requisitos, tutoriais e guias', async () => {
+    const { BUILTIN_DOC_TEMPLATES } = await import('@vvpost/core/docs/templates')
+    const arc42 = BUILTIN_DOC_TEMPLATES.find((t) => t.id === 'builtin:arc42')!.source
+    const diataxis = BUILTIN_DOC_TEMPLATES.find((t) => t.id === 'builtin:diataxis')!.source
+    for (const d of ['{{> c4}}', '{{> pages tipo=conceito}}', '{{> pages tipo=adr ordem=-data}}', '{{> pages tipo=requisito colunas=titulo,id,status,provado}}']) expect(arc42).toContain(d)
+    for (const d of ['{{> pages tipo=tutorial}}', '{{> pages tipo=guia}}', '{{> pages tipo=explicacao}}']) expect(diataxis).toContain(d)
+    const dir = workspace({
+      'docs/conceitos/erros.md': '---\ntipo: conceito\n---\n# Tratamento de erros\n',
+      'docs/como/cancelar.md': '---\ntipo: how-to\n---\n# Cancelar um pedido\n'
+    })
+    const ws = await loadWorkspace(dir)
+    const a = await composeDocumentation(ws, await loadFlows(dir), { projectName: 'Loja', source: arc42, config: { toc: false } })
+    expect(a.diagnostics.filter((d) => d.severity === 'error')).toEqual([])
+    expect(a.markdown).toContain('| Tratamento de erros |')
+    const d = await composeDocumentation(ws, await loadFlows(dir), { projectName: 'Loja', source: diataxis, config: { toc: false } })
+    expect(d.markdown).toContain('| Cancelar um pedido |')
+    expect(d.markdown).toContain('| Tratamento de erros |')
+  })
+})
