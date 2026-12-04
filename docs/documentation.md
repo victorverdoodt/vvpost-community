@@ -52,6 +52,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
 | `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases or dependencies, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
 | `{{> req <id>}}` | A [requirement](#requirements): its title, statement and the scenarios and flows that prove it, or a note that nothing proves it yet. |
+| `{{> pages type=<type> [key=value ...]}}` | A table of the pages whose [header](#page-header-and-inheritance) matches the filters, such as the accepted ADRs or the requirements no test proves ([listing pages](#listing-pages-by-header)). |
 | `{{> tokens <group>}}` | The [brand](brand.md) tokens (all of them, or just a group such as `color`), with the value in each mode and the description. |
 | `{{> contrast}}` | The [brand](brand.md) contrast pairs in each mode, with the WCAG ratio and whether they pass. |
 
@@ -221,6 +222,26 @@ and the list of proofs comes from the catalog. The lint flags a requirement no t
 id that doesn't exist, in a page's `{{> req}}` or in a test's `requirements`, or that two pages use
 (`doc-req-missing`, with the similar id in the hint). A requirement is a page, not a separate format: it is versioned,
 reviewed and inherited like the others, and the requirements of a project are just the pages of that type.
+
+### Listing pages by header
+
+`{{> pages}}` assembles a table of the `docs/` pages whose header matches the filters, so an index of decisions,
+requirements or services is never written by hand:
+
+```markdown
+{{> pages type=adr status=accepted|proposed sort=-date}}
+{{> pages type=requirement proven=no}}
+{{> pages file=docs/services/ columns=id,affects,file}}
+```
+
+A filter is `key=value` with the header key in English or Portuguese (`type`/`tipo`, `date`/`data`...): `a|b` is
+either, `*` means the page has the key, `key!=value` leaves pages out, and a list in the header (`affects: a, b`)
+matches any of its items. Values ignore case, and `type` treats synonyms as one (`requirement`/`requisito`,
+`adr`/`decisão`, `guide`/`guia`). Besides the header there are `file` (matches the start of the path), `title` and,
+for requirements, `proven` (`yes` or `no`). `sort=<key>` orders (`-` for descending; without it, by file) and
+`columns=` picks the columns; by default the table has the title plus id, status and date when any page has them. A
+value with spaces goes in quotes (`status="in use"`). Translations are left out, and a filter that matches nothing
+says so instead of failing.
 
 ## In the app
 

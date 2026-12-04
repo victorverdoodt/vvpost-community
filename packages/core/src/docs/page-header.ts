@@ -42,6 +42,9 @@ const ALIASES: Record<string, string> = {
   supersedes: 'supersedes'
 }
 
+/** A chave normalizada (tipo → type, herda → extends...); a que não tem par fica em minúsculas. */
+export const headerKey = (key: string): string => ALIASES[key.trim().toLowerCase()] ?? key.trim().toLowerCase()
+
 const FIELD = /^([A-Za-zÀ-ÿ][\wÀ-ÿ -]*?)\s*:\s*(.*?)\s*$/
 
 /** O cabeçalho da página, ou null sem o bloco `---` no topo (linhas em branco antes contam). */
@@ -60,7 +63,7 @@ export function pageHeader(text: string): PageHeader | null {
     const m = FIELD.exec(line)
     // Uma linha que não é `chave: valor` não é cabeçalho (uma régua `---` seguida de texto, por exemplo).
     if (!m) return null
-    const key = ALIASES[m[1]!.toLowerCase()] ?? m[1]!.toLowerCase()
+    const key = headerKey(m[1]!)
     fields[key] = m[2]!.replace(/^["']|["']$/g, '')
     at[key] = j + 1
   }

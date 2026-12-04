@@ -501,6 +501,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'codemap', usage: '{{> codemap <pasta>}}', description: 'Mapa do código: uma linha por área (cada pasta dentro da pasta do repositório) com os arquivos de código dela' },
   { kind: 'facts', usage: '{{> facts <tipo> [prefixo]}}', description: 'Fatos do backend lidos do código e do schema guardado dos bancos: table, view, column, migration, config, queue, job, permission, database ou dependency, com o detalhe e o arquivo (cite um só no texto com `<tipo>:<nome>`)' },
   { kind: 'req', usage: '{{> req <id>}}', description: 'Um requisito (página de docs/ com `tipo: requisito` e `id` no cabeçalho): o título, o enunciado e os cenários e fluxos que o provam (`requirements: [id]` no teste)' },
+  { kind: 'pages', usage: '{{> pages tipo=<tipo> [chave=valor ...] [ordem=<chave>] [colunas=<a,b>]}}', description: 'Tabela das páginas de docs/ cujo cabeçalho casa com os filtros (tipo=adr status=aceita, tipo=requisito provado=não, arquivo=docs/servicos/; a|b é um ou outro, * é ter a chave, != tira), com o título e as colunas pedidas' },
   { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' }
 ]
 
@@ -748,6 +749,21 @@ export async function composeDocumentation(
           out.push('', md, '')
           continue
         }
+        if (kind === 'pages') {
+          const m = await import('./page-list')
+          if (!arg) throw new DocsError(`pages precisa de um filtro: ${usage('pages')}`)
+          let query
+          try {
+            query = m.parsePageListQuery(arg)
+          } catch (err) {
+            if (err instanceof m.PageListError) throw new DocsError(err.message)
+            throw err
+          }
+          const pages = m.selectPages(m.headerPages(await loadHeaderPagesOnce()), query, await provenOnce())
+          for (const p of pages) includes.add(p.file)
+          out.push('', m.renderPageList(pages, query, doc.lang, await provenOnce()), '')
+          continue
+        }
         if (kind === 'req') {
           const m = await import('./requirements')
           if (!arg || /\s/.test(arg)) throw new DocsError(`use ${usage('req')}`)
@@ -789,9 +805,16 @@ export async function composeDocumentation(
     return out
   }
 
-  // Os requisitos das páginas de docs/, lidos só quando uma página cita um.
-  let reqsP: Promise<import('./requirements').Requirement[]> | undefined
-  const loadReqs = () => (reqsP ??= import('./requirements').then((m) => m.loadRequirements(ws.dir)))
+  // As páginas com cabeçalho e os requisitos de docs/, lidos só quando uma página lista ou cita.
+  let headerPagesP: Promise<{ file: string; text: string }[]> | undefined
+  const loadHeaderPagesOnce = () => (headerPagesP ??= import('./page-list').then((m) => m.loadHeaderPages(ws.dir)))
+  const loadReqs = async () => (await import('./requirements')).requirementsOf(await loadHeaderPagesOnce())
+  let provenP: Promise<(id: string) => boolean> | undefined
+  const provenOnce = () =>
+    (provenP ??= Promise.all([import('./requirements'), import('../flows/workspace')]).then(([m, f]) => {
+      const ids = new Set(m.requirementProofs(ws.connectors.values(), f.plainFlows(flows, ws.flowSources)).map((p) => p.requirement))
+      return (id: string) => ids.has(id)
+    }))
   // Os fatos do backend (tabelas, configuração, filas...), lidos do código só quando uma página cita um.
   let factsP: Promise<import('./facts/read').RepoFacts> | undefined
   const loadFacts = () => (factsP ??= import('./facts/docs').then((m) => m.workspaceFacts(ws)))
