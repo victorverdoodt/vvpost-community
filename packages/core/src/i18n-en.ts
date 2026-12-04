@@ -349,6 +349,7 @@ const messages: Catalog = {
   'Cópia do mapa do código (<!-- vvpost:codemap pasta -->) com as áreas e os arquivos que o código tem': 'Code map copy (<!-- vvpost:codemap folder -->) with the areas and files the code has',
   'Citação de fato do backend (`table:x`, `config:x`, `queue:x`...) que o código ainda tem': 'Backend fact citation (`table:x`, `config:x`, `queue:x`...) that the code still has',
   'Código de erro do código num exemplo de resposta do catálogo ou numa página': 'Error code from the code in a catalog response example or a page',
+  'Integração HTTP do código (cliente tipado ou host escrito) com um conector no catálogo': 'HTTP integration in the code (typed client or written host) with a catalog connector',
   'Fila com quem publica e quem consome no código (e a da IaC usada)': 'Queue with a producer and a consumer in the code (and the IaC queue in use)',
   'Canal em que o código publica com consumidor ou recurso da IaC no repositório': 'Channel the code publishes to with a consumer or IaC resource in the repository',
   'Rota que exige login ou política, ou descrita como pública (requiresAuth: false)': 'Route that requires login or a policy, or is described as public (requiresAuth: false)',

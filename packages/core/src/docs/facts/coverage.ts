@@ -97,6 +97,10 @@ function citedByPages(pages: BackendCoverageInput['pages'], kinds: readonly stri
         // O {{> events}} monta os canais (filas, quem publica, mensagens) e os webhooks; com a seção, só a dela.
         const kinds = !arg ? ['queue', 'publish', 'message', 'webhook'] : arg === 'channels' ? ['queue', 'publish'] : arg === 'messages' || arg === 'events' ? ['message'] : arg === 'webhooks' ? ['webhook'] : []
         for (const k of kinds) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
+      } else if (kind === 'jobs') {
+        for (const k of ['job', 'schedule']) out.lists.set(k, [...(out.lists.get(k) ?? []), arg])
+      } else if (kind === 'integrations') {
+        out.lists.set('integration', [...(out.lists.get('integration') ?? []), arg])
       } else if (kind === 'access' && !arg) {
         // A matriz cita os esquemas de autenticação e os papéis.
         for (const k of ['auth', 'role']) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])

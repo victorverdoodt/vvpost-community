@@ -55,6 +55,8 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases, dependencies, error codes or a kind the project declared, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
 | `{{> events [channels\|messages\|events\|webhooks]}}` | The [messaging](#messaging-and-asyncapi) read from the code and the IaC: each channel with who publishes, who consumes, the messages and the resource that creates it; each message's fields, the domain events and the webhooks fired. |
 | `{{> access [prefix]}}` | The [access per route](#access-per-route): the authentication schemes and one row per route with what it requires, with one column per role. The prefix filters by the start of the path. |
+| `{{> integrations [prefix]}}` | The [external integrations](#external-integrations) read from the code: each typed HTTP client and SDK with its technology, base (configuration key or host) and the catalog connector that describes the API. |
+| `{{> jobs [prefix]}}` | The [jobs and when they run](#scheduling): the interval or cron from the code and from the IaC that triggers each one, readable and with the time zone. |
 | `{{> req <id>}}` | A [requirement](#requirements): its title, statement and the scenarios and flows that prove it, or a note that nothing proves it yet. |
 | `{{> pages type=<type> [key=value ...]}}` | A table of the pages whose [header](#page-header-and-inheritance) matches the filters, such as the accepted ADRs or the requirements no test proves ([listing pages](#listing-pages-by-header)). |
 | `{{> tokens <group>}}` | The [brand](brand.md) tokens (all of them, or just a group such as `color`), with the value in each mode and the description. |
@@ -134,6 +136,8 @@ stable name:
 | `dependency` | Package | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
 | `infra` | Infrastructure resource, with its type | Terraform (`resource "aws_sqs_queue" "orders"` becomes `aws_sqs_queue.orders`), CloudFormation, SAM and `serverless.template` (the logical id, `OrdersTable`), in YAML or JSON |
 | `error` | Error code the API returns | The code passed to an error class (`new ApiError(409, 'SLOT_TAKEN')`, `raise ApiError("X")`), the code field of an error object (`{ code: 'INTERNAL_ERROR' }`) and the `type` of an ASP.NET `ProblemDetails` |
+| `integration` | External integration: a typed HTTP client or an SDK, with its technology and base | .NET class taking `HttpClient` (registered by `AddHttpClient<I, T>()`), `AddHttpClient("name", ...)` and `AddRefitClient<T>()` with `BaseAddress`, `@FeignClient`, `axios.create({ baseURL })`, `httpx.Client(base_url=...)`; SDKs for S3, SMTP, SES, SendGrid, push (FCM, Expo, APNs, Web Push), Twilio, Stripe, Mercado Pago and AI (Anthropic, OpenAI, Gemini, Bedrock) |
+| `schedule` | When a job runs: the expression, the time zone and the target | IaC: EventBridge Scheduler and rules, SAM `Schedule` events, Cloud Scheduler, Kubernetes `CronJob`; code: `PeriodicTimer` and `Timer` in a `BackgroundService`, `[TimerTrigger]`, Hangfire, Quartz `WithCronSchedule`, node-cron, Celery beat |
 
 In the text, cite the fact in inline code with the kind in front: `` `table:patients` ``, `` `config:Smtp:Host` ``,
 `` `permission:team.manage` ``. The document shows only the name (`patients`), and the citation is checked: when the
@@ -256,6 +260,37 @@ disagreeing with the endpoint's `requiresAuth`. With a `FallbackPolicy` (or `any
 route requires login; a route whose group comes from another file (a `RouteGroupBuilder` received as a parameter) shows
 as "do grupo" and stays out of the lint. An API with no authentication scheme or requirement at all is public and isn't
 flagged.
+
+### External integrations
+
+An outbound call only becomes a `call` fact with a literal URL. The rest of what the backend talks to becomes an
+`integration` fact: the typed HTTP client (the base comes from configuration, `AddHttpClient<IZipCode, ViaCep>()` plus
+the `ViaCep(HttpClient http)` class) and the SDKs (S3, SMTP, push, payments, AI). The base is the configuration key that
+looks like an address (`Pdf:Gotenberg` read into `url`, `Ia:Visao:Url`, `Smtp:Host`, `process.env.ZIP_URL`,
+`${mail.url}`) or the written host (`viacep.com.br`); an OAuth scope is not a host. Each integration is linked to the
+catalog connector with the same host in its base URL or, failing that, one word of the name or host in the connector's
+id or name.
+
+`{{> integrations [prefix]}}` shows one row per integration with the technology, base, connector and place in the
+code; cite one with `` `integration:ViaCep` ``. `{{> c4 containers}}` draws the integrations no connector describes
+(S3, SMTP, push) as external systems used by the container that holds the code. The `code-integration-uncataloged`
+lint (info) points at the HTTP integration (typed client or written host) with no connector, so the catalog describes
+and tests what the code calls.
+
+### Scheduling
+
+A job is a fact; when it runs is a `schedule` fact, read from where it is: EventBridge Scheduler
+(`aws_scheduler_schedule`, `AWS::Scheduler::Schedule`) and EventBridge rules (with the `aws_cloudwatch_event_target`
+that names the function), SAM `Schedule` events, `google_cloud_scheduler_job` and the Kubernetes `CronJob`; in the code,
+the `PeriodicTimer` (or `Timer`) of a `BackgroundService`, `[TimerTrigger]`, Hangfire's `RecurringJob.AddOrUpdate`,
+Quartz `WithCronSchedule`, node-cron and Celery beat. The detail has the expression, the time zone when the source
+states it (EventBridge rules are UTC) and the target (`rate(1 hour) · UTC → aws_lambda_function.report`); the code's
+interval becomes an ISO 8601 duration (`PT15M`).
+
+`{{> jobs [prefix]}}` joins each schedule to the job it triggers (same name, or the IaC target with every word of the
+job's name: `aws_lambda_function.attachment_cleanup` → `AttachmentCleanup`) and shows one row per job, plus the
+schedules that trigger no job in the code, with the readable time (`every 15 min`, `daily at 03:00`) and the time zone.
+It cites the `job` and `schedule` facts.
 
 ### Page header and inheritance
 
@@ -679,6 +714,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-stale-since-change` | info | In a Git repository, a page with a diagram bound to the catalog, or an ADR, whose connector or flow changed structure (new or removed endpoint, `baseUrl`, `basePath`, auth, inheritance, what the flow calls) after the page's last commit. The message says what changed. A page with uncommitted changes counts as reviewed; after reviewing, any committed change to the page (for example `<!-- vvpost:revisado 2026-10-26 -->`) clears the warning. |
 | `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |
 | `doc-fact-missing` | error | Backend fact citation (`` `table:x` ``, `` `config:x` ``...) the code no longer has. The hint has the similar name that exists. |
+| `code-integration-uncataloged` | info | HTTP integration in the code (typed client or written host) that no catalog connector describes ([external integrations](#external-integrations)). |
 | `code-queue-unpaired` | warning | Queue consumed in the code that nothing publishes to (when the repository has any producer), or IaC queue no code publishes to or consumes. |
 | `code-publish-unconsumed` | info | Channel the code publishes to with no consumer or IaC resource in the repository: check the name, or cite `` `publish:x` `` on the page about the integration with the other service. |
 | `code-route-unprotected` | warning | Route that requires neither login nor a policy in the code (not by its group, a `FallbackPolicy` or a `facts.access` marker) and that the catalog doesn't mark as public (`requiresAuth: false`). |

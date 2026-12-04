@@ -298,20 +298,26 @@ async function httpDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: 
 /**
  * A mensageria e o acesso do código (facts/channels.ts e facts/access.ts): fila sem par (code-queue-unpaired,
  * code-publish-unconsumed), rota sem exigência que o catálogo não marca como pública (code-route-unprotected) e o
- * desacordo entre o código e o requiresAuth do catálogo (code-route-auth-mismatch).
+ * desacordo entre o código e o requiresAuth do catálogo (code-route-auth-mismatch), e a integração HTTP sem conector
+ * (code-integration-uncataloged).
  */
 async function messagingAndAccessDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: string) => string | undefined): Promise<DriftItem[]> {
   if (root === ws.dir) return []
-  const [{ workspaceFacts, workspaceAccess }, { channelsDrift }, { accessDrift }, { catalogEndpoints }] = await Promise.all([
+  const [{ workspaceFacts, workspaceAccess, workspaceIntegrations }, { channelsDrift }, { accessDrift }, { catalogEndpoints }, { integrationsDrift }] = await Promise.all([
     import('../docs/facts/docs'),
     import('../docs/facts/channels'),
     import('../docs/facts/access'),
-    import('../docs/code-http')
+    import('../docs/code-http'),
+    import('../docs/facts/integrations')
   ])
   const facts = await workspaceFacts(ws)
   const fromWs = (file: string) => relative(ws.dir, join(facts.root, file)).split(sep).join('/')
   const catalog = catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), connectorFile)
-  return [...channelsDrift(facts.facts, fromWs), ...accessDrift(await workspaceAccess(ws, facts), catalog, fromWs)]
+  return [
+    ...channelsDrift(facts.facts, fromWs),
+    ...accessDrift(await workspaceAccess(ws, facts), catalog, fromWs),
+    ...integrationsDrift((await workspaceIntegrations(ws, facts)).model, fromWs)
+  ]
 }
 
 /**

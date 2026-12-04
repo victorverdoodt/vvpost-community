@@ -89,6 +89,7 @@ export type DriftCode =
   | 'code-call-undocumented'
   | 'code-error-uncataloged'
   | 'code-queue-unpaired'
+  | 'code-integration-uncataloged'
   | 'code-publish-unconsumed'
   | 'code-route-unprotected'
   | 'code-route-auth-mismatch'

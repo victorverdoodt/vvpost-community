@@ -55,6 +55,8 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos, dependências, códigos de erro ou um tipo que o projeto declarou, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
 | `{{> events [channels\|messages\|events\|webhooks]}}` | A [mensageria](#mensageria-e-asyncapi) lida do código e da IaC: cada canal com quem publica, quem consome, as mensagens e o recurso que o cria; os campos de cada mensagem, os eventos de domínio e os webhooks emitidos. |
 | `{{> access [prefixo]}}` | O [acesso por rota](#acesso-por-rota): os esquemas de autenticação e uma linha por rota com o que ela exige, com uma coluna por papel. O prefixo filtra pelo começo do caminho. |
+| `{{> integrations [prefixo]}}` | As [integrações externas](#integrações-externas) lidas do código: cada cliente HTTP tipado e SDK com a tecnologia, a base (chave de configuração ou host) e o conector do catálogo que descreve a API. |
+| `{{> jobs [prefixo]}}` | Os [jobs e quando rodam](#agendamento): o intervalo ou o cron do código e o da IaC que dispara cada um, legível e com o fuso. |
 | `{{> req <id>}}` | Um [requisito](#requisitos): o título, o enunciado e os cenários e fluxos que o provam, ou o aviso de que nada o prova ainda. |
 | `{{> pages type=<tipo> [chave=valor ...]}}` | Tabela das páginas cujo [cabeçalho](#cabeçalho-e-herança-de-páginas) casa com os filtros, como os ADRs aceitos ou os requisitos que nenhum teste prova ([listar páginas](#listar-páginas-pelo-cabeçalho)). |
 | `{{> tokens <grupo>}}` | Os tokens da [marca](brand.pt-BR.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
@@ -133,6 +135,8 @@ nome estável:
 | `dependency` | Pacote | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
 | `infra` | Recurso de infraestrutura, com o tipo | Terraform (`resource "aws_sqs_queue" "pedidos"` vira `aws_sqs_queue.pedidos`), CloudFormation, SAM e `serverless.template` (o id lógico, `PedidosTable`), em YAML ou JSON |
 | `error` | Código de erro que a API devolve | O código passado a uma classe de erro (`new ErroApi(409, 'HORARIO_OCUPADO')`, `raise ApiError("X")`), o campo de código de um objeto de erro (`{ codigo: 'ERRO_INTERNO' }`) e o `type` de um `ProblemDetails` do ASP.NET |
+| `integration` | Integração externa: um cliente HTTP tipado ou um SDK, com a tecnologia e a base | Classe do .NET que recebe `HttpClient` (registrada pelo `AddHttpClient<I, T>()`), `AddHttpClient("nome", ...)` e `AddRefitClient<T>()` com `BaseAddress`, `@FeignClient`, `axios.create({ baseURL })`, `httpx.Client(base_url=...)`; SDKs de S3, SMTP, SES, SendGrid, push (FCM, Expo, APNs, Web Push), Twilio, Stripe, Mercado Pago e IA (Anthropic, OpenAI, Gemini, Bedrock) |
+| `schedule` | Quando um job roda: a expressão, o fuso e o alvo | IaC: EventBridge Scheduler e regras, evento `Schedule` do SAM, Cloud Scheduler, `CronJob` do Kubernetes; código: `PeriodicTimer` e `Timer` num `BackgroundService`, `[TimerTrigger]`, Hangfire, `WithCronSchedule` do Quartz, node-cron, Celery beat |
 
 No texto, cite o fato em código inline com o tipo na frente: `` `table:pacientes` ``, `` `config:Smtp:Host` ``,
 `` `permission:equipe.gerir` ``. O documento mostra só o nome (`pacientes`), e a citação passa a ser conferida: quando o
@@ -257,6 +261,36 @@ marca como pública (`"requiresAuth": false`), e o `code-route-auth-mismatch` (a
 `requiresAuth` do endpoint. Uma rota com `FallbackPolicy` (ou `anyRequest().authenticated()`) exige login sem marcação;
 a rota cujo grupo vem de outro arquivo (um `RouteGroupBuilder` recebido por parâmetro) aparece como "do grupo" e fica
 fora do lint. Uma API sem nenhum esquema de autenticação nem exigência é pública e não é acusada.
+
+### Integrações externas
+
+A chamada de saída só vira fato `call` com a URL escrita. O resto do que o backend chama vira fato `integration`: o
+cliente HTTP tipado (a base vem da configuração, `AddHttpClient<IConsultaCep, ViaCep>()` e a classe
+`ViaCep(HttpClient http)`) e os SDKs (S3, SMTP, push, pagamento, IA). A base é a chave de configuração com cara de
+endereço (`Pdf:Gotenberg` lida para `url`, `Ia:Visao:Url`, `Smtp:Host`, `process.env.CEP_URL`, `${correio.url}`) ou o
+host escrito (`viacep.com.br`); o escopo do OAuth não é host. Cada integração é ligada ao conector do catálogo com o
+mesmo host na URL base ou, sem ele, com uma palavra do nome ou do host no id ou no nome do conector.
+
+O `{{> integrations [prefixo]}}` mostra uma linha por integração com a tecnologia, a base, o conector e o lugar no
+código; cite uma com `` `integration:ViaCep` ``. O `{{> c4 containers}}` desenha as integrações que nenhum conector
+descreve (S3, SMTP, push) como sistemas externos usados pelo contêiner que tem o código. O lint
+`code-integration-uncataloged` (informativo) aponta a integração HTTP (cliente tipado ou host escrito) sem conector,
+para o catálogo descrever e testar o que o código chama.
+
+### Agendamento
+
+O job é fato; quando ele roda é o fato `schedule`, lido de onde está: EventBridge Scheduler (`aws_scheduler_schedule`,
+`AWS::Scheduler::Schedule`) e regras do EventBridge (com o `aws_cloudwatch_event_target` que diz a função), evento
+`Schedule` do SAM, `google_cloud_scheduler_job` e o `CronJob` do Kubernetes; no código, o `PeriodicTimer` (ou `Timer`)
+de um `BackgroundService`, o `[TimerTrigger]`, o `RecurringJob.AddOrUpdate` do Hangfire, o `WithCronSchedule` do
+Quartz, o node-cron e o beat do Celery. O detalhe traz a expressão, o fuso quando a fonte diz (a regra do EventBridge é
+UTC) e o alvo (`rate(1 hour) · UTC → aws_lambda_function.relatorio`); o intervalo do código vira duração ISO 8601
+(`PT15M`).
+
+O `{{> jobs [prefixo]}}` junta cada agenda ao job que ela dispara (o mesmo nome, ou o alvo da IaC com todas as palavras
+do nome do job: `aws_lambda_function.limpeza_anexos` → `LimpezaAnexos`) e mostra uma linha por job, mais as agendas que
+não disparam job do código, com o horário legível (`a cada 15 min`, `todo dia às 03:00`) e o fuso. Ele cita os fatos
+`job` e `schedule`.
 
 ### Cabeçalho e herança de páginas
 
@@ -679,6 +713,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-stale-since-change` | info | Num repositório Git, página com diagrama ligado ao catálogo, ou ADR, cujo conector ou fluxo mudou de estrutura (endpoint novo ou removido, `baseUrl`, `basePath`, auth, herança, o que o fluxo chama) depois do último commit da página. A mensagem diz o que mudou. Página com mudança ainda não commitada conta como revista; depois de revisar, qualquer mudança commitada na página (por exemplo `<!-- vvpost:revisado 2026-10-26 -->`) tira o aviso. |
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
 | `doc-fact-missing` | erro | Citação de fato do backend (`` `table:x` ``, `` `config:x` ``...) que o código não tem mais. O hint traz o nome parecido que existe. |
+| `code-integration-uncataloged` | info | Integração HTTP do código (cliente tipado ou host escrito) que nenhum conector do catálogo descreve ([integrações externas](#integrações-externas)). |
 | `code-queue-unpaired` | aviso | Fila consumida no código sem quem publique nela (quando o repositório tem algum produtor), ou fila da IaC que nenhum código publica nem consome. |
 | `code-publish-unconsumed` | info | Canal em que o código publica sem consumidor nem recurso da IaC no repositório: confira o nome, ou cite `` `publish:x` `` na página da integração com o outro serviço. |
 | `code-route-unprotected` | aviso | Rota que não exige login nem política no código (nem pelo grupo, pela `FallbackPolicy` ou por um marcador de `facts.access`) e que o catálogo não marca como pública (`requiresAuth: false`). |

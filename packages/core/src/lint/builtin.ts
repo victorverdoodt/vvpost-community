@@ -170,6 +170,7 @@ const vvpostRules = () => ({
   ...drift('code-route-undocumented', t('Rota HTTP do código descrita por um endpoint do catálogo'), 'warn'),
   ...drift('code-route-missing', t('Endpoint do conector desta API com rota no código'), 'warn'),
   ...drift('code-call-undocumented', t('Chamada HTTP do código para fora descrita por um conector'), 'info'),
+  ...drift('code-integration-uncataloged', t('Integração HTTP do código (cliente tipado ou host escrito) com um conector no catálogo'), 'info'),
   ...drift('code-queue-unpaired', t('Fila com quem publica e quem consome no código (e a da IaC usada)'), 'warn'),
   ...drift('code-publish-unconsumed', t('Canal em que o código publica com consumidor ou recurso da IaC no repositório'), 'info'),
   ...drift('code-route-unprotected', t('Rota que exige login ou política, ou descrita como pública (requiresAuth: false)'), 'warn'),

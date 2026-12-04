@@ -83,7 +83,7 @@ async function codeInput(ws: LoadedWorkspace, flows: FlowCatalog, projectName: s
     containers: withInfra(codeContainers({ compose, dockerfiles: docker, projectName }), await infraOf(root, facts.facts)),
     routes: http.routes,
     calls: http.calls,
-    facts: facts.facts.filter((f) => ['database', 'table', 'queue', 'job'].includes(f.kind)),
+    facts: facts.facts.filter((f) => ['database', 'table', 'queue', 'job', 'integration'].includes(f.kind)),
     catalog,
     connectors: own.map((c) => {
       let baseUrl: string | undefined

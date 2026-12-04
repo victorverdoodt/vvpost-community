@@ -8,6 +8,7 @@ import { databaseSchemaSource } from './db-schema'
 import { projectFactSources, type ProjectFactsConfig, type ProjectFactSources } from './project'
 import { factKey, readBackendFacts, type RepoFacts } from './read'
 import { accessModel, routeAccessSource, routesFromFacts, type AccessModel } from './access'
+import { integrationsModel, type Integration } from './integrations'
 import { messageSchemaSource, messagingModel, schemasFromFacts, type MessageSchema, type MessagingModel } from './channels'
 
 /**
@@ -17,7 +18,7 @@ import { messageSchemaSource, messagingModel, schemasFromFacts, type MessageSche
  */
 
 /** Os tipos que a documentação cita por `<tipo>:<nome>` (rotas e chamadas entram pelos endpoints do catálogo). */
-export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'dependency', 'infra', 'error'] as const
+export const CITABLE_KINDS = ['table', 'view', 'column', 'migration', 'config', 'queue', 'publish', 'message', 'webhook', 'job', 'permission', 'role', 'auth', 'database', 'dependency', 'infra', 'error', 'integration', 'schedule'] as const
 /** Tipos em que o nome escrito à mão vira o achado `doc-fact-copied` (os outros têm nomes comuns demais). */
 const COPY_KINDS = new Set(['table', 'config', 'queue', 'job', 'permission', 'message', 'webhook'])
 
@@ -250,4 +251,17 @@ export async function workspaceAccess(ws: { dir: string; root?: string }, facts?
   const inside = resolve(read.root) === resolve(ws.dir)
   const found = await readBackendFacts(read.root, { skipDirs: inside ? [] : [ws.dir], sources: [routeAccessSource(project.access)] })
   return { ...accessModel(routesFromFacts(found.facts), read.facts, project.roles), root: read.root }
+}
+
+/**
+ * As integrações externas do repositório (facts/integrations.ts) ligadas aos conectores do catálogo, para o
+ * `{{> integrations}}`, o C4 de contêineres e o lint.
+ */
+export async function workspaceIntegrations(
+  ws: { dir: string; root?: string; connectors: ReadonlyMap<string, { id: string; name: string; baseUrl?: string }>; shared?: { has(id: string): boolean } },
+  facts?: RepoFacts & { root: string }
+): Promise<{ model: Integration[]; root: string }> {
+  const read = facts ?? (await workspaceFacts(ws))
+  const connectors = [...ws.connectors.values()].filter((c) => !ws.shared?.has(c.id)).map((c) => ({ id: c.id, name: c.name, ...(c.baseUrl && { baseUrl: c.baseUrl }) }))
+  return { model: integrationsModel(read.facts, connectors), root: read.root }
 }
