@@ -1,0 +1,154 @@
+{
+  "rodada": "mb-renomear.vvpost.3",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-renomear",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-03T22:15:30.954Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 8,
+  "passos": 7,
+  "passosMcp": 1,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 3,
+    "Read": 1,
+    "Edit": 1,
+    "Bash": 1,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1493,
+    "Read": 2066,
+    "Edit": 95,
+    "Bash": 98,
+    "mcp__vvpost__sync_code": 385
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 9144,
+    "leituraCache": 106360,
+    "saida": 1268,
+    "total": 116782
+  },
+  "custoUsd": 0.059912,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.059912
+  },
+  "duracaoMs": 23558,
+  "terminou": true,
+  "homolog": {
+    "porta": 41309,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "O campo `about_me` agora se chama `bio` na API, na resposta e no `PUT /api/me`. As regras são as mesmas (até 140 caracteres) e a coluna do banco continua `about_me`, sem migration. Os 44 testes passam.\n\n- **Código:** em `api/schemas.py`, o campo virou `bio = ma.auto_field('about_me')`, que lê e grava na coluna existente.\n- **Testes:** em `tests/test_users.py`, as chaves `about_me` viraram `bio`.\n- **Descrição da API:** o `sync_code` regenerou a spec, atualizou os schemas `User` e `UpdateUserUpdate` e fez 14 trocas nos fluxos e exemplos. Ele atualizou `PUT /api/me` e `POST /api/users`, e `pending` voltou vazio.\n\nFicaram de fora `api/fake.py` e a migration antiga, que usam `about_me` na coluna do modelo. Eu não commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "suite": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "descricao": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

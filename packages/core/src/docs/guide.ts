@@ -121,9 +121,8 @@ export const AGENT_EDIT_MARK = '<!-- vvpost:edit-by-mcp -->'
 
 /** A regra: fluxos, conectores, ambientes e schemas mudam só pelas ferramentas, nunca no JSON. */
 export const AGENT_EDIT_RULE = `${AGENT_EDIT_MARK}
-**Fluxos, conectores, ambientes e schemas do VVPost** (\`*.vvpost.json\`, os ambientes e \`schemas/\`) **só mudam pelo
-\`edit_project\` do MCP**, nunca no disco (editor, \`sed\`, script): a edição à mão pula a validação, a revisão e o
-histórico. Se nenhuma operação fizer o que precisa, avise a pessoa em vez de editar o JSON.
+Fluxos, conectores, ambientes e schemas do VVPost (\`*.vvpost.json\`, ambientes, \`schemas/\`) só mudam pelo
+\`edit_project\` do MCP, nunca no disco (a edição à mão pula validação, revisão e histórico); se nenhuma op servir, avise.
 `
 
 /** Onde este repositório é documentado no VVPost, para a IA achar o projeto sem perguntar. */
@@ -141,27 +140,15 @@ export function docsAgentSnippet(context?: AgentSnippetContext): string {
 ## Documentação (VVPost)
 ${where}
 ${AGENT_EDIT_RULE}
-A documentação deste projeto é escrita no VVPost, não em arquivos .md soltos:
+A documentação fica no VVPost, não em .md soltos, e anda junto com o código, sem esperar pedido:
 
-- **Código e documentação andam juntos.** Ao mudar o código (APIs, integrações, regras, arquitetura), atualize no
-  mesmo trabalho, sem esperar pedido, o catálogo e as páginas: um \`edit_project\` só (tudo ou nada, sem \`dryRun\`),
-  com \`writePage\` e \`edits\` para o texto. Siga o que a resposta de escrita apontar.
-- **Spec gerada pelo código, ou código mudado à mão:** mude o código e os testes como de costume e, no fim, um
-  \`sync_code\` do MCP (no terminal, \`vvpost sync\`) leva a mudança ao catálogo e às páginas num passo: regenera a
-  spec pelo comando do projeto, aplica, troca o campo ou o nome renomeado nos fluxos, exemplos e páginas e devolve
-  em \`pending\` só o que falta, com arquivo e linha. Sem \`pending\`, terminou: não regenere a spec nem confira de novo.
-  Para não gastar um turno, chame o \`sync_code\` na mesma mensagem em que roda os testes (se eles falharem, chame
-  de novo depois de corrigir).
-- Campo ou termo renomeado, com a spec escrita à mão: comece por um \`edit_project\` com \`replaceReferences\` e
-  \`code: true\` (ou \`code: [arquivos]\`, se o termo também for de outra API), que troca no código, nos testes, no
-  README, no catálogo e nas páginas de uma vez; não troque antes à mão nem por script.
-- As receitas do VVPost (skills) têm o passo a passo de cada mudança; outra ferramenta, só quando a resposta pedir.
-- Para chamar uma API do catálogo, use o \`execute_dry_run\` do MCP (\`request.endpointId: "<conector>.<endpoint>"\` e
-  \`select\`; o \`get_api_catalog { view: "summary" }\` traz rotas, query, resposta e campos) ou, no terminal, o
-  \`vvpost call\` (sozinho lista; \`vvpost call <conector>.<endpoint> --env <amb> -q k=v --select campo\` chama). Nunca
-  \`curl\` ou script: a credencial sai do cofre. Conta (soma, contagem, média, por grupo) vai no \`aggregate\` (no
-  terminal, \`--count\`, \`--sum\`, \`--group-by\` e \`--where k=v\`), que o VVPost calcula: não some de cabeça.
-- Nunca escreva valores de credenciais; variáveis secretas aparecem só pelo nome.
+- Mudou o código (inclusive renomeando): no fim, um \`sync_code\` do MCP (terminal: \`vvpost sync\`), na mesma mensagem
+  dos testes. Ele regenera a spec, atualiza catálogo e páginas e devolve em \`pending\` só o que falta, com arquivo e
+  linha; sem \`pending\`, terminou, sem conferir de novo. Spec escrita à mão: campo renomeado é \`edit_project\` com
+  \`replaceReferences\` e \`code: true\` (troca no código também); o resto num \`edit_project\` só, com \`writePage\` e \`edits\`.
+- Chamar uma API do catálogo: \`execute_dry_run\` (\`request.endpointId: "<conector>.<endpoint>"\`, \`select\`) ou
+  \`vvpost call\`, nunca \`curl\`: a credencial sai do cofre. Conta (soma, contagem, por grupo) no \`aggregate\`.
+- Receitas em skills; nunca escreva valores de credenciais (secretas só pelo nome).
 `
 }
 

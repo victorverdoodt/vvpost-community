@@ -28,7 +28,7 @@ const NUMERIC = ['sum', 'min', 'max', 'avg'] as const
 export const AGGREGATE_MAX_GROUPS = 100
 const MASKED = /^\[REDACTED_(?:PII:[A-Za-z]+|SECRET)\]$/
 const NO_VALUE = '(sem valor)'
-const OPERATORS = ['equals', 'ne', 'in', 'notIn', 'gt', 'gte', 'lt', 'lte', 'contains', 'exists'] as const
+const OPERATORS = ['equals', 'ne', 'in', 'notIn', 'gt', 'gte', 'lt', 'lte', 'contains', 'icontains', 'exists'] as const
 const FILTER_FORM = `{campo: valor}, {campo: [v1, v2]} (qualquer um) ou {campo: {${OPERATORS.join('|')}: valor}}`
 
 /** Os nomes de operador das asserções do VVPost, que o agente já conhece do where, no filter. */
@@ -119,6 +119,15 @@ function rowsAt(value: unknown, segs: string[]): unknown[] | undefined {
   return rowsAt((value as Record<string, unknown>)[head], rest)
 }
 
+/** Quantas linhas o from tem neste corpo (0 sem JSON ou sem a lista): para seguir as páginas. */
+export function rowCount(body: string, from = ''): number {
+  try {
+    return rowsAt(JSON.parse(body), segments(from))?.length ?? 0
+  } catch {
+    return 0
+  }
+}
+
 function field(row: unknown, path: string): unknown {
   let v = row
   for (const s of path.split('.').filter(Boolean)) {
@@ -171,6 +180,8 @@ function passes(v: unknown, want: unknown): boolean {
         return c !== undefined && c <= 0
       case 'contains':
         return typeof v === 'string' ? v.includes(String(w)) : Array.isArray(v) && v.some((x) => same(x, w))
+      case 'icontains':
+        return typeof v === 'string' && v.toLowerCase().includes(String(w).toLowerCase())
       case 'exists':
         return (v !== undefined && v !== null) === (w !== false)
       default:

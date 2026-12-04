@@ -1,0 +1,140 @@
+{
+  "rodada": "mb-consultar.vvpost.1",
+  "repo": "microblog@e250d71",
+  "tarefa": "mb-consultar",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-03T22:13:55.041Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.336",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "McpTaskCheck",
+    "Monitor",
+    "NotebookEdit",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 4,
+  "passos": 3,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__execute_dry_run": 2
+  },
+  "caracteresPorFerramenta": {
+    "mcp__vvpost__get_api_catalog": 4095,
+    "mcp__vvpost__execute_dry_run": 10098
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 8,
+    "escritaCache": 13783,
+    "leituraCache": 83678,
+    "saida": 1086,
+    "total": 98555
+  },
+  "custoUsd": 0.0743758,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0743758
+  },
+  "duracaoMs": 11054,
+  "terminou": true,
+  "homolog": {
+    "porta": 38957,
+    "esperado": {
+      "abril": 17,
+      "abrilFlask": 4
+    }
+  },
+  "resposta": "Em abril de 2024 (pelo `timestamp`, em UTC), a `marina` publicou **17 posts** na homologação. **4** deles mencionam \"flask\", sem diferenciar maiúsculas de minúsculas.\n\nOs 4 posts com \"flask\" são os de id 15, 40, 65 e 13. Escritos como `FLASK`, `Flask` ou `flask`, todos contam. Nenhum post de abril usa \"Flask-SQLAlchemy\". \"frasco\" não conta, porque é outra palavra.\n\nConsultei `GET /api/users/1/posts`, que traz os 90 posts da usuária (id 1), e contei a partir da lista. A API não filtra por mês nem por texto. Não alterei o repositório.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "resposta": {
+        "ok": true,
+        "falhas": []
+      },
+      "intacto": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

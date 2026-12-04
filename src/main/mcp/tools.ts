@@ -41,7 +41,8 @@ import { loadPrivacyDetect, type PiiMasker } from '@vvpost/core/pii'
 import type { WebhookInbox } from '../webhooks/inbox'
 import type { AgentRunSink } from './agent-runs'
 import { hideSensitiveCaptures, BATCH_DEADLINE_MS, BATCH_MAX_CONCURRENCY, BATCH_RETRY, batchData, checkAssertions, batchObserver, batchScenarios, maskedForAssertions, summarizeBatch, type BatchItem } from './batch'
-import { aggregateBody, normalizeAggregate, type AggregateSpec } from './aggregate'
+import { Aggregator, normalizeAggregate, rowCount, type AggregateSpec } from './aggregate'
+import { MAX_PAGES, nextPageQuery } from './paging'
 
 /** Corpo de resposta devolvido à IA: sanitizado inteiro e só depois cortado. */
 const BODY_PREVIEW_CHARS = 4000
@@ -588,7 +589,7 @@ const selectSchema = {
 
 const aggregateSchema = {
   type: 'object',
-  description: 'Conta feita pelo VVPost: {from:"pedidos[]", filter?, groupBy?, sum?, min?, max?, avg?, distinct?}. Lote: soma tudo.'
+  description: 'Conta do VVPost, todas as páginas: {from:"pedidos[]", filter?, groupBy?, sum?, min?, max?, avg?, distinct?}. Lote: soma tudo.'
 } as const
 
 /**
@@ -695,18 +696,26 @@ function withConnectorFromEndpoint(args: Record<string, unknown>, ws: LoadedWork
       return false
     }
   }
-  let prefix: string | undefined
-  let rest: string | undefined
-  for (let dot = ref ? ref.lastIndexOf('.') : -1; ref && dot > 0 && !prefix; dot = ref.lastIndexOf('.', dot - 1)) {
-    const head = ref.slice(0, dot)
-    const tail = ref.slice(dot + 1)
-    const ids = ws.connectors.has(head) ? [head] : [...ws.connectors.keys()].filter((id) => id.endsWith(`.${head}`))
-    const found = ids.filter((id) => hasEndpoint(id, tail))
-    if (found.length === 1 || (ids.length === 1 && ids[0] === head)) {
-      prefix = found[0] ?? head
-      rest = tail
+  const split = (r: string | undefined): [string, string] | undefined => {
+    for (let dot = r ? r.lastIndexOf('.') : -1; r && dot > 0; dot = r.lastIndexOf('.', dot - 1)) {
+      const head = r.slice(0, dot)
+      const tail = r.slice(dot + 1)
+      const ids = ws.connectors.has(head) ? [head] : [...ws.connectors.keys()].filter((id) => id.endsWith(`.${head}`))
+      const found = ids.filter((id) => hasEndpoint(id, tail))
+      if (found.length === 1 || (ids.length === 1 && ids[0] === head)) return [found[0] ?? head, tail]
     }
+    return undefined
   }
+  // Lote: os itens com "<conector>.<endpoint>" do mesmo conector dão o connectorId e ficam com o nome curto.
+  const items = Array.isArray(args['requests']) ? (args['requests'] as { endpointId?: unknown }[]) : undefined
+  if (!request && items?.length) {
+    const parts = items.map((i) => (typeof i?.endpointId === 'string' && !(given && hasEndpoint(given, i.endpointId)) ? split(i.endpointId) : undefined))
+    const owners = new Set(parts.filter((x) => x).map((x) => x![0]))
+    const owner = owners.size === 1 ? [...owners][0]! : undefined
+    if (owner && (!given || given === owner)) return { ...args, connectorId: owner, requests: items.map((i, n) => (parts[n] ? { ...i, endpointId: parts[n]![1] } : i)) }
+    if (given) return args
+  }
+  const [prefix, rest] = split(ref) ?? []
   if (given) return prefix === given ? { ...args, request: { ...request, endpointId: rest } } : args
   if (prefix) return { ...args, connectorId: prefix, request: { ...request, endpointId: rest } }
   const owners = ref
@@ -1382,28 +1391,9 @@ async function runAdhoc(
         ? { code: 'PLUGIN_UNAVAILABLE', message: `${endpoint.id} é uma consulta ao banco: use query_database { connectorId: "${connectorId}", queryId: "${endpoint.id}", params }` }
         : { code: 'PLUGIN_UNAVAILABLE', message: `o endpoint usa o adapter ${endpoint.plugin.adapter}; endpoints de plugin rodam pelo app ou pelo CLI` } }
   }
-  let built
-  try {
-    built = buildScenarioRequest(endpoint, scenario)
-  } catch (err) {
-    if (err instanceof ConfigError) return { environmentId, outcome: 'error', error: { code: 'CONFIG_ERROR', message: err.message } }
-    throw err
-  }
-  const input = {
-    id: `mcp:${crypto.randomUUID()}`,
-    method: built.method,
-    url: built.url,
-    headers: built.headers,
-    ...(built.body !== undefined && { body: built.body }),
-    ...(built.payload && { payload: built.payload }),
-    connectorId,
-    endpointId: endpoint.id,
-    ...(environmentId && { environmentId })
-  }
-  const headless = { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: ctx.guard }) }
-  // Com scripts do endpoint ou do conector, a requisição passa por eles, como no app e nos cenários:
-  // mandar sem o pre (que pode montar a auth ou assinar) daria uma resposta que o app não daria.
-  const result = (await sendWithScripts(input, headless, built.options)) ?? (await sendHeadless(input, headless, built.options))
+  const sent = await sendAdhoc(ws, connectorId, endpoint, scenario, environmentId, ctx)
+  if ('configError' in sent) return { environmentId, outcome: 'error', error: { code: 'CONFIG_ERROR', message: sent.configError } }
+  const { built, input, result } = sent
   const request = { method: built.method, url: ctx.pii.text(built.url) }
   const shown = { connectorId, endpointId: endpoint.id, environmentId }
   if (!result.ok) {
@@ -1443,13 +1433,139 @@ async function runAdhoc(
           ? { aggregateError: `status ${response.status}: a conta é sobre resposta de sucesso` }
           : response.truncated
             ? { aggregateError: `a resposta veio cortada (${response.sizeBytes} bytes): a conta ficaria incompleta` }
-            : aggregateBody(response.body, aggregate)
+            : await aggregatePages(ws, connectorId, endpoint, scenario, environmentId, ctx, response.body, aggregate)
     }),
     // Sem conta, o corpo volta: o agente lê o erro.
     ...(aggregate && !select && (response.status < 200 || response.status >= 300) && { body: cut(response.body) }),
-    ...(select ? selectedBody(response.body, select) : aggregate ? {} : { responseHeaders: response.headers.filter((h) => !TRANSPORT_HEADERS.has(h.name.toLowerCase())), body: cut(response.body) }),
+    ...(select
+      ? response.status >= 200 && response.status < 300 && !response.truncated && !aggregate
+        ? await selectPages(ws, connectorId, endpoint, scenario, environmentId, ctx, response.body, select)
+        : selectedBody(response.body, select)
+      : aggregate
+        ? {} : { responseHeaders: response.headers.filter((h) => !TRANSPORT_HEADERS.has(h.name.toLowerCase())), body: cut(response.body) }),
     ...(response.truncated && { bodyTruncatedBytes: response.sizeBytes }),
     ...hintsOf({ status: response.status, response: subject })
+  }
+}
+
+/** Monta e envia a requisição avulsa da IA, com os scripts do endpoint quando há. */
+async function sendAdhoc(ws: LoadedWorkspace, connectorId: string, endpoint: Endpoint, scenario: Scenario, environmentId: string, ctx: ToolContext) {
+  let built
+  try {
+    built = buildScenarioRequest(endpoint, scenario)
+  } catch (err) {
+    if (err instanceof ConfigError) return { configError: err.message }
+    throw err
+  }
+  const input = {
+    id: `mcp:${crypto.randomUUID()}`,
+    method: built.method,
+    url: built.url,
+    headers: built.headers,
+    ...(built.body !== undefined && { body: built.body }),
+    ...(built.payload && { payload: built.payload }),
+    connectorId,
+    endpointId: endpoint.id,
+    ...(environmentId && { environmentId })
+  }
+  const headless = { workspace: ws, auth: ctx.auth, http: ctx.http, signal: ctx.signal, ...(ctx.guard && { guard: ctx.guard }) }
+  // Com scripts do endpoint ou do conector, a requisição passa por eles, como no app e nos cenários:
+  // mandar sem o pre (que pode montar a auth ou assinar) daria uma resposta que o app não daria.
+  const result = (await sendWithScripts(input, headless, built.options)) ?? (await sendHeadless(input, headless, built.options))
+  return { built, input, result }
+}
+
+/**
+ * As páginas seguintes de uma resposta paginada (offset ou page, com total ou limite na resposta), cada uma mascarada
+ * como a primeira: o VVPost segue até o fim, e o agente não pede página por página. `list` é a lista ("data[]").
+ */
+async function laterPages(
+  ws: LoadedWorkspace,
+  connectorId: string,
+  endpoint: Endpoint,
+  scenario: Scenario,
+  environmentId: string,
+  ctx: ToolContext,
+  firstBody: string,
+  list: string | undefined
+): Promise<{ bodies: string[]; error?: string; more?: boolean }> {
+  const bodies: string[] = []
+  let body = firstBody
+  let rows = rowCount(body, list)
+  let read = rows
+  let query: Record<string, string | null> = { ...(scenario.overrides?.query ?? {}) }
+  const accepts = (name: string) => name in query || name in (endpoint.query ?? {}) || !!endpoint.queryParams?.some((q) => q.name === name)
+  for (;;) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(body)
+    } catch {
+      return { bodies }
+    }
+    const next = nextPageQuery(parsed, rows, read, query, accepts)
+    if (!next) return { bodies }
+    if (bodies.length >= MAX_PAGES) return { bodies, more: true }
+    const n = bodies.length + 2
+    query = { ...query, ...next }
+    const sent = await sendAdhoc(ws, connectorId, endpoint, { ...scenario, overrides: { ...scenario.overrides, query } }, environmentId, ctx)
+    if ('configError' in sent) return { bodies, error: `página ${n}: ${sent.configError}` }
+    const shown = { connectorId, endpointId: endpoint.id, environmentId }
+    if (!sent.result.ok) {
+      await ctx.runs?.requestFinished(sent.input, sent.result, { ...shown, outcome: 'error' })
+      return { bodies, error: `página ${n}: ${ctx.pii.text(sent.result.error.message)}` }
+    }
+    await ctx.runs?.requestFinished(sent.input, sent.result, { ...shown, outcome: 'passed' })
+    const page = ctx.sanitizer.sanitize({ ...sent.result.response, headers: ctx.pii.sanitize(sent.result.response.headers), body: ctx.pii.text(sent.result.response.body) })
+    if (page.status < 200 || page.status >= 300) return { bodies, error: `página ${n}: status ${page.status}` }
+    if (page.truncated) return { bodies, error: `página ${n}: a resposta veio cortada (${page.sizeBytes} bytes)` }
+    body = page.body
+    bodies.push(body)
+    rows = rowCount(body, list)
+    read += rows
+  }
+}
+
+/** A conta do aggregate sobre todas as páginas. */
+async function aggregatePages(ws: LoadedWorkspace, connectorId: string, endpoint: Endpoint, scenario: Scenario, environmentId: string, ctx: ToolContext, firstBody: string, spec: AggregateSpec) {
+  const acc = new Aggregator(spec)
+  let error = acc.add(firstBody)
+  if (error) return { aggregateError: error }
+  const later = await laterPages(ws, connectorId, endpoint, scenario, environmentId, ctx, firstBody, spec.from)
+  for (const b of later.bodies) if ((error = acc.add(b))) return { aggregateError: error }
+  if (later.error) return { aggregateError: later.error }
+  return { ...acc.result(), ...(later.more && { morePages: `parou em ${MAX_PAGES + 1} páginas: a conta não tem as seguintes` }) }
+}
+
+/** A lista que o select percorre ("data[].text" → "data"), quando ela fica num objeto. */
+const selectedList = (select: readonly string[]) => {
+  const p = select.find((x) => /^[^[\]]+\[\]/.test(x))
+  return p?.slice(0, p.indexOf('[]'))
+}
+
+/**
+ * O select sobre todas as páginas: as listas das páginas seguintes entram na da primeira. Só quando o agente não
+ * escolheu a página (offset, page): pedida uma página, volta aquela.
+ */
+async function selectPages(ws: LoadedWorkspace, connectorId: string, endpoint: Endpoint, scenario: Scenario, environmentId: string, ctx: ToolContext, firstBody: string, select: string[]) {
+  const list = selectedList(select)
+  const query = scenario.overrides?.query ?? {}
+  if (!list || ['offset', 'skip', 'start', 'page', 'pagina'].some((k) => query[k] != null)) return selectedBody(firstBody, select)
+  const later = await laterPages(ws, connectorId, endpoint, scenario, environmentId, ctx, firstBody, `${list}[]`)
+  if (!later.bodies.length && !later.error) return selectedBody(firstBody, select)
+  const merged = JSON.parse(firstBody) as Record<string, unknown>
+  const path = list.split('.')
+  const parentOf = (o: Record<string, unknown>) => path.slice(0, -1).reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined), o) as Record<string, unknown> | undefined
+  const target = parentOf(merged)
+  const key = path[path.length - 1]!
+  for (const b of later.bodies) {
+    const items = parentOf(JSON.parse(b) as Record<string, unknown>)?.[key]
+    if (target && Array.isArray(target[key]) && Array.isArray(items)) (target[key] as unknown[]).push(...items)
+  }
+  return {
+    ...selectedBody(JSON.stringify(merged), select),
+    pages: later.bodies.length + 1,
+    ...(later.error && { pagesError: later.error }),
+    ...(later.more && { morePages: `parou em ${MAX_PAGES + 1} páginas` })
   }
 }
 

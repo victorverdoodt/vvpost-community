@@ -1,0 +1,234 @@
+diff --git a/api/posts.py b/api/posts.py
+index 29645c6..9937dbc 100644
+--- a/api/posts.py
++++ b/api/posts.py
+@@ -1,17 +1,27 @@
+ from flask import Blueprint, abort
+-from apifairy import authenticate, body, response, other_responses
++from apifairy import authenticate, body, arguments, response, other_responses
+ 
+ from api import db
+ from api.models import User, Post
+ from api.schemas import PostSchema
+ from api.auth import token_auth
+ from api.decorators import paginated_response
+-from api.schemas import DateTimePaginationSchema
++from api.schemas import DateTimePaginationSchema, PostSearchSchema
+ 
+ posts = Blueprint('posts', __name__)
+ post_schema = PostSchema()
+ posts_schema = PostSchema(many=True)
+ update_post_schema = PostSchema(partial=True)
++post_search_schema = PostSearchSchema()
++
++
++def filter_by_text(select, search):
++    q = search.get('q')
++    if q:
++        escaped = q.replace('\\', '\\\\').replace('%', '\\%') \
++            .replace('_', '\\_')
++        select = select.where(Post.text.ilike(f'%{escaped}%', escape='\\'))
++    return select
+ 
+ 
+ @posts.route('/posts', methods=['POST'])
+@@ -38,24 +48,26 @@ def get(id):
+ 
+ @posts.route('/posts', methods=['GET'])
+ @authenticate(token_auth)
++@arguments(post_search_schema)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+-def all():
+-    """Retrieve all posts"""
+-    return Post.select()
++def all(search):
++    """Retrieve all posts, optionally filtered by text (`q`)"""
++    return filter_by_text(Post.select(), search)
+ 
+ 
+ @posts.route('/users/<int:id>/posts', methods=['GET'])
+ @authenticate(token_auth)
++@arguments(post_search_schema)
+ @paginated_response(posts_schema, order_by=Post.timestamp,
+                     order_direction='desc',
+                     pagination_schema=DateTimePaginationSchema)
+ @other_responses({404: 'User not found'})
+-def user_all(id):
+-    """Retrieve all posts from a user"""
++def user_all(search, id):
++    """Retrieve all posts from a user, optionally filtered by text (`q`)"""
+     user = db.session.get(User, id) or abort(404)
+-    return user.posts.select()
++    return filter_by_text(user.posts.select(), search)
+ 
+ 
+ @posts.route('/posts/<int:id>', methods=['PUT'])
+diff --git a/api/schemas.py b/api/schemas.py
+index ca1bf3c..d5cf109 100644
+--- a/api/schemas.py
++++ b/api/schemas.py
+@@ -27,6 +27,10 @@ class DateTimePaginationSchema(ma.Schema):
+             raise ValidationError('Cannot specify both offset and after')
+ 
+ 
++class PostSearchSchema(ma.Schema):
++    q = ma.String(load_only=True)
++
++
+ class StringPaginationSchema(ma.Schema):
+     class Meta:
+         ordered = True
+diff --git a/tests/test_posts.py b/tests/test_posts.py
+index e5b213a..fe614db 100644
+--- a/tests/test_posts.py
++++ b/tests/test_posts.py
+@@ -32,6 +32,27 @@ class PostTests(BaseTestCase):
+         rv = self.client.get('/api/users/2/posts')
+         assert rv.status_code == 404
+ 
++    def test_search_posts(self):
++        for text in ['Hello World', 'hello again', 'Other 100%_x']:
++            rv = self.client.post('/api/posts', json={'text': text})
++            assert rv.status_code == 201
++
++        for url in ['/api/posts', '/api/users/1/posts']:
++            rv = self.client.get(url + '?q=HELLO')
++            assert rv.status_code == 200
++            assert rv.json['pagination']['total'] == 2
++            assert len(rv.json['data']) == 2
++
++            rv = self.client.get(url + '?q=%25_')
++            assert rv.json['pagination']['total'] == 1
++
++            rv = self.client.get(url + '?q=zzz')
++            assert rv.status_code == 200
++            assert rv.json['pagination']['total'] == 0
++
++            rv = self.client.get(url)
++            assert rv.json['pagination']['total'] == 3
++
+     def test_edit_post(self):
+         rv = self.client.post('/api/posts', json={
+             'text': 'This is a test post',
+diff --git a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+index 55521fa..c8993b1 100644
+--- a/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_all.flow.vvpost.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "microblog-api.posts.posts_all",
+-  "name": "Retrieve all posts",
++  "name": "Retrieve all posts, optionally filtered by text (`q`)",
+   "extends": "microblog-api.posts",
+   "order": 2,
+   "nodes": [
+@@ -31,6 +31,12 @@
+               "type": "string",
+               "format": "date-time"
+             }
++          },
++          {
++            "name": "q",
++            "schema": {
++              "type": "string"
++            }
+           }
+         ]
+       }
+@@ -64,7 +70,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/posts",
+-    "hash": "68165a103807937e",
++    "hash": "712447e0a743c3a8",
+     "operationId": "posts_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+index d639175..ba8dbed 100644
+--- a/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
++++ b/vvpost/flows/microblog-api.posts/posts_user_all.flow.vvpost.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://vvpost.dev/schemas/v1/flow.json",
+   "id": "microblog-api.posts.posts_user_all",
+-  "name": "Retrieve all posts from a user",
++  "name": "Retrieve all posts from a user, optionally filtered by text (`q`)",
+   "extends": "microblog-api.posts",
+   "order": 7,
+   "nodes": [
+@@ -31,6 +31,12 @@
+               "type": "string",
+               "format": "date-time"
+             }
++          },
++          {
++            "name": "q",
++            "schema": {
++              "type": "string"
++            }
+           }
+         ]
+       }
+@@ -69,7 +75,7 @@
+   ],
+   "source": {
+     "operation": "GET /api/users/{id}/posts",
+-    "hash": "d5b53f20c7630cfb",
++    "hash": "6d9fbb63008467d4",
+     "operationId": "posts_user_all",
+     "tag": "Posts"
+   }
+diff --git a/vvpost/openapi/microblog.json b/vvpost/openapi/microblog.json
+index a754111..296a796 100644
+--- a/vvpost/openapi/microblog.json
++++ b/vvpost/openapi/microblog.json
+@@ -249,12 +249,21 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "schema": {
++              "type": "string",
++              "writeOnly": true
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+           "Posts"
+         ],
+-        "summary": "Retrieve all posts",
++        "summary": "Retrieve all posts, optionally filtered by text (`q`)",
+         "responses": {
+           "200": {
+             "content": {
+@@ -807,12 +816,21 @@
+               "writeOnly": true
+             },
+             "required": false
++          },
++          {
++            "in": "query",
++            "name": "q",
++            "schema": {
++              "type": "string",
++              "writeOnly": true
++            },
++            "required": false
+           }
+         ],
+         "tags": [
+           "Posts"
+         ],
+-        "summary": "Retrieve all posts from a user",
++        "summary": "Retrieve all posts from a user, optionally filtered by text (`q`)",
+         "responses": {
+           "200": {
+             "content": {
