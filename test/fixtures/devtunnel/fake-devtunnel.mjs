@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // devtunnel falso para os testes: imita a saída do CLI da Microsoft (user show, user login -d,
 // show, create, port create e host) e guarda o estado e as chamadas em $FAKE_DEVTUNNEL_STATE.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 const file = process.env.FAKE_DEVTUNNEL_STATE
 const load = () => {
@@ -11,10 +11,17 @@ const load = () => {
     return { loggedIn: false, tunnels: {}, calls: [] }
   }
 }
+// Escrita atômica (arquivo temporário e rename): o teste e o processo do túnel leem o estado enquanto outro escreve, e
+// um arquivo pela metade virava JSON vazio no leitor.
+const write = (data) => {
+  const tmp = `${file}.${process.pid}.tmp`
+  writeFileSync(tmp, JSON.stringify(data))
+  renameSync(tmp, file)
+}
 const state = load()
 const args = process.argv.slice(2)
 state.calls.push(args.join(' '))
-const save = () => writeFileSync(file, JSON.stringify(state))
+const save = () => write(state)
 save()
 const say = (line) => process.stdout.write(`${line}\n`)
 const fail = (line) => {
@@ -70,7 +77,7 @@ if (a === 'user' && b === 'show') {
     clearInterval(keep)
     const now = load()
     now.calls.push(`closed ${id} (${signal})`)
-    writeFileSync(file, JSON.stringify(now))
+    write(now)
     if (temp) say('Deleted temporary tunnel')
     process.exit(0)
   }

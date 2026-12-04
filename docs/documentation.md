@@ -517,6 +517,21 @@ modules (a code folder that appeared or disappeared) come from VVPost; other kin
 with a stable id (a table renamed by a migration is the same table). Tests, generated folders and the workspace
 itself are left out. Nothing runs the code or calls an AI model.
 
+What has no framework pattern (a hand-written router, a map of consumers, a list of jobs, an object of roles, a DTO
+field, an error code) the sync checks from the other side, without knowing the language: the names the pages and
+the catalog cite. Four rules over the lines of the diff, the same in C#, Java, Python, Go, Node or anything else:
+
+| Kind | When it fires |
+| --- | --- |
+| `path` | A URL path written as text (`"/pedidos/{id}"`, `r"^/pedidos/([\w-]+)$"`) entered a file that already declares a catalog path with the same start, left the code while the catalog still has it, or was renamed |
+| `name` renamed | A line replaced by another of the same shape where a cited name gave way to another (`"cep": x` becomes `"cepEntrega": x`) |
+| `name` removed | A cited name was in a changed file and is no longer in any code file (the `X-Api-Key` header) |
+| `name` new | A new line next to an existing one of the same shape, with a name the page describes as an item (first table column, start of a list item, catalog field) and another nobody cites (`["estoquista"] = ...` below `["atendente"] = ...`) |
+
+Left out: a local variable (renamed in the whole file and still present in another, or assigned with `=`), comments,
+sentences in quotes, generated files, migrations, `AGENTS.md` and `CLAUDE.md` (which cite code patterns, not the
+system) and decisions (ADRs, which record what held at the time).
+
 It's the same list in three places: `vvpost sync` in the terminal (no options; `--code` for only this),
 `sync_code` over MCP (one call after changing the code) and the `doc-code-pending` finding in the lint, which the
 app shows in the lint panel without changing anything. With the pending items resolved and the code

@@ -1192,6 +1192,29 @@ Measured again on 12/04 ([`2026-12-04-deteccao`](../bench/agentes/resultados/202
 package that no page cites is now pending in `sync --code --check` (a development one, in `devDependencies` or
 `testImplementation`, is not). Left: home-grown queue and permission, field, error code and a dependency's auth.
 
+**Then, with no per-language pattern.** The gaps above asked for more framework patterns, one per language.
+Instead, sync now checks from the documentation side (see [diff sync](documentation.md#sync-from-the-code-diff)):
+a name the pages and the catalog cite that a diff line renamed, removed or gained a sibling of, and a URL path
+written as text in a hand-written router. None of the rules knows the language. The same mutations, plus six
+neutral changes (local variable, message, comment, reordered fields, extracted constant, helper function), and
+the Loja ported to Python, Java and .NET:
+
+| Repository | Caught, without VVPost | Caught, VVPost before | Caught, VVPost now | False alarm on neutral changes |
+| --- | --- | --- | --- | --- |
+| Loja in Node, with the backend | 0 of 16 | 8 of 16 | 16 of 16 | 0 of 6 |
+| Loja in Python | 0 of 8 | not measured | 8 of 8 | 0 of 2 |
+| Loja in Java | 0 of 8 | not measured | 8 of 8 | 0 of 2 |
+| Loja in .NET | 0 of 8 | not measured | 8 of 8 | 0 of 2 |
+
+With the new production package (above), all 16 fail CI ([`2026-12-04-deteccao-generica`](../bench/agentes/resultados/2026-12-04-deteccao-generica/resumo.md)). To measure
+false alarms outside the planned mutations, sync ran over the last 40 commits of four real repositories that use
+VVPost (C#, TypeScript, Python and Swift, 160 commits, docs kept by agents): the new rules flagged 2 commits. One is
+a real omission (a new config key no page cited); the other, a new list next to a cited one. The first versions of
+the rules flagged 60% of the commits; what removed the noise was requiring the cited name to be a documentation item
+(first table column, catalog field), the neighbor line to already exist, and ignoring imports, comments, quoted
+sentences, generated files, `AGENTS.md` and ADRs.
+
+
 ### What this says about cost
 
 1. **VVPost's cost is fixed per session**, not per error avoided. In 2 of the 3 code measurements it costs more
@@ -1208,8 +1231,9 @@ package that no page cites is now pending in `sync --code --check` (a developmen
 6. **What grows with the number of services is what VVPost copies**, not what the agent writes: the shared
    responses the importer copies into every endpoint. With response inheritance (#130), the auth change with 16
    services fell from US$ 0.288 to 0.135, below the side without VVPost.
-7. **Where VVPost pays off with no agent cost is CI**: 8 of 16 forgotten doc updates fail
-   `sync --code --check`, against 0 for Redocly plus the tests.
+7. **Where VVPost pays off with no agent cost is CI**: 16 of 16 forgotten doc updates fail
+   `sync --code --check` (8 of 8 in Python, Java and .NET), against 0 for Redocly plus the tests, with no
+   per-language pattern and 2 commits flagged in 160 real commits.
 
 Data in [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolongado/resumo.md),
 [`2026-12-03-prolongado-backend`](../bench/agentes/resultados/2026-12-03-prolongado-backend/resumo.md),
@@ -1219,7 +1243,9 @@ Data in [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolong
 [`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md),
 [`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md),
 [`2026-12-03-escala-heranca`](../bench/agentes/resultados/2026-12-03-escala-heranca/resumo.md) and
-[`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md). Before grading these runs
+[`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md),
+[`2026-12-04-deteccao-generica`](../bench/agentes/resultados/2026-12-04-deteccao-generica/resumo.md) and
+[`2026-12-03-deteccao-stacks`](../bench/agentes/resultados/2026-12-03-deteccao-stacks/resumo.md). Before grading these runs
 again, the grader started accepting more forms of change note: "não é aceito", "não … mais", "deixou de",
 "vira" and a sentence that continues on the next line. Before, it failed correct notes such as "the
 `X-Api-Key` header is not accepted" on both sides. Folders from earlier days were not graded again.

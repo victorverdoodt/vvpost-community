@@ -1182,6 +1182,29 @@ produção que nenhuma página cita agora fica pendente no `sync --code --check`
 `devDependencies` ou `testImplementation`, não). Sobram fila e permissão caseiras, campo, código de erro e auth de
 dependência.
 
+**Depois, sem padrão por linguagem.** As lacunas acima pediam mais padrões de framework, um por linguagem. Em vez
+disso, o sync passou a conferir pelo lado da documentação (veja [sync pelo diff](documentation.pt-BR.md#sync-pelo-diff-do-código)):
+o nome que as páginas e o catálogo citam e que uma linha do diff trocou, tirou ou ganhou ao lado, e o caminho de
+URL escrito como texto num roteador caseiro. Nenhuma das regras sabe a linguagem. As mesmas mutações, mais seis
+mudanças neutras (variável local, mensagem, comentário, campos reordenados, constante extraída, função auxiliar),
+e a Loja portada para Python, Java e .NET:
+
+| Repositório | Pega, sem o VVPost | Pega, VVPost antes | Pega, VVPost agora | Alarme falso nas neutras |
+| --- | --- | --- | --- | --- |
+| Loja em Node, com o backend | 0 de 16 | 8 de 16 | 16 de 16 | 0 de 6 |
+| Loja em Python | 0 de 8 | não medido | 8 de 8 | 0 de 2 |
+| Loja em Java | 0 de 8 | não medido | 8 de 8 | 0 de 2 |
+| Loja em .NET | 0 de 8 | não medido | 8 de 8 | 0 de 2 |
+
+Com o pacote novo de produção (acima), as 16 falham o CI ([`2026-12-04-deteccao-generica`](../bench/agentes/resultados/2026-12-04-deteccao-generica/resumo.md)). Para medir
+o alarme falso fora das mutações planejadas, o sync rodou sobre os últimos 40 commits de quatro repositórios reais
+que usam o VVPost (C#, TypeScript, Python e Swift, 160 commits, documentação mantida por agentes): as regras novas
+acusaram 2 commits. Um é um esquecimento de verdade (uma chave nova de configuração que nenhuma página citava); o
+outro, uma lista nova ao lado de uma citada. As primeiras versões das regras acusavam 60% dos commits; o que tirou
+o ruído foi exigir que o nome citado seja um item da documentação (primeira coluna de tabela, campo do catálogo),
+que a vizinha já existisse, e ignorar import, comentário, frase entre aspas, arquivo gerado, `AGENTS.md` e ADR.
+
+
 ### O que isso diz sobre custo
 
 1. **O custo do VVPost é fixo por sessão**, não por erro evitado. Em 2 das 3 medições de código ele custa mais
@@ -1198,8 +1221,9 @@ dependência.
 6. **O que cresce com o número de serviços é o que o VVPost copia**, não o que o agente escreve: as respostas
    comuns copiadas para cada endpoint pelo importador. Com a herança de respostas (#130), a troca da auth com 16
    serviços caiu de US$ 0,288 para 0,135, abaixo do lado sem o VVPost.
-7. **Onde o VVPost se paga sem custo de agente é no CI**: 8 de 16 esquecimentos de documentação falham o
-   `sync --code --check`, contra 0 do Redocly com os testes.
+7. **Onde o VVPost se paga sem custo de agente é no CI**: 16 de 16 esquecimentos de documentação falham o
+   `sync --code --check` (8 de 8 em Python, Java e .NET), contra 0 do Redocly com os testes, sem padrão por
+   linguagem e com 2 commits acusados em 160 commits reais.
 
 Dados em [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolongado/resumo.md),
 [`2026-12-03-prolongado-backend`](../bench/agentes/resultados/2026-12-03-prolongado-backend/resumo.md),
@@ -1209,7 +1233,9 @@ Dados em [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolon
 [`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md),
 [`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md),
 [`2026-12-03-escala-heranca`](../bench/agentes/resultados/2026-12-03-escala-heranca/resumo.md) e
-[`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md). Antes de corrigir as
+[`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md),
+[`2026-12-04-deteccao-generica`](../bench/agentes/resultados/2026-12-04-deteccao-generica/resumo.md) e
+[`2026-12-03-deteccao-stacks`](../bench/agentes/resultados/2026-12-03-deteccao-stacks/resumo.md). Antes de corrigir as
 rodadas, o corretor passou a aceitar mais formas de nota de mudança: "não é aceito", "não … mais", "deixou de",
 "vira" e a frase que continua na linha de baixo. Antes ele reprovava, nos dois lados, notas corretas como "O
 header `X-Api-Key` não é aceito". As pastas de dias anteriores não foram corrigidas de novo.
