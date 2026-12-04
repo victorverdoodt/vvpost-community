@@ -12,7 +12,7 @@
 // Mede o aceite oculto pela API no ar (servico/aceite.mjs) depois da criação e no fim, o custo e os passos de
 // cada sessão e o que a documentação diz no fim: o que ficou falso e o que falta.
 //
-//   node bench/agentes/servico.mjs --series 3 [--bracos sem-spec,spec-prosa,vvpost] [--saida <pasta>]
+//   node bench/agentes/servico.mjs --series 3 [--inicio 2] [--bracos sem-spec,spec-prosa,vvpost] [--saida <pasta>]
 //   node bench/agentes/servico.mjs --resumir <pasta> [<outra pasta>...]   (junta as séries de várias rodadas)
 //   node bench/agentes/servico.mjs --reauditar <pasta>   refaz a auditoria sobre series/*/final
 //   node bench/agentes/servico.mjs --etapas <pasta>      refaz a auditoria por etapa com os diff.patch guardados
@@ -323,10 +323,11 @@ export function resumirServico(pasta, outras = [], destino = pasta) {
 
 async function main() {
   const a = process.argv.slice(2)
-  const op = { series: 1, bracos: BRACOS, modelo: 'claude-sonnet-5-5', saida: join(AQUI, 'resultados', `${new Date().toISOString().slice(0, 10)}-servico`) }
+  const op = { inicio: 1, series: 1, bracos: BRACOS, modelo: 'claude-sonnet-5-5', saida: join(AQUI, 'resultados', `${new Date().toISOString().slice(0, 10)}-servico`) }
   for (let i = 0; i < a.length; i++) {
     const v = a[i + 1]
     if (a[i] === '--series') (op.series = Number(v)), i++
+    else if (a[i] === '--inicio') (op.inicio = Number(v)), i++
     else if (a[i] === '--bracos') (op.bracos = v.split(',')), i++
     else if (a[i] === '--modelo') (op.modelo = v), i++
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
@@ -337,7 +338,7 @@ async function main() {
   }
   mkdirSync(op.saida, { recursive: true })
   const fila = []
-  for (let n = 1; n <= op.series; n++) for (const braco of op.bracos) fila.push(serie({ braco, n, modelo: op.modelo, saida: op.saida }))
+  for (let n = op.inicio; n < op.inicio + op.series; n++) for (const braco of op.bracos) fila.push(serie({ braco, n, modelo: op.modelo, saida: op.saida }))
   await Promise.all(fila)
   resumirServico(op.saida)
 }
