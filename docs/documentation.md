@@ -261,6 +261,47 @@ route requires login; a route whose group comes from another file (a `RouteGroup
 as "do grupo" and stays out of the lint. An API with no authentication scheme or requirement at all is public and isn't
 flagged.
 
+### Backend contract
+
+Extractors only see what the code says. The backend contract, `vvpost.backend.json` in the project folder (or split
+into `backend/*.backend.json`), holds what the code doesn't: the schedule created in the AWS console, the integration
+through an SDK no pattern knows, the other team's queue, the summary and the owner. Schema:
+`https://vvpost.dev/schemas/v1/backend.json`.
+
+```json
+{
+  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
+  "kinds": {
+    "outbox": {
+      "title": "Outbox",
+      "attributes": { "type": "object", "required": ["table", "channel"], "properties": { "table": { "type": "string" }, "channel": { "type": "string" } } }
+    }
+  },
+  "objects": {
+    "integration": { "ViaCep": { "summary": "Address lookup by ZIP code", "links": [{ "rel": "connector", "to": "connector:viacep" }] } },
+    "schedule": { "nightly-report": { "attributes": { "expression": "cron(0 3 * * ? *)", "timezone": "America/Sao_Paulo", "target": "job:DailyReport" } } },
+    "outbox": { "orders-outbox": { "attributes": { "table": "OutboxMessages", "channel": "orders" }, "links": [{ "rel": "table", "to": "table:OutboxMessages" }] } }
+  }
+}
+```
+
+`objects.<kind>.<name>` is cited as `` `kind:name` `` like any fact. Each object takes `summary`, `description`,
+`attributes`, `links`, `source`, `status`, `owner`, `tags`, `origin` and `ignore`. The contract and the code merge into
+one model that citations, `{{> facts}}`, `{{> integrations}}`, `{{> jobs}}`, the C4 and the coverage read: the contract
+wins field by field, the code fills what the contract doesn't say, and `"ignore": true` takes the object out even if the
+code has it. Without the file nothing changes.
+
+The contract is extensible without changing VVPost: `kinds` declares a new kind (the table outbox above) with the JSON
+Schema of its `attributes`; it is citable, listed by `{{> facts outbox}}` and counted in the coverage. A plugin fact
+source can bring a kind the same way (`kindSchemas`). The built-in `integration` (`technology`, `base`) and `schedule`
+(`expression`, `timezone`, `target`) kinds have their attributes checked too.
+
+Lint: `backend-invalid` (error) for invalid JSON, schema or attributes; `backend-stale` (error) for an object recorded
+from the code (`"origin": "extracted"` with `source`) that the code no longer has; `backend-drift` (warning) for an
+extracted attribute that differs from the code (change `origin` to `"declared"` when the contract is right);
+`backend-link-missing` (warning) for a link to an object that doesn't exist; and, with `"strict": true`,
+`backend-undeclared` (warning) for what the code has and the contract doesn't declare.
+
 ### External integrations
 
 An outbound call only becomes a `call` fact with a literal URL. The rest of what the backend talks to becomes an
@@ -715,6 +756,11 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-code-map` | warning | A copy of the code map (the `- <Area>: ` lines right below `<!-- vvpost:codemap <folder> -->`) in a page or in the repository root's `AGENTS.md`/`CLAUDE.md` with an area or file the code no longer has, or missing ones it does. The hint has the correct line. |
 | `doc-fact-missing` | error | Backend fact citation (`` `table:x` ``, `` `config:x` ``...) the code no longer has. The hint has the similar name that exists. |
 | `code-integration-uncataloged` | info | HTTP integration in the code (typed client or written host) that no catalog connector describes ([external integrations](#external-integrations)). |
+| `backend-invalid` | error | Invalid backend contract: JSON, schema or a kind's attributes ([backend contract](#backend-contract)). |
+| `backend-stale` | error | Contract object recorded from the code (`origin: extracted`) that the code no longer has. |
+| `backend-drift` | warn | Extracted contract attribute that differs from the code. |
+| `backend-link-missing` | warn | Contract object link to an object that doesn't exist. |
+| `backend-undeclared` | warn | With `strict: true`, code object the contract doesn't declare. |
 | `code-queue-unpaired` | warning | Queue consumed in the code that nothing publishes to (when the repository has any producer), or IaC queue no code publishes to or consumes. |
 | `code-publish-unconsumed` | info | Channel the code publishes to with no consumer or IaC resource in the repository: check the name, or cite `` `publish:x` `` on the page about the integration with the other service. |
 | `code-route-unprotected` | warning | Route that requires neither login nor a policy in the code (not by its group, a `FallbackPolicy` or a `facts.access` marker) and that the catalog doesn't mark as public (`requiresAuth: false`). |

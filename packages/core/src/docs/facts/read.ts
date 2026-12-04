@@ -14,6 +14,10 @@ export interface RepoFacts {
   kinds?: string[]
   /** Padrão ou exclusão do projeto que não deu para usar. */
   issues?: string[]
+  /** O contrato do backend fundido aqui (facts/contract.ts): os arquivos e os achados. */
+  contract?: { files: string[]; drift: import('./contract').ContractDrift[] }
+  /** O nome de cada tipo declarado (kinds do contrato, kindSchemas de um plugin), para as tabelas. */
+  titles?: Record<string, string>
 }
 
 const SKIP = new Set(['bin', 'obj', 'node_modules', 'dist', 'build', 'out', 'gen', 'generated', '__pycache__', 'coverage', 'vendor', 'target'])

@@ -262,6 +262,47 @@ marca como pública (`"requiresAuth": false`), e o `code-route-auth-mismatch` (a
 a rota cujo grupo vem de outro arquivo (um `RouteGroupBuilder` recebido por parâmetro) aparece como "do grupo" e fica
 fora do lint. Uma API sem nenhum esquema de autenticação nem exigência é pública e não é acusada.
 
+### Contrato do backend
+
+Os extratores só veem o que o código diz. O contrato do backend, `vvpost.backend.json` na pasta do projeto (ou dividido
+em `backend/*.backend.json`), guarda o que o código não diz: a agenda criada no console da AWS, a integração por um SDK
+que nenhum padrão conhece, a fila de outro time, o resumo e o dono. Esquema:
+`https://vvpost.dev/schemas/v1/backend.json`.
+
+```json
+{
+  "$schema": "https://vvpost.dev/schemas/v1/backend.json",
+  "kinds": {
+    "outbox": {
+      "title": "Outbox",
+      "attributes": { "type": "object", "required": ["table", "channel"], "properties": { "table": { "type": "string" }, "channel": { "type": "string" } } }
+    }
+  },
+  "objects": {
+    "integration": { "ViaCep": { "summary": "Endereço pelo CEP", "links": [{ "rel": "connector", "to": "connector:viacep" }] } },
+    "schedule": { "relatorio-noturno": { "attributes": { "expression": "cron(0 3 * * ? *)", "timezone": "America/Sao_Paulo", "target": "job:RelatorioDiario" } } },
+    "outbox": { "pedidos-outbox": { "attributes": { "table": "OutboxMessages", "channel": "pedidos" }, "links": [{ "rel": "table", "to": "table:OutboxMessages" }] } }
+  }
+}
+```
+
+`objects.<tipo>.<nome>` é citado como `` `tipo:nome` `` como qualquer fato. Cada objeto aceita `summary`, `description`,
+`attributes`, `links`, `source`, `status`, `owner`, `tags`, `origin` e `ignore`. O contrato e o código se fundem num
+modelo só, que a citação, o `{{> facts}}`, o `{{> integrations}}`, o `{{> jobs}}`, o C4 e a cobertura leem: o contrato
+vence campo a campo, o código preenche o que o contrato não diz, e `"ignore": true` tira o objeto mesmo que o código o
+tenha. Sem o arquivo, nada muda.
+
+O contrato é extensível sem mudar o VVPost: `kinds` declara um tipo novo (o outbox em tabela acima) com o JSON Schema
+dos `attributes`; ele é citável, listado pelo `{{> facts outbox}}` e contado na cobertura. Uma fonte de fatos de plugin
+traz um tipo do mesmo jeito (`kindSchemas`). Os tipos embutidos `integration` (`technology`, `base`) e `schedule`
+(`expression`, `timezone`, `target`) também têm os attributes conferidos.
+
+Lint: `backend-invalid` (erro) para JSON, esquema ou attributes inválidos; `backend-stale` (erro) para o objeto gravado
+do código (`"origin": "extracted"` com `source`) que o código não tem mais; `backend-drift` (aviso) para o atributo
+extraído que difere do código (troque `origin` para `"declared"` quando o contrato é que está certo);
+`backend-link-missing` (aviso) para a ligação com um objeto que não existe; e, com `"strict": true`,
+`backend-undeclared` (aviso) para o que o código tem e o contrato não declara.
+
 ### Integrações externas
 
 A chamada de saída só vira fato `call` com a URL escrita. O resto do que o backend chama vira fato `integration`: o
@@ -714,6 +755,11 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-code-map` | aviso | Cópia do mapa do código (as linhas `- <Área>: ` logo abaixo de `<!-- vvpost:codemap <pasta> -->`) numa página ou no `AGENTS.md`/`CLAUDE.md` da raiz do repositório com área ou arquivo que o código não tem mais, ou sem os que ele tem. O hint traz a linha certa. |
 | `doc-fact-missing` | erro | Citação de fato do backend (`` `table:x` ``, `` `config:x` ``...) que o código não tem mais. O hint traz o nome parecido que existe. |
 | `code-integration-uncataloged` | info | Integração HTTP do código (cliente tipado ou host escrito) que nenhum conector do catálogo descreve ([integrações externas](#integrações-externas)). |
+| `backend-invalid` | error | Contrato do backend inválido: JSON, esquema ou attributes do tipo ([contrato do backend](#contrato-do-backend)). |
+| `backend-stale` | error | Objeto do contrato gravado do código (`origin: extracted`) que o código não tem mais. |
+| `backend-drift` | warn | Atributo extraído do contrato que difere do código. |
+| `backend-link-missing` | warn | Ligação de um objeto do contrato com um objeto que não existe. |
+| `backend-undeclared` | warn | Com `strict: true`, objeto do código que o contrato não declara. |
 | `code-queue-unpaired` | aviso | Fila consumida no código sem quem publique nela (quando o repositório tem algum produtor), ou fila da IaC que nenhum código publica nem consome. |
 | `code-publish-unconsumed` | info | Canal em que o código publica sem consumidor nem recurso da IaC no repositório: confira o nome, ou cite `` `publish:x` `` na página da integração com o outro serviço. |
 | `code-route-unprotected` | aviso | Rota que não exige login nem política no código (nem pelo grupo, pela `FallbackPolicy` ou por um marcador de `facts.access`) e que o catálogo não marca como pública (`requiresAuth: false`). |

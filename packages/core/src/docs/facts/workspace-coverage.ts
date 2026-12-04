@@ -68,7 +68,7 @@ export async function workspaceCoverage(
     for (const r of (await workspaceAccess(ws, facts)).routes) for (const q of r.requires) for (const n of q.names) cited.push(`${q.kind === 'policy' ? 'permission' : q.kind}:${n}`)
   }
   const result = backendCoverage(
-    { facts: all, pages, endpoints, catalogText, kinds: [...CITABLE_KINDS, ...project.kinds], sources: project.sources, cited },
+    { facts: all, pages, endpoints, catalogText, kinds: [...CITABLE_KINDS, ...(facts.kinds ?? [])], sources: project.sources, cited },
     options.limit !== undefined ? { limit: options.limit } : {}
   )
   return { ...result, pages: pages.length, ...(project.issues.length && { issues: project.issues }) }

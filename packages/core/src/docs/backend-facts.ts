@@ -28,6 +28,16 @@ export interface BackendFact {
   detail?: string
   /** Só para desenvolvimento (devDependencies, testImplementation): o pacote novo não pede página. */
   dev?: true
+  /** Do contrato do backend (vvpost.backend.json): a linha sobre o objeto. */
+  summary?: string
+  /** Do contrato, ou do detalhe pelo tipo (integration, schedule): o que é do tipo. */
+  attributes?: Record<string, unknown>
+  /** Quem disse: o contrato (declared, extracted) ou só o código (sem o campo). */
+  origin?: 'extracted' | 'declared'
+  /** O contrato diz que veio do código (origin: extracted), e o código não tem mais. */
+  stale?: true
+  /** As ligações com outros objetos (`rel` e a citação do outro lado: `table:outbox`, `queue:pedidos`). */
+  links?: { rel: string; to: string }[]
 }
 
 /** Uma fonte de fatos: diz quais arquivos lê e os fatos de um deles, pelo caminho (relativo à raiz) e pelo texto. */
@@ -41,6 +51,11 @@ export interface FactSource {
   renameable?: readonly FactKind[]
   /** Como a documentação cita o fato, quando não é a palavra inteira (a rota com qualquer nome de parâmetro). */
   citation?(fact: Pick<BackendFact, 'kind' | 'name'>): RegExp | undefined
+  /**
+   * Os tipos novos que a fonte traz (um plugin com o outbox em tabela), com o título e o JSON Schema dos attributes:
+   * citáveis, conferidos e contados como os do contrato, sem mexer no núcleo.
+   */
+  kindSchemas?: Readonly<Record<FactKind, { title?: string; attributes?: Record<string, unknown> }>>
 }
 
 const lineAt = (text: string, index: number) => text.slice(0, index).split('\n').length

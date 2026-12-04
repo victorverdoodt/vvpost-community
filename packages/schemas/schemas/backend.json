@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vvpost.dev/schemas/v1/backend.json",
+  "title": "BackendContract",
+  "description": "Contrato do backend, em vvpost.backend.json (e backend/*.backend.json) na pasta do projeto: os objetos que a documentação cita como `<tipo>:<nome>` (integrações, agendas, filas, jobs, configuração, tabelas...). Os extratores pré-preenchem o que acham no código; uma pessoa ou um agente escreve o resto. O escrito aqui vence o extraído.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string", "description": "URL do schema, usada por editores para autocomplete." },
+    "strict": { "type": "boolean", "default": false, "description": "Com true, o objeto que o código tem e o contrato não declara vira o aviso backend-undeclared." },
+    "kinds": {
+      "type": "object",
+      "description": "Tipos que o projeto declara além dos embutidos, citáveis como `<tipo>:<nome>`.",
+      "maxProperties": 100,
+      "propertyNames": { "$ref": "#/$defs/kind" },
+      "additionalProperties": {
+        "title": "BackendKind",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string", "maxLength": 100, "description": "Nome do tipo nas tabelas (Feature flag)." },
+          "description": { "type": "string", "maxLength": 2000 },
+          "attributes": { "type": "object", "additionalProperties": true, "description": "JSON Schema dos attributes dos objetos deste tipo." }
+        }
+      }
+    },
+    "objects": {
+      "type": "object",
+      "description": "Os objetos por tipo e nome: `objects.integration.ViaCep` é citado como `integration:ViaCep`.",
+      "propertyNames": { "$ref": "#/$defs/kind" },
+      "additionalProperties": {
+        "type": "object",
+        "maxProperties": 5000,
+        "propertyNames": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\s`]+$" },
+        "additionalProperties": { "$ref": "#/$defs/object" }
+      }
+    }
+  },
+  "$defs": {
+    "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+    "object": {
+      "title": "BackendObject",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": { "type": "string", "maxLength": 300, "description": "Uma linha sobre o objeto, nas tabelas da documentação." },
+        "description": { "type": "string", "maxLength": 20000, "description": "Descrição em Markdown." },
+        "attributes": { "type": "object", "additionalProperties": true, "description": "O que é do tipo: technology e base da integração; expression, timezone e target da agenda." },
+        "links": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "title": "BackendLink",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rel", "to"],
+            "properties": {
+              "rel": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$", "description": "A relação: connector, job, infra, channel, uses..." },
+              "to": { "type": "string", "minLength": 3, "maxLength": 300, "pattern": "^[a-z][a-z0-9-]{0,39}:\\S+$", "description": "O outro lado, como citação: connector:viacep, job:RelatorioDiario." }
+            }
+          }
+        },
+        "source": {
+          "type": "array",
+          "maxItems": 50,
+          "description": "Onde o objeto está no código, relativo à raiz do repositório.",
+          "items": {
+            "title": "BackendSource",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file"],
+            "properties": {
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^(?![/\\\\]|[A-Za-z]:)(?!.*(^|[/\\\\])\\.\\.([/\\\\]|$))[^\\u0000]+$"
+              },
+              "line": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "status": { "enum": ["active", "planned", "deprecated"], "default": "active" },
+        "owner": { "type": "string", "maxLength": 200 },
+        "tags": { "type": "array", "maxItems": 30, "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
+        "origin": {
+          "enum": ["extracted", "declared"],
+          "default": "declared",
+          "description": "extracted: gravado pelo VVPost a partir do código, que o sync atualiza. declared: escrito por uma pessoa ou um agente, que o sync não reescreve."
+        },
+        "ignore": { "type": "boolean", "description": "Tira o objeto da documentação, mesmo que o código o tenha." }
+      }
+    }
+  }
+}

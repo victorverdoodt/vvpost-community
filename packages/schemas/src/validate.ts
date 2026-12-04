@@ -10,6 +10,7 @@ import privacySchema from '../schemas/privacy.json' with { type: 'json' }
 import projectSchema from '../schemas/project.json' with { type: 'json' }
 import workspacePluginsSchema from '../schemas/workspace-plugins.json' with { type: 'json' }
 import docsSchema from '../schemas/docs.json' with { type: 'json' }
+import backendSchema from '../schemas/backend.json' with { type: 'json' }
 import publishSchema from '../schemas/publish.json' with { type: 'json' }
 import profilesSchema from '../schemas/profiles.json' with { type: 'json' }
 import pluginIndexSchema from '../schemas/plugin-index.json' with { type: 'json' }
@@ -25,6 +26,7 @@ import type { PrivacyConfig } from './types/privacy.ts'
 import type { Project } from './types/project.ts'
 import type { WorkspacePlugins } from './types/workspace-plugins.ts'
 import type { DocsConfig } from './types/docs.ts'
+import type { BackendContract } from './types/backend.ts'
 import type { PublishConfig, PublishNode } from './types/publish.ts'
 import type { ProfilesConfig } from './types/profiles.ts'
 import type { PluginIndex } from './types/plugin-index.ts'
@@ -81,6 +83,7 @@ const bundleValidator = lazy<Bundle>(bundleSchema)
 const webhooksValidator = lazy<WebhooksConfig>(webhooksSchema)
 const privacyValidator = lazy<PrivacyConfig>(privacySchema)
 const docsValidator = lazy<DocsConfig>(docsSchema)
+const backendValidator = lazy<BackendContract>(backendSchema)
 const publishValidator = lazy<PublishConfig>(publishSchema)
 const projectValidator = lazy<Project>(projectSchema)
 const workspacePluginsValidator = lazy<WorkspacePlugins>(workspacePluginsSchema)
@@ -571,6 +574,11 @@ export function validatePrivacyConfig(data: unknown): ValidationResult<PrivacyCo
 /** vvpost.docs.json: o modelo da documentação do projeto (fonte, capa, cabeçalho, rodapé, cores). */
 export function validateDocsConfig(data: unknown): ValidationResult<DocsConfig> {
   return run('docs', docsValidator, data)
+}
+
+/** vvpost.backend.json: o contrato do backend (os objetos citáveis por tipo e nome, os tipos do projeto). */
+export function validateBackendContract(data: unknown): ValidationResult<BackendContract> {
+  return run('backend', backendValidator, data)
 }
 
 /** vvpost.publish.json: destinos do "Enviar para…" e a estrutura de pastas e páginas de cada um. */

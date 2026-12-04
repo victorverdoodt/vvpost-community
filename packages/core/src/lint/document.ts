@@ -121,6 +121,7 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await imageDrift(ws.dir, docs)),
     ...(await httpDrift(ws, root, connectorFile)),
     ...(await messagingAndAccessDrift(ws, root, connectorFile)),
+    ...(await contractDrift(ws)),
     ...(await backendFactsDrift(ws, docs, flowEntries)),
     ...(await (await import('../docs/facts/db-drift')).databaseDrift(ws)),
     ...(await (await import('../docs/facts/db-drift')).modelDrift(ws)),
@@ -318,6 +319,19 @@ async function messagingAndAccessDrift(ws: LoadedWorkspace, root: string, connec
     ...accessDrift(await workspaceAccess(ws, facts), catalog, fromWs),
     ...integrationsDrift((await workspaceIntegrations(ws, facts)).model, fromWs)
   ]
+}
+
+/**
+ * O contrato do backend (vvpost.backend.json, facts/contract.ts): o arquivo inválido, o objeto extraído que sumiu do
+ * código ou mudou, o não declarado com strict e a ligação com um objeto que não existe. Só quando o projeto tem contrato.
+ */
+async function contractDrift(ws: LoadedWorkspace): Promise<DriftItem[]> {
+  const has = (await stat(join(ws.dir, 'vvpost.backend.json')).catch(() => null)) || (await readdir(join(ws.dir, 'backend')).catch(() => [] as string[])).some((n) => n.endsWith('.backend.json'))
+  if (!has) return []
+  const [{ workspaceFacts }, { contractDriftItems }] = await Promise.all([import('../docs/facts/docs'), import('../docs/facts/contract')])
+  const facts = await workspaceFacts(ws)
+  if (!facts.contract) return []
+  return contractDriftItems(facts.contract.drift, (file) => relative(ws.dir, join(facts.root, file)).split(sep).join('/'))
 }
 
 /**
