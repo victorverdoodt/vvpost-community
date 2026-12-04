@@ -92,6 +92,8 @@ export type DriftCode =
   | 'doc-code-map'
   | 'doc-fact-missing'
   | 'doc-fact-copied'
+  | 'db-table-missing'
+  | 'db-table-unmapped'
   | 'doc-extends-orphan'
   | 'hint-doc-missing'
   | 'doc-translation-stale'

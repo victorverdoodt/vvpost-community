@@ -188,6 +188,11 @@ Só a estrutura vai para o arquivo, nunca uma linha de dado. Sem mudança, o arq
 
 No diagrama, a chave estrangeira que aceita nulo aparece como opcional (`|o--o{`).
 
+O schema guardado também vira fato citável: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` e
+`` `column:pedidos.status` `` numa página são conferidos contra ele, e `{{> facts column pedidos.}}` lista as colunas.
+O lint cruza código e banco: `db-table-missing` quando o modelo do código mapeia uma tabela que o banco não tem, e
+`db-table-unmapped` (info) quando o banco tem uma tabela sem entidade no código.
+
 ## Pelo agente (MCP)
 
 `query_database` roda uma consulta salva (`queryId`, ou `connectorId: "db.loja.pedidosAbertos"`) ou um comando
