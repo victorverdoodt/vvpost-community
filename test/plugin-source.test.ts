@@ -78,10 +78,17 @@ describe('buscar e montar da fonte', () => {
     expect(sums[0]).toBe(sums[1])
   })
 
-  it('pasta de monorepo', async () => {
-    const { url, commit } = authorRepo(pluginFiles, 'plugins/greeter')
-    const src = await fetchPluginSource({ repository: url, commit, path: 'plugins/greeter' }, join(tmp, 'src'), { allowLocal: true })
+  it.skipIf(process.platform === 'win32')('pasta de monorepo: só ela é conferida e sai do Git', async () => {
+    const { repo } = authorRepo(pluginFiles, 'plugins/greeter')
+    write(repo, 'outro/README.md', 'resto do monorepo')
+    symlinkSync('/etc/passwd', join(repo, 'outro', 'link'))
+    git(repo, 'add', '-A')
+    git(repo, 'commit', '-qm', 'resto')
+    const commit = git(repo, 'rev-parse', 'HEAD')
+    const src = await fetchPluginSource({ repository: pathToFileURL(repo).href, commit, path: 'plugins/greeter' }, join(tmp, 'src'), { allowLocal: true })
     expect(existsSync(join(src, 'vvpost-plugin.json'))).toBe(true)
+    expect(existsSync(join(tmp, 'src', 'outro'))).toBe(false)
+    await expect(fetchPluginSource({ repository: pathToFileURL(repo).href, commit, path: 'plugins/nada' }, join(tmp, 'b'), { allowLocal: true })).rejects.toThrow(/pasta do plugin inválida/)
   })
 
   it('recusa commit curto, repositório local sem permissão, caminho para fora e commit que não existe', async () => {

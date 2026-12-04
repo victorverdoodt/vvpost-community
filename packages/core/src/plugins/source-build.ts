@@ -121,11 +121,11 @@ export async function fetchPluginSource(ref: PluginSourceRef, dest: string, opti
   await mkdir(dest, { recursive: true })
   await run(git, [...base, 'init', '-q', dest], { env, signal: options.signal })
   await run(git, [...base, '-C', dest, 'fetch', '-q', '--depth', '1', '--no-tags', '--', ref.repository, ref.commit], { env, signal: options.signal })
-  await run(git, [...base, '-C', dest, 'checkout', '-q', '--detach', 'FETCH_HEAD'], { env, signal: options.signal })
-  const head = (await run(git, ['-C', dest, 'rev-parse', 'HEAD'], { env })).trim()
+  const head = (await run(git, ['-C', dest, 'rev-parse', 'FETCH_HEAD'], { env })).trim()
   if (head !== ref.commit) throw new SourceBuildError(t('o repositório entregou {head}, não o commit pedido {commit}', { head, commit: ref.commit }))
-  // Modo 120000 é link e 160000 é submódulo: nenhum dos dois entra num plugin.
-  const tree = await run(git, ['-C', dest, 'ls-tree', '-r', '-z', '--full-tree', 'HEAD'], { env, maxBuffer: 64 * 1024 * 1024 })
+  // Só a pasta do plugin conta (num monorepo, o resto não entra). Modo 120000 é link e 160000 é
+  // submódulo: nenhum dos dois entra num plugin.
+  const tree = await run(git, ['-C', dest, 'ls-tree', '-r', '-z', '--full-tree', 'FETCH_HEAD', ...(sub === '.' ? [] : ['--', `${sub}/`])], { env, maxBuffer: 64 * 1024 * 1024 })
   let files = 0
   for (const line of tree.split('\0').filter(Boolean)) {
     const tab = line.indexOf('\t')
@@ -135,6 +135,9 @@ export async function fetchPluginSource(ref: PluginSourceRef, dest: string, opti
     if (mode === '160000') throw new SourceBuildError(t('{name}: o repositório tem um submódulo', { name }))
     if (++files > SOURCE_LIMITS.maxFiles) throw new SourceBuildError(t('o repositório passa de {n} arquivos', { n: SOURCE_LIMITS.maxFiles }))
   }
+  if (files === 0) throw new SourceBuildError(t('pasta do plugin inválida: {path}', { path: sub }))
+  if (sub !== '.') await run(git, [...base, '-C', dest, 'sparse-checkout', 'set', '--no-cone', `/${sub}/`], { env, signal: options.signal })
+  await run(git, [...base, '-C', dest, 'checkout', '-q', '--detach', 'FETCH_HEAD'], { env, signal: options.signal })
   await rm(join(dest, '.git'), { recursive: true, force: true })
   const dir = resolve(dest, sub)
   if (dir !== resolve(dest) && !dir.startsWith(resolve(dest) + sep)) throw new SourceBuildError(t('pasta do plugin inválida: {path}', { path: sub }))
