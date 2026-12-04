@@ -186,6 +186,8 @@ function mvcRoutes(file: string, text: string): CodeRoute[] {
     let template = m[2] ?? /[[,]\s*Route\(\s*@?"([^"]*)"/.exec(block)?.[1] ?? ''
     const cls = classes.filter((c) => c.at < (m.index ?? 0)).pop()
     const method = /\b(\w+)\s*(?:<[^>]*>)?\s*\(/.exec(lines.slice(after, after + 3).join(' '))?.[1] ?? ''
+    // Sem template e sem [Route] na classe (o AppService do ABP, a rota por convenção): o caminho não está no código.
+    if (!template && !cls?.prefix) continue
     if (/^~?\//.test(template)) template = template.replace(/^~/, '')
     else template = [cls?.prefix ?? '', template].filter(Boolean).join('/')
     out.push({ method: m[1]!.toUpperCase() as HttpMethod, path: normalizePath(template.replace(/\[action\]/gi, method)), file, line })
