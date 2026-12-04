@@ -154,8 +154,8 @@ Catalog rules:
 ### Sources
 
 **Community** (the index of the `vvpost-plugins` repository, published at
-`https://victorverdoodt.github.io/vvpost-plugins/index.json` with the curators' signature) ships with
-the app and can only be turned off. You add others:
+`https://victorverdoodt.github.io/vvpost-plugins/index.json` with the curators' signature, which the app
+requires through the key pinned in its code) ships with the app and can only be turned off. You add others:
 
 - an `index.json` published over HTTPS (same format, schema
   [`plugin-index.json`](../packages/schemas/schemas/plugin-index.json)), with `index.sig.json` next to

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { COMMUNITY_INDEX_URL, checkSourceUrl, pickVersion, sourceKind } from '@vvpost/core/plugins/catalog'
+import { COMMUNITY_INDEX_URL as DEFAULT_COMMUNITY_URL, checkSourceUrl, pickVersion, sourceKind } from '@vvpost/core/plugins/catalog'
 import { PluginManager } from '@vvpost/core/plugins/manager'
 import type { Fetcher } from '@vvpost/core/plugins/registry'
 import { generateSigningKey, signPluginDir } from '@vvpost/core/plugins/signature'
@@ -14,6 +14,8 @@ import type { PluginCatalogStep } from '@vvpost/core/types'
 import type { PluginIndexEntry } from '@vvpost/schemas'
 import { main, type Io } from '../src/main/cli/index'
 
+/** A Comunidade aponta para um espelho nos testes: a URL padrão exige a chave da curadoria. */
+const COMMUNITY_INDEX_URL = 'https://espelho.vvpost.test/index.json'
 const OFFICIAL = join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins')
 
 let tmp: string
@@ -26,13 +28,17 @@ const fetcher: Fetcher = async (url) => {
   return hit
 }
 
+const previousIndexUrl = process.env['VVPOST_PLUGIN_INDEX_URL']
 beforeEach(() => {
+  process.env['VVPOST_PLUGIN_INDEX_URL'] = COMMUNITY_INDEX_URL
   tmp = mkdtempSync(join(tmpdir(), 'vvpost-pcat-'))
   userData = mkdtempSync(join(tmpdir(), 'vvpost-pcat-ud-'))
   served = new Map()
   manager = new PluginManager({ officialDir: OFFICIAL, userDir: join(userData, 'plugins'), stateFile: join(userData, 'plugins.json'), graceMs: 200, fetcher, allowLocalSources: true, appVersion: '1.4.0' })
 })
 afterEach(async () => {
+  if (previousIndexUrl === undefined) delete process.env['VVPOST_PLUGIN_INDEX_URL']
+  else process.env['VVPOST_PLUGIN_INDEX_URL'] = previousIndexUrl
   await manager.shutdown()
   rmSync(tmp, { recursive: true, force: true })
   rmSync(userData, { recursive: true, force: true })
@@ -101,11 +107,11 @@ function gitIndex(entries: unknown[], extra: Record<string, unknown> = {}) {
 }
 
 /** O index.json publicado da Comunidade, assinado pela curadoria. */
-function serveCommunity(plugins: unknown[], signer = generateSigningKey()): void {
+function serveCommunity(plugins: unknown[], signer = generateSigningKey(), url = COMMUNITY_INDEX_URL): void {
   const bytes = Buffer.from(JSON.stringify({ version: 2, name: 'Comunidade', generatedAt: '2026-12-01T00:00:00Z', plugins }))
   const signature = sign(null, Buffer.concat([Buffer.from('vvpost-plugin-index:v1\n'), bytes]), signer.privateKeyPem).toString('base64')
-  served.set(COMMUNITY_INDEX_URL, bytes)
-  served.set(new URL('index.sig.json', COMMUNITY_INDEX_URL).toString(), Buffer.from(JSON.stringify({ version: 1, algorithm: 'ed25519', publicKey: signer.publicKey, signature })))
+  served.set(url, bytes)
+  served.set(new URL('index.sig.json', url).toString(), Buffer.from(JSON.stringify({ version: 1, algorithm: 'ed25519', publicKey: signer.publicKey, signature })))
 }
 
 describe('fontes do catálogo', () => {
@@ -228,6 +234,16 @@ describe('instalar pelo catálogo', () => {
     const [listing] = await manager.browseCatalog()
     expect(listing!.error).toMatch(/assinatura do índice não confere/)
     expect(listing!.plugins).toEqual([])
+  })
+
+  it('a Comunidade na URL padrão exige a chave da curadoria fixada no app', async () => {
+    delete process.env['VVPOST_PLUGIN_INDEX_URL']
+    serveCommunity([], generateSigningKey(), DEFAULT_COMMUNITY_URL)
+    const [listing] = await manager.browseCatalog()
+    expect(listing!.source.url).toBe(DEFAULT_COMMUNITY_URL)
+    expect(listing!.error).toMatch(/assinado por outra chave/)
+    served.delete(new URL('index.sig.json', DEFAULT_COMMUNITY_URL).toString())
+    expect((await manager.browseCatalog())[0]!.error).toMatch(/não está assinado/)
   })
 
   it('fonte desligada ou desconhecida não instala', async () => {
