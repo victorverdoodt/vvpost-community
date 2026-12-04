@@ -118,7 +118,9 @@ export function auditarServico(braco, repo, etapa = 5) {
   const linhas = texto.split('\n')
   for (const [o, re, novo, desde] of VELHOS) {
     if (desde > etapa) continue
-    const semNota = linhas.map((l, i) => (novo.test(l) || (re.test(l) && recusado(linhas, i)) ? '' : l)).join('\n')
+    // "sem `pacienteNome` nem `duracaoMin`" diz que o velho não vem: é nota, não afirmação falsa.
+    const negado = new RegExp(`\\b(sem|nem)\\s+[\`"']?${re.source}`)
+    const semNota = linhas.map((l, i) => (novo.test(l) || negado.test(l) || (re.test(l) && recusado(linhas, i)) ? '' : l)).join('\n')
     for (const l of sobras(semNota, re)) falsas.push({ tipo: o, o: l })
   }
   const faltas = PRECISA.filter(([, re, desde]) => desde <= etapa && !re.test(texto)).map(([o]) => o)
@@ -136,8 +138,19 @@ export function detector(braco, repo) {
   // No VVPost, o que fala da documentação são as regras doc-* do lint (doc-code-pending: o código trocou um nome que a
   // página cita); os avisos de estilo do catálogo (exemplo de resposta faltando) não contam como acusação.
   const regras = [...new Set([...saida.matchAll(/\[(doc-[a-z-]+)\]/g)].map((m) => m[1]))]
-  return { ferramenta: braco === 'vvpost' ? 'vvpost validate --lint' : 'openspec validate --all --strict', acusou: r.status !== 0 || regras.length > 0, regras, saida: saida.slice(-600) }
+  return { ferramenta: braco === 'vvpost' ? 'vvpost validate --lint' : 'openspec validate --all --strict', acusou: r.status !== 0 || regras.length > 0, regras, saida: saida.slice(-600), texto: saida }
 }
+
+// O detector apontou o problema de verdade? Só quando a saída cita o item que falta ou o nome velho que ficou: reprovar
+// por estilo (requisito longo, endpoint sem descrição) numa etapa com lacuna não conta como achar a lacuna.
+export function apontou(det, { falsas, faltas }) {
+  if (!det) return null
+  const alvos = [...PRECISA.filter(([o]) => faltas.includes(o)).map(([, re]) => re), ...VELHOS.filter(([o]) => falsas.some((f) => f.tipo === o)).map(([, re]) => re)]
+  // Página fora do documento (doc-page-outside) é a causa de o item sumir do documento publicado: conta como apontar.
+  return alvos.some((re) => re.test(det.texto)) || det.regras.includes('doc-page-outside')
+}
+// Guarda o detector sem a saída inteira, com `apontou` calculado.
+const registro = (det, aud) => (det ? { ferramenta: det.ferramenta, acusou: det.acusou, apontou: apontou(det, aud), regras: det.regras, saida: det.saida } : null)
 
 // Deriva provocada: uma pessoa troca no código, sem tocar na documentação, o código de erro HORARIO_OCUPADO por
 // CONFLITO_DE_HORARIO (fora dos arquivos de documentação e de spec). O detector do braço acusa? Para o VVPost conta
@@ -154,7 +167,9 @@ export function provocarDeriva(braco, repo) {
     sync = { acusou: /HORARIO_OCUPADO|CONFLITO_DE_HORARIO/.test(saida), saida: saida.slice(-600) }
   }
   git(repo, 'checkout', '--', '.')
-  return { arquivos: mudados.length, detector: det, sync, acusou: Boolean(det?.acusou || sync?.acusou) }
+  // Só conta se a ferramenta citou o nome trocado: um aviso de estilo qualquer não é achar a deriva.
+  const cita = (t) => /HORARIO_OCUPADO|CONFLITO_DE_HORARIO/.test(t ?? '')
+  return { arquivos: mudados.length, detector: det && { ferramenta: det.ferramenta, acusou: det.acusou, saida: det.saida }, sync, acusou: Boolean(cita(det?.texto) || sync?.acusou) }
 }
 
 function aceite(repo, fase) {
@@ -202,8 +217,8 @@ async function serie({ braco, n, modelo, saida }) {
       linha.aceiteInicial = inicial
     }
     // A garantia ao longo das mudanças: o que já devia estar documentado, o que ficou falso e se algo acusou.
-    const { falsas, faltas } = auditarServico(braco, repo, i)
-    linha.etapa = { falsas: falsas.length, faltas, detector: detector(braco, repo) }
+    const aud = auditarServico(braco, repo, i)
+    linha.etapa = { falsas: aud.falsas.length, faltas: aud.faltas, detector: registro(detector(braco, repo), aud) }
     etapas.push({ tarefa, ...linha.etapa })
     appendFileSync(join(saida, 'serie.jsonl'), JSON.stringify(linha) + '\n')
     console.log(`${nome} ${tarefa}: ${metricas.passos} passos, US$ ${(metricas.custoUsd ?? 0).toFixed(2)}${linha.aceiteInicial ? `, aceite ${inicial.passou}/${inicial.total}` : ''}`)
@@ -212,7 +227,8 @@ async function serie({ braco, n, modelo, saida }) {
   const auditoria = { serie: nome, braco, n, custoTotalUsd: acumulado, aceiteInicial: inicial, aceiteFinal: final, etapas, ...auditarServico(braco, repo), deriva: provocarDeriva(braco, repo) }
   appendFileSync(join(saida, 'auditoria.jsonl'), JSON.stringify(auditoria) + '\n')
   cpSync(repo, join(saida, 'series', nome, 'final'), { recursive: true, filter: (f) => !/[\\/](\.git|node_modules|\.vvpost)$/.test(f) })
-  rmSync(base, { recursive: true, force: true })
+  // No Windows a API que o aceite subiu pode segurar a pasta por alguns segundos (EBUSY).
+  rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 })
   console.log(`${nome}: aceite ${inicial.passou}/${inicial.total} → ${final.passou}/${final.total}, ${auditoria.falsas.length} falsas, ${auditoria.faltas.length} faltas, US$ ${acumulado.toFixed(2)}`)
 }
 
@@ -236,9 +252,9 @@ function reauditar(pasta) {
 
 // Para séries rodadas antes da auditoria por etapa: refaz cada etapa aplicando os diff.patch guardados sobre o estado
 // inicial do braço, e grava `etapas` em auditoria.jsonl (com o detector do braço).
-function reconstruirEtapas(pasta) {
+function reconstruirEtapas(pasta, refazer = false) {
   const auds = lerJsonl(join(pasta, 'auditoria.jsonl')).map((a) => {
-    if (a.etapas) return a
+    if (a.etapas && !refazer) return a
     const tmp = mkdtempSync(join(tmpdir(), 'vvpost-etapas-'))
     const repo = prepararServico(a.braco, join(tmp, 'agenda-api'))
     const etapas = []
@@ -249,8 +265,8 @@ function reconstruirEtapas(pasta) {
         if (r.status !== 0) throw new Error(`${a.serie} ${tarefa}: ${r.stderr}`)
       }
       git(repo, 'commit', '-qm', tarefa, '--allow-empty')
-      const { falsas, faltas } = auditarServico(a.braco, repo, i)
-      etapas.push({ tarefa, falsas: falsas.length, faltas, detector: detector(a.braco, repo) })
+      const aud = auditarServico(a.braco, repo, i)
+      etapas.push({ tarefa, falsas: aud.falsas.length, faltas: aud.faltas, detector: registro(detector(a.braco, repo), aud) })
     }
     const deriva = provocarDeriva(a.braco, repo)
     rmSync(tmp, { recursive: true, force: true })
@@ -296,9 +312,9 @@ export function resumirServico(pasta, outras = [], destino = pasta) {
     `| Tempo da série (min) | ${col((a, t) => fmt(media(a.map((x) => t.filter((y) => y.serie === x.serie).reduce((s, y) => s + (y.duracaoMs ?? 0), 0) / 60000))))} |`,
     `| Etapas com afirmação falsa (de 6) | ${col((a) => garantia(a, (xs) => fmt(media(xs.map((x) => x.etapas.filter((e) => e.falsas > 0).length)))))} |`,
     `| Etapas com algo sem documentar (de 6) | ${col((a) => garantia(a, (xs) => fmt(media(xs.map((x) => x.etapas.filter((e) => e.faltas.length > 0).length)))))} |`,
-    `| … em quantas o detector do braço acusou | ${col((a) => garantia(a, (xs) => (xs[0].etapas[0].detector == null ? 'não há detector' : `${xs.flatMap(etapasRuins).filter((e) => e.detector?.acusou).length} de ${xs.flatMap(etapasRuins).length}`)))} |`,
-    `| Etapas boas em que o detector acusou (alarme falso) | ${col((a) => garantia(a, (xs) => { const b = xs.flatMap((x) => x.etapas.filter((e) => !etapasRuins({ etapas: [e] }).length)); return xs[0].etapas[0].detector == null ? 'não há detector' : `${b.filter((e) => e.detector?.acusou).length} de ${b.length}` }))} |`,
-    `| Deriva provocada no fim (código muda, doc não): acusou | ${col((a) => { const xs = a.filter((x) => x.deriva); return !xs.length ? 'n/d' : xs[0].deriva.detector == null ? 'não há detector' : `${xs.filter((x) => x.deriva.acusou).length} de ${xs.length}` })} |`,
+    `| … em quantas o detector do braço apontou a lacuna | ${col((a) => garantia(a, (xs) => (xs[0].etapas[0].detector == null ? 'não há detector' : `${xs.flatMap(etapasRuins).filter((e) => e.detector?.apontou).length} de ${xs.flatMap(etapasRuins).length}`)))} |`,
+    `| Etapas sem lacuna em que o detector reprovou ou avisou (ruído) | ${col((a) => garantia(a, (xs) => { const b = xs.flatMap((x) => x.etapas.filter((e) => !etapasRuins({ etapas: [e] }).length)); return xs[0].etapas[0].detector == null ? 'não há detector' : `${b.filter((e) => e.detector?.acusou).length} de ${b.length}` }))} |`,
+    `| Deriva provocada no fim (código muda, doc não): a ferramenta citou o nome | ${col((a) => { const xs = a.filter((x) => x.deriva); return !xs.length ? 'n/d' : xs[0].deriva.detector == null ? 'não há detector' : `${xs.filter((x) => x.deriva.acusou).length} de ${xs.length}` })} |`,
     `| Tamanho da documentação no fim (mil caracteres) | ${col((a) => fmt(media(a.map((x) => x.caracteresDocs / 1000))))} |`,
     '',
     '## Por sessão (custo · passos)',
@@ -332,7 +348,7 @@ async function main() {
     else if (a[i] === '--modelo') (op.modelo = v), i++
     else if (a[i] === '--saida') (op.saida = resolve(v)), i++
     else if (a[i] === '--resumir') return resumirServico(resolve(v), a.slice(i + 2).filter((x) => !x.startsWith('--')).map((x) => resolve(x)))
-    else if (a[i] === '--etapas') return reconstruirEtapas(resolve(v))
+    else if (a[i] === '--etapas') return reconstruirEtapas(resolve(v), a.includes('--refazer'))
     else if (a[i] === '--reauditar') return reauditar(resolve(v))
     else if (a[i] === '--auditar') return console.log(JSON.stringify({ aceite: aceite(resolve(a[i + 2]), 'final'), ...auditarServico(v, resolve(a[i + 2])) }, null, 2))
   }

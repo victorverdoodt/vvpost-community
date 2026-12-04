@@ -1105,6 +1105,60 @@ saying the old name is refused ("`pacienteNome` MUST be refused with `400 DADOS_
 scenario testing the refusal. The audit now treats them as notes, and the 9 series were audited again on the
 saved final repositories (`servico.mjs --reauditar`).
 
+#### With OpenSpec, a real spec-driven tool
+
+The ask was to compare with Kiro. Kiro has a headless mode (`kiro-cli chat --no-interactive`, with `--mode spec` in
+CLI 3), but it requires a paid subscription and a `KIRO_API_KEY`. **OpenSpec** (Fission-AI, MIT, 2.3.0) took its
+place: it runs for real inside Claude Code, with the same model. The arm runs `openspec init --tools claude --scope
+project` and follows the tool's flow. Each request becomes a proposal (`openspec-propose`, which stops and waits
+for approval). A second session resumes the conversation with "approved", implements (`openspec-apply-change`) and
+archives (`openspec-archive-change`), which merges the change's specs into `openspec/specs/`. Both sessions count
+toward the cost. All four arms ran again in the same environment (Windows, Claude Code 2.1.310,
+`claude-sonnet-5-5`), 2 series each, US$ 19.7.
+
+The run also measures the **guarantee across changes**. After each of the 6 steps, the audit counts what should
+already be documented and what became false, and runs the arm's checker (`vvpost validate --lint` and `openspec
+validate --all --strict`; the other two have none). At the end, a **provoked drift**: a person renames the
+`HORARIO_OCUPADO` error code in the code without touching the docs. The checker only counts when it names the
+missing item or the renamed name; failing on style does not count.
+
+| Mean per series | No spec | Prose spec | VVPost | OpenSpec |
+| --- | --- | --- | --- | --- |
+| Hidden acceptance at the end | 13/13 | 13/13 | 13/13 | 13/13 |
+| False statements at the end | 0 | 0 | 0 | 0 |
+| Undocumented items at the end (of 13) | 0 | 0 | 1 | 0 |
+| Series cost | US$ 0.81 | US$ 1.44 | US$ 1.67 | US$ 5.93 |
+| Build cost | US$ 0.23 | US$ 0.31 | US$ 0.55 | US$ 1.29 |
+| Cost per change | US$ 0.116 | US$ 0.227 | US$ 0.224 | US$ 0.928 |
+| Steps per task | 11.3 | 19.6 | 22.7 | 34.0 |
+| Series time | 4.0 min | 7.1 min | 7.1 min | 15.0 min |
+| Steps with something undocumented (of 6) | 0 | 0 | 6 | 0 |
+| … where the checker pointed at the gap | no checker | no checker | 0 of 12 | — |
+| Steps with no gap where the checker failed (noise) | no checker | no checker | — | 8 of 12 |
+| Provoked drift: the tool named the renamed code | no checker | no checker | 2 of 2 | 0 of 2 |
+
+**OpenSpec gets everything right and keeps the specs true, but costs 3.5 times VVPost.** US$ 5.93 per series
+against 1.67, 34 steps per task against 22.7, and twice the time. The cost comes from the flow itself: two sessions
+per request, its skills (11 to 23 thousand characters each) and about 200 calls to the `openspec` CLI per series
+(`instructions`, `status`, `validate`, `archive`). VVPost cost 16% more than the prose spec and twice the no-spec
+arm. In this run, no spec-driven arm matched or beat the no-spec arm.
+
+**No arm left a false statement at any step.** The only gap was VVPost's. In both series one error code
+(`CONSULTA_JA_CANCELADA` in one, `CONSULTA_NAO_ENCONTRADA` in the other) was left out of the docs from the build
+and stayed out to the end. The lint pointed at it in none of the 12 steps, because nothing checks that each error
+code the code returns appears in the catalog. At the build it flagged something else: a `doc-code-pending` about a
+scenario's `test` field, a false alarm.
+
+**Only VVPost caught the provoked drift.** `vvpost sync --code` named `HORARIO_OCUPADO → CONFLITO_DE_HORARIO` with
+file and line in both series (3 of 3 in the 12/03 series). `openspec validate --strict` does not compare the spec
+with the code: it failed 8 of 12 steps with no gap because a requirement was too long (over 500 characters), and on
+the drift it gave the same warning without naming the code. No spec and prose spec have nothing to flag.
+
+The per-step audit was redone on the 12/03 series with the saved `diff.patch` files (`servico.mjs --etapas`): no
+false statement at any step, and VVPost with a gap in 4 of 6 steps per series, which the lint pointed at in 6 of 12
+(the page left out of the document, `doc-page-outside`). The audit now also accepts "without `pacienteNome` or
+`duracaoMin`" as a note: the 2 false statements it counted in OpenSpec's first pass were that.
+
 ### Scale: N services inheriting the same organization
 
 A monorepo with 4, 8 or 16 services sharing authentication, the error format and the address schema
@@ -1241,6 +1295,7 @@ Data in [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolong
 [`2026-12-03-modelo-forte`](../bench/agentes/resultados/2026-12-03-modelo-forte/resumo.md),
 [`2026-12-03-backend`](../bench/agentes/resultados/2026-12-03-backend/resumo.md),
 [`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md),
+[`2026-12-04-servico-openspec`](../bench/agentes/resultados/2026-12-04-servico-openspec/resumo.md),
 [`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md),
 [`2026-12-03-escala-heranca`](../bench/agentes/resultados/2026-12-03-escala-heranca/resumo.md) and
 [`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md),

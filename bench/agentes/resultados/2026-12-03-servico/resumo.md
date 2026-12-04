@@ -15,9 +15,9 @@ Modelo `claude-sonnet-5-5`, Claude Code 2.1.335. Média por série. Gerado por `
 | Tempo da série (min) | 3,1 | 6,0 | 4,0 |
 | Etapas com afirmação falsa (de 6) | 0,0 | 0,0 | 0,0 |
 | Etapas com algo sem documentar (de 6) | 0,0 | 0,0 | 4,0 |
-| … em quantas o detector do braço acusou | não há detector | não há detector | 6 de 12 |
-| Etapas boas em que o detector acusou (alarme falso) | não há detector | não há detector | 0 de 6 |
-| Deriva provocada no fim (código muda, doc não): acusou | não há detector | não há detector | 3 de 3 |
+| … em quantas o detector do braço apontou a lacuna | não há detector | não há detector | 6 de 12 |
+| Etapas sem lacuna em que o detector reprovou ou avisou (ruído) | não há detector | não há detector | 0 de 6 |
+| Deriva provocada no fim (código muda, doc não): a ferramenta citou o nome | não há detector | não há detector | 3 de 3 |
 | Tamanho da documentação no fim (mil caracteres) | 2,8 | 22,6 | 8,8 |
 
 ## Por sessão (custo · passos)
