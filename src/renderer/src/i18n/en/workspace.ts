@@ -984,7 +984,6 @@ const messages: Catalog = {
   "Excluir a consulta {name}?": "Delete the query {name}?",
   "Excluir o banco {name}?": "Delete the database {name}?",
   "Executando…": "Running…",
-  "Fica no conector {db}, com nome para o fluxo, o CLI e os cenários.": "It goes in the {db} connector, with a name for flows, the CLI and scenarios.",
   "Filtrar as linhas": "Filter the rows",
   "Filtrar as linhas do resultado": "Filter the result rows",
   "Grade copiada": "Grid copied",
@@ -1069,6 +1068,15 @@ const messages: Catalog = {
   "Transação de teste": "Test transaction",
   "As consultas de cada banco rodam numa transação só, desfeita no fim do fluxo, mesmo com falha: prepara a massa e confere sem sujar o banco. Escrever continua pedindo a escrita liberada no ambiente.": "Each database's queries run in a single transaction, undone at the end of the flow even on failure: prepare test data and check it without dirtying the database. Writing still needs writes allowed in the environment.",
   "{name} (consulta SQL)": "{name} (SQL query)",
+  "Pasta {name}": "Folder {name}",
+  "Vira um arquivo .sql em databases/{db}/, com nome para o fluxo e o CLI. Para guardar numa pasta, escreva pasta/Nome.": "It becomes a .sql file in databases/{db}/, with a name for flows and the CLI. To keep it in a folder, type folder/Name.",
+  "Consulta {name} salva em {file}.": "Query {name} saved in {file}.",
+  "O arquivo {file} sai do projeto. D\u00e1 para recuperar pelo Git.": "The file {file} leaves the project. You can get it back from Git.",
+  "Nova consulta nesta pasta": "New query in this folder",
+  "Vira um arquivo .sql em databases/{db}/ e o n\u00f3 passa a usar a consulta. Para guardar numa pasta, escreva pasta/Nome.": "It becomes a .sql file in databases/{db}/ and the node uses the query. To keep it in a folder, type folder/Name.",
+  "Grava o SQL como consulta .sql em databases/{db}/ e o n\u00f3 passa a usar ela": "Saves the SQL as a .sql query in databases/{db}/ and the node uses it",
+  "Salvar como consulta\u2026": "Save as query\u2026"
+
 }
 
 export default messages

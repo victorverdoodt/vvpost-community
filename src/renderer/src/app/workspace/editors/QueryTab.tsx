@@ -5,8 +5,8 @@ import { checkSql, compileSqlTemplates, sqlDialect, type CompiledSql, type SqlCh
 import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, useContextMenu, usePromptDialog, useToast } from '../../../design-system'
 import { ResultGrid, type GridField } from '../../../design-system/tables/ResultGrid'
 import { useWorkspace, WORKSPACE_CHANGED } from '../../../panels/useWorkspace'
-import { databaseConnectors, databaseEngine, paramText, paramValue, queryId } from '../databases'
-import { openDoc, type DocTab } from '../docs'
+import { databaseConnectors, databaseEngine, paramText, paramValue, queryFolderOf, queryId, splitQueryName } from '../databases'
+import { openDoc, RUN_QUERY, takeRun, type DocTab } from '../docs'
 import { createDatabase } from '../new-database'
 import { t } from '../../../i18n'
 
@@ -61,7 +61,7 @@ function parse(sql: string, dialect: SqlDialect): SqlCheck | null {
  * pessoal do motor) e a grade mostra o resultado. Ctrl+S salva como consulta com nome no conector do
  * banco, que o fluxo, o CLI (vvpost db query banco.consulta) e os cenários usam.
  */
-export default function QueryTab(props: { connectorId: string | null; endpointId?: string; tab: DocTab }) {
+export default function QueryTab(props: { connectorId: string | null; endpointId?: string; folder?: string; tab: DocTab }) {
   const ws = useWorkspace()
   const notify = useToast()
   const dialog = usePromptDialog()
@@ -215,19 +215,46 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
     void run()
   }
 
+  // "Executar" no explorador: a consulta salva roda assim que o editor carrega o SQL dela.
+  const runLatest = useRef<() => void>(() => {})
+  runLatest.current = () => void run()
+  const dbId = db?.id
+  const queryKey = endpoint?.id
+  useEffect(() => {
+    if (!loaded || !dbId || !queryKey) return
+    const pending = () => {
+      if (takeRun(dbId, queryKey)) runLatest.current()
+    }
+    pending()
+    window.addEventListener(RUN_QUERY, pending)
+    return () => window.removeEventListener(RUN_QUERY, pending)
+  }, [loaded, dbId, queryKey])
+
   const save = async () => {
     if (!db || !engine || !sql.trim()) return
     let id = endpoint?.id
     let name = endpoint?.name
+    let folder: string | undefined
     if (!id) {
-      name = (await dialog.prompt({ title: t('Salvar a consulta'), message: t('Fica no conector {db}, com nome para o fluxo, o CLI e os cenários.', { db: db.name }), label: t('Nome') })) ?? undefined
+      const typed = await dialog.prompt({
+        title: t('Salvar a consulta'),
+        message: t('Vira um arquivo .sql em databases/{db}/, com nome para o fluxo e o CLI. Para guardar numa pasta, escreva pasta/Nome.', { db: db.id }),
+        label: t('Nome'),
+        initial: props.folder ?? ''
+      })
+      if (!typed) return
+      ;({ folder, name } = splitQueryName(typed, props.folder))
       if (!name) return
       id = queryId(name, db.endpoints.map((e) => e.id))
     }
-    // Do arquivo, para não perder o que a grade não mostra (descrição, dicas, timeout).
-    const src = endpoint ? await window.vvpost.readConnector(db.id) : null
+    // Do arquivo, para não perder o que a grade não mostra (descrição, dicas, timeout); a consulta .sql vem do catálogo.
+    const src = endpoint && !endpoint.sqlFile ? await window.vvpost.readConnector(db.id) : null
     if (src && !src.ok) return notify(src.message, 'danger')
-    const original = src?.ok ? src.value.connector.endpoints?.find((e) => e.id === id) : undefined
+    const original = src?.ok
+      ? src.value.connector.endpoints?.find((e) => e.id === id)
+      : endpoint?.sqlFile
+        ? ({ id: endpoint.id, name: endpoint.name, ...(endpoint.description && { description: endpoint.description }), method: 'GET', path: endpoint.path, plugin: endpoint.plugin } as Endpoint)
+        : undefined
     const { scenarios: _keep, ...rest } = original ?? ({} as Partial<Endpoint>)
     const config: Record<string, unknown> = { ...(original?.plugin?.config ?? {}), sql }
     if (names.length) config['params'] = Object.fromEntries(names.map((n) => [n, paramValue(params[n] ?? '')]))
@@ -240,10 +267,11 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
       name: name!,
       plugin: { ...(original?.plugin ?? {}), adapter: original?.plugin?.adapter ?? engine, config }
     } as Endpoint
-    const r = await window.vvpost.editProject([{ op: 'upsertEndpoint', connectorId: db.id, endpoint: next }])
+    const r = await window.vvpost.editProject([{ op: 'upsertEndpoint', connectorId: db.id, endpoint: next, ...(folder && { folder }) }])
     if (!r.ok) return notify(r.message, 'danger')
     setSaved({ sql, params: JSON.stringify(used) })
-    notify(t('Consulta {name} salva em {db}.', { name: name!, db: db.name }), 'success')
+    const file = r.value.changed.find((path) => path.endsWith(`/${id}.sql`))
+    notify(file ? t('Consulta {name} salva em {file}.', { name: name!, file }) : t('Consulta {name} salva em {db}.', { name: name!, db: db.name }), 'success')
     window.dispatchEvent(new Event(WORKSPACE_CHANGED))
     if (!endpoint) {
       setConnectorId(db.id)

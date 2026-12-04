@@ -473,6 +473,29 @@ describe.skipIf(!PG)('driver Postgres', () => {
       expect((await cli('query', 'db.app', 'select 1')).err).toMatch(/escolha o ambiente com --env: env.dev, env.hml, env.prod \(protegido\)/)
     })
 
+    it('consulta em .sql (databases/<banco>/<pasta>/<id>.sql): o CLI pelo nome, a política de salvas e o fluxo por plugin.query', async () => {
+      write('databases/db.app/relatorios/pagos-por-status.sql', `-- name: Pagos por status\n-- param status: "pago"\nselect count(*)::int as n from ${table} where status = :status\n`)
+      expect(JSON.parse((await cli('query', 'db.app.pagos-por-status', '--env', 'env.hml', '--json')).out).rows).toEqual([{ n: 125 }])
+      setDatabasePolicy(() => ({ adHoc: false, source: 'política da organização (cp.test/org)' }))
+      try {
+        const r = await cli('query', 'db.app.pagos-por-status', '--env', 'env.hml', '--json', '-p', 'status=aberto')
+        expect(r.code, r.err).toBe(0)
+        expect(JSON.parse(r.out).rows).toEqual([{ n: 125 }])
+        const flow: Flow = {
+          id: 'flow.sql',
+          name: 'Consulta .sql',
+          nodes: [{ id: 'a', name: 'Conta', type: 'plugin', plugin: { adapter: 'postgres', connector: 'db.app', query: 'pagos-por-status', config: { params: { status: 'aberto' } } } } as FlowNode],
+          edges: []
+        }
+        const report = await runFlow({ runId: 'r', flow, environmentId: 'env.hml' }, { workspace: await loadWorkspace(ws), auth: createAuthEngine(), http, plugins: await manager.runner() })
+        expect(report.results[0]?.status, JSON.stringify(report.results[0]?.error)).toBe('success')
+        expect(report.results[0]?.output).toMatchObject({ data: { rows: [{ n: 125 }] } })
+      } finally {
+        setDatabasePolicy(null)
+        rmSync(join(ws, 'databases/db.app'), { recursive: true, force: true })
+      }
+    })
+
     it('a senha do cofre devolvida pelo banco sai mascarada na tabela e no JSON', async () => {
       const secret = decodeURIComponent(new URL(PG!).password)
       for (const format of [[], ['--json']]) {

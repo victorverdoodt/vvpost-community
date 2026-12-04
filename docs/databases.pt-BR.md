@@ -36,8 +36,54 @@ A `baseUrl` usa o esquema do banco e a auth `basic` leva o usuário e a senha (s
 ```
 
 Uma **consulta com nome** é um endpoint cujo `plugin.adapter` é o driver: dá para citar, testar por cenário e
-chamar pelo nome. O `sslmode` aceita `disable`, `prefer` (padrão), `require`, `verify-ca` e `verify-full`; o
+chamar pelo nome. Uma consulta salva nova vai para um arquivo `.sql` dela (próxima seção); o endpoint no conector
+continua valendo, e é onde fica a consulta com cenários. O `sslmode` aceita `disable`, `prefer` (padrão), `require`, `verify-ca` e `verify-full`; o
 `tls` do conector (CA, certificado do cliente) vale para o banco também.
+
+## Consultas em arquivos .sql
+
+Um banco guarda tudo numa pasta só, como as requisições de um fluxo-base (`flows/<id>/`): o conector e as
+consultas, um `.sql` por consulta, em subpastas se quiser:
+
+```
+databases/db.loja/
+  db.loja.connector.vvpost.json
+  pedidos-abertos.sql
+  relatorios/
+    vendas-do-mes.sql
+databases/db.loja.schema.json      # vvpost db schema
+```
+
+```sql
+-- name: Pedidos abertos de um cliente
+-- description: Os abertos, do mais novo ao mais antigo
+-- param cliente: 42
+-- param cep: "01001000"
+select id, total from pedidos where cliente_id = :cliente and cep = :cep and status = 'aberto'
+```
+
+O padrão de nomes:
+
+| Item | Padrão | Exemplo |
+| --- | --- | --- |
+| Banco | `db.<nome>`, em minúsculas com hífen | `db.loja`, `db.app-financeiro` |
+| Pasta | `databases/<id do banco>/`, com o conector `<id>.connector.vvpost.json` | `databases/db.loja/` |
+| Consulta | `<nome-em-kebab-case>.sql`; o nome do arquivo é o id | `pedidos-abertos.sql` → `db.loja.pedidos-abertos` |
+| Subpasta | agrupa as consultas no explorador; não muda o id | `relatorios/vendas-do-mes.sql` → `db.loja.vendas-do-mes` |
+| Variáveis | `<BANCO>_DB_HOST`, `<BANCO>_DB_USER`, `<BANCO>_DB_PASSWORD` (a senha no cofre) | `LOJA_DB_PASSWORD` |
+
+As linhas de comentário do começo `-- name:`, `-- description:` e `-- param <nome>: <valor>` são o cabeçalho (o
+valor é JSON quando é JSON: `"01001000"` fica texto); o resto é o SQL, com os comentários dele. Sem `-- name`, o
+nome é o id. Na leitura, o arquivo vira o mesmo endpoint de `plugin` de uma consulta escrita no conector: o fluxo
+(`plugin.query`), o `vvpost db query db.loja.pedidos-abertos`, o agente (MCP) e a política da organização que só
+roda consultas salvas enxergam igual.
+
+O catálogo avisa e deixa de fora o `.sql` com id já usado (no conector ou em outra pasta do mesmo banco), com nome
+que não serve de id (letras, números, `-` e `_`, sem ponto) ou numa pasta que não é de um banco do projeto. O `.sql`
+guarda só o nome, a descrição, o SQL e os parâmetros: consulta com cenários, exemplos ou `timeoutMs` fica no
+conector, e o `edit_project` leva para lá, com aviso, a que ganha um deles. O `upsertEndpoint` aceita `folder` para a
+subpasta; `moveEndpoint`, `deleteEndpoint`, `moveConnector` e `deleteConnector` movem e apagam os arquivos, e os nós
+de fluxo que usam a consulta acompanham o id novo.
 
 ## Valores entram por parâmetro
 
@@ -98,12 +144,14 @@ conector por `query` (o SQL vem dela, e o `config.params` soma ou troca os parâ
 
 ```json
 { "id": "conta", "name": "Conta", "type": "plugin",
-  "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidosAbertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
+  "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidos-abertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
 ```
 
 No Flow Studio, **+ Consulta** cria o nó no primeiro banco do catálogo, e uma consulta salva arrastada da lista de
 endpoints (marcada com `SQL`) vira um nó de consulta que usa ela. O inspector tem o banco, a consulta (o SQL escrito
-no nó ou uma salva), um campo para cada `:nome` com o autocomplete de `{{ $nodes... }}` e o limite de linhas; depois
+no nó ou uma salva, agrupadas pelas pastas dos `.sql`), um campo para cada `:nome` com o autocomplete de
+`{{ $nodes... }}` e o limite de linhas. **Salvar como consulta…** transforma o SQL do nó num `.sql` novo do banco
+(`pasta/Nome` guarda numa pasta) e o nó passa a usar a consulta; **Abrir no editor de consultas** abre a salva; depois
 da execução, o resultado do nó aparece na mesma grade do editor de consultas. Sem nó selecionado, **Transação de
 teste** liga a transação de teste do fluxo. Rodar o fluxo baixa o driver oficial que faltar, como no editor de
 consultas.
@@ -131,10 +179,11 @@ Pede o driver 1.2.0 ou mais novo.
 ## No app
 
 **Novo → Consulta** abre o editor de consultas, e o explorador tem a seção **Bancos de dados**: cada banco do
-projeto, com as consultas salvas embaixo. Clicar no banco abre uma consulta nova nele; clicar numa consulta abre a
-dela. **Nova conexão de banco** (no cabeçalho da seção ou no editor, quando o projeto não tem banco) pede o nome e a
-URL e grava o conector com o usuário e a senha em variáveis do ambiente (`<BANCO>_DB_USER` e
-`<BANCO>_DB_PASSWORD`, a senha no cofre pelo Secrets).
+projeto, com as consultas salvas embaixo, nas pastas dos arquivos `.sql`. Clicar no banco abre uma consulta nova
+nele; clicar numa consulta abre a dela, e **Executar** no menu dela abre e já roda. O menu de uma pasta tem **Nova
+consulta nesta pasta**. **Nova conexão de banco** (no cabeçalho da seção ou no editor, quando o projeto não tem
+banco) pede o nome e a URL e grava o conector em `databases/<id>/`, com o usuário e a senha em variáveis do
+ambiente (`<BANCO>_DB_USER` e `<BANCO>_DB_PASSWORD`, a senha no cofre pelo Secrets).
 
 No editor:
 
@@ -152,8 +201,8 @@ No editor:
   **Ctrl+C** copia a célula, **Ctrl+Shift+C** e o duplo clique no número copiam a linha em JSON, o botão de cópia
   leva a grade em TSV (cola numa planilha) e o painel do valor mostra a célula inteira. O rodapé diz quantas
   linhas, o tempo, se cortou no limite e quais colunas saíram mascaradas.
-- **Ctrl+S** salva como consulta com nome no conector do banco (o mesmo endpoint de `plugin` do exemplo acima), que
-  o fluxo, o `vvpost db query banco.consulta` e os cenários usam.
+- **Ctrl+S** salva como consulta com nome: a nova vira `databases/<banco>/<nome>.sql` (`pasta/Nome` no nome guarda
+  numa pasta), e a que já está no conector continua lá. O fluxo e o `vvpost db query banco.consulta` usam ela.
 
 O banco fica no formato do conector (`.connector.vvpost.json`): não entra na conversão para fluxos nem conta como
 conector antigo.
@@ -162,8 +211,8 @@ conector antigo.
 
 ```bash
 vvpost db query db.loja "select id, status from pedidos where cliente_id = :c" --env hml -p c=42
-vvpost db query db.loja.pedidosAbertos --env hml -p cliente=7 --json
-vvpost db export db.loja.pedidosAbertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
+vvpost db query db.loja.pedidos-abertos --env hml -p cliente=7 --json
+vvpost db export db.loja.pedidos-abertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
 vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedidos.jsonl
 vvpost db schema db.loja --env hml     # tabelas, colunas e chaves em databases/db.loja.schema.json
 vvpost db drivers                     # os drivers oficiais e quais estão instalados

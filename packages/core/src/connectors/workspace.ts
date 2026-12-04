@@ -6,9 +6,12 @@ import {
   validateEnvironment,
   validateFlow,
   type Connector,
+  type Endpoint,
   type Environment,
   type Flow
 } from '@vvpost/schemas'
+import { databaseAdapterOf } from '../database/url'
+import { parseQueryFile, QUERIES_DIR, QUERY_ID, QUERY_SUFFIX, queryFileEndpoint, queryIdOfFile } from '../database/query-file'
 import { inheritConnectorResponses } from './responses'
 import { compileFlows } from '../flows/inherit'
 import { literalFlowSecrets, loadFlows } from '../flows/workspace'
@@ -55,6 +58,12 @@ export interface LoadedWorkspace {
    * Quem grava conectores deixa esses de fora: o arquivo deles é o do fluxo.
    */
   flowSources?: Map<string, string>
+  /**
+   * Consultas de banco em arquivos .sql (docs/databases.md, Consultas em arquivos .sql):
+   * "<conector>/<consulta>" → databases/<conector>/.../<consulta>.sql. Entram no conector como
+   * endpoints de plugin; quem grava conectores deixa essas de fora, o arquivo delas é o .sql.
+   */
+  querySources?: Map<string, string>
   environments: Map<string, Environment>
   /** Arquivo de cada ambiente lido desta pasta (os do Compartilhado de um projeto ficam de fora). */
   environmentFiles?: Map<string, string>
@@ -99,6 +108,7 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     connectorFiles: new Map(),
     shared: new Map(),
     flowSources: new Map(),
+    querySources: new Map(),
     environments: new Map(),
     environmentFiles: new Map(),
     secrets: {},
@@ -234,6 +244,7 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     ws.connectors.set(connectorId, { ...parent, endpoints: [...(parent.endpoints ?? []), endpoint] })
     ws.flowSources!.set(`${connectorId}/${endpoint.id}`, file)
   }
+  await loadQueryFiles(dir, ws, rel)
   inheritResponses(ws)
   resolveSchemas(ws)
 
@@ -273,6 +284,53 @@ export async function loadWorkspace(dir: string, options: LoadWorkspaceOptions =
     ws.issues.push({ file: err instanceof VaultError && /secrets\.local\.json/.test(err.message) ? SECRETS_FILE : VAULT_LABEL, message: (err as Error).message })
   }
   return ws
+}
+
+/** As consultas .sql de databases/<conector>/ viram endpoints de plugin do banco (query-file.ts). */
+async function loadQueryFiles(dir: string, ws: LoadedWorkspace, rel: (path: string) => string): Promise<void> {
+  const paths = await findFiles(join(dir, QUERIES_DIR), QUERY_SUFFIX).catch(() => [] as string[])
+  const added = new Map<string, Endpoint[]>()
+  for (const path of paths) {
+    const file = rel(path)
+    const connectorId = file.split('/')[1]!
+    const connector = ws.connectors.get(connectorId)
+    if (!connector || ws.shared?.has(connectorId) || file.split('/').length < 3) {
+      ws.issues.push({ file, message: t('não há banco "{id}" no projeto: as consultas .sql ficam em databases/<id do banco>/', { id: connectorId }) })
+      continue
+    }
+    const id = queryIdOfFile(file)
+    if (!QUERY_ID.test(id)) {
+      ws.issues.push({ file, message: t('"{id}" não serve de id de consulta: letras, números, - e _ (ex.: pedidos-abertos.sql)', { id }) })
+      continue
+    }
+    const adapter =
+      databaseAdapterOf(connector.config?.baseUrl) ??
+      connector.endpoints?.find((e) => e.plugin)?.plugin?.adapter
+    if (!adapter) {
+      ws.issues.push({ file, message: t('a baseUrl de {id} não diz o banco (ex.: postgres://host:5432/banco)', { id: connectorId }) })
+      continue
+    }
+    const key = `${connectorId}/${id}`
+    const first = ws.querySources!.get(key) ?? (connector.endpoints?.some((e) => e.id === id) ? ws.connectorFiles.get(connectorId) : undefined)
+    if (first) {
+      ws.issues.push({ file, message: t('id "{id}" já usado em {first}; ignorado', { id, first }) })
+      continue
+    }
+    let text: string
+    try {
+      text = await readFile(path, 'utf8')
+    } catch (err) {
+      ws.issues.push({ file, message: (err as Error).message })
+      continue
+    }
+    ws.querySources!.set(key, file)
+    added.set(connectorId, [...(added.get(connectorId) ?? []), queryFileEndpoint(id, parseQueryFile(text), adapter)])
+  }
+  for (const [connectorId, endpoints] of added) {
+    const parent = ws.connectors.get(connectorId)!
+    // Cópia: o conector lido do arquivo continua como está no disco.
+    ws.connectors.set(connectorId, { ...parent, endpoints: [...(parent.endpoints ?? []), ...endpoints] })
+  }
 }
 
 /** schemas/*.schema.json de `dir`: arquivo inválido vira issue e fica de fora. */

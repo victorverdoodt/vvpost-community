@@ -32,7 +32,18 @@ export type ProjectOp =
    * `endpoint.scenarios` (ou `endpoint.examples`), os cenários (e os exemplos de resposta)
    * que o endpoint já tinha continuam.
    */
-  | { op: 'upsertEndpoint'; connectorId: string; endpoint: Endpoint; keepScenarios?: boolean; index?: number }
+  | {
+      op: 'upsertEndpoint'
+      connectorId: string
+      endpoint: Endpoint
+      keepScenarios?: boolean
+      index?: number
+      /**
+       * Consulta de banco nova (só nome, descrição, SQL e parâmetros) vira databases/<banco>/<folder>/<id>.sql;
+       * `folder` é a subpasta (relatorios). Numa consulta .sql que já existe, muda a pasta.
+       */
+      folder?: string
+    }
   /** Muda o endpoint de conector, de id ou de posição (índice na lista do conector de destino). */
   | { op: 'moveEndpoint'; connectorId: string; endpointId: string; toConnectorId?: string; newId?: string; index?: number }
   | { op: 'deleteEndpoint'; connectorId: string; endpointId: string }

@@ -966,6 +966,14 @@ const messages: Catalog = {
   'a receita npm precisa do package-lock.json': 'the npm recipe needs package-lock.json',
   'o plugin passa de {n} arquivos': 'the plugin has more than {n} files',
   'o plugin passa de {mb} MB': 'the plugin is over {mb} MB',
+  "n\u00e3o h\u00e1 banco \"{id}\" no projeto: as consultas .sql ficam em databases/<id do banco>/": "there is no database \"{id}\" in the project: .sql queries go in databases/<database id>/",
+  "\"{id}\" n\u00e3o serve de id de consulta: letras, n\u00fameros, - e _ (ex.: pedidos-abertos.sql)": "\"{id}\" can't be a query id: letters, digits, - and _ (e.g. open-orders.sql)",
+  "a baseUrl de {id} n\u00e3o diz o banco (ex.: postgres://host:5432/banco)": "the baseUrl of {id} doesn't say the database (e.g. postgres://host:5432/db)",
+  "o .sql guarda s\u00f3 o nome, a descri\u00e7\u00e3o, o SQL e os par\u00e2metros (a consulta tem {keys})": "the .sql file only holds the name, description, SQL and parameters (the query has {keys})",
+  "a consulta precisa do plugin do driver": "the query needs the driver plugin",
+  "a consulta n\u00e3o tem o SQL": "the query has no SQL",
+  "no .sql, os par\u00e2metros t\u00eam nome (params \u00e9 um objeto)": "in a .sql file, parameters are named (params is an object)",
+  "o nome e a descri\u00e7\u00e3o de uma consulta .sql cabem numa linha": "the name and description of a .sql query fit on one line",
 }
 
 export default messages

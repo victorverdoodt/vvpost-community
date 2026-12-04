@@ -20,7 +20,8 @@ export type DocRef =
    * Editor de consultas de um banco (docs/databases.md). Sem endpointId: consulta nova, ainda sem nome;
    * connectorId null: o editor escolhe o primeiro banco do projeto.
    */
-  | { kind: 'query'; connectorId: string | null; endpointId?: string }
+  /** folder: a pasta da consulta nova ("relatorios/"); run: executa assim que abre (o "Executar" do explorador). */
+  | { kind: 'query'; connectorId: string | null; endpointId?: string; folder?: string; run?: true }
 
 export type DocKind = DocRef['kind']
 
@@ -79,9 +80,13 @@ export function docTitle(
 export const OPEN_DOC = 'vvpost:open-doc'
 
 export function openDoc(ref: DocRef): void {
+  // A consulta pedida para executar fica guardada até o editor dela (aberto ou que vai abrir) carregar.
+  if (ref.kind === 'query' && ref.run) pendingRuns.add(docKey({ ...ref, run: undefined } as DocRef))
   // A seção pedida fica guardada até a aba do arquivo (já aberta ou que vai abrir) mostrar o título.
   if (ref.kind === 'markdown' && ref.section) sections.set(ref.file, ref.section)
   window.dispatchEvent(new CustomEvent<DocRef>(OPEN_DOC, { detail: ref }))
+  // A aba que já estava aberta roda agora; a que vai abrir, quando carregar.
+  if (ref.kind === 'query' && ref.run) window.dispatchEvent(new Event(RUN_QUERY))
   if (ref.kind === 'markdown' && ref.section) window.dispatchEvent(new CustomEvent<string>(REVEAL_SECTION, { detail: ref.file }))
 }
 
@@ -90,6 +95,15 @@ export const CLOSE_DOC = 'vvpost:close-doc'
 
 export function closeDocTab(ref: DocRef): void {
   window.dispatchEvent(new CustomEvent<string>(CLOSE_DOC, { detail: docKey(ref) }))
+}
+
+/** Uma consulta salva foi pedida para executar: o editor dela pega com takeRun. */
+export const RUN_QUERY = 'vvpost:run-query'
+const pendingRuns = new Set<string>()
+
+export function takeRun(connectorId: string, endpointId: string): boolean {
+  const key = docKey({ kind: 'query', connectorId, endpointId })
+  return pendingRuns.delete(key)
 }
 
 /** Pedido de mostrar uma seção de um .md: a aba do arquivo pega com takeSection. */
