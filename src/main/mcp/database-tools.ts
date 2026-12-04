@@ -5,7 +5,7 @@ import { compileDatabaseConfig } from '@vvpost/core/database/gate'
 import { checkSql, compileSqlTemplates, SqlParamError, sqlDialect } from '@vvpost/core/database/sql'
 import { runAdapterRequest } from '@vvpost/core/flows/adapter-request'
 import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
-import { DatabaseCallError, resolveDatabaseCall, type DatabaseCall } from '../database-call'
+import { DatabaseCallError, databaseRequest, resolveDatabaseCall, type DatabaseCall } from '../database-call'
 import { assertNoSecretRefs, load, refuseProtected, secretVariables, ToolError, type McpTool, type ToolContext } from './tools'
 
 /**
@@ -127,7 +127,7 @@ const queryDatabase: McpTool = {
         throw new ToolError((err as Error).message, { code: 'PLUGIN_UNAVAILABLE', hint: 'vvpost db drivers mostra os drivers oficiais' })
       }
       const result = await runAdapterRequest(
-        { id, adapter: call.adapter, connectorId: call.connectorId, ...(environmentId && { environmentId }), config: call.config },
+        databaseRequest({ ...call, ...(environmentId && { environmentId }) }, id),
         { workspace: ws, auth: ctx.auth, http: ctx.http, plugins, ...(ctx.signal && { signal: ctx.signal }) }
       )
       const input = {

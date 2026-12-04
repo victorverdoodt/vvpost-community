@@ -385,7 +385,7 @@ cada processo (o app, o MCP) abre o próprio login.
 ### Recursos desligados
 
 `VVPOST_DISABLE_FEATURES` desliga recursos inteiros (ids separados por vírgula: `pythonNode`,
-`scripts`, `plugins`, `protocols`, `mockServer`, `webhooks`, `secretEmulator`, `mcp`,
+`scripts`, `plugins`, `protocols`, `databases`, `mockServer`, `webhooks`, `secretEmulator`, `mcp`,
 `piiVisible`), como no
 [modelo de segurança](security-model.pt-BR.md#recursos-desligados). Com o módulo Enterprise, `run`,
 `validate`, `list`, `mock` e `webhooks` aplicam também a lista da organização: a da conta aberta

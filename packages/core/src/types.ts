@@ -80,6 +80,8 @@ export interface PluginRequestInput {
   connectorId?: string
   environmentId?: string
   timeoutMs?: number
+  /** Consulta salva do conector (banco): o SQL vem dela, e config leva só params e rowLimit. */
+  query?: string
 }
 
 /** Exportar o resultado de uma consulta (editor de consultas): o app pergunta onde salvar e grava aos poucos. */
@@ -90,6 +92,8 @@ export interface DatabaseExportInput {
   connectorId: string
   environmentId?: string
   config: Record<string, unknown>
+  /** Consulta salva do conector (banco): o SQL vem dela, e config leva só params e rowLimit. */
+  query?: string
   format: 'csv' | 'tsv' | 'json' | 'jsonl' | 'xlsx' | 'sql' | 'markdown'
   /** Nome sugerido do arquivo, sem a extensão. */
   name?: string

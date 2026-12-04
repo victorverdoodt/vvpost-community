@@ -268,6 +268,7 @@ entirely, in the app, the CLI and MCP at once:
 | `scripts` | Pre- and post-request scripts (and the JavaScript plugin that runs them) |
 | `plugins` | User-installed plugins: they neither run nor install |
 | `protocols` | WebSocket, SSE and Socket.IO, and plugin adapters (GraphQL, gRPC, Kafka) |
+| `databases` | Database connectors: the drivers don't run in the app, the CLI or the agent ([databases](databases.md#organization-policy-enterprise-module)) |
 | `mockServer` | The mock server |
 | `webhooks` | The local webhook server and the webhook node |
 | `mcp` | The MCP server: the tools answer `POLICY_DENIED` |

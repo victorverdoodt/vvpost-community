@@ -258,6 +258,31 @@ segredo em `sql` ou `params` é recusado.
 - O `get_api_catalog` mostra o conector de banco com `database` e as consultas salvas, uma linha cada
   (`id: SQL (:params)`). Cada consulta do agente entra no Histórico do app, marcada como dele.
 
+## Política da organização (módulo Enterprise)
+
+Com o módulo VVPost Enterprise e o Control Plane da organização, três coisas se somam às regras acima. Elas só
+restringem: o ambiente e as conferências desta página continuam valendo, e a mais restrita vence.
+
+- **Política central.** A organização pode desligar a escrita (`allowWrite: false`), o SQL livre (`adHoc: false`:
+  só rodam as consultas salvas no projeto, no editor, no CLI e no agente), limitar as linhas abaixo do limite do
+  ambiente (`maxRows`), escolher os bancos liberados (`allowedEngines`: `postgres`, `mysql`, `sqlserver`, `oracle`,
+  `mongodb`) e os papéis que usam cada conector. A recusa vem antes do banco, com o código `POLICY_DENIED` e a
+  política que decidiu. O recurso `databases` desliga os conectores de banco de vez
+  ([recursos desligados](security-model.pt-BR.md#recursos-desligados)).
+- **Credencial dinâmica.** No lugar do usuário e da senha do conector, o ambiente aponta, por conector, uma
+  referência que o módulo troca por um usuário temporário (por exemplo, o database engine do Vault). A senha nunca
+  fica escrita no projeto, e o módulo pede outra um minuto antes de ela vencer:
+
+  ```json
+  { "id": "env.hml", "name": "HML", "variables": {}, "database": { "credentials": { "db.loja": "vault:database/creds/leitura" } } }
+  ```
+
+  Sem o módulo, o conector com referência falha com `AUTH_FAILED`, dizendo de onde a credencial vem.
+- **Trilha central.** Cada consulta (no app, no CLI e no agente) vai para a trilha do Control Plane: quem, onde
+  (conector, ambiente, consulta salva), o verbo, se lê ou escreve, quantas linhas, exportação ou transação de teste,
+  o resultado e o tempo. O comando vai com textos e números trocados por `?` e sem comentários; os valores dos
+  parâmetros e as linhas nunca saem da máquina.
+
 ## Drivers sob demanda
 
 | Banco | Driver | Licença | Estado |

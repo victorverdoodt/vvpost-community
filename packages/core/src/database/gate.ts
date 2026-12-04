@@ -4,6 +4,7 @@ import { interpolate, type VariableScope } from '../connectors/template'
 import { piiPlaceholder, type PiiType } from '../pii'
 import { isProtectedEnvironment } from '../policy/protected'
 import { normalizeName } from '../secrets'
+import { databasePolicy, databasePolicyDenial } from './governance'
 import { classifyMongo } from './mongo'
 import { bindParams, checkSql, compileSqlTemplates, SqlParamError, sqlDialect, type CompiledSql, type SqlCheck, type SqlDialect } from './sql'
 import { t } from '../i18n'
@@ -62,6 +63,9 @@ export interface PrepareInput {
   tainted: ReadonlySet<string>
   /** Exportação aos poucos: só para o que lê. */
   stream?: boolean
+  /** O conector e a consulta salva, para a política central dos bancos (database/governance.ts). */
+  connectorId?: string
+  savedQuery?: string
 }
 
 /** Monta a chamada ou lança ConfigError (SQL ou parâmetro errado) e DatabaseDenied (escrita onde não pode). */
@@ -80,6 +84,14 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
     if (input.stream && c.kind === 'write') {
       throw new ConfigError(t('exportar vale só para consulta que lê ({reason} escreve)', { reason: c.reason ?? c.verb.toUpperCase() }))
     }
+    const central = databasePolicyDenial({
+      engine: input.driver.engine,
+      ...(input.connectorId && { connectorId: input.connectorId }),
+      ...(input.savedQuery && { savedQuery: input.savedQuery }),
+      write: c.kind === 'write',
+      reason: c.reason ?? c.verb.toUpperCase()
+    })
+    if (central) throw new DatabaseDenied(central)
     if (c.kind !== 'write') return
     if (input.environment && isProtectedEnvironment(input.environment)) {
       throw new DatabaseDenied(t('o ambiente "{env}" é protegido: o banco só aceita leitura fora do app ({reason} escreve)', { env: input.environment.id, reason: c.reason ?? c.verb }))
@@ -106,7 +118,8 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
     }
   }
   const asked = typeof input.config['rowLimit'] === 'number' ? input.config['rowLimit'] : undefined
-  const ceiling = db?.rowLimit ?? DEFAULT_ROW_LIMIT
+  const maxRows = databasePolicy()?.maxRows
+  const ceiling = Math.min(db?.rowLimit ?? DEFAULT_ROW_LIMIT, typeof maxRows === 'number' && maxRows >= 1 ? maxRows : Infinity)
   const rowLimit = Math.max(1, Math.min(asked ?? ceiling, ceiling, MAX_ROW_LIMIT))
   return {
     call: {

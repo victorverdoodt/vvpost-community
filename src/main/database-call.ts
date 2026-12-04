@@ -35,6 +35,21 @@ export interface DatabaseCall {
   config: Record<string, unknown>
 }
 
+/**
+ * O pedido ao adapter: a consulta salva vai pelo id (o SQL sai do conector, e a política central
+ * reconhece a consulta salva), o SQL livre vai na config.
+ */
+export function databaseRequest(call: DatabaseCall, id: string): { id: string; adapter: string; connectorId: string; environmentId?: string; query?: string; config: Record<string, unknown> } {
+  const { sql, ...rest } = call.config
+  return {
+    id,
+    adapter: call.adapter,
+    connectorId: call.connectorId,
+    ...(call.environmentId && { environmentId: call.environmentId }),
+    ...(call.queryId ? { query: call.queryId, config: rest } : { config: { sql, ...rest } })
+  }
+}
+
 export function resolveDatabaseCall(ws: LoadedWorkspace, input: DatabaseTarget): DatabaseCall {
   let connectorId = input.target
   let queryId = input.queryId

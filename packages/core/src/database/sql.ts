@@ -411,3 +411,46 @@ function mongoOrParamError<T>(fn: () => T): T {
     throw err
   }
 }
+
+/**
+ * O comando para a trilha: textos e números trocados por ?, para nenhum valor escrito no comando sair
+ * da máquina (os :nome já não têm valor). Cortado em 4000 caracteres.
+ */
+export function redactStatement(sql: string, dialect: SqlDialect = 'postgres'): string {
+  let out: string
+  if (dialect === 'mongodb') {
+    out = sql
+      .replace(/(["'])(?:\\.|(?!\1)[^\\])*\1/g, '?')
+      .replace(/\/(?![*/])(?:\\.|[^/\n\\])+\/[a-z]*/g, '?')
+      .replace(/(^|[^A-Za-z0-9_$.:])-?\d+(\.\d+)?([eE][-+]?\d+)?\b/g, '$1?')
+  } else {
+    // Trechos que saem: comentário (some) e texto literal (vira ?). Números saem depois, só fora deles.
+    const comments: [number, number][] = []
+    const cuts: { start: number; end: number; text: string }[] = []
+    const tokens = tokenize(sql, comments, dialect)
+    for (const [a, b] of comments) cuts.push({ start: a, end: b, text: ' ' })
+    tokens.forEach((tok, k) => {
+      if (tok.type !== 'other') return
+      const quoted = tok.text.startsWith("'") || (dialect === 'mysql' && tok.text.startsWith('"'))
+      const dollar = dialect === 'postgres' && /^\$[A-Za-z_0-9]*\$/.test(tok.text)
+      const oracleQ = dialect === 'oracle' && /^[nN]?[qQ]'/.test(tok.text)
+      if (!quoted && !dollar && !oracleQ) return
+      // N'...', E'...', X'...', B'...': o prefixo vai junto.
+      const prev = tokens[k - 1]
+      const from = prev && prev.type === 'word' && prev.end === tok.start && /^[NEXBnexb]$/.test(prev.text) ? prev.start : tok.start
+      cuts.push({ start: from, end: tok.end, text: '?' })
+    })
+    cuts.sort((a, b) => a.start - b.start)
+    const numbers = (part: string): string => part.replace(/(^|[^A-Za-z0-9_$@#:.])(0[xX][0-9A-Fa-f]+|\d+(?:\.\d*)?(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?)/g, '$1?')
+    out = ''
+    let last = 0
+    for (const cut of cuts) {
+      if (cut.start < last) continue
+      out += numbers(sql.slice(last, cut.start)) + cut.text
+      last = cut.end
+    }
+    out += numbers(sql.slice(last))
+  }
+  out = out.replace(/\s+/g, ' ').trim()
+  return out.length > 4000 ? `${out.slice(0, 4000)}…` : out
+}
