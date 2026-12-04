@@ -37,7 +37,8 @@ export { extendsOf, extendsPath, isSharedPath, mergeExtends, ExtendsError, type 
 export { blankHeader, headerKey, headerList, pageHeader, type PageHeader } from './page-header'
 export { loadRequirements, renderRequirementMarkdown, requirementOf, requirementProofs, requirementsDrift, requirementsOf, type Requirement, type RequirementProof } from './requirements'
 export { headerPages, loadHeaderPages, pageTitle, parsePageListQuery, renderPageList, selectPages, PageListError, type HeaderPage, type PageListQuery } from './page-list'
-export { decisionsDrift, type AffectsCatalog } from './decisions'
+export { affectsExists, decisionsDrift, type AffectsCatalog } from './decisions'
+export { affectsKey, proposalFor, proposalsDrift, proposalsOf, type Proposal } from './proposals'
 export { contentHash, isStaleTranslation, stampTranslation } from './translation-mark'
 export { createTranslation, markTranslationCurrent, type CreateTranslationInput } from './translations'
 export {

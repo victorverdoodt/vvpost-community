@@ -99,6 +99,8 @@ export type DriftCode =
   | 'doc-extends-orphan'
   | 'doc-template-unfilled'
   | 'doc-supersedes'
+  | 'doc-proposal-pending'
+  | 'doc-proposal-done'
   | 'doc-supersedes-missing'
   | 'doc-extends-broken'
   | 'doc-affects-missing'

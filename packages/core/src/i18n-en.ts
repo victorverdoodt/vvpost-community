@@ -350,6 +350,8 @@ const messages: Catalog = {
   'Citação de fato do backend (`table:x`, `config:x`, `queue:x`...) que o código ainda tem': 'Backend fact citation (`table:x`, `config:x`, `queue:x`...) that the code still has',
   'Nome de tabela, chave, fila, job ou permissão citado (`table:x`) em vez de escrito à mão': 'Table, key, queue, job or permission name cited (`table:x`) instead of written by hand',
   'Seção que sobrescreve uma seção que existe na página-base (extends)': 'Section that overrides a section the base page (extends) still has',
+  'Proposta aberta (`tipo: proposta`) com o que o afeta: prevê já no projeto': 'Open proposal (`type: proposal`) with what its affects: plans already in the project',
+  'Proposta aceita com tudo o que previu feito, marcada como feita': 'Accepted proposal with everything it planned done, marked as done',
   'Página substituída (`substitui:` em outra) com o status que diz isso': 'Superseded page (`supersedes:` in another) with a status that says so',
   'Página que substitui outra (`substitui:`) com um id ou caminho que existe': 'Page that supersedes another (`supersedes:`) with an id or path that exists',
   'Página-base (herda:) que existe e não fecha um ciclo': 'Base page (extends:) that exists and does not close a cycle',

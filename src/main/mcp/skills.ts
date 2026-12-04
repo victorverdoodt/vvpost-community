@@ -191,6 +191,7 @@ ${TOOLS_FIRST}
    Índice de ADRs, requisitos ou serviços: \`{{> pages tipo=<tipo> [status=a|b] [ordem=-data]}}\` monta a tabela pelo cabeçalho das páginas, em vez de uma lista escrita à mão.
    Página que herda de um modelo (\`herda:\`) escreve as seções que ele exige (\`exige:\` no cabeçalho do modelo); o achado \`doc-template-unfilled\` aponta a que ficou com o texto do modelo.
    Decisão: uma página por ADR com \`tipo: adr\`, \`status\`, \`substitui\` (a substituída ganha \`status: substituída\`) e \`afeta: connector:x, table:y\` (achados \`doc-supersedes\` e \`doc-affects-missing\`).
+   Mudança grande pedida antes do código: uma página \`tipo: proposta\` com \`status: proposta\` e o \`afeta:\` do que vai mudar (\`route:GET /x\`, \`table:y\`, \`connector:z\`); no \`sync_code\`, a pendência prevista traz a proposta, e o achado \`doc-proposal-done\` pede \`status: feita\` no fim.
    Frontend (tela, CSS, tema): use os tokens da marca do projeto, não cores escritas à mão; achados \`brand-*\` ou \`tokens-*\` se corrigem junto.
    Versão nova com quebra de contrato: a nota sai do catálogo com \`{{> changes <tag de antes>}}\` numa página (ex.: \`docs/mudancas.md\`),
    e o texto à mão fica só para o porquê e o como migrar.
@@ -315,8 +316,9 @@ específico, use \`builtin:c4\`.
 2. Veja o resultado do modelo com \`save_docs_project { template: "<id>", dryRun: true }\`.
 3. Leve o conteúdo já escrito para as seções do modelo: texto de projeto vira páginas com \`write_docs_page\`
    incluídas com \`{{> include}}\`, e o que vem do projeto continua por diretivas. Não perca conteúdo.
-4. No C4, descreva contexto, contêineres e componentes com diagramas Mermaid (C4Context, C4Container) a partir do
-   código e do catálogo; \`{{> c4}}\` gera o de contexto direto do catálogo.
+4. No C4, use os diagramas montados: \`{{> c4}}\` (contexto, do catálogo), \`{{> c4 conteineres}}\` (do compose, dos
+   Dockerfiles e dos fatos do código) e \`{{> c4 componentes <pasta>}}\` (as áreas da pasta do código). Escreva à mão
+   (C4Context, C4Container) só o que o código não diz: pessoas, fronteiras de time, sistemas sem conector.
 5. Grave com \`save_docs_project { template: "<id>", source }\`, corrija os diagnósticos e confira com \`generate_docs\`.
 `
   }

@@ -10,6 +10,7 @@ import { citationPattern, compareFacts, factSources, factsInText, type BackendFa
 import { catalogEndpoints, normalizePath } from './code-http'
 import { repoRoot } from './codemap'
 import { EF_GENERATED, MIGRATIONS_DIR } from './facts/shared'
+import { proposalFor, proposalsOf } from './proposals'
 
 /**
  * O sync pelo diff: sem argumentos, o VVPost lê o que mudou no código desde a base (o último sync concluído, ou o HEAD),
@@ -47,6 +48,8 @@ export interface Pending {
   /** O que fazer, em uma frase. */
   action: string
   cites?: Citation[]
+  /** A proposta aberta (`tipo: proposta`) cujo `afeta:` previu esta mudança: a página dela explica o porquê. */
+  proposal?: { id: string; file: string }
 }
 
 export interface Applied {
@@ -171,6 +174,13 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
   const generated = (p: string) => MIGRATIONS_DIR.test(p) || EF_GENERATED.test(p) || /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.(g|generated|designer)\.\w+$|\.min\.\w+$/i.test(p)
   const named = all.filter((c) => ours(c.path) && NAMED.test(c.path) && !generated(c.path)).slice(0, MAX_FILES)
   pending.push(...(await namePending(root, base, wsDir, named, docs, changes, inWorkspace)))
+  // O que uma proposta aberta previu diz qual é: a pendência segue (o catálogo e as páginas de referência ainda
+  // precisam dela), mas com o porquê.
+  const proposals = proposalsOf(docs.filter((d) => /\.md$/i.test(d.file)))
+  for (const p of pending) {
+    const found = proposals.length ? proposalFor(p.kind, p.name, proposals) : undefined
+    if (found) p.proposal = { id: found.id, file: found.file }
+  }
   return { base, files: changed.length, changes, applied, pending }
 }
 
@@ -380,7 +390,7 @@ export function diffSyncText(r: DiffSyncResult): string {
   else out.push(`Pendente (${r.pending.length}):`)
   for (const p of r.pending) {
     const where = p.code ? ` [${p.code.file}${p.code.line ? `:${p.code.line}` : ''}]` : ''
-    out.push(`- ${p.kind} ${p.from ? `${p.from} → ` : ''}${p.name}${where}: ${p.action}`)
+    out.push(`- ${p.kind} ${p.from ? `${p.from} → ` : ''}${p.name}${where}: ${p.action}${p.proposal ? ` (previsto na proposta ${p.proposal.id}, ${p.proposal.file})` : ''}`)
     for (const c of p.cites ?? []) out.push(`    ${c.file}:${c.line}  ${c.text}`)
   }
   return `${out.join('\n')}\n`

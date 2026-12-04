@@ -35,6 +35,8 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> summary}}` | Project summary (connectors, endpoints, flows, environments). |
 | `{{> map}}` | Project map in Mermaid. |
 | `{{> c4}}` | A C4 context diagram generated from the catalog: the project, the connectors (inside the base connector's boundary) and the flows that call each one, plus the database and queues of the code ([backend facts](#backend-facts)). |
+| `{{> c4 containers}}` | The C4 container diagram assembled from the code ([C4 levels from the code](#c4-levels-from-the-code)): the compose services and Dockerfiles, the databases and queues, the catalog API each one exposes and the APIs each one calls. |
+| `{{> c4 components <folder>}}` | The C4 component diagram of a code folder: each area (the same as `{{> codemap}}`) with its routes, tables and background jobs, who uses whom, and the database and APIs each area uses. |
 | `{{> environments}}`, `{{> variables}}` | Environments and variables per environment (secrets by name only). |
 | `{{> flows}}` | The flows with their diagrams. |
 | `{{> reference}}` | The whole generated reference (every connector). |
@@ -123,6 +125,7 @@ stable name:
 | `permission` | Permission or access policy, with its label | Constants of a permissions class, `AddPolicy`, Django permissions |
 | `database` | Database | The driver or provider (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Package | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
+| `infra` | Infrastructure resource, with its type | Terraform (`resource "aws_sqs_queue" "orders"` becomes `aws_sqs_queue.orders`), CloudFormation, SAM and `serverless.template` (the logical id, `OrdersTable`), in YAML or JSON |
 
 In the text, cite the fact in inline code with the kind in front: `` `table:patients` ``, `` `config:Smtp:Host` ``,
 `` `permission:team.manage` ``. The document shows only the name (`patients`), and the citation is checked: when the
@@ -288,6 +291,35 @@ affects: connector:shipping, endpoint:shipping/quote, table:quotes, config:SHIPP
   that left the project gets reviewed. An item without a known kind stays as text, and a fact kind the code has none
   of isn't checked.
 
+### Proposed change before the code
+
+A larger change (new endpoint, queue, integration) can be agreed in writing before the code, as a page with
+`type: proposal` and what it will change in `affects:`:
+
+```markdown
+---
+type: proposal
+id: prop-tracking
+status: accepted          # proposed → accepted → done (or rejected)
+affects: connector:mail, route:GET /orders/{id}/tracking, table:tracking, config:MAIL_TOKEN
+requirements: req-tracking
+---
+# Order tracking by the mail service
+
+## Why
+## What changes
+## Out of scope
+## How to verify      (the scenarios and flows with requirements: [req-tracking])
+```
+
+While it is open (proposed or accepted), what `affects:` names may not exist yet: that is not a broken reference
+(`doc-affects-missing`) but the list of what is left (`doc-proposal-pending`, info). When the code arrives, `vvpost
+sync --code` (and `sync_code` in MCP) says in each pending item an open proposal planned which one it is, `(planned in
+proposal prop-tracking, docs/proposals/tracking.md)`: the item stays pending, because the catalog and the reference
+pages still need it, but with the why one click away. Once everything in `affects:` exists and its requirements are
+proven, `doc-proposal-done` suggests `status: done`; the page stays as the record, and what was a decision becomes an
+ADR. `{{> pages type=proposal status=proposed|accepted}}` lists what is agreed and not done yet.
+
 ## In the app
 
 ![Editor with the Markdown source and the PDF preview, rebuilt while typing](assets/gifs/en/documentacao-pdf.gif)
@@ -426,6 +458,39 @@ are `Ctrl+B` (palette) and `Ctrl+J` (code), and the choice is remembered.
 **Export** saves the diagram as PNG (1×, 2× or 3×) or SVG, in the light or dark theme, with a background color
 of your choice or a transparent background.
 
+## C4 levels from the code
+
+`{{> c4}}` draws the context from the catalog. The two levels below come from the repository's code, read without
+running anything, and are also assembled on every build:
+
+```markdown
+{{> c4 containers}}
+{{> c4 components src/Api/Features}}
+```
+
+- **Containers** (`containers`, `conteineres`): each service of the `compose.yaml` (or `docker-compose.yml`) at the
+  root and each folder with a `Dockerfile` that compose doesn't build is a container, with the technology from the
+  `FROM` images. A service with a database image (Postgres, MySQL, SQL Server, Oracle, MongoDB, Redis...) or a queue
+  image (RabbitMQ, Kafka, NATS...) becomes a `ContainerDb` or `ContainerQueue`; the database the code uses and the
+  queues it consumes come from the [backend facts](#backend-facts), and the database connector gives the name and the
+  tables. Each container says the catalog API it exposes (the connector with routes in the code, and the ones in the
+  same family or with the same base URL), its routes and its background jobs; each outside API is linked to whoever
+  calls it in the code (`depends_on` links the services). Without compose or a Dockerfile, the project is a single
+  container that calls the catalog APIs. Infrastructure as code counts too: functions (Lambda, Azure Functions), App
+  Service, ECS and Cloud Run become containers (a SAM function with its `CodeUri` folder), API Gateway and API
+  Management forward to whoever names them, and databases (RDS, DynamoDB, Azure Postgres), storage (S3, Storage) and
+  queues (SQS, SNS, Service Bus) link to whoever references them in Terraform (`aws_db_instance.db.endpoint`) or in the
+  template (`!Ref`, `!GetAtt`). With one application in the code and one in the infrastructure, both are the same
+  container.
+- **Components** (`components <folder>`, `componentes <pasta>`): each area of the folder (the same as
+  `{{> codemap}}`) is a component, with its files, routes, tables and jobs. The "Uses" arrow comes from the `using`,
+  `import` and `require` lines that name another area; an area almost all the others use (accounts, permissions)
+  says "used by N areas" instead of one arrow from each. Tables link the area to the database, queues to the queue,
+  and an HTTP call matched to a connector to the outside API.
+
+A hand-written diagram is still the place for what the code doesn't say (people, team boundaries, systems without a
+connector), and the lint below checks it against the catalog.
+
 ## C4 diagrams that don't go stale
 
 A generated diagram (`{{> map}}`, `{{> c4}}`, `{{> flows}}`) comes from the catalog on every build
@@ -493,6 +558,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-template-unfilled` | warning | A section the base page requires (`requires:` in its header) that the page extending it kept with the base's text, or doesn't have. |
 | `doc-supersedes` | warning | A superseded page whose status doesn't say so. |
 | `doc-supersedes-missing` | error | A `supersedes:` with an id or path no page has. |
+| `doc-proposal-pending` | info | An open [proposal](#proposed-change-before-the-code) with something in `affects:` that doesn't exist yet or a requirement without proof: the list of what is left. |
+| `doc-proposal-done` | info | An accepted proposal with everything it planned already in the project: mark it `status: done`. |
 | `doc-affects-missing` | error | An `affects:` item (connector, endpoint, flow or code fact) that the catalog or the code no longer has. |
 | `doc-req-unproven` | warning | A [requirement](#requirements) (page with `type: requirement`) that no scenario, flow case or flow lists in `requirements`. |
 | `doc-req-missing` | error | A `{{> req id}}` or a test's `requirements` with an id no requirement page has, or the same id on two pages. The hint has the similar id. |
@@ -567,7 +634,7 @@ In the app:
 | Template | For |
 | --- | --- |
 | `api-guide` | API guide: overview, authentication, environments, reference. |
-| `c4` | C4 architecture: context, containers, components (`C4Context`/`C4Container` diagrams). |
+| `c4` | C4 architecture: context (`{{> c4}}`), containers (`{{> c4 containers}}`) and components, assembled from the catalog and the code. |
 | `arc42` | The 12 arc42 sections; 9 assembled from the project: context (`{{> c4}}`), building blocks, runtime, deployment, and the concept, ADR and requirement pages listed by `{{> pages}}`. |
 | `diataxis` | Tutorials, how-to guides, reference and explanation; each quadrant lists its pages by `type:` (`tutorial`, `guide`, `explanation`). |
 | `adr` | Architecture decision records, with the index of the `type: adr` pages. |

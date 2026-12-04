@@ -41,7 +41,9 @@ const ALIASES: Record<string, string> = {
   substitui: 'supersedes',
   supersedes: 'supersedes',
   exige: 'requires',
-  requires: 'requires'
+  requires: 'requires',
+  requisitos: 'requirements',
+  requirements: 'requirements'
 }
 
 /** A chave normalizada (tipo → type, herda → extends...); a que não tem par fica em minúsculas. */

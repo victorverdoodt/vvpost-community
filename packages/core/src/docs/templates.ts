@@ -54,7 +54,7 @@ export const BUILTIN_DOC_TEMPLATES: readonly DocTemplate[] = [
   builtin(
     'c4',
     'C4 (contexto, contêineres, componentes)',
-    'Modelo C4 de Simon Brown: contexto do sistema, contêineres, componentes e código, com diagramas C4 em Mermaid e a referência dos conectores como componentes.',
+    'Modelo C4 de Simon Brown: contexto do sistema, contêineres, componentes e código, com os diagramas C4 montados do catálogo e do código e a referência dos conectores.',
     { cover: true, toc: true, numberHeadings: true, subtitle: 'Arquitetura no modelo C4' },
     `## Contexto do sistema (nível 1)
 
@@ -72,29 +72,17 @@ C4Context
 
 ## Contêineres (nível 2)
 
-_As unidades que rodam e guardam dados: aplicações, serviços, bancos, filas._
+_As unidades que rodam e guardam dados: aplicações, serviços, bancos, filas. O diagrama sai do código (os serviços do compose e os Dockerfiles, os bancos e as filas que o código usa, as APIs que cada um chama) e do catálogo._
 
-_Cada serviço que tem conector no catálogo é ligado a ele pelo nome ou por \`%% vvpost:bind <alias> connector:<id>\`: o lint avisa quando o diagrama e o catálogo divergem._
-
-\`\`\`mermaid
-C4Container
-  title Contêineres
-  Person(cliente, "Cliente")
-  System_Boundary(sistema, "Nossa API") {
-    Container(gateway, "API Gateway", "HTTP", "Autentica e roteia")
-    Container(servico, "Serviço", "Aplicação", "Regras de negócio")
-    ContainerDb(banco, "Banco de dados", "SQL", "Dados do domínio")
-  }
-  Rel(cliente, gateway, "Chama", "HTTPS")
-  Rel(gateway, servico, "Encaminha")
-  Rel(servico, banco, "Lê e grava")
-\`\`\`
+{{> c4 conteineres}}
 
 Mapa das integrações do projeto (conectores, herança, endpoints e fluxos):
 
 {{> map}}
 
 ## Componentes (nível 3)
+
+_As áreas do código como componentes: troque a linha abaixo por \`{{> c4 componentes <pasta>}}\` com a pasta das áreas (\`src/Api/Features\`), e o diagrama mostra cada área com as rotas, as tabelas, quem usa quem e as APIs que ela chama._
 
 _Cada conector é um componente de integração: herança, autenticação, endpoints e os cenários que validam cada um._
 
@@ -147,6 +135,8 @@ _O sistema e seus vizinhos: quem chama e quem é chamado._
 _As decisões fundamentais e as tecnologias escolhidas._
 
 ## Visão de blocos
+
+{{> c4 conteineres}}
 
 {{> reference}}
 

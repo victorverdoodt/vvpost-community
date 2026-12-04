@@ -179,6 +179,8 @@ const vvpostRules = () => ({
   ...drift('db-table-unmapped', t('Tabela do banco com entidade no código'), 'info'),
   ...drift('doc-req-unproven', t('Requisito (página com `tipo: requisito`) provado por um cenário ou fluxo (`requirements: [id]`)'), 'warn'),
   ...drift('doc-req-missing', t('Citação de requisito ({{> req id}} ou `requirements` de um teste) com um id que existe e é único'), 'error'),
+  ...drift('doc-proposal-pending', t('Proposta aberta (`tipo: proposta`) com o que o afeta: prevê já no projeto'), 'info'),
+  ...drift('doc-proposal-done', t('Proposta aceita com tudo o que previu feito, marcada como feita'), 'info'),
   ...drift('doc-supersedes', t('Página substituída (`substitui:` em outra) com o status que diz isso'), 'warn'),
   ...drift('doc-supersedes-missing', t('Página que substitui outra (`substitui:`) com um id ou caminho que existe'), 'error'),
   ...drift('doc-affects-missing', t('O que a página diz afetar (`afeta:` no cabeçalho) existe no catálogo e no código'), 'error'),

@@ -3,6 +3,7 @@ import type { DriftItem } from './architecture'
 import { extendsPath } from './extends'
 import { headerList } from './page-header'
 import { headerPages, type HeaderPage } from './page-list'
+import { affectsKey, isOpenProposal } from './proposals'
 
 /**
  * Decisões (ADR) e o que uma página diz afetar, pelo cabeçalho:
@@ -28,6 +29,8 @@ export interface AffectsCatalog {
   /** `conector/endpoint`. */
   endpoints: ReadonlySet<string>
   flows: ReadonlySet<string>
+  /** `MÉTODO /caminho` com os parâmetros como {} e em minúsculas, do catálogo; sem ele, `route:` não é conferido. */
+  routes?: ReadonlySet<string>
   /** O fato existe no código; undefined quando o tipo não é de fato. */
   fact: (kind: string, name: string) => boolean | undefined
 }
@@ -68,6 +71,8 @@ export function decisionsDrift(pages: readonly { file: string; text: string }[],
         })
       }
     }
+    // A proposta aberta fala do que ainda vai existir: o que falta é a lista dela (proposals.ts), não referência quebrada.
+    if (isOpenProposal(p.header.fields)) continue
     for (const item of headerList(p.header.fields.affects)) {
       const missing = affectsMissing(item, catalog)
       if (!missing) continue
@@ -86,14 +91,29 @@ export function decisionsDrift(pages: readonly { file: string; text: string }[],
 
 /** Por que o item do `afeta:` não existe, ou null quando existe ou não é um tipo conferido. */
 function affectsMissing(item: string, c: AffectsCatalog): string | null {
+  if (affectsExists(item, c) !== false) return null
+  const kind = item.slice(0, item.indexOf(':')).trim().toLowerCase()
+  if (kind === 'connector' || kind === 'conector') return 'um conector que o catálogo não tem'
+  if (kind === 'endpoint') return 'um endpoint que o catálogo não tem'
+  if (kind === 'flow' || kind === 'fluxo') return 'um fluxo que o projeto não tem'
+  if (kind === 'route' || kind === 'rota') return 'uma rota que nenhum endpoint do catálogo tem'
+  return 'que o código não tem mais'
+}
+
+/** O item do `afeta:` existe (true), não existe (false) ou não dá para conferir (undefined: sem tipo, tipo sem fonte). */
+export function affectsExists(item: string, c: AffectsCatalog): boolean | undefined {
   const at = item.indexOf(':')
-  if (at <= 0) return null
+  if (at <= 0) return undefined
   const kind = item.slice(0, at).trim().toLowerCase()
   const name = item.slice(at + 1).trim()
-  if (!name) return null
-  if (kind === 'connector' || kind === 'conector') return c.connectors.has(name) ? null : 'um conector que o catálogo não tem'
-  if (kind === 'endpoint') return c.endpoints.has(name) ? null : 'um endpoint que o catálogo não tem'
-  if (kind === 'flow' || kind === 'fluxo') return c.flows.has(name) ? null : 'um fluxo que o projeto não tem'
-  const fact = c.fact(kind, name)
-  return fact === false ? 'que o código não tem mais' : null
+  if (!name) return undefined
+  if (kind === 'connector' || kind === 'conector') return c.connectors.has(name)
+  if (kind === 'endpoint') return c.endpoints.has(name)
+  if (kind === 'flow' || kind === 'fluxo') return c.flows.has(name)
+  if (kind === 'route' || kind === 'rota') {
+    if (!c.routes) return undefined
+    const key = affectsKey('route', name).slice('route '.length)
+    return key.startsWith('* ') ? [...c.routes].some((r) => r.slice(r.indexOf(' ')) === key.slice(1)) : c.routes.has(key)
+  }
+  return c.fact(kind, name)
 }
