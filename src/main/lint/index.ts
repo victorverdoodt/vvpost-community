@@ -183,7 +183,7 @@ async function codePendingDrift(dir: string): Promise<DriftItem[]> {
   const hint = t('vvpost sync (ou sync_code no MCP) troca sozinho o nome renomeado; o resto é escrever. Depois, vvpost sync --done marca o sync como concluído.')
   return result.pending.flatMap((p): DriftItem[] => {
     const label = `${p.kind} ${p.from ? `${p.from} → ` : ''}${p.name}`
-    const message = `${label}: ${p.action}`
+    const message = `${label}: ${p.action}${p.proposal ? ` ${t('(previsto na proposta {id}, {file})', { id: p.proposal.id, file: fromWs(p.proposal.file) })}` : ''}`
     if (p.cites?.length) return p.cites.map((c) => ({ code: 'doc-code-pending', message, hint, file: fromWs(c.file), line: c.line, label }))
     return [{ code: 'doc-code-pending', message, hint, file: fromWs(p.code?.file ?? '.'), ...(p.code?.line !== undefined && { line: p.code.line }), label }]
   })

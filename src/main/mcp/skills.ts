@@ -191,6 +191,7 @@ ${TOOLS_FIRST}
    Índice de ADRs, requisitos ou serviços: \`{{> pages tipo=<tipo> [status=a|b] [ordem=-data]}}\` monta a tabela pelo cabeçalho das páginas, em vez de uma lista escrita à mão.
    Página que herda de um modelo (\`herda:\`) escreve as seções que ele exige (\`exige:\` no cabeçalho do modelo); o achado \`doc-template-unfilled\` aponta a que ficou com o texto do modelo.
    Decisão: uma página por ADR com \`tipo: adr\`, \`status\`, \`substitui\` (a substituída ganha \`status: substituída\`) e \`afeta: connector:x, table:y\` (achados \`doc-supersedes\` e \`doc-affects-missing\`).
+   Mudança grande pedida antes do código: uma página \`tipo: proposta\` com \`status: proposta\` e o \`afeta:\` do que vai mudar (\`route:GET /x\`, \`table:y\`, \`connector:z\`); no \`sync_code\`, a pendência prevista traz a proposta, e o achado \`doc-proposal-done\` pede \`status: feita\` no fim.
    Frontend (tela, CSS, tema): use os tokens da marca do projeto, não cores escritas à mão; achados \`brand-*\` ou \`tokens-*\` se corrigem junto.
    Versão nova com quebra de contrato: a nota sai do catálogo com \`{{> changes <tag de antes>}}\` numa página (ex.: \`docs/mudancas.md\`),
    e o texto à mão fica só para o porquê e o como migrar.

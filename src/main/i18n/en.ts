@@ -326,6 +326,7 @@ const messages: Catalog = {
   'saiu com o código {code}': 'exited with code {code}',
   'Sync concluído: a próxima comparação parte de {commit} ({file})': 'Sync done: the next comparison starts from {commit} ({file})',
   'o diff do Git não foi lido para doc-code-pending ({message})': 'The Git diff wasn\'t read for doc-code-pending ({message})',
+  '(previsto na proposta {id}, {file})': '(planned in proposal {id}, {file})',
   'vvpost sync (ou sync_code no MCP) troca sozinho o nome renomeado; o resto é escrever. Depois, vvpost sync --done marca o sync como concluído.': 'vvpost sync (or sync_code in the MCP) swaps a renamed name on its own; the rest needs writing. Then vvpost sync --done marks the sync as done.',
   'as regras de OpenAPI não rodaram: a spec não foi exportada ({message})': 'the OpenAPI rules didn\'t run: the spec wasn\'t exported ({message})',
   'spec OpenAPI': 'OpenAPI spec',

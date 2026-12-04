@@ -20,6 +20,7 @@ import type { JsonPathSegment } from './jsonpath'
 import { t } from '../i18n'
 import { loadDocsProject, locateDocFile, readDocText } from '../docs/compose'
 import { extendsOf, mergeExtends } from '../docs/extends'
+import type { AffectsCatalog } from '../docs/decisions'
 import { loadPublishConfig } from '../docs/publish/config'
 import { globToRegExp } from './ruleset'
 
@@ -297,24 +298,37 @@ async function httpDrift(ws: LoadedWorkspace, root: string, connectorFile: (id: 
  */
 async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: string; text: string }[], flows: FlowCatalog['flows']): Promise<DriftItem[]> {
   if (!pages.length) return []
-  const [{ factCitation, factsDrift, workspaceFacts }, { factKey }, { decisionsDrift }] = await Promise.all([
+  const [{ factCitation, factsDrift, workspaceFacts }, { factKey }, { affectsExists, decisionsDrift }] = await Promise.all([
     import('../docs/facts/docs'),
     import('../docs/facts/read'),
     import('../docs/decisions')
   ])
   const facts = await workspaceFacts(ws)
+  const [{ catalogEndpoints, normalizePath }, { proposalsDrift }, { requirementProofs }] = await Promise.all([
+    import('../docs/code-http'),
+    import('../docs/proposals'),
+    import('../docs/requirements')
+  ])
+  const routes = new Set(
+    catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), (id) => ws.connectorFiles.get(id)).flatMap((e) => e.paths.map((p) => `${e.method.toUpperCase()} ${normalizePath(p)}`))
+  )
   // O afeta: do cabeçalho (ADR, proposta, guia) contra o catálogo e os mesmos fatos: doc-supersedes e doc-affects-missing.
-  const decisions = decisionsDrift(pages, {
+  const affects: AffectsCatalog = {
     connectors: new Set(ws.connectors.keys()),
     endpoints: new Set([...ws.connectors.values()].flatMap((c) => (c.endpoints ?? []).map((e) => `${c.id}/${e.id}`))),
     flows: new Set(flows.map((f) => f.flow.id)),
+    routes,
     // Só confere o tipo que o código tem: sem nenhuma tabela lida, `table:x` não dá para conferir.
     fact: (kind, name) => {
       const c = factCitation(`${kind}:${name}`)
       return c && facts.facts.some((f) => f.kind === c.kind) ? facts.byName.has(factKey(c)) : undefined
     }
-  })
-  return [...pages.flatMap((p) => factsDrift(p.file, p.text, facts)), ...decisions]
+  }
+  const decisions = decisionsDrift(pages, affects)
+  // As propostas abertas: o que falta do afeta: e dos requisitos, ou a sugestão de status: feita.
+  const proven = new Set(requirementProofs(ws.connectors.values(), flows).map((p) => p.requirement))
+  const proposals = proposalsDrift(pages, (item) => affectsExists(item, affects), (r) => proven.has(r))
+  return [...pages.flatMap((p) => factsDrift(p.file, p.text, facts)), ...decisions, ...proposals]
 }
 
 /** Herança de páginas, com as bases do Compartilhado: a seção órfã e a base quebrada (docs/extends.ts). */

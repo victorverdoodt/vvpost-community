@@ -286,6 +286,35 @@ afeta: connector:frete, endpoint:frete/cotar, table:cotacoes, config:FRETE_TOKEN
   projeto ser revista. Item sem tipo conhecido fica como texto, e o tipo de fato que o código não tem nenhum não é
   conferido.
 
+### Mudança proposta antes do código
+
+Uma mudança maior (endpoint novo, fila, integração) pode ser combinada por escrito antes do código, numa página com
+`tipo: proposta` e o que ela vai mudar no `afeta:`:
+
+```markdown
+---
+tipo: proposta
+id: prop-rastreio
+status: aceita            # proposta → aceita → feita (ou rejeitada)
+afeta: connector:correio, route:GET /pedidos/{id}/rastreio, table:rastreios, config:CORREIO_TOKEN
+requisitos: req-rastreio
+---
+# Rastreio do pedido pelo Correio
+
+## Por quê
+## O que muda
+## Fora do escopo
+## Como verificar     (os cenários e fluxos com requirements: [req-rastreio])
+```
+
+Enquanto está aberta (proposta ou aceita), o que o `afeta:` cita pode ainda não existir: não é referência quebrada
+(`doc-affects-missing`), é a lista do que falta (`doc-proposal-pending`, informativo). Quando o código chega, o `vvpost
+sync --code` (e o `sync_code` do MCP) diz em cada pendência que uma proposta aberta previu qual é ela, `(previsto na
+proposta prop-rastreio, docs/propostas/rastreio.md)`: a pendência segue, porque o catálogo e as páginas de referência
+ainda precisam dela, mas com o porquê a um clique. Com tudo do `afeta:` no projeto e os requisitos provados, o
+`doc-proposal-done` sugere `status: feita`; a página fica como registro, e o que era decisão vira ADR.
+`{{> pages tipo=proposta status=proposta|aceita}}` lista o que está combinado e ainda não foi feito.
+
 ## No app
 
 ![Editor com a fonte em Markdown e a prévia em PDF, remontada ao digitar](assets/gifs/documentacao-pdf.gif)
@@ -492,6 +521,8 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `doc-template-unfilled` | aviso | Seção que a página-base exige (`exige:` no cabeçalho dela) e que a página que herda deixou com o texto da base, ou não tem. |
 | `doc-supersedes` | aviso | Página substituída cujo status não diz isso. |
 | `doc-supersedes-missing` | erro | Um `substitui:` com id ou caminho que nenhuma página tem. |
+| `doc-proposal-pending` | info | Uma [proposta](#mudança-proposta-antes-do-código) aberta com algo do `afeta:` que ainda não existe ou requisito sem prova: a lista do que falta. |
+| `doc-proposal-done` | info | Uma proposta aceita com tudo o que previu já no projeto: marque `status: feita`. |
 | `doc-affects-missing` | erro | Um item do `afeta:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
 | `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `tipo: requisito`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
 | `doc-req-missing` | erro | Um `{{> req id}}` ou o `requirements` de um teste com um id que nenhuma página de requisito tem, ou o mesmo id em duas páginas. O hint traz o id parecido. |
