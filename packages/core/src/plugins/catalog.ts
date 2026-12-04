@@ -27,6 +27,24 @@ export const COMMUNITY_INDEX_URL = 'https://victorverdoodt.github.io/vvpost-plug
  */
 export const COMMUNITY_INDEX_KEY: string | undefined = 'NDhSU3qpF1UiN/+CDCvABxEW0j1CyFhXDvFk07kiyjU='
 
+/** O repositório do índice da Comunidade: os plugins oficiais moram em official/<id> dele. */
+export const COMMUNITY_REPOSITORY = 'https://github.com/victorverdoodt/vvpost-plugins'
+
+/**
+ * Plugin oficial do catálogo (mantido pela equipe do VVPost em official/<id> do vvpost-plugins): o índice
+ * veio assinado pela chave fixada, o código é desse repositório e cada versão é assinada pela mesma chave.
+ * Um espelho ou uma fonte da pessoa nunca marca um plugin como oficial.
+ */
+export function isTeamPlugin(entry: PluginIndexEntry, indexSignature: LoadedIndex['indexSignature']): boolean {
+  return (
+    indexSignature === 'pinned' &&
+    !!COMMUNITY_INDEX_KEY &&
+    entry.publicKey === COMMUNITY_INDEX_KEY &&
+    entry.repository === COMMUNITY_REPOSITORY &&
+    entry.versions.every((v) => v.path === `official/${entry.id}`)
+  )
+}
+
 const INDEX_CONTEXT = 'vvpost-plugin-index:v1\n'
 const MAX_INDEX_BYTES = 5 * 1024 * 1024
 const MAX_SIGNATURE_BYTES = 4 * 1024 * 1024

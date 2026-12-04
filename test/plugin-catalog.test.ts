@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { COMMUNITY_INDEX_URL as DEFAULT_COMMUNITY_URL, checkSourceUrl, pickVersion, sourceKind } from '@vvpost/core/plugins/catalog'
+import { COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL as DEFAULT_COMMUNITY_URL, COMMUNITY_REPOSITORY, checkSourceUrl, isTeamPlugin, pickVersion, sourceKind } from '@vvpost/core/plugins/catalog'
 import { PluginManager } from '@vvpost/core/plugins/manager'
 import type { Fetcher } from '@vvpost/core/plugins/registry'
 import { generateSigningKey, signPluginDir } from '@vvpost/core/plugins/signature'
@@ -244,6 +244,21 @@ describe('instalar pelo catálogo', () => {
     expect(listing!.error).toMatch(/assinado por outra chave/)
     served.delete(new URL('index.sig.json', DEFAULT_COMMUNITY_URL).toString())
     expect((await manager.browseCatalog())[0]!.error).toMatch(/não está assinado/)
+  })
+
+  it('oficial do catálogo só com o índice fixado, o código em official/<id> e a chave da curadoria', async () => {
+    const v = { version: '1.0.0', commit: 'a'.repeat(40), path: 'official/extrator', apiVersion: 1, artifactSha256: 'b'.repeat(64) }
+    const team = { id: 'extrator', name: 'Extrator', summary: 'S', author: { name: 'VVPost' }, repository: COMMUNITY_REPOSITORY, license: 'MIT', publicKey: COMMUNITY_INDEX_KEY, versions: [v] } as PluginIndexEntry
+    expect(isTeamPlugin(team, 'pinned')).toBe(true)
+    expect(isTeamPlugin(team, 'valid')).toBe(false)
+    expect(isTeamPlugin({ ...team, publicKey: generateSigningKey().publicKey }, 'pinned')).toBe(false)
+    expect(isTeamPlugin({ ...team, repository: 'https://github.com/acme/vvpost-plugins' }, 'pinned')).toBe(false)
+    expect(isTeamPlugin({ ...team, versions: [{ ...v, path: 'official/outro' }] }, 'pinned')).toBe(false)
+    // Num espelho (assinatura válida, chave não fixada), a mesma entrada não ganha a marca.
+    serveCommunity([team])
+    const [listing] = await manager.browseCatalog()
+    expect(listing!.plugins[0]!.id).toBe('extrator')
+    expect(listing!.plugins[0]!.team).toBeUndefined()
   })
 
   it('fonte desligada ou desconhecida não instala', async () => {

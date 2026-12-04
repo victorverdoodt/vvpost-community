@@ -25,7 +25,7 @@ import { extractArchive } from './archive'
 import { satisfiesVersion } from './requirements'
 import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type Fetcher } from './registry'
 import { fingerprintOf, INSTALL_RECORD, SIGNATURE_FILE, verifyPluginDir } from './signature'
-import { catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, loadIndex, pickVersion, revocation, type LoadedIndex } from './catalog'
+import { catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, isTeamPlugin, loadIndex, pickVersion, revocation, type LoadedIndex } from './catalog'
 import { buildPlugin, canonicalPackage, fetchPluginSource } from './source-build'
 import { describeNetworkRules, needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
 import { netnsAvailable } from '../sandbox/os'
@@ -392,6 +392,7 @@ export class PluginManager {
             contributes: (shown.contributes ?? {}) as Record<string, string[]>,
             signed: !!entry.publicKey,
             ...(entry.unmaintained && { unmaintained: true }),
+            ...(isTeamPlugin(entry, loaded.indexSignature) && { team: true }),
             ...(installed && { installed: installed.version, installedFromHere: fromHere }),
             ...(installed?.source === 'official' && { official: true }),
             ...(revoked && { revoked })

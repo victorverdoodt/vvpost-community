@@ -133,6 +133,11 @@ acrescentou), o autor, a licença, as permissões numa linha (sem rede, rede só
 hosts ou rede livre) e se o autor assina. O mesmo id em duas fontes aparece duas vezes, cada um com a
 sua tag.
 
+Plugins com a marca **oficial** vêm primeiro. São mantidos pela equipe do VVPost na pasta `official/` do
+[vvpost-plugins](https://github.com/victorverdoodt/vvpost-plugins) e cada versão é assinada pela mesma
+chave da curadoria que assina o índice da Comunidade. A marca só aparece na Comunidade no endereço
+padrão: um espelho ou uma fonte que você acrescentou nunca marca um plugin como oficial.
+
 **Instalar** busca no repositório do autor o commit que o índice fixa, monta o plugin pela receita
 (ver [Montar da fonte](#montar-da-fonte-catálogo-de-plugins)), confere se o pacote tem o hash do
 índice e põe a assinatura do autor que o índice guarda; as etapas aparecem no lugar de um spinner.
