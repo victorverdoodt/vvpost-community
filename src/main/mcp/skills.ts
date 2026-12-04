@@ -187,6 +187,7 @@ ${TOOLS_FIRST}
    \`{{> connector <id>}}\`, \`{{> map}}\`, \`{{> flows}}\`, e \`{{> codemap <pasta>}}\` para o mapa do código (a cópia no AGENTS.md
    leva \`<!-- vvpost:codemap <pasta> -->\` acima das linhas; o achado \`doc-code-map\` traz a linha certa).
    Tabela, chave de configuração, fila, job ou permissão do código: cite \`table:<nome>\`, \`config:<chave>\`, \`queue:<nome>\`, \`job:<classe>\`, \`permission:<código>\`, do banco \`column:<tabela>.<coluna>\` em código inline (\`{{> facts <tipo>}}\` lista todos); o achado \`doc-fact-copied\` traz a citação.
+   Requisito: uma página com \`tipo: requisito\` e \`id\` no cabeçalho; o cenário, o caso de fluxo ou o fluxo que o confere leva \`requirements: ["<id>"]\`, e outra página cita com \`{{> req <id>}}\` (achados \`doc-req-unproven\` e \`doc-req-missing\`).
    Frontend (tela, CSS, tema): use os tokens da marca do projeto, não cores escritas à mão; achados \`brand-*\` ou \`tokens-*\` se corrigem junto.
    Versão nova com quebra de contrato: a nota sai do catálogo com \`{{> changes <tag de antes>}}\` numa página (ex.: \`docs/mudancas.md\`),
    e o texto à mão fica só para o porquê e o como migrar.

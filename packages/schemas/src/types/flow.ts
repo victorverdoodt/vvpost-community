@@ -64,6 +64,10 @@ export interface Flow {
    */
   dependsOn?: FlowRef[]
   /**
+   * Requisitos que o fluxo prova (cada caso também, e pode somar os dele): o id de uma página de docs/ com `tipo: requisito` no cabeçalho (docs/documentation.md, Requisitos).
+   */
+  requirements?: import('./connector').RequirementRefs
+  /**
    * Grupos (categorias) do fluxo, como os traits do xUnit: o vvpost run e o MCP escolhem ou tiram fluxos por eles (--tag, --exclude-tag, --filter). Cada caso herda as tags do fluxo e soma as dele.
    */
   tags?: import('./connector').TestTags
@@ -486,6 +490,10 @@ export interface FlowCase {
    * Conferidas depois de o fluxo rodar, sobre a saída de qualquer nó (também de um nó que falhou com status HTTP de erro).
    */
   assertions?: FlowCondition[]
+  /**
+   * Requisitos que este caso prova, além dos do fluxo.
+   */
+  requirements?: import('./connector').RequirementRefs
   /**
    * Além do dependsOn do fluxo, o que roda antes deste caso: "<fluxo>", "<fluxo>#<caso>" ou "#<caso>" para outro caso deste fluxo.
    */

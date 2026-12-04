@@ -51,6 +51,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |
 | `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
 | `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases or dependencies, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
+| `{{> req <id>}}` | A [requirement](#requirements): its title, statement and the scenarios and flows that prove it, or a note that nothing proves it yet. |
 | `{{> tokens <group>}}` | The [brand](brand.md) tokens (all of them, or just a group such as `color`), with the value in each mode and the description. |
 | `{{> contrast}}` | The [brand](brand.md) contrast pairs in each mode, with the WCAG ratio and whether they pass. |
 
@@ -190,6 +191,36 @@ context when it has one. Outside a workspace with projects, `/docs/x.md` is `doc
 In the **Section origins** panel, a section that came from Shared says so, and a click switches to Shared and opens the
 base. Each project's lint warns about a section that left the shared base (`doc-extends-orphan`), and `write_docs_page`
 on a Shared base returns `inheritedBy` with the project pages that inherit from it and changed along.
+
+### Requirements
+
+A requirement is a page with `type: requirement` (or `tipo: requisito`) and an `id` in the header. The first heading
+is its title and the first paragraph its statement; the rest of the page is free text (why, examples, decisions):
+
+```markdown
+---
+type: requirement
+id: req-login-lockout
+status: accepted
+---
+# Lock the login after 5 wrong passwords
+
+The sixth attempt within 15 minutes returns 429 and does not check the password.
+```
+
+A test proves it by naming the id in `requirements`: an endpoint scenario, a flow case or the whole flow (the case adds
+to the flow's list).
+
+```json
+{ "id": "lockout", "name": "Sixth attempt", "requirements": ["req-login-lockout"], "assertions": [{ "target": "status", "operator": "equals", "expected": 429 }] }
+```
+
+Another page cites the requirement with `{{> req req-login-lockout}}`: the title, the statement and the tests that
+prove it (`auth/login/lockout`, `flow.signup#lockout`) are assembled there, so the text doesn't drift from the page
+and the list of proofs comes from the catalog. The lint flags a requirement no test proves (`doc-req-unproven`) and an
+id that doesn't exist, in a page's `{{> req}}` or in a test's `requirements`, or that two pages use
+(`doc-req-missing`, with the similar id in the hint). A requirement is a page, not a separate format: it is versioned,
+reviewed and inherited like the others, and the requirements of a project are just the pages of that type.
 
 ## In the app
 
@@ -392,6 +423,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `db-snapshot-stale` | warning | The saved schema of a database is older than the newest migration in the code (by the database's migrations table): apply it and refresh the schema. |
 | `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
 | `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has, or a base that doesn't exist or closes a cycle. |
+| `doc-req-unproven` | warning | A [requirement](#requirements) (page with `type: requirement`) that no scenario, flow case or flow lists in `requirements`. |
+| `doc-req-missing` | error | A `{{> req id}}` or a test's `requirements` with an id no requirement page has, or the same id on two pages. The hint has the similar id. |
 | `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
 | `doc-translation-stale` | warning | A translation whose native page changed after it was translated (the hash in its `vvpost:translation-of` mark no longer matches). |
 | `doc-translation-orphan` | warning | A translation (`page.<language>.md`) with no native page next to it. |

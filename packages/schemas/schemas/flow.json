@@ -44,6 +44,11 @@
       "items": { "$ref": "#/$defs/flowRef" },
       "uniqueItems": true
     },
+    "requirements": {
+      "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/requirementRefs",
+      "tsType": "import('./connector').RequirementRefs",
+      "description": "Requisitos que o fluxo prova (cada caso também, e pode somar os dele): o id de uma página de docs/ com `tipo: requisito` no cabeçalho (docs/documentation.md, Requisitos)."
+    },
     "tags": {
       "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/testTags",
       "tsType": "import('./connector').TestTags",
@@ -569,6 +574,11 @@
           "type": "array",
           "description": "Conferidas depois de o fluxo rodar, sobre a saída de qualquer nó (também de um nó que falhou com status HTTP de erro).",
           "items": { "$ref": "#/$defs/condition" }
+        },
+        "requirements": {
+          "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/requirementRefs",
+          "tsType": "import('./connector').RequirementRefs",
+          "description": "Requisitos que este caso prova, além dos do fluxo."
         },
         "dependsOn": {
           "type": "array",

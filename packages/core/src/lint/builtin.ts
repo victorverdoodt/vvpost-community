@@ -177,6 +177,8 @@ const vvpostRules = () => ({
   ...drift('db-column-drift', t('Coluna do modelo do EF Core (snapshot das migrations) que o banco tem, com o mesmo tipo'), 'warn'),
   ...drift('db-snapshot-stale', t('Schema guardado do banco em dia com a migration mais nova do código'), 'warn'),
   ...drift('db-table-unmapped', t('Tabela do banco com entidade no código'), 'info'),
+  ...drift('doc-req-unproven', t('Requisito (página com `tipo: requisito`) provado por um cenário ou fluxo (`requirements: [id]`)'), 'warn'),
+  ...drift('doc-req-missing', t('Citação de requisito ({{> req id}} ou `requirements` de um teste) com um id que existe e é único'), 'error'),
   ...drift('doc-extends-orphan', t('Seção que sobrescreve uma seção que existe na página-base (extends)'), 'warn'),
   ...drift('hint-doc-missing', t('Dica (hints) que aponta para uma página e uma seção que existem em docs/'), 'warn'),
   ...drift('doc-translation-stale', t('Tradução (pagina.<idioma>.md) em dia com a página nativa'), 'warn'),

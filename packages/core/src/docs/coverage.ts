@@ -11,7 +11,8 @@
  *
  * E cada seção (título de nível 2 ou o texto antes do primeiro) fica num de três estados de confiança: provada por
  * cenário (cita um endpoint com cenário, um cenário ou um fluxo), citada ou herdada (algo nela vem do projeto) ou só
- * escrita à mão.
+ * escrita à mão. O `{{> req id}}` de um requisito provado prova a seção, e a página do requisito provado é provada
+ * inteira (`proven`).
  */
 
 export interface CoverageCatalog {
@@ -23,6 +24,8 @@ export interface CoverageCatalog {
   facts: Set<string>
   /** `MÉTODO /caminho` (parâmetros como {}) → `conector/endpoint`, para a rota citada no texto. */
   routes?: Map<string, string>
+  /** Id do requisito → algum cenário ou fluxo o prova (`requirements: [id]`). */
+  requirements?: Map<string, boolean>
 }
 
 /** `GET /pacientes/{id}/anexos` → `GET /pacientes/{}/anexos`. */
@@ -48,12 +51,18 @@ const PROVING = new Set(['endpoint', 'request', 'flows', 'reference', 'connector
  * A cobertura de uma página já resolvida (o texto com a herança) e, para cada linha, se ela veio da própria página.
  * `own(i)` diz se a linha i (a partir de 0) é da página; sem ele, todas são.
  */
-export function pageCoverage(file: string, text: string, catalog: CoverageCatalog, own: (i: number) => boolean = () => true): PageCoverage {
+export function pageCoverage(
+  file: string,
+  text: string,
+  catalog: CoverageCatalog,
+  own: (i: number) => boolean = () => true,
+  options: { proven?: boolean } = {}
+): PageCoverage {
   const lines: Record<LineKind, number> = { cited: 0, inherited: 0, written: 0 }
   const sections: PageCoverage['sections'] = []
   let current: { title: string; proven: boolean; cited: boolean; any: boolean } = { title: '(início)', proven: false, cited: false, any: false }
   const close = () => {
-    if (current.any) sections.push({ title: current.title, trust: current.proven ? 'proven' : current.cited ? 'cited' : 'written' })
+    if (current.any) sections.push({ title: current.title, trust: current.proven || options.proven ? 'proven' : current.cited ? 'cited' : 'written' })
   }
   let fence: string | null = null
   const all = text.replace(/\r\n?/g, '\n').split('\n')
@@ -98,6 +107,7 @@ function classify(line: string, catalog: CoverageCatalog): { cited: boolean; pro
     const arg = d[2]!.trim().split(/\s+/)[0] ?? ''
     if (kind === 'endpoint' && catalog.endpoints.get(arg)) proven = true
     else if (kind === 'request' || kind === 'flows') proven = true
+    else if (kind === 'req') proven ||= catalog.requirements?.get(arg) === true
     else if (PROVING.has(kind) && kind !== 'endpoint') proven ||= [...catalog.endpoints.entries()].some(([id, s]) => s && (kind === 'reference' || id.startsWith(`${arg}/`)))
   }
   for (const m of line.replace(DIRECTIVE, '').matchAll(INLINE)) {

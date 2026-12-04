@@ -695,6 +695,12 @@
       "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$", "maxLength": 64 },
       "uniqueItems": true
     },
+    "requirementRefs": {
+      "type": "array",
+      "description": "Requisitos que este teste prova: o id de uma página de docs/ com `tipo: requisito` no cabeçalho. A página cita o requisito com {{> req <id>}}, que mostra o que o prova; requisito sem teste que o prove é o achado doc-req-unproven, e id que não existe, doc-req-missing (docs/documentation.md, Requisitos).",
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$", "maxLength": 64 },
+      "uniqueItems": true
+    },
     "scenario": {
       "title": "Scenario",
       "description": "Caso de teste table-driven de um endpoint.",
@@ -707,6 +713,7 @@
         "description": { "type": "string" },
         "tags": { "$ref": "#/$defs/testTags" },
         "overrides": { "$ref": "#/$defs/scenarioOverrides" },
+        "requirements": { "$ref": "#/$defs/requirementRefs" },
         "dependsOn": {
           "type": "array",
           "description": "Cenários que rodam antes deste, no mesmo ambiente, como <endpoint>/<cenário> do mesmo conector. Se um deles não passar, este nem é enviado.",

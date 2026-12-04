@@ -36,6 +36,10 @@ export type RequestPayload = PayloadUrlencoded | PayloadMultipart | PayloadBinar
  * Grupos (categorias) do teste, como os traits do xUnit e as categorias do NUnit: o vvpost run e o MCP escolhem ou tiram testes por eles (--tag, --exclude-tag, --filter "tag=smoke"). Letras, números e . _ : -; a comparação ignora maiúsculas.
  */
 export type TestTags = string[]
+/**
+ * Requisitos que este teste prova: o id de uma página de docs/ com `tipo: requisito` no cabeçalho. A página cita o requisito com {{> req <id>}}, que mostra o que o prova; requisito sem teste que o prove é o achado doc-req-unproven, e id que não existe, doc-req-missing (docs/documentation.md, Requisitos).
+ */
+export type RequirementRefs = string[]
 export type AssertionOperator =
   | 'equals'
   | 'notEquals'
@@ -500,6 +504,7 @@ export interface Scenario {
   description?: string
   tags?: TestTags
   overrides?: ScenarioOverrides
+  requirements?: RequirementRefs
   /**
    * Cenários que rodam antes deste, no mesmo ambiente, como <endpoint>/<cenário> do mesmo conector. Se um deles não passar, este nem é enviado.
    */

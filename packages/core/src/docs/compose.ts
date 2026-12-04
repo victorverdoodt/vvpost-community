@@ -500,6 +500,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'changes', usage: '{{> changes <versão>}}', description: 'Mudanças de contrato desde uma versão do Git (tag ou commit), tiradas do catálogo: as quebras (endpoint que saiu, caminho, campo obrigatório novo, campo que sumiu da resposta) e o resto' },
   { kind: 'codemap', usage: '{{> codemap <pasta>}}', description: 'Mapa do código: uma linha por área (cada pasta dentro da pasta do repositório) com os arquivos de código dela' },
   { kind: 'facts', usage: '{{> facts <tipo> [prefixo]}}', description: 'Fatos do backend lidos do código e do schema guardado dos bancos: table, view, column, migration, config, queue, job, permission, database ou dependency, com o detalhe e o arquivo (cite um só no texto com `<tipo>:<nome>`)' },
+  { kind: 'req', usage: '{{> req <id>}}', description: 'Um requisito (página de docs/ com `tipo: requisito` e `id` no cabeçalho): o título, o enunciado e os cenários e fluxos que o provam (`requirements: [id]` no teste)' },
   { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' }
 ]
 
@@ -747,6 +748,17 @@ export async function composeDocumentation(
           out.push('', md, '')
           continue
         }
+        if (kind === 'req') {
+          const m = await import('./requirements')
+          if (!arg || /\s/.test(arg)) throw new DocsError(`use ${usage('req')}`)
+          const reqs = await loadReqs()
+          const req = reqs.find((r) => r.id === arg)
+          if (!req) throw new DocsError(m.missingRequirementMessage(arg, reqs))
+          includes.add(req.file)
+          const { plainFlows } = await import('../flows/workspace')
+          out.push('', m.renderRequirementMarkdown(req, m.requirementProofs(ws.connectors.values(), plainFlows(flows, ws.flowSources)), doc.lang), '')
+          continue
+        }
         if (kind === 'tokens' || kind === 'contrast') {
           const { renderContrastMarkdown, renderTokensMarkdown } = await import('../brand/markdown')
           brand ??= (await import('../brand/load')).loadBrand(ws.dir, ws.root ? { root: ws.root } : {})
@@ -777,6 +789,9 @@ export async function composeDocumentation(
     return out
   }
 
+  // Os requisitos das páginas de docs/, lidos só quando uma página cita um.
+  let reqsP: Promise<import('./requirements').Requirement[]> | undefined
+  const loadReqs = () => (reqsP ??= import('./requirements').then((m) => m.loadRequirements(ws.dir)))
   // Os fatos do backend (tabelas, configuração, filas...), lidos do código só quando uma página cita um.
   let factsP: Promise<import('./facts/read').RepoFacts> | undefined
   const loadFacts = () => (factsP ??= import('./facts/docs').then((m) => m.workspaceFacts(ws)))
