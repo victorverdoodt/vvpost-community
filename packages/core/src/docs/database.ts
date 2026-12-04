@@ -1,7 +1,7 @@
 import { resolveConnector } from '../connectors/resolve'
 import type { LoadedWorkspace } from '../connectors/workspace'
 import { officialDriver } from '../database/drivers'
-import { checkSql, compileSqlTemplates } from '../database/sql'
+import { checkSql, compileSqlTemplates, sqlDialect } from '../database/sql'
 import { databaseScheme } from '../database/url'
 import type { DatabaseSchema, SchemaForeignKey, SchemaTable } from '../database/schema'
 import { docText, type DocText } from './output-text'
@@ -40,9 +40,10 @@ export function renderQueryMarkdown(ws: LoadedWorkspace, arg: string, lang?: str
   let kind: string
   let variables: string[] = []
   try {
-    const compiled = compileSqlTemplates(sql)
+    const dialect = sqlDialect(driver.engine)
+    const compiled = compileSqlTemplates(sql, dialect)
     variables = Object.values(compiled.templates)
-    const check = checkSql(compiled.sql)
+    const check = checkSql(compiled.sql, dialect)
     kind = check.kind === 'write' ? T('escreve no banco ({verb})', { verb: check.reason ?? check.verb.toUpperCase() }) : T('só lê')
   } catch (err) {
     throw new QueryDocError(`o SQL de "${connectorId}/${queryId}" não compila: ${(err as Error).message}`)

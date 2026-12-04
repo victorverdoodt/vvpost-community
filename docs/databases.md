@@ -54,7 +54,8 @@ of `'%{{BUSCA}}%'`. A variable never changes the command, only the value it carr
 
 ## Read-only by default
 
-Before calling the driver, VVPost reads the SQL (strings, comments and Postgres dollar quoting don't fool it):
+Before calling the driver, VVPost reads the SQL with the rules of the database's dialect (strings, comments,
+Postgres dollar quoting, MySQL backslash escapes and `/*! */`, SQL Server `[brackets]` don't fool it):
 
 - **One command per query.** `select 1; delete from x` is refused.
 - **Writes only where the environment allows.** `INSERT`, `UPDATE`, `DELETE`, DDL, `SELECT INTO`, `FOR UPDATE`,
@@ -262,7 +263,8 @@ app. The agent never sees the password, and a secret in `sql` or `params` is ref
 | Database | Driver | License | Status |
 | --- | --- | --- | --- |
 | Postgres 9.6+ | `vvpost-driver-postgres` (protocol written by VVPost, no dependencies; SCRAM-SHA-256, MD5, TLS) | Apache-2.0 | available |
-| SQLite, MySQL/MariaDB, SQL Server, Oracle, MongoDB | | | next |
+| MySQL 5.7+ and MariaDB 10.3+ | `vvpost-driver-mysql` (protocol written by VVPost, no dependencies; caching_sha2_password, mysql_native_password, sha256_password, TLS) | Apache-2.0 | available |
+| SQL Server, SQLite, Oracle, MongoDB | | | next |
 
 VVPost knows each official version by the SHA-256 of its package, pinned in its code
 (`packages/core/src/database/drivers.ts`). On the first query (or `vvpost db drivers --install`) it downloads the
@@ -271,5 +273,27 @@ plugin: a package that doesn't match is not installed, wherever it came from. `V
 company mirror. The driver runs in a plugin process that can only reach the connector's host and receives the
 connection already resolved, never the vault.
 
+### MySQL and MariaDB
+
+The connector's `baseUrl` is `mysql://host:3306/database` or `mariadb://host:3306/database` (both use the same
+driver, with the `mysql` adapter). `ssl-mode` in the query picks TLS: `disabled`, `preferred` (default),
+`required`, `verify_ca` or `verify_identity`. Without TLS, `caching_sha2_password` encrypts the password with the
+server's RSA key. Where it differs from Postgres:
+
+- **The SQL check uses the MySQL rules:** a backslash escapes inside quotes, `#` and `-- ` comment, `/*! ... */`
+  is code (the database runs it), and block comments don't nest. The driver turns off `ANSI_QUOTES` and
+  `NO_BACKSLASH_ESCAPES` in the session, so the database reads the command the way the check did.
+- **A read** runs in `START TRANSACTION READ ONLY` with the session in `TRANSACTION READ ONLY`. The time limit is
+  `max_execution_time` (MySQL, which only stops a `SELECT`) or `max_statement_time` (MariaDB); the connection
+  itself also stops at the environment's `timeoutMs`.
+- **Parameters** go through a prepared statement (`?`), and the result is read through a server cursor, only up to
+  the limit; the export reads it in batches through the same cursor.
+- **Test transaction:** MySQL commits by itself on DDL (`CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `RENAME`...), so
+  these are refused inside it, and so is `CALL` (a procedure may commit): create the structure outside the flow.
+  If a command still commits, the node fails and says so.
+- **The schema** comes from the `information_schema` of the database in the URL; the display width of integers
+  (`int(11)`) is left out, so MySQL and MariaDB give the same file.
+
 A driver is a plugin whose adapter declares `database` in the manifest
-(`{ "engine": "postgres", "placeholder": "dollar" }`); the [plugin docs](plugins.md) cover the rest.
+(`{ "engine": "postgres", "placeholder": "dollar" }`, or `"question"` for the `?` of MySQL); the [plugin docs](plugins.md)
+cover the rest.

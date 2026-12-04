@@ -7,7 +7,7 @@ import type { CatalogConnector } from '@shared/ipc'
  */
 
 /** Esquema da baseUrl → protocolo do driver oficial (packages/core/src/database/drivers.ts). */
-const SCHEMES: Readonly<Record<string, string>> = { postgres: 'postgres', postgresql: 'postgres' }
+const SCHEMES: Readonly<Record<string, string>> = { postgres: 'postgres', postgresql: 'postgres', mysql: 'mysql', mariadb: 'mysql' }
 
 /** Protocolos dos drivers de banco oficiais. */
 export const DATABASE_ADAPTERS: ReadonlySet<string> = new Set(Object.values(SCHEMES))

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { interpolate } from '@vvpost/core/connectors/template'
 import { environmentScope, type LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { compileDatabaseConfig } from '@vvpost/core/database/gate'
-import { checkSql, compileSqlTemplates, SqlParamError } from '@vvpost/core/database/sql'
+import { checkSql, compileSqlTemplates, SqlParamError, sqlDialect } from '@vvpost/core/database/sql'
 import { runAdapterRequest } from '@vvpost/core/flows/adapter-request'
 import { isProtectedEnvironment } from '@vvpost/core/policy/protected'
 import { DatabaseCallError, resolveDatabaseCall, type DatabaseCall } from '../database-call'
@@ -69,11 +69,12 @@ const queryDatabase: McpTool = {
       throw new ToolError((err as Error).message, { code: 'NOT_FOUND', hint: databasesHint(ws) })
     }
     const sql = String(call.config['sql'] ?? '')
+    const dialect = sqlDialect(call.adapter)
     let check
     let compiled
     try {
-      compiled = compileSqlTemplates(sql)
-      check = checkSql(compiled.sql)
+      compiled = compileSqlTemplates(sql, dialect)
+      check = checkSql(compiled.sql, dialect)
     } catch (err) {
       if (err instanceof SqlParamError) throw new ToolError(err.message, { code: 'INVALID_ARGUMENT' })
       throw err
@@ -85,7 +86,7 @@ const queryDatabase: McpTool = {
     const where = { connectorId: call.connectorId, ...(call.queryId && { queryId: call.queryId }), environmentId: environmentId ?? '' }
     if (plan) {
       const denied = write ? writeDenial(env, ctx) : undefined
-      const config = compileDatabaseConfig(call.config) ?? {}
+      const config = compileDatabaseConfig(call.config, dialect) ?? {}
       return {
         ...where,
         plan: true,

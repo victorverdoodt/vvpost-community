@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Database, Download, FileDown, Loader2, Play, Save, ShieldAlert, Square, TableProperties } from 'lucide-react'
 import type { Endpoint } from '@vvpost/schemas'
-import { checkSql, compileSqlTemplates, type CompiledSql, type SqlCheck } from '@vvpost/core/database/sql'
+import { checkSql, compileSqlTemplates, sqlDialect, type CompiledSql, type SqlCheck, type SqlDialect } from '@vvpost/core/database/sql'
 import { Button, CodeEditor, controlClass, EmptyState, ErrorNotice, formatMs, matchesShortcut, Shortcut, useContextMenu, usePromptDialog, useToast } from '../../../design-system'
 import { ResultGrid, type GridField } from '../../../design-system/tables/ResultGrid'
 import { useWorkspace, WORKSPACE_CHANGED } from '../../../panels/useWorkspace'
@@ -39,17 +39,17 @@ const exportChoices = (): { id: string; label: string; hint: string; format: Exp
 ]
 
 /** A compilação dos {{VAR}} em parâmetros (a mesma do motor), ou o motivo de não compilar. */
-function compile(sql: string): CompiledSql | { error: string } {
+function compile(sql: string, dialect: SqlDialect): CompiledSql | { error: string } {
   try {
-    return compileSqlTemplates(sql)
+    return compileSqlTemplates(sql, dialect)
   } catch (err) {
     return { error: (err as Error).message }
   }
 }
 
-function parse(sql: string): SqlCheck | null {
+function parse(sql: string, dialect: SqlDialect): SqlCheck | null {
   try {
-    return sql.trim() ? checkSql(sql) : null
+    return sql.trim() ? checkSql(sql, dialect) : null
   } catch {
     return null
   }
@@ -102,8 +102,9 @@ export default function QueryTab(props: { connectorId: string | null; endpointId
     setLoaded(true)
   }, [endpoint, loaded])
 
-  const check = useMemo(() => parse(sql), [sql])
-  const compiled = useMemo(() => compile(sql), [sql])
+  const dialect = sqlDialect(engine)
+  const check = useMemo(() => parse(sql, dialect), [sql, dialect])
+  const compiled = useMemo(() => compile(sql, dialect), [sql, dialect])
   const templates = 'templates' in compiled ? Object.entries(compiled.templates) : []
   const [showCompiled, setShowCompiled] = useState(false)
   const names = check?.params ?? []
