@@ -39,9 +39,10 @@ const MAX_FILES = 4000
 const MAX_BYTES = 256 * 1024
 const METHODS = 'get|post|put|patch|delete|head|options'
 
-const ROUTE_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; path: (m: RegExpExecArray) => string }[] = [
-  // Express, Fastify, Koa, Hono e afins: app.get('/x', ...), router.post(`/x`), fastify.delete("/x")
-  { re: new RegExp(`\\b(?:app|router|server|api|fastify|routes?|r|hono|v\\d)\\.(${METHODS})\\(\\s*(['"\`])(/[^'"\`]*)\\2`, 'gi'), method: (m) => m[1]!, path: (m) => m[3]! },
+const ROUTE_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; path: (m: RegExpExecArray) => string; skip?: (m: RegExpExecArray) => boolean }[] = [
+  // Express, Fastify, Koa, Hono, Gin e afins: app.get('/x', ...), router.post(`/x`), fastify.delete("/x"), r.GET("/x", h).
+  // `api.GET('/x')` em maiúsculas é o cliente do openapi-fetch chamando a API, não uma rota: vai para CALL_PATTERNS.
+  { re: new RegExp(`\\b(app|router|server|api|fastify|routes?|r|hono|v\\d)\\.(${METHODS})\\(\\s*(['"\`])(/[^'"\`]*)\\3`, 'gi'), method: (m) => m[2]!, path: (m) => m[4]!, skip: (m) => m[1] === 'api' && m[2] === m[2]!.toUpperCase() },
   // Tabela de rotas: ['GET', '/x'] ou ['GET', /^\/x$/]
   { re: /\[\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*(?:(['"`])(\/[^'"`]*)\2|\/(\^?\\\/(?:[^/\n]|\\\/)*?)\/[gimsuy]*\s*[,\]])/g, method: (m) => m[1]!, path: (m) => m[3] ?? regexPath(m[4]!) },
   // ASP.NET Minimal API: MapGet("/x"), MapPost("x")
@@ -61,6 +62,8 @@ const CALL_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; url: 
   // fetch(`${base}/x`, { method: 'POST' }) e fetch(url + '/x'): o método vem do objeto de opções da mesma linha ou das seguintes.
   { re: /\bfetch\(\s*(?:(['"`])([^'"`]*)\1|([^,)]*?['"`]([^'"`]*)['"`]))/g, method: () => '*', url: (m) => m[2] ?? m[4] ?? '' },
   // axios.get('/x'), got.post(`${base}/x`), http.get, client.put
+  // openapi-fetch: api.GET('/pacientes/{id}', { params }), client.POST('/x')
+  { re: /\b(?:api|client|\w+Client)\.(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\(\s*(['"`])([^'"`]*)\2/g, method: (m) => m[1]!, url: (m) => m[3]! },
   { re: new RegExp(`\\b(?:axios|got|http|https|client|api|ky|superagent)\\.(${METHODS})\\(\\s*(['"\`])([^'"\`]*)\\2`, 'g'), method: (m) => m[1]!, url: (m) => m[3]! },
   // HttpClient: GetAsync("x"), PostAsJsonAsync($"{base}/x")
   { re: /\.(Get|Post|Put|Patch|Delete)(?:FromJson|AsJson)?Async\s*(?:<[^>]*>)?\(\s*\$?@?"([^"]*)"/g, method: (m) => m[1]!, url: (m) => m[2]! },
@@ -141,6 +144,7 @@ export function httpInText(file: string, text: string): { routes: CodeRoute[]; c
   if (/\.cs$/i.test(file)) routes.push(...mvcRoutes(file, text))
   for (const p of ROUTE_PATTERNS) {
     for (const m of text.matchAll(p.re)) {
+      if (p.skip?.(m as RegExpExecArray)) continue
       const raw = p.path(m as RegExpExecArray)
       routes.push({ method: p.method(m as RegExpExecArray).toUpperCase() as HttpMethod, path: normalizePath(raw), file, line: lineAt(text, m.index ?? 0) })
     }

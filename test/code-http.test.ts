@@ -59,6 +59,17 @@ describe('rotas e chamadas HTTP do código', () => {
     expect(calls(h)).toEqual(['GET /rastreio/{}', 'POST /cobrancas', 'POST /cotacoes'])
   })
 
+  it('openapi-fetch (api.GET em maiúsculas) é chamada, não rota; Gin (r.GET) continua rota', async () => {
+    const dir = repo({
+      'src/tela.tsx': "await ok(api.DELETE('/contas/certificado'))\nconst r = api.GET('/pacientes/{pacienteId}', { params })\nawait meuClient.POST('/anexos')\n",
+      'go/main.go': 'r.GET("/saude", h)\n',
+      'src/server.js': "app.get('/pedidos', h)\n"
+    })
+    const h = await readCodeHttp(dir)
+    expect(routes(h)).toEqual(['GET /pedidos', 'GET /saude'])
+    expect(calls(h)).toEqual(['DELETE /contas/certificado', 'GET /pacientes/{}', 'POST /anexos'])
+  })
+
   it('normaliza os parâmetros de cada estilo', () => {
     expect(['/a/:id', '/a/{id}', '/a/<int:id>', '/a/${id}', '/A/{id:guid}/', '/a/{id}?x=1'].map(normalizePath)).toEqual(Array(6).fill('/a/{}'))
   })

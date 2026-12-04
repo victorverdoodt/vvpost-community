@@ -1705,7 +1705,8 @@ const getDocsProject: McpTool = {
   async call(args, ctx) {
     if (args['coverage'] === true) {
       const [{ workspaceCoverage }, ws] = await Promise.all([import('@vvpost/core/docs/facts/workspace-coverage'), load(ctx)])
-      return { backendCoverage: await workspaceCoverage(ws, { limit: 10 }) }
+      const { referencedWorkspaces } = await import('../workspace/references')
+      return { backendCoverage: await workspaceCoverage(ws, { limit: 10, references: await referencedWorkspaces(ws.dir) }) }
     }
     const docs = await import('@vvpost/core/docs')
     // O uso de cada diretiva e os modelos são iguais em toda chamada (4,5 mil caracteres): vêm com reference, ou

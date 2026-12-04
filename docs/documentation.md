@@ -198,6 +198,8 @@ section        10      6 (60.0%)          0        4
 It lists the first uncited facts of each kind (`--limit <n>`, `--kind <kind>`), exits with 1 below `--min <0 to 100>`
 (the cited share of the total) and answers in JSON with `--json -`. Over MCP, `get_docs_project { coverage: true }`.
 Development-only dependencies are left out.
+In a front end that calls an API from another repository (the openapi-fetch client, `api.GET('/x')`, counts as a
+call), a call that matches the catalog of a [reference project](git-workspace.md) is cited.
 
 #### Messaging and AsyncAPI
 

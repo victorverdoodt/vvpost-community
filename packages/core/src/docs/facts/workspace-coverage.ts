@@ -48,7 +48,12 @@ export interface WorkspaceCoverage extends BackendCoverage {
  */
 export async function workspaceCoverage(
   ws: Pick<LoadedWorkspace, 'dir' | 'connectors' | 'connectorFiles'> & { root?: string },
-  options: { limit?: number; kinds?: readonly string[] } = {}
+  options: {
+    limit?: number
+    kinds?: readonly string[]
+    /** Os catálogos dos projetos de referência (o front que chama a API de outro repositório): a chamada que casa com um endpoint deles está citada. */
+    references?: readonly Pick<LoadedWorkspace, 'connectors' | 'connectorFiles'>[]
+  } = {}
 ): Promise<WorkspaceCoverage> {
   const root = repoRoot(ws.root ?? ws.dir)
   const inside = resolve(root) === resolve(ws.dir)
@@ -60,7 +65,9 @@ export async function workspaceCoverage(
   ])
   const wanted = (kind: string) => !options.kinds?.length || options.kinds.includes(kind)
   const all = [...http.facts, ...facts.facts].filter((f) => !f.dev && wanted(f.kind))
-  const endpoints = catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), (id) => ws.connectorFiles.get(id))
+  const endpoints = [ws, ...(options.references ?? [])].flatMap((w) =>
+    catalogEndpoints(w.connectors, (id) => resolveConnector(id, w.connectors), (id) => w.connectorFiles.get(id))
+  )
   const catalogText = [...ws.connectors.values()].map((c) => JSON.stringify(c)).join('\n')
   // A matriz do {{> access}} cita o que cada rota exige: as permissões, as políticas e os tipos do projeto (secao:X).
   const cited: string[] = []

@@ -1,4 +1,5 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { it } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
@@ -22,7 +23,10 @@ it('mede a documentação', async () => {
   const dir = process.env['VVPOST_MEDIR']
   if (!dir) throw new Error('defina VVPOST_MEDIR com a pasta do workspace')
   const layout = projectLayout(dir)
-  const dirs = layout.current || !layout.projects.length ? [dir] : layout.projects.map((p) => join(layout.root, p.folder))
+  // Projeto de referência (`reference`) só lê o catálogo de outro workspace: as páginas dele são medidas lá. Sem
+  // projeto próprio, mede a raiz.
+  const proprios = layout.projects.filter((p) => !p.reference)
+  const dirs = layout.current || !proprios.length ? [dir] : proprios.map((p) => join(layout.root, p.folder))
   const pages = []
   const backend: WorkspaceCoverage[] = []
   for (const d of dirs) {
@@ -96,7 +100,7 @@ async function measure(dir: string) {
       else if (e.name.endsWith('.md') && !parseTranslation(e.name)) files.push(relative(dir, p).split(sep).join('/'))
     }
   }
-  await walk(join(dir, 'docs'))
+  if (existsSync(join(dir, 'docs'))) await walk(join(dir, 'docs'))
   files.sort()
   const pages = []
   for (const file of files) {

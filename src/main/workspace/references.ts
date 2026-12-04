@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { ConfigError } from '@vvpost/core/connectors/errors'
+import type { LoadedWorkspace } from '@vvpost/core/connectors/workspace'
 import { projectDir, projectLayout } from '@vvpost/core/projects'
 import { t } from '../i18n'
 
@@ -51,6 +52,24 @@ export async function resolveProject(dir: string, id: string): Promise<ProjectTa
   }
   const tried = [workspace && `workspace ${workspace}`, openapi && `openapi ${openapi}`].filter(Boolean).join(', ')
   throw new ConfigError(t('o projeto de referência "{id}" não achou nenhuma fonte ({tried}, relativas a {folder}/)', { id, tried, folder: project.folder }))
+}
+
+/**
+ * Os workspaces dos projetos de referência do workspace de `dir`, carregados: a cobertura do backend casa as chamadas
+ * do código (o front chamando a API) com o catálogo deles. Uma referência sem fonte fica de fora; o validate acusa.
+ */
+export async function referencedWorkspaces(dir: string): Promise<LoadedWorkspace[]> {
+  const { loadWorkspace } = await import('@vvpost/core/connectors/workspace')
+  const out: LoadedWorkspace[] = []
+  for (const p of projectLayout(dir).projects) {
+    if (!p.reference) continue
+    try {
+      out.push(await loadWorkspace((await resolveProject(dir, p.id)).dir))
+    } catch {
+      // Sem fonte ou com o catálogo quebrado: a cobertura segue sem ela.
+    }
+  }
+  return out
 }
 
 function isDir(path: string): boolean {
