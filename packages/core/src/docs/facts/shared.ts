@@ -71,5 +71,36 @@ export function scan(
   return out
 }
 
+/** Linguagens com comentário de linha (barra dupla) e de bloco (barra e asterisco). */
+export const C_LIKE = /\.(cs|fs|ts|tsx|js|jsx|mjs|cjs|go|java|kt|kts|scala|php)$/i
+
+/**
+ * O texto com os comentários de linha e de bloco trocados por espaços, do mesmo tamanho (as linhas e as posições ficam):
+ * código comentado não é fato. Não mexe no que está dentro de uma string (`"http://x"`).
+ */
+export function withoutComments(text: string): string {
+  if (!text.includes('//') && !text.includes('/*')) return text
+  const out = text.split('')
+  let quote = ''
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!
+    if (quote) {
+      if (c === '\\') i++
+      else if (c === quote || (c === '\n' && quote !== '`')) quote = ''
+      continue
+    }
+    if (c === '"' || c === "'" || c === '`') quote = c
+    else if (c === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') out[i++] = ' '
+    } else if (c === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2)
+      const stop = end < 0 ? text.length : end + 2
+      for (; i < stop; i++) if (text[i] !== '\n') out[i] = ' '
+      i--
+    }
+  }
+  return out.join('')
+}
+
 /** O nome do arquivo sem pasta e sem extensão. */
 export const baseName = (file: string): string => file.split('/').pop()!.replace(/\.[^.]+$/, '')

@@ -2,6 +2,7 @@
 import type { BackendFact } from './backend-facts'
 import { same, type CodeRoute } from './code-http'
 import { label } from './diagrams'
+import { infraRole, type InfraResource } from './facts/infra'
 import { docText, type DocText } from './output-text'
 
 /**
@@ -24,9 +25,11 @@ export interface CodeContainer {
   tech?: string
   /** A pasta do código (relativa à raiz, '' é a raiz); sem ela, a imagem pronta do compose. */
   dir?: string
-  /** O motor do banco ou da fila, pela imagem (postgres, rabbitmq). */
+  /** O motor do banco ou da fila, pela imagem (postgres, rabbitmq), ou `infra:<recurso>` para o da infraestrutura. */
   engine?: string
   dependsOn: string[]
+  /** A porta da API (API Gateway, API Management): a seta vai dela para a função que ela chama. */
+  gateway?: true
 }
 
 export interface ComposeService {
@@ -194,6 +197,49 @@ export function codeContainers(input: {
   return out
 }
 
+/**
+ * Os recursos da infraestrutura como código (Terraform, CloudFormation, SAM) como contêineres: o que roda código, a
+ * porta da API, os bancos, o armazenamento e as filas, com as referências entre eles. A função do SAM fica com a pasta
+ * do CodeUri. O contêiner do código sem pasta própria na infraestrutura (o projeto inteiro, ou o único Dockerfile)
+ * é o mesmo que a única aplicação da infraestrutura sem pasta: os dois viram um só.
+ */
+export function withInfra(code: CodeContainer[], infra: (InfraResource & { file: string })[]): CodeContainer[] {
+  const roles = infra.map((r) => ({ r, role: infraRole(r.type) })).filter((x): x is { r: InfraResource & { file: string }; role: NonNullable<ReturnType<typeof infraRole>> } => !!x.role)
+  if (!roles.length) return code
+  // O nome no diagrama: o id lógico, ou o nome do recurso no Terraform (o que vem depois do tipo).
+  const shown = new Map(roles.map(({ r }) => [r.name, r.name.includes('.') ? r.name.slice(r.name.indexOf('.') + 1) : r.name]))
+  const repeated = new Set([...shown.values()].filter((n, i, all) => all.indexOf(n) !== i))
+  for (const [k, v] of shown) if (repeated.has(v)) shown.set(k, k)
+  const out: CodeContainer[] = []
+  for (const { r, role } of roles) {
+    const dependsOn = r.refs.filter((x) => shown.has(x)).map((x) => shown.get(x)!)
+    const name = shown.get(r.name)!
+    if (role.role === 'app' || role.role === 'api') {
+      const folder = r.file.includes('/') ? r.file.slice(0, r.file.lastIndexOf('/')) : ''
+      const dir = r.codeUri ? [folder, r.codeUri.replace(/^\.\/?/, '').replace(/\/$/, '')].filter(Boolean).join('/') : undefined
+      out.push({ name, kind: 'app', tech: role.tech, ...(dir !== undefined && { dir }), dependsOn, ...(role.role === 'api' && { gateway: true as const }) })
+    } else {
+      out.push({ name, kind: role.role === 'queue' ? 'queue' : 'database', tech: role.tech, engine: `infra:${r.name}`, dependsOn })
+    }
+  }
+  const infraApps = out.filter((c) => c.kind === 'app' && !c.gateway)
+  const loose = infraApps.filter((c) => c.dir === undefined)
+  const codeApps = code.filter((c) => c.kind === 'app')
+  const rest = code.filter((c) => c.kind !== 'app')
+  // Uma aplicação do código e uma da infraestrutura sem pasta: são a mesma coisa (o código e onde ele roda).
+  if (codeApps.length === 1 && loose.length === 1 && infraApps.length === 1) {
+    const [c] = codeApps as [CodeContainer]
+    const [i] = loose as [CodeContainer]
+    i.dir = c.dir ?? ''
+    i.tech = [c.tech, i.tech].filter(Boolean).join(' · ')
+    i.dependsOn = [...new Set([...i.dependsOn, ...c.dependsOn])]
+    return [...out, ...rest]
+  }
+  // O contêiner de reserva (o projeto, sem compose nem Dockerfile) sai quando a infraestrutura diz o que roda.
+  const fallback = (c: CodeContainer) => c.dir === '' && !c.tech && !c.dependsOn.length
+  return [...out, ...code.filter((c) => !(infraApps.length && c.kind === 'app' && fallback(c)))]
+}
+
 /** O contêiner de um arquivo do código: o de pasta mais longa que o contém (com um só, ele). */
 export function ownerOf(file: string, apps: readonly CodeContainer[]): CodeContainer | undefined {
   const withDir = apps.filter((a) => a.dir !== undefined && (a.dir === '' || file === a.dir || file.startsWith(`${a.dir}/`)))
@@ -247,7 +293,7 @@ function stores(input: C4CodeInput, T: DocText) {
   }
   for (const c of input.containers.filter((x) => x.kind !== 'app')) {
     const s = add(c.kind as 'database' | 'queue', c.engine ?? c.name, c.name, c.tech ?? c.name)
-    for (const a of apps) if (a.dependsOn.includes(c.name)) s.owners.add(a)
+    for (const a of apps) if (a.dependsOn.includes(c.name) || c.dependsOn.includes(a.name)) s.owners.add(a)
   }
   for (const f of input.facts.filter((x) => x.kind === 'database')) add('database', f.name, undefined, f.detail ?? f.name, ownerOf(f.file, apps))
   for (const d of input.databases) {
@@ -343,7 +389,11 @@ export function c4Containers(input: C4CodeInput, T: DocText = docText()): string
   for (const a of apps) {
     for (const d of a.dependsOn) {
       const other = apps.find((x) => x.name === d)
-      if (other) rels.push(`  Rel(${alias.get(a)}, ${alias.get(other)}, "${label(T('Usa'))}")`)
+      if (!other) continue
+      // A função que cita a porta da API é chamada por ela; a porta que cita a função, também.
+      if (other.gateway && !a.gateway) rels.push(`  Rel(${alias.get(other)}, ${alias.get(a)}, "${label(T('Encaminha'))}", "HTTPS")`)
+      else if (a.gateway) rels.push(`  Rel(${alias.get(a)}, ${alias.get(other)}, "${label(T('Encaminha'))}", "HTTPS")`)
+      else rels.push(`  Rel(${alias.get(a)}, ${alias.get(other)}, "${label(T('Usa'))}")`)
     }
   }
   for (const s of all) {

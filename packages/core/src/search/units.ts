@@ -224,7 +224,39 @@ export function catalogUnits(ws: LoadedWorkspace, flows: { file: string; flow: {
       refs: []
     })
   }
+  units.push(...envUnits(ws))
   return units
+}
+
+/**
+ * As variáveis dos ambientes do VVPost (`env:BASE_URL`): o nome, a descrição, se é secreta e em que ambientes existe.
+ * O valor nunca entra, nem o de uma variável comum: a busca responde onde a variável está, não o que ela vale.
+ */
+export function envUnits(ws: Pick<LoadedWorkspace, 'environments'>): Unit[] {
+  const vars = new Map<string, { envs: string[]; description?: string; secret: boolean }>()
+  for (const env of ws.environments.values()) {
+    for (const [name, v] of Object.entries(env.variables ?? {})) {
+      const meta = (v ?? {}) as { description?: string; isSecret?: boolean }
+      const cur = vars.get(name) ?? { envs: [], secret: false }
+      cur.envs.push(env.name ?? env.id)
+      if (!cur.description && meta.description) cur.description = meta.description
+      if (meta.isSecret) cur.secret = true
+      vars.set(name, cur)
+    }
+  }
+  return [...vars].map(([name, v]) => {
+    const where = `${v.secret ? 'secreta, ' : ''}ambientes: ${v.envs.join(', ')}` // i18n-ignore
+    return {
+      id: `env:${name}`,
+      kind: 'fact' as const,
+      title: `Variável ${name}`, // i18n-ignore
+      file: 'environments/',
+      fields: { title: `${name} ${KIND_WORDS['config']}`, ids: `env ${name}`, body: [v.description ?? '', v.secret ? 'secret secreta' : ''].join(' ') },
+      text: [`Variável ${name}`, v.description, where].filter(Boolean).join(' · '), // i18n-ignore
+      keys: [`env:${name}`, `name:${name}`, `{{${name}}}`],
+      refs: []
+    }
+  })
 }
 
 /** Os tipos de fato em que o nome sozinho entre crases (`pedidos`) também é citação: os outros têm nomes comuns demais. */
@@ -244,7 +276,8 @@ const KIND_WORDS: Record<string, string> = {
   queue: 'queue fila',
   job: 'job worker',
   permission: 'permission permissão', // i18n-ignore
-  database: 'database banco'
+  database: 'database banco',
+  infra: 'infrastructure resource terraform cloudformation infraestrutura recurso' // i18n-ignore
 }
 
 export function factUnits(facts: readonly BackendFact[], titles: Record<string, string> = {}): Unit[] {

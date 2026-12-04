@@ -213,6 +213,8 @@ export interface McpServer {
   setWorkspaceDir(dir: string): void
   sanitizer: SecretSanitizer
   pii: PiiMasker
+  /** Espera o aquecimento da busca que o initialize deixou em segundo plano (no Windows, ele prende a pasta). */
+  settled(): Promise<void>
 }
 
 /**
@@ -656,10 +658,15 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   /** Os resultados de skills levam a validade do cache em qualquer era: o schema da extensão exige. */
   const skillsResult = (result: Record<string, unknown>) => ({ resultType: 'complete', ...result, ttlMs: skills.ttlMs, cacheScope: 'public' })
 
+  const warming = new Set<Promise<void>>()
+
   async function dispatch(method: string, params: Record<string, unknown>, id: JsonRpcResponse['id'], signal: AbortSignal): Promise<JsonRpcResponse> {
     switch (method) {
       case 'initialize': {
-        if (tools.some((t) => t.name === 'search_docs') && home) warmSearch(home)
+        if (tools.some((t) => t.name === 'search_docs') && home) {
+          const warm = warmSearch(home).finally(() => warming.delete(warm))
+          warming.add(warm)
+        }
         const asked = String(params['protocolVersion'] ?? '')
         const protocolVersion = (LEGACY_VERSIONS as readonly string[]).includes(asked) ? asked : LEGACY_VERSIONS[0]
         return ok(id, {
@@ -752,6 +759,9 @@ export function createMcpServer(options: McpServerOptions): McpServer {
   return {
     sanitizer,
     pii,
+    settled: async () => {
+      while (warming.size) await Promise.all(warming)
+    },
     setWorkspaceDir(dir) {
       home = dir
       opened = null

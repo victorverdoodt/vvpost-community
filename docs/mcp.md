@@ -201,7 +201,15 @@ word, as `grep` and `find_references` do. Everything runs on the machine, withou
 - **The order.** BM25F, the ranking of Lucene and SQLite's FTS5: a rare term weighs more than a common one, the title
   counts more than the identifiers, which count more than the text. Words lose accents and plurals, and identifiers
   are split (`cepEntrega` finds `cep` and `entrega`, and the whole name too). Two query terms in a row in the text
-  raise the result, and the exact route (`POST /orders`) or a schema's exact name comes first.
+  raise the result, and the exact route (`POST /orders`) or a schema's exact name comes first. A long section that
+  explains the subject loses less to its length than a short title does, so it is not beaten by an endpoint that only
+  names it.
+- **Other words for the same thing.** A fixed dictionary of backend and API vocabulary in Portuguese and English
+  translates and widens the query: `queue` finds the "fila" section, "comentário" finds `note`. Each query term counts
+  once, by its best alternative, and a synonym weighs less than the word typed. No model, no embedding, no network.
+- **Environment variables.** The variables of `environments/*.env.json` are facts too (`env:SMS_TOKEN`), with the
+  description, whether it is a secret and the environments that define it, never the value. When the code also reads
+  it (`config:SMS_TOKEN`), they are one result: the code's key, with the environment's description.
 - **What is linked.** Citations form a graph: the `{{> endpoint ...}}` directive, a route or a name in backticks in
   the text, a link to another page, a `$ref` to a schema, the page header's `affects:`. `related` brings what is close
   to the results in that graph (the schema of the endpoint found, the page that cites it), by personalized PageRank

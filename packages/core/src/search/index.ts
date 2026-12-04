@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process'
-import { readFile, stat } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { findFiles, type LoadedWorkspace } from '../connectors/workspace'
 import { parseTranslation } from '../docs/languages'
-import { bm25Index, bm25Score, termsOf, type Terms } from './bm25'
+import { bm25Index, bm25ScoreTerms, termsOf, type QueryTerm, type Terms } from './bm25'
+import { synonymIndex } from './synonyms'
 import { citationGraph, personalizedRank } from './graph'
 import { fold, tokens } from './tokens'
 import { catalogUnits, factUnits, pageUnits, pathKey, routeKey, type Unit, type UnitKind } from './units'
@@ -135,6 +136,8 @@ async function catalogIndex(dir: string, ws: LoadedWorkspace, flows: Parameters<
   if (known) return known
   const files = [...new Set([...ws.connectorFiles.values(), ...(ws.flowSources?.values() ?? []), ...[...(ws.schemas?.values() ?? [])].map((s) => s.file), ...(flows ?? []).map((f) => f.file)])]
     .filter((f) => !f.startsWith('project:') && !f.startsWith('..'))
+    // Os ambientes também: as variáveis deles entram na busca (env:NOME).
+    .concat((await readdir(join(dir, 'environments')).catch(() => [] as string[])).filter((f) => f.endsWith('.env.json')).map((f) => `environments/${f}`))
     .sort()
   const sig = (
     await Promise.all(
@@ -152,7 +155,7 @@ async function catalogIndex(dir: string, ws: LoadedWorkspace, flows: Parameters<
 }
 
 /** Os tipos de fato do código que entram na busca (as rotas já entram pelos endpoints; os pacotes são ruído). */
-const FACT_KINDS = new Set(['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database'])
+const FACT_KINDS = new Set(['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database', 'infra'])
 const factCache = new Map<string, { facts: unknown; units: Indexed[] }>()
 const factFresh = new Map<string, { until: number; units: Indexed[] }>()
 
@@ -194,6 +197,34 @@ function shared(key: string, build: () => Promise<Indexed[]>): Promise<Indexed[]
   return p
 }
 
+/**
+ * A variável do ambiente que o código também lê (`config:X` e `env:X`) é uma coisa só: o fato do código ganha a
+ * descrição e os ambientes da variável, e a variável sai. Duas unidades com o mesmo nome dividiam a nota, e a variável
+ * (com título mais curto) passava na frente de outra chave que respondia a pergunta.
+ */
+function mergeEnv(units: Indexed[]): Indexed[] {
+  const config = new Map<string, number>()
+  units.forEach((u, i) => { if (u.kind === 'fact' && u.id.startsWith('config:')) config.set(u.id.slice('config:'.length), i) })
+  if (!config.size) return units
+  const out = [...units]
+  const drop = new Set<number>()
+  units.forEach((u, i) => {
+    if (u.kind !== 'fact' || !u.id.startsWith('env:')) return
+    const at = config.get(u.id.slice('env:'.length))
+    if (at === undefined) return
+    const f = out[at]!
+    const extra = u.text.split(' · ').slice(1).join(' · ')
+    out[at] = index({
+      ...f,
+      fields: { ...f.fields, body: [f.fields.body, u.fields.body].filter(Boolean).join(' ') },
+      text: extra ? `${f.text} · ${extra}` : f.text,
+      keys: [...new Set([...f.keys, ...u.keys])]
+    })
+    drop.add(i)
+  })
+  return drop.size ? out.filter((_, i) => !drop.has(i)) : units
+}
+
 /** Todas as unidades do workspace, com o que substitui o quê já resolvido. `code: false` deixa os fatos do código de fora. */
 export async function workspaceUnits(dir: string, ws: LoadedWorkspace, flows: Parameters<typeof catalogUnits>[1] = [], options: { code?: boolean } = {}): Promise<Indexed[]> {
   const parts = [await shared(`pages:${dir}`, () => pageIndex(dir)), await catalogIndex(dir, ws, flows), options.code === false ? [] : await shared(`facts:${ws.root ?? ws.dir}`, () => factIndex(ws))]
@@ -201,7 +232,7 @@ export async function workspaceUnits(dir: string, ws: LoadedWorkspace, flows: Pa
   const memoKey = `${dir}\0${options.code === false ? 0 : 1}`
   const last = combined.get(memoKey)
   if (last && last.parts.every((p, i) => p === parts[i])) return last.units
-  const units = parts.flat()
+  const units = mergeEnv(parts.flat())
   // `substitui:` no cabeçalho de uma página marca a outra como substituída por ela.
   const byKey = new Map<string, Indexed>()
   for (const u of units) for (const k of u.keys) if (!byKey.has(k)) byKey.set(k, u)
@@ -232,6 +263,9 @@ function snippetOf(u: Unit, query: Set<string>): string {
   const from = Math.max(0, Math.min(at - 50, line.length - 180))
   return `${from ? '…' : ''}${line.slice(from, from + 180).trim()}…`
 }
+
+const SYNONYM_WEIGHT = 0.7
+const MAX_PER_FACT_KIND = 2
 
 interface Prepared {
   idx: ReturnType<typeof bm25Index>
@@ -280,6 +314,9 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
   }
   const q = [...new Set(tokens(query))]
   const qs = new Set(q)
+  // Cada termo com os sinônimos e a tradução dele (peso 0,7): "fila" acha "queue", "comentário" acha "note".
+  const syn = synonymIndex(tokens)
+  const expanded: QueryTerm[] = q.map((t) => [{ term: t, weight: 1 }, ...(syn.get(t) ?? []).filter((o) => !qs.has(o)).map((o) => ({ term: o, weight: SYNONYM_WEIGHT }))])
   // O nome exato (um schema, um conector, uma rota, um caminho) vale mais que qualquer texto que o cite.
   const raw = query.trim()
   const exact = new Set([raw, `name:${raw}`, `connector:${raw}`, `schema:${raw}`, `endpoint:${raw}`, `flow:${raw}`])
@@ -290,14 +327,14 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
   // Só quem tem algum termo da pergunta (pela lista invertida) ou um nome exato dela é avaliado: num índice de 45
   // mil unidades, avaliar todas custava quase um segundo por busca.
   const candidates = new Set<number>()
-  for (const t of q) for (const i of p.postings.get(t) ?? []) candidates.add(i)
+  for (const alts of expanded) for (const { term } of alts) for (const i of p.postings.get(term) ?? []) candidates.add(i)
   for (const k of exact) for (const i of p.keyed.get(k) ?? []) candidates.add(i)
   const allowed = kindsKey ? new Set(options.kinds) : null
   // Na ordem das unidades, como antes: o empate se resolve igual.
   for (const i of [...candidates].sort((a, b) => a - b)) {
     const u = units[i]!
     if (allowed && !allowed.has(u.kind)) continue
-    let score = bm25Score(idx, u.terms, q)
+    let score = bm25ScoreTerms(idx, u.terms, expanded)
     if (u.keys.some((k) => exact.has(k)) || exact.has(u.id)) score += 10
     if (score <= 0) continue
     if (u.supersededBy !== undefined && !options.includeSuperseded) score *= 0.5
@@ -328,13 +365,33 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
     ...(u.supersededBy !== undefined && { supersededBy: u.supersededBy }),
     ...extra
   })
-  for (const { u, score } of scored) {
-    if (hits.length >= limit) break
-    if (hits.some((h) => h.id === u.id)) continue
+  // Fatos do mesmo tipo vêm no máximo dois entre os primeiros (o resto depois dos outros resultados): num backend com
+  // 100 chaves de configuração, elas tomavam a lista inteira e a página que explica o assunto sumia.
+  const perKind = new Map<string, number>()
+  const later: { u: Indexed; score: number }[] = []
+  const take = (u: Indexed, score: number) => {
+    if (hits.some((h) => h.id === u.id)) return
     hits.push(hitOf(u, score))
     // Um resultado substituído vem com o sucessor logo depois, para nunca valer sozinho como o atual.
     const next = u.supersededBy ? byId.get(u.supersededBy) : undefined
     if (next && !hits.some((h) => h.id === next.id)) hits.push(hitOf(next, scored.find((s) => s.u === next)?.score ?? 0, { successorOf: u.id }))
+  }
+  for (const s of scored) {
+    if (hits.length >= limit) break
+    const group = s.u.kind === 'fact' && !kindsKey && !s.u.keys.some((k) => exact.has(k)) ? s.u.id.slice(0, s.u.id.indexOf(':')) : ''
+    if (group) {
+      const n = perKind.get(group) ?? 0
+      if (n >= MAX_PER_FACT_KIND) {
+        later.push(s)
+        continue
+      }
+      perKind.set(group, n + 1)
+    }
+    take(s.u, s.score)
+  }
+  for (const s of later) {
+    if (hits.length >= limit) break
+    take(s.u, s.score)
   }
   // O mapa: o PageRank a partir dos resultados mostra o que está ligado a eles e não tinha os termos.
   const wanted = options.related ?? 5

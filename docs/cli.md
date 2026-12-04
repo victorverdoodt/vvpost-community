@@ -317,8 +317,8 @@ response, 1 on 4xx, 5xx or a failed assertion, 2 on a usage error and 3 when the
 
 The same search as [MCP's `search_docs`](mcp.md#search-the-documentation-and-the-catalog), for whoever is in the
 terminal (and for an agent without MCP): BM25 over the sections of the `.md` pages, the endpoints, schemas,
-connectors and flows, and the code facts (tables, migrations, jobs, queues, configuration), without a model or the
-network.
+connectors and flows, the code facts (tables, migrations, jobs, queues, configuration) and the environment
+variables (never their values), without a model or the network.
 
 ```bash
 vvpost search "cancel order"                       # the most relevant sections and objects, with the matching line
