@@ -219,4 +219,16 @@ describe('pelo MCP e pelo CLI', () => {
     expect(await main(['search', 'kubernetes', '--workspace', dir, '--json', '-'], io)).toBe(1)
     expect(JSON.parse(out).hits).toEqual([])
   })
+
+  it('vvpost search --index monta o índice e diz o andamento em JSON (o app mostra na barra de status)', async () => {
+    const dir = workspace()
+    let out = ''
+    const env = { VVPOST_SEMANTIC_DIR: join(dir, '.sem-ausente') }
+    const io = { cwd: dir, env, stdout: (s: string) => (out += s), stderr: () => {} } as never
+    expect(await main(['search', '--index', '--workspace', dir, '--json', '-'], io)).toBe(0)
+    const steps = out.trim().split('\n').map((l) => JSON.parse(l) as { phase: string; units?: number; semantic?: boolean })
+    expect(steps.map((p) => p.phase)).toEqual(['reading', 'ready'])
+    expect(steps[1]!.semantic).toBe(false)
+    expect(steps[1]!.units).toBeGreaterThan(0)
+  })
 })

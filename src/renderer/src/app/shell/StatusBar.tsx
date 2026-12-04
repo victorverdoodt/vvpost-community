@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { GitBranch } from 'lucide-react'
-import type { McpServerState, MockServerState, SecretEngineState, WebhookServerState } from '@shared/ipc'
+import type { McpServerState, MockServerState, SearchIndexState, SecretEngineState, WebhookServerState } from '@shared/ipc'
 import { SegmentedControl } from '../../design-system'
 import type { AppServices } from './useAppServices'
 import { t } from '../../i18n'
@@ -54,6 +54,7 @@ export function StatusBar({ services, children }: { services: AppServices; child
           {t('Git:')} {workspace ? (workspace.branch ?? t('fora de um repositório')) : t('sem workspace')}
         </span>
       </span>
+      {workspace && <SearchIndex state={services.search} onRebuild={services.rebuildSearch} />}
       {children}
       <div className="ml-auto flex items-center gap-1">
         {study && (
@@ -272,4 +273,72 @@ function mockTitle(s: MockServerState | null): string {
   }
   if (s?.status === 'error') return t('{error} Clique para tentar de novo.', { error: s.message ?? t('Falha ao ligar o mock server.') })
   return t('Ligar o mock server local (127.0.0.1:4490): cada endpoint responde com os exemplos de resposta salvos nele.')
+}
+
+/** O índice da busca (search_docs e vvpost search), montado em segundo plano ao abrir o workspace. */
+function SearchIndex({ state, onRebuild }: { state: SearchIndexState | null; onRebuild: () => void }) {
+  if (!state) return null
+  const working = state.status === 'reading' || state.status === 'model' || state.status === 'indexing'
+  const pct = state.status === 'indexing' && state.total ? Math.round(((state.done ?? 0) * 100) / state.total) : null
+  return (
+    <button
+      type="button"
+      onClick={onRebuild}
+      disabled={working}
+      title={searchTitle(state)}
+      className={`flex items-center gap-1.5 rounded px-2 py-0.5 hover:bg-border/60 disabled:cursor-default disabled:hover:bg-transparent ${state.status === 'error' ? 'text-danger' : ''}`}
+    >
+      <Dot tone={state.status === 'ready' ? 'ok' : state.status === 'error' ? 'error' : working ? 'warn' : 'idle'} />
+      {t('Busca:')} {searchLabel(state)}
+      {pct !== null && (
+        <span
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={t('Indexação da busca por sentido')}
+          className="h-1 w-16 overflow-hidden rounded-full bg-border"
+        >
+          <span className="block h-full bg-accent" style={{ width: `${pct}%` }} />
+        </span>
+      )}
+    </button>
+  )
+}
+
+function searchLabel(s: SearchIndexState): string {
+  switch (s.status) {
+    case 'reading':
+      return t('lendo…')
+    case 'model':
+      return t('carregando o modelo…')
+    case 'indexing':
+      return `${s.done ?? 0}/${s.total ?? 0}`
+    case 'ready':
+      return s.semantic ? t('palavra e sentido') : t('por palavra')
+    case 'error':
+      return t('Erro')
+    default:
+      return t('Off')
+  }
+}
+
+function searchTitle(s: SearchIndexState): string {
+  const semantic = s.semantic
+    ? t('Busca por sentido ligada (EmbeddingGemma local): os vetores ficam em cache e o MCP do cliente de IA aproveita.')
+    : t('Só por palavra (BM25). A busca por sentido é opcional: vvpost search --install-semantic baixa o modelo local (~700 MB).')
+  switch (s.status) {
+    case 'reading':
+      return `${t('Lendo páginas, catálogo e código do workspace.')} ${semantic}`
+    case 'model':
+      return `${t('Carregando o modelo local da busca por sentido.')} ${semantic}`
+    case 'indexing':
+      return `${t('Calculando os vetores que faltam: {done} de {total} unidades. Enquanto isso, a busca responde por palavra.', { done: s.done ?? 0, total: s.total ?? 0 })} ${semantic}`
+    case 'ready':
+      return `${t('Índice pronto: {units} unidades em {s} s. Clique para montar de novo.', { units: s.units ?? 0, s: ((s.ms ?? 0) / 1000).toFixed(1) })} ${semantic}`
+    case 'error':
+      return t('{error} Clique para tentar de novo.', { error: s.message ?? t('Falha ao montar o índice da busca.') })
+    default:
+      return semantic
+  }
 }

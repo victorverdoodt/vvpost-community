@@ -269,6 +269,8 @@ export const IpcChannel = {
   DatabaseExportProgress: 'database:export-progress',
   DatabaseSchema: 'database:schema',
   McpServerGet: 'mcp-server:get',
+  SearchIndexGet: 'search-index:get',
+  SearchIndexRebuild: 'search-index:rebuild',
   McpServerSet: 'mcp-server:set',
   McpConnectRepo: 'mcp-server:connect-repo',
   RealtimeOpen: 'realtime:open',
@@ -1783,6 +1785,10 @@ export interface VvpostApi {
   closeRealtime(id: string): Promise<void>
   onRealtimeEvents(listener: (events: RealtimeEvent[]) => void): () => void
   /** Estado do servidor MCP do app (HTTP/SSE em loopback). Não carrega o servidor. */
+  /** O índice da busca do workspace aberto: começa a montar em segundo plano na primeira leitura. */
+  getSearchIndex(): Promise<SearchIndexState>
+  /** Monta de novo (depois de instalar a busca por sentido, por exemplo). */
+  rebuildSearchIndex(): Promise<SearchIndexState>
   getMcpServer(): Promise<McpServerState>
   /** Liga ou desliga o servidor MCP do workspace aberto. */
   setMcpServer(enabled: boolean): Promise<McpServerState>
@@ -2002,6 +2008,22 @@ export interface McpServerState {
    * está ativo para o agente mesmo com o servidor do app desligado.
    */
   external?: number
+}
+
+/** O índice da busca do workspace aberto, montado em segundo plano ao abrir (barra de status). */
+export interface SearchIndexState {
+  /** reading: lendo páginas, catálogo e código; model: carregando o modelo; indexing: calculando os vetores. */
+  status: 'idle' | 'reading' | 'model' | 'indexing' | 'ready' | 'error'
+  /** A busca por sentido está instalada (vvpost search --install-semantic) e ligada. */
+  semantic: boolean
+  /** Unidades com vetor e o total, durante a indexação. */
+  done?: number
+  total?: number
+  /** Unidades no índice (seções, objetos do catálogo e fatos do código), quando pronto. */
+  units?: number
+  /** Quanto levou a última montagem, em ms. */
+  ms?: number
+  message?: string
 }
 
 /** Clientes de IA que o app configura (vvpost connect). */

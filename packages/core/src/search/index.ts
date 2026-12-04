@@ -50,6 +50,27 @@ export interface SearchOptions {
   kinds?: UnitKind[]
   /** Também as substituídas na ordem normal (sem isso descem e vêm com o sucessor). */
   includeSuperseded?: boolean
+  /**
+   * A semelhança de cada unidade com a pergunta (id → cosseno), da busca por sentido opcional (um modelo local de
+   * embeddings, fora do core). Com ela, a ordem junta as duas listas por RRF; sem ela, é só o BM25.
+   */
+  similarity?: ReadonlyMap<string, number>
+}
+
+/**
+ * Como as duas listas se juntam (RRF: cada lista dá peso/(k + posição)). O sentido pesa mais nos fatos e nos objetos
+ * do catálogo, que têm nomes do código (a pergunta em português acha `OrderItem`); o texto pesa mais nas seções, onde
+ * as palavras da pergunta costumam estar.
+ */
+export const FUSION = {
+  k: 60,
+  /** Abaixo disto o vetor não traz a unidade sozinho (o vetor sempre devolve alguém). */
+  floor: 0.3,
+  /** Quantas unidades a lista do sentido traz. */
+  pool: 100,
+  /** Pesos por tipo (medida do Porto: a página manda no léxico, o resto no sentido). */
+  lexical: { section: 1, fact: 0.5, endpoint: 0.5, schema: 0.5, connector: 0.5, flow: 0.5 } as Record<UnitKind, number>,
+  semantic: { section: 0.5, fact: 1, endpoint: 1, schema: 1, connector: 1, flow: 1 } as Record<UnitKind, number>
 }
 
 interface Indexed extends Unit {
@@ -352,6 +373,7 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
     }
     scored.sort((a, b) => b.score - a.score)
   }
+  if (options.similarity?.size) fuse(scored, pool, options.similarity, allowed, exact, options.includeSuperseded)
   const byId = p.byId
   const hits: SearchHit[] = []
   const hitOf = (u: Indexed, score: number, extra: Partial<SearchHit> = {}): SearchHit => ({
@@ -414,6 +436,26 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
     }
   }
   return { hits, related, matched: scored.length, units: pool.length }
+}
+
+/** Junta a lista do BM25 (já ordenada) com a do sentido por RRF, no lugar; o nome exato continua primeiro. */
+function fuse(scored: { u: Indexed; score: number }[], pool: Indexed[], similarity: ReadonlyMap<string, number>, allowed: Set<UnitKind> | null, exact: Set<string>, keepSuperseded = false): void {
+  const lexRank = new Map(scored.map((s, i) => [s.u.id, i]))
+  const vec = pool
+    .filter((u) => (!allowed || allowed.has(u.kind)) && (similarity.get(u.id) ?? 0) >= FUSION.floor)
+    .sort((a, b) => similarity.get(b.id)! - similarity.get(a.id)!)
+    .slice(0, FUSION.pool)
+  const vecRank = new Map(vec.map((u, i) => [u.id, i]))
+  for (const u of vec) if (!lexRank.has(u.id)) scored.push({ u, score: 0 })
+  for (const s of scored) {
+    const l = lexRank.get(s.u.id)
+    const v = vecRank.get(s.u.id)
+    let f = (l === undefined ? 0 : FUSION.lexical[s.u.kind] / (FUSION.k + l + 1)) + (v === undefined ? 0 : FUSION.semantic[s.u.kind] / (FUSION.k + v + 1))
+    if (s.u.keys.some((k) => exact.has(k)) || exact.has(s.u.id)) f += 1
+    if (s.u.supersededBy !== undefined && !keepSuperseded) f *= 0.5
+    s.score = f * 100
+  }
+  scored.sort((a, b) => b.score - a.score)
 }
 
 /** As unidades que um id do mapa aponta: o id de uma unidade, uma página inteira, uma rota (`GET /x`) ou um caminho. */

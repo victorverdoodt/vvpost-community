@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
-import { searchWorkspace, workspaceUnits } from '@vvpost/core/search'
+import { searchUnits, searchWorkspace, workspaceUnits } from '@vvpost/core/search'
 import { bm25Index, bm25Score, FIELD_B, type Terms } from '@vvpost/core/search/bm25'
 
 // A busca acha o que a pergunta diz com outras palavras (português e inglês, sinônimos), as variáveis do ambiente e a
@@ -101,5 +101,28 @@ describe('tamanho do texto', () => {
     const idx = bm25Index([section, endpoint, ...Array.from({ length: 30 }, () => doc([4, 0], [80, 0]))])
     expect(FIELD_B.body).toBeLessThan(FIELD_B.title)
     expect(bm25Score(idx, section, ['estorno'])).toBeGreaterThan(bm25Score(idx, endpoint, ['estorno']))
+  })
+})
+
+describe('busca por sentido (a semelhança vem de fora do core)', () => {
+  it('a unidade que só o vetor acha entra; o nome exato continua primeiro; sem semelhança, só o BM25', async () => {
+    const dir = repo({
+      'docs/limpeza.md': '# Limpeza\n\n## Reservas vencidas\n\nUm job apaga as reservas que passaram do prazo.\n',
+      'docs/outra.md': '# Outra\n\n## Pedido\n\nO pedido tem itens.\n'
+    })
+    const ws = await loadWorkspace(dir)
+    const units = await workspaceUnits(dir, ws)
+    // "ExpiredBookingSweeper" não tem palavra em comum com a seção; o vetor diz que é ela.
+    const similarity = new Map(units.map((u) => [u.id, u.id === 'docs/limpeza.md#reservas-vencidas' ? 0.8 : 0.1]))
+    expect(searchUnits(units, 'ExpiredBookingSweeper').hits).toEqual([])
+    expect(searchUnits(units, 'ExpiredBookingSweeper', { similarity }).hits[0]!.id).toBe('docs/limpeza.md#reservas-vencidas')
+    // Abaixo do piso, o vetor sozinho não traz ninguém.
+    expect(searchUnits(units, 'ExpiredBookingSweeper', { similarity: new Map(units.map((u) => [u.id, 0.1])) }).hits).toEqual([])
+    expect(searchUnits(units, 'pedido', { similarity }).hits[0]!.id).toBe('docs/outra.md#pedido')
+  })
+
+  it('desligada sem a instalação', async () => {
+    const { semanticEnabled } = await import('../src/main/search/semantic')
+    expect(semanticEnabled({ VVPOST_SEMANTIC_DIR: join(tmpdir(), 'vvpost-sem-nada') })).toBe(false)
   })
 })

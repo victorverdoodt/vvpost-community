@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { WORKSPACE_CHANGED } from '../../panels/useWorkspace'
-import type { McpServerState, MockServerState, ResourceUsage, SecretEngineState, WebhookServerState, WorkspaceInfo } from '@shared/ipc'
+import type { McpServerState, MockServerState, ResourceUsage, SearchIndexState, SecretEngineState, WebhookServerState, WorkspaceInfo } from '@shared/ipc'
 import { t } from '../../i18n'
 
 const POLL_MS = 2000
@@ -10,6 +10,8 @@ export interface AppServices {
   engine: SecretEngineState | null
   mcp: McpServerState | null
   webhooks: WebhookServerState | null
+  search: SearchIndexState | null
+  rebuildSearch: () => void
   mock: MockServerState | null
   workspace: WorkspaceInfo | null
   busy: 'engine' | 'mcp' | 'webhooks' | 'mock' | null
@@ -31,6 +33,7 @@ export function useAppServices(): AppServices {
   const [engine, setEngine] = useState<SecretEngineState | null>(null)
   const [mcp, setMcp] = useState<McpServerState | null>(null)
   const [webhooks, setWebhooks] = useState<WebhookServerState | null>(null)
+  const [search, setSearch] = useState<SearchIndexState | null>(null)
   const [mock, setMock] = useState<MockServerState | null>(null)
   const [workspace, setWorkspace] = useState<WorkspaceInfo | null>(null)
   const [busy, setBusy] = useState<'engine' | 'mcp' | 'webhooks' | 'mock' | null>(null)
@@ -40,6 +43,7 @@ export function useAppServices(): AppServices {
     void window.vvpost.getSecretEngine().then(setEngine)
     void window.vvpost.getMcpServer().then(setMcp)
     void window.vvpost.getWebhookServer().then(setWebhooks)
+    void window.vvpost.getSearchIndex().then(setSearch)
     void window.vvpost.getMockServer().then(setMock)
     void window.vvpost.getWorkspaceInfo().then(setWorkspace)
   }, [])
@@ -96,6 +100,8 @@ export function useAppServices(): AppServices {
       .finally(() => setBusy(null))
   }, [webhooks])
 
+  const rebuildSearch = useCallback(() => void window.vvpost.rebuildSearchIndex().then(setSearch), [])
+
   const toggleMock = useCallback(() => {
     setBusy('mock')
     void window.vvpost
@@ -104,7 +110,7 @@ export function useAppServices(): AppServices {
       .finally(() => setBusy(null))
   }, [mock])
 
-  return { usage, engine, mcp, webhooks, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleWebhooks, toggleMock, refresh }
+  return { usage, engine, mcp, webhooks, search, rebuildSearch, mock, workspace, busy, toggleEngine, setEngineMode, toggleMcp, toggleWebhooks, toggleMock, refresh }
 }
 
 /** O mesmo estado do shell para os módulos (uma fonte de verdade: nada de polling próprio). */

@@ -448,6 +448,8 @@ function registerIpc(): void {
   )
   ipcMain.handle(IpcChannel.DatabaseSchema, (_e, input: { adapter: string; connectorId: string; environmentId?: string }) => services.refreshDatabaseSchema(input))
   ipcMain.handle(IpcChannel.McpServerGet, () => services.getMcpServerState())
+  ipcMain.handle(IpcChannel.SearchIndexGet, () => services.getSearchIndexState())
+  ipcMain.handle(IpcChannel.SearchIndexRebuild, () => services.rebuildSearchIndex())
   ipcMain.handle(IpcChannel.McpServerSet, (_e, enabled: boolean) => services.setMcpServer(enabled === true))
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))
   ipcMain.handle(IpcChannel.RealtimeOpen, async (_e, input: RealtimeOpenInput) => {
@@ -481,6 +483,8 @@ function registerIpc(): void {
   })
   services.onWorkspaceFilesChanged((change) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.WorkspaceFilesChanged, change)
+    // Com a busca por sentido, o que mudou é indexado de novo em segundo plano.
+    void import('./search/warm').then((w) => w.searchFilesChanged())
   })
   services.onMcpActivity((events) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IpcChannel.McpActivity, events)

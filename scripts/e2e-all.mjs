@@ -38,6 +38,7 @@ const SCRIPTS = [
   'e2e-diagram-visual.mjs',
   'e2e-flows.mjs',
   'e2e-mcp.mjs',
+  'e2e-search-index.mjs',
   'e2e-agent-log.mjs',
   'e2e-mcp-export.mjs',
   'e2e-plugins.mjs',

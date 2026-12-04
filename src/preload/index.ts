@@ -196,6 +196,8 @@ const api: VvpostApi = {
     return () => void ipcRenderer.removeListener(IpcChannel.RealtimeEvents, handler)
   },
   getMcpServer: () => ipcRenderer.invoke(IpcChannel.McpServerGet),
+  getSearchIndex: () => ipcRenderer.invoke(IpcChannel.SearchIndexGet),
+  rebuildSearchIndex: () => ipcRenderer.invoke(IpcChannel.SearchIndexRebuild),
   setMcpServer: (enabled) => ipcRenderer.invoke(IpcChannel.McpServerSet, enabled),
   connectCodeRepo: (clients) => ipcRenderer.invoke(IpcChannel.McpConnectRepo, clients),
   getMockServer: () => ipcRenderer.invoke(IpcChannel.MockGet),
