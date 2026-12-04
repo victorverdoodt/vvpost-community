@@ -1,0 +1,520 @@
+[
+  {
+    "variante": "baseline",
+    "mutacao": "rota-nova",
+    "tipo": "API",
+    "descricao": "GET /pedidos/{id}/historico novo no código",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "rota-removida",
+    "tipo": "API",
+    "descricao": "GET /produtos sai do código",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "rota-renomeada",
+    "tipo": "API",
+    "descricao": "POST /pedidos/{id}/cancelamento vira /cancelar",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "campo-renomeado",
+    "tipo": "API",
+    "descricao": "o campo cep do pedido vira cepEntrega",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "erro-renomeado",
+    "tipo": "API",
+    "descricao": "o erro CEP_INVALIDO vira CEP_FORA_DO_PADRAO",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "auth-dependencia",
+    "tipo": "Dependência",
+    "descricao": "a TransNorte passa a receber Authorization: Bearer no lugar do X-Api-Key",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "chamada-nova",
+    "tipo": "Dependência",
+    "descricao": "cliente novo do Correio (rastreio) com fetch para fora",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "dependencia-removida",
+    "tipo": "Dependência",
+    "descricao": "a EntregaJá sai do código (só a TransNorte cota)",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "variavel-nova",
+    "tipo": "Configuração",
+    "descricao": "variável LIMITE_ITENS_PEDIDO nova",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "variavel-renomeada",
+    "tipo": "Configuração",
+    "descricao": "TRANSNORTE_API_KEY vira TRANSNORTE_TOKEN",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "migration-coluna",
+    "tipo": "Dados",
+    "descricao": "migration nova com a coluna cupom em pedidos",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "tabela-nova",
+    "tipo": "Dados",
+    "descricao": "tabela cupons nova",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "fila-nova",
+    "tipo": "Fila",
+    "descricao": "consumidor novo do evento pedido.enviado",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "job-novo",
+    "tipo": "Job",
+    "descricao": "job novo lembrar-pagamento",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "permissao-nova",
+    "tipo": "Permissão",
+    "descricao": "papel novo estoquista, que edita produto",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "baseline",
+    "mutacao": "pacote-novo",
+    "tipo": "Dependência",
+    "descricao": "pacote npm novo (pg) no package.json",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "redocly": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "rota-nova",
+    "tipo": "API",
+    "descricao": "GET /pedidos/{id}/historico novo no código",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/app.js: [code-route-undocumented] GET /pedidos/{}/historico: o código declara GET /pedidos/{}/historico, que nenhum endpoint do catálogo descreve",
+      "validate warning: ../src/app.js: [doc-code-pending] route GET /pedidos/{}/historico: route GET /pedidos/{}/historico: rota nova fora do catálogo: crie o endpoint (edit_project upsertEndpoint, ou sync_openapi se a spec vem do código) e descreva-o numa página",
+      "sync Pendente (1):",
+      "sync - route GET /pedidos/{}/historico [src/app.js:16]: rota nova fora do catálogo: crie o endpoint (edit_project upsertEndpoint, ou sync_openapi se a spec vem do código) e descreva-o numa página"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "rota-removida",
+    "tipo": "API",
+    "descricao": "GET /produtos sai do código",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/app.js: [doc-code-pending] route GET /produtos: route GET /produtos: saiu do código e segue no catálogo (loja-api/listarProdutos): tire o endpoint ou marque obsoleto",
+      "validate warning: flows/loja-api/loja-api.flow.vvpost.json: [code-route-missing] loja-api/listarProdutos: o endpoint loja-api/listarProdutos (GET /produtos) não tem rota no código",
+      "sync Pendente (1):",
+      "sync - route GET /produtos [src/app.js:12]: saiu do código e segue no catálogo (loja-api/listarProdutos): tire o endpoint ou marque obsoleto"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "rota-renomeada",
+    "tipo": "API",
+    "descricao": "POST /pedidos/{id}/cancelamento vira /cancelar",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/app.js: [code-route-undocumented] POST /pedidos/{}/cancelar: o código declara POST /pedidos/{}/cancelar, que nenhum endpoint do catálogo descreve",
+      "validate warning: ../src/app.js: [doc-code-pending] route POST /pedidos/{}/cancelamento → POST /pedidos/{}/cancelar: route POST /pedidos/{}/cancelamento → POST /pedidos/{}/cancelar: mudou de caminho e o catálogo tem o de antes (loja-api/cancelarPedido): corrija o path do endpoint",
+      "validate warning: docs/guia-de-integracao.md: [doc-code-pending] route POST /pedidos/{}/cancelamento → POST /pedidos/{}/cancelar: route POST /pedidos/{}/cancelamento → POST /pedidos/{}/cancelar: renomeado e as páginas ainda citam o nome de antes",
+      "validate warning: flows/loja-api/loja-api.flow.vvpost.json: [code-route-missing] loja-api/cancelarPedido: o endpoint loja-api/cancelarPedido (POST /pedidos/{id}/cancelamento) não tem rota no código",
+      "sync Pendente (2):",
+      "sync - route POST /pedidos/{}/cancelamento → POST /pedidos/{}/cancelar [src/app.js:16]: mudou de caminho e o catálogo tem o de antes (loja-api/cancelarPedido): corrija o path do endpoint",
+      "sync - route POST /pedidos/{}/cancelamento → POST /pedidos/{}/cancelar [src/app.js:16]: renomeado e as páginas ainda citam o nome de antes",
+      "sync api/docs/guia-de-integracao.md  `POST /pedidos/{id}/cancelamento` cancela um pedido que ainda não foi enviado (`409"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "campo-renomeado",
+    "tipo": "API",
+    "descricao": "o campo cep do pedido vira cepEntrega",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "validate": 0,
+      "sync": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "erro-renomeado",
+    "tipo": "API",
+    "descricao": "o erro CEP_INVALIDO vira CEP_FORA_DO_PADRAO",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "validate": 0,
+      "sync": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "auth-dependencia",
+    "tipo": "Dependência",
+    "descricao": "a TransNorte passa a receber Authorization: Bearer no lugar do X-Api-Key",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "validate": 0,
+      "sync": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "chamada-nova",
+    "tipo": "Dependência",
+    "descricao": "cliente novo do Correio (rastreio) com fetch para fora",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/notificacao/correio.js: [doc-code-pending] call GET /v1/rastreio/{}: call GET /v1/rastreio/{}: chamada nova para fora que nenhum conector descreve: documente a integração (conector com o endpoint chamado)",
+      "sync Pendente (1):",
+      "sync - call GET /v1/rastreio/{} [src/notificacao/correio.js:3]: chamada nova para fora que nenhum conector descreve: documente a integração (conector com o endpoint chamado)"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "dependencia-removida",
+    "tipo": "Dependência",
+    "descricao": "a EntregaJá sai do código (só a TransNorte cota)",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/configuracao.md: [doc-code-pending] config ENTREGAJA_URL: config ENTREGAJA_URL: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "validate warning: docs/configuracao.md: [doc-code-pending] config ENTREGAJA_TOKEN: config ENTREGAJA_TOKEN: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] config ENTREGAJA_URL: config ENTREGAJA_URL: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] config ENTREGAJA_TOKEN: config ENTREGAJA_TOKEN: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "sync Pendente (2):",
+      "sync - config ENTREGAJA_URL [src/frete/entregaja.js:2]: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "sync api/docs/configuracao.md  | `ENTREGAJA_URL` | `https://frete.entregaja.example` | Base da API da EntregaJá |",
+      "sync api/docs/frete.md  | `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |",
+      "sync - config ENTREGAJA_TOKEN [src/frete/entregaja.js:4]: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "sync api/docs/configuracao.md  | `ENTREGAJA_TOKEN` | | Token da EntregaJá |",
+      "sync api/docs/frete.md  | `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "variavel-nova",
+    "tipo": "Configuração",
+    "descricao": "variável LIMITE_ITENS_PEDIDO nova",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/config.js: [doc-code-pending] config LIMITE_ITENS_PEDIDO: config LIMITE_ITENS_PEDIDO: novo e nenhuma página cita: documente onde ele se encaixa",
+      "sync Pendente (1):",
+      "sync - config LIMITE_ITENS_PEDIDO [src/config.js:6]: novo e nenhuma página cita: documente onde ele se encaixa"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "variavel-renomeada",
+    "tipo": "Configuração",
+    "descricao": "TRANSNORTE_API_KEY vira TRANSNORTE_TOKEN",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/configuracao.md: [doc-code-pending] config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: renomeado e as páginas ainda citam o nome de antes",
+      "validate warning: docs/frete.md: [doc-code-pending] config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: renomeado e as páginas ainda citam o nome de antes",
+      "sync Pendente (1):",
+      "sync - config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN [src/frete/transnorte.js:4]: renomeado e as páginas ainda citam o nome de antes",
+      "sync api/docs/configuracao.md  | `TRANSNORTE_API_KEY` | | Chave da TransNorte |",
+      "sync api/docs/frete.md  | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "migration-coluna",
+    "tipo": "Dados",
+    "descricao": "migration nova com a coluna cupom em pedidos",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/db/migrations/0003_adicionar_cupom.sql: [doc-code-pending] migration 0003_adicionar_cupom: migration 0003_adicionar_cupom: novo e nenhuma página cita: documente onde ele se encaixa",
+      "sync Pendente (1):",
+      "sync - migration 0003_adicionar_cupom [src/db/migrations/0003_adicionar_cupom.sql:1]: novo e nenhuma página cita: documente onde ele se encaixa"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "tabela-nova",
+    "tipo": "Dados",
+    "descricao": "tabela cupons nova",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/db/migrations/0003_criar_cupons.sql: [doc-code-pending] table cupons: table cupons: novo e nenhuma página cita: documente onde ele se encaixa",
+      "validate warning: ../src/db/migrations/0003_criar_cupons.sql: [doc-code-pending] migration 0003_criar_cupons: migration 0003_criar_cupons: novo e nenhuma página cita: documente onde ele se encaixa",
+      "sync Pendente (2):",
+      "sync - table cupons [src/db/migrations/0003_criar_cupons.sql:1]: novo e nenhuma página cita: documente onde ele se encaixa",
+      "sync - migration 0003_criar_cupons [src/db/migrations/0003_criar_cupons.sql:1]: novo e nenhuma página cita: documente onde ele se encaixa"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "fila-nova",
+    "tipo": "Fila",
+    "descricao": "consumidor novo do evento pedido.enviado",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "validate": 0,
+      "sync": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "job-novo",
+    "tipo": "Job",
+    "descricao": "job novo lembrar-pagamento",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/jobs/index.js: [doc-code-pending] job lembrar-pagamento: job lembrar-pagamento: novo e nenhuma página cita: documente onde ele se encaixa",
+      "sync Pendente (1):",
+      "sync - job lembrar-pagamento [src/jobs/index.js:8]: novo e nenhuma página cita: documente onde ele se encaixa"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "permissao-nova",
+    "tipo": "Permissão",
+    "descricao": "papel novo estoquista, que edita produto",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false,
+    "saidas": {
+      "validate": 0,
+      "sync": 0,
+      "testes": 0
+    }
+  },
+  {
+    "variante": "vvpost",
+    "mutacao": "pacote-novo",
+    "tipo": "Dependência",
+    "descricao": "pacote npm novo (pg) no package.json",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../package.json: [doc-code-pending] dependency pg: dependency pg: pacote novo e nenhuma página cita: diga para que ele serve (`dependency:pg` numa página confere a citação)",
+      "sync Pendente (1):",
+      "sync - dependency pg [package.json:12]: pacote novo e nenhuma página cita: diga para que ele serve (`dependency:pg` numa página confere a citação)"
+    ],
+    "aponta": true,
+    "saidas": {
+      "validate": 0,
+      "sync": 1,
+      "testes": 0
+    }
+  }
+]
