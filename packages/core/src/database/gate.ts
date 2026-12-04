@@ -30,6 +30,11 @@ export interface DatabaseCall {
   timeoutMs: number
   /** Exportação: o resultado inteiro, em lotes por ctx.emit (só leitura, sem rowLimit). timeoutMs vale por lote. */
   stream?: { batchRows: number }
+  /**
+   * Transação de teste do fluxo (database.rollback): os comandos do mesmo id rodam numa conexão só,
+   * dentro de uma transação, cada um no seu savepoint; `end` desfaz tudo e fecha a conexão.
+   */
+  session?: { id: string; end?: true }
 }
 
 /** Linhas por lote na exportação: pouca memória no driver e no host, e poucas idas e voltas. */

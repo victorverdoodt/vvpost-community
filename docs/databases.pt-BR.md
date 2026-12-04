@@ -89,6 +89,36 @@ No fluxo, a saída do driver é `$nodes.<nó>.data`:
 Números, booleanos e `json`/`jsonb` vêm com o tipo; `numeric`, datas e o resto vêm como texto, do jeito que o
 banco escreve.
 
+## Nos fluxos e nos cenários
+
+O nó de consulta é um nó de plugin com o adapter e o conector do banco. Ele leva o SQL, ou uma consulta salva do
+conector por `query` (o SQL vem dela, e o `config.params` soma ou troca os parâmetros dela):
+
+```json
+{ "id": "conta", "name": "Conta", "type": "plugin",
+  "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidosAbertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
+```
+
+Os cenários de uma consulta salva conferem as linhas como os de qualquer endpoint (`body.rows[0].status`,
+`body.rowCount`, `body.truncated`), e o `overrides.config.params` troca os parâmetros de um cenário.
+
+### Transação de teste
+
+Com `"database": { "rollback": true }` no fluxo, os nós de consulta de cada conector de banco rodam numa transação
+só, e o fluxo desfaz tudo no fim, mesmo quando um nó falha ou a execução é cancelada. O fluxo prepara a massa e
+confere sem deixar nada no banco:
+
+- Cada comando roda no seu savepoint: um nó que falha não derruba a transação, e os seguintes enxergam o que os
+  anteriores gravaram.
+- O que só lê continua só leitura. Escrever continua pedindo `database.allowWrite` no ambiente, e nunca em
+  ambiente protegido.
+- Se a conexão cai, o próprio banco desfaz a transação, e os nós seguintes falham em vez de seguir sem o que veio
+  antes.
+- O relatório da execução lista os conectores desfeitos em `database.rolledBack`.
+
+Cada fluxo (e cada caso de um fluxo) tem a sua transação: um fluxo do `dependsOn` não enxerga a massa de outro.
+Pede o driver 1.2.0 ou mais novo.
+
 ## No app
 
 **Novo → Consulta** abre o editor de consultas, e o explorador tem a seção **Bancos de dados**: cada banco do

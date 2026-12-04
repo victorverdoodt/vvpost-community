@@ -89,6 +89,36 @@ In a flow the driver's output is `$nodes.<node>.data`:
 Numbers, booleans and `json`/`jsonb` come typed; `numeric`, dates and the rest come as text, exactly as the
 database writes them.
 
+## In flows and scenarios
+
+A query node is a plugin node with the database adapter and connector. It takes the SQL, or a saved query of
+the connector by `query` (the SQL comes from it, and `config.params` adds to or replaces its parameters):
+
+```json
+{ "id": "conta", "name": "Conta", "type": "plugin",
+  "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidosAbertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
+```
+
+A saved query's scenarios assert on the rows like any endpoint's (`body.rows[0].status`, `body.rowCount`,
+`body.truncated`), and `overrides.config.params` changes the parameters of one scenario.
+
+### Test transaction
+
+With `"database": { "rollback": true }` in the flow, the query nodes of each database connector run in a single
+transaction, and the flow undoes it at the end, even when a node fails or the run is canceled. The flow prepares
+test data and checks it without leaving anything in the database:
+
+- Each command runs in its own savepoint: a node that fails doesn't break the transaction, and the next ones see
+  what the earlier ones wrote.
+- What only reads still runs read-only. Writing still needs `database.allowWrite` in the environment, and never
+  in a protected one.
+- If the connection drops, the database itself undoes the transaction, and the next nodes fail instead of going
+  on without what came before.
+- The run report lists the connectors undone in `database.rolledBack`.
+
+Each flow (and each case of a flow) has its own transaction: a flow in `dependsOn` doesn't see the data of another
+one. It needs driver 1.2.0 or newer.
+
 ## In the app
 
 **New → Query** opens the query editor, and the explorer has a **Databases** section: every database in the

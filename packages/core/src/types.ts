@@ -562,6 +562,8 @@ export interface FlowRunReport {
    * results vazio. `dependency` é a linha que falhou ("<fluxo>" ou "<fluxo>#<caso>").
    */
   skipped?: { code: 'DEPENDENCY_FAILED'; dependency: string; message: string }
+  /** Transação de teste (database.rollback): os conectores de banco desfeitos no fim, e os que não desfizeram. */
+  database?: { rolledBack: string[]; failed?: { connector: string; message: string }[] }
 }
 
 /** Problema de validação: JSON Pointer do campo ("" é a raiz) e a mensagem. */

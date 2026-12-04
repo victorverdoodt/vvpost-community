@@ -894,6 +894,12 @@ const messages: Catalog = {
   "Tabela do banco com entidade no código": "Database table with an entity in the code",
   "Coluna do modelo do EF Core (snapshot das migrations) que o banco tem, com o mesmo tipo": "EF Core model column (migrations snapshot) that the database has, with the same type",
   "Schema guardado do banco em dia com a migration mais nova do código": "Saved database schema up to date with the code's newest migration",
+  "o driver {plugin} não segura a transação de teste (database.rollback): atualize o driver": "the {plugin} driver can't hold the test transaction (database.rollback): update the driver",
+  "o fim da transação de teste não faz requisição": "ending the test transaction makes no request",
+  "a consulta salva {query} precisa do conector do banco no nó": "the saved query {query} needs the database connector on the node",
+  "o conector {connector} não tem a consulta {id}": "connector {connector} has no query {id}",
+  "a consulta {id} é do adapter {adapter}": "query {id} belongs to the {adapter} adapter",
+  "o nó usa a consulta salva {id}: tire o sql do nó, ou tire a consulta": "the node uses the saved query {id}: remove the node's sql, or remove the query",
 }
 
 export default messages
