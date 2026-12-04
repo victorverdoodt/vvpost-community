@@ -265,3 +265,13 @@ describe('na documentação e na cobertura', () => {
     expect(cov.total.cited).toBe(2)
   })
 })
+
+describe('cliente nomeado', () => {
+  it('AddHttpClient("x") conta mesmo sem a base no registro (o destino vem de quem chama ou de dados)', () => {
+    const di = 'public static class DependencyInjection\n{\n    public static void Add(IServiceCollection services)\n    {\n        services.AddHttpClient("enrichment");\n        services.AddHttpClient("sso");\n    }\n}\n'
+    expect(facts('src/Infra/DependencyInjection.cs', di)).toEqual([
+      ['enrichment', 'HttpClient'],
+      ['sso', 'HttpClient']
+    ])
+  })
+})

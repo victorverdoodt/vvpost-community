@@ -7,7 +7,9 @@ import { repoRoot } from '../codemap'
 import { parseTranslation } from '../languages'
 import { backendCoverage, type BackendCoverage } from './coverage'
 import { CITABLE_KINDS, workspaceAccess, workspaceFactSources, workspaceFacts } from './docs'
-import { readBackendFacts } from './read'
+import { gitFiles, readBackendFacts } from './read'
+import { factSources } from '../backend-facts'
+import { suggestExtractors, type ExtractorSuggestion } from './plugin-extractors'
 
 const MAX_PAGES = 2000
 const MAX_PAGE_BYTES = 1024 * 1024
@@ -39,6 +41,8 @@ export interface WorkspaceCoverage extends BackendCoverage {
   /** Padrão ou exclusão de `facts` no vvpost.docs.json que não deu para usar. */
   issues?: string[]
   pages: number
+  /** Os extratores oficiais que servem para o repositório e não estão instalados (vvpost plugin install <id>). */
+  suggestions?: ExtractorSuggestion[]
 }
 
 /**
@@ -78,5 +82,7 @@ export async function workspaceCoverage(
     { facts: all, pages, endpoints, catalogText, kinds: [...CITABLE_KINDS, ...(facts.kinds ?? [])], sources: project.sources, cited },
     options.limit !== undefined ? { limit: options.limit } : {}
   )
-  return { ...result, pages: pages.length, ...(project.issues.length && { issues: project.issues }) }
+  const installed = new Set(factSources().map((s) => /^plugin:([^@]+)@/.exec(s.id)?.[1]).filter((id): id is string => !!id))
+  const suggestions = suggestExtractors((await gitFiles(root)) ?? [], installed)
+  return { ...result, pages: pages.length, ...(project.issues.length && { issues: project.issues }), ...(suggestions.length && { suggestions }) }
 }

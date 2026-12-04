@@ -66,6 +66,10 @@ export interface PluginContributions {
   diagrams?: PluginDiagramContribution
   exporters?: PluginExporterContribution[]
   publishers?: PluginPublisherContribution[]
+  /**
+   * @maxItems 50
+   */
+  extractors?: PluginExtractorContribution[]
 }
 /**
  * Tipo de nó do Flow Studio. O plugin exporta nodes[type].run(ctx), e o valor devolvido vira $nodes.<nome>.data.
@@ -478,4 +482,486 @@ export interface PluginPublisherContribution {
      */
     help?: string
   }
+}
+/**
+ * Extrator de fatos do backend: lê o código do repositório e devolve objetos do contrato do backend (integration, schedule, job, o tipo que o plugin declarar), citáveis como <tipo>:<nome>. Com patterns, roda no VVPost sem processo (expressões sobre o texto). Sem patterns, o plugin exporta extractors[id].extract(ctx): recebe em ctx.files os arquivos que casam com files ({ path, text }) e devolve { objects: [{ kind, name, file, line, detail?, attributes?, links? }] }. Sem rede e sem disco: quem lê os arquivos é o VVPost.
+ */
+export interface PluginExtractorContribution {
+  id: string
+  title?: string
+  /**
+   * Os tipos de fato que o extrator preenche.
+   *
+   * @minItems 1
+   * @maxItems 30
+   */
+  kinds: [string, ...string[]]
+  /**
+   * Glob dos arquivos lidos, relativo à raiz do repositório (** /*.cs, *.tf). Sem barra, vale o nome em qualquer pasta.
+   */
+  files: string | [string, ...string[]]
+  /**
+   * Quando o extrator serve: o VVPost sugere instalar o plugin no repositório que tem um destes arquivos ou dependências.
+   */
+  detect?: {
+    /**
+     * Arquivos-marca (*.csproj, package.json, *.tf).
+     *
+     * @maxItems 20
+     */
+    files?:
+      | []
+      | [string]
+      | [string, string]
+      | [string, string, string]
+      | [string, string, string, string]
+      | [string, string, string, string, string]
+      | [string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string, string]
+      | [string, string, string, string, string, string, string, string, string, string, string]
+      | [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string
+        ]
+      | [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string
+        ]
+      | [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string
+        ]
+      | [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string
+        ]
+      | [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string
+        ]
+      | [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string
+        ]
+      | [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string
+        ]
+      | [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string
+        ]
+      | [
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string,
+          string
+        ]
+    /**
+     * Pacotes nos manifestos (Microsoft.Extensions.Http, axios).
+     *
+     * @maxItems 50
+     */
+    dependencies?: string[]
+  }
+  /**
+   * Padrões que rodam no VVPost: um fato por casamento, no mesmo formato do facts.patterns do vvpost.docs.json.
+   *
+   * @maxItems 200
+   */
+  patterns?: PluginExtractorPattern[]
+  /**
+   * Tipos novos que o extrator traz, com o título e o JSON Schema dos attributes (o contrato do projeto pode sobrescrever).
+   */
+  kindSchemas?: {
+    [k: string]: {
+      title?: string
+      attributes?: {
+        [k: string]: unknown
+      }
+    }
+  }
+}
+export interface PluginExtractorPattern {
+  kind: string
+  regex: string
+  name?: number | string
+  detail?: string
+  attributes?: {
+    [k: string]: string
+  }
+  /**
+   * @maxItems 10
+   */
+  links?:
+    | []
+    | [
+        {
+          rel: string
+          to: string
+        }
+      ]
+    | [
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        }
+      ]
+    | [
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        }
+      ]
+    | [
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        }
+      ]
+    | [
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        }
+      ]
+    | [
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        }
+      ]
+    | [
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        }
+      ]
+    | [
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        }
+      ]
+    | [
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        }
+      ]
+    | [
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        },
+        {
+          rel: string
+          to: string
+        }
+      ]
+  files?: string | [string, ...string[]]
+  flags?: string
 }

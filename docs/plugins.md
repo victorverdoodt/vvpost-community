@@ -624,6 +624,42 @@ files and 100 MB per plugin).
 `send` (adapter) returns `{ data, status?, headers? }`. Throwing an error fails the node with
 `PLUGIN_ERROR`; a `code` on the error shows up in the message.
 
+### Backend fact extractors
+
+A plugin teaches VVPost to read a language, a framework or an in-house pattern with `contributes.extractors`. What it
+finds becomes backend facts, which pages cite as `kind:name`, check in the lint, count in `vvpost docs coverage` and
+merge with the backend contract (`vvpost.backend.json`, [documentation](documentation.md#backend-contract)).
+
+```json
+"contributes": {
+  "extractors": [
+    {
+      "id": "outbox",
+      "title": "Table outbox",
+      "kinds": ["outbox"],
+      "files": "**/*.cs",
+      "detect": { "files": ["*.csproj"] },
+      "kindSchemas": { "outbox": { "title": "Outbox", "attributes": { "type": "object", "properties": { "table": { "type": "string" } } } } },
+      "patterns": [
+        { "kind": "outbox", "regex": "new OutboxMessage\\(\"(\\w+)\"\\)", "attributes": { "table": "OutboxMessages", "event": "$1" }, "links": [{ "rel": "message", "to": "message:$1" }] }
+      ]
+    }
+  ]
+}
+```
+
+- **Patterns** run inside VVPost with no process and no permission: one fact per match, in the same format as the
+  project's `facts.patterns`, plus `attributes` and `links` with `$1` or `$<name>` for the groups.
+- **Code**: without `patterns`, the plugin exports `extractors[id].extract(ctx)`. `ctx.files` holds the files that
+  match `files` (`{ path, text }`, in batches; VVPost reads them, cached by file); it returns
+  `{ objects: [{ kind, name, file, line, detail?, attributes?, links? }] }`. An object of another kind or from a file
+  outside the batch is dropped. No network and no disk.
+- `kindSchemas` brings a new kind (title and JSON Schema of the attributes), citable and checked like the contract's.
+- `detect` says when the extractor fits. `vvpost docs coverage` (and the coverage in the MCP) suggests the official
+  extractors for the repository that aren't installed: `vvpost-extractor-dotnet`, `-node`, `-python`, `-java` and `-iac`.
+  They live in `official/` of `victorverdoodt/vvpost-plugins`, generated from the same core fact sources by
+  `node scripts/build-official-extractors.mjs <official folder>` (`--check` fails when they fell behind).
+
 ### Documentation exporters
 
 A plugin adds a format to **Send to…** and to `vvpost docs export` with

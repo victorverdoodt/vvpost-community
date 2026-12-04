@@ -48,7 +48,7 @@ test('main precisa ficar dentro da pasta do plugin', () => {
 test('sem contribuições, ou com tipos e campos duplicados, é recusado', () => {
   const empty = manifest()
   empty.contributes = {}
-  assertIssue(validatePluginManifest(empty), '/contributes', /nenhum nó, adapter, exportador, publicador, pacote de ícones nem bloco/)
+  assertIssue(validatePluginManifest(empty), '/contributes', /nenhum nó, adapter, exportador, publicador, extrator, pacote de ícones nem bloco/)
 
   const dup = manifest()
   dup.contributes.adapters.push({ ...dup.contributes.adapters[0] })
@@ -126,4 +126,13 @@ test('nó de plugin no fluxo: node ou adapter, connector só com adapter', () =>
   const both = fixture('checkout.flow.vvpost.json')
   both.nodes.push({ id: 'p', name: 'P', type: 'plugin', plugin: { node: 'javascript.script', connector: 'c' } })
   assertIssue(validateFlow(both), '/nodes/6/plugin')
+})
+
+test('plugin só de extratores: padrões com o tipo em kinds, ids únicos', () => {
+  const base = { id: 'acme-outbox', name: 'Outbox', version: '1.0.0', main: 'index.js', apiVersion: 1 }
+  const extractor = { id: 'outbox', kinds: ['outbox'], files: '**/*.cs', detect: { files: ['*.csproj'] }, kindSchemas: { outbox: { title: 'Outbox', attributes: { type: 'object' } } }, patterns: [{ kind: 'outbox', regex: 'Outbox\\("(\\w+)"\\)', attributes: { event: '$1' }, links: [{ rel: 'message', to: 'message:$1' }] }] }
+  assertValid(validatePluginManifest({ ...base, contributes: { extractors: [extractor, { id: 'codigo', kinds: ['integration'], files: ['**/*.ts'] }] } }))
+  assertIssue(validatePluginManifest({ ...base, contributes: { extractors: [extractor, extractor] } }), '/contributes/extractors/1/id')
+  assertIssue(validatePluginManifest({ ...base, contributes: { extractors: [{ ...extractor, patterns: [{ kind: 'queue', regex: 'x' }] }] } }), '/contributes/extractors/0/patterns/0/kind')
+  assertIssue(validatePluginManifest({ ...base, contributes: { extractors: [{ id: 'x', kinds: ['outbox'] }] } }), '/contributes/extractors/0')
 })

@@ -155,11 +155,15 @@ export function loadContract(files: readonly ContractFile[], extraKinds: Readonl
 
 /** O detalhe de um tipo sem codec: os attributes em uma linha (`tabela: outbox · fila: pedidos`). */
 const genericDetail = (a: Record<string, unknown>): string | undefined => {
+  // O detalhe solto que o init grava para os tipos sem atributos próprios.
+  if (Object.keys(a).length === 1 && typeof a['detail'] === 'string') return a['detail']
   const parts = Object.entries(a)
     .filter(([, v]) => v !== undefined && v !== null && v !== '' && typeof v !== 'object' || Array.isArray(v))
     .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
   return parts.length ? parts.join(' · ') : undefined
 }
+/** O detalhe de um fato para as tabelas: o que a fonte escreveu, ou os attributes em uma linha. */
+export const factDetail = (f: Pick<BackendFact, 'kind' | 'detail' | 'attributes'>): string | undefined => f.detail ?? (f.attributes ? detailOf(f.kind, f.attributes) : undefined)
 const detailOf = (kind: string, a: Record<string, unknown>) => (ATTRIBUTE_CODECS[kind] ? ATTRIBUTE_CODECS[kind].toDetail(a) : genericDetail(a))
 
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)

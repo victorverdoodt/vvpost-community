@@ -1151,6 +1151,19 @@ const messages: Catalog = {
   "vem com o VVPost": "ships with VVPost",
   "v\u00e1lida, chave n\u00e3o confi\u00e1vel ({fingerprint})": "valid, untrusted key ({fingerprint})",
   "{id} est\u00e1 em mais de uma fonte ({list}): escolha com --source": "{id} is in more than one source ({list}): pick one with --source",
+  "Use vvpost backend --help para ver as opções.": "Use vvpost backend --help to see the options.",
+  "use init ou sync": "use init or sync",
+  "o vvpost.backend.json já existe; use vvpost backend sync (ou --force para gravar de novo)": "vvpost.backend.json already exists; use vvpost backend sync (or --force to write it again)",
+  "vvpost.backend.json gravado com {n} objetos do código ({kinds})": "vvpost.backend.json written with {n} objects from the code ({kinds})",
+  "JSON inválido": "invalid JSON",
+  "o projeto não tem vvpost.backend.json; comece com vvpost backend init": "the project has no vvpost.backend.json; start with vvpost backend init",
+  "o contrato está em dia com o código": "the contract is up to date with the code",
+  "renomeado": "renamed",
+  "sumiu do código": "gone from the code",
+  "era": "was",
+  "o contrato está atrás do código: rode vvpost backend sync": "the contract is behind the code: run vvpost backend sync",
+  "os extratores dos plugins não carregaram: {message}": "plugin extractors didn't load: {message}",
+  "extrator oficial para {title} ({because}): {command}": "official extractor for {title} ({because}): {command}",
 }
 
 export default messages

@@ -149,6 +149,16 @@ export interface PluginExporterEntry {
   invoke(input: { bundle: unknown; changelog: unknown; previous: unknown }, signal?: AbortSignal): Promise<unknown>
 }
 
+/** Um extrator de fatos de plugin ligado (contributes.extractors): os padrões rodam no VVPost; sem eles, invoke. */
+export interface PluginExtractorEntry {
+  pluginId: string
+  pluginName: string
+  version: string
+  extractor: NonNullable<PluginManifest['contributes']['extractors']>[number]
+  /** Roda extractors[id].extract(ctx) no processo do plugin com ctx.files; só nos extratores sem patterns. */
+  invoke?(files: { path: string; text: string }[], signal?: AbortSignal): Promise<unknown>
+}
+
 /** O que o Context Engine usa para rodar nós de plugin (flows/plugin-node.ts). */
 export interface FlowPluginRunner {
   /** A contribuição, ou o motivo de ela não estar disponível (denied: a organização desligou o recurso). */
@@ -184,6 +194,7 @@ function toPermissions(manifest: PluginManifest): PluginPermissionsInfo {
   const summary = describeNetworkRules(network, (key) => labels.get(key) ?? key)
   if (manifest.permissions?.connectorCredentials) summary.push(t('recebe as credenciais do conector do nó'))
   for (const p of manifest.contributes.publishers ?? []) summary.push(t('publica em {x1} com a sua conta (pelo VVPost)', { x1: p.hosts.join(', ') }))
+  for (const x of manifest.contributes.extractors ?? []) if (!x.patterns?.length) summary.push(t('lê o código do repositório ({files}) para achar {kinds}', { files: [x.files].flat().join(', '), kinds: x.kinds.join(', ') }))
   return { network, connectorCredentials: manifest.permissions?.connectorCredentials === true, summary }
 }
 
@@ -293,6 +304,7 @@ export class PluginManager {
   /** Plugins ligados e sem conflito com contributes.diagrams, da última varredura. */
   private diagramSources: { id: string; name: string; dir: string; diagrams: NonNullable<PluginManifest['contributes']['diagrams']> }[] = []
   private exporterSources: { pluginId: string; pluginName: string; id: string; title: string; description?: string }[] = []
+  private extractorSources: Omit<PluginExtractorEntry, 'invoke'>[] = []
   private publisherSources: Omit<PluginPublisherEntry, 'invoke'>[] = []
   private pendingInstall: PendingInstall | null = null
   /** Contribuições (kind:name) de plugins que a política da organização desligou, com o motivo, da última varredura. */
@@ -778,6 +790,34 @@ export class PluginManager {
   }
 
   /**
+   * Extratores de fatos do backend dos plugins ligados (contributes.extractors). Os padrões rodam no VVPost; o extrator
+   * com código roda no processo do plugin, sem rede pelo host: recebe os arquivos (o host lê) e devolve os objetos.
+   */
+  async extractors(): Promise<PluginExtractorEntry[]> {
+    await this.scan()
+    return this.extractorSources.map((e) =>
+      e.extractor.patterns?.length
+        ? e
+        : {
+            ...e,
+            invoke: async (files, signal) => {
+              const worker = this.workers.get(e.pluginId)
+              if (!worker) throw new Error(t('o plugin {pluginName} não está disponível', { pluginName: e.pluginName }))
+              const outcome = await worker.invoke({
+                kind: 'extractor',
+                name: e.extractor.id,
+                context: { config: {}, nodes: {}, node: { id: e.extractor.id, name: e.extractor.title ?? e.extractor.id }, timeoutMs: EXPORT_TIMEOUT_MS, files },
+                ...(signal && { signal }),
+                onHttp: async () => ({ ok: false, error: { code: 'POLICY_DENIED', message: t('um extrator não faz requisições pelo host') } })
+              })
+              if (!outcome.ok) throw new Error(`o extrator ${e.extractor.id} (${e.pluginName}) falhou: ${outcome.message}`)
+              return outcome.value
+            }
+          }
+    )
+  }
+
+  /**
    * Exportadores da documentação dos plugins ligados (contributes.exporters). O exportador roda
    * no processo do plugin, com as mesmas permissões dos nós: recebe o pacote sem segredos e
    * devolve os arquivos; quem grava é o host (docs/export/folder.ts). Sem ctx.http.
@@ -901,6 +941,7 @@ export class PluginManager {
     const exporterSources: typeof this.exporterSources = []
     const exporterIds = new Map<string, string>()
     const publisherSources: typeof this.publisherSources = []
+    const extractorSources: typeof this.extractorSources = []
     for (const s of [...official, ...user]) {
       if (!s.manifest) {
         catalog.issues.push({ dir: s.dir, message: s.error ?? t('manifesto inválido') })
@@ -969,6 +1010,7 @@ export class PluginManager {
           exporterIds.set(e.id, manifest.name)
           exporterSources.push({ pluginId: manifest.id, pluginName: manifest.name, id: e.id, title: e.title, ...(e.description && { description: e.description }) })
         }
+        for (const x of manifest.contributes.extractors ?? []) extractorSources.push({ pluginId: manifest.id, pluginName: manifest.name, version: manifest.version, extractor: x })
         for (const p of manifest.contributes.publishers ?? []) {
           exporterIds.set(p.id, manifest.name)
           publisherSources.push({
@@ -1018,6 +1060,7 @@ export class PluginManager {
     this.diagramSources = diagramSources
     this.exporterSources = exporterSources
     this.publisherSources = publisherSources
+    this.extractorSources = extractorSources
     return { catalog, available }
   }
 

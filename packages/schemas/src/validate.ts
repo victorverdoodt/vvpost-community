@@ -438,10 +438,19 @@ function pluginRules(manifest: PluginManifest): ValidationIssue[] {
   const diagrams = manifest.contributes.diagrams
   const exporters = manifest.contributes.exporters ?? []
   const publishers = manifest.contributes.publishers ?? []
+  const extractors = manifest.contributes.extractors ?? []
   const diagramItems = (diagrams?.iconPacks?.length ?? 0) + (diagrams?.blocks?.length ?? 0)
-  if (nodes.length + adapters.length + exporters.length + publishers.length + diagramItems === 0) {
-    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, pacote de ícones nem bloco de diagrama' })
+  if (nodes.length + adapters.length + exporters.length + publishers.length + extractors.length + diagramItems === 0) {
+    issues.push({ path: '/contributes', message: 'o plugin não contribui nenhum nó, adapter, exportador, publicador, extrator, pacote de ícones nem bloco de diagrama' })
   }
+  const extractorIds = new Set<string>()
+  extractors.forEach((x, i) => {
+    if (extractorIds.has(x.id)) issues.push({ path: `/contributes/extractors/${i}/id`, message: `extrator "${x.id}" repetido` })
+    extractorIds.add(x.id)
+    ;(x.patterns ?? []).forEach((p, j) => {
+      if (!x.kinds.includes(p.kind)) issues.push({ path: `/contributes/extractors/${i}/patterns/${j}/kind`, message: `o tipo "${p.kind}" não está em kinds` })
+    })
+  })
   const unique = (values: string[], path: (i: number) => string, what: string) => {
     const first = new Map<string, number>()
     values.forEach((value, i) => {

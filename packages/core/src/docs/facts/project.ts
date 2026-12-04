@@ -11,6 +11,10 @@ export interface ProjectFactPattern {
   name?: number | string
   /** Texto fixo, com $1 ou $<nome> para os grupos. */
   detail?: string
+  /** Os atributos do objeto no contrato do backend, com $1 ou $<nome> em cada texto (`{ "table": "$1" }`). */
+  attributes?: Record<string, string>
+  /** As ligações com outros objetos, com os grupos na citação (`{ "rel": "table", "to": "table:$2" }`). */
+  links?: { rel: string; to: string }[]
   files?: string | string[]
   flags?: string
 }
@@ -98,19 +102,22 @@ function detailOf(m: RegExpExecArray, template: string | undefined): string | un
   return out || undefined
 }
 
-/** A fonte de um padrão do projeto, ou o motivo de não dar para usar. */
-function patternSource(p: ProjectFactPattern, index: number): FactSource | string {
-  if (!KIND.test(p.kind ?? '')) return `facts.patterns[${index}]: tipo "${p.kind}" inválido (minúsculas, números e hífen)`
+/**
+ * A fonte de um padrão (o `facts.patterns` do projeto ou os `patterns` de um extrator de plugin), ou o motivo de não
+ * dar para usar. `where` nomeia o padrão no motivo e no id da fonte.
+ */
+export function patternSource(p: ProjectFactPattern, index: number, where = 'facts.patterns', idPrefix = 'project'): FactSource | string {
+  if (!KIND.test(p.kind ?? '')) return `${where}[${index}]: tipo "${p.kind}" inválido (minúsculas, números e hífen)`
   let re: RegExp
   try {
     re = new RegExp(p.regex, `g${(p.flags ?? '').replace(/[^imsu]/g, '')}`)
   } catch (err) {
-    return `facts.patterns[${index}]: expressão inválida (${(err as Error).message})`
+    return `${where}[${index}]: expressão inválida (${(err as Error).message})`
   }
   const files = globs(p.files)
   const kind = p.kind
   return {
-    id: `project:${index}:${hash(JSON.stringify(p))}`,
+    id: `${idPrefix}:${index}:${hash(JSON.stringify(p))}`,
     kinds: [kind],
     matches: (file) => (files.length ? files.some((g) => g.test(file)) : CODE.test(file)),
     facts(file, text) {
@@ -123,7 +130,9 @@ function patternSource(p: ProjectFactPattern, index: number): FactSource | strin
         if (!name || seen.has(name)) continue
         seen.add(name)
         const detail = detailOf(m as RegExpExecArray, p.detail)
-        out.push({ kind, name, file, line: lineOf(text, m.index ?? 0), ...(detail && { detail }) })
+        const attributes = p.attributes && Object.fromEntries(Object.entries(p.attributes).map(([k, v]) => [k, detailOf(m as RegExpExecArray, v)]).filter(([, v]) => v !== undefined))
+        const links = p.links?.map((l) => ({ rel: l.rel, to: detailOf(m as RegExpExecArray, l.to) ?? '' })).filter((l) => /^[a-z][a-z0-9-]*:\S+$/.test(l.to))
+        out.push({ kind, name, file, line: lineOf(text, m.index ?? 0), ...(detail && { detail }), ...(attributes && Object.keys(attributes).length && { attributes }), ...(links?.length && { links }) })
       }
       return out
     },

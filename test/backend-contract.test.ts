@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -11,6 +11,7 @@ import { composeDocumentation } from '@vvpost/core/docs'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { buildLintDocument } from '@vvpost/core/lint/document'
+import { main, type Io } from '../src/main/cli/index'
 
 const base = mkdtempSync(join(tmpdir(), 'vvpost-contract-'))
 afterAll(() => rmSync(base, { recursive: true, force: true }))
@@ -209,5 +210,66 @@ describe('extensível: um tipo novo (o outbox em tabela) sem mexer no núcleo', 
     } finally {
       off()
     }
+  })
+})
+
+describe('vvpost backend init | sync', () => {
+  const run = async (argv: string[], cwd: string) => {
+    let out = ''
+    let err = ''
+    const io = { cwd, env: { VVPOST_LOCALE: 'pt-BR' }, stdout: (s: string) => (out += s), stderr: (s: string) => (err += s), isTTY: false } as unknown as Io
+    const code = await main(argv, io)
+    return { code, out, err }
+  }
+
+  it('init grava o que o código tem; sync preserva o escrito, atualiza, renomeia e acrescenta; --check é o gate', async () => {
+    const root = mkdtempSync(join(base, 'cli-'))
+    write(root, {
+      'src/Cep.cs': 'public class ViaCep(HttpClient http) : IConsultaCep\n{\n    Task X() => http.GetAsync("https://viacep.com.br/ws/1/json/");\n}\n',
+      'src/Limpeza.cs': 'public class LimpezaAnexos : BackgroundService\n{\n  async Task X() { using var t = new PeriodicTimer(TimeSpan.FromHours(1)); }\n}\n',
+      'vvpost/docs/projeto.md': '# Projeto\n'
+    })
+    mkdirSync(join(root, '.git'))
+    const ws = join(root, 'vvpost')
+    const read = () => JSON.parse(readFileSync(join(ws, 'vvpost.backend.json'), 'utf8'))
+
+    expect((await run(['backend', 'sync', '--workspace', ws], root)).code).toBe(2)
+    const init = await run(['backend', 'init', '--workspace', ws, '--kind', 'integration,schedule'], root)
+    expect(init.code).toBe(0)
+    expect(read()).toMatchObject({
+      $schema: 'https://vvpost.dev/schemas/v1/backend.json',
+      objects: {
+        integration: { ViaCep: { attributes: { technology: 'HttpClient', base: ['viacep.com.br'] }, source: [{ file: 'src/Cep.cs', line: 1 }], origin: 'extracted' } },
+        schedule: { LimpezaAnexos: { attributes: { expression: 'PT1H', target: 'LimpezaAnexos' }, origin: 'extracted' } }
+      }
+    })
+    expect((await run(['backend', 'init', '--workspace', ws], root)).code).toBe(2)
+    expect((await run(['backend', 'sync', '--workspace', ws, '--check'], root)).code).toBe(0)
+
+    // A pessoa escreve o resumo; o código troca o host, renomeia a classe e ganha um cliente novo.
+    const edited = read()
+    edited.objects.integration.ViaCep.summary = 'Endereço pelo CEP'
+    writeFileSync(join(ws, 'vvpost.backend.json'), JSON.stringify(edited, null, 2))
+    write(root, {
+      'src/Cep.cs': 'public class ConsultaViaCep(HttpClient http) : IConsultaCep\n{\n    Task X() => http.GetAsync("https://cep.exemplo.com.br/ws/1/json/");\n}\n',
+      'src/Limpeza.cs': 'public class LimpezaAnexos : BackgroundService\n{\n  async Task X() { using var t = new PeriodicTimer(TimeSpan.FromMinutes(30)); }\n}\n',
+      'src/Pdf.cs': 'public class Gotenberg(HttpClient http, IConfiguration cfg)\n{\n    string Url => cfg["Pdf:Gotenberg"];\n}\n'
+    })
+    const check = await run(['backend', 'sync', '--workspace', ws, '--check'], root)
+    expect(check.code).toBe(1)
+    expect(check.out).toContain('renomeado')
+    expect((await run(['backend', 'sync', '--workspace', ws], root)).code).toBe(0)
+    const after = read()
+    expect(after.objects.integration.ViaCep).toBeUndefined()
+    expect(after.objects.integration.ConsultaViaCep).toMatchObject({ summary: 'Endereço pelo CEP', attributes: { base: ['cep.exemplo.com.br'] }, origin: 'extracted' })
+    expect(after.objects.integration.Gotenberg).toMatchObject({ attributes: { base: ['Pdf:Gotenberg'] }, origin: 'extracted' })
+    expect(after.objects.schedule.LimpezaAnexos.attributes.expression).toBe('PT30M')
+    expect((await run(['backend', 'sync', '--workspace', ws, '--check'], root)).code).toBe(0)
+
+    // O que sumiu do código sem substituto fica no contrato e é apontado.
+    write(root, { 'src/Pdf.cs': 'public class Nada { }\n' })
+    const stale = await run(['backend', 'sync', '--workspace', ws, '--check', '--json', '-'], root)
+    expect(stale.code).toBe(1)
+    expect(JSON.parse(stale.out).changes).toEqual([{ change: 'stale', kind: 'integration', name: 'Gotenberg', file: 'vvpost.backend.json' }])
   })
 })

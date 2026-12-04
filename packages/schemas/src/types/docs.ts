@@ -83,6 +83,424 @@ export interface DocsConfig {
        * Flags da expressão além do g (i, m, s, u).
        */
       flags?: string
+      /**
+       * Atributos do objeto no contrato do backend, com $1, $2 ou $<nome> em cada texto.
+       */
+      attributes?: {
+        [k: string]: string
+      }
+      /**
+       * Ligações com outros objetos (rel e a citação do outro lado).
+       *
+       * @maxItems 10
+       */
+      links?:
+        | []
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
+        | [
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            },
+            {
+              rel: string
+              /**
+               * A citação do outro lado, com os grupos: table:$2.
+               */
+              to: string
+            }
+          ]
     }[]
     /**
      * Marcadores de acesso do projeto: o que uma rota exige quando a cadeia, os atributos ou o middleware dela casam com a expressão (`.ExigePaciente(Secao.X)` exige `secao:X`). Valem para o {{> access}} e o lint de rota sem política (code-route-unprotected).

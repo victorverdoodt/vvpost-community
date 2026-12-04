@@ -77,7 +77,8 @@
         "adapters": { "type": "array", "items": { "$ref": "#/$defs/adapterContribution" } },
         "diagrams": { "$ref": "#/$defs/diagramContribution" },
         "exporters": { "type": "array", "items": { "$ref": "#/$defs/exporterContribution" } },
-        "publishers": { "type": "array", "items": { "$ref": "#/$defs/publisherContribution" } }
+        "publishers": { "type": "array", "items": { "$ref": "#/$defs/publisherContribution" } },
+        "extractors": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/extractorContribution" } }
       }
     }
   },
@@ -141,6 +142,69 @@
         "sessions": {
           "type": "boolean",
           "description": "O driver segura a transação de teste de um fluxo (database.rollback): com ctx.database.session, os comandos do mesmo id rodam numa conexão só, dentro de uma transação, cada um no seu savepoint (o que só lê, em modo só leitura), e session.end desfaz tudo e fecha a conexão."
+        }
+      }
+    },
+    "extractorContribution": {
+      "title": "PluginExtractorContribution",
+      "type": "object",
+      "description": "Extrator de fatos do backend: lê o código do repositório e devolve objetos do contrato do backend (integration, schedule, job, o tipo que o plugin declarar), citáveis como <tipo>:<nome>. Com patterns, roda no VVPost sem processo (expressões sobre o texto). Sem patterns, o plugin exporta extractors[id].extract(ctx): recebe em ctx.files os arquivos que casam com files ({ path, text }) e devolve { objects: [{ kind, name, file, line, detail?, attributes?, links? }] }. Sem rede e sem disco: quem lê os arquivos é o VVPost.",
+      "required": ["id", "kinds", "files"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "kinds": { "type": "array", "minItems": 1, "maxItems": 30, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" }, "description": "Os tipos de fato que o extrator preenche." },
+        "files": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 300 },
+            { "type": "array", "minItems": 1, "maxItems": 50, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }
+          ],
+          "description": "Glob dos arquivos lidos, relativo à raiz do repositório (**/*.cs, *.tf). Sem barra, vale o nome em qualquer pasta."
+        },
+        "detect": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Quando o extrator serve: o VVPost sugere instalar o plugin no repositório que tem um destes arquivos ou dependências.",
+          "properties": {
+            "files": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 120 }, "description": "Arquivos-marca (*.csproj, package.json, *.tf)." },
+            "dependencies": { "type": "array", "maxItems": 50, "items": { "type": "string", "minLength": 1, "maxLength": 200 }, "description": "Pacotes nos manifestos (Microsoft.Extensions.Http, axios)." }
+          }
+        },
+        "patterns": {
+          "type": "array",
+          "maxItems": 200,
+          "description": "Padrões que rodam no VVPost: um fato por casamento, no mesmo formato do facts.patterns do vvpost.docs.json.",
+          "items": {
+            "title": "PluginExtractorPattern",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "regex"],
+            "properties": {
+              "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+              "regex": { "type": "string", "minLength": 1, "maxLength": 1000 },
+              "name": { "type": ["integer", "string"] },
+              "detail": { "type": "string", "maxLength": 200 },
+              "attributes": { "type": "object", "maxProperties": 20, "additionalProperties": { "type": "string", "maxLength": 200 } },
+              "links": { "type": "array", "maxItems": 10, "items": { "type": "object", "additionalProperties": false, "required": ["rel", "to"], "properties": { "rel": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" }, "to": { "type": "string", "minLength": 3, "maxLength": 300 } } } },
+              "files": { "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 300 }, { "type": "array", "minItems": 1, "maxItems": 50, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }] },
+              "flags": { "type": "string", "pattern": "^[imsu]*$" }
+            }
+          }
+        },
+        "kindSchemas": {
+          "type": "object",
+          "maxProperties": 20,
+          "description": "Tipos novos que o extrator traz, com o título e o JSON Schema dos attributes (o contrato do projeto pode sobrescrever).",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "title": { "type": "string", "maxLength": 100 },
+              "attributes": { "type": "object", "additionalProperties": true }
+            }
+          }
         }
       }
     },
