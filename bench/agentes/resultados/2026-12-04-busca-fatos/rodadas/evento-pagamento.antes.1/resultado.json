@@ -1,0 +1,84 @@
+{
+  "pergunta": "evento-pagamento",
+  "variante": "antes",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A Loja consome o evento `pagamento.confirmado`, que o gateway de pagamento publica com `{ pedidoId, telefone }`. Ao recebê-lo, ela marca o pedido como `pago` e avisa o cliente por SMS pela AvisaJá.\n\nO evento está documentado em `api/docs/eventos.md` (linha 8). O handler fica em `src/fila/pagamento-confirmado.js` e é registrado em `src/fila/index.js`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 736
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6047,
+      "leituraCache": 31781,
+      "saida": 342,
+      "total": 38174
+    },
+    "custoUsd": 0.030794099999999998,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.030794099999999998
+    },
+    "duracaoMs": 2762,
+    "terminou": true
+  }
+}

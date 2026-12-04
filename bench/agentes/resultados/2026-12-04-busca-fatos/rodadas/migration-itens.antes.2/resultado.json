@@ -1,0 +1,84 @@
+{
+  "pergunta": "migration-itens",
+  "variante": "antes",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A migration que cria a tabela dos itens do pedido é `src/db/migrations/0002_criar_itens_pedido.sql`. A página `api/docs/dados.md` documenta isso: a seção `itens_pedido` e a tabela de migrations.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 400
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 5827,
+      "leituraCache": 31784,
+      "saida": 192,
+      "total": 37807
+    },
+    "custoUsd": 0.0284144,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0284144
+    },
+    "duracaoMs": 2326,
+    "terminou": true
+  }
+}

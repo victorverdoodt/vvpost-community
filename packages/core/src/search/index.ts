@@ -5,10 +5,10 @@ import { parseTranslation } from '../docs/languages'
 import { bm25Index, bm25Score, termsOf, type Terms } from './bm25'
 import { citationGraph, personalizedRank } from './graph'
 import { fold, tokens } from './tokens'
-import { catalogUnits, pageUnits, pathKey, routeKey, type Unit, type UnitKind } from './units'
+import { catalogUnits, factUnits, pageUnits, pathKey, routeKey, type Unit, type UnitKind } from './units'
 
 export { tokens, fold } from './tokens'
-export { pageUnits, catalogUnits, type Unit, type UnitKind } from './units'
+export { pageUnits, catalogUnits, factUnits, type Unit, type UnitKind } from './units'
 export type { Indexed as IndexedUnit }
 
 /**
@@ -117,9 +117,30 @@ async function catalogIndex(dir: string, ws: LoadedWorkspace, flows: Parameters<
   return units
 }
 
-/** Todas as unidades do workspace, com o que substitui o quê já resolvido. */
-export async function workspaceUnits(dir: string, ws: LoadedWorkspace, flows: Parameters<typeof catalogUnits>[1] = []): Promise<Indexed[]> {
-  const units = [...(await pageIndex(dir)), ...(await catalogIndex(dir, ws, flows))]
+/** Os tipos de fato do código que entram na busca (as rotas já entram pelos endpoints; os pacotes são ruído). */
+const FACT_KINDS = new Set(['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database'])
+const factCache = new Map<string, { facts: unknown; units: Indexed[] }>()
+
+/**
+ * Os fatos do código do repositório do workspace, pelo mesmo leitor do `{{> facts}}` e do validate (com cache por
+ * arquivo): unidades refeitas só quando a lista de fatos muda.
+ */
+async function factIndex(ws: LoadedWorkspace): Promise<Indexed[]> {
+  const { workspaceFacts, KIND_TITLE } = await import('../docs/facts/docs')
+  const read = await workspaceFacts(ws).catch(() => null)
+  if (!read) return []
+  const facts = read.facts.filter((f) => FACT_KINDS.has(f.kind))
+  const sig = facts.map((f) => `${f.kind}:${f.name}:${f.file}:${f.line}:${f.detail ?? ''}`).join('|')
+  const cached = factCache.get(read.root)
+  if (cached?.facts === sig) return cached.units
+  const units = factUnits(facts, KIND_TITLE).map(index)
+  factCache.set(read.root, { facts: sig, units })
+  return units
+}
+
+/** Todas as unidades do workspace, com o que substitui o quê já resolvido. `code: false` deixa os fatos do código de fora. */
+export async function workspaceUnits(dir: string, ws: LoadedWorkspace, flows: Parameters<typeof catalogUnits>[1] = [], options: { code?: boolean } = {}): Promise<Indexed[]> {
+  const units = [...(await pageIndex(dir)), ...(await catalogIndex(dir, ws, flows)), ...(options.code === false ? [] : await factIndex(ws))]
   // `substitui:` no cabeçalho de uma página marca a outra como substituída por ela.
   const byKey = new Map<string, Indexed>()
   for (const u of units) for (const k of u.keys) if (!byKey.has(k)) byKey.set(k, u)
@@ -157,7 +178,7 @@ export function searchUnits(units: Indexed[], query: string, options: SearchOpti
   const idx = bm25Index(pool.map((u) => u.terms))
   // O nome exato (um schema, um conector, uma rota, um caminho) vale mais que qualquer texto que o cite.
   const raw = query.trim()
-  const exact = new Set([`name:${raw}`, `connector:${raw}`, `schema:${raw}`, `endpoint:${raw}`, `flow:${raw}`])
+  const exact = new Set([raw, `name:${raw}`, `connector:${raw}`, `schema:${raw}`, `endpoint:${raw}`, `flow:${raw}`])
   const route = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/\S*)$/i.exec(raw)
   if (route) exact.add(routeKey(route[1]!, route[2]!))
   else if (raw.startsWith('/')) exact.add(pathKey(raw))

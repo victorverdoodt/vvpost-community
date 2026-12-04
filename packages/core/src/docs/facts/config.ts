@@ -5,7 +5,7 @@ const SETTINGS = /(^|\/)(appsettings[^/]*\.json|application[^/]*\.(properties|ya
 
 /**
  * Chaves de configuração que o código lê: .NET (`cfg["Smtp:Host"]`, `GetValue<bool>("X:Y")`, `GetSection`,
- * `GetConnectionString`), Node (`process.env.X`), Python (`os.environ`, `os.getenv`), Go (`os.Getenv`), Java
+ * `GetConnectionString`), Node (`process.env.X`, `env.X`), Python (`os.environ`, `os.getenv`), Go (`os.Getenv`), Java
  * (`@Value("${x}")`, `System.getenv`) e as chaves dos arquivos de configuração (appsettings.json, application.properties,
  * .env.example). Só o nome: o valor nunca é lido para cá.
  */
@@ -25,6 +25,8 @@ export const configSource: FactSource = {
       { re: /\.GetConnectionString\(\s*"([^"]+)"/g, name: (m) => `ConnectionStrings:${m[1]}` },
       { re: /\bprocess\.env\.([A-Za-z_]\w*)/g, name: (m) => m[1] },
       { re: /\bprocess\.env\[\s*['"]([^'"]+)['"]\s*\]/g, name: (m) => m[1] },
+      // O ambiente recebido como parâmetro (`lerConfig(env = process.env)`): só nomes em maiúsculas, que são variáveis.
+      { re: /(?<![.\w])env\.([A-Z][A-Z0-9_]{2,})\b/g, name: (m) => m[1] },
       { re: /\bos\.environ(?:\.get)?[[(]\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
       { re: /\bos\.getenv\(\s*['"]([^'"]+)['"]/g, name: (m) => m[1] },
       { re: /\bos\.Getenv\(\s*"([^"]+)"/g, name: (m) => m[1] },

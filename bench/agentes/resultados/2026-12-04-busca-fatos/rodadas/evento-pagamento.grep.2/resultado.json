@@ -1,0 +1,69 @@
+{
+  "pergunta": "evento-pagamento",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A Loja consome o evento `pagamento.confirmado`, que o gateway de pagamento publica com `{ pedidoId, telefone }`. O consumidor marca o pedido como `pago` e avisa o cliente por SMS pela AvisaJá.\n\nEle está documentado em `api/docs/eventos.md`. No código, o registro fica em `src/fila/index.js` e o tratamento em `src/fila/pagamento-confirmado.js`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 736
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 4839,
+      "leituraCache": 29669,
+      "saida": 372,
+      "total": 34884
+    },
+    "custoUsd": 0.0260509,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0260509
+    },
+    "duracaoMs": 4857,
+    "terminou": true
+  }
+}

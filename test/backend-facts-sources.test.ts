@@ -71,6 +71,12 @@ describe('fontes de fatos do backend', () => {
       'config API_KEY :3',
       'job enviar (Celery) :4'
     ])
+    // O ambiente recebido como parâmetro e a lista de jobs no formato do Bree.
+    expect(facts('src/config.js', "export const ler = (env = process.env) => ({ url: env.AVISAJA_URL, x: env.nome, h: process.env.HORAS })\nexport const jobs = [{ nome: 'expirar-pedidos', cron: '0 * * * *', executar }]")).toEqual([
+      'config HORAS :1',
+      'config AVISAJA_URL :1',
+      'job expirar-pedidos (0 * * * *) :2'
+    ])
     expect(facts('prisma/schema.prisma', 'model Pedido {\n  id Int @id\n  @@map("pedidos")\n}\n')).toEqual(['table pedidos [Pedido] (Pedido) :1'])
     expect(facts('db/migrations/001_init.sql', 'CREATE TABLE IF NOT EXISTS clientes (id int);')).toEqual(['table clientes :1', 'migration 001_init (cria clientes) :1'])
     expect(facts('src/Ouvinte.java', '@KafkaListener(topics = "pedidos")\nvoid ouvir() {}\n@Scheduled(cron = "0 0 * * *")\npublic void limpar() {}')).toEqual([

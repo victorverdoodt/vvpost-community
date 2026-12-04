@@ -1255,6 +1255,28 @@ schemas, which `grep` sees as JSON) were left out of this measurement. Data in
 [`2026-12-04-busca`](../bench/agentes/resultados/2026-12-04-busca/resumo.md) and
 [`2026-12-04-busca-sempre-carregada`](../bench/agentes/resultados/2026-12-04-busca-sempre-carregada/resumo.md).
 
+**Code facts.** Eight questions about the Shop backend (the one from the
+[backend tasks](#backend-tasks-that-arent-endpoints): migrations, queue, jobs, permissions and configuration, with
+the pages that describe them), which the code answers: the table of order items, its migration's file, the interval
+of the job that expires orders, its deadline and variable, who can cancel, the payment event, the SMS token variable
+and the page that describes the `pedidos` table. `busca.mjs --loja` measures the search with and without the facts
+(`kinds` without `fact`):
+
+| Approach | Average characters | Answer first | In the top 3 |
+| --- | --- | --- | --- |
+| `grep -rnIiE` over the repository with the question's words | 11.6k | — (finds the line in 8/8) | — |
+| `search_docs` with only the pages and the catalog | 1.5k | 4/8 | 6/8 |
+| `search_docs` with the code facts | 1.5k | 7/8 | 8/8 |
+
+With the facts, the migration (`migration:0002_criar_itens_pedido`, which no page names) is found, the table and the
+job come first with their file and line, and `focus: ["table:pedidos"]` leads to the page section that describes it.
+With the agent (48 runs, all correct), the Shop repository is too small for search to make it cheaper: the model
+finds the line with one `grep` over the code right away (US$ 0.026 and 1.4 steps on average), and VVPost costs
+US$ 0.032 without search and US$ 0.037 with it, because after searching the agent usually double-checks the code
+with a `grep`. The gain is in the order and in the text returned (7 times less than `grep`), which matters in
+repositories where `grep` returns much more. Data in
+[`2026-12-04-busca-fatos`](../bench/agentes/resultados/2026-12-04-busca-fatos/resumo.md).
+
 ## What was compared
 
 ### The sample project

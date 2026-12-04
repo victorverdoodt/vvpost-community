@@ -1,0 +1,69 @@
+{
+  "pergunta": "job-intervalo",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "O job `expirar-pedidos` roda a cada hora (cron `0 * * * *`, no fuso de São Paulo). Ele cancela os pedidos aguardando pagamento há mais de 48 horas, valor que vem de `EXPIRAR_PEDIDOS_HORAS`. Isso está em `api/docs/jobs.md` e no registro em `src/jobs/index.js`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1129
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 5049,
+      "leituraCache": 29673,
+      "saida": 321,
+      "total": 35047
+    },
+    "custoUsd": 0.0263813,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0263813
+    },
+    "duracaoMs": 7212,
+    "terminou": true
+  }
+}

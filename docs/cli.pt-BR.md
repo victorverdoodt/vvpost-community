@@ -36,7 +36,7 @@ Como ele é gerado e publicado está em [packaging.md](packaging.pt-BR.md#pacote
 | `vvpost import <arquivo \| pasta \| URL>...` | Importa pacotes do VVPost, coleções/ambientes do Postman, specs OpenAPI 3.x/Swagger 2.0 (JSON ou YAML, arquivo ou URL), exportações do Insomnia, coleções do Bruno (pasta, `.bru` ou JSON), HAR e WSDL ([formatos](import-export.pt-BR.md#importar-do-insomnia-do-bruno-de-har-e-de-wsdl)) no workspace, e abre um `.zip` do VVPost como workspace ou projeto ([abaixo](#zip-do-workspace-ou-do-projeto)), pela mesma camada de escrita do app. Com `--reimport <conector>`, relê a spec de onde o conector veio e mescla o que mudou ([Reimportar a spec](import-export.pt-BR.md#reimportar-a-spec)). Sai com 2 se algum arquivo tiver problema (nada é gravado). |
 | `vvpost sync` | Sincroniza o projeto com a spec OpenAPI gerada pelo código, com `--check` para o CI, e a documentação com o diff do código ([abaixo](#vvpost-sync)). |
 | `vvpost webhooks` | Liga o [servidor local de webhooks](webhooks.pt-BR.md) até o `Ctrl+C`: escreve uma linha por evento e por disparo e roda os disparos dos hooks. Opções: `--port`, `--env` (ambiente das assinaturas e dos disparos), `--secrets` e `--var` como no `run`, `--json -` (NDJSON, sem headers nem corpo) e `--tunnel` / `--tunnel-id <id\|auto>` (URL pública por um [Dev Tunnel](dev-tunnels.pt-BR.md)). |
-| `vvpost search <pergunta>` | Busca por relevância nas seções das páginas e no catálogo, tudo local, com a linha que casa; `--focus <id>` mostra o que está ligado a um objeto ([abaixo](#vvpost-search)). Sai com 1 quando nada casa. |
+| `vvpost search <pergunta>` | Busca por relevância nas seções das páginas, no catálogo e nos fatos do código, tudo local, com a linha que casa; `--focus <id>` mostra o que está ligado a um objeto ([abaixo](#vvpost-search)). Sai com 1 quando nada casa. |
 | `vvpost call [<endpoint>]` | Chama um endpoint do catálogo pelo terminal, com a credencial do cofre e as travas do servidor MCP ([abaixo](#vvpost-call)). Sem argumentos, lista os ambientes, os endpoints e os schemas. |
 | `vvpost mock` | Liga o [mock server](mock.pt-BR.md) até o `Ctrl+C`: cada endpoint responde com os exemplos de resposta salvos nele, em `basePath` + `path`. Opções: `--port` (padrão `$VVPOST_MOCK_PORT` ou `4490`), `--connector` (repetível) e `--json -` (NDJSON). Escreve as rotas no stderr e uma linha por requisição no stdout. |
 | `vvpost guard` | O leak guard do commit pelo app para commits feitos fora dele: confere o que está no index do Git (o próximo commit) contra os vaults de todos os projetos do workspace, em qualquer codificação, e recusa credencial literal num conector ou fluxo, chave privada PEM e o `.vvpost/secrets.local.json` do formato antigo. Sai com 1 se achar, citando arquivo e variável, nunca o valor. `--all` confere todos os arquivos versionados (para o CI ou a primeira vez), `--json -` devolve em JSON e `--install` instala o hook de pre-commit no repositório (o mesmo do menu do Git no app), que usa o `vvpost` do PATH ou, sem ele, o CLI de quem instalou. Um pre-commit que não é do VVPost não é sobrescrito: a mensagem mostra a linha a acrescentar. |
@@ -316,16 +316,18 @@ mascarados (`x-sensitive` e `.vvpost/privacy.json`), a política do Control Plan
 ### `vvpost search`
 
 A mesma busca do [`search_docs` do MCP](mcp.pt-BR.md#buscar-na-documentação-e-no-catálogo), para quem está no
-terminal (e para o agente sem o MCP): BM25 nas seções das páginas `.md` e nos endpoints, schemas, conectores e
-fluxos, sem modelo nem rede.
+terminal (e para o agente sem o MCP): BM25 nas seções das páginas `.md`, nos endpoints, schemas, conectores e
+fluxos e nos fatos do código (tabelas, migrations, jobs, filas, configuração), sem modelo nem rede.
 
 ```bash
 vvpost search "cancelar pedido"                    # as seções e os objetos mais pertinentes, com a linha que casa
 vvpost search "POST /pedidos" --kind endpoint      # só endpoints (--kind repetível)
 vvpost search --focus endpoint:loja/criar-pedido   # o que está ligado a ele: a página que o cita, o schema do corpo
+vvpost search "itens do pedido" --kind fact        # só os fatos do código: table:itens_pedido, com o arquivo da migration
+vvpost search --focus table:pedidos                # a seção da página que descreve a tabela
 ```
 
-Cada resultado vem com o id (`docs/pedidos.md#cancelamento`, `endpoint:loja/criar-pedido`), a linha, o título com os de
+Cada resultado vem com o id (`docs/pedidos.md#cancelamento`, `endpoint:loja/criar-pedido`, `table:pedidos`), a linha da seção, o título com os de
 cima e a linha do texto que mais casa; um item substituído diz por qual. `--limit` muda quantos (padrão 8),
 `--budget` o tamanho do mapa do `--focus` (padrão 3000 caracteres) e `--json -` devolve em JSON. Sai com 0 quando
 acha, 1 quando nada casa e 2 em erro de uso.

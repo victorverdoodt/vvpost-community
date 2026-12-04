@@ -1,0 +1,69 @@
+{
+  "pergunta": "migration-itens",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A migration que cria a tabela dos itens do pedido (`itens_pedido`) é `src/db/migrations/0002_criar_itens_pedido.sql`. Ela também aparece na página `api/docs/dados.md`, que descreve a tabela e lista essa migration.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Bash": 173
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 4446,
+      "leituraCache": 29671,
+      "saida": 169,
+      "total": 34290
+    },
+    "custoUsd": 0.022449100000000003,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.022449100000000003
+    },
+    "duracaoMs": 2571,
+    "terminou": true
+  }
+}

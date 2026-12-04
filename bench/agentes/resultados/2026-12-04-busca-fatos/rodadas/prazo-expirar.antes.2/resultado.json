@@ -1,0 +1,84 @@
+{
+  "pergunta": "prazo-expirar",
+  "variante": "antes",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Um pedido sem pagamento é cancelado depois de **48 horas**. Esse prazo muda com a variável de ambiente **`EXPIRAR_PEDIDOS_HORAS`**, cujo padrão é 48. O job `expirar-pedidos` roda a cada hora.\n\nIsso está em `api/docs/jobs.md` e `api/docs/configuracao.md`. No código, o prazo é lido em `src/config.js` e aplicado em `src/jobs/expirar-pedidos.js`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1183
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6331,
+      "leituraCache": 31792,
+      "saida": 359,
+      "total": 38486
+    },
+    "custoUsd": 0.0321012,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0321012
+    },
+    "duracaoMs": 3032,
+    "terminou": true
+  }
+}
