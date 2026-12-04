@@ -44,6 +44,8 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> connector <id>}}` | Um conector com os endpoints. |
 | `{{> endpoint <conector>/<endpoint>}}` | Um endpoint. |
 | `{{> request <conector>/<endpoint>/<cenário>}}` | Uma request (cenário). |
+| `{{> schema <banco>[/<tabela>]}}` | O schema de um banco guardado em `databases/<banco>.schema.json`: o diagrama ER (Mermaid) do banco inteiro ou de um esquema, ou uma tabela com as colunas e as tabelas ligadas a ela (veja [Bancos de dados](databases.pt-BR.md#o-schema)). |
+| `{{> query <banco>/<consulta>}}` | Uma consulta salva de um banco: o SQL como está no arquivo, os parâmetros com o valor salvo, as variáveis `{{VAR}}` e se lê ou escreve. Na tela da documentação, o **Testar** ao lado abre a consulta no editor (veja [Bancos de dados](databases.pt-BR.md)). |
 | `{{> include <arquivo.md>#<seção>}}` | Outro Markdown do workspace, inteiro ou uma seção (pelo título ou `{#id}`). Inclusões aninham até 8 níveis; ciclos viram erro. |
 | `{{> cell <arquivo.md>#<seção> <chave> [coluna]}}` | O texto de uma linha de tabela pela chave, no meio da linha e dentro de outra tabela (veja [Referência a uma célula](#referência-a-uma-célula)). |
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |

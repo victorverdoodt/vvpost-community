@@ -1042,6 +1042,12 @@ const messages: Catalog = {
   "JSON Lines": "JSON Lines",
   "INSERT do SQL": "SQL INSERT",
   "Tabela Markdown": "Markdown table",
+  "{n} tabela em {file}.": {"one": "{n} table in {file}.", "other": "{n} tables in {file}."},
+  "{file} já estava em dia.": "{file} was already up to date.",
+  "Cite na documentação com {directive}.": "Cite it in the documentation with {directive}.",
+  "Lê as tabelas, colunas e chaves do banco e guarda no projeto, para citar na documentação": "Reads the database's tables, columns and keys and keeps them in the project, to cite in the documentation",
+  "Lendo o schema…": "Reading the schema…",
+  "Atualizar o schema": "Refresh the schema",
 }
 
 export default messages

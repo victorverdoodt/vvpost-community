@@ -142,6 +142,25 @@ try {
   await win.getByRole('dialog', { name: 'Escrever no banco?' }).getByRole('button', { name: 'Executar' }).click()
   await fresh.getByText('POLICY_DENIED').waitFor()
 
+  // Schema: o botão guarda as tabelas, colunas e chaves no projeto, para a documentação.
+  await fresh.getByRole('button', { name: 'Atualizar o schema' }).click()
+  await win.getByText(/tabelas? em databases\/db\.loja\.schema\.json\./).first().waitFor()
+  const snapshot = JSON.parse(readFileSync(join(workspace, 'databases/db.loja.schema.json'), 'utf8'))
+  assert.equal(snapshot.connectorId, 'db.loja')
+  assert.ok(Array.isArray(snapshot.tables))
+
+  // Documentação: a página cita a consulta e o schema; o Testar ao lado da consulta abre a aba dela.
+  writeFileSync(join(workspace, 'docs/projeto.md'), '# Loja\n\n{{> query db.loja/listaDeTeste}}\n\n{{> schema db.loja}}\n')
+  await win.getByRole('navigation', { name: 'Módulos' }).getByRole('button', { name: 'Documentação' }).click()
+  const docs = win.locator('main > div:not([hidden])')
+  await docs.getByRole('radio', { name: 'Documento do projeto' }).click()
+  await docs.getByRole('radio', { name: 'Visualizar' }).click()
+  const viewer = docs.getByRole('region', { name: 'Documentação gerada' })
+  await viewer.getByText('SQL · Lista de teste').first().waitFor()
+  assert.equal(await viewer.getByText(/O documento do projeto tem \d+ problema/).count(), 0)
+  await viewer.getByRole('button', { name: 'Testar a consulta Lista de teste' }).click()
+  await bar.getByRole('tab', { name: 'Lista de teste', selected: true }).waitFor()
+
   if (screenshot) await win.screenshot({ path: screenshot })
   assert.deepEqual(errors, [])
   console.log('E2E do editor de consultas: ok')

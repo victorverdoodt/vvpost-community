@@ -126,6 +126,7 @@ vvpost db query db.loja "select id, status from pedidos where cliente_id = :c" -
 vvpost db query db.loja.pedidosAbertos --env hml -p cliente=7 --json
 vvpost db export db.loja.pedidosAbertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
 vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedidos.jsonl
+vvpost db schema db.loja --env hml     # tabelas, colunas e chaves em databases/db.loja.schema.json
 vvpost db drivers                     # os drivers oficiais e quais estão instalados
 vvpost db drivers --install postgres  # baixa antes (CI)
 ```
@@ -164,6 +165,28 @@ exportada.
 As colunas de dado pessoal vão mascaradas para o arquivo, como na grade. Um erro do banco no meio para a
 exportação e diz quantas linhas já foram gravadas. O driver oficial anterior à versão 1.1.0 não exporta aos
 poucos: o app atualiza na primeira exportação.
+
+## Na documentação
+
+`{{> query db.loja/pedidosAbertos}}` numa página cita a consulta salva: o título `SQL · <nome>`, a descrição, o
+banco, se lê ou escreve, o SQL como está no arquivo, os parâmetros com o valor salvo e as variáveis `{{VAR}}`. Na
+tela da documentação, o **Testar** ao lado do título abre a consulta no editor, pronta para rodar. O menu
+**Inserir** do editor de documentos e o autocomplete depois de `{{> query` listam as consultas do projeto.
+
+### O schema
+
+**Atualizar o schema**, no editor de consultas, ou `vvpost db schema db.loja --env hml` lê as tabelas, visões,
+colunas (tipo, nulo, padrão, comentário) e chaves (primária, única e estrangeira) do banco e guarda em
+`databases/db.loja.schema.json`, no Git: a mudança de schema aparece no diff, e a documentação não abre conexão.
+Só a estrutura vai para o arquivo, nunca uma linha de dado. Sem mudança, o arquivo fica como está.
+
+| Diretiva | O que monta |
+| --- | --- |
+| `{{> schema db.loja}}` | O diagrama ER (Mermaid) do banco inteiro, com as chaves estrangeiras, e a lista das tabelas. |
+| `{{> schema db.loja/relatorios}}` | O mesmo, só com as tabelas de um esquema. |
+| `{{> schema db.loja/pedidos}}` | A tabela (ou `relatorios.vendas`, com o esquema): as colunas, as chaves e o diagrama com as tabelas ligadas a ela. |
+
+No diagrama, a chave estrangeira que aceita nulo aparece como opcional (`|o--o{`).
 
 ## Pelo agente (MCP)
 

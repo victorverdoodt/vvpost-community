@@ -226,6 +226,73 @@ describe.skipIf(!PG)('driver Postgres', () => {
       expect((await cli('export', 'db.app', `delete from ${table}`, '--env', 'env.dev', '--format', 'csv', '--out', file)).code).toBe(1)
     })
 
+    it('db schema guarda as tabelas, as chaves e as visões, e a documentação desenha o diagrama', async () => {
+      // No esquema public, com nomes únicos: o papel do teste pode não criar esquema.
+      const sch = 'public'
+      const cliT = `vv_cli_${process.pid}`
+      const ped = `vv_ped_${process.pid}`
+      for (const ddl of [
+        `create table ${cliT} (id serial primary key, nome text not null, email text unique, criado timestamp with time zone default now())`,
+        `comment on table ${cliT} is 'Quem compra'`,
+        `create table ${ped} (id bigserial primary key, cliente_id int not null references ${cliT}(id), vendedor_id int references ${cliT}(id), total numeric(10,2), tags text[])`,
+        `create view vv_pg_${process.pid} as select * from ${ped} where total > 100`
+      ]) {
+        const r = await query(ddl)
+        if (!r.ok) throw new Error(r.error.message)
+      }
+      try {
+        const done = await cli('schema', 'db.app', '--env', 'env.hml')
+        expect(done.code, done.err).toBe(0)
+        expect(done.out).toMatch(/tabelas em databases\/db\.app\.schema\.json/)
+        const file = join(ws, 'databases/db.app.schema.json')
+        const saved = JSON.parse(readFileSync(file, 'utf8'))
+        expect(saved).toMatchObject({ connectorId: 'db.app', engine: 'postgres', environmentId: 'env.hml' })
+        const pedidos = saved.tables.find((t: { schema: string; name: string }) => t.schema === sch && t.name === ped)
+        expect(pedidos).toMatchObject({
+          kind: 'table',
+          primaryKey: ['id'],
+          foreignKeys: [
+            { columns: ['cliente_id'], references: { schema: sch, table: cliT, columns: ['id'] } },
+            { columns: ['vendedor_id'], references: { schema: sch, table: cliT, columns: ['id'] } }
+          ]
+        })
+        expect(pedidos.columns.map((c: { name: string; type: string; nullable: boolean }) => [c.name, c.type, c.nullable])).toEqual([
+          ['id', 'bigint', false],
+          ['cliente_id', 'integer', false],
+          ['vendedor_id', 'integer', true],
+          ['total', 'numeric(10,2)', true],
+          ['tags', 'text[]', true]
+        ])
+        const clientes = saved.tables.find((t: { schema: string; name: string }) => t.schema === sch && t.name === cliT)
+        expect(clientes).toMatchObject({ comment: 'Quem compra', unique: [['email']] })
+        expect(saved.tables.find((t: { name: string }) => t.name === `vv_pg_${process.pid}`)?.kind).toBe('view')
+        // A coluna email é estrutura, não dado: o nome não é mascarado no schema.
+        expect(readFileSync(file, 'utf8')).not.toContain('REDACTED')
+        // Sem mudança, o arquivo fica como está.
+        const again = await cli('schema', 'db.app', '--env', 'env.hml')
+        expect(again.out).toContain('já estava em dia')
+        expect(readFileSync(file, 'utf8')).toBe(JSON.stringify(saved, null, 2) + '\n')
+
+        const { composeDocumentation } = await import('@vvpost/core/docs')
+        const workspace = await loadWorkspace(ws)
+        const doc = await composeDocumentation(workspace, { flows: [], issues: [] } as never, {
+          projectName: 'Banco',
+          source: `# Banco\n\n{{> schema db.app/${sch}}}\n\n{{> schema db.app/${ped}}}\n`
+        })
+        expect(doc.diagnostics).toEqual([])
+        expect(doc.markdown).toContain('erDiagram')
+        expect(doc.markdown).toContain(`public_${cliT} ||--o{ public_${ped} : "cliente_id"`)
+        expect(doc.markdown).toContain(`public_${cliT} |o--o{ public_${ped} : "vendedor_id"`)
+        expect(doc.markdown).toMatch(new RegExp(`## Tabela (public\\.)?${ped}\\n`))
+        expect(doc.markdown).toMatch(new RegExp(`\\| \`cliente_id\` \\| \`integer\` \\| não \\| FK → \`(public\\.)?${cliT}\\.id\` \\|`))
+        expect(doc.markdown).toContain('text[] tags')
+      } finally {
+        await query(`drop view if exists vv_pg_${process.pid}`)
+        await query(`drop table if exists ${ped}`)
+        await query(`drop table if exists ${cliT}`)
+      }
+    })
+
     it('consulta com nome do conector, escrita recusada com código 3 e ambiente obrigatório quando há dois abertos', async () => {
       const connector = JSON.parse(readFileSync(join(ws, 'connectors/db.connector.vvpost.json'), 'utf8'))
       connector.endpoints = [

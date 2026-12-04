@@ -1046,6 +1046,9 @@ const messages: Catalog = {
   "formato de exportação desconhecido: {format}": "unknown export format: {format}",
   "Exportar o resultado": "Export the result",
   "{n} linha ficou no arquivo": {"one": "{n} row stayed in the file", "other": "{n} rows stayed in the file"},
+  "{n} tabela em {file}": {"one": "{n} table in {file}", "other": "{n} tables in {file}"},
+  "{file} já estava em dia ({n} tabela)": {"one": "{file} was already up to date ({n} table)", "other": "{file} was already up to date ({n} tables)"},
+  "schema lê o banco inteiro: vvpost db schema <conector>": "schema reads the whole database: vvpost db schema <connector>"
 }
 
 export default messages

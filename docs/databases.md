@@ -127,6 +127,7 @@ vvpost db query db.loja "select id, status from pedidos where cliente_id = :c" -
 vvpost db query db.loja.pedidosAbertos --env hml -p cliente=7 --json
 vvpost db export db.loja.pedidosAbertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
 vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedidos.jsonl
+vvpost db schema db.loja --env hml     # tables, columns and keys in databases/db.loja.schema.json
 vvpost db drivers                     # official drivers and which are installed
 vvpost db drivers --install postgres  # download ahead of time (CI)
 ```
@@ -165,6 +166,28 @@ exported.
 Personal data columns go to the file masked, as in the grid. A database error in the middle stops the export
 and says how many rows were already written. The official driver from before version 1.1.0 doesn't export in
 batches: the app updates it on the first export.
+
+## In the documentation
+
+`{{> query db.loja/pedidosAbertos}}` on a page cites the saved query: the heading `SQL · <name>`, the description,
+the database, whether it reads or writes, the SQL as stored in the file, the parameters with their saved values and
+the `{{VAR}}` variables. In the documentation view, **Try it** next to the heading opens the query in the editor, ready
+to run. The document editor's **Insert** menu and the autocomplete after `{{> query` list the project's queries.
+
+### The schema
+
+**Refresh the schema**, in the query editor, or `vvpost db schema db.loja --env hml` reads the database's tables,
+views, columns (type, null, default, comment) and keys (primary, unique and foreign) and keeps them in
+`databases/db.loja.schema.json`, in Git: a schema change shows up in the diff, and the documentation opens no
+connection. Only the structure goes into the file, never a data row. With no change, the file stays as it is.
+
+| Directive | What it builds |
+| --- | --- |
+| `{{> schema db.loja}}` | The ER diagram (Mermaid) of the whole database, with the foreign keys, and the list of tables. |
+| `{{> schema db.loja/relatorios}}` | The same, only with the tables of one schema. |
+| `{{> schema db.loja/pedidos}}` | The table (or `relatorios.vendas`, with the schema): the columns, the keys and the diagram with the tables linked to it. |
+
+In the diagram, a nullable foreign key shows as optional (`|o--o{`).
 
 ## From the agent (MCP)
 

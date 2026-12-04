@@ -446,6 +446,7 @@ function registerIpc(): void {
       if (!e.sender.isDestroyed()) e.sender.send(IpcChannel.DatabaseExportProgress, progress)
     })
   )
+  ipcMain.handle(IpcChannel.DatabaseSchema, (_e, input: { adapter: string; connectorId: string; environmentId?: string }) => services.refreshDatabaseSchema(input))
   ipcMain.handle(IpcChannel.McpServerGet, () => services.getMcpServerState())
   ipcMain.handle(IpcChannel.McpServerSet, (_e, enabled: boolean) => services.setMcpServer(enabled === true))
   ipcMain.handle(IpcChannel.McpConnectRepo, (e, clients: unknown) => services.connectCodeRepo(BrowserWindow.fromWebContents(e.sender), clients))

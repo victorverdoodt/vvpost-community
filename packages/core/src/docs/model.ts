@@ -88,6 +88,8 @@ export interface DocEndpoint {
   description?: string
   /** Seção {#id} do *.connector.vvpost.md. */
   docs?: string
+  /** Consulta salva de um banco: o protocolo do driver (postgres). O "Testar" abre o editor de consultas. */
+  database?: string
   pathParams: string[]
   /** Headers efetivos: os da cadeia de conectores e os do próprio endpoint (from = id do endpoint). */
   headers: DocHeader[]
