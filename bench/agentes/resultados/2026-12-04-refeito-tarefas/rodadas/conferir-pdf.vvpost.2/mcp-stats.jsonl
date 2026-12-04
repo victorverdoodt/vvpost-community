@@ -1,0 +1,8 @@
+{"at":"2026-12-04T18:22:16.986Z","tool":"export_docs","ms":113,"inChars":30,"outChars":109,"error":"INVALID_ARGS"}
+{"at":"2026-12-04T18:22:27.445Z","tool":"export_docs","ms":7566,"inChars":42,"outChars":1791}
+{"at":"2026-12-04T18:22:38.250Z","tool":"export_docs","ms":6449,"inChars":53,"outChars":1650}
+{"at":"2026-12-04T18:23:10.861Z","tool":"export_docs","ms":6549,"inChars":54,"outChars":1744}
+{"at":"2026-12-04T18:23:23.258Z","tool":"get_source","ms":78,"inChars":61,"outChars":2581}
+{"at":"2026-12-04T18:23:29.591Z","tool":"export_docs","ms":6153,"inChars":51,"outChars":1063}
+{"at":"2026-12-04T18:23:35.878Z","tool":"edit_project","ms":1634,"inChars":578,"outChars":1775}
+{"at":"2026-12-04T18:23:44.424Z","tool":"export_docs","ms":6328,"inChars":43,"outChars":341}

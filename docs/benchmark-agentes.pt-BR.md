@@ -16,27 +16,36 @@ coisas: nenhum número é copiado à mão.
 
 | Tarefa | Sem o VVPost | Com o VVPost | Diferença | Corretas (sem · com) |
 | --- | --- | --- | --- | --- |
-| Consultar a API | US$ 0,05 | US$ 0,06 | +14% | 5/5 · 5/5 |
-| Renomear um serviço | US$ 0,08 | US$ 0,08 | +8% | 5/5 · 5/5 |
-| Teste de fluxo (ciclo do pedido) | US$ 0,14 | US$ 0,16 | +12% | 5/5 · 5/5 |
-| Deprecar um endpoint | US$ 0,15 | US$ 0,13 | −11% | 5/5 · 5/5 |
-| Corrigir uma doc que divergia | US$ 0,16 | US$ 0,18 | +15% | 5/5 · 5/5 |
-| Remover uma dependência | US$ 0,21 | US$ 0,22 | +3% | 5/5 · 5/5 |
-| Mudar a autenticação | US$ 0,23 | US$ 0,22 | −2% | 5/5 · 5/5 |
-| Quebrar o contrato | US$ 0,25 | US$ 0,28 | +12% | 5/5 · 5/5 |
-| C4 e docs depois de uma mudança de código | US$ 0,30 | US$ 0,32 | +6% | 5/5 · 5/5 |
-| Novo endpoint | US$ 0,32 | US$ 0,29 | −11% | 5/5 · 5/5 |
-| Setup por OpenAPI | US$ 0,40 | US$ 0,16 | −61% | 10/10 · 10/10 |
-| Versão 2.0.0 (três mudanças juntas) | US$ 0,41 | US$ 0,40 | −3% | 4/10 · 9/10 |
-| Setup pelo Postman | US$ 0,43 | US$ 0,32 | −25% | 4/4 · 5/5 |
+| Consultar a API | US$ 0,05 | US$ 0,04 | −15% | 5/5 · 5/5 |
+| Renomear um serviço | US$ 0,08 | US$ 0,09 | +18% | 5/5 · 5/5 |
+| Teste de fluxo (ciclo do pedido) | US$ 0,14 | US$ 0,11 | −22% | 5/5 · 5/5 |
+| Deprecar um endpoint | US$ 0,15 | US$ 0,15 | −3% | 5/5 · 5/5 |
+| Corrigir uma doc que divergia | US$ 0,16 | US$ 0,20 | +28% | 5/5 · 3/5 |
+| Remover uma dependência | US$ 0,21 | US$ 0,21 | −1% | 5/5 · 5/5 |
+| Mudar a autenticação | US$ 0,23 | US$ 0,24 | +8% | 5/5 · 5/5 |
+| Quebrar o contrato | US$ 0,25 | US$ 0,29 | +16% | 5/5 · 5/5 |
+| C4 e docs depois de uma mudança de código | US$ 0,30 | US$ 0,31 | +3% | 5/5 · 5/5 |
+| Novo endpoint | US$ 0,32 | US$ 0,26 | −20% | 5/5 · 5/5 |
+| Setup por OpenAPI | US$ 0,40 | US$ 0,19 | −52% | 10/10 · 5/5 |
+| Versão 2.0.0 (três mudanças juntas) | US$ 0,41 | US$ 0,37 | −11% | 4/10 · 3/5 |
+| Setup pelo Postman | US$ 0,43 | US$ 0,32 | −26% | 4/4 · 5/5 |
 
 No setup pelo Postman sem o VVPost, a quinta rodada parou por falha do runner, sem resultado; não conta
 como erro do agente.
 
+**A rodada de 4 de dezembro.** O lado com o VVPost das treze tarefas rodou de novo no main de `600a94e` (busca
+local, consultas `.sql`, cobertura do backend, mensageria e permissões por rota, o contrato do backend e a sintaxe
+em inglês), 5 rodadas por tarefa, com o Claude Code 2.1.310
+([`2026-12-04-refeito-tarefas`](../bench/agentes/resultados/2026-12-04-refeito-tarefas/resumo.md)). O lado sem o
+VVPost não mudou de código e ficou com a medição anterior. Foram 61 de 65 corretas: em *Corrigir uma doc* (3/5) o
+agente deixou o padrão do CEP sem o hífen ou não descreveu o 200 do cancelamento, e na *Versão 2.0.0* (3/5) o
+`Content-Type` do erro virou `application/json, application/problem+json`. Nenhuma das quatro falhas veio de erro
+do VVPost.
+
 **As repetições de 3 de dezembro.** As tarefas com a maior diferença (a versão 2.0.0, o setup por OpenAPI, o PDF
 e as três de segurança) rodaram de novo com 10 rodadas de cada lado, no mesmo dia, na mesma máquina e com o
 mesmo modelo ([`2026-12-03-repeticoes`](../bench/agentes/resultados/2026-12-03-repeticoes/resumo.md)). A tabela
-acima usa essa medição na versão 2.0.0 e no setup por OpenAPI. A versão 2.0.0 ficou em 9/10 com o VVPost e 4/10
+acima usava essa medição na versão 2.0.0 e no setup por OpenAPI até a rodada de 4 de dezembro. A versão 2.0.0 ficou em 9/10 com o VVPost e 4/10
 sem ele (eram 5/5 e 0/5), e o custo, que era 14% maior com o VVPost, empatou. O setup por OpenAPI confirmou a
 redução: −61% (era −54%). O detalhe, com as de segurança e o PDF, está em [Mais repetições](#mais-repetições).
 

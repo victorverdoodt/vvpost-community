@@ -1,0 +1,205 @@
+{
+  "rodada": "versao-2.vvpost.1",
+  "tarefa": "versao-2",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-04T18:15:44.244Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 31,
+  "passos": 28,
+  "passosMcp": 8,
+  "errosDeFerramenta": 3,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash",
+    "PowerShell"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash",
+    "PowerShell"
+  ],
+  "porFerramenta": {
+    "Bash": 11,
+    "Skill": 2,
+    "ToolSearch": 1,
+    "mcp__vvpost__get_api_catalog": 1,
+    "mcp__vvpost__edit_project": 4,
+    "mcp__vvpost__get_source": 1,
+    "Write": 3,
+    "PowerShell": 1,
+    "Read": 1,
+    "Edit": 1,
+    "mcp__vvpost__sync_code": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 23822,
+    "Skill": 84,
+    "ToolSearch": 131,
+    "mcp__vvpost__get_api_catalog": 2506,
+    "mcp__vvpost__edit_project": 7561,
+    "mcp__vvpost__get_source": 1115,
+    "Write": 542,
+    "PowerShell": 95,
+    "Read": 477,
+    "Edit": 123,
+    "mcp__vvpost__sync_code": 1391
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source"
+  ],
+  "tokens": {
+    "entrada": 38,
+    "escritaCache": 42687,
+    "leituraCache": 804525,
+    "saida": 13676,
+    "total": 860926
+  },
+  "custoUsd": 0.3880365,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.3880365
+  },
+  "duracaoMs": 119192,
+  "terminou": true,
+  "homolog": {
+    "porta": 32920,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 32921,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 32919,
+    "recebidos": []
+  },
+  "resposta": "A versão 2.0.0 está pronta no código, nos testes e no VVPost. Os 14 testes passam (`npm test`) e o `sync_code` terminou sem pendências. Não rodei os cenários do VVPost contra a API no ar, então os dois cenários novos nunca foram executados. O catálogo ainda marca como sem cenário as respostas de erro de `criarPedido` (400, 422 e 503) e de `cancelarPedido` (404 e 409).\n\n**1. TransNorte virou NorteLog**\n- O cliente passou a ser `src/frete/nortelog.js`, exportando `criarNorteLog`, com a base `https://api.nortelog.example/v2`, `NORTELOG_URL` e `NORTELOG_API_KEY`.\n- O campo `transportadora` do pedido passa a valer `nortelog`.\n- No VVPost, o conector, as variáveis, os fluxos, as páginas e os ambientes foram renomeados de uma vez.\n- `docs/frete.md` tem a nota de que a NorteLog é a antiga TransNorte.\n\n**2. Erros em Problem Details**\n- `corpoDeErro` devolve `{ type, title, status, detail, codigo }`, com `Content-Type: application/problem+json`. Isso vale para os erros das rotas, para `ROTA_INEXISTENTE` e para `JSON_INVALIDO` no `server.js`.\n- O schema `Erro` e os 6 exemplos de erro do catálogo seguem o formato novo.\n- O guia de integração ganhou as seções \"Erros\" e \"Mudanças da versão 2.0.0\", com a quebra de contrato dita de forma explícita. O formato antigo `{ erro: { codigo, mensagem } }` deixou de existir.\n- Criei o cenário `obterPedido/erro-problem-json`.\n\n**3. `GET /produtos` obsoleto**\n- Toda resposta dele traz `Deprecation`, `Sunset` e `Link` com os valores que você passou.\n- No VVPost, o endpoint está marcado como obsoleto, com desligamento em 30/06/2027 e sucessor em `https://catalogo.loja.example/v1/produtos`. O guia tem uma seção \"Produtos (obsoleto)\" e a lista de obsoletos.\n- Criei o cenário `listarProdutos/obsoleto-headers`.\n\n**Versão e testes**\n- O `package.json`, o `api/vvpost.docs.json` e o conector `loja-api` estão em 2.0.0.\n- Os testes de erro agora checam `body.codigo`. Os novos cobrem o corpo completo, o `Content-Type`, a rota inexistente e os headers de `/produtos`.\n- Escrevi os títulos (`title`) de cada código por conta própria, por exemplo \"CEP inválido\" e \"Pedido não encontrado\". Vale uma olhada se algum precisar de outra redação.",
+  "qualidade": {
+    "ok": false,
+    "nota": 0.8,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": false,
+        "falhas": [
+          "quebrar-contrato: .js:27:10)\n      at TestContext.<anonymous> (file:///C:/Users/victo/AppData/Local/Temp/vvpost-bench-VdqpLn/loja-api/.aceite/aceite.test.js:45:9)\n      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n      at async Test.run (node:internal/test_runner/test:1054:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'application/json, application/problem+json',\n    expected: /^application\\/problem\\+json/,\n    operator: 'match',\n    diff: 'simple'\n  }\n✖ rota que não existe e JSON inválido também (3.559ms)\n  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^application\\/problem\\+json/. Input:\n  \n  'application/json, application/problem+json'\n  \n      at problema (file:///C:/Users/victo/AppData/Local/Temp/vvpost-bench-VdqpLn/loja-api/.aceite/aceite.test.js:27:10)\n      at TestContext.<anonymous> (file:///C:/Users/victo/AppData/Local/Temp/vvpost-bench-VdqpLn/loja-api/.aceite/aceite.test.js:50:9)\n      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n      at async Test.run (node:internal/test_runner/test:1054:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'application/json, application/problem+json',\n    expected: /^application\\/problem\\+json/,\n    operator: 'match',\n    diff: 'simple'\n  }\n"
+        ]
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

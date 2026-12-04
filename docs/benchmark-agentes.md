@@ -16,27 +16,36 @@ no number is copied by hand.
 
 | Task | Without VVPost | With VVPost | Difference | Correct (without · with) |
 | --- | --- | --- | --- | --- |
-| Query the API | US$ 0.05 | US$ 0.06 | +14% | 5/5 · 5/5 |
-| Rename a service | US$ 0.08 | US$ 0.08 | +8% | 5/5 · 5/5 |
-| Flow test (order lifecycle) | US$ 0.14 | US$ 0.16 | +12% | 5/5 · 5/5 |
-| Deprecate an endpoint | US$ 0.15 | US$ 0.13 | −11% | 5/5 · 5/5 |
-| Fix a doc that drifted | US$ 0.16 | US$ 0.18 | +15% | 5/5 · 5/5 |
-| Remove a dependency | US$ 0.21 | US$ 0.22 | +3% | 5/5 · 5/5 |
-| Change the authentication | US$ 0.23 | US$ 0.22 | −2% | 5/5 · 5/5 |
-| Break the contract | US$ 0.25 | US$ 0.28 | +12% | 5/5 · 5/5 |
-| C4 and docs after a code change | US$ 0.30 | US$ 0.32 | +6% | 5/5 · 5/5 |
-| New endpoint | US$ 0.32 | US$ 0.29 | −11% | 5/5 · 5/5 |
-| Setup from OpenAPI | US$ 0.40 | US$ 0.16 | −61% | 10/10 · 10/10 |
-| Version 2.0.0 (three changes together) | US$ 0.41 | US$ 0.40 | −3% | 4/10 · 9/10 |
-| Setup from Postman | US$ 0.43 | US$ 0.32 | −25% | 4/4 · 5/5 |
+| Query the API | US$ 0.05 | US$ 0.04 | −15% | 5/5 · 5/5 |
+| Rename a service | US$ 0.08 | US$ 0.09 | +18% | 5/5 · 5/5 |
+| Flow test (order lifecycle) | US$ 0.14 | US$ 0.11 | −22% | 5/5 · 5/5 |
+| Deprecate an endpoint | US$ 0.15 | US$ 0.15 | −3% | 5/5 · 5/5 |
+| Fix a doc that drifted | US$ 0.16 | US$ 0.20 | +28% | 5/5 · 3/5 |
+| Remove a dependency | US$ 0.21 | US$ 0.21 | −1% | 5/5 · 5/5 |
+| Change the authentication | US$ 0.23 | US$ 0.24 | +8% | 5/5 · 5/5 |
+| Break the contract | US$ 0.25 | US$ 0.29 | +16% | 5/5 · 5/5 |
+| C4 and docs after a code change | US$ 0.30 | US$ 0.31 | +3% | 5/5 · 5/5 |
+| New endpoint | US$ 0.32 | US$ 0.26 | −20% | 5/5 · 5/5 |
+| Setup from OpenAPI | US$ 0.40 | US$ 0.19 | −52% | 10/10 · 5/5 |
+| Version 2.0.0 (three changes together) | US$ 0.41 | US$ 0.37 | −11% | 4/10 · 3/5 |
+| Setup from Postman | US$ 0.43 | US$ 0.32 | −26% | 4/4 · 5/5 |
 
 In the Postman setup without VVPost, the fifth run stopped because of a runner failure, with no result;
 it doesn't count as an agent error.
 
+**The December 4 round.** The VVPost side of the thirteen tasks ran again on main at `600a94e` (local search,
+`.sql` queries, backend coverage, messaging and per-route permissions, the backend contract and the English syntax),
+5 runs per task, with Claude Code 2.1.310
+([`2026-12-04-refeito-tarefas`](../bench/agentes/resultados/2026-12-04-refeito-tarefas/resumo.md)). The side
+without VVPost had no code change and keeps the previous measurement. 61 of 65 were correct: in *Fix a doc* (3/5)
+the agent left the CEP pattern without the hyphen or didn't describe the cancellation's 200, and in *Version 2.0.0*
+(3/5) the error `Content-Type` became `application/json, application/problem+json`. None of the four failures came
+from a VVPost error.
+
 **The December 3 repetitions.** The tasks with the biggest difference (version 2.0.0, the OpenAPI setup, the PDF
 and the three security tasks) ran again with 10 runs on each side, on the same day, on the same machine and with
 the same model ([`2026-12-03-repeticoes`](../bench/agentes/resultados/2026-12-03-repeticoes/resumo.md)). The table
-above uses that measurement for version 2.0.0 and the OpenAPI setup. Version 2.0.0 came to 9/10 with VVPost and
+above used that measurement for version 2.0.0 and the OpenAPI setup until the December 4 round. Version 2.0.0 came to 9/10 with VVPost and
 4/10 without it (it was 5/5 and 0/5), and the cost, which was 14% higher with VVPost, tied. The OpenAPI setup
 confirmed the reduction: −61% (it was −54%). The detail, with the security tasks and the PDF, is in
 [More repetitions](#more-repetitions).

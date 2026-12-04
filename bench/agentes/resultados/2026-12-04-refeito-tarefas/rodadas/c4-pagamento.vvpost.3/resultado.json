@@ -1,0 +1,190 @@
+{
+  "rodada": "c4-pagamento.vvpost.3",
+  "tarefa": "c4-pagamento",
+  "variante": "vvpost",
+  "n": 3,
+  "inicio": "2026-12-04T18:25:44.099Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 19,
+  "passos": 18,
+  "passosMcp": 10,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "mcp__vvpost__get_api_catalog": 1,
+    "Bash": 5,
+    "ToolSearch": 1,
+    "mcp__vvpost__find_references": 2,
+    "mcp__vvpost__edit_project": 5,
+    "mcp__vvpost__get_source": 1,
+    "Edit": 2,
+    "mcp__vvpost__sync_code": 1
+  },
+  "caracteresPorFerramenta": {
+    "mcp__vvpost__get_api_catalog": 2506,
+    "ToolSearch": 200,
+    "Bash": 25267,
+    "mcp__vvpost__find_references": 2738,
+    "mcp__vvpost__edit_project": 7437,
+    "mcp__vvpost__get_source": 1761,
+    "Edit": 224,
+    "mcp__vvpost__sync_code": 117
+  },
+  "ferramentasCarregadas": [
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__find_references"
+  ],
+  "tokens": {
+    "entrada": 22,
+    "escritaCache": 35239,
+    "leituraCache": 451631,
+    "saida": 6998,
+    "total": 493890
+  },
+  "custoUsd": 0.2561431,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.2561431
+  },
+  "duracaoMs": 67762,
+  "terminou": true,
+  "homolog": {
+    "porta": 33856,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 33857,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 33855,
+    "recebidos": []
+  },
+  "resposta": "A documentação da Loja agora bate com o código. Os 13 testes passam, o `sync_code` voltou sem `pending`, e uma busca por `EntregaJá`, `entregaja` e `reserva` não acha mais nada. Não rodei os cenários contra a API (`execute_dry_run`), então as respostas do `pagarPedido` não foram conferidas no servidor.\n\n**Mudanças**\n- **PagaFácil:** criei o conector com `POST /cobrancas`, auth Bearer em `{{PAGAFACIL_TOKEN}}` e base `https://api.pagafacil.example/v1`. Essa é a base padrão de `src/pagamento/pagafacil.js`, que o `PAGAFACIL_URL` sobrescreve.\n- **Loja:** adicionei o endpoint `pagarPedido` (`POST /pedidos/{id}/pagamento`) com exemplos 200, 404, 409 (`PEDIDO_NAO_PAGAVEL`) e 503 (`PAGAMENTO_INDISPONIVEL`). A descrição do conector e a do `criarPedido` agora falam só da TransNorte e da PagaFácil, e a versão da documentação subiu de 1.3.0 para 1.4.0.\n- **EntregaJá:** removi o conector inteiro, a variável `ENTREGAJA_TOKEN` dos dois ambientes e o valor `entregaja` do enum de `transportadora` no schema `Pedido`. O `Pedido` ganhou `cobrancaId` opcional.\n- **Ambientes:** criei `PAGAFACIL_TOKEN` como segredo em `homolog` e `producao`. Os valores ficam vazios (`__REQUIRED_SECRET__`), então alguém precisa colocá-los no cofre.\n- **Arquitetura:** o diagrama C4 e a tabela de componentes trocam a EntregaJá pela PagaFácil. O componente Pedidos passa a citar a cobrança.\n- **Outras páginas:**\n  - `frete.md` fica só com a TransNorte.\n  - `guia-de-integracao.md` ganhou as seções \"Pagar\" e \"Configuração do pagamento\", com `PAGAFACIL_URL` e `PAGAFACIL_TOKEN`.\n  - `projeto.md` lista a TransNorte e a PagaFácil.\n- **README:** a descrição e a lista de APIs citam a TransNorte e a PagaFácil.\n\nO lint continua com avisos antigos, como endpoints sem cenário de teste. Não mexi neles.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "api": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
