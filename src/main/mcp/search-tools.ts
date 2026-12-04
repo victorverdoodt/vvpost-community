@@ -63,8 +63,8 @@ export const searchDocs: McpTool = {
  * páginas e 33 mil arquivos de código) montar leva segundos, e o agente costuma buscar logo na primeira chamada.
  * Nada sai daqui (o índice só fica na memória); um erro fica para a busca de verdade mostrar.
  */
-export function warmSearch(dir: string): void {
-  void (async () => {
+export function warmSearch(dir: string): Promise<void> {
+  return (async () => {
     const [ws, flows, search] = await Promise.all([loadWorkspace(dir), loadFlows(dir), import('@vvpost/core/search')])
     // Uma busca à toa monta também a lista invertida e o df, que a primeira busca de verdade reaproveita.
     search.searchUnits(await search.workspaceUnits(dir, ws, flows.flows), 'vvpost', { related: 0 })
