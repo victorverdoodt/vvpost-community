@@ -322,4 +322,16 @@ Plugin catalog:
   check-entry <plugins/id.json> [version...] [--signatures <folder>] [--json -]
                                       Fetch each version's commit, build it and check hash, manifest and
                                       signature against the entry (the index CI runs this)
+
+Installing from the catalog (sources in userData/plugins.json, the same as the Extensions and Plugins tab):
+  search [text] [--source <name>] [--json -]
+                                      Search the enabled sources by name, summary and contributions
+  info <id> [--source <name>] [--json -]
+                                      Versions, permissions, repository and the source of a plugin
+  install <id>[@version] [--source <name>] [--yes] [--json -]
+                                      Fetch the pinned commit, build it, check the index hash and the author's
+                                      signature and show the preview; installs only with --yes
+  sources [list|add <url> [--name <name>]|remove <name>|enable <name>|disable <name>]
+                                      Index sources: the Community one ships with VVPost (disable only); add a
+                                      published index.json (https) or the Git repository of a private index
 `

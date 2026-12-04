@@ -35,6 +35,10 @@ import type {
   PluginInfo,
   PluginInstallPreview,
   PluginRegistryListing,
+  PluginCatalogItem,
+  PluginCatalogListing,
+  PluginCatalogSource,
+  PluginCatalogStep,
   RegistryConnector,
   RegistryEndpoint,
   ScenarioAssertion,
@@ -107,6 +111,10 @@ export type {
   PluginInfo,
   PluginInstallPreview,
   PluginRegistryListing,
+  PluginCatalogItem,
+  PluginCatalogListing,
+  PluginCatalogSource,
+  PluginCatalogStep,
   RegistryConnector,
   RegistryEndpoint,
   ScenarioAssertion,
@@ -264,6 +272,12 @@ export const IpcChannel = {
   PluginsTrustKey: 'plugins:trust-key',
   PluginsUntrustKey: 'plugins:untrust-key',
   PluginsSendRequest: 'plugins:send-request',
+  PluginsBrowseCatalog: 'plugins:browse-catalog',
+  PluginsPreviewCatalog: 'plugins:preview-catalog',
+  PluginsCatalogStep: 'plugins:catalog-step',
+  PluginsAddSource: 'plugins:add-source',
+  PluginsRemoveSource: 'plugins:remove-source',
+  PluginsSetSourceEnabled: 'plugins:set-source-enabled',
   DatabaseInstallDriver: 'database:install-driver',
   DatabaseExport: 'database:export',
   DatabaseExportProgress: 'database:export-progress',
@@ -1752,6 +1766,17 @@ export interface VvpostApi {
   browsePluginRegistries(): Promise<WorkspaceResult<PluginRegistryListing[]>>
   addPluginRegistry(url: string): Promise<WorkspaceResult<PluginCatalog>>
   removePluginRegistry(url: string): Promise<WorkspaceResult<PluginCatalog>>
+  /** O que cada fonte ligada do catálogo de plugins oferece (a Comunidade primeiro). */
+  browsePluginCatalog(): Promise<WorkspaceResult<PluginCatalogListing[]>>
+  /**
+   * Busca o commit que a fonte fixa, monta o plugin, confere o hash do índice e a assinatura do autor e
+   * mostra a prévia. As etapas chegam por onPluginCatalogStep.
+   */
+  previewPluginFromCatalog(sourceUrl: string, pluginId: string, version?: string): Promise<WorkspaceResult<PluginInstallPreview>>
+  onPluginCatalogStep(listener: (step: PluginCatalogStep) => void): () => void
+  addPluginSource(url: string, name?: string): Promise<WorkspaceResult<PluginCatalog>>
+  removePluginSource(url: string): Promise<WorkspaceResult<PluginCatalog>>
+  setPluginSourceEnabled(url: string, enabled: boolean): Promise<WorkspaceResult<PluginCatalog>>
   /** Confia numa chave de assinatura de plugins (com um nome para mostrar). */
   trustPluginKey(publicKey: string, name: string): Promise<WorkspaceResult<PluginCatalog>>
   untrustPluginKey(publicKey: string): Promise<WorkspaceResult<PluginCatalog>>

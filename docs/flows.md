@@ -406,7 +406,7 @@ output = {'count': len(items), 'amount': sum(i['price'] for i in items)}
 
 ## Plugin nodes
 
-Plugins installed and enabled in the Extensions Hub add node types (`plugin.node`, e.g. the
+Plugins installed and enabled in the Extensions and Plugins tab add node types (`plugin.node`, e.g. the
 JavaScript node) and protocol adapters (`plugin.adapter`, e.g. GraphQL with the connector's auth).
 Each plugin runs in its own process, with the permissions its manifest declares. Node format, errors
 and the trust model are in [plugins.md](plugins.md).

@@ -1,6 +1,6 @@
 [English](plugins.md) · **Português**
 
-# Plugin SDK e Extensions Hub
+# Plugin SDK e a aba Extensões e Plugins
 
 Plugins acrescentam ao Flow Studio dois tipos de contribuição, e à documentação mais dois:
 
@@ -16,7 +16,7 @@ Plugins acrescentam ao Flow Studio dois tipos de contribuição, e à documenta�
   portal), com a conta da pessoa ([abaixo](#publicadores-da-documentação)).
 
 Cada plugin roda num **processo** só dele, com as permissões que declara. O VVPost traz cinco
-plugins oficiais, e outros são instalados pelo **Extensions Hub**: de um registro, de um pacote
+plugins oficiais, e outros são instalados pela aba **Extensões e Plugins**: de um registro, de um pacote
 `.zip`/`.tgz` ou de uma pasta, com assinatura Ed25519 conferida antes de instalar.
 
 | Plugin oficial | Contribui | Para quê |
@@ -45,14 +45,14 @@ A guarda de rede confere o host no `net.Socket` e de novo no handle nativo: um I
 estiver nas regras ou tiver vindo de uma consulta DNS de um host permitido. Os pontos trocados
 ficam congelados. Um plugin sem rede declarada, no Linux com user namespaces sem privilégios
 (o normal no Fedora, no Debian e no Arch; o Ubuntu 24.04 restringe pelo AppArmor), roda ainda
-num **namespace de rede vazio**: ali nem um socket bruto sai, porque a barreira é do kernel. O
-Extensions Hub diz quando essa camada está ativa; `VVPOST_NETNS=0` a desliga.
+num **namespace de rede vazio**: ali nem um socket bruto sai, porque a barreira é do kernel. A
+aba Extensões e Plugins diz quando essa camada está ativa; `VVPOST_NETNS=0` a desliga.
 
 Nas outras situações a barreira é do runtime: ela fecha os caminhos documentados do Node, mas não
 é uma fronteira do sistema operacional, e código escrito para burlá-la é um risco que só a
 confiança no autor resolve. Por isso:
 
-1. **Só você instala plugins.** Os oficiais vêm com o app. Os outros entram pelo Extensions Hub
+1. **Só você instala plugins.** Os oficiais vêm com o app. Os outros entram pela aba Extensões e Plugins
    (de um registro, de um arquivo ou de uma pasta), que mostra id, versão, autor, arquivos, o
    que o plugin contribui, a rede que ele pede e quem o assinou antes de copiar qualquer coisa.
    Instale só plugins de quem você confia, e desconfie de um plugin que pede `"*"` sem motivo.
@@ -113,7 +113,7 @@ token de um OAuth2, por exemplo), as credenciais (`auth.username`/`password` de 
 `auth.token` das outras) e o mTLS do conector. É uma exceção ao item 3 acima, e por isso tem
 uma trava: um plugin com `connectorCredentials` só pode declarar `connector` e `config:<campo>`
 em `network`, então as credenciais só seguem para o host do conector ou para os hosts que o
-usuário escreveu no nó. O Extensions Hub mostra "recebe as credenciais do conector do nó" nas
+usuário escreveu no nó. A aba Extensões e Plugins mostra "recebe as credenciais do conector do nó" nas
 permissões.
 
 O nó `javascript.script` roda o script do usuário num contexto do `node:vm` sem `require`,
@@ -121,11 +121,59 @@ O nó `javascript.script` roda o script do usuário num contexto do `node:vm` se
 de segurança: o script tem, na prática, o mesmo acesso que o plugin. Rode scripts em que
 você confia, como faria num terminal.
 
-## Extensions Hub
+## Extensões e Plugins
 
-O painel lista os plugins oficiais e os instalados, com o estado do processo de cada um (parado,
+A aba tem três partes: **Explorar** (o catálogo de plugins), **Instalados** e **Fontes**.
+
+### Explorar: o catálogo de plugins
+
+Explorar busca nas fontes ligadas por nome, resumo e o que o plugin contribui, com filtro por fonte e
+por categoria. Cada cartão mostra a **tag da fonte** (Comunidade, ou o nome do índice que você
+acrescentou), o autor, a licença, as permissões numa linha (sem rede, rede só para o conector, alguns
+hosts ou rede livre) e se o autor assina. O mesmo id em duas fontes aparece duas vezes, cada um com a
+sua tag.
+
+**Instalar** busca no repositório do autor o commit que o índice fixa, monta o plugin pela receita
+(ver [Montar da fonte](#montar-da-fonte-catálogo-de-plugins)), confere se o pacote tem o hash do
+índice e põe a assinatura do autor que o índice guarda; as etapas aparecem no lugar de um spinner.
+Depois vem a mesma prévia de sempre (permissões, rede, assinatura), e nada é copiado antes de você
+confirmar. Com a chave do autor fixada na entrada (`publicKey`), o pacote precisa estar assinado por
+ela. A montagem precisa do `git` e, para plugins com dependências, do `npm`.
+
+Regras do catálogo:
+
+- **Atualização só da mesma fonte.** Um plugin instalado de uma fonte (ou de um registro) não é
+  atualizado por outra com o mesmo id: um índice público não troca um plugin privado. Para trocar
+  de fonte, remova o plugin antes.
+- **Versão compatível.** Instala a versão estável mais nova, não retirada (`yanked`), cujo
+  `apiVersion` este VVPost carrega e cujo `engines.vvpost` aceita a versão do app. Sem nenhuma, o
+  cartão diz por quê. Outra versão sai do seletor do cartão.
+- **Revogação.** Uma versão no `revoked.json` da fonte não instala, e quem já tem vê o aviso em
+  Instalados.
+
+### Fontes
+
+A **Comunidade** (o índice do repositório `vvpost-plugins`, publicado em
+`https://victorverdoodt.github.io/vvpost-plugins/index.json` com a assinatura da curadoria) vem com o
+app e só desliga. Você acrescenta outras:
+
+- um `index.json` publicado por HTTPS (o mesmo formato, schema
+  [`plugin-index.json`](../packages/schemas/schemas/plugin-index.json)), com o `index.sig.json` ao
+  lado se for assinado;
+- o **repositório Git de um índice** (`https://…` ou `git@…`), com o layout do `vvpost-plugins`
+  (`plugins/<id>.json`, `revoked.json`, `signatures/<id>/<versão>.sig.json`). O app clona com as
+  credenciais do seu `git`, então um índice e plugins privados funcionam como qualquer repositório
+  privado seu.
+
+As fontes ficam em `<userData>/plugins.json`, as mesmas do CLI. `VVPOST_PLUGIN_INDEX_URL` troca a URL
+da Comunidade (um espelho, por exemplo).
+
+### Instalados
+
+Instalados lista os plugins oficiais e os instalados, com o estado do processo de cada um (parado,
 subindo, ativo), o que cada um contribui, a rede que declara, a assinatura, de onde veio e a
-última falha do processo. Nele você:
+última falha do processo. Um plugin do catálogo mostra a fonte, o commit, a versão nova quando a
+fonte tem uma (**Atualizar**) e a revogação. Nela você:
 
 - **liga e desliga** um plugin (também os oficiais). Desligar encerra o processo, e os nós
   dele passam a falhar com `PLUGIN_UNAVAILABLE`;
@@ -134,7 +182,7 @@ subindo, ativo), o que cada um contribui, a rede que declara, a assinatura, de o
   dentro de uma pasta só (como o `package/` do `npm pack`) usa essa pasta como raiz. O pacote é
   recusado inteiro se tiver links, caminhos absolutos ou com `..`, nomes repetidos, `.zip` com
   senha ou zip64, ou passar de 5000 arquivos ou 100 MB;
-- **instala de um registro** (seção **Registros**): você adiciona a URL do índice, o painel lista
+- **instala de um registro** (seção **Registros**, na parte Fontes): você adiciona a URL do índice, o painel lista
   os plugins dele com a versão instalada, e **Instalar** ou **Atualizar para X** baixa o pacote,
   confere o SHA-256 e mostra a prévia;
 - **instala de uma pasta**: o app lê o `vvpost-plugin.json`, mostra a prévia e, se você
@@ -205,8 +253,8 @@ Dois plugins ligados não podem contribuir o mesmo tipo de nó ou o mesmo protoc
 segundo fica com erro de conflito até você desligar um deles. Um id de plugin oficial não
 pode ser instalado por cima.
 
-O gerenciador de plugins é um chunk do main process carregado no primeiro uso do Extensions
-Hub ou de um fluxo com nó de plugin. Nenhum processo sobe no boot: plugins instalados não pesam
+O gerenciador de plugins é um chunk do main process carregado no primeiro uso da aba Extensões
+e Plugins ou de um fluxo com nó de plugin. Nenhum processo sobe no boot: plugins instalados não pesam
 na abertura do app nem na RAM em repouso.
 
 ## Nós de plugin no fluxo
@@ -638,7 +686,7 @@ quem ele fala e como a credencial entra:
 
 | Campo | O que é |
 | --- | --- |
-| `hosts` | Os únicos hosts a que o `ctx.http` do publicador chega (`api.x.com`, `*.x.com`, com porta se não for a padrão), só por HTTPS; HTTP só para `127.0.0.1`, `localhost` e `[::1]`. O Extensions Hub mostra a lista antes de instalar |
+| `hosts` | Os únicos hosts a que o `ctx.http` do publicador chega (`api.x.com`, `*.x.com`, com porta se não for a padrão), só por HTTPS; HTTP só para `127.0.0.1`, `localhost` e `[::1]`. A aba Extensões e Plugins mostra a lista antes de instalar |
 | `auth.type` | `bearer` (`Authorization: Bearer`), `basic` (a pessoa cola `usuário:token`) ou `header` (o token no header de `auth.header`) |
 | `auth.label`, `auth.help` | O que a pessoa cola no **Enviar para…** e onde aprender a gerar (HTTPS) |
 
@@ -686,8 +734,8 @@ e atende as chamadas em paralelo (nós independentes do fluxo rodam juntos). Dep
 sem chamadas ele para. Estado global do módulo vive enquanto o processo vive, então não conte
 com ele entre execuções. O processo só lê a pasta do plugin: o que ele precisar em runtime
 (dependências, dados) vai dentro dela, e um `node_modules` com links para fora da pasta não
-carrega. Um `main` que lança ao carregar deixa o plugin com o erro no
-Extensions Hub e os nós com `PLUGIN_UNAVAILABLE`.
+carrega. Um `main` que lança ao carregar deixa o plugin com o erro na
+aba Extensões e Plugins e os nós com `PLUGIN_UNAVAILABLE`.
 
 ### Publicar um plugin
 
@@ -740,9 +788,22 @@ versão, as permissões, o que o plugin contribui e a assinatura (`signatures/<i
 contra a entrada. O formato da entrada é o schema
 [`plugin-index-entry.json`](../packages/schemas/schemas/plugin-index-entry.json).
 
+No terminal, o catálogo usa as mesmas fontes e a mesma montagem da aba:
+
+```sh
+vvpost plugin sources add https://github.com/acme/vvpost-plugins-acme --name Acme
+vvpost plugin search greeter              # acme-greeter@1.2.0   [Acme] Saudações pela API Acme
+vvpost plugin info acme-greeter           # versões, permissões, repositório, assinatura
+vvpost plugin install acme-greeter        # monta, confere e mostra a prévia (não instala)
+vvpost plugin install acme-greeter --yes  # instala
+vvpost plugin sources disable Comunidade
+```
+
+Com o mesmo id em duas fontes, `install` pede `--source <nome>`.
+
 ### Testar o plugin
 
-Instale a pasta pelo Extensions Hub, crie um fluxo com o nó e rode. Para mudar o código,
+Instale a pasta pela aba Extensões e Plugins, crie um fluxo com o nó e rode. Para mudar o código,
 instale de novo (substitui a versão). Os testes do VVPost mostram como exercitar um plugin sem
 a interface: [`test/plugins.test.ts`](../test/plugins.test.ts) usa o `PluginManager` com uma
 pasta temporária de plugins.

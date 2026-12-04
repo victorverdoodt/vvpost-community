@@ -6,7 +6,12 @@ import type {
   DiagramCatalog,
   DiagramIcon,
   DiagramIconPack,
+  PluginBuildInfo,
   PluginCatalog,
+  PluginCatalogItem,
+  PluginCatalogListing,
+  PluginCatalogSource,
+  PluginCatalogStep,
   PluginContribution,
   PluginInfo,
   PluginInstallPreview,
@@ -18,8 +23,10 @@ import type {
 } from '../types'
 import { extractArchive } from './archive'
 import { satisfiesVersion } from './requirements'
-import { checkRegistryUrl, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type Fetcher } from './registry'
-import { fingerprintOf, INSTALL_RECORD, verifyPluginDir } from './signature'
+import { checkRegistryUrl, compareVersions as compareSemver, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type Fetcher } from './registry'
+import { fingerprintOf, INSTALL_RECORD, SIGNATURE_FILE, verifyPluginDir } from './signature'
+import { catalogSources, checkSourceUrl, COMMUNITY_INDEX_KEY, COMMUNITY_INDEX_URL, loadIndex, pickVersion, revocation, type LoadedIndex } from './catalog'
+import { buildPlugin, canonicalPackage, fetchPluginSource } from './source-build'
 import { describeNetworkRules, needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
 import { netnsAvailable } from '../sandbox/os'
 import { assertFeature, featureDenial, pluginContributionDenial } from '../policy/features'
@@ -56,6 +63,8 @@ export interface PluginManagerOptions extends PluginWorkerOptions {
   fetcher?: Fetcher
   /** Versão do VVPost, para conferir engines.vvpost do manifesto na instalação. */
   appVersion?: string
+  /** Aceita fontes e repositórios locais (file://, pastas): só os testes e o CI do índice. */
+  allowLocalSources?: boolean
 }
 
 /** userData/plugins.json. */
@@ -63,6 +72,10 @@ interface PluginState {
   disabled: string[]
   trustedKeys: TrustedPluginKey[]
   registries: string[]
+  /** Fontes do catálogo que a pessoa acrescentou (a Comunidade vem com o app). */
+  sources: { name: string; url: string }[]
+  /** URLs de fontes desligadas (inclusive a Comunidade). */
+  disabledSources: string[]
 }
 
 /** O que a instalação grava em <plugin>/.vvpost-install.json. */
@@ -305,6 +318,151 @@ export class PluginManager {
     return this.catalog()
   }
 
+  /** As fontes do catálogo, a Comunidade primeiro. */
+  async catalogSources(): Promise<PluginCatalogSource[]> {
+    return catalogSources(await this.readState())
+  }
+
+  /** Acrescenta uma fonte do catálogo, depois de ler o índice dela. */
+  async addSource(url: string, name?: string): Promise<PluginCatalog> {
+    const normalized = checkSourceUrl(url, this.allowLocal)
+    const state = await this.readState()
+    const existing = catalogSources(state)
+    if (existing.some((s) => s.url === normalized)) throw new Error(t('A fonte {url} já está na lista.', { url: normalized }))
+    const loaded = await this.openIndex({ name: name?.trim() || normalized, url: normalized, builtin: false })
+    const label = name?.trim() || loaded.index.name || normalized
+    await loaded.dispose()
+    if (existing.some((s) => s.name.toLowerCase() === label.toLowerCase())) throw new Error(t('Já existe uma fonte chamada {name}. Dê outro nome.', { name: label }))
+    await this.writeState({ ...state, sources: [...state.sources, { name: label, url: normalized }] })
+    return this.catalog()
+  }
+
+  /** Tira uma fonte da lista. A Comunidade não sai, só desliga. */
+  async removeSource(url: string): Promise<PluginCatalog> {
+    const state = await this.readState()
+    await this.writeState({ ...state, sources: state.sources.filter((s) => s.url !== url), disabledSources: state.disabledSources.filter((u) => u !== url) })
+    return this.catalog()
+  }
+
+  async setSourceEnabled(url: string, enabled: boolean): Promise<PluginCatalog> {
+    const state = await this.readState()
+    const disabled = new Set(state.disabledSources)
+    if (enabled) disabled.delete(url)
+    else disabled.add(url)
+    await this.writeState({ ...state, disabledSources: [...disabled] })
+    return this.catalog()
+  }
+
+  /** O que cada fonte ligada oferece, com o que já está instalado e de onde veio. */
+  async browseCatalog(): Promise<PluginCatalogListing[]> {
+    const [{ plugins }, state] = await Promise.all([this.catalog(), this.readState()])
+    const records = new Map<string, InstallRecord | null>()
+    await Promise.all(plugins.filter((p) => p.source === 'user').map(async (p) => records.set(p.id, await readRecord(p.dir))))
+    const sources = catalogSources(state).filter((s) => s.enabled)
+    return Promise.all(
+      sources.map(async (source): Promise<PluginCatalogListing> => {
+        let loaded: LoadedIndex
+        try {
+          loaded = await this.openIndex(source)
+        } catch (err) {
+          return { source, indexSignature: 'unsigned', error: (err as Error).message, plugins: [] }
+        }
+        await loaded.dispose()
+        const items = loaded.index.plugins.map((entry): PluginCatalogItem => {
+          const picked = pickVersion(entry, this.options.appVersion)
+          const shown = picked.version ?? [...entry.versions].sort((a, b) => compareSemver(b.version, a.version))[0]!
+          const installed = plugins.find((p) => p.id === entry.id)
+          const record = records.get(entry.id)
+          const fromHere = !!record && record.origin.kind === 'catalog' && record.origin.registry === source.url
+          const revoked = installed && fromHere ? revocation(loaded.index, entry.id, installed.version) : null
+          return {
+            source: { name: source.name, url: source.url, builtin: source.builtin },
+            id: entry.id,
+            name: entry.name,
+            summary: entry.summary,
+            author: { name: entry.author.name, ...(entry.author.github && { github: entry.author.github }) },
+            repository: entry.repository,
+            ...(entry.homepage && { homepage: entry.homepage }),
+            license: entry.license,
+            categories: entry.categories ?? [],
+            ...(picked.version ? { latest: picked.version.version } : { incompatible: picked.reason ?? '' }),
+            versions: entry.versions.map((v) => v.version).sort((a, b) => compareSemver(b, a)),
+            network: shown.permissions?.network ?? [],
+            connectorCredentials: !!shown.permissions?.connectorCredentials,
+            contributes: (shown.contributes ?? {}) as Record<string, string[]>,
+            signed: !!entry.publicKey,
+            ...(entry.unmaintained && { unmaintained: true }),
+            ...(installed && { installed: installed.version, installedFromHere: fromHere }),
+            ...(installed?.source === 'official' && { official: true }),
+            ...(revoked && { revoked })
+          }
+        })
+        return { source, indexSignature: loaded.indexSignature, plugins: items }
+      })
+    )
+  }
+
+  /**
+   * Instalação pelo catálogo: busca o commit que o índice fixa no repositório do autor, monta na pasta
+   * temporária (receita do manifesto), confere o hash do pacote canônico com o do índice e põe a
+   * assinatura do autor guardada no índice; o resto é a prévia de sempre.
+   */
+  async previewFromCatalog(sourceUrl: string, pluginId: string, version?: string, onStep?: (step: PluginCatalogStep) => void): Promise<PluginInstallPreview> {
+    assertFeature('plugins')
+    await this.clearStaging()
+    const state = await this.readState()
+    const source = catalogSources(state).find((s) => s.url === sourceUrl)
+    let origin: PluginOrigin = { kind: 'catalog', location: sourceUrl, registry: sourceUrl, ...(source && { source: source.name }) }
+    let loaded: LoadedIndex | null = null
+    try {
+      if (!source) throw new Error(t('A fonte {url} não está na lista.', { url: sourceUrl }))
+      if (!source.enabled) throw new Error(t('A fonte {name} está desligada.', { name: source.name }))
+      onStep?.('index')
+      loaded = await this.openIndex(source)
+      const entry = loaded.index.plugins.find((p) => p.id === pluginId)
+      if (!entry) throw new Error(t('a fonte {name} não tem o plugin {pluginId}', { name: source.name, pluginId }))
+      const picked = pickVersion(entry, this.options.appVersion, version)
+      if (!picked.version) throw new Error(`${pluginId}: ${picked.reason ?? ''}`)
+      const chosen = picked.version
+      origin = { kind: 'catalog', location: `${entry.repository}@${chosen.commit}`, registry: source.url, source: source.name, repository: entry.repository, commit: chosen.commit }
+      const work = join(this.stagingDir, randomUUID())
+      onStep?.('fetch')
+      const srcDir = await fetchPluginSource({ repository: entry.repository, commit: chosen.commit, ...(chosen.path && { path: chosen.path }) }, join(work, 'src'), { allowLocal: this.allowLocal })
+      onStep?.('build')
+      const built = await buildPlugin(srcDir, join(work, 'pkg'))
+      onStep?.('verify')
+      const pkg = await canonicalPackage(built.dir)
+      if (pkg.sha256 !== chosen.artifactSha256) {
+        throw new Error(t('o plugin montado não confere com o hash do índice (montado {got}, índice {want}): a fonte mudou ou o build não reproduz nesta máquina', { got: pkg.sha256.slice(0, 12), want: chosen.artifactSha256.slice(0, 12) }))
+      }
+      await rm(srcDir, { recursive: true, force: true })
+      const sig = await loaded.signatureOf(entry.id, chosen.version)
+      if (sig) await writeFile(join(built.dir, SIGNATURE_FILE), sig)
+      const revoked = revocation(loaded.index, entry.id, chosen.version)
+      const build: PluginBuildInfo = { recipe: built.recipe, commit: chosen.commit, artifactSha256: pkg.sha256, installScripts: built.installScripts, ...(revoked && { revoked }) }
+      const preview = await this.preview(built.dir, origin, {
+        expect: { id: entry.id, version: chosen.version },
+        ...(entry.publicKey && { pinnedKey: { publicKey: entry.publicKey, signer: t('fonte {name}', { name: source.name }) } }),
+        ...(revoked && { problems: [t('a fonte {name} revogou esta versão: {reason}', { name: source.name, reason: revoked })] })
+      })
+      return { ...preview, build }
+    } catch (err) {
+      return this.failedPreview(origin.location, origin, (err as Error).message)
+    } finally {
+      await loaded?.dispose()
+    }
+  }
+
+  /** Lê o índice de uma fonte; a Comunidade padrão exige a chave da curadoria, quando fixada. */
+  private openIndex(source: { name: string; url: string; builtin: boolean }): Promise<LoadedIndex> {
+    const pinnedKey = source.builtin && source.url === COMMUNITY_INDEX_URL ? COMMUNITY_INDEX_KEY : undefined
+    return loadIndex(source.url, { fetcher: this.options.fetcher ?? defaultFetcher, name: source.name, allowLocal: this.allowLocal, ...(pinnedKey && { pinnedKey }) })
+  }
+
+  private get allowLocal(): boolean {
+    return this.options.allowLocalSources ?? process.env['VVPOST_PLUGIN_SOURCE_LOCAL'] === '1'
+  }
+
   /** Lê a pasta escolhida e mostra o que seria instalado; nada é copiado ainda. */
   async previewInstall(sourceDir: string): Promise<PluginInstallPreview> {
     assertFeature('plugins')
@@ -492,9 +650,9 @@ export class PluginManager {
   private async preview(
     dir: string,
     origin: PluginOrigin,
-    registry: { expect?: { id: string; version: string }; pinnedKey?: { publicKey: string; signer: string } } = {}
+    registry: { expect?: { id: string; version: string }; pinnedKey?: { publicKey: string; signer: string }; problems?: string[] } = {}
   ): Promise<PluginInstallPreview> {
-    const problems: string[] = []
+    const problems: string[] = [...(registry.problems ?? [])]
     const read = await readManifest(dir)
     if ('error' in read) return this.failedPreview(dir, origin, read.error)
     const { manifest } = read
@@ -531,6 +689,11 @@ export class PluginManager {
     // Atualização: quem assinou a versão instalada precisa assinar a nova.
     const installed = plugins.find((p) => p.id === manifest.id && p.source === 'user')
     const previous = installed ? await readRecord(installed.dir) : null
+    // E só a mesma fonte atualiza: um índice público não troca um plugin privado de mesmo id.
+    const previousSource = previous?.origin.kind === 'catalog' || previous?.origin.kind === 'registry' ? previous.origin.registry : undefined
+    if (previousSource && origin.registry && previousSource !== origin.registry) {
+      problems.push(t('a versão instalada ({version}) veio de {previous}, não desta fonte. Remova o plugin antes, se a troca for esperada', { version: installed!.version, previous: previous?.origin.source ?? previousSource }))
+    }
     if (previous?.signature.status === 'valid' && (check.status !== 'valid' || check.publicKey !== previous.signature.publicKey)) {
       problems.push(
         check.status === 'valid'
@@ -599,8 +762,8 @@ export class PluginManager {
         if (denied) return { denied }
         const owner = catalog.plugins.find((p) => p.contributions.some((c) => c.kind === kind && c.name === name))
         const what = kind === 'node' ? t('o tipo de nó {name}', { name }) : `o adapter ${name}`
-        if (!owner) return t('{what} não vem de nenhum plugin instalado (Extensions Hub)', { what })
-        if (!owner.enabled) return t('{what} é do plugin {name}, que está desligado no Extensions Hub', { what, name: owner.name })
+        if (!owner) return t('{what} não vem de nenhum plugin instalado (Extensões e Plugins)', { what })
+        if (!owner.enabled) return t('{what} é do plugin {name}, que está desligado em Extensões e Plugins', { what, name: owner.name })
         return t('{what} é do plugin {name}, que está com erro: {error}', { what, name: owner.name, error: owner.error ?? t('conflito com outro plugin') })
       },
       invoke: (pluginId, invocation) => {
@@ -679,7 +842,7 @@ export class PluginManager {
     try {
       raw = JSON.parse(await readFile(this.options.stateFile, 'utf8')) as Record<string, unknown>
     } catch {
-      return { disabled: [], trustedKeys: [], registries: [] }
+      return { disabled: [], trustedKeys: [], registries: [], sources: [], disabledSources: [] }
     }
     const strings = (v: unknown) => (Array.isArray(v) ? v.filter((d): d is string => typeof d === 'string') : [])
     const keys = Array.isArray(raw['trustedKeys'])
@@ -690,7 +853,11 @@ export class PluginManager {
     return {
       disabled: strings(raw['disabled']),
       trustedKeys: keys.map((k) => ({ publicKey: k.publicKey, fingerprint: fingerprintOf(k.publicKey), name: typeof k.name === 'string' ? k.name : '', addedAt: typeof k.addedAt === 'string' ? k.addedAt : '' })),
-      registries: strings(raw['registries'])
+      registries: strings(raw['registries']),
+      sources: Array.isArray(raw['sources'])
+        ? (raw['sources'] as Partial<{ name: string; url: string }>[]).filter((x): x is { name: string; url: string } => !!x && typeof x.name === 'string' && typeof x.url === 'string').map((x) => ({ name: x.name, url: x.url }))
+        : [],
+      disabledSources: strings(raw['disabledSources'])
     }
   }
 
@@ -698,6 +865,8 @@ export class PluginManager {
     const out: Record<string, unknown> = { disabled: [...new Set(state.disabled)].sort() }
     if (state.trustedKeys.length) out['trustedKeys'] = state.trustedKeys
     if (state.registries.length) out['registries'] = state.registries
+    if (state.sources.length) out['sources'] = state.sources
+    if (state.disabledSources.length) out['disabledSources'] = [...new Set(state.disabledSources)].sort()
     await mkdir(resolve(this.options.stateFile, '..'), { recursive: true })
     await writeFile(this.options.stateFile, `${JSON.stringify(out, null, 2)}\n`)
   }
@@ -720,7 +889,8 @@ export class PluginManager {
       userDir: this.options.userDir,
       sandbox: { kernelNetwork: await netnsAvailable() },
       trustedKeys: state.trustedKeys,
-      registries: state.registries
+      registries: state.registries,
+      sources: catalogSources(state)
     }
     const available = new Map<string, ResolvedContribution>()
     this.denied.clear()

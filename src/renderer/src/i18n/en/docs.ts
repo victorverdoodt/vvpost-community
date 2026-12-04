@@ -242,7 +242,7 @@ const messages: Catalog = {
   'Destino (do catálogo da organização, como catalog:pagamentos)': 'Target (from the organization catalog, such as catalog:payments)',
   'Criar vvpost.publish.json': 'Create vvpost.publish.json',
   'O vvpost.publish.json não tem destinos.': 'vvpost.publish.json has no targets.',
-  'O publicador “{provider}” não está instalado: ele vem com o VVPost Enterprise ou com um plugin do Extensions Hub.': 'The “{provider}” publisher isn\'t installed: it comes with VVPost Enterprise or with a plugin from the Extensions Hub.',
+  'O publicador “{provider}” não está instalado: ele vem com o VVPost Enterprise ou com um plugin de Extensões e Plugins.': 'The “{provider}” publisher isn\'t installed: it comes with VVPost Enterprise or with a plugin from Extensions and Plugins.',
   'Exporta para a pasta {code} do workspace. A próxima exportação compara com esta (o histórico de mudanças fica no vvpost-site.json da pasta).': 'Exports to the workspace\'s {code} folder. The next export is compared with this one (the change history lives in the folder\'s vvpost-site.json).',
   'Conectado como {strong}{x}': 'Signed in as {strong}{x}',
   'sua conta': 'your account',

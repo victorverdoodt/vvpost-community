@@ -500,7 +500,7 @@ Num CI sem banco, guarde o JSON como artefato e compare com o do último job da 
 
 Nós de plugin usam os plugins oficiais que vêm com o build (`plugins/` na raiz do repositório e do
 pacote npm, `resources/plugins` no app instalado) e os que o usuário instalou
-pelo Extensions Hub, na mesma pasta `userData` do app (`~/.config/vvpost` no Linux,
+pela aba Extensões e Plugins, na mesma pasta `userData` do app (`~/.config/vvpost` no Linux,
 `%APPDATA%\vvpost` no Windows, `~/Library/Application Support/vvpost` no macOS), respeitando os
 que foram desligados. `VVPOST_USER_DATA` troca a pasta, útil no CI. Nada é carregado do workspace.
 O `vvpost.plugins.json` da raiz do workspace declara quais plugins e versões o projeto pede. O

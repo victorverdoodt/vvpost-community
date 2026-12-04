@@ -93,7 +93,7 @@ needed.
 
 The packaged app uses the same data folder as development and the CLI (`~/.config/vvpost`,
 `%APPDATA%\vvpost`, `~/Library/Application Support/vvpost`), so plugins installed from the
-Extensions Hub apply to both.
+Extensions and Plugins apply to both.
 
 ## CLI npm package (`npx vvpost`)
 

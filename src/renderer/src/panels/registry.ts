@@ -145,7 +145,7 @@ export const panels: PanelDefinition[] = [
   },
   {
     id: 'extensions',
-    label: t('Extensions Hub'),
+    label: t('Extensões e Plugins'),
     description: t('Plugins e extensões'),
     icon: Puzzle,
     group: 'integrations',

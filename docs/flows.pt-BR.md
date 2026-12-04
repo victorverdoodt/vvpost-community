@@ -401,7 +401,7 @@ output = {'count': len(items), 'amount': sum(i['price'] for i in items)}
 
 ## Nós de plugin
 
-Plugins instalados e ligados no Extensions Hub acrescentam tipos de nó (`plugin.node`, ex.: o
+Plugins instalados e ligados na aba Extensões e Plugins acrescentam tipos de nó (`plugin.node`, ex.: o
 nó JavaScript) e adapters de protocolo (`plugin.adapter`, ex.: GraphQL com a auth do
 conector). Cada plugin roda num processo próprio, com as permissões que o manifesto declara.
 Formato do nó, erros e o modelo de confiança em [plugins.md](plugins.pt-BR.md).
