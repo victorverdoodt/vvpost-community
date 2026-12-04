@@ -99,6 +99,13 @@ the connector by `query` (the SQL comes from it, and `config.params` adds to or 
   "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidosAbertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
 ```
 
+In the Flow Studio, **+ Consulta** creates the node in the first database of the catalog, and a saved query
+dragged from the endpoint list (marked `SQL`) becomes a query node that uses it. The inspector has the database,
+the query (the SQL written in the node or a saved one), a field for each `:name` with the `{{ $nodes... }}`
+autocomplete, and the row limit; after the run, the node's result shows in the same grid as the query editor.
+With no node selected, **Transação de teste** turns on the flow's test transaction. Running a flow downloads the
+official driver that is missing, as the query editor does.
+
 A saved query's scenarios assert on the rows like any endpoint's (`body.rows[0].status`, `body.rowCount`,
 `body.truncated`), and `overrides.config.params` changes the parameters of one scenario.
 

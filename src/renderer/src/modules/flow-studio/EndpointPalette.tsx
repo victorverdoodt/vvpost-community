@@ -5,6 +5,7 @@ import { DockablePane, IconButton, MethodBadge } from '../../design-system'
 import { useLayoutChoice } from '../../lib/layout'
 import { readPref } from '../../lib/storage'
 import { ENDPOINT_DRAG_TYPE, type EndpointRef } from './model'
+import { isQueryEndpoint } from '../../app/workspace/databases'
 import { t } from '../../i18n'
 
 const icon = { size: 14, 'aria-hidden': true } as const
@@ -97,7 +98,7 @@ export function EndpointPalette(props: {
                       role="button"
                       tabIndex={props.disabled ? -1 : 0}
                       aria-disabled={props.disabled || undefined}
-                      aria-label={`${e.name} (${e.method} ${e.path})`}
+                      aria-label={isQueryEndpoint(e) ? t('{name} (consulta SQL)', { name: e.name }) : `${e.name} (${e.method} ${e.path})`}
                       title={t('{method} {x2}{path}\nArraste para o canvas, ou Enter para adicionar.', { method: e.method, x2: connector.baseUrl ?? '', path: e.path })}
                       draggable={!props.disabled}
                       onDragStart={(ev) => {
@@ -114,7 +115,12 @@ export function EndpointPalette(props: {
                       className="group flex cursor-grab items-center gap-1.5 px-2 py-1 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-accent aria-disabled:cursor-default aria-disabled:opacity-50"
                     >
                       <GripVertical size={12} aria-hidden className="shrink-0 text-faint group-hover:text-muted" />
-                      <MethodBadge method={e.method} />
+                      {isQueryEndpoint(e) ? (
+                        // Consulta salva de um banco: vira o nó Consulta, sem método HTTP.
+                        <span className="shrink-0 rounded border border-border px-1 font-mono text-[10px] text-muted">SQL</span>
+                      ) : (
+                        <MethodBadge method={e.method} />
+                      )}
                       <span className="min-w-0 flex-1 truncate">{e.name}</span>
                     </div>
                   </li>

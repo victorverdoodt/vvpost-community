@@ -2,6 +2,7 @@ import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
 import type { FlowNode, FlowNodeStatus } from '@shared/ipc'
 import { NODE_LABELS } from './model'
 import { t } from '../../i18n'
+import { isQueryPlugin } from './QueryNode'
 
 export interface CanvasNodeData extends Record<string, unknown> {
   node: FlowNode
@@ -43,6 +44,7 @@ function summary(node: FlowNode): string {
     case 'python':
       return `${node.python.code.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length} linhas`
     case 'plugin':
+      if (isQueryPlugin(node.plugin)) return [node.plugin.connector, node.plugin.query ?? 'SQL'].filter(Boolean).join(' · ')
       return node.plugin.node ?? `${node.plugin.adapter}${node.plugin.connector ? ` · ${node.plugin.connector}` : ''}`
     case 'oauth2':
       return `${node.oauth2.grantType} · ${node.oauth2.tokenUrl}`
@@ -51,7 +53,7 @@ function summary(node: FlowNode): string {
 
 function FlowCanvasNode({ data, selected }: NodeProps<CanvasNode>) {
   const { node, status, durationMs, note, pluginTitle, endpointLabel } = data
-  const label = node.type === 'plugin' ? (pluginTitle ?? t('Plugin indisponível')) : NODE_LABELS[node.type]
+  const label = node.type === 'plugin' ? (isQueryPlugin(node.plugin) ? t('Consulta') : (pluginTitle ?? t('Plugin indisponível'))) : NODE_LABELS[node.type]
   const look = status ? STATUS[status] : null
   return (
     <div

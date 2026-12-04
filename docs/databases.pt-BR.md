@@ -99,6 +99,13 @@ conector por `query` (o SQL vem dela, e o `config.params` soma ou troca os parâ
   "plugin": { "adapter": "postgres", "connector": "db.loja", "query": "pedidosAbertos", "config": { "params": { "cliente": "{{ $nodes.Cadastro.data.id }}" } } } }
 ```
 
+No Flow Studio, **+ Consulta** cria o nó no primeiro banco do catálogo, e uma consulta salva arrastada da lista de
+endpoints (marcada com `SQL`) vira um nó de consulta que usa ela. O inspector tem o banco, a consulta (o SQL escrito
+no nó ou uma salva), um campo para cada `:nome` com o autocomplete de `{{ $nodes... }}` e o limite de linhas; depois
+da execução, o resultado do nó aparece na mesma grade do editor de consultas. Sem nó selecionado, **Transação de
+teste** liga a transação de teste do fluxo. Rodar o fluxo baixa o driver oficial que faltar, como no editor de
+consultas.
+
 Os cenários de uma consulta salva conferem as linhas como os de qualquer endpoint (`body.rows[0].status`,
 `body.rowCount`, `body.truncated`), e o `overrides.config.params` troca os parâmetros de um cenário.
 
