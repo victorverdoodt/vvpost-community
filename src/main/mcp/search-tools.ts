@@ -8,6 +8,15 @@ import { load, ToolError, type McpTool } from './tools'
  * get_source { kind: "page", id }. Com focus, o mapa do que está perto de alguns objetos no grafo de citações.
  */
 
+let similarityTuning: boolean | undefined
+function tuneFusion(fusion: Record<string, unknown>): boolean {
+  const raw = process.env['VVPOST_FUSION']
+  if (!raw) return false
+  const o = JSON.parse(raw) as Record<string, unknown>
+  for (const [k, v] of Object.entries(o)) fusion[k] = v && typeof v === 'object' ? { ...(fusion[k] as object), ...v } : v
+  return true
+}
+
 const KINDS = ['section', 'endpoint', 'schema', 'connector', 'flow', 'fact'] as const
 
 export const searchDocs: McpTool = {
@@ -37,8 +46,13 @@ export const searchDocs: McpTool = {
     const [ws, flows, search] = await Promise.all([load(ctx), loadFlows(ctx.workspaceDir), import('@vvpost/core/search')])
     const units = await search.workspaceUnits(ctx.workspaceDir, ws, flows.flows)
     if (!query) return search.mapUnits(units, focus!, Number(args['budget'] ?? 3000))
+    // A busca por sentido, quando instalada (vvpost search --install-semantic): o modelo local junta-se ao BM25.
+    // VVPOST_FUSION (JSON) troca os pesos da fusão: só para o benchmark ajustar sem recompilar.
+    if (similarityTuning === undefined) similarityTuning = tuneFusion(search.FUSION)
+    const similarity = await import('../search/semantic').then((s) => s.semanticSimilarity(process.env, ctx.workspaceDir, units, query)).catch(() => null)
     const result = search.searchUnits(units, query, {
       limit: Number(args['limit'] ?? 8),
+      ...(similarity && { similarity }),
       ...(Array.isArray(args['kinds']) && { kinds: args['kinds'] as (typeof KINDS)[number][] })
     })
     return {
@@ -67,6 +81,9 @@ export function warmSearch(dir: string): Promise<void> {
   return (async () => {
     const [ws, flows, search] = await Promise.all([loadWorkspace(dir), loadFlows(dir), import('@vvpost/core/search')])
     // Uma busca à toa monta também a lista invertida e o df, que a primeira busca de verdade reaproveita.
-    search.searchUnits(await search.workspaceUnits(dir, ws, flows.flows), 'vvpost', { related: 0 })
+    const units = await search.workspaceUnits(dir, ws, flows.flows)
+    search.searchUnits(units, 'vvpost', { related: 0 })
+    // Com a busca por sentido instalada, os vetores que faltam (a primeira vez, num projeto grande, leva minutos).
+    await import('../search/semantic').then((s) => s.warmSemantic(process.env, dir, units))
   })().catch(() => {})
 }

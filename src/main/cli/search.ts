@@ -18,6 +18,8 @@ export const SEARCH_HELP = `vvpost search: busca por relevância nas páginas da
                                                o que está ligado a eles (o mapa do grafo de citações)
 Opções: --workspace <pasta>, --project <id>, --limit <n> (padrão 8), --kind <section|endpoint|schema|connector|flow|fact>
 (repetível), --focus <id> (repetível), --budget <caracteres do mapa> (padrão 3000), --json - (em JSON).
+Busca por sentido (opcional, local, desligada até instalar): --install-semantic baixa o runtime e o EmbeddingGemma
+(~650 MB, com checksum; termos em ai.google.dev/gemma/terms), --uninstall-semantic apaga, --no-semantic busca sem ela.
 `
 
 const OPTIONS = {
@@ -28,6 +30,9 @@ const OPTIONS = {
   focus: { type: 'string', multiple: true },
   budget: { type: 'string' },
   json: { type: 'string' },
+  'install-semantic': { type: 'boolean' },
+  'uninstall-semantic': { type: 'boolean' },
+  'no-semantic': { type: 'boolean' },
   help: { type: 'boolean', short: 'h' }
 } as const
 
@@ -41,6 +46,18 @@ export async function searchCommand(argv: string[], io: Io): Promise<number> {
   }
   const { values, positionals } = parsed
   const query = positionals.join(' ').trim()
+  if (values['install-semantic'] || values['uninstall-semantic']) {
+    const semantic = await import('../search/semantic')
+    try {
+      if (values['uninstall-semantic']) semantic.uninstallSemantic(io.env)
+      else await semantic.installSemantic(io.env, (line) => io.stderr(`${line}\n`))
+    } catch (err) {
+      io.stderr(`vvpost search: ${(err as Error).message}\n`)
+      return 1
+    }
+    io.stdout(`${semantic.semanticDir(io.env)}\n`)
+    return 0
+  }
   if (values.help || (!query && !values.focus?.length)) {
     io.stdout(SEARCH_HELP)
     return values.help ? 0 : 2
@@ -76,7 +93,8 @@ export async function searchCommand(argv: string[], io: Io): Promise<number> {
     }
     return map.focus.length ? 0 : 1
   }
-  const result = searchUnits(units, query, { limit: Number(values.limit ?? 8), ...(values.kind?.length && { kinds: values.kind as UnitKind[] }) })
+  const similarity = values['no-semantic'] ? null : await import('../search/semantic').then((s) => s.semanticSimilarity(io.env, dir, units, query))
+  const result = searchUnits(units, query, { limit: Number(values.limit ?? 8), ...(values.kind?.length && { kinds: values.kind as UnitKind[] }), ...(similarity && { similarity }) })
   if (json) {
     out(`${JSON.stringify(result, null, 2)}\n`)
     return result.hits.length ? 0 : 1
