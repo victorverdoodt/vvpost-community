@@ -60,6 +60,7 @@ import {
   type DatabaseExportResult,
   type HttpResult,
   type McpServerState,
+  type SearchIndexState,
   type ConnectRepoResult,
   type MockServerState,
   type RealtimeEvent,
@@ -2841,6 +2842,17 @@ export async function getMcpServerState(): Promise<McpServerState> {
   const { countPresence } = await import('./mcp/activity')
   const external = Math.max(countPresence(root), Date.now() - lastStdioCall < STDIO_RECENT_MS ? 1 : 0)
   return external ? { ...mcpState, external } : mcpState
+}
+
+/** O índice da busca do workspace aberto, montado em segundo plano (src/main/search/warm.ts). */
+export async function getSearchIndexState(): Promise<SearchIndexState> {
+  const { searchIndexState } = await import('./search/warm')
+  return searchIndexState(await currentWorkspaceDir())
+}
+
+export async function rebuildSearchIndex(): Promise<SearchIndexState> {
+  const { rebuildSearchIndex } = await import('./search/warm')
+  return rebuildSearchIndex(await currentWorkspaceDir())
 }
 
 export async function setMcpServer(enabled: boolean): Promise<McpServerState> {

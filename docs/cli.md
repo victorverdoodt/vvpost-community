@@ -335,7 +335,8 @@ Exits with 0 when it finds something, 1 when nothing matches and 2 on a usage er
 
 [Meaning search](mcp.md#search-the-documentation-and-the-catalog) is optional and stays off until `vvpost search --install-semantic`
 (about 700 MB, checksummed, into the user's folder or `VVPOST_SEMANTIC_DIR`). Once installed, `search` and MCP use it
-on their own; `--no-semantic` searches without it and `--uninstall-semantic` deletes it.
+on their own; `--no-semantic` searches without it and `--uninstall-semantic` deletes it. `vvpost search --index`
+only builds the index (with `--json -`, one JSON line per step), as the app does when it opens.
 
 ### `vvpost db`
 

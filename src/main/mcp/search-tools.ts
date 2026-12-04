@@ -49,7 +49,11 @@ export const searchDocs: McpTool = {
     // A busca por sentido, quando instalada (vvpost search --install-semantic): o modelo local junta-se ao BM25.
     // VVPOST_FUSION (JSON) troca os pesos da fusão: só para o benchmark ajustar sem recompilar.
     if (similarityTuning === undefined) similarityTuning = tuneFusion(search.FUSION)
-    const similarity = await import('../search/semantic').then((s) => s.semanticSimilarity(process.env, ctx.workspaceDir, units, query)).catch(() => null)
+    // O MCP não segura a resposta: com o modelo carregando ou o índice incompleto, sai pelo BM25 e diz quanto falta.
+    let pending: { phase: string; done: number; total: number } | undefined
+    const similarity = await import('../search/semantic')
+      .then((s) => s.semanticSimilarity(process.env, ctx.workspaceDir, units, query, { wait: false, pending: (p) => (pending = p) }))
+      .catch(() => null)
     const result = search.searchUnits(units, query, {
       limit: Number(args['limit'] ?? 8),
       ...(similarity && { similarity }),
@@ -67,6 +71,7 @@ export const searchDocs: McpTool = {
       })),
       ...(result.related.length && { related: result.related.map(({ id, title }) => ({ id, title })) }),
       matched: result.matched,
+      ...(pending && { semantic: `busca por sentido ${pending.phase === 'model' ? 'carregando o modelo' : `indexando (${pending.done}/${pending.total})`}: este resultado é só por palavra` }),
       ...(!result.hits.length && { hint: 'nada casou: tente outras palavras (o nome do campo, da rota, da tabela) ou find_references para um texto exato' })
     }
   }

@@ -336,6 +336,7 @@ acha, 1 quando nada casa e 2 em erro de uso.
 A [busca por sentido](mcp.pt-BR.md#buscar-na-documentação-e-no-catálogo) é opcional e fica desligada até
 `vvpost search --install-semantic` (cerca de 700 MB, com checksum, na pasta do usuário ou em `VVPOST_SEMANTIC_DIR`).
 Instalada, entra sozinha no `search` e no MCP; `--no-semantic` busca sem ela e `--uninstall-semantic` apaga.
+`vvpost search --index` só monta o índice (com `--json -`, uma linha JSON por passo), como o app faz ao abrir.
 
 ### `vvpost db`
 

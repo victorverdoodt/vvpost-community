@@ -4,9 +4,9 @@
 // da máquina: o modelo roda aqui, sem chave nem rede depois de baixado.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { defaultUserDataDir } from '@vvpost/core/paths'
 import type { IndexedUnit } from '@vvpost/core/search'
@@ -112,7 +112,12 @@ function embedder(env: NodeJS.ProcessEnv): Promise<Embedder> {
     lib.env.allowRemoteModels = false
     lib.env.localModelPath = join(dir, 'models')
     const tokenizer = await lib.AutoTokenizer.from_pretrained(SEMANTIC_MODEL.id)
-    const model = await lib.AutoModel.from_pretrained(SEMANTIC_MODEL.id, { dtype: SEMANTIC_MODEL.dtype })
+    // VVPOST_SEMANTIC_THREADS limita as threads da CPU (o app indexa em segundo plano com metade delas).
+    const threads = Number(env['VVPOST_SEMANTIC_THREADS'])
+    const model = await lib.AutoModel.from_pretrained(SEMANTIC_MODEL.id, {
+      dtype: SEMANTIC_MODEL.dtype,
+      ...(threads > 0 && { session_options: { intraOpNumThreads: threads, interOpNumThreads: 1 } })
+    })
     return {
       async embed(texts) {
         const out: Float32Array[] = []
@@ -127,7 +132,7 @@ function embedder(env: NodeJS.ProcessEnv): Promise<Embedder> {
       }
     }
   })()
-  loading.catch(() => (loading = null))
+  loading.then(() => (loaded = true)).catch(() => (loading = null))
   return loading
 }
 
@@ -138,14 +143,23 @@ const keyOf = (text: string) => createHash('sha1').update(SEMANTIC_MODEL.revisio
 class VectorCache {
   private readonly map = new Map<string, Float32Array>()
   private dirty = false
+  private mtime = 0
   constructor(private readonly file: string) {
+    this.refresh()
+  }
+  /** Junta o que outro processo gravou desde a última leitura (o app indexa, o MCP do cliente aproveita). */
+  refresh() {
     try {
-      const keys = JSON.parse(readFileSync(`${file}.json`, 'utf8')) as string[]
-      const buf = readFileSync(`${file}.bin`)
+      const mtime = statSync(`${this.file}.json`).mtimeMs
+      if (mtime === this.mtime) return
+      const keys = JSON.parse(readFileSync(`${this.file}.json`, 'utf8')) as string[]
+      const buf = readFileSync(`${this.file}.bin`)
+      if (buf.byteLength !== keys.length * SEMANTIC_MODEL.dims * 4) return
       const all = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4)
-      keys.forEach((k, i) => this.map.set(k, all.slice(i * SEMANTIC_MODEL.dims, (i + 1) * SEMANTIC_MODEL.dims)))
+      keys.forEach((k, i) => this.map.has(k) || this.map.set(k, all.slice(i * SEMANTIC_MODEL.dims, (i + 1) * SEMANTIC_MODEL.dims)))
+      this.mtime = mtime
     } catch {
-      // sem cache ainda (ou de outro modelo): começa vazio
+      // sem cache ainda (ou de outro modelo): segue com o que tem
     }
   }
   get(k: string) {
@@ -162,8 +176,12 @@ class VectorCache {
     const all = new Float32Array(keys.length * SEMANTIC_MODEL.dims)
     keys.forEach((k, i) => all.set(this.map.get(k)!, i * SEMANTIC_MODEL.dims))
     mkdirSync(dirname(this.file), { recursive: true })
-    writeFileSync(`${this.file}.bin`, Buffer.from(all.buffer))
-    writeFileSync(`${this.file}.json`, JSON.stringify(keys))
+    // O .bin antes do .json, e cada um por um nome temporário: quem lê no meio vê o par velho ou tamanhos que não batem.
+    writeFileSync(`${this.file}.bin.tmp`, Buffer.from(all.buffer))
+    renameSync(`${this.file}.bin.tmp`, `${this.file}.bin`)
+    writeFileSync(`${this.file}.json.tmp`, JSON.stringify(keys))
+    renameSync(`${this.file}.json.tmp`, `${this.file}.json`)
+    this.mtime = statSync(`${this.file}.json`).mtimeMs
     this.dirty = false
   }
 }
@@ -171,37 +189,85 @@ class VectorCache {
 const caches = new Map<string, VectorCache>()
 const indexing = new Map<string, Promise<void>>()
 
-/** Vetores de todas as unidades do workspace: os que faltam são calculados e gravados. */
-async function vectors(env: NodeJS.ProcessEnv, workspace: string, units: readonly IndexedUnit[]): Promise<{ cache: VectorCache; keys: string[] }> {
-  const file = join(semanticDir(env), 'vectors', createHash('sha1').update(workspace).digest('hex').slice(0, 16))
-  let cache = caches.get(file)
-  if (!cache) caches.set(file, (cache = new VectorCache(file)))
-  const texts = units.map(textOf)
-  const keys = texts.map(keyOf)
-  const missing = [...new Set(keys.map((k, i) => (cache!.get(k) ? -1 : i)).filter((i) => i >= 0))]
-  if (missing.length) {
-    const run = indexing.get(file) ?? Promise.resolve()
-    const next = run.then(async () => {
-      const todo = missing.filter((i) => !cache!.get(keys[i]!))
-      const e = await embedder(env)
-      for (let i = 0; i < todo.length; i += 64) {
-        const part = todo.slice(i, i + 64)
-        const vs = await e.embed(part.map((j) => texts[j]!))
-        part.forEach((j, n) => cache!.set(keys[j]!, vs[n]!))
-      }
-      cache!.save(new Set(keys))
-    })
-    // O erro chega a quem espera `next`; a fila só não pode derrubar o processo com uma rejeição sem dono.
-    indexing.set(file, next.catch(() => {}).finally(() => indexing.get(file) === next && indexing.delete(file)))
-    await next
-  }
-  return { cache, keys }
+/** Andamento da indexação de um workspace, para quem mostra (a barra do app, o CLI). */
+export interface SemanticProgress {
+  phase: 'model' | 'indexing' | 'ready'
+  /** Unidades com vetor e o total do workspace. */
+  done: number
+  total: number
 }
 
-/** A semelhança de cada unidade com a pergunta (id → cosseno), ou null sem a busca por sentido. */
-export async function semanticSimilarity(env: NodeJS.ProcessEnv, workspace: string, units: readonly IndexedUnit[], query: string): Promise<Map<string, number> | null> {
+/** Até quantas unidades sem vetor a busca espera; acima disso responde só pelo BM25 e indexa em segundo plano. */
+const WAIT_MAX = 32
+let loaded = false
+
+/**
+ * O arquivo dos vetores de um workspace. A pasta entra normalizada (no Windows sem maiúsculas), para o app, o MCP do
+ * cliente de IA e o CLI caírem no mesmo arquivo e um aproveitar o que o outro já indexou.
+ */
+function cacheFile(env: NodeJS.ProcessEnv, workspace: string): string {
+  const dir = process.platform === 'win32' ? resolve(workspace).toLowerCase() : resolve(workspace)
+  return join(semanticDir(env), 'vectors', createHash('sha1').update(dir).digest('hex').slice(0, 16))
+}
+
+function cacheFor(file: string): VectorCache {
+  let cache = caches.get(file)
+  if (!cache) caches.set(file, (cache = new VectorCache(file)))
+  else cache.refresh()
+  return cache
+}
+
+/** Calcula os vetores que faltam, gravando a cada lote (outro processo, ou a próxima abertura, aproveita o que já foi). */
+function index(env: NodeJS.ProcessEnv, file: string, cache: VectorCache, texts: string[], keys: string[], onProgress?: (p: SemanticProgress) => void): Promise<void> {
+  const run = indexing.get(file) ?? Promise.resolve()
+  const next = run.then(async () => {
+    const todo = [...new Set(keys.map((k, i) => (cache.get(k) ? -1 : i)).filter((i) => i >= 0))]
+    const total = keys.length
+    let done = total - todo.length
+    // Tudo já em cache: nem carrega o modelo.
+    if (!todo.length) return void onProgress?.({ phase: 'ready', done, total })
+    if (!loaded) onProgress?.({ phase: 'model', done, total })
+    const e = await embedder(env)
+    for (let i = 0; i < todo.length; i += 64) {
+      onProgress?.({ phase: 'indexing', done, total })
+      const part = todo.slice(i, i + 64)
+      const vs = await e.embed(part.map((j) => texts[j]!))
+      part.forEach((j, n) => cache.set(keys[j]!, vs[n]!))
+      done += part.length
+      cache.save(new Set(keys))
+    }
+    cache.save(new Set(keys))
+    onProgress?.({ phase: 'ready', done: total, total })
+  })
+  // O erro chega a quem espera `next`; a fila só não pode derrubar o processo com uma rejeição sem dono.
+  indexing.set(file, next.catch(() => {}).finally(() => indexing.get(file) === next && indexing.delete(file)))
+  return next
+}
+
+/**
+ * A semelhança de cada unidade com a pergunta (id → cosseno), ou null sem a busca por sentido. Com `wait: false` (o MCP),
+ * não segura a resposta: se o modelo ainda carrega ou faltam muitos vetores, indexa em segundo plano e devolve null (a
+ * busca sai pelo BM25), com `pending` dizendo quanto falta.
+ */
+export async function semanticSimilarity(
+  env: NodeJS.ProcessEnv,
+  workspace: string,
+  units: readonly IndexedUnit[],
+  query: string,
+  options: { wait?: boolean; pending?: (p: SemanticProgress) => void } = {}
+): Promise<Map<string, number> | null> {
   if (!semanticEnabled(env) || !query.trim()) return null
-  const [{ cache, keys }, q] = await Promise.all([vectors(env, workspace, units), embedder(env).then((e) => e.embed([SEMANTIC_MODEL.query + query]))])
+  const file = cacheFile(env, workspace)
+  const cache = cacheFor(file)
+  const texts = units.map(textOf)
+  const keys = texts.map(keyOf)
+  const missing = new Set(keys.filter((k) => !cache.get(k))).size
+  if (options.wait === false && (!loaded || missing > WAIT_MAX)) {
+    index(env, file, cache, texts, keys).catch(() => {})
+    options.pending?.({ phase: loaded ? 'indexing' : 'model', done: keys.length - missing, total: keys.length })
+    return null
+  }
+  const [, q] = await Promise.all([missing ? index(env, file, cache, texts, keys) : null, embedder(env).then((e) => e.embed([SEMANTIC_MODEL.query + query]))])
   const qv = q[0]!
   const out = new Map<string, number>()
   units.forEach((u, i) => {
@@ -214,8 +280,11 @@ export async function semanticSimilarity(env: NodeJS.ProcessEnv, workspace: stri
   return out
 }
 
-/** Indexa em segundo plano (o servidor MCP chama ao conectar), para a primeira busca não esperar o modelo. */
-export function warmSemantic(env: NodeJS.ProcessEnv, workspace: string, units: readonly IndexedUnit[]): Promise<void> {
+/** Indexa (o MCP chama ao conectar; o app, ao abrir o workspace), para a primeira busca não esperar o modelo. */
+export function warmSemantic(env: NodeJS.ProcessEnv, workspace: string, units: readonly IndexedUnit[], onProgress?: (p: SemanticProgress) => void): Promise<void> {
   if (!semanticEnabled(env)) return Promise.resolve()
-  return vectors(env, workspace, units).then(() => undefined)
+  const file = cacheFile(env, workspace)
+  const cache = cacheFor(file)
+  const texts = units.map(textOf)
+  return index(env, file, cache, texts, texts.map(keyOf), onProgress)
 }

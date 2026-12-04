@@ -891,7 +891,20 @@ const messages: Catalog = {
   'A versão anterior não foi guardada (alteração antiga ou importada): o diff mostra o arquivo inteiro.': "The previous version wasn't recorded (older or imported change): the diff shows the whole file.",
   'Antes da IA': 'Before the AI',
   'Sem versão anterior': 'No previous version',
-  'Agora': 'Now'
+  'Agora': 'Now',
+  'Busca:': 'Search:',
+  'Indexação da busca por sentido': 'Meaning search indexing',
+  'lendo…': 'reading…',
+  'carregando o modelo…': 'loading the model…',
+  'palavra e sentido': 'words and meaning',
+  'por palavra': 'by words',
+  'Busca por sentido ligada (EmbeddingGemma local): os vetores ficam em cache e o MCP do cliente de IA aproveita.': 'Meaning search on (local EmbeddingGemma): vectors are cached and the AI client’s MCP reuses them.',
+  'Só por palavra (BM25). A busca por sentido é opcional: vvpost search --install-semantic baixa o modelo local (~700 MB).': 'Words only (BM25). Meaning search is optional: vvpost search --install-semantic downloads the local model (~700 MB).',
+  'Lendo páginas, catálogo e código do workspace.': 'Reading the workspace’s pages, catalog and code.',
+  'Carregando o modelo local da busca por sentido.': 'Loading the local meaning search model.',
+  'Calculando os vetores que faltam: {done} de {total} unidades. Enquanto isso, a busca responde por palavra.': 'Computing the missing vectors: {done} of {total} units. Meanwhile, search answers by words.',
+  'Índice pronto: {units} unidades em {s} s. Clique para montar de novo.': 'Index ready: {units} units in {s} s. Click to rebuild.',
+  'Falha ao montar o índice da busca.': 'Failed to build the search index.'
 }
 
 export default messages
