@@ -317,7 +317,8 @@ mascarados (`x-sensitive` e `.vvpost/privacy.json`), a política do Control Plan
 
 A mesma busca do [`search_docs` do MCP](mcp.pt-BR.md#buscar-na-documentação-e-no-catálogo), para quem está no
 terminal (e para o agente sem o MCP): BM25 nas seções das páginas `.md`, nos endpoints, schemas, conectores e
-fluxos e nos fatos do código (tabelas, migrations, jobs, filas, configuração), sem modelo nem rede.
+fluxos, nos fatos do código (tabelas, migrations, jobs, filas, configuração) e nas variáveis do ambiente (nunca o
+valor), sem modelo nem rede.
 
 ```bash
 vvpost search "cancelar pedido"                    # as seções e os objetos mais pertinentes, com a linha que casa
