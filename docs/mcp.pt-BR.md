@@ -215,8 +215,8 @@ embedding, a menos que a [busca por sentido](#buscar-na-documentação-e-no-cat�
   cerca de 700 MB, numa revisão fixa e com o sha256 de cada arquivo conferido, para a pasta do usuário
   (`VVPOST_SEMANTIC_DIR` muda onde). Nada disso é dependência do VVPost. O modelo roda na CPU, só com os arquivos
   locais, sem chave e sem rede. O app indexa num processo à parte ao abrir o workspace (o indicador **Busca** no
-  rodapé mostra lendo, carregando o modelo, indexando com a barra, e pronta), e o MCP também ao conectar; os vetores
-  ficam em cache por texto, num arquivo que os dois dividem, então só o que mudou é refeito. Enquanto falta indexar, o
+  rodapé mostra lendo, carregando o modelo, indexando com a barra, e pronta), e o MCP também ao conectar, também num processo à parte; os
+  vetores ficam em cache por texto, num arquivo que os dois dividem (com uma trava: um indexa, o outro acompanha), então só o que mudou é refeito. Enquanto falta indexar, o
   `search_docs` não espera: responde por palavra e diz em `semantic` quanto falta. A lista do sentido se junta à do BM25 por RRF: a seção continua mandando pela palavra, e o
   endpoint e o fato do código ganham pelo sentido, o que acha `ExpiredBookingSweeper` com "reservas vencidas". O
   nome exato segue primeiro. Num backend real, as respostas em 1º lugar foram de 25 para 30 de 60 perguntas e o top 3

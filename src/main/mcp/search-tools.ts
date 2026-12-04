@@ -52,7 +52,9 @@ export const searchDocs: McpTool = {
     // O MCP não segura a resposta: com o modelo carregando ou o índice incompleto, sai pelo BM25 e diz quanto falta.
     let pending: { phase: string; done: number; total: number } | undefined
     const similarity = await import('../search/semantic')
-      .then((s) => s.semanticSimilarity(process.env, ctx.workspaceDir, units, query, { wait: false, pending: (p) => (pending = p) }))
+      .then((s) =>
+        s.semanticSimilarity(process.env, ctx.workspaceDir, units, query, { wait: false, pending: (p) => (pending = p), background: () => void s.spawnIndexer(process.env, ctx.workspaceDir) })
+      )
       .catch(() => null)
     const result = search.searchUnits(units, query, {
       limit: Number(args['limit'] ?? 8),
@@ -88,7 +90,13 @@ export function warmSearch(dir: string): Promise<void> {
     // Uma busca à toa monta também a lista invertida e o df, que a primeira busca de verdade reaproveita.
     const units = await search.workspaceUnits(dir, ws, flows.flows)
     search.searchUnits(units, 'vvpost', { related: 0 })
-    // Com a busca por sentido instalada, os vetores que faltam (a primeira vez, num projeto grande, leva minutos).
-    await import('../search/semantic').then((s) => s.warmSemantic(process.env, dir, units))
+    // Com a busca por sentido instalada, os vetores que faltam (a primeira vez, num projeto grande, leva minutos) num
+    // processo à parte: a inferência em lote aqui seguraria as respostas do agente. No fim, carrega o modelo da pergunta.
+    const semantic = await import('../search/semantic')
+    if (!semantic.semanticEnabled(process.env)) return
+    const child = semantic.spawnIndexer(process.env, dir)
+    if (!child) return semantic.warmSemantic(process.env, dir, units)
+    await new Promise<void>((done) => child.once('exit', () => done()))
+    await semantic.semanticSimilarity(process.env, dir, units, 'vvpost', { wait: false })
   })().catch(() => {})
 }

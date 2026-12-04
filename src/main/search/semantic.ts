@@ -2,10 +2,11 @@
 // transformers.js. Nada vem com o VVPost: `vvpost search --install-semantic` baixa o runtime e o modelo para a pasta do
 // usuário, com o checksum de cada arquivo conferido. Sem a instalação, a busca é só o BM25, como sempre foi. Nada sai
 // da máquina: o modelo roda aqui, sem chave nem rede depois de baixado.
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { cpus } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { defaultUserDataDir } from '@vvpost/core/paths'
@@ -217,28 +218,67 @@ function cacheFor(file: string): VectorCache {
   return cache
 }
 
+/** A trava de quem indexa um workspace: o pid no `.lock` ao lado dos vetores. Trava de processo morto não vale. */
+function lockedByOther(file: string): boolean {
+  try {
+    const pid = Number(readFileSync(`${file}.lock`, 'utf8'))
+    if (!pid || pid === process.pid) return false
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    // EPERM: o processo existe, só é de outro usuário.
+    return (err as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+function lock(file: string): void {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(`${file}.lock`, String(process.pid))
+}
+
+function unlock(file: string): void {
+  try {
+    if (Number(readFileSync(`${file}.lock`, 'utf8')) === process.pid) rmSync(`${file}.lock`, { force: true })
+  } catch {
+    // já saiu
+  }
+}
+
 /** Calcula os vetores que faltam, gravando a cada lote (outro processo, ou a próxima abertura, aproveita o que já foi). */
 function index(env: NodeJS.ProcessEnv, file: string, cache: VectorCache, texts: string[], keys: string[], onProgress?: (p: SemanticProgress) => void): Promise<void> {
   const run = indexing.get(file) ?? Promise.resolve()
   const next = run.then(async () => {
-    const todo = [...new Set(keys.map((k, i) => (cache.get(k) ? -1 : i)).filter((i) => i >= 0))]
     const total = keys.length
-    let done = total - todo.length
+    const missing = () => [...new Set(keys.map((k, i) => (cache.get(k) ? -1 : i)).filter((i) => i >= 0))]
     // Tudo já em cache: nem carrega o modelo.
-    if (!todo.length) return void onProgress?.({ phase: 'ready', done, total })
-    if (!loaded) onProgress?.({ phase: 'model', done, total })
-    const e = await embedder(env)
-    const keep = new Set(keys)
-    // Lotes de 16 (o andamento anda a cada ~1,5 s); grava a cada 64, para outro processo aproveitar.
-    for (let i = 0; i < todo.length; i += 16) {
-      onProgress?.({ phase: 'indexing', done, total })
-      const part = todo.slice(i, i + 16)
-      const vs = await e.embed(part.map((j) => texts[j]!))
-      part.forEach((j, n) => cache.set(keys[j]!, vs[n]!))
-      done += part.length
-      if ((i / 16) % 4 === 3) cache.save(keep)
+    if (!missing().length) return void onProgress?.({ phase: 'ready', done: total, total })
+    // Outro processo (o app, o MCP de outro cliente) já indexa este workspace: acompanha pelo cache em disco.
+    while (lockedByOther(file)) {
+      onProgress?.({ phase: 'indexing', done: total - missing().length, total })
+      await new Promise((r) => setTimeout(r, 2000))
+      cache.refresh()
     }
-    cache.save(keep)
+    const todo = missing()
+    let done = total - todo.length
+    if (!todo.length) return void onProgress?.({ phase: 'ready', done, total })
+    lock(file)
+    try {
+      if (!loaded) onProgress?.({ phase: 'model', done, total })
+      const e = await embedder(env)
+      const keep = new Set(keys)
+      // Lotes de 16 (o andamento anda a cada poucos segundos); grava a cada 64, para outro processo aproveitar.
+      for (let i = 0; i < todo.length; i += 16) {
+        onProgress?.({ phase: 'indexing', done, total })
+        const part = todo.slice(i, i + 16)
+        const vs = await e.embed(part.map((j) => texts[j]!))
+        part.forEach((j, n) => cache.set(keys[j]!, vs[n]!))
+        done += part.length
+        if ((i / 16) % 4 === 3) cache.save(keep)
+      }
+      cache.save(keep)
+    } finally {
+      unlock(file)
+    }
     onProgress?.({ phase: 'ready', done: total, total })
   })
   // O erro chega a quem espera `next`; a fila só não pode derrubar o processo com uma rejeição sem dono.
@@ -256,7 +296,12 @@ export async function semanticSimilarity(
   workspace: string,
   units: readonly IndexedUnit[],
   query: string,
-  options: { wait?: boolean; pending?: (p: SemanticProgress) => void } = {}
+  options: {
+    wait?: boolean
+    pending?: (p: SemanticProgress) => void
+    /** Indexa fora deste processo (o MCP): a inferência em lote aqui seguraria as respostas. Sem ela, indexa aqui. */
+    background?: () => void
+  } = {}
 ): Promise<Map<string, number> | null> {
   if (!semanticEnabled(env) || !query.trim()) return null
   const file = cacheFile(env, workspace)
@@ -265,7 +310,10 @@ export async function semanticSimilarity(
   const keys = texts.map(keyOf)
   const missing = new Set(keys.filter((k) => !cache.get(k))).size
   if (options.wait === false && (!loaded || missing > WAIT_MAX)) {
-    index(env, file, cache, texts, keys).catch(() => {})
+    if (missing > WAIT_MAX && options.background) options.background()
+    else if (missing) index(env, file, cache, texts, keys).catch(() => {})
+    // O modelo da pergunta carrega aqui mesmo (uma vez, alguns segundos), para a próxima busca.
+    embedder(env).catch(() => {})
     options.pending?.({ phase: loaded ? 'indexing' : 'model', done: keys.length - missing, total: keys.length })
     return null
   }
@@ -289,4 +337,25 @@ export function warmSemantic(env: NodeJS.ProcessEnv, workspace: string, units: r
   const cache = cacheFor(file)
   const texts = units.map(textOf)
   return index(env, file, cache, texts, texts.map(keyOf), onProgress)
+}
+
+/**
+ * Roda `vvpost search --index` num processo à parte para o workspace (um por vez por processo): o MCP indexa assim em
+ * segundo plano sem segurar as respostas. Null quando não há o cli.js ao lado (os testes, no código-fonte).
+ */
+const spawned = new Map<string, ChildProcess>()
+export function spawnIndexer(env: NodeJS.ProcessEnv, workspace: string): ChildProcess | null {
+  const running = spawned.get(workspace)
+  if (running && running.exitCode === null) return running
+  const cli = [join(__dirname, 'cli.js'), join(__dirname, '..', 'cli.js')].find((p) => existsSync(p))
+  if (!cli || !semanticEnabled(env)) return null
+  const child = spawn(process.execPath, [cli, 'search', '--index', '--workspace', workspace, '--json', '-'], {
+    stdio: ['ignore', 'pipe', 'ignore'],
+    windowsHide: true,
+    // O executável do Electron roda o cli.js como Node; no Node, a variável não faz nada.
+    env: { ...env, ELECTRON_RUN_AS_NODE: '1', VVPOST_SEMANTIC_THREADS: env['VVPOST_SEMANTIC_THREADS'] ?? String(Math.max(1, Math.floor(cpus().length / 2))) }
+  })
+  child.on('error', () => {})
+  spawned.set(workspace, child)
+  return child
 }

@@ -212,8 +212,8 @@ word, as `grep` and `find_references` do. Everything runs on the machine, withou
   about 700 MB, at a pinned revision with each file's sha256 checked, into the user's folder (`VVPOST_SEMANTIC_DIR`
   changes where). None of it is a VVPost dependency. The model runs on the CPU, from local files only, with no key and
   no network. The app indexes in a separate process when the workspace opens (the **Search** indicator in the footer
-  shows reading, loading the model, indexing with a bar, and ready), and MCP does too when the client connects;
-  vectors are cached by text in a file both share, so only what changed is redone. While indexing is unfinished,
+  shows reading, loading the model, indexing with a bar, and ready), and MCP does too when the client connects, also in a
+  separate process; vectors are cached by text in a file both share (with a lock: one indexes, the other follows), so only what changed is redone. While indexing is unfinished,
   `search_docs` does not wait: it answers by words and says in `semantic` how much is left. The meaning list is merged with the BM25 one by RRF: a section still wins by its words, while endpoints
   and code facts gain by meaning, which finds `ExpiredBookingSweeper` for "reservas vencidas". The exact name still
   comes first. On a real backend, first-place answers went from 25 to 30 of 60 questions and top 3 from 32 to 37;
