@@ -483,7 +483,7 @@ function flowConnectors(flow: Flow): Set<string> {
  * Os conectores de banco do projeto (baseUrl postgres://...), com o número de tabelas do schema guardado em
  * databases/ quando há: no {{> c4}} eles são o banco do sistema, não uma API externa.
  */
-async function connectorDatabases(ws: LoadedWorkspace): Promise<{ id: string; name: string; engine: string; tables?: number }[]> {
+export async function connectorDatabases(ws: LoadedWorkspace): Promise<{ id: string; name: string; engine: string; tables?: number }[]> {
   const { databaseScheme } = await import('../database/url')
   const { readSchemaSnapshot } = await import('../database/schema')
   const out: { id: string; name: string; engine: string; tables?: number }[] = []
