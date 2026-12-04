@@ -1070,6 +1070,19 @@ const messages: Catalog = {
   "{n} tabela em {file}": {"one": "{n} table in {file}", "other": "{n} tables in {file}"},
   "{file} já estava em dia ({n} tabela)": {"one": "{file} was already up to date ({n} table)", "other": "{file} was already up to date ({n} tables)"},
   "schema lê o banco inteiro: vvpost db schema <conector>": "schema reads the whole database: vvpost db schema <connector>",
+  "Montado: {plugin} em {dir} (receita {recipe}, {n} arquivos)": "Built: {plugin} in {dir} ({recipe} recipe, {n} files)",
+  "Assinado: {file}": "Signed: {file}",
+  "Scripts de instalação que não rodaram: {names}": "Install scripts that didn't run: {names}",
+  "Sem commit: faça o commit e rode de novo para a entrada do índice ter o commit.": "No commit: commit and run it again so the index entry gets the commit.",
+  "Versão para plugins/{id}.json no índice:": "Version for plugins/{id}.json in the index:",
+  "{field}: a entrada diz {declared}, o manifesto no commit diz {actual}": "{field}: the entry says {declared}, the manifest at the commit says {actual}",
+  "o pacote montado tem SHA-256 {actual}, a entrada diz {declared}: a montagem não reproduziu": "the built package has SHA-256 {actual}, the entry says {declared}: the build didn't reproduce",
+  "a entrada tem publicKey, mas falta a assinatura signatures/{id}/{version}.sig.json": "the entry has a publicKey, but signature signatures/{id}/{version}.sig.json is missing",
+  "assinatura: {reason}": "signature: {reason}",
+  "a versão foi assinada por {fingerprint}, não pela publicKey da entrada": "the version was signed by {fingerprint}, not by the entry's publicKey",
+  "informe o arquivo da entrada (plugins/<id>.json)": "give the entry file (plugins/<id>.json)",
+  "a entrada não tem a versão {version}": "the entry has no version {version}",
+  "confere ({sha})": "matches ({sha})",
   "pasta de consulta inv\u00e1lida: {folder} (nomes de pasta dentro de databases/<banco>/, sem ..)": "invalid query folder: {folder} (folder names inside databases/<database>/, without ..)",
   "n\u00e3o \u00e9 uma consulta de banco": "it isn't a database query",
   "a consulta \"{id}\" saiu de {file} para o conector: {reason}": "query \"{id}\" moved from {file} to the connector: {reason}",
@@ -1079,8 +1092,7 @@ const messages: Catalog = {
   "\"{id}\" n\u00e3o \u00e9 um banco: a consulta .sql vai para outro banco": "\"{id}\" isn't a database: a .sql query moves to another database",
   "\"{id}\" n\u00e3o serve de id de consulta: letras, n\u00fameros, - e _ (ex.: pedidos-abertos)": "\"{id}\" can't be a query id: letters, digits, - and _ (e.g. open-orders)",
   "a consulta \"{endpointId}\" de \"{connectorId}\" est\u00e1 em {file}, que guarda s\u00f3 o nome, a descri\u00e7\u00e3o, o SQL e os par\u00e2metros: para cen\u00e1rios e exemplos, grave-a no conector com upsertEndpoint (com scenarios)": "query \"{endpointId}\" of \"{connectorId}\" is in {file}, which only holds the name, description, SQL and parameters: for scenarios and examples, save it in the connector with upsertEndpoint (with scenarios)",
-  "id \"{id}\" j\u00e1 usado em {first}; ignorado": "id \"{id}\" already used in {first}; ignored"
-
+  "id \"{id}\" j\u00e1 usado em {first}; ignorado": "id \"{id}\" already used in {first}; ignored",
 }
 
 export default messages

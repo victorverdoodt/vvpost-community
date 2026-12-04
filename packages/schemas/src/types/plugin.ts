@@ -28,8 +28,22 @@ export interface PluginManifest {
    * Versão da API do Plugin SDK que o plugin usa. Esta versão do VVPost aceita 1.
    */
   apiVersion: 1
+  engines?: PluginEngines
+  /**
+   * Como o VVPost monta o plugin a partir do repositório (catálogo de plugins). none: os arquivos como estão, sem node_modules. npm: as dependências do package-lock.json por npm ci --omit=dev --ignore-scripts. Sem o campo: npm se houver package-lock.json, senão none.
+   */
+  build?: 'none' | 'npm'
   permissions?: PluginPermissions
   contributes: PluginContributions
+}
+/**
+ * Versões do VVPost em que o plugin roda, além do apiVersion. O app recusa instalar fora da faixa, e o catálogo esconde a versão.
+ */
+export interface PluginEngines {
+  /**
+   * Faixa de versão do VVPost: exata (0.9.0), compatível (^0.9.0), da mesma menor (~0.9.0), mínima (>=0.9.0) ou qualquer (*).
+   */
+  vvpost?: string
 }
 /**
  * O que o processo do plugin pode fazer além de ler a própria pasta. Sem permissions, o plugin não abre conexões: as requisições dele saem só por ctx.http, pelo host. O Extensions Hub mostra as permissões antes de instalar.

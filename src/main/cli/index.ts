@@ -367,6 +367,7 @@ const OPTIONS = {
   tunnel: { type: 'boolean' },
   'tunnel-id': { type: 'string' },
   key: { type: 'string' },
+  signatures: { type: 'string' },
   proxy: { type: 'string' },
   insecure: { type: 'boolean' },
   ca: { type: 'string', multiple: true },

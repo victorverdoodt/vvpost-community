@@ -19,8 +19,9 @@ export function defaultUserDataDir(env: NodeJS.ProcessEnv = process.env, platfor
 }
 
 /** Onde ficam os plugins: os oficiais vêm com o app (pasta plugins/), os do usuário em userData. */
-export function pluginLocations(appDir: string, userDataDir: string): PluginManagerOptions {
+export function pluginLocations(appDir: string, userDataDir: string, appVersion?: string): PluginManagerOptions {
   return {
+    ...(appVersion && { appVersion }),
     officialDir: join(appDir, 'plugins'),
     userDir: join(userDataDir, 'plugins'),
     stateFile: join(userDataDir, 'plugins.json')

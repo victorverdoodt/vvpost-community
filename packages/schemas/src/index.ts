@@ -11,6 +11,8 @@ export type * from './types/workspace-plugins.ts'
 export type * from './types/docs.ts'
 export type * from './types/publish.ts'
 export type * from './types/profiles.ts'
+export type * from './types/plugin-index.ts'
+export type * from './types/plugin-index-entry.ts'
 export {
   validateConnector,
   validateEnvironment,
@@ -25,6 +27,8 @@ export {
   validateProject,
   validateWorkspacePlugins,
   validateProfilesConfig,
+  validatePluginIndex,
+  validatePluginIndexEntry,
   validateJsonSchema,
   type ValidationIssue,
   type ValidationResult
@@ -56,5 +60,7 @@ export const SchemaId = {
   Publish: 'https://vvpost.dev/schemas/v1/publish.json',
   Project: 'https://vvpost.dev/schemas/v1/project.json',
   WorkspacePlugins: 'https://vvpost.dev/schemas/v1/workspace-plugins.json',
-  Profiles: 'https://vvpost.dev/schemas/v1/profiles.json'
+  Profiles: 'https://vvpost.dev/schemas/v1/profiles.json',
+  PluginIndex: 'https://vvpost.dev/schemas/v1/plugin-index.json',
+  PluginIndexEntry: 'https://vvpost.dev/schemas/v1/plugin-index-entry.json'
 } as const

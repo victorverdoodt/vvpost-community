@@ -17,6 +17,7 @@ import type {
   TrustedPluginKey
 } from '../types'
 import { extractArchive } from './archive'
+import { satisfiesVersion } from './requirements'
 import { checkRegistryUrl, defaultFetcher, fetchRegistryIndex, latestVersion, RegistryError, sha256Hex, type Fetcher } from './registry'
 import { fingerprintOf, INSTALL_RECORD, verifyPluginDir } from './signature'
 import { describeNetworkRules, needsNetwork, staticNetworkRules } from '../sandbox/network-rules'
@@ -53,6 +54,8 @@ export interface PluginManagerOptions extends PluginWorkerOptions {
   stagingDir?: string
   /** Downloads dos registros (testes trocam). */
   fetcher?: Fetcher
+  /** Versão do VVPost, para conferir engines.vvpost do manifesto na instalação. */
+  appVersion?: string
 }
 
 /** userData/plugins.json. */
@@ -499,6 +502,10 @@ export class PluginManager {
       problems.push(t('o pacote é {id}@{version}, mas o registro anuncia {id3}@{version4}', { id: manifest.id, version: manifest.version, id3: registry.expect.id, version4: registry.expect.version }))
     }
     const [{ plugins }, state] = await Promise.all([this.catalog(), this.readState()])
+    const engines = manifest.engines?.vvpost
+    if (engines && this.options.appVersion && !satisfiesVersion(this.options.appVersion.replace(/-.*$/, ''), engines)) {
+      problems.push(t('o plugin pede o VVPost {range}, e este é o {version}', { range: engines, version: this.options.appVersion }))
+    }
     const official = plugins.find((p) => p.id === manifest.id && p.source === 'official')
     if (official) problems.push(t('o id {id} é de um plugin oficial', { id: manifest.id }))
     const userRoot = resolve(this.options.userDir)
