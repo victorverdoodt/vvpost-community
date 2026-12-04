@@ -1,7 +1,8 @@
 import type { BackendFact, FactSource } from '../backend-facts'
 import { baseName, citeByName, EF_GENERATED, lineOf, MIGRATIONS_DIR } from './shared'
 
-const MIGRATION_FILE = /\.(cs|sql|js|ts|mjs|cjs|py|rb|go|java|kt)$/i
+const MIGRATION_EXTENSIONS = ['cs', 'sql', 'js', 'ts', 'mjs', 'cjs', 'py', 'rb', 'go', 'java', 'kt']
+const MIGRATION_FILE = new RegExp(`\\.(${MIGRATION_EXTENSIONS.join('|')})$`, 'i')
 
 /**
  * Migrations: um fato por arquivo de migration (EF Core, Alembic, Knex, Rails, Flyway, golang-migrate), com as
@@ -32,5 +33,6 @@ export const migrationsSource: FactSource = {
       }
     ]
   },
-  citation: (f) => citeByName('migration', f.name)
+  // A página cita a migration pelo arquivo (`0003_x.sql`) tanto quanto pelo nome.
+  citation: (f) => citeByName('migration', f.name, MIGRATION_EXTENSIONS.map((ext) => `${f.name}.${ext}`))
 }

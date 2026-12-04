@@ -530,6 +530,8 @@ describe('gate de acesso (requiresAuth)', () => {
     expect(accessCheckScenario({ path: '/x', requiresAuth: false })!.overrides).toBeUndefined()
     expect(accessCheckScenario({ path: '/x', requiresAuth: false, scenarios: [{}] })).toBeUndefined()
     expect(accessCheckScenario({ path: '/x' })).toBeUndefined()
+    // Endpoint sem path num lote do edit_project (o agente mandou url): a validação acusa, aqui não quebra.
+    expect(accessCheckScenario({ requiresAuth: true } as never)).toBeUndefined()
     expect(accessCheckScenario({ path: '/x', requiresAuth: true, plugin: { adapter: 'grpc' } })).toBeUndefined()
   })
 })

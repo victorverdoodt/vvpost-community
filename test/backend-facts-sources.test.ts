@@ -103,6 +103,13 @@ describe('fontes de fatos do backend', () => {
     expect(citationPattern({ kind: 'config', name: 'Smtp:Host' }).test('defina Smtp__Host')).toBe(true)
   })
 
+  it('regressão (benchmark de backend, 4/12): a migration citada pelo arquivo, com a extensão, conta como citada', () => {
+    const re = citationPattern({ kind: 'migration', name: '0003_pedidos_codigo_rastreio' })
+    expect(re.test('| `0003_pedidos_codigo_rastreio.sql` | Adiciona `codigo_rastreio` |')).toBe(true)
+    expect(re.test('a migration 0003_pedidos_codigo_rastreio cria')).toBe(true)
+    expect(re.test('`0003_pedidos_codigo_rastreio_v2.sql`')).toBe(false)
+  })
+
   it('a tabela renomeada pela entidade é um rename para o sync pelo diff', () => {
     const before = factsInText('src/Fila.cs', FILA)
     const after = factsInText('src/Fila.cs', FILA.replace('"fila"', '"fila_trabalhos"'))

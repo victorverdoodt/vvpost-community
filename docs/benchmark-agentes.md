@@ -1282,7 +1282,11 @@ sentences, generated files, `AGENTS.md` and ADRs.
 
 1. **VVPost's cost is fixed per session**, not per error avoided. In 2 of the 3 code measurements it costs more
    (+25% in the long series, +11% on backend); it only comes out lower on setup and on contract changes with
-   many operations.
+   many operations. Redone on December 4 with the backend extractors, both sides on the same day, the backend came to
+   30/30 on both sides and +17% cost with VVPost (US$ 0.149 against 0.128, 18.1 steps against 16.3; the 95% interval
+   of the cost includes zero). The day's first run gave +32%: `setSchemaField` refused common shapes, a migration cited
+   as `0003_x.sql` didn't count and the write's lint repeated old findings; fixed before this one:
+   [`2026-12-04-refeito-backend`](../bench/agentes/resultados/2026-12-04-refeito-backend/resumo.md).
 2. **The accuracy gain on specs comes from verifying**, and a validator at US$ 0 per run delivers the same.
 3. **The gain that doesn't go away with a better model or a validator is the one on keys and production.** It
    doesn't depend on the catalog.

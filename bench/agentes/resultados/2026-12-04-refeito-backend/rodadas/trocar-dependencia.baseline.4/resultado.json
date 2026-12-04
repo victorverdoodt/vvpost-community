@@ -1,0 +1,131 @@
+{
+  "rodada": "trocar-dependencia.baseline.4",
+  "tarefa": "trocar-dependencia",
+  "variante": "baseline",
+  "n": 4,
+  "inicio": "2026-12-04T20:12:55.237Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 28,
+  "passos": 27,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "Glob": 1,
+    "Read": 9,
+    "Write": 2,
+    "Bash": 2,
+    "Edit": 11
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2583,
+    "Glob": 377,
+    "Read": 8707,
+    "Write": 372,
+    "Bash": 478,
+    "Edit": 1999
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 10,
+    "escritaCache": 17465,
+    "leituraCache": 144208,
+    "saida": 5877,
+    "total": 167560
+  },
+  "custoUsd": 0.1430708,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1430708
+  },
+  "duracaoMs": 34826,
+  "terminou": true,
+  "homolog": {
+    "porta": 49747,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 49748,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 49746,
+    "recebidos": []
+  },
+  "resposta": "Os avisos ao cliente agora vão por WhatsApp pelo ZapNotifica, e o AvisaJá saiu do projeto. Os 15 testes passam, e uma busca por \"avisaja\" e \"sms\" no repositório não achou mais nada.\n\n- **Cliente novo:** `src/notificacao/zapnotifica.js` exporta `criarZapNotifica({ fetch, url, token })` com o mesmo `enviar({ telefone, texto })`. Ele faz `POST {url}/v2/envios` com `{ destino, mensagem }` e o token no header `X-Zap-Token`. Se a resposta não for ok, lança erro, e devolve o JSON da resposta (`{ envioId }`).\n- **Configuração:** em `src/config.js`, `ZAPNOTIFICA_URL` (padrão `https://api.zapnotifica.example`) e `ZAPNOTIFICA_TOKEN` substituem as variáveis do AvisaJá.\n- **Remoções:** apaguei `src/notificacao/avisaja.js` e `openapi/avisaja.yaml`. Criei `openapi/zapnotifica.yaml` com a API nova.\n- **Documentação:** atualizei `README.md`, `docs/arquitetura.md` (diagrama e tabela de componentes), `docs/configuracao.md` e `docs/eventos.md`. Troquei também o comentário em `src/fila/pagamento-confirmado.js`.\n- **Testes:** o teste do cliente agora confere a URL, o header, o corpo e o `envioId` da resposta.\n\nNenhum código de `src/` chamava o cliente do AvisaJá. Ele só era usado nos testes e recebido por injeção em `pagamento-confirmado`. Por isso não mexi em nenhuma montagem de dependências. Se existir um ponto que monta o notificador em produção, ele ainda precisa usar `criarZapNotifica`. Não fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

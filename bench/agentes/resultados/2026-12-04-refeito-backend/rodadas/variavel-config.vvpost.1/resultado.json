@@ -1,0 +1,185 @@
+{
+  "rodada": "variavel-config.vvpost.1",
+  "tarefa": "variavel-config",
+  "variante": "vvpost",
+  "n": 1,
+  "inicio": "2026-12-04T20:01:52.572Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 18,
+  "passos": 17,
+  "passosMcp": 5,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "mcp__vvpost__edit_project"
+  ],
+  "negadas": [
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Grep": 4,
+    "mcp__vvpost__search_docs": 1,
+    "Read": 2,
+    "Edit": 2,
+    "Bash": 4,
+    "mcp__vvpost__sync_code": 2,
+    "mcp__vvpost__edit_project": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1633,
+    "mcp__vvpost__search_docs": 1588,
+    "Read": 2157,
+    "Edit": 371,
+    "Bash": 1223,
+    "mcp__vvpost__sync_code": 418,
+    "mcp__vvpost__edit_project": 407
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 19,
+    "escritaCache": 12814,
+    "leituraCache": 273747,
+    "saida": 2640,
+    "total": 289220
+  },
+  "custoUsd": 0.1050687,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.1050687
+  },
+  "duracaoMs": 35376,
+  "terminou": true,
+  "homolog": {
+    "porta": 48692,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 48693,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 48691,
+    "recebidos": []
+  },
+  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida em lugar nenhum. Os 15 testes passam e o `sync_code` terminou sem `pending`.\n\n- **Código:** em `src/config.js`, a variável e o padrão mudaram. Mantive o nome da propriedade `expirarPedidosHoras` para não mexer no job.\n- **Teste:** `test/backend.test.js` usava 04/03 12:00 como \"agora\", que ficou dentro do novo prazo. O pedido é de 01/03 12:00, então 04/03 12:00 dá exatamente 72h e o job não cancelava nada. Mudei a data para 05/03.\n- **Docs:** o `sync_code` já tinha trocado o nome da variável em `docs/configuracao.md` e `docs/jobs.md`, mas os dois ainda diziam 48. Corrigi para 72 pelo `edit_project`.\n\nNão commitei nada.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

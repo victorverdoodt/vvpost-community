@@ -34,3 +34,18 @@ describe('normalizeFieldOp', () => {
     })
   })
 })
+
+// Rodada de backend de 4/12: os chutes que custavam uma volta de validação cada.
+describe('normalizeFieldOp: os chutes do benchmark de backend', () => {
+  it('type: ["string", "null"] vira nullable e volta como a união no schema', () => {
+    const n = normalizeFieldOp('codigoRastreio', { type: ['string', 'null'], description: 'Rastreio' })
+    expect(n).toEqual({ path: 'codigoRastreio', field: { type: 'string', nullable: true, description: 'Rastreio' } })
+    const out = setBodyField(base, n.path, n.field) as Record<string, any>
+    expect(out.properties.codigoRastreio).toEqual({ type: ['string', 'null'], description: 'Rastreio' })
+  })
+
+  it('o caminho do JSON Schema (properties.a.properties.b) vira o curto', () => {
+    expect(normalizeFieldOp('properties.observacao', { type: 'string' }).path).toBe('observacao')
+    expect(normalizeFieldOp('properties.endereco.properties.cep', { type: 'string' }).path).toBe('endereco.cep')
+  })
+})

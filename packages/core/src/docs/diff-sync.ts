@@ -256,7 +256,8 @@ function renameInDocs(docs: DocFile[], ch: FactChange, sources: readonly FactSou
     let count = 0
     const text = d.text.replace(re, (match) => {
       count++
-      if (!isPath) return ch.name
+      // O que vem em volta do nome (`migration:`, `.sql`) fica.
+      if (!isPath) return match.includes(ch.from!) ? match.replace(ch.from!, ch.name) : ch.name
       const params = match.match(/\{[^}/\s]*\}|:[A-Za-z_]\w*|<[^>/\s]*>/g) ?? []
       let i = 0
       return newPath.replace(/\{\}/g, () => params[i++] ?? '{}')

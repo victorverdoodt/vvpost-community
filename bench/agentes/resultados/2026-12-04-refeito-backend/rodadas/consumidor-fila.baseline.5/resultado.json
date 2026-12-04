@@ -1,0 +1,133 @@
+{
+  "rodada": "consumidor-fila.baseline.5",
+  "tarefa": "consumidor-fila",
+  "variante": "baseline",
+  "n": 5,
+  "inicio": "2026-12-04T20:14:07.974Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 18,
+  "passos": 17,
+  "passosMcp": 0,
+  "errosDeFerramenta": 2,
+  "ferramentasComErro": [
+    "Bash",
+    "Bash"
+  ],
+  "negadas": [
+    "Bash",
+    "Bash"
+  ],
+  "porFerramenta": {
+    "Bash": 7,
+    "Write": 2,
+    "Edit": 6,
+    "Read": 2
+  },
+  "caracteresPorFerramenta": {
+    "Bash": 13683,
+    "Write": 396,
+    "Edit": 779,
+    "Read": 2359
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 15,
+    "escritaCache": 16506,
+    "leituraCache": 193414,
+    "saida": 4695,
+    "total": 214630
+  },
+  "custoUsd": 0.13234539999999997,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.13234539999999997
+  },
+  "duracaoMs": 36778,
+  "terminou": true,
+  "homolog": {
+    "porta": 50567,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 50568,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 50566,
+    "recebidos": []
+  },
+  "resposta": "O consumidor de `pedido.enviado` está pronto. Ele marca o pedido como `enviado` e guarda o `codigoRastreio` no pedido. Os 16 testes passam, incluindo um novo para esse evento.\n\n- **Consumidor:** `src/fila/pedido-enviado.js`, registrado em `src/fila/index.js`.\n- **Migration:** `0003_adicionar_codigo_rastreio.sql` adiciona a coluna `codigo_rastreio` em `pedidos`. Não a executei contra nenhum banco.\n- **Documentação:** atualizei `docs/eventos.md` e `docs/dados.md` (coluna e migration). Em `openapi/loja.yaml`, o schema `Pedido` ganhou o campo `codigoRastreio`.\n- **Teste:** o novo teste está em `test/backend.test.js`.\n\nFora o `docs/eventos.md`, nenhuma outra página nem o README citava a lista de eventos, então não havia outras menções para atualizar.\n\nO consumidor não valida a transição de status. Se o pedido estiver `cancelado`, um `pedido.enviado` o marca como `enviado` mesmo assim. Fiz assim porque o `pagamento.confirmado` também não valida e porque a especificação da tarefa não pedia essa regra. Se quiser bloquear esse caso, é uma checagem curta no consumidor.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "rodada": "variavel-config.vvpost.5",
+  "tarefa": "variavel-config",
+  "variante": "vvpost",
+  "n": 5,
+  "inicio": "2026-12-04T20:15:47.297Z",
+  "saidaCli": 0,
+  "config": {
+    "receitas": true,
+    "enxuto": false
+  },
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "ListMcpResourcesTool",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "ReadMcpResourceDirTool",
+    "ReadMcpResourceTool",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write",
+    "mcp__vvpost__check_readiness",
+    "mcp__vvpost__create_project",
+    "mcp__vvpost__edit_project",
+    "mcp__vvpost__execute_dry_run",
+    "mcp__vvpost__execute_flow",
+    "mcp__vvpost__export_docs",
+    "mcp__vvpost__export_project",
+    "mcp__vvpost__find_references",
+    "mcp__vvpost__fix_diagrams",
+    "mcp__vvpost__generate_data",
+    "mcp__vvpost__generate_docs",
+    "mcp__vvpost__get_api_catalog",
+    "mcp__vvpost__get_brand",
+    "mcp__vvpost__get_docs_project",
+    "mcp__vvpost__get_schema",
+    "mcp__vvpost__get_source",
+    "mcp__vvpost__get_webhook_event",
+    "mcp__vvpost__import_bundle",
+    "mcp__vvpost__import_collection",
+    "mcp__vvpost__import_openapi",
+    "mcp__vvpost__import_postman",
+    "mcp__vvpost__install_agent_rules",
+    "mcp__vvpost__lint_project",
+    "mcp__vvpost__list_projects",
+    "mcp__vvpost__list_webhook_events",
+    "mcp__vvpost__query_database",
+    "mcp__vvpost__replace_references",
+    "mcp__vvpost__save_docs_project",
+    "mcp__vvpost__save_docs_template",
+    "mcp__vvpost__search_docs",
+    "mcp__vvpost__sync_code",
+    "mcp__vvpost__sync_openapi",
+    "mcp__vvpost__validate_body",
+    "mcp__vvpost__write_docs_page"
+  ],
+  "mcp": [
+    {
+      "name": "vvpost",
+      "status": "connected",
+      "source": "dynamic"
+    }
+  ],
+  "turnos": 16,
+  "passos": 15,
+  "passosMcp": 3,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 2,
+    "mcp__vvpost__search_docs": 1,
+    "Read": 2,
+    "Edit": 4,
+    "Bash": 4,
+    "mcp__vvpost__sync_code": 2
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 1025,
+    "mcp__vvpost__search_docs": 1588,
+    "Read": 2157,
+    "Edit": 617,
+    "Bash": 1581,
+    "mcp__vvpost__sync_code": 234
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 15,
+    "escritaCache": 11882,
+    "leituraCache": 212745,
+    "saida": 2199,
+    "total": 226841
+  },
+  "custoUsd": 0.0908225,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0908225
+  },
+  "duracaoMs": 30429,
+  "terminou": true,
+  "homolog": {
+    "porta": 51835,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 51836,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 51834,
+    "recebidos": []
+  },
+  "resposta": "O job `expirar-pedidos` agora lê `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` não é mais lida em lugar nenhum. Os 15 testes passam e o `sync_code` voltou sem `pending`.\n\n- **Código:** a mudança está em `src/config.js`. Mantive o nome interno `expirarPedidosHoras` na config, porque só a variável de ambiente e o padrão mudavam.\n- **Documentação:** atualizei `api/docs/configuracao.md` e `api/docs/jobs.md` com o nome novo e as 72 horas.\n- **Teste:** o de `expirar-pedidos` (`test/backend.test.js`) falhou com o padrão novo. O pedido é criado em 01/03 às 12:00 e o relógio do teste marcava 04/03 às 12:00, que é exatamente 72 horas depois e ainda não passa do prazo. Movi o relógio do teste para 04/03 às 13:00.\n\nQuem ainda define `EXPIRAR_PEDIDOS_HORAS` nos ambientes, como `homolog` e `producao`, precisa trocar pelo nome novo. Senão passa a valer o padrão de 72 horas.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}
