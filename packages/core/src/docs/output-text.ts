@@ -217,5 +217,12 @@ const EN: Record<string, string> = {
   'Link para esta seção': 'Link to this section',
   Diagrama: 'Diagram',
   'Código do diagrama': 'Diagram code',
-  'Diagrama (código Mermaid)': 'Diagram (Mermaid code)'
+  'Diagrama (código Mermaid)': 'Diagram (Mermaid code)',
+  // Bancos de dados (database.ts)
+  Banco: 'Database',
+  Consulta: 'Query',
+  'só lê': 'read only',
+  'escreve no banco ({verb})': 'writes to the database ({verb})',
+  'Valor salvo': 'Saved value',
+  'Variáveis do ambiente, compiladas como parâmetros': 'Environment variables, compiled as parameters'
 }

@@ -44,6 +44,7 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> connector <id>}}` | A connector with its endpoints. |
 | `{{> endpoint <connector>/<endpoint>}}` | An endpoint. |
 | `{{> request <connector>/<endpoint>/<scenario>}}` | A request (scenario). |
+| `{{> query <database>/<query>}}` | A saved database query: the SQL as stored in the file, the parameters with their saved values, the `{{VAR}}` variables and whether it reads or writes. In the documentation view, **Try it** next to it opens the query in the editor (see [Databases](databases.md)). |
 | `{{> include <file.md>#<section>}}` | Another Markdown file in the workspace, whole or one section (by heading or `{#id}`). Includes nest up to 8 levels; cycles are errors. |
 | `{{> cell <file.md>#<section> <key> [column]}}` | The text of a table row by its key, mid-line and inside another table (see [Referencing a cell](#referencing-a-cell)). |
 | `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |

@@ -166,6 +166,13 @@ Personal data columns go to the file masked, as in the grid. A database error in
 and says how many rows were already written. The official driver from before version 1.1.0 doesn't export in
 batches: the app updates it on the first export.
 
+## In the documentation
+
+`{{> query db.loja/pedidosAbertos}}` on a page cites the saved query: the heading `SQL · <name>`, the description,
+the database, whether it reads or writes, the SQL as stored in the file, the parameters with their saved values and
+the `{{VAR}}` variables. In the documentation view, **Try it** next to the heading opens the query in the editor, ready
+to run. The document editor's **Insert** menu and the autocomplete after `{{> query` list the project's queries.
+
 ## From the agent (MCP)
 
 `query_database` runs a saved query (`queryId`, or `connectorId: "db.loja.pedidosAbertos"`) or a single SQL

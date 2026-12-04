@@ -430,6 +430,7 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'connector', usage: '{{> connector <id>}}', description: 'Um conector com a herança, a auth e os endpoints' },
   { kind: 'endpoint', usage: '{{> endpoint <conector>/<endpoint>}}', description: 'Um endpoint com headers, corpo, cenários e fluxos' },
   { kind: 'request', usage: '{{> request <conector>/<endpoint>/<cenário>}}', description: 'Uma request (cenário) com overrides e asserções' },
+  { kind: 'query', usage: '{{> query <banco>/<consulta>}}', description: 'Uma consulta salva de um banco: o SQL, os parâmetros com o valor salvo, as variáveis e se lê ou escreve (na tela, com o botão Testar)' },
   { kind: 'include', usage: '{{> include <arquivo.md>#<seção>}}', description: 'Trecho de outro Markdown do workspace (a seção pelo título ou {#id})' },
   { kind: 'cell', usage: CELL_USAGE, description: 'O texto de uma linha de tabela pela chave (o id da mensagem, o código), também no meio da linha e dentro de outra tabela' },
   { kind: 'tokens', usage: '{{> tokens <grupo>}}', description: 'Tokens da marca de brand/*.tokens.json (todos ou só o grupo, ex.: color), com os valores por modo' },
@@ -608,6 +609,16 @@ export async function composeDocumentation(
             out.push('', renderChangesMarkdown(contractChanges(before, await connectorsOnDisk(ws.dir)), arg, doc.lang), '')
           } catch (err) {
             if (err instanceof ChangesError) throw new DocsError(err.message)
+            throw err
+          }
+          continue
+        }
+        if (kind === 'query') {
+          const { QueryDocError, renderQueryMarkdown } = await import('./database')
+          try {
+            out.push('', shiftHeadings(renderQueryMarkdown(ws, arg, doc.lang), target), '')
+          } catch (err) {
+            if (err instanceof QueryDocError) throw new DocsError(err.message)
             throw err
           }
           continue

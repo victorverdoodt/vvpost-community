@@ -165,6 +165,13 @@ As colunas de dado pessoal vão mascaradas para o arquivo, como na grade. Um err
 exportação e diz quantas linhas já foram gravadas. O driver oficial anterior à versão 1.1.0 não exporta aos
 poucos: o app atualiza na primeira exportação.
 
+## Na documentação
+
+`{{> query db.loja/pedidosAbertos}}` numa página cita a consulta salva: o título `SQL · <nome>`, a descrição, o
+banco, se lê ou escreve, o SQL como está no arquivo, os parâmetros com o valor salvo e as variáveis `{{VAR}}`. Na
+tela da documentação, o **Testar** ao lado do título abre a consulta no editor, pronta para rodar. O menu
+**Inserir** do editor de documentos e o autocomplete depois de `{{> query` listam as consultas do projeto.
+
 ## Pelo agente (MCP)
 
 `query_database` roda uma consulta salva (`queryId`, ou `connectorId: "db.loja.pedidosAbertos"`) ou um comando
