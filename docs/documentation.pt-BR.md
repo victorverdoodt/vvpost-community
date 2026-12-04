@@ -148,13 +148,16 @@ afeta: connector:pedidos, table:pedidos
 As chaves valem em português ou em inglês (`tipo`/`type`, `herda`/`extends`, `afeta`/`affects`, `data`/`date`,
 `substitui`/`supersedes`). Com `herda`, a página é a página-base com as seções que ela reescreve: cada seção do nível
 de cima da base vem herdada, a não ser que a página tenha uma seção com o mesmo título ou o mesmo `{#id}`, que entra
-no lugar dela. Seção que a base não tem entra no fim, e o texto antes do primeiro título troca o da base quando
+no lugar dela. Seção que a base não tem fica onde a página a pôs, logo depois da seção anterior da página (no começo,
+antes da primeira reescrita; sem nenhuma reescrita, no fim), e o texto antes do primeiro título troca o da base quando
 existe. A base pode herdar de outra (até 8 níveis); ciclo e base que não existe são erro.
 
 Assim o que é comum a várias páginas (o modelo de um serviço, de um ADR, de uma integração) fica num lugar só, e
 mudar a base muda todas. No editor, o painel **Origem das seções** mostra cada seção como herdada (com o arquivo),
 reescrita aqui ou só desta página; o clique leva à linha ou abre a base na seção. O lint `doc-extends-orphan` avisa a
-seção com `{#id}` que reescreve uma seção que a base não tem mais (ela passa a entrar no fim, provavelmente sem querer).
+seção com `{#id}` que reescreve uma seção que a base não tem mais (ela passa a entrar como seção só desta página,
+provavelmente sem querer). Uma página com `herda:` incluída inteira por `{{> include}}` casa as seções com a base
+antes de descer os títulos, e o que a base inclui conta para o `doc-page-outside`.
 
 #### Herança entre projetos
 

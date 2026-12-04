@@ -18,7 +18,8 @@ import { formatTokenValue, type BrandItem } from '../brand/tokens'
 import type { LintDocument, LintLocation } from './engine'
 import type { JsonPathSegment } from './jsonpath'
 import { t } from '../i18n'
-import { loadDocsProject } from '../docs/compose'
+import { loadDocsProject, locateDocFile, readDocText } from '../docs/compose'
+import { extendsOf, mergeExtends } from '../docs/extends'
 import { loadPublishConfig } from '../docs/publish/config'
 import { globToRegExp } from './ruleset'
 
@@ -378,8 +379,19 @@ async function outsideDocumentDrift(dir: string, pages: readonly { file: string;
   const queue = [project.sourceFile]
   while (queue.length) {
     const file = queue.shift()!
-    const text = file === project.sourceFile ? project.source : byFile.get(file)
+    let text = file === project.sourceFile ? project.source : byFile.get(file)
     if (text === undefined) continue
+    // Com herda:, o que a base inclui também entra no documento (o include vem da página montada).
+    if (extendsOf(text)) {
+      const merged = await mergeExtends(text, file, async (rel) => {
+        const at = await locateDocFile(dir, rel)
+        return { text: await readDocText(dir, at), file: at }
+      }).catch(() => null)
+      if (merged) {
+        text = merged.text
+        for (const b of merged.bases) reached.add(b)
+      }
+    }
     for (const rel of citedPages(file, text)) {
       if (!reached.has(rel)) {
         reached.add(rel)

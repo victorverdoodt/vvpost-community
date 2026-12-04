@@ -7,6 +7,7 @@ import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { lintWorkspace } from '../src/main/lint'
 import { createAuthEngine } from '@vvpost/core/connectors/auth'
+import { pageCoverage } from '@vvpost/core/docs/coverage'
 import { createMcpServer } from '../src/main/mcp/server'
 
 const dirs: string[] = []
@@ -57,6 +58,32 @@ describe('herança de páginas (herda: no cabeçalho)', () => {
     ])
     expect(merged.lines[0]).toEqual({ file: 'docs/base.md', line: 1 })
     expect(merged.orphans).toEqual([])
+  })
+
+  it('a seção só da página fica onde a página a pôs, não no fim', async () => {
+    const files: Record<string, string> = { 'docs/base.md': '## A\n\nbase A\n\n## B\n\nbase B\n\n## C\n\nbase C\n' }
+    const child = '---\nherda: docs/base.md\n---\n## Antes\n\nantes\n\n## A\n\nfilha A\n\n## Riscos\n\nriscos\n\n## C\n\nfilha C\n'
+    const merged = await mergeExtends(child, 'docs/p.md', async (rel) => files[rel]!)
+    expect(merged.sections.map((s) => `${s.origin} ${s.title}`)).toEqual(['own Antes', 'overridden A', 'own Riscos', 'inherited B', 'overridden C'])
+  })
+
+  it('include de uma página inteira com herda: casa as seções antes de descer os títulos', async () => {
+    const dir = workspace({ 'docs/base.md': BASE, 'docs/filha.md': '---\nherda: docs/base.md\n---\n## Operação\n\nRoda no cluster.\n' })
+    const ws = await loadWorkspace(dir)
+    const composed = await composeDocumentation(ws, await loadFlows(dir), { projectName: 'Loja', source: '# Doc\n\n## Serviço\n\n{{> include docs/filha.md}}\n', config: { toc: false } })
+    expect(composed.diagnostics).toEqual([])
+    const headings = composed.markdown.split('\n').filter((l) => /^#+ /.test(l))
+    expect(headings.filter((h) => /Operação/.test(h))).toEqual(['### Operação'])
+    expect(headings.filter((h) => /Visão geral/.test(h))).toEqual(['### Visão geral'])
+    expect(composed.markdown).toContain('Roda no cluster.')
+    expect(composed.markdown).not.toContain('Roda no VVCloud.')
+  })
+
+  it('na medida, a seção herdada com {{> flows}} continua provada', () => {
+    const catalog = { endpoints: new Map(), connectors: new Set<string>(), flows: new Set<string>(), facts: new Set<string>() }
+    const c = pageCoverage('docs/p.md', '## Fluxos\n\n{{> flows}}\n', catalog, () => false)
+    expect(c.lines).toEqual({ cited: 0, inherited: 1, written: 0 })
+    expect(c.sections).toEqual([{ title: 'Fluxos', trust: 'proven' }])
   })
 
   it('base que estende outra, em cadeia; ciclo é erro', async () => {
@@ -200,6 +227,18 @@ Roda no VVCloud.
     const root = projects()
     const out = await compose(join(root, 'a'), '---\nherda: ../../fora.md\n---\n')
     expect(out.diagnostics.map((d) => d.message)).toEqual([expect.stringContaining('fica fora do workspace')])
+  })
+
+  it('a página que só a base do Compartilhado inclui está no documento (sem doc-page-outside)', async () => {
+    const root = projects({
+      'docs/modelos/projeto.md': '## Arquitetura\n\n{{> include docs/c4.md}}\n',
+      'a/docs/projeto.md': '---\nherda: docs/modelos/projeto.md\n---\n',
+      'a/docs/c4.md': '# C4\n\nTexto.\n',
+      'a/docs/solta.md': '# Solta\n'
+    })
+    const found = (await lintWorkspace(join(root, 'a'))).findings.filter((f) => f.code === 'doc-page-outside')
+    // O contexto do fixture não é mais incluído por esta base: esse sim fica fora.
+    expect(found.map((f) => f.file)).toEqual(['docs/contexto.md', 'docs/solta.md'])
   })
 
   it('o lint de cada projeto avisa a seção que sumiu da base do Compartilhado', async () => {

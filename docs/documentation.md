@@ -149,14 +149,17 @@ affects: connector:orders, table:orders
 Keys work in English or Portuguese (`type`/`tipo`, `extends`/`herda`, `affects`/`afeta`, `date`/`data`,
 `supersedes`/`substitui`). With `extends`, the page is the base page with the sections it rewrites: each top-level
 section of the base is inherited, unless the page has a section with the same title or the same `{#id}`, which takes
-its place. A section the base doesn't have goes at the end, and the text before the first heading replaces the base's
-when there is any. The base can extend another one (up to 8 levels); a cycle or a missing base is an error.
+its place. A section the base doesn't have stays where the page put it, right after the page's previous section (at
+the start, before the first override; with no override, at the end), and the text before the first heading replaces
+the base's when there is any. The base can extend another one (up to 8 levels); a cycle or a missing base is an error.
 
 What several pages share (the template of a service, an ADR, an integration) lives in one place, and changing the base
 changes all of them. In the editor, the **Section origins** panel shows each section as inherited (with the file),
 overridden here or only on this page; a click goes to the line or opens the base at that section. The
 `doc-extends-orphan` lint warns about a section with `{#id}` that overrides a section the base no longer has (it now
-goes at the end, probably by accident).
+becomes a section of this page only, probably by accident). A page with `herda:` included whole by `{{> include}}`
+matches its sections against the base before its headings move down, and what the base includes counts for
+`doc-page-outside`.
 
 #### Inheritance across projects
 
