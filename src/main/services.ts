@@ -68,6 +68,8 @@ import {
   type PluginCatalog,
   type PluginInstallPreview,
   type PluginRegistryListing,
+  type PluginCatalogListing,
+  type PluginCatalogStep,
   type ExportOptions,
   type ExportPreview,
   type ExportSaveResult,
@@ -2639,6 +2641,17 @@ export const previewPluginFromRegistry = (registryUrl: string, pluginId: string,
   attempt(async () => (await getPlugins()).previewRegistry(registryUrl, pluginId, version))
 
 export const browsePluginRegistries = (): Promise<WorkspaceResult<PluginRegistryListing[]>> => attempt(async () => (await getPlugins()).browseRegistries())
+
+export const browsePluginCatalog = (): Promise<WorkspaceResult<PluginCatalogListing[]>> => attempt(async () => (await getPlugins()).browseCatalog())
+
+export const previewPluginFromCatalog = (sourceUrl: string, pluginId: string, version: string | undefined, onStep: (step: PluginCatalogStep) => void): Promise<WorkspaceResult<PluginInstallPreview>> =>
+  attempt(async () => (await getPlugins()).previewFromCatalog(sourceUrl, pluginId, version, onStep))
+
+export const addPluginSource = (url: string, name?: string): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).addSource(url, name))
+
+export const removePluginSource = (url: string): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).removeSource(url))
+
+export const setPluginSourceEnabled = (url: string, enabled: boolean): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).setSourceEnabled(url, enabled))
 
 export const addPluginRegistry = (url: string): Promise<WorkspaceResult<PluginCatalog>> => attempt(async () => (await getPlugins()).addRegistry(url))
 

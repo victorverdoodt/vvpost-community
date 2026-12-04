@@ -170,7 +170,7 @@ exporter's destination goes through the CLI, and remote publishers stay app-only
 ## MkDocs and Backstage TechDocs
 
 The official **MkDocs e Backstage TechDocs** plugin (`vvpost-plugin-mkdocs`, enabled in the
-Extensions Hub) provides the `mkdocs` exporter: an `mkdocs.yml` with the structure's navigation and
+Extensions and Plugins) provides the `mkdocs` exporter: an `mkdocs.yml` with the structure's navigation and
 one Markdown page per page in `docs/`, with diagrams and images in `docs/assets/`, alerts as
 admonitions, and the Changes page. It's the format Backstage TechDocs builds.
 

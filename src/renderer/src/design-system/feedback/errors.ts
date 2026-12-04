@@ -76,12 +76,12 @@ const BY_CODE: Record<string, ErrorDescription> = {
     hint: t('Instale o Python 3 ou ajuste o caminho nas configurações.')
   },
   PYTHON_ERROR: { category: 'Python', tone: 'danger', hint: t('O script falhou; veja os logs do nó.') },
-  PLUGIN_UNAVAILABLE: { category: t('Plugin'), tone: 'danger', hint: t('Instale ou ligue o plugin no Extensions Hub.') },
+  PLUGIN_UNAVAILABLE: { category: t('Plugin'), tone: 'danger', hint: t('Instale ou ligue o plugin em Extensões e Plugins.') },
   PLUGIN_ERROR: { category: t('Plugin'), tone: 'danger', hint: t('O plugin devolveu um erro; veja a mensagem e os logs.') },
   PLUGIN_CRASHED: {
     category: t('Plugin'),
     tone: 'danger',
-    hint: t('O plugin caiu; rode de novo ou desligue-o no Extensions Hub.')
+    hint: t('O plugin caiu; rode de novo ou desligue-o em Extensões e Plugins.')
   },
   SCRIPT_ERROR: {
     category: t('Preparação'),

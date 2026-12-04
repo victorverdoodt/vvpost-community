@@ -337,6 +337,7 @@ try {
 
   // --- Extensions: menu do plugin -----------------------------------------------------------
   await win.keyboard.press('Control+7')
+  await panel.getByRole('tab', { name: 'Instalados' }).click()
   const plugin = panel.getByRole('article').first()
   await plugin.waitFor()
   const pluginName = await plugin.getAttribute('aria-label')

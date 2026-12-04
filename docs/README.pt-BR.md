@@ -42,7 +42,7 @@ arquivos, sob as mesmas conferências.
 | [Exemplos de resposta e mock server](mock.pt-BR.md) | Respostas de exemplo nos endpoints e o mock server local (app e `vvpost mock`) |
 | [Servidor local de webhooks](webhooks.pt-BR.md) | Receber, inspecionar e reenviar eventos, hooks com assinatura, disparo de fluxos e cenários, nó webhook |
 | [Bancos de dados](databases.pt-BR.md) | Bancos como conectores do catálogo: drivers baixados sob demanda, só leitura por padrão, parâmetros no lugar de valores no SQL, dado pessoal mascarado e `vvpost db query` |
-| [Plugin SDK e Extensions Hub](plugins.pt-BR.md) | Plugins em processos com sandbox, nós e adapters de protocolo, permissões e modelo de confiança |
+| [Plugin SDK e Extensões e Plugins](plugins.pt-BR.md) | Plugins em processos com sandbox, nós e adapters de protocolo, permissões e modelo de confiança |
 
 ## Referência para quem contribui
 

@@ -338,7 +338,7 @@ export function RequestEditor(props: {
             props.adapters && (
               <EmptyState
                 title={t('O protocolo {adapter} não está disponível', { adapter: draft.adapter })}
-                description={t('Instale ou ligue o plugin que traz esse adapter no Extensions Hub.')}
+                description={t('Instale ou ligue o plugin que traz esse adapter em Extensões e Plugins.')}
               />
             )
           )}

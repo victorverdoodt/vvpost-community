@@ -316,7 +316,7 @@ function Targets(props: {
       </label>
       {target && !target.available && (
         <p className="text-muted">
-          {t('O publicador “{provider}” não está instalado: ele vem com o VVPost Enterprise ou com um plugin do Extensions Hub.', { provider: target.provider })}
+          {t('O publicador “{provider}” não está instalado: ele vem com o VVPost Enterprise ou com um plugin de Extensões e Plugins.', { provider: target.provider })}
         </p>
       )}
       {target?.local && (

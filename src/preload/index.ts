@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { LOCALE_ARG } from '@shared/locale'
-import { IpcChannel, type ExternalEditNotice, type FlowRunEvent, type IdentityState, type McpActivityEvent, type RealtimeEvent, type VvpostApi, type WebhookChangeEvent, type WebhookTunnelState, type WorkspaceFilesChange } from '@shared/ipc'
+import { IpcChannel, type ExternalEditNotice, type FlowRunEvent, type IdentityState, type McpActivityEvent, type PluginCatalogStep, type RealtimeEvent, type VvpostApi, type WebhookChangeEvent, type WebhookTunnelState, type WorkspaceFilesChange } from '@shared/ipc'
 
 // Superfície mínima exposta ao renderer. Nada de ipcRenderer cru:
 // cada capacidade nova entra aqui com tipo definido em @shared/ipc.
@@ -173,6 +173,16 @@ const api: VvpostApi = {
   previewPluginArchive: () => ipcRenderer.invoke(IpcChannel.PluginsPreviewArchive),
   previewPluginFromRegistry: (registryUrl, pluginId, version) => ipcRenderer.invoke(IpcChannel.PluginsPreviewRegistry, registryUrl, pluginId, version),
   browsePluginRegistries: () => ipcRenderer.invoke(IpcChannel.PluginsBrowseRegistries),
+  browsePluginCatalog: () => ipcRenderer.invoke(IpcChannel.PluginsBrowseCatalog),
+  previewPluginFromCatalog: (sourceUrl, pluginId, version) => ipcRenderer.invoke(IpcChannel.PluginsPreviewCatalog, sourceUrl, pluginId, version),
+  onPluginCatalogStep: (listener) => {
+    const handler = (_e: unknown, step: PluginCatalogStep) => listener(step)
+    ipcRenderer.on(IpcChannel.PluginsCatalogStep, handler)
+    return () => void ipcRenderer.removeListener(IpcChannel.PluginsCatalogStep, handler)
+  },
+  addPluginSource: (url, name) => ipcRenderer.invoke(IpcChannel.PluginsAddSource, url, name),
+  removePluginSource: (url) => ipcRenderer.invoke(IpcChannel.PluginsRemoveSource, url),
+  setPluginSourceEnabled: (url, enabled) => ipcRenderer.invoke(IpcChannel.PluginsSetSourceEnabled, url, enabled),
   addPluginRegistry: (url) => ipcRenderer.invoke(IpcChannel.PluginsAddRegistry, url),
   removePluginRegistry: (url) => ipcRenderer.invoke(IpcChannel.PluginsRemoveRegistry, url),
   trustPluginKey: (publicKey, name) => ipcRenderer.invoke(IpcChannel.PluginsTrustKey, publicKey, name),

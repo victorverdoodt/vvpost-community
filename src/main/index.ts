@@ -432,6 +432,15 @@ function registerIpc(): void {
     services.previewPluginFromRegistry(String(registryUrl), String(pluginId), typeof version === 'string' ? version : undefined)
   )
   ipcMain.handle(IpcChannel.PluginsBrowseRegistries, () => services.browsePluginRegistries())
+  ipcMain.handle(IpcChannel.PluginsBrowseCatalog, () => services.browsePluginCatalog())
+  ipcMain.handle(IpcChannel.PluginsPreviewCatalog, (e, sourceUrl: string, pluginId: string, version?: string) =>
+    services.previewPluginFromCatalog(String(sourceUrl), String(pluginId), typeof version === 'string' ? version : undefined, (step) => {
+      if (!e.sender.isDestroyed()) e.sender.send(IpcChannel.PluginsCatalogStep, step)
+    })
+  )
+  ipcMain.handle(IpcChannel.PluginsAddSource, (_e, url: string, name?: string) => services.addPluginSource(String(url), typeof name === 'string' ? name : undefined))
+  ipcMain.handle(IpcChannel.PluginsRemoveSource, (_e, url: string) => services.removePluginSource(String(url)))
+  ipcMain.handle(IpcChannel.PluginsSetSourceEnabled, (_e, url: string, enabled: boolean) => services.setPluginSourceEnabled(String(url), enabled === true))
   ipcMain.handle(IpcChannel.PluginsAddRegistry, (_e, url: string) => services.addPluginRegistry(String(url)))
   ipcMain.handle(IpcChannel.PluginsRemoveRegistry, (_e, url: string) => services.removePluginRegistry(String(url)))
   ipcMain.handle(IpcChannel.PluginsTrustKey, (_e, publicKey: string, name: string) => services.trustPluginKey(String(publicKey), String(name ?? '')))

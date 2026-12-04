@@ -500,7 +500,7 @@ In CI without a database, keep the JSON as an artifact and compare with the main
 
 Plugin nodes use the official plugins that ship with the build (`plugins/` at the root of the repository and of the
 npm package, `resources/plugins` in the installed app) and the ones the user installed
-through the Extensions Hub, in the app's same `userData` folder (`~/.config/vvpost` on Linux,
+through the Extensions and Plugins tab, in the app's same `userData` folder (`~/.config/vvpost` on Linux,
 `%APPDATA%\vvpost` on Windows, `~/Library/Application Support/vvpost` on macOS), honoring the
 ones that were disabled. `VVPOST_USER_DATA` changes the folder, which is handy in CI. Nothing is loaded from the workspace.
 The `vvpost.plugins.json` at the workspace root declares which plugins and versions the project needs.

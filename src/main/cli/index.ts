@@ -368,6 +368,8 @@ const OPTIONS = {
   'tunnel-id': { type: 'string' },
   key: { type: 'string' },
   signatures: { type: 'string' },
+  source: { type: 'string' },
+  yes: { type: 'boolean', short: 'y' },
   proxy: { type: 'string' },
   insecure: { type: 'boolean' },
   ca: { type: 'string', multiple: true },

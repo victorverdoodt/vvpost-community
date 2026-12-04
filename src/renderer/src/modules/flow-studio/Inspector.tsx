@@ -413,7 +413,7 @@ function PluginEditor({
     return (
       <div className="flex flex-col gap-2 text-xs">
         <p className="text-warning">
-          {t('{x} não vem de nenhum plugin ligado. Instale ou ligue o plugin no Extensions Hub para editar e rodar este nó.', { x: plugin.node ? t('O tipo de nó {name}', { name }) : t('O adapter {name}', { name }) })}
+          {t('{x} não vem de nenhum plugin ligado. Instale ou ligue o plugin em Extensões e Plugins para editar e rodar este nó.', { x: plugin.node ? t('O tipo de nó {name}', { name }) : t('O adapter {name}', { name }) })}
         </p>
         <pre className="overflow-auto rounded bg-surface p-2 font-mono text-[11px]">
           {JSON.stringify(plugin.config ?? {}, null, 2)}

@@ -49,7 +49,7 @@ function canonical(file: Omit<SignatureFile, 'signature'>): Buffer {
 
 const SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
 
-function publicKeyObject(raw: string): KeyObject {
+export function publicKeyObject(raw: string): KeyObject {
   const bytes = Buffer.from(raw, 'base64')
   if (bytes.length !== 32) throw new Error(t('chave pública Ed25519 precisa ter 32 bytes'))
   return createPublicKey({ key: Buffer.concat([SPKI_PREFIX, bytes]), format: 'der', type: 'spki' })

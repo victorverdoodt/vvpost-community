@@ -118,7 +118,7 @@ where something opens or runs a flow.
 | Project | Documentation ([guide](catalog.md)) | sidebar and palette |
 | Project | Import and export ([guide](import-export.md)) | `Ctrl+8` |
 | Integrations | MCP & AI ([guide](mcp.md#the-mcp--ia-module)) | sidebar and palette |
-| Integrations | Extensions Hub ([guide](plugins.md)) | `Ctrl+7` |
+| Integrations | Extensions and Plugins ([guide](plugins.md)) | `Ctrl+7` |
 | Integrations | Webhooks ([guide](webhooks.md)) | `Ctrl+0` |
 | Integrations | Settings | sidebar and palette |
 
@@ -149,7 +149,7 @@ shows each command's shortcut; nothing runs just by getting focus.
 
 Right-click (or `Shift+F10`, or the menu key) opens the item's menu in every module: the explorer,
 Quick Request tabs and fields, the response, the Catalog tree, the scenario matrix, Flow Studio
-nodes, History, secrets, Git and the Extensions Hub. Text fields have the editing menu (undo, cut,
+nodes, History, secrets, Git and the Extensions and Plugins tab. Text fields have the editing menu (undo, cut,
 copy, paste). Some actions that only exist there:
 
 - Copy as cURL, fetch, Python or HTTPie, and paste a cURL as a request.

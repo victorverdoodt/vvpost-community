@@ -523,7 +523,7 @@ const messages: Catalog = {
   '/ (ou /namespace)': '/ (or /namespace)',
   'Campos do protocolo': 'Protocol fields',
   'O protocolo {adapter} não está disponível': 'The {adapter} protocol isn\'t available',
-  'Instale ou ligue o plugin que traz esse adapter no Extensions Hub.': 'Install or enable the plugin that provides this adapter in the Extensions Hub.',
+  'Instale ou ligue o plugin que traz esse adapter em Extensões e Plugins.': 'Install or enable the plugin that provides this adapter in Extensions and Plugins.',
   'Edição da requisição': 'Request editor',
   'Mover a edição…': 'Move editor…',
   'Mover a edição': 'Move editor',
