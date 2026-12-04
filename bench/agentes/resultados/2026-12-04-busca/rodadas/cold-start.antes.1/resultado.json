@@ -1,0 +1,84 @@
+{
+  "pergunta": "cold-start",
+  "variante": "antes",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A meta é abrir em menos de 800 ms, do spawn do processo até o primeiro paint. A medição atual é de cerca de 410 ms, e passar do limite reprova o orçamento de performance. Isso está em `docs/development.md`, na tabela de orçamentos de performance (linha 139).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1006
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 6106,
+      "leituraCache": 31753,
+      "saida": 278,
+      "total": 38141
+    },
+    "custoUsd": 0.030387300000000003,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.030387300000000003
+    },
+    "duracaoMs": 3368,
+    "terminou": true
+  }
+}

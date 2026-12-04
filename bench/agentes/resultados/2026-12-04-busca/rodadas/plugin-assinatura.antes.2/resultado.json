@@ -1,0 +1,84 @@
+{
+  "pergunta": "plugin-assinatura",
+  "variante": "antes",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "O VVPost confere uma assinatura **Ed25519** antes de instalar um plugin. Ela cobre o conteúdo do plugin, o id e a versão, e vem com a chave pública junto.\n\nIsso está na página **Plugin SDK e Extensions Hub** (`docs/plugins.md`, em português `plugins.pt-BR.md`), na introdução (linha 20) e na seção sobre a assinatura (linha 153).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 6202
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 8671,
+      "leituraCache": 53253,
+      "saida": 470,
+      "total": 62400
+    },
+    "custoUsd": 0.0447213,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0447213
+    },
+    "duracaoMs": 4403,
+    "terminou": true
+  }
+}

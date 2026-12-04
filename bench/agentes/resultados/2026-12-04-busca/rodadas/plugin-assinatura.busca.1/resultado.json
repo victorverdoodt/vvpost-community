@@ -1,0 +1,87 @@
+{
+  "pergunta": "plugin-assinatura",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "O VVPost confere uma assinatura **Ed25519** antes de instalar um plugin (instalação a partir de `.zip`/`.tgz` ou de uma pasta). Isso está na página **Plugin SDK e Extensions Hub** (`docs/plugins.md`), na introdução (linha 3) e na seção \"Assinatura\" (linha 150).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 2,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "mcp__vvpost__search_docs"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 2
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 3552
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7316,
+      "leituraCache": 50930,
+      "saida": 225,
+      "total": 58477
+    },
+    "custoUsd": 0.036619,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.036619
+    },
+    "duracaoMs": 3703,
+    "terminou": true
+  }
+}

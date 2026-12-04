@@ -1,0 +1,89 @@
+{
+  "pergunta": "traducao-velha",
+  "variante": "busca",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "A regra é `doc-translation-stale`, um aviso do ruleset `vvpost:recommended`. Ela dispara quando a página nativa mudou depois da tradução (`pagina.<idioma>.md` ou `diagrama.<idioma>.mmd`). Está documentada em `docs/lint.md`, na seção \"Ruleset padrão: `vvpost:recommended`\" (linha 20). A seção \"Documentação em mais de um idioma\" de `docs/documentation.md` (linha 377) trata do assunto com mais detalhes.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "ToolSearch": 1,
+      "mcp__vvpost__search_docs": 1
+    },
+    "caracteresPorFerramenta": {
+      "ToolSearch": 66,
+      "mcp__vvpost__search_docs": 2008
+    },
+    "ferramentasCarregadas": [
+      "mcp__vvpost__search_docs"
+    ],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 7032,
+      "leituraCache": 50984,
+      "saida": 341,
+      "total": 58365
+    },
+    "custoUsd": 0.0366524,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0366524
+    },
+    "duracaoMs": 3957,
+    "terminou": true
+  }
+}

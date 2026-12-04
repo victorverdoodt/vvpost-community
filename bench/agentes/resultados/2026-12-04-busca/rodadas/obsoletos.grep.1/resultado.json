@@ -1,0 +1,69 @@
+{
+  "pergunta": "obsoletos",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "A diretiva é `{{> deprecations}}`. Ela lista os endpoints obsoletos (`deprecated`), o dia em que cada um sai do ar (`sunset`, no formato `AAAA-MM-DD`) e para onde migrar (`successor`). Está na página de documentação, `docs/documentation.md`, na linha 42.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 3989
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 5968,
+      "leituraCache": 29348,
+      "saida": 296,
+      "total": 35616
+    },
+    "custoUsd": 0.0297748,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0297748
+    },
+    "duracaoMs": 2788,
+    "terminou": true
+  }
+}

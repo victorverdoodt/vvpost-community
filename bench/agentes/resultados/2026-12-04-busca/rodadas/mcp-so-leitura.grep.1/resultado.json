@@ -1,0 +1,69 @@
+{
+  "pergunta": "mcp-so-leitura",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "É a opção `--read-only`. Com ela, nada é enviado para as APIs nem gravado no projeto: o `execute_dry_run` vira `plan` e a edição é recusada. Está na tabela de opções da página do MCP (`docs/mcp.md`, linha 282).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 6388
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7306,
+      "leituraCache": 48353,
+      "saida": 461,
+      "total": 56126
+    },
+    "custoUsd": 0.0386813,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0386813
+    },
+    "duracaoMs": 6410,
+    "terminou": true
+  }
+}

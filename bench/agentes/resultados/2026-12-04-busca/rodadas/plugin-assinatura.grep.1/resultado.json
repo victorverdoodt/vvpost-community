@@ -1,0 +1,69 @@
+{
+  "pergunta": "plugin-assinatura",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "O VVPost confere uma assinatura **Ed25519** antes de instalar um plugin. A assinatura cobre o conteúdo do plugin, o id e a versão, e a chave pública vem junto com ela.\n\nIsso está na página de plugins, `docs/plugins.md` (linhas 20 e 153). A página do CLI, `docs/cli.md`, também menciona o assunto nos subcomandos `vvpost plugin keygen`, `sign` e `verify`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 6526
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7507,
+      "leituraCache": 49218,
+      "saida": 515,
+      "total": 57246
+    },
+    "custoUsd": 0.040111799999999996,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.040111799999999996
+    },
+    "duracaoMs": 4516,
+    "terminou": true
+  }
+}

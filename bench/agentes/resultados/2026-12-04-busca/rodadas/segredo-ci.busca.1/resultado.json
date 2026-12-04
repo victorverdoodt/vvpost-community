@@ -1,0 +1,89 @@
+{
+  "pergunta": "segredo-ci",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "No CI não há cofre. O `vvpost run` recebe o valor pela variável de ambiente `VVPOST_SECRET_<VAR>` ou pelo arquivo JSON passado em `--secrets <arquivo>`, no formato `{ \"<ambiente>\": { \"VAR\": \"valor\" } }`.\n\nEstá na seção \"Cofre local\" de `docs/security-model.md` (linha 31). A opção `--secrets` também aparece em `docs/cli.md` (linha 73).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 6,
+    "passos": 5,
+    "passosMcp": 1,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "mcp__vvpost__search_docs": 1,
+      "Grep": 2,
+      "Read": 2
+    },
+    "caracteresPorFerramenta": {
+      "mcp__vvpost__search_docs": 2537,
+      "Grep": 5909,
+      "Read": 1256
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 10,
+      "escritaCache": 10968,
+      "leituraCache": 100621,
+      "saida": 777,
+      "total": 112376
+    },
+    "custoUsd": 0.061724100000000004,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.061724100000000004
+    },
+    "duracaoMs": 6725,
+    "terminou": true
+  }
+}

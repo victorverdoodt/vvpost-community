@@ -1,0 +1,73 @@
+{
+  "pergunta": "webhooks-memoria",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "O servidor de webhooks guarda os últimos 200 eventos recebidos, só em memória. Eles somem quando o servidor é desligado. O limite pode ser ajustado em `maxEvents` no `.vvpost/webhooks.json`.\n\nEstá na página \"Servidor local de webhooks\" (`docs/webhooks.md`).",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Grep"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 3,
+      "Glob": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 9370,
+      "Glob": 16
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 8,
+      "escritaCache": 8373,
+      "leituraCache": 72437,
+      "saida": 662,
+      "total": 81480
+    },
+    "custoUsd": 0.0473717,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0473717
+    },
+    "duracaoMs": 5483,
+    "terminou": true
+  }
+}

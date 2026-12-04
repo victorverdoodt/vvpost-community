@@ -1219,6 +1219,42 @@ again, the grader started accepting more forms of change note: "não é aceito",
 "vira" and a sentence that continues on the next line. Before, it failed correct notes such as "the
 `X-Api-Key` header is not accepted" on both sides. Folders from earlier days were not graded again.
 
+### Documentation search
+
+Twelve questions about the VVPost manual (the 29 pages of `docs/*.pt-BR.md`, 670 KB) in a workspace, worded
+differently from the manual ("what keeps anything from being sent to the APIs" for `--read-only`).
+[`busca.mjs`](../bench/agentes/busca.mjs) measures first without a model, then with Claude Code answering.
+
+**Without a model**, the text each approach returns and whether the passage with the answer is in it:
+
+| Approach | Average characters | Has the passage |
+| --- | --- | --- |
+| `grep -rniE` with the question's words | 102.6 thousand | 10/12 |
+| `grep` with the best single word (the one the agent would have to guess) | 0.2 to 14 thousand | 10/12 |
+| `find_references` with the question's words | 6.8 thousand | 2/12 (cuts at 100 matches, unordered) |
+| `search_docs` | 2.5 thousand | the right section 1st in 6/12, in the top 3 in 9/12, in the top 8 in 12/12 |
+
+Reading only the section found (`get_source { kind: "page", id }`) costs 8.1 thousand characters on average; the
+whole page, 24.2 thousand. A search takes 10 to 60 ms after the first one, which builds the index.
+
+**With the agent**, Claude Code 2.1.336 and `claude-sonnet-5-5`, 2 runs per question and variant, all correct:
+
+| Variant | Average cost | Steps | Tokens | Correct |
+| --- | --- | --- | --- | --- |
+| Without VVPost (only `grep` and `Read`) | US$ 0.033 | 1.6 | 48 thousand | 24/24 |
+| VVPost without `search_docs` | US$ 0.041 | 1.9 | 55 thousand | 24/24 |
+| VVPost with `search_docs` deferred (tool search) | US$ 0.039 | 2.3 | 61 thousand | 24/24 |
+| VVPost with `search_docs` always loaded | US$ 0.037 | 1.5 | 49 thousand | 24/24 |
+
+Deferred, the tool cost the tool-search turn in 15 of 24 runs; always loaded (`_meta` `anthropic/alwaysLoad`), 15
+of 24 answers came from the search itself, without opening a file, and VVPost became 10% cheaper than without it and
+took fewer steps than `grep`. What remains above `grep` (12%) is the fixed cost of the session with MCP and the rule
+in `CLAUDE.md`, not the search: the model guesses the `grep` word right the first time on a manual it reads well.
+Search weighs more where `grep` does not find the word (2 of the 12 questions, in tables); questions about the catalog (endpoints and
+schemas, which `grep` sees as JSON) were left out of this measurement. Data in
+[`2026-12-04-busca`](../bench/agentes/resultados/2026-12-04-busca/resumo.md) and
+[`2026-12-04-busca-sempre-carregada`](../bench/agentes/resultados/2026-12-04-busca-sempre-carregada/resumo.md).
+
 ## What was compared
 
 ### The sample project

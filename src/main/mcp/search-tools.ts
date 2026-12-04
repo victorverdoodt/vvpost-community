@@ -11,6 +11,8 @@ const KINDS = ['section', 'endpoint', 'schema', 'connector', 'flow'] as const
 
 export const searchDocs: McpTool = {
   name: 'search_docs',
+  // Toda pergunta sobre a documentação começa por ela: sem isto, a busca de ferramentas custava um turno a mais.
+  alwaysLoad: true,
   title: 'Buscar na documentação e no catálogo',
   description:
     'Busca por relevância (BM25, local) nas seções das páginas e nos endpoints, schemas e fluxos: id, título e a linha que casa. ' +
