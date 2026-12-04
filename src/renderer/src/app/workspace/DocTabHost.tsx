@@ -48,7 +48,7 @@ export const DocTabHost = memo(function DocTabHost(props: {
           {d.kind === 'markdown' && <MarkdownTab file={d.file} tab={tab} />}
           {d.kind === 'diagram' && <DiagramTab file={d.file} tab={tab} />}
           {d.kind === 'brand' && <BrandTab file={d.file} tab={tab} />}
-          {d.kind === 'query' && <QueryTab connectorId={d.connectorId} {...(d.endpointId && { endpointId: d.endpointId })} tab={tab} />}
+          {d.kind === 'query' && <QueryTab connectorId={d.connectorId} {...(d.endpointId && { endpointId: d.endpointId })} {...(d.folder && { folder: d.folder })} tab={tab} />}
         </Suspense>
       </PanelActiveContext.Provider>
     </div>

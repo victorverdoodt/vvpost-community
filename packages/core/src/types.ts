@@ -283,6 +283,9 @@ export interface CatalogConnector {
     name: string
     /** Fluxo de requisição que define o endpoint (herda do conector); ausente nos do .connector.vvpost.json. */
     flowFile?: string
+    description?: string
+    /** Consulta de banco num .sql (databases/<conector>/...), não no .connector.vvpost.json. */
+    sqlFile?: string
     method: HttpMethod
     path: string
     /** true: exige credencial; false: público; ausente: não declarado (requiresAuth do arquivo). */

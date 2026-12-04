@@ -47,6 +47,17 @@ import { t } from '../i18n'
 import { TEST_TAG, testTags } from '@vvpost/core/scenarios/filter'
 import { deleteProfile, PROFILES_FILE, ProfileError, upsertProfile } from '@vvpost/core/scenarios/profiles'
 import { loadProfiles } from '../profiles'
+import {
+  deleteConnectorQueries,
+  deleteQueryFile,
+  moveQueryFile,
+  queryFileChanges,
+  queryFileClashes,
+  queryFileRefusal,
+  renameConnectorQueries,
+  upsertQueryFile,
+  type QueryEntries
+} from './query-files'
 
 export const CONNECTOR_SUFFIX = '.connector.vvpost.json'
 export const DOCS_SUFFIX = '.connector.vvpost.md'
@@ -134,6 +145,8 @@ export interface Draft {
   schemas: Map<string, Entry<JsonSchema>>
   /** Os do Compartilhado da raiz, que um projeto cita mas não edita. */
   readOnlySchemas: Map<string, SharedSchema>
+  /** Consultas de banco em .sql (query-files.ts): "<conector>/<consulta>" → arquivo e endpoint. */
+  queries: QueryEntries
   /** .vvpost/profiles.json como o lote o deixa; `invalid`: o arquivo no disco não passa no schema. */
   profiles: { config: ProfilesConfig | null; dirty: boolean; op: number; invalid?: string }
 }
@@ -322,8 +335,13 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
     })
   }
   // A pasta de um fluxo-base renomeado (flows/<id>/) fica vazia: sai junto. Só pastas dentro de flows/.
-  const emptied = new Set(changes.filter((c) => c.after === undefined && c.path.startsWith('flows/') && dirname(c.path) !== 'flows').map((c) => dirname(c.path)))
-  for (const folder of emptied) {
+  const emptied = new Set(
+    changes
+      .filter((c) => c.after === undefined && ((c.path.startsWith('flows/') && dirname(c.path) !== 'flows') || (c.path.startsWith('databases/') && c.path.endsWith('.sql'))))
+      .map((c) => dirname(c.path))
+  )
+  // Da pasta mais funda para cima: databases/db.loja/relatorios/ e depois databases/db.loja/.
+  for (const folder of [...emptied].flatMap((f) => (f.startsWith('databases/') ? ancestorsUpTo(f, 'databases') : [f])).sort((a, b) => b.length - a.length)) {
     const left = await readdir(join(dir, folder)).catch(() => null)
     if (left && left.length === 0) await rmdir(join(dir, folder)).catch(() => {})
   }
@@ -368,6 +386,7 @@ async function loadDraft(dir: string): Promise<Draft> {
     readOnly: new Map(),
     schemas: new Map(),
     readOnlySchemas: new Map(),
+    queries: new Map(),
     profiles: { config: null, dirty: false, op: -1 }
   }
   const profilesText = await readFile(join(dir, PROFILES_FILE), 'utf8').catch(() => undefined)
@@ -430,6 +449,13 @@ async function loadDraft(dir: string): Promise<Draft> {
     }
     draft.schemas.set(name, { file: s.file, doc: s.schema, dirty: false, op: -1 })
     draft.originals.set(s.file, await readFile(join(dir, s.file), 'utf8'))
+  }
+  for (const [k, file] of ws.querySources ?? []) {
+    const cut = k.indexOf('/')
+    const endpoint = ws.connectors.get(k.slice(0, cut))?.endpoints?.find((e) => e.id === k.slice(cut + 1))
+    if (!endpoint) continue
+    draft.queries.set(k, { file, endpoint, dirty: false, op: -1 })
+    draft.originals.set(file, await readFile(join(dir, file), 'utf8'))
   }
   const flows = await loadFlows(dir)
   for (const issue of flows.issues) draft.unknownFiles.add(issue.file)
@@ -752,6 +778,8 @@ function endpointOf(draft: Draft, entry: Entry<Connector>, endpointId: string): 
   const e = entry.doc.endpoints?.find((x) => x.id === endpointId)
   const flow = draft.flowSources.get(`${entry.doc.id}/${endpointId}`)
   if (!e && flow) throw new OpError(t('o endpoint "{endpointId}" de "{id}" é um fluxo de requisição ({flow}): edite o fluxo com upsertFlow', { endpointId, id: entry.doc.id, flow }))
+  const sql = e ? undefined : queryFileRefusal(draft.queries, entry.doc.id, endpointId)
+  if (sql) throw new OpError(sql)
   if (!e) throw new OpError(t('endpoint "{endpointId}" não existe em "{id}"', { endpointId, id: entry.doc.id }))
   return e
 }
@@ -864,6 +892,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
         for (const flow of draft.flows.values()) {
           if (renameConnectorInFlow(flow.doc, op.id, op.newId)) touch(flow, i)
         }
+        renameConnectorQueries(draft.queries, op.id, op.newId, i)
         if (entry.asFlows) renameFlowBase(draft, entry, op.id, op.newId, i)
         // O arquivo acompanha o id quando seguia a convenção connectors/<id>.connector.vvpost.json.
         else if (!op.file && entry.file === `connectors/${op.id}${CONNECTOR_SUFFIX}`) {
@@ -884,6 +913,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       if (entry.from) draft.deleted.set(entry.file, i)
       for (const request of entry.asFlows?.requests.values() ?? []) draft.deleted.set(request.file, i)
       draft.docs.set(docsFileOf(entry.file), { text: null, op: i })
+      deleteConnectorQueries(draft.queries, op.id, i, draft.deleted)
       const users = flowsUsing(draft, op.id)
       if (users.length) warnings.push({ op: i, message: t('os fluxos {x1} usam "{id}"', { x1: users.join(', '), id: op.id }) })
       return
@@ -893,6 +923,7 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
       const endpoint = clone(op.endpoint)
       if (!endpoint || typeof endpoint.id !== 'string') throw new OpError(t('endpoint precisa de um id'))
       endpointOfFlowRefused(draft, op.connectorId, endpoint.id)
+      if (upsertQueryFile(draft.queries, entry.doc, endpoint, op, i, warnings, draft.deleted)) return
       const list = (entry.doc.endpoints ??= [])
       const at = list.findIndex((e) => e.id === endpoint.id)
       if (at >= 0) {
@@ -912,9 +943,17 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'moveEndpoint': {
       const from = connectorEntry(draft, op.connectorId)
-      const endpoint = endpointOf(draft, from, op.endpointId)
       const to = op.toConnectorId ? connectorEntry(draft, op.toConnectorId) : from
+      if (moveQueryFile(draft.queries, from.doc, to.doc, op.endpointId, op.newId ?? op.endpointId, i)) {
+        const newId = op.newId ?? op.endpointId
+        for (const flow of draft.flows.values()) {
+          if (moveEndpointInFlow(flow.doc, from.doc.id, op.endpointId, to.doc.id, newId)) touch(flow, i)
+        }
+        return
+      }
+      const endpoint = endpointOf(draft, from, op.endpointId)
       const newId = op.newId ?? endpoint.id
+      if (draft.queries.has(`${to.doc.id}/${newId}`)) throw new OpError(t('já existe o endpoint "{newId}" em "{id}"', { newId, id: to.doc.id }))
       if ((to !== from || newId !== endpoint.id) && to.doc.endpoints?.some((e) => e.id === newId)) {
         throw new OpError(t('já existe o endpoint "{newId}" em "{id}"', { newId, id: to.doc.id }))
       }
@@ -932,10 +971,12 @@ function applyOp(draft: Draft, op: ProjectOp, i: number, warnings: ProjectOpIssu
     }
     case 'deleteEndpoint': {
       const entry = connectorEntry(draft, op.connectorId)
-      const endpoint = endpointOf(draft, entry, op.endpointId)
-      entry.doc.endpoints = entry.doc.endpoints!.filter((e) => e !== endpoint)
-      if (!entry.doc.endpoints.length) delete entry.doc.endpoints
-      touch(entry, i)
+      if (!deleteQueryFile(draft.queries, op.connectorId, op.endpointId, i, draft.deleted)) {
+        const endpoint = endpointOf(draft, entry, op.endpointId)
+        entry.doc.endpoints = entry.doc.endpoints!.filter((e) => e !== endpoint)
+        if (!entry.doc.endpoints.length) delete entry.doc.endpoints
+        touch(entry, i)
+      }
       const users = flowsUsing(draft, op.connectorId, op.endpointId)
       if (users.length) warnings.push({ op: i, message: t('os fluxos {x1} usam o endpoint "{endpointId}"', { x1: users.join(', '), endpointId: op.endpointId }) })
       return
@@ -1594,6 +1635,12 @@ function moveEndpointInFlow(flow: Flow, fromConnector: string, fromEndpoint: str
       node.request.endpoint = toEndpoint
       changed = true
     }
+    // O nó Consulta que usa a consulta salva (plugin.query) acompanha o id e o banco dela.
+    if (node.type === 'plugin' && node.plugin.connector === fromConnector && node.plugin.query === fromEndpoint) {
+      node.plugin.connector = toConnector
+      node.plugin.query = toEndpoint
+      changed = true
+    }
   }
   return changed
 }
@@ -1629,7 +1676,7 @@ function flowsUsing(draft: Draft, connectorId: string, endpointId?: string): str
       f.doc.nodes.some((n) =>
         n.type === 'request'
           ? n.request.connector === connectorId && (endpointId === undefined || n.request.endpoint === endpointId)
-          : n.type === 'plugin' && endpointId === undefined && n.plugin.connector === connectorId
+          : n.type === 'plugin' && n.plugin.connector === connectorId && (endpointId === undefined || n.plugin.query === endpointId)
       )
     )
     .map((f) => f.doc.id)
@@ -1663,6 +1710,7 @@ function validate(draft: Draft, original: DraftSnapshot, result: ProjectApplyRes
   const fmt = (issues: { path: string; message: string }[]) =>
     issues.slice(0, 5).map((x) => `${x.path || '/'}: ${x.message}`).join('; ')
   validateProfiles(draft, result, fmt)
+  result.errors.push(...queryFileClashes(draft.queries, draft.connectors))
   for (const [id, e] of draft.connectors) {
     if (!e.dirty) continue
     const r = validateConnector(e.doc)
@@ -1902,6 +1950,10 @@ async function planChanges(draft: Draft, result: ProjectApplyResult): Promise<Pr
   for (const e of draft.connectors.values()) put(e, SchemaId.Connector)
   for (const e of draft.environments.values()) put(e, SchemaId.Environment)
   for (const e of draft.flows.values()) put(e, SchemaId.Flow)
+  for (const q of queryFileChanges(draft.queries)) {
+    if (q.from && !next.has(q.from)) next.set(q.from, { content: null, op: q.op })
+    next.set(q.file, { content: q.content, op: q.op })
+  }
   if (draft.profiles.dirty && draft.profiles.config) next.set(PROFILES_FILE, { content: json(SchemaId.Profiles, draft.profiles.config), op: draft.profiles.op })
   // Um schema compartilhado é um JSON Schema comum: grava como veio, com o $schema que ele tiver.
   for (const e of draft.schemas.values()) if (e.dirty) next.set(e.file, { content: `${JSON.stringify(e.doc, null, 2)}\n`, op: e.op })
@@ -1924,7 +1976,7 @@ async function planChanges(draft: Draft, result: ProjectApplyResult): Promise<Pr
       continue
     }
     if (before === content || (before !== null && !path.endsWith(DOCS_SUFFIX) && sameDocument(before, content))) continue
-    if (before !== null && !known && !path.endsWith(DOCS_SUFFIX)) {
+    if (before !== null && !known && !path.endsWith(DOCS_SUFFIX) && !path.endsWith('.sql')) {
       result.errors.push({ op, message: t('{path} já existe no workspace (arquivo inválido ou de outro tipo); escolha outro file', { path }) })
       continue
     }
@@ -1960,10 +2012,18 @@ async function readText(draft: Draft, path: string): Promise<string | null> {
   }
 }
 
+/** A pasta e as de cima, até (sem incluir) `stop`. */
+function ancestorsUpTo(folder: string, stop: string): string[] {
+  const out: string[] = []
+  for (let f = folder; f !== stop && f !== '.' && f.includes('/'); f = dirname(f)) out.push(f)
+  return out
+}
+
 function touchedBy(draft: Draft, path: string): number {
   for (const map of [draft.connectors, draft.environments, draft.flows, draft.schemas] as Map<string, Entry<unknown>>[]) {
     for (const e of map.values()) if (e.file === path) return e.op
   }
+  for (const q of draft.queries.values()) if (q.file === path) return q.op
   if (path === PROFILES_FILE && draft.profiles.dirty) return draft.profiles.op
   return draft.docs.get(path)?.op ?? draft.deleted.get(path) ?? -1
 }

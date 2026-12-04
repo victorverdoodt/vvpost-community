@@ -181,10 +181,12 @@ export function databaseMenu(c: CatalogConnector, d: ExplorerMenuDeps): ContextM
   ]
 }
 
-/** Consulta com nome de um banco (um endpoint do driver). */
+/** Consulta com nome de um banco: um .sql em databases/<banco>/ ou um endpoint do driver no conector. */
 export function queryMenu(c: CatalogConnector, e: Endpoint, d: ExplorerMenuDeps): ContextMenuEntries {
+  const sql = typeof e.plugin?.config?.sql === 'string' ? e.plugin.config.sql : ''
   return [
     open(() => openDoc({ kind: 'query', connectorId: c.id, endpointId: e.id })),
+    { id: 'run-query', label: t('Executar'), icon: ic(Play), disabled: !!c.error || !sql.trim(), run: () => openDoc({ kind: 'query', connectorId: c.id, endpointId: e.id, run: true }) },
     {
       id: 'run',
       label: t('Executar os cenários'),
@@ -194,18 +196,30 @@ export function queryMenu(c: CatalogConnector, e: Endpoint, d: ExplorerMenuDeps)
     },
     separator,
     copyItem('copy-name', t('Copiar o nome para o CLI'), `${c.id}.${e.id}`, t('Nome copiado'), d, Shortcut.copy),
-    copyItem('copy-sql', t('Copiar o SQL'), typeof e.plugin?.config?.sql === 'string' ? e.plugin.config.sql : '', t('SQL copiado'), d),
+    copyItem('copy-sql', t('Copiar o SQL'), sql, t('SQL copiado'), d),
+    !!e.sqlFile && revealItem(e.sqlFile, d),
     separator,
     !c.shared &&
       !c.asFlow &&
       deleteItem(() =>
         d.remove({
           title: t('Excluir a consulta {name}?', { name: e.name }),
-          ...(e.scenarios.length && { message: t('Os {length} cenários dela vão junto.', { length: e.scenarios.length }) }),
+          ...(e.sqlFile
+            ? { message: t('O arquivo {file} sai do projeto. Dá para recuperar pelo Git.', { file: e.sqlFile }) }
+            : e.scenarios.length && { message: t('Os {length} cenários dela vão junto.', { length: e.scenarios.length }) }),
           ops: [{ op: 'deleteEndpoint', connectorId: c.id, endpointId: e.id }],
           done: t('Consulta {name} excluída.', { name: e.name })
         })
       )
+  ]
+}
+
+/** Pasta de consultas de um banco (databases/<banco>/<pasta>/). */
+export function queryFolderMenu(c: CatalogConnector, folder: string, d: ExplorerMenuDeps): ContextMenuEntries {
+  return [
+    { id: 'new-query', label: t('Nova consulta nesta pasta'), icon: ic(ScrollText), disabled: !!c.error, run: () => openDoc({ kind: 'query', connectorId: c.id, folder }) },
+    separator,
+    copyItem('copy-path', t('Copiar o caminho'), `databases/${c.id}/${folder}`, t('Caminho copiado'), d)
   ]
 }
 

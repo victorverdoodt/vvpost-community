@@ -167,6 +167,7 @@ export async function workspaceBundle(dir: string): Promise<Record<string, unkno
     }
     add(path, doc)
   }
+  await inlineQueryFiles(dir, files)
   for (const { path, doc } of await environments(dir)) {
     const id = idOf(doc)
     const base = id ? envs.get(id) : undefined
@@ -234,6 +235,28 @@ async function addOtherProjectBases(
       ...(connector.extends && { extends: ref(connector.extends) }),
       ...(connector.endpoints && { endpoints: connector.endpoints.map(({ scenarios: _, ...e }) => e) })
     })
+  }
+}
+
+/**
+ * As consultas .sql do projeto (databases/<banco>/, docs/databases.md) vão dentro do conector do banco
+ * no pacote, como endpoints de plugin: o runner recebe só JSON e lê a consulta igual.
+ */
+async function inlineQueryFiles(dir: string, files: Record<string, unknown>): Promise<void> {
+  const ws = await loadWorkspace(dir)
+  if (!ws.querySources?.size) return
+  const byConnector = new Map<string, string[]>()
+  for (const key of ws.querySources.keys()) {
+    const cut = key.indexOf('/')
+    byConnector.set(key.slice(0, cut), [...(byConnector.get(key.slice(0, cut)) ?? []), key.slice(cut + 1)])
+  }
+  for (const [path, doc] of Object.entries(files)) {
+    if (path.startsWith('compartilhado/') || !path.endsWith('.connector.vvpost.json') || typeof doc !== 'object' || doc === null) continue
+    const record = doc as { id?: unknown; endpoints?: unknown[] }
+    const ids = typeof record.id === 'string' ? byConnector.get(record.id) : undefined
+    if (!ids) continue
+    const endpoints = ws.connectors.get(record.id as string)?.endpoints?.filter((e) => ids.includes(e.id)) ?? []
+    record.endpoints = [...(Array.isArray(record.endpoints) ? record.endpoints : []), ...endpoints]
   }
 }
 

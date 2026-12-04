@@ -35,16 +35,53 @@ export const paramValue = (text: string): string | null => (text.trim() === 'nul
 /** O inverso de paramValue, para mostrar um parâmetro salvo no campo. */
 export const paramText = (value: unknown): string => (typeof value === 'string' ? value : (JSON.stringify(value) ?? ''))
 
-/** Id livre para uma consulta nova a partir do nome: pedidosAbertos, pedidosAbertos2... */
-export function queryId(name: string, taken: readonly string[]): string {
-  const words = name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean)
-  const base = words.map((w, i) => (i ? w[0]!.toUpperCase() + w.slice(1) : w.toLowerCase())).join('') || 'consulta'
-  const start = /^[A-Za-z]/.test(base) ? base : `q${base}`
-  let id = start
-  for (let n = 2; taken.includes(id); n++) id = `${start}${n}`
-  return id
+/** Id livre para uma consulta nova a partir do nome, no padrão dos arquivos .sql: pedidos-abertos, pedidos-abertos-2... */
+export { querySlug as queryId } from '@vvpost/core/database/query-file'
+
+/**
+ * A pasta de uma consulta dentro do banco ("relatorios/" para databases/db.loja/relatorios/x.sql), ou ""
+ * para a consulta na raiz do banco ou no .connector.vvpost.json.
+ */
+export function queryFolderOf(connectorId: string, e: Pick<Endpoint, 'sqlFile'>): string {
+  const prefix = `databases/${connectorId}/`
+  if (!e.sqlFile?.startsWith(prefix)) return ''
+  const inside = e.sqlFile.slice(prefix.length)
+  const cut = inside.lastIndexOf('/')
+  return cut < 0 ? '' : inside.slice(0, cut + 1)
+}
+
+export interface QueryTreeNode<E> {
+  /** Caminho da pasta, com a barra no fim ("relatorios/mensal/"); "" na raiz. */
+  path: string
+  name: string
+  folders: QueryTreeNode<E>[]
+  queries: E[]
+}
+
+/** As consultas do banco nas pastas dos .sql: pastas primeiro, por nome; consultas na ordem do catálogo. */
+export function queryTree<E extends Pick<Endpoint, 'sqlFile'>>(connectorId: string, endpoints: readonly E[]): QueryTreeNode<E> {
+  const root: QueryTreeNode<E> = { path: '', name: '', folders: [], queries: [] }
+  for (const e of endpoints) {
+    let node = root
+    for (const part of queryFolderOf(connectorId, e).split('/').filter(Boolean)) {
+      const path = `${node.path}${part}/`
+      let next = node.folders.find((f) => f.path === path)
+      if (!next) {
+        next = { path, name: part, folders: [], queries: [] }
+        node.folders.push(next)
+        node.folders.sort((a, b) => a.name.localeCompare(b.name))
+      }
+      node = next
+    }
+    node.queries.push(e)
+  }
+  return root
+}
+
+/** "relatorios/Vendas do mês" → a pasta e o nome; sem barra, a pasta é a padrão. */
+export function splitQueryName(text: string, folder = ''): { folder: string; name: string } {
+  const parts = text.split('/').map((p) => p.trim())
+  const name = parts.pop() ?? ''
+  const dirs = parts.filter(Boolean)
+  return { folder: dirs.length ? `${dirs.join('/')}/` : folder, name }
 }

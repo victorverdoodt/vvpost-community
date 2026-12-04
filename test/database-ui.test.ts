@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CatalogConnector } from '@shared/ipc'
 import { cleanEntries, isItem, type ContextMenuEntries, type ContextMenuItem } from '../src/renderer/src/design-system/navigation/menu-entries'
 import { cellText, toTsv } from '../src/renderer/src/design-system/tables/ResultGrid'
-import { databaseConnectors, databaseEngine, isQueryEndpoint, paramText, paramValue, queryId } from '../src/renderer/src/app/workspace/databases'
-import { databaseConnector, databaseSlug } from '../src/renderer/src/app/workspace/new-database'
-import { databaseMenu, queryMenu, sectionMenu, type ExplorerMenuDeps } from '../src/renderer/src/app/workspace/explorer-menus'
-import { docKey, docTitle, OPEN_DOC } from '../src/renderer/src/app/workspace/docs'
+import { databaseConnectors, databaseEngine, isQueryEndpoint, paramText, paramValue, queryFolderOf, queryId, queryTree, splitQueryName } from '../src/renderer/src/app/workspace/databases'
+import { databaseConnector, databaseFile, databaseSlug } from '../src/renderer/src/app/workspace/new-database'
+import { databaseMenu, queryFolderMenu, queryMenu, sectionMenu, type ExplorerMenuDeps } from '../src/renderer/src/app/workspace/explorer-menus'
+import { docKey, docTitle, OPEN_DOC, RUN_QUERY, takeRun } from '../src/renderer/src/app/workspace/docs'
 import { directiveCompletions, directiveMenu } from '../src/renderer/src/modules/docs/directives'
 
 type Endpoint = CatalogConnector['endpoints'][number]
@@ -50,12 +50,31 @@ describe('bancos de dados na interface', () => {
     expect(paramText(null)).toBe('null')
   })
 
-  it('id da consulta nova sai do nome, sem acento e sem repetir', () => {
-    expect(queryId('Pedidos em aberto', [])).toBe('pedidosEmAberto')
-    expect(queryId('Pedidos em aberto', ['pedidosEmAberto'])).toBe('pedidosEmAberto2')
-    expect(queryId('Ações do mês', [])).toBe('acoesDoMes')
-    expect(queryId('2024', [])).toBe('q2024')
+  it('id da consulta nova sai do nome no padrão dos .sql: minúsculas, sem acento, com hífen e sem repetir', () => {
+    expect(queryId('Pedidos em aberto', [])).toBe('pedidos-em-aberto')
+    expect(queryId('Pedidos em aberto', ['pedidos-em-aberto'])).toBe('pedidos-em-aberto-2')
+    expect(queryId('Ações do mês', [])).toBe('acoes-do-mes')
+    expect(queryId('2024', [])).toBe('2024')
     expect(queryId('!!!', [])).toBe('consulta')
+  })
+
+  it('consultas .sql em pastas: a árvore do explorador e o pasta/Nome do salvar', () => {
+    const sqlQuery = (id: string, sqlFile?: string) => ({ ...query(id), ...(sqlFile && { sqlFile }) })
+    const list = [
+      sqlQuery('pedidos', 'databases/db.loja/pedidos.sql'),
+      sqlQuery('vendas', 'databases/db.loja/relatorios/mensal/vendas.sql'),
+      sqlQuery('legado'),
+      sqlQuery('estoque', 'databases/db.loja/almoxarifado/estoque.sql')
+    ]
+    expect(queryFolderOf('db.loja', list[1]!)).toBe('relatorios/mensal/')
+    expect(queryFolderOf('db.loja', list[2]!)).toBe('')
+    const tree = queryTree('db.loja', list)
+    expect(tree.queries.map((q) => q.id)).toEqual(['pedidos', 'legado'])
+    expect(tree.folders.map((f) => f.path)).toEqual(['almoxarifado/', 'relatorios/'])
+    expect(tree.folders[1]!.folders[0]).toMatchObject({ path: 'relatorios/mensal/', name: 'mensal', queries: [{ id: 'vendas' }] })
+    expect(splitQueryName('relatorios / Vendas do mês')).toEqual({ folder: 'relatorios/', name: 'Vendas do mês' })
+    expect(splitQueryName('Vendas', 'relatorios/')).toEqual({ folder: 'relatorios/', name: 'Vendas' })
+    expect(databaseFile('db.loja')).toBe('databases/db.loja/db.loja.connector.vvpost.json')
   })
 
   it('conexão nova: id db.<nome>, usuário e senha em variáveis com o prefixo do banco', () => {
@@ -99,7 +118,7 @@ describe('bancos de dados na interface', () => {
       ])
 
       const q = queryMenu(c, c.endpoints[0]!, d)
-      expect(ids(q)).toEqual(['open', 'run', 'copy-name', 'copy-sql', 'delete'])
+      expect(ids(q)).toEqual(['open', 'run-query', 'run', 'copy-name', 'copy-sql', 'delete'])
       item(q, 'open').run!()
       expect(opened.at(-1)).toEqual({ kind: 'query', connectorId: 'db.loja', endpointId: 'porStatus' })
       item(q, 'copy-name').run!()
@@ -108,6 +127,23 @@ describe('bancos de dados na interface', () => {
       expect(d.copy).toHaveBeenNthCalledWith(2, 'select * from pedidos where status = :s', 'SQL copiado')
       item(q, 'delete').run!()
       expect(d.remove).toHaveBeenCalledWith(expect.objectContaining({ ops: [{ op: 'deleteEndpoint', connectorId: 'db.loja', endpointId: 'porStatus' }] }))
+      // Executar abre a consulta e roda assim que o editor carregar (takeRun).
+      item(q, 'run-query').run!()
+      expect(opened.at(-1)).toEqual({ kind: 'query', connectorId: 'db.loja', endpointId: 'porStatus', run: true })
+      expect(takeRun('db.loja', 'porStatus')).toBe(true)
+      expect(takeRun('db.loja', 'porStatus')).toBe(false)
+      expect(RUN_QUERY).toBe('vvpost:run-query')
+      // A consulta .sql mostra o arquivo e diz que é ele que sai.
+      const file = { ...query('vendas'), sqlFile: 'databases/db.loja/relatorios/vendas.sql' }
+      const fq = queryMenu(c, file, d)
+      expect(ids(fq)).toEqual(['open', 'run-query', 'run', 'copy-name', 'copy-sql', 'reveal', 'delete'])
+      item(fq, 'delete').run!()
+      expect(d.remove).toHaveBeenLastCalledWith(expect.objectContaining({ message: expect.stringContaining('databases/db.loja/relatorios/vendas.sql') }))
+      const folder = queryFolderMenu(c, 'relatorios/', d)
+      item(folder, 'new-query').run!()
+      expect(opened.at(-1)).toEqual({ kind: 'query', connectorId: 'db.loja', folder: 'relatorios/' })
+      item(folder, 'copy-path').run!()
+      expect(d.copy).toHaveBeenLastCalledWith('databases/db.loja/relatorios/', 'Caminho copiado')
       // Compartilhado é só leitura: nada de excluir.
       expect(ids(databaseMenu(connector({ shared: 'org' }), d))).not.toContain('delete')
 

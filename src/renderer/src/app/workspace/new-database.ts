@@ -34,6 +34,9 @@ export function databaseConnector(name: string, url: string, taken: readonly str
   }
 }
 
+/** O banco e as consultas dele numa pasta só: databases/<id>/<id>.connector.vvpost.json, ao lado dos .sql. */
+export const databaseFile = (id: string): string => `databases/${id}/${id}.connector.vvpost.json`
+
 const SCHEME = /^(postgres|postgresql):\/\/[^\s]+$/i
 
 /** Pede o nome e a URL, grava o conector do banco e devolve o id (null se cancelou). */
@@ -55,7 +58,7 @@ export async function createDatabase(
   })
   if (!url) return null
   const connector = databaseConnector(name, url, taken)
-  const r = await window.vvpost.editProject([{ op: 'upsertConnector', connector }])
+  const r = await window.vvpost.editProject([{ op: 'upsertConnector', connector, file: databaseFile(connector.id) }])
   if (!r.ok) {
     notify(r.message, 'danger')
     return null

@@ -4,7 +4,7 @@ import type { CatalogConnector, DocsFileList, FlowCatalog } from '@shared/ipc'
 import { languageName, normalizeLanguage, sameLanguage } from '@vvpost/core/docs/languages'
 import { groupTranslations, preferredFile, type TranslatedFile } from './explorer-translations'
 import { byInheritance, unusedShared } from './explorer-tree'
-import { databaseConnectors } from './databases'
+import { databaseConnectors, queryTree, type QueryTreeNode } from './databases'
 import { createDatabase } from './new-database'
 import { Button, cx, IconButton, MethodBadge, useContextMenu, usePromptDialog, useToast } from '../../design-system'
 import { navigate } from '../../lib/navigate'
@@ -19,6 +19,7 @@ import {
   connectorMenu,
   databaseMenu,
   endpointMenu,
+  queryFolderMenu,
   environmentMenu,
   fileMenu,
   flowMenu,
@@ -222,7 +223,7 @@ export default function Explorer(props: {
     () =>
       (ws.workspace?.connectors ?? []).flatMap((c) => {
         if (!isDb.has(c.id)) return []
-        const queries = c.endpoints.filter((e) => hit(c.name, c.id, e.name, e.id))
+        const queries = c.endpoints.filter((e) => hit(c.name, c.id, e.name, e.id, e.sqlFile))
         return hit(c.name, c.id) || queries.length ? [{ ...c, endpoints: queries }] : []
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -571,6 +572,41 @@ export default function Explorer(props: {
       </div>
     )
   }
+  // As consultas de um banco nas pastas dos .sql (databases/<banco>/<pasta>/<consulta>.sql), pastas primeiro.
+  const queryRows = (c: CatalogConnector, node: QueryTreeNode<CatalogConnector['endpoints'][number]>, depth: number): ReactNode => (
+    <>
+      {node.folders.map((f) => {
+        const key = `db:${c.id}/${f.path}`
+        return (
+          <div key={key}>
+            <Row
+              depth={depth}
+              icon={<FolderOpen {...icon} />}
+              label={f.name}
+              title={['databases', c.id, f.path].join('/')}
+              expanded={isBaseOpen(key)}
+              onToggle={() => toggleBase(key)}
+              onOpen={() => toggleBase(key)}
+              menu={ctx.bind(t('Pasta {name}', { name: f.name }), () => queryFolderMenu(c, f.path, deps))}
+            />
+            {isBaseOpen(key) && queryRows(c, f, depth + 1)}
+          </div>
+        )
+      })}
+      {node.queries.map((e) => (
+        <Row
+          key={e.id}
+          depth={depth}
+          icon={<ScrollText {...icon} />}
+          label={e.name}
+          title={[e.sqlFile ?? `${c.id}.${e.id}`, typeof e.plugin?.config?.sql === 'string' ? e.plugin.config.sql : ''].filter(Boolean).join('\n')}
+          active={doc?.kind === 'query' && doc.connectorId === c.id && doc.endpointId === e.id}
+          onOpen={() => openDoc({ kind: 'query', connectorId: c.id, endpointId: e.id })}
+          menu={ctx.bind(t('Consulta {name}', { name: e.name }), () => queryMenu(c, e, deps))}
+        />
+      ))}
+    </>
+  )
   const envs = ws.workspace.environments.filter((e) => hit(e.name, e.id))
 
   return (
@@ -647,19 +683,7 @@ export default function Explorer(props: {
                   onOpen={() => openDoc({ kind: 'query', connectorId: c.id })}
                   menu={ctx.bind(t('Banco {name}', { name: c.name }), () => databaseMenu(c, deps))}
                 />
-                {isBaseOpen(`db:${c.id}`) &&
-                  c.endpoints.map((e) => (
-                    <Row
-                      key={e.id}
-                      depth={1}
-                      icon={<ScrollText {...icon} />}
-                      label={e.name}
-                      title={typeof e.plugin?.config?.sql === 'string' ? e.plugin.config.sql : e.id}
-                      active={doc?.kind === 'query' && doc.connectorId === c.id && doc.endpointId === e.id}
-                      onOpen={() => openDoc({ kind: 'query', connectorId: c.id, endpointId: e.id })}
-                      menu={ctx.bind(t('Consulta {name}', { name: e.name }), () => queryMenu(c, e, deps))}
-                    />
-                  ))}
+                {isBaseOpen(`db:${c.id}`) && queryRows(c, queryTree(c.id, c.endpoints), 1)}
               </div>
             )),
             {
