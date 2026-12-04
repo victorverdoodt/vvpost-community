@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { loadFlows } from '@vvpost/core/flows/workspace'
+import { createSecretSanitizer } from '@vvpost/core/sanitizer'
 import { enclosingProjectDir, projectDir } from '@vvpost/core/projects'
 import { mapUnits, searchUnits, workspaceUnits, type UnitKind } from '@vvpost/core/search'
 import { t } from '../i18n'
@@ -61,27 +62,31 @@ export async function searchCommand(argv: string[], io: Io): Promise<number> {
   const [ws, flows] = await Promise.all([loadWorkspace(dir), loadFlows(dir)])
   const units = await workspaceUnits(dir, ws, flows.flows)
   const json = values.json === '-'
+  // Os trechos das páginas vão para o terminal: um segredo do projeto escrito numa página sai mascarado.
+  const sanitizer = createSecretSanitizer()
+  sanitizer.addWorkspace(ws)
+  const out = (text: string) => io.stdout(sanitizer.text(text))
   if (!query) {
     const map = mapUnits(units, values.focus!, Number(values.budget ?? 3000))
-    if (json) io.stdout(`${JSON.stringify(map, null, 2)}\n`)
+    if (json) out(`${JSON.stringify(map, null, 2)}\n`)
     else {
       if (map.unknown.length) io.stderr(`vvpost search: ${t('não achei: {ids}', { ids: map.unknown.join(', ') })}\n`)
-      for (const m of map.map) io.stdout(`${m.id}  ${m.title}\n`)
-      if (map.more) io.stdout(`${t('… e mais {n}', { n: map.more })}\n`)
+      for (const m of map.map) out(`${m.id}  ${m.title}\n`)
+      if (map.more) out(`${t('… e mais {n}', { n: map.more })}\n`)
     }
     return map.focus.length ? 0 : 1
   }
   const result = searchUnits(units, query, { limit: Number(values.limit ?? 8), ...(values.kind?.length && { kinds: values.kind as UnitKind[] }) })
   if (json) {
-    io.stdout(`${JSON.stringify(result, null, 2)}\n`)
+    out(`${JSON.stringify(result, null, 2)}\n`)
     return result.hits.length ? 0 : 1
   }
   result.hits.forEach((h, i) => {
-    io.stdout(`${i + 1}. ${h.id}${h.line && h.line > 1 ? `:${h.line}` : ''}  ${h.title}\n`)
-    if (h.snippet) io.stdout(`   ${h.snippet}\n`)
-    if (h.supersededBy !== undefined) io.stdout(`   ${h.supersededBy ? t('substituído por {id}', { id: h.supersededBy }) : t('substituído')}\n`)
+    out(`${i + 1}. ${h.id}${h.line && h.line > 1 ? `:${h.line}` : ''}  ${h.title}\n`)
+    if (h.snippet) out(`   ${h.snippet}\n`)
+    if (h.supersededBy !== undefined) out(`   ${h.supersededBy ? t('substituído por {id}', { id: h.supersededBy }) : t('substituído')}\n`)
   })
-  if (result.related.length) io.stdout(`${t('Ligado aos resultados:')} ${result.related.map((r) => r.id).join(', ')}\n`)
+  if (result.related.length) out(`${t('Ligado aos resultados:')} ${result.related.map((r) => r.id).join(', ')}\n`)
   if (!result.hits.length) io.stderr(`vvpost search: ${t('nada casou com "{query}"', { query })}\n`)
   return result.hits.length ? 0 : 1
 }

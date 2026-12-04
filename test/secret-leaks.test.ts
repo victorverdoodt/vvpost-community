@@ -524,6 +524,12 @@ describe('exports', () => {
     await vvpostCli(['sync', '--code', '--dry-run', '--json', '-'], io)
     expect(terminal).toContain('GET /me')
     expectClean(terminal, 'saída do vvpost sync --code')
+    // vvpost search: o trecho da página que casa vai para o terminal, mascarado.
+    terminal = ''
+    await vvpostCli(['search', 'token senha', '--workspace', dir], io)
+    await vvpostCli(['search', 'token senha', '--workspace', dir, '--json', '-'], io)
+    expect(terminal).toContain('docs/api.md')
+    expectClean(terminal, 'saída do vvpost search')
     const server = createMcpServer({ workspaceDir: dir, http: fakeApi() as never, auth: createAuthEngine(), trackExternalEdits: false })
     const r = (await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'sync_code', arguments: { apply: false } } })) as { result: { content: { text: string }[] } }
     expect(r.result.content[0]!.text).toContain('pending')
@@ -774,6 +780,10 @@ describe('MCP: cada caminho de saída', () => {
     const calls: [string, Record<string, unknown>][] = [
       ['get_docs_project', {}],
       ['find_references', { terms: ['chave'] }],
+      ['search_docs', { query: 'chave de teste' }],
+      ['search_docs', { focus: ['docs/guia.md'] }],
+      ['get_source', { kind: 'page', id: 'docs/guia.md#guia' }],
+      ['get_source', { kind: 'page', id: 'docs/guia.md' }],
       ['generate_docs', {}],
       ['get_source', { kind: 'flow', id: 'f' }],
       ['get_api_catalog', {}],

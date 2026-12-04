@@ -198,8 +198,9 @@ const getSource: McpTool = {
     }
     const kind = args['kind'] as 'connector' | 'environment' | 'flow' | 'doc' | 'schema' | 'page'
     const id = typeof args['id'] === 'string' ? args['id'] : undefined
-    if (kind === 'page') return readPage(ctx, id, Number(args['offset'] ?? 0))
+    // load antes de tudo: ele põe os segredos do workspace no sanitizer, que mascara a página lida.
     const ws = await load(ctx)
+    if (kind === 'page') return readPage(ctx, id, Number(args['offset'] ?? 0))
     if (kind === 'schema') {
       const usesOf = (name: string) => ws.schemaUses?.get(name) ?? []
       if (!id) {
