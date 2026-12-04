@@ -185,3 +185,16 @@ describe('fatos do backend na documentação', () => {
     expect(found[1]!.hint).toContain('`permission:equipe.gerir`')
   })
 })
+
+describe('fatos falsos do .NET', () => {
+  it('a interface IJob própria não é Quartz, o prefixo e o nome de claim não são permissão, a chave comentada não é lida', () => {
+    const job = `public interface IJob { Task Rodar(); }\npublic class Limpeza : IJob { public Task Rodar() => Task.CompletedTask; }`
+    expect(facts('src/Jobs/Limpeza.cs', job)).toEqual([])
+    const quartz = `public class Lembrete : IJob { public Task Execute(IJobExecutionContext c) => Task.CompletedTask; }`
+    expect(facts('src/Jobs/Lembrete.cs', quartz)).toEqual(['job Lembrete (Quartz) :1'])
+    const perms = `public static class Permissoes\n{\n    public const string Prefixo = "equipe.";\n    public const string Base = "app:";\n    public const string EquipeGerir = "equipe.gerir";\n}\npublic static class PoliticaClaims\n{\n    public const string Papel = "papel";\n}`
+    expect(facts('src/Auth/Permissoes.cs', perms)).toEqual(['permission equipe.gerir [Permissoes.EquipeGerir] :5'])
+    const cfg = `// var velho = cfg["Antigo:Host"];\nvar url = "http://x"; var host = cfg["Smtp:Host"]; /* cfg["Outro:Velho"] */\n/*\n cfg["Bloco:Velho"]\n*/ var p = cfg["Smtp:Porta"];`
+    expect(facts('src/Config.cs', cfg)).toEqual(['config Smtp:Host :2', 'config Smtp:Porta :5'])
+  })
+})

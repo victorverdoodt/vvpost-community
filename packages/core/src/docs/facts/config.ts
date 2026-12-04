@@ -1,5 +1,5 @@
 import type { BackendFact, FactSource } from '../backend-facts'
-import { citeByName, CODE, lineOf, scan } from './shared'
+import { C_LIKE, citeByName, CODE, lineOf, scan, withoutComments } from './shared'
 
 const SETTINGS = /(^|\/)(appsettings[^/]*\.json|application[^/]*\.(properties|ya?ml)|\.env\.example)$/i
 
@@ -18,7 +18,8 @@ export const configSource: FactSource = {
     if (/\.properties$/i.test(file)) return scan(file, text, 'config', [{ re: /^\s*([A-Za-z][\w.-]*)\s*[=:]/gm, name: (m) => m[1] }])
     if (/\.ya?ml$/i.test(file)) return []
     if (/\.env\.example$/i.test(file)) return scan(file, text, 'config', [{ re: /^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=/gm, name: (m) => m[1] }])
-    const found = scan(file, text, 'config', [
+    // A chave num código comentado (`// cfg["Velha"]`) não é lida.
+    const found = scan(file, C_LIKE.test(file) ? withoutComments(text) : text, 'config', [
       { re: /\b(?:cfg|config|configuration|_config|_configuration|Configuration|builder\.Configuration|ctx\.Configuration)\s*\[\s*"([^"]+)"\s*\]/g, name: (m) => m[1] },
       { re: /\.GetValue(?:<([\w?.<>]+)>)?\(\s*"([^"]+)"/g, name: (m) => m[2], detail: (m) => m[1] },
       { re: /\.GetSection\(\s*"([^"]+)"\s*\)/g, name: (m) => m[1], detail: () => 'seção' },
