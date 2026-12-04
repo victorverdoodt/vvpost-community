@@ -465,6 +465,8 @@ Validado pelo schema [`plugin.json`](../packages/schemas/schemas/plugin.json) (`
 | `version` | semver (`1.2.0`, `1.2.0-beta.1`) |
 | `main` | `.js`/`.cjs` (CommonJS) ou `.mjs` (ES module), dentro da pasta do plugin |
 | `apiVersion` | `1` nesta versão do VVPost |
+| `engines.vvpost` | Faixa de versão do VVPost (`>=0.6.0`, `^0.5.0`...): fora dela o app recusa instalar |
+| `build` | Como o VVPost monta o plugin da fonte, no [catálogo de plugins](#montar-da-fonte-catálogo-de-plugins): `none` ou `npm` |
 | `permissions.network` | Hosts a que o plugin conecta por conta própria ([Rede declarada](#rede-declarada)); sem o campo, nenhum |
 | `permissions.connectorCredentials` | `true` entrega `ctx.connection` aos adapters; só com `network` restrito a `connector` e `config:<campo>` |
 | `contributes.nodes[].type` | `<namespace>.<nome>` (ex.: `acme.greet`) |
@@ -705,6 +707,38 @@ vvpost plugin verify acme-greeter-1.2.0.zip  # 0 se a assinatura for válida
 arquivos menos `.git`. Distribua o `.zip` direto ou publique a entrada num registro. `sign`
 só assina a pasta. Assine depois da última mudança: qualquer arquivo mudado invalida a
 assinatura.
+
+### Montar da fonte (catálogo de plugins)
+
+O catálogo de plugins prende cada versão a um commit do repositório do autor: o VVPost busca esse
+commit e monta o plugin ele mesmo, e só instala se o pacote gerado tiver o hash que o índice
+anuncia. A montagem segue uma receita que o VVPost conhece, nunca um comando do autor:
+
+| `build` | O que o VVPost faz |
+| --- | --- |
+| `none` | Copia os arquivos do repositório (ou da pasta do plugin num monorepo), sem `.git`, `.github` e `node_modules` |
+| `npm` | O mesmo, mais `npm ci --omit=dev --ignore-scripts` com o `package-lock.json`. Toda dependência de produção precisa vir do registro do npm, com integridade sha512; dependência do Git ou por link é recusada, e scripts de instalação não rodam |
+
+Sem `build`, vale `npm` quando o repositório tem `package-lock.json` com dependências, e `none` se não. A busca
+do commit não roda hooks e recusa links simbólicos e submódulos. O resultado vira um `.zip` canônico
+(arquivos em ordem, datas zeradas) com os bytes do commit, sem a conversão de fim de linha do `core.autocrlf` nem do `.gitattributes`: em qualquer máquina, o mesmo commit dá o mesmo SHA-256. Num repositório sem mudanças por commitar, o `build` também monta a partir do commit, e não da pasta.
+
+```sh
+vvpost plugin build . --key acme.key   # monta como o VVPost monta e assina o resultado
+# Montado: acme-greeter@1.2.0 em vvpost-build (receita npm, 42 arquivos)
+# artifactSha256: 9e1f...
+# Versão para plugins/acme-greeter.json no índice: { "version": "1.2.0", "commit": "3f1c...", ... }
+vvpost plugin check-entry plugins/acme-greeter.json --signatures signatures
+# acme-greeter@1.2.0: confere (9e1f...)
+```
+
+`build` mostra a versão pronta para a entrada do índice (com o commit, se o repositório não tiver
+mudanças por commitar). A assinatura do autor fica em `vvpost-build/vvpost-plugin.sig.json`: como a
+montagem é reproduzível, ela vale também para o que o índice e quem instala montarem. `check-entry` é o
+que o CI do índice roda em cada PR: busca o commit de cada versão, monta e confere o hash, o id, a
+versão, as permissões, o que o plugin contribui e a assinatura (`signatures/<id>/<versão>.sig.json`)
+contra a entrada. O formato da entrada é o schema
+[`plugin-index-entry.json`](../packages/schemas/schemas/plugin-index-entry.json).
 
 ### Testar o plugin
 

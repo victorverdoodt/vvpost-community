@@ -32,6 +32,23 @@
       "const": 1,
       "description": "Versão da API do Plugin SDK que o plugin usa. Esta versão do VVPost aceita 1."
     },
+    "engines": {
+      "title": "PluginEngines",
+      "type": "object",
+      "description": "Versões do VVPost em que o plugin roda, além do apiVersion. O app recusa instalar fora da faixa, e o catálogo esconde a versão.",
+      "additionalProperties": false,
+      "properties": {
+        "vvpost": {
+          "type": "string",
+          "description": "Faixa de versão do VVPost: exata (0.9.0), compatível (^0.9.0), da mesma menor (~0.9.0), mínima (>=0.9.0) ou qualquer (*).",
+          "pattern": "^(\\*|(\\^|~|>=)?\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?)$"
+        }
+      }
+    },
+    "build": {
+      "enum": ["none", "npm"],
+      "description": "Como o VVPost monta o plugin a partir do repositório (catálogo de plugins). none: os arquivos como estão, sem node_modules. npm: as dependências do package-lock.json por npm ci --omit=dev --ignore-scripts. Sem o campo: npm se houver package-lock.json, senão none."
+    },
     "permissions": {
       "title": "PluginPermissions",
       "type": "object",

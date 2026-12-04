@@ -314,4 +314,12 @@ export const PLUGIN_HELP_EN = `Usage: vvpost plugin <subcommand>
                                       Build the .zip package (signing it first, with --key) and show the SHA-256
                                       and the entry for vvpost-registry.json
   verify <folder|package>             Check the signature; exits with 0 if it is valid, 1 if it is missing or doesn't match
+
+Plugin catalog:
+  build [folder] [--out <folder>] [--key <file.key>] [--json -]
+                                      Build the plugin the way VVPost builds it from source (none or npm recipe),
+                                      sign it with --key and show the artifactSha256 and the version for the index
+  check-entry <plugins/id.json> [version...] [--signatures <folder>] [--json -]
+                                      Fetch each version's commit, build it and check hash, manifest and
+                                      signature against the entry (the index CI runs this)
 `

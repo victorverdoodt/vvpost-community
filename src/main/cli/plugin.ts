@@ -6,6 +6,7 @@ import { readManifest } from '@vvpost/core/plugins/manager'
 import { sha256Hex } from '@vvpost/core/plugins/registry'
 import { generateSigningKey, listPluginFiles, signPluginDir, SIGNATURE_FILE, verifyPluginDir } from '@vvpost/core/plugins/signature'
 import type { Io } from './index'
+import { pluginBuild, pluginCheckEntry } from './plugin-source'
 import { inLocale, PLUGIN_HELP_EN } from './help-en'
 import { t } from '../i18n'
 
@@ -24,6 +25,14 @@ const PLUGIN_HELP_PT = `Uso: vvpost plugin <subcomando>
                                       Gera o pacote .zip (assinando antes, com --key) e mostra o SHA-256
                                       e a entrada para o vvpost-registry.json
   verify <pasta|pacote>               Confere a assinatura; sai com 0 se ela for válida, 1 se não houver ou não conferir
+
+Catálogo de plugins:
+  build [pasta] [--out <pasta>] [--key <arquivo.key>] [--json -]
+                                      Monta o plugin como o VVPost monta da fonte (receita none ou npm), assina
+                                      com --key e mostra o artifactSha256 e a versão para o índice
+  check-entry <plugins/id.json> [versão...] [--signatures <pasta>] [--json -]
+                                      Busca o commit de cada versão, monta e confere hash, manifesto e
+                                      assinatura contra a entrada (o CI do índice roda este)
 `
 
 const pluginHelp = (): string => inLocale(PLUGIN_HELP_PT, PLUGIN_HELP_EN)
@@ -36,8 +45,8 @@ async function manifestOf(dir: string) {
   return read.manifest
 }
 
-export async function pluginCommand(io: Io, args: string[], values: { key?: string; out?: string; json?: string }): Promise<number> {
-  const [sub, target] = args
+export async function pluginCommand(io: Io, args: string[], values: { key?: string; out?: string; json?: string; signatures?: string }): Promise<number> {
+  const [sub, target, ...rest] = args
   const path = (p: string) => resolve(io.cwd, p)
   try {
     if (sub === 'keygen') {
@@ -76,6 +85,8 @@ export async function pluginCommand(io: Io, args: string[], values: { key?: stri
       )
       return 0
     }
+    if (sub === 'build') return await pluginBuild(io, target, values)
+    if (sub === 'check-entry') return await pluginCheckEntry(io, target, rest, values)
     if (sub === 'verify') {
       if (!target) throw new Error(`verify: ${t('informe a pasta ou o pacote')}`)
       const source = path(target)
