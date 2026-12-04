@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { CatalogConnector, Flow, FlowNodeResult, FlowPlugin } from '@shared/ipc'
-import { checkSql, compileSqlTemplates } from '@vvpost/core/database/sql'
+import { checkSql, compileSqlTemplates, sqlDialect, type SqlDialect } from '@vvpost/core/database/sql'
 import { DATABASE_ADAPTERS, databaseConnectors, databaseEngine, isQueryEndpoint, paramText, paramValue } from '../../app/workspace/databases'
 import { ResultGrid } from '../../design-system/tables/ResultGrid'
 import { Field, Prop, selectClass } from './parts'
@@ -22,12 +22,12 @@ type Params = Record<string, unknown>
 const asParams = (v: unknown): Params => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Params) : {})
 
 /** Os :nome do SQL que a pessoa preenche (os {{...}} do texto viram parâmetro sozinhos). */
-function paramNames(sql: string): string[] {
+function paramNames(sql: string, dialect: SqlDialect): string[] {
   try {
-    const compiled = compileSqlTemplates(sql)
-    return checkSql(compiled.sql).params.filter((n) => !(n in compiled.templates))
+    const compiled = compileSqlTemplates(sql, dialect)
+    return checkSql(compiled.sql, dialect).params.filter((n) => !(n in compiled.templates))
   } catch {
-    return checkSql(sql).params
+    return checkSql(sql, dialect).params
   }
 }
 
@@ -54,7 +54,7 @@ export function QueryNodeEditor({
   const config = plugin.config ?? {}
   const savedConfig = saved?.plugin?.config ?? {}
   const sql = plugin.query ? (typeof savedConfig['sql'] === 'string' ? savedConfig['sql'] : '') : typeof config['sql'] === 'string' ? config['sql'] : ''
-  const names = paramNames(sql)
+  const names = paramNames(sql, sqlDialect(plugin.adapter))
   const own = asParams(config['params'])
   const defaults = asParams(savedConfig['params'])
 

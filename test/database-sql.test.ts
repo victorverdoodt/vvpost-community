@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bindParams, checkSql, compileSqlTemplates } from '@vvpost/core/database/sql'
+import { bindParams, checkSql, compileSqlTemplates, sqlDialect } from '@vvpost/core/database/sql'
 import { compileDatabaseConfig, finishDatabaseResult, prepareDatabaseCall, sensitiveColumn, DatabaseDenied } from '@vvpost/core/database/gate'
 import { ConfigError } from '@vvpost/core/connectors/errors'
 import type { Environment } from '@vvpost/schemas'
@@ -58,6 +58,39 @@ describe('SQL conferido antes do banco', () => {
     expect(bindParams('select $1', [5])).toEqual({ sql: 'select $1', values: [5] })
     expect(() => bindParams('select :a', {})).toThrow(/parâmetro sem valor: :a/)
     expect(() => bindParams('select 1', { a: 1 })).toThrow(/não usado no SQL: a/)
+  })
+
+  it('dialeto MySQL: barra invertida escapa nas aspas, # e -- com espaço comentam, /*! */ roda, sem dollar quoting', () => {
+    expect(sqlDialect('mariadb')).toBe('mysql')
+    expect(sqlDialect('mssql')).toBe('sqlserver')
+    expect(sqlDialect(undefined)).toBe('postgres')
+    // No Postgres a aspa depois da barra fecha o texto; no MySQL, não.
+    const hidden = "select '\\'' as a from t for update -- '"
+    expect(checkSql(hidden, 'mysql')).toMatchObject({ kind: 'write', reason: 'FOR UPDATE' })
+    expect(checkSql("select '\\''; delete from t; -- '", 'mysql').statements).toBe(2)
+    expect(checkSql("select '\\''; delete from t; -- '").statements).toBe(1)
+    expect(checkSql('select "\\""; delete from t; -- "', 'mysql').statements).toBe(2)
+    // 1--1 é conta no MySQL: o resto da linha é comando.
+    expect(checkSql('select 1--1 into outfile x\n', 'mysql')).toMatchObject({ kind: 'write', reason: 'SELECT INTO' })
+    expect(checkSql('select 1--1 into outfile x\n').kind).toBe('read')
+    expect(checkSql("select 1 -- ' \n, 2", 'mysql')).toMatchObject({ kind: 'read', statements: 1 })
+    expect(checkSql("select 1 # ' ; \n, 2", 'mysql')).toMatchObject({ kind: 'read', statements: 1 })
+    expect(checkSql('select 1 /*! for update */', 'mysql').kind).toBe('write')
+    expect(checkSql('select 1 /*M!100000 for update */', 'mysql').kind).toBe('write')
+    expect(checkSql('select 1 /* for update */', 'mysql').kind).toBe('read')
+    // Comentário de bloco não aninha no MySQL: o que vem depois do primeiro */ é comando.
+    expect(checkSql('select 1 /* /* */ for update */', 'mysql').kind).toBe('write')
+    expect(checkSql('select 1 /* /* */ for update */').kind).toBe('read')
+    expect(checkSql('select $a$ ; delete from t; $a$', 'mysql').statements).toBe(3)
+    expect(bindParams("select * from t where a = :a and b = 'x\\':b'", { a: 1 }, 'question', 'mysql')).toEqual({ sql: "select * from t where a = ? and b = 'x\\':b'", values: [1] })
+    expect(() => compileSqlTemplates("select 'a\\' {{X}}'", 'mysql')).toThrow(/dentro de aspas/)
+  })
+
+  it('dialeto SQL Server: [colchetes] são identificador, com ]] dentro', () => {
+    expect(checkSql('select [delete] from [t]]; drop table x]', 'sqlserver')).toMatchObject({ kind: 'read', statements: 1 })
+    expect(checkSql('select [a]; delete from t', 'sqlserver').statements).toBe(2)
+    // Fora do SQL Server o colchete não esconde nada.
+    expect(checkSql('select a[1]; delete from t').statements).toBe(2)
   })
 })
 

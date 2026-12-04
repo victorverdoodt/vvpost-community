@@ -86,6 +86,64 @@ left join pg_namespace rn on rn.oid = rc.relnamespace
 where k.contype in ('p', 'f', 'u') and n.nspname not in ('pg_catalog', 'information_schema') and not c.relispartition
 order by n.nspname, c.relname, k.contype, k.conname`
 
+/** Pelo information_schema do MySQL e do MariaDB, no banco da conexão, com os mesmos nomes curtos. */
+// i18n-ignore-next-line: SQL do catálogo do MySQL
+const MY_COLUMNS = `select c.table_schema as s, c.table_name as t, case when t.table_type = 'VIEW' then 'v' else 'r' end as k, c.column_name as c,
+  c.column_type as ty, c.is_nullable = 'YES' as nl, c.column_default as df, t.table_comment as tc, c.column_comment as cc
+from information_schema.columns c
+join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+where c.table_schema = database()
+order by c.table_schema, c.table_name, c.ordinal_position`
+
+/** Uma linha por coluna de cada chave; o host junta as colunas na ordem. */
+// i18n-ignore-next-line: SQL do catálogo do MySQL
+const MY_KEYS = `select k.table_schema as s, k.table_name as t,
+  case tc.constraint_type when 'PRIMARY KEY' then 'p' when 'UNIQUE' then 'u' else 'f' end as ct, k.constraint_name as nm,
+  k.column_name as c, k.referenced_table_schema as rs, k.referenced_table_name as rt, k.referenced_column_name as r
+from information_schema.key_column_usage k
+join information_schema.table_constraints tc
+  on tc.constraint_schema = k.constraint_schema and tc.table_schema = k.table_schema and tc.table_name = k.table_name and tc.constraint_name = k.constraint_name
+where k.table_schema = database() and tc.constraint_type in ('PRIMARY KEY', 'UNIQUE', 'FOREIGN KEY')
+order by k.table_schema, k.table_name, ct, k.constraint_name, k.ordinal_position`
+
+/** As linhas por coluna do MY_KEYS no formato do PG_KEYS (cs e rc com as colunas da chave). */
+function groupKeys(rows: Record<string, unknown>[]): Record<string, unknown>[] {
+  const out = new Map<string, Record<string, unknown> & { cs: string[]; rc: string[] }>()
+  for (const r of rows) {
+    const id = `${r['s']}\u0000${r['t']}\u0000${r['ct']}\u0000${r['nm']}`
+    let key = out.get(id)
+    if (!key) {
+      key = { s: r['s'], t: r['t'], ct: r['ct'], nm: r['nm'], rs: r['rs'], rt: r['rt'], cs: [], rc: [] }
+      out.set(id, key)
+    }
+    key.cs.push(String(r['c']))
+    if (r['r'] !== null && r['r'] !== undefined) key.rc.push(String(r['r']))
+  }
+  return [...out.values()]
+}
+
+/** O SQL do catálogo de cada banco que o VVPost sabe ler. */
+interface Catalog {
+  columns: string
+  keys: string
+  group?: (rows: Record<string, unknown>[]) => Record<string, unknown>[]
+  type?: (type: string) => string
+  quote: (name: string) => string
+}
+
+const CATALOGS: Readonly<Record<string, Catalog>> = {
+  postgres: { columns: PG_COLUMNS, keys: PG_KEYS, quote: (name) => `"${name.replace(/"/g, '""')}"` },
+  mysql: {
+    columns: MY_COLUMNS,
+    keys: MY_KEYS,
+    group: groupKeys,
+    // A largura de exibição dos inteiros (int(11) do MariaDB e do MySQL antigo) não muda o tipo: sai, para o
+    // schema ser o mesmo nos dois; tinyint(1) fica, porque é o booleano.
+    type: (type) => (/^tinyint\(1\)/.test(type) ? type : type.replace(/^(tinyint|smallint|mediumint|int|bigint)\(\d+\)/, '$1')),
+    quote: (name) => `\`${name.replace(/`/g, '``')}\``
+  }
+}
+
 export type IntrospectResult = { ok: true; schema: DatabaseSchema } | { ok: false; error: HttpError }
 
 /** Lê o schema do banco do conector pelo driver (só leitura, pelo gate, sem o limite de linhas). */
@@ -94,7 +152,8 @@ export async function introspectDatabase(
   ctx: AdapterRequestContext,
   now: () => Date = () => new Date()
 ): Promise<IntrospectResult> {
-  if (input.adapter !== 'postgres') {
+  const catalog = CATALOGS[input.adapter]
+  if (!catalog) {
     return { ok: false, error: { code: 'PLUGIN_UNAVAILABLE', message: t('ler o schema ainda não vale para o banco "{adapter}"', { adapter: input.adapter }) } as HttpError }
   }
   const read = async (sql: string): Promise<{ ok: true; rows: Record<string, unknown>[] } | { ok: false; error: HttpError }> => {
@@ -116,10 +175,11 @@ export async function introspectDatabase(
     )
     return r.ok ? { ok: true, rows } : { ok: false, error: r.error }
   }
-  const cols = await read(PG_COLUMNS)
+  const cols = await read(catalog.columns)
   if (!cols.ok) return cols
-  const keys = await read(PG_KEYS)
+  const keys = await read(catalog.keys)
   if (!keys.ok) return keys
+  const keyRows = catalog.group ? catalog.group(keys.rows) : keys.rows
 
   const tables = new Map<string, SchemaTable>()
   for (const r of cols.rows) {
@@ -132,14 +192,14 @@ export async function introspectDatabase(
     const pii = sensitiveColumn(String(r['c']))
     table.columns.push({
       name: String(r['c']),
-      type: String(r['ty']),
-      nullable: r['nl'] === true || r['nl'] === 't' || r['nl'] === 'true',
+      type: catalog.type ? catalog.type(String(r['ty'])) : String(r['ty']),
+      nullable: r['nl'] === true || r['nl'] === 't' || r['nl'] === 'true' || r['nl'] === 1 || r['nl'] === '1',
       ...(text(r['df']) && { default: text(r['df'])! }),
       ...(text(r['cc']) && { comment: text(r['cc'])! }),
       ...(pii && { pii })
     })
   }
-  for (const r of keys.rows) {
+  for (const r of keyRows) {
     const table = tables.get(`${r['s']}.${r['t']}`)
     if (!table) continue
     const columns = list(r['cs'])
@@ -155,7 +215,7 @@ export async function introspectDatabase(
     const found = [...tables.values()].find((t) => t.name === table && t.columns.some((c) => c.name === column))
     if (!found) continue
     // i18n-ignore-next-line: SQL da tabela de controle das migrations
-    const r = await read(`select ${quote(column)} as m from ${quote(found.schema)}.${quote(found.name)} order by 1 desc limit 1`)
+    const r = await read(`select ${catalog.quote(column)} as m from ${catalog.quote(found.schema)}.${catalog.quote(found.name)} order by 1 desc limit 1`)
     const m = r.ok ? r.rows[0]?.['m'] : undefined
     if (typeof m === 'string' || typeof m === 'number') lastMigration = String(m).replace(/\.(js|ts|cjs|mjs)$/, '')
     break
@@ -182,7 +242,6 @@ const MIGRATION_TABLES: readonly [string, string][] = [
   ['alembic_version', 'version_num']
 ]
 
-const quote = (name: string) => `"${name.replace(/"/g, '""')}"`
 
 function text(v: unknown): string | undefined {
   return typeof v === 'string' && v.trim() ? v : undefined

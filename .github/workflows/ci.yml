@@ -37,6 +37,13 @@ jobs:
           sudo systemctl start postgresql.service
           sudo -u postgres psql -c "alter user postgres password 'postgres'"
           echo "VVPOST_TEST_PG=postgres://postgres:postgres@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
+      # O MySQL do runner Linux (usuário root, senha padrão da imagem), para o driver MySQL.
+      - name: MySQL para os testes do driver (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo systemctl start mysql.service
+          mysql -uroot -proot -e "create database if not exists vv"
+          echo "VVPOST_TEST_MYSQL=mysql://root:root@127.0.0.1:3306/vv" >> "$GITHUB_ENV"
       - run: npm test
       - name: E2E (Linux, display virtual)
         if: runner.os == 'Linux'
