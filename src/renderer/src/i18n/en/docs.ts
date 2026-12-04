@@ -61,6 +61,7 @@ const messages: Catalog = {
   'compilando…': 'compiling…',
   'sem problemas': 'no problems',
   'herdada de {file}': 'inherited from {file}',
+  'herdada do Compartilhado ({file})': 'inherited from Shared ({file})',
   'reescrita aqui': 'overridden here',
   'só desta página': 'only on this page',
   'Origem das seções': 'Section origins',

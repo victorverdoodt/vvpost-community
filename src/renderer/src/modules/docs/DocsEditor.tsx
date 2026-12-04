@@ -27,6 +27,7 @@ import { directiveMenu, previewDirective, type DirectiveContext } from './direct
 import type { DiagramTarget } from './diagram/DiagramStudio'
 import type { DocReferences, DocsEditorHandle, MonacoDocs } from './monaco-docs'
 import { openDoc } from '../../app/workspace/docs'
+import { openDocInProject } from '../../app/shell/ProjectSwitcher'
 import { sameText, useDiskChange } from '../../lib/disk-changes'
 import { useInlinePreviews, usePreviewSync } from './usePreviewSync'
 import { t, tr } from '../../i18n'
@@ -632,8 +633,18 @@ function SourceEditor(props: {
  * linha no editor; a herdada abre a página-base na seção.
  */
 function SectionOrigins(props: { sections: NonNullable<DocsCompileResult['sections']>; sourceFile: string; onJump(line: number): void }) {
+  const shared = (file: string) => file.startsWith('/')
   const label = (s: NonNullable<DocsCompileResult['sections']>[number]) =>
-    s.origin === 'inherited' ? t('herdada de {file}', { file: s.file }) : s.origin === 'overridden' ? t('reescrita aqui') : t('só desta página')
+    s.origin === 'inherited'
+      ? shared(s.file)
+        ? t('herdada do Compartilhado ({file})', { file: s.file.slice(1) })
+        : t('herdada de {file}', { file: s.file })
+      : s.origin === 'overridden'
+        ? t('reescrita aqui')
+        : t('só desta página')
+  // A base do Compartilhado (o caminho com "/" na frente) abre lá: o seletor troca para a raiz.
+  const open = (s: NonNullable<DocsCompileResult['sections']>[number]) =>
+    shared(s.file) ? openDocInProject(null, { kind: 'markdown', file: s.file.slice(1), section: s.key }) : openDoc({ kind: 'markdown', file: s.file, section: s.key })
   return (
     <div className="max-h-36 shrink-0 overflow-auto border-t border-border text-xs" aria-label={t('Origem das seções')}>
       <div className="sticky top-0 border-b border-border-subtle bg-panel px-3 py-1 font-medium text-fg">{t('Origem das seções')}</div>
@@ -643,9 +654,9 @@ function SectionOrigins(props: { sections: NonNullable<DocsCompileResult['sectio
             <button
               type="button"
               className="flex w-full items-center gap-2 px-3 py-0.5 text-left hover:bg-elevated"
-              onClick={() => (s.file === props.sourceFile ? props.onJump(s.line) : openDoc({ kind: 'markdown', file: s.file, section: s.key }))}
+              onClick={() => (s.file === props.sourceFile ? props.onJump(s.line) : open(s))}
             >
-              <Badge tone={s.origin === 'inherited' ? 'neutral' : s.origin === 'overridden' ? 'info' : 'success'}>{label(s)}</Badge>
+              <Badge tone={s.origin === 'inherited' ? (shared(s.file) ? 'cyan' : 'neutral') : s.origin === 'overridden' ? 'info' : 'success'}>{label(s)}</Badge>
               <span className="min-w-0 truncate">{s.title}</span>
             </button>
           </li>

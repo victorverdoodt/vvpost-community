@@ -2,10 +2,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { composeDocumentation, mergeExtends, pageHeader } from '@vvpost/core/docs'
+import { composeDocumentation, extendsPath, mergeExtends, pageHeader } from '@vvpost/core/docs'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { lintWorkspace } from '../src/main/lint'
+import { createAuthEngine } from '@vvpost/core/connectors/auth'
+import { createMcpServer } from '../src/main/mcp/server'
 
 const dirs: string[] = []
 afterEach(() => {
@@ -119,5 +121,124 @@ describe('herança de páginas (herda: no cabeçalho)', () => {
     const composed = await composeDocumentation(ws, await loadFlows(dir), { projectName: 'Loja', source: text, config: { toc: false } })
     expect(composed.markdown).not.toContain('adr-3')
     expect(composed.markdown).toContain('# Decisão')
+  })
+})
+
+describe('herança entre projetos (a base no Compartilhado)', () => {
+  const PROJETO = `## Visão geral
+
+{{> include docs/contexto.md}}
+
+## Segurança {#seguranca}
+
+Bearer em toda rota.
+
+## Operação
+
+Roda no VVCloud.
+`
+  /** Workspace com dois projetos (a e b) e a base comum na raiz. */
+  function projects(extra: Record<string, string> = {}): string {
+    return workspace({
+      'docs/modelos/projeto.md': PROJETO,
+      'docs/contexto.md': 'Contexto comum.\n',
+      'docs/modelos/irma.md': '---\nherda: ./projeto.md\n---\n## Operação\n\nDa irmã.\n',
+      'a/vvpost.project.json': JSON.stringify({ id: 'a', name: 'A' }),
+      'b/vvpost.project.json': JSON.stringify({ id: 'b', name: 'B' }),
+      'a/docs/contexto.md': 'Contexto do projeto A.\n',
+      ...extra
+    })
+  }
+  const compose = async (dir: string, source: string, sourceFile = 'docs/projeto.md') =>
+    composeDocumentation(await loadWorkspace(dir), await loadFlows(dir), { projectName: 'P', source, sourceFile, config: { toc: false } })
+
+  it('a página do projeto herda a base que só o Compartilhado tem; as diretivas da base montam no projeto que herda', async () => {
+    const root = projects()
+    const page = '---\nherda: docs/modelos/projeto.md\n---\n## Operação\n\nRoda no cluster do projeto.\n'
+    const a = await compose(join(root, 'a'), page)
+    expect(a.diagnostics).toEqual([])
+    expect(a.markdown).toContain('Contexto do projeto A.')
+    expect(a.markdown).toContain('Bearer em toda rota.')
+    expect(a.markdown).toContain('Roda no cluster do projeto.')
+    expect(a.markdown).not.toContain('Roda no VVCloud.')
+    expect(a.includes).toEqual(expect.arrayContaining(['/docs/modelos/projeto.md', 'docs/contexto.md']))
+    expect(a.sections?.map((s) => `${s.origin} ${s.title} ${s.file}`)).toEqual([
+      'inherited Visão geral /docs/modelos/projeto.md',
+      'inherited Segurança /docs/modelos/projeto.md',
+      'overridden Operação docs/projeto.md'
+    ])
+    // O projeto b não tem o contexto: vem o do Compartilhado.
+    const b = await compose(join(root, 'b'), page)
+    expect(b.markdown).toContain('Contexto comum.')
+    expect(b.includes).toContain('/docs/contexto.md')
+  })
+
+  it('o arquivo do projeto com o mesmo caminho ganha; "/" fixa o Compartilhado; "./" numa base do Compartilhado fica lá', async () => {
+    const root = projects({ 'a/docs/modelos/projeto.md': '## Visão geral\n\nModelo próprio do A.\n' })
+    const a = await compose(join(root, 'a'), '---\nherda: docs/modelos/projeto.md\n---\n')
+    expect(a.markdown).toContain('Modelo próprio do A.')
+    expect(a.markdown).not.toContain('Bearer em toda rota.')
+    const fixed = await compose(join(root, 'a'), '---\nherda: /docs/modelos/projeto.md\n---\n')
+    expect(fixed.markdown).toContain('Bearer em toda rota.')
+    expect(fixed.markdown).not.toContain('Modelo próprio do A.')
+    const chain = await compose(join(root, 'b'), '---\nherda: /docs/modelos/irma.md\n---\n')
+    expect(chain.diagnostics).toEqual([])
+    expect(chain.markdown).toContain('Da irmã.')
+    expect(chain.markdown).toContain('Bearer em toda rota.')
+    expect(chain.sections?.map((s) => `${s.origin} ${s.title} ${s.file}`)).toEqual([
+      'inherited Visão geral /docs/modelos/projeto.md',
+      'inherited Segurança /docs/modelos/projeto.md',
+      'inherited Operação /docs/modelos/irma.md'
+    ])
+  })
+
+  it('fora de um workspace com projetos, "/" é a raiz, como sempre foi; "../" além da raiz é recusado', async () => {
+    const dir = workspace({ 'docs/modelos/projeto.md': '## A\n\nda base\n' })
+    const one = await compose(dir, '---\nherda: /docs/modelos/projeto.md\n---\n')
+    expect(one.diagnostics).toEqual([])
+    expect(one.markdown).toContain('da base')
+    const root = projects()
+    const out = await compose(join(root, 'a'), '---\nherda: ../../fora.md\n---\n')
+    expect(out.diagnostics.map((d) => d.message)).toEqual([expect.stringContaining('fica fora do workspace')])
+  })
+
+  it('o lint de cada projeto avisa a seção que sumiu da base do Compartilhado', async () => {
+    const root = projects({
+      'a/docs/projeto.md': '---\nherda: docs/modelos/projeto.md\n---\n## Limites {#limites}\n\n10 por minuto.\n',
+      'b/docs/projeto.md': '---\nherda: /docs/modelos/projeto.md\n---\n## Segurança {#seguranca}\n\nmTLS.\n'
+    })
+    const a = (await lintWorkspace(join(root, 'a'))).findings.filter((f) => f.code === 'doc-extends-orphan')
+    expect(a.map((f) => `${f.file}:${f.line} ${f.label}`)).toEqual(['docs/projeto.md:4 Limites'])
+    expect(a[0]!.message).toContain('/docs/modelos/projeto.md não tem mais')
+    const b = (await lintWorkspace(join(root, 'b'))).findings.filter((f) => f.code === 'doc-extends-orphan')
+    expect(b).toEqual([])
+  })
+
+  it('write_docs_page numa base do Compartilhado devolve as páginas dos projetos que herdam dela', async () => {
+    const root = projects({
+      'a/docs/projeto.md': '---\nherda: docs/modelos/projeto.md\n---\n',
+      'b/docs/guias/servico.md': '---\nherda: /docs/modelos/irma.md\n---\n',
+      'b/docs/solta.md': '## Nada herdado\n'
+    })
+    const s = createMcpServer({ workspaceDir: root, http: { cancel() {}, send: async () => ({ ok: false, error: { code: 'X', message: '' } }) } as never, auth: createAuthEngine() })
+    const res = (await s.handle({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'write_docs_page', arguments: { file: 'docs/modelos/projeto.md', edits: [{ find: 'Roda no VVCloud.', replace: 'Roda no VVCloud, em duas zonas.' }] } }
+    })) as { result: { isError: boolean; content: { text: string }[] } }
+    const data = JSON.parse(res.result.content[0]!.text)
+    expect(res.result.isError).toBe(false)
+    expect(data.inheritedBy).toEqual({ 'docs/modelos/projeto.md': ['a:docs/projeto.md', 'b:docs/guias/servico.md'] })
+    expect(data.note).toBeUndefined()
+  })
+
+  it('o caminho citado: "/" é do Compartilhado e leva os relativos junto; sair da raiz deixa ".." na frente', () => {
+    expect(extendsPath('/docs/x.md', 'docs/p.md')).toBe('/docs/x.md')
+    expect(extendsPath('./y.md', '/docs/modelos/x.md')).toBe('/docs/modelos/y.md')
+    expect(extendsPath('../y.md', '/docs/modelos/x.md')).toBe('/docs/y.md')
+    expect(extendsPath('docs/y.md', '/docs/x.md')).toBe('docs/y.md')
+    expect(extendsPath('../../y.md', '/docs/x.md')).toBe('../y.md')
+    expect(extendsPath('./y.md', 'docs/p.md')).toBe('docs/y.md')
   })
 })
