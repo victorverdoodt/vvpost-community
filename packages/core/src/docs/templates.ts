@@ -138,6 +138,8 @@ _Técnicas, organizacionais e de convenções que a solução precisa respeitar.
 
 _O sistema e seus vizinhos: quem chama e quem é chamado._
 
+{{> c4}}
+
 {{> map}}
 
 ## Estratégia da solução
@@ -160,17 +162,21 @@ _As decisões fundamentais e as tecnologias escolhidas._
 
 ## Conceitos transversais
 
-_Autenticação, tratamento de erros, observabilidade, versionamento._
+_Autenticação, tratamento de erros, observabilidade, versionamento: uma página por conceito, com \`tipo: conceito\` no cabeçalho._
+
+{{> pages tipo=conceito}}
 
 ## Decisões de arquitetura
 
-_Registre aqui as decisões (ADRs) com contexto, decisão e consequências._
+_Uma página por decisão (ADR), com \`tipo: adr\`, \`status\`, \`data\` e \`substitui\` no cabeçalho._
+
+{{> pages tipo=adr ordem=-data}}
 
 ## Requisitos de qualidade
 
-| Atributo | Cenário | Meta |
-| --- | --- | --- |
-| Desempenho | _Ex.: 95% das chamadas_ | _< 300 ms_ |
+_Um requisito por página, com \`tipo: requisito\`; o cenário ou o fluxo que o confere leva \`requirements: [id]\`._
+
+{{> pages tipo=requisito colunas=titulo,id,status,provado}}
 
 ## Riscos e dívidas técnicas
 
@@ -190,16 +196,20 @@ _Registre aqui as decisões (ADRs) com contexto, decisão e consequências._
     { cover: true, toc: true, subtitle: 'Documentação no modelo Diátaxis' },
     `## Tutoriais
 
-_Aprender fazendo: um caminho guiado, do zero até a primeira chamada que funciona._
+_Aprender fazendo: um caminho guiado, do zero até a primeira chamada que funciona. Cada tutorial é uma página com \`tipo: tutorial\`._
 
 1. _Peça as credenciais do ambiente de desenvolvimento._
 2. _Faça a primeira chamada._
 
 {{> environments}}
 
+{{> pages tipo=tutorial}}
+
 ## Guias práticos
 
-_Receitas para tarefas específicas. Inclua trechos de outras docs com {{> include}}._
+_Receitas para tarefas específicas, uma por página com \`tipo: guia\`. Inclua trechos de outras docs com {{> include}}._
+
+{{> pages tipo=guia}}
 
 ## Referência
 
@@ -211,7 +221,9 @@ _Consulta técnica completa, gerada do projeto._
 
 ## Explicação
 
-_O porquê das escolhas: conceitos, arquitetura e decisões._
+_O porquê das escolhas: conceitos, arquitetura e decisões. Cada explicação é uma página com \`tipo: explicação\` (ou \`conceito\`)._
+
+{{> pages tipo=explicacao}}
 
 {{> map}}
 
@@ -223,7 +235,13 @@ _O porquê das escolhas: conceitos, arquitetura e decisões._
     'Registro de decisões (ADR)',
     'Decisões de arquitetura no formato de Michael Nygard (contexto, decisão, consequências), com a referência técnica do projeto no fim.',
     { cover: true, toc: true, numberHeadings: true, subtitle: 'Registro de decisões de arquitetura' },
-    `## ADR 1: _título da decisão_
+    `## Decisões do projeto
+
+_Uma página por decisão, com \`tipo: adr\`, \`id\`, \`status\`, \`data\` e \`substitui\` no cabeçalho: a lista sai delas._
+
+{{> pages tipo=adr ordem=-data}}
+
+## ADR 1: _título da decisão_
 
 - **Status:** proposta
 - **Data:** _aaaa-mm-dd_

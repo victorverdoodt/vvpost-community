@@ -258,7 +258,7 @@ requisitos ou serviços nunca é escrito à mão:
 Filtro é `chave=valor` com a chave do cabeçalho em português ou inglês (`tipo`/`type`, `data`/`date`...): `a|b` é um
 ou outro, `*` é a página ter a chave, `chave!=valor` tira páginas, e uma lista do cabeçalho (`afeta: a, b`) casa com
 qualquer item. Os valores não diferenciam maiúsculas, e `tipo` junta os sinônimos (`requisito`/`requirement`,
-`adr`/`decisão`, `guia`/`guide`). Além do cabeçalho há `arquivo` (casa pelo começo do caminho), `titulo` e, nos
+`adr`/`decisão`, `guia`/`guide`/`how-to`, `explicação`/`explanation`/`conceito`/`concept`, `tutorial`, `modelo`/`template`, `proposta`/`proposal`). Além do cabeçalho há `arquivo` (casa pelo começo do caminho), `titulo` e, nos
 requisitos, `provado` (`sim` ou `não`). `ordem=<chave>` ordena (`-` para decrescente; sem ela, pelo arquivo) e
 `colunas=` escolhe as colunas; sem ela, a tabela traz o título e o id, o status e a data quando alguma página tem. Valor
 com espaço vai entre aspas (`status="em uso"`). As traduções ficam de fora, e o filtro que não casa com nada diz isso em
@@ -475,7 +475,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `c4-flow-missing` | aviso | Fluxo que o diagrama com `cover flows` não mostra. |
 | `c4-relation-missing` | aviso | Elemento de um fluxo sem relação (`Rel`, direta ou pela fronteira) com um conector que o fluxo chama e que está no diagrama. |
 | `c4-relation-stale` | info | Relação de um fluxo com um conector que ele não chama mais. |
-| `c4-relation-unknown-element` | aviso | `Rel` com um alias que o diagrama não declara. |
+| `c4-relation-unknown-element` | erro | `Rel` com um alias que o diagrama não declara. |
 | `c4-syntax` | erro | Linha de macro do C4 que não fecha o parêntese: o Mermaid junta a linha seguinte nela sem dar erro. |
 | `doc-image-missing` | erro | Página que cita uma imagem local que não existe. |
 | `c4-element-ambiguous` | dica | Elemento com o nome de mais de um item do catálogo: diga qual com `vvpost:bind`. |
@@ -487,17 +487,19 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `db-column-drift` | aviso | Coluna do modelo do EF Core (o snapshot das migrations) que o banco não tem, ou tem com outro tipo. |
 | `db-snapshot-stale` | aviso | O schema guardado de um banco é mais velho que a migration mais nova do código (pela tabela de migrations do banco): aplique e atualize o schema. |
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
-| `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais, ou base que não existe ou fecha um ciclo. |
+| `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais. |
+| `doc-extends-broken` | erro | Base (`herda:`) que não existe ou fecha um ciclo. |
 | `doc-template-unfilled` | aviso | Seção que a página-base exige (`exige:` no cabeçalho dela) e que a página que herda deixou com o texto da base, ou não tem. |
-| `doc-supersedes` | aviso | Um `substitui:` com id ou caminho que nenhuma página tem, ou a página substituída cujo status não diz isso. |
-| `doc-affects-missing` | aviso | Um item do `afeta:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
+| `doc-supersedes` | aviso | Página substituída cujo status não diz isso. |
+| `doc-supersedes-missing` | erro | Um `substitui:` com id ou caminho que nenhuma página tem. |
+| `doc-affects-missing` | erro | Um item do `afeta:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
 | `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `tipo: requisito`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
 | `doc-req-missing` | erro | Um `{{> req id}}` ou o `requirements` de um teste com um id que nenhuma página de requisito tem, ou o mesmo id em duas páginas. O hint traz o id parecido. |
-| `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
+| `hint-doc-missing` | erro | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
 | `doc-translation-orphan` | aviso | Tradução (`pagina.<idioma>.md`) sem a página nativa ao lado. |
 | `doc-page-outside` | aviso | Página de `docs/` que nada inclui a partir do documento-fonte (`{{> include}}`, `cell`, `extends`) e que o `vvpost.publish.json` não publica. Traduções e `docs/templates/` não contam. |
-| `doc-unknown-reference` | aviso | Em qualquer página (ADRs também), uma citação em código inline que não existe mais: `` `conector/endpoint` `` ou `` `conector/endpoint/cenário` `` de um conector que existe, ou um id com o prefixo dos ids do projeto (`connector.x`) que nenhum conector ou fluxo tem. As diretivas `{{> ...}}` o `vvpost validate` já confere. |
+| `doc-unknown-reference` | erro | Em qualquer página (ADRs também), uma citação em código inline que não existe mais: `` `conector/endpoint` `` ou `` `conector/endpoint/cenário` `` de um conector que existe, ou um id com o prefixo dos ids do projeto (`connector.x`) que nenhum conector ou fluxo tem. As diretivas `{{> ...}}` o `vvpost validate` já confere. |
 
 O achado aponta para a linha do diagrama ou da página: no app, o painel **Lint** abre o arquivo;
 no CI, `vvpost lint` reprova o C4 que liga a algo removido (e, com `--fail-on warn`, o conector novo
@@ -562,9 +564,9 @@ No app:
 | --- | --- |
 | `api-guide` | Guia de API: visão geral, autenticação, ambientes, referência. |
 | `c4` | Arquitetura C4: contexto, contêineres, componentes (diagramas `C4Context`/`C4Container`). |
-| `arc42` | As 12 seções do arc42. |
-| `diataxis` | Tutoriais, guias práticos, referência e explicação. |
-| `adr` | Registro de decisões de arquitetura. |
+| `arc42` | As 12 seções do arc42; 9 montadas do projeto: contexto (`{{> c4}}`), blocos, execução, implantação e as páginas de conceito, ADR e requisito listadas pelo `{{> pages}}`. |
+| `diataxis` | Tutoriais, guias práticos, referência e explicação; cada quadrante lista as páginas pelo `tipo:` (`tutorial`, `guia`, `explicação`). |
+| `adr` | Registro de decisões de arquitetura, com o índice das páginas `tipo: adr`. |
 
 Aplicar um modelo troca o texto e o formato, mantendo título, subtítulo, organização, versão,
 logo e o arquivo da fonte. Modelos do projeto ficam em `docs/templates/` e vão para o Git; os

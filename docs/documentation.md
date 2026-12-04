@@ -260,7 +260,7 @@ requirements or services is never written by hand:
 A filter is `key=value` with the header key in English or Portuguese (`type`/`tipo`, `date`/`data`...): `a|b` is
 either, `*` means the page has the key, `key!=value` leaves pages out, and a list in the header (`affects: a, b`)
 matches any of its items. Values ignore case, and `type` treats synonyms as one (`requirement`/`requisito`,
-`adr`/`decisão`, `guide`/`guia`). Besides the header there are `file` (matches the start of the path), `title` and,
+`adr`/`decisão`, `guide`/`guia`/`how-to`, `explanation`/`explicação`/`concept`/`conceito`, `tutorial`, `template`/`modelo`, `proposal`/`proposta`). Besides the header there are `file` (matches the start of the path), `title` and,
 for requirements, `proven` (`yes` or `no`). `sort=<key>` orders (`-` for descending; without it, by file) and
 `columns=` picks the columns; by default the table has the title plus id, status and date when any page has them. A
 value with spaces goes in quotes (`status="in use"`). Translations are left out, and a filter that matches nothing
@@ -476,7 +476,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `c4-flow-missing` | warning | A flow the diagram with `cover flows` doesn't show. |
 | `c4-relation-missing` | warning | A flow's element with no relation (`Rel`, direct or through the boundary) to a connector the flow calls and that's in the diagram. |
 | `c4-relation-stale` | info | A flow's relation to a connector it no longer calls. |
-| `c4-relation-unknown-element` | warning | A `Rel` with an alias the diagram doesn't declare. |
+| `c4-relation-unknown-element` | error | A `Rel` with an alias the diagram doesn't declare. |
 | `c4-syntax` | error | A C4 macro line that doesn't close its parenthesis: Mermaid merges the next line into it without an error. |
 | `doc-image-missing` | error | A page that cites a local image that doesn't exist. |
 | `c4-element-ambiguous` | hint | An element named after more than one catalog item: say which with `vvpost:bind`. |
@@ -488,17 +488,19 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `db-column-drift` | warning | A column of the EF Core model (the migrations' snapshot) that the database doesn't have, or has with another type. |
 | `db-snapshot-stale` | warning | The saved schema of a database is older than the newest migration in the code (by the database's migrations table): apply it and refresh the schema. |
 | `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
-| `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has, or a base that doesn't exist or closes a cycle. |
+| `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has. |
+| `doc-extends-broken` | error | A base (`extends:`) that doesn't exist or closes a cycle. |
 | `doc-template-unfilled` | warning | A section the base page requires (`requires:` in its header) that the page extending it kept with the base's text, or doesn't have. |
-| `doc-supersedes` | warning | A `supersedes:` with an id or path no page has, or a superseded page whose status doesn't say so. |
-| `doc-affects-missing` | warning | An `affects:` item (connector, endpoint, flow or code fact) that the catalog or the code no longer has. |
+| `doc-supersedes` | warning | A superseded page whose status doesn't say so. |
+| `doc-supersedes-missing` | error | A `supersedes:` with an id or path no page has. |
+| `doc-affects-missing` | error | An `affects:` item (connector, endpoint, flow or code fact) that the catalog or the code no longer has. |
 | `doc-req-unproven` | warning | A [requirement](#requirements) (page with `type: requirement`) that no scenario, flow case or flow lists in `requirements`. |
 | `doc-req-missing` | error | A `{{> req id}}` or a test's `requirements` with an id no requirement page has, or the same id on two pages. The hint has the similar id. |
-| `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
+| `hint-doc-missing` | error | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |
 | `doc-translation-stale` | warning | A translation whose native page changed after it was translated (the hash in its `vvpost:translation-of` mark no longer matches). |
 | `doc-translation-orphan` | warning | A translation (`page.<language>.md`) with no native page next to it. |
 | `doc-page-outside` | warning | A page in `docs/` that nothing includes from the document source (`{{> include}}`, `cell`, `extends`) and `vvpost.publish.json` doesn't publish. Translations and `docs/templates/` don't count. |
-| `doc-unknown-reference` | warning | In any page (ADRs included), an inline-code reference that no longer exists: `` `connector/endpoint` `` or `` `connector/endpoint/scenario` `` of a connector that exists, or an id with the project's id prefix (`connector.x`) that no connector or flow has. `vvpost validate` already checks `{{> ...}}` directives. |
+| `doc-unknown-reference` | error | In any page (ADRs included), an inline-code reference that no longer exists: `` `connector/endpoint` `` or `` `connector/endpoint/scenario` `` of a connector that exists, or an id with the project's id prefix (`connector.x`) that no connector or flow has. `vvpost validate` already checks `{{> ...}}` directives. |
 
 The finding points to the line in the diagram or page: in the app, the **Lint** panel opens the
 file; in CI, `vvpost lint` fails a C4 bound to something removed (and, with `--fail-on warn`, a new
@@ -566,9 +568,9 @@ In the app:
 | --- | --- |
 | `api-guide` | API guide: overview, authentication, environments, reference. |
 | `c4` | C4 architecture: context, containers, components (`C4Context`/`C4Container` diagrams). |
-| `arc42` | The 12 arc42 sections. |
-| `diataxis` | Tutorials, how-to guides, reference and explanation. |
-| `adr` | Architecture decision records. |
+| `arc42` | The 12 arc42 sections; 9 assembled from the project: context (`{{> c4}}`), building blocks, runtime, deployment, and the concept, ADR and requirement pages listed by `{{> pages}}`. |
+| `diataxis` | Tutorials, how-to guides, reference and explanation; each quadrant lists its pages by `type:` (`tutorial`, `guide`, `explanation`). |
+| `adr` | Architecture decision records, with the index of the `type: adr` pages. |
 
 Applying a template swaps the text and format, keeping the title, subtitle, organization, version,
 logo and source file. Project templates live in `docs/templates/` and go to Git; personal ones live

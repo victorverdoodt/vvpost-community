@@ -105,7 +105,29 @@ const VIRTUAL: Record<string, string> = {
 }
 const OPTIONS: Record<string, string> = { ordem: 'sort', sort: 'sort', colunas: 'columns', columns: 'columns' }
 /** Valores de `tipo` que querem dizer o mesmo. */
-const TYPE_SYNONYMS: Record<string, string> = { requisito: 'requirement', req: 'requirement', requirement: 'requirement', decisao: 'adr', decisão: 'adr', adr: 'adr', guia: 'guide', guide: 'guide' }
+const TYPE_SYNONYMS: Record<string, string> = {
+  requisito: 'requirement',
+  req: 'requirement',
+  requirement: 'requirement',
+  decisao: 'adr',
+  decisão: 'adr',
+  adr: 'adr',
+  guia: 'guide',
+  guide: 'guide',
+  'how-to': 'guide',
+  receita: 'guide',
+  tutorial: 'tutorial',
+  // Diátaxis: explicação; arc42: conceito transversal. A mesma coisa.
+  explicacao: 'explanation',
+  explicação: 'explanation',
+  explanation: 'explanation',
+  conceito: 'explanation',
+  concept: 'explanation',
+  modelo: 'template',
+  template: 'template',
+  proposta: 'proposal',
+  proposal: 'proposal'
+}
 const YES = new Set(['sim', 'yes', 'true', '1'])
 const NO = new Set(['não', 'nao', 'no', 'false', '0'])
 

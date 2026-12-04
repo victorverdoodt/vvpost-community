@@ -37,7 +37,7 @@ describe('ADRs e o afeta: pelo cabeçalho', () => {
         'docs/adr/2.md': '---\ntipo: adr\nid: adr-2\nstatus: substituída (por adr-3)\n---\n# Dois\n',
         'docs/adr/3.md': '---\ntipo: adr\nid: adr-3\nstatus: aceita\nsubstitui: adr-2, ./1.md, adr-9\n---\n# Três\n'
       })
-    ).toEqual(['doc-supersedes docs/adr/1.md:4 adr-1', 'doc-supersedes docs/adr/3.md:5 adr-9'])
+    ).toEqual(['doc-supersedes docs/adr/1.md:4 adr-1', 'doc-supersedes-missing docs/adr/3.md:5 adr-9'])
     expect(found({ 'docs/a.md': '---\nid: a\nstatus: superseded\n---\n', 'docs/b.md': '---\nsupersedes: a\n---\n' })).toEqual([])
   })
 
@@ -64,6 +64,6 @@ describe('ADRs e o afeta: pelo cabeçalho', () => {
     })
     const result = await lintWorkspace(join(dir, 'api'))
     const codes = result.findings.filter((f) => f.code === 'doc-supersedes' || f.code === 'doc-affects-missing').map((f) => `${f.code} ${f.severity} ${f.file}:${f.line} ${f.label}`)
-    expect(codes.sort()).toEqual(['doc-affects-missing warn docs/adr/1.md:5 table:sumiu', 'doc-supersedes warn docs/adr/1.md:4 adr-1'])
+    expect(codes.sort()).toEqual(['doc-affects-missing error docs/adr/1.md:5 table:sumiu', 'doc-supersedes warn docs/adr/1.md:4 adr-1'])
   })
 })
