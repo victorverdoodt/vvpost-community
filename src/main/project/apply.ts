@@ -196,8 +196,10 @@ export async function applyProjectOps(dir: string, ops: ProjectOp[], options: Ap
       if (options.actor === 'ai') aiGuard.before(op, draft)
       applyOp(draft, op, i, result.warnings)
     } catch (err) {
-      if (!(err instanceof OpError)) throw err
-      result.errors.push({ op: i, message: err.message })
+      // Op sem um campo obrigatório (patchConnector sem id): erro de validação com o formato, não INTERNAL.
+      if (err instanceof TypeError) result.errors.push({ op: i, message: t('op incompleta: falta um campo obrigatório') })
+      else if (!(err instanceof OpError)) throw err
+      else result.errors.push({ op: i, message: err.message })
     }
   })
   closeFlowBases(draft, result.errors)
@@ -504,7 +506,7 @@ function fieldOpAliases(op: Record<string, unknown>, draft?: Draft): void {
     }
   }
   if (op['field'] === undefined) {
-    for (const k of ['value', 'schema', 'spec']) {
+    for (const k of ['value', 'schema', 'spec', 'set', 'definition']) {
       if (isObj(op[k])) {
         op['field'] = op[k]
         delete op[k]

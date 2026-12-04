@@ -171,7 +171,9 @@ ${TOOLS_FIRST}
 1. Spec gerada pelo código, ou código já mudado à mão: mude o código e os testes e, no fim, um \`sync_code\` faz o resto
    num passo: roda o comando que regenera a spec (\`source.command\` do conector), aplica a spec no catálogo, troca o campo
    renomeado nos fluxos, exemplos e páginas e o nome que mudou no código nas páginas e diagramas, e devolve em \`pending\`
-   só o que falta, com arquivo e linha. Sem \`pending\`, terminou: não regenere a spec nem confira de novo.
+   só o que falta, com arquivo e linha (\`beside\`: a linha da página que cita o vizinho). O que você já sabe que muda nas
+   páginas e nos schemas vai na mesma chamada, em \`ops\` (\`writePage\` com \`edits\`, \`setSchemaField\`), e o pendente
+   também: \`sync_code { ops }\` grava e confere. Sem \`pending\`, terminou: não regenere a spec nem confira de novo.
    Com o pendente resolvido e o código commitado, \`sync_code { done: true }\` marca a documentação em dia.
 2. Spec escrita à mão: \`find_references { terms }\` diz em \`exact\` onde cada termo aparece no catálogo e nas páginas.
    Conector com spec sem comando: regere a spec (o build do projeto) e rode \`sync_openapi { apply: true }\`; trate os \`breaks\`.

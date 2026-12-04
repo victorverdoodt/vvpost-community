@@ -139,6 +139,16 @@ async function contractTouched(ctx: ToolContext, ops: readonly Op[], review: Rev
   const own = [...ownConnectors(http, catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), () => ''))]
   if (!own.length) return
   const untested = untestedExamples(ops, own, (id) => resolveConnector(id, ws.connectors))
+  // Sem cenário nenhum na API do repositório, e sem resposta nova que peça um: não há o que rodar (o pedido só
+  // gastava uma chamada que voltava "nenhum cenário encontrado").
+  const hasScenarios = own.some((id) => {
+    try {
+      return resolveConnector(id, ws.connectors).endpoints.some((e) => (e.scenarios ?? []).length > 0)
+    } catch {
+      return false
+    }
+  })
+  if (!hasScenarios && !untested.length) return
   review.runAgainstCode = {
     connectors: own,
     ...(untested.length && { untested }),

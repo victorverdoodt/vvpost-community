@@ -86,6 +86,13 @@ What's left comes back as a short list with file and line (`pending` in `sync_co
 catalog and pages match the code, and there is nothing to double-check. A failing command stops `vvpost sync`
 with exit code 2 before anything is written, and shows the end of its output.
 
+Over MCP, `sync_code` also writes what the agent already knows has to change, in the same call: `ops` takes
+`edit_project` ops (`writePage` with `edits`, `setSchemaField`), written before the check. A new fact that no page
+cites (a migration, a job) comes with `beside`, the page line that cites its neighbor of the same kind, so the
+agent can write next to it without opening the page. After a `sync_code` whose pending items are only in the
+pages, the next write's response (`edit_project`, `write_docs_page`) carries `sync.pending`: when it's empty the
+work is done, with no extra call.
+
 The command comes from the repository, like the project's own `npm start` or tests: whoever can change the
 repository can already change what runs on it. `--check`, `--dry-run` and `apply: false` don't run it.
 

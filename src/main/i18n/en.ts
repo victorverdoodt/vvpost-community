@@ -352,6 +352,7 @@ const messages: Catalog = {
   '"{id}" é de {from} e aqui é só leitura: edite onde ele está, ou crie outro id com "extends": "{id3}"': '"{id}" belongs to {from} and is read-only here: edit it where it lives, or create another id with "extends": "{id3}"',
   'conector "{id}" não existe: é o endpoint "{endpoint}" do conector "{parent}"; mude-o com upsertEndpoint, setBodyField ou setBodySchema {args}': 'connector "{id}" doesn\'t exist: it\'s endpoint "{endpoint}" of connector "{parent}"; change it with upsertEndpoint, setBodyField or setBodySchema {args}',
   'conector "{id}" não existe': 'connector "{id}" doesn\'t exist',
+  'op incompleta: falta um campo obrigatório': 'incomplete op: a required field is missing',
   'falta field: {x1} (field: null remove o campo)': 'missing field: {x1} (field: null removes the field)',
   '"{id}" é um fluxo-base ({baseFile}) com problema ({x3}): corrija o fluxo com upsertFlow': '"{id}" is a base flow ({baseFile}) with a problem ({x3}): fix the flow with upsertFlow',
   '"{id}" é um fluxo-base e o fluxo ainda não guarda: {x2}': '"{id}" is a base flow and flows can\'t store this yet: {x2}',

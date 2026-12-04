@@ -83,6 +83,12 @@ O que sobrar volta numa lista curta, com arquivo e linha (o `pending` do `sync_c
 catálogo e as páginas batem com o código, e não há o que conferir. Comando que falha para o `vvpost sync` com o
 código 2 antes de gravar qualquer coisa, e mostra o fim da saída dele.
 
+Pelo MCP, o `sync_code` também grava o que o agente já sabe que muda, na mesma chamada: `ops` leva as ops do
+`edit_project` (`writePage` com `edits`, `setSchemaField`), gravadas antes de conferir. Um fato novo que nenhuma
+página cita (a migration, o job) vem com `beside`, a linha da página que cita o vizinho do mesmo tipo, para o
+agente escrever ao lado sem abrir a página. Depois de um `sync_code` com pendência só nas páginas, a resposta da
+escrita seguinte (`edit_project`, `write_docs_page`) traz `sync.pending`: vazio, terminou, sem outra chamada.
+
 O comando vem do repositório, como o `npm start` ou os testes do projeto: quem pode mudar o repositório já pode
 mudar o que roda nele. `--check`, `--dry-run` e `apply: false` não o rodam.
 
