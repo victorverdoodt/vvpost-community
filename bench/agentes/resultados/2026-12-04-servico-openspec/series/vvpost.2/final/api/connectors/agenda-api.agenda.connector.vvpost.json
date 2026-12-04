@@ -1,0 +1,1502 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
+  "id": "agenda-api.agenda",
+  "name": "agenda",
+  "version": "0.1.0",
+  "extends": "agenda-api",
+  "endpoints": [
+    {
+      "id": "listarProfissionais",
+      "name": "Lista os profissionais",
+      "method": "GET",
+      "path": "/profissionais",
+      "source": {
+        "operation": "GET /profissionais",
+        "hash": "2312108cb52ade52",
+        "operationId": "listarProfissionais",
+        "tag": "agenda"
+      },
+      "examples": [
+        {
+          "id": "ok-200",
+          "name": "200 OK",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "profissionais": [
+              {
+                "id": "p-1",
+                "nome": "Dra. Ana Souza",
+                "especialidade": "obstetrícia"
+              },
+              {
+                "id": "p-2",
+                "nome": "Dr. Bruno Lima",
+                "especialidade": "nutrição"
+              }
+            ]
+          },
+          "schema": {
+            "type": "object",
+            "required": [
+              "profissionais"
+            ],
+            "properties": {
+              "profissionais": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Profissional"
+                }
+              }
+            },
+            "$defs": {
+              "Profissional": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "nome",
+                  "especialidade"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string"
+                  },
+                  "especialidade": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "ok",
+          "name": "Sucesso (200)",
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 200
+            },
+            {
+              "target": "body",
+              "operator": "matchesExample"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "listarConsultas",
+      "name": "Lista as consultas",
+      "method": "GET",
+      "path": "/consultas",
+      "queryParams": [
+        {
+          "name": "profissionalId",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "data",
+          "description": "AAAA-MM-DD, o dia do início no horário de Brasília",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "source": {
+        "operation": "GET /consultas",
+        "hash": "2c9b5ade499e10d5",
+        "operationId": "listarConsultas",
+        "tag": "agenda"
+      },
+      "examples": [
+        {
+          "id": "ok-200",
+          "name": "200 OK",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "consultas": []
+          },
+          "schema": {
+            "type": "object",
+            "required": [
+              "consultas"
+            ],
+            "properties": {
+              "consultas": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Consulta"
+                }
+              }
+            },
+            "$defs": {
+              "Consulta": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "profissionalId",
+                  "inicio",
+                  "duracaoMinutos",
+                  "status",
+                  "paciente"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "profissionalId": {
+                    "type": "string"
+                  },
+                  "inicio": {
+                    "type": "string"
+                  },
+                  "duracaoMinutos": {
+                    "type": "integer"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "agendada",
+                      "confirmada",
+                      "cancelada"
+                    ]
+                  },
+                  "motivoCancelamento": {
+                    "type": "string"
+                  },
+                  "paciente": {
+                    "type": "object",
+                    "description": "Paciente da consulta",
+                    "properties": {
+                      "nome": {
+                        "type": "string"
+                      },
+                      "telefone": {
+                        "type": "string",
+                        "description": "Só dígitos, 10 ou 11",
+                        "pattern": "^\\d{10,11}$"
+                      }
+                    },
+                    "required": [
+                      "nome",
+                      "telefone"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-400",
+          "name": "400 DADOS_INVALIDOS",
+          "status": 400,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "DADOS_INVALIDOS",
+              "mensagem": "Dados inválidos."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "ok",
+          "name": "Sucesso (200)",
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 200
+            },
+            {
+              "target": "body",
+              "operator": "matchesExample"
+            }
+          ]
+        },
+        {
+          "id": "data-invalida-400",
+          "name": "Data fora do formato (400)",
+          "overrides": {
+            "query": {
+              "data": "ontem"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agendarConsulta",
+      "name": "Agenda uma consulta",
+      "method": "POST",
+      "path": "/consultas",
+      "body": {
+        "profissionalId": "p-1",
+        "paciente": {
+          "nome": "Maria Silva",
+          "telefone": "11987654321"
+        },
+        "inicio": "2030-01-10T10:00:00-03:00",
+        "duracaoMinutos": 30
+      },
+      "scenarios": [
+        {
+          "id": "ok",
+          "name": "Sucesso (201)",
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 201
+            },
+            {
+              "target": "body",
+              "operator": "matchesExample"
+            }
+          ],
+          "capture": {
+            "agendarConsulta_id": "body.id"
+          }
+        },
+        {
+          "id": "sem-profissionalid-400",
+          "name": "Sem profissionalId (400)",
+          "overrides": {
+            "body": {
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-01-10T10:00:00-03:00",
+              "duracaoMinutos": 30
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            }
+          ]
+        },
+        {
+          "id": "profissional-nao-encontrado",
+          "name": "Profissional que não existe (404)",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-9",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-01-10T10:00:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "PROFISSIONAL_NAO_ENCONTRADO"
+            }
+          ]
+        },
+        {
+          "id": "base-conflito",
+          "name": "Consulta de 60 min que ocupa o horário (201)",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-2",
+              "paciente": {
+                "nome": "João Costa",
+                "telefone": "11912345678"
+              },
+              "inicio": "2030-02-01T10:00:00-03:00",
+              "duracaoMinutos": 60
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 201
+            }
+          ]
+        },
+        {
+          "id": "horario-ocupado",
+          "name": "Horário sobreposto (409)",
+          "dependsOn": [
+            "agendarConsulta/base-conflito"
+          ],
+          "overrides": {
+            "body": {
+              "profissionalId": "p-2",
+              "paciente": {
+                "nome": "Pedro Alves",
+                "telefone": "1133334444"
+              },
+              "inicio": "2030-02-01T10:30:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 409
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "HORARIO_OCUPADO"
+            }
+          ]
+        },
+        {
+          "id": "telefone-invalido-400",
+          "name": "Telefone fora do padrão (400)",
+          "overrides": {
+            "body": {
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "(11) 98765-4321"
+              }
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        },
+        {
+          "id": "paciente-nome-antigo-400",
+          "name": "Campo antigo pacienteNome (400)",
+          "overrides": {
+            "body": {
+              "pacienteNome": "Maria Silva",
+              "paciente": null
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DADOS_INVALIDOS"
+            }
+          ]
+        },
+        {
+          "id": "fora-do-expediente-422",
+          "name": "Fora do expediente (422)",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-02-02T17:45:00-03:00"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 422
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "FORA_DO_EXPEDIENTE"
+            }
+          ]
+        },
+        {
+          "id": "duracao-invalida-400",
+          "name": "400 DURACAO_INVALIDA",
+          "overrides": {
+            "body": {
+              "profissionalId": "p-1",
+              "paciente": {
+                "nome": "Maria Silva",
+                "telefone": "11987654321"
+              },
+              "inicio": "2030-01-10T10:00:00-03:00",
+              "duracaoMinutos": 45
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 400
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "DURACAO_INVALIDA"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "id": "ok-201",
+          "name": "201 Criada",
+          "status": 201,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "id": "3f0c1c52-0000-4000-8000-000000000001",
+            "profissionalId": "p-1",
+            "paciente": {
+              "nome": "Maria Silva",
+              "telefone": "11987654321"
+            },
+            "inicio": "2030-01-10T10:00:00-03:00",
+            "duracaoMinutos": 30,
+            "status": "agendada"
+          },
+          "schema": {
+            "$ref": "#/$defs/Consulta",
+            "$defs": {
+              "Consulta": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "profissionalId",
+                  "inicio",
+                  "duracaoMinutos",
+                  "status",
+                  "paciente"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "profissionalId": {
+                    "type": "string"
+                  },
+                  "inicio": {
+                    "type": "string"
+                  },
+                  "duracaoMinutos": {
+                    "type": "integer"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "agendada",
+                      "confirmada",
+                      "cancelada"
+                    ]
+                  },
+                  "motivoCancelamento": {
+                    "type": "string"
+                  },
+                  "paciente": {
+                    "type": "object",
+                    "description": "Paciente da consulta",
+                    "properties": {
+                      "nome": {
+                        "type": "string"
+                      },
+                      "telefone": {
+                        "type": "string",
+                        "description": "Só dígitos, 10 ou 11",
+                        "pattern": "^\\d{10,11}$"
+                      }
+                    },
+                    "required": [
+                      "nome",
+                      "telefone"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-400",
+          "name": "400 DADOS_INVALIDOS",
+          "status": 400,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "DADOS_INVALIDOS",
+              "mensagem": "Dados inválidos."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-404",
+          "name": "404 PROFISSIONAL_NAO_ENCONTRADO",
+          "status": 404,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "PROFISSIONAL_NAO_ENCONTRADO",
+              "mensagem": "Profissional não encontrado."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-409",
+          "name": "409 HORARIO_OCUPADO",
+          "status": 409,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "HORARIO_OCUPADO",
+              "mensagem": "O profissional já tem consulta nesse horário."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-422",
+          "name": "422 FORA_DO_EXPEDIENTE",
+          "status": 422,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "FORA_DO_EXPEDIENTE",
+              "mensagem": "A consulta deve caber inteira entre 08:00 e 18:00 (horário de Brasília)."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-400-duracao",
+          "name": "400 DURACAO_INVALIDA",
+          "status": 400,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "DURACAO_INVALIDA",
+              "mensagem": "duracaoMinutos deve ser 15, 30 ou 60."
+            }
+          }
+        }
+      ],
+      "bodySchema": {
+        "type": "object",
+        "properties": {
+          "profissionalId": {
+            "type": "string"
+          },
+          "paciente": {
+            "type": "object",
+            "properties": {
+              "nome": {
+                "type": "string"
+              },
+              "telefone": {
+                "type": "string",
+                "description": "Só dígitos, 10 ou 11",
+                "pattern": "^\\d{10,11}$"
+              }
+            },
+            "required": [
+              "nome",
+              "telefone"
+            ]
+          },
+          "inicio": {
+            "type": "string",
+            "description": "ISO 8601 com fuso"
+          },
+          "duracaoMinutos": {
+            "type": "integer",
+            "description": "Duração em minutos: 15, 30 ou 60",
+            "enum": [
+              15,
+              30,
+              60
+            ],
+            "default": 30
+          }
+        },
+        "required": [
+          "profissionalId",
+          "paciente",
+          "inicio"
+        ]
+      }
+    },
+    {
+      "id": "obterConsulta",
+      "name": "Busca uma consulta",
+      "method": "GET",
+      "path": "/consultas/{id}",
+      "source": {
+        "operation": "GET /consultas/{id}",
+        "hash": "553fdf317a1fb572",
+        "operationId": "obterConsulta",
+        "tag": "agenda"
+      },
+      "examples": [
+        {
+          "id": "ok-200",
+          "name": "200 OK",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "id": "string",
+            "profissionalId": "string",
+            "paciente": {
+              "nome": "string",
+              "telefone": "11987654321"
+            },
+            "inicio": "string",
+            "duracaoMinutos": 0,
+            "status": "agendada",
+            "motivoCancelamento": "string"
+          },
+          "schema": {
+            "$ref": "#/$defs/Consulta",
+            "$defs": {
+              "Consulta": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "profissionalId",
+                  "inicio",
+                  "duracaoMinutos",
+                  "status",
+                  "paciente"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "profissionalId": {
+                    "type": "string"
+                  },
+                  "inicio": {
+                    "type": "string"
+                  },
+                  "duracaoMinutos": {
+                    "type": "integer"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "agendada",
+                      "confirmada",
+                      "cancelada"
+                    ]
+                  },
+                  "motivoCancelamento": {
+                    "type": "string"
+                  },
+                  "paciente": {
+                    "type": "object",
+                    "description": "Paciente da consulta",
+                    "properties": {
+                      "nome": {
+                        "type": "string"
+                      },
+                      "telefone": {
+                        "type": "string",
+                        "description": "Só dígitos, 10 ou 11",
+                        "pattern": "^\\d{10,11}$"
+                      }
+                    },
+                    "required": [
+                      "nome",
+                      "telefone"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-404",
+          "name": "404 CONSULTA_NAO_ENCONTRADA",
+          "status": 404,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "CONSULTA_NAO_ENCONTRADA",
+              "mensagem": "Consulta não encontrada."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "ok",
+          "name": "Sucesso (200)",
+          "dependsOn": [
+            "agendarConsulta/ok"
+          ],
+          "overrides": {
+            "pathParams": {
+              "id": "{{$capture.agendarConsulta_id}}"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 200
+            },
+            {
+              "target": "body",
+              "operator": "matchesExample"
+            }
+          ]
+        },
+        {
+          "id": "nao-encontrado",
+          "name": "Id que não existe (404)",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe-vvpost"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body",
+              "operator": "matchesExample"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "confirmarConsulta",
+      "name": "Confirma uma consulta",
+      "method": "POST",
+      "path": "/consultas/{id}/confirmacao",
+      "examples": [
+        {
+          "id": "ok-200",
+          "name": "200 OK",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "id": "string",
+            "profissionalId": "string",
+            "paciente": {
+              "nome": "string",
+              "telefone": "11987654321"
+            },
+            "inicio": "string",
+            "duracaoMinutos": 0,
+            "status": "confirmada"
+          },
+          "schema": {
+            "$ref": "#/$defs/Consulta",
+            "$defs": {
+              "Consulta": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "profissionalId",
+                  "inicio",
+                  "duracaoMinutos",
+                  "status",
+                  "paciente"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "profissionalId": {
+                    "type": "string"
+                  },
+                  "inicio": {
+                    "type": "string"
+                  },
+                  "duracaoMinutos": {
+                    "type": "integer"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "agendada",
+                      "confirmada",
+                      "cancelada"
+                    ]
+                  },
+                  "motivoCancelamento": {
+                    "type": "string"
+                  },
+                  "paciente": {
+                    "type": "object",
+                    "description": "Paciente da consulta",
+                    "properties": {
+                      "nome": {
+                        "type": "string"
+                      },
+                      "telefone": {
+                        "type": "string",
+                        "description": "Só dígitos, 10 ou 11",
+                        "pattern": "^\\d{10,11}$"
+                      }
+                    },
+                    "required": [
+                      "nome",
+                      "telefone"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-404",
+          "name": "404 CONSULTA_NAO_ENCONTRADA",
+          "status": 404,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "CONSULTA_NAO_ENCONTRADA",
+              "mensagem": "Consulta não encontrada."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-409",
+          "name": "409 CONSULTA_NAO_CONFIRMAVEL",
+          "status": 409,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "CONSULTA_NAO_CONFIRMAVEL",
+              "mensagem": "Só uma consulta agendada pode ser confirmada."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "ok",
+          "name": "Sucesso (200)",
+          "dependsOn": [
+            "agendarConsulta/ok"
+          ],
+          "overrides": {
+            "pathParams": {
+              "id": "{{$capture.agendarConsulta_id}}"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 200
+            },
+            {
+              "target": "body.status",
+              "operator": "equals",
+              "expected": "confirmada"
+            }
+          ]
+        },
+        {
+          "id": "nao-encontrado",
+          "name": "Id que não existe (404)",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe-vvpost"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body",
+              "operator": "matchesExample"
+            }
+          ]
+        },
+        {
+          "id": "nao-confirmavel",
+          "name": "Consulta já confirmada (409)",
+          "dependsOn": [
+            "confirmarConsulta/ok"
+          ],
+          "overrides": {
+            "pathParams": {
+              "id": "{{$capture.agendarConsulta_id}}"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 409
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "CONSULTA_NAO_CONFIRMAVEL"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cancelarConsulta",
+      "name": "Cancela uma consulta",
+      "method": "POST",
+      "path": "/consultas/{id}/cancelar",
+      "bodySchema": {
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "type": "string"
+          }
+        }
+      },
+      "body": {
+        "motivo": "Paciente viajou"
+      },
+      "source": {
+        "operation": "POST /consultas/{id}/cancelar",
+        "hash": "5af6768f7266e003",
+        "operationId": "cancelarConsulta",
+        "tag": "agenda"
+      },
+      "examples": [
+        {
+          "id": "ok-200",
+          "name": "200 OK",
+          "status": 200,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "id": "string",
+            "profissionalId": "string",
+            "paciente": {
+              "nome": "string",
+              "telefone": "11987654321"
+            },
+            "inicio": "string",
+            "duracaoMinutos": 0,
+            "status": "agendada",
+            "motivoCancelamento": "string"
+          },
+          "schema": {
+            "$ref": "#/$defs/Consulta",
+            "$defs": {
+              "Consulta": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "profissionalId",
+                  "inicio",
+                  "duracaoMinutos",
+                  "status",
+                  "paciente"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "profissionalId": {
+                    "type": "string"
+                  },
+                  "inicio": {
+                    "type": "string"
+                  },
+                  "duracaoMinutos": {
+                    "type": "integer"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "agendada",
+                      "confirmada",
+                      "cancelada"
+                    ]
+                  },
+                  "motivoCancelamento": {
+                    "type": "string"
+                  },
+                  "paciente": {
+                    "type": "object",
+                    "description": "Paciente da consulta",
+                    "properties": {
+                      "nome": {
+                        "type": "string"
+                      },
+                      "telefone": {
+                        "type": "string",
+                        "description": "Só dígitos, 10 ou 11",
+                        "pattern": "^\\d{10,11}$"
+                      }
+                    },
+                    "required": [
+                      "nome",
+                      "telefone"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-404",
+          "name": "404 CONSULTA_NAO_ENCONTRADA",
+          "status": 404,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "CONSULTA_NAO_ENCONTRADA",
+              "mensagem": "Consulta não encontrada."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "erro-409",
+          "name": "409 CONSULTA_JA_CANCELADA",
+          "status": 409,
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "body": {
+            "erro": {
+              "codigo": "CONSULTA_JA_CANCELADA",
+              "mensagem": "A consulta já está cancelada."
+            }
+          },
+          "schema": {
+            "$ref": "#/$defs/Erro",
+            "$defs": {
+              "Erro": {
+                "type": "object",
+                "required": [
+                  "erro"
+                ],
+                "properties": {
+                  "erro": {
+                    "type": "object",
+                    "required": [
+                      "codigo",
+                      "mensagem"
+                    ],
+                    "properties": {
+                      "codigo": {
+                        "type": "string"
+                      },
+                      "mensagem": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "ok",
+          "name": "Sucesso (200)",
+          "dependsOn": [
+            "agendarConsulta/ok"
+          ],
+          "overrides": {
+            "pathParams": {
+              "id": "{{$capture.agendarConsulta_id}}"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 200
+            },
+            {
+              "target": "body",
+              "operator": "matchesExample"
+            }
+          ]
+        },
+        {
+          "id": "nao-encontrado",
+          "name": "Id que não existe (404)",
+          "overrides": {
+            "pathParams": {
+              "id": "nao-existe-vvpost"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 404
+            },
+            {
+              "target": "body",
+              "operator": "matchesExample"
+            }
+          ]
+        },
+        {
+          "id": "ja-cancelada",
+          "name": "Consulta já cancelada (409)",
+          "dependsOn": [
+            "cancelarConsulta/ok"
+          ],
+          "overrides": {
+            "pathParams": {
+              "id": "{{$capture.agendarConsulta_id}}"
+            }
+          },
+          "assertions": [
+            {
+              "target": "status",
+              "operator": "equals",
+              "expected": 409
+            },
+            {
+              "target": "body.erro.codigo",
+              "operator": "equals",
+              "expected": "CONSULTA_JA_CANCELADA"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

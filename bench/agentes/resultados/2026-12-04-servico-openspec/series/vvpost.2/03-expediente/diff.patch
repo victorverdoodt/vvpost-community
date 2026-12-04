@@ -1,0 +1,131 @@
+diff --git a/api/connectors/agenda-api.agenda.connector.vvpost.json b/api/connectors/agenda-api.agenda.connector.vvpost.json
+index dbae1c6..5de0527 100644
+--- a/api/connectors/agenda-api.agenda.connector.vvpost.json
++++ b/api/connectors/agenda-api.agenda.connector.vvpost.json
+@@ -357,6 +357,32 @@
+               "expected": "DADOS_INVALIDOS"
+             }
+           ]
++        },
++        {
++          "id": "fora-do-expediente-422",
++          "name": "Fora do expediente (422)",
++          "overrides": {
++            "body": {
++              "profissionalId": "p-1",
++              "paciente": {
++                "nome": "Maria Silva",
++                "telefone": "11987654321"
++              },
++              "inicio": "2030-02-02T17:45:00-03:00"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 422
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "FORA_DO_EXPEDIENTE"
++            }
++          ]
+         }
+       ],
+       "examples": [
+@@ -432,6 +458,23 @@
+           "schema": {
+             "$ref": "schema:Erro"
+           }
++        },
++        {
++          "id": "erro-422",
++          "name": "422 FORA_DO_EXPEDIENTE",
++          "status": 422,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "FORA_DO_EXPEDIENTE",
++              "mensagem": "A consulta deve caber inteira entre 08:00 e 18:00 (horário de Brasília)."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
+         }
+       ],
+       "bodySchema": {
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 5e772d7..fec6283 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -7,6 +7,7 @@ A API da Agenda de consultas da clínica. Os dados ficam em memória: reiniciar
+ - Há dois profissionais fixos: `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ - `inicio` é ISO 8601 com fuso; `duracaoMin` é opcional (padrão 30 minutos).
+ - Duas consultas do mesmo profissional não podem se sobrepor (encostar no fim da outra é permitido). Consultas canceladas não ocupam horário (`409 HORARIO_OCUPADO`).
++- A clínica só atende das 08:00 às 18:00 (horário de Brasília): a consulta inteira (início + `duracaoMin`) precisa caber nesse intervalo; terminar às 18:00 em ponto é permitido. Fora dele, `POST /consultas` responde `422 FORA_DO_EXPEDIENTE`.
+ - `POST /consultas/{id}/confirmacao` muda o status de `agendada` para `confirmada`; consulta em qualquer outro status responde `409 CONSULTA_NAO_CONFIRMAVEL`.
+ - O filtro `data` de `GET /consultas` usa o dia do início no horário de Brasília (UTC-3).
+ - Todo erro tem o corpo `{ erro: { codigo, mensagem } }`; rota inexistente responde `404 ROTA_INEXISTENTE`.
+diff --git a/src/app.js b/src/app.js
+index e33e1e4..1131532 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -6,6 +6,9 @@ const PROFISSIONAIS = [
+ ];
+ 
+ const DURACAO_PADRAO = 30;
++const DIA_MS = 24 * 60 * 60 * 1000;
++const ABERTURA_MS = 8 * 60 * 60 * 1000;
++const FECHAMENTO_MS = 18 * 60 * 60 * 1000;
+ const BRASILIA_OFFSET_MS = -3 * 60 * 60 * 1000;
+ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+ const TELEFONE = /^\d{10,11}$/;
+@@ -74,6 +77,10 @@ export function createApp() {
+       }
+       const inicio = Date.parse(dados.inicio);
+       const termino = inicio + dados.duracaoMin * 60_000;
++      const msDoDia = ((inicio + BRASILIA_OFFSET_MS) % DIA_MS + DIA_MS) % DIA_MS;
++      if (msDoDia < ABERTURA_MS || msDoDia + dados.duracaoMin * 60_000 > FECHAMENTO_MS) {
++        throw new ErroApi(422, 'FORA_DO_EXPEDIENTE', 'A consulta deve caber inteira entre 08:00 e 18:00 (horário de Brasília).');
++      }
+       const ocupado = consultas.some((c) => c.profissionalId === dados.profissionalId
+         && c.status !== 'cancelada' && inicio < fim(c) && Date.parse(c.inicio) < termino);
+       if (ocupado) {
+diff --git a/test/api.test.js b/test/api.test.js
+index b1d5243..ffb296f 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -79,14 +79,26 @@ test('conflito de horário, com cancelamento liberando o horário', async () =>
+ });
+ 
+ test('filtra por profissional e por data em Brasília', async () => {
+-  // 01:30Z do dia 11 ainda é dia 10 em Brasília
+-  const c = await chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: '2031-05-11T01:30:00Z' }));
++  const c = await chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: '2031-05-10T13:00:00Z' }));
+   const dia10 = await chamar('GET', '/consultas?data=2031-05-10&profissionalId=p-2');
+   assert.deepEqual(dia10.corpo.consultas.map((x) => x.id), [c.corpo.id]);
+   assert.equal((await chamar('GET', '/consultas?data=2031-05-11')).corpo.consultas.length, 0);
+   assert.equal((await chamar('GET', '/consultas?data=ontem')).status, 400);
+ });
+ 
++test('rejeita consulta fora do expediente (08:00-18:00 em Brasília)', async () => {
++  const fora = ['2034-01-10T07:30:00-03:00', '2034-01-10T17:45:00-03:00', '2034-01-10T18:00:00-03:00', '2034-01-10T22:00:00Z'];
++  for (const inicio of fora) {
++    const r = await chamar('POST', '/consultas', nova({ inicio }));
++    assert.equal(r.status, 422, inicio);
++    assert.equal(r.corpo.erro.codigo, 'FORA_DO_EXPEDIENTE');
++  }
++  const longa = await chamar('POST', '/consultas', nova({ inicio: '2034-01-10T17:00:00-03:00', duracaoMin: 90 }));
++  assert.equal(longa.status, 422);
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2034-01-10T08:00:00-03:00' }))).status, 201);
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2034-01-10T17:30:00-03:00' }))).status, 201);
++});
++
+ test('cancelamento', async () => {
+   const c = await chamar('POST', '/consultas', nova({ inicio: '2032-01-01T10:00:00-03:00' }));
+   const r = await chamar('POST', `/consultas/${c.corpo.id}/cancelamento`, { motivo: 'viagem' });

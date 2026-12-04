@@ -1,0 +1,6 @@
+{"at":"2026-12-04T12:47:55.851Z","tool":"edit_project","ms":1041,"inChars":72,"outChars":89,"error":"INTERNAL"}
+{"at":"2026-12-04T12:47:58.862Z","tool":"sync_code","ms":356,"inChars":14,"outChars":117}
+{"at":"2026-12-04T12:48:04.021Z","tool":"edit_project","ms":6,"inChars":42,"outChars":251}
+{"at":"2026-12-04T12:48:05.739Z","tool":"sync_openapi","ms":26,"inChars":27,"outChars":238}
+{"at":"2026-12-04T12:48:08.753Z","tool":"edit_project","ms":864,"inChars":106,"outChars":273}
+{"at":"2026-12-04T12:48:10.280Z","tool":"sync_code","ms":385,"inChars":2,"outChars":117}

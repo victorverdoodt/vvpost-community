@@ -1,0 +1,8 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/docs.json",
+  "title": "Agenda API",
+  "subtitle": "Agenda de consultas da clínica",
+  "organization": "Clínica",
+  "version": "0.1.0",
+  "toc": true
+}

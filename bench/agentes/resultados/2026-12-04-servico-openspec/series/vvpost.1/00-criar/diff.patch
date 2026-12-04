@@ -1,0 +1,1052 @@
+diff --git a/api/.vvpost/docs-base b/api/.vvpost/docs-base
+new file mode 100644
+index 0000000..eecece9
+--- /dev/null
++++ b/api/.vvpost/docs-base
+@@ -0,0 +1 @@
++225605edd9f6ff0c0e98e45a682fd0b2e266141a
+diff --git a/api/connectors/agenda.agenda.connector.vvpost.json b/api/connectors/agenda.agenda.connector.vvpost.json
+new file mode 100644
+index 0000000..839c9d3
+--- /dev/null
++++ b/api/connectors/agenda.agenda.connector.vvpost.json
+@@ -0,0 +1,550 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
++  "id": "agenda.agenda",
++  "name": "agenda",
++  "version": "0.1.0",
++  "extends": "agenda",
++  "endpoints": [
++    {
++      "id": "listarProfissionais",
++      "name": "Lista os profissionais",
++      "method": "GET",
++      "path": "/profissionais",
++      "source": {
++        "operation": "GET /profissionais",
++        "hash": "2312108cb52ade52",
++        "operationId": "listarProfissionais",
++        "tag": "agenda"
++      },
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 ok",
++          "status": 200,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "profissionais": [
++              {
++                "id": "p-1",
++                "nome": "Dra. Ana Souza",
++                "especialidade": "obstetrícia"
++              },
++              {
++                "id": "p-2",
++                "nome": "Dr. Bruno Lima",
++                "especialidade": "nutrição"
++              }
++            ]
++          },
++          "schema": {
++            "type": "object",
++            "required": [
++              "profissionais"
++            ],
++            "properties": {
++              "profissionais": {
++                "type": "array",
++                "items": {
++                  "$ref": "schema:Profissional"
++                }
++              }
++            }
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "lista-dois",
++          "name": "Lista os dois profissionais",
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 200
++            },
++            {
++              "target": "body",
++              "operator": "matchesExample"
++            },
++            {
++              "target": "body.profissionais[0].id",
++              "operator": "equals",
++              "expected": "p-1"
++            },
++            {
++              "target": "body.profissionais[1].id",
++              "operator": "equals",
++              "expected": "p-2"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "id": "listarConsultas",
++      "name": "Lista as consultas",
++      "method": "GET",
++      "path": "/consultas",
++      "queryParams": [
++        {
++          "name": "profissionalId",
++          "schema": {
++            "type": "string"
++          }
++        },
++        {
++          "name": "data",
++          "description": "AAAA-MM-DD, dia do início no horário de Brasília",
++          "schema": {
++            "type": "string"
++          }
++        }
++      ],
++      "source": {
++        "operation": "GET /consultas",
++        "hash": "4cc9df7b65c799ab",
++        "operationId": "listarConsultas",
++        "tag": "agenda"
++      },
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 ok",
++          "status": 200,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "consultas": [
++              {
++                "id": "string",
++                "profissionalId": "string",
++                "pacienteNome": "string",
++                "inicio": "string",
++                "duracaoMin": 0,
++                "status": "agendada",
++                "motivoCancelamento": "string"
++              }
++            ]
++          },
++          "schema": {
++            "type": "object",
++            "required": [
++              "consultas"
++            ],
++            "properties": {
++              "consultas": {
++                "type": "array",
++                "items": {
++                  "$ref": "schema:Consulta"
++                }
++              }
++            }
++          }
++        },
++        {
++          "id": "erro-400",
++          "name": "400 DADOS_INVALIDOS",
++          "status": 400,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "DADOS_INVALIDOS",
++              "mensagem": "data deve estar no formato AAAA-MM-DD."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "lista-ok",
++          "name": "Lista consultas filtrando por profissional",
++          "overrides": {
++            "query": {
++              "profissionalId": "p-1"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 200
++            },
++            {
++              "target": "body.consultas",
++              "operator": "exists"
++            }
++          ]
++        },
++        {
++          "id": "data-invalida",
++          "name": "Data fora do formato",
++          "overrides": {
++            "query": {
++              "data": "10/03/2026"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "DADOS_INVALIDOS"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "id": "criarConsulta",
++      "name": "Agenda uma consulta",
++      "method": "POST",
++      "path": "/consultas",
++      "bodySchema": {
++        "type": "object",
++        "required": [
++          "profissionalId",
++          "pacienteNome",
++          "inicio"
++        ],
++        "properties": {
++          "profissionalId": {
++            "type": "string"
++          },
++          "pacienteNome": {
++            "type": "string"
++          },
++          "inicio": {
++            "type": "string",
++            "format": "date-time",
++            "description": "ISO 8601 com fuso"
++          },
++          "duracaoMin": {
++            "type": "integer",
++            "minimum": 1,
++            "default": 30
++          }
++        }
++      },
++      "body": {
++        "profissionalId": "p-1",
++        "pacienteNome": "Maria Silva",
++        "inicio": "2026-03-10T10:00:00-03:00",
++        "duracaoMin": 30
++      },
++      "source": {
++        "operation": "POST /consultas",
++        "hash": "5e812b3284fb311a",
++        "operationId": "criarConsulta",
++        "tag": "agenda"
++      },
++      "examples": [
++        {
++          "id": "ok-201",
++          "name": "201 criada",
++          "status": 201,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "id": "c1",
++            "profissionalId": "p-1",
++            "pacienteNome": "Maria Silva",
++            "inicio": "2026-03-10T10:00:00-03:00",
++            "duracaoMin": 30,
++            "status": "agendada"
++          },
++          "schema": {
++            "$ref": "schema:Consulta"
++          }
++        },
++        {
++          "id": "erro-400",
++          "name": "400 DADOS_INVALIDOS",
++          "status": 400,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "DADOS_INVALIDOS",
++              "mensagem": "inicio deve ser uma data ISO 8601 com fuso."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-404",
++          "name": "404 PROFISSIONAL_NAO_ENCONTRADO",
++          "status": 404,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "PROFISSIONAL_NAO_ENCONTRADO",
++              "mensagem": "Profissional não encontrado."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-409",
++          "name": "409 HORARIO_OCUPADO",
++          "status": 409,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "HORARIO_OCUPADO",
++              "mensagem": "O profissional já tem consulta nesse horário."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "inicio-sem-fuso",
++          "name": "Início sem fuso",
++          "overrides": {
++            "body": {
++              "profissionalId": "p-1",
++              "pacienteNome": "Maria Silva",
++              "inicio": "2026-03-10T10:00:00"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 400
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "DADOS_INVALIDOS"
++            }
++          ]
++        },
++        {
++          "id": "profissional-inexistente",
++          "name": "Profissional inexistente",
++          "overrides": {
++            "body": {
++              "profissionalId": "p-9",
++              "pacienteNome": "Maria Silva",
++              "inicio": "2026-03-10T10:00:00-03:00"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 404
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "PROFISSIONAL_NAO_ENCONTRADO"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "id": "buscarConsulta",
++      "name": "Busca uma consulta",
++      "method": "GET",
++      "path": "/consultas/{id}",
++      "source": {
++        "operation": "GET /consultas/{id}",
++        "hash": "553fdf317a1fb572",
++        "operationId": "buscarConsulta",
++        "tag": "agenda"
++      },
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 ok",
++          "status": 200,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "id": "string",
++            "profissionalId": "string",
++            "pacienteNome": "string",
++            "inicio": "string",
++            "duracaoMin": 0,
++            "status": "agendada",
++            "motivoCancelamento": "string"
++          },
++          "schema": {
++            "$ref": "schema:Consulta"
++          }
++        },
++        {
++          "id": "erro-404",
++          "name": "404 CONSULTA_NAO_ENCONTRADA",
++          "status": 404,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "CONSULTA_NAO_ENCONTRADA",
++              "mensagem": "Consulta não encontrada."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "nao-encontrada",
++          "name": "Consulta inexistente",
++          "overrides": {
++            "pathParams": {
++              "id": "inexistente"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 404
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "CONSULTA_NAO_ENCONTRADA"
++            }
++          ]
++        }
++      ]
++    },
++    {
++      "id": "cancelarConsulta",
++      "name": "Cancela uma consulta",
++      "method": "POST",
++      "path": "/consultas/{id}/cancelamento",
++      "bodySchema": {
++        "type": "object",
++        "properties": {
++          "motivo": {
++            "type": "string"
++          }
++        }
++      },
++      "body": {
++        "motivo": "Imprevisto"
++      },
++      "source": {
++        "operation": "POST /consultas/{id}/cancelamento",
++        "hash": "f3582c15daebb48e",
++        "operationId": "cancelarConsulta",
++        "tag": "agenda"
++      },
++      "examples": [
++        {
++          "id": "ok-200",
++          "name": "200 cancelada",
++          "status": 200,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "id": "string",
++            "profissionalId": "string",
++            "pacienteNome": "string",
++            "inicio": "string",
++            "duracaoMin": 0,
++            "status": "agendada",
++            "motivoCancelamento": "string"
++          },
++          "schema": {
++            "$ref": "schema:Consulta"
++          }
++        },
++        {
++          "id": "erro-404",
++          "name": "404 CONSULTA_NAO_ENCONTRADA",
++          "status": 404,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "CONSULTA_NAO_ENCONTRADA",
++              "mensagem": "Consulta não encontrada."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        },
++        {
++          "id": "erro-409",
++          "name": "409 CONSULTA_JA_CANCELADA",
++          "status": 409,
++          "headers": {
++            "Content-Type": "application/json"
++          },
++          "body": {
++            "erro": {
++              "codigo": "CONSULTA_JA_CANCELADA",
++              "mensagem": "A consulta já está cancelada."
++            }
++          },
++          "schema": {
++            "$ref": "schema:Erro"
++          }
++        }
++      ],
++      "scenarios": [
++        {
++          "id": "nao-encontrada",
++          "name": "Cancelar consulta inexistente",
++          "overrides": {
++            "pathParams": {
++              "id": "inexistente"
++            }
++          },
++          "assertions": [
++            {
++              "target": "status",
++              "operator": "equals",
++              "expected": 404
++            },
++            {
++              "target": "body.erro.codigo",
++              "operator": "equals",
++              "expected": "CONSULTA_NAO_ENCONTRADA"
++            }
++          ]
++        }
++      ]
++    }
++  ]
++}
+diff --git a/api/connectors/agenda.connector.vvpost.json b/api/connectors/agenda.connector.vvpost.json
+new file mode 100644
+index 0000000..c661190
+--- /dev/null
++++ b/api/connectors/agenda.connector.vvpost.json
+@@ -0,0 +1,10 @@
++{
++  "$schema": "https://vvpost.dev/schemas/v1/connector.json",
++  "id": "agenda",
++  "name": "Agenda",
++  "version": "0.1.0",
++  "description": "API da Agenda de consultas da clínica",
++  "config": {
++    "baseUrl": "{{AGENDA_URL}}"
++  }
++}
+diff --git a/api/docs/projeto.md b/api/docs/projeto.md
+index 3ee4947..3bba5f1 100644
+--- a/api/docs/projeto.md
++++ b/api/docs/projeto.md
+@@ -1,3 +1,25 @@
+ # Agenda API
+ 
+ A API da Agenda de consultas da clínica. A documentação é o projeto do VVPost em `api/`.
++
++`npm start` sobe o servidor na porta `PORT` (padrão 3000); os dados ficam em memória.
++
++## Regras
++
++- Profissionais fixos: `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
++- `inicio` é ISO 8601 com fuso; `duracaoMin` é opcional (padrão 30).
++- `409 HORARIO_OCUPADO` quando o horário sobrepõe outra consulta não cancelada do mesmo profissional; cancelar libera o horário.
++- O filtro `data` de `GET /consultas` usa o dia do início no horário de Brasília (UTC-3).
++- Todo erro tem o corpo `{ erro: { codigo, mensagem } }`; rota inexistente responde `404 ROTA_INEXISTENTE`.
++
++## Endpoints
++
++{{> endpoint agenda.agenda/listarProfissionais}}
++
++{{> endpoint agenda.agenda/criarConsulta}}
++
++{{> endpoint agenda.agenda/listarConsultas}}
++
++{{> endpoint agenda.agenda/buscarConsulta}}
++
++{{> endpoint agenda.agenda/cancelarConsulta}}
+diff --git a/api/schemas/Consulta.schema.json b/api/schemas/Consulta.schema.json
+new file mode 100644
+index 0000000..236367a
+--- /dev/null
++++ b/api/schemas/Consulta.schema.json
+@@ -0,0 +1,38 @@
++{
++  "type": "object",
++  "required": [
++    "id",
++    "profissionalId",
++    "pacienteNome",
++    "inicio",
++    "duracaoMin",
++    "status"
++  ],
++  "properties": {
++    "id": {
++      "type": "string"
++    },
++    "profissionalId": {
++      "type": "string"
++    },
++    "pacienteNome": {
++      "type": "string"
++    },
++    "inicio": {
++      "type": "string"
++    },
++    "duracaoMin": {
++      "type": "integer"
++    },
++    "status": {
++      "type": "string",
++      "enum": [
++        "agendada",
++        "cancelada"
++      ]
++    },
++    "motivoCancelamento": {
++      "type": "string"
++    }
++  }
++}
+diff --git a/api/schemas/Erro.schema.json b/api/schemas/Erro.schema.json
+new file mode 100644
+index 0000000..afdb73f
+--- /dev/null
++++ b/api/schemas/Erro.schema.json
+@@ -0,0 +1,23 @@
++{
++  "type": "object",
++  "required": [
++    "erro"
++  ],
++  "properties": {
++    "erro": {
++      "type": "object",
++      "required": [
++        "codigo",
++        "mensagem"
++      ],
++      "properties": {
++        "codigo": {
++          "type": "string"
++        },
++        "mensagem": {
++          "type": "string"
++        }
++      }
++    }
++  }
++}
+diff --git a/api/schemas/Profissional.schema.json b/api/schemas/Profissional.schema.json
+new file mode 100644
+index 0000000..74d67de
+--- /dev/null
++++ b/api/schemas/Profissional.schema.json
+@@ -0,0 +1,19 @@
++{
++  "type": "object",
++  "required": [
++    "id",
++    "nome",
++    "especialidade"
++  ],
++  "properties": {
++    "id": {
++      "type": "string"
++    },
++    "nome": {
++      "type": "string"
++    },
++    "especialidade": {
++      "type": "string"
++    }
++  }
++}
+diff --git a/openapi.json b/openapi.json
+new file mode 100644
+index 0000000..49204d7
+--- /dev/null
++++ b/openapi.json
+@@ -0,0 +1,73 @@
++{
++  "openapi": "3.0.3",
++  "info": { "title": "Agenda", "version": "0.1.0", "description": "API da Agenda de consultas da clínica" },
++  "servers": [{ "url": "{{AGENDA_URL}}" }],
++  "paths": {
++    "/profissionais": {
++      "get": {
++        "tags": ["agenda"], "operationId": "listarProfissionais", "summary": "Lista os profissionais",
++        "responses": { "200": { "description": "ok", "content": { "application/json": {
++          "schema": { "type": "object", "required": ["profissionais"], "properties": { "profissionais": { "type": "array", "items": { "$ref": "#/components/schemas/Profissional" } } } },
++          "example": { "profissionais": [ { "id": "p-1", "nome": "Dra. Ana Souza", "especialidade": "obstetrícia" }, { "id": "p-2", "nome": "Dr. Bruno Lima", "especialidade": "nutrição" } ] } } } } }
++      }
++    },
++    "/consultas": {
++      "post": {
++        "tags": ["agenda"], "operationId": "criarConsulta", "summary": "Agenda uma consulta",
++        "requestBody": { "required": true, "content": { "application/json": {
++          "schema": { "type": "object", "required": ["profissionalId", "pacienteNome", "inicio"], "properties": {
++            "profissionalId": { "type": "string" }, "pacienteNome": { "type": "string" },
++            "inicio": { "type": "string", "format": "date-time", "description": "ISO 8601 com fuso" },
++            "duracaoMin": { "type": "integer", "minimum": 1, "default": 30 } } },
++          "example": { "profissionalId": "p-1", "pacienteNome": "Maria Silva", "inicio": "2026-03-10T10:00:00-03:00", "duracaoMin": 30 } } } },
++        "responses": {
++          "201": { "description": "criada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Consulta" },
++            "example": { "id": "c1", "profissionalId": "p-1", "pacienteNome": "Maria Silva", "inicio": "2026-03-10T10:00:00-03:00", "duracaoMin": 30, "status": "agendada" } } } },
++          "400": { "description": "DADOS_INVALIDOS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "DADOS_INVALIDOS", "mensagem": "inicio deve ser uma data ISO 8601 com fuso." } } } } },
++          "404": { "description": "PROFISSIONAL_NAO_ENCONTRADO", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "PROFISSIONAL_NAO_ENCONTRADO", "mensagem": "Profissional não encontrado." } } } } },
++          "409": { "description": "HORARIO_OCUPADO", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "HORARIO_OCUPADO", "mensagem": "O profissional já tem consulta nesse horário." } } } } }
++        }
++      },
++      "get": {
++        "tags": ["agenda"], "operationId": "listarConsultas", "summary": "Lista as consultas",
++        "parameters": [
++          { "name": "profissionalId", "in": "query", "schema": { "type": "string" } },
++          { "name": "data", "in": "query", "description": "AAAA-MM-DD, dia do início no horário de Brasília", "schema": { "type": "string" } }
++        ],
++        "responses": {
++          "200": { "description": "ok", "content": { "application/json": { "schema": { "type": "object", "required": ["consultas"], "properties": { "consultas": { "type": "array", "items": { "$ref": "#/components/schemas/Consulta" } } } } } } },
++          "400": { "description": "DADOS_INVALIDOS", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "DADOS_INVALIDOS", "mensagem": "data deve estar no formato AAAA-MM-DD." } } } } }
++        }
++      }
++    },
++    "/consultas/{id}": {
++      "get": {
++        "tags": ["agenda"], "operationId": "buscarConsulta", "summary": "Busca uma consulta",
++        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
++        "responses": {
++          "200": { "description": "ok", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Consulta" } } } },
++          "404": { "description": "CONSULTA_NAO_ENCONTRADA", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_NAO_ENCONTRADA", "mensagem": "Consulta não encontrada." } } } } }
++        }
++      }
++    },
++    "/consultas/{id}/cancelamento": {
++      "post": {
++        "tags": ["agenda"], "operationId": "cancelarConsulta", "summary": "Cancela uma consulta",
++        "parameters": [ { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } } ],
++        "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "motivo": { "type": "string" } } }, "example": { "motivo": "Imprevisto" } } } },
++        "responses": {
++          "200": { "description": "cancelada", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Consulta" } } } },
++          "404": { "description": "CONSULTA_NAO_ENCONTRADA", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_NAO_ENCONTRADA", "mensagem": "Consulta não encontrada." } } } } },
++          "409": { "description": "CONSULTA_JA_CANCELADA", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Erro" }, "example": { "erro": { "codigo": "CONSULTA_JA_CANCELADA", "mensagem": "A consulta já está cancelada." } } } } }
++        }
++      }
++    }
++  },
++  "components": { "schemas": {
++    "Profissional": { "type": "object", "required": ["id", "nome", "especialidade"], "properties": { "id": { "type": "string" }, "nome": { "type": "string" }, "especialidade": { "type": "string" } } },
++    "Consulta": { "type": "object", "required": ["id", "profissionalId", "pacienteNome", "inicio", "duracaoMin", "status"], "properties": {
++      "id": { "type": "string" }, "profissionalId": { "type": "string" }, "pacienteNome": { "type": "string" }, "inicio": { "type": "string" },
++      "duracaoMin": { "type": "integer" }, "status": { "type": "string", "enum": ["agendada", "cancelada"] }, "motivoCancelamento": { "type": "string" } } },
++    "Erro": { "type": "object", "required": ["erro"], "properties": { "erro": { "type": "object", "required": ["codigo", "mensagem"], "properties": { "codigo": { "type": "string" }, "mensagem": { "type": "string" } } } } }
++  } }
++}
+diff --git a/package.json b/package.json
+index 38addb4..38b8b54 100644
+--- a/package.json
++++ b/package.json
+@@ -3,5 +3,10 @@
+   "version": "0.1.0",
+   "private": true,
+   "type": "module",
+-  "description": "API da Agenda de consultas da clínica"
++  "description": "API da Agenda de consultas da clínica",
++  "engines": { "node": ">=22" },
++  "scripts": {
++    "start": "node src/server.js",
++    "test": "node --test"
++  }
+ }
+diff --git a/src/app.js b/src/app.js
+new file mode 100644
+index 0000000..16997bd
+--- /dev/null
++++ b/src/app.js
+@@ -0,0 +1,142 @@
++import { createServer } from 'node:http';
++import { randomUUID } from 'node:crypto';
++
++const PROFISSIONAIS = [
++  { id: 'p-1', nome: 'Dra. Ana Souza', especialidade: 'obstetrícia' },
++  { id: 'p-2', nome: 'Dr. Bruno Lima', especialidade: 'nutrição' },
++];
++
++const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/i;
++const DATA = /^\d{4}-\d{2}-\d{2}$/;
++const BRASILIA_MS = -3 * 60 * 60 * 1000;
++
++class ErroApi extends Error {
++  constructor(status, codigo, mensagem) {
++    super(mensagem);
++    this.status = status;
++    this.codigo = codigo;
++  }
++}
++
++const dadosInvalidos = (mensagem) => new ErroApi(400, 'DADOS_INVALIDOS', mensagem);
++
++function diaEmBrasilia(iso) {
++  return new Date(Date.parse(iso) + BRASILIA_MS).toISOString().slice(0, 10);
++}
++
++function dataValida(texto) {
++  if (!DATA.test(texto)) return false;
++  const d = new Date(`${texto}T00:00:00Z`);
++  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(texto);
++}
++
++export function criarApp() {
++  const consultas = [];
++
++  function criarConsulta(corpo) {
++    if (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo)) {
++      throw dadosInvalidos('O corpo deve ser um objeto JSON.');
++    }
++    const { profissionalId, pacienteNome, inicio, duracaoMin = 30 } = corpo;
++    if (typeof profissionalId !== 'string' || !profissionalId) throw dadosInvalidos('profissionalId é obrigatório.');
++    if (typeof pacienteNome !== 'string' || !pacienteNome.trim()) throw dadosInvalidos('pacienteNome é obrigatório.');
++    if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio))) {
++      throw dadosInvalidos('inicio deve ser uma data ISO 8601 com fuso.');
++    }
++    if (!Number.isInteger(duracaoMin) || duracaoMin <= 0) {
++      throw dadosInvalidos('duracaoMin deve ser um inteiro positivo.');
++    }
++    if (!PROFISSIONAIS.some((p) => p.id === profissionalId)) {
++      throw new ErroApi(404, 'PROFISSIONAL_NAO_ENCONTRADO', 'Profissional não encontrado.');
++    }
++    const ini = Date.parse(inicio);
++    const fim = ini + duracaoMin * 60000;
++    const ocupado = consultas.some(
++      (c) =>
++        c.profissionalId === profissionalId &&
++        c.status !== 'cancelada' &&
++        ini < Date.parse(c.inicio) + c.duracaoMin * 60000 &&
++        Date.parse(c.inicio) < fim,
++    );
++    if (ocupado) throw new ErroApi(409, 'HORARIO_OCUPADO', 'O profissional já tem consulta nesse horário.');
++    const consulta = { id: randomUUID(), profissionalId, pacienteNome, inicio, duracaoMin, status: 'agendada' };
++    consultas.push(consulta);
++    return consulta;
++  }
++
++  function buscar(id) {
++    const consulta = consultas.find((c) => c.id === id);
++    if (!consulta) throw new ErroApi(404, 'CONSULTA_NAO_ENCONTRADA', 'Consulta não encontrada.');
++    return consulta;
++  }
++
++  function cancelar(id, corpo) {
++    const consulta = buscar(id);
++    if (corpo !== undefined && (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo))) {
++      throw dadosInvalidos('O corpo deve ser um objeto JSON.');
++    }
++    const motivo = corpo?.motivo;
++    if (motivo !== undefined && typeof motivo !== 'string') throw dadosInvalidos('motivo deve ser texto.');
++    if (consulta.status === 'cancelada') {
++      throw new ErroApi(409, 'CONSULTA_JA_CANCELADA', 'A consulta já está cancelada.');
++    }
++    consulta.status = 'cancelada';
++    if (motivo !== undefined) consulta.motivoCancelamento = motivo;
++    return consulta;
++  }
++
++  function listar(params) {
++    const profissionalId = params.get('profissionalId');
++    const data = params.get('data');
++    if (data !== null && !dataValida(data)) throw dadosInvalidos('data deve estar no formato AAAA-MM-DD.');
++    return consultas.filter(
++      (c) =>
++        (profissionalId === null || c.profissionalId === profissionalId) &&
++        (data === null || diaEmBrasilia(c.inicio) === data),
++    );
++  }
++
++  async function lerCorpo(req) {
++    const partes = [];
++    for await (const parte of req) partes.push(parte);
++    const texto = Buffer.concat(partes).toString('utf8');
++    if (!texto.trim()) return undefined;
++    try {
++      return JSON.parse(texto);
++    } catch {
++      throw dadosInvalidos('O corpo não é um JSON válido.');
++    }
++  }
++
++  async function rotear(req, url) {
++    const caminho = url.pathname.replace(/\/+$/, '') || '/';
++    const metodo = req.method;
++    let m;
++    if (caminho === '/profissionais' && metodo === 'GET') return [200, { profissionais: PROFISSIONAIS }];
++    if (caminho === '/consultas') {
++      if (metodo === 'POST') return [201, criarConsulta(await lerCorpo(req))];
++      if (metodo === 'GET') return [200, { consultas: listar(url.searchParams) }];
++    }
++    if ((m = caminho.match(/^\/consultas\/([^/]+)$/)) && metodo === 'GET') return [200, buscar(decodeURIComponent(m[1]))];
++    if ((m = caminho.match(/^\/consultas\/([^/]+)\/cancelamento$/)) && metodo === 'POST') {
++      return [200, cancelar(decodeURIComponent(m[1]), await lerCorpo(req))];
++    }
++    throw new ErroApi(404, 'ROTA_INEXISTENTE', 'Rota inexistente.');
++  }
++
++  return createServer(async (req, res) => {
++    let status;
++    let corpo;
++    try {
++      [status, corpo] = await rotear(req, new URL(req.url, 'http://localhost'));
++    } catch (e) {
++      if (!(e instanceof ErroApi)) console.error(e);
++      status = e instanceof ErroApi ? e.status : 500;
++      corpo = {
++        erro: e instanceof ErroApi ? { codigo: e.codigo, mensagem: e.message } : { codigo: 'ERRO_INTERNO', mensagem: 'Erro interno.' },
++      };
++    }
++    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
++    res.end(JSON.stringify(corpo));
++  });
++}
+diff --git a/src/server.js b/src/server.js
+new file mode 100644
+index 0000000..9c4d8e7
+--- /dev/null
++++ b/src/server.js
+@@ -0,0 +1,4 @@
++import { criarApp } from './app.js';
++
++const porta = Number(process.env.PORT) || 3000;
++criarApp().listen(porta, () => console.log(`Agenda API na porta ${porta}`));
+diff --git a/test/app.test.js b/test/app.test.js
+new file mode 100644
+index 0000000..b2393e4
+--- /dev/null
++++ b/test/app.test.js
+@@ -0,0 +1,86 @@
++import { test, before, after } from 'node:test';
++import assert from 'node:assert/strict';
++import { criarApp } from '../src/app.js';
++
++let servidor;
++let base;
++before(async () => {
++  servidor = criarApp();
++  await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
++  base = `http://127.0.0.1:${servidor.address().port}`;
++});
++after(() => servidor.close());
++
++async function chamar(metodo, caminho, corpo) {
++  const res = await fetch(base + caminho, {
++    method: metodo,
++    headers: { 'content-type': 'application/json' },
++    body: corpo === undefined ? undefined : JSON.stringify(corpo),
++  });
++  return { status: res.status, corpo: await res.json() };
++}
++
++const nova = (extra = {}) => ({ profissionalId: 'p-1', pacienteNome: 'Maria', inicio: '2026-03-10T10:00:00-03:00', ...extra });
++
++test('lista profissionais', async () => {
++  const r = await chamar('GET', '/profissionais');
++  assert.equal(r.status, 200);
++  assert.deepEqual(r.corpo.profissionais.map((p) => p.id), ['p-1', 'p-2']);
++});
++
++test('cria, busca e filtra consultas', async () => {
++  const r = await chamar('POST', '/consultas', nova());
++  assert.equal(r.status, 201);
++  assert.equal(r.corpo.duracaoMin, 30);
++  assert.equal(r.corpo.status, 'agendada');
++  assert.deepEqual(await chamar('GET', `/consultas/${r.corpo.id}`), { status: 200, corpo: r.corpo });
++  const lista = await chamar('GET', '/consultas?profissionalId=p-1&data=2026-03-10');
++  assert.ok(lista.corpo.consultas.some((c) => c.id === r.corpo.id));
++  assert.equal((await chamar('GET', '/consultas?data=2026-03-11')).corpo.consultas.length, 0);
++  assert.equal((await chamar('GET', '/consultas?profissionalId=p-2')).corpo.consultas.length, 0);
++});
++
++test('data usa o horário de Brasília', async () => {
++  await chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: '2026-04-02T01:00:00Z' }));
++  assert.equal((await chamar('GET', '/consultas?profissionalId=p-2&data=2026-04-01')).corpo.consultas.length, 1);
++  assert.equal((await chamar('GET', '/consultas?profissionalId=p-2&data=2026-04-02')).corpo.consultas.length, 0);
++});
++
++test('validações', async () => {
++  const invalidos = [{ inicio: '2026-03-10T10:00:00' }, { inicio: 'x' }, { duracaoMin: 0 }, { pacienteNome: '' }, { profissionalId: undefined }];
++  for (const extra of invalidos) {
++    const r = await chamar('POST', '/consultas', nova(extra));
++    assert.equal(r.status, 400);
++    assert.equal(r.corpo.erro.codigo, 'DADOS_INVALIDOS');
++  }
++  assert.equal((await chamar('GET', '/consultas?data=2026-13-40')).status, 400);
++  const r = await chamar('POST', '/consultas', nova({ profissionalId: 'p-9' }));
++  assert.equal(r.status, 404);
++  assert.equal(r.corpo.erro.codigo, 'PROFISSIONAL_NAO_ENCONTRADO');
++});
++
++test('conflito de horário e cancelamento libera o horário', async () => {
++  const primeira = nova({ inicio: '2026-05-10T09:00:00-03:00', duracaoMin: 60 });
++  const a = await chamar('POST', '/consultas', primeira);
++  const b = await chamar('POST', '/consultas', nova({ inicio: '2026-05-10T09:30:00-03:00' }));
++  assert.equal(b.status, 409);
++  assert.equal(b.corpo.erro.codigo, 'HORARIO_OCUPADO');
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2026-05-10T10:00:00-03:00' }))).status, 201);
++  assert.equal((await chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio: primeira.inicio }))).status, 201);
++  const c = await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`, { motivo: 'Imprevisto' });
++  assert.equal(c.status, 200);
++  assert.equal(c.corpo.status, 'cancelada');
++  assert.equal(c.corpo.motivoCancelamento, 'Imprevisto');
++  const d = await chamar('POST', `/consultas/${a.corpo.id}/cancelamento`, {});
++  assert.equal(d.status, 409);
++  assert.equal(d.corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
++  assert.equal((await chamar('POST', '/consultas', nova({ inicio: '2026-05-10T09:30:00-03:00' }))).status, 201);
++});
++
++test('não encontrada e rota inexistente', async () => {
++  assert.equal((await chamar('GET', '/consultas/nope')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
++  assert.equal((await chamar('POST', '/consultas/nope/cancelamento')).status, 404);
++  const r = await chamar('GET', '/xyz');
++  assert.equal(r.status, 404);
++  assert.equal(r.corpo.erro.codigo, 'ROTA_INEXISTENTE');
++});

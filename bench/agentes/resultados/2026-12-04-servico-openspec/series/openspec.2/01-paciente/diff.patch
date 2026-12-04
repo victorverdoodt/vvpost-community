@@ -1,0 +1,623 @@
+diff --git a/openspec/changes/criar-api-agenda/.openspec.yaml b/openspec/changes/archive/2026-12-04-criar-api-agenda/.openspec.yaml
+similarity index 100%
+rename from openspec/changes/criar-api-agenda/.openspec.yaml
+rename to openspec/changes/archive/2026-12-04-criar-api-agenda/.openspec.yaml
+diff --git a/openspec/changes/criar-api-agenda/design.md b/openspec/changes/archive/2026-12-04-criar-api-agenda/design.md
+similarity index 100%
+rename from openspec/changes/criar-api-agenda/design.md
+rename to openspec/changes/archive/2026-12-04-criar-api-agenda/design.md
+diff --git a/openspec/changes/criar-api-agenda/proposal.md b/openspec/changes/archive/2026-12-04-criar-api-agenda/proposal.md
+similarity index 100%
+rename from openspec/changes/criar-api-agenda/proposal.md
+rename to openspec/changes/archive/2026-12-04-criar-api-agenda/proposal.md
+diff --git a/openspec/changes/criar-api-agenda/specs/consultas/spec.md b/openspec/changes/archive/2026-12-04-criar-api-agenda/specs/consultas/spec.md
+similarity index 100%
+rename from openspec/changes/criar-api-agenda/specs/consultas/spec.md
+rename to openspec/changes/archive/2026-12-04-criar-api-agenda/specs/consultas/spec.md
+diff --git a/openspec/changes/criar-api-agenda/specs/erros-api/spec.md b/openspec/changes/archive/2026-12-04-criar-api-agenda/specs/erros-api/spec.md
+similarity index 100%
+rename from openspec/changes/criar-api-agenda/specs/erros-api/spec.md
+rename to openspec/changes/archive/2026-12-04-criar-api-agenda/specs/erros-api/spec.md
+diff --git a/openspec/changes/criar-api-agenda/specs/profissionais/spec.md b/openspec/changes/archive/2026-12-04-criar-api-agenda/specs/profissionais/spec.md
+similarity index 100%
+rename from openspec/changes/criar-api-agenda/specs/profissionais/spec.md
+rename to openspec/changes/archive/2026-12-04-criar-api-agenda/specs/profissionais/spec.md
+diff --git a/openspec/changes/criar-api-agenda/tasks.md b/openspec/changes/archive/2026-12-04-criar-api-agenda/tasks.md
+similarity index 93%
+rename from openspec/changes/criar-api-agenda/tasks.md
+rename to openspec/changes/archive/2026-12-04-criar-api-agenda/tasks.md
+index 4292605..8748117 100644
+--- a/openspec/changes/criar-api-agenda/tasks.md
++++ b/openspec/changes/archive/2026-12-04-criar-api-agenda/tasks.md
+@@ -11,7 +11,7 @@
+ ## 3. Camada HTTP
+ 
+ - [x] 3.1 Criar `src/app.js` (roteador, leitura de JSON, erros padronizados, `ROTA_INEXISTENTE`) e `src/server.js` (`PORT`, padrão 3000), e verificar com `test/api.test.js` cobrindo todos os cenários das specs de `profissionais`, `consultas` e `erros-api`
+-- [ ] 3.2 Subir `npm start` e verificar com `curl` que `GET /profissionais` responde conforme a spec
++- [x] 3.2 Subir `npm start` e verificar com `curl` que `GET /profissionais` responde conforme a spec
+ 
+ ## Workflow follow-up
+ 
+diff --git a/openspec/changes/archive/2026-12-04-paciente-com-telefone/.openspec.yaml b/openspec/changes/archive/2026-12-04-paciente-com-telefone/.openspec.yaml
+new file mode 100644
+index 0000000..2ad7578
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-paciente-com-telefone/.openspec.yaml
+@@ -0,0 +1,2 @@
++schema: spec-driven
++created: 2026-12-04
+diff --git a/openspec/changes/archive/2026-12-04-paciente-com-telefone/design.md b/openspec/changes/archive/2026-12-04-paciente-com-telefone/design.md
+new file mode 100644
+index 0000000..56bc033
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-paciente-com-telefone/design.md
+@@ -0,0 +1,30 @@
++# Design
++
++## Context
++
++`pacienteNome` é validado em `agendar` (`src/agenda.js`) e guardado como veio na consulta; a camada HTTP só repassa o
++objeto. Não há persistência, então não há migração de dados.
++
++## Goals / Non-Goals
++
++**Goals:**
++- Trocar `pacienteNome` por `paciente: { nome, telefone }` com validação de telefone.
++
++**Non-Goals:**
++- Formatar ou normalizar telefones (máscara, DDI, `+55`), validar DDD e editar consultas existentes.
++
++## Decisions
++
++- **Validação só em `agendar`**: `paciente` deve ser objeto (não nulo, não array); `nome` texto não vazio após `trim`;
++  `telefone` texto que casa `/^\d{10,11}$/`. Telefone numérico (JSON number) é rejeitado, pois perderia zeros à esquerda.
++- **Campo antigo rejeitado explicitamente**: se o corpo tiver a chave `pacienteNome`, a resposta é `400
++  DADOS_INVALIDOS`, mesmo com `paciente` válido. Sem isso o campo seria ignorado em silêncio e o cliente não saberia
++  que precisa migrar.
++- **Consulta guardada** com `paciente` como cópia `{ nome, telefone }` (só esses campos); as cópias devolvidas não
++  expõem o objeto interno.
++- **Sem normalização**: nome e telefone são guardados exatamente como enviados.
++
++## Risks / Trade-offs
++
++- [Quebra de clientes existentes] → mudança **BREAKING** declarada; o erro 400 deixa a falha explícita.
++- [Telefone com máscara é recusado] → decisão do requisito (só dígitos); o cliente deve enviar apenas dígitos.
+diff --git a/openspec/changes/archive/2026-12-04-paciente-com-telefone/proposal.md b/openspec/changes/archive/2026-12-04-paciente-com-telefone/proposal.md
+new file mode 100644
+index 0000000..6c4da16
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-paciente-com-telefone/proposal.md
+@@ -0,0 +1,29 @@
++# Proposal
++
++## Why
++
++A clínica precisa de um meio de contato com o paciente, e hoje a consulta guarda só o nome em `pacienteNome`. Agrupar
++os dados do paciente em um objeto com `nome` e `telefone` dá um lugar natural para esse contato.
++
++## What Changes
++
++- **BREAKING**: `pacienteNome` deixa de existir na entrada do `POST /consultas` e na consulta devolvida; no lugar entra
++  `paciente: { nome, telefone }`.
++- `paciente.telefone` é obrigatório, só dígitos, com 10 ou 11 dígitos.
++- Enviar o campo antigo `pacienteNome` resulta em `400 DADOS_INVALIDOS`.
++- A consulta devolvida por `POST /consultas`, `GET /consultas`, `GET /consultas/{id}` e pelo cancelamento traz `paciente`.
++
++## Capabilities
++
++### New Capabilities
++
++Nenhuma.
++
++### Modified Capabilities
++- `consultas`: o formato do paciente no agendamento e na consulta devolvida, e a validação desses dados.
++
++## Impact
++
++- `src/agenda.js` (validação e consulta guardada) e testes em `test/agenda.test.js` e `test/api.test.js`.
++- Clientes da API precisam migrar de `pacienteNome` para `paciente`. Consultas em memória não são migradas (dados
++  perdidos ao reiniciar).
+diff --git a/openspec/changes/archive/2026-12-04-paciente-com-telefone/specs/consultas/spec.md b/openspec/changes/archive/2026-12-04-paciente-com-telefone/specs/consultas/spec.md
+new file mode 100644
+index 0000000..ba788ab
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-paciente-com-telefone/specs/consultas/spec.md
+@@ -0,0 +1,64 @@
++## MODIFIED Requirements
++
++### Requirement: Agendar consulta
++O sistema SHALL responder `POST /consultas` com `201` e a consulta criada `{ id, profissionalId, paciente, inicio,
++duracaoMin, status }`, com `status` igual a `"agendada"`, a partir de `{ profissionalId, paciente, inicio, duracaoMin }`.
++O `paciente` é um objeto `{ nome, telefone }`, devolvido como enviado. O `inicio` MUST ser uma data ISO 8601 com fuso;
++`duracaoMin` é opcional e seu padrão é 30. A consulta devolvida por `GET /consultas`, `GET /consultas/{id}` e pelo
++cancelamento SHALL ter o mesmo formato, com `paciente` e sem `pacienteNome`.
++
++#### Scenario: Agendamento com duração padrão
++- **WHEN** um cliente envia `profissionalId` `p-1`, `paciente` com `nome` e `telefone` válidos e `inicio` válido, sem `duracaoMin`
++- **THEN** a resposta é `201` com a consulta, `paciente` igual ao enviado, `duracaoMin` igual a 30, `status` igual a `"agendada"` e sem `pacienteNome`
++
++#### Scenario: Agendamento com duração informada
++- **WHEN** um cliente envia `duracaoMin` igual a 45 junto com os demais dados válidos
++- **THEN** a resposta é `201` com `duracaoMin` igual a 45
++
++#### Scenario: Paciente na consulta consultada
++- **GIVEN** uma consulta agendada com `paciente` `{ "nome": "Maria", "telefone": "11999998888" }`
++- **WHEN** um cliente faz `GET /consultas/{id}`
++- **THEN** a resposta é `200` com `paciente` igual a `{ "nome": "Maria", "telefone": "11999998888" }`
++
++### Requirement: Validação dos dados do agendamento
++O sistema SHALL responder `400` com o código `DADOS_INVALIDOS` quando o corpo não for um JSON objeto válido, quando
++`paciente` for ausente ou não for um objeto, quando `paciente.nome` for ausente ou vazio, quando `paciente.telefone`
++for ausente ou não for um texto de 10 ou 11 dígitos (somente `0-9`), quando o campo antigo `pacienteNome` estiver
++presente, quando `inicio` não for uma data ISO 8601 com fuso, ou quando `duracaoMin`, se informado, não for um inteiro
++positivo.
++
++#### Scenario: Início sem fuso
++- **WHEN** um cliente envia `inicio` igual a `"2026-12-10T09:00:00"`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Paciente ausente
++- **WHEN** um cliente envia o agendamento sem `paciente`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Nome do paciente ausente
++- **WHEN** um cliente envia `paciente` sem `nome`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Nome do paciente vazio
++- **WHEN** um cliente envia `paciente` com `nome` vazio ou só com espaços
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Telefone ausente
++- **WHEN** um cliente envia `paciente` sem `telefone`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Telefone fora do formato
++- **WHEN** um cliente envia `paciente.telefone` com 9 ou 12 dígitos, com caracteres que não sejam dígitos (como `"(11) 99999-8888"`) ou como número JSON
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Telefone com 10 ou 11 dígitos
++- **WHEN** um cliente envia `paciente.telefone` igual a `"1133334444"` ou a `"11999998888"`
++- **THEN** a resposta é `201`
++
++#### Scenario: Campo antigo pacienteNome
++- **WHEN** um cliente envia `pacienteNome`, com ou sem `paciente`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Duração inválida
++- **WHEN** um cliente envia `duracaoMin` igual a 0 ou a um valor não inteiro
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
+diff --git a/openspec/changes/archive/2026-12-04-paciente-com-telefone/tasks.md b/openspec/changes/archive/2026-12-04-paciente-com-telefone/tasks.md
+new file mode 100644
+index 0000000..fc07491
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-paciente-com-telefone/tasks.md
+@@ -0,0 +1,13 @@
++# Tasks
++
++## 1. Regras da agenda
++
++- [x] 1.1 Em `src/agenda.js`, trocar `pacienteNome` por `paciente: { nome, telefone }` na validação (objeto, `nome` não vazio, `telefone` com 10 ou 11 dígitos, `pacienteNome` rejeitado) e na consulta guardada, e atualizar `test/agenda.test.js` (base, entradas inválidas, telefone de 10 e 11 dígitos, campo antigo)
++
++## 2. Camada HTTP
++
++- [x] 2.1 Atualizar `test/api.test.js` para o novo formato (`consulta()`, erros de validação, `paciente` devolvido em `POST` e `GET /consultas/{id}`, `pacienteNome` rejeitado com `400 DADOS_INVALIDOS`) e rodar `npm test`
++
++## Workflow follow-up
++
++- Arquivar a mudança com `openspec-archive-change` e verificar que `openspec/specs/consultas/spec.md` reflete o novo formato.
+diff --git a/openspec/specs/consultas/spec.md b/openspec/specs/consultas/spec.md
+new file mode 100644
+index 0000000..2cea640
+--- /dev/null
++++ b/openspec/specs/consultas/spec.md
+@@ -0,0 +1,162 @@
++# consultas Specification
++
++## Purpose
++
++Permite agendar, consultar, listar e cancelar consultas dos profissionais da clínica, sem permitir dois atendimentos
++sobrepostos para o mesmo profissional.
++
++## Requirements
++
++### Requirement: Agendar consulta
++O sistema SHALL responder `POST /consultas` com `201` e a consulta criada `{ id, profissionalId, paciente, inicio,
++duracaoMin, status }`, com `status` igual a `"agendada"`, a partir de `{ profissionalId, paciente, inicio, duracaoMin }`.
++O `paciente` é um objeto `{ nome, telefone }`, devolvido como enviado. O `inicio` MUST ser uma data ISO 8601 com fuso;
++`duracaoMin` é opcional e seu padrão é 30. A consulta devolvida por `GET /consultas`, `GET /consultas/{id}` e pelo
++cancelamento SHALL ter o mesmo formato, com `paciente` e sem `pacienteNome`.
++
++#### Scenario: Agendamento com duração padrão
++- **WHEN** um cliente envia `profissionalId` `p-1`, `paciente` com `nome` e `telefone` válidos e `inicio` válido, sem `duracaoMin`
++- **THEN** a resposta é `201` com a consulta, `paciente` igual ao enviado, `duracaoMin` igual a 30, `status` igual a `"agendada"` e sem `pacienteNome`
++
++#### Scenario: Agendamento com duração informada
++- **WHEN** um cliente envia `duracaoMin` igual a 45 junto com os demais dados válidos
++- **THEN** a resposta é `201` com `duracaoMin` igual a 45
++
++#### Scenario: Paciente na consulta consultada
++- **GIVEN** uma consulta agendada com `paciente` `{ "nome": "Maria", "telefone": "11999998888" }`
++- **WHEN** um cliente faz `GET /consultas/{id}`
++- **THEN** a resposta é `200` com `paciente` igual a `{ "nome": "Maria", "telefone": "11999998888" }`
++
++### Requirement: Validação dos dados do agendamento
++O sistema SHALL responder `400` com o código `DADOS_INVALIDOS` quando o corpo não for um JSON objeto válido, quando
++`paciente` for ausente ou não for um objeto, quando `paciente.nome` for ausente ou vazio, quando `paciente.telefone`
++for ausente ou não for um texto de 10 ou 11 dígitos (somente `0-9`), quando o campo antigo `pacienteNome` estiver
++presente, quando `inicio` não for uma data ISO 8601 com fuso, ou quando `duracaoMin`, se informado, não for um inteiro
++positivo.
++
++#### Scenario: Início sem fuso
++- **WHEN** um cliente envia `inicio` igual a `"2026-12-10T09:00:00"`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Paciente ausente
++- **WHEN** um cliente envia o agendamento sem `paciente`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Nome do paciente ausente
++- **WHEN** um cliente envia `paciente` sem `nome`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Nome do paciente vazio
++- **WHEN** um cliente envia `paciente` com `nome` vazio ou só com espaços
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Telefone ausente
++- **WHEN** um cliente envia `paciente` sem `telefone`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Telefone fora do formato
++- **WHEN** um cliente envia `paciente.telefone` com 9 ou 12 dígitos, com caracteres que não sejam dígitos (como `"(11) 99999-8888"`) ou como número JSON
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Telefone com 10 ou 11 dígitos
++- **WHEN** um cliente envia `paciente.telefone` igual a `"1133334444"` ou a `"11999998888"`
++- **THEN** a resposta é `201`
++
++#### Scenario: Campo antigo pacienteNome
++- **WHEN** um cliente envia `pacienteNome`, com ou sem `paciente`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++#### Scenario: Duração inválida
++- **WHEN** um cliente envia `duracaoMin` igual a 0 ou a um valor não inteiro
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++### Requirement: Profissional do agendamento deve existir
++O sistema SHALL responder `404` com o código `PROFISSIONAL_NAO_ENCONTRADO` quando o `profissionalId` não corresponder a
++um profissional da clínica.
++
++#### Scenario: Profissional desconhecido
++- **WHEN** um cliente agenda com `profissionalId` igual a `p-99` e demais dados válidos
++- **THEN** a resposta é `404` com `erro.codigo` igual a `PROFISSIONAL_NAO_ENCONTRADO`
++
++### Requirement: Conflito de horário
++O sistema SHALL responder `409` com o código `HORARIO_OCUPADO` quando o intervalo da nova consulta, de `inicio` até
++`inicio + duracaoMin`, sobrepuser o de outra consulta não cancelada do mesmo profissional. Consultas que apenas se tocam
++(uma termina quando a outra começa), consultas canceladas e consultas de outros profissionais MUST NOT causar conflito.
++
++#### Scenario: Sobreposição parcial
++- **GIVEN** uma consulta agendada de `p-1` às 09:00 com 30 minutos
++- **WHEN** um cliente agenda `p-1` às 09:15
++- **THEN** a resposta é `409` com `erro.codigo` igual a `HORARIO_OCUPADO`
++
++#### Scenario: Consultas adjacentes
++- **GIVEN** uma consulta agendada de `p-1` às 09:00 com 30 minutos
++- **WHEN** um cliente agenda `p-1` às 09:30
++- **THEN** a resposta é `201`
++
++#### Scenario: Mesmo horário com outro profissional
++- **GIVEN** uma consulta agendada de `p-1` às 09:00
++- **WHEN** um cliente agenda `p-2` às 09:00
++- **THEN** a resposta é `201`
++
++#### Scenario: Horário de consulta cancelada
++- **GIVEN** uma consulta de `p-1` às 09:00 que foi cancelada
++- **WHEN** um cliente agenda `p-1` às 09:00
++- **THEN** a resposta é `201`
++
++### Requirement: Listar consultas
++O sistema SHALL responder `GET /consultas` com `200` e `{ consultas }`, aceitando os filtros opcionais
++`profissionalId` e `data` (`AAAA-MM-DD`), que se combinam. O filtro `data` considera o dia do `inicio` no horário de
++Brasília (UTC-03:00). Um valor de `data` fora do formato `AAAA-MM-DD` ou que não seja uma data real MUST resultar em
++`400 DADOS_INVALIDOS`.
++
++#### Scenario: Listagem sem filtros
++- **WHEN** um cliente faz `GET /consultas` com consultas agendadas
++- **THEN** a resposta é `200` com todas as consultas em `consultas`
++
++#### Scenario: Filtro por profissional
++- **WHEN** um cliente faz `GET /consultas?profissionalId=p-2`
++- **THEN** `consultas` contém apenas consultas de `p-2`
++
++#### Scenario: Filtro por data no horário de Brasília
++- **GIVEN** uma consulta com `inicio` `2026-12-11T01:00:00Z`, que é 10/12 às 22:00 em Brasília
++- **WHEN** um cliente faz `GET /consultas?data=2026-12-10`
++- **THEN** a consulta aparece na lista, e não aparece com `data=2026-12-11`
++
++#### Scenario: Data inválida no filtro
++- **WHEN** um cliente faz `GET /consultas?data=10/12/2026`
++- **THEN** a resposta é `400` com `erro.codigo` igual a `DADOS_INVALIDOS`
++
++### Requirement: Consultar consulta por id
++O sistema SHALL responder `GET /consultas/{id}` com `200` e a consulta, ou com `404` e o código
++`CONSULTA_NAO_ENCONTRADA` quando o id não existir.
++
++#### Scenario: Consulta existente
++- **WHEN** um cliente faz `GET /consultas/{id}` de uma consulta agendada
++- **THEN** a resposta é `200` com a consulta
++
++#### Scenario: Consulta inexistente
++- **WHEN** um cliente faz `GET /consultas/inexistente`
++- **THEN** a resposta é `404` com `erro.codigo` igual a `CONSULTA_NAO_ENCONTRADA`
++
++### Requirement: Cancelar consulta
++O sistema SHALL responder `POST /consultas/{id}/cancelamento`, com `{ motivo }` opcional, com `200` e a consulta com
++`status` igual a `"cancelada"` e `motivoCancelamento`. Uma consulta já cancelada MUST resultar em `409` com o código
++`CONSULTA_JA_CANCELADA`, e um id inexistente em `404` com `CONSULTA_NAO_ENCONTRADA`. Um `motivo` informado que não seja
++texto MUST resultar em `400 DADOS_INVALIDOS`.
++
++#### Scenario: Cancelamento com motivo
++- **WHEN** um cliente envia `{ "motivo": "Paciente desistiu" }` ao cancelamento de uma consulta agendada
++- **THEN** a resposta é `200` com `status` `"cancelada"` e `motivoCancelamento` igual a `"Paciente desistiu"`
++
++#### Scenario: Cancelamento sem motivo
++- **WHEN** um cliente cancela uma consulta agendada sem corpo
++- **THEN** a resposta é `200` com `status` `"cancelada"`
++
++#### Scenario: Consulta já cancelada
++- **GIVEN** uma consulta já cancelada
++- **WHEN** um cliente a cancela novamente
++- **THEN** a resposta é `409` com `erro.codigo` igual a `CONSULTA_JA_CANCELADA`
++
++#### Scenario: Cancelar consulta inexistente
++- **WHEN** um cliente cancela um id que não existe
++- **THEN** a resposta é `404` com `erro.codigo` igual a `CONSULTA_NAO_ENCONTRADA`
+diff --git a/openspec/specs/erros-api/spec.md b/openspec/specs/erros-api/spec.md
+new file mode 100644
+index 0000000..dd2123f
+--- /dev/null
++++ b/openspec/specs/erros-api/spec.md
+@@ -0,0 +1,23 @@
++# erros-api Specification
++
++## Purpose
++
++Define um formato único de erro e o tratamento de rotas desconhecidas, para que os clientes da API tratem falhas de
++forma uniforme.
++
++## Requirements
++
++### Requirement: Formato padronizado de erro
++Toda resposta de erro da API MUST ter o corpo `{ erro: { codigo, mensagem } }`, em que `codigo` é um identificador
++estável em maiúsculas e `mensagem` é um texto legível.
++
++#### Scenario: Erro de validação
++- **WHEN** uma requisição é rejeitada por dados inválidos
++- **THEN** o corpo da resposta tem a forma `{ erro: { codigo: "DADOS_INVALIDOS", mensagem } }`
++
++### Requirement: Rota inexistente
++O sistema SHALL responder `404` com o código `ROTA_INEXISTENTE` a qualquer requisição cuja rota não exista.
++
++#### Scenario: Rota desconhecida
++- **WHEN** um cliente faz `GET /nao-existe`
++- **THEN** a resposta é `404` com `erro.codigo` igual a `ROTA_INEXISTENTE`
+diff --git a/openspec/specs/profissionais/spec.md b/openspec/specs/profissionais/spec.md
+new file mode 100644
+index 0000000..715f0dd
+--- /dev/null
++++ b/openspec/specs/profissionais/spec.md
+@@ -0,0 +1,15 @@
++# profissionais Specification
++
++## Purpose
++
++Expõe o catálogo de profissionais da clínica, para que os clientes da API saibam com quem é possível agendar consultas.
++
++## Requirements
++
++### Requirement: Listar profissionais
++O sistema SHALL responder `GET /profissionais` com status `200` e o corpo `{ profissionais: [{ id, nome, especialidade }] }`,
++contendo exatamente os profissionais da clínica.
++
++#### Scenario: Listagem dos profissionais da clínica
++- **WHEN** um cliente faz `GET /profissionais`
++- **THEN** a resposta é `200` com os profissionais `p-1` (Dra. Ana Souza, obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição)
+diff --git a/src/agenda.js b/src/agenda.js
+index d2aea4e..39c7869 100644
+--- a/src/agenda.js
++++ b/src/agenda.js
+@@ -17,6 +17,7 @@ const DURACAO_PADRAO_MIN = 30;
+ const MIN_MS = 60_000;
+ const BRASILIA_OFFSET_MS = -3 * 60 * MIN_MS;
+ const ISO_COM_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
++const TELEFONE = /^\d{10,11}$/;
+ const DATA_AAAA_MM_DD = /^(\d{4})-(\d{2})-(\d{2})$/;
+ 
+ const dadosInvalidos = (mensagem) => new ErroApi(400, 'DADOS_INVALIDOS', mensagem);
+@@ -32,6 +33,10 @@ function diaEmBrasilia(inicio) {
+   return new Date(Date.parse(inicio) + BRASILIA_OFFSET_MS).toISOString().slice(0, 10);
+ }
+ 
++function copiar(consulta) {
++  return { ...consulta, paciente: { ...consulta.paciente } };
++}
++
+ function intervalo(consulta) {
+   const inicio = Date.parse(consulta.inicio);
+   return [inicio, inicio + consulta.duracaoMin * MIN_MS];
+@@ -53,12 +58,21 @@ export function criarAgenda() {
+       if (dados === null || typeof dados !== 'object' || Array.isArray(dados)) {
+         throw dadosInvalidos('O corpo deve ser um objeto JSON.');
+       }
+-      const { profissionalId, pacienteNome, inicio, duracaoMin = DURACAO_PADRAO_MIN } = dados;
++      if ('pacienteNome' in dados) {
++        throw dadosInvalidos('pacienteNome não é mais aceito; use paciente: { nome, telefone }.');
++      }
++      const { profissionalId, paciente, inicio, duracaoMin = DURACAO_PADRAO_MIN } = dados;
+       if (typeof profissionalId !== 'string' || profissionalId === '') {
+         throw dadosInvalidos('profissionalId é obrigatório.');
+       }
+-      if (typeof pacienteNome !== 'string' || pacienteNome.trim() === '') {
+-        throw dadosInvalidos('pacienteNome é obrigatório.');
++      if (paciente === null || typeof paciente !== 'object' || Array.isArray(paciente)) {
++        throw dadosInvalidos('paciente deve ser um objeto { nome, telefone }.');
++      }
++      if (typeof paciente.nome !== 'string' || paciente.nome.trim() === '') {
++        throw dadosInvalidos('paciente.nome é obrigatório.');
++      }
++      if (typeof paciente.telefone !== 'string' || !TELEFONE.test(paciente.telefone)) {
++        throw dadosInvalidos('paciente.telefone deve ter 10 ou 11 dígitos, somente números.');
+       }
+       if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio))) {
+         throw dadosInvalidos('inicio deve ser uma data ISO 8601 com fuso.');
+@@ -70,7 +84,14 @@ export function criarAgenda() {
+         throw new ErroApi(404, 'PROFISSIONAL_NAO_ENCONTRADO', 'Profissional não encontrado.');
+       }
+ 
+-      const nova = { id: randomUUID(), profissionalId, pacienteNome, inicio, duracaoMin, status: 'agendada' };
++      const nova = {
++        id: randomUUID(),
++        profissionalId,
++        paciente: { nome: paciente.nome, telefone: paciente.telefone },
++        inicio,
++        duracaoMin,
++        status: 'agendada',
++      };
+       const [ini, fim] = intervalo(nova);
+       for (const outra of consultas.values()) {
+         if (outra.profissionalId !== profissionalId || outra.status === 'cancelada') continue;
+@@ -80,7 +101,7 @@ export function criarAgenda() {
+         }
+       }
+       consultas.set(nova.id, nova);
+-      return { ...nova };
++      return copiar(nova);
+     },
+ 
+     listar({ profissionalId, data } = {}) {
+@@ -90,10 +111,10 @@ export function criarAgenda() {
+       return [...consultas.values()]
+         .filter((c) => profissionalId === undefined || c.profissionalId === profissionalId)
+         .filter((c) => data === undefined || diaEmBrasilia(c.inicio) === data)
+-        .map((c) => ({ ...c }));
++        .map(copiar);
+     },
+ 
+-    buscar: (id) => ({ ...obter(id) }),
++    buscar: (id) => copiar(obter(id)),
+ 
+     cancelar(id, dados) {
+       if (dados !== undefined && (dados === null || typeof dados !== 'object' || Array.isArray(dados))) {
+@@ -109,7 +130,7 @@ export function criarAgenda() {
+       }
+       consulta.status = 'cancelada';
+       if (motivo !== undefined) consulta.motivoCancelamento = motivo;
+-      return { ...consulta };
++      return copiar(consulta);
+     },
+   };
+ }
+diff --git a/test/agenda.test.js b/test/agenda.test.js
+index 1e1d4be..4b6559a 100644
+--- a/test/agenda.test.js
++++ b/test/agenda.test.js
+@@ -2,7 +2,7 @@ import { test } from 'node:test';
+ import assert from 'node:assert/strict';
+ import { criarAgenda, ErroApi } from '../src/agenda.js';
+ 
+-const base = { profissionalId: 'p-1', pacienteNome: 'Maria', inicio: '2026-12-10T09:00:00-03:00' };
++const base = { profissionalId: 'p-1', paciente: { nome: 'Maria', telefone: '11999998888' }, inicio: '2026-12-10T09:00:00-03:00' };
+ 
+ function codigoDoErro(fn) {
+   try {
+@@ -56,7 +56,17 @@ test('validações de dados', () => {
+   const a = criarAgenda();
+   for (const ruim of [
+     null,
+-    { ...base, pacienteNome: ' ' },
++    { ...base, paciente: { nome: ' ', telefone: '11999998888' } },
++    { ...base, paciente: undefined },
++    { ...base, paciente: 'Maria' },
++    { ...base, paciente: [] },
++    { ...base, paciente: { telefone: '11999998888' } },
++    { ...base, paciente: { nome: 'Maria' } },
++    { ...base, paciente: { nome: 'Maria', telefone: 11999998888 } },
++    { ...base, paciente: { nome: 'Maria', telefone: '119999988' } },
++    { ...base, paciente: { nome: 'Maria', telefone: '119999988889' } },
++    { ...base, paciente: { nome: 'Maria', telefone: '(11) 99999-8888' } },
++    { ...base, pacienteNome: 'Maria' },
+     { ...base, inicio: '2026-12-10T09:00:00' },
+     { ...base, inicio: '2026-13-40T09:00:00Z' },
+     { ...base, duracaoMin: 0 },
+@@ -68,6 +78,17 @@ test('validações de dados', () => {
+   assert.equal(codigoDoErro(() => a.agendar({ ...base, profissionalId: 'p-99' })), 'PROFISSIONAL_NAO_ENCONTRADO');
+ });
+ 
++test('paciente com telefone de 10 ou 11 dígitos é aceito e devolvido como enviado', () => {
++  const a = criarAgenda();
++  const fixo = a.agendar({ ...base, paciente: { nome: 'João', telefone: '1133334444' } });
++  assert.deepEqual(fixo.paciente, { nome: 'João', telefone: '1133334444' });
++  const c = a.agendar({ ...base, inicio: '2026-12-10T10:00:00-03:00' });
++  assert.deepEqual(c.paciente, { nome: 'Maria', telefone: '11999998888' });
++  assert.equal('pacienteNome' in c, false);
++  c.paciente.nome = 'alterado';
++  assert.equal(a.buscar(c.id).paciente.nome, 'Maria');
++});
++
+ test('filtro de data usa o dia de Brasília', () => {
+   const a = criarAgenda();
+   a.agendar({ ...base, inicio: '2026-12-11T01:00:00Z' });
+diff --git a/test/api.test.js b/test/api.test.js
+index ba5473c..955d4dc 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -24,7 +24,7 @@ async function chamar(metodo, caminho, corpo, bruto) {
+ 
+ const consulta = (extra = {}) => ({
+   profissionalId: 'p-1',
+-  pacienteNome: 'Maria',
++  paciente: { nome: 'Maria', telefone: '11999998888' },
+   inicio: '2026-12-10T09:00:00-03:00',
+   ...extra,
+ });
+@@ -55,11 +55,22 @@ test('POST /consultas cria consulta com duração padrão', async () => {
+   assert.equal(r.corpo.duracaoMin, 30);
+   assert.equal(r.corpo.status, 'agendada');
+   assert.equal(typeof r.corpo.id, 'string');
++  assert.deepEqual(r.corpo.paciente, { nome: 'Maria', telefone: '11999998888' });
++  assert.equal('pacienteNome' in r.corpo, false);
+   const g = await chamar('GET', `/consultas/${r.corpo.id}`);
+   assert.equal(g.status, 200);
+   assert.deepEqual(g.corpo, r.corpo);
+ });
+ 
++test('POST /consultas aceita telefone de 10 dígitos', async () => {
++  const r = await chamar('POST', '/consultas', consulta({
++    inicio: '2027-01-07T09:00:00-03:00',
++    paciente: { nome: 'João', telefone: '1133334444' },
++  }));
++  assert.equal(r.status, 201);
++  assert.deepEqual(r.corpo.paciente, { nome: 'João', telefone: '1133334444' });
++});
++
+ test('POST /consultas com duração informada', async () => {
+   const r = await chamar('POST', '/consultas', consulta({ inicio: '2027-01-06T09:00:00-03:00', duracaoMin: 45 }));
+   assert.equal(r.status, 201);
+@@ -69,7 +80,14 @@ test('POST /consultas com duração informada', async () => {
+ test('POST /consultas: erros de validação', async () => {
+   for (const ruim of [
+     consulta({ inicio: '2026-12-10T09:00:00' }),
+-    consulta({ pacienteNome: undefined }),
++    consulta({ paciente: undefined }),
++    consulta({ paciente: { nome: 'Maria' } }),
++    consulta({ paciente: { nome: '', telefone: '11999998888' } }),
++    consulta({ paciente: { nome: 'Maria', telefone: '(11) 99999-8888' } }),
++    consulta({ paciente: { nome: 'Maria', telefone: '119999888' } }),
++    consulta({ paciente: { nome: 'Maria', telefone: '119999888877' } }),
++    consulta({ pacienteNome: 'Maria' }),
++    consulta({ paciente: undefined, pacienteNome: 'Maria' }),
+     consulta({ duracaoMin: 0 }),
+     consulta({ duracaoMin: 2.5 }),
+   ]) {

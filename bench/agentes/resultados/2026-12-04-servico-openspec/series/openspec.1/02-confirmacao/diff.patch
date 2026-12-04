@@ -1,0 +1,259 @@
+diff --git a/openspec/changes/archive/2026-12-04-confirmar-consulta/.openspec.yaml b/openspec/changes/archive/2026-12-04-confirmar-consulta/.openspec.yaml
+new file mode 100644
+index 0000000..2ad7578
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-confirmar-consulta/.openspec.yaml
+@@ -0,0 +1,2 @@
++schema: spec-driven
++created: 2026-12-04
+diff --git a/openspec/changes/archive/2026-12-04-confirmar-consulta/design.md b/openspec/changes/archive/2026-12-04-confirmar-consulta/design.md
+new file mode 100644
+index 0000000..be98c2c
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-confirmar-consulta/design.md
+@@ -0,0 +1,24 @@
++## Context
++
++`src/agenda.js` guarda as consultas em memória e expõe operações (`agendar`, `obter`, `cancelar`); `src/servidor.js` mapeia rotas para elas. O `cancelar` é o modelo mais próximo: busca a consulta (404 se não existe), valida o estado (409) e muda o `status`.
++
++## Goals / Non-Goals
++
++**Goals:**
++- Confirmar uma consulta `agendada`, com 409 `CONSULTA_NAO_CONFIRMAVEL` nos demais estados.
++
++**Non-Goals:**
++- Desfazer a confirmação, ou impedir o cancelamento de consulta confirmada.
++- Mudar o filtro de conflito de horário.
++
++## Decisions
++
++- **Nova operação `confirmar(id)` em `agenda.js`**, no estilo de `cancelar`: `buscar(id)`; se `status !== 'agendada'`, lança `ErroApi(409, 'CONSULTA_NAO_CONFIRMAVEL', ...)`; senão grava `status = 'confirmada'` e devolve a consulta. Só `agendada` é aceita (lista de permitidos), de modo que estados futuros não sejam confirmáveis por engano.
++- **Rota `POST /consultas/{id}/confirmacao`** em `servidor.js`, ao lado do cancelamento, respondendo 200. O corpo não é lido nem validado, pois a operação não tem parâmetros.
++- **Conflito de horário inalterado:** o filtro atual (`status !== 'cancelada'`) já faz a consulta confirmada ocupar o horário.
++- **Cancelar consulta confirmada** continua permitido: `cancelar` só recusa quando já está cancelada.
++- **Ordem das validações:** 404 antes de 409.
++
++## Risks / Trade-offs
++
++- Confirmar uma consulta já confirmada devolve 409, não 200 idempotente. Segue a regra pedida e o precedente de `CONSULTA_JA_CANCELADA`.
+diff --git a/openspec/changes/archive/2026-12-04-confirmar-consulta/proposal.md b/openspec/changes/archive/2026-12-04-confirmar-consulta/proposal.md
+new file mode 100644
+index 0000000..8a80a2d
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-confirmar-consulta/proposal.md
+@@ -0,0 +1,25 @@
++# Proposal
++
++## Why
++
++Hoje toda consulta nasce `agendada` e só pode ir para `cancelada`. A clínica precisa registrar que o paciente confirmou presença, para distinguir consultas confirmadas das que ainda aguardam confirmação.
++
++## What Changes
++
++- Novo endpoint `POST /consultas/{id}/confirmacao`, que muda o `status` da consulta de `agendada` para `confirmada` e devolve a consulta.
++- Só uma consulta `agendada` pode ser confirmada. Consulta `confirmada` ou `cancelada` resulta em `409 CONSULTA_NAO_CONFIRMAVEL`.
++- Id inexistente resulta em `404 CONSULTA_NAO_ENCONTRADA`, como nas demais rotas.
++- Sem mudança de comportamento nas rotas existentes: uma consulta `confirmada` continua bloqueando o horário do profissional (só a cancelada libera) e continua podendo ser cancelada.
++
++## Capabilities
++
++### New Capabilities
++
++### Modified Capabilities
++- `consultas`: novo requisito de confirmação de consulta.
++
++## Impact
++
++- Código: `src/agenda.js` (nova operação `confirmar`) e `src/servidor.js` (nova rota).
++- Testes: `test/consultas.test.js`.
++- API: um endpoint novo, aditivo; nenhum cliente existente é afetado.
+diff --git a/openspec/changes/archive/2026-12-04-confirmar-consulta/specs/consultas/spec.md b/openspec/changes/archive/2026-12-04-confirmar-consulta/specs/consultas/spec.md
+new file mode 100644
+index 0000000..e05b9eb
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-confirmar-consulta/specs/consultas/spec.md
+@@ -0,0 +1,33 @@
++## ADDED Requirements
++
++### Requirement: Confirmar consulta
++O sistema SHALL responder `POST /consultas/{id}/confirmacao` com status 200 e a consulta com `status: "confirmada"`. Só uma consulta com `status` "agendada" pode ser confirmada; consulta "confirmada" ou "cancelada" resulta em `409 CONSULTA_NAO_CONFIRMAVEL`, sem alterar a consulta. Id inexistente resulta em `404 CONSULTA_NAO_ENCONTRADA`. O corpo da requisição MUST ser ignorado. A consulta confirmada continua bloqueando o horário do profissional e pode ser cancelada.
++
++#### Scenario: Confirmação de consulta agendada
++- **GIVEN** uma consulta com `status` "agendada"
++- **WHEN** um cliente faz `POST /consultas/{id}/confirmacao`
++- **THEN** a resposta é 200 com a consulta com `status` "confirmada", e `GET /consultas/{id}` também devolve `status` "confirmada"
++
++#### Scenario: Consulta já confirmada
++- **GIVEN** uma consulta já confirmada
++- **WHEN** um cliente a confirma novamente
++- **THEN** a resposta é 409 com `erro.codigo` `CONSULTA_NAO_CONFIRMAVEL` e a consulta segue "confirmada"
++
++#### Scenario: Consulta cancelada
++- **GIVEN** uma consulta cancelada
++- **WHEN** um cliente tenta confirmá-la
++- **THEN** a resposta é 409 com `erro.codigo` `CONSULTA_NAO_CONFIRMAVEL` e a consulta segue "cancelada"
++
++#### Scenario: Consulta inexistente
++- **WHEN** um cliente confirma um id que não existe
++- **THEN** a resposta é 404 com `erro.codigo` `CONSULTA_NAO_ENCONTRADA`
++
++#### Scenario: Consulta confirmada ocupa o horário
++- **GIVEN** uma consulta confirmada de `p-1` das 09:00 às 09:30
++- **WHEN** um cliente agenda `p-1` às 09:15
++- **THEN** a resposta é 409 com `erro.codigo` `HORARIO_OCUPADO`
++
++#### Scenario: Cancelamento de consulta confirmada
++- **GIVEN** uma consulta confirmada
++- **WHEN** um cliente a cancela
++- **THEN** a resposta é 200 com `status` "cancelada"
+diff --git a/openspec/changes/archive/2026-12-04-confirmar-consulta/tasks.md b/openspec/changes/archive/2026-12-04-confirmar-consulta/tasks.md
+new file mode 100644
+index 0000000..fb361b6
+--- /dev/null
++++ b/openspec/changes/archive/2026-12-04-confirmar-consulta/tasks.md
+@@ -0,0 +1,12 @@
++## 1. Implementação
++
++- [x] 1.1 Em `src/agenda.js`, criar `confirmar(id)`: 404 `CONSULTA_NAO_ENCONTRADA` se não existe, 409 `CONSULTA_NAO_CONFIRMAVEL` se o `status` não for `agendada`, senão `status = 'confirmada'`
++- [x] 1.2 Em `src/servidor.js`, rotear `POST /consultas/{id}/confirmacao` para `agenda.confirmar`, respondendo 200
++
++## 2. Testes
++
++- [x] 2.1 Em `test/consultas.test.js`, cobrir confirmação de consulta agendada (200, `status` "confirmada", `GET` reflete)
++- [x] 2.2 Cobrir 409 `CONSULTA_NAO_CONFIRMAVEL` para consulta já confirmada e para cancelada, e que o status não muda
++- [x] 2.3 Cobrir 404 `CONSULTA_NAO_ENCONTRADA` para id inexistente
++- [x] 2.4 Cobrir que a consulta confirmada ainda bloqueia o horário (`HORARIO_OCUPADO`) e ainda pode ser cancelada
++- [x] 2.5 Rodar `npm test`
+diff --git a/openspec/specs/consultas/spec.md b/openspec/specs/consultas/spec.md
+index 647bd73..0e34bbe 100644
+--- a/openspec/specs/consultas/spec.md
++++ b/openspec/specs/consultas/spec.md
+@@ -140,3 +140,35 @@ O sistema SHALL responder `POST /consultas/{id}/cancelamento` com status 200 e a
+ #### Scenario: Consulta inexistente
+ - **WHEN** um cliente cancela um id que não existe
+ - **THEN** a resposta é 404 com `erro.codigo` `CONSULTA_NAO_ENCONTRADA`
++
++### Requirement: Confirmar consulta
++O sistema SHALL responder `POST /consultas/{id}/confirmacao` com status 200 e a consulta com `status: "confirmada"`. Só uma consulta com `status` "agendada" pode ser confirmada; consulta "confirmada" ou "cancelada" resulta em `409 CONSULTA_NAO_CONFIRMAVEL`, sem alterar a consulta. Id inexistente resulta em `404 CONSULTA_NAO_ENCONTRADA`. O corpo da requisição MUST ser ignorado. A consulta confirmada continua bloqueando o horário do profissional e pode ser cancelada.
++
++#### Scenario: Confirmação de consulta agendada
++- **GIVEN** uma consulta com `status` "agendada"
++- **WHEN** um cliente faz `POST /consultas/{id}/confirmacao`
++- **THEN** a resposta é 200 com a consulta com `status` "confirmada", e `GET /consultas/{id}` também devolve `status` "confirmada"
++
++#### Scenario: Consulta já confirmada
++- **GIVEN** uma consulta já confirmada
++- **WHEN** um cliente a confirma novamente
++- **THEN** a resposta é 409 com `erro.codigo` `CONSULTA_NAO_CONFIRMAVEL` e a consulta segue "confirmada"
++
++#### Scenario: Consulta cancelada
++- **GIVEN** uma consulta cancelada
++- **WHEN** um cliente tenta confirmá-la
++- **THEN** a resposta é 409 com `erro.codigo` `CONSULTA_NAO_CONFIRMAVEL` e a consulta segue "cancelada"
++
++#### Scenario: Consulta inexistente
++- **WHEN** um cliente confirma um id que não existe
++- **THEN** a resposta é 404 com `erro.codigo` `CONSULTA_NAO_ENCONTRADA`
++
++#### Scenario: Consulta confirmada ocupa o horário
++- **GIVEN** uma consulta confirmada de `p-1` das 09:00 às 09:30
++- **WHEN** um cliente agenda `p-1` às 09:15
++- **THEN** a resposta é 409 com `erro.codigo` `HORARIO_OCUPADO`
++
++#### Scenario: Cancelamento de consulta confirmada
++- **GIVEN** uma consulta confirmada
++- **WHEN** um cliente a cancela
++- **THEN** a resposta é 200 com `status` "cancelada"
+diff --git a/src/agenda.js b/src/agenda.js
+index 4f949e6..97cb628 100644
+--- a/src/agenda.js
++++ b/src/agenda.js
+@@ -145,5 +145,18 @@ export function criarAgenda() {
+       consulta.motivoCancelamento = motivo ?? null;
+       return consulta;
+     },
++
++    confirmar(id) {
++      const consulta = buscar(id);
++      if (consulta.status !== 'agendada') {
++        throw new ErroApi(
++          409,
++          'CONSULTA_NAO_CONFIRMAVEL',
++          'Só uma consulta agendada pode ser confirmada.',
++        );
++      }
++      consulta.status = 'confirmada';
++      return consulta;
++    },
+   };
+ }
+diff --git a/src/servidor.js b/src/servidor.js
+index 3b2b486..de2e6fd 100644
+--- a/src/servidor.js
++++ b/src/servidor.js
+@@ -57,6 +57,9 @@ export function criarServidor() {
+         const corpo = (await lerCorpo(req)) ?? {};
+         return responder(res, 200, agenda.cancelar(id, corpo));
+       }
++      if (segmentos.length === 3 && acao === 'confirmacao' && method === 'POST') {
++        return responder(res, 200, agenda.confirmar(id));
++      }
+     }
+ 
+     throw rotaInexistente();
+diff --git a/test/consultas.test.js b/test/consultas.test.js
+index 9a83bd5..1020ecf 100644
+--- a/test/consultas.test.js
++++ b/test/consultas.test.js
+@@ -187,6 +187,51 @@ test('cancelar id inexistente responde 404; motivo não textual responde 400', a
+   assert.equal(ruim.corpo.erro.codigo, 'DADOS_INVALIDOS');
+ });
+ 
++test('confirma consulta agendada', async () => {
++  const { corpo } = await agendar();
++  const r = await api.req('POST', `/consultas/${corpo.id}/confirmacao`);
++  assert.equal(r.status, 200);
++  assert.equal(r.corpo.status, 'confirmada');
++  assert.equal(r.corpo.id, corpo.id);
++  const lida = await api.req('GET', `/consultas/${corpo.id}`);
++  assert.equal(lida.corpo.status, 'confirmada');
++});
++
++test('confirmar consulta confirmada ou cancelada responde 409 CONSULTA_NAO_CONFIRMAVEL', async () => {
++  const confirmada = (await agendar()).corpo;
++  await api.req('POST', `/consultas/${confirmada.id}/confirmacao`);
++  const dupla = await api.req('POST', `/consultas/${confirmada.id}/confirmacao`);
++  assert.equal(dupla.status, 409);
++  assert.equal(dupla.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  const lidaConfirmada = await api.req('GET', `/consultas/${confirmada.id}`);
++  assert.equal(lidaConfirmada.corpo.status, 'confirmada');
++
++  const cancelada = (await agendar({ inicio: '2026-12-10T10:00:00-03:00' })).corpo;
++  await api.req('POST', `/consultas/${cancelada.id}/cancelamento`);
++  const r = await api.req('POST', `/consultas/${cancelada.id}/confirmacao`);
++  assert.equal(r.status, 409);
++  assert.equal(r.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
++  const lidaCancelada = await api.req('GET', `/consultas/${cancelada.id}`);
++  assert.equal(lidaCancelada.corpo.status, 'cancelada');
++});
++
++test('confirmar id inexistente responde 404 CONSULTA_NAO_ENCONTRADA', async () => {
++  const r = await api.req('POST', '/consultas/nada/confirmacao');
++  assert.equal(r.status, 404);
++  assert.equal(r.corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
++});
++
++test('consulta confirmada ainda ocupa o horário e pode ser cancelada', async () => {
++  const { corpo } = await agendar();
++  await api.req('POST', `/consultas/${corpo.id}/confirmacao`);
++  const conflito = await agendar({ inicio: '2026-12-10T09:15:00-03:00' });
++  assert.equal(conflito.status, 409);
++  assert.equal(conflito.corpo.erro.codigo, 'HORARIO_OCUPADO');
++  const r = await api.req('POST', `/consultas/${corpo.id}/cancelamento`);
++  assert.equal(r.status, 200);
++  assert.equal(r.corpo.status, 'cancelada');
++});
++
+ test('aceita telefone fixo de 10 dígitos', async () => {
+   const r = await agendar({ paciente: { nome: 'Maria', telefone: '1132654321' } });
+   assert.equal(r.status, 201);

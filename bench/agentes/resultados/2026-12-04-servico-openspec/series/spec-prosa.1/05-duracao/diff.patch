@@ -1,0 +1,345 @@
+diff --git a/specs/001-agenda-consultas/plan.md b/specs/001-agenda-consultas/plan.md
+index 09a5201..d2633dd 100644
+--- a/specs/001-agenda-consultas/plan.md
++++ b/specs/001-agenda-consultas/plan.md
+@@ -21,8 +21,8 @@ API HTTP JSON sobre o módulo `node:http`, com os dados em memória. A regra de
+ ## Contrato
+ 
+ - `GET /profissionais` → `200 { profissionais }`.
+-- `POST /consultas` `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin? }` → `201` consulta | `400
+-  DADOS_INVALIDOS` | `404 PROFISSIONAL_NAO_ENCONTRADO` | `422 FORA_DO_EXPEDIENTE` | `409 HORARIO_OCUPADO`.
++- `POST /consultas` `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMinutos? }` → `201` consulta | `400
++  DADOS_INVALIDOS` | `400 DURACAO_INVALIDA` | `404 PROFISSIONAL_NAO_ENCONTRADO` | `422 FORA_DO_EXPEDIENTE` | `409 HORARIO_OCUPADO`.
+ - `GET /consultas?profissionalId=&data=` → `200 { consultas }` | `400 DADOS_INVALIDOS`.
+ - `GET /consultas/{id}` → `200` consulta | `404 CONSULTA_NAO_ENCONTRADA`.
+ - `POST /consultas/{id}/cancelar` `{ motivo? }` → `200` consulta | `400 DADOS_INVALIDOS` | `404
+diff --git a/specs/001-agenda-consultas/spec.md b/specs/001-agenda-consultas/spec.md
+index 80bd4b1..7c09f64 100644
+--- a/specs/001-agenda-consultas/spec.md
++++ b/specs/001-agenda-consultas/spec.md
+@@ -28,8 +28,9 @@ A recepção marca uma consulta para um paciente com um profissional, em data, h
+ **Cenários de aceite**:
+ 
+ 1. **Dado** um profissional existente, **quando** enviar `profissionalId`, `paciente` (nome e telefone) e `inicio` válidos,
+-   **então** recebe `201` com a consulta, `status: "agendada"` e `duracaoMin` 30.
+-2. **Dado** `duracaoMin` informada, **quando** agendar, **então** a consulta usa essa duração.
++   **então** recebe `201` com a consulta, `status: "agendada"` e `duracaoMinutos` 30.
++2. **Dado** `duracaoMinutos` informada (15, 30 ou 60), **quando** agendar, **então** a consulta usa essa duração
++   (ver `specs/006-duracao-minutos`).
+ 3. **Dado** uma consulta agendada das 10:00 às 10:30, **quando** agendar outra do mesmo profissional que
+    sobreponha esse intervalo, **então** recebe `409 HORARIO_OCUPADO`.
+ 4. **Dado** a mesma consulta das 10:00 às 10:30, **quando** agendar outra às 10:30 do mesmo profissional, ou
+@@ -80,7 +81,7 @@ A recepção cancela uma consulta, com motivo opcional, e o horário volta a fic
+ ### Casos de borda
+ 
+ - `inicio` sem fuso (`2026-12-10T10:00:00`), data inexistente (30 de fevereiro) ou texto qualquer: `400`.
+-- `duracaoMin` que não é inteiro positivo, ou maior que 1440: `400`.
++- `duracaoMinutos` diferente de 15, 30 e 60: `400 DURACAO_INVALIDA` (ver `specs/006-duracao-minutos`).
+ - `paciente` inválido (ver `specs/002-paciente-com-telefone`), ou corpo que não é um objeto JSON: `400`.
+ - Horários comparados como instantes: `10:00-03:00` e `13:00Z` são o mesmo horário.
+ - Rota inexistente, ou método não suportado numa rota: `404 ROTA_INEXISTENTE`.
+@@ -91,7 +92,7 @@ A recepção cancela uma consulta, com motivo opcional, e o horário volta a fic
+ 
+ - **FR-001**: O sistema DEVE listar os profissionais `p-1` e `p-2` em `GET /profissionais`.
+ - **FR-002**: O sistema DEVE agendar consultas em `POST /consultas` e responder `201` com a consulta.
+-- **FR-003**: O sistema DEVE usar 30 minutos quando `duracaoMin` não for informada.
++- **FR-003**: O sistema DEVE usar 30 minutos quando `duracaoMinutos` não for informada.
+ - **FR-004**: O sistema DEVE responder `400 DADOS_INVALIDOS` a dados inválidos e `404
+   PROFISSIONAL_NAO_ENCONTRADO` a profissional inexistente (nesta ordem de verificação); depois vêm o expediente
+   (`422`, spec 004) e o conflito de horário (`409`).
+@@ -109,7 +110,7 @@ A recepção cancela uma consulta, com motivo opcional, e o horário volta a fic
+ ### Entidades principais
+ 
+ - **Profissional**: `id`, `nome`, `especialidade`.
+-- **Consulta**: `id`, `profissionalId`, `paciente` (`nome`, `telefone`), `inicio` (como recebido), `duracaoMin`, `status`
++- **Consulta**: `id`, `profissionalId`, `paciente` (`nome`, `telefone`), `inicio` (como recebido), `duracaoMinutos`, `status`
+   (`agendada`, `confirmada` ou `cancelada`; ver `specs/003-confirmar-consulta`) e, se cancelada, `motivoCancelamento`.
+ 
+ ## Critérios de sucesso *(obrigatório)*
+diff --git a/specs/002-paciente-com-telefone/plan.md b/specs/002-paciente-com-telefone/plan.md
+index de9859b..7d28f2b 100644
+--- a/specs/002-paciente-com-telefone/plan.md
++++ b/specs/002-paciente-com-telefone/plan.md
+@@ -20,7 +20,7 @@ O HTTP não muda.
+ 
+ ## Contrato
+ 
+-- `POST /consultas` `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin? }` → `201` consulta
++- `POST /consultas` `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMinutos? }` → `201` consulta
+   com `paciente: { nome, telefone }` | `400 DADOS_INVALIDOS` | `404 PROFISSIONAL_NAO_ENCONTRADO` | `409
+   HORARIO_OCUPADO`.
+ - `telefone`: texto que casa com `^\d{10,11}$`. `pacienteNome` no corpo: `400 DADOS_INVALIDOS`.
+diff --git a/specs/004-expediente-da-clinica/spec.md b/specs/004-expediente-da-clinica/spec.md
+index 3f20858..7fec990 100644
+--- a/specs/004-expediente-da-clinica/spec.md
++++ b/specs/004-expediente-da-clinica/spec.md
+@@ -19,14 +19,14 @@ precisa caber nesse intervalo.
+    agendar, **então** recebe `201`.
+ 2. **Dado** um início antes das 08:00, **quando** agendar, **então** recebe `422 FORA_DO_EXPEDIENTE`.
+ 3. **Dado** um início às 18:00 ou depois, **quando** agendar, **então** recebe `422 FORA_DO_EXPEDIENTE`.
+-4. **Dado** um início dentro do expediente cuja duração faz o fim passar das 18:00 (17:00 com 61 minutos),
++4. **Dado** um início dentro do expediente cuja duração faz o fim passar das 18:00 (17:30 com 60 minutos),
+    **então** recebe `422 FORA_DO_EXPEDIENTE`.
+ 5. **Dado** um `inicio` em outro fuso (`10:00Z` é 07:00 em Brasília), **então** vale o horário de Brasília.
+ 
+ ### Casos de borda
+ 
+ - Começar às 08:00 em ponto e terminar às 18:00 em ponto é permitido.
+-- Uma consulta que atravessa a meia-noite ou vários dias nunca cabe no expediente.
++- Com as durações aceitas (15, 30 ou 60 minutos, spec `006-duracao-minutos`), uma consulta nunca passa da meia-noite dentro do expediente; o que passa das 18:00 já é recusado.
+ - A ordem de verificação é: dados inválidos (`400`), profissional inexistente (`404`), expediente (`422`) e
+   conflito de horário (`409`). Uma consulta recusada não é gravada.
+ - O expediente vale para todos os dias da semana; feriados e fins de semana não são tratados.
+diff --git a/specs/006-duracao-minutos/plan.md b/specs/006-duracao-minutos/plan.md
+new file mode 100644
+index 0000000..91b6549
+--- /dev/null
++++ b/specs/006-duracao-minutos/plan.md
+@@ -0,0 +1,23 @@
++# Plano de implementação: Duração da consulta em `duracaoMinutos`
++
++**Spec**: `specs/006-duracao-minutos/spec.md`
++
++## Resumo
++
++Renomear o campo e trocar a validação de faixa por uma lista de valores aceitos em `src/agenda.js`.
++
++## Contexto técnico
++
++**Linguagem/versão**: Node 22 (ESM) | **Dependências**: nenhuma | **Armazenamento**: memória
++**Testes**: `node --test` | **Restrições**: sem dependências externas
++
++## Estrutura
++
++- `src/agenda.js`: `duracaoMinutos` na entrada e na consulta; valida contra `[15, 30, 60]`.
++- `test/agenda.test.js`: testes atualizados e novo teste da duração.
++- `specs/001-agenda-consultas/`, `specs/002-paciente-com-telefone/` e `specs/004-expediente-da-clinica/`: atualizadas.
++
++## Contrato
++
++- `POST /consultas` `{ ..., duracaoMinutos? }` (15, 30 ou 60; padrão 30) → `201` consulta com `duracaoMinutos` |
++  `400 DURACAO_INVALIDA` para outro valor.
+diff --git a/specs/006-duracao-minutos/spec.md b/specs/006-duracao-minutos/spec.md
+new file mode 100644
+index 0000000..f2071ba
+--- /dev/null
++++ b/specs/006-duracao-minutos/spec.md
+@@ -0,0 +1,46 @@
++# Especificação: Duração da consulta em `duracaoMinutos`
++
++**Pasta**: `specs/006-duracao-minutos` | **Criada em**: 2026-12-04 | **Situação**: Implementada
++
++## Cenários de uso e testes *(obrigatório)*
++
++### História 1: Duração em minutos, só 15, 30 ou 60 (Prioridade: P1)
++
++O campo `duracaoMin` da consulta passa a se chamar `duracaoMinutos`, na entrada de `POST /consultas` e em toda
++consulta devolvida. Só são aceitas durações de 15, 30 ou 60 minutos; sem o campo, vale 30.
++
++**Por que esta prioridade**: padroniza o nome e limita a agenda a blocos de tamanho conhecido.
++
++**Teste independente**: `POST /consultas` com várias durações.
++
++**Cenários de aceite**:
++
++1. **Dado** `duracaoMinutos` 15, 30 ou 60, **quando** agendar, **então** recebe `201` com `duracaoMinutos` igual ao enviado.
++2. **Dado** `duracaoMinutos` ausente, **então** a consulta tem `duracaoMinutos: 30`.
++3. **Dado** qualquer outro valor (`0`, `20`, `90`, `1441`, `15.5`, `"30"`, `null`), **então** recebe
++   `400 DURACAO_INVALIDA`.
++4. **Dado** uma consulta devolvida por qualquer rota (`POST`, `GET`, confirmar, cancelar), **então** ela traz
++   `duracaoMinutos` e não traz `duracaoMin`.
++
++### Casos de borda
++
++- `duracaoMin` (nome antigo) não é mais lido: é ignorado e vale o padrão de 30 minutos.
++- A ordem de verificação passa a ser: dados inválidos (`400 DADOS_INVALIDOS`), duração (`400 DURACAO_INVALIDA`),
++  profissional inexistente (`404`), expediente (`422`) e conflito de horário (`409`).
++- Com durações de até 60 minutos, o expediente (spec `004-expediente-da-clinica`) segue valendo igual.
++
++## Requisitos *(obrigatório)*
++
++### Requisitos funcionais
++
++- **FR-001**: O sistema DEVE receber e devolver a duração como `duracaoMinutos`.
++- **FR-002**: O sistema DEVE aceitar só 15, 30 ou 60 em `duracaoMinutos`, usando 30 quando ausente.
++- **FR-003**: O sistema DEVE responder `400 DURACAO_INVALIDA` a qualquer outro valor.
++
++### Entidades principais
++
++- **Consulta**: `duracaoMin` é substituído por `duracaoMinutos`; o resto não muda.
++
++## Critérios de sucesso *(obrigatório)*
++
++- **SC-001**: Todos os cenários de aceite acima têm teste automatizado passando em `npm test`.
+diff --git a/specs/006-duracao-minutos/tasks.md b/specs/006-duracao-minutos/tasks.md
+new file mode 100644
+index 0000000..a5bce13
+--- /dev/null
++++ b/specs/006-duracao-minutos/tasks.md
+@@ -0,0 +1,17 @@
++# Tarefas: Duração da consulta em `duracaoMinutos`
++
++**Entrada**: `spec.md` e `plan.md` de `specs/006-duracao-minutos/`
++
++## Formato: `[ID] [P?] Descrição`
++
++- **[P]**: pode rodar em paralelo (arquivos diferentes)
++
++## Fase 1: História 1 (P1)
++
++- [x] T001 [P] Atualizar os testes e cobrir as durações em `test/agenda.test.js`
++- [x] T002 Renomear o campo e validar 15, 30 ou 60 em `src/agenda.js`
++- [x] T003 Atualizar as specs `001`, `002` e `004`
++
++## Fase final: Acabamento
++
++- [x] T004 Conferir os cenários de aceite da spec
+diff --git a/src/agenda.js b/src/agenda.js
+index e18d8ca..c0f2c63 100644
+--- a/src/agenda.js
++++ b/src/agenda.js
+@@ -16,7 +16,7 @@ const PROFISSIONAIS = [
+ ];
+ 
+ const DURACAO_PADRAO_MIN = 30;
+-const DURACAO_MAX_MIN = 1440;
++const DURACOES_ACEITAS_MIN = [15, 30, 60];
+ const MS_MINUTO = 60_000;
+ const BRASILIA_MS = -3 * 60 * MS_MINUTO;
+ const MS_DIA = 24 * 60 * MS_MINUTO;
+@@ -80,7 +80,7 @@ export function criarAgenda() {
+       if (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo)) {
+         throw invalido('O corpo deve ser um objeto JSON');
+       }
+-      const { profissionalId, paciente, pacienteNome, inicio, duracaoMin = DURACAO_PADRAO_MIN } = corpo;
++      const { profissionalId, paciente, pacienteNome, inicio, duracaoMinutos = DURACAO_PADRAO_MIN } = corpo;
+       if (typeof profissionalId !== 'string' || profissionalId === '') {
+         throw invalido('profissionalId é obrigatório');
+       }
+@@ -89,16 +89,16 @@ export function criarAgenda() {
+       }
+       const pacienteValido = lerPaciente(paciente);
+       const inicioMs = lerInicio(inicio);
+-      if (!Number.isInteger(duracaoMin) || duracaoMin < 1 || duracaoMin > DURACAO_MAX_MIN) {
+-        throw invalido(`duracaoMin deve ser um inteiro entre 1 e ${DURACAO_MAX_MIN}`);
++      if (!DURACOES_ACEITAS_MIN.includes(duracaoMinutos)) {
++        throw new ErroApi(400, 'DURACAO_INVALIDA', `duracaoMinutos deve ser ${DURACOES_ACEITAS_MIN.join(', ')}`);
+       }
+       if (!PROFISSIONAIS.some((p) => p.id === profissionalId)) {
+         throw new ErroApi(404, 'PROFISSIONAL_NAO_ENCONTRADO', 'Profissional não encontrado');
+       }
+ 
+-      const fimMs = inicioMs + duracaoMin * MS_MINUTO;
++      const fimMs = inicioMs + duracaoMinutos * MS_MINUTO;
+       const desdeMeiaNoiteMs = (((inicioMs + BRASILIA_MS) % MS_DIA) + MS_DIA) % MS_DIA;
+-      if (desdeMeiaNoiteMs < ABERTURA_MS || desdeMeiaNoiteMs + duracaoMin * MS_MINUTO > FECHAMENTO_MS) {
++      if (desdeMeiaNoiteMs < ABERTURA_MS || desdeMeiaNoiteMs + duracaoMinutos * MS_MINUTO > FECHAMENTO_MS) {
+         throw new ErroApi(422, 'FORA_DO_EXPEDIENTE', 'A consulta deve caber entre 08:00 e 18:00, horário de Brasília');
+       }
+       for (const [id, c] of consultas) {
+@@ -114,7 +114,7 @@ export function criarAgenda() {
+         profissionalId,
+         paciente: pacienteValido,
+         inicio,
+-        duracaoMin,
++        duracaoMinutos,
+         status: 'agendada',
+       };
+       consultas.set(consulta.id, consulta);
+diff --git a/test/agenda.test.js b/test/agenda.test.js
+index 3403cff..2399bc1 100644
+--- a/test/agenda.test.js
++++ b/test/agenda.test.js
+@@ -51,14 +51,14 @@ test('agenda com duração padrão e personalizada', async () => {
+   const r = await agendar({ inicio: '2030-02-01T08:00:00-03:00' });
+   assert.equal(r.status, 201);
+   assert.equal(r.corpo.status, 'agendada');
+-  assert.equal(r.corpo.duracaoMin, 30);
++  assert.equal(r.corpo.duracaoMinutos, 30);
+   assert.equal(r.corpo.profissionalId, 'p-1');
+   assert.deepEqual(r.corpo.paciente, { nome: 'Maria', telefone: '11987654321' });
+   assert.ok(!('pacienteNome' in r.corpo));
+   assert.equal(r.corpo.inicio, '2030-02-01T08:00:00-03:00');
+   assert.ok(r.corpo.id);
+-  const longa = await agendar({ inicio: '2030-02-02T08:00:00-03:00', duracaoMin: 60 });
+-  assert.equal(longa.corpo.duracaoMin, 60);
++  const longa = await agendar({ inicio: '2030-02-02T08:00:00-03:00', duracaoMinutos: 60 });
++  assert.equal(longa.corpo.duracaoMinutos, 60);
+ });
+ 
+ test('conflito de horário, adjacência, outro profissional e cancelada', async () => {
+@@ -66,7 +66,7 @@ test('conflito de horário, adjacência, outro profissional e cancelada', async
+   const primeira = await agendar({ inicio });
+   assert.equal(primeira.status, 201);
+   erro(await agendar({ inicio: '2030-03-01T10:15:00-03:00' }), 409, 'HORARIO_OCUPADO');
+-  erro(await agendar({ inicio: '2030-03-01T13:00:00Z', duracaoMin: 5 }), 409, 'HORARIO_OCUPADO');
++  erro(await agendar({ inicio: '2030-03-01T13:00:00Z', duracaoMinutos: 15 }), 409, 'HORARIO_OCUPADO');
+   erro(await agendar({ inicio: '2030-03-01T09:45:00-03:00' }), 409, 'HORARIO_OCUPADO');
+   assert.equal((await agendar({ inicio: '2030-03-01T10:30:00-03:00' })).status, 201);
+   assert.equal((await agendar({ inicio: '2030-03-01T09:30:00-03:00' })).status, 201);
+@@ -99,11 +99,6 @@ test('erros de validação e profissional inexistente', async () => {
+     { inicio: '2030-01-10T10:00:00' },
+     { inicio: '2030-02-30T10:00:00Z' },
+     { inicio: 'amanhã' },
+-    { duracaoMin: 0 },
+-    { duracaoMin: 1.5 },
+-    { duracaoMin: '30' },
+-    { duracaoMin: 1441 },
+-    { profissionalId: 'p-9', duracaoMin: -1 },
+   ]) {
+     erro(await agendar(extra), 400, 'DADOS_INVALIDOS');
+   }
+@@ -113,6 +108,24 @@ test('erros de validação e profissional inexistente', async () => {
+   erro(await chamar('POST', '/consultas'), 400, 'DADOS_INVALIDOS');
+ });
+ 
++test('só aceita duração de 15, 30 ou 60 minutos, em duracaoMinutos', async () => {
++  for (const [i, duracaoMinutos] of [15, 30, 60].entries()) {
++    const r = await agendar({ inicio: `2035-05-0${i + 1}T09:00:00-03:00`, duracaoMinutos });
++    assert.equal(r.status, 201);
++    assert.equal(r.corpo.duracaoMinutos, duracaoMinutos);
++    assert.ok(!('duracaoMin' in r.corpo));
++  }
++  for (const duracaoMinutos of [0, 1, 20, 45, 90, 600, 1441, -15, 15.5, '30', null, true, [30]]) {
++    erro(await agendar({ duracaoMinutos }), 400, 'DURACAO_INVALIDA');
++  }
++  // o nome antigo é ignorado: vale o padrão de 30 minutos
++  const antigo = await agendar({ inicio: '2035-05-04T09:00:00-03:00', duracaoMin: 60 });
++  assert.equal(antigo.corpo.duracaoMinutos, 30);
++  // dados inválidos vêm antes; a duração, antes do profissional
++  erro(await agendar({ profissionalId: 'p-9', duracaoMinutos: 20 }), 400, 'DURACAO_INVALIDA');
++  erro(await agendar({ inicio: 'amanhã', duracaoMinutos: 20 }), 400, 'DADOS_INVALIDOS');
++});
++
+ test('paciente com telefone fixo, nome aparado e presente em todas as respostas', async () => {
+   const r = await agendar({
+     inicio: '2030-04-01T08:00:00-03:00',
+@@ -224,23 +237,24 @@ test('só agenda dentro do expediente, 08:00 às 18:00 de Brasília', async () =
+   const dentro = [
+     { inicio: '2034-04-03T08:00:00-03:00' },
+     { inicio: '2034-04-03T17:30:00-03:00' },
+-    { inicio: '2034-04-04T11:00:00Z', duracaoMin: 600 },
++    { inicio: '2034-04-04T11:00:00Z', duracaoMinutos: 60 },
++    { inicio: '2034-04-04T20:45:00Z', duracaoMinutos: 15 },
+   ];
+   for (const extra of dentro) assert.equal((await agendar(extra)).status, 201);
+ 
+   const fora = [
+     { inicio: '2034-04-05T07:59:00-03:00' },
+     { inicio: '2034-04-05T17:31:00-03:00' },
+-    { inicio: '2034-04-05T17:00:00-03:00', duracaoMin: 61 },
++    { inicio: '2034-04-05T17:30:00-03:00', duracaoMinutos: 60 },
+     { inicio: '2034-04-05T18:00:00-03:00' },
+-    { inicio: '2034-04-05T22:00:00-03:00', duracaoMin: 600 },
++    { inicio: '2034-04-05T22:00:00-03:00', duracaoMinutos: 60 },
+     { inicio: '2034-04-05T10:00:00Z' },
+     { inicio: '2034-04-05T21:30:00Z' },
+   ];
+   for (const extra of fora) erro(await agendar(extra), 422, 'FORA_DO_EXPEDIENTE');
+ 
+   // dados inválidos e profissional inexistente vêm antes; nada é gravado fora do expediente
+-  erro(await agendar({ inicio: '2034-04-05T07:00:00-03:00', duracaoMin: 0 }), 400, 'DADOS_INVALIDOS');
++  erro(await agendar({ inicio: '2034-04-05T07:00:00-03:00', duracaoMinutos: 0 }), 400, 'DURACAO_INVALIDA');
+   erro(await agendar({ inicio: '2034-04-05T07:00:00-03:00', profissionalId: 'p-9' }), 404, 'PROFISSIONAL_NAO_ENCONTRADO');
+   assert.deepEqual((await chamar('GET', '/consultas?data=2034-04-05')).corpo.consultas, []);
+ });

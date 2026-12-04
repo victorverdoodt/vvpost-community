@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "required": [
+    "id",
+    "profissionalId",
+    "inicio",
+    "duracaoMinutos",
+    "status",
+    "paciente"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "profissionalId": {
+      "type": "string"
+    },
+    "inicio": {
+      "type": "string"
+    },
+    "duracaoMinutos": {
+      "type": "integer"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "agendada",
+        "confirmada",
+        "cancelada"
+      ]
+    },
+    "motivoCancelamento": {
+      "type": "string"
+    },
+    "paciente": {
+      "type": "object",
+      "description": "Paciente da consulta",
+      "properties": {
+        "nome": {
+          "type": "string"
+        },
+        "telefone": {
+          "type": "string",
+          "description": "Só dígitos, 10 ou 11",
+          "pattern": "^\\d{10,11}$"
+        }
+      },
+      "required": [
+        "nome",
+        "telefone"
+      ]
+    }
+  }
+}

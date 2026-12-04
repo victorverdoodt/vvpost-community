@@ -1,0 +1,141 @@
+diff --git a/README.md b/README.md
+index 68a8896..2654b36 100644
+--- a/README.md
++++ b/README.md
+@@ -19,19 +19,20 @@ obstetrícia) e `p-2` (Dr. Bruno Lima, nutrição).
+ 
+ ### `POST /consultas`
+ 
+-Corpo: `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMin }`. `paciente.nome` é texto não vazio;
++Corpo: `{ profissionalId, paciente: { nome, telefone }, inicio, duracaoMinutos }`. `paciente.nome` é texto não vazio;
+ `paciente.telefone` é obrigatório, string só com dígitos (10 ou 11, com DDD). O antigo `pacienteNome` não é mais
+ aceito (`400 DADOS_INVALIDOS`). `inicio` é ISO 8601 com fuso (ex.:
+-`2030-01-10T10:00:00-03:00`); `duracaoMin` é opcional (inteiro positivo, padrão 30).
++`2030-01-10T10:00:00-03:00`); `duracaoMinutos` é opcional e só aceita 15, 30 ou 60 (padrão 30).
+ 
+-`201` → `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMin, status: "agendada" }`
++`201` → `{ id, profissionalId, paciente: { nome, telefone }, inicio, duracaoMinutos, status: "agendada" }`
+ 
+ Erros:
+ 
+ - `400 DADOS_INVALIDOS`: corpo ou campos inválidos;
++- `400 DURACAO_INVALIDA`: `duracaoMinutos` diferente de 15, 30 ou 60;
+ - `404 PROFISSIONAL_NAO_ENCONTRADO`;
+ - `422 FORA_DO_EXPEDIENTE`: a clínica atende das 08:00 às 18:00, horário de Brasília (UTC-3); a consulta inteira
+-  (de `inicio` até `inicio + duracaoMin`) precisa caber nesse intervalo, no mesmo dia (terminar às 18:00 em
++  (de `inicio` até `inicio + duracaoMinutos`) precisa caber nesse intervalo, no mesmo dia (terminar às 18:00 em
+   ponto é permitido);
+ - `409 HORARIO_OCUPADO`: o intervalo sobrepõe outra consulta não cancelada do mesmo profissional
+   (consultas encostadas, uma terminando quando a outra começa, não conflitam).
+diff --git a/src/app.js b/src/app.js
+index 4e2e6fd..1b636c7 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -7,6 +7,7 @@ const PROFISSIONAIS = [
+ ];
+ 
+ const DURACAO_PADRAO = 30;
++const DURACOES_VALIDAS = [15, 30, 60];
+ const HORA_MS = 60 * 60 * 1000;
+ const ABERTURA_MS = 8 * HORA_MS;
+ const FECHAMENTO_MS = 18 * HORA_MS;
+@@ -53,7 +54,7 @@ export function criarServidor() {
+ 
+   function criarConsulta(corpo) {
+     if (!ehObjeto(corpo)) throw dadosInvalidos('O corpo deve ser um objeto JSON.');
+-    const { profissionalId, paciente, inicio, duracaoMin = DURACAO_PADRAO } = corpo;
++    const { profissionalId, paciente, inicio, duracaoMinutos = DURACAO_PADRAO } = corpo;
+ 
+     if (typeof profissionalId !== 'string' || profissionalId === '') {
+       throw dadosInvalidos('profissionalId é obrigatório.');
+@@ -71,15 +72,15 @@ export function criarServidor() {
+     if (typeof inicio !== 'string' || !ISO_COM_FUSO.test(inicio) || Number.isNaN(Date.parse(inicio))) {
+       throw dadosInvalidos('inicio deve ser uma data ISO 8601 com fuso.');
+     }
+-    if (!Number.isInteger(duracaoMin) || duracaoMin <= 0) {
+-      throw dadosInvalidos('duracaoMin deve ser um inteiro positivo.');
++    if (!DURACOES_VALIDAS.includes(duracaoMinutos)) {
++      throw new ErroApi(400, 'DURACAO_INVALIDA', 'duracaoMinutos deve ser 15, 30 ou 60.');
+     }
+     if (!PROFISSIONAIS.some((p) => p.id === profissionalId)) {
+       throw new ErroApi(404, 'PROFISSIONAL_NAO_ENCONTRADO', 'Profissional não encontrado.');
+     }
+ 
+     const ini = Date.parse(inicio);
+-    const fim = ini + duracaoMin * 60000;
++    const fim = ini + duracaoMinutos * 60000;
+     const meiaNoite = Date.parse(`${diaEmBrasilia(ini)}T00:00:00-03:00`);
+     if (ini < meiaNoite + ABERTURA_MS || fim > meiaNoite + FECHAMENTO_MS) {
+       throw new ErroApi(422, 'FORA_DO_EXPEDIENTE', 'A consulta deve caber entre 08:00 e 18:00 (Brasília).');
+@@ -88,7 +89,7 @@ export function criarServidor() {
+       (c) =>
+         c.profissionalId === profissionalId &&
+         c.status !== 'cancelada' &&
+-        ini < Date.parse(c.inicio) + c.duracaoMin * 60000 &&
++        ini < Date.parse(c.inicio) + c.duracaoMinutos * 60000 &&
+         Date.parse(c.inicio) < fim,
+     );
+     if (conflito) throw new ErroApi(409, 'HORARIO_OCUPADO', 'Horário ocupado para este profissional.');
+@@ -99,7 +100,7 @@ export function criarServidor() {
+       profissionalId,
+       paciente: { nome, telefone },
+       inicio,
+-      duracaoMin,
++      duracaoMinutos,
+       status: 'agendada',
+     };
+     consultas.push(consulta);
+diff --git a/test/app.test.js b/test/app.test.js
+index 05c77f9..7e1349c 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -37,14 +37,27 @@ test('lista profissionais', async () => {
+ test('cria consulta com duração padrão', async () => {
+   const r = await chamar('POST', '/consultas', nova({ inicio: '2030-02-01T10:00:00-03:00' }));
+   assert.equal(r.status, 201);
+-  assert.equal(r.corpo.duracaoMin, 30);
++  assert.equal(r.corpo.duracaoMinutos, 30);
+   assert.equal(r.corpo.status, 'agendada');
+ });
+ 
++test('só aceita duração de 15, 30 ou 60 minutos', async () => {
++  for (const duracaoMinutos of [0, 10, 45, 90, '30', null, 15.5]) {
++    const r = await chamar('POST', '/consultas', nova({ duracaoMinutos }));
++    assert.equal(r.status, 400, String(duracaoMinutos));
++    assert.equal(r.corpo.erro.codigo, 'DURACAO_INVALIDA');
++  }
++  for (const [i, duracaoMinutos] of [15, 60].entries()) {
++    const r = await chamar('POST', '/consultas', nova({ inicio: `2030-08-0${i + 1}T10:00:00-03:00`, duracaoMinutos }));
++    assert.equal(r.status, 201);
++    assert.equal(r.corpo.duracaoMinutos, duracaoMinutos);
++  }
++});
++
+ test('valida dados e profissional', async () => {
+   const semFuso = await chamar('POST', '/consultas', nova({ inicio: '2030-02-01T10:00:00' }));
+   assert.equal(semFuso.corpo.erro.codigo, 'DADOS_INVALIDOS');
+-  assert.equal((await chamar('POST', '/consultas', nova({ duracaoMin: 0 }))).status, 400);
++  assert.equal((await chamar('POST', '/consultas', nova({ duracaoMinutos: 0 }))).status, 400);
+   const invalidos = [
+     { pacienteNome: 'Maria' },
+     { paciente: undefined },
+@@ -125,8 +138,8 @@ test('confirmação de consulta', async () => {
+ });
+ 
+ test('expediente de 08:00 às 18:00 em Brasília', async () => {
+-  const agendar = (inicio, duracaoMin) =>
+-    chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio, duracaoMin }));
++  const agendar = (inicio, duracaoMinutos) =>
++    chamar('POST', '/consultas', nova({ profissionalId: 'p-2', inicio, duracaoMinutos }));
+   assert.equal((await agendar('2030-07-01T08:00:00-03:00', 30)).status, 201);
+   assert.equal((await agendar('2030-07-01T17:30:00-03:00', 30)).status, 201);
+   assert.equal((await agendar('2030-07-02T12:00:00Z', 30)).status, 201); // 09:00 em Brasília
+@@ -134,7 +147,7 @@ test('expediente de 08:00 às 18:00 em Brasília', async () => {
+     ['2030-07-01T07:59:00-03:00', 30],
+     ['2030-07-01T17:31:00-03:00', 30],
+     ['2030-07-01T18:00:00-03:00', 30],
+-    ['2030-07-01T17:00:00-03:00', 90],
++    ['2030-07-01T17:30:00-03:00', 60],
+     ['2030-07-03T09:00:00Z', 30], // 06:00 em Brasília
+   ]) {
+     const r = await agendar(inicio, duracao);

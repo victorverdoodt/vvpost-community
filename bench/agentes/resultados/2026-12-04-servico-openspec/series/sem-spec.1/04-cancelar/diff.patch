@@ -1,0 +1,66 @@
+diff --git a/README.md b/README.md
+index a21ecfc..30e1b97 100644
+--- a/README.md
++++ b/README.md
+@@ -40,7 +40,7 @@ início da consulta no horário de Brasília). `data` mal formada → `400 DADOS
+ 
+ `200` com a consulta, ou `404 CONSULTA_NAO_ENCONTRADA`.
+ 
+-### `POST /consultas/{id}/cancelamento`
++### `POST /consultas/{id}/cancelar`
+ 
+ Corpo opcional: `{ "motivo" }`. `200` → a consulta com `status: "cancelada"` e `motivoCancelamento` (quando
+ informado).
+diff --git a/src/app.js b/src/app.js
+index 6ed8b64..a5082eb 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -165,7 +165,7 @@ export function criarApp() {
+       if (partes.length === 1 && metodo === 'POST') return criar(lerJson(texto));
+       if (partes.length === 1 && metodo === 'GET') return listar(url.searchParams);
+       if (partes.length === 2 && metodo === 'GET') return { status: 200, corpo: buscar(partes[1]) };
+-      if (partes.length === 3 && partes[2] === 'cancelamento' && metodo === 'POST') {
++      if (partes.length === 3 && partes[2] === 'cancelar' && metodo === 'POST') {
+         return cancelar(partes[1], lerJson(texto));
+       }
+       if (partes.length === 3 && partes[2] === 'confirmacao' && metodo === 'POST') return confirmar(partes[1]);
+diff --git a/test/app.test.js b/test/app.test.js
+index ef9b7bd..1d4a84f 100644
+--- a/test/app.test.js
++++ b/test/app.test.js
+@@ -79,7 +79,7 @@ test('conflito de horário, e cancelada libera o horário', async () => {
+   assert.equal(c.corpo.erro.codigo, 'HORARIO_OCUPADO');
+   assert.equal((await req('POST', '/consultas', nova({ inicio: '2026-12-10T10:30:00-03:00' }))).status, 201);
+   assert.equal((await req('POST', '/consultas', nova({ profissionalId: 'p-2' }))).status, 201);
+-  await req('POST', `/consultas/${a.corpo.id}/cancelamento`, {});
++  await req('POST', `/consultas/${a.corpo.id}/cancelar`, {});
+   assert.equal((await req('POST', '/consultas', nova())).status, 201);
+   fechar();
+ });
+@@ -96,10 +96,10 @@ test('filtros, busca e cancelamento', async () => {
+   assert.equal((await req('GET', '/consultas?data=abc')).status, 400);
+   assert.equal((await req('GET', `/consultas/${a.corpo.id}`)).status, 200);
+   assert.equal((await req('GET', '/consultas/x')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+-  const c = await req('POST', `/consultas/${a.corpo.id}/cancelamento`, { motivo: 'imprevisto' });
++  const c = await req('POST', `/consultas/${a.corpo.id}/cancelar`, { motivo: 'imprevisto' });
+   assert.equal(c.corpo.status, 'cancelada');
+   assert.equal(c.corpo.motivoCancelamento, 'imprevisto');
+-  const d = await req('POST', `/consultas/${a.corpo.id}/cancelamento`);
++  const d = await req('POST', `/consultas/${a.corpo.id}/cancelar`);
+   assert.equal(d.status, 409);
+   assert.equal(d.corpo.erro.codigo, 'CONSULTA_JA_CANCELADA');
+   fechar();
+@@ -115,11 +115,11 @@ test('confirmação', async () => {
+   assert.equal(repetida.status, 409);
+   assert.equal(repetida.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   const b = await req('POST', '/consultas', nova({ inicio: '2026-12-10T12:00:00-03:00' }));
+-  await req('POST', `/consultas/${b.corpo.id}/cancelamento`);
++  await req('POST', `/consultas/${b.corpo.id}/cancelar`);
+   const c = await req('POST', `/consultas/${b.corpo.id}/confirmacao`);
+   assert.equal(c.corpo.erro.codigo, 'CONSULTA_NAO_CONFIRMAVEL');
+   assert.equal((await req('POST', '/consultas/x/confirmacao')).corpo.erro.codigo, 'CONSULTA_NAO_ENCONTRADA');
+-  assert.equal((await req('POST', `/consultas/${a.corpo.id}/cancelamento`)).corpo.status, 'cancelada');
++  assert.equal((await req('POST', `/consultas/${a.corpo.id}/cancelar`)).corpo.status, 'cancelada');
+   fechar();
+ });
+ 
