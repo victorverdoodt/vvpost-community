@@ -133,6 +133,11 @@ added), the author, the license, the permissions on one line (no network, networ
 connector, some hosts or any network) and whether the author signs. The same id in two sources shows
 up twice, each with its own tag.
 
+Plugins marked **official** come first. They are maintained by the VVPost team in the `official/` folder of
+[vvpost-plugins](https://github.com/victorverdoodt/vvpost-plugins) and each version is signed by the
+same curator key that signs the Community index. The mark only shows for the Community at its default
+address: a mirror or a source you added never marks a plugin as official.
+
 **Install** fetches from the author's repository the commit the index pins, builds the plugin with the
 recipe (see [Building from source](#building-from-source-plugin-catalog)), checks that the package has
 the index hash and adds the author signature the index keeps; the steps show instead of a spinner.

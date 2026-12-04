@@ -85,6 +85,7 @@ export function ExploreView({
       .filter((l) => !source || l.source.url === source)
       .flatMap((l) => l.plugins)
       .filter((i) => (!category || i.categories.includes(category)) && matches(i, words))
+      .sort((a, b) => Number(!!b.team) - Number(!!a.team))
   }, [listings, query, source, category])
 
   if (!listings) return <p className="mt-4 text-sm text-muted">{t('Lendo as fontes…')}</p>
@@ -148,7 +149,7 @@ function CatalogCard({ item, busy, onInstall }: { item: PluginCatalogItem; busy:
   const upToDate = !!item.installed && item.installed === item.latest
   const otherSource = !!item.installed && !item.installedFromHere
   const label = item.official
-    ? t('Oficial')
+    ? t('Vem com o app')
     : otherSource
       ? t('Instalado de outra origem')
       : upToDate
@@ -165,7 +166,12 @@ function CatalogCard({ item, busy, onInstall }: { item: PluginCatalogItem; busy:
             <h3 className="text-sm font-semibold">{item.name}</h3>
             {item.latest && <span className="text-xs text-muted">{item.latest}</span>}
             <SourceTag source={item.source} />
-            {item.signed && <Badge tone="success">{t('autor assina')}</Badge>}
+            {item.team && (
+              <Badge tone="accent" title={t('Mantido pela equipe do VVPost e assinado pela curadoria da Comunidade')}>
+                {t('oficial')}
+              </Badge>
+            )}
+            {item.signed && !item.team && <Badge tone="success">{t('autor assina')}</Badge>}
             {item.unmaintained && <Badge tone="warning">{t('sem manutenção')}</Badge>}
             {item.revoked && <Badge tone="danger">{t('versão instalada revogada')}</Badge>}
           </div>

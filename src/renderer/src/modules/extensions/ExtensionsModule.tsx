@@ -474,7 +474,7 @@ function RegistryCard({
       <ul className="mt-2 flex flex-col gap-2">
         {registry.plugins.map((p) => {
           const upToDate = p.installed === p.latest
-          const label = p.official ? t('Oficial') : upToDate ? t('Instalado') : p.installed ? t('Atualizar para {latest}', { latest: p.latest }) : t('Instalar')
+          const label = p.official ? t('Vem com o app') : upToDate ? t('Instalado') : p.installed ? t('Atualizar para {latest}', { latest: p.latest }) : t('Instalar')
           return (
             <li key={p.id} aria-label={t('{name} no registro', { name: p.name })} className="flex items-start gap-3 text-xs">
               <div className="min-w-0 flex-1">

@@ -818,8 +818,10 @@ export interface PluginCatalogItem {
   /** Versão instalada (de qualquer origem) e se veio desta fonte. */
   installed?: string
   installedFromHere?: boolean
-  /** O id é de um plugin oficial e não pode ser instalado. */
+  /** O id é de um plugin que vem com o app e não pode ser instalado. */
   official?: boolean
+  /** Plugin oficial do catálogo: mantido pela equipe do VVPost (official/ do vvpost-plugins), assinado pela curadoria. */
+  team?: boolean
   /** A versão instalada foi revogada por esta fonte: o motivo. */
   revoked?: string
 }
