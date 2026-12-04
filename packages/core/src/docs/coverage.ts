@@ -76,6 +76,8 @@ export function pageCoverage(file: string, text: string, catalog: CoverageCatalo
     if (!own(i)) {
       lines.inherited++
       current.cited = true
+      // A linha herdada ainda prova: o {{> flows}} da base prova a seção como provaria escrito aqui.
+      if (!f) current.proven ||= classify(line, catalog).proven
       continue
     }
     const kind = f ? { cited: false, proven: false } : classify(line, catalog)

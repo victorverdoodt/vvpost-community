@@ -7,7 +7,8 @@ import { blankHeader, pageHeader } from './page-header'
  * Herança de páginas: uma página com `herda: <base.md>` no cabeçalho (page-header.ts) é a página-base com as seções que ela
  * reescreve. Cada seção do nível de cima da base (o menor nível de título dela) é herdada como está, a não ser que a
  * página tenha uma seção com o mesmo título ou o mesmo `{#id}`: aí vale a da página, no lugar da da base. Seção da
- * página que a base não tem entra no fim, na ordem da página. O texto antes do primeiro título da página, quando
+ * página que a base não tem fica onde a página a pôs: depois da seção anterior da página (no começo, antes da primeira
+ * reescrita; sem nenhuma reescrita, no fim). O texto antes do primeiro título da página, quando
  * existe, troca o da base. A base pode estender outra (até 8 níveis); ciclo é erro.
  *
  * Seção com `{#id}` que a base não tem é a sobrescrita de algo que saiu da base: o lint `doc-extends-orphan` avisa.
@@ -182,28 +183,53 @@ export async function mergeExtends(text: string, file: string, read: ExtendsRead
     if (!byTitle.has(slugBase(s.title!))) byTitle.set(slugBase(s.title!), s)
   }
   const used = new Set<Block>()
-  const out: { text: string; file: string; line: number }[] = [...(hasText(childPre!) ? childPre!.lines : basePre!.lines)]
-  const sections: PageSection[] = []
-  const baseOrigin = new Map(base.sections.map((s) => [s.key, s]))
+  const match = new Map<Block, Block>()
   for (const b of baseSecs) {
     const mine = byKey.get(b.key!) ?? byTitle.get(slugBase(b.title!))
     if (mine && !used.has(mine)) {
       used.add(mine)
+      match.set(b, mine)
+    }
+  }
+  // A seção só da página fica onde a página a pôs: depois da seção anterior dela (reescrita ou também só dela) ou,
+  // no começo da página, antes da primeira reescrita. Sem nenhuma reescrita, no fim.
+  const after = new Map<Block, Block[]>()
+  const before = new Map<Block, Block[]>()
+  let previous: Block | null = null
+  let leading: Block[] = []
+  for (const s of childSecs) {
+    if (used.has(s)) {
+      if (leading.length) before.set(s, leading)
+      leading = []
+      previous = s
+    } else if (previous) after.set(previous, [...(after.get(previous) ?? []), s])
+    else leading.push(s)
+  }
+  const out: { text: string; file: string; line: number }[] = [...(hasText(childPre!) ? childPre!.lines : basePre!.lines)]
+  const sections: PageSection[] = []
+  const orphans: MergedPage['orphans'] = []
+  const ownSections = (list: readonly Block[] | undefined) => {
+    for (const s of list ?? []) {
+      out.push(...s.lines)
+      sections.push({ title: s.title!, key: s.key!, origin: 'own', file, line: s.lines[0]!.line })
+      if (s.anchored) orphans.push({ title: s.title!, key: s.key!, file, line: s.lines[0]!.line, base: basePath })
+    }
+  }
+  const baseOrigin = new Map(base.sections.map((s) => [s.key, s]))
+  for (const b of baseSecs) {
+    const mine = match.get(b)
+    if (mine) {
+      ownSections(before.get(mine))
       out.push(...mine.lines)
       sections.push({ title: mine.title!, key: b.key!, origin: 'overridden', file, line: mine.lines[0]!.line })
+      ownSections(after.get(mine))
     } else {
       out.push(...b.lines)
       const from = baseOrigin.get(b.key!)
       sections.push({ title: b.title!, key: b.key!, origin: 'inherited', file: from && from.origin !== 'inherited' ? from.file : (from?.file ?? basePath), line: b.lines[0]!.line })
     }
   }
-  const orphans: MergedPage['orphans'] = []
-  for (const s of childSecs) {
-    if (used.has(s)) continue
-    out.push(...s.lines)
-    sections.push({ title: s.title!, key: s.key!, origin: 'own', file, line: s.lines[0]!.line })
-    if (s.anchored) orphans.push({ title: s.title!, key: s.key!, file, line: s.lines[0]!.line, base: basePath })
-  }
+  ownSections(leading)
   return {
     text: out.map((l) => l.text).join('\n'),
     lines: out.map(({ file, line }) => ({ file, line })),
@@ -227,7 +253,7 @@ export async function extendsDrift(pages: readonly { file: string; text: string 
       for (const o of merged.orphans) {
         items.push({
           code: 'doc-extends-orphan',
-          message: `a seção "${o.title}" ({#${o.key}}) sobrescreve uma seção que ${o.base} não tem mais; ela entra no fim da página`,
+          message: `a seção "${o.title}" ({#${o.key}}) sobrescreve uma seção que ${o.base} não tem mais; ela entra como seção só desta página`,
           hint: `Ache a seção nova da base e use o título ou o {#id} dela, ou tire o {#${o.key}} se a seção é só desta página.`,
           file: o.file,
           line: o.line,
