@@ -46,8 +46,7 @@ const ROUTE_PATTERNS: { re: RegExp; method: (m: RegExpExecArray) => string; path
   { re: /\[\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*(?:(['"`])(\/[^'"`]*)\2|\/(\^?\\\/(?:[^/\n]|\\\/)*?)\/[gimsuy]*\s*[,\]])/g, method: (m) => m[1]!, path: (m) => m[3] ?? regexPath(m[4]!) },
   // ASP.NET Minimal API: MapGet("/x"), MapPost("x")
   { re: /\bMap(Get|Post|Put|Patch|Delete)\s*\(\s*@?"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
-  // ASP.NET MVC: [HttpGet("x")]
-  { re: /\[Http(Get|Post|Put|Patch|Delete)\s*\(\s*"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
+  // ASP.NET MVC ([HttpGet("x")] com o [Route] do controller): mvcRoutes, que precisa da classe.
   // Spring: @GetMapping("/x"), @PostMapping(value = "/x")
   { re: /@(Get|Post|Put|Patch|Delete)Mapping\s*\(\s*(?:(?:value|path)\s*=\s*)?"([^"]*)"/g, method: (m) => m[1]!, path: (m) => m[2]! },
   // FastAPI, Flask (2+), Starlette: @app.get("/x"), @router.post("/x")
@@ -139,6 +138,7 @@ export async function readCodeHttp(root: string, skipDirs: readonly string[] = [
 export function httpInText(file: string, text: string): { routes: CodeRoute[]; calls: CodeRoute[] } {
   const routes: CodeRoute[] = []
   const calls: CodeRoute[] = []
+  if (/\.cs$/i.test(file)) routes.push(...mvcRoutes(file, text))
   for (const p of ROUTE_PATTERNS) {
     for (const m of text.matchAll(p.re)) {
       const raw = p.path(m as RegExpExecArray)
@@ -158,6 +158,39 @@ export function httpInText(file: string, text: string): { routes: CodeRoute[]; c
     }
   }
   return { routes, calls }
+}
+
+/**
+ * ASP.NET MVC: `[HttpGet("x")]`, `[HttpGet]` (com ou sem `[Route("x")]` na ação), prefixados pelo `[Route]` do
+ * controller (`[controller]` vira o nome da classe sem "Controller", `[action]` o do método). Template que começa
+ * com `/` ou `~/` ignora o prefixo.
+ */
+function mvcRoutes(file: string, text: string): CodeRoute[] {
+  const out: CodeRoute[] = []
+  const lines = text.split('\n')
+  const attrs = (index: number) => {
+    let a = index
+    while (a > 0 && /^\s*\[/.test(lines[a - 1]!)) a--
+    let b = index
+    while (b + 1 < lines.length && /^\s*\[/.test(lines[b + 1]!)) b++
+    return { block: lines.slice(a, b + 1).join('\n'), after: b + 1 }
+  }
+  const classes = [...text.matchAll(/^[^\n]*\bclass\s+(\w+)/gm)].map((m) => {
+    const line = lineAt(text, m.index ?? 0) - 1
+    const route = /\[(?:Route|RoutePrefix)\(\s*@?"([^"]*)"/.exec(attrs(line).block)?.[1] ?? ''
+    return { at: m.index ?? 0, prefix: route.replace(/\[controller\]/gi, m[1]!.replace(/Controller$/, '')) }
+  })
+  for (const m of text.matchAll(/\[Http(Get|Post|Put|Patch|Delete)\b(?:\s*\(\s*(?:(?:template\s*:\s*)?@?"([^"]*)")?[^)]*\))?(?=\s*[,\]])/g)) {
+    const line = lineAt(text, m.index ?? 0)
+    const { block, after } = attrs(line - 1)
+    let template = m[2] ?? /[[,]\s*Route\(\s*@?"([^"]*)"/.exec(block)?.[1] ?? ''
+    const cls = classes.filter((c) => c.at < (m.index ?? 0)).pop()
+    const method = /\b(\w+)\s*(?:<[^>]*>)?\s*\(/.exec(lines.slice(after, after + 3).join(' '))?.[1] ?? ''
+    if (/^~?\//.test(template)) template = template.replace(/^~/, '')
+    else template = [cls?.prefix ?? '', template].filter(Boolean).join('/')
+    out.push({ method: m[1]!.toUpperCase() as HttpMethod, path: normalizePath(template.replace(/\[action\]/gi, method)), file, line })
+  }
+  return out
 }
 
 function dedupe(list: CodeRoute[]): CodeRoute[] {

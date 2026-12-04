@@ -193,10 +193,12 @@ function requirementsIn(text: string, markers: readonly CompiledMarker[]): Found
   if (/\.AllowAnonymous\(\)|\[AllowAnonymous\]/.test(text)) found.anonymous = true
   for (const m of text.matchAll(/\[Authorize(?:\(([^\]]*)\))?\]/g)) {
     const args = m[1] ?? ''
-    const policy = /(?:Policy\s*=\s*)?"([^"]+)"/.exec(args.replace(/Roles\s*=\s*"[^"]*"/, ''))
-    const roles = /Roles\s*=\s*"([^"]+)"/.exec(args)
-    if (roles) req('role', roles[1]!.split(','))
-    if (policy) req('policy', [policy[1]!])
+    const rest = args.replace(/Roles\s*=\s*(?:"[^"]*"|[\w.]+)/, '').replace(/AuthenticationSchemes\s*=\s*(?:"[^"]*"|[\w.]+)/, '')
+    // Política por texto ou por constante (`[Authorize(PermissionNames.Roles_Delete)]`): a constante vira o nome da permissão no accessModel.
+    const policy = /(?:Policy\s*=\s*)?(?:"([^"]+)"|\b((?:\w+\.)*\w+)\b)/.exec(rest.trim())
+    const roles = /Roles\s*=\s*(?:"([^"]+)"|((?:\w+\.)*\w+))/.exec(args)
+    if (roles) req('role', (roles[1] ?? roles[2]!.split('.').pop()!).split(','))
+    if (policy) req('policy', [policy[1] ?? policy[2]!])
     if (!roles && !policy) found.authenticated = true
   }
   // Spring
@@ -273,12 +275,12 @@ function chainAfterCall(stmt: string, open: number): string {
 }
 
 /** As linhas de anotações (`[...]` ou `@...`) coladas a uma linha, acima e abaixo. */
-function annotationBlock(lines: readonly string[], index: number): string {
+function annotationBlock(lines: readonly string[], index: number, below = true): string {
   const isAnn = (l: string) => /^\s*(\[|@)/.test(l) || /^\s*$/.test(l)
   let a = index
   while (a > 0 && isAnn(lines[a - 1]!) && index - a < 15) a--
   let b = index
-  while (b + 1 < lines.length && /^\s*(\[|@)/.test(lines[b + 1]!) && b - index < 15) b++
+  while (below && b + 1 < lines.length && /^\s*(\[|@)/.test(lines[b + 1]!) && b - index < 15) b++
   return lines.slice(a, b + 1).join('\n')
 }
 
@@ -320,7 +322,8 @@ export function routeAccessInText(file: string, raw: string, markers: readonly C
     let last: RegExpExecArray | undefined
     for (const m of text.slice(0, index).matchAll(/^[^\n]*\bclass\s+\w+/gm)) last = m as RegExpExecArray
     if (!last) return ''
-    return annotationBlock(lines, lineOf(text, last.index ?? 0) - 1)
+    // Só os atributos acima da classe: os de baixo já são do primeiro método (`class X {` seguido de `[HttpGet]`).
+    return annotationBlock(lines, lineOf(text, last.index ?? 0) - 1, false)
   }
   for (const r of routes) {
     const lineText = lines[r.line - 1] ?? ''

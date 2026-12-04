@@ -314,6 +314,38 @@ router.delete('/pedidos/:id', requireRole('admin'), apagar)`
     expect(renderAccessMarkdown(model, '/painel')).toBe('| Rota | Exige | Administrador |\n| --- | --- | :-: |\n| `GET /painel` | policy:Gestao | ✓ |')
   })
 
+  it('MVC: o [Route] do controller prefixa a ação e a política por constante vira o nome da permissão', () => {
+    const src = [
+      'public static class PermissionNames {',
+      '  public const string Roles_Delete = "Pages.Roles.Delete";',
+      '}',
+      '[ApiController]',
+      '[Route("api/v1/[controller]")]',
+      '[Authorize]',
+      'public class RolesController : ControllerBase {',
+      '  [HttpDelete("{id}")]',
+      '  [Authorize(PermissionNames.Roles_Delete)]',
+      '  public IActionResult Excluir(int id) => Ok();',
+      '  [HttpGet("/saude")]',
+      '  public IActionResult Saude() => Ok();',
+      '  [HttpGet]',
+      '  [Authorize(Roles = "Admin,Gestor")]',
+      '  public IActionResult Listar() => Ok();',
+      '  [HttpPost, Route("[action]")]',
+      '  [Authorize(Policy = Politicas.Gestao)]',
+      '  public IActionResult Importar() => Ok();',
+      '}'
+    ].join('\n')
+    const routes = routeAccessInText('src/RolesController.cs', src)
+    expect(routes.map((r) => `${r.method} ${r.full}`)).toEqual(['DELETE /api/v1/roles/{}', 'GET /saude', 'GET /api/v1/roles', 'POST /api/v1/roles/importar'])
+    // O [Authorize] da classe não vaza os atributos do primeiro método para os outros.
+    expect(routes[1]!.requires).toEqual([])
+    expect(routes[2]!.requires).toEqual([{ kind: 'role', names: ['Admin', 'Gestor'] }])
+    expect(routes[3]!.requires).toEqual([{ kind: 'policy', names: ['Politicas.Gestao'] }])
+    const model = accessModel(routes, [{ kind: 'permission', id: 'PermissionNames.Roles_Delete', name: 'Pages.Roles.Delete', file: 'src/RolesController.cs', line: 2 }])
+    expect(model.routes.find((r) => r.method === 'DELETE')!.requires).toEqual([{ kind: 'policy', names: ['Pages.Roles.Delete'] }])
+  })
+
   it('o vvpost.docs.json aceita facts.access e facts.roles pelo schema', () => {
     const schema = JSON.parse(readFileSync(join(__dirname, '..', 'packages/schemas/schemas/docs.json'), 'utf8'))
     expect(Object.keys(schema.properties.facts.properties)).toEqual(expect.arrayContaining(['access', 'roles']))
