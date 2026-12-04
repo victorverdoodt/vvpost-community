@@ -5,10 +5,11 @@ import type { LoadedWorkspace } from '../connectors/workspace'
 import type { FlowCatalog } from '../types'
 import { flowConnectors } from './architecture'
 import { connectorDatabases } from './build'
-import { codeContainers, c4Components, c4Containers, dockerfileImages, importsOf, parseCompose, type C4CodeInput, type ComponentArea, type ComposeService } from './c4-levels'
+import { codeContainers, c4Components, withInfra, c4Containers, dockerfileImages, importsOf, parseCompose, type C4CodeInput, type ComponentArea, type ComposeService } from './c4-levels'
 import { catalogEndpoints, ownConnectors, readCodeHttp } from './code-http'
 import { readCodeMap, repoRoot } from './codemap'
 import { workspaceFacts } from './facts/docs'
+import { infraResources, type InfraResource } from './facts/infra'
 import { docText } from './output-text'
 
 /** O nível pedido no {{> c4 ...}}: contexto (o padrão), contêineres ou componentes de uma pasta. */
@@ -55,6 +56,14 @@ async function composeServices(root: string): Promise<ComposeService[]> {
   return []
 }
 
+/** Os recursos da infraestrutura como código, relidos dos arquivos que têm fato `infra` (com as referências e o CodeUri). */
+async function infraOf(root: string, facts: readonly { kind: string; file: string }[]): Promise<(InfraResource & { file: string })[]> {
+  const files = [...new Set(facts.filter((f) => f.kind === 'infra').map((f) => f.file))].sort()
+  const out: (InfraResource & { file: string })[] = []
+  for (const file of files) for (const r of infraResources(file, await readFile(join(root, file), 'utf8').catch(() => ''))) out.push({ ...r, file })
+  return out
+}
+
 /** O que os diagramas dos níveis 2 e 3 leem do workspace e do código do repositório. */
 async function codeInput(ws: LoadedWorkspace, flows: FlowCatalog, projectName: string): Promise<C4CodeInput & { root: string }> {
   const root = repoRoot(ws.root ?? ws.dir)
@@ -71,7 +80,7 @@ async function codeInput(ws: LoadedWorkspace, flows: FlowCatalog, projectName: s
   return {
     root,
     projectName,
-    containers: codeContainers({ compose, dockerfiles: docker, projectName }),
+    containers: withInfra(codeContainers({ compose, dockerfiles: docker, projectName }), await infraOf(root, facts.facts)),
     routes: http.routes,
     calls: http.calls,
     facts: facts.facts.filter((f) => ['database', 'table', 'queue', 'job'].includes(f.kind)),

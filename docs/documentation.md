@@ -125,6 +125,7 @@ stable name:
 | `permission` | Permission or access policy, with its label | Constants of a permissions class, `AddPolicy`, Django permissions |
 | `database` | Database | The driver or provider (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Package | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
+| `infra` | Infrastructure resource, with its type | Terraform (`resource "aws_sqs_queue" "orders"` becomes `aws_sqs_queue.orders`), CloudFormation, SAM and `serverless.template` (the logical id, `OrdersTable`), in YAML or JSON |
 
 In the text, cite the fact in inline code with the kind in front: `` `table:patients` ``, `` `config:Smtp:Host` ``,
 `` `permission:team.manage` ``. The document shows only the name (`patients`), and the citation is checked: when the
@@ -475,7 +476,12 @@ running anything, and are also assembled on every build:
   tables. Each container says the catalog API it exposes (the connector with routes in the code, and the ones in the
   same family or with the same base URL), its routes and its background jobs; each outside API is linked to whoever
   calls it in the code (`depends_on` links the services). Without compose or a Dockerfile, the project is a single
-  container that calls the catalog APIs.
+  container that calls the catalog APIs. Infrastructure as code counts too: functions (Lambda, Azure Functions), App
+  Service, ECS and Cloud Run become containers (a SAM function with its `CodeUri` folder), API Gateway and API
+  Management forward to whoever names them, and databases (RDS, DynamoDB, Azure Postgres), storage (S3, Storage) and
+  queues (SQS, SNS, Service Bus) link to whoever references them in Terraform (`aws_db_instance.db.endpoint`) or in the
+  template (`!Ref`, `!GetAtt`). With one application in the code and one in the infrastructure, both are the same
+  container.
 - **Components** (`components <folder>`, `componentes <pasta>`): each area of the folder (the same as
   `{{> codemap}}`) is a component, with its files, routes, tables and jobs. The "Uses" arrow comes from the `using`,
   `import` and `require` lines that name another area; an area almost all the others use (accounts, permissions)

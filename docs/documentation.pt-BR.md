@@ -124,6 +124,7 @@ nome estável:
 | `permission` | Permissão ou política de acesso, com o rótulo | Constantes de uma classe de permissões, `AddPolicy`, permissões do Django |
 | `database` | Banco de dados | O driver ou o provedor (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Pacote | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
+| `infra` | Recurso de infraestrutura, com o tipo | Terraform (`resource "aws_sqs_queue" "pedidos"` vira `aws_sqs_queue.pedidos`), CloudFormation, SAM e `serverless.template` (o id lógico, `PedidosTable`), em YAML ou JSON |
 
 No texto, cite o fato em código inline com o tipo na frente: `` `table:pacientes` ``, `` `config:Smtp:Host` ``,
 `` `permission:equipe.gerir` ``. O documento mostra só o nome (`pacientes`), e a citação passa a ser conferida: quando o
@@ -474,6 +475,11 @@ nada, e também são montados a cada vez:
   catálogo que expõe (o conector com rotas no código, e os da mesma família ou da mesma URL base), as rotas e as
   tarefas em segundo plano; cada API de fora sai ligada a quem a chama no código (`depends_on` liga os serviços).
   Sem compose nem Dockerfile, o projeto é um contêiner só, que chama as APIs do catálogo.
+  A infraestrutura como código entra também: a função (Lambda, Azure Functions), o App Service, o ECS e o Cloud Run
+  viram contêineres (a função do SAM com a pasta do `CodeUri`), o API Gateway e o API Management encaminham para quem
+  os cita, e o banco (RDS, DynamoDB, Postgres do Azure), o armazenamento (S3, Storage) e a fila (SQS, SNS, Service
+  Bus) ligam-se a quem os referencia no Terraform (`aws_db_instance.banco.endpoint`) ou no template (`!Ref`,
+  `!GetAtt`). Com uma aplicação só no código e uma só na infraestrutura, as duas são o mesmo contêiner.
 - **Componentes** (`componentes <pasta>`, `components <folder>`): cada área da pasta (as mesmas do `{{> codemap}}`)
   é um componente, com os arquivos, as rotas, as tabelas e as tarefas dela. A seta "Usa" vem dos `using`, `import`
   e `require` que citam outra área; a área que quase todas usam (contas, permissões) diz "usada por N áreas" em vez

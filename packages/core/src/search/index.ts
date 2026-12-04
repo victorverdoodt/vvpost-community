@@ -152,7 +152,7 @@ async function catalogIndex(dir: string, ws: LoadedWorkspace, flows: Parameters<
 }
 
 /** Os tipos de fato do código que entram na busca (as rotas já entram pelos endpoints; os pacotes são ruído). */
-const FACT_KINDS = new Set(['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database'])
+const FACT_KINDS = new Set(['table', 'view', 'column', 'migration', 'config', 'queue', 'job', 'permission', 'database', 'infra'])
 const factCache = new Map<string, { facts: unknown; units: Indexed[] }>()
 const factFresh = new Map<string, { until: number; units: Indexed[] }>()
 
