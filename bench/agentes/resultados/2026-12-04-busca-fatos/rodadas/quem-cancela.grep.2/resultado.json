@@ -1,0 +1,69 @@
+{
+  "pergunta": "quem-cancela",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Os papéis `atendente` e `admin` podem cancelar um pedido. Ambos têm a permissão `pedido:cancelar`. Isso está em `api/docs/permissoes.md` (tabela de papéis) e é confirmado no código em `src/permissoes.js`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 331
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 4626,
+      "leituraCache": 29665,
+      "saida": 278,
+      "total": 34573
+    },
+    "custoUsd": 0.024258500000000002,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.024258500000000002
+    },
+    "duracaoMs": 2821,
+    "terminou": true
+  }
+}

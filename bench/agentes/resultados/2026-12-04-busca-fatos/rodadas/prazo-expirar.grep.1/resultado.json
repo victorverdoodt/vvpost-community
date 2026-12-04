@@ -1,0 +1,69 @@
+{
+  "pergunta": "prazo-expirar",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "O pedido é cancelado depois de **48 horas** sem pagamento. Para mudar o prazo, defina a variável de ambiente `EXPIRAR_PEDIDOS_HORAS`. O job `expirar-pedidos` roda a cada hora.\n\nIsso está em `api/docs/configuracao.md` (variáveis) e `api/docs/jobs.md` (o job). O padrão de 48 vem de `src/config.js:6`, e a lógica está em `src/jobs/expirar-pedidos.js`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 2,
+    "passos": 1,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1498
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 5215,
+      "leituraCache": 29678,
+      "saida": 348,
+      "total": 35245
+    },
+    "custoUsd": 0.0273158,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0273158
+    },
+    "duracaoMs": 2965,
+    "terminou": true
+  }
+}

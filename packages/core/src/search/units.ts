@@ -1,6 +1,7 @@
 // Sem node:*: as unidades saem do texto das páginas e do workspace já carregado.
 import type { Connector, Endpoint } from '@vvpost/schemas'
 import type { LoadedWorkspace } from '../connectors/workspace'
+import type { BackendFact } from '../docs/backend-facts'
 import { sectionRanges } from '../docs/compose'
 import { headerList, pageHeader } from '../docs/page-header'
 import type { Field } from './bm25'
@@ -10,7 +11,7 @@ import type { Field } from './bm25'
  * (`endpoint:loja/criar-pedido`, `schema:Endereco`, `connector:loja`, `flow:checkout`). Cada unidade diz por que
  * chaves os outros a citam (keys) e quem ela cita (refs): é o grafo do mapa.
  */
-export type UnitKind = 'section' | 'endpoint' | 'schema' | 'connector' | 'flow'
+export type UnitKind = 'section' | 'endpoint' | 'schema' | 'connector' | 'flow' | 'fact'
 
 export interface Unit {
   id: string
@@ -38,7 +39,7 @@ export const routeKey = (method: string, path: string): string => `route:${metho
 export const pathKey = (path: string): string => `path:${normPath(path)}`
 const normPath = (p: string) => `/${p.replace(/^\/+|\/+$/g, '')}`.replace(/\{[^}]*\}|:[A-Za-z_]\w*|<[^>]*>/g, '{}').toLowerCase()
 
-const DIRECTIVE = /\{\{>\s*(endpoint|connector|request|include|schema|query)\s+([^\s}]+)[^}]*\}\}/g
+const DIRECTIVE = /\{\{>\s*(endpoint|connector|request|include|schema|query|facts)\s+([^\s}]+)[^}]*\}\}/g
 const LINK = /\]\(([^)\s#]*\.md)?(#[^)\s]+)?\)/g
 const CODE_SPAN = /`([^`\n]{2,120})`/g
 const ROUTE = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/\S*)$/i
@@ -78,6 +79,8 @@ export function pageUnits(file: string, markdown: string): Unit[] {
       if (r) refs.add(routeKey(r[1]!, r[2]!))
       else if (code.startsWith('/') && !/\s/.test(code)) refs.add(pathKey(code))
       else if (/^[A-Za-z_][\w.-]*$/.test(code)) refs.add(`name:${code}`)
+      // A citação de um fato do código (`table:pedidos`, `config:Smtp:Host`), como o validate a confere.
+      else if (/^[a-z]+:\S+$/.test(code)) refs.add(code)
     }
     return [...refs]
   }
@@ -120,7 +123,8 @@ export function pageUnits(file: string, markdown: string): Unit[] {
           fields: { title: s.title, ids: `${file} ${parents.join(' ')}`, body: clean(body) },
           text: body,
           keys: [`section:${file}#${s.id}`],
-          refs: refsOf(body)
+          // Um título que é um nome (`## pedidos`, `## expirar-pedidos`) descreve o fato do código de mesmo nome.
+          refs: [...refsOf(body), ...(/^`?[A-Za-z_][\w.:-]*`?$/.test(s.title) ? [`name:${s.title.replace(/`/g, '')}`] : [])]
         },
         top
       )
@@ -220,4 +224,29 @@ export function catalogUnits(ws: LoadedWorkspace, flows: { file: string; flow: {
     })
   }
   return units
+}
+
+/** Os tipos de fato em que o nome sozinho entre crases (`pedidos`) também é citação: os outros têm nomes comuns demais. */
+const NAMED_KINDS = new Set(['table', 'view', 'config', 'queue', 'job', 'permission'])
+
+/**
+ * Os fatos do código (tabelas, migrations, chaves de configuração, filas, jobs, permissões): `table:pedidos`, com o
+ * arquivo e a linha de onde saiu. A página os cita como `table:pedidos` entre crases ou pelo `{{> facts table}}`.
+ */
+export function factUnits(facts: readonly BackendFact[], titles: Record<string, string> = {}): Unit[] {
+  return facts.map((f) => {
+    const kind = titles[f.kind] ?? f.kind
+    const where = `${f.file}:${f.line}`
+    return {
+      id: `${f.kind}:${f.name}`,
+      kind: 'fact',
+      title: `${kind} ${f.name}`,
+      file: f.file,
+      line: f.line,
+      fields: { title: `${f.name} ${kind}`, ids: `${f.kind} ${f.name} ${f.file}`, body: f.detail ?? '' },
+      text: `${kind} ${f.name}${f.detail ? ` · ${f.detail}` : ''} · ${where}`,
+      keys: [`${f.kind}:${f.name}`, `facts:${f.kind}`, ...(NAMED_KINDS.has(f.kind) ? [`name:${f.name}`] : [])],
+      refs: []
+    }
+  })
 }

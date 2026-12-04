@@ -16,7 +16,7 @@ export const SEARCH_HELP = `vvpost search: busca por relevância nas páginas da
   vvpost search "POST /pedidos" --kind endpoint
   vvpost search --focus endpoint:loja/criar-pedido --focus docs/pedidos.md
                                                o que está ligado a eles (o mapa do grafo de citações)
-Opções: --workspace <pasta>, --project <id>, --limit <n> (padrão 8), --kind <section|endpoint|schema|connector|flow>
+Opções: --workspace <pasta>, --project <id>, --limit <n> (padrão 8), --kind <section|endpoint|schema|connector|flow|fact>
 (repetível), --focus <id> (repetível), --budget <caracteres do mapa> (padrão 3000), --json - (em JSON).
 `
 
@@ -82,7 +82,7 @@ export async function searchCommand(argv: string[], io: Io): Promise<number> {
     return result.hits.length ? 0 : 1
   }
   result.hits.forEach((h, i) => {
-    out(`${i + 1}. ${h.id}${h.line && h.line > 1 ? `:${h.line}` : ''}  ${h.title}\n`)
+    out(`${i + 1}. ${h.id}${h.kind === 'section' && h.line && h.line > 1 ? `:${h.line}` : ''}  ${h.title}\n`)
     if (h.snippet) out(`   ${h.snippet}\n`)
     if (h.supersededBy !== undefined) out(`   ${h.supersededBy ? t('substituído por {id}', { id: h.supersededBy }) : t('substituído')}\n`)
   })

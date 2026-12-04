@@ -1,0 +1,69 @@
+{
+  "pergunta": "token-sms",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "É a variável `AVISAJA_TOKEN`. Ela guarda o token do AvisaJá, o serviço de SMS, e é enviada como `Authorization: Bearer`. Está documentada em `api/docs/configuracao.md` e é lida em `src/config.js`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 2612
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 4,
+      "escritaCache": 5921,
+      "leituraCache": 29666,
+      "saida": 325,
+      "total": 35916
+    },
+    "custoUsd": 0.0299086,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0299086
+    },
+    "duracaoMs": 3085,
+    "terminou": true
+  }
+}

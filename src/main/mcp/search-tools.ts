@@ -7,7 +7,7 @@ import { load, ToolError, type McpTool } from './tools'
  * get_source { kind: "page", id }. Com focus, o mapa do que está perto de alguns objetos no grafo de citações.
  */
 
-const KINDS = ['section', 'endpoint', 'schema', 'connector', 'flow'] as const
+const KINDS = ['section', 'endpoint', 'schema', 'connector', 'flow', 'fact'] as const
 
 export const searchDocs: McpTool = {
   name: 'search_docs',
@@ -15,7 +15,7 @@ export const searchDocs: McpTool = {
   alwaysLoad: true,
   title: 'Buscar na documentação e no catálogo',
   description:
-    'Busca por relevância (BM25, local) nas seções das páginas e nos endpoints, schemas e fluxos: id, título e a linha que casa. ' +
+    'Busca por relevância (BM25, local) nas seções das páginas, no catálogo e nos fatos do código (tabelas, jobs, config): id, título e a linha que casa. ' +
     'Seção: get_source { kind: "page", id }. Item substituído vem com supersededBy e o sucessor. focus no lugar de query: o que está ligado a esses ids.',
   inputSchema: {
     type: 'object',
@@ -41,10 +41,11 @@ export const searchDocs: McpTool = {
       ...(Array.isArray(args['kinds']) && { kinds: args['kinds'] as (typeof KINDS)[number][] })
     })
     return {
-      hits: result.hits.map(({ id, title, line, snippet, supersededBy, successorOf }) => ({
+      hits: result.hits.map(({ id, kind, title, line, snippet, supersededBy, successorOf }) => ({
         id,
         title,
-        ...(line && line > 1 && { line }),
+        // A linha da seção na página; a de um fato do código já vem no snippet, com o arquivo.
+        ...(kind === 'section' && line && line > 1 && { line }),
         ...(snippet && { snippet }),
         ...(supersededBy !== undefined && { supersededBy }),
         ...(successorOf && { successorOf })
