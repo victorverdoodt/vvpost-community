@@ -78,6 +78,12 @@ describe('buscar e montar da fonte', () => {
     expect(sums[0]).toBe(sums[1])
   })
 
+  it('regressão: o .gitattributes do repositório e o autocrlf não mudam os bytes (nem o hash)', async () => {
+    const { url, commit } = authorRepo({ ...pluginFiles, '.gitattributes': '* text eol=crlf\n', 'lib/util.js': 'exports.x = 1\nexports.y = 2\n' })
+    const src = await fetchPluginSource({ repository: url, commit }, join(tmp, 'src'), { allowLocal: true })
+    expect(readFileSync(join(src, 'lib', 'util.js'), 'utf8')).toBe('exports.x = 1\nexports.y = 2\n')
+  })
+
   it.skipIf(process.platform === 'win32')('pasta de monorepo: só ela é conferida e sai do Git', async () => {
     const { repo } = authorRepo(pluginFiles, 'plugins/greeter')
     write(repo, 'outro/README.md', 'resto do monorepo')

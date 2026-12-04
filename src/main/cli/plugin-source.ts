@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { copyFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, relative, resolve, sep } from 'node:path'
+import { join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import type { PluginIndexEntry, PluginIndexVersion } from '@vvpost/schemas'
 import { validatePluginIndexEntry } from '@vvpost/schemas'
@@ -30,18 +30,31 @@ const gitOut = (cwd: string, args: string[]): Promise<string | null> =>
 export async function pluginBuild(io: Io, target: string | undefined, values: SourceValues): Promise<number> {
   const src = resolve(io.cwd, target ?? '.')
   const out = resolve(io.cwd, values.out ?? 'vvpost-build')
-  const built = await buildPlugin(src, out)
+  // Num repositório sem mudanças, monta a partir do commit, pelo mesmo caminho do índice e de quem
+  // instala (sem o fim de linha do core.autocrlf, sem arquivos fora do Git). Fora disso, da pasta.
+  const root = await gitOut(src, ['rev-parse', '--show-toplevel'])
+  const dirty = root ? await gitOut(src, ['status', '--porcelain', '--', '.']) : null
+  const commit = root && dirty === '' ? await gitOut(src, ['rev-parse', 'HEAD']) : null
+  // --show-prefix, e não um relative(): no Windows o tmpdir pode vir no nome curto (RUNNER~1).
+  const sub = root ? ((await gitOut(src, ['rev-parse', '--show-prefix'])) ?? '').replace(/\/$/, '') : ''
+  let work: string | undefined
+  let from = src
+  if (root && commit) {
+    work = await mkdtemp(join(tmpdir(), 'vvpost-build-'))
+    from = await fetchPluginSource({ repository: resolve(root), commit, ...(sub && { path: sub }) }, join(work, 'src'), { allowLocal: true })
+  }
+  let built: Awaited<ReturnType<typeof buildPlugin>>
+  try {
+    built = await buildPlugin(from, out)
+  } finally {
+    if (work) await rm(work, { recursive: true, force: true })
+  }
   const { manifest } = built
   if (values.key) {
     const signature = await signPluginDir(out, await readFile(resolve(io.cwd, values.key), 'utf8'), manifest)
     await writeFile(join(out, SIGNATURE_FILE), `${JSON.stringify(signature, null, 2)}\n`)
   }
   const pkg = await canonicalPackage(out)
-  // O commit só entra se a pasta for um repositório sem mudanças: é o que o índice vai buscar.
-  const root = await gitOut(src, ['rev-parse', '--show-toplevel'])
-  const dirty = root ? await gitOut(src, ['status', '--porcelain', '--', '.']) : null
-  const commit = root && dirty === '' ? await gitOut(src, ['rev-parse', 'HEAD']) : null
-  const sub = root ? relative(resolve(root), src).split(sep).join('/') : ''
   const version: PluginIndexVersion = {
     version: manifest.version,
     ...(commit && { commit }),

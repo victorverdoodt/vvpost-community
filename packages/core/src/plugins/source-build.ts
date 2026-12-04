@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import type { PluginManifest } from '@vvpost/schemas'
@@ -74,6 +74,8 @@ function hardenedGit(allowLocal: boolean): string[] {
   return [
     '-c', 'core.hooksPath=/dev/null',
     '-c', 'core.symlinks=false',
+    '-c', 'core.autocrlf=false',
+    '-c', 'core.eol=lf',
     '-c', 'core.fsmonitor=false',
     '-c', 'submodule.recurse=false',
     '-c', 'fetch.recurseSubmodules=false',
@@ -136,6 +138,10 @@ export async function fetchPluginSource(ref: PluginSourceRef, dest: string, opti
     if (++files > SOURCE_LIMITS.maxFiles) throw new SourceBuildError(t('o repositório passa de {n} arquivos', { n: SOURCE_LIMITS.maxFiles }))
   }
   if (files === 0) throw new SourceBuildError(t('pasta do plugin inválida: {path}', { path: sub }))
+  // Os bytes do commit, sem conversão: o .gitattributes do repositório e o core.autocrlf do Windows
+  // mudariam o fim de linha (e o hash) conforme a máquina. info/attributes vence o do repositório.
+  await mkdir(join(dest, '.git', 'info'), { recursive: true })
+  await writeFile(join(dest, '.git', 'info', 'attributes'), '* -text -eol -filter -ident -working-tree-encoding\n')
   if (sub !== '.') await run(git, [...base, '-C', dest, 'sparse-checkout', 'set', '--no-cone', `/${sub}/`], { env, signal: options.signal })
   await run(git, [...base, '-C', dest, 'checkout', '-q', '--detach', 'FETCH_HEAD'], { env, signal: options.signal })
   await rm(join(dest, '.git'), { recursive: true, force: true })
