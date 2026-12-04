@@ -288,6 +288,35 @@ affects: connector:shipping, endpoint:shipping/quote, table:quotes, config:SHIPP
   that left the project gets reviewed. An item without a known kind stays as text, and a fact kind the code has none
   of isn't checked.
 
+### Proposed change before the code
+
+A larger change (new endpoint, queue, integration) can be agreed in writing before the code, as a page with
+`type: proposal` and what it will change in `affects:`:
+
+```markdown
+---
+type: proposal
+id: prop-tracking
+status: accepted          # proposed → accepted → done (or rejected)
+affects: connector:mail, route:GET /orders/{id}/tracking, table:tracking, config:MAIL_TOKEN
+requirements: req-tracking
+---
+# Order tracking by the mail service
+
+## Why
+## What changes
+## Out of scope
+## How to verify      (the scenarios and flows with requirements: [req-tracking])
+```
+
+While it is open (proposed or accepted), what `affects:` names may not exist yet: that is not a broken reference
+(`doc-affects-missing`) but the list of what is left (`doc-proposal-pending`, info). When the code arrives, `vvpost
+sync --code` (and `sync_code` in MCP) says in each pending item an open proposal planned which one it is, `(planned in
+proposal prop-tracking, docs/proposals/tracking.md)`: the item stays pending, because the catalog and the reference
+pages still need it, but with the why one click away. Once everything in `affects:` exists and its requirements are
+proven, `doc-proposal-done` suggests `status: done`; the page stays as the record, and what was a decision becomes an
+ADR. `{{> pages type=proposal status=proposed|accepted}}` lists what is agreed and not done yet.
+
 ## In the app
 
 ![Editor with the Markdown source and the PDF preview, rebuilt while typing](assets/gifs/en/documentacao-pdf.gif)
@@ -493,6 +522,8 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `doc-template-unfilled` | warning | A section the base page requires (`requires:` in its header) that the page extending it kept with the base's text, or doesn't have. |
 | `doc-supersedes` | warning | A superseded page whose status doesn't say so. |
 | `doc-supersedes-missing` | error | A `supersedes:` with an id or path no page has. |
+| `doc-proposal-pending` | info | An open [proposal](#proposed-change-before-the-code) with something in `affects:` that doesn't exist yet or a requirement without proof: the list of what is left. |
+| `doc-proposal-done` | info | An accepted proposal with everything it planned already in the project: mark it `status: done`. |
 | `doc-affects-missing` | error | An `affects:` item (connector, endpoint, flow or code fact) that the catalog or the code no longer has. |
 | `doc-req-unproven` | warning | A [requirement](#requirements) (page with `type: requirement`) that no scenario, flow case or flow lists in `requirements`. |
 | `doc-req-missing` | error | A `{{> req id}}` or a test's `requirements` with an id no requirement page has, or the same id on two pages. The hint has the similar id. |
