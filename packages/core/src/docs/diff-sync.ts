@@ -49,6 +49,8 @@ export interface Pending {
   /** O que fazer, em uma frase. */
   action: string
   cites?: Citation[]
+  /** Num fato novo: a linha da página que cita o vizinho do mesmo tipo (a migration de antes, o outro job); o novo entra ao lado. */
+  beside?: Citation
   /** A proposta aberta (`type: proposal`) cujo `affects:` previu esta mudança: a página dela explica o porquê. */
   proposal?: { id: string; file: string }
 }
@@ -172,6 +174,7 @@ export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Pr
     for (const d of docs) if (d.changed) await writeFile(join(root, d.file), d.text)
   }
   const pending = await pendingOf(changes, docs, wsDir, sources, applied, after)
+  await besideSiblings(root, pending, docs, sources, [...before, ...after])
   // Migration e código gerado têm fonte de fatos própria (ou nenhuma): cada linha deles repete nomes citados.
   const generated = (p: string) => MIGRATIONS_DIR.test(p) || EF_GENERATED.test(p) || /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$|\.(g|generated|designer)\.\w+$|\.min\.\w+$/i.test(p)
   const named = all.filter((c) => ours(c.path) && NAMED.test(c.path) && !generated(c.path)).slice(0, MAX_FILES)
@@ -326,6 +329,47 @@ async function pendingOf(changes: FactChange[], docs: DocFile[], wsDir: string, 
   return out
 }
 
+/** Arquivos da pasta lidos atrás do vizinho de um fato novo (a migration de antes fica em outro arquivo). */
+const SIBLING_FILES_MAX = 40
+
+/**
+ * O fato novo que nenhuma página cita ganha a linha em que o vizinho do mesmo tipo é citado (`beside`): a migration
+ * 0003 entra ao lado da 0002, o job novo ao lado do que já existe. Sem isso o agente lia a página inteira para achar
+ * onde escrever. Os vizinhos saem dos arquivos que mudaram e dos outros arquivos da mesma pasta.
+ */
+async function besideSiblings(root: string, pending: Pending[], docs: DocFile[], sources: readonly FactSource[], known: readonly BackendFact[]): Promise<void> {
+  const folders = new Map<string, BackendFact[]>()
+  const inFolder = async (dir: string): Promise<BackendFact[]> => {
+    const cached = folders.get(dir)
+    if (cached) return cached
+    const out: BackendFact[] = []
+    const names = (await readdir(join(root, dir), { withFileTypes: true }).catch(() => [])).filter((e) => e.isFile()).map((e) => e.name).sort()
+    for (const name of names.slice(-SIBLING_FILES_MAX)) {
+      const file = dir === '.' ? name : `${dir}/${name}`
+      if (!sources.some((s) => s.matches(file))) continue
+      const text = await readFile(join(root, file), 'utf8').catch(() => '')
+      if (text.length <= MAX_BYTES) out.push(...factsInText(file, text, sources))
+    }
+    folders.set(dir, out)
+    return out
+  }
+  for (const p of pending) {
+    if (p.change !== 'added' || p.cites?.length || !p.code || !/novo e nenhuma página cita/.test(p.action)) continue
+    const dir = dirname(p.code.file).split(sep).join('/')
+    const siblings = [...known, ...(await inFolder(dir))].filter((f) => f.kind === p.kind && f.name !== p.name)
+    // O vizinho mais perto: o do mesmo arquivo ou pasta, e o último pelo nome (a migration de número mais alto).
+    const near = (f: BackendFact) => (f.file === p.code!.file ? 2 : dirname(f.file).split(sep).join('/') === dir ? 1 : 0)
+    siblings.sort((a, b) => near(b) - near(a) || b.name.localeCompare(a.name))
+    for (const sibling of siblings) {
+      const found = citations(docs, sibling, sources).filter((c) => /\.md$/i.test(c.file) && !/^(AGENTS|CLAUDE|README)\.md$/i.test(c.file))
+      if (found.length) {
+        p.beside = found[found.length - 1]!
+        break
+      }
+    }
+  }
+}
+
 /** Os nomes que as páginas e o catálogo citam e que o código renomeou, tirou ou ganhou ao lado (cited-names.ts). */
 async function namePending(root: string, base: string, wsDir: string, changed: Changed[], docs: DocFile[], facts: FactChange[], inWorkspace: (p: string) => boolean): Promise<Pending[]> {
   if (!changed.length) return []
@@ -395,6 +439,7 @@ export function diffSyncText(r: DiffSyncResult): string {
     const where = p.code ? ` [${p.code.file}${p.code.line ? `:${p.code.line}` : ''}]` : ''
     out.push(`- ${p.kind} ${p.from ? `${p.from} → ` : ''}${p.name}${where}: ${p.action}${p.proposal ? ` (previsto na proposta ${p.proposal.id}, ${p.proposal.file})` : ''}`)
     for (const c of p.cites ?? []) out.push(`    ${c.file}:${c.line}  ${c.text}`)
+    if (p.beside) out.push(`    ao lado de ${p.beside.file}:${p.beside.line}  ${p.beside.text}`)
   }
   return `${out.join('\n')}\n`
 }

@@ -286,7 +286,10 @@ const getSource: McpTool = {
 async function readPage(ctx: ToolContext, id: string | undefined, offset: number) {
   if (!id) throw new ToolError('informe o id da página: "docs/x.md" ou "docs/x.md#âncora" (o search_docs devolve)', { code: 'INVALID_ARGS' })
   const docs = await import('@vvpost/core/docs')
-  const [file, anchor] = id.split('#', 2) as [string, string?]
+  const [given, anchor] = id.split('#', 2) as [string, string?]
+  // "eventos" e "docs/eventos" são a página docs/eventos.md: o agente manda o nome que leu no texto.
+  const named = /\.[a-z0-9]+$/i.test(given) ? given : `${given}.md`
+  const file = named.includes('/') ? named : `docs/${named}`
   if (!/\.md$/i.test(file)) throw new ToolError(`"${file}" não é uma página .md`, { code: 'INVALID_ARGS' })
   let text: string
   try {
@@ -417,7 +420,7 @@ const editProject: McpTool = {
       ops: {
         type: 'array',
         minItems: 1,
-        items: { type: 'object', required: ['op'], properties: { op: { enum: [...OP_NAMES.filter((o) => o !== 'storeSecret'), ...PAGE_OPS] } } }
+        items: { type: 'object', properties: { op: { enum: [...OP_NAMES.filter((o) => o !== 'storeSecret'), ...PAGE_OPS, 'help'] } } }
       },
       help: { type: 'array', items: { type: 'string' }, description: 'Nomes de ops: devolve os campos de cada uma, sem gravar.' },
       dryRun: { type: 'boolean', description: 'true: só valida e mostra o que mudaria, e devolve planId.' },
@@ -436,7 +439,17 @@ const editProject: McpTool = {
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   async call(args, ctx) {
     await lintBaseline(ctx)
-    if (Array.isArray(args['help']) && args['ops'] === undefined && args['planId'] === undefined) return { formats: opFormats(args['help']) }
+    const help = helpAsked(args)
+    if (help) {
+      const real = Array.isArray(args['ops']) && (args['ops'] as Record<string, unknown>[]).some((o) => o?.['op'] !== 'help' && o?.['op'] !== undefined && Object.keys(o).some((k) => k !== 'op' && k !== 'help'))
+      return {
+        formats: opFormats(help),
+        ...(!help.length && { ops: Object.keys(OP_FORMATS), note: 'diga de quais ops quer o formato: { help: ["writePage", "setSchemaField"] }' }),
+        ...(real && { note: 'nada foi gravado: mande as ops de novo, sem o pedido de ajuda' })
+      }
+    }
+    const missing = Array.isArray(args['ops']) ? (args['ops'] as Record<string, unknown>[]).findIndex((o) => typeof o?.['op'] !== 'string') : -1
+    if (missing >= 0) throw new ToolError(`ops[${missing}]: falta op (o nome da operação)`, { code: 'INVALID_ARGS', hint: `ops: ${Object.keys(OP_FORMATS).join(', ')}; formato de uma: { help: ["<op>"] }` })
     writesBlocked(ctx)
     await load(ctx)
     let ops = args['ops'] as ProjectOp[] | undefined
@@ -500,6 +513,49 @@ const editProject: McpTool = {
 
 
 type PageEdit = { find: string; replace: string }
+
+/**
+ * A página de um writePage como os agentes a escrevem: "frete.md" é docs/frete.md, e o caminho que o sync_code cita
+ * (a partir da raiz do repositório, "api/docs/frete.md") perde a pasta do workspace.
+ */
+function pageFile(ctx: ToolContext, given: unknown): unknown {
+  if (typeof given !== 'string') return given
+  let file = given.replace(/\\/g, '/').replace(/^\.\//, '')
+  const ws = ctx.codeRepo ? relative(ctx.codeRepo, ctx.workspaceDir).split(sep).join('/') : ''
+  if (ws && !ws.startsWith('..') && file.startsWith(`${ws}/`)) file = file.slice(ws.length + 1)
+  return file.includes('/') ? file : `docs/${file}`
+}
+
+/**
+ * O pedido de ajuda nas formas que os agentes mandam além de { help: [...] }: uma op "help", uma op sem op e com help,
+ * uma op só com o nome (e help ao lado). Devolve os nomes pedidos, ou undefined quando o lote é para gravar.
+ */
+export function helpAsked(args: Record<string, unknown>): string[] | undefined {
+  const top = Array.isArray(args['help']) ? args['help'] : typeof args['help'] === 'string' ? [args['help']] : undefined
+  const ops = Array.isArray(args['ops']) ? (args['ops'] as unknown[]).filter((o): o is Record<string, unknown> => typeof o === 'object' && o !== null) : undefined
+  if (args['planId'] !== undefined) return undefined
+  if (!ops) return top?.map(String)
+  const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === 'string' ? [v] : [])
+  const names: string[] = []
+  let asked = false
+  for (const o of ops) {
+    const keys = Object.keys(o).filter((k) => k !== 'op')
+    if (o['op'] === 'help' || o['op'] === undefined) {
+      if (o['op'] === undefined && !('help' in o)) return undefined
+      asked = true
+      names.push(...list(o['help']), ...list(o['ops']), ...list(o['name']))
+    } else if ('help' in o && keys.length === 1) {
+      asked = true
+      names.push(String(o['op']), ...list(o['help']))
+    } else if (top && !keys.length) {
+      // { help: [...], ops: [{ op: "patchConnector" }] }: a op vazia só diz de qual o agente quer o formato.
+      asked = true
+      names.push(String(o['op']))
+    }
+  }
+  if (!asked) return undefined
+  return [...new Set([...(top?.map(String) ?? []), ...names])].filter((n) => n !== 'help')
+}
 
 /** "cep" com as aspas da chave JSON vira cep: a troca é por palavra, não pelo trecho do arquivo. */
 const unquote = (v: unknown) => (typeof v === 'string' && /^(["'`]).+\1$/.test(v) ? v.slice(1, -1) : v)
@@ -569,7 +625,8 @@ async function editWithPages(
       renames.push({ from: from as string, to: to as string })
     } else if (op['op'] === 'writePage') {
       // "frete.md" é docs/frete.md, e content é o markdown: os nomes que outros agentes mandam.
-      const file = typeof op['file'] === 'string' && !op['file'].includes('/') ? `docs/${op['file']}` : op['file']
+      // path no lugar de file, e o caminho a partir da raiz do repositório (api/docs/x.md, como o sync_code cita).
+      const file = pageFile(ctx, op['file'] ?? op['path'] ?? op['page'])
       const edits = op['edits'] as PageEdit[] | undefined
       const markdown = op['markdown'] ?? (edits ? undefined : op['content'])
       if (typeof file !== 'string' || !docs.normalizeRel(file).startsWith('docs/')) fail(i, 'file é uma página em docs/')
@@ -776,7 +833,7 @@ async function afterWrite(ctx: ToolContext, checkDocs = true) {
     ...(out.stalePdf ? ['o PDF ficou mais velho que o projeto: export_docs gera de novo'] : [])
   ]
   if (hints.length) out.hint = hints.join('; ')
-  return { ...out, ...(await lintAfterWrite(ctx)) }
+  return { ...out, ...(await lintAfterWrite(ctx)), ...(await syncLeft(ctx)) }
 }
 
 /** Lotes validados por dryRun, para aplicar pelo planId sem a IA reenviar as operações. */
@@ -2461,7 +2518,7 @@ const syncOpenApi: McpTool = {
   name: 'sync_openapi',
   title: 'Sincronizar com a spec OpenAPI do código',
   description:
-    'A spec OpenAPI do código como fonte do contrato: relê a spec de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync). A spec ganha nos campos de contrato; cenários, exemplos, docs, fluxos, ambientes e config ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto).',
+    'Relê a spec OpenAPI de cada conector vinculado (source.location) e devolve o drift por spec (endpoints new, updated, conflict, edited, linked e removed, com os campos que diferem e o que depende de um removido; schemas; onlyInProject) e breaks (o que a validação acusaria depois do sync). A spec ganha nos campos de contrato; cenários, exemplos, docs, fluxos, ambientes e config ficam. Sem apply só relata; apply: true grava. link + connector vincula um conector feito à mão a uma spec (URL ou caminho no projeto).',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -2511,16 +2568,47 @@ const syncOpenApi: McpTool = {
   }
 }
 
+/** Workspaces com um sync_code que deixou pendência nas páginas: a escrita seguinte confere o que sobrou (syncLeft). */
+const openSyncs = new Set<string>()
+
+/**
+ * Depois de uma escrita com um sync aberto: o que ainda falta nas páginas, pelo mesmo diff do sync_code. Sem
+ * pendência, a resposta da escrita encerra o trabalho, e o agente não gasta outra chamada só para conferir.
+ */
+async function syncLeft(ctx: ToolContext): Promise<Record<string, unknown>> {
+  if (!openSyncs.has(ctx.workspaceDir)) return {}
+  try {
+    const { diffSync } = await import('@vvpost/core/docs/diff-sync')
+    const left = (await diffSync(ctx.workspaceDir, { apply: false })).pending
+    if (!left.length) {
+      openSyncs.delete(ctx.workspaceDir)
+      return { sync: { pending: [], note: 'páginas em dia com o código: terminou, sem outro sync_code' } }
+    }
+    return { sync: { pending: left, note: 'ainda falta nas páginas; a próxima escrita confere de novo' } }
+  } catch {
+    return {}
+  }
+}
+
 const syncCode: McpTool = {
   name: 'sync_code',
   alwaysLoad: true,
   title: 'Sync do código num passo só',
   description:
-    'Leva o código ao catálogo. Num passo, regenera a spec (source.command), aplica, troca o renomeado nos fluxos, exemplos e páginas. pending: só o que sobrou, com arquivo e linha; vazio, nada a conferir. done: true marca o sync.',
+    'Leva o código ao catálogo. Regenera a spec (source.command), aplica, troca o renomeado nos fluxos, exemplos e páginas. pending: só o que sobrou, com arquivo e linha; vazio, terminou. done: true marca o sync.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
-    properties: { apply: { type: 'boolean' }, since: { type: 'string' }, done: { type: 'boolean' } }
+    properties: {
+      ops: {
+        type: 'array',
+        items: { type: 'object' },
+        description: 'Ops do edit_project gravadas antes: writePage {file, edits}, setSchemaField {name, path, field}.'
+      },
+      apply: { type: 'boolean' },
+      since: { type: 'string' },
+      done: { type: 'boolean' }
+    }
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   async call(args, ctx) {
@@ -2544,6 +2632,19 @@ const syncCode: McpTool = {
     }
     const out: Record<string, unknown> = {}
     const pending: object[] = []
+    const fromDiff = new Set<object>()
+
+    // 0. O que o agente já sabe que muda nas páginas e nos schemas: gravado aqui, o sync confere tudo numa chamada só
+    // (antes eram a busca do edit_project, o edit_project e outro sync_code para conferir).
+    if (Array.isArray(args['ops']) && args['ops'].length) {
+      if (!apply) throw new ToolError('ops grava: tire o apply: false', { code: 'INVALID_ARGS' })
+      const given = (args['ops'] as unknown[]).filter((o): o is Record<string, unknown> => typeof o === 'object' && o !== null && typeof (o as Record<string, unknown>)['op'] === 'string')
+      if (given.length !== args['ops'].length) throw new ToolError('ops: cada item é uma op do edit_project, com o campo op', { code: 'INVALID_ARGS', format: opFormats(['writePage', 'setSchemaField']) })
+      const options = { actor: 'ai' as const, checkText: (_path: string, content: string) => (ctx.sanitizer.leaks(content) ? 'contém o valor de uma credencial real; use uma variável {{NOME}} marcada como segredo' : undefined) }
+      const wrote = (await editWithPages(ctx, given, false, undefined, options)) as Record<string, unknown>
+      if (wrote['ok'] === false) return { ...wrote, note: 'nada foi gravado nem conferido: corrija as ops e chame de novo' }
+      out['wrote'] = Object.fromEntries(['changes', 'pages', 'replaced', 'renamed', 'review', 'documentErrors', 'stalePdf'].flatMap((k) => (wrote[k] !== undefined ? [[k, wrote[k]]] : [])))
+    }
 
     // 1. A spec que o código gera, pelo comando do projeto; o campo renomeado nela vira a troca no catálogo e nas páginas.
     const { regenerateSpecs } = await import('../importers/spec-command')
@@ -2601,6 +2702,7 @@ const syncCode: McpTool = {
       out['files'] = result.files
       if (result.applied.length) out['applied'] = result.applied
       pending.push(...result.pending)
+      for (const p of result.pending) fromDiff.add(p)
       // Spec escrita à mão (nenhum comando a regenerou): o campo do catálogo que saiu do código fica pendente.
       if (!regen.ran.length) {
         const { catalogFields, codeFieldsGone } = await import('./code-fields')
@@ -2616,13 +2718,16 @@ const syncCode: McpTool = {
         }
       }
     } else if (!spec?.results.length) throw new ToolError('o sync pelo diff precisa de um repositório Git acima do workspace')
+    // Com pendência só das páginas (o diff do Git), a escrita seguinte já diz se sobrou alguma: o agente não chama de novo.
+    if (apply && pending.length && pending.every((p) => fromDiff.has(p))) openSyncs.add(ctx.workspaceDir)
+    else openSyncs.delete(ctx.workspaceDir)
     return {
       ...out,
       pending,
       note: pending.length
-        ? 'resolva o pending (write_docs_page, edit_project) e chame de novo; sem pendência, done: true'
+        ? 'resolva o pending e confira na mesma chamada: sync_code { ops: [{ op: "writePage", file, edits: [{ find, replace }] }] } (ops do edit_project; beside é a linha da página onde o vizinho está). Sem pendência, terminou'
         : apply
-          ? 'catálogo e páginas em dia com o código: não há o que conferir'
+          ? 'catálogo e páginas em dia com o código: terminou, não há o que conferir'
           : 'nada foi gravado: chame sem apply: false para aplicar'
     }
   }

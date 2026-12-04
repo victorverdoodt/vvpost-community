@@ -1277,6 +1277,15 @@ que a vizinha já existisse, e ignorar import, comentário, frase entre aspas, a
    do custo inclui zero). A primeira rodada do dia deu +32%: o `setSchemaField` recusava formatos comuns, a migration
    citada como `0003_x.sql` não contava e o lint da escrita repetia achados antigos; corrigidos antes desta:
    [`2026-12-04-refeito-backend`](../bench/agentes/resultados/2026-12-04-refeito-backend/resumo.md).
+   Nas transcrições dessa rodada, os passos a mais eram do fim do trabalho: `sync_code` para ver o que falta, leitura
+   da página para achar onde escrever, busca do `edit_project`, a escrita e outro `sync_code` só para conferir. Com o
+   `sync_code` gravando as páginas e os schemas na mesma chamada (`ops`), a pendência trazendo a linha da página
+   (`beside`) e os pedidos de ajuda do `edit_project` aceitos, a rodada seguinte do mesmo dia ficou em 30/30 nos dois
+   lados, 15,8 passos contra 15,3 (+0,5; a meta é até 1) e +14% de custo (US$ 0,145 contra 0,127; o intervalo inclui
+   zero), com 2,8 chamadas ao MCP por rodada no lugar de 4,6 e nenhum erro de ferramenta (eram 0,5 por rodada):
+   [`2026-12-04-backend-sync-ops`](../bench/agentes/resultados/2026-12-04-backend-sync-ops/resumo.md). Quatro das seis
+   tarefas saem com menos passos que sem o VVPost; a troca de dependência (27,6 contra 20,0) e a variável de
+   configuração (12,4 contra 9,2) seguem acima. O volume de tokens continua +63%, quase todo releitura de cache.
 2. **O ganho de acerto em spec vem de verificar**, e um validador de US$ 0 por rodada entrega o mesmo.
 3. **O ganho que não some com modelo melhor nem com validador é o das chaves e da produção.** Ele não
    depende do catálogo.

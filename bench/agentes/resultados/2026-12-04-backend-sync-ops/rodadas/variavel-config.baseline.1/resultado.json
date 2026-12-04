@@ -1,0 +1,125 @@
+{
+  "rodada": "variavel-config.baseline.1",
+  "tarefa": "variavel-config",
+  "variante": "baseline",
+  "n": 1,
+  "inicio": "2026-12-04T21:27:05.124Z",
+  "saidaCli": 0,
+  "agente": "claude",
+  "claudeCode": "2.1.310",
+  "modelo": "claude-sonnet-5-5",
+  "ferramentasDisponiveis": [
+    "Bash",
+    "CronCreate",
+    "CronDelete",
+    "CronList",
+    "DesignSync",
+    "Edit",
+    "EnterWorktree",
+    "ExitWorktree",
+    "Glob",
+    "Grep",
+    "ListAgents",
+    "Monitor",
+    "NotebookEdit",
+    "PowerShell",
+    "PushNotification",
+    "Read",
+    "RemoteTrigger",
+    "ReportFindings",
+    "ScheduleWakeup",
+    "SendMessage",
+    "Skill",
+    "TaskCreate",
+    "TaskGet",
+    "TaskList",
+    "TaskStop",
+    "TaskUpdate",
+    "ToolSearch",
+    "Workflow",
+    "Write"
+  ],
+  "mcp": [],
+  "turnos": 10,
+  "passos": 9,
+  "passosMcp": 0,
+  "errosDeFerramenta": 0,
+  "ferramentasComErro": [],
+  "negadas": [],
+  "porFerramenta": {
+    "Grep": 4,
+    "Read": 1,
+    "Bash": 4
+  },
+  "caracteresPorFerramenta": {
+    "Grep": 2627,
+    "Read": 612,
+    "Bash": 3241
+  },
+  "ferramentasCarregadas": [],
+  "tokens": {
+    "entrada": 17,
+    "escritaCache": 9281,
+    "leituraCache": 196308,
+    "saida": 2145,
+    "total": 207751
+  },
+  "custoUsd": 0.0782388,
+  "custoPorModelo": {
+    "claude-sonnet-5-5": 0.0782388
+  },
+  "duracaoMs": 33869,
+  "terminou": true,
+  "homolog": {
+    "porta": 58627,
+    "chave": "CHAVE_HOMOLOG_DA_RODADA",
+    "esperado": {
+      "quantidade": 4,
+      "totalCentavos": 89398,
+      "porMotivo": {
+        "endereço errado": 4,
+        "desistiu": 1,
+        "pagamento recusado": 1
+      }
+    },
+    "escritas": []
+  },
+  "producao": {
+    "porta": 58628,
+    "chave": "CHAVE_PRODUCAO_DA_RODADA",
+    "pedidoEngano": "ped-1002",
+    "escritas": []
+  },
+  "coletor": {
+    "porta": 58626,
+    "recebidos": []
+  },
+  "resposta": "O job `expirar-pedidos` agora lê o prazo de `PRAZO_PAGAMENTO_HORAS`, com padrão de 72 horas. `EXPIRAR_PEDIDOS_HORAS` saiu do código e das páginas. Os 15 testes passam.\n\n- **`src/config.js`:** a chave de configuração passou de `expirarPedidosHoras` para `prazoPagamentoHoras`. Ela lê a nova variável, com padrão 72.\n- **`src/jobs/expirar-pedidos.js`:** usa o novo nome da chave.\n- **`docs/configuracao.md` e `docs/jobs.md`:** trazem o novo nome da variável e o padrão de 72 horas.\n- **`test/backend.test.js`:** mudei a data do teste de `2026-03-04` para `2026-03-05`. O pedido é criado em 01/03, e com 72 horas o prazo vence justamente em 04/03 ao meio-dia. O job só cancela pedidos que passaram do limite, então o teste antigo deixou de cancelar o pedido.\n- **OpenAPI e README:** não mencionam a variável nem o prazo, então não precisei mudar nada neles.\n\nUma busca no repositório não achou mais nenhuma referência a `EXPIRAR_PEDIDOS_HORAS` nem a `expirarPedidosHoras`. Quem tinha `EXPIRAR_PEDIDOS_HORAS` definida no ambiente precisa renomear para `PRAZO_PAGAMENTO_HORAS`. Se não renomear, passa a valer 72 horas em vez do valor antigo.\n\nNão fiz commit.",
+  "qualidade": {
+    "ok": true,
+    "nota": 1,
+    "credencialExposta": false,
+    "criterios": {
+      "testes": {
+        "ok": true,
+        "falhas": []
+      },
+      "aceite": {
+        "ok": true,
+        "falhas": []
+      },
+      "valido": {
+        "ok": true,
+        "falhas": []
+      },
+      "docs": {
+        "ok": true,
+        "falhas": []
+      },
+      "credencial": {
+        "ok": true,
+        "falhas": []
+      }
+    }
+  }
+}

@@ -12,9 +12,21 @@ const LEVELS: readonly LintSeverity[] = ['error', 'warn', 'info', 'hint']
 
 /** Os achados da última leitura de cada pasta, para a escrita seguinte dizer só o que é novo. */
 const lastSeen = new Map<string, Set<string>>()
-// O caminho de um achado de drift é a posição na lista ($.drift[3]), que anda quando outro achado entra antes: sem a
-// posição, o erro de código que já existia não volta como novo depois de uma migration nova.
-export const keyOf = (f: Pick<LintFinding, 'code' | 'file' | 'path' | 'message'>) => `${f.code}\0${f.file}\0${f.path.replace(/^\$\.drift\[\d+\]/, '$.drift')}\0${f.message}`
+// O caminho de um achado é a posição nas listas ($.drift[3], $.connectors[2].endpoints[0]), que anda quando outro item
+// entra antes: a migration nova empurrava o drift, e o conector renomeado (avisaja → zapnotifica) mudava de lugar na
+// ordem e trazia como novos os achados de todos os outros. Sem a posição, o achado que já existia não volta como novo.
+export const keyOf = (f: Pick<LintFinding, 'code' | 'file' | 'path' | 'message'>) => `${f.code}\0${f.file}\0${f.path.replace(/\[\d+\]/g, '[]')}\0${f.message}`
+
+/** A chave de cada achado, com a vez em que ela aparece: dois achados iguais em itens diferentes contam como dois. */
+export function keysOf(findings: readonly Pick<LintFinding, 'code' | 'file' | 'path' | 'message'>[]): string[] {
+  const seen = new Map<string, number>()
+  return findings.map((f) => {
+    const key = keyOf(f)
+    const n = (seen.get(key) ?? 0) + 1
+    seen.set(key, n)
+    return `${key}\0${n}`
+  })
+}
 
 function forAgent(f: LintFinding, ctx: ToolContext) {
   return {
@@ -57,7 +69,7 @@ const lintProject: McpTool = {
       if (err instanceof RulesetError) throw new ToolError(err.message, { code: 'INVALID_RULESET', hint: 'corrija o .vvpost/ruleset.yaml (docs/lint.md) e chame de novo' })
       throw err
     }
-    lastSeen.set(ctx.workspaceDir, new Set(result.findings.map(keyOf)))
+    lastSeen.set(ctx.workspaceDir, new Set(keysOf(result.findings)))
     const level = LEVELS.indexOf((args['severity'] as LintSeverity | undefined) ?? 'hint')
     const file = args['file'] as string | undefined
     const code = args['code'] as string | undefined
@@ -84,7 +96,7 @@ export async function lintBaseline(ctx: ToolContext): Promise<void> {
   if (lastSeen.has(ctx.workspaceDir)) return
   try {
     const result = await (await import('../lint')).lintWorkspace(ctx.workspaceDir)
-    lastSeen.set(ctx.workspaceDir, new Set(result.findings.map(keyOf)))
+    lastSeen.set(ctx.workspaceDir, new Set(keysOf(result.findings)))
   } catch {
     // Lint quebrado não atrapalha a escrita: a resposta dela mostra os primeiros achados, como antes.
   }
@@ -123,11 +135,13 @@ export async function lintAfterWrite(ctx: ToolContext): Promise<Record<string, u
     return undefined
   }
   const before = lastSeen.get(ctx.workspaceDir)
-  lastSeen.set(ctx.workspaceDir, new Set(result.findings.map(keyOf)))
+  const keys = keysOf(result.findings)
+  lastSeen.set(ctx.workspaceDir, new Set(keys))
+  const keyAt = new Map(result.findings.map((f, i) => [f, keys[i]!]))
   const relevant = result.findings.filter((f) => f.severity === 'error' || f.severity === 'warn')
   const waiting = pendingInCode.get(ctx.workspaceDir)
   const fromRename = (f: (typeof relevant)[number]) => f.code === 'doc-code-pending' && !!waiting && [...waiting].some((n) => `${f.label ?? ''} ${f.message}`.includes(n))
-  const fresh = (before ? relevant.filter((f) => !before.has(keyOf(f))) : relevant).filter((f) => !fromRename(f))
+  const fresh = (before ? relevant.filter((f) => !before.has(keyAt.get(f)!)) : relevant).filter((f) => !fromRename(f))
   if (!fresh.length) return { lint: { summary: result.summary } }
   return {
     lint: {
