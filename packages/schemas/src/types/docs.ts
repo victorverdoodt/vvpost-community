@@ -49,6 +49,61 @@ export interface DocsConfig {
    * Nome do modelo de documentação aplicado por último (ex.: C4, arc42), mostrado no estilo da documentação. Não muda o documento.
    */
   methodology?: string
+  /**
+   * Fatos do backend declarados pelo projeto: padrões caseiros que viram fatos citáveis (`<tipo>:<nome>`) e fatos das fontes embutidas que não são do projeto. Valem para a citação, o lint, a busca, o sync pelo diff e a medida de cobertura.
+   */
+  facts?: {
+    /**
+     * Padrões do projeto: um fato por casamento da expressão.
+     *
+     * @maxItems 100
+     */
+    patterns?: {
+      /**
+       * Tipo do fato: um dos embutidos (permission, config, job, queue, table, error...) ou um novo (flag, secao), citado como `<tipo>:<nome>`.
+       */
+      kind: string
+      /**
+       * Expressão regular (JavaScript) procurada no texto de cada arquivo.
+       */
+      regex: string
+      /**
+       * O grupo da expressão com o nome do fato: número ou nome do grupo. Padrão: 1 (o casamento inteiro, sem grupo).
+       */
+      name?: number | string
+      /**
+       * Detalhe do fato, no {{> facts}}: texto fixo, com $1, $2 ou $<nome> para os grupos.
+       */
+      detail?: string
+      /**
+       * Glob dos arquivos lidos, relativo à raiz do repositório (src/** /*.cs). Padrão: os arquivos de código.
+       */
+      files?: string | [string, ...string[]]
+      /**
+       * Flags da expressão além do g (i, m, s, u).
+       */
+      flags?: string
+    }[]
+    /**
+     * Fatos que não são do projeto (uma interface IJob própria lida como job do Quartz): saem da citação, da busca, do sync e da cobertura.
+     *
+     * @maxItems 100
+     */
+    exclude?: {
+      /**
+       * Só deste tipo.
+       */
+      kind?: string
+      /**
+       * Expressão regular que casa com o nome inteiro do fato.
+       */
+      name?: string
+      /**
+       * Glob dos arquivos onde o fato está.
+       */
+      files?: string | [string, ...string[]]
+    }[]
+  }
   theme?: {
     /**
      * Cor de destaque: linhas dos títulos, citações e capa.

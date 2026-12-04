@@ -29,6 +29,7 @@ import { pluginCommand } from './plugin'
 import { serveMock } from './mock'
 import { readCatalogFile } from './catalog'
 import { searchCommand } from './search'
+import { docsCoverageCommand } from './docs-coverage'
 import { schemaCommand, schemaHelp } from './schema'
 import { secretsCommand, secretsHelp } from './vault-command'
 import { loginCommand, loginHelp } from './login'
@@ -206,6 +207,8 @@ Opções de docs:
   agents                vvpost docs agents: o trecho para CLAUDE.md / AGENTS.md que manda a IA documentar no VVPost;
                         com --out <arquivo>, acrescenta ao arquivo (uma vez só)
   skills                vvpost docs skills --out <repositório>: grava as receitas do VVPost em .claude/skills
+  coverage              vvpost docs coverage: quanto do backend (rotas, tabelas, filas, jobs, configuração...) as páginas citam;
+                        vvpost docs coverage --help para as opções
   --strict              Sai com 1 se o documento do projeto tiver diretiva com erro
   --generated           No projeto, a referência gerada mesmo com o documento do projeto (vvpost.docs.json)
   --out <arquivo>       Onde gravar (padrão: <pasta>.docs.md; "-" escreve no stdout)
@@ -412,6 +415,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
   if (argv[0] === 'call') return callCommand(argv.slice(1), io)
   if (argv[0] === 'db') return dbCommand(argv.slice(1), io)
   if (argv[0] === 'search') return searchCommand(argv.slice(1), io)
+  if (argv[0] === 'docs' && argv[1] === 'coverage') return docsCoverageCommand(argv.slice(2), io)
   let parsed
   try {
     parsed = parse(argv)

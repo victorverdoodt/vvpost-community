@@ -320,7 +320,7 @@ async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: st
     routes,
     // Só confere o tipo que o código tem: sem nenhuma tabela lida, `table:x` não dá para conferir.
     fact: (kind, name) => {
-      const c = factCitation(`${kind}:${name}`)
+      const c = factCitation(`${kind}:${name}`, facts)
       return c && facts.facts.some((f) => f.kind === c.kind) ? facts.byName.has(factKey(c)) : undefined
     }
   }
@@ -328,8 +328,9 @@ async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: st
   // As propostas abertas: o que falta do afeta: e dos requisitos, ou a sugestão de status: feita.
   const proven = new Set(requirementProofs(ws.connectors.values(), flows).map((p) => p.requirement))
   const proposals = proposalsDrift(pages, (item) => affectsExists(item, affects), (r) => proven.has(r))
-  return [...pages.flatMap((p) => factsDrift(p.file, p.text, facts)), ...decisions, ...proposals]
+  return [...pages.flatMap((p) => factsDrift(p.file, p.text, facts)), ...decisions, ...proposals, ...(await import('../docs/facts/errors')).errorCodesDrift(ws, pages, facts)]
 }
+
 
 /** Herança de páginas, com as bases do Compartilhado: a seção órfã e a base quebrada (docs/extends.ts). */
 async function extendsDrift(dir: string, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {

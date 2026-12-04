@@ -348,6 +348,7 @@ const messages: Catalog = {
   'Citação no texto de conector, endpoint ou fluxo que existe': 'Text references a connector, endpoint or flow that exists',
   'Cópia do mapa do código (<!-- vvpost:codemap pasta -->) com as áreas e os arquivos que o código tem': 'Code map copy (<!-- vvpost:codemap folder -->) with the areas and files the code has',
   'Citação de fato do backend (`table:x`, `config:x`, `queue:x`...) que o código ainda tem': 'Backend fact citation (`table:x`, `config:x`, `queue:x`...) that the code still has',
+  'Código de erro do código num exemplo de resposta do catálogo ou numa página': 'Error code from the code in a catalog response example or a page',
   'Nome de tabela, chave, fila, job ou permissão citado (`table:x`) em vez de escrito à mão': 'Table, key, queue, job or permission name cited (`table:x`) instead of written by hand',
   'Seção que sobrescreve uma seção que existe na página-base (extends)': 'Section that overrides a section the base page (extends) still has',
   'Proposta aberta (`tipo: proposta`) com o que o afeta: prevê já no projeto': 'Open proposal (`type: proposal`) with what its affects: plans already in the project',

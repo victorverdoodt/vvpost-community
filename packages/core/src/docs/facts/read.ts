@@ -10,6 +10,10 @@ export interface RepoFacts {
   byName: Map<string, BackendFact>
   /** Arquivos lidos. */
   files: number
+  /** Tipos que só o projeto declarou (`facts.patterns` do vvpost.docs.json), citáveis como os embutidos. */
+  kinds?: string[]
+  /** Padrão ou exclusão do projeto que não deu para usar. */
+  issues?: string[]
 }
 
 const SKIP = new Set(['bin', 'obj', 'node_modules', 'dist', 'build', 'out', 'gen', 'generated', '__pycache__', 'coverage', 'vendor', 'target'])

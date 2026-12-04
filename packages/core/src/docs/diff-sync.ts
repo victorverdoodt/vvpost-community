@@ -6,9 +6,10 @@ import { promisify } from 'node:util'
 import { resolveConnector } from '../connectors/resolve'
 import { loadWorkspace } from '../connectors/workspace'
 import { documentedNames, nameChanges, type NameFile } from './cited-names'
-import { citationPattern, compareFacts, factSources, factsInText, type BackendFact, type FactChange, type FactSource } from './backend-facts'
+import { citationPattern, compareFacts, factsInText, type BackendFact, type FactChange, type FactSource } from './backend-facts'
 import { catalogEndpoints, normalizePath } from './code-http'
 import { repoRoot } from './codemap'
+import { workspaceFactSources } from './facts/docs'
 import { EF_GENERATED, MIGRATIONS_DIR } from './facts/shared'
 import { proposalFor, proposalsOf } from './proposals'
 
@@ -134,7 +135,8 @@ async function changedFiles(root: string, base: string): Promise<Changed[]> {
 export async function diffSync(wsDir: string, options: DiffSyncOptions = {}): Promise<DiffSyncResult> {
   const root = repoRoot(wsDir)
   if (!existsSync(join(root, '.git'))) throw new Error('o sync pelo diff precisa de um repositório Git acima do workspace')
-  const sources = options.sources ?? factSources()
+  // Os padrões e as exclusões do projeto (facts no vvpost.docs.json) valem para o sync como para o lint.
+  const sources = options.sources ?? (await workspaceFactSources(wsDir)).sources
   const base = await baseOf(root, wsDir, options.base)
   const wsRel = relative(root, wsDir).split(sep).join('/')
   const inWorkspace = (p: string) => !!wsRel && (p === wsRel || p.startsWith(`${wsRel}/`))
