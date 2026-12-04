@@ -239,4 +239,24 @@ describe('cobertura do backend pela documentação', () => {
     expect(await main(['docs', 'coverage', '--workspace', join(dir, 'vvpost'), '--min', '90', '--json', '-'], io)).toBe(1)
     expect(JSON.parse(out).total.total).toBeGreaterThan(5)
   })
+
+  it('a chamada do front que casa com o catálogo de um projeto de referência está citada', async () => {
+    const dir = repo({
+      'src/tela.tsx': "await ok(api.POST('/consultas', { body }))\nawait ok(api.GET('/agenda/livres'))\n",
+      'api/agenda.json': JSON.stringify({
+        openapi: '3.0.3',
+        info: { title: 'Agenda', version: '1.0.0' },
+        servers: [{ url: 'http://localhost:3000' }],
+        paths: { '/consultas': { post: { operationId: 'criar', responses: { '201': { description: 'ok' } } } } }
+      }),
+      'vvpost/docs/telas.md': '# Telas\n',
+      'vvpost/agenda/vvpost.project.json': JSON.stringify({ id: 'agenda', name: 'Agenda', reference: { openapi: '../../api/agenda.json' } })
+    })
+    let out = ''
+    const io = { cwd: dir, env: { VVPOST_LOCALE: 'pt-BR' }, stdout: (s: string) => (out += s), stderr: () => {}, isTTY: false } as unknown as Io
+    expect(await main(['docs', 'coverage', '--workspace', join(dir, 'vvpost'), '--kind', 'call', '--json', '-'], io)).toBe(0)
+    const call = JSON.parse(out).kinds.find((k: { kind: string }) => k.kind === 'call')
+    expect(call).toMatchObject({ total: 2, cited: 1, missing: 1 })
+    expect(call.uncovered[0].name).toBe('GET /agenda/livres')
+  })
 })

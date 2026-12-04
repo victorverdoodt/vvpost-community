@@ -70,8 +70,10 @@ export async function docsCoverageCommand(argv: string[], io: Io): Promise<numbe
   }
   const { workspaceCoverage } = await import('@vvpost/core/docs/facts/workspace-coverage')
   const ws = await loadWorkspace(dir)
+  const { referencedWorkspaces } = await import('../workspace/references')
+  const references = await referencedWorkspaces(dir)
   const stop = await usePluginExtractors(io)
-  const coverage = await workspaceCoverage(ws, { limit, ...(values.kind?.length && { kinds: values.kind }) }).finally(stop)
+  const coverage = await workspaceCoverage(ws, { limit, references, ...(values.kind?.length && { kinds: values.kind }) }).finally(stop)
   const ratio = coverage.total.total ? (coverage.total.cited / coverage.total.total) * 100 : 100
   const below = min !== undefined && ratio < min
   for (const issue of coverage.issues ?? []) io.stderr(`${t('aviso:')} vvpost.docs.json: ${issue}\n`)

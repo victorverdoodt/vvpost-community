@@ -196,6 +196,8 @@ secao          10      6 (60,0%)            0         4
 Lista os primeiros não citados de cada tipo (`--limit <n>`, `--kind <tipo>`), sai com 1 abaixo de `--min <0 a 100>` (a
 fração citada do total) e responde em JSON com `--json -`. Pelo MCP, `get_docs_project { coverage: true }`. As
 dependências só de desenvolvimento ficam de fora.
+No front que chama a API de outro repositório (o cliente do openapi-fetch, `api.GET('/x')`, conta como chamada), a
+chamada que casa com o catálogo de um [projeto de referência](git-workspace.pt-BR.md) está citada.
 
 #### Mensageria e AsyncAPI
 
