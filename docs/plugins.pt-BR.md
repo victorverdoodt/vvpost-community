@@ -721,7 +721,7 @@ anuncia. A montagem segue uma receita que o VVPost conhece, nunca um comando do 
 
 Sem `build`, vale `npm` quando o repositório tem `package-lock.json` com dependências, e `none` se não. A busca
 do commit não roda hooks e recusa links simbólicos e submódulos. O resultado vira um `.zip` canônico
-(arquivos em ordem, datas zeradas): em qualquer máquina, o mesmo commit dá o mesmo SHA-256.
+(arquivos em ordem, datas zeradas) com os bytes do commit, sem a conversão de fim de linha do `core.autocrlf` nem do `.gitattributes`: em qualquer máquina, o mesmo commit dá o mesmo SHA-256. Num repositório sem mudanças por commitar, o `build` também monta a partir do commit, e não da pasta.
 
 ```sh
 vvpost plugin build . --key acme.key   # monta como o VVPost monta e assina o resultado

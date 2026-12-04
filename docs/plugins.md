@@ -721,7 +721,7 @@ index announces. The build follows a recipe VVPost knows, never a command from t
 
 Without `build`, `npm` applies when the repository has a `package-lock.json` with dependencies, and `none`
 otherwise. Fetching the commit runs no hooks and refuses symbolic links and submodules. The result becomes
-a canonical `.zip` (files in order, zeroed dates): on any machine, the same commit gives the same SHA-256.
+a canonical `.zip` (files in order, zeroed dates) with the commit's bytes, without the line-ending conversion of `core.autocrlf` or `.gitattributes`: on any machine, the same commit gives the same SHA-256. In a repository with nothing left to commit, `build` also builds from the commit rather than the folder.
 
 ```sh
 vvpost plugin build . --key acme.key   # builds the way VVPost does and signs the result
