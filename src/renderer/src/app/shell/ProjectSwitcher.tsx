@@ -92,17 +92,26 @@ export function ProjectSwitcher(props: { workspace: WorkspaceInfo | null; onChan
   openRef.current = openMenu
   const createRef = useRef(create)
   createRef.current = create
+  // O documento a abrir depois da troca: o app remonta as abas com o projeto novo, então ele abre quando o seletor já
+  // mostra o projeto pedido.
+  const pending = useRef<{ id: string | null; ref: DocRef } | null>(null)
   const openIn = async ({ id, ref }: { id: string | null; ref: DocRef }) => {
-    if (projects && projects.current !== id) {
-      const name = id === null ? t('Compartilhado') : (projects.list.find((p) => p.id === id)?.name ?? id)
-      const result = await window.vvpost.switchProject(id)
-      done(result, t('Aberto: {name}.', { name }))
-      if (!result.ok) return
-    }
-    openDoc(ref)
+    if (!projects || projects.current === id) return openDoc(ref)
+    const name = id === null ? t('Compartilhado') : (projects.list.find((p) => p.id === id)?.name ?? id)
+    pending.current = { id, ref }
+    const result = await window.vvpost.switchProject(id)
+    if (!result.ok) pending.current = null
+    done(result, t('Aberto: {name}.', { name }))
   }
   const openInRef = useRef(openIn)
   openInRef.current = openIn
+  useEffect(() => {
+    const next = pending.current
+    if (!next || projects?.current !== next.id) return
+    pending.current = null
+    const timer = setTimeout(() => openDoc(next.ref), 0)
+    return () => clearTimeout(timer)
+  }, [projects?.current])
   useEffect(() => {
     const menu = () => openRef.current()
     const make = () => void createRef.current()
