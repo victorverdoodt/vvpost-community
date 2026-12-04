@@ -697,7 +697,7 @@
     },
     "requirementRefs": {
       "type": "array",
-      "description": "Requisitos que este teste prova: o id de uma página de docs/ com `tipo: requisito` no cabeçalho. A página cita o requisito com {{> req <id>}}, que mostra o que o prova; requisito sem teste que o prove é o achado doc-req-unproven, e id que não existe, doc-req-missing (docs/documentation.md, Requisitos).",
+      "description": "Requisitos que este teste prova: o id de uma página de docs/ com `type: requirement` no cabeçalho. A página cita o requisito com {{> req <id>}}, que mostra o que o prova; requisito sem teste que o prove é o achado doc-req-unproven, e id que não existe, doc-req-missing (docs/documentation.md, Requisitos).",
       "items": { "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$", "maxLength": 64 },
       "uniqueItems": true
     },

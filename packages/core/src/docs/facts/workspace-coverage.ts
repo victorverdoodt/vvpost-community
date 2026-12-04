@@ -62,9 +62,9 @@ export async function workspaceCoverage(
   const all = [...http.facts, ...facts.facts].filter((f) => !f.dev && wanted(f.kind))
   const endpoints = catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), (id) => ws.connectorFiles.get(id))
   const catalogText = [...ws.connectors.values()].map((c) => JSON.stringify(c)).join('\n')
-  // A matriz do {{> acesso}} cita o que cada rota exige: as permissões, as políticas e os tipos do projeto (secao:X).
+  // A matriz do {{> access}} cita o que cada rota exige: as permissões, as políticas e os tipos do projeto (secao:X).
   const cited: string[] = []
-  if (pages.some((p) => /\{\{>\s*acesso\b/.test(p.text))) {
+  if (pages.some((p) => /\{\{>\s*(access|acesso)\b/i.test(p.text))) {
     for (const r of (await workspaceAccess(ws, facts)).routes) for (const q of r.requires) for (const n of q.names) cited.push(`${q.kind === 'policy' ? 'permission' : q.kind}:${n}`)
   }
   const result = backendCoverage(

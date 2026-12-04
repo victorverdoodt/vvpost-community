@@ -7,7 +7,7 @@ import { C_LIKE, citeByName, CODE, DOTNET, lineOf, withoutComments } from './sha
  * Autenticação e acesso por rota. Dois fatos citáveis: o esquema de autenticação da API (`auth`: Identity, JWT,
  * OIDC, cookie, com o emissor e a validade quando o código diz) e os papéis (`role`). E a leitura de cada rota com o
  * que ela exige (`[Authorize(Policy)]`, `.RequireAuthorization`, `@PreAuthorize`, middleware, `Depends`, e os
- * marcadores do projeto em `facts.access` do vvpost.docs.json), de onde saem o `{{> acesso}}` (a matriz papel × rota)
+ * marcadores do projeto em `facts.access` do vvpost.docs.json), de onde saem o `{{> access}}` (a matriz papel × rota)
  * e o lint de rota sem política (code-route-unprotected, code-route-auth-mismatch).
  */
 
@@ -442,7 +442,7 @@ export function accessLabel(r: RouteAccess, fallback = false): string {
 const cell = (s: string) => s.replace(/\|/g, '\\|')
 
 /**
- * `{{> acesso [prefixo]}}`: uma linha por rota (o prefixo filtra pelo começo do caminho), com o que ela exige e, quando
+ * `{{> access [prefixo]}}`: uma linha por rota (o prefixo filtra pelo começo do caminho), com o que ela exige e, quando
  * o projeto tem papéis, uma coluna por papel (✓ pode, — não pode, ? o papel não diz). Antes da tabela, os esquemas de
  * autenticação. '' sem nenhuma rota.
  */

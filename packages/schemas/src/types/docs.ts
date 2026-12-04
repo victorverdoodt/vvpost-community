@@ -85,7 +85,7 @@ export interface DocsConfig {
       flags?: string
     }[]
     /**
-     * Marcadores de acesso do projeto: o que uma rota exige quando a cadeia, os atributos ou o middleware dela casam com a expressão (`.ExigePaciente(Secao.X)` exige `secao:X`). Valem para o {{> acesso}} e o lint de rota sem política (code-route-unprotected).
+     * Marcadores de acesso do projeto: o que uma rota exige quando a cadeia, os atributos ou o middleware dela casam com a expressão (`.ExigePaciente(Secao.X)` exige `secao:X`). Valem para o {{> access}} e o lint de rota sem política (code-route-unprotected).
      *
      * @maxItems 100
      */
@@ -112,7 +112,7 @@ export interface DocsConfig {
       flags?: string
     }[]
     /**
-     * Papéis do projeto para a matriz do {{> acesso}}: cada papel com as exigências que ele satisfaz (`permission:equipe.*`, `secao:*`, `policy:Admin`; * vale qualquer trecho). Os papéis do código (`[Authorize(Roles)]`, `RequireRole`, `hasRole`) entram sozinhos.
+     * Papéis do projeto para a matriz do {{> access}}: cada papel com as exigências que ele satisfaz (`permission:equipe.*`, `secao:*`, `policy:Admin`; * vale qualquer trecho). Os papéis do código (`[Authorize(Roles)]`, `RequireRole`, `hasRole`) entram sozinhos.
      */
     roles?: {
       /**

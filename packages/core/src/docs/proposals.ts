@@ -4,17 +4,17 @@ import { headerList } from './page-header'
 import { headerPages } from './page-list'
 
 /**
- * Mudança proposta antes do código. Uma proposta é uma página com `tipo: proposta` e o que ela vai mudar no `afeta:`:
+ * Mudança proposta antes do código. Uma proposta é uma página com `type: proposal` e o que ela vai mudar no `affects:`:
  *
  *   ---
- *   tipo: proposta
+ *   type: proposal
  *   id: prop-rastreio
  *   status: aceita              proposta → aceita → feita (ou rejeitada)
- *   afeta: connector:correio, route:GET /pedidos/{id}/rastreio, table:rastreios, config:CORREIO_TOKEN
+ *   affects: connector:correio, route:GET /pedidos/{id}/rastreio, table:rastreios, config:CORREIO_TOKEN
  *   requisitos: req-rastreio
  *   ---
  *
- * Enquanto está aberta (proposta ou aceita), o que o `afeta:` cita ainda pode não existir: não é referência quebrada
+ * Enquanto está aberta (proposta ou aceita), o que o `affects:` cita ainda pode não existir: não é referência quebrada
  * (`doc-affects-missing`), é o que falta fazer (`doc-proposal-pending`, informativo). Quando tudo existe e os
  * requisitos dela têm prova, o lint sugere `status: feita` (`doc-proposal-done`). O `sync --code` diz, em cada
  * pendência que uma proposta aceita previu, qual proposta é: a página dela explica o porquê.
@@ -58,7 +58,7 @@ const statusOf = (text: string | undefined): Proposal['status'] => {
   return STATUS[s] ?? STATUS[s.split(/[\s(,;]/)[0]!] ?? 'open'
 }
 
-/** A página é uma proposta aberta (proposta ou aceita): o `afeta:` dela fala do que ainda vai existir. */
+/** A página é uma proposta aberta (proposta ou aceita): o `affects:` dela fala do que ainda vai existir. */
 export function isOpenProposal(fields: Record<string, string>): boolean {
   if (!TYPES.has((fields.type ?? '').trim().toLowerCase())) return false
   const s = statusOf(fields.status)
@@ -98,7 +98,7 @@ const routePath = (path: string) => {
   return p.startsWith('/') ? p || '/' : `/${p}`
 }
 
-/** A chave de um item do `afeta:` ou de uma pendência: `route GET /pedidos/{}/rastreio`, `table rastreios`. */
+/** A chave de um item do `affects:` ou de uma pendência: `route GET /pedidos/{}/rastreio`, `table rastreios`. */
 export function affectsKey(kind: string, name: string): string {
   const k = kind.trim().toLowerCase()
   if (k === 'route' || k === 'rota' || k === 'call' || k === 'chamada') {
@@ -126,7 +126,7 @@ export function proposalFor(kind: string, name: string, proposals: readonly Prop
 export type RouteCheck = (method: string, path: string) => boolean
 
 /**
- * As propostas abertas: o que o `afeta:` cita e ainda não existe (doc-proposal-pending), e a aceita em que tudo já
+ * As propostas abertas: o que o `affects:` cita e ainda não existe (doc-proposal-pending), e a aceita em que tudo já
  * existe e os requisitos têm prova (doc-proposal-done). `exists` diz se um item existe: true, false ou undefined
  * (não dá para conferir, conta como feito).
  */
@@ -153,7 +153,7 @@ export function proposalsDrift(
       items.push({
         code: 'doc-proposal-done',
         message: `tudo o que a proposta ${p.id} previu já existe${p.requirements.length ? ' e os requisitos dela têm prova' : ''}`,
-        hint: 'Mude para status: feita. A página fica como registro; o que era decisão vira ADR.',
+        hint: 'Mude para status: done. A página fica como registro; o que era decisão vira ADR.',
         file: p.file,
         line: p.lines.status ?? p.lines.start,
         label: p.id

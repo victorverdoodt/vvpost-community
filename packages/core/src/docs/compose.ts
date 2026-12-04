@@ -16,6 +16,7 @@ import { DEFAULT_DOCS_LANGUAGE, normalizeLanguage, parseTranslation, sameLanguag
 import { isStaleTranslation } from './translation-mark'
 import { ExtendsError, extendsOf, extendsPath, isSharedPath, mergeExtends, type PageSection } from './extends'
 import { blankHeader } from './page-header'
+import { canonicalDirective } from './syntax-aliases'
 import type { ApiDocument } from './model'
 
 /** Modelo da documentação do projeto, na raiz do workspace (schema docs.json). */
@@ -481,7 +482,7 @@ const SIMPLE_KINDS = new Set(['summary', 'map', 'c4', 'environments', 'variables
 export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description: string }[] = [
   { kind: 'summary', usage: '{{> summary}}', description: 'Números do projeto: conectores, endpoints, requests, fluxos e ambientes' },
   { kind: 'map', usage: '{{> map}}', description: 'Mapa do projeto (herança, endpoints e fluxos)' },
-  { kind: 'c4', usage: '{{> c4}}', description: 'Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores por família e os fluxos que chamam cada um. {{> c4 conteineres}} desenha os contêineres (compose, Dockerfiles, bancos, filas e as APIs que cada um chama) e {{> c4 componentes <pasta>}} as áreas da pasta como componentes' },
+  { kind: 'c4', usage: '{{> c4}}', description: 'Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores por família e os fluxos que chamam cada um. {{> c4 containers}} desenha os contêineres (compose, Dockerfiles, bancos, filas e as APIs que cada um chama) e {{> c4 components <pasta>}} as áreas da pasta como componentes' },
   { kind: 'environments', usage: '{{> environments}}', description: 'Tabela de ambientes' },
   { kind: 'variables', usage: '{{> variables}}', description: 'Variáveis usadas, com o valor por ambiente (segredos só pelo nome)' },
   { kind: 'flows', usage: '{{> flows}}', description: 'Fluxos do projeto' },
@@ -500,10 +501,10 @@ export const DOC_DIRECTIVES: readonly { kind: string; usage: string; description
   { kind: 'changes', usage: '{{> changes <versão>}}', description: 'Mudanças de contrato desde uma versão do Git (tag ou commit), tiradas do catálogo: as quebras (endpoint que saiu, caminho, campo obrigatório novo, campo que sumiu da resposta) e o resto' },
   { kind: 'codemap', usage: '{{> codemap <pasta>}}', description: 'Mapa do código: uma linha por área (cada pasta dentro da pasta do repositório) com os arquivos de código dela' },
   { kind: 'facts', usage: '{{> facts <tipo> [prefixo]}}', description: 'Fatos do backend lidos do código e do schema guardado dos bancos: table, view, column, migration, config, queue, job, permission, database, dependency, infra (Terraform e templates da AWS), error ou um tipo de facts no vvpost.docs.json, com o detalhe e o arquivo (cite um só no texto com `<tipo>:<nome>`)' },
-  { kind: 'eventos', usage: '{{> eventos [canais|mensagens|eventos|webhooks]}}', description: 'Mensageria lida do código e da IaC: cada fila ou tópico com quem publica, quem consome, as mensagens e o recurso que o cria; os campos de cada mensagem; os eventos de domínio e os webhooks emitidos (cite um com `publish:<canal>`, `message:<tipo>` ou `webhook:<evento>`)' },
-  { kind: 'acesso', usage: '{{> acesso [prefixo]}}', description: 'Acesso por rota lido do código: os esquemas de autenticação e uma linha por rota com o que ela exige (política, papel, permissão, login, anônima), com uma coluna por papel quando o projeto tem papéis (facts.roles no vvpost.docs.json)' },
-  { kind: 'req', usage: '{{> req <id>}}', description: 'Um requisito (página de docs/ com `tipo: requisito` e `id` no cabeçalho): o título, o enunciado e os cenários e fluxos que o provam (`requirements: [id]` no teste)' },
-  { kind: 'pages', usage: '{{> pages tipo=<tipo> [chave=valor ...] [ordem=<chave>] [colunas=<a,b>]}}', description: 'Tabela das páginas de docs/ cujo cabeçalho casa com os filtros (tipo=adr status=aceita, tipo=requisito provado=não, arquivo=docs/servicos/; a|b é um ou outro, * é ter a chave, != tira), com o título e as colunas pedidas' },
+  { kind: 'events', usage: '{{> events [channels|messages|events|webhooks]}}', description: 'Mensageria lida do código e da IaC: cada fila ou tópico com quem publica, quem consome, as mensagens e o recurso que o cria; os campos de cada mensagem; os eventos de domínio e os webhooks emitidos (cite um com `publish:<canal>`, `message:<tipo>` ou `webhook:<evento>`)' },
+  { kind: 'access', usage: '{{> access [prefixo]}}', description: 'Acesso por rota lido do código: os esquemas de autenticação e uma linha por rota com o que ela exige (política, papel, permissão, login, anônima), com uma coluna por papel quando o projeto tem papéis (facts.roles no vvpost.docs.json)' },
+  { kind: 'req', usage: '{{> req <id>}}', description: 'Um requisito (página de docs/ com `type: requirement` e `id` no cabeçalho): o título, o enunciado e os cenários e fluxos que o provam (`requirements: [id]` no teste)' },
+  { kind: 'pages', usage: '{{> pages type=<tipo> [chave=valor ...] [sort=<chave>] [columns=<a,b>]}}', description: 'Tabela das páginas de docs/ cujo cabeçalho casa com os filtros (type=adr status=accepted, type=requirement proven=no, file=docs/services/; a|b é um ou outro, * é ter a chave, != tira), com o título e as colunas pedidas' },
   { kind: 'diagram', usage: '{{> diagram <arquivo.mmd>}}', description: 'Diagrama Mermaid guardado num arquivo .mmd do workspace (o editor de diagramas cria e edita)' }
 ]
 
@@ -589,7 +590,7 @@ export async function composeDocumentation(
     let fence: string | null = null
     // Nível do último título: o trecho incluído fica abaixo dele.
     let context = baseLevel
-    // Página com `herda: base.md` no cabeçalho: a base com as seções que a página reescreve; cada linha sabe de onde
+    // Página com `extends: base.md` no cabeçalho: a base com as seções que a página reescreve; cada linha sabe de onde
     // veio. O cabeçalho (tipo, id, status...) é da página e não sai no documento.
     let map: { file: string; line: number }[] | undefined
     const ext = extendsOf(text)
@@ -654,8 +655,10 @@ export async function composeDocumentation(
         out.push(await citeFacts(filled, lf, pl, out))
         continue
       }
-      const kind = d[1]!.toLowerCase()
-      const extra = splitDirectiveOptions((d[2] ?? '').trim())
+      // A sintaxe é em inglês; o nome antigo em português segue valendo (o lint doc-syntax-deprecated aponta).
+      const canonical = canonicalDirective(d[1]!, d[2] ?? '')
+      const kind = canonical.kind
+      const extra = splitDirectiveOptions(canonical.arg)
       const arg = extra.arg
       const target = Math.min(6, Math.max(2, context + 1))
       try {
@@ -667,7 +670,7 @@ export async function composeDocumentation(
             )
           }
         }
-        if (kind === 'extends') throw new DocsError('a herança vai no cabeçalho da página: --- / herda: <base.md> / ---')
+        if (kind === 'extends') throw new DocsError('a herança vai no cabeçalho da página: --- / extends: <base.md> / ---')
         if (kind === 'include') {
           const piece = await include(arg, lf, stack)
           out.push(...(await expand(piece.text, piece.file, [...stack, piece.key], target - 1, piece.offset, undefined, target)))
@@ -751,9 +754,9 @@ export async function composeDocumentation(
           out.push('', md, '')
           continue
         }
-        if (kind === 'eventos') {
+        if (kind === 'events') {
           const { renderEventsMarkdown, EVENT_SECTIONS } = await import('./facts/channels')
-          if (arg && !(EVENT_SECTIONS as readonly string[]).includes(arg)) throw new DocsError(`eventos não conhece "${arg}": use ${usage('eventos')}`)
+          if (arg && !(EVENT_SECTIONS as readonly string[]).includes(arg)) throw new DocsError(`events não conhece "${arg}": use ${usage('events')}`)
           const { workspaceMessaging } = await import('./facts/docs')
           const { model, schemas } = await workspaceMessaging(ws, await loadFacts())
           const md = renderEventsMarkdown(model, schemas, arg || undefined)
@@ -761,7 +764,7 @@ export async function composeDocumentation(
           out.push('', md, '')
           continue
         }
-        if (kind === 'acesso') {
+        if (kind === 'access') {
           const { renderAccessMarkdown } = await import('./facts/access')
           const { workspaceAccess } = await import('./facts/docs')
           const md = renderAccessMarkdown(await workspaceAccess(ws, await loadFacts()), arg)
@@ -817,7 +820,7 @@ export async function composeDocumentation(
         if (kind === 'c4' && arg) {
           const { c4LevelDiagram, parseC4Level } = await import('./c4-code')
           const level = parseC4Level(arg)
-          if (!level) throw new DocsError(`c4 não conhece "${arg}": use {{> c4}}, {{> c4 conteineres}} ou {{> c4 componentes <pasta>}}`)
+          if (!level) throw new DocsError(`c4 não conhece "${arg}": use {{> c4}}, {{> c4 containers}} ou {{> c4 components <pasta>}}`)
           if (level.level !== 'context') {
             const { CodeMapError } = await import('./codemap')
             try {

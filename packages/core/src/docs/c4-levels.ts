@@ -9,10 +9,10 @@ import { docText, type DocText } from './output-text'
  * Os níveis 2 (contêineres) e 3 (componentes) do C4, montados do código como o {{> c4}} de contexto é montado do
  * catálogo: nada é escrito à mão, então o diagrama não envelhece.
  *
- *   {{> c4 conteineres}}          o que roda e o que guarda dados: os serviços do compose e os Dockerfiles do
+ *   {{> c4 containers}}          o que roda e o que guarda dados: os serviços do compose e os Dockerfiles do
  *                                 repositório (sem eles, o projeto como um contêiner só), os bancos e as filas que o
  *                                 código usa, as APIs de fora que cada um chama e a API do catálogo que cada um expõe
- *   {{> c4 componentes <pasta>}}  cada área da pasta (a mesma do {{> codemap}}) como um componente, com as rotas, as
+ *   {{> c4 components <pasta>}}  cada área da pasta (a mesma do {{> codemap}}) como um componente, com as rotas, as
  *                                 tabelas, as filas, as chamadas para fora e quem usa quem (import/using de outra área)
  */
 

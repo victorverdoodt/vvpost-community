@@ -4,7 +4,7 @@ import { slugBase } from './markdown'
 import { blankHeader, headerList, pageHeader } from './page-header'
 
 /**
- * Herança de páginas: uma página com `herda: <base.md>` no cabeçalho (page-header.ts) é a página-base com as seções que ela
+ * Herança de páginas: uma página com `extends: <base.md>` no cabeçalho (page-header.ts) é a página-base com as seções que ela
  * reescreve. Cada seção do nível de cima da base (o menor nível de título dela) é herdada como está, a não ser que a
  * página tenha uma seção com o mesmo título ou o mesmo `{#id}`: aí vale a da página, no lugar da da base. Seção da
  * página que a base não tem fica onde a página a pôs: depois da seção anterior da página (no começo, antes da primeira
@@ -47,7 +47,7 @@ export interface MergedPage {
 
 export class ExtendsError extends Error {}
 
-/** A base que a página declara no cabeçalho (`herda: base.md`), com a linha do campo, ou null. */
+/** A base que a página declara no cabeçalho (`extends: base.md`), com a linha do campo, ou null. */
 export function extendsOf(text: string): { target: string; line: number } | null {
   const h = pageHeader(text)
   const target = h?.fields['extends']
@@ -55,7 +55,7 @@ export function extendsOf(text: string): { target: string; line: number } | null
 }
 
 /**
- * O caminho de um arquivo citado por uma página (a base do `herda:`, um include, um diagrama), relativo ao workspace:
+ * O caminho de um arquivo citado por uma página (a base do `extends:`, um include, um diagrama), relativo ao workspace:
  * `./x.md` e `../x.md` a partir do arquivo de onde o texto veio; `/x.md` no Compartilhado (a raiz de um workspace com
  * projetos), que sai com a `/` na frente; o resto, da raiz do projeto (quem lê procura no Compartilhado quando o
  * projeto não tem o arquivo). Um arquivo do Compartilhado (`/docs/x.md`) leva os relativos a ele para o Compartilhado.
@@ -240,7 +240,7 @@ export async function mergeExtends(text: string, file: string, read: ExtendsRead
 }
 
 /**
- * O contrato de um modelo: as seções que a base exige (`exige: Visão geral, #seguranca` no cabeçalho dela ou de uma
+ * O contrato de um modelo: as seções que a base exige (`requires: Visão geral, #seguranca` no cabeçalho dela ou de uma
  * base acima) e que a página herdou como estão, sem reescrever, ou que nem existem. Cada item é o título da seção ou
  * `#id`. A seção exigida que ficou com o texto da base que exige (ou de uma base acima dela) é o achado
  * `doc-template-unfilled`; a reescrita numa base no meio da cadeia, abaixo da que exige, cumpre.
@@ -263,7 +263,7 @@ export function unfilledSections(
   return out
 }
 
-/** O que cada base da cadeia exige no cabeçalho (`exige:`), da mais próxima à mais distante. */
+/** O que cada base da cadeia exige no cabeçalho (`requires:`), da mais próxima à mais distante. */
 async function requiredOf(bases: readonly string[], read: ExtendsRead): Promise<{ item: string; base: string; above: string[] }[]> {
   const out: { item: string; base: string; above: string[] }[] = []
   for (const [i, b] of bases.entries()) {
@@ -317,7 +317,7 @@ export async function extendsDrift(pages: readonly { file: string; text: string 
       }
     } catch (err) {
       if (!(err instanceof ExtendsError)) throw err
-      items.push({ code: 'doc-extends-broken', message: err.message, hint: 'Acerte o herda: do cabeçalho: da raiz do projeto (o que ele não tem vem do Compartilhado), ./ a partir da página ou / para o Compartilhado.', file: page.file, line: ext.line, label: ext.target })
+      items.push({ code: 'doc-extends-broken', message: err.message, hint: 'Acerte o extends: do cabeçalho: da raiz do projeto (o que ele não tem vem do Compartilhado), ./ a partir da página ou / para o Compartilhado.', file: page.file, line: ext.line, label: ext.target })
     }
   }
   return items

@@ -9,17 +9,17 @@ import { affectsKey, isOpenProposal } from './proposals'
  * Decisões (ADR) e o que uma página diz afetar, pelo cabeçalho:
  *
  *   ---
- *   tipo: adr
+ *   type: adr
  *   id: adr-5
  *   status: aceita
- *   substitui: adr-2
- *   afeta: connector:frete, table:cotacoes, config:FRETE_TOKEN
+ *   supersedes: adr-2
+ *   affects: connector:frete, table:cotacoes, config:FRETE_TOKEN
  *   ---
  *
- * - `substitui` aponta para outra página pelo id (ou pelo caminho), e a substituída diz isso no status
+ * - `supersedes` aponta para outra página pelo id (ou pelo caminho), e a substituída diz isso no status
  *   (`substituída`/`superseded`): o achado `doc-supersedes` acusa o id que não existe e a substituída que segue
  *   aceita.
- * - `afeta` cita o catálogo (`connector:`, `endpoint:<conector>/<endpoint>`, `flow:`) e os fatos do código
+ * - `affects` cita o catálogo (`connector:`, `endpoint:<conector>/<endpoint>`, `flow:`) e os fatos do código
  *   (`table:`, `config:`, `queue:`...): o achado `doc-affects-missing` acusa o que não existe mais, para a decisão que
  *   fala de algo que saiu do projeto ser revista. Item sem tipo conhecido fica como texto.
  */
@@ -64,7 +64,7 @@ export function decisionsDrift(pages: readonly { file: string; text: string }[],
         items.push({
           code: 'doc-supersedes',
           message: `${old.header.fields.id ?? old.file} foi substituída por ${label}, mas o status dela ${old.header.fields.status ? `é "${old.header.fields.status}"` : 'não diz'}`,
-          hint: `Ponha status: substituída (por ${label}) no cabeçalho de ${old.file}.`,
+          hint: `Ponha status: superseded (por ${label}) no cabeçalho de ${old.file}.`,
           file: old.file,
           line: old.header.lines['status'] ?? old.header.start,
           label: old.header.fields.id ?? old.file
@@ -79,7 +79,7 @@ export function decisionsDrift(pages: readonly { file: string; text: string }[],
       items.push({
         code: 'doc-affects-missing',
         message: `a página diz afetar ${item}, ${missing}`,
-        hint: 'Se saiu de propósito, reveja a página (uma decisão sobre algo que não existe mais pede outra que a substitua); se mudou de nome, troque no afeta:.',
+        hint: 'Se saiu de propósito, reveja a página (uma decisão sobre algo que não existe mais pede outra que a substitua); se mudou de nome, troque no affects:.',
         file: p.file,
         line: line('affects'),
         label: item
@@ -89,7 +89,7 @@ export function decisionsDrift(pages: readonly { file: string; text: string }[],
   return items
 }
 
-/** Por que o item do `afeta:` não existe, ou null quando existe ou não é um tipo conferido. */
+/** Por que o item do `affects:` não existe, ou null quando existe ou não é um tipo conferido. */
 function affectsMissing(item: string, c: AffectsCatalog): string | null {
   if (affectsExists(item, c) !== false) return null
   const kind = item.slice(0, item.indexOf(':')).trim().toLowerCase()
@@ -100,7 +100,7 @@ function affectsMissing(item: string, c: AffectsCatalog): string | null {
   return 'que o código não tem mais'
 }
 
-/** O item do `afeta:` existe (true), não existe (false) ou não dá para conferir (undefined: sem tipo, tipo sem fonte). */
+/** O item do `affects:` existe (true), não existe (false) ou não dá para conferir (undefined: sem tipo, tipo sem fonte). */
 export function affectsExists(item: string, c: AffectsCatalog): boolean | undefined {
   const at = item.indexOf(':')
   if (at <= 0) return undefined

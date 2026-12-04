@@ -187,11 +187,11 @@ ${TOOLS_FIRST}
    \`{{> connector <id>}}\`, \`{{> map}}\`, \`{{> flows}}\`, e \`{{> codemap <pasta>}}\` para o mapa do código (a cópia no AGENTS.md
    leva \`<!-- vvpost:codemap <pasta> -->\` acima das linhas; o achado \`doc-code-map\` traz a linha certa).
    Tabela, chave de configuração, fila, job ou permissão do código: cite \`table:<nome>\`, \`config:<chave>\`, \`queue:<nome>\`, \`job:<classe>\`, \`permission:<código>\`, do banco \`column:<tabela>.<coluna>\` em código inline (\`{{> facts <tipo>}}\` lista todos); o achado \`doc-fact-copied\` traz a citação.
-   Requisito: uma página com \`tipo: requisito\` e \`id\` no cabeçalho; o cenário, o caso de fluxo ou o fluxo que o confere leva \`requirements: ["<id>"]\`, e outra página cita com \`{{> req <id>}}\` (achados \`doc-req-unproven\` e \`doc-req-missing\`).
-   Índice de ADRs, requisitos ou serviços: \`{{> pages tipo=<tipo> [status=a|b] [ordem=-data]}}\` monta a tabela pelo cabeçalho das páginas, em vez de uma lista escrita à mão.
-   Página que herda de um modelo (\`herda:\`) escreve as seções que ele exige (\`exige:\` no cabeçalho do modelo); o achado \`doc-template-unfilled\` aponta a que ficou com o texto do modelo.
-   Decisão: uma página por ADR com \`tipo: adr\`, \`status\`, \`substitui\` (a substituída ganha \`status: substituída\`) e \`afeta: connector:x, table:y\` (achados \`doc-supersedes\` e \`doc-affects-missing\`).
-   Mudança grande pedida antes do código: uma página \`tipo: proposta\` com \`status: proposta\` e o \`afeta:\` do que vai mudar (\`route:GET /x\`, \`table:y\`, \`connector:z\`); no \`sync_code\`, a pendência prevista traz a proposta, e o achado \`doc-proposal-done\` pede \`status: feita\` no fim.
+   Requisito: uma página com \`type: requirement\` e \`id\` no cabeçalho; o cenário, o caso de fluxo ou o fluxo que o confere leva \`requirements: ["<id>"]\`, e outra página cita com \`{{> req <id>}}\` (achados \`doc-req-unproven\` e \`doc-req-missing\`).
+   Índice de ADRs, requisitos ou serviços: \`{{> pages type=<tipo> [status=a|b] [sort=-date]}}\` monta a tabela pelo cabeçalho das páginas, em vez de uma lista escrita à mão.
+   Página que herda de um modelo (\`extends:\`) escreve as seções que ele exige (\`requires:\` no cabeçalho do modelo); o achado \`doc-template-unfilled\` aponta a que ficou com o texto do modelo.
+   Decisão: uma página por ADR com \`type: adr\`, \`status\`, \`supersedes\` (a substituída ganha \`status: superseded\`) e \`affects: connector:x, table:y\` (achados \`doc-supersedes\` e \`doc-affects-missing\`).
+   Mudança grande pedida antes do código: uma página \`type: proposal\` com \`status: proposed\` e o \`affects:\` do que vai mudar (\`route:GET /x\`, \`table:y\`, \`connector:z\`); no \`sync_code\`, a pendência prevista traz a proposta, e o achado \`doc-proposal-done\` pede \`status: feita\` no fim.
    Frontend (tela, CSS, tema): use os tokens da marca do projeto, não cores escritas à mão; achados \`brand-*\` ou \`tokens-*\` se corrigem junto.
    Versão nova com quebra de contrato: a nota sai do catálogo com \`{{> changes <tag de antes>}}\` numa página (ex.: \`docs/mudancas.md\`),
    e o texto à mão fica só para o porquê e o como migrar.
@@ -316,8 +316,8 @@ específico, use \`builtin:c4\`.
 2. Veja o resultado do modelo com \`save_docs_project { template: "<id>", dryRun: true }\`.
 3. Leve o conteúdo já escrito para as seções do modelo: texto de projeto vira páginas com \`write_docs_page\`
    incluídas com \`{{> include}}\`, e o que vem do projeto continua por diretivas. Não perca conteúdo.
-4. No C4, use os diagramas montados: \`{{> c4}}\` (contexto, do catálogo), \`{{> c4 conteineres}}\` (do compose, dos
-   Dockerfiles e dos fatos do código) e \`{{> c4 componentes <pasta>}}\` (as áreas da pasta do código). Escreva à mão
+4. No C4, use os diagramas montados: \`{{> c4}}\` (contexto, do catálogo), \`{{> c4 containers}}\` (do compose, dos
+   Dockerfiles e dos fatos do código) e \`{{> c4 components <pasta>}}\` (as áreas da pasta do código). Escreva à mão
    (C4Context, C4Container) só o que o código não diz: pessoas, fronteiras de time, sistemas sem conector.
 5. Grave com \`save_docs_project { template: "<id>", source }\`, corrija os diagnósticos e confira com \`generate_docs\`.
 `

@@ -26,9 +26,9 @@ export interface ProjectFactExclusion {
 export interface ProjectFactsConfig {
   patterns?: ProjectFactPattern[]
   exclude?: ProjectFactExclusion[]
-  /** Marcadores de acesso do projeto (`.ExigePaciente(Secao.X)` exige `secao:X`), para o {{> acesso}} e o lint. */
+  /** Marcadores de acesso do projeto (`.ExigePaciente(Secao.X)` exige `secao:X`), para o {{> access}} e o lint. */
   access?: AccessMarker[]
-  /** Papel → as exigências que ele satisfaz (`permission:equipe.*`, `secao:*`), as colunas da matriz do {{> acesso}}. */
+  /** Papel → as exigências que ele satisfaz (`permission:equipe.*`, `secao:*`), as colunas da matriz do {{> access}}. */
   roles?: Record<string, string[]>
 }
 

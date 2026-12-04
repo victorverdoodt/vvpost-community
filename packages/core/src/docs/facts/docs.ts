@@ -228,7 +228,7 @@ export function factMentions(text: string, fact: Pick<BackendFact, 'kind' | 'nam
 
 /**
  * Os canais de mensagem do repositório (facts/channels.ts) e a declaração de cada tipo de mensagem que passa por
- * eles, para o `{{> eventos}}` e o `vvpost docs asyncapi`.
+ * eles, para o `{{> events}}` e o `vvpost docs asyncapi`.
  */
 export async function workspaceMessaging(ws: { dir: string; root?: string }, facts?: RepoFacts & { root: string }): Promise<{ model: MessagingModel; schemas: Map<string, MessageSchema>; root: string }> {
   const read = facts ?? (await workspaceFacts(ws))
@@ -242,7 +242,7 @@ export async function workspaceMessaging(ws: { dir: string; root?: string }, fac
 
 /**
  * O acesso por rota do repositório (facts/access.ts): cada rota com o que exige (com os marcadores de `facts.access`),
- * os papéis (fatos `role` e `facts.roles`) e os esquemas de autenticação, para o `{{> acesso}}` e o lint.
+ * os papéis (fatos `role` e `facts.roles`) e os esquemas de autenticação, para o `{{> access}}` e o lint.
  */
 export async function workspaceAccess(ws: { dir: string; root?: string }, facts?: RepoFacts & { root: string }): Promise<AccessModel & { root: string }> {
   const read = facts ?? (await workspaceFacts(ws))

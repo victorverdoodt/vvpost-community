@@ -1,14 +1,15 @@
 import { citationPattern, parseFactCitation, type BackendFact, type FactSource } from '../backend-facts'
 import { normalizePath, same, type CatalogEndpoint } from '../code-http'
+import { canonicalDirective } from '../syntax-aliases'
 
 /**
  * Cobertura do backend pela documentação: o inverso do `bench/docs` (quanto da documentação vem do projeto). Para cada
  * fato do código (rota, tabela, fila, job, chave, permissão, recurso de IaC, código de erro...), se alguma página ou o
  * catálogo o cita:
  *
- * - citado: conferido pelo validate. A citação `<tipo>:<nome>` em código inline, o `afeta:` do cabeçalho, o
+ * - citado: conferido pelo validate. A citação `<tipo>:<nome>` em código inline, o `affects:` do cabeçalho, o
  *   `{{> facts <tipo> [prefixo]}}`, o `{{> schema <banco>[/tabela]}}` (tabelas, visões e colunas do banco), o
- *   `{{> c4 conteineres}}` (os bancos), o `{{> eventos}}` (filas, publicações, mensagens e webhooks), o `{{> acesso}}`
+ *   `{{> c4 containers}}` (os bancos), o `{{> events}}` (filas, publicações, mensagens e webhooks), o `{{> access}}`
  *   (esquemas, papéis e o que as rotas exigem), o endpoint do catálogo com a rota (rotas e chamadas) e o exemplo de resposta do
  *   catálogo com o código (códigos de erro);
  * - mencionado: o nome aparece no texto (de uma página ou do catálogo) sem citação, e ninguém confere se continua certo;
@@ -29,7 +30,7 @@ export interface BackendCoverageInput {
   kinds?: readonly string[]
   /** As fontes, para a forma da citação de cada tipo (a rota com qualquer nome de parâmetro). */
   sources?: readonly FactSource[]
-  /** Fatos que uma diretiva monta e as páginas não escrevem (`kind:name`): as permissões da matriz do {{> acesso}}. */
+  /** Fatos que uma diretiva monta e as páginas não escrevem (`kind:name`): as permissões da matriz do {{> access}}. */
   cited?: Iterable<string>
 }
 
@@ -55,13 +56,13 @@ export interface BackendCoverage {
   total: { total: number; cited: number; mentioned: number; missing: number }
 }
 
-const DIRECTIVE = /\{\{>\s*([a-z0-9-]+)\s*([^}]*)\}\}/g
+const DIRECTIVE = /\{\{>\s*([A-Za-z0-9-]+)\s*([^}]*)\}\}/g
 const INLINE = /`([^`\n]+)`/g
 const HEADER = /^\s*---\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)/
 const HTTP_KINDS = new Set(['route', 'call'])
 const DB_KINDS = new Set(['table', 'view', 'column'])
 
-/** O que as páginas citam de forma conferida: citações, `afeta:` e as diretivas que montam fatos. */
+/** O que as páginas citam de forma conferida: citações, `affects:` e as diretivas que montam fatos. */
 interface Cited {
   facts: Set<string>
   /** `{{> facts <tipo> [prefixo]}}`: tipo → prefixos ('' = todos). */
@@ -79,11 +80,11 @@ function citedByPages(pages: BackendCoverageInput['pages'], kinds: readonly stri
   }
   for (const page of pages) {
     const header = HEADER.exec(page.text)
-    // O `afeta:` (e o resto do cabeçalho) cita sem crase: `afeta: [table:pedidos, config:Smtp:Host]`.
+    // O `affects:` (e o resto do cabeçalho) cita sem crase: `affects: [table:pedidos, config:Smtp:Host]`.
     if (header) for (const token of header[1]!.split(/[\s,[\]'"]+/)) add(token)
     for (const m of page.text.matchAll(INLINE)) add(m[1]!)
     for (const d of page.text.matchAll(DIRECTIVE)) {
-      const [kind, arg = ''] = [d[1]!, d[2]!.trim()]
+      const { kind, arg } = canonicalDirective(d[1]!, d[2]!)
       if (kind === 'facts') {
         const [k, prefix = ''] = arg.split(/\s+/, 2) as [string, string?]
         if (k) out.lists.set(k, [...(out.lists.get(k) ?? []), prefix])
@@ -91,12 +92,12 @@ function citedByPages(pages: BackendCoverageInput['pages'], kinds: readonly stri
         const at = arg.indexOf('/')
         const db = (at < 0 ? arg : arg.slice(0, at)).trim()
         if (db) out.schemas.set(db, [...(out.schemas.get(db) ?? []), at < 0 ? '' : arg.slice(at + 1).trim()])
-      } else if (kind === 'c4' && /^(conteineres|contêineres|containers)\b/.test(arg)) out.containers = true
-      else if (kind === 'eventos') {
-        // O {{> eventos}} monta os canais (filas, quem publica, mensagens) e os webhooks; com a seção, só a dela.
-        const kinds = !arg ? ['queue', 'publish', 'message', 'webhook'] : arg === 'canais' ? ['queue', 'publish'] : arg === 'mensagens' || arg === 'eventos' ? ['message'] : arg === 'webhooks' ? ['webhook'] : []
+      } else if (kind === 'c4' && /^containers?\b/.test(arg)) out.containers = true
+      else if (kind === 'events') {
+        // O {{> events}} monta os canais (filas, quem publica, mensagens) e os webhooks; com a seção, só a dela.
+        const kinds = !arg ? ['queue', 'publish', 'message', 'webhook'] : arg === 'channels' ? ['queue', 'publish'] : arg === 'messages' || arg === 'events' ? ['message'] : arg === 'webhooks' ? ['webhook'] : []
         for (const k of kinds) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
-      } else if (kind === 'acesso' && !arg) {
+      } else if (kind === 'access' && !arg) {
         // A matriz cita os esquemas de autenticação e os papéis.
         for (const k of ['auth', 'role']) out.lists.set(k, [...(out.lists.get(k) ?? []), ''])
       }

@@ -5,15 +5,16 @@
  * da documentação.
  *
  *   ---
- *   tipo: adr
+ *   type: adr
  *   id: adr-3
- *   herda: docs/decisoes/modelo.md
- *   status: aceita
- *   afeta: connector:unevie, table:fila
+ *   extends: docs/decisoes/modelo.md
+ *   status: accepted
+ *   affects: connector:unevie, table:fila
  *   ---
  *
- * As chaves valem em português ou em inglês (tipo/type, herda/extends, afeta/affects, data/date,
- * substitui/supersedes, exige/requires: as seções que a página que herda desta precisa reescrever). O bloco não sai no documento. Só texto simples: sem listas YAML aninhadas.
+ * As chaves são em inglês (type, extends, affects, date, supersedes, requires: as seções que a página que herda desta
+ * precisa reescrever); os nomes antigos em português (tipo, herda, afeta, data, substitui, exige) seguem como alias, e o
+ * lint doc-syntax-deprecated aponta (syntax-aliases.ts). O bloco não sai no documento. Só texto simples: sem listas YAML aninhadas.
  */
 
 export interface PageHeader {

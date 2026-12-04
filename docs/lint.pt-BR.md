@@ -22,7 +22,7 @@ O lint roda nos três lugares de sempre:
 Sem ruleset no projeto, valem estas regras. A severidade padrão de cada uma está na coluna; o
 ruleset do time troca. Erro reprova o `vvpost lint` e o `vvpost validate --lint` no CI. A regra dos achados da
 documentação: referência que aponta para o nada (citação, dica, página-base, página substituída, elemento do C4 ou item
-de perfil que não existe, ou o que o `afeta:` cita e saiu do código) é erro; o que está velho ou incompleto (tradução
+de perfil que não existe, ou o que o `affects:` cita e saiu do código) é erro; o que está velho ou incompleto (tradução
 atrasada, requisito sem prova, seção do modelo sem preencher, código sem documentação, que o `sync --code --check` já
 reprova) é aviso.
 

@@ -10,7 +10,7 @@ import type { Io } from './index'
 
 // i18n-ignore-next-line: a ajuda do vvpost docs asyncapi é a mesma nos dois idiomas (os exemplos são o que importa).
 export const DOCS_ASYNCAPI_HELP = `vvpost docs asyncapi: o AsyncAPI 3.0 da mensageria lida do código (filas e tópicos, quem publica, quem consome
-e os campos de cada mensagem pela declaração do tipo), o mesmo modelo do {{> eventos}}.
+e os campos de cada mensagem pela declaração do tipo), o mesmo modelo do {{> events}}.
   vvpost docs asyncapi                      em YAML na saída
   vvpost docs asyncapi --out asyncapi.yaml  grava o arquivo (.json grava em JSON)
   vvpost docs asyncapi --json -             em JSON na saída

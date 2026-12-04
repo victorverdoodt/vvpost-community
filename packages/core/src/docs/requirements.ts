@@ -6,10 +6,10 @@ import { loadHeaderPages } from './page-list'
 import { similarVariable } from '../connectors/template'
 
 /**
- * Requisito como objeto citável. Uma página de docs/ com `tipo: requisito` e `id` no cabeçalho é um requisito:
+ * Requisito como objeto citável. Uma página de docs/ com `type: requirement` e `id` no cabeçalho é um requisito:
  *
  *   ---
- *   tipo: requisito
+ *   type: requirement
  *   id: req-login-bloqueio
  *   status: aceito
  *   ---
@@ -149,7 +149,7 @@ const escapeText = (s: string) => s.replace(/([*_`[\]])/g, '\\$1')
 /** A mensagem do `{{> req id}}` cujo id não existe, com o parecido. */
 export function missingRequirementMessage(id: string, reqs: readonly Requirement[]): string {
   const close = similarVariable(id, reqs.map((r) => r.id))
-  return `requisito "${id}" não existe: nenhuma página de docs/ tem \`tipo: requisito\` e \`id: ${id}\` no cabeçalho${close ? ` (quis dizer "${close}"?)` : ''}`
+  return `requisito "${id}" não existe: nenhuma página de docs/ tem \`type: requirement\` e \`id: ${id}\` no cabeçalho${close ? ` (quis dizer "${close}"?)` : ''}`
 }
 
 /**
@@ -227,5 +227,5 @@ function hintFor(id: string, reqs: readonly Requirement[]): string {
   const close = similarVariable(id, reqs.map((r) => r.id))
   return close
     ? `Troque por "${close}", o requisito parecido que existe.`
-    : `Crie a página do requisito (cabeçalho --- / tipo: requisito / id: ${id} / ---) ou tire a citação.`
+    : `Crie a página do requisito (cabeçalho --- / type: requirement / id: ${id} / ---) ou tire a citação.`
 }

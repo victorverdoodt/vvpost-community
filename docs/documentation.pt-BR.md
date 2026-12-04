@@ -35,8 +35,8 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> summary}}` | Resumo do projeto (conectores, endpoints, fluxos, ambientes). |
 | `{{> map}}` | Mapa do projeto em Mermaid. |
 | `{{> c4}}` | Diagrama C4 de contexto gerado do catálogo: o projeto, os conectores (dentro da fronteira do conector-base) e os fluxos que chamam cada um, e o banco e as filas do código ([fatos do backend](#fatos-do-backend)). |
-| `{{> c4 conteineres}}` | O diagrama C4 de contêineres montado do código ([níveis do C4 pelo código](#níveis-do-c4-pelo-código)): os serviços do compose e os Dockerfiles, os bancos e as filas, a API do catálogo que cada um expõe e as APIs que cada um chama. |
-| `{{> c4 componentes <pasta>}}` | O diagrama C4 de componentes de uma pasta do código: cada área (a mesma do `{{> codemap}}`) com as rotas, as tabelas e as tarefas em segundo plano, quem usa quem, e o banco e as APIs que cada área usa. |
+| `{{> c4 containers}}` | O diagrama C4 de contêineres montado do código ([níveis do C4 pelo código](#níveis-do-c4-pelo-código)): os serviços do compose e os Dockerfiles, os bancos e as filas, a API do catálogo que cada um expõe e as APIs que cada um chama. |
+| `{{> c4 components <pasta>}}` | O diagrama C4 de componentes de uma pasta do código: cada área (a mesma do `{{> codemap}}`) com as rotas, as tabelas e as tarefas em segundo plano, quem usa quem, e o banco e as APIs que cada área usa. |
 | `{{> environments}}`, `{{> variables}}` | Ambientes e variáveis por ambiente (segredos só pelo nome). |
 | `{{> flows}}` | Os fluxos com os diagramas. |
 | `{{> reference}}` | A referência gerada inteira (todos os conectores). |
@@ -53,10 +53,10 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> diagram <arquivo.mmd>}}` | Um diagrama Mermaid guardado em arquivo próprio (`docs/diagramas/*.mmd`), editável no editor de diagramas. |
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
 | `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos, dependências, códigos de erro ou um tipo que o projeto declarou, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
-| `{{> eventos [canais\|mensagens\|eventos\|webhooks]}}` | A [mensageria](#mensageria-e-asyncapi) lida do código e da IaC: cada canal com quem publica, quem consome, as mensagens e o recurso que o cria; os campos de cada mensagem, os eventos de domínio e os webhooks emitidos. |
-| `{{> acesso [prefixo]}}` | O [acesso por rota](#acesso-por-rota): os esquemas de autenticação e uma linha por rota com o que ela exige, com uma coluna por papel. O prefixo filtra pelo começo do caminho. |
+| `{{> events [channels\|messages\|events\|webhooks]}}` | A [mensageria](#mensageria-e-asyncapi) lida do código e da IaC: cada canal com quem publica, quem consome, as mensagens e o recurso que o cria; os campos de cada mensagem, os eventos de domínio e os webhooks emitidos. |
+| `{{> access [prefixo]}}` | O [acesso por rota](#acesso-por-rota): os esquemas de autenticação e uma linha por rota com o que ela exige, com uma coluna por papel. O prefixo filtra pelo começo do caminho. |
 | `{{> req <id>}}` | Um [requisito](#requisitos): o título, o enunciado e os cenários e fluxos que o provam, ou o aviso de que nada o prova ainda. |
-| `{{> pages tipo=<tipo> [chave=valor ...]}}` | Tabela das páginas cujo [cabeçalho](#cabeçalho-e-herança-de-páginas) casa com os filtros, como os ADRs aceitos ou os requisitos que nenhum teste prova ([listar páginas](#listar-páginas-pelo-cabeçalho)). |
+| `{{> pages type=<tipo> [chave=valor ...]}}` | Tabela das páginas cujo [cabeçalho](#cabeçalho-e-herança-de-páginas) casa com os filtros, como os ADRs aceitos ou os requisitos que nenhum teste prova ([listar páginas](#listar-páginas-pelo-cabeçalho)). |
 | `{{> tokens <grupo>}}` | Os tokens da [marca](brand.pt-BR.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
 | `{{> contrast}}` | Os pares de contraste da [marca](brand.pt-BR.md) em cada modo, com a razão WCAG e se passam. |
 
@@ -182,9 +182,9 @@ route          95     95 (100,0%)           0         0
 secao          10      6 (60,0%)            0         4
 ```
 
-- **citado**: conferido pelo validate. A citação `<tipo>:<nome>`, o `afeta:` do cabeçalho, o `{{> facts <tipo>
-  [prefixo]}}`, o `{{> eventos}}` (filas, publicações, mensagens e webhooks), o `{{> acesso}}` (esquemas de autenticação,
-  papéis e as permissões e políticas que as rotas exigem), o `{{> schema <banco>[/tabela]}}` (tabelas, visões e colunas), o `{{> c4 conteineres}}` (os bancos), o
+- **citado**: conferido pelo validate. A citação `<tipo>:<nome>`, o `affects:` do cabeçalho, o `{{> facts <tipo>
+  [prefixo]}}`, o `{{> events}}` (filas, publicações, mensagens e webhooks), o `{{> access}}` (esquemas de autenticação,
+  papéis e as permissões e políticas que as rotas exigem), o `{{> schema <banco>[/tabela]}}` (tabelas, visões e colunas), o `{{> c4 containers}}` (os bancos), o
   endpoint do catálogo com a rota (rotas e chamadas) e o exemplo de resposta do catálogo com o código (códigos de erro);
 - **mencionado**: o nome aparece numa página ou no catálogo sem citação, e ninguém confere se continua certo;
 - **ausente**: nenhuma página e nenhum objeto do catálogo fala dele.
@@ -195,12 +195,12 @@ dependências só de desenvolvimento ficam de fora.
 
 #### Mensageria e AsyncAPI
 
-O `{{> eventos}}` liga os dois lados de cada canal: a fila ou o tópico com quem publica (`publish`), quem consome
+O `{{> events}}` liga os dois lados de cada canal: a fila ou o tópico com quem publica (`publish`), quem consome
 (`queue`), as mensagens que passam por ele e o recurso da IaC que o cria (a fila do Terraform ou do CloudFormation pelo
 nome na nuvem: `name = "pedidos-queue"` casa com o canal `pedidos`). Quem publica pela constante do consumidor
 (`Enfileirar(TrabalhoEmail.Nome, ...)`) cai na fila dele. Depois vêm os campos de cada mensagem, lidos da declaração do
 tipo no repositório (record, classe, interface, dataclass), os eventos de domínio com quem os trata e os webhooks
-emitidos. `{{> eventos canais}}`, `mensagens`, `eventos` ou `webhooks` mostram uma parte só. Cite um canal ou uma
+emitidos. `{{> events channels}}`, `messages`, `events` ou `webhooks` mostram uma parte só. Cite um canal ou uma
 mensagem no texto com `` `publish:pedidos` ``, `` `message:PedidoCriado` `` ou `` `webhook:pedido.pago` ``.
 
 ```text
@@ -227,7 +227,7 @@ Cada rota do código é lida com o que ela exige: `.RequireAuthorization("Politi
 `MapGroup` no mesmo arquivo (o prefixo e as exigências do grupo pai), `[Authorize(Policy = "X")]`,
 `[Authorize(Roles = "A,B")]` e `[AllowAnonymous]` na ação e na classe, `@PreAuthorize("hasRole('X')")`, `@Secured`,
 `@RolesAllowed` e `@PermitAll`, o middleware do Express entre o caminho e o handler (e o `router.use(auth)` antes dele),
-`Depends`/`Security` do FastAPI, `@login_required` e `@permission_required`. O `{{> acesso [prefixo]}}` mostra os
+`Depends`/`Security` do FastAPI, `@login_required` e `@permission_required`. O `{{> access [prefixo]}}` mostra os
 esquemas de autenticação (fatos `auth`) e uma linha por rota com o que ela exige (política, papel, permissão, login,
 anônima) e, quando o projeto tem papéis, uma coluna por papel: ✓ pode, — não pode, ? o papel não diz.
 
@@ -264,16 +264,16 @@ Uma página pode começar com um cabeçalho, que faz dela um objeto da documenta
 
 ```markdown
 ---
-tipo: guia
+type: guide
 id: servico-pedidos
-herda: docs/modelos/servico.md
+extends: docs/modelos/servico.md
 status: em uso
-afeta: connector:pedidos, table:pedidos
+affects: connector:pedidos, table:pedidos
 ---
 ```
 
-As chaves valem em português ou em inglês (`tipo`/`type`, `herda`/`extends`, `afeta`/`affects`, `data`/`date`,
-`substitui`/`supersedes`, `exige`/`requires`). Com `herda`, a página é a página-base com as seções que ela reescreve: cada seção do nível
+As chaves são `type`, `id`, `extends`, `status`, `affects`, `date`, `supersedes` e `requires` (veja
+[sintaxe em inglês](#sintaxe-em-inglês) para os nomes antigos em português). Com `extends`, a página é a página-base com as seções que ela reescreve: cada seção do nível
 de cima da base vem herdada, a não ser que a página tenha uma seção com o mesmo título ou o mesmo `{#id}`, que entra
 no lugar dela. Seção que a base não tem fica onde a página a pôs, logo depois da seção anterior da página (no começo,
 antes da primeira reescrita; sem nenhuma reescrita, no fim), e o texto antes do primeiro título troca o da base quando
@@ -283,18 +283,18 @@ Assim o que é comum a várias páginas (o modelo de um serviço, de um ADR, de 
 mudar a base muda todas. No editor, o painel **Origem das seções** mostra cada seção como herdada (com o arquivo),
 reescrita aqui ou só desta página; o clique leva à linha ou abre a base na seção. O lint `doc-extends-orphan` avisa a
 seção com `{#id}` que reescreve uma seção que a base não tem mais (ela passa a entrar como seção só desta página,
-provavelmente sem querer). Uma página com `herda:` incluída inteira por `{{> include}}` casa as seções com a base
+provavelmente sem querer). Uma página com `extends:` incluída inteira por `{{> include}}` casa as seções com a base
 antes de descer os títulos, e o que a base inclui conta para o `doc-page-outside`.
 
 #### Contrato do modelo
 
-Uma base que é modelo diz quais seções toda página que herda dela precisa escrever, com `exige:` (ou `requires:`) no
+Uma base que é modelo diz quais seções toda página que herda dela precisa escrever, com `requires:` no
 cabeçalho: o título da seção ou `#id`, separados por vírgula.
 
 ```markdown
 ---
-tipo: modelo
-exige: Visão geral, #seguranca
+type: template
+requires: Visão geral, #seguranca
 ---
 ## Visão geral
 
@@ -305,14 +305,14 @@ _O que o serviço faz._
 _Como autentica._
 ```
 
-O lint `doc-template-unfilled` acusa, na linha do `herda:` da página, a seção exigida que ela deixou com o texto do
+O lint `doc-template-unfilled` acusa, na linha do `extends:` da página, a seção exigida que ela deixou com o texto do
 modelo, ou que nenhum dos dois tem. O que cada base da cadeia exige se soma, e a reescrita numa base no meio da cadeia,
 abaixo da que exige, vale.
 
 #### Herança entre projetos
 
 Num workspace com projetos ([git-workspace.pt-BR.md](git-workspace.pt-BR.md)), a base comum fica no Compartilhado (a
-raiz) e as páginas de cada projeto herdam dela. A regra de caminho vale para `herda:`, `{{> include}}`,
+raiz) e as páginas de cada projeto herdam dela. A regra de caminho vale para `extends:`, `{{> include}}`,
 `{{> diagram}}` e `{{> cell}}`:
 
 | Escrito | Onde procura |
@@ -323,7 +323,7 @@ raiz) e as páginas de cada projeto herdam dela. A regra de caminho vale para `h
 
 ```markdown
 ---
-herda: /docs/modelos/projeto.md
+extends: /docs/modelos/projeto.md
 ---
 ## Operação
 
@@ -339,16 +339,27 @@ No painel **Origem das seções**, a seção que veio do Compartilhado diz isso,
 abre a base. O lint de cada projeto avisa a seção que sumiu da base comum (`doc-extends-orphan`), e o `write_docs_page`
 numa base do Compartilhado devolve `inheritedBy` com as páginas dos projetos que herdam dela e mudaram junto.
 
+### Sintaxe em inglês
+
+A sintaxe da documentação é em inglês: o nome e os argumentos das diretivas (`{{> events channels}}`, `{{> access}}`,
+`{{> c4 containers}}`, `{{> c4 components <pasta>}}`), as chaves do cabeçalho (`type`, `extends`, `affects`, `date`,
+`supersedes`, `requires`, `requirements`) e as do `{{> pages}}` (`type=`, `sort=`, `columns=`, `file=`, `title`,
+`proven=yes|no`). Os nomes em português das primeiras versões seguem valendo como alias (`{{> eventos canais}}`,
+`{{> acesso}}`, `{{> c4 conteineres}}`, `tipo: requisito`, `herda:`, `afeta:`, `substitui:`, `exige:`, `ordem=`,
+`colunas=`, `provado=não`), e o lint `doc-syntax-deprecated` (aviso) aponta cada linha com a versão em inglês pronta.
+O `vvpost lint --fix`, o `fix_diagrams { apply: true }` e o botão **Corrigir os diagramas** do painel Lint reescrevem. Os valores
+livres, como o `status` de um ADR ou o título de uma seção, ficam como foram escritos.
+
 ### Requisitos
 
-Um requisito é uma página com `tipo: requisito` (ou `type: requirement`) e um `id` no cabeçalho. O primeiro título é o
+Um requisito é uma página com `type: requirement` e um `id` no cabeçalho. O primeiro título é o
 nome dele e o primeiro parágrafo, o enunciado; o resto da página é texto livre (o porquê, exemplos, decisões):
 
 ```markdown
 ---
-tipo: requisito
+type: requirement
 id: req-login-bloqueio
-status: aceito
+status: accepted
 ---
 # Bloquear o login depois de 5 senhas erradas
 
@@ -375,38 +386,38 @@ outras, e os requisitos do projeto são só as páginas desse tipo.
 requisitos ou serviços nunca é escrito à mão:
 
 ```markdown
-{{> pages tipo=adr status=aceita|proposta ordem=-data}}
-{{> pages tipo=requisito provado=não}}
-{{> pages arquivo=docs/servicos/ colunas=id,afeta,arquivo}}
+{{> pages type=adr status=accepted|proposed sort=-date}}
+{{> pages type=requirement proven=no}}
+{{> pages file=docs/servicos/ columns=id,affects,file}}
 ```
 
-Filtro é `chave=valor` com a chave do cabeçalho em português ou inglês (`tipo`/`type`, `data`/`date`...): `a|b` é um
-ou outro, `*` é a página ter a chave, `chave!=valor` tira páginas, e uma lista do cabeçalho (`afeta: a, b`) casa com
-qualquer item. Os valores não diferenciam maiúsculas, e `tipo` junta os sinônimos (`requisito`/`requirement`,
-`adr`/`decisão`, `guia`/`guide`/`how-to`, `explicação`/`explanation`/`conceito`/`concept`, `tutorial`, `modelo`/`template`, `proposta`/`proposal`). Além do cabeçalho há `arquivo` (casa pelo começo do caminho), `titulo` e, nos
-requisitos, `provado` (`sim` ou `não`). `ordem=<chave>` ordena (`-` para decrescente; sem ela, pelo arquivo) e
-`colunas=` escolhe as colunas; sem ela, a tabela traz o título e o id, o status e a data quando alguma página tem. Valor
+Filtro é `chave=valor` com a chave do cabeçalho (`type`, `status`, `date`...): `a|b` é um ou outro, `*` é a página
+ter a chave, `chave!=valor` tira páginas, e uma lista do cabeçalho (`affects: a, b`) casa com qualquer item. Os valores
+não diferenciam maiúsculas, e `type` junta os sinônimos (`requirement`/`req`, `adr`, `guide`/`how-to`,
+`explanation`/`concept`, `tutorial`, `template`, `proposal`/`rfc`). Além do cabeçalho há `file` (casa pelo começo do
+caminho), `title` e, nos requisitos, `proven` (`yes` ou `no`). `sort=<chave>` ordena (`-` para decrescente; sem ela,
+pelo arquivo) e `columns=` escolhe as colunas; sem ela, a tabela traz o título e o id, o status e a data quando alguma página tem. Valor
 com espaço vai entre aspas (`status="em uso"`). As traduções ficam de fora, e o filtro que não casa com nada diz isso em
 vez de dar erro.
 
 ### Decisões (ADR) e o que a página afeta
 
-Um ADR é uma página com `tipo: adr` no cabeçalho, uma por decisão, e o índice sai do
-`{{> pages tipo=adr ordem=-data}}`. Duas chaves do cabeçalho são conferidas pelo lint, em qualquer página:
+Um ADR é uma página com `type: adr` no cabeçalho, uma por decisão, e o índice sai do
+`{{> pages type=adr sort=-date}}`. Duas chaves do cabeçalho são conferidas pelo lint, em qualquer página:
 
 ```markdown
 ---
-tipo: adr
+type: adr
 id: adr-5
-status: aceita
-substitui: adr-2
-afeta: connector:frete, endpoint:frete/cotar, table:cotacoes, config:FRETE_TOKEN
+status: accepted
+supersedes: adr-2
+affects: connector:frete, endpoint:frete/cotar, table:cotacoes, config:FRETE_TOKEN
 ---
 ```
 
-- `substitui` aponta a página substituída pelo id (ou pelo caminho), e a substituída diz isso no status
-  (`substituída`/`superseded`). `doc-supersedes` acusa o id que não existe e a substituída que segue aceita.
-- `afeta` cita o catálogo (`connector:`, `endpoint:<conector>/<endpoint>`, `flow:`) e os fatos do código (`table:`,
+- `supersedes` aponta a página substituída pelo id (ou pelo caminho), e a substituída diz isso no status
+  (`superseded`). `doc-supersedes` acusa o id que não existe e a substituída que segue aceita.
+- `affects` cita o catálogo (`connector:`, `endpoint:<conector>/<endpoint>`, `flow:`) e os fatos do código (`table:`,
   `config:`, `queue:`...). `doc-affects-missing` acusa o que não existe mais, para a decisão sobre algo que saiu do
   projeto ser revista. Item sem tipo conhecido fica como texto, e o tipo de fato que o código não tem nenhum não é
   conferido.
@@ -414,15 +425,15 @@ afeta: connector:frete, endpoint:frete/cotar, table:cotacoes, config:FRETE_TOKEN
 ### Mudança proposta antes do código
 
 Uma mudança maior (endpoint novo, fila, integração) pode ser combinada por escrito antes do código, numa página com
-`tipo: proposta` e o que ela vai mudar no `afeta:`:
+`type: proposal` e o que ela vai mudar no `affects:`:
 
 ```markdown
 ---
-tipo: proposta
+type: proposal
 id: prop-rastreio
-status: aceita            # proposta → aceita → feita (ou rejeitada)
-afeta: connector:correio, route:GET /pedidos/{id}/rastreio, table:rastreios, config:CORREIO_TOKEN
-requisitos: req-rastreio
+status: accepted          # proposed → accepted → done (ou rejected)
+affects: connector:correio, route:GET /pedidos/{id}/rastreio, table:rastreios, config:CORREIO_TOKEN
+requirements: req-rastreio
 ---
 # Rastreio do pedido pelo Correio
 
@@ -432,13 +443,13 @@ requisitos: req-rastreio
 ## Como verificar     (os cenários e fluxos com requirements: [req-rastreio])
 ```
 
-Enquanto está aberta (proposta ou aceita), o que o `afeta:` cita pode ainda não existir: não é referência quebrada
+Enquanto está aberta (`proposed` ou `accepted`), o que o `affects:` cita pode ainda não existir: não é referência quebrada
 (`doc-affects-missing`), é a lista do que falta (`doc-proposal-pending`, informativo). Quando o código chega, o `vvpost
 sync --code` (e o `sync_code` do MCP) diz em cada pendência que uma proposta aberta previu qual é ela, `(previsto na
 proposta prop-rastreio, docs/propostas/rastreio.md)`: a pendência segue, porque o catálogo e as páginas de referência
-ainda precisam dela, mas com o porquê a um clique. Com tudo do `afeta:` no projeto e os requisitos provados, o
-`doc-proposal-done` sugere `status: feita`; a página fica como registro, e o que era decisão vira ADR.
-`{{> pages tipo=proposta status=proposta|aceita}}` lista o que está combinado e ainda não foi feito.
+ainda precisam dela, mas com o porquê a um clique. Com tudo do `affects:` no projeto e os requisitos provados, o
+`doc-proposal-done` sugere `status: done`; a página fica como registro, e o que era decisão vira ADR.
+`{{> pages type=proposal status=proposed|accepted}}` lista o que está combinado e ainda não foi feito.
 
 ## No app
 
@@ -585,8 +596,8 @@ O `{{> c4}}` desenha o contexto pelo catálogo. Os dois níveis de baixo saem do
 nada, e também são montados a cada vez:
 
 ```markdown
-{{> c4 conteineres}}
-{{> c4 componentes src/Api/Features}}
+{{> c4 containers}}
+{{> c4 components src/Api/Features}}
 ```
 
 - **Contêineres** (`conteineres`, `containers`): cada serviço do `compose.yaml` (ou `docker-compose.yml`) na raiz e
@@ -678,15 +689,16 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `db-column-drift` | aviso | Coluna do modelo do EF Core (o snapshot das migrations) que o banco não tem, ou tem com outro tipo. |
 | `db-snapshot-stale` | aviso | O schema guardado de um banco é mais velho que a migration mais nova do código (pela tabela de migrations do banco): aplique e atualize o schema. |
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
-| `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais. |
-| `doc-extends-broken` | erro | Base (`herda:`) que não existe ou fecha um ciclo. |
-| `doc-template-unfilled` | aviso | Seção que a página-base exige (`exige:` no cabeçalho dela) e que a página que herda deixou com o texto da base, ou não tem. |
+| `doc-syntax-deprecated` | aviso | Sintaxe antiga em português (`{{> eventos}}`, `{{> acesso}}`, `{{> c4 conteineres}}`, `tipo:`, `herda:`, `ordem=`...) com a linha em inglês pronta; o `vvpost lint --fix` reescreve ([sintaxe em inglês](#sintaxe-em-inglês)). |
+| `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `extends:` que reescreve uma seção que a base não tem mais. |
+| `doc-extends-broken` | erro | Base (`extends:`) que não existe ou fecha um ciclo. |
+| `doc-template-unfilled` | aviso | Seção que a página-base exige (`requires:` no cabeçalho dela) e que a página que herda deixou com o texto da base, ou não tem. |
 | `doc-supersedes` | aviso | Página substituída cujo status não diz isso. |
-| `doc-supersedes-missing` | erro | Um `substitui:` com id ou caminho que nenhuma página tem. |
-| `doc-proposal-pending` | info | Uma [proposta](#mudança-proposta-antes-do-código) aberta com algo do `afeta:` que ainda não existe ou requisito sem prova: a lista do que falta. |
+| `doc-supersedes-missing` | erro | Um `supersedes:` com id ou caminho que nenhuma página tem. |
+| `doc-proposal-pending` | info | Uma [proposta](#mudança-proposta-antes-do-código) aberta com algo do `affects:` que ainda não existe ou requisito sem prova: a lista do que falta. |
 | `doc-proposal-done` | info | Uma proposta aceita com tudo o que previu já no projeto: marque `status: feita`. |
-| `doc-affects-missing` | erro | Um item do `afeta:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
-| `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `tipo: requisito`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
+| `doc-affects-missing` | erro | Um item do `affects:` (conector, endpoint, fluxo ou fato do código) que o catálogo ou o código não tem mais. |
+| `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `type: requirement`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
 | `doc-req-missing` | erro | Um `{{> req id}}` ou o `requirements` de um teste com um id que nenhuma página de requisito tem, ou o mesmo id em duas páginas. O hint traz o id parecido. |
 | `hint-doc-missing` | erro | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |
 | `doc-translation-stale` | aviso | Tradução cuja página nativa mudou depois dela (o hash da marca `vvpost:translation-of` não bate mais). |
@@ -756,10 +768,10 @@ No app:
 | Modelo | Para quê |
 | --- | --- |
 | `api-guide` | Guia de API: visão geral, autenticação, ambientes, referência. |
-| `c4` | Arquitetura C4: contexto (`{{> c4}}`), contêineres (`{{> c4 conteineres}}`) e componentes, montados do catálogo e do código. |
+| `c4` | Arquitetura C4: contexto (`{{> c4}}`), contêineres (`{{> c4 containers}}`) e componentes, montados do catálogo e do código. |
 | `arc42` | As 12 seções do arc42; 9 montadas do projeto: contexto (`{{> c4}}`), blocos, execução, implantação e as páginas de conceito, ADR e requisito listadas pelo `{{> pages}}`. |
-| `diataxis` | Tutoriais, guias práticos, referência e explicação; cada quadrante lista as páginas pelo `tipo:` (`tutorial`, `guia`, `explicação`). |
-| `adr` | Registro de decisões de arquitetura, com o índice das páginas `tipo: adr`. |
+| `diataxis` | Tutoriais, guias práticos, referência e explicação; cada quadrante lista as páginas pelo `type:` (`tutorial`, `guide`, `explanation`). |
+| `adr` | Registro de decisões de arquitetura, com o índice das páginas `type: adr`. |
 
 Aplicar um modelo troca o texto e o formato, mantendo título, subtítulo, organização, versão,
 logo e o arquivo da fonte. Modelos do projeto ficam em `docs/templates/` e vão para o Git; os

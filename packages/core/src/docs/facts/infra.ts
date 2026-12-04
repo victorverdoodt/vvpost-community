@@ -5,7 +5,7 @@ import { citeByName, lineOf } from './shared'
  * A infraestrutura como código: os recursos do Terraform (`resource "aws_sqs_queue" "pedidos"`, pelo endereço
  * `aws_sqs_queue.pedidos`) e dos templates do CloudFormation, do SAM e do `serverless.template` (o id lógico,
  * `StoriesTable`, com o tipo `AWS::DynamoDB::Table`). Cada recurso vira um fato `infra` citável
- * (`infra:aws_sqs_queue.pedidos`), e o {{> c4 conteineres}} desenha os que rodam código, guardam dados ou enfileiram,
+ * (`infra:aws_sqs_queue.pedidos`), e o {{> c4 containers}} desenha os que rodam código, guardam dados ou enfileiram,
  * com as referências entre eles (`!Ref`, `!GetAtt`, `aws_db_instance.banco.endpoint`).
  */
 

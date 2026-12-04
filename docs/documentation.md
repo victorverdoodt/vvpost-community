@@ -53,8 +53,8 @@ A line on its own, outside a code block, becomes an excerpt:
 | `{{> diagram <file.mmd>}}` | A Mermaid diagram stored in its own file (`docs/diagramas/*.mmd`), editable in the diagram editor. |
 | `{{> codemap <folder>}}` | The code map: one line per area (each folder inside `<folder>`, relative to the repository root) with its code files, in the format ``- Area: `A.cs`, `B.cs` ``. It never goes stale; a hand-written copy (in `AGENTS.md`, for example) carries `<!-- vvpost:codemap <folder> -->` right above the lines, and the `doc-code-map` lint checks it. |
 | `{{> facts <kind> [prefix]}}` | The [backend facts](#backend-facts) of one kind, read from the code: tables, migrations, configuration keys, queues, jobs, permissions, databases, dependencies, error codes or a kind the project declared, with the detail and the file. The prefix filters by the start of the name (`{{> facts config Features}}`). |
-| `{{> eventos [canais\|mensagens\|eventos\|webhooks]}}` | The [messaging](#messaging-and-asyncapi) read from the code and the IaC: each channel with who publishes, who consumes, the messages and the resource that creates it; each message's fields, the domain events and the webhooks fired. |
-| `{{> acesso [prefix]}}` | The [access per route](#access-per-route): the authentication schemes and one row per route with what it requires, with one column per role. The prefix filters by the start of the path. |
+| `{{> events [channels\|messages\|events\|webhooks]}}` | The [messaging](#messaging-and-asyncapi) read from the code and the IaC: each channel with who publishes, who consumes, the messages and the resource that creates it; each message's fields, the domain events and the webhooks fired. |
+| `{{> access [prefix]}}` | The [access per route](#access-per-route): the authentication schemes and one row per route with what it requires, with one column per role. The prefix filters by the start of the path. |
 | `{{> req <id>}}` | A [requirement](#requirements): its title, statement and the scenarios and flows that prove it, or a note that nothing proves it yet. |
 | `{{> pages type=<type> [key=value ...]}}` | A table of the pages whose [header](#page-header-and-inheritance) matches the filters, such as the accepted ADRs or the requirements no test proves ([listing pages](#listing-pages-by-header)). |
 | `{{> tokens <group>}}` | The [brand](brand.md) tokens (all of them, or just a group such as `color`), with the value in each mode and the description. |
@@ -183,10 +183,10 @@ route          95     95 (100.0%)         0        0
 section        10      6 (60.0%)          0        4
 ```
 
-- **cited**: checked by validate. The `<kind>:<name>` citation, the header's `afeta:`, `{{> facts <kind> [prefix]}}`,
-  `{{> eventos}}` (queues, publishes, messages and webhooks), `{{> acesso}}` (authentication schemes, roles and the
+- **cited**: checked by validate. The `<kind>:<name>` citation, the header's `affects:`, `{{> facts <kind> [prefix]}}`,
+  `{{> events}}` (queues, publishes, messages and webhooks), `{{> access}}` (authentication schemes, roles and the
   permissions and policies the routes require),
-  `{{> schema <database>[/table]}}` (tables, views and columns), `{{> c4 conteineres}}` (the databases), the catalog
+  `{{> schema <database>[/table]}}` (tables, views and columns), `{{> c4 containers}}` (the databases), the catalog
   endpoint with the route (routes and calls) and the catalog response example with the code (error codes);
 - **mentioned**: the name shows up in a page or the catalog without a citation, and nobody checks it stays right;
 - **missing**: no page and no catalog object talks about it.
@@ -197,12 +197,12 @@ Development-only dependencies are left out.
 
 #### Messaging and AsyncAPI
 
-`{{> eventos}}` joins both sides of each channel: the queue or topic with who publishes to it (`publish`), who consumes
+`{{> events}}` joins both sides of each channel: the queue or topic with who publishes to it (`publish`), who consumes
 it (`queue`), the messages that go through it and the IaC resource that creates it (the Terraform or CloudFormation
 queue by its cloud name: `name = "orders-queue"` matches the `orders` channel). A publish through the consumer's
 constant (`Enfileirar(TrabalhoEmail.Nome, ...)`) lands on that consumer's queue. Then come each message's fields, read
 from the type declaration in the repository (record, class, interface, dataclass), the domain events with their
-handlers and the webhooks fired. `{{> eventos canais}}`, `mensagens`, `eventos` or `webhooks` show one part only. Cite
+handlers and the webhooks fired. `{{> events channels}}`, `messages`, `events` or `webhooks` show one part only. Cite
 a channel or message in the text with `` `publish:orders` ``, `` `message:OrderCreated` `` or `` `webhook:order.paid` ``.
 
 The lint flags unpaired channels: `code-queue-unpaired` (warning) for a consumer nobody publishes to and for an IaC
@@ -225,7 +225,7 @@ comes from a `MapGroup` in the same file (the prefix and the parent group's requ
 `[Authorize(Roles = "A,B")]` and `[AllowAnonymous]` on the action and the class, `@PreAuthorize("hasRole('X')")`,
 `@Secured`, `@RolesAllowed` and `@PermitAll`, Express middleware between the path and the handler (and a
 `router.use(auth)` before it), FastAPI `Depends`/`Security`, `@login_required` and `@permission_required`.
-`{{> acesso [prefix]}}` shows the authentication schemes (`auth` facts) and one row per route with what it requires
+`{{> access [prefix]}}` shows the authentication schemes (`auth` facts) and one row per route with what it requires
 (policy, role, permission, login, anonymous) and, when the project has roles, one column per role: ✓ allowed, — not
 allowed, ? the role doesn't say.
 
@@ -271,8 +271,8 @@ affects: connector:orders, table:orders
 ---
 ```
 
-Keys work in English or Portuguese (`type`/`tipo`, `extends`/`herda`, `affects`/`afeta`, `date`/`data`,
-`supersedes`/`substitui`, `requires`/`exige`). With `extends`, the page is the base page with the sections it rewrites: each top-level
+The keys are `type`, `id`, `extends`, `status`, `affects`, `date`, `supersedes` and `requires` (see
+[English syntax](#english-syntax) for the old Portuguese names). With `extends`, the page is the base page with the sections it rewrites: each top-level
 section of the base is inherited, unless the page has a section with the same title or the same `{#id}`, which takes
 its place. A section the base doesn't have stays where the page put it, right after the page's previous section (at
 the start, before the first override; with no override, at the end), and the text before the first heading replaces
@@ -282,13 +282,13 @@ What several pages share (the template of a service, an ADR, an integration) liv
 changes all of them. In the editor, the **Section origins** panel shows each section as inherited (with the file),
 overridden here or only on this page; a click goes to the line or opens the base at that section. The
 `doc-extends-orphan` lint warns about a section with `{#id}` that overrides a section the base no longer has (it now
-becomes a section of this page only, probably by accident). A page with `herda:` included whole by `{{> include}}`
+becomes a section of this page only, probably by accident). A page with `extends:` included whole by `{{> include}}`
 matches its sections against the base before its headings move down, and what the base includes counts for
 `doc-page-outside`.
 
 #### Template contract
 
-A base that is a template says which sections every page that extends it must write, with `requires:` (or `exige:`) in
+A base that is a template says which sections every page that extends it must write, with `requires:` in
 its header: the section's title or `#id`, comma separated.
 
 ```markdown
@@ -312,7 +312,7 @@ the middle of the chain, below the one that requires it, counts.
 #### Inheritance across projects
 
 In a workspace with projects ([git-workspace.md](git-workspace.md)), the shared base lives in Shared (the root) and
-each project's pages inherit from it. The path rule applies to `herda:`, `{{> include}}`, `{{> diagram}}` and
+each project's pages inherit from it. The path rule applies to `extends:`, `{{> include}}`, `{{> diagram}}` and
 `{{> cell}}`:
 
 | Written | Where it looks |
@@ -323,7 +323,7 @@ each project's pages inherit from it. The path rule applies to `herda:`, `{{> in
 
 ```markdown
 ---
-herda: /docs/modelos/projeto.md
+extends: /docs/modelos/projeto.md
 ---
 ## Operação
 
@@ -339,9 +339,20 @@ In the **Section origins** panel, a section that came from Shared says so, and a
 base. Each project's lint warns about a section that left the shared base (`doc-extends-orphan`), and `write_docs_page`
 on a Shared base returns `inheritedBy` with the project pages that inherit from it and changed along.
 
+### English syntax
+
+The documentation syntax is in English: directive names and arguments (`{{> events channels}}`, `{{> access}}`,
+`{{> c4 containers}}`, `{{> c4 components <folder>}}`), the header keys (`type`, `extends`, `affects`, `date`,
+`supersedes`, `requires`, `requirements`) and the `{{> pages}}` keys (`type=`, `sort=`, `columns=`, `file=`,
+`title`, `proven=yes|no`). The Portuguese names of the first versions still work as aliases (`{{> eventos canais}}`,
+`{{> acesso}}`, `{{> c4 conteineres}}`, `tipo: requisito`, `herda:`, `afeta:`, `substitui:`, `exige:`, `ordem=`,
+`colunas=`, `provado=não`), and the `doc-syntax-deprecated` lint (warning) points at each line with the English one
+ready. `vvpost lint --fix`, `fix_diagrams { apply: true }` and the **Fix diagrams** button in the Lint panel rewrite them. Free
+values, such as an ADR's `status` or a section title, stay as written.
+
 ### Requirements
 
-A requirement is a page with `type: requirement` (or `tipo: requisito`) and an `id` in the header. The first heading
+A requirement is a page with `type: requirement` and an `id` in the header. The first heading
 is its title and the first paragraph its statement; the rest of the page is free text (why, examples, decisions):
 
 ```markdown
@@ -380,10 +391,10 @@ requirements or services is never written by hand:
 {{> pages file=docs/services/ columns=id,affects,file}}
 ```
 
-A filter is `key=value` with the header key in English or Portuguese (`type`/`tipo`, `date`/`data`...): `a|b` is
-either, `*` means the page has the key, `key!=value` leaves pages out, and a list in the header (`affects: a, b`)
-matches any of its items. Values ignore case, and `type` treats synonyms as one (`requirement`/`requisito`,
-`adr`/`decisão`, `guide`/`guia`/`how-to`, `explanation`/`explicação`/`concept`/`conceito`, `tutorial`, `template`/`modelo`, `proposal`/`proposta`). Besides the header there are `file` (matches the start of the path), `title` and,
+A filter is `key=value` with the header key (`type`, `status`, `date`...): `a|b` is either, `*` means the page has
+the key, `key!=value` leaves pages out, and a list in the header (`affects: a, b`) matches any of its items. Values
+ignore case, and `type` treats synonyms as one (`requirement`/`req`, `adr`, `guide`/`how-to`,
+`explanation`/`concept`, `tutorial`, `template`, `proposal`/`rfc`). Besides the header there are `file` (matches the start of the path), `title` and,
 for requirements, `proven` (`yes` or `no`). `sort=<key>` orders (`-` for descending; without it, by file) and
 `columns=` picks the columns; by default the table has the title plus id, status and date when any page has them. A
 value with spaces goes in quotes (`status="in use"`). Translations are left out, and a filter that matches nothing
@@ -678,6 +689,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `db-column-drift` | warning | A column of the EF Core model (the migrations' snapshot) that the database doesn't have, or has with another type. |
 | `db-snapshot-stale` | warning | The saved schema of a database is older than the newest migration in the code (by the database's migrations table): apply it and refresh the schema. |
 | `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
+| `doc-syntax-deprecated` | warning | Old Portuguese syntax (`{{> eventos}}`, `{{> acesso}}`, `{{> c4 conteineres}}`, `tipo:`, `herda:`, `ordem=`...) with the English line ready; `vvpost lint --fix` rewrites it ([English syntax](#english-syntax)). |
 | `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has. |
 | `doc-extends-broken` | error | A base (`extends:`) that doesn't exist or closes a cycle. |
 | `doc-template-unfilled` | warning | A section the base page requires (`requires:` in its header) that the page extending it kept with the base's text, or doesn't have. |

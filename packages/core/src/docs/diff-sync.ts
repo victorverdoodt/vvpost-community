@@ -49,7 +49,7 @@ export interface Pending {
   /** O que fazer, em uma frase. */
   action: string
   cites?: Citation[]
-  /** A proposta aberta (`tipo: proposta`) cujo `afeta:` previu esta mudança: a página dela explica o porquê. */
+  /** A proposta aberta (`type: proposal`) cujo `affects:` previu esta mudança: a página dela explica o porquê. */
   proposal?: { id: string; file: string }
 }
 
