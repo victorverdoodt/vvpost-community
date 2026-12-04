@@ -88,8 +88,8 @@ describe('os modelos de metodologia listam as páginas pelo tipo', () => {
     const { BUILTIN_DOC_TEMPLATES } = await import('@vvpost/core/docs/templates')
     const arc42 = BUILTIN_DOC_TEMPLATES.find((t) => t.id === 'builtin:arc42')!.source
     const diataxis = BUILTIN_DOC_TEMPLATES.find((t) => t.id === 'builtin:diataxis')!.source
-    for (const d of ['{{> c4}}', '{{> pages tipo=conceito}}', '{{> pages tipo=adr ordem=-data}}', '{{> pages tipo=requisito colunas=titulo,id,status,provado}}']) expect(arc42).toContain(d)
-    for (const d of ['{{> pages tipo=tutorial}}', '{{> pages tipo=guia}}', '{{> pages tipo=explicacao}}']) expect(diataxis).toContain(d)
+    for (const d of ['{{> c4}}', '{{> pages type=concept}}', '{{> pages type=adr sort=-date}}', '{{> pages type=requirement columns=title,id,status,proven}}']) expect(arc42).toContain(d)
+    for (const d of ['{{> pages type=tutorial}}', '{{> pages type=guide}}', '{{> pages type=explanation}}']) expect(diataxis).toContain(d)
     const dir = workspace({
       'docs/conceitos/erros.md': '---\ntipo: conceito\n---\n# Tratamento de erros\n',
       'docs/como/cancelar.md': '---\ntipo: how-to\n---\n# Cancelar um pedido\n'

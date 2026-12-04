@@ -74,7 +74,7 @@ C4Context
 
 _As unidades que rodam e guardam dados: aplicações, serviços, bancos, filas. O diagrama sai do código (os serviços do compose e os Dockerfiles, os bancos e as filas que o código usa, as APIs que cada um chama) e do catálogo._
 
-{{> c4 conteineres}}
+{{> c4 containers}}
 
 Mapa das integrações do projeto (conectores, herança, endpoints e fluxos):
 
@@ -82,7 +82,7 @@ Mapa das integrações do projeto (conectores, herança, endpoints e fluxos):
 
 ## Componentes (nível 3)
 
-_As áreas do código como componentes: troque a linha abaixo por \`{{> c4 componentes <pasta>}}\` com a pasta das áreas (\`src/Api/Features\`), e o diagrama mostra cada área com as rotas, as tabelas, quem usa quem e as APIs que ela chama._
+_As áreas do código como componentes: troque a linha abaixo por \`{{> c4 components <pasta>}}\` com a pasta das áreas (\`src/Api/Features\`), e o diagrama mostra cada área com as rotas, as tabelas, quem usa quem e as APIs que ela chama._
 
 _Cada conector é um componente de integração: herança, autenticação, endpoints e os cenários que validam cada um._
 
@@ -136,7 +136,7 @@ _As decisões fundamentais e as tecnologias escolhidas._
 
 ## Visão de blocos
 
-{{> c4 conteineres}}
+{{> c4 containers}}
 
 {{> reference}}
 
@@ -152,21 +152,21 @@ _As decisões fundamentais e as tecnologias escolhidas._
 
 ## Conceitos transversais
 
-_Autenticação, tratamento de erros, observabilidade, versionamento: uma página por conceito, com \`tipo: conceito\` no cabeçalho._
+_Autenticação, tratamento de erros, observabilidade, versionamento: uma página por conceito, com \`type: concept\` no cabeçalho._
 
-{{> pages tipo=conceito}}
+{{> pages type=concept}}
 
 ## Decisões de arquitetura
 
-_Uma página por decisão (ADR), com \`tipo: adr\`, \`status\`, \`data\` e \`substitui\` no cabeçalho._
+_Uma página por decisão (ADR), com \`type: adr\`, \`status\`, \`date\` e \`supersedes\` no cabeçalho._
 
-{{> pages tipo=adr ordem=-data}}
+{{> pages type=adr sort=-date}}
 
 ## Requisitos de qualidade
 
-_Um requisito por página, com \`tipo: requisito\`; o cenário ou o fluxo que o confere leva \`requirements: [id]\`._
+_Um requisito por página, com \`type: requirement\`; o cenário ou o fluxo que o confere leva \`requirements: [id]\`._
 
-{{> pages tipo=requisito colunas=titulo,id,status,provado}}
+{{> pages type=requirement columns=title,id,status,proven}}
 
 ## Riscos e dívidas técnicas
 
@@ -186,20 +186,20 @@ _Um requisito por página, com \`tipo: requisito\`; o cenário ou o fluxo que o 
     { cover: true, toc: true, subtitle: 'Documentação no modelo Diátaxis' },
     `## Tutoriais
 
-_Aprender fazendo: um caminho guiado, do zero até a primeira chamada que funciona. Cada tutorial é uma página com \`tipo: tutorial\`._
+_Aprender fazendo: um caminho guiado, do zero até a primeira chamada que funciona. Cada tutorial é uma página com \`type: tutorial\`._
 
 1. _Peça as credenciais do ambiente de desenvolvimento._
 2. _Faça a primeira chamada._
 
 {{> environments}}
 
-{{> pages tipo=tutorial}}
+{{> pages type=tutorial}}
 
 ## Guias práticos
 
-_Receitas para tarefas específicas, uma por página com \`tipo: guia\`. Inclua trechos de outras docs com {{> include}}._
+_Receitas para tarefas específicas, uma por página com \`type: guide\`. Inclua trechos de outras docs com {{> include}}._
 
-{{> pages tipo=guia}}
+{{> pages type=guide}}
 
 ## Referência
 
@@ -211,9 +211,9 @@ _Consulta técnica completa, gerada do projeto._
 
 ## Explicação
 
-_O porquê das escolhas: conceitos, arquitetura e decisões. Cada explicação é uma página com \`tipo: explicação\` (ou \`conceito\`)._
+_O porquê das escolhas: conceitos, arquitetura e decisões. Cada explicação é uma página com \`type: explanation\` (ou \`concept\`)._
 
-{{> pages tipo=explicacao}}
+{{> pages type=explanation}}
 
 {{> map}}
 
@@ -227,9 +227,9 @@ _O porquê das escolhas: conceitos, arquitetura e decisões. Cada explicação �
     { cover: true, toc: true, numberHeadings: true, subtitle: 'Registro de decisões de arquitetura' },
     `## Decisões do projeto
 
-_Uma página por decisão, com \`tipo: adr\`, \`id\`, \`status\`, \`data\` e \`substitui\` no cabeçalho: a lista sai delas._
+_Uma página por decisão, com \`type: adr\`, \`id\`, \`status\`, \`date\` e \`supersedes\` no cabeçalho: a lista sai delas._
 
-{{> pages tipo=adr ordem=-data}}
+{{> pages type=adr sort=-date}}
 
 ## ADR 1: _título da decisão_
 

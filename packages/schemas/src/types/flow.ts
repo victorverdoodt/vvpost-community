@@ -64,7 +64,7 @@ export interface Flow {
    */
   dependsOn?: FlowRef[]
   /**
-   * Requisitos que o fluxo prova (cada caso também, e pode somar os dele): o id de uma página de docs/ com `tipo: requisito` no cabeçalho (docs/documentation.md, Requisitos).
+   * Requisitos que o fluxo prova (cada caso também, e pode somar os dele): o id de uma página de docs/ com `type: requirement` no cabeçalho (docs/documentation.md, Requisitos).
    */
   requirements?: import('./connector').RequirementRefs
   /**

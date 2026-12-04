@@ -47,7 +47,7 @@
     "requirements": {
       "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/requirementRefs",
       "tsType": "import('./connector').RequirementRefs",
-      "description": "Requisitos que o fluxo prova (cada caso também, e pode somar os dele): o id de uma página de docs/ com `tipo: requisito` no cabeçalho (docs/documentation.md, Requisitos)."
+      "description": "Requisitos que o fluxo prova (cada caso também, e pode somar os dele): o id de uma página de docs/ com `type: requirement` no cabeçalho (docs/documentation.md, Requisitos)."
     },
     "tags": {
       "$ref": "https://vvpost.dev/schemas/v1/connector.json#/$defs/testTags",

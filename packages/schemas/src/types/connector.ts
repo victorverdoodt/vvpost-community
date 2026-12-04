@@ -37,7 +37,7 @@ export type RequestPayload = PayloadUrlencoded | PayloadMultipart | PayloadBinar
  */
 export type TestTags = string[]
 /**
- * Requisitos que este teste prova: o id de uma página de docs/ com `tipo: requisito` no cabeçalho. A página cita o requisito com {{> req <id>}}, que mostra o que o prova; requisito sem teste que o prove é o achado doc-req-unproven, e id que não existe, doc-req-missing (docs/documentation.md, Requisitos).
+ * Requisitos que este teste prova: o id de uma página de docs/ com `type: requirement` no cabeçalho. A página cita o requisito com {{> req <id>}}, que mostra o que o prova; requisito sem teste que o prove é o achado doc-req-unproven, e id que não existe, doc-req-missing (docs/documentation.md, Requisitos).
  */
 export type RequirementRefs = string[]
 export type AssertionOperator =

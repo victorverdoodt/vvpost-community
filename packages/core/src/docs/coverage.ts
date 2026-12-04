@@ -6,7 +6,7 @@
  * linha escrita cada) é:
  *
  * - citada: tem uma diretiva `{{> ...}}`, uma citação de fato (`table:x`) ou um id do catálogo em código inline;
- * - herdada: veio da página-base (`herda:` no cabeçalho);
+ * - herdada: veio da página-base (`extends:` no cabeçalho);
  * - escrita: o resto.
  *
  * E cada seção (título de nível 2 ou o texto antes do primeiro) fica num de três estados de confiança: provada por

@@ -5,7 +5,7 @@ import { CODE, lineOf, withoutComments, C_LIKE } from './shared'
 /**
  * Os canais de mensagem do backend: a fila ou o tópico com quem publica nele (`publish`), quem o consome (`queue`), as
  * mensagens que passam por ele (`message`) e o recurso da IaC que o cria (`infra` com o nome na nuvem). Daqui saem o
- * `{{> eventos}}`, o lint de fila sem par (code-queue-unpaired, code-publish-unconsumed) e o AsyncAPI do
+ * `{{> events}}`, o lint de fila sem par (code-queue-unpaired, code-publish-unconsumed) e o AsyncAPI do
  * `vvpost docs asyncapi`.
  */
 
@@ -153,17 +153,17 @@ export function channelsDrift(facts: readonly Fact[], fromRoot: (file: string) =
 const cell = (s: string) => s.replace(/\|/g, '\\|')
 const where = (s: ChannelSide) => `\`${cell(s.file)}:${s.line}\``
 
-/** O que o `{{> eventos [canais|mensagens|eventos|webhooks]}}` mostra; sem argumento, tudo. */
-export const EVENT_SECTIONS = ['canais', 'mensagens', 'eventos', 'webhooks'] as const
+/** O que o `{{> events [channels|messages|events|webhooks]}}` mostra; sem argumento, tudo. */
+export const EVENT_SECTIONS = ['channels', 'messages', 'events', 'webhooks'] as const
 
 /**
- * `{{> eventos}}`: os canais com quem publica, quem consome, as mensagens e a IaC; os campos de cada mensagem (quando a
+ * `{{> events}}`: os canais com quem publica, quem consome, as mensagens e a IaC; os campos de cada mensagem (quando a
  * declaração do tipo está no repositório); os eventos de domínio e os webhooks emitidos. '' quando não há nada.
  */
 export function renderEventsMarkdown(model: MessagingModel, schemas: ReadonlyMap<string, MessageSchema>, section?: string): string {
   const want = (s: string) => !section || section === s
   const parts: string[] = []
-  if (want('canais') && model.channels.length) {
+  if (want('channels') && model.channels.length) {
     parts.push(
       [
         '| Canal | Mensagens | Publica | Consome | IaC |',
@@ -181,7 +181,7 @@ export function renderEventsMarkdown(model: MessagingModel, schemas: ReadonlyMap
     )
   }
   const messages = [...new Set(model.channels.flatMap((c) => c.messages))].sort()
-  if (want('mensagens') && messages.length) {
+  if (want('messages') && messages.length) {
     parts.push(
       [
         '| Mensagem | Campos | Declarada em |',
@@ -193,7 +193,7 @@ export function renderEventsMarkdown(model: MessagingModel, schemas: ReadonlyMap
       ].join('\n')
     )
   }
-  if (want('eventos') && model.domainEvents.length) {
+  if (want('events') && model.domainEvents.length) {
     parts.push(['| Evento de domínio | Tratado por | Onde |', '| --- | --- | --- |', ...model.domainEvents.map((e) => `| \`${cell(e.name)}\` | ${e.handlers.map((h) => `\`${h}\``).join(', ') || '—'} | ${where(e)} |`)].join('\n'))
   }
   if (want('webhooks') && model.webhooks.length) {

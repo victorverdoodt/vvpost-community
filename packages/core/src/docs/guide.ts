@@ -57,8 +57,8 @@ inline (\`conector/endpoint\`) que não existem mais viram \`doc-unknown-referen
 página de arquitetura revisada antes da última mudança estrutural do que ela mostra vira
 \`doc-stale-since-change\`. Fluxogramas e \`architecture-beta\` entram com alguma anotação \`%% vvpost:\`.
 \`fix_diagrams\` corrige o que é estrutural (elemento que falta ou sobrou, relações dos fluxos).
-\`{{> c4}}\` gera um C4 de contexto do catálogo, \`{{> c4 conteineres}}\` o de contêineres (compose, Dockerfiles, bancos,
-filas e as APIs que cada um chama) e \`{{> c4 componentes <pasta>}}\` o de componentes (as áreas da pasta, com rotas,
+\`{{> c4}}\` gera um C4 de contexto do catálogo, \`{{> c4 containers}}\` o de contêineres (compose, Dockerfiles, bancos,
+filas e as APIs que cada um chama) e \`{{> c4 components <pasta>}}\` o de componentes (as áreas da pasta, com rotas,
 tabelas e quem usa quem): montados a cada vez, nunca ficam velhos.
 
 ## Modelos de metodologia

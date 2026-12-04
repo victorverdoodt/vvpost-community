@@ -4,18 +4,18 @@ import { parseTranslation } from './languages'
 import { headerKey, headerList, pageHeader, type PageHeader } from './page-header'
 
 /**
- * As páginas de docs/ como objetos: cada uma com o cabeçalho (`tipo`, `id`, `status`, `data`...) e o título. A
- * diretiva `{{> pages tipo=adr status=aceita}}` monta a tabela das que casam com os filtros, e os requisitos
+ * As páginas de docs/ como objetos: cada uma com o cabeçalho (`type`, `id`, `status`, `date`...) e o título. A
+ * diretiva `{{> pages type=adr status=accepted}}` monta a tabela das que casam com os filtros, e os requisitos
  * (docs/requirements.ts) partem da mesma leitura.
  *
- *   {{> pages tipo=adr}}                              os ADRs, pelo arquivo
- *   {{> pages tipo=adr status=aceita|proposta ordem=-data}}
- *   {{> pages tipo=requisito provado=não}}            os requisitos que nenhum teste prova
- *   {{> pages arquivo=docs/servicos/ colunas=id,afeta,arquivo}}
+ *   {{> pages type=adr}}                              os ADRs, pelo arquivo
+ *   {{> pages type=adr status=accepted|proposed sort=-date}}
+ *   {{> pages type=requirement proven=no}}            os requisitos que nenhum teste prova
+ *   {{> pages file=docs/servicos/ columns=id,affects,file}}
  *
  * Filtro é `chave=valor` (a chave do cabeçalho em português ou inglês; `a|b` é um ou outro, `*` é ter a chave),
  * `chave!=valor` tira. `arquivo=` casa pelo começo do caminho. Os valores não diferenciam maiúsculas, e a lista do
- * cabeçalho (`afeta: a, b`) casa com qualquer um dos itens.
+ * cabeçalho (`affects: a, b`) casa com qualquer um dos itens.
  */
 
 export interface HeaderPage {
@@ -104,7 +104,7 @@ const VIRTUAL: Record<string, string> = {
   proven: 'proven'
 }
 const OPTIONS: Record<string, string> = { ordem: 'sort', sort: 'sort', colunas: 'columns', columns: 'columns' }
-/** Valores de `tipo` que querem dizer o mesmo. */
+/** Valores de `type` que querem dizer o mesmo. */
 const TYPE_SYNONYMS: Record<string, string> = {
   requisito: 'requirement',
   req: 'requirement',
@@ -147,13 +147,13 @@ const normKey = (k: string) => VIRTUAL[k.trim().toLowerCase()] ?? headerKey(k)
 const fold = (v: string) => v.trim().toLowerCase()
 const typeValue = (v: string) => TYPE_SYNONYMS[fold(v)] ?? fold(v)
 
-/** `tipo=adr status!=rejeitada ordem=-data colunas=id,status`. */
+/** `type=adr status!=rejected sort=-date columns=id,status`. */
 export function parsePageListQuery(arg: string): PageListQuery {
   const query: PageListQuery = { filters: [] }
   // Um valor com espaço vai entre aspas: status="em uso".
   for (const token of arg.match(/[^\s=!]+!?="[^"]*"|\S+/g) ?? []) {
     const m = /^([^=!]+)(!?=)(.*)$/.exec(token)
-    if (!m || !m[1]!.trim()) throw new PageListError(`"${token}" não é filtro nem opção: use chave=valor, chave!=valor, ordem=<chave> ou colunas=<a,b>`)
+    if (!m || !m[1]!.trim()) throw new PageListError(`"${token}" não é filtro nem opção: use chave=valor, chave!=valor, sort=<chave> ou columns=<a,b>`)
     const raw = m[1]!.trim().toLowerCase()
     const value = m[3]!.replace(/^"|"$/g, '')
     if (OPTIONS[raw] && m[2] === '=') {
@@ -225,7 +225,7 @@ const LABELS: Record<string, [string, string]> = {
   extends: ['Herda', 'Extends']
 }
 
-/** A tabela das páginas: o título e, sem colunas=, o id, o status e a data quando alguma página tem. */
+/** A tabela das páginas: o título e, sem columns=, o id, o status e a data quando alguma página tem. */
 export function renderPageList(pages: readonly HeaderPage[], query: PageListQuery, lang = 'pt-BR', proven: (id: string) => boolean | undefined = () => undefined): string {
   const en = lang.toLowerCase().startsWith('en')
   if (!pages.length) return en ? '_No page matches._' : '_Nenhuma página casa com o filtro._'

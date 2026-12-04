@@ -12,6 +12,7 @@ import { loadBrand } from '../brand/load'
 import { agentFilesCodeMapDrift, codeMapDrift, repoRoot } from '../docs/codemap'
 import { parseTranslation } from '../docs/languages'
 import { splitDirectiveOptions } from '../docs/directive-options'
+import { canonicalDirective, deprecatedSyntax } from '../docs/syntax-aliases'
 import { isStaleTranslation } from '../docs/translation-mark'
 import { loadHintDocs } from '../hints'
 import { formatTokenValue, type BrandItem } from '../brand/tokens'
@@ -124,6 +125,7 @@ export async function buildLintDocument(ws: LoadedWorkspace, flows: FlowCatalog)
     ...(await (await import('../docs/facts/db-drift')).databaseDrift(ws)),
     ...(await (await import('../docs/facts/db-drift')).modelDrift(ws)),
     ...(await extendsDrift(ws.dir, docs)),
+    ...docs.flatMap((p) => syntaxDrift(p.file, p.text)),
     ...(await requirementsDrift(ws, docs, flowEntries, connectorFile))
   ]
   const auth = connectorAuth(connectors, ws.connectors)
@@ -332,7 +334,7 @@ async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: st
   const routes = new Set(
     catalogEndpoints(ws.connectors, (id) => resolveConnector(id, ws.connectors), (id) => ws.connectorFiles.get(id)).flatMap((e) => e.paths.map((p) => `${e.method.toUpperCase()} ${normalizePath(p)}`))
   )
-  // O afeta: do cabeçalho (ADR, proposta, guia) contra o catálogo e os mesmos fatos: doc-supersedes e doc-affects-missing.
+  // O affects: do cabeçalho (ADR, proposta, guia) contra o catálogo e os mesmos fatos: doc-supersedes e doc-affects-missing.
   const affects: AffectsCatalog = {
     connectors: new Set(ws.connectors.keys()),
     endpoints: new Set([...ws.connectors.values()].flatMap((c) => (c.endpoints ?? []).map((e) => `${c.id}/${e.id}`))),
@@ -345,7 +347,7 @@ async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: st
     }
   }
   const decisions = decisionsDrift(pages, affects)
-  // As propostas abertas: o que falta do afeta: e dos requisitos, ou a sugestão de status: feita.
+  // As propostas abertas: o que falta do affects: e dos requisitos, ou a sugestão de status: feita.
   const proven = new Set(requirementProofs(ws.connectors.values(), flows).map((p) => p.requirement))
   const proposals = proposalsDrift(pages, (item) => affectsExists(item, affects), (r) => proven.has(r))
   return [...pages.flatMap((p) => factsDrift(p.file, p.text, facts)), ...decisions, ...proposals, ...(await import('../docs/facts/errors')).errorCodesDrift(ws, pages, facts)]
@@ -353,6 +355,18 @@ async function backendFactsDrift(ws: LoadedWorkspace, pages: readonly { file: st
 
 
 /** Herança de páginas, com as bases do Compartilhado: a seção órfã e a base quebrada (docs/extends.ts). */
+/** Sintaxe antiga em português (diretiva, argumento ou chave do cabeçalho): a linha já reescrita em inglês. */
+function syntaxDrift(file: string, text: string): DriftItem[] {
+  return deprecatedSyntax(text).map((d) => ({
+    code: 'doc-syntax-deprecated' as const,
+    message: t('sintaxe em português: {renames}', { renames: d.renames.join(', ') }),
+    hint: t('A sintaxe da documentação é em inglês; a forma antiga segue valendo por enquanto. Troque por: {after}', { after: d.after.trim() }),
+    file,
+    line: d.line,
+    fix: { remove: [d.line], insert: { after: d.line, lines: [d.after] } }
+  }))
+}
+
 async function extendsDrift(dir: string, pages: readonly { file: string; text: string }[]): Promise<DriftItem[]> {
   const [{ extendsDrift: drift }, { locateDocFile, readDocText }] = await Promise.all([import('../docs/extends'), import('../docs/compose')])
   // A base que o projeto não tem vem do Compartilhado, como na montagem.
@@ -454,7 +468,7 @@ async function outsideDocumentDrift(dir: string, pages: readonly { file: string;
     const file = queue.shift()!
     let text = file === project.sourceFile ? project.source : byFile.get(file)
     if (text === undefined) continue
-    // Com herda:, o que a base inclui também entra no documento (o include vem da página montada).
+    // Com extends:, o que a base inclui também entra no documento (o include vem da página montada).
     if (extendsOf(text)) {
       const merged = await mergeExtends(text, file, async (rel) => {
         const at = await locateDocFile(dir, rel)
@@ -564,8 +578,9 @@ async function readDocPages(dir: string, connectors: Connector[]): Promise<{ pag
     const refConnectors = new Set<string>()
     const refEndpoints = new Set<string>()
     for (const m of text.matchAll(DIRECTIVE)) {
-      const kind = m[1]!
-      const arg = splitDirectiveOptions(m[2]!.trim()).arg
+      const canonical = canonicalDirective(m[1]!, m[2]!)
+      const kind = canonical.kind
+      const arg = splitDirectiveOptions(canonical.arg).arg
       directives.push(kind)
       if (kind === 'reference' || kind === 'map' || kind === 'c4') for (const e of endpointKeys) refEndpoints.add(e.key)
       else if (kind === 'connector') {

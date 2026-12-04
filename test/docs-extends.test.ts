@@ -122,7 +122,7 @@ describe('herança de páginas (herda: no cabeçalho)', () => {
     const source = '# Doc\n\n{{> include docs/filha.md#seguranca}}\n\n{{> extends docs/base.md}}\n'
     const composed = await composeDocumentation(ws, await loadFlows(dir), { projectName: 'Loja', source, config: { toc: false } })
     expect(composed.markdown).toContain('Bearer em toda rota.')
-    expect(composed.diagnostics.map((d) => `${d.line} ${d.message}`)).toEqual(['5 a herança vai no cabeçalho da página: --- / herda: <base.md> / ---'])
+    expect(composed.diagnostics.map((d) => `${d.line} ${d.message}`)).toEqual(['5 a herança vai no cabeçalho da página: --- / extends: <base.md> / ---'])
     const broken = await composeDocumentation(ws, await loadFlows(dir), { projectName: 'Loja', source: '---\nherda: docs/nada.md\n---\n\n## A\n\nx\n', config: { toc: false } })
     expect(broken.diagnostics.map((d) => `${d.severity} ${d.line} ${d.message}`)).toEqual([expect.stringMatching(/^error 2 não deu para ler a base "docs\/nada.md"/)])
     expect(broken.markdown).toContain('x')
