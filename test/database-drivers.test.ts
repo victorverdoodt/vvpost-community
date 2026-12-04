@@ -38,6 +38,7 @@ describe('drivers oficiais', () => {
     expect(officialDriver('vvpost-driver-postgres')?.engine).toBe('postgres')
     expect(officialDriver('mariadb')?.plugin).toBe('vvpost-driver-mysql')
     expect(officialDriver('mysql')?.protocol).toBe('mysql')
+    expect(officialDriver('mssql')?.plugin).toBe('vvpost-driver-sqlserver')
     expect(officialDriver('db2')).toBeUndefined()
   })
 })

@@ -122,6 +122,47 @@ function groupKeys(rows: Record<string, unknown>[]): Record<string, unknown>[] {
   return [...out.values()]
 }
 
+/** Pelo sys do SQL Server, no banco da conexão; o tipo com o tamanho como o banco escreve (nvarchar(50)). */
+// i18n-ignore-next-line: SQL do catálogo do SQL Server
+const MS_COLUMNS = `select s.name as s, o.name as t, case when o.type = 'V' then 'v' else 'r' end as k, c.name as c,
+  type_name(c.user_type_id) + case
+    when type_name(c.user_type_id) in ('varchar', 'char', 'varbinary', 'binary') then '(' + case when c.max_length = -1 then 'max' else cast(c.max_length as varchar(10)) end + ')'
+    when type_name(c.user_type_id) in ('nvarchar', 'nchar') then '(' + case when c.max_length = -1 then 'max' else cast(c.max_length / 2 as varchar(10)) end + ')'
+    when type_name(c.user_type_id) in ('decimal', 'numeric') then '(' + cast(c.precision as varchar(10)) + ',' + cast(c.scale as varchar(10)) + ')'
+    when type_name(c.user_type_id) in ('datetime2', 'time', 'datetimeoffset') then '(' + cast(c.scale as varchar(10)) + ')'
+    else '' end as ty,
+  c.is_nullable as nl, object_definition(c.default_object_id) as df,
+  cast(tp.value as nvarchar(4000)) as tc, cast(cp.value as nvarchar(4000)) as cc
+from sys.objects o
+join sys.schemas s on s.schema_id = o.schema_id
+join sys.columns c on c.object_id = o.object_id
+left join sys.extended_properties tp on tp.class = 1 and tp.major_id = o.object_id and tp.minor_id = 0 and tp.name = 'MS_Description'
+left join sys.extended_properties cp on cp.class = 1 and cp.major_id = o.object_id and cp.minor_id = c.column_id and cp.name = 'MS_Description'
+where o.type in ('U', 'V') and o.is_ms_shipped = 0
+order by s.name, o.name, c.column_id`
+
+/** Uma linha por coluna de cada chave, como o MY_KEYS. */
+// i18n-ignore-next-line: SQL do catálogo do SQL Server
+const MS_KEYS = `select s.name as s, o.name as t, case when i.is_primary_key = 1 then 'p' else 'u' end as ct, i.name as nm,
+  c.name as c, null as rs, null as rt, null as r, ic.key_ordinal as n
+from sys.indexes i
+join sys.objects o on o.object_id = i.object_id
+join sys.schemas s on s.schema_id = o.schema_id
+join sys.index_columns ic on ic.object_id = i.object_id and ic.index_id = i.index_id and ic.key_ordinal > 0
+join sys.columns c on c.object_id = ic.object_id and c.column_id = ic.column_id
+where (i.is_primary_key = 1 or i.is_unique_constraint = 1) and o.is_ms_shipped = 0
+union all
+select s.name, o.name, 'f', fk.name, c.name, rs.name, ro.name, rc.name, fkc.constraint_column_id
+from sys.foreign_keys fk
+join sys.objects o on o.object_id = fk.parent_object_id
+join sys.schemas s on s.schema_id = o.schema_id
+join sys.foreign_key_columns fkc on fkc.constraint_object_id = fk.object_id
+join sys.columns c on c.object_id = fkc.parent_object_id and c.column_id = fkc.parent_column_id
+join sys.objects ro on ro.object_id = fk.referenced_object_id
+join sys.schemas rs on rs.schema_id = ro.schema_id
+join sys.columns rc on rc.object_id = fkc.referenced_object_id and rc.column_id = fkc.referenced_column_id
+order by 1, 2, 3, 4, 9`
+
 /** O SQL do catálogo de cada banco que o VVPost sabe ler. */
 interface Catalog {
   columns: string
@@ -129,6 +170,8 @@ interface Catalog {
   group?: (rows: Record<string, unknown>[]) => Record<string, unknown>[]
   type?: (type: string) => string
   quote: (name: string) => string
+  /** A maior linha da tabela de controle das migrations, no SQL do banco. */
+  latest?: (column: string, table: string) => string
 }
 
 const CATALOGS: Readonly<Record<string, Catalog>> = {
@@ -141,6 +184,14 @@ const CATALOGS: Readonly<Record<string, Catalog>> = {
     // schema ser o mesmo nos dois; tinyint(1) fica, porque é o booleano.
     type: (type) => (/^tinyint\(1\)/.test(type) ? type : type.replace(/^(tinyint|smallint|mediumint|int|bigint)\(\d+\)/, '$1')),
     quote: (name) => `\`${name.replace(/`/g, '``')}\``
+  },
+  sqlserver: {
+    columns: MS_COLUMNS,
+    keys: MS_KEYS,
+    group: groupKeys,
+    quote: (name) => `[${name.replace(/]/g, ']]')}]`,
+    // i18n-ignore-next-line: SQL da tabela de controle das migrations
+    latest: (column, table) => `select top 1 ${column} as m from ${table} order by 1 desc`
   }
 }
 
@@ -214,8 +265,9 @@ export async function introspectDatabase(
   for (const [table, column] of MIGRATION_TABLES) {
     const found = [...tables.values()].find((t) => t.name === table && t.columns.some((c) => c.name === column))
     if (!found) continue
+    const from = `${catalog.quote(found.schema)}.${catalog.quote(found.name)}`
     // i18n-ignore-next-line: SQL da tabela de controle das migrations
-    const r = await read(`select ${catalog.quote(column)} as m from ${catalog.quote(found.schema)}.${catalog.quote(found.name)} order by 1 desc limit 1`)
+    const r = await read(catalog.latest ? catalog.latest(catalog.quote(column), from) : `select ${catalog.quote(column)} as m from ${from} order by 1 desc limit 1`)
     const m = r.ok ? r.rows[0]?.['m'] : undefined
     if (typeof m === 'string' || typeof m === 'number') lastMigration = String(m).replace(/\.(js|ts|cjs|mjs)$/, '')
     break

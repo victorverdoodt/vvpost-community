@@ -12,7 +12,7 @@ import { t } from '../i18n'
  * no SQL Server [colchetes] são identificadores (com ]] dentro); só o Postgres tem dollar quoting.
  */
 
-export type Placeholder = 'dollar' | 'question' | 'named'
+export type Placeholder = 'dollar' | 'question' | 'at' | 'named'
 
 export type SqlDialect = 'postgres' | 'mysql' | 'sqlserver'
 
@@ -86,6 +86,13 @@ export function tokenize(sql: string, comments?: [number, number][], dialect: Sq
         } else if (sql[i] === '\\' && ((mysql && c !== '`') || (dialect === 'postgres' && c === "'" && /[eE]/.test(sql[start - 1] ?? '')))) i += 2
         else i++
       }
+      out.push({ type: 'other', text: sql.slice(start, i), start, end: i })
+      continue
+    }
+    if ((c === '@' || c === '#') && dialect === 'sqlserver' && /[A-Za-z_@#]/.test(sql[i + 1] ?? '')) {
+      // @variavel, @@funcao e #temporaria do SQL Server: um nome só, não palavra (@update não é UPDATE).
+      i++
+      while (i < n && /[A-Za-z0-9_@#$]/.test(sql[i]!)) i++
       out.push({ type: 'other', text: sql.slice(start, i), start, end: i })
       continue
     }
@@ -190,6 +197,37 @@ const WRITE_WORDS = new Set([
   'import'
 ])
 
+/**
+ * No SQL Server, um comando novo começa sem ponto e vírgula (`select 1 shutdown` são dois): estas palavras,
+ * em qualquer ponto de uma leitura, são um comando que muda o servidor, a sessão ou uma fila.
+ */
+const SQLSERVER_WRITE_WORDS = new Set([
+  'shutdown',
+  'dbcc',
+  'backup',
+  'restore',
+  'kill',
+  'bulk',
+  'checkpoint',
+  'reconfigure',
+  'setuser',
+  'use',
+  'deny',
+  'revert',
+  'save',
+  'receive',
+  'send',
+  'conversation',
+  'enable',
+  'disable',
+  'waitfor',
+  'openquery',
+  'openrowset',
+  'opendatasource',
+  'writetext',
+  'updatetext'
+])
+
 export interface SqlCheck {
   /** Comandos (sem contar o ; do fim). */
   statements: number
@@ -227,6 +265,9 @@ export function checkSql(sql: string, dialect: SqlDialect = 'postgres'): SqlChec
   for (let i = 1; i < words.length; i++) {
     const w = words[i]!
     if (w === 'for' && ['update', 'share', 'no'].includes(words[i + 1] ?? '')) return { statements, verb, kind: 'write', reason: `FOR ${words[i + 1]!.toUpperCase()}`, params }
+    if (dialect === 'sqlserver' && (SQLSERVER_WRITE_WORDS.has(w) || w === 'set') && !isColumnLike(tokens, w)) {
+      return { statements, verb, kind: 'write', reason: w.toUpperCase(), params }
+    }
     // "set" e "analyze" também aparecem em leituras comuns (ex.: nomes de coluna): só contam no verbo.
     if (w === 'set' || w === 'analyze' || w === 'do' || w === 'start' || w === 'release' || w === 'load' || w === 'import' || w === 'comment' || w === 'replace') continue
     if (WRITE_WORDS.has(w) && !isColumnLike(tokens, w)) return { statements, verb, kind: 'write', reason: w.toUpperCase(), params }
@@ -277,7 +318,7 @@ export function bindParams(sql: string, params: unknown, placeholder: Placeholde
       order.push(tok.text)
       index = order.length - 1
     }
-    out += sql.slice(last, tok.start) + (placeholder === 'question' ? '?' : `$${index + 1}`)
+    out += sql.slice(last, tok.start) + (placeholder === 'question' ? '?' : placeholder === 'at' ? `@p${index + 1}` : `$${index + 1}`)
     last = tok.end
   }
   out += sql.slice(last)

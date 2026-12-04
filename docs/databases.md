@@ -264,7 +264,8 @@ app. The agent never sees the password, and a secret in `sql` or `params` is ref
 | --- | --- | --- | --- |
 | Postgres 9.6+ | `vvpost-driver-postgres` (protocol written by VVPost, no dependencies; SCRAM-SHA-256, MD5, TLS) | Apache-2.0 | available |
 | MySQL 5.7+ and MariaDB 10.3+ | `vvpost-driver-mysql` (protocol written by VVPost, no dependencies; caching_sha2_password, mysql_native_password, sha256_password, TLS) | Apache-2.0 | available |
-| SQL Server, SQLite, Oracle, MongoDB | | | next |
+| SQL Server 2012+ and Azure SQL | `vvpost-driver-sqlserver` (TDS 7.4 written by VVPost, no dependencies; SQL Server login, TLS) | Apache-2.0 | available |
+| SQLite, Oracle, MongoDB | | | next |
 
 VVPost knows each official version by the SHA-256 of its package, pinned in its code
 (`packages/core/src/database/drivers.ts`). On the first query (or `vvpost db drivers --install`) it downloads the
@@ -294,6 +295,28 @@ server's RSA key. Where it differs from Postgres:
 - **The schema** comes from the `information_schema` of the database in the URL; the display width of integers
   (`int(11)`) is left out, so MySQL and MariaDB give the same file.
 
+### SQL Server
+
+The connector's `baseUrl` is `sqlserver://host:1433/database` (or `mssql://`), with the user and the password of a
+SQL Server login in the `basic` auth. The connection is encrypted by default (`encrypt=true`, TLS inside TDS); a
+server with its own certificate needs `trustServerCertificate=true` in the URL or the CA in the connector's TLS.
+`encrypt=false` only works when the server doesn't require TLS, and then the password travels in the clear.
+Where it differs:
+
+- **SQL Server has no read-only transaction.** A read runs inside `BEGIN TRANSACTION` and ends with `ROLLBACK`,
+  so whatever it changed is undone; prefer a login that can only read, too.
+- **The SQL check uses the T-SQL rules:** `[brackets]` are identifiers, `@variable` and `#temp` are names. A new
+  command starts without a semicolon in T-SQL (`select 1 shutdown` is two), so `SHUTDOWN`, `SET`, `USE`, `DBCC`,
+  `BACKUP`, `OPENQUERY` and the like anywhere in a read make it a write.
+- **Parameters** go as `@p1, @p2` through `sp_executesql` (integers as `bigint`, other numbers as `float`, text as
+  `nvarchar`). Past the row limit the driver sends TDS's attention and the server stops sending rows; the time
+  limit works the same way, and `LOCK_TIMEOUT` follows the environment's `timeoutMs`.
+- **Test transaction:** each command runs after a `SAVE TRANSACTION`. DDL is transactional in SQL Server and fits
+  inside it; `BEGIN`, `COMMIT`, `ROLLBACK` and `SAVE` in the command are refused. An error that dooms the
+  transaction (a conversion error, for instance) undoes it on the spot, and the next nodes fail and say so.
+- **The schema** comes from `sys` (tables and views of the database in the URL, with `MS_Description` as the
+  comment), with the type as the server writes it (`nvarchar(80)`, `decimal(10,2)`).
+
 A driver is a plugin whose adapter declares `database` in the manifest
-(`{ "engine": "postgres", "placeholder": "dollar" }`, or `"question"` for the `?` of MySQL); the [plugin docs](plugins.md)
-cover the rest.
+(`{ "engine": "postgres", "placeholder": "dollar" }`, `"question"` for the `?` of MySQL or `"at"` for the `@p1` of SQL
+Server); the [plugin docs](plugins.md) cover the rest.
