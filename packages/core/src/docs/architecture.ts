@@ -94,6 +94,8 @@ export type DriftCode =
   | 'doc-fact-copied'
   | 'db-table-missing'
   | 'db-table-unmapped'
+  | 'db-column-drift'
+  | 'db-snapshot-stale'
   | 'doc-extends-orphan'
   | 'hint-doc-missing'
   | 'doc-translation-stale'

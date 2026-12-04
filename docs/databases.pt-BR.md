@@ -186,12 +186,21 @@ Só a estrutura vai para o arquivo, nunca uma linha de dado. Sem mudança, o arq
 | `{{> schema db.loja/relatorios}}` | O mesmo, só com as tabelas de um esquema. |
 | `{{> schema db.loja/pedidos}}` | A tabela (ou `relatorios.vendas`, com o esquema): as colunas, as chaves e o diagrama com as tabelas ligadas a ela. |
 
-No diagrama, a chave estrangeira que aceita nulo aparece como opcional (`|o--o{`).
+No diagrama, a chave estrangeira que aceita nulo aparece como opcional (`|o--o{`). Uma coluna de dado pessoal pelo nome
+(`cpf`, `email`, `telefone`...) fica marcada com `pii` no schema guardado e na tabela, e o valor sai mascarado em todo resultado.
 
 O schema guardado também vira fato citável: `` `table:pedidos` ``, `` `view:relatorios.vendas` `` e
 `` `column:pedidos.status` `` numa página são conferidos contra ele, e `{{> facts column pedidos.}}` lista as colunas.
 O lint cruza código e banco: `db-table-missing` quando o modelo do código mapeia uma tabela que o banco não tem, e
-`db-table-unmapped` (info) quando o banco tem uma tabela sem entidade no código.
+`db-table-unmapped` (info) quando o banco tem uma tabela sem entidade no código. Com EF Core, o snapshot do modelo das
+migrations (`*ModelSnapshot.cs`) é comparado coluna a coluna: `db-column-drift` quando uma coluna do modelo falta no
+banco ou tem outro tipo. Ler o schema também guarda a última migration que o banco aplicou (pela
+`__EFMigrationsHistory`, `knex_migrations`, `schema_migrations`, `_prisma_migrations` ou `alembic_version`), e
+`db-snapshot-stale` avisa quando o código já tem uma migration mais nova que o schema guardado: aplique e atualize o
+schema.
+
+No `{{> c4}}`, um conector de banco aparece como o banco do sistema (`SystemDb`), com o número de tabelas do schema
+guardado, no lugar do banco achado no código para o mesmo motor.
 
 ## Pelo agente (MCP)
 

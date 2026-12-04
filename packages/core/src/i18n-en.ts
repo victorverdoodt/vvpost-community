@@ -892,6 +892,8 @@ const messages: Catalog = {
   "{file} não é um schema de banco do VVPost": "{file} is not a VVPost database schema",
   "Tabela mapeada no código que o banco tem (pelo schema guardado em databases/)": "Table mapped in the code that the database has (by the schema saved in databases/)",
   "Tabela do banco com entidade no código": "Database table with an entity in the code",
+  "Coluna do modelo do EF Core (snapshot das migrations) que o banco tem, com o mesmo tipo": "EF Core model column (migrations snapshot) that the database has, with the same type",
+  "Schema guardado do banco em dia com a migration mais nova do código": "Saved database schema up to date with the code's newest migration",
 }
 
 export default messages

@@ -90,7 +90,7 @@ describe('{{> query}}: a consulta salva de um banco na documentação', () => {
       tables: [
         { schema: 'public', name: 'clientes', kind: 'table', comment: 'Quem compra', primaryKey: ['id'], unique: [['email']], columns: [
           { name: 'id', type: 'integer', nullable: false },
-          { name: 'email', type: 'character varying(120)', nullable: true, comment: 'Para o recibo' }
+          { name: 'email', type: 'character varying(120)', nullable: true, comment: 'Para o recibo', pii: 'email' }
         ] },
         { schema: 'public', name: 'pedidos', kind: 'table', primaryKey: ['id'], foreignKeys: [{ name: 'fk', columns: ['cliente_id'], references: { schema: 'public', table: 'clientes', columns: ['id'] } }], columns: [
           { name: 'id', type: 'bigint', nullable: false, default: "nextval('pedidos_id_seq'::regclass)" },
@@ -123,7 +123,7 @@ describe('{{> query}}: a consulta salva de um banco na documentação', () => {
 
     const en = await compose('{{> schema db.loja/public.clientes}}\n', 'en')
     expect(en.markdown).toContain('Table public.clientes')
-    expect(en.markdown).toContain('| `email` | `character varying(120)` | yes | UK |  | Para o recibo |')
+    expect(en.markdown).toContain('| `email` | `character varying(120)` | yes | UK |  | Para o recibo · personal data (email), masked in results |')
 
     const wrong = await compose('{{> schema db.loja/nada}}\n{{> schema outro}}\n{{> schema db.loja/}}\n')
     expect(wrong.diagnostics.map((d) => d.message)).toEqual([

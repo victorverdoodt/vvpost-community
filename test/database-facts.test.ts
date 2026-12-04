@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadWorkspace } from '@vvpost/core/connectors/workspace'
-import { composeDocumentation } from '@vvpost/core/docs'
+import { composeDocumentation, generateDocumentation } from '@vvpost/core/docs'
 import { workspaceFacts } from '@vvpost/core/docs/facts/docs'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { lintWorkspace } from '../src/main/lint'
@@ -88,5 +88,72 @@ describe('o schema guardado do banco como fato citável e o lint código × banc
     expect(none.findings.filter((f) => f.code.startsWith('db-table'))).toEqual([])
     const noCode = await lintWorkspace(join(repo({ 'src/Infra/Modelo.cs': '// sem modelo' }), 'vvpost'))
     expect(noCode.findings.filter((f) => f.code.startsWith('db-table'))).toEqual([])
+  })
+  it('o modelo do EF × o banco: coluna que falta, tipo diferente e migration mais nova que o schema guardado', async () => {
+    const SNAP = `[DbContext(typeof(Db))]
+partial class DbModelSnapshot : ModelSnapshot
+{
+    protected override void BuildModel(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity("Loja.Pedido", b =>
+            {
+                b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("id");
+
+                b.Property<string>("Status")
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<decimal>("Total")
+                    .HasColumnType("numeric(10,2)")
+                    .HasColumnName("total");
+
+                b.OwnsOne("Loja.Endereco", "Entrega", b1 =>
+                    {
+                        b1.Property<string>("Rua").HasColumnType("text");
+                    });
+
+                b.HasKey("Id");
+
+                b.ToTable("pedidos");
+            });
+
+        modelBuilder.Entity("Loja.Pedido", b =>
+            {
+                b.HasOne("Loja.Cliente", null).WithMany();
+            });
+    }
+}
+`
+    const schema = { ...SCHEMA, lastMigration: '20261101000000_Inicial' }
+    const dir = repo(
+      {
+        'src/Infra/Migrations/DbModelSnapshot.cs': SNAP,
+        'src/Infra/Migrations/20261101000000_Inicial.cs': 'public partial class Inicial : Migration { }',
+        'src/Infra/Migrations/20261120000000_Total.cs': 'public partial class Total : Migration { }'
+      },
+      schema
+    )
+    const result = await lintWorkspace(join(dir, 'vvpost'))
+    const found = result.findings.filter((f) => f.code === 'db-column-drift' || f.code === 'db-snapshot-stale')
+    expect(found.map((f) => `${f.code} ${f.file}:${f.line} ${f.message}`)).toEqual([
+      'db-column-drift ../src/Infra/Migrations/DbModelSnapshot.cs:13 a coluna pedidos.status é character varying(20) no modelo do EF e text no banco db.loja',
+      'db-column-drift ../src/Infra/Migrations/DbModelSnapshot.cs:17 a coluna pedidos.total está no modelo do EF e não no banco db.loja',
+      'db-snapshot-stale databases/db.loja.schema.json:1 o schema guardado de db.loja vai até a migration 20261101000000_Inicial, e o código já tem a 20261120000000_Total'
+    ])
+    // Em dia: a última aplicada é a mais nova do código.
+    const fresh = repo({ 'src/Infra/Migrations/20261101000000_Inicial.cs': 'public partial class Inicial : Migration { }' }, schema)
+    expect((await lintWorkspace(join(fresh, 'vvpost'))).findings.filter((f) => f.code === 'db-snapshot-stale')).toEqual([])
+  })
+
+  it('{{> c4}} desenha o conector de banco como o banco do sistema, com as tabelas do schema guardado', async () => {
+    const dir = repo({ 'src/Program.cs': 'builder.Services.AddDbContext<Db>(o => o.UseNpgsql(cs));' })
+    const ws = await loadWorkspace(join(dir, 'vvpost'))
+    const { document } = await generateDocumentation(ws, await loadFlows(join(dir, 'vvpost')), { kind: 'project' }, { projectName: 'Loja' })
+    expect(document.project.c4).toContain('SystemDb(db0, "Banco", "3 tabela(s)")')
+    expect(document.project.c4).not.toContain('System_Ext')
+    expect((document.project.c4 ?? '').match(/SystemDb\(/g)).toHaveLength(1)
   })
 })

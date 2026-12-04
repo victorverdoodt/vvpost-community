@@ -2,6 +2,8 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { runAdapterRequest, type AdapterRequestContext } from '../flows/adapter-request'
 import { t } from '../i18n'
+import type { PiiType } from '../pii'
+import { sensitiveColumn } from './gate'
 import type { HttpError } from '../types'
 
 /**
@@ -17,6 +19,8 @@ export interface SchemaColumn {
   nullable: boolean
   default?: string
   comment?: string
+  /** Dado pessoal pelo nome da coluna (cpf, email...): o valor sai mascarado em todo resultado. */
+  pii?: PiiType
 }
 
 export interface SchemaForeignKey {
@@ -42,6 +46,8 @@ export interface DatabaseSchema {
   /** O ambiente de onde o schema foi lido. */
   environmentId?: string
   readAt: string
+  /** A última migration aplicada, pela tabela de controle da ferramenta (EF Core, Knex, Rails, Prisma, Alembic). */
+  lastMigration?: string
   tables: SchemaTable[]
 }
 
@@ -123,12 +129,14 @@ export async function introspectDatabase(
       table = { schema: String(r['s']), name: String(r['t']), kind: r['k'] === 'v' || r['k'] === 'm' ? 'view' : 'table', ...(text(r['tc']) && { comment: text(r['tc'])! }), columns: [] }
       tables.set(id, table)
     }
+    const pii = sensitiveColumn(String(r['c']))
     table.columns.push({
       name: String(r['c']),
       type: String(r['ty']),
       nullable: r['nl'] === true || r['nl'] === 't' || r['nl'] === 'true',
       ...(text(r['df']) && { default: text(r['df'])! }),
-      ...(text(r['cc']) && { comment: text(r['cc'])! })
+      ...(text(r['cc']) && { comment: text(r['cc'])! }),
+      ...(pii && { pii })
     })
   }
   for (const r of keys.rows) {
@@ -141,6 +149,17 @@ export async function introspectDatabase(
       ;(table.foreignKeys ??= []).push({ name: String(r['nm']), columns, references: { schema: String(r['rs']), table: String(r['rt']), columns: list(r['rc']) } })
     }
   }
+  // A última migration aplicada no banco, pela tabela de controle que existir (o lint compara com o código).
+  let lastMigration: string | undefined
+  for (const [table, column] of MIGRATION_TABLES) {
+    const found = [...tables.values()].find((t) => t.name === table && t.columns.some((c) => c.name === column))
+    if (!found) continue
+    // i18n-ignore-next-line: SQL da tabela de controle das migrations
+    const r = await read(`select ${quote(column)} as m from ${quote(found.schema)}.${quote(found.name)} order by 1 desc limit 1`)
+    const m = r.ok ? r.rows[0]?.['m'] : undefined
+    if (typeof m === 'string' || typeof m === 'number') lastMigration = String(m).replace(/\.(js|ts|cjs|mjs)$/, '')
+    break
+  }
   return {
     ok: true,
     schema: {
@@ -148,10 +167,22 @@ export async function introspectDatabase(
       engine: input.adapter,
       ...(input.environmentId && { environmentId: input.environmentId }),
       readAt: now().toISOString(),
+      ...(lastMigration && { lastMigration }),
       tables: [...tables.values()]
     }
   }
 }
+
+/** Tabelas de controle das ferramentas de migration e a coluna com o nome (ou a versão) de cada uma. */
+const MIGRATION_TABLES: readonly [string, string][] = [
+  ['__EFMigrationsHistory', 'MigrationId'],
+  ['knex_migrations', 'name'],
+  ['schema_migrations', 'version'],
+  ['_prisma_migrations', 'migration_name'],
+  ['alembic_version', 'version_num']
+]
+
+const quote = (name: string) => `"${name.replace(/"/g, '""')}"`
 
 function text(v: unknown): string | undefined {
   return typeof v === 'string' && v.trim() ? v : undefined
@@ -178,7 +209,9 @@ export async function writeSchemaSnapshot(dir: string, schema: DatabaseSchema): 
   const rel = schemaFile(schema.connectorId)
   const path = join(dir, rel)
   const before = await readSchemaSnapshot(dir, schema.connectorId).catch(() => undefined)
-  if (before && JSON.stringify(before.tables) === JSON.stringify(schema.tables) && before.environmentId === schema.environmentId) return { file: rel, changed: false }
+  if (before && JSON.stringify(before.tables) === JSON.stringify(schema.tables) && before.environmentId === schema.environmentId && before.lastMigration === schema.lastMigration) {
+    return { file: rel, changed: false }
+  }
   await mkdir(dirname(path), { recursive: true })
   const tmp = `${path}.${process.pid}.tmp`
   await writeFile(tmp, `${JSON.stringify(schema, null, 2)}\n`)
