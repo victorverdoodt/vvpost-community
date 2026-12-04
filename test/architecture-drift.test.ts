@@ -205,7 +205,7 @@ describe('drift no lint, no CLI e no MCP', () => {
     expect(drift).toEqual([
       'warn c4-connector-missing docs/arquitetura.md:3',
       'warn c4-relation-missing docs/arquitetura.md:11',
-      'warn c4-relation-unknown-element docs/arquitetura.md:14',
+      'error c4-relation-unknown-element docs/arquitetura.md:14',
       'error c4-binding-unknown docs/arquitetura.md:15'
     ])
     const missing = findings.find((f) => f.code === 'c4-connector-missing')!
@@ -344,7 +344,8 @@ describe('correção automática', () => {
     let stdout = ''
     let stderr = ''
     const io: Io = { stdout: (t) => (stdout += t), stderr: (t) => (stderr += t), env: { VVPOST_LOCALE: 'pt-BR' }, cwd: dir, isTTY: false, appDir: dir }
-    expect(await main(['--workspace', dir, 'lint', '--fix'], io)).toBe(0)
+    // A relação com um elemento que o diagrama não declara é referência quebrada: segue como erro depois do --fix.
+    expect(await main(['--workspace', dir, 'lint', '--fix'], io)).toBe(2)
     expect(stderr).toContain('corrigido: docs/arquitetura.md (')
     expect(stdout).not.toContain('c4-binding-unknown')
     expect(stdout).toContain('c4-relation-unknown-element')

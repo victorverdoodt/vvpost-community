@@ -281,7 +281,7 @@ async function requiredOf(bases: readonly string[], read: ExtendsRead): Promise<
 
 /**
  * Herança de páginas ({{> extends base.md}}): a seção com `{#id}` que sobrescreve uma seção que a base não tem mais
- * (doc-extends-orphan), a base que não dá para ler ou que fecha um ciclo, e a seção que a base exige e a página não
+ * (doc-extends-orphan), a base que não dá para ler ou que fecha um ciclo (doc-extends-broken), e a seção que a base exige e a página não
  * reescreveu (doc-template-unfilled).
  */
 export async function extendsDrift(pages: readonly { file: string; text: string }[], read: ExtendsRead): Promise<DriftItem[]> {
@@ -317,7 +317,7 @@ export async function extendsDrift(pages: readonly { file: string; text: string 
       }
     } catch (err) {
       if (!(err instanceof ExtendsError)) throw err
-      items.push({ code: 'doc-extends-orphan', message: err.message, hint: 'Acerte o herda: do cabeçalho: da raiz do projeto (o que ele não tem vem do Compartilhado), ./ a partir da página ou / para o Compartilhado.', file: page.file, line: ext.line, label: ext.target })
+      items.push({ code: 'doc-extends-broken', message: err.message, hint: 'Acerte o herda: do cabeçalho: da raiz do projeto (o que ele não tem vem do Compartilhado), ./ a partir da página ou / para o Compartilhado.', file: page.file, line: ext.line, label: ext.target })
     }
   }
   return items

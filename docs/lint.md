@@ -20,7 +20,11 @@ Lint runs in the usual three places:
 ## Default ruleset: `vvpost:recommended`
 
 With no ruleset in the project, these rules apply. Each one's default severity is in the column;
-the team's ruleset can change it.
+the team's ruleset can change it. An error fails `vvpost lint` and `vvpost validate --lint` in CI. The rule for the
+documentation findings: a reference that points to nothing (a citation, hint, base page, superseded page, C4 element
+or profile entry that doesn't exist, or something in `affects:` that left the code) is an error; what is stale or
+unfinished (a translation behind, a requirement without proof, a template section not filled, code without docs, which
+`sync --code --check` already fails) is a warning.
 
 | Rule | Level | What it checks |
 | --- | --- | --- |
@@ -48,14 +52,14 @@ the team's ruleset can change it.
 | `c4-connector-missing` | warning | A project connector with an endpoint that no C4 diagram shows. |
 | `c4-flow-missing` | warning | A flow missing from the C4 diagram with `%% vvpost:cover flows`. |
 | `c4-relation-missing` | warning | A flow's element without a relation to a connector the flow calls. |
-| `c4-relation-unknown-element` | warning | A `Rel` with an alias the diagram doesn't declare. |
+| `c4-relation-unknown-element` | error | A `Rel` with an alias the diagram doesn't declare. |
 | `doc-code-map` | warning | A copy of the code map (`<!-- vvpost:codemap <folder> -->`) in a page or in the root `AGENTS.md`/`CLAUDE.md` that doesn't match the folder's areas and files. |
-| `hint-doc-missing` | warning | A hint (`hints` on an endpoint or flow) whose page or anchor doesn't exist: the hint would have no preview and no target. |
+| `hint-doc-missing` | error | A hint (`hints` on an endpoint or flow) whose page or anchor doesn't exist: the hint would have no preview and no target. |
 | `doc-translation-stale` | warning | A translation (`page.<language>.md`, `diagram.<language>.mmd`) whose native page changed after it was translated. See [documentation.md](documentation.md#documentation-in-more-than-one-language). |
 | `doc-translation-orphan` | warning | A translation whose native page doesn't exist. |
 | `doc-page-outside` | warning | A page in `docs/` that nothing includes in the project document and `vvpost.publish.json` doesn't publish: it shows up in neither the PDF nor the site. |
-| `doc-unknown-reference` | warning | A page that cites, in inline code, an endpoint, scenario, connector or flow that no longer exists. |
-| `profile-stale-reference` | warning | An [execution profile](tests.md#execution-profiles) that cites an environment, connector, flow, tag or `skip` that no longer exists, or that sets a secret variable in `vars`. |
+| `doc-unknown-reference` | error | A page that cites, in inline code, an endpoint, scenario, connector or flow that no longer exists. |
+| `profile-stale-reference` | error | An [execution profile](tests.md#execution-profiles) that cites an environment, connector, flow, tag or `skip` that no longer exists, or that sets a secret variable in `vars`. |
 | `profile-selects-nothing` | warning | An execution profile whose selection picks no test. |
 | `c4-relation-stale` | info | A flow's relation to a connector it no longer calls. |
 | `doc-stale-since-change` | info | An architecture page (a diagram bound to the catalog, or an ADR) whose connector or flow changed structure after the page's last commit, according to Git history. |
