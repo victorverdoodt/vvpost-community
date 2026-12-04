@@ -149,7 +149,7 @@ affects: connector:orders, table:orders
 ```
 
 Keys work in English or Portuguese (`type`/`tipo`, `extends`/`herda`, `affects`/`afeta`, `date`/`data`,
-`supersedes`/`substitui`). With `extends`, the page is the base page with the sections it rewrites: each top-level
+`supersedes`/`substitui`, `requires`/`exige`). With `extends`, the page is the base page with the sections it rewrites: each top-level
 section of the base is inherited, unless the page has a section with the same title or the same `{#id}`, which takes
 its place. A section the base doesn't have stays where the page put it, right after the page's previous section (at
 the start, before the first override; with no override, at the end), and the text before the first heading replaces
@@ -162,6 +162,29 @@ overridden here or only on this page; a click goes to the line or opens the base
 becomes a section of this page only, probably by accident). A page with `herda:` included whole by `{{> include}}`
 matches its sections against the base before its headings move down, and what the base includes counts for
 `doc-page-outside`.
+
+#### Template contract
+
+A base that is a template says which sections every page that extends it must write, with `requires:` (or `exige:`) in
+its header: the section's title or `#id`, comma separated.
+
+```markdown
+---
+type: template
+requires: Overview, #security
+---
+## Overview
+
+_What the service does._
+
+## Security {#security}
+
+_How it authenticates._
+```
+
+The `doc-template-unfilled` lint flags, on the page's `extends:` line, a required section the page kept with the
+template's text, or one that neither has. What each base in the chain requires adds up, and a rewrite in a base in
+the middle of the chain, below the one that requires it, counts.
 
 #### Inheritance across projects
 
@@ -444,6 +467,7 @@ What lint flags (rules in `vvpost:recommended`, with severity adjustable in the
 | `db-snapshot-stale` | warning | The saved schema of a database is older than the newest migration in the code (by the database's migrations table): apply it and refresh the schema. |
 | `doc-fact-copied` | info | A code table, configuration key, queue, job or permission name written by hand in inline code: the citation (`` `permission:x` ``) is checked. |
 | `doc-extends-orphan` | warning | A section with `{#id}` in a page with `extends:` that overrides a section the base no longer has, or a base that doesn't exist or closes a cycle. |
+| `doc-template-unfilled` | warning | A section the base page requires (`requires:` in its header) that the page extending it kept with the base's text, or doesn't have. |
 | `doc-req-unproven` | warning | A [requirement](#requirements) (page with `type: requirement`) that no scenario, flow case or flow lists in `requirements`. |
 | `doc-req-missing` | error | A `{{> req id}}` or a test's `requirements` with an id no requirement page has, or the same id on two pages. The hint has the similar id. |
 | `hint-doc-missing` | warning | A live hint (`hints`, [tests.md](tests.md#live-hints)) pointing to a page or anchor that doesn't exist. |

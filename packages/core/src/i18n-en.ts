@@ -350,6 +350,7 @@ const messages: Catalog = {
   'Citação de fato do backend (`table:x`, `config:x`, `queue:x`...) que o código ainda tem': 'Backend fact citation (`table:x`, `config:x`, `queue:x`...) that the code still has',
   'Nome de tabela, chave, fila, job ou permissão citado (`table:x`) em vez de escrito à mão': 'Table, key, queue, job or permission name cited (`table:x`) instead of written by hand',
   'Seção que sobrescreve uma seção que existe na página-base (extends)': 'Section that overrides a section the base page (extends) still has',
+  'Seção que a página-base exige (`exige:` no cabeçalho dela) reescrita na página que herda': 'Section the base page requires (`requires:` in its header) rewritten in the page that extends it',
   'Requisito (página com `tipo: requisito`) provado por um cenário ou fluxo (`requirements: [id]`)': 'Requirement (page with `type: requirement`) proven by a scenario or flow (`requirements: [id]`)',
   'Citação de requisito ({{> req id}} ou `requirements` de um teste) com um id que existe e é único': 'Requirement citation ({{> req id}} or a test\'s `requirements`) with an id that exists and is unique',
   'Dica (hints) que aponta para uma página e uma seção que existem em docs/': 'Hint pointing to a page and a section that exist in docs/',

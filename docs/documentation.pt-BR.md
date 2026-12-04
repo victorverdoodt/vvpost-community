@@ -148,7 +148,7 @@ afeta: connector:pedidos, table:pedidos
 ```
 
 As chaves valem em português ou em inglês (`tipo`/`type`, `herda`/`extends`, `afeta`/`affects`, `data`/`date`,
-`substitui`/`supersedes`). Com `herda`, a página é a página-base com as seções que ela reescreve: cada seção do nível
+`substitui`/`supersedes`, `exige`/`requires`). Com `herda`, a página é a página-base com as seções que ela reescreve: cada seção do nível
 de cima da base vem herdada, a não ser que a página tenha uma seção com o mesmo título ou o mesmo `{#id}`, que entra
 no lugar dela. Seção que a base não tem fica onde a página a pôs, logo depois da seção anterior da página (no começo,
 antes da primeira reescrita; sem nenhuma reescrita, no fim), e o texto antes do primeiro título troca o da base quando
@@ -160,6 +160,29 @@ reescrita aqui ou só desta página; o clique leva à linha ou abre a base na se
 seção com `{#id}` que reescreve uma seção que a base não tem mais (ela passa a entrar como seção só desta página,
 provavelmente sem querer). Uma página com `herda:` incluída inteira por `{{> include}}` casa as seções com a base
 antes de descer os títulos, e o que a base inclui conta para o `doc-page-outside`.
+
+#### Contrato do modelo
+
+Uma base que é modelo diz quais seções toda página que herda dela precisa escrever, com `exige:` (ou `requires:`) no
+cabeçalho: o título da seção ou `#id`, separados por vírgula.
+
+```markdown
+---
+tipo: modelo
+exige: Visão geral, #seguranca
+---
+## Visão geral
+
+_O que o serviço faz._
+
+## Segurança {#seguranca}
+
+_Como autentica._
+```
+
+O lint `doc-template-unfilled` acusa, na linha do `herda:` da página, a seção exigida que ela deixou com o texto do
+modelo, ou que nenhum dos dois tem. O que cada base da cadeia exige se soma, e a reescrita numa base no meio da cadeia,
+abaixo da que exige, vale.
 
 #### Herança entre projetos
 
@@ -443,6 +466,7 @@ O que o lint acusa (regras do `vvpost:recommended`, com a severidade trocável n
 | `db-snapshot-stale` | aviso | O schema guardado de um banco é mais velho que a migration mais nova do código (pela tabela de migrations do banco): aplique e atualize o schema. |
 | `doc-fact-copied` | info | Nome de tabela, chave de configuração, fila, job ou permissão do código escrito à mão em código inline: a citação (`` `permission:x` ``) fica conferida. |
 | `doc-extends-orphan` | aviso | Seção com `{#id}` numa página com `herda:` que reescreve uma seção que a base não tem mais, ou base que não existe ou fecha um ciclo. |
+| `doc-template-unfilled` | aviso | Seção que a página-base exige (`exige:` no cabeçalho dela) e que a página que herda deixou com o texto da base, ou não tem. |
 | `doc-req-unproven` | aviso | Um [requisito](#requisitos) (página com `tipo: requisito`) que nenhum cenário, caso de fluxo ou fluxo lista em `requirements`. |
 | `doc-req-missing` | erro | Um `{{> req id}}` ou o `requirements` de um teste com um id que nenhuma página de requisito tem, ou o mesmo id em duas páginas. O hint traz o id parecido. |
 | `hint-doc-missing` | aviso | Dica viva (`hints`, [tests.pt-BR.md](tests.pt-BR.md#dicas-vivas)) que aponta para uma página ou âncora que não existe. |

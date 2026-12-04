@@ -1,7 +1,7 @@
 // Sem node:*: a montagem, o lint e o editor resolvem a herança do mesmo jeito, pelo texto e por quem lê o arquivo.
 import type { DriftItem } from './architecture'
 import { slugBase } from './markdown'
-import { blankHeader, pageHeader } from './page-header'
+import { blankHeader, headerList, pageHeader } from './page-header'
 
 /**
  * Herança de páginas: uma página com `herda: <base.md>` no cabeçalho (page-header.ts) é a página-base com as seções que ela
@@ -240,8 +240,49 @@ export async function mergeExtends(text: string, file: string, read: ExtendsRead
 }
 
 /**
+ * O contrato de um modelo: as seções que a base exige (`exige: Visão geral, #seguranca` no cabeçalho dela ou de uma
+ * base acima) e que a página herdou como estão, sem reescrever, ou que nem existem. Cada item é o título da seção ou
+ * `#id`. A seção exigida que ficou com o texto da base que exige (ou de uma base acima dela) é o achado
+ * `doc-template-unfilled`; a reescrita numa base no meio da cadeia, abaixo da que exige, cumpre.
+ */
+export function unfilledSections(
+  merged: Pick<MergedPage, 'sections'>,
+  required: readonly { item: string; base: string; above: readonly string[] }[]
+): { item: string; base: string; missing: boolean; title?: string }[] {
+  const out: { item: string; base: string; missing: boolean; title?: string }[] = []
+  const seen = new Set<string>()
+  for (const r of required) {
+    const anchored = r.item.startsWith('#')
+    const want = anchored ? r.item.slice(1).toLowerCase() : slugBase(r.item.replace(ANCHOR, '').trim())
+    if (!want || seen.has(want)) continue
+    seen.add(want)
+    const s = merged.sections.find((x) => (anchored ? x.key === want : x.key === want || slugBase(x.title) === want))
+    if (!s) out.push({ item: r.item, base: r.base, missing: true })
+    else if (s.origin === 'inherited' && r.above.includes(s.file)) out.push({ item: r.item, base: r.base, missing: false, title: s.title })
+  }
+  return out
+}
+
+/** O que cada base da cadeia exige no cabeçalho (`exige:`), da mais próxima à mais distante. */
+async function requiredOf(bases: readonly string[], read: ExtendsRead): Promise<{ item: string; base: string; above: string[] }[]> {
+  const out: { item: string; base: string; above: string[] }[] = []
+  for (const [i, b] of bases.entries()) {
+    let text: string
+    try {
+      const got = await read(b)
+      text = typeof got === 'string' ? got : got.text
+    } catch {
+      continue
+    }
+    for (const item of headerList(pageHeader(text)?.fields['requires'])) out.push({ item, base: b, above: bases.slice(i) })
+  }
+  return out
+}
+
+/**
  * Herança de páginas ({{> extends base.md}}): a seção com `{#id}` que sobrescreve uma seção que a base não tem mais
- * (doc-extends-orphan), e a base que não dá para ler ou que fecha um ciclo.
+ * (doc-extends-orphan), a base que não dá para ler ou que fecha um ciclo, e a seção que a base exige e a página não
+ * reescreveu (doc-template-unfilled).
  */
 export async function extendsDrift(pages: readonly { file: string; text: string }[], read: ExtendsRead): Promise<DriftItem[]> {
   const items: DriftItem[] = []
@@ -258,6 +299,20 @@ export async function extendsDrift(pages: readonly { file: string; text: string 
           file: o.file,
           line: o.line,
           label: o.title
+        })
+      }
+      for (const u of unfilledSections(merged, await requiredOf(merged.bases, read))) {
+        items.push({
+          code: 'doc-template-unfilled',
+          message: u.missing
+            ? `${u.base} exige a seção "${u.item}", que a página não tem`
+            : `${u.base} exige que a página reescreva a seção "${u.title}", que ficou com o texto da base`,
+          hint: u.missing
+            ? `Escreva a seção "${u.item.replace(/^#/, '')}" nesta página (pelo título ou {#id}).`
+            : `Escreva a seção "${u.title}" nesta página, com o mesmo título ou {#id}; o texto da base é o modelo do que ela pede.`,
+          file: page.file,
+          line: ext.line,
+          label: u.title ?? u.item
         })
       }
     } catch (err) {
