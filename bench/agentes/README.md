@@ -33,6 +33,7 @@ num projeto do VVPost, ligado ao agente pelo servidor MCP). Metodologia e result
 | `servico/`, `servico.mjs` | Da descrição ao serviço: três braços (`sem-spec`, `spec-prosa` no estilo do Spec Kit, `vvpost`) criam a Agenda API a partir de `servico/descricao.md` e aplicam as cinco mudanças de `servico/mudancas/`; `servico/aceite.mjs` sobe o `npm start` e confere a API; `--resumir`, `--reauditar` e `--auditar <braco> <repo>` |
 | `escala.mjs` | Escala: N serviços (4, 8, 16) que compartilham auth, erro e endereço; mudanças transversais (`tarefas/escala-*.md`) e perguntas de leitura, sem o VVPost (README e OpenAPI por serviço) e com ele (fluxo-base `org` herdado por `extends`) e com herança (`heranca`: o 401 comum só no `defaults.responses` do `org`); `--resumir` e `--preparar <variante> <pasta> <n>` |
 | `deteccao.mjs` | Detecção, sem agente: 16 mudanças de código (com os testes) sem a documentação, e o que o portão do CI acusa: Redocly e testes sem o VVPost, `validate --lint` e `sync --code --check` com ele; `--resumir <pasta>` |
+| `deteccao-stacks.mjs` | A mesma detecção na Loja em Python, Java e .NET (`stacks/`): 8 mudanças e 2 neutras por linguagem, Redocly contra o VVPost; `--stacks`, `--resumir <pasta>` |
 | `reais/` | O mesmo método num repositório real de terceiros, fixado num commit (hoje o microblog-api, em Flask): veja o [README](reais/README.md) |
 | `resultados/<data>/` | Dados brutos: `rodadas.jsonl` e, por rodada, a transcrição, o diff, o `mcp.json` e as estatísticas do MCP |
 
@@ -44,6 +45,7 @@ node bench/agentes/prolongado.mjs --series 3 --saida bench/agentes/resultados/$(
 node bench/agentes/servico.mjs --series 3 --saida bench/agentes/resultados/$(date +%F)-servico
 node bench/agentes/escala.mjs --n 4,8,16 --rodadas 3 --saida bench/agentes/resultados/$(date +%F)-escala
 node bench/agentes/deteccao.mjs --saida bench/agentes/resultados/$(date +%F)-deteccao
+node bench/agentes/deteccao-stacks.mjs --saida bench/agentes/resultados/$(date +%F)-deteccao-stacks
 ```
 
 Precisa do `claude` (Claude Code) no `PATH`, com login feito. Cada rodada custa centavos de dólar

@@ -5,9 +5,13 @@ import { compareFacts, factsInText } from '@vvpost/core/docs/backend-facts'
 // tipos pelas fontes dos plugins (registerFactSource).
 describe('fatos do backend', () => {
   it('rotas, chamadas e dependências; rename só no mesmo arquivo, tipo e método', () => {
-    const a = factsInText('src/app.js', "app.get('/pedidos/:id', h)\napp.post('/pedidos', h)\nfetch(`${B}/rastreamentos/${c}`)")
+    // Os caminhos em texto (`path`) saem também, de qualquer linguagem; o sync descarta os que uma rota ou chamada já cobre.
+    const todos = factsInText('src/app.js', "app.get('/pedidos/:id', h)\napp.post('/pedidos', h)\nfetch(`${B}/rastreamentos/${c}`)")
+    expect(todos.filter((f) => f.kind === 'path').map((f) => f.name)).toEqual(['/pedidos/{}', '/pedidos'])
+    const semPath = (fs: typeof todos) => fs.filter((f) => f.kind !== 'path')
+    const a = semPath(todos)
     expect(a.map((f) => `${f.kind} ${f.name}`)).toEqual(['route GET /pedidos/{}', 'route POST /pedidos', 'call GET /rastreamentos/{}'])
-    const b = factsInText('src/app.js', "app.get('/pedidos/:id/detalhe', h)\napp.post('/pedidos', h)")
+    const b = semPath(factsInText('src/app.js', "app.get('/pedidos/:id/detalhe', h)\napp.post('/pedidos', h)"))
     expect(compareFacts(a, b)).toEqual([
       { kind: 'route', change: 'renamed', name: 'GET /pedidos/{}/detalhe', from: 'GET /pedidos/{}', file: 'src/app.js', line: 1 },
       { kind: 'call', change: 'removed', name: 'GET /rastreamentos/{}', file: 'src/app.js', line: 3 }

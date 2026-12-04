@@ -1,0 +1,69 @@
+{
+  "pergunta": "indice-concorrente",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Use o helper `add_concurrent_index` (que cria o índice com `CREATE INDEX CONCURRENTLY`) dentro de uma migration com `disable_ddl_transaction!`. Assim não há bloqueio de escrita na tabela. Para tabelas particionadas, use `add_concurrent_partitioned_index`.\n\nIsso está em `doc/development/database/adding_database_indexes.md`. O guia `doc/development/migration_style_guide.md` também trata do assunto.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1989
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 1225,
+      "leituraCache": 55637,
+      "saida": 580,
+      "total": 57448
+    },
+    "custoUsd": 0.0162757,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0162757
+    },
+    "duracaoMs": 5424,
+    "terminou": true
+  }
+}

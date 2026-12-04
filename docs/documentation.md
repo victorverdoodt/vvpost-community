@@ -111,13 +111,13 @@ stable name:
 
 | Kind | What it is | Where it comes from |
 | --- | --- | --- |
-| `table` | Table | EF Core (`ToTable`, `[Table]` and the migrations snapshot), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails and `CREATE TABLE`; and the real database's, from the schema saved in `databases/` ([Databases](databases.md#the-schema)) |
+| `table` | Table | EF Core (`ToTable`, `[Table]` and the migrations snapshot), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails (`create_table`, `self.table_name`, the whole `structure.sql`) and `CREATE TABLE`; and the real database's, from the schema saved in `databases/` ([Databases](databases.md#the-schema)) |
 | `view` | Database view | The schema saved in `databases/` (outside the `public` schema, with the schema: `relatorios.vendas`) |
 | `column` | Database column, `<table>.<column>`, with its type | The schema saved in `databases/` |
 | `migration` | Migration, with the tables it creates | Files in migrations folders (EF Core, Alembic, Knex, Rails, Flyway) |
-| `config` | Configuration key (only the name, never the value) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
+| `config` | Configuration key (only the name, never the value) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env` and `env.X`, Ruby's `ENV['X']` and `ENV.fetch`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
 | `queue` | Queue or topic, with its consumer | .NET consumer with the queue name, RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
-| `job` | Background or scheduled job | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, APScheduler, Celery |
+| `job` | Background or scheduled job | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, Bree (`{ name, cron }`), APScheduler, Celery, Sidekiq, ActiveJob |
 | `permission` | Permission or access policy, with its label | Constants of a permissions class, `AddPolicy`, Django permissions |
 | `database` | Database | The driver or provider (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Package | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
@@ -128,6 +128,9 @@ object leaves the code (the table left the model, the key was renamed), the buil
 line, with the similar name that exists. The `doc-fact-copied` lint points at a fact name written by hand without the
 kind (`` `team.manage` ``) and has the citation in the hint. `{{> c4}}` draws the code's database (with the table
 count) and queues next to the connectors.
+
+In a git repository, the files come from `git ls-files` (what `.gitignore` excludes stays out), up to 40 thousand code
+files; GitLab, with 33 thousand, gives 4.9 thousand facts in about 8 s on the first read and under 2 s afterwards.
 
 ### Page header and inheritance
 
@@ -146,14 +149,17 @@ affects: connector:orders, table:orders
 Keys work in English or Portuguese (`type`/`tipo`, `extends`/`herda`, `affects`/`afeta`, `date`/`data`,
 `supersedes`/`substitui`). With `extends`, the page is the base page with the sections it rewrites: each top-level
 section of the base is inherited, unless the page has a section with the same title or the same `{#id}`, which takes
-its place. A section the base doesn't have goes at the end, and the text before the first heading replaces the base's
-when there is any. The base can extend another one (up to 8 levels); a cycle or a missing base is an error.
+its place. A section the base doesn't have stays where the page put it, right after the page's previous section (at
+the start, before the first override; with no override, at the end), and the text before the first heading replaces
+the base's when there is any. The base can extend another one (up to 8 levels); a cycle or a missing base is an error.
 
 What several pages share (the template of a service, an ADR, an integration) lives in one place, and changing the base
 changes all of them. In the editor, the **Section origins** panel shows each section as inherited (with the file),
 overridden here or only on this page; a click goes to the line or opens the base at that section. The
 `doc-extends-orphan` lint warns about a section with `{#id}` that overrides a section the base no longer has (it now
-goes at the end, probably by accident).
+becomes a section of this page only, probably by accident). A page with `herda:` included whole by `{{> include}}`
+matches its sections against the base before its headings move down, and what the base includes counts for
+`doc-page-outside`.
 
 #### Inheritance across projects
 
@@ -510,6 +516,21 @@ Routes, HTTP calls, manifest dependencies (package.json, requirements, csproj, p
 modules (a code folder that appeared or disappeared) come from VVPost; other kinds come from plugin fact sources,
 with a stable id (a table renamed by a migration is the same table). Tests, generated folders and the workspace
 itself are left out. Nothing runs the code or calls an AI model.
+
+What has no framework pattern (a hand-written router, a map of consumers, a list of jobs, an object of roles, a DTO
+field, an error code) the sync checks from the other side, without knowing the language: the names the pages and
+the catalog cite. Four rules over the lines of the diff, the same in C#, Java, Python, Go, Node or anything else:
+
+| Kind | When it fires |
+| --- | --- |
+| `path` | A URL path written as text (`"/pedidos/{id}"`, `r"^/pedidos/([\w-]+)$"`) entered a file that already declares a catalog path with the same start, left the code while the catalog still has it, or was renamed |
+| `name` renamed | A line replaced by another of the same shape where a cited name gave way to another (`"cep": x` becomes `"cepEntrega": x`) |
+| `name` removed | A cited name was in a changed file and is no longer in any code file (the `X-Api-Key` header) |
+| `name` new | A new line next to an existing one of the same shape, with a name the page describes as an item (first table column, start of a list item, catalog field) and another nobody cites (`["estoquista"] = ...` below `["atendente"] = ...`) |
+
+Left out: a local variable (renamed in the whole file and still present in another, or assigned with `=`), comments,
+sentences in quotes, generated files, migrations, `AGENTS.md` and `CLAUDE.md` (which cite code patterns, not the
+system) and decisions (ADRs, which record what held at the time).
 
 It's the same list in three places: `vvpost sync` in the terminal (no options; `--code` for only this),
 `sync_code` over MCP (one call after changing the code) and the `doc-code-pending` finding in the lint, which the

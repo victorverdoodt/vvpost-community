@@ -1,0 +1,71 @@
+{
+  "pergunta": "worker-build",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "`Ci::BuildFinishedWorker` runs the side effects after a CI job finishes. The runner's job-completion call (`PUT /api/v4/jobs/:id`) triggers it. `doc/development/cicd/_index.md` (around line 316) describes this, and `doc/development/eventstore/_index.md` (around line 413) calls it \"a collection of side effects\". The code is in `app/workers/ci/build_finished_worker.rb`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Bash": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 300,
+      "Bash": 889
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 866,
+      "leituraCache": 55644,
+      "saida": 485,
+      "total": 57001
+    },
+    "custoUsd": 0.0138904,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0138904
+    },
+    "duracaoMs": 5322,
+    "terminou": true
+  }
+}

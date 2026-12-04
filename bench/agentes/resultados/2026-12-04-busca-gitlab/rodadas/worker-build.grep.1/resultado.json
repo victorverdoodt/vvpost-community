@@ -1,0 +1,73 @@
+{
+  "pergunta": "worker-build",
+  "variante": "grep",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "O worker é o `Ci::BuildFinishedWorker`, que roda a coleção de efeitos colaterais quando um job de CI termina. Ele aparece em `doc/development/eventstore/_index.md` (cerca da linha 413) e em `doc/development/cicd/_index.md` (fase \"Job Completion & Archive\", cerca da linha 316). O código está em `app/workers/ci/build_finished_worker.rb`.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 1,
+    "ferramentasComErro": [
+      "Bash"
+    ],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Bash": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 300,
+      "Bash": 980
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 6764,
+      "leituraCache": 50070,
+      "saida": 558,
+      "total": 57398
+    },
+    "custoUsd": 0.037654999999999994,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.037654999999999994
+    },
+    "duracaoMs": 6256,
+    "terminou": true
+  }
+}

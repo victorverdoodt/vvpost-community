@@ -1,0 +1,73 @@
+{
+  "pergunta": "worker-nota",
+  "variante": "grep",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "O worker é o `NewNoteWorker`, definido em `app/workers/new_note_worker.rb`. O `Notes::CreateService` o enfileira em `app/services/notes/create_service.rb:69`, com `NewNoteWorker.perform_async(note.id)`. O worker envia as notificações por `NotificationService#new_note`, a menos que `note.skip_notification?` seja verdadeiro. Depois ele executa `Notes::PostProcessService`.\n\nUma busca por \"NewNoteWorker\" em `doc/` não encontrou nada, então a resposta vem do código e não de uma página de documentação.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write"
+    ],
+    "mcp": [],
+    "turnos": 5,
+    "passos": 4,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2,
+      "Glob": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 100,
+      "Glob": 30,
+      "Read": 957
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 1008,
+      "leituraCache": 55555,
+      "saida": 619,
+      "total": 57188
+    },
+    "custoUsd": 0.0157895,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0157895
+    },
+    "duracaoMs": 6592,
+    "terminou": true
+  }
+}

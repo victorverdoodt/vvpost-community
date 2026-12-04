@@ -577,7 +577,9 @@ export async function composeDocumentation(
     stack: string[],
     baseLevel: number,
     offset = 0,
-    track?: (index: number, line: number) => void
+    track?: (index: number, line: number) => void,
+    /** O nível do título de cima do trecho incluído: os títulos descem depois da herança (a base casa com a página). */
+    top?: number
   ): Promise<string[]> => {
     const out: string[] = []
     let fence: string | null = null
@@ -600,6 +602,8 @@ export async function composeDocumentation(
       }
     }
     if (!map) text = blankHeader(text)
+    // Desce os títulos só agora: com a herança já resolvida, as seções da página casaram com as da base.
+    if (top !== undefined) text = shiftHeadings(text, top)
     const lines = text.replace(/\r\n?/g, '\n').split('\n')
     let mermaid: { file: string; line: number; lines: string[] } | null = null
     for (let i = 0; i < lines.length; i++) {
@@ -662,7 +666,7 @@ export async function composeDocumentation(
         if (kind === 'extends') throw new DocsError('a herança vai no cabeçalho da página: --- / herda: <base.md> / ---')
         if (kind === 'include') {
           const piece = await include(arg, lf, stack)
-          out.push(...(await expand(shiftHeadings(piece.text, target), piece.file, [...stack, piece.key], target - 1, piece.offset)))
+          out.push(...(await expand(piece.text, piece.file, [...stack, piece.key], target - 1, piece.offset, undefined, target)))
           continue
         }
         if (kind === 'diagram') {

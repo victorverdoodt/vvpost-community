@@ -1,0 +1,85 @@
+{
+  "pergunta": "indice-concorrente",
+  "variante": "busca",
+  "rodada": 2,
+  "ok": true,
+  "resposta": "Use o helper `add_concurrent_index`. Ele cria o índice com `CREATE INDEX CONCURRENTLY`, que não bloqueia as escritas, e por isso a migration precisa chamar `disable_ddl_transaction!`. Para tabelas particionadas, use `add_concurrent_partitioned_index`.\n\nIsso está em `doc/development/database/adding_database_indexes.md`. A seção sobre `add_concurrent_index` diz que o helper é obrigatório em tabelas já populadas.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 3,
+    "passos": 2,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 2
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 1946
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 1210,
+      "leituraCache": 59885,
+      "saida": 592,
+      "total": 61693
+    },
+    "custoUsd": 0.0167605,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.0167605
+    },
+    "duracaoMs": 5246,
+    "terminou": true
+  }
+}

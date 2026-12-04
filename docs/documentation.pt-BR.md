@@ -110,13 +110,13 @@ nome estável:
 
 | Tipo | O que é | De onde vem |
 | --- | --- | --- |
-| `table` | Tabela | EF Core (`ToTable`, `[Table]` e o snapshot das migrations), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails e `CREATE TABLE`; e as do banco de verdade, pelo schema guardado em `databases/` ([Bancos de dados](databases.pt-BR.md#o-schema)) |
+| `table` | Tabela | EF Core (`ToTable`, `[Table]` e o snapshot das migrations), JPA, TypeORM, SQLAlchemy, Django, Sequelize, Prisma, Rails (`create_table`, `self.table_name`, o `structure.sql` inteiro) e `CREATE TABLE`; e as do banco de verdade, pelo schema guardado em `databases/` ([Bancos de dados](databases.pt-BR.md#o-schema)) |
 | `view` | Visão do banco | O schema guardado em `databases/` (fora do esquema `public`, com o esquema: `relatorios.vendas`) |
 | `column` | Coluna do banco, `<tabela>.<coluna>`, com o tipo | O schema guardado em `databases/` |
 | `migration` | Migration, com as tabelas que ela cria | Arquivos das pastas de migrations (EF Core, Alembic, Knex, Rails, Flyway) |
-| `config` | Chave de configuração (só o nome, nunca o valor) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env`, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
+| `config` | Chave de configuração (só o nome, nunca o valor) | `cfg["Smtp:Host"]`, `GetValue`, `GetSection`, `process.env` e `env.X`, `ENV['X']` e `ENV.fetch` do Ruby, `os.getenv`, `@Value`, `appsettings*.json`, `application.properties`, `.env.example` |
 | `queue` | Fila ou tópico, com quem consome | Consumidor .NET com o nome da fila, RabbitMQ, Kafka, BullMQ, MassTransit, Azure Service Bus |
-| `job` | Job em segundo plano ou agendado | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, APScheduler, Celery |
+| `job` | Job em segundo plano ou agendado | `BackgroundService`, Quartz, Hangfire, `@Scheduled`, Agenda, Bree (`{ name, cron }`), APScheduler, Celery, Sidekiq, ActiveJob |
 | `permission` | Permissão ou política de acesso, com o rótulo | Constantes de uma classe de permissões, `AddPolicy`, permissões do Django |
 | `database` | Banco de dados | O driver ou o provedor (`UseNpgsql`, `provider = "postgresql"`, `pg`, `psycopg`) |
 | `dependency` | Pacote | `package.json`, `.csproj`, `requirements.txt`, `pom.xml`, `go.mod`, Gradle, `pyproject.toml` |
@@ -127,6 +127,9 @@ objeto some do código (a tabela saiu do modelo, a chave mudou de nome), a monta
 linha, com o nome parecido que existe. O lint `doc-fact-copied` aponta o nome de um fato escrito à mão sem o tipo
 (`` `equipe.gerir` ``) e traz a citação no hint. O `{{> c4}}` desenha o banco (com o número de tabelas) e as filas do
 código ao lado dos conectores.
+
+Num repositório git, os arquivos vêm do `git ls-files` (o que o `.gitignore` tira fica de fora), até 40 mil arquivos de
+código; o GitLab, com 33 mil, dá 4,9 mil fatos em cerca de 8 s na primeira leitura e menos de 2 s nas seguintes.
 
 ### Cabeçalho e herança de páginas
 
@@ -145,13 +148,16 @@ afeta: connector:pedidos, table:pedidos
 As chaves valem em português ou em inglês (`tipo`/`type`, `herda`/`extends`, `afeta`/`affects`, `data`/`date`,
 `substitui`/`supersedes`). Com `herda`, a página é a página-base com as seções que ela reescreve: cada seção do nível
 de cima da base vem herdada, a não ser que a página tenha uma seção com o mesmo título ou o mesmo `{#id}`, que entra
-no lugar dela. Seção que a base não tem entra no fim, e o texto antes do primeiro título troca o da base quando
+no lugar dela. Seção que a base não tem fica onde a página a pôs, logo depois da seção anterior da página (no começo,
+antes da primeira reescrita; sem nenhuma reescrita, no fim), e o texto antes do primeiro título troca o da base quando
 existe. A base pode herdar de outra (até 8 níveis); ciclo e base que não existe são erro.
 
 Assim o que é comum a várias páginas (o modelo de um serviço, de um ADR, de uma integração) fica num lugar só, e
 mudar a base muda todas. No editor, o painel **Origem das seções** mostra cada seção como herdada (com o arquivo),
 reescrita aqui ou só desta página; o clique leva à linha ou abre a base na seção. O lint `doc-extends-orphan` avisa a
-seção com `{#id}` que reescreve uma seção que a base não tem mais (ela passa a entrar no fim, provavelmente sem querer).
+seção com `{#id}` que reescreve uma seção que a base não tem mais (ela passa a entrar como seção só desta página,
+provavelmente sem querer). Uma página com `herda:` incluída inteira por `{{> include}}` casa as seções com a base
+antes de descer os títulos, e o que a base inclui conta para o `doc-page-outside`.
 
 #### Herança entre projetos
 
@@ -506,6 +512,22 @@ Rotas, chamadas HTTP, dependências dos manifestos (package.json, requirements, 
 pyproject) e módulos (a pasta de código nova ou que sumiu) vêm do VVPost; os outros tipos entram pelas fontes de
 fatos dos plugins, com um id estável (uma tabela renomeada por migration é a mesma tabela). Testes, pastas geradas
 e o próprio workspace ficam de fora. Nada roda o código nem chama um modelo de IA.
+
+O que não tem padrão de framework (o roteador feito à mão, o mapa de consumidores, a lista de jobs, o objeto de
+papéis, o campo de um DTO, o código de erro) o sync confere pelo outro lado, sem saber a linguagem: os nomes que
+as páginas e o catálogo citam. São quatro regras sobre as linhas do diff, iguais em C#, Java, Python, Go, Node ou
+qualquer outra:
+
+| Tipo | Quando acusa |
+| --- | --- |
+| `path` | Um caminho de URL escrito como texto (`"/pedidos/{id}"`, `r"^/pedidos/([\w-]+)$"`) entrou num arquivo que já declara um caminho do catálogo com o mesmo começo, saiu do código e segue no catálogo, ou trocou de nome |
+| `name` renomeado | Uma linha trocada por outra da mesma forma em que um nome citado deu lugar a outro (`"cep": x` vira `"cepEntrega": x`) |
+| `name` que saiu | Um nome citado estava num arquivo que mudou e não está mais em arquivo de código nenhum (o header `X-Api-Key`) |
+| `name` novo | Uma linha nova ao lado de uma que já existia e tem a mesma forma, com um nome que a página descreve como item (primeira coluna de tabela, começo de item de lista, campo do catálogo) e outro que ninguém cita (`["estoquista"] = ...` abaixo de `["atendente"] = ...`) |
+
+Ficam de fora a variável local (o nome trocado em todo o arquivo e que segue em outro, ou atribuído com `=`), o
+comentário, a frase entre aspas, o arquivo gerado, as migrations, o `AGENTS.md` e o `CLAUDE.md` (que citam padrões
+de código, não o sistema) e as decisões (ADRs, que registram o que valia na época).
 
 É a mesma lista nos três lugares: `vvpost sync` no terminal (sem opção; `--code` só isso), `sync_code` pelo MCP
 (uma chamada depois de mudar o código) e o achado `doc-code-pending` no lint, que o app mostra no painel do

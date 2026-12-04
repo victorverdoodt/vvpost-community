@@ -1182,6 +1182,29 @@ produção que nenhuma página cita agora fica pendente no `sync --code --check`
 `devDependencies` ou `testImplementation`, não). Sobram fila e permissão caseiras, campo, código de erro e auth de
 dependência.
 
+**Depois, sem padrão por linguagem.** As lacunas acima pediam mais padrões de framework, um por linguagem. Em vez
+disso, o sync passou a conferir pelo lado da documentação (veja [sync pelo diff](documentation.pt-BR.md#sync-pelo-diff-do-código)):
+o nome que as páginas e o catálogo citam e que uma linha do diff trocou, tirou ou ganhou ao lado, e o caminho de
+URL escrito como texto num roteador caseiro. Nenhuma das regras sabe a linguagem. As mesmas mutações, mais seis
+mudanças neutras (variável local, mensagem, comentário, campos reordenados, constante extraída, função auxiliar),
+e a Loja portada para Python, Java e .NET:
+
+| Repositório | Pega, sem o VVPost | Pega, VVPost antes | Pega, VVPost agora | Alarme falso nas neutras |
+| --- | --- | --- | --- | --- |
+| Loja em Node, com o backend | 0 de 16 | 8 de 16 | 16 de 16 | 0 de 6 |
+| Loja em Python | 0 de 8 | não medido | 8 de 8 | 0 de 2 |
+| Loja em Java | 0 de 8 | não medido | 8 de 8 | 0 de 2 |
+| Loja em .NET | 0 de 8 | não medido | 8 de 8 | 0 de 2 |
+
+Com o pacote novo de produção (acima), as 16 falham o CI ([`2026-12-04-deteccao-generica`](../bench/agentes/resultados/2026-12-04-deteccao-generica/resumo.md)). Para medir
+o alarme falso fora das mutações planejadas, o sync rodou sobre os últimos 40 commits de quatro repositórios reais
+que usam o VVPost (C#, TypeScript, Python e Swift, 160 commits, documentação mantida por agentes): as regras novas
+acusaram 2 commits. Um é um esquecimento de verdade (uma chave nova de configuração que nenhuma página citava); o
+outro, uma lista nova ao lado de uma citada. As primeiras versões das regras acusavam 60% dos commits; o que tirou
+o ruído foi exigir que o nome citado seja um item da documentação (primeira coluna de tabela, campo do catálogo),
+que a vizinha já existisse, e ignorar import, comentário, frase entre aspas, arquivo gerado, `AGENTS.md` e ADR.
+
+
 ### O que isso diz sobre custo
 
 1. **O custo do VVPost é fixo por sessão**, não por erro evitado. Em 2 das 3 medições de código ele custa mais
@@ -1198,8 +1221,9 @@ dependência.
 6. **O que cresce com o número de serviços é o que o VVPost copia**, não o que o agente escreve: as respostas
    comuns copiadas para cada endpoint pelo importador. Com a herança de respostas (#130), a troca da auth com 16
    serviços caiu de US$ 0,288 para 0,135, abaixo do lado sem o VVPost.
-7. **Onde o VVPost se paga sem custo de agente é no CI**: 8 de 16 esquecimentos de documentação falham o
-   `sync --code --check`, contra 0 do Redocly com os testes.
+7. **Onde o VVPost se paga sem custo de agente é no CI**: 16 de 16 esquecimentos de documentação falham o
+   `sync --code --check` (8 de 8 em Python, Java e .NET), contra 0 do Redocly com os testes, sem padrão por
+   linguagem e com 2 commits acusados em 160 commits reais.
 
 Dados em [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolongado/resumo.md),
 [`2026-12-03-prolongado-backend`](../bench/agentes/resultados/2026-12-03-prolongado-backend/resumo.md),
@@ -1209,7 +1233,9 @@ Dados em [`2026-12-03-prolongado`](../bench/agentes/resultados/2026-12-03-prolon
 [`2026-12-03-servico`](../bench/agentes/resultados/2026-12-03-servico/resumo.md),
 [`2026-12-03-escala`](../bench/agentes/resultados/2026-12-03-escala/resumo.md),
 [`2026-12-03-escala-heranca`](../bench/agentes/resultados/2026-12-03-escala-heranca/resumo.md) e
-[`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md). Antes de corrigir as
+[`2026-12-03-deteccao`](../bench/agentes/resultados/2026-12-03-deteccao/resumo.md),
+[`2026-12-04-deteccao-generica`](../bench/agentes/resultados/2026-12-04-deteccao-generica/resumo.md) e
+[`2026-12-03-deteccao-stacks`](../bench/agentes/resultados/2026-12-03-deteccao-stacks/resumo.md). Antes de corrigir as
 rodadas, o corretor passou a aceitar mais formas de nota de mudança: "não é aceito", "não … mais", "deixou de",
 "vira" e a frase que continua na linha de baixo. Antes ele reprovava, nos dois lados, notas corretas como "O
 header `X-Api-Key` não é aceito". As pastas de dias anteriores não foram corrigidas de novo.
@@ -1269,6 +1295,31 @@ linha com um `grep` no código de primeira (US$ 0,026 e 1,4 passo em média), e 
 US$ 0,037 com ela, porque depois da busca o agente costuma conferir no código com um `grep`. O ganho está na ordem e no
 texto devolvido (7 vezes menos que o `grep`), que pesa em repositórios onde o `grep` devolve muito mais. Dados em
 [`2026-12-04-busca-fatos`](../bench/agentes/resultados/2026-12-04-busca-fatos/resumo.md).
+
+**Num repositório grande: o GitLab.** O clone do GitLab no commit `b3e4c1ec` (121 mil arquivos, 3.158 páginas em
+`doc/`, 33 mil arquivos de código Rails), com o workspace em `doc/` e os fatos do repositório inteiro (4,9 mil: 1,7 mil
+tabelas, mil migrations, 900 jobs Sidekiq, 700 variáveis de ambiente). Nove perguntas em inglês: a tabela dos jobs de
+CI, o worker que roda depois de um job, o que trata um comentário novo, a variável do memory watchdog, a migration de
+uma tabela, os grupos de filas do Sidekiq, o prazo dos artefatos, a task que confere os uploads e o índice sem travar
+a tabela. `busca.mjs --gitlab <clone>`:
+
+| Jeito | Caracteres em média | A resposta em 1º | Entre as 3 primeiras |
+| --- | --- | --- | --- |
+| `grep -rnIiE` no repositório com as palavras da pergunta | 48 milhões | — (acha a linha em 9/9) | — |
+| `search_docs` só com as páginas | 2,8 mil | 4/9 | 5/9 |
+| `search_docs` com os fatos do código | 2,8 mil | 4/9 | 6/9 |
+
+O índice leva cerca de 13 s para montar (o servidor começa ao conectar) e cada busca depois, cerca de 0,2 s; antes
+desta medição, a primeira busca levava 46 s e cada uma das seguintes, 2,8 s. As que erram são as que trocam a palavra
+do código: "comment" para `NewNoteWorker`, "CI job finishes" para `BuildFinishedWorker`.
+
+Com o agente (54 rodadas, todas certas), empate: US$ 0,025 e 2,1 passos sem o VVPost, US$ 0,026 e 1,8 passo com o
+VVPost sem a busca, US$ 0,027 e 2,1 passos com ela. **Nenhuma das 18 rodadas com a busca a usou**: o modelo conhece o
+GitLab, procura direto pelo nome (`BuildFinishedWorker`, `queue_groups`) e o `Grep` do Claude Code já devolve pouco
+(arquivos ou linhas com limite), longe dos 48 milhões de caracteres do `grep` cru. A busca ajuda o agente quando ele
+não sabe o nome; num repositório que o modelo já leu no treino, ele quase sempre sabe. Dados em
+[`2026-12-04-busca-gitlab`](../bench/agentes/resultados/2026-12-04-busca-gitlab/resumo.md) (sem as transcrições, que
+trazem trechos do código do GitLab).
 
 ## O que foi comparado
 

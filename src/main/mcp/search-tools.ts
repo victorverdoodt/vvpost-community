@@ -1,3 +1,4 @@
+import { loadWorkspace } from '@vvpost/core/connectors/workspace'
 import { loadFlows } from '@vvpost/core/flows/workspace'
 import { load, ToolError, type McpTool } from './tools'
 
@@ -55,4 +56,17 @@ export const searchDocs: McpTool = {
       ...(!result.hits.length && { hint: 'nada casou: tente outras palavras (o nome do campo, da rota, da tabela) ou find_references para um texto exato' })
     }
   }
+}
+
+/**
+ * Monta o índice da busca em segundo plano, quando o cliente conecta: num repositório grande (o GitLab, 3 mil
+ * páginas e 33 mil arquivos de código) montar leva segundos, e o agente costuma buscar logo na primeira chamada.
+ * Nada sai daqui (o índice só fica na memória); um erro fica para a busca de verdade mostrar.
+ */
+export function warmSearch(dir: string): void {
+  void (async () => {
+    const [ws, flows, search] = await Promise.all([loadWorkspace(dir), loadFlows(dir), import('@vvpost/core/search')])
+    // Uma busca à toa monta também a lista invertida e o df, que a primeira busca de verdade reaproveita.
+    search.searchUnits(await search.workspaceUnits(dir, ws, flows.flows), 'vvpost', { related: 0 })
+  })().catch(() => {})
 }

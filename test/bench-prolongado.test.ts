@@ -155,5 +155,24 @@ describe('detecção', () => {
     const antes = { saidas: { sync: 0, testes: 0 }, achados: ['validate velho'] }
     expect(d.comparar(antes, { saidas: { sync: 1, testes: 0 }, achados: ['validate velho', 'sync - config X_NOVA'] }, ['X_NOVA'])).toEqual({ ciFalha: ['sync'], novos: ['sync - config X_NOVA'], aponta: true })
     expect(d.comparar(antes, antes, ['X_NOVA'])).toEqual({ ciFalha: [], novos: [], aponta: false })
+    for (const m of (d as unknown as { NEUTRAS: { id: string; aplicar: (r: string) => void }[] }).NEUTRAS) {
+      const repo = join(base, 'deteccao', `neutra-${m.id}`)
+      cpSync(origem, repo, { recursive: true })
+      expect(() => m.aplicar(repo), m.id).not.toThrow()
+    }
+  })
+
+  it('as mutações e as neutras se aplicam na Loja em Python, Java e .NET', async () => {
+    const s = (await import(/* @vite-ignore */ join(AGENTES, 'deteccao-stacks.mjs'))) as {
+      mutacoesDaStack: (s: string) => { id: string; aplicar: (r: string) => void }[]
+      neutrasDaStack: (s: string) => { id: string; aplicar: (r: string) => void }[]
+    }
+    for (const stack of ['python', 'java', 'dotnet']) {
+      for (const m of [...s.mutacoesDaStack(stack), ...s.neutrasDaStack(stack)]) {
+        const repo = join(base, 'stacks', stack, m.id)
+        cpSync(join(AGENTES, 'stacks', stack, 'codigo'), repo, { recursive: true })
+        expect(() => m.aplicar(repo), `${stack} ${m.id}`).not.toThrow()
+      }
+    }
   })
 })

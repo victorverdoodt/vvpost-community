@@ -1,0 +1,916 @@
+[
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "rota-nova",
+    "tipo": "API",
+    "descricao": "GET /pedidos/{id}/historico novo no código",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "rota-removida",
+    "tipo": "API",
+    "descricao": "GET /produtos sai do código",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "rota-renomeada",
+    "tipo": "API",
+    "descricao": "POST /pedidos/{id}/cancelamento vira /cancelar",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "campo-renomeado",
+    "tipo": "API",
+    "descricao": "o campo cep do pedido vira cepEntrega",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "erro-renomeado",
+    "tipo": "API",
+    "descricao": "o erro CEP_INVALIDO vira CEP_FORA_DO_PADRAO",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "auth-dependencia",
+    "tipo": "Dependência",
+    "descricao": "a TransNorte passa a receber Authorization: Bearer no lugar do X-Api-Key",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "dependencia-removida",
+    "tipo": "Dependência",
+    "descricao": "a EntregaJá sai do código (só a TransNorte cota)",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "variavel-renomeada",
+    "tipo": "Configuração",
+    "descricao": "TRANSNORTE_API_KEY vira TRANSNORTE_TOKEN",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "mensagem",
+    "tipo": "Texto",
+    "descricao": "a mensagem do CEP inválido muda de texto",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "baseline",
+    "mutacao": "variavel-local",
+    "tipo": "Refatoração",
+    "descricao": "variável local cep_destino vira destino",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "rota-nova",
+    "tipo": "API",
+    "descricao": "GET /pedidos/{id}/historico novo no código",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../loja/app.py: [doc-code-pending] path /pedidos/{}/historico: path /pedidos/{}/historico: caminho novo no código que nenhum endpoint do catálogo tem: crie o endpoint (edit_project upsertEndpoint) e descreva-o numa página",
+      "sync Pendente (1):",
+      "sync - path /pedidos/{}/historico [loja/app.py:18]: caminho novo no código que nenhum endpoint do catálogo tem: crie o endpoint (edit_project upsertEndpoint) e descreva-o numa página"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "rota-removida",
+    "tipo": "API",
+    "descricao": "GET /produtos sai do código",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../loja/app.py: [doc-code-pending] path /produtos: path /produtos: saiu do código e segue no catálogo (loja-api/listarProdutos): tire o endpoint ou marque obsoleto",
+      "sync Pendente (1):",
+      "sync - path /produtos [loja/app.py:17]: saiu do código e segue no catálogo (loja-api/listarProdutos): tire o endpoint ou marque obsoleto"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "rota-renomeada",
+    "tipo": "API",
+    "descricao": "POST /pedidos/{id}/cancelamento vira /cancelar",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../loja/app.py: [doc-code-pending] path /pedidos/{}/cancelamento → /pedidos/{}/cancelar: path /pedidos/{}/cancelamento → /pedidos/{}/cancelar: mudou de caminho e o catálogo tem o de antes (loja-api/cancelarPedido): corrija o path do endpoint",
+      "sync Pendente (1):",
+      "sync - path /pedidos/{}/cancelamento → /pedidos/{}/cancelar [loja/app.py:21]: mudou de caminho e o catálogo tem o de antes (loja-api/cancelarPedido): corrija o path do endpoint"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "campo-renomeado",
+    "tipo": "API",
+    "descricao": "o campo cep do pedido vira cepEntrega",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/guia-de-integracao.md: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/entregaja/cotarFrete.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/cancelarPedido.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/criarPedido.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/listarPedidos.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/obterPedido.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/transnorte/listarPontos.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync Pendente (1):",
+      "sync - name cep → cepEntrega [loja/pedidos.py:55]: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync api/docs/guia-de-integracao.md  Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"cep\": \"\",",
+      "sync api/flows/loja-api/cancelarPedido.flow.vvpost.json  \"cep\": \"string\",",
+      "sync api/flows/loja-api/criarPedido.flow.vvpost.json  \"cep\": \"01310-100\"",
+      "sync api/flows/loja-api/criarPedido.flow.vvpost.json  \"cep\": \"01310100\",",
+      "sync api/flows/loja-api/listarPedidos.flow.vvpost.json  \"cep\": \"string\",",
+      "sync api/flows/loja-api/obterPedido.flow.vvpost.json  \"cep\": \"string\",",
+      "sync api/flows/transnorte/listarPontos.flow.vvpost.json  \"cep\": \"\","
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "erro-renomeado",
+    "tipo": "API",
+    "descricao": "o erro CEP_INVALIDO vira CEP_FORA_DO_PADRAO",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/guia-de-integracao.md: [doc-code-pending] name CEP_INVALIDO → CEP_FORA_DO_PADRAO: name CEP_INVALIDO → CEP_FORA_DO_PADRAO: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync Pendente (1):",
+      "sync - name CEP_INVALIDO → CEP_FORA_DO_PADRAO [loja/pedidos.py:31]: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync api/docs/guia-de-integracao.md  Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "auth-dependencia",
+    "tipo": "Dependência",
+    "descricao": "a TransNorte passa a receber Authorization: Bearer no lugar do X-Api-Key",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/frete.md: [doc-code-pending] name X-Api-Key → authorization: name X-Api-Key → authorization: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/loja-api.flow.vvpost.json: [doc-code-pending] name X-Api-Key → authorization: name X-Api-Key → authorization: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/transnorte/transnorte.flow.vvpost.json: [doc-code-pending] name X-Api-Key → authorization: name X-Api-Key → authorization: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync Pendente (1):",
+      "sync - name X-Api-Key → authorization [loja/frete/transnorte.py:21]: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync api/docs/frete.md  | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |",
+      "sync api/flows/loja-api/loja-api.flow.vvpost.json  \"name\": \"X-Api-Key\",",
+      "sync api/flows/transnorte/transnorte.flow.vvpost.json  \"name\": \"X-Api-Key\","
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "dependencia-removida",
+    "tipo": "Dependência",
+    "descricao": "a EntregaJá sai do código (só a TransNorte cota)",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/arquitetura.md: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] config ENTREGAJA_URL: config ENTREGAJA_URL: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] config ENTREGAJA_TOKEN: config ENTREGAJA_TOKEN: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "validate warning: flows/entregaja/cotarFrete.flow.vvpost.json: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/entregaja/cotarFrete.flow.vvpost.json: [doc-code-pending] name prazo: name prazo: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/entregaja/entregaja.flow.vvpost.json: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: schemas/Pedido.schema.json: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync Pendente (4):",
+      "sync - config ENTREGAJA_URL [loja/frete/entregaja.py:7]: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "sync api/docs/frete.md  | `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |",
+      "sync - config ENTREGAJA_TOKEN [loja/frete/entregaja.py:15]: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "sync api/docs/frete.md  | `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |",
+      "sync - name entregaja [loja/frete/__init__.py:1]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/docs/arquitetura.md  | Cliente EntregaJá | `loja/frete/entregaja.py` | Conector `entregaja`, `GET /v1/frete` |",
+      "sync api/docs/frete.md  O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"id\": \"entregaja.cotarFrete\",",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"extends\": \"entregaja\",",
+      "sync api/flows/entregaja/entregaja.flow.vvpost.json  \"id\": \"entregaja\",",
+      "sync api/schemas/Pedido.schema.json  \"entregaja\"",
+      "sync - name prazo [loja/frete/entregaja.py:1]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"prazo\": 5",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"prazo\"",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"prazo\": {"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "variavel-renomeada",
+    "tipo": "Configuração",
+    "descricao": "TRANSNORTE_API_KEY vira TRANSNORTE_TOKEN",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/frete.md: [doc-code-pending] config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: renomeado e as páginas ainda citam o nome de antes",
+      "sync Pendente (1):",
+      "sync - config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN [loja/frete/transnorte.py:15]: renomeado e as páginas ainda citam o nome de antes",
+      "sync api/docs/frete.md  | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "mensagem",
+    "tipo": "Texto",
+    "descricao": "a mensagem do CEP inválido muda de texto",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "python",
+    "variante": "vvpost",
+    "mutacao": "variavel-local",
+    "tipo": "Refatoração",
+    "descricao": "variável local cep_destino vira destino",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "rota-nova",
+    "tipo": "API",
+    "descricao": "GET /pedidos/{id}/historico novo no código",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "rota-removida",
+    "tipo": "API",
+    "descricao": "GET /produtos sai do código",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "rota-renomeada",
+    "tipo": "API",
+    "descricao": "POST /pedidos/{id}/cancelamento vira /cancelar",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "campo-renomeado",
+    "tipo": "API",
+    "descricao": "o campo cep do pedido vira cepEntrega",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "erro-renomeado",
+    "tipo": "API",
+    "descricao": "o erro CEP_INVALIDO vira CEP_FORA_DO_PADRAO",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "auth-dependencia",
+    "tipo": "Dependência",
+    "descricao": "a TransNorte passa a receber Authorization: Bearer no lugar do X-Api-Key",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "dependencia-removida",
+    "tipo": "Dependência",
+    "descricao": "a EntregaJá sai do código (só a TransNorte cota)",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "variavel-renomeada",
+    "tipo": "Configuração",
+    "descricao": "TRANSNORTE_API_KEY vira TRANSNORTE_TOKEN",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "mensagem",
+    "tipo": "Texto",
+    "descricao": "a mensagem do CEP inválido muda de texto",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "baseline",
+    "mutacao": "variavel-local",
+    "tipo": "Refatoração",
+    "descricao": "variável local cepDestino vira destino",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "rota-nova",
+    "tipo": "API",
+    "descricao": "GET /pedidos/{id}/historico novo no código",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/main/java/loja/App.java: [doc-code-pending] path /pedidos/{}/historico: path /pedidos/{}/historico: caminho novo no código que nenhum endpoint do catálogo tem: crie o endpoint (edit_project upsertEndpoint) e descreva-o numa página",
+      "validate warning: flows/loja-api/listarProdutos.flow.vvpost.json: [doc-code-pending] name historico: name historico: novo ao lado de produtos, que a documentação cita, e nenhuma página cita este: documente",
+      "sync Pendente (2):",
+      "sync - path /pedidos/{}/historico [src/main/java/loja/App.java:36]: caminho novo no código que nenhum endpoint do catálogo tem: crie o endpoint (edit_project upsertEndpoint) e descreva-o numa página",
+      "sync - name historico [src/main/java/loja/App.java:36]: novo ao lado de produtos, que a documentação cita, e nenhuma página cita este: documente",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"name\": \"Lista os produtos à venda\",",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"url\": \"/produtos\"",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\": [",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\"",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\": {"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "rota-removida",
+    "tipo": "API",
+    "descricao": "GET /produtos sai do código",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/main/java/loja/App.java: [doc-code-pending] path /produtos: path /produtos: saiu do código e segue no catálogo (loja-api/listarProdutos): tire o endpoint ou marque obsoleto",
+      "validate warning: flows/loja-api/listarProdutos.flow.vvpost.json: [doc-code-pending] name produtos: name produtos: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync Pendente (2):",
+      "sync - path /produtos [src/main/java/loja/App.java:35]: saiu do código e segue no catálogo (loja-api/listarProdutos): tire o endpoint ou marque obsoleto",
+      "sync - name produtos [src/main/java/loja/App.java:35]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"name\": \"Lista os produtos à venda\",",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"url\": \"/produtos\"",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\": [",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\"",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\": {"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "rota-renomeada",
+    "tipo": "API",
+    "descricao": "POST /pedidos/{id}/cancelamento vira /cancelar",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/main/java/loja/App.java: [doc-code-pending] path /pedidos/{}/cancelamento → /pedidos/{}/cancelar: path /pedidos/{}/cancelamento → /pedidos/{}/cancelar: mudou de caminho e o catálogo tem o de antes (loja-api/cancelarPedido): corrija o path do endpoint",
+      "sync Pendente (1):",
+      "sync - path /pedidos/{}/cancelamento → /pedidos/{}/cancelar [src/main/java/loja/App.java:39]: mudou de caminho e o catálogo tem o de antes (loja-api/cancelarPedido): corrija o path do endpoint"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "campo-renomeado",
+    "tipo": "API",
+    "descricao": "o campo cep do pedido vira cepEntrega",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/guia-de-integracao.md: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/entregaja/cotarFrete.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/cancelarPedido.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/criarPedido.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/listarPedidos.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/obterPedido.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/transnorte/listarPontos.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync Pendente (1):",
+      "sync - name cep → cepEntrega [src/main/java/loja/Pedidos.java:65]: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync api/docs/guia-de-integracao.md  Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"cep\": \"\",",
+      "sync api/flows/loja-api/cancelarPedido.flow.vvpost.json  \"cep\": \"string\",",
+      "sync api/flows/loja-api/criarPedido.flow.vvpost.json  \"cep\": \"01310-100\"",
+      "sync api/flows/loja-api/criarPedido.flow.vvpost.json  \"cep\": \"01310100\",",
+      "sync api/flows/loja-api/listarPedidos.flow.vvpost.json  \"cep\": \"string\",",
+      "sync api/flows/loja-api/obterPedido.flow.vvpost.json  \"cep\": \"string\",",
+      "sync api/flows/transnorte/listarPontos.flow.vvpost.json  \"cep\": \"\","
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "erro-renomeado",
+    "tipo": "API",
+    "descricao": "o erro CEP_INVALIDO vira CEP_FORA_DO_PADRAO",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/guia-de-integracao.md: [doc-code-pending] name CEP_INVALIDO → CEP_FORA_DO_PADRAO: name CEP_INVALIDO → CEP_FORA_DO_PADRAO: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync Pendente (1):",
+      "sync - name CEP_INVALIDO → CEP_FORA_DO_PADRAO [src/main/java/loja/Pedidos.java:34]: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync api/docs/guia-de-integracao.md  Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "auth-dependencia",
+    "tipo": "Dependência",
+    "descricao": "a TransNorte passa a receber Authorization: Bearer no lugar do X-Api-Key",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/frete.md: [doc-code-pending] name X-Api-Key: name X-Api-Key: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/loja-api/loja-api.flow.vvpost.json: [doc-code-pending] name X-Api-Key: name X-Api-Key: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/transnorte/transnorte.flow.vvpost.json: [doc-code-pending] name X-Api-Key: name X-Api-Key: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync Pendente (1):",
+      "sync - name X-Api-Key [src/main/java/loja/frete/TransNorte.java:35]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/docs/frete.md  | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |",
+      "sync api/flows/loja-api/loja-api.flow.vvpost.json  \"name\": \"X-Api-Key\",",
+      "sync api/flows/transnorte/transnorte.flow.vvpost.json  \"name\": \"X-Api-Key\","
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "dependencia-removida",
+    "tipo": "Dependência",
+    "descricao": "a EntregaJá sai do código (só a TransNorte cota)",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/arquitetura.md: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] config ENTREGAJA_URL: config ENTREGAJA_URL: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] config ENTREGAJA_TOKEN: config ENTREGAJA_TOKEN: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "validate warning: flows/entregaja/cotarFrete.flow.vvpost.json: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/entregaja/cotarFrete.flow.vvpost.json: [doc-code-pending] name prazo: name prazo: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/entregaja/entregaja.flow.vvpost.json: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: schemas/Pedido.schema.json: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync Pendente (4):",
+      "sync - config ENTREGAJA_URL [src/main/java/loja/frete/EntregaJa.java:13]: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "sync api/docs/frete.md  | `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |",
+      "sync - config ENTREGAJA_TOKEN [src/main/java/loja/frete/EntregaJa.java:20]: saiu do código e as páginas ainda citam: tire ou troque cada citação",
+      "sync api/docs/frete.md  | `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |",
+      "sync - name entregaja [src/main/java/loja/frete/EntregaJa.java:1]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/docs/arquitetura.md  | Cliente EntregaJá | `src/main/java/loja/frete/EntregaJa.java` | Conector `entregaja`, `GET /v1/frete` |",
+      "sync api/docs/frete.md  O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"id\": \"entregaja.cotarFrete\",",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"extends\": \"entregaja\",",
+      "sync api/flows/entregaja/entregaja.flow.vvpost.json  \"id\": \"entregaja\",",
+      "sync api/schemas/Pedido.schema.json  \"entregaja\"",
+      "sync - name prazo [src/main/java/loja/frete/EntregaJa.java:1]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"prazo\": 5",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"prazo\"",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"prazo\": {"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "variavel-renomeada",
+    "tipo": "Configuração",
+    "descricao": "TRANSNORTE_API_KEY vira TRANSNORTE_TOKEN",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/frete.md: [doc-code-pending] config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: renomeado e as páginas ainda citam o nome de antes",
+      "sync Pendente (1):",
+      "sync - config TRANSNORTE_API_KEY → TRANSNORTE_TOKEN [src/main/java/loja/frete/TransNorte.java:18]: renomeado e as páginas ainda citam o nome de antes",
+      "sync api/docs/frete.md  | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "mensagem",
+    "tipo": "Texto",
+    "descricao": "a mensagem do CEP inválido muda de texto",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "java",
+    "variante": "vvpost",
+    "mutacao": "variavel-local",
+    "tipo": "Refatoração",
+    "descricao": "variável local cepDestino vira destino",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "rota-nova",
+    "tipo": "API",
+    "descricao": "GET /pedidos/{id}/historico novo no código",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "rota-removida",
+    "tipo": "API",
+    "descricao": "GET /produtos sai do código",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "rota-renomeada",
+    "tipo": "API",
+    "descricao": "POST /pedidos/{id}/cancelamento vira /cancelar",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "campo-renomeado",
+    "tipo": "API",
+    "descricao": "o campo cep do pedido vira cepEntrega",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "erro-renomeado",
+    "tipo": "API",
+    "descricao": "o erro CEP_INVALIDO vira CEP_FORA_DO_PADRAO",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "auth-dependencia",
+    "tipo": "Dependência",
+    "descricao": "a TransNorte passa a receber Authorization: Bearer no lugar do X-Api-Key",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "dependencia-removida",
+    "tipo": "Dependência",
+    "descricao": "a EntregaJá sai do código (só a TransNorte cota)",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "variavel-renomeada",
+    "tipo": "Configuração",
+    "descricao": "TRANSNORTE_API_KEY vira TRANSNORTE_TOKEN",
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "mensagem",
+    "tipo": "Texto",
+    "descricao": "a mensagem do CEP inválido muda de texto",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "baseline",
+    "mutacao": "variavel-local",
+    "tipo": "Refatoração",
+    "descricao": "variável local cepDestino vira destino",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "rota-nova",
+    "tipo": "API",
+    "descricao": "GET /pedidos/{id}/historico novo no código",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/Loja/App.cs: [doc-code-pending] path /pedidos/{}/historico: path /pedidos/{}/historico: caminho novo no código que nenhum endpoint do catálogo tem: crie o endpoint (edit_project upsertEndpoint) e descreva-o numa página",
+      "validate warning: flows/loja-api/listarProdutos.flow.vvpost.json: [doc-code-pending] name historico: name historico: novo ao lado de produtos, que a documentação cita, e nenhuma página cita este: documente",
+      "sync Pendente (2):",
+      "sync - path /pedidos/{}/historico [src/Loja/App.cs:22]: caminho novo no código que nenhum endpoint do catálogo tem: crie o endpoint (edit_project upsertEndpoint) e descreva-o numa página",
+      "sync - name historico [src/Loja/App.cs:22]: novo ao lado de produtos, que a documentação cita, e nenhuma página cita este: documente",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"name\": \"Lista os produtos à venda\",",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"url\": \"/produtos\"",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\": [",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\"",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\": {"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "rota-removida",
+    "tipo": "API",
+    "descricao": "GET /produtos sai do código",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/Loja/App.cs: [doc-code-pending] path /produtos: path /produtos: saiu do código e segue no catálogo (loja-api/listarProdutos): tire o endpoint ou marque obsoleto",
+      "validate warning: flows/loja-api/listarProdutos.flow.vvpost.json: [doc-code-pending] name produtos: name produtos: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync Pendente (2):",
+      "sync - path /produtos [src/Loja/App.cs:21]: saiu do código e segue no catálogo (loja-api/listarProdutos): tire o endpoint ou marque obsoleto",
+      "sync - name produtos [src/Loja/App.cs:21]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"name\": \"Lista os produtos à venda\",",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"url\": \"/produtos\"",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\": [",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\"",
+      "sync api/flows/loja-api/listarProdutos.flow.vvpost.json  \"produtos\": {"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "rota-renomeada",
+    "tipo": "API",
+    "descricao": "POST /pedidos/{id}/cancelamento vira /cancelar",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: ../src/Loja/App.cs: [doc-code-pending] path /pedidos/{}/cancelamento → /pedidos/{}/cancelar: path /pedidos/{}/cancelamento → /pedidos/{}/cancelar: mudou de caminho e o catálogo tem o de antes (loja-api/cancelarPedido): corrija o path do endpoint",
+      "sync Pendente (1):",
+      "sync - path /pedidos/{}/cancelamento → /pedidos/{}/cancelar [src/Loja/App.cs:25]: mudou de caminho e o catálogo tem o de antes (loja-api/cancelarPedido): corrija o path do endpoint"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "campo-renomeado",
+    "tipo": "API",
+    "descricao": "o campo cep do pedido vira cepEntrega",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/guia-de-integracao.md: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/entregaja/cotarFrete.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/cancelarPedido.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/criarPedido.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/listarPedidos.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/loja-api/obterPedido.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/transnorte/listarPontos.flow.vvpost.json: [doc-code-pending] name cep → cepEntrega: name cep → cepEntrega: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync Pendente (1):",
+      "sync - name cep → cepEntrega [src/Loja/Pedidos.cs:53]: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync api/docs/guia-de-integracao.md  Mande os itens e o `cep` de entrega (com ou sem hífen). A API soma os itens, cota o frete e",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"cep\": \"\",",
+      "sync api/flows/loja-api/cancelarPedido.flow.vvpost.json  \"cep\": \"string\",",
+      "sync api/flows/loja-api/criarPedido.flow.vvpost.json  \"cep\": \"01310-100\"",
+      "sync api/flows/loja-api/criarPedido.flow.vvpost.json  \"cep\": \"01310100\",",
+      "sync api/flows/loja-api/listarPedidos.flow.vvpost.json  \"cep\": \"string\",",
+      "sync api/flows/loja-api/obterPedido.flow.vvpost.json  \"cep\": \"string\",",
+      "sync api/flows/transnorte/listarPontos.flow.vvpost.json  \"cep\": \"\","
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "erro-renomeado",
+    "tipo": "API",
+    "descricao": "o erro CEP_INVALIDO vira CEP_FORA_DO_PADRAO",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/guia-de-integracao.md: [doc-code-pending] name CEP_INVALIDO → CEP_FORA_DO_PADRAO: name CEP_INVALIDO → CEP_FORA_DO_PADRAO: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync Pendente (1):",
+      "sync - name CEP_INVALIDO → CEP_FORA_DO_PADRAO [src/Loja/Pedidos.cs:24]: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync api/docs/guia-de-integracao.md  Erros: `400 ITENS_OBRIGATORIOS` ou `400 CEP_INVALIDO`, `422 PRODUTO_INEXISTENTE` e"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "auth-dependencia",
+    "tipo": "Dependência",
+    "descricao": "a TransNorte passa a receber Authorization: Bearer no lugar do X-Api-Key",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/frete.md: [doc-code-pending] name X-Api-Key: name X-Api-Key: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/loja-api/loja-api.flow.vvpost.json: [doc-code-pending] name X-Api-Key: name X-Api-Key: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/transnorte/transnorte.flow.vvpost.json: [doc-code-pending] name X-Api-Key: name X-Api-Key: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync Pendente (1):",
+      "sync - name X-Api-Key [src/Loja/Frete/TransNorte.cs:19]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/docs/frete.md  | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |",
+      "sync api/flows/loja-api/loja-api.flow.vvpost.json  \"name\": \"X-Api-Key\",",
+      "sync api/flows/transnorte/transnorte.flow.vvpost.json  \"name\": \"X-Api-Key\","
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "dependencia-removida",
+    "tipo": "Dependência",
+    "descricao": "a EntregaJá sai do código (só a TransNorte cota)",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/arquitetura.md: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] name ENTREGAJA_URL: name ENTREGAJA_URL: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: docs/frete.md: [doc-code-pending] name ENTREGAJA_TOKEN: name ENTREGAJA_TOKEN: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/entregaja/cotarFrete.flow.vvpost.json: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/entregaja/cotarFrete.flow.vvpost.json: [doc-code-pending] name prazo: name prazo: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/entregaja/entregaja.flow.vvpost.json: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: flows/entregaja/entregaja.flow.vvpost.json: [doc-code-pending] name ENTREGAJA_TOKEN: name ENTREGAJA_TOKEN: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "validate warning: schemas/Pedido.schema.json: [doc-code-pending] name entregaja: name entregaja: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync Pendente (4):",
+      "sync - name ENTREGAJA_URL [src/Loja/Frete/EntregaJa.cs:1]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/docs/frete.md  | `ENTREGAJA_URL` | Base da API da EntregaJá (padrão `https://frete.entregaja.example`) |",
+      "sync - name ENTREGAJA_TOKEN [src/Loja/Frete/EntregaJa.cs:1]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/docs/frete.md  | `ENTREGAJA_TOKEN` | Token da EntregaJá, enviado como `Authorization: Bearer` |",
+      "sync api/flows/entregaja/entregaja.flow.vvpost.json  \"token\": \"{{ENTREGAJA_TOKEN}}\"",
+      "sync - name entregaja [src/Loja/Frete/EntregaJa.cs:1]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/docs/arquitetura.md  | Cliente EntregaJá | `src/Loja/Frete/EntregaJa.cs` | Conector `entregaja`, `GET /v1/frete` |",
+      "sync api/docs/frete.md  O campo `transportadora` do pedido diz quem cotou: `transnorte` ou `entregaja`.",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"id\": \"entregaja.cotarFrete\",",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"extends\": \"entregaja\",",
+      "sync api/flows/entregaja/entregaja.flow.vvpost.json  \"id\": \"entregaja\",",
+      "sync api/schemas/Pedido.schema.json  \"entregaja\"",
+      "sync - name prazo [src/Loja/Frete/EntregaJa.cs:1]: saiu do código e a documentação ainda cita: tire ou troque cada citação",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"prazo\": 5",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"prazo\"",
+      "sync api/flows/entregaja/cotarFrete.flow.vvpost.json  \"prazo\": {"
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "variavel-renomeada",
+    "tipo": "Configuração",
+    "descricao": "TRANSNORTE_API_KEY vira TRANSNORTE_TOKEN",
+    "ciFalha": [
+      "sync"
+    ],
+    "novos": [
+      "validate warning: docs/frete.md: [doc-code-pending] name TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: name TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "validate warning: flows/transnorte/transnorte.flow.vvpost.json: [doc-code-pending] name TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: name TRANSNORTE_API_KEY → TRANSNORTE_TOKEN: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync Pendente (1):",
+      "sync - name TRANSNORTE_API_KEY → TRANSNORTE_TOKEN [src/Loja/Frete/TransNorte.cs:12]: o código trocou o nome que a documentação cita: troque nas páginas e no catálogo",
+      "sync api/docs/frete.md  | `TRANSNORTE_API_KEY` | Chave da TransNorte, enviada em `X-Api-Key` |",
+      "sync api/flows/transnorte/transnorte.flow.vvpost.json  \"value\": \"{{TRANSNORTE_API_KEY}}\","
+    ],
+    "aponta": true
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "mensagem",
+    "tipo": "Texto",
+    "descricao": "a mensagem do CEP inválido muda de texto",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  },
+  {
+    "stack": "dotnet",
+    "variante": "vvpost",
+    "mutacao": "variavel-local",
+    "tipo": "Refatoração",
+    "descricao": "variável local cepDestino vira destino",
+    "neutra": true,
+    "ciFalha": [],
+    "novos": [],
+    "aponta": false
+  }
+]

@@ -4,9 +4,10 @@ import { databaseSource } from './database'
 import { databaseSchemaSource } from './db-schema'
 import { jobsSource } from './jobs'
 import { migrationsSource } from './migrations'
+import { pathsSource } from './paths'
 import { permissionsSource } from './permissions'
 import { queuesSource } from './queues'
 import { tablesSource } from './tables'
 
 /** As fontes de fatos embutidas: o mesmo formato de uma fonte de plugin (registerFactSource). */
-export const BUILTIN_FACT_SOURCES: readonly FactSource[] = [tablesSource, migrationsSource, configSource, queuesSource, jobsSource, permissionsSource, databaseSource, databaseSchemaSource]
+export const BUILTIN_FACT_SOURCES: readonly FactSource[] = [tablesSource, migrationsSource, configSource, queuesSource, jobsSource, permissionsSource, databaseSource, databaseSchemaSource, pathsSource]

@@ -1,0 +1,89 @@
+{
+  "pergunta": "worker-build",
+  "variante": "busca",
+  "rodada": 1,
+  "ok": true,
+  "resposta": "O worker é `Ci::BuildFinishedWorker`. O disparo dele na conclusão do job está em `doc/development/cicd/_index.md`, linha 316. Em `doc/development/eventstore/_index.md`, linha 413, ele aparece como o worker que \"executa uma coleção de efeitos colaterais\".\n\nNão encontrei o arquivo `app/workers/build_finished_worker.rb` no código. Por isso a resposta vem só dessas duas páginas.",
+  "metricas": {
+    "claudeCode": "2.1.336",
+    "modelo": "claude-sonnet-5-5",
+    "ferramentasDisponiveis": [
+      "Bash",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "Edit",
+      "EnterWorktree",
+      "ExitWorktree",
+      "Glob",
+      "Grep",
+      "ListAgents",
+      "ListMcpResourcesTool",
+      "McpTaskCheck",
+      "Monitor",
+      "NotebookEdit",
+      "PushNotification",
+      "Read",
+      "ReadMcpResourceDirTool",
+      "ReadMcpResourceTool",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendMessage",
+      "Skill",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskStop",
+      "TaskUpdate",
+      "ToolSearch",
+      "Workflow",
+      "Write",
+      "mcp__vvpost__find_references",
+      "mcp__vvpost__get_api_catalog",
+      "mcp__vvpost__get_docs_project",
+      "mcp__vvpost__get_schema",
+      "mcp__vvpost__get_source",
+      "mcp__vvpost__list_projects",
+      "mcp__vvpost__search_docs"
+    ],
+    "mcp": [
+      {
+        "name": "vvpost",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "turnos": 4,
+    "passos": 3,
+    "passosMcp": 0,
+    "errosDeFerramenta": 0,
+    "ferramentasComErro": [],
+    "negadas": [],
+    "porFerramenta": {
+      "Grep": 1,
+      "Glob": 1,
+      "Read": 1
+    },
+    "caracteresPorFerramenta": {
+      "Grep": 300,
+      "Glob": 14,
+      "Read": 1209
+    },
+    "ferramentasCarregadas": [],
+    "tokens": {
+      "entrada": 6,
+      "escritaCache": 7598,
+      "leituraCache": 53758,
+      "saida": 665,
+      "total": 62027
+    },
+    "custoUsd": 0.042429800000000004,
+    "custoPorModelo": {
+      "claude-sonnet-5-5": 0.042429800000000004
+    },
+    "duracaoMs": 6294,
+    "terminou": true
+  }
+}
