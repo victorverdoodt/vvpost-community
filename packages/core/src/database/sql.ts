@@ -9,18 +9,20 @@ import { t } from '../i18n'
  * O dialeto muda onde um texto ou um comentário termina, e errar isso esconderia um comando de
  * escrita dentro do que parece uma string: no MySQL a barra invertida escapa nas aspas, # comenta,
  * -- só comenta com espaço depois, comentário de bloco não aninha e /*! ... *\/ roda o que tem dentro;
- * no SQL Server [colchetes] são identificadores (com ]] dentro); só o Postgres tem dollar quoting.
+ * no SQL Server [colchetes] são identificadores (com ]] dentro); no Oracle, q'[...]' é texto com o
+ * delimitador escolhido e o comentário de bloco não aninha; só o Postgres tem dollar quoting.
  */
 
-export type Placeholder = 'dollar' | 'question' | 'at' | 'named'
+export type Placeholder = 'dollar' | 'question' | 'at' | 'colon' | 'named'
 
-export type SqlDialect = 'postgres' | 'mysql' | 'sqlserver'
+export type SqlDialect = 'postgres' | 'mysql' | 'sqlserver' | 'oracle'
 
 /** O dialeto do SQL pelo banco ou protocolo do driver (postgres, mysql, mariadb, sqlserver...). */
 export function sqlDialect(engine: string | undefined): SqlDialect {
   const e = (engine ?? '').toLowerCase()
   if (e === 'mysql' || e === 'mariadb') return 'mysql'
   if (e === 'sqlserver' || e === 'mssql') return 'sqlserver'
+  if (e === 'oracle') return 'oracle'
   return 'postgres'
 }
 
@@ -35,6 +37,8 @@ interface Token {
 /** Tokens do SQL, sem comentários, strings e identificadores entre aspas (que viram `other`). */
 export function tokenize(sql: string, comments?: [number, number][], dialect: SqlDialect = 'postgres'): Token[] {
   const mysql = dialect === 'mysql'
+  // Comentário de bloco só aninha no Postgres e no SQL Server.
+  const nests = dialect === 'postgres' || dialect === 'sqlserver'
   const out: Token[] = []
   let i = 0
   const n = sql.length
@@ -63,7 +67,7 @@ export function tokenize(sql: string, comments?: [number, number][], dialect: Sq
       let depth = 1
       i += 2
       while (i < n && depth > 0) {
-        if (!mysql && sql[i] === '/' && sql[i + 1] === '*') {
+        if (nests && sql[i] === '/' && sql[i + 1] === '*') {
           depth++
           i += 2
         } else if (sql[i] === '*' && sql[i + 1] === '/') {
@@ -72,6 +76,16 @@ export function tokenize(sql: string, comments?: [number, number][], dialect: Sq
         } else i++
       }
       comments?.push([start, i])
+      continue
+    }
+    if (dialect === 'oracle' && /[nNqQ]/.test(c) && /^[nN]?[qQ]'/.test(sql.slice(i, i + 3)) && !/[A-Za-z0-9_$#]/.test(sql[i - 1] ?? '')) {
+      if (/[nN]/.test(c)) i++
+      // q'[...]' do Oracle (e nq'...'): o texto acaba no delimitador de fechamento seguido de aspa.
+      const open = sql[i + 2] ?? ''
+      const close = ({ '[': ']', '{': '}', '(': ')', '<': '>' } as Record<string, string>)[open] ?? open
+      const end = open ? sql.indexOf(`${close}'`, i + 3) : -1
+      i = end < 0 ? n : end + 2
+      out.push({ type: 'other', text: sql.slice(start, i), start, end: i })
       continue
     }
     if (c === "'" || c === '"' || c === '`') {
@@ -314,11 +328,11 @@ export function bindParams(sql: string, params: unknown, placeholder: Placeholde
   let last = 0
   for (const tok of tokens) {
     let index = order.indexOf(tok.text)
-    if (placeholder === 'question' || index < 0) {
+    if (placeholder === 'question' || placeholder === 'colon' || index < 0) {
       order.push(tok.text)
       index = order.length - 1
     }
-    out += sql.slice(last, tok.start) + (placeholder === 'question' ? '?' : placeholder === 'at' ? `@p${index + 1}` : `$${index + 1}`)
+    out += sql.slice(last, tok.start) + (placeholder === 'question' ? '?' : placeholder === 'at' ? `@p${index + 1}` : placeholder === 'colon' ? `:${index + 1}` : `$${index + 1}`)
     last = tok.end
   }
   out += sql.slice(last)

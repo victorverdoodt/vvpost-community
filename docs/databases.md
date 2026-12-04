@@ -265,7 +265,8 @@ app. The agent never sees the password, and a secret in `sql` or `params` is ref
 | Postgres 9.6+ | `vvpost-driver-postgres` (protocol written by VVPost, no dependencies; SCRAM-SHA-256, MD5, TLS) | Apache-2.0 | available |
 | MySQL 5.7+ and MariaDB 10.3+ | `vvpost-driver-mysql` (protocol written by VVPost, no dependencies; caching_sha2_password, mysql_native_password, sha256_password, TLS) | Apache-2.0 | available |
 | SQL Server 2012+ and Azure SQL | `vvpost-driver-sqlserver` (TDS 7.4 written by VVPost, no dependencies; SQL Server login, TLS) | Apache-2.0 | available |
-| SQLite, Oracle, MongoDB | | | next |
+| Oracle 12.1+ | `vvpost-driver-oracle` (node-oracledb in thin mode, bundled in the driver; no Instant Client; TCPS) | Apache-2.0 (node-oracledb: Apache-2.0 or UPL-1.0) | available |
+| SQLite, MongoDB | | | next |
 
 VVPost knows each official version by the SHA-256 of its package, pinned in its code
 (`packages/core/src/database/drivers.ts`). On the first query (or `vvpost db drivers --install`) it downloads the
@@ -317,6 +318,30 @@ Where it differs:
 - **The schema** comes from `sys` (tables and views of the database in the URL, with `MS_Description` as the
   comment), with the type as the server writes it (`nvarchar(80)`, `decimal(10,2)`).
 
+### Oracle
+
+The connector's `baseUrl` is `oracle://host:1521/service` (the service name, such as `FREEPDB1` or `ORCLPDB1`), with
+the database user and password in the `basic` auth. `?protocol=tcps` (port 2484 by default) encrypts the connection
+with TLS: the server's certificate is checked against the system CAs, or against the CA in the connector's TLS (with
+the certificate and key, for mutual TLS). Oracle's native network encryption (NNE) is not available in thin mode;
+use TCPS. The driver carries node-oracledb inside it (built by `scripts/build-driver.mjs` from the pinned versions,
+with the licenses in `THIRD_PARTY_LICENSES.txt`). Where it differs:
+
+- **A read** runs in `SET TRANSACTION READ ONLY` and ends with `ROLLBACK`; the row limit is read through the cursor
+  and the time limit is the connection's `callTimeout`. A read-only transaction refuses a table created or changed
+  a few seconds before (ORA-01466): the driver tries again for a few seconds before returning the error.
+- **The SQL check uses the Oracle rules:** `q'[...]'` (and `nq'...'`, with any delimiter) is text, and block
+  comments don't nest. A trailing `;` is removed (Oracle refuses it), except in a PL/SQL block.
+- **Parameters** go as `:1, :2` in the order they appear; a boolean goes as `1`/`0`.
+- **Values:** names come back as Oracle writes them (`select id` gives `ID`); `NUMBER` that fits in an integer
+  comes as a number and the rest (decimals, very large) as exact text; `DATE` and `TIMESTAMP` as
+  `2026-12-01 10:20:30.456` (milliseconds), `TIMESTAMP WITH TIME ZONE` in UTC ISO, `RAW` and `BLOB` as `\x...`.
+- **Test transaction:** each command runs after a `SAVEPOINT`. Oracle commits by itself on DDL, so `CREATE`,
+  `ALTER`, `DROP`, `TRUNCATE`, `COMMENT` and the like are refused inside it, and so are PL/SQL blocks and `CALL`
+  (they may commit): create the structure outside the flow.
+- **The schema** comes from `ALL_TAB_COLUMNS`, `ALL_CONSTRAINTS` and the comments of the session's current schema,
+  with the type as the server writes it (`varchar2(80)`, `number(10,2)`).
+
 A driver is a plugin whose adapter declares `database` in the manifest
-(`{ "engine": "postgres", "placeholder": "dollar" }`, `"question"` for the `?` of MySQL or `"at"` for the `@p1` of SQL
-Server); the [plugin docs](plugins.md) cover the rest.
+(`{ "engine": "postgres", "placeholder": "dollar" }`, `"question"` for the `?` of MySQL, `"at"` for the `@p1` of SQL
+Server or `"colon"` for the `:1` of Oracle); the [plugin docs](plugins.md) cover the rest.

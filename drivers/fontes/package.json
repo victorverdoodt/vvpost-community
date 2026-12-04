@@ -1,0 +1,12 @@
+{
+  "name": "vvpost-driver-fontes",
+  "private": true,
+  "description": "As versões fixadas das bibliotecas que vão empacotadas nos drivers de banco (scripts/build-driver.mjs).",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "oracledb": "26.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7"
+  }
+}

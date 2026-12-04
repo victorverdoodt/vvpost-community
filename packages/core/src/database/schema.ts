@@ -163,6 +163,37 @@ join sys.schemas rs on rs.schema_id = ro.schema_id
 join sys.columns rc on rc.object_id = fkc.referenced_object_id and rc.column_id = fkc.referenced_column_id
 order by 1, 2, 3, 4, 9`
 
+/**
+ * Pelo ALL_* do Oracle, no schema corrente da sessão; o tipo como o banco escreve (varchar2(80), number(10,2)),
+ * em minúsculas como nos outros bancos. Os apelidos vão entre aspas porque o Oracle devolve o resto em maiúsculas.
+ */
+// i18n-ignore-next-line: SQL do catálogo do Oracle
+const ORA_COLUMNS = `select c.owner as "s", c.table_name as "t", case when o.object_type = 'VIEW' then 'v' else 'r' end as "k", c.column_name as "c",
+  lower(case
+    when c.data_type in ('VARCHAR2', 'NVARCHAR2', 'CHAR', 'NCHAR') then c.data_type || '(' || c.char_length || ')'
+    when c.data_type = 'RAW' then 'raw(' || c.data_length || ')'
+    when c.data_type = 'NUMBER' and c.data_precision is not null and nvl(c.data_scale, 0) = 0 then 'number(' || c.data_precision || ')'
+    when c.data_type = 'NUMBER' and c.data_precision is not null then 'number(' || c.data_precision || ',' || c.data_scale || ')'
+    else c.data_type end) as "ty",
+  case when c.nullable = 'Y' then 1 else 0 end as "nl", c.data_default as "df", tc.comments as "tc", cc.comments as "cc"
+from all_tab_columns c
+join all_objects o on o.owner = c.owner and o.object_name = c.table_name and o.object_type in ('TABLE', 'VIEW')
+left join all_tab_comments tc on tc.owner = c.owner and tc.table_name = c.table_name
+left join all_col_comments cc on cc.owner = c.owner and cc.table_name = c.table_name and cc.column_name = c.column_name
+where c.owner = sys_context('USERENV', 'CURRENT_SCHEMA') and c.table_name not like 'BIN$%'
+order by c.owner, c.table_name, c.column_id`
+
+/** Uma linha por coluna de cada chave, como o MY_KEYS. */
+// i18n-ignore-next-line: SQL do catálogo do Oracle
+const ORA_KEYS = `select k.owner as "s", k.table_name as "t", case k.constraint_type when 'P' then 'p' when 'U' then 'u' else 'f' end as "ct",
+  k.constraint_name as "nm", kc.column_name as "c", rk.owner as "rs", rk.table_name as "rt", rc.column_name as "r", kc.position as "n"
+from all_constraints k
+join all_cons_columns kc on kc.owner = k.owner and kc.constraint_name = k.constraint_name and kc.table_name = k.table_name
+left join all_constraints rk on rk.owner = k.r_owner and rk.constraint_name = k.r_constraint_name
+left join all_cons_columns rc on rc.owner = rk.owner and rc.constraint_name = rk.constraint_name and rc.position = kc.position
+where k.owner = sys_context('USERENV', 'CURRENT_SCHEMA') and k.constraint_type in ('P', 'U', 'R') and k.table_name not like 'BIN$%'
+order by 1, 2, 3, 4, 9`
+
 /** O SQL do catálogo de cada banco que o VVPost sabe ler. */
 interface Catalog {
   columns: string
@@ -192,6 +223,14 @@ const CATALOGS: Readonly<Record<string, Catalog>> = {
     quote: (name) => `[${name.replace(/]/g, ']]')}]`,
     // i18n-ignore-next-line: SQL da tabela de controle das migrations
     latest: (column, table) => `select top 1 ${column} as m from ${table} order by 1 desc`
+  },
+  oracle: {
+    columns: ORA_COLUMNS,
+    keys: ORA_KEYS,
+    group: groupKeys,
+    quote: (name) => `"${name.replace(/"/g, '""')}"`,
+    // i18n-ignore-next-line: SQL da tabela de controle das migrations
+    latest: (column, table) => `select ${column} as "m" from ${table} order by 1 desc fetch first 1 rows only`
   }
 }
 

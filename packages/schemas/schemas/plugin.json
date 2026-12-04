@@ -114,8 +114,8 @@
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "placeholder": {
-          "enum": ["dollar", "question", "at", "named"],
-          "description": "Como o banco marca os parâmetros: $1, $2 (dollar, o padrão), ? (question), @p1, @p2 (at, o do SQL Server) ou :nome (named)."
+          "enum": ["dollar", "question", "at", "colon", "named"],
+          "description": "Como o banco marca os parâmetros: $1, $2 (dollar, o padrão), ? (question), @p1, @p2 (at, o do SQL Server), :1, :2 na ordem em que aparecem (colon, o do Oracle) ou :nome (named)."
         },
         "stream": {
           "type": "boolean",

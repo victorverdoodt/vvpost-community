@@ -102,6 +102,20 @@ describe('SQL conferido antes do banco', () => {
     // Fora do SQL Server o colchete não esconde nada.
     expect(checkSql('select a[1]; delete from t').statements).toBe(2)
   })
+
+  it("dialeto Oracle: q'[...]' é texto, o comentário de bloco não aninha e :1, :2 na ordem", () => {
+    expect(sqlDialect('oracle')).toBe('oracle')
+    expect(checkSql("select q'[it's; delete from t]' as a from dual", 'oracle')).toMatchObject({ kind: 'read', statements: 1 })
+    expect(checkSql("select nq'{x'}' from dual; delete from t", 'oracle').statements).toBe(2)
+    // Sem o q, a aspa do meio fecha o texto e o delete fica de fora: a trava enxerga.
+    expect(checkSql("select 'it's; delete from t' from dual", 'oracle').statements).toBeGreaterThan(1)
+    // No Postgres /* /* */ ainda é comentário; no Oracle o primeiro */ fecha.
+    expect(checkSql('select 1 /* /* */ from dual for update', 'oracle')).toMatchObject({ kind: 'write', reason: 'FOR UPDATE' })
+    expect(bindParams('select * from t where a = :a and b = :b or a = :a', { a: 1, b: 'x' }, 'colon', 'oracle')).toEqual({
+      sql: 'select * from t where a = :1 and b = :2 or a = :3',
+      values: [1, 'x', 1]
+    })
+  })
 })
 
 describe('porta do driver de banco', () => {
