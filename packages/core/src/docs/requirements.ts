@@ -1,9 +1,8 @@
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { join } from 'node:path'
 import type { Connector, Flow } from '@vvpost/schemas'
 import type { DriftItem } from './architecture'
 import { parseTranslation } from './languages'
 import { pageHeader } from './page-header'
+import { loadHeaderPages } from './page-list'
 import { similarVariable } from '../connectors/template'
 
 /**
@@ -103,35 +102,9 @@ export function requirementsOf(pages: readonly { file: string; text: string }[])
   return pages.filter((p) => !parseTranslation(p.file)).flatMap((p) => requirementOf(p.file, p.text) ?? [])
 }
 
-const DOCS_DIR = 'docs'
-const MAX_PAGES = 300
-const MAX_PAGE_BYTES = 512 * 1024
-
-/** As páginas de docs/ que declaram um requisito (só lê o começo de cada uma para achar o cabeçalho). */
+/** As páginas de docs/ que declaram um requisito. */
 export async function loadRequirements(dir: string): Promise<Requirement[]> {
-  const files: string[] = []
-  const walk = async (rel: string, depth: number) => {
-    if (depth > 6 || files.length >= MAX_PAGES) return
-    const entries = await readdir(join(dir, rel), { withFileTypes: true }).catch(() => [])
-    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      const path = `${rel}/${entry.name}`
-      if (entry.isDirectory()) {
-        if (path !== `${DOCS_DIR}/export` && !entry.name.startsWith('.') && entry.name !== 'node_modules') await walk(path, depth + 1)
-      } else if (entry.isFile() && /\.md$/i.test(entry.name) && !parseTranslation(path) && files.length < MAX_PAGES) files.push(path)
-    }
-  }
-  await walk(DOCS_DIR, 0)
-  const pages: { file: string; text: string }[] = []
-  for (const file of files) {
-    try {
-      if ((await stat(join(dir, file))).size > MAX_PAGE_BYTES) continue
-      const text = await readFile(join(dir, file), 'utf8')
-      if (/^\s*---/.test(text)) pages.push({ file, text })
-    } catch {
-      // sumiu ou sem permissão: fica de fora
-    }
-  }
-  return requirementsOf(pages)
+  return requirementsOf(await loadHeaderPages(dir))
 }
 
 /** O que os testes do workspace dizem provar: cenários dos endpoints, casos de fluxo e fluxos. */

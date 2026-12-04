@@ -52,6 +52,7 @@ Uma linha sozinha, fora de bloco de código, vira um trecho:
 | `{{> codemap <pasta>}}` | O mapa do código: uma linha por área (cada pasta dentro de `<pasta>`, relativa à raiz do repositório) com os arquivos de código dela, no formato ``- Área: `A.cs`, `B.cs` ``. Nunca fica velho; a cópia escrita à mão (no `AGENTS.md`, por exemplo) leva `<!-- vvpost:codemap <pasta> -->` logo acima das linhas, e o lint `doc-code-map` confere. |
 | `{{> facts <tipo> [prefixo]}}` | Os [fatos do backend](#fatos-do-backend) de um tipo, lidos do código: tabelas, migrations, chaves de configuração, filas, jobs, permissões, bancos ou dependências, com o detalhe e o arquivo. O prefixo filtra pelo começo do nome (`{{> facts config Funcionalidades}}`). |
 | `{{> req <id>}}` | Um [requisito](#requisitos): o título, o enunciado e os cenários e fluxos que o provam, ou o aviso de que nada o prova ainda. |
+| `{{> pages tipo=<tipo> [chave=valor ...]}}` | Tabela das páginas cujo [cabeçalho](#cabeçalho-e-herança-de-páginas) casa com os filtros, como os ADRs aceitos ou os requisitos que nenhum teste prova ([listar páginas](#listar-páginas-pelo-cabeçalho)). |
 | `{{> tokens <grupo>}}` | Os tokens da [marca](brand.pt-BR.md) (todos, ou só um grupo como `color`), com o valor em cada modo e a descrição. |
 | `{{> contrast}}` | Os pares de contraste da [marca](brand.pt-BR.md) em cada modo, com a razão WCAG e se passam. |
 
@@ -219,6 +220,26 @@ provas vem do catálogo. O lint acusa o requisito que nenhum teste prova (`doc-r
 `{{> req}}` de uma página ou no `requirements` de um teste, ou que duas páginas usam (`doc-req-missing`, com o id
 parecido no hint). O requisito é uma página, não um formato à parte: versiona, passa por revisão e herda como as
 outras, e os requisitos do projeto são só as páginas desse tipo.
+
+### Listar páginas pelo cabeçalho
+
+`{{> pages}}` monta a tabela das páginas de `docs/` cujo cabeçalho casa com os filtros, então o índice de decisões,
+requisitos ou serviços nunca é escrito à mão:
+
+```markdown
+{{> pages tipo=adr status=aceita|proposta ordem=-data}}
+{{> pages tipo=requisito provado=não}}
+{{> pages arquivo=docs/servicos/ colunas=id,afeta,arquivo}}
+```
+
+Filtro é `chave=valor` com a chave do cabeçalho em português ou inglês (`tipo`/`type`, `data`/`date`...): `a|b` é um
+ou outro, `*` é a página ter a chave, `chave!=valor` tira páginas, e uma lista do cabeçalho (`afeta: a, b`) casa com
+qualquer item. Os valores não diferenciam maiúsculas, e `tipo` junta os sinônimos (`requisito`/`requirement`,
+`adr`/`decisão`, `guia`/`guide`). Além do cabeçalho há `arquivo` (casa pelo começo do caminho), `titulo` e, nos
+requisitos, `provado` (`sim` ou `não`). `ordem=<chave>` ordena (`-` para decrescente; sem ela, pelo arquivo) e
+`colunas=` escolhe as colunas; sem ela, a tabela traz o título e o id, o status e a data quando alguma página tem. Valor
+com espaço vai entre aspas (`status="em uso"`). As traduções ficam de fora, e o filtro que não casa com nada diz isso em
+vez de dar erro.
 
 ## No app
 
