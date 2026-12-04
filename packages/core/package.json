@@ -19,6 +19,7 @@
     "./realtime": "./src/realtime/index.ts",
     "./scenarios": "./src/scenarios/index.ts",
     "./report": "./src/report/index.ts",
+    "./search": "./src/search/index.ts",
     "./*": "./src/*.ts"
   },
   "files": [

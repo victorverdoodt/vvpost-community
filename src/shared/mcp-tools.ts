@@ -12,7 +12,7 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['install_agent_rules', 'Grava no AGENTS.md (e no CLAUDE.md, que o importa) a regra de manter o VVPost em dia'],
   ['check_readiness', 'O que impede o projeto de rodar, por ambiente e de uma vez: segredo sem valor, variável, URL, API fora do ar'],
   ['get_schema', 'O JSON Schema v1 de cada tipo de arquivo'],
-  ['get_source', 'Um conector, ambiente, fluxo ou doc como está no arquivo'],
+  ['get_source', 'Um conector, ambiente, fluxo, doc ou seção de página como está no arquivo'],
   ['edit_project', 'Lote atômico de mudanças no projeto, com dryRun'],
   ['import_postman', 'Converte uma coleção do Postman em operações do projeto'],
   ['export_project', 'Pacote do VVPost, coleção do Postman, OpenAPI ou .vvpost.zip, sem nenhum valor de segredo'],
@@ -27,6 +27,7 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
   ['write_docs_page', 'Grava uma página .md ou um diagrama .mmd em docs/'],
   ['fix_diagrams', 'Corrige os diagramas de arquitetura que divergem do catálogo (elemento que falta, que sobrou, relações)'],
   ['save_docs_template', 'Salva um modelo de documentação do projeto'],
+  ['search_docs', 'Busca por relevância nas seções das páginas e nos objetos do catálogo, com o mapa do que está ligado'],
   ['find_references', 'Onde um nome aparece: páginas, documento e campos de fluxos e conectores'],
   ['replace_references', 'Troca um nome em todo o projeto num lote: chaves e textos do catálogo e páginas'],
   ['export_docs', 'Grava a documentação em PDF (com o modelo, o logo e os diagramas), Markdown ou site HTML'],
@@ -44,12 +45,13 @@ export const MCP_TOOL_SUMMARIES: readonly [name: string, what: string][] = [
  * que só lê ou só mexe no contrato usa poucas delas. `tudo` (o padrão) anuncia todas.
  */
 export const MCP_TOOL_PROFILES = {
-  leitura: ['list_projects', 'get_api_catalog', 'get_source', 'find_references', 'get_schema', 'generate_docs', 'get_docs_project', 'lint_project', 'get_brand'],
+  leitura: ['list_projects', 'get_api_catalog', 'get_source', 'search_docs', 'find_references', 'get_schema', 'generate_docs', 'get_docs_project', 'lint_project', 'get_brand'],
   contrato: [
     'list_projects',
     'check_readiness',
     'get_api_catalog',
     'get_source',
+    'search_docs',
     'find_references',
     'replace_references',
     'edit_project',
@@ -71,6 +73,7 @@ export const MCP_TOOL_PROFILES = {
     'list_projects',
     'get_api_catalog',
     'get_source',
+    'search_docs',
     'find_references',
     'replace_references',
     'edit_project',

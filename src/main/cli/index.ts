@@ -28,6 +28,7 @@ import { lazyWebhookServer, serveWebhooks } from './webhooks'
 import { pluginCommand } from './plugin'
 import { serveMock } from './mock'
 import { readCatalogFile } from './catalog'
+import { searchCommand } from './search'
 import { schemaCommand, schemaHelp } from './schema'
 import { secretsCommand, secretsHelp } from './vault-command'
 import { loginCommand, loginHelp } from './login'
@@ -95,6 +96,8 @@ Comandos:
              (vvpost schema --help para as opções)
   webhooks   Liga o servidor local de webhooks até o Ctrl+C: mostra cada evento e roda os disparos dos hooks
   call       Chama um endpoint do catálogo com a credencial do cofre (sem argumentos, lista): vvpost call --help
+  search     Busca por relevância nas páginas da documentação e no catálogo, tudo local, com a linha que casa;
+             --focus <id> mostra o que está ligado a um objeto: vvpost search "cancelar pedido", vvpost search --help
   db         Consultas no banco de um conector (postgres://...), só leitura por padrão, com a senha do cofre
              e o driver baixado na primeira vez: vvpost db query <conector> "select ...", vvpost db --help
   mock       Liga o mock server até o Ctrl+C: cada endpoint responde com os exemplos de resposta salvos nele
@@ -408,6 +411,7 @@ async function cli(argv: string[], io: Io): Promise<number> {
   // vvpost call tem as opções dele (-q, -p, -H...): não passa pelo parse dos outros comandos.
   if (argv[0] === 'call') return callCommand(argv.slice(1), io)
   if (argv[0] === 'db') return dbCommand(argv.slice(1), io)
+  if (argv[0] === 'search') return searchCommand(argv.slice(1), io)
   let parsed
   try {
     parsed = parse(argv)

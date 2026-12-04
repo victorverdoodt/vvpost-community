@@ -343,6 +343,32 @@ export function markdownSections(markdown: string): { id: string; title: string;
   })
 }
 
+/**
+ * As seções de um Markdown com as linhas (a partir de 0): `start` é a do título, `body` vai até o próximo título de
+ * qualquer nível (o texto só desta seção) e `end` até o próximo do mesmo nível ou acima (com as subseções). A âncora é
+ * a mesma de markdownSections e do {{> include}}.
+ */
+export function sectionRanges(markdown: string): { id: string; title: string; level: number; start: number; body: number; end: number }[] {
+  const text = markdown.replace(/\r\n?/g, '\n')
+  const total = text.split('\n').length
+  const heads = headingsOf(text)
+  const slugs = new Map<string, number>()
+  return heads.map((h, i) => {
+    const base = slugBase(plainHeading(h.text))
+    const n = slugs.get(base) ?? 0
+    slugs.set(base, n + 1)
+    const next = heads.slice(i + 1).find((x) => x.level <= h.level)
+    return {
+      id: h.anchor ?? (n ? `${base}-${n}` : base),
+      title: plainHeading(h.text).trim(),
+      level: h.level,
+      start: h.index,
+      body: heads[i + 1]?.index ?? total,
+      end: next?.index ?? total
+    }
+  })
+}
+
 export interface DocDiagnostic {
   /** Arquivo do problema, relativo ao workspace. */
   file: string

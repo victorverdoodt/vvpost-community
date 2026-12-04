@@ -13,6 +13,7 @@ export {
   listDocsFiles,
   loadDocsProject,
   markdownSections,
+  sectionRanges,
   normalizeRel,
   parseDocsConfig,
   readDocsLogo,

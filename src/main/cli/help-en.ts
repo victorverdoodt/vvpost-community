@@ -69,6 +69,8 @@ Commands:
              (vvpost schema --help for the options)
   webhooks   Start the local webhook server until Ctrl+C: shows each event and runs the hooks' triggers
   call       Call a catalog endpoint with the credential from the vault (no arguments: list): vvpost call --help
+  search     Relevance search over the documentation pages and the catalog, all local, with the matching line;
+             --focus <id> shows what is linked to an object: vvpost search "cancel order", vvpost search --help
   db         Queries against a connector's database (postgres://...), read-only by default, with the password from
              the vault and the driver downloaded the first time: vvpost db query <connector> "select ...", vvpost db --help
   mock       Start the mock server until Ctrl+C: each endpoint answers with its saved response examples
