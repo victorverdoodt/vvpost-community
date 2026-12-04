@@ -4,6 +4,7 @@ import { interpolate, type VariableScope } from '../connectors/template'
 import { piiPlaceholder, type PiiType } from '../pii'
 import { isProtectedEnvironment } from '../policy/protected'
 import { normalizeName } from '../secrets'
+import { classifyMongo } from './mongo'
 import { bindParams, checkSql, compileSqlTemplates, SqlParamError, sqlDialect, type CompiledSql, type SqlCheck, type SqlDialect } from './sql'
 import { t } from '../i18n'
 
@@ -70,25 +71,24 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
   // {{VAR}} no SQL vira parâmetro (compileSqlTemplates): o valor nunca entra no texto do comando.
   const dialect = sqlDialect(input.driver.engine)
   const { sql, templates } = compileOrFail(raw, dialect)
-  const check = checkSql(sql, dialect)
+  let check = checkSql(sql, dialect)
+  if (check.error) throw new ConfigError(check.error)
   if (check.statements === 0) throw new ConfigError(t('a consulta não tem SQL'))
   if (check.statements > 1) throw new ConfigError(t('um comando por consulta (este SQL tem {count})', { count: check.statements }))
   const db = input.environment?.database
-  if (input.stream && check.kind === 'write') {
-    throw new ConfigError(t('exportar vale só para consulta que lê ({reason} escreve)', { reason: check.reason ?? check.verb.toUpperCase() }))
-  }
-  if (check.kind === 'write') {
+  const enforce = (c: SqlCheck) => {
+    if (input.stream && c.kind === 'write') {
+      throw new ConfigError(t('exportar vale só para consulta que lê ({reason} escreve)', { reason: c.reason ?? c.verb.toUpperCase() }))
+    }
+    if (c.kind !== 'write') return
     if (input.environment && isProtectedEnvironment(input.environment)) {
-      throw new DatabaseDenied(
-        t('o ambiente "{env}" é protegido: o banco só aceita leitura fora do app ({reason} escreve)', { env: input.environment.id, reason: check.reason ?? check.verb })
-      )
+      throw new DatabaseDenied(t('o ambiente "{env}" é protegido: o banco só aceita leitura fora do app ({reason} escreve)', { env: input.environment.id, reason: c.reason ?? c.verb }))
     }
     if (db?.allowWrite !== true) {
-      throw new DatabaseDenied(
-        t('{reason} escreve no banco e o ambiente não libera escrita (database.allowWrite no ambiente)', { reason: check.reason ?? check.verb.toUpperCase() })
-      )
+      throw new DatabaseDenied(t('{reason} escreve no banco e o ambiente não libera escrita (database.allowWrite no ambiente)', { reason: c.reason ?? c.verb.toUpperCase() }))
     }
   }
+  enforce(check)
   const params = withTemplates(resolveParams(input.config['params'], input.scope, input.tainted), templates, input.scope, input.tainted)
   let bound
   try {
@@ -96,6 +96,14 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
   } catch (err) {
     if (err instanceof SqlParamError) throw new ConfigError(err.message)
     throw err
+  }
+  // No MongoDB o valor de um parâmetro é parte do documento: confere de novo com os valores (um $merge num valor).
+  if (dialect === 'mongodb' && check.kind === 'read') {
+    const final = classifyMongo(JSON.parse(bound.sql) as Record<string, unknown>)
+    if (final.kind === 'write') {
+      check = { ...check, ...final }
+      enforce(check)
+    }
   }
   const asked = typeof input.config['rowLimit'] === 'number' ? input.config['rowLimit'] : undefined
   const ceiling = db?.rowLimit ?? DEFAULT_ROW_LIMIT
@@ -224,16 +232,17 @@ export function finishDatabaseResult(value: unknown, call: DatabaseCall, marked?
     ? data.fields.filter((f) => f && typeof f.name === 'string').map((f) => ({ name: f.name, ...(typeof f.type === 'string' && { type: f.type }) }))
     : Object.keys(rows[0] ?? {}).map((name) => ({ name }))
   const masked = fields.map((f) => f.name).filter((name) => sensitiveColumn(name, marked))
-  const out = masked.length
-    ? rows.map((row) => {
-        const copy = { ...row }
-        for (const name of masked) {
-          const v = copy[name]
-          if (v !== null && v !== undefined && v !== '') copy[name] = piiPlaceholder(sensitiveColumn(name, marked)!)
-        }
-        return copy
-      })
-    : rows
+  const nested = new Set<string>()
+  const out = rows.map((row) => {
+    const copy = { ...row }
+    for (const [name, v] of Object.entries(copy)) {
+      if (masked.includes(name)) {
+        if (v !== null && v !== undefined && v !== '') copy[name] = piiPlaceholder(sensitiveColumn(name, marked)!)
+      } else if (v !== null && typeof v === 'object') copy[name] = maskNested(v, name, nested, marked)
+    }
+    return copy
+  })
+  masked.push(...[...nested].filter((n) => !masked.includes(n)))
   return {
     rows: out,
     fields,
@@ -242,6 +251,24 @@ export function finishDatabaseResult(value: unknown, call: DatabaseCall, marked?
     ...(typeof data.command === 'string' && { command: data.command }),
     masked
   }
+}
+
+/**
+ * Dado pessoal dentro de um valor aninhado (documento do MongoDB, json do Postgres): a chave com nome
+ * de dado pessoal sai mascarada em qualquer nível; o caminho (contato.email) entra em `found`.
+ */
+function maskNested(value: unknown, path: string, found: Set<string>, marked?: ReadonlyMap<string, PiiType>): unknown {
+  if (Array.isArray(value)) return value.map((v) => (v !== null && typeof v === 'object' ? maskNested(v, path, found, marked) : v))
+  if (!value || typeof value !== 'object') return value
+  const out: Record<string, unknown> = {}
+  for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
+    const type = sensitiveColumn(key, marked)
+    if (type && v !== null && v !== undefined && v !== '') {
+      out[key] = piiPlaceholder(type)
+      found.add(`${path}.${key}`)
+    } else out[key] = v !== null && typeof v === 'object' ? maskNested(v, `${path}.${key}`, found, marked) : v
+  }
+  return out
 }
 
 /** Um lote da exportação: as colunas (uma vez, antes das linhas) ou linhas como listas. */
@@ -256,12 +283,14 @@ export interface DatabaseChunk {
  */
 export function databaseChunkMasker(marked?: ReadonlyMap<string, PiiType>): (chunk: unknown) => DatabaseChunk & { masked?: string[] } {
   let mask: [number, string][] = []
+  let names: string[] = []
   let width = 0
   return (chunk) => {
     const data = (chunk && typeof chunk === 'object' ? chunk : {}) as DatabaseChunk
     if (Array.isArray(data.fields)) {
       const fields = data.fields.filter((f) => f && typeof f.name === 'string').map((f) => ({ name: f.name, ...(typeof f.type === 'string' && { type: f.type }) }))
       width = fields.length
+      names = fields.map((f) => f.name)
       mask = fields.flatMap((f, i): [number, string][] => {
         const type = sensitiveColumn(f.name, marked)
         return type ? [[i, piiPlaceholder(type)]] : []
@@ -273,6 +302,10 @@ export function databaseChunkMasker(marked?: ReadonlyMap<string, PiiType>): (chu
       rows: rows.map((row) => {
         const out = width ? row.slice(0, width) : [...row]
         for (const [i, placeholder] of mask) if (out[i] !== null && out[i] !== undefined && out[i] !== '') out[i] = placeholder
+        for (let i = 0; i < out.length; i++) {
+          const v = out[i]
+          if (v !== null && typeof v === 'object' && !mask.some(([m]) => m === i)) out[i] = maskNested(v, names[i] ?? String(i), new Set(), marked)
+        }
         return out
       })
     }

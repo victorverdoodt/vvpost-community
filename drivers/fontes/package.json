@@ -4,6 +4,7 @@
   "description": "As versões fixadas das bibliotecas que vão empacotadas nos drivers de banco (scripts/build-driver.mjs).",
   "license": "Apache-2.0",
   "dependencies": {
+    "mongodb": "7.9.1",
     "oracledb": "26.0.0"
   },
   "devDependencies": {

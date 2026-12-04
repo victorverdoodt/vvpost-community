@@ -1,0 +1,63 @@
+{
+  "$schema": "https://vvpost.dev/schemas/v1/plugin.json",
+  "id": "vvpost-driver-mongodb",
+  "name": "MongoDB",
+  "version": "1.0.0",
+  "description": "Driver de banco do MongoDB, baixado sob demanda: roda um comando (db.colecao.find(...), aggregate, countDocuments... ou o documento do comando, com parâmetros :nome) no banco do conector pelo driver oficial do MongoDB. O VVPost confere se o comando só lê, aplica o limite de documentos e o tempo do ambiente e mascara os campos de dados pessoais, inclusive dentro de documentos aninhados.",
+  "author": "VVPost",
+  "homepage": "https://github.com/victorverdoodt/vvpost-community/blob/main/docs/databases.md",
+  "main": "index.js",
+  "apiVersion": 1,
+  "permissions": {
+    "network": [
+      "connector",
+      "config:hosts"
+    ],
+    "connectorCredentials": true
+  },
+  "contributes": {
+    "adapters": [
+      {
+        "protocol": "mongodb",
+        "title": "MongoDB",
+        "description": "Comando no MongoDB (4.2 ou mais novo, Atlas inclusive) pelo driver oficial. A baseUrl do conector é mongodb://host:27017/banco ou mongodb+srv://cluster/banco (as opções da URL, como authSource e tls, valem) e a auth basic dá o usuário e a senha. A saída tem data: { rows, fields, rowCount, truncated, command }, um documento por linha.",
+        "database": {
+          "engine": "mongodb",
+          "placeholder": "named",
+          "stream": true,
+          "sessions": true
+        },
+        "fields": [
+          {
+            "key": "sql",
+            "label": "Comando",
+            "type": "code",
+            "required": true,
+            "templates": false,
+            "placeholder": "db.pedidos.find({ cliente: :cliente }).sort({ criado: -1 }).limit(20)",
+            "description": "Um comando: a forma do shell (db.colecao.find, aggregate, countDocuments, distinct, insertOne, updateMany...) ou o documento do comando ({ find: \"colecao\", filter: {...} }). Valores entram por parâmetro (:nome)."
+          },
+          {
+            "key": "params",
+            "label": "Parâmetros",
+            "type": "json",
+            "description": "Objeto { \"nome\": valor } para os :nome do comando (aceita {{VAR}} do ambiente e {{ $nodes... }}). Um valor { \"$oid\": \"...\" } ou { \"$date\": \"...\" } vira ObjectId ou data."
+          },
+          {
+            "key": "rowLimit",
+            "label": "Documentos no máximo",
+            "type": "number",
+            "description": "Menor que o limite do ambiente (padrão 200)."
+          },
+          {
+            "key": "hosts",
+            "label": "Outros hosts do cluster",
+            "type": "text",
+            "placeholder": "*.abcde.mongodb.net",
+            "description": "Os hosts que o replica set anuncia, quando não são o do conector (o driver só conecta ao conector e a estes). No Atlas, *.<id do projeto>.mongodb.net. Aceita *.dominio."
+          }
+        ]
+      }
+    ]
+  }
+}

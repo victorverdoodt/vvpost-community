@@ -76,7 +76,8 @@ Postgres dollar quoting, MySQL backslash escapes and `/*! */`, SQL Server `[brac
 Columns whose name says they hold personal data (`cpf`, `cnpj`, `email`, `telefone`, `celular`, `rg`,
 `data_nascimento`, `endereco`, `cep`, `cartao`, `documento` and English equivalents, also as a prefix or suffix:
 `email_contato`) and the fields marked with `x-sensitive` in the project's schemas come out as
-`[REDACTED_PII:<type>]`. The result lists them in `masked`.
+`[REDACTED_PII:<type>]`. The same goes for a key inside a nested value (a MongoDB document, a Postgres `json`):
+`contato.email` is masked at any depth. The result lists them in `masked`.
 
 ## The result
 
@@ -266,7 +267,8 @@ app. The agent never sees the password, and a secret in `sql` or `params` is ref
 | MySQL 5.7+ and MariaDB 10.3+ | `vvpost-driver-mysql` (protocol written by VVPost, no dependencies; caching_sha2_password, mysql_native_password, sha256_password, TLS) | Apache-2.0 | available |
 | SQL Server 2012+ and Azure SQL | `vvpost-driver-sqlserver` (TDS 7.4 written by VVPost, no dependencies; SQL Server login, TLS) | Apache-2.0 | available |
 | Oracle 12.1+ | `vvpost-driver-oracle` (node-oracledb in thin mode, bundled in the driver; no Instant Client; TCPS) | Apache-2.0 (node-oracledb: Apache-2.0 or UPL-1.0) | available |
-| SQLite, MongoDB | | | next |
+| MongoDB 4.4+ and Atlas | `vvpost-driver-mongodb` (the official MongoDB Node.js driver, bundled in the driver; SCRAM, TLS, `mongodb+srv`) | Apache-2.0 | available |
+| SQLite | | | next |
 
 VVPost knows each official version by the SHA-256 of its package, pinned in its code
 (`packages/core/src/database/drivers.ts`). On the first query (or `vvpost db drivers --install`) it downloads the
@@ -341,6 +343,46 @@ with the licenses in `THIRD_PARTY_LICENSES.txt`). Where it differs:
   (they may commit): create the structure outside the flow.
 - **The schema** comes from `ALL_TAB_COLUMNS`, `ALL_CONSTRAINTS` and the comments of the session's current schema,
   with the type as the server writes it (`varchar2(80)`, `number(10,2)`).
+
+### MongoDB
+
+The connector's `baseUrl` is `mongodb://host:27017/database` or `mongodb+srv://cluster.example.net/database`, with
+the user and password in the `basic` auth; the URL options (`authSource=admin`, `tls=true`, `replicaSet`...) are
+passed to the driver, and the CA in the connector's TLS is used for `tls`. The driver only connects to the
+connector's host and to the **Other cluster hosts** field: a replica set that announces other names, or Atlas
+(`*.<project id>.mongodb.net`), needs them there.
+
+MongoDB has no SQL. The query is one command, written the way the shell writes it or as the database command
+document:
+
+```js
+db.pedidos.find({ status: :status, criado: { $gte: ISODate("2026-01-01") } }, { _id: 0 }).sort({ criado: -1 }).limit(20)
+db.pedidos.aggregate([{ $match: { cliente: ObjectId(:cliente) } }, { $group: { _id: "$status", n: { $sum: 1 } } }])
+{ find: "pedidos", filter: { status: :status } }
+```
+
+The shell form takes `find`/`findOne` (with `sort`, `limit`, `skip`, `projection`, `hint`, `collation`), `aggregate`,
+`countDocuments`, `estimatedDocumentCount`, `distinct`, `insertOne`/`insertMany`, `updateOne`/`updateMany`,
+`replaceOne`, `deleteOne`/`deleteMany`, `createIndex`, `drop`, `db.runCommand({...})` and `db.getCollection("name")`
+for names with symbols. The JSON is the shell's: unquoted keys, single quotes, comments, `ObjectId()`, `ISODate()`,
+`NumberLong()`, `NumberDecimal()`, `UUID()` and `/regex/i`. Where it differs:
+
+- **Parameters** are `:name` where a value goes; the value goes into the document as a value (an array, an object,
+  `{ "$oid": "..." }` for an ObjectId). `{{VAR}}` works the same way, alone or as a whole quoted string.
+- **Reading is a list, not a transaction:** MongoDB has no read-only transaction, so only `find`, `aggregate`
+  without `$out` or `$merge` (at any level, and checked again with the parameter values), `count`, `distinct`,
+  `listCollections`, `listIndexes`, `collStats`, `dbStats`, `explain` of a read and a few server queries read;
+  any other command writes. Prefer a user that can only read, too.
+- **The result** has one document per row, with the first-level keys as columns in the order they appear and the
+  BSON type of the first value (`objectId`, `date`, `decimal`...). ObjectId comes as its hex, dates in ISO,
+  `Decimal128` and a `long` that doesn't fit a number as text; nested documents stay objects. In the export, the
+  columns come from the first batch. The row limit is read through the cursor and the time limit is the command's
+  `maxTimeMS`.
+- **Test transaction** needs a replica set or a sharded cluster (a standalone server says so). There are no
+  savepoints in MongoDB and an error inside the transaction aborts it, so a failing node undoes everything before
+  it and the next ones say the transaction is gone. `commitTransaction` and the like are refused.
+- **The schema** is the collections and views of the database, with the first-level fields of a sample of 50
+  documents of each (their BSON type, nullable when missing or null in some of them) and `_id` as the key.
 
 A driver is a plugin whose adapter declares `database` in the manifest
 (`{ "engine": "postgres", "placeholder": "dollar" }`, `"question"` for the `?` of MySQL, `"at"` for the `@p1` of SQL
