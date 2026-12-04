@@ -12,7 +12,8 @@ import { createMcpServer, INSTRUCTIONS_FIRST_LINE_MAX, INSTRUCTIONS_SUMMARY, typ
 
 const dirs: string[] = []
 afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
+  // O initialize aquece a busca em segundo plano (git ls-files na pasta): no Windows, a pasta fica presa até ele sair.
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 })
 
 const CONNECTOR = 'connectors/api.connector.vvpost.json'
