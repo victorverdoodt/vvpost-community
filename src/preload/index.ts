@@ -180,6 +180,12 @@ const api: VvpostApi = {
   sendPluginRequest: (input) => ipcRenderer.invoke(IpcChannel.PluginsSendRequest, input),
   removePlugin: (id) => ipcRenderer.invoke(IpcChannel.PluginsRemove, id),
   installDatabaseDriver: (engine) => ipcRenderer.invoke(IpcChannel.DatabaseInstallDriver, engine),
+  exportDatabaseQuery: (input) => ipcRenderer.invoke(IpcChannel.DatabaseExport, input),
+  onDatabaseExportProgress: (listener) => {
+    const handler = (_e: unknown, progress: { id: string; rows: number }) => listener(progress)
+    ipcRenderer.on(IpcChannel.DatabaseExportProgress, handler)
+    return () => void ipcRenderer.removeListener(IpcChannel.DatabaseExportProgress, handler)
+  },
   openRealtime: (input) => ipcRenderer.invoke(IpcChannel.RealtimeOpen, input),
   sendRealtime: (id, message) => ipcRenderer.invoke(IpcChannel.RealtimeSend, id, message),
   closeRealtime: (id) => ipcRenderer.invoke(IpcChannel.RealtimeClose, id),

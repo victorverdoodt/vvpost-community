@@ -124,6 +124,8 @@ conector antigo.
 ```bash
 vvpost db query db.loja "select id, status from pedidos where cliente_id = :c" --env hml -p c=42
 vvpost db query db.loja.pedidosAbertos --env hml -p cliente=7 --json
+vvpost db export db.loja.pedidosAbertos --env hml -p cliente=7 --format xlsx --out pedidos.xlsx
+vvpost db export db.loja "select * from pedidos" --env hml --format jsonl > pedidos.jsonl
 vvpost db drivers                     # os drivers oficiais e quais estão instalados
 vvpost db drivers --install postgres  # baixa antes (CI)
 ```
@@ -135,8 +137,33 @@ vvpost db drivers --install postgres  # baixa antes (CI)
 | `--limit <n>` | Menos linhas que o limite do ambiente. |
 | `--json` | O resultado inteiro. |
 | `--no-install` | Falha em vez de baixar o driver que faltar. |
+| `--format <f>` | `export`: csv, tsv, json, jsonl, xlsx, sql ou markdown. |
+| `--out <arquivo>` | `export`: o arquivo (padrão: a saída padrão; xlsx pede arquivo). |
+| `--table`, `--delimiter`, `--bom` | `export`: a tabela do INSERT, o separador do CSV e o BOM do UTF-8. |
 
 Sai com 0 quando dá certo, 1 quando o banco recusa, 2 em erro de uso e 3 quando a escrita é recusada.
+
+## Exportar o resultado
+
+O botão **Exportar** do editor de consultas e o `vvpost db export` gravam o resultado inteiro num arquivo, sem o
+limite de linhas da grade. O VVPost lê o banco em lotes de 2.000 linhas numa transação só leitura (um portal do
+Postgres) e grava cada lote antes de pedir o próximo, então um resultado de milhões de linhas usa a memória de um
+lote. O `timeoutMs` do ambiente vale para cada lote, não para a exportação inteira. Só consulta que lê pode ser
+exportada.
+
+| Formato | Arquivo |
+| --- | --- |
+| CSV | `.csv`, com vírgula; **CSV para o Excel** usa ponto e vírgula e o BOM do UTF-8, como o Excel em português abre |
+| Excel | `.xlsx`, uma planilha nova a cada 1.048.575 linhas, com o cabeçalho congelado |
+| TSV | `.tsv` |
+| JSON | `.json`, uma lista de objetos |
+| JSON Lines | `.jsonl`, um objeto por linha |
+| INSERT do SQL | `.sql`, um `INSERT INTO resultado (...) VALUES (...)` por linha (`--table` troca a tabela) |
+| Markdown | `.md`, uma tabela |
+
+As colunas de dado pessoal vão mascaradas para o arquivo, como na grade. Um erro do banco no meio para a
+exportação e diz quantas linhas já foram gravadas. O driver oficial anterior à versão 1.1.0 não exporta aos
+poucos: o app atualiza na primeira exportação.
 
 ## Pelo agente (MCP)
 

@@ -15,6 +15,11 @@ import type { PluginManager } from '@vvpost/core/plugins/manager'
 import { t } from '../i18n'
 import { DatabaseCallError, driverRunner, resolveDatabaseCall, type DatabaseCall } from '../database-call'
 import type { Io } from './index'
+import { createWriteStream } from 'node:fs'
+import { Writable } from 'node:stream'
+import { EXPORT_FORMATS, isExportFormat, type ExportFormat } from '@vvpost/core/database/export'
+import { exportQuery } from '@vvpost/core/database/export-query'
+import type { AdapterRequestContext } from '@vvpost/core/flows/adapter-request'
 
 // i18n-ignore-next-line: a ajuda do vvpost db é a mesma nos dois idiomas (os exemplos são o que importa).
 export const DB_HELP = `vvpost db: consultas no banco de um conector, com a senha do cofre.
@@ -22,6 +27,9 @@ export const DB_HELP = `vvpost db: consultas no banco de um conector, com a senh
 Uso:
   vvpost db query <conector> "<sql>" [opções]     Roda um comando SQL no banco do conector
   vvpost db query <conector>.<consulta> [opções]  Roda a consulta com nome (um endpoint do conector)
+  vvpost db export <conector>[.<consulta>] ["<sql>"] --format <f> [--out <arquivo>]
+                                                  O resultado inteiro num arquivo, lido aos poucos
+                                                  (sem o limite de linhas; só consulta que lê)
   vvpost db drivers [--install <banco>]           Os drivers oficiais e quais estão instalados
 
   --env <id>              Ambiente (padrão: o único que não é protegido)
@@ -29,6 +37,11 @@ Uso:
   --limit <n>             Linhas no máximo (até o limite do ambiente, padrão 200)
   --json                  O resultado inteiro em JSON (rows, fields, rowCount, truncated)
   --no-install            Não baixa o driver que faltar
+  --format <f>            export: csv, tsv, json, jsonl, xlsx, sql (INSERT) ou markdown
+  --out <arquivo>         export: o arquivo (padrão: a saída padrão; xlsx pede arquivo)
+  --table <nome>          export sql: a tabela do INSERT (padrão: resultado)
+  --delimiter <c>         export csv: o separador (padrão: vírgula)
+  --bom                   export csv e tsv: BOM do UTF-8, para o Excel ler os acentos
   --workspace, --project  Como nos outros comandos
 
 O SQL só lê, numa transação só leitura, a menos que o ambiente libere escrita (database.allowWrite);
@@ -46,6 +59,11 @@ const OPTIONS = {
   json: { type: 'boolean' },
   install: { type: 'string' },
   'no-install': { type: 'boolean' },
+  format: { type: 'string' },
+  out: { type: 'string' },
+  table: { type: 'string' },
+  delimiter: { type: 'string' },
+  bom: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' }
 } as const
 
@@ -85,7 +103,10 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
   const stagingDir = join(userData, 'drivers.staging')
   try {
     if (sub === 'drivers') return await driversCommand(manager, values.install, stagingDir, io)
-    if (sub !== 'query') throw new UsageError(t('subcomando desconhecido "{sub}"', { sub }))
+    if (sub !== 'query' && sub !== 'export') throw new UsageError(t('subcomando desconhecido "{sub}"', { sub }))
+    const format = values.format
+    if (sub === 'export' && !isExportFormat(format)) throw new UsageError(t('--format espera um de: {list}', { list: EXPORT_FORMATS.join(', ') }))
+    if (sub === 'export' && format === 'xlsx' && !values.out) throw new UsageError(t('xlsx é binário: informe o arquivo com --out'))
     if (!target) throw new UsageError(t('informe o conector: vvpost db query <conector> "<sql>"'))
     const ws = await loadWorkspace(workspaceDir(io, values))
     const call = resolveCall(ws, target, sqlArg, values)
@@ -98,6 +119,7 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
       onInstall: (driver) => io.stderr(`[vvpost] ${t('baixando o driver {plugin}@{version}…', { plugin: driver.plugin, version: driver.version })}\n`)
     })
     const http = io.http ?? createHttpDispatcher({}, { proxy: { mode: 'env' } })
+    if (sub === 'export') return await exportCommand(call, { workspace: ws, auth: createAuthEngine(), http, plugins: runner, ...(io.signal && { signal: io.signal }) }, values, io)
     const sanitizer = createSecretSanitizer()
     sanitizer.addWorkspace(ws)
     const result = await runAdapterRequest(
@@ -117,6 +139,52 @@ export async function dbCommand(argv: string[], io: Io, managerFor?: () => Plugi
   } finally {
     await manager.shutdown()
   }
+}
+
+/** `vvpost db export`: o resultado inteiro no arquivo (ou na saída padrão), lote a lote, com o progresso no stderr. */
+async function exportCommand(
+  call: DatabaseCall,
+  ctx: AdapterRequestContext,
+  values: { format?: string | undefined; out?: string | undefined; table?: string | undefined; delimiter?: string | undefined; bom?: boolean | undefined },
+  io: Io
+): Promise<number> {
+  const format = values.format as ExportFormat
+  const file = values.out ? resolve(io.cwd, values.out) : undefined
+  const out: Writable = file ? createWriteStream(file) : new Writable({ write: (chunk: Buffer, _enc, done) => (io.stdout(chunk.toString('utf8')), done()) })
+  const closed = new Promise<void>((ok, ko) => {
+    out.once('finish', ok)
+    out.once('error', ko)
+  })
+  let shown = 0
+  const result = await exportQuery(
+    { id: 'db-export', adapter: call.adapter, connectorId: call.connectorId, ...(call.environmentId && { environmentId: call.environmentId }), config: call.config },
+    ctx,
+    {
+      format,
+      out,
+      ...(values.table && { table: values.table }),
+      ...(values.delimiter && { delimiter: values.delimiter }),
+      ...(values.bom && { bom: true }),
+      onProgress: (rows) => {
+        if (file && rows - shown >= 100_000) {
+          shown = rows
+          io.stderr(`[vvpost] ${t('{n} linha exportada', { n: rows, plural: '{n} linhas exportadas' })}\n`)
+        }
+      }
+    }
+  )
+  out.end()
+  await closed
+  if (!result.ok) {
+    io.stderr(`vvpost db: [${result.error.code}] ${result.error.message}\n`)
+    if (file) io.stderr(`${t('{n} linha ficou no arquivo antes do erro', { n: result.rows, plural: '{n} linhas ficaram no arquivo antes do erro' })}\n`)
+    return result.error.code === 'POLICY_DENIED' ? 3 : 1
+  }
+  if (file) {
+    const masked = result.masked.length ? `; ${t('mascaradas: {columns}', { columns: result.masked.join(', ') })}` : ''
+    io.stderr(`${t('{n} linha em {file}', { n: result.rows, file, plural: '{n} linhas em {file}' })}${masked}\n`)
+  }
+  return 0
 }
 
 async function driversCommand(manager: PluginManager, install: string | undefined, stagingDir: string, io: Io): Promise<number> {

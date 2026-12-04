@@ -883,7 +883,11 @@ const messages: Catalog = {
   "params precisa ser um objeto JSON ({ \"nome\": valor }) ou uma lista": "params must be a JSON object ({ \"name\": value }) or a list",
   "parâmetro sem valor: {names}": "parameter without a value: {names}",
   "parâmetro informado e não usado no SQL: {names}": "parameter given and not used in the SQL: {names}",
-  'banco de dados ({scheme}://): as consultas ficam no conector': 'database ({scheme}://): queries stay in the connector'
+  'banco de dados ({scheme}://): as consultas ficam no conector': 'database ({scheme}://): queries stay in the connector',
+  "o .xlsx passou de 4 GB: exporte em CSV ou JSONL": "the .xlsx went over 4 GB: export as CSV or JSONL",
+  "exportar vale só para consulta que lê ({reason} escreve)": "export only works for a query that reads ({reason} writes)",
+  "o driver {plugin} não exporta aos poucos: atualize o driver": "the driver {plugin} doesn't export in batches: update the driver",
+  "{name} não é um driver de banco": "{name} is not a database driver",
 }
 
 export default messages

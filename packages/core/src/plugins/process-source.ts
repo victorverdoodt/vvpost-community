@@ -19,6 +19,7 @@ import { matchesNetworkRule } from '../sandbox/network-rules'
  * - `invoke` roda nodes[name].run(ctx), adapters[name].send(ctx), exporters[name].export(ctx) ou
  *   publishers[name][ctx.op](ctx) e responde `result`;
  * - ctx.http.send vira uma mensagem `http`, que o host responde com `http-result`;
+ * - com context.stream, ctx.emit(data) vira `chunk`, e a promessa só resolve no `chunk-ack` (o host gravou);
  * - `cancel` aborta o ctx.signal da chamada;
  * - uma exceção solta vira `fatal` antes de o processo sair.
  * console.* dentro de uma chamada vai para os logs daquela chamada (AsyncLocalStorage).
@@ -38,6 +39,8 @@ const MAX_LOG_CHARS = 20000
 const current = new AsyncLocalStorage()
 const calls = new Map()
 const pendingHttp = new Map()
+const pendingChunks = new Map()
+let nextChunk = 1
 let nextHttp = 0
 let plugin = null
 let staticRules = []
@@ -339,6 +342,17 @@ function toResponse(result) {
   })
 }
 
+function makeEmit(call) {
+  return (data) => {
+    if (call.controller.signal.aborted) return Promise.reject(codeError('chamada cancelada', 'ABORTED'))
+    const seq = nextChunk++
+    return new Promise((resolve, reject) => {
+      pendingChunks.set(seq, { resolve, reject })
+      post({ type: 'chunk', id: call.id, seq, data })
+    })
+  }
+}
+
 function makeHttp(call) {
   return Object.freeze({
     send(request) {
@@ -398,7 +412,7 @@ async function invoke(message) {
         signal: call.controller.signal,
         http: makeHttp(call),
         log: (...args) => appendLog(call, 'log', args)
-      }))
+      }, context.stream ? { emit: makeEmit(call) } : {}))
       const value = await fn.call(impl, ctx)
       let json
       try {
@@ -436,6 +450,15 @@ process.on('message', (message) => {
     case 'cancel': {
       const call = calls.get(message.id)
       if (call) call.controller.abort(codeError('chamada cancelada', 'ABORTED'))
+      break
+    }
+    case 'chunk-ack': {
+      const pending = pendingChunks.get(message.seq)
+      pendingChunks.delete(message.seq)
+      if (pending) {
+        if (message.error) pending.reject(codeError(message.error, 'ABORTED'))
+        else pending.resolve()
+      }
       break
     }
     case 'http-result': {

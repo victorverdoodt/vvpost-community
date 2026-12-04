@@ -28,7 +28,12 @@ export interface DatabaseCall {
   /** Linhas no máximo; o plugin pede uma a mais para saber se cortou. */
   rowLimit: number
   timeoutMs: number
+  /** Exportação: o resultado inteiro, em lotes por ctx.emit (só leitura, sem rowLimit). timeoutMs vale por lote. */
+  stream?: { batchRows: number }
 }
+
+/** Linhas por lote na exportação: pouca memória no driver e no host, e poucas idas e voltas. */
+export const EXPORT_BATCH_ROWS = 2000
 
 /** O que o plugin devolve em data. */
 export interface DatabaseResult {
@@ -49,6 +54,8 @@ export interface PrepareInput {
   scope: VariableScope
   /** Textos vindos de respostas: não passam pela troca de {{VAR}}. */
   tainted: ReadonlySet<string>
+  /** Exportação aos poucos: só para o que lê. */
+  stream?: boolean
 }
 
 /** Monta a chamada ou lança ConfigError (SQL ou parâmetro errado) e DatabaseDenied (escrita onde não pode). */
@@ -61,6 +68,9 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
   if (check.statements === 0) throw new ConfigError(t('a consulta não tem SQL'))
   if (check.statements > 1) throw new ConfigError(t('um comando por consulta (este SQL tem {count})', { count: check.statements }))
   const db = input.environment?.database
+  if (input.stream && check.kind === 'write') {
+    throw new ConfigError(t('exportar vale só para consulta que lê ({reason} escreve)', { reason: check.reason ?? check.verb.toUpperCase() }))
+  }
   if (check.kind === 'write') {
     if (input.environment && isProtectedEnvironment(input.environment)) {
       throw new DatabaseDenied(
@@ -91,7 +101,8 @@ export function prepareDatabaseCall(input: PrepareInput): { call: DatabaseCall; 
       values: bound.values,
       readOnly: check.kind === 'read',
       rowLimit,
-      timeoutMs: db?.timeoutMs ?? DEFAULT_DB_TIMEOUT_MS
+      timeoutMs: db?.timeoutMs ?? DEFAULT_DB_TIMEOUT_MS,
+      ...(input.stream && { stream: { batchRows: EXPORT_BATCH_ROWS } })
     },
     check
   }
@@ -224,5 +235,40 @@ export function finishDatabaseResult(value: unknown, call: DatabaseCall, marked?
     truncated,
     ...(typeof data.command === 'string' && { command: data.command }),
     masked
+  }
+}
+
+/** Um lote da exportação: as colunas (uma vez, antes das linhas) ou linhas como listas. */
+export interface DatabaseChunk {
+  fields?: { name: string; type?: string }[]
+  rows?: unknown[][]
+}
+
+/**
+ * Confere e mascara cada lote que o driver manda na exportação, como finishDatabaseResult faz com
+ * o resultado inteiro: as colunas de dado pessoal saem como [REDACTED_PII:<tipo>] antes de chegar ao arquivo.
+ */
+export function databaseChunkMasker(marked?: ReadonlyMap<string, PiiType>): (chunk: unknown) => DatabaseChunk & { masked?: string[] } {
+  let mask: [number, string][] = []
+  let width = 0
+  return (chunk) => {
+    const data = (chunk && typeof chunk === 'object' ? chunk : {}) as DatabaseChunk
+    if (Array.isArray(data.fields)) {
+      const fields = data.fields.filter((f) => f && typeof f.name === 'string').map((f) => ({ name: f.name, ...(typeof f.type === 'string' && { type: f.type }) }))
+      width = fields.length
+      mask = fields.flatMap((f, i): [number, string][] => {
+        const type = sensitiveColumn(f.name, marked)
+        return type ? [[i, piiPlaceholder(type)]] : []
+      })
+      return { fields, masked: mask.map(([i]) => fields[i]!.name) }
+    }
+    const rows = Array.isArray(data.rows) ? data.rows.filter((r): r is unknown[] => Array.isArray(r)) : []
+    return {
+      rows: rows.map((row) => {
+        const out = width ? row.slice(0, width) : [...row]
+        for (const [i, placeholder] of mask) if (out[i] !== null && out[i] !== undefined && out[i] !== '') out[i] = placeholder
+        return out
+      })
+    }
   }
 }
