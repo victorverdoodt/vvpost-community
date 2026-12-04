@@ -76,7 +76,7 @@ export const BLOQUEADAS = ['WebSearch', 'WebFetch', 'Agent', 'Task']
 
 // O agente medido recebe só estas variáveis de quem roda o benchmark (rede, certificados e login do
 // Claude Code): nada da sessão que chamou o benchmark, para que ele seja um Claude Code comum.
-export const ENV_PASSA = /^(PATH|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN)$/
+export const ENV_PASSA = /^(PATH|Path|USERPROFILE|APPDATA|LOCALAPPDATA|SystemRoot|SYSTEMROOT|ComSpec|PATHEXT|TEMP|TMP|HOMEDRIVE|HOMEPATH|windir|HOME|DISPLAY|XAUTHORITY|LANG|LC_ALL|TERM|TMPDIR|USER|SHELL|https?_proxy|HTTPS?_PROXY|no_proxy|NO_PROXY|GLOBAL_AGENT_.*|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|REQUESTS_CA_BUNDLE|ANTHROPIC_.*|CLAUDE_SESSION_INGRESS_TOKEN_FILE|CLAUDE_CODE_OAUTH_TOKEN)$/
 
 function args() {
   const a = process.argv.slice(2)

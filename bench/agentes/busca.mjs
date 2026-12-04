@@ -10,9 +10,11 @@
 //   gitlab   o mesmo num repositório grande de referência (o clone do GitLab, ver PERGUNTAS_GITLAB).
 //   node bench/agentes/busca.mjs --loja [--agentes ...]
 //   node bench/agentes/busca.mjs --gitlab <clone> [--agentes ...]
+//   node bench/agentes/busca.mjs --repo <cópia> --ws <pasta das páginas> --perguntas-json <arquivo> --nome <x> [--agentes ...]
+//            um repositório privado: as perguntas e os resultados ficam fora do repositório do VVPost.
 //   node bench/agentes/busca.mjs --resumir <pasta>
 import { spawn, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -98,54 +100,68 @@ export const PERGUNTAS_GITLAB = [
   { id: 'indice-concorrente', pergunta: 'How should a migration add an index to a large, busy table without locking it?', esperado: [], trechos: ['add_concurrent_index'], certo: /add_concurrent_index/ }
 ]
 
-/** As seções de doc/ que têm um dos trechos: o arquivo (relativo a doc/) e a linha do título. */
-function alvosGitlab(raiz, trechos) {
+/** O git grep do repositório (só o que o git rastreia), ou o mesmo sem índice fora de um repositório. */
+function gitGrep(cwd, args) {
+  const opts = { cwd, encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 }
+  const r = spawnSync('git', ['grep', ...args], opts)
+  return r.status === 0 || r.status === 1 ? (r.stdout ?? '') : (spawnSync('git', ['grep', '--no-index', '--exclude-standard', ...args], opts).stdout ?? '')
+}
+
+/** As seções das páginas do workspace que têm um dos trechos: o arquivo (relativo ao workspace) e a linha do título. */
+function alvosRepo(ws, trechos) {
   if (!trechos.length) return []
-  const r = spawnSync('grep', ['-rlF', ...trechos.flatMap((t) => ['-e', t]), '--include=*.md', '.'], { cwd: join(raiz, 'doc'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   const out = []
-  for (const f of (r.stdout ?? '').split('\n').filter(Boolean).map((f) => f.replace(/^\.\//, ''))) {
+  for (const f of gitGrep(ws, ['-lF', ...trechos.flatMap((t) => ['-e', t]), '--', '*.md']).split('\n').filter(Boolean)) {
     let titulo = 1
     let cerca = false
-    readFileSync(join(raiz, 'doc', f), 'utf8').split('\n').forEach((l, i) => {
+    readFileSync(join(ws, f), 'utf8').split('\n').forEach((l, i) => {
       if (/^\s{0,3}(```|~~~)/.test(l)) cerca = !cerca
       if (!cerca && /^#{1,6}\s/.test(l)) titulo = i + 1
-      if (trechos.some((t) => l.includes(t))) out.push({ file: f, titulo })
+      if (trechos.some((t) => l.includes(t))) out.push({ file: f.replace(/\\/g, '/'), titulo })
     })
   }
   return out
 }
 
-export async function offlineGitlab(saida, raiz) {
-  const mcp = clienteMcp(join(raiz, 'doc'))
+/**
+ * As medidas sem modelo num repositório qualquer: `raiz` é o repositório, `ws` o workspace do VVPost dentro dele (a
+ * pasta das páginas), `perguntas` como PERGUNTAS_GITLAB. O resultado vai em offline-<nome>.json.
+ */
+export async function offlineRepo(saida, { raiz, ws, perguntas, nome }) {
+  const mcp = clienteMcp(ws)
   await mcp.pronto
-  let t0 = performance.now()
+  const t0 = performance.now()
   // A primeira busca espera o índice (que o servidor começa a montar ao conectar).
-  await mcp.chamar('search_docs', { query: 'sidekiq' })
+  await mcp.chamar('search_docs', { query: 'banco' })
   const montagem = Math.round(performance.now() - t0)
   const linhas = []
-  for (const q of PERGUNTAS_GITLAB) {
-    const alvo = alvosGitlab(raiz, q.trechos)
+  for (const q of perguntas) {
+    const alvo = alvosRepo(ws, q.trechos ?? [])
     const termos = palavras(q.pergunta)
-    const r = spawnSync('grep', ['-rnIiE', termos.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), '--exclude-dir=.git', '--exclude-dir=doc-locale', '.'], { cwd: raiz, encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 })
-    const todas = r.stdout ?? ''
+    const todas = gitGrep(raiz, ['-nIiE', termos.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), '--', '.', ':!doc-locale'])
     const busca = async (kinds) => {
       const t = performance.now()
       const texto = await mcp.chamar('search_docs', { query: q.pergunta, ...(kinds && { kinds }) })
       const ms = performance.now() - t
       const hits = JSON.parse(texto).hits ?? []
-      const certo = (h) => q.esperado.includes(h.id) || alvo.some((a) => h.id.startsWith(`${a.file}`) && (h.line ?? 1) === a.titulo)
+      const certo = (h) => (q.esperado ?? []).includes(h.id) || alvo.some((a) => h.id.startsWith(`${a.file}`) && (h.line ?? 1) === a.titulo)
       return { caracteres: texto.length, posicao: hits.findIndex(certo) + 1, ms: Math.round(ms), primeiro: hits[0]?.id }
     }
     linhas.push({
       id: q.id,
-      grepPalavras: { termos, caracteres: todas.length, achou: [...q.trechos, ...q.esperado.map((e) => e.split(':').slice(1).join(':'))].some((t) => todas.includes(t)) },
+      grepPalavras: { termos, caracteres: todas.length, achou: [...(q.trechos ?? []), ...(q.esperado ?? []).map((e) => e.split(':').slice(1).join(':'))].some((t) => todas.includes(t)) },
       semFatos: await busca(['section', 'endpoint', 'schema', 'connector', 'flow']),
       searchDocs: await busca()
     })
   }
   mcp.fechar()
-  writeFileSync(join(saida, 'offline-gitlab.json'), JSON.stringify({ montagem, linhas }, null, 2))
+  writeFileSync(join(saida, `offline-${nome}.json`), JSON.stringify({ montagem, linhas }, null, 2))
   return linhas
+}
+
+/** As perguntas de um arquivo JSON (fora do repositório do VVPost, para repositórios privados): `certo` é um regex em texto. */
+export function lerPerguntas(arquivo) {
+  return JSON.parse(readFileSync(arquivo, 'utf8')).map((q) => ({ ...q, certo: new RegExp(q.certo, 'i') }))
 }
 
 /** O arquivo, a linha do trecho e a linha do título da seção onde ele está, em cada página que o tem. */
@@ -329,7 +345,8 @@ function sessaoBusca({ dir, ws = dir, variante, pergunta, pasta, modelo, sobre =
     '--allowedTools', [...PERMITIDAS, ...(variante === 'grep' ? [] : ['mcp__vvpost'])].join(','), '--disallowedTools', BLOQUEADAS.join(','),
     '--setting-sources', 'project', '--strict-mcp-config', '--mcp-config', cfg, '--max-turns', '30']
   return new Promise((ok) => {
-    const p = spawn('claude', argv, { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    // CLAUDE_BIN: o executável do Claude Code (no Windows, o claude.exe do instalador; o .cmd do npm não abre sem shell).
+    const p = spawn(process.env.CLAUDE_BIN || 'claude', argv, { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     p.stdout.on('data', (d) => (out += d))
     p.stderr.on('data', () => {})
@@ -354,9 +371,12 @@ function regra(dir, variante, ws = dir) {
   writeFileSync(join(dir, 'CLAUDE.md'), texto)
 }
 
-export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, modelo = 'claude-sonnet-5-5', perguntas = PERGUNTAS, loja = false, gitlab = null } = {}) {
-  // O GitLab é um clone só, que o agente só lê: a regra da variante entra no CLAUDE.md dele e sai no fim.
-  const original = gitlab ? readFileSync(join(gitlab, 'CLAUDE.md'), 'utf8') : ''
+export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, modelo = 'claude-sonnet-5-5', perguntas = PERGUNTAS, loja = false, repo = null } = {}) {
+  // Um repositório de fora (o GitLab, um privado) é uma cópia só, que o agente só lê: a regra da variante entra no
+  // CLAUDE.md dele e sai no fim (o arquivo volta como estava, ou some se não existia).
+  const claudeMd = repo ? join(repo.raiz, 'CLAUDE.md') : ''
+  const existia = repo ? existsSync(claudeMd) : false
+  const original = existia ? readFileSync(claudeMd, 'utf8') : ''
   try {
   for (let r = 1; r <= rodadas; r++) {
     for (const q of perguntas) {
@@ -366,14 +386,14 @@ export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, model
         mkdirSync(pasta, { recursive: true })
         let dir
         let ws
-        if (gitlab) {
-          ;[dir, ws] = [gitlab, join(gitlab, 'doc')]
-          writeFileSync(join(dir, 'CLAUDE.md'), original)
+        if (repo) {
+          ;[dir, ws] = [repo.raiz, repo.ws]
+          writeFileSync(claudeMd, original)
           if (variante !== 'grep') {
             const r = spawnSync(process.execPath, [CLI, 'docs', 'agents', '--workspace', ws], { cwd: dir, encoding: 'utf8' })
             let texto = r.stdout || ''
             if (variante === 'antes') texto = texto.replace(/^- Achar algo na documentação[^\n]*\n(?: {2}[^\n]*\n)*/m, '')
-            writeFileSync(join(dir, 'CLAUDE.md'), `${original}\n${texto}`)
+            writeFileSync(claudeMd, `${original}\n${texto}`)
           }
         } else {
           const tmp = mkdtempSync(join(tmpdir(), `vvpost-busca-${variante}-`))
@@ -382,7 +402,7 @@ export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, model
           ws = loja ? join(dir, 'api') : dir
           regra(dir, variante, ws)
         }
-        const sobre = gitlab ? 'o GitLab: o código e as páginas em doc/' : loja ? 'a Loja: o código e as páginas em api/docs' : undefined
+        const sobre = repo ? repo.sobre : loja ? 'a Loja: o código e as páginas em api/docs' : undefined
         const { metricas, resposta } = await sessaoBusca({ dir, ws, variante, pergunta: q.pergunta, pasta, modelo, ...(sobre && { sobre }) })
         const ok = q.certo.test(resposta)
         writeFileSync(join(pasta, 'resultado.json'), JSON.stringify({ pergunta: q.id, variante, rodada: r, ok, resposta, metricas }, null, 2))
@@ -391,15 +411,17 @@ export async function agentes(saida, { rodadas = 2, variantes = VARIANTES, model
     }
   }
   } finally {
-    if (gitlab) writeFileSync(join(gitlab, 'CLAUDE.md'), original)
+    if (repo && existia) writeFileSync(claudeMd, original)
+    else if (repo) rmSync(claudeMd, { force: true })
   }
 }
 
-export function resumir(saida) {
+export function resumir(saida, extras = []) {
   const partes = []
-  if (existsSync(join(saida, 'offline-gitlab.json'))) {
-    const { montagem, linhas } = JSON.parse(readFileSync(join(saida, 'offline-gitlab.json'), 'utf8'))
-    partes.push('## Sem modelo, no GitLab', '', tabelaLoja(linhas), '', `Primeira busca (o índice montado ao conectar): ${(montagem / 1000).toFixed(1).replace('.', ',')} s.`, '')
+  for (const f of readdirSync(saida).filter((f) => /^offline-.+\.json$/.test(f) && f !== 'offline-loja.json')) {
+    const { montagem, linhas } = JSON.parse(readFileSync(join(saida, f), 'utf8'))
+    const nome = f.slice('offline-'.length, -'.json'.length)
+    partes.push(`## Sem modelo, em ${nome === 'gitlab' ? 'o GitLab' : nome}`, '', tabelaLoja(linhas), '', `Primeira busca (o índice montado ao conectar): ${(montagem / 1000).toFixed(1).replace('.', ',')} s.`, '')
   }
   if (existsSync(join(saida, 'offline-loja.json'))) partes.push('## Sem modelo, no backend da Loja', '', tabelaLoja(JSON.parse(readFileSync(join(saida, 'offline-loja.json'), 'utf8'))), '')
   if (existsSync(join(saida, 'offline.json'))) partes.push('## Sem modelo', '', tabelaOffline(JSON.parse(readFileSync(join(saida, 'offline.json'), 'utf8'))), '')
@@ -413,7 +435,7 @@ export function resumir(saida) {
     }
     const vs = VARIANTES.filter((v) => rs.some((x) => x.variante === v))
     partes.push('## Agentes', '', `| Pergunta | ${vs.map((v) => nomes[v]).join(' | ')} |`, `| --- | ${vs.map(() => '---').join(' | ')} |`)
-    for (const q of [...PERGUNTAS, ...PERGUNTAS_LOJA, ...PERGUNTAS_GITLAB].filter((q) => rs.some((x) => x.pergunta === q.id))) {
+    for (const q of [...PERGUNTAS, ...PERGUNTAS_LOJA, ...PERGUNTAS_GITLAB, ...extras].filter((q) => rs.some((x) => x.pergunta === q.id))) {
       partes.push(`| \`${q.id}\` | ${vs.map((v) => { const xs = rs.filter((x) => x.pergunta === q.id && x.variante === v); return xs.length ? fmt(xs) : '—' }).join(' | ')} |`)
     }
     partes.push(`| **Todas** | ${vs.map((v) => fmt(rs.filter((x) => x.variante === v))).join(' | ')} |`, '')
@@ -438,12 +460,18 @@ if (process.argv[1] && basename(process.argv[1]) === 'busca.mjs') {
     mkdirSync(saida, { recursive: true })
     const loja = process.argv.includes('--loja')
     const gitlab = arg('gitlab') ? resolve(arg('gitlab')) : null
-    const lista = gitlab ? PERGUNTAS_GITLAB : loja ? PERGUNTAS_LOJA : PERGUNTAS
-    if (!process.argv.includes('--agentes') || process.argv.includes('--offline')) await (gitlab ? offlineGitlab(saida, gitlab) : loja ? offlineLoja(saida) : offline(saida))
+    // --repo <pasta> --ws <pasta das páginas, relativa> --perguntas-json <arquivo> [--nome x]: um repositório privado.
+    const repo = gitlab
+      ? { raiz: gitlab, ws: join(gitlab, 'doc'), sobre: 'o GitLab: o código e as páginas em doc/', nome: 'gitlab', perguntas: PERGUNTAS_GITLAB }
+      : arg('repo')
+        ? { raiz: resolve(arg('repo')), ws: resolve(arg('repo'), arg('ws', '.')), sobre: `este repositório: o código e as páginas em ${arg('ws', '.')}`, nome: arg('nome', 'repo'), perguntas: lerPerguntas(resolve(arg('perguntas-json'))) }
+        : null
+    const lista = repo ? repo.perguntas : loja ? PERGUNTAS_LOJA : PERGUNTAS
+    if (!process.argv.includes('--agentes') || process.argv.includes('--offline')) await (repo ? offlineRepo(saida, repo) : loja ? offlineLoja(saida) : offline(saida))
     if (process.argv.includes('--agentes')) {
       await agentes(saida, {
         loja,
-        gitlab,
+        repo,
         perguntas: lista,
         rodadas: Number(arg('rodadas', 2)),
         variantes: arg('variantes', VARIANTES.join(',')).split(','),
@@ -451,6 +479,6 @@ if (process.argv[1] && basename(process.argv[1]) === 'busca.mjs') {
         ...(arg('perguntas') && { perguntas: lista.filter((q) => arg('perguntas').split(',').includes(q.id)) })
       })
     }
-    console.log(resumir(saida))
+    console.log(resumir(saida, repo?.perguntas ?? []))
   }
 }
