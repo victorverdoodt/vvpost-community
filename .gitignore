@@ -11,3 +11,6 @@ bench-memory-tour.json
 # Segredos locais nunca vão para o Git (spec 4.6)
 .secrets.local.json
 .vvpost/secrets.local.json
+
+# Ferramentas de terceiros que o benchmark instala para um braço (OpenSpec)
+bench/agentes/.ferramentas/

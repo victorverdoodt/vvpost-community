@@ -11,7 +11,13 @@ Modelo `claude-sonnet-5-5`, Claude Code 2.1.335. Média por série. Gerado por `
 | Custo da série | US$ 0,77 | US$ 1,47 | US$ 1,13 |
 | … criação | US$ 0,22 | US$ 0,34 | US$ 0,34 |
 | … cada mudança | US$ 0,110 | US$ 0,226 | US$ 0,158 |
-| Passos por sessão | 11,2 | 17,0 | 15,2 |
+| Passos por tarefa | 11,2 | 17,0 | 15,2 |
+| Tempo da série (min) | 3,1 | 6,0 | 4,0 |
+| Etapas com afirmação falsa (de 6) | 0,0 | 0,0 | 0,0 |
+| Etapas com algo sem documentar (de 6) | 0,0 | 0,0 | 4,0 |
+| … em quantas o detector do braço acusou | não há detector | não há detector | 6 de 12 |
+| Etapas boas em que o detector acusou (alarme falso) | não há detector | não há detector | 0 de 6 |
+| Deriva provocada no fim (código muda, doc não): acusou | não há detector | não há detector | 3 de 3 |
 | Tamanho da documentação no fim (mil caracteres) | 2,8 | 22,6 | 8,8 |
 
 ## Por sessão (custo · passos)

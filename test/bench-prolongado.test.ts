@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -93,7 +93,8 @@ describe('da descrição ao serviço e escala', () => {
     const [servico, escala] = await Promise.all(['servico.mjs', 'escala.mjs'].map((f) => import(/* @vite-ignore */ join(AGENTES, f)) as Promise<Record<string, unknown>>))
     return {
       prepararServico: servico!['prepararServico'] as (b: string, d: string) => string,
-      auditarServico: servico!['auditarServico'] as (b: string, repo: string) => { falsas: { o: string }[]; faltas: string[] },
+      auditarServico: servico!['auditarServico'] as (b: string, repo: string, etapa?: number) => { falsas: { o: string }[]; faltas: string[] },
+      provocarDeriva: servico!['provocarDeriva'] as (b: string, repo: string) => { arquivos: number; detector: unknown; acusou: boolean },
       prepararEscala: escala!['prepararEscala'] as (v: string, d: string, n: number) => string,
       corrigirEscala: escala!['corrigirEscala'] as (t: string, v: string, repo: string, op: { resposta?: string; n: number }) => { ok: boolean; criterios: Record<string, { ok: boolean }> }
     }
@@ -110,6 +111,23 @@ describe('da descrição ao serviço e escala', () => {
     const a = auditarServico('sem-spec', repo)
     expect(a.falsas.map((f) => f.o)).toEqual(['O corpo leva `pacienteNome` e `duracaoMin`.', 'O corpo leva `pacienteNome` e `duracaoMin`.'])
     expect(a.faltas).toContain('GET /profissionais')
+  })
+
+  it('a auditoria por etapa só cobra o que já valia, e a deriva provocada volta o repositório ao que era', async () => {
+    const { prepararServico, auditarServico, provocarDeriva } = await carregarOutros()
+    const repo = prepararServico('sem-spec', join(base, 'servico-etapas'))
+    writeFileSync(join(repo, 'README.md'), '# Agenda\nGET /profissionais e POST /consultas, com HORARIO_OCUPADO. O corpo leva `pacienteNome`.\n')
+    expect(auditarServico('sem-spec', repo, 0).falsas).toEqual([])
+    expect(auditarServico('sem-spec', repo, 0).faltas).not.toContain('telefone do paciente')
+    expect(auditarServico('sem-spec', repo, 1).falsas).toHaveLength(1)
+    expect(auditarServico('sem-spec', repo, 1).faltas).toContain('telefone do paciente')
+    mkdirSync(join(repo, 'src'))
+    writeFileSync(join(repo, 'src', 'app.js'), "export const ERRO = 'HORARIO_OCUPADO'\n")
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '-A'], { cwd: repo })
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'app'], { cwd: repo })
+    expect(provocarDeriva('sem-spec', repo)).toEqual({ arquivos: 1, detector: null, sync: null, acusou: false })
+    expect(readFileSync(join(repo, 'src', 'app.js'), 'utf8')).toContain('HORARIO_OCUPADO')
+    expect(readFileSync(join(repo, 'README.md'), 'utf8')).toContain('HORARIO_OCUPADO')
   })
 
   it('a escala monta N serviços e o corretor só aprova a mudança feita no código e na documentação', async () => {
