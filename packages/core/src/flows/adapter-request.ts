@@ -28,6 +28,10 @@ export interface AdapterRequestInput {
   timeoutMs?: number
   /** Valores para {{nome}} nos textos da config (o capture de um cenário: {{$capture.token}}). */
   values?: Record<string, string>
+  /** Consulta salva do conector (banco): o SQL vem dela, como no nó com plugin.query; config leva só params e rowLimit. */
+  query?: string
+  /** O SQL é do próprio VVPost (leitura do catálogo para o schema), não de quem usa: vale com só consultas salvas. */
+  catalog?: boolean
   /** Exportação de um driver de banco: os lotes vão para cá, mascarados, em vez de voltar no resultado. */
   stream?: (chunk: DatabaseChunk & { masked?: string[] }) => Promise<void>
 }
@@ -89,6 +93,7 @@ export async function runAdapterRequest(input: AdapterRequestInput, ctx: Adapter
     plugin: {
       adapter: input.adapter,
       ...(input.connectorId && { connector: input.connectorId }),
+      ...(input.query && { query: input.query }),
       ...(config && { config }),
       ...(input.timeoutMs && { timeoutMs: input.timeoutMs }),
       // 4xx/5xx é uma resposta como no HTTP: quem decide é quem lê (o usuário, as asserções).
@@ -119,7 +124,7 @@ export async function runAdapterRequest(input: AdapterRequestInput, ctx: Adapter
         ...(ctx.plugins && { plugins: ctx.plugins })
       },
       fail,
-      { tainted: used, ...(input.stream && { stream: input.stream }) }
+      { tainted: used, ...(input.stream && { stream: input.stream }), ...(input.catalog && { catalog: true }) }
     )
   } catch (err) {
     if (err instanceof ConfigError || err instanceof ExpressionError) result = fail('CONFIG_ERROR', err.message)

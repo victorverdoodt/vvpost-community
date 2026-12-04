@@ -441,7 +441,8 @@ export async function sendPluginRequest(input: PluginRequestInput): Promise<Http
           ...(input.config && typeof input.config === 'object' && { config: input.config }),
           ...(input.connectorId && { connectorId: input.connectorId }),
           ...(input.environmentId && { environmentId: input.environmentId }),
-          ...(typeof input.timeoutMs === 'number' && { timeoutMs: input.timeoutMs })
+          ...(typeof input.timeoutMs === 'number' && { timeoutMs: input.timeoutMs }),
+          ...(typeof input.query === 'string' && input.query && { query: input.query })
         },
         { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: await plugins.runner(), signal: controller.signal }
       )
@@ -499,7 +500,14 @@ export async function exportDatabaseQuery(
       })
       let last = 0
       const result = await exportQuery(
-        { id: String(input.id), adapter: String(input.adapter), connectorId: String(input.connectorId), ...(input.environmentId && { environmentId: input.environmentId }), config: input.config },
+        {
+          id: String(input.id),
+          adapter: String(input.adapter),
+          connectorId: String(input.connectorId),
+          ...(input.environmentId && { environmentId: input.environmentId }),
+          ...(typeof input.query === 'string' && input.query && { query: input.query }),
+          config: input.config
+        },
         { workspace: ws, auth: (auth ??= mod.createAuthEngine(Date.now, AUTH_HOOKS)), http: tt.http, plugins: runner, signal: controller.signal },
         {
           format: input.format,

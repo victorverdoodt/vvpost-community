@@ -29,6 +29,12 @@ export interface Environment {
      * Tempo máximo de uma consulta no banco (statement_timeout). Padrão: 10000.
      */
     timeoutMs?: number
+    /**
+     * Credencial dinâmica por conector (id do conector → referência), trocada a cada uso por um usuário e uma senha temporários pelo módulo VVPost Enterprise (ex.: vault:database/creds/leitura). O usuário e a senha do conector deixam de valer para ele neste ambiente.
+     */
+    credentials?: {
+      [k: string]: string
+    }
   }
   /**
    * Ambiente protegido (produção): a IA pelo MCP e os hooks de webhook só montam o plano e validam, sem disparar, e todo disparo pelo app pede confirmação. Sem o campo, vale true quando o id ou o nome parecem de produção (prod, prd, production, producao, produção, live); false libera explicitamente.

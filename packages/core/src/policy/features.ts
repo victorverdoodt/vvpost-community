@@ -20,6 +20,7 @@ const featureLabels = () => ({
   mockServer: t('Servidor mock'),
   webhooks: t('Servidor local de webhooks'),
   mcp: t('Servidor MCP para agentes de IA'),
+  databases: t('Bancos de dados (consultas pelos drivers de banco)'),
   /** Desligado: o app e o CLI mostram os dados pessoais mascarados, como o agente vê (pii-people.ts). */
   piiVisible: t('Dados pessoais (campos x-sensitive) à vista no app e no CLI')
 })
@@ -98,13 +99,13 @@ export function assertFeature(id: FeatureId): void {
 const SCRIPT_NODE_TYPES = new Set(['javascript.script', 'javascript.request-script'])
 
 /**
- * Por que uma contribuição de plugin não pode rodar: adapter é protocolo, nó de script é script,
+ * Por que uma contribuição de plugin não pode rodar: adapter é protocolo (o driver de banco, bancos), nó de script é script,
  * e tudo o que vem de um plugin instalado pelo usuário depende de plugins. null quando pode.
  */
-export function pluginContributionDenial(kind: 'node' | 'adapter', name: string, source: 'official' | 'user' | undefined): string | null {
+export function pluginContributionDenial(kind: 'node' | 'adapter', name: string, source: 'official' | 'user' | undefined, database = false): string | null {
   return (
     (source === 'user' ? featureDenial('plugins') : null) ??
-    (kind === 'adapter' ? featureDenial('protocols') : null) ??
+    (kind === 'adapter' ? featureDenial(database ? 'databases' : 'protocols') : null) ??
     (kind === 'node' && SCRIPT_NODE_TYPES.has(name) ? featureDenial('scripts') : null)
   )
 }

@@ -932,6 +932,14 @@ const messages: Catalog = {
   "no MongoDB os parâmetros são um objeto ({ \"nome\": valor })": "in MongoDB the parameters are an object ({ \"name\": value })",
   "parâmetro informado e não usado no comando: {names}": "parameter given and not used in the command: {names}",
   "{template} está no meio de um texto: use o {{...}} como valor inteiro (\"{template}\")": "{template} is in the middle of a text: use the {{...}} as the whole value (\"{template}\")",
+  "o banco {engine} não está liberado pela {source}": "the {engine} database is not allowed by the {source}",
+  "o conector {connector} não está liberado para o seu papel pela {source}": "the {connector} connector is not allowed for your role by the {source}",
+  "{reason} escreve no banco, e a {source} não deixa escrever em banco": "{reason} writes to the database, and the {source} does not allow database writes",
+  "a {source} só deixa rodar consultas salvas no projeto: salve o SQL como consulta": "the {source} only allows queries saved in the project: save the SQL as a query",
+  "o ambiente pede uma credencial dinâmica para {connector} ({ref}), que vem do módulo VVPost Enterprise: instale o módulo ou tire database.credentials do ambiente": "the environment asks for a dynamic credential for {connector} ({ref}), which comes from the VVPost Enterprise module: install the module or remove database.credentials from the environment",
+  "credencial dinâmica de {connector} ({ref}): {message}": "dynamic credential for {connector} ({ref}): {message}",
+  "credencial dinâmica de {connector} ({ref}) veio sem usuário ou senha": "dynamic credential for {connector} ({ref}) came without a username or password",
+  "Bancos de dados (consultas pelos drivers de banco)": "Databases (queries through the database drivers)",
 }
 
 export default messages

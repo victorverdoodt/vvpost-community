@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -11,6 +12,7 @@ import { runAdapterRequest } from '@vvpost/core/flows/adapter-request'
 import { runFlow } from '@vvpost/core/flows/run'
 import { createHttpDispatcher } from '@vvpost/core/http/dispatcher'
 import { PluginManager } from '@vvpost/core/plugins/manager'
+import { setDatabaseCredentials, setDatabaseObserver, setDatabasePolicy, type DatabaseCredentialRequest, type DatabaseQueryEvent } from '@vvpost/core/database/governance'
 import { main, type Io } from '../src/main/cli/index'
 
 /**
@@ -93,6 +95,54 @@ describe.skipIf(!PG)('driver Postgres', () => {
 
     const few = data(await query(`select count(*)::int as total from ${table} where ativo = :ativo`, { ativo: true }, 'env.hml', { rowLimit: 5 }))
     expect(few).toMatchObject({ rows: [{ total: 83 }], truncated: false, rowCount: 1 })
+  })
+
+  it('Enterprise: credencial dinâmica do ambiente, política central e trilha sem valores', async () => {
+    const url = new URL(PG!)
+    // env.dyn: a senha do conector não vale; o usuário vem da credencial dinâmica (database.credentials).
+    write('environments/dyn.env.json', {
+      id: 'env.dyn',
+      name: 'Dinâmico',
+      variables: { DB_HOST: { type: 'string', value: url.hostname }, DB_PASSWORD: { type: 'string', value: '__REQUIRED_SECRET__', isSecret: true } },
+      database: { credentials: { 'db.app': 'vault:database/creds/leitura' } }
+    })
+    const secret = decodeURIComponent(url.password)
+    write('.vvpost/secrets.local.json', { 'env.dev': { DB_PASSWORD: secret }, 'env.dyn': { DB_PASSWORD: randomUUID() } })
+    const events: DatabaseQueryEvent[] = []
+    const asked: DatabaseCredentialRequest[] = []
+    setDatabaseObserver((e) => void events.push(e))
+    try {
+      const missing = await query(`select 1 as n`, undefined, 'env.dyn')
+      expect(!missing.ok && missing.error).toMatchObject({ code: 'AUTH_FAILED', message: expect.stringMatching(/módulo VVPost Enterprise/) })
+
+      setDatabaseCredentials(async (r) => {
+        asked.push(r)
+        return { username: decodeURIComponent(url.username), password: secret, expiresAt: new Date(Date.now() + 3_600_000).toISOString() }
+      })
+      expect(data(await query(`select count(*)::int as n from ${table} where nome = 'P7' and id > 0`, undefined, 'env.dyn')).rows).toEqual([{ n: 1 }])
+      expect(data(await query(`select nome from ${table} where id = :id`, { id: 3 }, 'env.dyn')).rows).toEqual([{ nome: 'P3' }])
+      expect(asked).toEqual([{ connectorId: 'db.app', environmentId: 'env.dyn', engine: 'postgres', ref: 'vault:database/creds/leitura' }])
+
+      setDatabasePolicy(() => ({ allowWrite: false, maxRows: 3, source: 'política da organização (cp.test/org)' }))
+      expect(data(await query(`select id from ${table} order by id`))).toMatchObject({ rows: [{ id: 1 }, { id: 2 }, { id: 3 }], truncated: true })
+      const denied = await query(`update ${table} set status = 'x' where id = 1`)
+      expect(!denied.ok && denied.error).toMatchObject({ code: 'POLICY_DENIED', message: expect.stringMatching(/não deixa escrever em banco/) })
+    } finally {
+      rmSync(join(ws, 'environments/dyn.env.json'))
+      write('.vvpost/secrets.local.json', { 'env.dev': { DB_PASSWORD: secret }, 'env.hml': { DB_PASSWORD: secret }, 'env.prod': { DB_PASSWORD: secret } })
+      setDatabasePolicy(null)
+      setDatabaseCredentials(null)
+      setDatabaseObserver(null)
+    }
+    expect(events.map((e) => [e.environmentId, e.outcome, e.errorCode, e.access, e.rows, e.statement])).toEqual([
+      ['env.dyn', 'error', 'AUTH_FAILED', 'read', null, 'select ? as n'],
+      ['env.dyn', 'ok', null, 'read', 1, `select count(*)::int as n from ${table} where nome = ? and id > ?`],
+      ['env.dyn', 'ok', null, 'read', 1, `select nome from ${table} where id = :id`],
+      ['env.dev', 'ok', null, 'read', 3, `select id from ${table} order by id`],
+      ['env.dev', 'denied', 'POLICY_DENIED', 'write', null, `update ${table} set status = ? where id = ?`]
+    ])
+    expect(events[3]).toMatchObject({ connectorId: 'db.app', engine: 'postgres', verb: 'select', truncated: true, export: false, testTransaction: false, savedQuery: null })
+    expect(JSON.stringify(events)).not.toMatch(/P7|P3/)
   })
 
   it('escrita: recusada sem allowWrite e em produção, antes de chegar ao banco', async () => {
@@ -406,6 +456,17 @@ describe.skipIf(!PG)('driver Postgres', () => {
       write('connectors/db.connector.vvpost.json', connector)
       expect(JSON.parse((await cli('query', 'db.app.porStatus', '--env', 'env.hml', '--json')).out).rows).toEqual([{ n: 125 }])
       expect(JSON.parse((await cli('query', 'db.app.porStatus', '--env', 'env.hml', '--json', '-p', 'status=aberto')).out).rows).toEqual([{ n: 125 }])
+      // Só consultas salvas (política central): a salva roda pelo id, o SQL livre não, e o schema lê o catálogo.
+      setDatabasePolicy(() => ({ adHoc: false, source: 'política da organização (cp.test/org)' }))
+      try {
+        expect(JSON.parse((await cli('query', 'db.app.porStatus', '--env', 'env.hml', '--json')).out).rows).toEqual([{ n: 125 }])
+        const adHoc = await cli('query', 'db.app', 'select 1', '--env', 'env.hml')
+        expect(adHoc.code).toBe(3)
+        expect(adHoc.err).toMatch(/só deixa rodar consultas salvas/)
+        expect((await cli('schema', 'db.app', '--env', 'env.hml', '--json')).code).toBe(0)
+      } finally {
+        setDatabasePolicy(null)
+      }
       const denied = await cli('query', 'db.app', `delete from ${table}`, '--env', 'env.hml')
       expect(denied.code).toBe(3)
       expect(denied.err).toMatch(/POLICY_DENIED.*não libera escrita/)

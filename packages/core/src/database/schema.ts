@@ -256,6 +256,7 @@ export async function introspectDatabase(
         connectorId: input.connectorId,
         ...(input.environmentId && { environmentId: input.environmentId }),
         config: { sql },
+        catalog: true,
         stream: async (chunk) => {
           if (chunk.fields) names = chunk.fields.map((f) => f.name)
           for (const row of chunk.rows ?? []) rows.push(Object.fromEntries(names.map((n, i) => [n, row[i]])))

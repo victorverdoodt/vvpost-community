@@ -2,6 +2,7 @@ import { isAbsolute } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { EnterpriseProxyConfig, SecretsEngineMode, SecretsProvider } from '@vvpost/schemas'
 import type { ControlPlaneExtension } from '../enterprise/control-plane'
+import type { DatabaseCredentialProvider } from '@vvpost/core/database/governance'
 import type { EnterpriseIdentity } from '@shared/ipc'
 import { t } from '../i18n'
 
@@ -94,6 +95,11 @@ export interface EnterpriseSecretsModule {
   identity?: EnterpriseIdentityExtension
   /** A organização pelo endereço do Control Plane, sem enterprise.json; ver enterprise/organization.ts. */
   organization?: EnterpriseOrganizationExtension
+  /**
+   * Credencial dinâmica dos bancos: troca a referência do ambiente (database.credentials, ex.:
+   * vault:database/creds/leitura) por um usuário e uma senha temporários. Ver docs/databases.md.
+   */
+  databaseCredentials?: DatabaseCredentialProvider
 }
 
 /** O endereço do Control Plane antes do login (.vvpost/organization.json ou `vvpost login`). */
