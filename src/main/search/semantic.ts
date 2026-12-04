@@ -309,8 +309,12 @@ export async function semanticSimilarity(
   const texts = units.map(textOf)
   const keys = texts.map(keyOf)
   const missing = new Set(keys.filter((k) => !cache.get(k))).size
-  if (options.wait === false && (!loaded || missing > WAIT_MAX)) {
-    if (missing > WAIT_MAX && options.background) options.background()
+  // Sem esperar: com o modelo ainda carregando, muitos vetores faltando ou outro processo indexando (o resto chega em
+  // segundos pelo disco), responde pelo BM25.
+  if (options.wait === false && (!loaded || missing > WAIT_MAX || (missing > 0 && lockedByOther(file)))) {
+    if (lockedByOther(file)) {
+      // já indexando lá fora
+    } else if (missing > WAIT_MAX && options.background) options.background()
     else if (missing) index(env, file, cache, texts, keys).catch(() => {})
     // O modelo da pergunta carrega aqui mesmo (uma vez, alguns segundos), para a próxima busca.
     embedder(env).catch(() => {})
